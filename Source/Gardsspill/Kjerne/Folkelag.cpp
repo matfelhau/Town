@@ -122,7 +122,7 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall)
 	return ut;
 }
 
-utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle, int merke) { return {m.kvinne, m.Barn(), m.Gammel(), m.Barn() ? 0 : int(jobb), vinter, rolle, merke}; }
+utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle, int merke) { return {m.kvinne, m.Barn(), m.Gammel(), m.Barn() ? 0 : int(jobb), vinter, rolle, merke, m.alder}; }
 int Merke(const Katalog& k, const Hjem& hjem) { return Preget(k, hjem).farge; }
 int Merke(const Katalog& k, const Hjem& hjem, const std::vector<int>& opptatt)
 {

@@ -52,6 +52,7 @@ Utseende Fremmed(const Katalog& k, uint32_t slump, const Opphav* o)
 	Smak(k, u, t); return u;
 }
 
+constexpr int LITEN_TIL = 4, STOR_FRA = 8, GRAA_FRA = 44, GRAA_TRINN = 9, RYNKER_FRA = 54; constexpr uint32_t GRAA_ULIKT = 16; // dager
 constexpr uint32_t UTKAST = 150; // så mange utgaver prøves for hver i en gammel bygd. Det skjer bare første gang den åpnes
 static Gener FraTall(const Fast& f, Gener g) { const int* n = f.gener; for (auto* l : {&g.hud, &g.haar, &g.rod, &g.oye, &g.krus, &g.fregner}) for (int& v : *l) v = *n++; return g; }
 
@@ -84,6 +85,13 @@ static bool Dekker(const std::string& hatt) { for (const char* n : {"", "baand",
 static bool Bred(const std::string& hatt) { for (const char* n : {"straa", "filt", "sivhatt", "kronehatt", "sydvest", "papirhatt"}) if (hatt == n) return true; return false; } // hestehalen må sitte under bremmen
 static bool OverHijab(const std::string& hatt) { for (const char* n : {"hjelm", "straa", "sivhatt", "nesehjelm", "vingehjelm", "laerlue", "pannering"}) if (hatt == n) return true; return false; }
 
+// Barn vokser i tre trinn. Voksne får de første grå hårene til ulik tid, og er hvite når de er gamle
+static void Alder(Drakt& d, const Utseende& u, const Kledning& q)
+{
+	if (q.alder < 0) return; if (q.barn) { d.vekst = q.alder < LITEN_TIL ? 0 : q.alder < STOR_FRA ? 1 : 2; return; }
+	const int fra = GRAA_FRA + int(Bland(u.fro, 0x47u) % GRAA_ULIKT); d.graa = q.alder < fra ? 0 : q.alder < fra + GRAA_TRINN ? 35 : 75; d.rynker = q.alder >= RYNKER_FRA;
+}
+
 Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 {
 	Drakt d; const Fast* f = q.barn ? nullptr : k.FinnFast(u.fast); const std::string& stil = Stilen(k, u).navn; const unsigned hvem = q.barn ? q.kvinne ? Jente : Gutt : q.kvinne ? Kvinne : Mann;
@@ -91,7 +99,7 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	const auto Fro = [&](const char* hva) { return Bland(u.fro, Tall(hva)); }; const auto Kast = [&](const char* hva) { return Terning{Fro(hva)}; }; const auto Alt = [](const auto&) { return true; };
 	const auto Farge = [&](Plass p, int v) { d.farge[int(p)] = v; }; const auto Paa = [&](const std::string& n) { if (!n.empty()) d.liv.push_back({n}); };
 	for (const katalog::Kropp& s : k.kropper) if (Kropp(u.g) <= s.til) { d.kropp = q.barn ? 'c' : q.kvinne ? s.kvinne : s.mann; break; }
-	d.hud = Hud(u.g); d.iris = Iris(u.g); d.leppe = d.hud > MORK_HUD ? 0xb83a4c : 0xc8404e; d.fregner = Fregner(u.g); d.foflekk = u.g.foflekk[0] && u.g.foflekk[1]; d.smilehull = u.g.smilehull[0] && u.g.smilehull[1]; d.gammel = q.gammel && !q.barn; d.haar = d.gammel ? Haarfarge::Hvit : utseende::Haar(u.g);
+	d.hud = Hud(u.g); d.iris = Iris(u.g); d.leppe = d.hud > MORK_HUD ? 0xb83a4c : 0xc8404e; d.fregner = Fregner(u.g); d.foflekk = u.g.foflekk[0] && u.g.foflekk[1]; d.smilehull = u.g.smilehull[0] && u.g.smilehull[1]; d.gammel = !q.barn && (q.gammel || q.alder >= familie::ALDER_GAMMEL); Alder(d, u, q); d.haar = d.gammel ? Haarfarge::Hvit : utseende::Haar(u.g);
 	d.ansikt = Del(u, Ansikt::Form, k); d.oye = Del(u, Ansikt::Oye, k); d.bryn = Del(u, Ansikt::Bryn, k); d.nese = Del(u, Ansikt::Nese, k); d.munn = Del(u, Ansikt::Munn, k);
 	const int krus = Krus(u.g); const katalog::Haar h = f ? f->haar : Loddtrekk(k.frisyrer, Fro("frisyre"), hvem, stil, [&](const Frisyre& v) { return (!v.gammel || d.gammel) && krus >= v.fra && krus <= v.til; })->haar;
 	int blikk = 0; const auto Rom = [&](const Valg& v) { return blikk + v.blikk <= BLIKK; }; // så mye oppmerksomhet er det igjen å gi bort
@@ -125,7 +133,7 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 		const Sko& sko = *Loddtrekk(k.sko, Fro("sko"), hvem, stil, Rom); blikk += sko.blikk; Farge(Plass::Sko, sko.farge);
 		if (!q.barn) { Terning a = Kast("armer"); d.venstre = a.Av(std::vector<std::string>{"ned", "hofte", "lomme", "ned"}); d.hoyre = a.Av(std::vector<std::string>{"ned", "ned", "lomme"}); if (skjort && d.venstre == "lomme") d.venstre = "ned"; if (skjort) d.hoyre = "ned"; }
 		// småting, høyst én av hver slags. De trekkes i tilfeldig rekkefølge, så det ikke alltid er de første som får plass
-		std::vector<std::pair<uint32_t, const Ting*>> ting; for (const Ting& v : k.ting) if (Passer(v, hvem, stil) && Terning{Fro(v.navn.c_str())}.Prosent(d.gammel ? v.gammel : v.sjanse)) ting.push_back({Lodd(Fro("ting"), v.navn, 1), &v});
+		std::vector<std::pair<uint32_t, const Ting*>> ting; for (const Ting& v : k.ting) if (Passer(v, hvem, stil) && !(d.kropp == 'c' && d.vekst == 2 && v.gruppe == "leke") && Terning{Fro(v.navn.c_str())}.Prosent(d.gammel ? v.gammel : v.sjanse)) ting.push_back({Lodd(Fro("ting"), v.navn, 1), &v});
 		std::sort(ting.begin(), ting.end(), [](const auto& x, const auto& y) { return x.first > y.first; }); std::vector<std::string> grupper;
 		for (const auto& [n, v] : ting)
 		{

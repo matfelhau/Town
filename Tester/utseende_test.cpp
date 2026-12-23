@@ -127,9 +127,20 @@ static void Lagring(const std::vector<uint8_t>& fil)
 	KREV(FraEndelse("") == Stilling::Vanlig && FraEndelse("_t") == Stilling::Doser && FraEndelse("_x") == Stilling::Skvett, "stilling: endelsene er feil");
 }
 
+static void Alder(const Lager& L)
+{
+	// alder: samme trekk hele livet, og bare lengden, håret og rynkene endrer seg
+	for (uint32_t i = 0; i < 300; ++i)
+	{
+		const Utseende u = Fremmed(K, i * 13u); const bool kv = i % 2; int hoyde = 0, graa = 0; Drakt for_;
+		for (int alder : {0, 4, 8}) { Kledning q{kv, true}; q.alder = alder; const Drakt d = Kle(K, u, q); const Bilde b = L.Tegn(d, Stilling::Vanlig); KREV(b.h > hoyde, "alder: barnet vokser ikke"); hoyde = b.h; KREV(b.foty <= 73 && int(b.rgba.size()) == b.b * b.h * 4, "alder: feil størrelse"); if (alder) KREV(d.ansikt == for_.ansikt && d.oye == for_.oye && d.haar == for_.haar && d.foran == for_.foran && d.hud == for_.hud, "alder: barnet fikk andre trekk"); for_ = d; }
+		for (int alder = 12; alder < 100; alder += 4) { Kledning q{kv}; q.alder = alder; const Drakt d = Kle(K, u, q); const int g = d.gammel ? 100 : d.graa; KREV(g >= graa && (alder >= 44 || !g) && (alder < 72) == !d.gammel, "alder: feil hårfarge"); graa = g; if (alder > 12) KREV(d.nese == for_.nese && d.munn == for_.munn && d.iris == for_.iris && d.farge[int(Plass::Topp)] == for_.farge[int(Plass::Topp)], "alder: den voksne ble en annen"); for_ = d; }
+	}
+}
+
 int main()
 {
 	std::ifstream f("Content/Bilder/deler.bin", std::ios::binary); const std::vector<uint8_t> d((std::istreambuf_iterator<char>(f)), {}); Lager L; if (!L.Les(d.data(), d.size())) { std::cout << "FEIL: kan ikke lese Content/Bilder/deler.bin\n"; return 1; }
 	{ std::ifstream t("Content/Bilder/folk.txt", std::ios::binary); const std::string tekst((std::istreambuf_iterator<char>(t)), {}); if (!K.Les(tekst)) { std::cout << "FEIL: " << K.feil << "\n"; return 1; } Passer(tekst); }
-	Arv(); Klaer(L); Roller(L); Lagring(d); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("UTSEENDE OK")) << "\n"; return feil != 0;
+	Arv(); Alder(L); Klaer(L); Roller(L); Lagring(d); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("UTSEENDE OK")) << "\n"; return feil != 0;
 }
