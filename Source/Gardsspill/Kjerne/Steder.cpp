@@ -9,17 +9,18 @@ namespace gard::steder
 static uint32_t Hakk(uint32_t fro, int x, int y, uint32_t lag) { uint32_t h = fro * 374761393u + uint32_t(x) * 668265263u + uint32_t(y) * 2246822519u + lag * 3266489917u; h = (h ^ (h >> 15)) * 2654435761u; h = (h ^ (h >> 13)) * 3266489917u; return h ^ (h >> 16); }
 static int Ned(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
 
-struct Data { const char* navn; const char* om; int b, h; };
+struct Data { const char* navn; const char* om; const char* funnet; int b, h, langt; }; // langt: så mye lenger unna enn vanlig land det synes
 static const Data DATA[SLAG] = {
-	{"Wild bee tree", "An old tree full of bees. The honey never goes bad.", 1, 1},
-	{"Shipwreck", "A broken ship on the sand, with things from far away.", 4, 2},
-	{"Frozen ship", "A whole ship, stuck in the ice for longer than anyone can remember.", 4, 3},
-	{"Giant bones", "The bones of an animal bigger than any house.", 5, 3},
-	{"Hot spring", "Warm water between black stones. Tired people feel well again here.", 3, 2},
-	{"Crystal hollow", "Crystals that glow in the dark, all by themselves.", 3, 2},
-	{"Driftwood", "The storm left planks and barrels on the beach.", 1, 1}};
+	{"Wild bee tree", "An old tree full of bees. The honey never goes bad.", "an old tree full of bees", 1, 1, 0},
+	{"Shipwreck", "A broken ship on the sand, with things from far away.", "a shipwreck", 4, 2, 12},
+	{"Frozen ship", "A whole ship, stuck in the ice for longer than anyone can remember.", "a ship frozen in the ice", 4, 3, 24},
+	{"Giant bones", "The bones of an animal bigger than any house.", "the bones of a giant animal", 5, 3, 18},
+	{"Hot spring", "Warm water between black stones. Tired people feel well again here.", "a hot spring", 3, 2, 18},
+	{"Crystal hollow", "Crystals that glow in the dark, all by themselves.", "a hollow full of crystals", 3, 2, 8},
+	{"Driftwood", "The storm left planks and barrels on the beach.", "driftwood on the beach", 1, 1, 0}};
 void Storrelse(Slag s, int& b, int& h) { b = DATA[int(s)].b; h = DATA[int(s)].h; }
-const char* Navn(Slag s) { return DATA[int(s)].navn; } const char* Om(Slag s) { return DATA[int(s)].om; }
+int Synes(Slag s) { return DATA[int(s)].langt; }
+const char* Navn(Slag s) { return DATA[int(s)].navn; } const char* Om(Slag s) { return DATA[int(s)].om; } const char* Funnet(Slag s) { return DATA[int(s)].funnet; }
 const char* Navn(Sjelden s) { static const char* const N[SJELDNE] = {"Honey", "Shells", "Old tools", "Bone", "Crystal"}; return N[int(s)]; }
 const char* Tegning(Biom b, int side)
 {
@@ -99,35 +100,48 @@ void Verden::Se(int x, int y, int syn, int dag, int hvem)
 {
 	for (auto& [nr, p] : poster) if (p.sett < 0)
 	{
-		int b, h; Storrelse(p.sted.slag, b, h); const int dx = std::max({0, p.sted.x - x, x - p.sted.x - b + 1}), dy = std::max({0, p.sted.y - y, y - p.sted.y - h + 1}); if (dx > syn || dy > syn || dx * dx + dy * dy > syn * syn) continue;
+		int b, h; Storrelse(p.sted.slag, b, h); const int dx = std::max({0, p.sted.x - x, x - p.sted.x - b + 1}), dy = std::max({0, p.sted.y - y, y - p.sted.y - h + 1}), n = syn + Synes(p.sted.slag); if (dx > n || dy > n || dx * dx + dy * dy > n * n) continue;
 		p.sett = dag; nyheter.push_back({Nyhet::Sett, nr, p.sted.biom, 0, hvem});
 	}
 }
 
 int Verden::Paa(int x, int y) const { for (const auto& [nr, p] : poster) { int b, h; Storrelse(p.sted.slag, b, h); if (x >= p.sted.x && y >= p.sted.y && x < p.sted.x + b && y < p.sted.y + h) return nr; } return 0; }
 
+bool Verden::Nytt(int nr, int dag, int hvem) const
+{
+	const auto i = poster.find(nr); if (i == poster.end()) return false;
+	const Post& p = i->second; if (p.undersokt < 0) return true;
+	if (p.sted.slag == Slag::Bier) return dag - p.undersokt >= HONNING_IGJEN;
+	if (p.sted.slag != Slag::Kilde) return false;
+	const auto j = p.hvilt.find(hvem); return j == p.hvilt.end() || dag - j->second >= HVILE;
+}
+
+void Verden::Finnes(int nr, bool finnes) { if (finnes) return; poster.erase(nr); for (auto& [c, n] : celler) if (n == nr) n = 0; std::erase_if(nyheter, [&](const Nyhet& n) { return n.sted == nr; }); }
+
+void Verden::Let(int x, int y) // cellene rundt, nærmest først
+{
+	if (!leter.empty()) return;
+	const Celle c = Cellen(x, y); for (int b = -KARTLETER; b <= KARTLETER; ++b) for (int a = -KARTLETER; a <= KARTLETER; ++a) if (Mulig(c.first + a, c.second + b)) if (const auto i = celler.find({c.first + a, c.second + b}); i == celler.end() || (i->second && !poster.at(i->second).Kjent())) leter.push_back({c.first + a, c.second + b});
+	const auto langt = [&](const Celle& a) { const int u = (a.first * CELLE + CELLE / 2 + 1) * FELTB - x, v = (a.second * CELLE + CELLE / 2 + 1) * FELTH - y; return u * u + v * v; }; std::stable_sort(leter.begin(), leter.end(), [&](const Celle& a, const Celle& b) { return langt(a) < langt(b); });
+}
+
 Funn Verden::Undersok(int nr, int dag, int hvem)
 {
-	Funn f; const auto i = poster.find(nr); if (i == poster.end()) return f;
+	Funn f; const auto i = poster.find(nr); if (i == poster.end() || !Nytt(nr, dag, hvem)) return f;
 	Post& p = i->second; if (p.sett < 0) p.sett = dag;
-	const uint32_t h = Hakk(fro, p.sted.x, p.sted.y, 302); const int mer = int(h >> 8 & 3); const bool ny = p.undersokt < 0;
+	const uint32_t h = Hakk(fro, p.sted.x, p.sted.y, 302); const int mer = int(h >> 8 & 3); 
 	switch (p.sted.slag)
 	{
-	case Slag::Bier: if (ny || dag - p.undersokt >= HONNING_IGJEN) { f.noe = true; f.sjeldne[Honning] = 3 + mer; } break;
-	case Slag::Vrak: if (ny) { f.noe = true; f.ved = 12 + 2 * mer; f.sjeldne[Skjell] = 2 + mer; f.sjeldne[Verktoy] = 1; } break;
-	case Slag::Skute: if (ny) { f.noe = f.kart = true; f.ved = 6; f.sjeldne[Verktoy] = 2 + mer; } break;
-	case Slag::Knokler: if (ny) { f.noe = true; f.sjeldne[Bein] = 6 + 2 * mer; } break;
-	case Slag::Kilde: if (const auto j = p.hvilt.find(hvem); j == p.hvilt.end() || dag - j->second >= HVILE) { f.noe = f.frisk = true; p.hvilt[hvem] = dag; } break;
-	case Slag::Krystaller: if (ny) { f.noe = true; f.sjeldne[Krystall] = 4 + mer; f.stein = 4; } break;
-	case Slag::Drivgods: if (ny) { f.noe = true; f.ved = 4 + 2 * mer; f.sjeldne[Skjell] = int(h & 1); } break;
+	case Slag::Bier: f.sjeldne[Honning] = 3 + mer; break;
+	case Slag::Vrak: f.ved = 12 + 2 * mer; f.sjeldne[Skjell] = 2 + mer; f.sjeldne[Verktoy] = 1; break;
+	case Slag::Skute: f.kart = true; f.ved = 6; f.sjeldne[Verktoy] = 2 + mer; break;
+	case Slag::Knokler: f.sjeldne[Bein] = 6 + 2 * mer; break;
+	case Slag::Kilde: f.frisk = true; p.hvilt[hvem] = dag; break;
+	case Slag::Krystaller: f.sjeldne[Krystall] = 4 + mer; f.stein = 4; break;
+	case Slag::Drivgods: f.ved = 4 + 2 * mer; f.sjeldne[Skjell] = int(h & 1); break;
 	}
-	if (!f.noe) return f;
-	p.undersokt = dag; nyheter.push_back({Nyhet::Undersokt, nr, p.sted.biom, 0, hvem});
-	if (f.kart && leter.empty()) // cellene rundt, nærmest først
-	{
-		const Celle c = Cellen(p.sted.x, p.sted.y); for (int y = -KARTLETER; y <= KARTLETER; ++y) for (int x = -KARTLETER; x <= KARTLETER; ++x) if ((x || y) && Mulig(c.first + x, c.second + y)) leter.push_back({c.first + x, c.second + y});
-		const auto langt = [&](const Celle& a) { const int x = (a.first - c.first) * FELTB, y = (a.second - c.second) * FELTH; return x * x + y * y; }; std::stable_sort(leter.begin(), leter.end(), [&](const Celle& a, const Celle& b) { return langt(a) < langt(b); });
-	}
+	f.noe = true; p.undersokt = dag; nyheter.push_back({Nyhet::Undersokt, nr, p.sted.biom, 0, hvem});
+	if (f.kart) Let(p.sted.x, p.sted.y);
 	return f;
 }
 

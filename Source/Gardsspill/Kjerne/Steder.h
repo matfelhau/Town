@@ -18,7 +18,7 @@ constexpr int SLAG = 7;
 enum Sjelden : int { Honning, Skjell, Verktoy, Bein, Krystall, SJELDNE };          // varer bygda ikke har ennå. Den som kobler inn, bestemmer hva de brukes til
 constexpr int CELLE = 4;                        // stedene ligger høyst ett i hver celle på så mange felt hver vei
 constexpr int FORSOK = 3;                       // så mange felt i cellen prøves før den regnes som tom
-constexpr int TOMME = 40;                       // prosent av cellene som aldri har noe, uansett land
+constexpr int TOMME = 30;                       // prosent av cellene som aldri har noe, uansett land
 constexpr int NAERMEST = 2;                     // felt utenfor startområdet før det første stedet
 constexpr int VEKKER = 260;                     // så nær må noen være før stedet blir til, målt i ruter
 constexpr int KARTLETER = 4;                    // så mange celler unna kan et gammelt kart vise
@@ -28,8 +28,10 @@ constexpr int HVILE = 6;                        // dager før en varm kilde hjel
 constexpr int SIDER = 5;                        // tegninger som må til før boken om et biom er full
 
 struct Sted { Slag slag = Slag::Bier; int x = 0, y = 0; Biom biom = Biom::Skog; }; // øverste venstre rute, i startkartets egne tall
+int Synes(Slag s);                               // master, ribbein og damp synes over trærne, så mange ruter lenger enn vanlig land
 void Storrelse(Slag s, int& b, int& h);          // hvor mange ruter det dekker
-const char* Navn(Slag s); const char* Om(Slag s); const char* Navn(Sjelden s); // på engelsk, slik spilleren ser det
+const char* Navn(Slag s); const char* Om(Slag s); const char* Funnet(Slag s); // Funnet passer etter «found»
+const char* Navn(Sjelden s); // på engelsk, slik spilleren ser det
 const char* Tegning(Biom b, int side);          // dyret eller planten på en side i boken
 
 using Celle = std::pair<int, int>;
@@ -58,8 +60,11 @@ struct Verden
 
 	void Vekk(int x, int y);                     // noen er her. Billig nok til å kalles ofte
 	bool Steg(const Kart& start, int dag);       // gjør litt av arbeidet som venter. false når det ikke er noe
-	void Se(int x, int y, int syn, int dag, int hvem = -1); // hen ser så langt
+	void Se(int x, int y, int syn, int dag, int hvem = -1); // hen ser så langt, og store ting enda lenger
 	int Paa(int x, int y) const;                 // stedet som dekker ruten, eller 0
+	bool Nytt(int nr, int dag, int hvem) const;  // er det noe å hente der for hen nå?
+	void Finnes(int nr, bool finnes);            // false når landet ikke har plass til stedet likevel, som i verdener lagret før stedene kom
+	void Let(int x, int y);                      // et gammelt kart: Steg gir et rykte om det nærmeste stedet ingen vet om
 	Funn Undersok(int nr, int dag, int hvem);    // hen har gått dit og sett nøye etter. Det samme stedet gir ikke det samme to ganger
 	void Tegn(Biom b, int dag, uint32_t kast, int hvem); // en utforsker har vært en dag i biomet
 	bool Trygg(Biom b) const;                    // boken er full: bygda vet hva som er trygt å spise der

@@ -79,6 +79,14 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Boken om dyr og planter:** `Tegn(biom, dag, kast, hvem)` når en utforsker har vært en dag i biomet. Etter fem sider er `Trygg(biom)` sann, og bygda vet hva som er trygt å spise der.
 - Skjermen viser steder med `Kjent()`, og bruker `Navn`, `Om` og `Tegning`, som er på engelsk.
 
+## Sjeldne steder i bygda og på skjermen
+- `Kjerne/Utferd.cpp` kobler `steder` til `Bygd`. Et sted blir en `Ting` med `Slag::Sted` når noen ser det. `mengde` er nummeret i `Bygd::steder.poster`. Ingen kan gå gjennom det, bygge der eller plante der.
+- Når bygda får sin første utforsker, viser et gammelt kart det nærmeste stedet. Store ting synes på langt hold, og landet rett rundt dem blir kjent. En utforsker uten eget mål går dit.
+- Den som undersøker et sted, bærer med seg så mye ved eller stein hen har plass til. Bare det føres som `laget`. De sjeldne tingene telles i `Bygd::funnet` og er ikke varer ennå.
+- Hendelsene er `Sted`, `Undersokt`, `Kart` og `Bok`. `sted` er `steder::Slag`, og `funn` er det hen fant, eller retningen på kartet.
+- I lagringen står det mellom folkene og merket `LUFT`, bak merket `LANGT`. Nummeret på lagringen er ikke endret. Lagringer uten merket lastes som før.
+- Bildene lages av `Verktoy/steder.js`: `sted_*` med `_v` for snø, `baat`, `baat_1` og `baat_2` med fotpunktet i vannlinja, og `i_*` for tingene fra stedene og øyene. Båten er tegnet, men ingen bruker den ennå.
+
 ## Øyer og båter (U7)
 - Øyene ligger i havet der det er langt til land, og følger av landet. `LagOyer(start, fx, fy)` i `Kart.h` gir dem som har midten i feltet, i startkartets egne tall. De fleste kan ikke nås til fots.
 - `Kjerne/Seilas.*` (`gard::seilas`) kjenner ikke `Bygd`. Bygda skal ha én `Flaate` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`.

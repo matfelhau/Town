@@ -47,6 +47,7 @@ void ASkog::TegnKart()
 	P->Tekst(TEXT("Map"), H + FVector2D(0, -21), Farge(Gull), 1.5); P->Tekst(TEXT("Click to go there. H goes home, M closes the map"), H + FVector2D(S.X, -18), Farge(Krem, 0.8f), 1.0, 1.0);
 	const auto Til = [&](FVector2D V) { return H + (V - Forst) * M; }; const auto Prikk = [&](FVector2D V, double Str, uint32 Tone) { const FVector2D Q = Til(V); P->Flate(Q - FVector2D(Str * 0.5 + 1.0), FVector2D(Str + 2.0), Farge(Morkt)); P->Flate(Q - FVector2D(Str * 0.5), FVector2D(Str), Farge(Tone)); };
 	for (const Slag Hva : {Slag::Lager, Slag::Hus, Slag::Baal}) for (const int Id : Bygd.Alle(Hva)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, Hva == Slag::Baal ? 5.0 : 4.0, Hva == Slag::Hus ? 0xe0563c : Hva == Slag::Lager ? 0xc58a4a : Gull); }
+	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, 5.0, 0xb48cff); }
 	for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id)) Prikk(V->Sted, 3.0, 0xffffff);
 	for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Utforsk && F.gaaDit && Kjentland.Contains(FIntPoint(F.ox, F.oy))) Prikk((FVector2D(F.ox, F.oy) + 0.5) * R, 4.0, Rodt); // dit spilleren sendte noen
 	// rammen viser det kameraet ser nå
