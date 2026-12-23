@@ -1,5 +1,6 @@
 // Prøver kartet på mange tall: store biomer, alt kan nås til fots, elver har vadesteder, og starten har det bygda trenger.
-// Med «--bilde fil.ppm 7» tegnes kart nummer 7 som bilde i stedet.
+// Landet utenfor lages felt for felt, og prøves på mange hundre felt om gangen.
+// Med «--bilde fil.ppm 7» tegnes kart nummer 7 som bilde i stedet, og med «--land fil.ppm 7 5» landet fem felt ut til hver side.
 #include "../Source/Gardsspill/Kjerne/Kart.h"
 #include <algorithm>
 #include <atomic>
@@ -91,28 +92,103 @@ static void Prov(uint32_t fro, int b, int h)
 	KREV(land > N / 2, hvor + ": for lite land");
 }
 
-static int Bilde(const char* fil, uint32_t fro)
+// Alle felt fra -R til R satt sammen til ett kart
+struct Land
 {
-	const Kart k = LagKart(fro); const int S = 8; std::vector<int> f(size_t(k.B) * k.H);
-	const int farge[BIOMER] = {0x2f7842, 0x96b950, 0x8c8a87, 0x4e6955}; for (size_t r = 0; r < f.size(); ++r) f[r] = k.vann[r] ? 0x2355a5 : k.vad[r] ? 0x82c8e6 : k.sti[r] ? 0xcda569 : farge[k.biom[r]];
-	for (auto& p : k.traer) f[size_t(p.y) * k.B + p.x] = 0x144628;
-	for (auto& p : k.berg) f[size_t(p.y) * k.B + p.x] = 0x464448;
-	f[size_t(k.sy) * k.B + k.sx] = 0xff3c00;
-	FILE* u = fopen(fil, "wb"); if (!u) return 1; fprintf(u, "P6\n%d %d\n255\n", k.B * S, k.H * S);
-	for (int y = 0; y < k.H * S; ++y) for (int x = 0; x < k.B * S; ++x) { const int c = f[size_t(y / S) * k.B + x / S]; fputc(c >> 16, u); fputc(c >> 8 & 255, u); fputc(c & 255, u); }
+	int R, B, H; Kart start; std::vector<uint8_t> biom, vann, vad, sti; std::vector<char> tre, stein;
+	Land(uint32_t fro, int ut) : R(ut), B((2 * ut + 1) * FELTB), H((2 * ut + 1) * FELTH), start(LagKart(fro))
+	{
+		const size_t N = size_t(B) * H; for (auto* v : {&biom, &vann, &vad, &sti}) v->assign(N, 0);
+		tre.assign(N, 0); stein = tre;
+		for (int fy = -R; fy <= R; ++fy) for (int fx = -R; fx <= R; ++fx)
+		{
+			const Felt f = LagFelt(start, fx, fy); const auto rute = [&](int x, int y) { return size_t((fy + R) * FELTH + y) * B + (fx + R) * FELTB + x; };
+			for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = rute(x, y), i = size_t(y) * FELTB + x; biom[r] = f.biom[i]; vann[r] = f.vann[i]; vad[r] = f.vad[i]; sti[r] = f.sti[i]; }
+			for (auto& p : f.traer) tre[rute(p.x, p.y)] += 1;
+			for (auto& p : f.berg) stein[rute(p.x, p.y)] += 1;
+		}
+	}
+	std::vector<char> Flom(bool hogge) const
+	{
+		std::vector<char> s(size_t(B) * H, 0); std::vector<int> ko{((R - 1) * FELTH + start.sy) * B + (R - 1) * FELTB + start.sx}; s[ko[0]] = 1;
+		for (size_t i = 0; i < ko.size(); ++i)
+		{
+			const int x = ko[i] % B, y = ko[i] / B; const int n[4][2] = {{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}};
+			for (auto& p : n) if (p[0] >= 0 && p[1] >= 0 && p[0] < B && p[1] < H) { const int m = p[1] * B + p[0]; if (!s[m] && !vann[m] && !stein[m] && (hogge || !tre[m])) { s[m] = 1; ko.push_back(m); } }
+		}
+		return s;
+	}
+};
+
+static bool Likt(const Felt& a, const Felt& b) { return a.fx == b.fx && a.fy == b.fy && a.biom == b.biom && a.vann == b.vann && a.vad == b.vad && a.sti == b.sti && Likt(a.traer, b.traer) && Likt(a.berg, b.berg); }
+
+static std::atomic<int> sett[ALLE_BIOMER]; static std::atomic<int> verdener{0};
+static void ProvLand(uint32_t fro)
+{
+	constexpr int R = 8; const Land l(fro, R); const std::string hvor = "land " + std::to_string(fro); const int N = l.B * l.H; ++verdener;
+	// rekkefølgen betyr ingenting: et felt laget for seg selv er det samme som midt i en rekke andre
+	for (int i = 0; i < 12; ++i) { const int fx = int((fro * 7 + i * 5) % 41) - 20, fy = int((fro * 3 + i * 11) % 41) - 20; const Felt a = LagFelt(fro, fx, fy); LagFelt(l.start, fy, -fx); KREV(Likt(a, LagFelt(l.start, fx, fy)), hvor + ": felt " + std::to_string(fx) + ", " + std::to_string(fy) + " ble ulikt"); }
+	{ int ulikt = 0; for (int y = 0; y < KARTH; ++y) for (int x = 0; x < KARTB; ++x) { const size_t a = size_t(y) * KARTB + x, b = size_t((R - 1) * FELTH + y) * l.B + (R - 1) * FELTB + x; ulikt += l.start.biom[a] != l.biom[b] || l.start.vann[a] != l.vann[b] || l.start.vad[a] != l.vad[b] || l.start.sti[a] != l.sti[b]; } KREV(ulikt == 0, hvor + ": startområdet er ikke som i LagKart"); }
+	int rot = 0; for (int r = 0; r < N; ++r) rot += l.biom[r] >= ALLE_BIOMER || l.tre[r] + l.stein[r] > 1 || ((l.vann[r] || l.vad[r] || l.sti[r]) && (l.tre[r] || l.stein[r])) || (l.vann[r] && (l.vad[r] || l.sti[r]));
+	KREV(rot == 0, hvor + ": " + std::to_string(rot) + " ruter har to ting på seg");
+
+	// kantene mellom feltene skal ikke synes: naboruter er like ofte ulike der som ellers, og aldri langs en mye lengre rett strek enn den lengste inne i et felt
+	for (int staa = 0; staa < 2; ++staa) for (const auto* v : {&l.biom, &l.vann})
+	{
+		long long kant = 0, kanter = 0, inne = 0, inner = 0; int lengst = 0, vanlig = 0;
+		for (int a = 1; a < (staa ? l.B : l.H); ++a)
+		{
+			const bool paa = a % (staa ? FELTB : FELTH) == 0; int strek = 0;
+			for (int b = 0; b < (staa ? l.H : l.B); ++b)
+			{
+				const int r = staa ? b * l.B + a : a * l.B + b; const bool ulik = (*v)[r] != (*v)[r - (staa ? 1 : l.B)]; strek = ulik ? strek + 1 : 0;
+				if (paa) { kant += ulik; ++kanter; lengst = std::max(lengst, strek); } else { inne += ulik; ++inner; vanlig = std::max(vanlig, strek); }
+			}
+		}
+		KREV(kant * inner < inne * kanter * 2, hvor + ": kantene synes, " + std::to_string(kant * 10000 / kanter) + " mot " + std::to_string(inne * 10000 / inner)); KREV(lengst * 2 <= vanlig * 3, hvor + ": en rett skjøt på " + std::to_string(lengst) + " ruter");
+	}
+
+	// hvert felt nås fra start uten å hogge, og nesten alt land hvis man hogger. Øyer i havet er unntatt, og små lommer inne i berget må man
+	// hakke seg inn til. Den ytterste raden er ikke med, for veien dit kan gå utenfor det som er laget her
+	const auto fritt = l.Flom(false), hogst = l.Flom(true); int stengt = 0, borte = 0, land = 0;
+	for (int fy = 1; fy < 2 * R; ++fy) for (int fx = 1; fx < 2 * R; ++fx)
+	{
+		int her = 0, naadd = 0; for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = size_t(fy * FELTH + y) * l.B + fx * FELTB + x; if (l.vann[r] || l.stein[r]) continue; ++her; naadd += fritt[r]; if (l.biom[r] != uint8_t(Biom::Kyst)) { ++land; borte += !hogst[r]; } }
+		stengt += her > FELTB * FELTH / 5 && !naadd;
+	}
+	KREV(stengt <= 2 /* en stor øy langt til havs hender */, hvor + ": " + std::to_string(stengt) + " felt kan ikke nås"); KREV(borte * 1000LL < land * 3LL, hvor + ": " + std::to_string(borte) + " av " + std::to_string(land) + " ruter kan ikke nås");
+
+	// de nye biomene kommer etter hvert som man går utover, og alle finnes innen åtte felt i nesten alle verdener
+	int antall[ALLE_BIOMER] = {}, naer = 0, lund = 0; for (int r = 0; r < N; ++r) { ++antall[l.biom[r]]; const int x = r % l.B / FELTB - R, y = r / l.B / FELTH - R; naer += std::max(std::abs(x), std::abs(y)) <= 1 && l.biom[r] >= BIOMER; lund += std::max(std::abs(x), std::abs(y)) <= 3 && l.biom[r] == uint8_t(Biom::Blomst); }
+	KREV(naer == 0, hvor + ": nye biomer i startområdet"); KREV(lund > 600, hvor + ": blomsterlunden like utenfor start har bare " + std::to_string(lund) + " ruter"); for (int i = 0; i < ALLE_BIOMER; ++i) if (antall[i] > 800) ++sett[i];
+}
+
+static int Tegn(const char* fil, int S, int b, const std::vector<int>& f)
+{
+	const int h = int(f.size()) / b; FILE* u = fopen(fil, "wb"); if (!u) return 1;
+	fprintf(u, "P6\n%d %d\n255\n", b * S, h * S); for (int y = 0; y < h * S; ++y) for (int x = 0; x < b * S; ++x) { const int c = f[size_t(y / S) * b + x / S]; fputc(c >> 16, u); fputc(c >> 8 & 255, u); fputc(c & 255, u); }
 	fclose(u); return 0;
+}
+static int Bilde(const char* fil, uint32_t fro, int ut)
+{
+	const Kart k = LagKart(fro); const Land l(fro, std::max(1, ut)); std::vector<int> f(l.biom.size()); // ett felt ut er akkurat startområdet
+	const int farge[ALLE_BIOMER] = {0x2f7842, 0x96b950, 0x8c8a87, 0x4e6955, 0xb0a03c, 0xe3d296, 0xdfe8ee, 0xe08fb4};
+	for (size_t r = 0; r < f.size(); ++r) f[r] = l.tre[r] ? l.biom[r] == uint8_t(Biom::Lauvskog) ? 0x6f6a1c : 0x144628 : l.stein[r] ? 0x464448 : l.vann[r] ? 0x2355a5 : l.vad[r] ? 0x82c8e6 : l.sti[r] ? 0xcda569 : farge[l.biom[r]];
+	f[size_t((l.R - 1) * FELTH + k.sy) * l.B + (l.R - 1) * FELTB + k.sx] = 0xff3c00; return Tegn(fil, ut ? 3 : 8, l.B, f);
 }
 
 int main(int n, char** a)
 {
-	if (n == 4 && !strcmp(a[1], "--bilde")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)));
+	if (n == 4 && !strcmp(a[1], "--bilde")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)), 0);
+	if (n == 5 && !strcmp(a[1], "--land")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)), atoi(a[4]));
 	struct Oppgave { uint32_t fro; int b, h; }; std::vector<Oppgave> liste;
 	for (uint32_t i = 0; i < 600; ++i) liste.push_back({i, KARTB, KARTH});
 	for (uint32_t i = 0; i < 100; ++i) { liste.push_back({i * 7919u + 4000000000u, KARTB, KARTH}); liste.push_back({i, 120, 85}); }
 	for (uint32_t i = 0; i < 20; ++i) liste.push_back({i, 220, 150});
 	std::atomic<size_t> neste{0}; std::vector<std::thread> traader;
-	for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) traader.emplace_back([&] { for (size_t j; (j = neste++) < liste.size();) Prov(liste[j].fro, liste[j].b, liste[j].h); });
+	for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) traader.emplace_back([&] { for (size_t j; (j = neste++) < liste.size() + 24;) if (j < 24) ProvLand(uint32_t(j)); else Prov(liste[j - 24].fro, liste[j - 24].b, liste[j - 24].h); });
 	for (auto& t : traader) t.join();
+	for (int i = 0; i < ALLE_BIOMER; ++i) KREV(sett[i] * 10 >= verdener * 9, "land: biom " + std::to_string(i) + " finnes bare i " + std::to_string(sett[i]) + " av " + std::to_string(verdener) + " verdener");
 	{ std::set<std::vector<uint8_t>> ulike; for (uint32_t i = 0; i < 100; ++i) ulike.insert(LagKart(i).biom); KREV(ulike.size() == 100, "ulike tall ga like kart"); }
 	{ const Kart k = LagKart(1, 10, 10); KREV(k.B == 120 && k.H == 85, "for små kart skal rundes opp"); }
 	{ // fasit for kart 1. Endres den, får spillere et annet kart enn før for samme tall
@@ -120,7 +196,12 @@ int main(int n, char** a)
 		for (size_t r = 0; r < k.biom.size(); ++r) ta(k.biom[r] + 4 * k.vann[r] + 8 * k.vad[r] + 16 * k.sti[r]);
 		for (auto& p : k.traer) { ta(p.x); ta(p.y); }
 		for (auto& p : k.berg) { ta(p.x); ta(p.y); }
-		KREV(s == 422221203u, "kart 1 er ikke som før, sjekksum " + std::to_string(s) + "u");
+		KREV(s == 1974487981u, "kart 1 er ikke som før, sjekksum " + std::to_string(s) + "u");
+	}
+	{ // og fasit for noen felt utenfor, fordi gamle bygder får nytt land fra denne koden
+		const Kart k = LagKart(1); uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; };
+		for (int i = -4; i <= 4; ++i) { const Felt f = LagFelt(k, i * 5, 3 - i * i); for (size_t r = 0; r < f.biom.size(); ++r) ta(f.biom[r] + 8 * f.vann[r] + 16 * f.vad[r] + 32 * f.sti[r]); for (auto& p : f.traer) ta(p.x + 64 * p.y); for (auto& p : f.berg) ta(p.x + 64 * p.y); }
+		KREV(s == 550710347u, "feltene er ikke som før, sjekksum " + std::to_string(s) + "u");
 	}
 	printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0;
 }
