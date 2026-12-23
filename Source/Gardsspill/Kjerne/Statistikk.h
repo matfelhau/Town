@@ -28,7 +28,7 @@ enum : int
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; };
 const std::vector<Rekke>& Rekker();
-const char* Varenavn(int v); inline bool Mat(int v) { return v == FISK || v == KAAL; }
+const char* Varenavn(int v); inline bool Mat(int v) { return v == FISK || v == KAAL || v == BAER; }
 
 // Det én person har gjort siden statistikken begynte å følge med
 struct Ferd

@@ -39,9 +39,20 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - `GiJobb` og `GiOppgave` gir `false` for barn. `Ada` og `Edda` er de eneste gamle, og blir ikke foreldre.
 
 ## Det store kartet slik det er laget (B2)
-- Lagringen er `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
+- Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
-- `Kjent(x, y)` sier om noen har sett ruten. Den er sann for hele kartet til U2 er inne. Tegn og klikk bare på det som er kjent.
+- `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
+
+## Landet som vokser slik det er laget (U2)
+- `NyVerden(fro, 41)` starter en verden med ramme på 41 x 41 felt, og startområdet i midten. `NyVerden(fro)` er som før: 144 x 102 ruter der alt er kjent. `Vokser()` skiller dem. Koden ligger i `Kjerne/Land.cpp`.
+- **Tegn og klikk bare på det som er `Kjent`.** Ukjent land kan ha ting i seg, eller ikke være laget ennå, og da er ruten skog uten vann. Gå aldri over hele rammen: finn rutene fra det kameraet ser.
+- Ukjent land er stengt for alle, så `Fri` er usann der. Hytter kan ikke settes der, og `Skogen` teller bare trær noen har sett. Folk ser 11 ruter rundt seg når de går, og 24 ruter rundt bålet er kjent fra starten.
+- `Jobb::Utforsk` («Explore») gis med `GiJobb`, eller med `GiOppgave` på en ukjent rute. Da går personen mot stedet. Den som utforsker, er hjemme igjen før natten.
+- Nye grunner: `AltSett`, `ForLangt` og `ForSent`.
+- `Hendelse::Land` kommer første gang noen ser et biom. `biom` sier hvilket, `folk` hvem som så det, og `x, y` hvor.
+- Høyst ett felt lages i hvert tikk, på hovedtråden. Alle ting i det kommer i `Endret` som nye.
+- Lagringen er `GARD9`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
 
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
@@ -88,13 +99,21 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Skjult gjerningsperson:** `Mord` har `a` lik -1 når ingen vet hvem. Vis aldri `Sak::skyldig` på skjermen før `avslort` er sann. `Mistenkte` er trygg å vise.
 - **Oppgjøret:** `stemmer` sier hva hver voksen mente og hvorfor. Den som soner (`Soner`), skal jobbe for fellesskapet.
 
+## Sorg og hevn etter krig slik reglene er laget
+- `Kjerne/Hevn.*` (`gard::hevn`) er bygdas side: hvem som er sint på en by, og på en bestemt fiende der. Den kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda lagrer én `Hevner` med `Skriv` og `Les`. Fiendens side ligger hos krigen.
+- **Etter et slag:** kall `EtterSlag` med de døde, før `person::Dode` og før de tas ut av bygda, for den bruker vennskapet til dem. Kall så `Dode` for sorgen, og `Borte` for de døde. `Tap::av` er `{fro, nr}` til den som gjorde det, og `nr` 0 når ingen så det. Da får byen skylden.
+- **Skam:** `Skam` når en av våre drepte noen forsvarsløse. Folk mister tilliten til den som gjorde det, bortsett fra dem som selv vil ha hevn over byen. Uvennskapet ligger i `Person`, så `Feide` tar det videre hvis det vokser.
+- **Hver morgen:** `NyMorgen`. Et barn som mistet en forelder, glemmer aldri, og sverger hevn den dagen det blir voksen.
+- **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
+- **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
+
 ## Andre byer slik reglene er laget (N2)
 - `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
 - **Innbyggerne er bestemte personer:** `Innbygger` har fødebyen (`fro` og `biom`), et nummer som aldri brukes om igjen, og alder. De beholder det når de flytter, reiser eller blir med i en flokk. Navn, utseende og personlighet regnes ut av `Kjerne/Folkelag.*` når noen skal vises. `Nyhet::hvem` sier hvem som kom.
 - **Sant og kjent:** `By` er det som er sant, og `Vet` er det spilleren sist fikk vite, med dagen. Skjermen viser bare `Vet`, nyhetene og flokker der `sett` er sann. Kall `Se` når byen er synlig, og `SeFlokk` når en flokk er det. De gir `true` første gang, og da lager bygda selv `Funnet` eller `Paavei`.
 - **Varer:** `Mat` er fisk og kål under ett. `Nyhet::gods` er det bygda får, eller mister når tallet er under 0, og bygda fører det som `laget` og `brukt`. `Handler` og `Krever` er bare spørsmål: der flyttes ingenting før `TaImot` eller `Betal` gir `true`. Da, og når `Gave`, `Handle` eller `SluttFred` gir `true`, tar bygda varene ut av lageret.
-- **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med, og `MINST_FOLK` voksne overlever alltid et angrep på bygda.
+- **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med i en flokk, men kan bli rammet når bygda blir angrepet (`Nyhet::uskyldige`). `MINST_FOLK` voksne overlever alltid et angrep på bygda.
 - **Varsel:** ingen krever noe det første året. Et angrep kommer alltid etter et krav, minst `FRIST` + 1 dager senere. Betaling gir ett år uten nye krav fra den byen.
 - **Slag på kartet:** når `Bygda::kart` er sann, gjør ikke modulen opp slag der bygda er med. Den sender `Angriper` med hvem som kom, og flokken venter til bygda melder utfallet med `Avgjort`. Bygda utkjemper slaget med `Kjerne/Herjing.*`. Slag mellom andre byer, og slag ingen ser, regnes fortsatt ut på et øyeblikk, og da brenner det også hus.
 - `x` og `y` regnes fra hjørnet av startområdet, som i `LagFelt`, og kan være negative. Den som setter byen på kartet, må hoppe over trær og berg der.
@@ -121,10 +140,19 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 ## Angrep på kartet (N5, modulen)
 - `Kjerne/Herjing.*` (`gard::herjing`) kjenner verken `Bygd` eller `Nabo`. Den som starter et slag, tar et utsnitt av kartet, setter `Flate` for hver rute, legger inn `Kar`, `Hus`, `Lager` og mur, kaller `Start` og så `Tikk` ti ganger i sekundet til `ferdig`. Lagre slaget med `Skriv` og `Les`.
 - **Angriperne:** noen slåss, noen tenner på hus, og resten bærer varer ut av lageret og løper. De river muren hvis de ikke kommer rundt. De snur når en tredel er falt, eller når det ikke er mer å ta.
-- **De som bor der:** hver gjør det `mot` tilsier: slåss, slukker, hjelper sårede eller gjemmer seg i et hus som ikke brenner. `ordre` er det spilleren ber om. Den som `nekter`, slåss aldri. Barn og gamle gjemmer seg, og ingen går løs på dem.
+- **De som bor der:** hver gjør det `mot` tilsier: slåss, slukker, hjelper sårede eller gjemmer seg i et hus som ikke brenner. `ordre` er det spilleren ber om. Den som `nekter`, slåss aldri. Barn og gamle gjemmer seg, og de voksne følger dem i sikkerhet først. De kan bli rammet når angriperne bryter seg inn der de gjemmer seg eller huset brenner. `grusom` avgjør hvem som gjør det, og `skaan` er beskjeden om å la dem være. En angriper som ikke vil være med på det, går hjem.
+- **Slik vises det:** aldri at et barn blir rammet. Figuren blir borte, og beskjeden, sorgen og graven forteller det.
 - **Tap:** den som faller, dør med en gang eller ligger såret og dør hvis ingen hjelper. Sårede fiender som blir hjulpet, er fanger. `minst` er hvor mange voksne som aldri dør. `Resultat` gir hvem det gjaldt, det som ble stjålet, og husene som er nede.
+- **Hvem gjorde det:** `Utfall::drap` har offeret, den som gjorde det, og om offeret var barn eller gammel. Bygda gir det videre til `hevn` (våre følelser) og til `nabo::Avgjort` (`gjort`).
+- **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
+
+## Byggemenyen slik den er laget (L2, trinn 2)
+- En ny bygning er én linje i `Byggverk` i `Tegnehjelp.h`: slag, fane, navn, bilde og en setning om nytten på høyst rundt 45 tegn. Prisen kommer fra `Bygd::Pris`. Fanene ligger i `Byggfaner`, og en fane uten bygninger vises ikke.
+- Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
+- Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
+- Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.

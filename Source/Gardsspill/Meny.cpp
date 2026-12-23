@@ -73,7 +73,7 @@ void FMeny::TilForsiden()
 	S.bSpiller = false; bFramside = true; Apne(ESide::Hjem); Bygd B; bool bFant = false;
 	if (Sett.empty() && Lagrede.IsEmpty() && !Utgaver.empty()) SettNyeste(); // den som aldri har spilt før, har ikke gått glipp av noe
 	for (const FLagret& L : Lagrede) if (L.Kan()) if (const Svar Q = S.Lagring->Hent(L.Fil, B); Q == Svar::Hel || Q == Svar::Reserve) { bFant = true; break; }
-	if (bFant) S.Bygd = MoveTemp(B); else S.Bygd.NyDal(static_cast<uint32>(FMath::RandRange(1, 9999)));
+	if (bFant) S.Bygd = MoveTemp(B); else S.Bygd.NyVerden(static_cast<uint32>(FMath::RandRange(1, 9999)), 41);
 	S.Nullstill(false); S.Fart = 0; S.bMeny = true; Steg(0.0); S.Kamera = S.Kameramal; S.Zoom = S.Zoommal * S.Vindu.Y / 1080.0;
 	if (!S.Lagring->Varsel.IsEmpty()) { Si(S.Lagring->Varsel); S.Lagring->Varsel.Reset(); }
 }
@@ -114,7 +114,7 @@ void FMeny::Legg()
 		for (int32 I = Rull; I < FMath::Min(Liste.Num(), Rull + Synlige()); ++I)
 		{
 			const FBoks Q = Rad(I); const double Hx = Q.Sted.X + Q.Str.X;
-			if (Spor != ESpor::Ingen && Sporrad == I) { FKnapp& K = Ny1(JA + I, Hx - 214, Q.Sted.Y + 34, 116, 22, Spor == ESpor::Slett ? TEXT("Yes, delete it") : Spor == ESpor::Over ? TEXT("Yes, save here") : TEXT("Yes, go back")); K.bRod = true; Ny1(NEI + I, Hx - 90, Q.Sted.Y + 34, 82, 22, TEXT("No, keep it")); continue; }
+			if (Spor != ESpor::Ingen && Sporrad == I) { FKnapp& K = Ny1(JA + I, Hx - 214, Q.Sted.Y + 34, 116, 22, Spor == ESpor::Slett ? TEXT("Yes, delete") : Spor == ESpor::Over ? TEXT("Yes, save here") : TEXT("Yes, go back")); K.bRod = true; Ny1(NEI + I, Hx - 90, Q.Sted.Y + 34, 82, 22, TEXT("No, keep it")); continue; }
 			Ny1(SLETT + I, Hx - 62, Q.Sted.Y + 36, 56, 20, TEXT("Delete")); Ny1(RAD + I, Q.Sted.X, Q.Sted.Y, Q.Str.X, Q.Str.Y, FString()).bAv = Side == ESide::Hent ? !Liste[I].Kan() : Liste[I].Svar == Svar::Nyere;
 		}
 		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
@@ -125,6 +125,7 @@ void FMeny::Legg()
 int32 FMeny::Under(FVector2D Skjerm) const { const FVector2D F = S.TilFlate(Skjerm); for (const FKnapp& K : Knapper) if (K.B.Har(F)) return K.bAv ? -1 : K.Id; return -1; }
 
 // ------------------------------------------------ taster og klikk
+void FMeny::Tilbake() { if (Spor != ESpor::Ingen) Spor = ESpor::Ingen; else if (Side == ESide::Pause) Trykk(FORTSETT); else if (Side != ESide::Hjem) Trykk(TILBAKE); }
 bool FMeny::Tast(const FInputKeyEventArgs& A)
 {
 	if (Side == ESide::Ingen) return false; if (Etter) return true; // på vei ut
@@ -132,11 +133,11 @@ bool FMeny::Tast(const FInputKeyEventArgs& A)
 	if (A.Key == EKeys::LeftMouseButton && A.Event != IE_Repeat)
 	{
 		if (UGameViewportClient* V = S.GetWorld()->GetGameViewport(); V && !S.bTest) { FVector2D M; if (V->GetMousePosition(M)) S.Mus = M; }
-		Legg(); const int32 U = Under(S.Mus); if (bNed) Nede = U; else { const int32 N = Nede; Nede = -1; if (N >= 0 && N == U) Trykk(U); } return true;
+		Legg(); const int32 U = Under(S.Mus); const bool bUte = Side != ESide::Hjem && !Ramme().Har(S.TilFlate(S.Mus)); if (bNed) Nede = bUte ? UTENFOR : U; else { const int32 N = Nede; Nede = -1; if (N >= 0 && N == U) Trykk(U); else if (N == UTENFOR && bUte) Tilbake(); } return true; // et klikk utenfor lukker, som Escape
 	}
 	if (!bNed) return true;
 	FBoks Felt; const bool bSkriver = Skrivefelt(Felt);
-	if (A.Key == EKeys::Escape || A.Key == EKeys::RightMouseButton) { if (Spor != ESpor::Ingen) Spor = ESpor::Ingen; else if (Side == ESide::Pause) Trykk(FORTSETT); else if (Side != ESide::Hjem) Trykk(TILBAKE); }
+	if (A.Key == EKeys::Escape || A.Key == EKeys::RightMouseButton) Tilbake();
 	else if (A.Key == EKeys::Enter && bSkriver && A.Event != IE_Repeat) { Legg(); if (Spor == ESpor::Ingen && !Navn.TrimStartAndEnd().IsEmpty()) Trykk(Side == ESide::Ny ? START : NYLAGRING); }
 	else if (A.Key == EKeys::BackSpace && bSkriver) { if (bHelNavn) Navn.Reset(); else if (!Navn.IsEmpty()) Navn.LeftChopInline(1); bHelNavn = false; }
 	else if (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) { if (Side == ESide::Hent || Side == ESide::Lagre || Side == ESide::Nytt) { const int32 For = Rull; Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -1 : 1) * (Side == ESide::Nytt ? 3 : 1), 0, FMath::Max(0, Lengde() - Synlige())); if (Rull != For) Nede = -1; } }
@@ -281,7 +282,7 @@ void FMeny::Tegn()
 		const int32 N = Synlige(), Alt = Nyhetslinjer.Num();
 		for (int32 I = Rull; I < FMath::Min(Alt, Rull + N); ++I)
 		{
-			const FNyhetslinje& L = Nyhetslinjer[I]; const FVector2D T = H + FVector2D(24, 52 + (I - Rull) * NYTTL); if (!L.Dato.IsEmpty()) { P->Tekst(L.Tekst, T, Farge(Gull)); const double Bx = P->Bredde(L.Tekst) + 10.0; if (L.bNy) { P->Panel(T + FVector2D(Bx, -3), FVector2D(P->Bredde(TEXT("New")) + 10, 16), Farge(Gull), 0.0); P->Tekst(TEXT("New"), T + FVector2D(Bx + 5, 0), Farge(0x22264a), 1.0, 0.0, false); } P->Tekst(L.Dato, H + FVector2D(R.Str.X - 34, 52 + (I - Rull) * NYTTL), Svak, 1.0, 1.0); continue; }
+			const FNyhetslinje& L = Nyhetslinjer[I]; const FVector2D T = H + FVector2D(24, 52 + (I - Rull) * NYTTL); if (!L.Dato.IsEmpty()) { P->Tekst(L.Tekst, T, Farge(Gull)); const double Bx = P->Bredde(L.Tekst) + 10.0; if (L.bNy) { P->Panel(T + FVector2D(Bx, -3), FVector2D(P->Bredde(TEXT("New")) + 10, 16), Farge(Gull), 0.0); P->Tekst(TEXT("New"), T + FVector2D(Bx + 5, 0), Farge(Morkt), 1.0, 0.0, false); } P->Tekst(L.Dato, H + FVector2D(R.Str.X - 34, 52 + (I - Rull) * NYTTL), Svak, 1.0, 1.0); continue; }
 			if (L.bForste) P->Tekst(L.bRettet ? TEXT("Fixed") : TEXT("New"), T + FVector2D(4, 0), L.bRettet ? Farge(0x8ff0b4) : Farge(0x8fc4ff)); P->Tekst(L.Tekst, T + FVector2D(52, 0), Farge(Krem));
 		}
 		if (Alt > N) { const double Hy = N * NYTTL, L = Hy * N / Alt; const FVector2D Q(H.X + R.Str.X - 16, H.Y + 50); P->Flate(Q, FVector2D(4, Hy), Farge(0x0c1226)); P->Flate(Q + FVector2D(0, (Hy - L) * Rull / (Alt - N)), FVector2D(4, L), Farge(0x4a5c90)); }
@@ -291,8 +292,10 @@ void FMeny::Tegn()
 	{
 		if (K.Tekst.IsEmpty()) continue; const bool bO = O == K.Id, bInn = bO && Nede == K.Id; const double L = bO && !bInn ? 1.0 : 0.0; const FVector2D Q = K.B.Sted - FVector2D(0, L);
 		P->Panel(Q, K.B.Str, K.bAv ? Farge(Panelfarge, 0.45f) : K.bRod ? Farge(bO ? 0xd84a40 : 0xb23a34) : K.bGull ? Farge(bO ? 0xffd968 : Gull) : bO ? Farge(0x3a4f86) : Farge(K.Id >= SLETT || K.Id == TILBAKE ? 0x34487a : Panelfarge), K.bAv ? 0.0 : 3.0);
-		const FLinearColor C = K.bAv ? Farge(0x5f6e9a) : K.bGull ? Farge(0x22264a) : FLinearColor::White; const FVector2D M = Q + K.B.Str * 0.5; const bool bSk = !K.bGull && !K.bAv;
+		const FLinearColor C = K.bAv ? Farge(0x5f6e9a) : K.bGull ? Farge(Morkt) : FLinearColor::White; const FVector2D M = Q + K.B.Str * 0.5; const bool bSk = !K.bGull && !K.bAv;
 		P->Tekst(K.Tekst, FVector2D(M.X, M.Y - (K.Under.IsEmpty() ? 6 : 13)), C, 1.0, 0.5, bSk); if (!K.Under.IsEmpty()) P->Tekst(K.Under, FVector2D(M.X, M.Y + 1), Farge(0x6d4632), 1.0, 0.5, false);
 	}
-	if (Sagttid < 6.0 && !Sagt.IsEmpty()) { const double L = P->Bredde(Sagt) + 20.0, X = Side == ESide::Hjem ? 186.0 : Midt, Y = Side == ESide::Hjem ? 480.0 : FMath::Min(512.0, H.Y + R.Str.Y + 10.0); P->Panel(FVector2D(FMath::Max(8.0, X - L * 0.5), Y), FVector2D(L, 22), Farge(Morkt, 0.95f), 2.0); P->Tekst(Sagt, FVector2D(FMath::Max(8.0, X - L * 0.5) + 10, Y + 6), bSagtFeil ? Ille : Farge(0x8ff0b4)); }
+	// en knapp som er av, sier hvorfor
+	FString Melding = Sagttid < 6.0 ? Sagt : FString(); bool bIlle = bSagtFeil; for (const FKnapp& K : Knapper) if (K.bAv && !K.Tekst.IsEmpty() && K.B.Har(S.TilFlate(S.Mus))) { Melding = K.Id == HENT ? TEXT("There are no saved games yet") : K.Id == LAGRE ? TEXT("Go back to your own town to save") : TEXT("Type a name first"); bIlle = false; }
+	if (!Melding.IsEmpty()) { const double L = P->Bredde(Melding) + 20.0, X = Side == ESide::Hjem ? 186.0 : Midt, Y = Side == ESide::Hjem ? 480.0 : FMath::Min(512.0, H.Y + R.Str.Y + 10.0); P->Panel(FVector2D(FMath::Max(8.0, X - L * 0.5), Y), FVector2D(L, 22), Farge(Morkt, 0.95f), 2.0); P->Tekst(Melding, FVector2D(FMath::Max(8.0, X - L * 0.5) + 10, Y + 6), bIlle ? Ille : Sagttid < 6.0 ? Farge(0x8ff0b4) : Farge(Krem)); }
 }

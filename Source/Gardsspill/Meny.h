@@ -11,7 +11,7 @@ struct FInputKeyEventArgs;
 struct FMeny
 {
 	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STYRKE = 20 /* til 29 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000 };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STYRKE = 20 /* til 29 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -29,7 +29,7 @@ private:
 	enum class ESpor : uint8 { Ingen, Slett, Over, Tilbake };
 	void Legg();                            // knappene på siden som er åpen
 	int32 Under(FVector2D Skjerm) const;
-	void Trykk(int32 Id);
+	void Trykk(int32 Id); void Tilbake();   // ett steg tilbake: Escape, høyreklikk og et klikk utenfor
 	void Les();                             // listen og bildene på nytt
 	const FLagret* Nyeste() const;          // den «Continue» åpner
 	void Hent(const FLagret& L); void Lagre(const std::string& Fil);

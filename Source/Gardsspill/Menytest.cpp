@@ -83,8 +83,8 @@ void FMeny::LagTest()
 
 	// ------------------------------------------------ slette
 	Steg1([=, this] { Tast1(EKeys::Escape); Paa(HENT); H->F = Filer(); const int32 I = Nr(H->To); Sjekk(TEXT("«Delete» spør først"), Paa(SLETT + I) && Spor == ESpor::Slett); Paa(JA + I); Klikk(S.Mus); Sjekk(TEXT("et dobbeltklikk sletter ikke"), Like(H->F, Filer())); }); Ta1(TEXT("80_slette"));
-	Steg1([=, this] { Tast1(EKeys::Escape); Sjekk(TEXT("Escape svarer nei"), Spor == ESpor::Ingen && Side == ESide::Hent && Like(H->F, Filer())); Paa(SLETT + Nr(H->To)); }); Vent(0.6);
-	Steg1([=, this] { const FFiler For = Filer(H->To); Sjekk(TEXT("«Yes, delete it» sletter"), Paa(JA + Nr(H->To)) && Nr(H->To) == INDEX_NONE); Sjekk(TEXT("bare den valgte er borte, med bildet sitt"), Like(For, Filer()) && Filer().Num() < H->F.Num()); Tast1(EKeys::Escape); });
+	Steg1([=, this] { Tast1(EKeys::Escape); Sjekk(TEXT("Escape svarer nei"), Spor == ESpor::Ingen && Side == ESide::Hent && Like(H->F, Filer())); Klikk(FVector2D(4, 4)); Sjekk(TEXT("et klikk utenfor går ett steg tilbake"), Side == ESide::Pause); Klikk(FVector2D(4, 4)); Sjekk(TEXT("og så lukkes menyen"), Side == ESide::Ingen && !S.bMeny); Tast1(EKeys::Escape); Paa(HENT); Tast1(EKeys::RightMouseButton); Sjekk(TEXT("høyreklikk går også tilbake"), Side == ESide::Pause); Paa(HENT); Paa(SLETT + Nr(H->To)); }); Vent(0.6);
+	Steg1([=, this] { const FFiler For = Filer(H->To); Sjekk(TEXT("«Yes, delete» sletter"), Paa(JA + Nr(H->To)) && Nr(H->To) == INDEX_NONE); Sjekk(TEXT("bare den valgte er borte, med bildet sitt"), Like(For, Filer()) && Filer().Num() < H->F.Num()); Tast1(EKeys::Escape); });
 
 	// ------------------------------------------------ til forsiden, nytt spill, og fortsett
 	Steg1([=, this] { Tast1(EKeys::Escape); for (int32 I = 0; I < 30; ++I) S.Bygd.Tikk(); }); Vent(1.2);

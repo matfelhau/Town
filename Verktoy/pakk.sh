@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pakker spillet til Ferdig/Windows, sjekker at bildene er med og kjører selvtesten i den pakkede utgaven. Lukk spillet først.
 # Med et navn bak, for eksempel Saved/Provepakke, havner alt der i stedet, og Ferdig står urørt
-cd "$(dirname "$0")/.." || exit 1
+cd "$(dirname "$0")/.." || exit 1; source Verktoy/laas.sh
 # versjonshistorikken spilleren ser, må være riktig skrevet. Se om den nye utgaven er kommet med
 cmd //c "Tester\\en.bat nyheter" || { echo "Rett Content/Bilder/whatsnew.txt først"; exit 1; }
 P=$(pwd -W); Ut=${1:-Ferdig}; mkdir -p Saved/PakkeBilder Saved/PakkeBilderFamilie Saved/PakkeBilderForside
@@ -10,5 +10,5 @@ grep -q "BUILD SUCCESSFUL" Saved/pakk.log || { echo "Pakkingen feilet, se Saved/
 for B in Content/Bilder/*; do cmp -s "$B" "$Ut/Windows/Gardsspill/Content/Bilder/$(basename "$B")" || { echo "Mangler eller er gammelt: $B"; exit 1; }; done
 echo "Pakket, alle bildefilene er med: $(du -sh "$Ut/Windows" | cut -f1)"
 # Den ferdige utgaven skriver ingen logg, så svaret er avslutningskoden (0 = ingen feil) og bildene
-Spill() { timeout 280 "$Ut/Windows/Gardsspill.exe" -windowed -ResX=1920 -ResY=1080 -ForceRes -Selvtest -Bildemappe="$P/Saved/$1" -unattended $2; local K=$?; echo "Selvtest i pakken $2: exit $K, $(ls Saved/$1/*.png | wc -l) bilder"; return $K; }
-Spill PakkeBilder & A=$!; Spill PakkeBilderFamilie -Familie & B=$!; Spill PakkeBilderForside -Forside & C=$!; wait $A; K=$?; wait $B || K=1; wait $C || K=1; exit $K
+Spill() { timeout 280 "$Ut/Windows/Gardsspill.exe" -windowed -ResX=1920 -ResY=1080 -ForceRes -Selvtest -Bildemappe="$P/Saved/$1" $STILLE $2; local K=$?; echo "Selvtest i pakken $2: exit $K, $(ls Saved/$1/*.png | wc -l) bilder"; return $K; }
+TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilder; K=$?; SlippLaas; sleep 4; TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilderFamilie -Familie || K=1; SlippLaas; sleep 4; TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilderForside -Forside || K=1; exit $K
