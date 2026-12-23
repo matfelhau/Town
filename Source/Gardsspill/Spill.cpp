@@ -309,6 +309,8 @@ void ASkog::Slipp()
 		if (bMeny) return;
 		if (const int32 J = JobbUnder(Mus); J >= 0) { const int32 Hvem = Valgt; if (Bygd.GiJobb(Hvem, Jobbvalg(J))) Kvitter(Hvem, Vis.FindOrAdd(Hvem).Sted); return; }
 		if (PanelUnder(Mus)) return;
+		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
+		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }
 		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
