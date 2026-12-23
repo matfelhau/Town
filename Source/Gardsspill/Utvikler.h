@@ -1,9 +1,10 @@
 // Utviklerverktøyet: et panel som åpnes med F1 og endrer bygda, så spillet er lettere å prøve.
 // Den første endringen lager en prøvebygd. Den vanlige bygda er da lagret slik den var, og røres ikke før man går tilbake til den.
-// Ny knapp: én linje i LagValg() i Utvikler.cpp. Startvalg: -Dev åpner panelet, og -DevRun="Ready-made: Big town;Play fast: 1 day" trykker på knappene i tur og orden.
+// Ny knapp: én linje i LagValg() i Utvikler.cpp. Startvalg: -Dev åpner panelet, F2 lager en feilrapport. -Perf viser tallene for bildetid, og -DevRun="Ready-made: Big town;Play fast: 1 day" trykker på knappene i tur og orden.
 #pragma once
 
 #include "Spill.h"
+#include "Testdata.h"
 
 struct FInputKeyEventArgs;
 
@@ -13,13 +14,18 @@ struct FUtvikler
 	bool Tast(const FInputKeyEventArgs& A); // sann når verktøyet tok imot tasten eller klikket
 	void Steg(double Dt);                   // hvert bilde, etter at bygda har gått
 	void Tegn();
+	bool Prove() const { return bProve; }   // bygda er en prøvebygd, som lagres for seg selv
+	void Forlat();                          // spilleren går til en annen bygd eller forsiden. Prøvebygda legges igjen i test_skogen.txt
+	FMaaler Maaler;                         // hvor tiden går, fylles av FTidtaker der det måles
 	bool Over(FVector2D Skjerm) const;      // over panelet, så klikket ikke gjelder verden
 	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
+	void Bygde(gard::Slag Hva);             // spilleren plasserte noe
+	void Slutt() { Data.Slutt(S.Bygd); }    // når spillet lukkes
 	void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Varer, Tid, Bygg, Bygd, Antall };
-	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Jorde, Tre, Berg, Rydd };
+	enum class EFane : uint8 { Folk, Behov, Varer, Tid, Bygg, Bygd, Prove, Antall };
+	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
 	struct FTittel { FString Tekst; double Y; };
@@ -28,6 +34,9 @@ private:
 	void Legg();                            // regner ut hvor alt i panelet står
 	int32 KnappUnder(FVector2D Skjerm) const;
 	void Trykk(int32 Valg);
+	void Meldfeil();                        // samler alt som trengs for å finne en feil, i én mappe
+	bool Hel() const;                       // regnskapet går opp, og bygda er lik etter lagring og lasting
+	void TegnTall();                        // feltet med bildetid, slås av og på med F3
 	bool TilProve();                        // sann når det er trygt å endre bygda
 	void Hjem();                            // tilbake til den vanlige bygda
 	void Hent(const TCHAR* Fil, const TCHAR* Navn);
@@ -40,13 +49,17 @@ private:
 	bool Mal(FIntPoint Rute, bool bBareSe); // det penselen gjør på en rute
 	FIntPoint Penselrute() const;
 	static gard::Slag Penselslag(EPensel E);
+	bool Bygning() const { return Pensel >= EPensel::Hus && Pensel < EPensel::Jorde; } // penselen setter en hel bygning om gangen
 
-	ASkog& S;
+	friend struct FMeny; // selvtesten av menyen lager en prøvebygd
+	ASkog& S; FTestdata Data;
 	TArray<FValg> Valg; TArray<FKnapp> Knapper; TArray<FTittel> Titler; TArray<FString> Linjer; TArray<FString> Ko;
 	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;
 	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
-	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false;
+	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false, bTilHendelse = false;
+	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
-	FString Sagt, Framnavn; FIntPoint Sistmalt = FIntPoint(-1, -1);
+	std::string Egen; // den vanlige bygda, mens en prøvebygd er åpen
+	FString Sagt, Framnavn, Feilmappe; FIntPoint Sistmalt = FIntPoint(-1, -1);
 };

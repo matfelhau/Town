@@ -34,6 +34,8 @@ g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp 
 
 Prøven bruker ett til to minutter. Med `-DGARD_FEIL=1` eller `2` legges en kjent feil inn, og da skal prøven feile. Finnes `Tester/bygg.sh`, kjører den alt dette. Kjør prøvene når du har endret `Kjerne/` eller `Tester/`.
 
+`Tester/unreal.ps1` bygger `Kjerne/` med MSVC og kravene til Unreal. Den kjører på GitHub som `msvc`, og begge jobbene skal være grønne før en pull request slås sammen.
+
 Bildene tegnes av Node-skript uten pakker, for eksempel `node Verktoy/skog.js`. Skriptene skriver over filer i `Content/`, så ta bare med bildene oppgaven gjelder.
 
 Resten av `Source/` trenger Unreal på Windows-PC-en til Mathias (`Verktoy/prov.sh`). Har du endret noe der uten å kunne bygge det, skriv «ikke bygget i Unreal» i pull requesten.

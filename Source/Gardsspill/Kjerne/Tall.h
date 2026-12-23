@@ -9,6 +9,7 @@ namespace tall
 {
 // Året
 constexpr int AARSDAGER = 3;           // dager per årstid, fire årstider i året. Et år er 108 minutter, og 27 på raskeste fart
+constexpr int VINTERDAGER[] = {2, 3, 5}; // rolig, vanlig og hard vinter. Året er like langt, så høsten blir lengre eller kortere
 
 // Mat og sult. Metthet går fra 20000 til 0
 constexpr int METT = 20000, START_METT = 18000;
@@ -70,6 +71,7 @@ constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her
 
 static_assert(SULT_DRAR >= DOGN && KULDE_DRAR >= 2, "noen kan dra mindre enn én dag etter varselet");
+static_assert(VINTERDAGER[1] == AARSDAGER && VINTERDAGER[0] > 0 && VINTERDAGER[0] < VINTERDAGER[1] && VINTERDAGER[1] < VINTERDAGER[2] && VINTERDAGER[2] < 2 * AARSDAGER, "vanlig vinter er som før, og det skal alltid være minst én høstdag");
 static_assert(SULT_DAG % 2 == 0 && SULT_NATT % 2 == 0, "barn skal bli halvparten så fort sultne, også om natten");
 static_assert(VED_BAAL > 0 && VED_HUS >= VED_BAAL && VED_HUS <= DOGN - NATT, "VedPerNatt regner med dette");
 }

@@ -73,7 +73,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 
 ## Tekst
 
-- Engelsk, enkle ord, korte setninger. Stor bokstav bare først: «Winter in 5 days».
+- Engelsk, enkle ord, korte setninger. Stor bokstav bare først: «Winter in 5 days». Ordliste og tone står i [Sprak.md](Sprak.md).
 - Si hva spilleren kan gjøre: «Fish or harvest 13 food today», ikke bare «Food low».
 - Ett ord betyr én ting. `Free` er en person uten jobb. Det som ikke koster noe, heter `No cost`.
 
