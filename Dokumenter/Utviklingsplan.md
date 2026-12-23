@@ -34,11 +34,30 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ingenting | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og W1 | Claude i skyen (regler) |
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
-| **W4** | Smed, kokk og jeger | `flere-yrker` | W3 og U2 | bestemmes senere |
-| **E1** | Barna plukker bær og sopp | `barna-plukker` | W1 | tas med W4 |
+| **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
+| **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3 og K2 | bestemmes senere |
+| **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
+| **V1** | Uvær, lyn, brann og brønn | `uvaer` | H3 | bestemmes senere |
+| **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
+| **E1** | Barna plukker bær og sopp, kokk og jeger | `barna-plukker` | W3 | bestemmes senere |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
-**Pakk først en utgave til Mathias når S2 er inne.** B4 kommer før W3, så utforskingen er det neste store som synes.
+### Rekkefølgen
+
+| Runde | Hva Mathias får | Oppgaver |
+| --- | --- | --- |
+| 1 | Familier på skjermen, lengre dager, ingen stengt inne | S2, R5, R4, T1, O3 |
+| 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
+| 3 | Utforsking, nye biomer og roligere gress | U1, U2, B5, B4 |
+| 4 | Dype karakterer | K1, K2, K3 |
+| 5 | Husutbygging, og hus som ikke er like | H1, H2, H3 |
+| 6 | Gruve, smie og verktøy | W4 |
+| 7 | Ulver om natten, vakt og vakttårn | W5 |
+| 8 | Høner og sauer, uvær og brann, stier, kokk, jeger og bær til barna | D1, V1, G1, E1 |
+
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, W2, K1 og C1. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne.
+
+**Pakk først en utgave til Mathias når S2 er inne.**
 
 ## Hvem eier hvilke filer
 
@@ -127,6 +146,7 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», «
 - **Ferdig når:** 30 folk med 80 åpne felt bruker under 3 ms i snitt per tikk og aldri over 12 ms på Linux, og alle prøvene er grønne.
 
 ### B5: bilder av de nye biomene (kan starte nå)
+- **Roligere gress først:** Mathias har godkjent å bytte de krøllete mønstrene med rolige flater og små tuster. Endre mønsterfunksjonen i `bakke.js`, så det gjelder alle biomene. Elven og fargene ellers er som før. Skissen ligger i panelet som `roligere-bakke`.
 - `bakke_lauvskog`, `bakke_kyst` og `bakke_tundra`, med `_v`, laget som de fire andre i `bakke.js`. Tundraen må skille seg tydelig fra vanlig vinter.
 - Tre til fire trær eller busker og litt småtteri til hvert, i egen fil `Verktoy/biomtraer.js` som `skog.js` henter inn. W2 kan endre arket samtidig, så den siste kjører `skog.js` på nytt.
 - Tåke: et mykt, gjentakbart bilde `taake.png` på 512 x 512, som ser ut som skumring over skogen, ikke som svart.
@@ -155,9 +175,10 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 | Skogvokter (Forester) | hogger gamle trær og planter nye rundt hytta | skogvokterhytte | W1 |
 | Utforsker (Explorer) | finner nytt land | ingenting | U2 |
 | Smed (Smith) | lager verktøy av malm og ved, så folk jobber raskere | smie, og malm fra fjellet | W4 |
-| Kokk (Cook) | lager måltider som metter mer enn råvarene | kjøkken | W4 |
-| Jeger (Hunter) | skaffer mat om vinteren | jakthytte, og dyr i skogen | W4 |
-| Vakt (Guard) | passer på bygda | noe å passe på mot | venter på Mathias' svar om ulver |
+| Kokk (Cook) | lager måltider som metter mer enn råvarene | kjøkken | E1 |
+| Jeger (Hunter) | skaffer mat om vinteren | jakthytte, og dyr i skogen | E1 |
+| Vakt (Guard) | ser ulvene tidlig og varsler | vakttårn og fakler | W5 |
+| Gjeter (Herder) | steller høner og sauer | hønsehus, gjerde og fôr | D1 |
 
 ### W1: arbeidsplasser (første pakke)
 - En arbeidsplass er en bygning med en slags jobb, plass til noen få arbeidere, en sirkel den virker i, og et lite lager. Lag det generelt, i en tabell, så jakthytte, fiskebrygge, gruve og smie kan bruke det samme.
@@ -176,8 +197,18 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 ### W3: arbeidsplassene på skjermen
 - Hyttene i byggemenyen fra L2, sirkelen vises når man plasserer eller velger en hytte, med antall trær i den. Panelet på hytta viser arbeidere, varer og om den venter på bud.
 
-### W4: smed, kokk og jeger
-- Beskrives nærmere når W3 er inne. Malm finnes i fjellet, og det er en grunn til å utforske.
+## Godkjent i idékontrollpanelet
+
+Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og det er teksten der som gjelder. Hver oppgave deles i regler, bilder og skjerm når runden nærmer seg.
+
+- **W4, gruve og smie:** en stige fører ned til en gruve i flere nivåer med stein, jern og krystaller. Jo dypere, desto flere fakler og støttebjelker. Smeden gjør jern og ved til bedre økser, hakker og hammere. Spilleren velger hvem som får verktøyet, og den personen jobber raskere. Begge er arbeidsplasser fra W1. Første utgave av gruven er en inngang med dybde og regnskap, uten eget kart under bakken.
+- **W5, ulver:** noen netter kommer ulver. De holder seg unna lys fra bål og fakler. Er det mørkt, tar de mat og skremmer folk fra arbeidet. En vakt i et vakttårn ser dem tidlig. De skader ingen før Mathias har svart på om folk kan dø.
+- **D1, høner og sauer:** gjerde, hønsehus og en gjeter. Høner gir egg, og sauer gir ull til varme klær. Dyrene må ha fôr, også om vinteren.
+- **V1, uvær og brann:** regn vanner jordene. Lyn kan tenne et tak, og folk lager en kjede med bøtter fra brønnen. Ligger brønnen langt unna, kan huset gå tapt.
+- **G1, stier:** gresset slites ned der mange går, og gror igjen etter noen dager. Bare til pynt.
+- **Roligere gress:** tas i B5 og B4, som likevel bytter ut bakken.
+- **Hus som ikke er like:** tas i H2 og H3. Rødt, blått, grønt eller gult tak, noen speilvendt, røyk fra pipa, og lys i vinduene bare om kvelden og natten. Er huset uten ved, er de mørke.
+- **Tørr jord** er ferdig med S1, og **barna plukker bær** er E1.
 
 ## Dype karakterer
 
@@ -232,9 +263,8 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Venter på Mathias
 
-- Skal det finnes ulver eller andre farer? Vakten venter på det.
 - Skal folk kunne dø av alder, sult og kulde? I dag drar de bare.
-- De store forslagene i panelet som ikke er nevnt over, også tørkestativ, roligere gress, tråkkede stier og hus med særpreg.
+- Tørkestativ og resten av forslagene i panelet som ikke er godkjent.
 
 ## Valg som er tatt i planen
 
@@ -245,4 +275,4 @@ Mathias kan endre alle disse senere:
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er løvskog, kyst og snøvidde.
 - Startområdet ligger i tåke til noen har vært der. Bygder på det gamle, lille kartet får ikke tåke og vokser ikke.
-- Sanker, skogvokter og bud kommer først av de nye jobbene, så smed, kokk og jeger.
+- Sanker, skogvokter og bud kommer først av de nye jobbene, så gruve og smie.
