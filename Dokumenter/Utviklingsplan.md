@@ -20,7 +20,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **T1** | Lengre dager og år | `lengre-dager` | S2 og tall fra balanseteamet | balanseteamet |
 | **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | S2 og T1 | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | S2 | utvikler på PC-en |
-| **L2** | Ryddig UI i kategorier | `ryddig-ui` | L1 og skissen fra forbedringsteamet | utvikler på PC-en |
+| **L2** | Ryddig UI i kategorier | `ryddig-ui` | L1 | utvikler på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ingenting | Claude i skyen (kart) |
 | **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R4 | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ingenting | Claude i skyen (bilder) |
@@ -297,7 +297,11 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 - **Ferdig når:** selvtesten er uten feil, og bildene er like før og etter.
 
 ### L2: UI i kategorier
-- Skissen kommer fra forbedringsteamet. Den må ha plass til omtrent 14 jobber, byggemeny med kategorier, varer som kommer til, oversiktskart og husutbygging.
+- **Følg planen til forbedringsteamet:** «Plan: ryddigere skjerm med kategorier», https://claude.ai/artifact/Dc5MmAphRJjgikZA5FAtcr. Før- og etterbilder ligger i `/mnt/project-files/forbedringer/ui-kategorier/`, og skissekoden i `forbedringer/tegneverktoy/ui/ny.inl`. Se etter justeringer fra Mathias på `ui-i-kategorier` i idékontrollpanelet før du bygger.
+- Fire trinn, gjerne en pull request for hvert: folk og jobber først, så byggemenyen, varene, og mat og ved under dagen. W3 kan starte når de to første er inne.
+- **Haul og Courier er samme jobb, og heter Courier.** Den ligger under Materials, i stedet for Hauler. `Jobb::Baer` i koden er som før.
+- **Nye jobber i denne rekkefølgen:** Gatherer og Forester (W1), Explorer (U2), Miner i gruven og Smith (W4), Guard (W5), Healer (F3), Herder (D1), Cook og Hunter (E1). Forester ligger under Materials, Healer under Safety & travel, Cook under Building & crafts og Hunter under Food. En jobb vises først når den finnes i reglene.
+- Hyttene ligger i byggemenyen: sankerhytta under Food og skogvokterhytta under Crafts.
 - Lag knapper og kategorier av lister, så en ny jobb eller bygning er én linje.
 
 ## Codex
