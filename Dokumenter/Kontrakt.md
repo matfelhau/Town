@@ -76,6 +76,13 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **`StorHendelse`** etter et dødsfall i nær krets, en hard vinter eller en redning.
 - **`Matlyst`** er lavere for den som sultet som barn. `NyHelse` teller dagene selv.
 
+## Behovene slik modulen er laget (K12)
+- `Kjerne/Behov.*` (`gard::behov`) har seks behov: Food, Sleep, Toilet, Hygiene, Company og Fun. Food er `Folk::sult`, så det finnes bare ett tall for mat. De andre går fra `FULLT` til 0; vis dem med `Verdi` (0 til 100), `Nivaaet`, `Navn` og `Hjelp`. Bruk varselfarge bare for `Kritisk` og `Tomt`.
+- **Hvert tikk:** `Tikk` med en `Stund` som sier hva personen gjør. Tungt og skittent arbeid, og å være mer enn `LANGT` ruter fra bålet, tærer mer. Den kan svare `Uhell` eller `Sovnet`.
+- **Folk velger selv** med `Haster`: under 30 prosent, eller 60 mot kvelden for vask, prat og moro. `Dekker` sier hva et sted gir. Skog, elv og bål dekker alt, så ingen bygning er nødvendig, bare bedre. `Lyst` sier hvem de går til, og `NEI` betyr en uvenn.
+- **Følgene:** `Fart` ganges på arbeidet (aldri under 60). `Grunner` legges til dem fra `person::Grunner` før `person::Humor`. `Smittefare` er til F3.
+- **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
+
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
 - **Hver morgen:** `person::NyHelse` for alle, så `livslop::NyMorgen` én gang for hele bygda. Den gir varslene og høyst én som døde. Bygda må telle måltider, tikk uten metthet og tikk uten varme for hver person siden forrige morgen, og nullstille etterpå.
@@ -90,14 +97,25 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - Bare ett panel er åpent om gangen. Legg nye paneler i `EPanel`, og åpne dem med `Apne`. `Portrett(id, midt)` sier hvor ansiktet til en person står nå, for selvtesten.
 
 ## Uvennskap og mord slik reglene er laget (F4, første del)
-- `Kjerne/Feide.*` (`gard::feide`) kjenner ikke `Bygd`. Bygda lagrer én `Feider` med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen etter `person::NyDag` og `livslop::NyMorgen`. `rolig` er sann når noen alt døde den natten.
-- **Bygda må vite** hvem som arbeidet ved siden av hverandre eller sov under samme tak det siste døgnet (`naer`), hvem som har et varsel om sult, og hvem som er mette. Send også med barna, med `voksen` lik `false`.
+- `Kjerne/Feide.*` (`gard::feide`) kjenner ikke `Bygd`. Bygda lagrer én `Feider` med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen etter `person::NyDag` og `livslop::NyMorgen`. `Natt` sier om noen alt døde (`rolig`), hvor mange som gikk vakt, og om det ligger eller faller snø.
+- **Bygda må vite** hvem som arbeidet ved siden av hverandre eller sov under samme tak det siste døgnet (`naer`), hvem som har et varsel om sult, hvem som er mette, og hvem som var langt fra folk (`ute`). Send også med barna, med `voksen` lik `false`.
 - **Når to blir par:** kall `NyttPar`. En enslig venn av den ene kan bli sjalu på den andre.
 - **Trinnene** er Nag, Hat og Fare, med en `Hendelse` for hvert. Ingenting skjer før tre varsler er gitt, og bare når de to er nær hverandre. Så å skille dem i arbeid og bolig hjelper alltid.
 - **`dod`:** gjør som for alle dødsfall, med `Dodsfall::Drap`. **`forvist`:** gjør som når noen flytter, med `person::Dro` for de andre. Barna får en verge.
 - **Hvor ofte:** skru på `HYPPIGHET` i `Feide.h`. I prøven gir 100 omtrent ett mord på seks til sju år i en bygd med dårlige hus og sult hver vinter, og ett på rundt 140 år når folk har det bra. En krangel kan også ende ille, men bare når de to har vært fiender i et halvt år og fortsatt er nær hverandre.
 - **Skjult gjerningsperson:** `Mord` har `a` lik -1 når ingen vet hvem. Vis aldri `Sak::skyldig` på skjermen før `avslort` er sann. `Mistenkte` er trygg å vise.
+- **Savnet:** er `savnet` sann, vet ingen at `dod` er død. Ta personen bort, men vent med `person::Dode`, graven og beskjeden om mord til `Funnet` kommer. Vis bare at personen ikke kom hjem.
+- **Bygda kan ta feil:** `Overbevist` er ikke det samme som `Avslort`. `domt` er en uskyldig, og det skal ikke stå noe sted før `Angrer` kommer. Vis aldri `vitne`, `redskap`, `logner` eller `domt` fra `Sak`.
+- **Etterpå:** `Humor` legges til `person::Grunner`. Når `Utrygg` er sann, låser folk dørene og går sammen om kvelden. Når `Tynget` er sann, spiser og sover personen dårligere og prater mindre. Det gjelder også dem som sørger, så det røper ikke den skyldige.
+- **Rømte og gamle saker:** den som rømmer, kommer i `forvist` og i `Feider::romt`, så en annen by kan bruke det. `Historier` er det barna forteller om uløste saker. En gammel sak kan få svar mange år senere, så bruk `aNavn` og `bNavn` når personen er borte.
 - **Oppgjøret:** `stemmer` sier hva hver voksen mente og hvorfor. Den som soner (`Soner`), skal jobbe for fellesskapet.
+
+## Matrasjoner slik reglene er laget (R6)
+- `Kjerne/Rasjon.*` (`gard::rasjon`) kjenner ikke `Bygd`. Bygda lagrer én `Rasjon`, og hvor mange måltider hver person har fått siden i morges (F1 trenger det samme tallet). Gamle bygder starter med `Rasjon{}`, full porsjon.
+- **En vare er fortsatt ett måltid.** Halv porsjon betyr færre måltider om dagen, så `laget` og `brukt` er som før. Alle får minst ett om dagen så lenge det er mat, og da kommer det ikke noe varsel om sult.
+- **Før noen spiser:** spør `FaarSpise`. Den som får nei, skal gå tilbake til arbeidet, og ikke lete etter mat igjen før neste morgen, eller til det kommer mer mat.
+- **Skjermen:** `Raadet` sier når valget skal vises og når det er trygt å slutte, `Forslag` hva som passer, og `Varer` hvor lenge maten holder. `Velg` er spillerens valg, høyst ett om dagen.
+- **Ellers:** `Humor` legges til `person::Grunner`. Tregere arbeid kommer av seg selv fra `SULT_SVAK`. `Smitte` er til sykdom (F3).
 
 ## Sorg og hevn etter krig slik reglene er laget
 - `Kjerne/Hevn.*` (`gard::hevn`) er bygdas side: hvem som er sint på en by, og på en bestemt fiende der. Den kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda lagrer én `Hevner` med `Skriv` og `Les`. Fiendens side ligger hos krigen.
@@ -134,8 +152,19 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Statistikk.*` (`gard::stat`) leser bygda og endrer den aldri. Kall `Start` for en ny bygd, `Folg` rett etter hvert `Tikk()`, og `Last` etter at bygda er lastet. Den sammenligner med tikket før, så `Bygd` trenger ingen kall til den.
 - **Lagring:** `Bygd::Lagre() + Statistikk::Lagre()` i samme fil. Bygda leser ikke lenger enn til `SLUTT`. Mangler statistikken, eller er den skadet, begynner den tom og `Last` svarer `false`. Lagringsnummeret til bygda endres ikke.
 - **Ny vare eller jobb** får rekkene sine av seg selv. Gi varen navn i `Varenavn`, og ta den med i `Mat` hvis den kan spises.
-- **Ny ting å telle:** ett navn i listen over rekker, én linje i `LagRekker`, og ett kall til `Tell` (noe skjedde) eller `Sett` (slik er det nå). Da vises den på skjermen og blir lagret. Dødsfall, handel, krig og vær legges til slik når reglene for dem er inne.
+- **Ny ting å telle:** ett navn i listen over rekker, én linje i `LagRekker`, og ett kall til `Tell` (noe skjedde) eller `Sett` (slik er det nå). Da vises den på skjermen og blir lagret.
 - Historiene har 120 punkter for et døgn, en årstid, et år, ti år og alt. De vokser aldri.
+- **Når du kobler noe nytt inn i `Bygd`:** la bygda ha et tall som bare vokser og lagres, slik som `laget` og `brukt`. Statistikken regner ut hva som er nytt siden forrige tikk. Hendelsene i `hendelser` kan ikke brukes, for skjermen tømmer dem, og den som er død, er borte når statistikken ser etter. Forslag til navn:
+
+| Hva | Tall i `Bygd` | Oppgave |
+| --- | --- | --- |
+| Dødsfall etter årsak | `long long dode[int(person::Dodsfall::Antall)]` | F1. Alle som forsvinner uten å stå her, telles som «Left town» |
+| Drap, angrep og oppklarte saker | `feider[...]`, ett tall per `feide::Hendelse::Slag` | F4 |
+| Handel | `kjopt[VARER]` og `solgt[VARER]`, som også føres i `laget` og `brukt` | N3 |
+| Krig | `tapt[VARER]`, som også føres i `brukt`, og antall angrep, hus brent og fiender falt | N5 |
+
+- Behov og vennskap leses rett fra hver person når K2 er inne, og trenger ikke egne tall.
+- `Bygd::Sett()` er antall ruter noen har sett, og `Bygd::Biomer()` har én bit for hvert biom. Den som endrer hvordan landet lagres, beholder de to.
 
 ## Angrep på kartet (N5, modulen)
 - `Kjerne/Herjing.*` (`gard::herjing`) kjenner verken `Bygd` eller `Nabo`. Den som starter et slag, tar et utsnitt av kartet, setter `Flate` for hver rute, legger inn `Kar`, `Hus`, `Lager` og mur, kaller `Start` og så `Tikk` ti ganger i sekundet til `ferdig`. Lagre slaget med `Skriv` og `Les`.
@@ -146,6 +175,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hvem gjorde det:** `Utfall::drap` har offeret, den som gjorde det, og om offeret var barn eller gammel. Bygda gir det videre til `hevn` (våre følelser) og til `nabo::Avgjort` (`gjort`).
 - **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
+
+## Gruve og smie slik reglene er laget (W4 og W13, modulen)
+- `Kjerne/Smie.*` (`gard::smie`) kjenner ikke `Bygd`. Bygda lagrer én `Gruve` per gruve og én `Smie` for hele bygda med `Skriv` og `Les`. Tallene står øverst i `Smie.h`.
+- **Gruven:** seks nivåer med `Stein`, `Jern`, `Kull` fra det andre og `Krystall` fra det fjerde. `Nest` sier hva som skal gjøres, hvor mye arbeid det er, og veden til bjelker og fakler som må være der først. `Ferdig` gir varene, som føres i `laget`. `onske` er det spilleren helst vil ha. Når alle nivåene er tomme, er gruven brukt opp.
+- **Smien:** `Bestill` legger i køen, `Velg` finner den første det er råd til, `Arbeid` sier hvor lenge den tar, og `Smi` gjør den. Trekk `brukt` fra det som ligger i smien, og før det i `brukt`. `Forslag` sier hva bygda trenger. Alt jern som er tatt inn, er lik jernet i verktøy, skrap og `tapt`.
+- **Verktøy:** øks, hakke, hammer, ljå, spyd og skjold. Spilleren gir det bort med `Gi`. Gang farten med `Fart`, og kall `Bruk` for hver øvelse, altså sammen med `person::Ov`. Kall `Borte` når noen dør, drar eller slutter, så verktøyet går i arv.
+- **Kamp:** `Styrke` er `herjing::Kar::styrke`, og `Kjempet` kalles for hvert slag. `Utstyr` er prosenten `Nabo` bruker.
+- **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
+- **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid

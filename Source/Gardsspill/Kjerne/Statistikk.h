@@ -14,7 +14,7 @@ enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
 constexpr int JOBBER = int(Jobb::Antall);
 
 enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
-enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Antall }; // rutene på skjermen
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Land, Skogen, Antall }; // rutene på skjermen
 
 // Rekkene. De første er én per vare eller jobb, så en ny vare eller jobb får sine av seg selv
 enum : int
@@ -24,7 +24,8 @@ enum : int
 	R_FODT, R_KOM, R_VOKSEN, R_NYTTPAR, R_DRO, R_METTHET, R_ERFARING, R_ALDER, R_SULTNE, R_KALDE, R_UTENSENG, R_SULTET, R_FROS,
 	R_ARBEIDER, R_GAAR, R_SPISER, R_SOVER, R_FRI, R_HUS, R_LAGRE, R_JORDER, R_TOMTER, R_HAUGER,
 	R_FELT, R_STEINFJERNET, R_FANGST, R_SAADD, R_VANNET, R_HOSTET, R_BYGDHUS, R_BYGDLAGER,
-	R_MAALTID, R_LEVERT, R_PRAT, R_BRENT, R_SKRITT, REKKER
+	R_MAALTID, R_LEVERT, R_PRAT, R_BRENT, R_SKRITT,
+	R_HYTTER, R_BYGDHYTTE, R_KJENTLAND, R_BIOMER, R_NYTTLAND, R_LENGST, R_PLANTET, R_VOKST, R_UNGE, REKKER
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; };
 const std::vector<Rekke>& Rekker();
@@ -34,15 +35,15 @@ const char* Varenavn(int v); inline bool Mat(int v) { return v == FISK || v == K
 struct Ferd
 {
 	std::string navn; int fra = 1; long long laget[VARER] = {}; // fra: dagen man begynte å telle
-	long long skritt = 0, levert = 0, maaltid = 0, prat = 0, felt = 0, kalde = 0; // felt er trær
+	long long skritt = 0, levert = 0, maaltid = 0, prat = 0, felt = 0, kalde = 0, plantet = 0, lengst = 0; // felt og plantet er trær, lengst er ruter fra bålet
 	long long arbeid = 0, gaar = 0, spiser = 0, sover = 0, fri = 0; // tikk
 	long long Laget() const { long long n = 0; for (long long v : laget) n += v; return n; }
 	bool operator==(const Ferd&) const = default;
 };
-struct Sted { long long inn = 0, ut = 0, netter = 0, hostet = 0; bool operator==(const Sted&) const = default; }; // et lager, et hus, et bål eller et jorde
+struct Sted { long long inn = 0, ut = 0, netter = 0, hostet = 0; bool operator==(const Sted&) const = default; }; // et lager, en hytte, et hus, et bål eller et jorde
 
 // Rekordene blir stående også når den som satte dem, har dratt
-enum : int { REK_DAG = 0 /* mest laget på én dag, per vare */, REK_MEST = REK_DAG + VARER /* mest laget av én person */, REK_FOLK = REK_MEST + VARER, REK_MAT, REK_VED, REK_DAGSKRITT, REK_SKRITT, REK_LEVERT, REK_ARBEID, REK_MAALTID, REK_PRAT, REK_FELT, REK_KALDE, REKORDER };
+enum : int { REK_DAG = 0 /* mest laget på én dag, per vare */, REK_MEST = REK_DAG + VARER /* mest laget av én person */, REK_FOLK = REK_MEST + VARER, REK_MAT, REK_VED, REK_DAGSKRITT, REK_SKRITT, REK_LEVERT, REK_ARBEID, REK_MAALTID, REK_PRAT, REK_FELT, REK_KALDE, REK_PLANTET, REK_LENGST, REK_LAND /* mest nytt land på én dag */, REKORDER };
 struct Rekord { long long tall = 0; int dag = 0; std::string navn; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas
 std::string Rekordnavn(int nr); const char* Rekordenhet(int nr); // enheten er tom for varer. REK_ARBEID er i tikk
 
@@ -76,7 +77,7 @@ private:
 
 	std::array<Historie, TIDSROM> hist; std::array<long long, REKKER> naa{}, totalt{}; long long prover = 0;
 	std::array<long long, 5> tid{}; int tidtikk = 0;     // hva folk har brukt tiden til siden forrige prøve
-	long long dagLaget[VARER] = {}, dagSkritt = 0; int dag = 1;
-	std::map<int, Foer> foer; long long laget[VARER] = {}, brukt[VARER] = {}, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
+	std::map<int, Foer> foer; std::map<int, int> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }
