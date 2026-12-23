@@ -92,6 +92,11 @@ void Juks::Sett(Bygd& g, int id, Behov b)
 }
 
 // ------------------------------------------------ varer
+long long Juks::Avvik(const Bygd& g, Vare v)
+{
+	long long n = 0; for (const auto& [id, t] : g.ting) n += t.varer[v]; for (const Folk& f : g.folk) if (f.antall && f.vare == v) n += f.antall;
+	return n - (g.laget[v] - g.brukt[v]);
+}
 int Juks::Gi(Bygd& g, Vare v, int n)
 {
 	const int alt = n; for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager && n > 0) { const int k = std::clamp(Bygd::Rom() - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }

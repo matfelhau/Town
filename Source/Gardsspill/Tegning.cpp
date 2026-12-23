@@ -7,8 +7,8 @@ int32 ASkog::Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag
 	if (!P) return Lag;
 	P->Ny(Plass); const FVector2D Skjerm = Vindu; if (P->Vindu.X < 2.0) return Lag;
 	const double K = P->Vindu.Y / FMath::Max(1.0, Skjerm.Y); // vindusskalering
-	P->Kamera(Kamera, Zoom * K); TegnVerden();
-	P->Kamera(P->Vindu * 0.5 / (Flateskala() * K), Flateskala() * K); if (Start <= 0.0) TegnFlate(); else TegnStart();
-	if (Utvikler) Utvikler->Tegn();
+	FMaaler* M = Utvikler ? &Utvikler->Maaler : nullptr; P->Kamera(Kamera, Zoom * K); { const FTidtaker T(M, EDel::Verden); TegnVerden(); }
+	P->Kamera(P->Vindu * 0.5 / (Flateskala() * K), Flateskala() * K); { const FTidtaker T(M, EDel::Flate); if (Start <= 0.0) TegnFlate(); else TegnStart(); }
+	if (Utvikler) { const FTidtaker T(M, EDel::Verktoy); Utvikler->Tegn(); }
 	P->Send(Ut, Plass, Lag); return Lag;
 }

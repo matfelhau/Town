@@ -23,6 +23,7 @@ struct Juks
 	static void Sett(Bygd& g, int id, Behov b);
 
 	// Varer
+	static long long Avvik(const Bygd& g, Vare v);            // det som finnes, minus det regnskapet sier. Skal alltid være 0
 	static int Gi(Bygd& g, Vare v, int n);                    // legges i lagrene. Gir hvor mye det var plass til
 	static int Ta(Bygd& g, Vare v, int n);
 
