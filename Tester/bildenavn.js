@@ -52,12 +52,15 @@ if (!folk.length) throw Error('Fant ingen voksne i Familie.cpp');
 const antall = Number(hent('Kjerne/Familie.h').match(/BARNEFIGURER\s*=\s*(\d+)/)[1]);
 const barn = familie.match(/push_back\("(\w+)"\s*\+\s*std::to_string\(i\)/)[1];
 for (let i = 0; i < antall; ++i) folk.push(barn + i);
+const prefiks = new Set(Array.from(verden.matchAll(/TEXT\("(\w+)"\)\s*\+\s*V\.Figur/g), m => m[1]));
+const omriss = verden.match(/V->Bilde\s*\+\s*TEXT\("(\w+)"\)/)[1];
+if (!prefiks.size) throw Error('Fant ikke prefiks for figurer');
 const stillinger = new Set(['', ...Array.from(verden.matchAll(/TEXT\("(_\w+)"\)/g), m => m[1])]);
-stillinger.delete('_k'); // omriss når noen står bak et hus
-for (const figur of folk) for (const del of stillinger) {
+stillinger.delete(omriss); // omriss når noen står bak et hus
+for (const start of prefiks) for (const figur of folk) for (const del of stillinger) {
     if (del === '_x' && figur !== 'ned') continue;
-    const navn = 'f_' + figur + del;
-    krev(navn, 'Verden.cpp'); krev(navn + '_k', 'Verden.cpp');
+    const navn = start + figur + del;
+    krev(navn, 'Verden.cpp'); krev(navn + omriss, 'Verden.cpp');
 }
 
 // Pensel bruker vanlig bilde når vinterutgaven mangler.
