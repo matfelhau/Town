@@ -38,7 +38,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
-| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
+| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55 og 56. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
@@ -60,6 +60,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | PR 50. Venter på de siste prøvene | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
+| **A4** | Ansikter av løse deler: form, øyne, bryn, nese og munn | `claude/project-thread-03cu0q` | bildene er ferdige, PR 57. Kobles inn i `deler.js` og arven før A2 | Claude i skyen (figurer, så utseende) |
 | **A3** | Folk som genereres: startfolk, innflyttere, fremmede og folk i andre byer | `folkelag` | modulen kan lages nå. Koblingen tas sammen med A2 | Claude i skyen (utseende) |
 | **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig og grønn hos balanseteamet. Pull requesten åpnes når T1 er inne | balanseteamet |
 | **M1** | Zoom mot musa, navn med Alt, pek på ting, følg en person, og mål som peker | `mus-og-oversikt` | L2 og B4 | utvikler på PC-en |
@@ -100,7 +101,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne, trygge lagringer | T2, S2, R5, R4, T1, S3, O3, R7 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
 | 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, U5, B5, B6, B4 |
-| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, mord, og matrasjoner | K1, F1, A1, A2, A3, K2, F4, K3, F2, R6 |
+| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, mord, og matrasjoner | K1, F1, A1, A4, A2, A3, K2, F4, K3, F2, R6 |
 | 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
@@ -132,6 +133,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` | K6 |
+| `Verktoy/ansiktsdeler.js` | A4 |
 | `Kjerne/Folkelag.*`, `Tester/folkelag_test.cpp` (nye) | A3 |
 | `Kjerne/Feide.*`, `Tester/feide_test.cpp` | F4 |
 | `Kjerne/Nabo.*`, `Tester/nabo_test.cpp` (nye) | N2 |
@@ -201,6 +203,11 @@ Bestilt av Mathias 23. desember.
 - Modulen `Kjerne/Folkelag.*` lager hele mennesker fra et frø: navn, kjønn, alder, utseende, klær, trekk, ferdigheter og kort forhistorie, og hele familier når det trengs. Samme frø gir samme folk. Den bruker `Utseende`, `Person` og `Familie`. Barn som fødes i bygda, arver som før.
 - Navn skal ikke gjentas i samme bygd, og folk skal være ulike nok til at man kjenner dem igjen.
 - Koblingen i `Bygd` tas sammen med A2, i samme lagringsmerke. Gamle bygder beholder folkene sine. K2, N1 og N3 bruker den samme modulen.
+
+### A4: ansikter av løse deler
+- Mathias, 23. desember kl. 20.47: «lag heller modeller osv litt som the sims 4». Folk settes sammen av løse deler i stedet for å være ferdig tegnet.
+- `Verktoy/ansiktsdeler.js` har fem utgaver av hver del for kvinne, mann og barn. Samme nummer er samme trekk hos alle tre, så det kan arves.
+- Tråden for utseende tar delene inn i `deler.js` og `Utseende.*`, og lager rynkene på nytt, siden brynene blir eget lag.
 
 ### R5: ingen skal bli stengt inne
 - Hus tett i tett kan stenge folk inne, så de sulter med fullt lager. Se `Tester/Feil/innestengt-mellom-hus.md`.
@@ -467,6 +474,7 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 - Mathias minnet om mord 23. desember kl. 20.36. Modulen lages nå uten `Bygd.h`, og kobles inn rett etter F1 og K2. Personkortet (K3), vakter (W5) og tyveri kommer til etterpå, og skal ikke holde den tilbake. Til K3 er inne, må beskjedene alene vise forhistorien.
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
 - **Spilleren kan påvirke:** skille de to i arbeid og bolig, og gi dem mat. Venner og senere vakter griper inn selv. De fleste konflikter skal ende godt eller i en krangel.
+- **Hvor ofte:** `HYPPIGHET` i `Feide.h`. Nå blir det omtrent ett mord på sju år i en bygd med dårlige hus og sult, og svært sjelden i gode år.
 - Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
 
