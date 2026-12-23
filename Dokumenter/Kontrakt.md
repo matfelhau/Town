@@ -65,6 +65,11 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Skjermen bør spørre med `Vann(x, y)`, `Vad(x, y)`, `BiomPaa(x, y)`, `Kjent(x, y)` og `Synlig(x, y)`.
 - Folk gjør nøyaktig det samme i en ramme på 41 felt og i den store.
 
+## Klimaet som styrer biomene (U9)
+- Hvilket biom som ligger hvor, følger av varme, fukt, høyde og hav i `Celle` i `Kjerne/Kart.cpp`. Varmen veksler i belter mot nord og sør, så landet skifter hele veien, uansett hvor langt man går.
+- De sjeldne biomene finnes alltid et sted i nærheten: tundra 5 til 7 felt mot nord, og kløft, aske og kjempeskog 11 til 15 felt ut i andre retninger. Hvor de ligger, avhenger av startallet.
+- Hvor tett skog og stein er, varierer også fra sted til sted. Land som alt er lagret, endrer seg ikke.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.
