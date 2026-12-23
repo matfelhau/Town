@@ -23,10 +23,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
-| **U2** | Utforsking og voksende verden i reglene | `utforsking` | ingenting | Claude i skyen (kart) |
+| **U2** | Utforsking og voksende verden i reglene | `utforsking` | ferdig bygget, PR 48. Venter på T1 | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
 | **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | R7 | optimaliseringsteamet, på PC-en |
-| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | PR 44 i utkast. Venter på T1 | Claude i skyen (regler) |
+| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | PR 44 i utkast. Venter på T1 og U2 | Claude i skyen (regler) |
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
@@ -67,7 +67,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **M4** | Innstillinger, lagringer med navn og vanskelighet | `nytt-spill-og-valg` | L2 og F1 | bestemmes senere |
 | **T3** | Natta går fort når alle sover | `rask-natt` | T1 og L2 | utvikler på PC-en |
 | **W8** | Skog med årstider, og soveplasser rundt bålet | `aarstider` | R8, og B4 for skjermen | Claude i skyen (figurer) |
-| **Y1** | Folk har hver sin stemme | `stemmer` | ingenting | lydteamet |
+| **Y1** | Folk har hver sin stemme | `stemmer` | PR 47, grønn på Linux. Venter på prøven i Unreal | lydteamet |
 | **K5** | Livsønsker | `livsoensker` | K3 og U3 | bestemmes senere |
 | **D2** | Rotter og katt | `rotter-og-katt` | W3. Feberen venter på F3 | bestemmes senere |
 | **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
@@ -95,7 +95,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, R8, resten av T2, L2, W1, U2, Y1, C1 og C2.
 
-**Rekkefølgen i `Bygd.*`:** T1 først, så W1, R9, A2, koblingen av F1, og til slutt U2. U2 kan bygges i `Land.cpp` imens. På skjermen går R8 foran B4, A2 og W3.
+**Rekkefølgen i `Bygd.*`:** T1 først, så U2, W1, A2 og til slutt koblingen av F1. U2 ble flyttet fram fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -125,7 +125,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 **Når W1 og U2 går samtidig:** legg de nye reglene i din egen fil (`Arbeidsplass.cpp` eller `Land.cpp`), som medlemmer av `Bygd`, og hold endringene i `Bygd.cpp` til korte kall. Den som blir ferdig sist, fletter inn den første og tar neste lagringsnummer.
 
-**Lagringen** øker med ett for hver oppgave som endrer den. Satt av: T1 `GARD7`, W1 `GARD8`, A2 `GARD9`, F1 `GARD10`, U2 `GARD11`. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. R7 skal ikke endre lagringen. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
+**Lagringen** øker med ett for hver oppgave som endrer den. Satt av: T1 `GARD7`, U2 `GARD8`, W1 `GARD9`, A2 `GARD10`, F1 `GARD11`. Nye jobber og hendelser fra W1 legges etter dem fra U2, for de lagres som tall. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. R7 skal ikke endre lagringen. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
