@@ -133,7 +133,7 @@ const char* Hjelp(Slag s)
 const char* Gjor(Slag s) { static const char* const N[SLAG] = {"Eating", "Sleeping", "Using the toilet", "Washing", "Talking", "Taking a break"}; return s < Slag::Mat || s >= Slag::Antall ? "" : N[int(s)]; }
 const char* Navn(Ordre o) { static const char* const N[int(Ordre::Antall)] = {"", "Eat", "Go to sleep", "Use the toilet", "Wash up", "Talk to someone", "Relax", "Keep working", "Go here"}; return o < Ordre::Ingen || o >= Ordre::Antall ? "" : N[int(o)]; }
 
-void Skriv(std::ostream& o, const Behov& b) { o << SLAG - 1; for (int s = 1; s < SLAG; ++s) o << ' ' << b.tall[s]; }
+void Skriv(std::ostream& o, const Behov& b) { o << SLAG - 1 << ' '; for (int s = 1; s < SLAG; ++s) o << b.tall[s] << ' '; }
 bool Les(std::istream& i, Behov& b)
 {
 	int n = 0; if (!(i >> n) || n < 0 || n >= SLAG) return false;
