@@ -110,6 +110,13 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Rømte og gamle saker:** den som rømmer, kommer i `forvist` og i `Feider::romt`, så en annen by kan bruke det. `Historier` er det barna forteller om uløste saker. En gammel sak kan få svar mange år senere, så bruk `aNavn` og `bNavn` når personen er borte.
 - **Oppgjøret:** `stemmer` sier hva hver voksen mente og hvorfor. Den som soner (`Soner`), skal jobbe for fellesskapet.
 
+## Matrasjoner slik reglene er laget (R6)
+- `Kjerne/Rasjon.*` (`gard::rasjon`) kjenner ikke `Bygd`. Bygda lagrer én `Rasjon`, og hvor mange måltider hver person har fått siden i morges (F1 trenger det samme tallet). Gamle bygder starter med `Rasjon{}`, full porsjon.
+- **En vare er fortsatt ett måltid.** Halv porsjon betyr færre måltider om dagen, så `laget` og `brukt` er som før. Alle får minst ett om dagen så lenge det er mat, og da kommer det ikke noe varsel om sult.
+- **Før noen spiser:** spør `FaarSpise`. Den som får nei, skal gå tilbake til arbeidet, og ikke lete etter mat igjen før neste morgen, eller til det kommer mer mat.
+- **Skjermen:** `Raadet` sier når valget skal vises og når det er trygt å slutte, `Forslag` hva som passer, og `Varer` hvor lenge maten holder. `Velg` er spillerens valg, høyst ett om dagen.
+- **Ellers:** `Humor` legges til `person::Grunner`. Tregere arbeid kommer av seg selv fra `SULT_SVAK`. `Smitte` er til sykdom (F3).
+
 ## Sorg og hevn etter krig slik reglene er laget
 - `Kjerne/Hevn.*` (`gard::hevn`) er bygdas side: hvem som er sint på en by, og på en bestemt fiende der. Den kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda lagrer én `Hevner` med `Skriv` og `Les`. Fiendens side ligger hos krigen.
 - **Etter et slag:** kall `EtterSlag` med de døde, før `person::Dode` og før de tas ut av bygda, for den bruker vennskapet til dem. Kall så `Dode` for sorgen, og `Borte` for de døde. `Tap::av` er `{fro, nr}` til den som gjorde det, og `nr` 0 når ingen så det. Da får byen skylden.
