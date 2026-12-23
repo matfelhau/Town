@@ -35,7 +35,7 @@ g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp 
 
 Prøven bruker ett til to minutter. Med `-DGARD_FEIL=1` eller `2` legges en kjent feil inn, og da skal prøven feile. Finnes `Tester/bygg.sh`, kjører den alt dette. Kjør prøvene når du har endret `Kjerne/` eller `Tester/`.
 
-`Tester/uekte.sh` kompilerer skjermfilene i `Source/Gardsspill/` mot en uekte motor på noen sekunder. Kjør den når du har endret noe der. Den bygger ikke spillet; [Uekte-unreal.md](Dokumenter/Uekte-unreal.md) sier hva den ikke finner.
+`Tester/uekte.sh` kompilerer skjermfilene i `Source/Gardsspill/` mot en uekte motor på noen sekunder. Kjør den når du har endret noe der. `Tester/skjerm.sh <mappe>` kjører spillets selvtester mot den og lager skjermbilder på omtrent halvannet minutt. Ingen av dem erstatter Unreal; [Uekte-unreal.md](Dokumenter/Uekte-unreal.md) sier hva de ikke finner.
 
 `Tester/unreal.ps1` gjør det samme for `Kjerne/` og skjermfilene med MSVC og kravene til Unreal. Den kjører på GitHub som `msvc`. Alle jobbene skal være grønne før en pull request slås sammen.
 
