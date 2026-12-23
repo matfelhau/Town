@@ -268,6 +268,7 @@ static void Plassering()
 
 int main()
 {
+	{ Person p, q; p.tapNavn = "Ada Berg"; Husk(p, Minne::Venn, 3, "Bo av Nes"); std::istringstream i(Ut(p) + "7"); int n = 0; KREV(Les(i, q) && q == p && i >> n && n == 7, "lagring: navn med mellomrom"); }
 	Voksne(); Trekk(); Ferdighet(); Humoret(); Forholdene(); Trusler(); Helse(); Barna(); Vaner(); Historie(); Lagring(); Plassering();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
