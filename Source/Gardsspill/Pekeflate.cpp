@@ -33,8 +33,8 @@ void ASkog::StellPeking(double Dt)
 // ------------------------------------------------ det man peker på
 const Ting* ASkog::Pekeling() const
 {
-	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Mus.X < 0.0 || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
-	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag != Slag::Tre) return T;
+	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Mus.X < 0.0 || Fjerntid > 0.0 || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
+	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
 	return T;
 }
@@ -80,7 +80,7 @@ bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 	const auto Person = [&](const char* N, Jobb J, TFunctionRef<bool(int32, int32)> Hva)
 	{
 		const Folk* F = Hvem(N); const FVis* V = F ? Vis.Find(F->id) : nullptr; if (!V || F->jobb == J) return; const FIntPoint Q = Steder(V->Sted, Hva); if (Valgt != F->id) Ut.Add({1, FraVerden(V->Sted - FVector2D(0, 56))}); if (Q.X < 0) return;
-		const Ting* T = Bygd.Paa(Q.X, Q.Y); Ut.Add({2, FraVerden(T ? FVector2D((T->x + T->b * 0.5) * R, (T->y + T->h * 0.5) * R - (T->slag == Slag::Tre ? 40.0 : 14.0)) : FVector2D(Q.X + 0.5, Q.Y + 0.5) * R)});
+		const Ting* T = Bygd.Paa(Q.X, Q.Y); Ut.Add({2, FraVerden(T ? FVector2D((T->x + T->b * 0.5) * R, (T->y + T->h * 0.5) * R - (T->slag == Slag::Tre ? 24.0 : 14.0)) : FVector2D(Q.X + 0.5, Q.Y + 0.5) * R)});
 	};
 	const auto Bygning = [&](Slag S)
 	{
@@ -110,7 +110,7 @@ void ASkog::TegnPeking()
 	if (Visermal >= 0 && !bKart)
 	{
 		TArray<FMerke> M; Malmerker(M); const double Hopp = 2.0 * FMath::Sin(Tid * 5.0);
-		for (const FMerke& Q : M) { const FVector2D S(FMath::Clamp(Q.Sted.X, 14.0, B - 14.0), FMath::Clamp(Q.Sted.Y, MARG + 78.0, 530.0) + Hopp); P->Panel(S + FVector2D(-9, -25), FVector2D(18, 18), Farge(Gull), 2.0); for (int32 I = 0; I < 6; ++I) P->Flate(S + FVector2D(-6 + I, -7 + I), FVector2D(12 - 2 * I, 1), Farge(Gull)); P->Tekst(FString::FromInt(Q.Nr), S + FVector2D(0, -20), Farge(Morkt), 1.0, 0.5, false); }
+		for (const FMerke& Q : M) { const FVector2D S(FMath::Clamp(Q.Sted.X, 14.0, B - 14.0), FMath::Clamp(Q.Sted.Y, MARG + 26.0, 530.0) + Hopp); P->Panel(S + FVector2D(-9, -25), FVector2D(18, 18), Farge(Gull), 2.0); for (int32 I = 0; I < 6; ++I) P->Flate(S + FVector2D(-6 + I, -7 + I), FVector2D(12 - 2 * I, 1), Farge(Gull)); P->Tekst(FString::FromInt(Q.Nr), S + FVector2D(0, -20), Farge(Morkt), 1.0, 0.5, false); }
 	}
 	if (Peketid < VENTER || Peketing <= 0 || Pekelinjer.IsEmpty()) return;
 	double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
