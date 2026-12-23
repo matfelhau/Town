@@ -28,6 +28,7 @@ public:
 
 private:
 	static constexpr double R = 32.0; // piksler per rute
+	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
 	struct FVis { FVector2D Sted; bool bSpeil = false; double Hopp = 0.0, Sprett = 0.0; int32 Antall = 0; FString Figur; double Vaakn = 0.0; bool bSov = false; };
 	struct FBoble { FString Ord; FVector2D Over; FLinearColor Tone; int32 Ikon = -1; };

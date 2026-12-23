@@ -96,8 +96,11 @@ void ASkog::Oppdater(double Dt)
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
 	if (!bTest) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
 	if (Dra == EDra::Kart) { Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
-	Kameramal.X = FMath::Clamp(Kameramal.X, 0.0, Bygd.B * R); Kameramal.Y = FMath::Clamp(Kameramal.Y, 0.0, Bygd.H * R);
-	Kamera = FMath::Lerp(Kamera, Kameramal, 1.0 - FMath::Exp(-10.0 * Dt)); Zoom = FMath::Lerp(Zoom, Zoommal * Vindu.Y / 1080.0, 1.0 - FMath::Exp(-(Start > 0.0 ? 0.6 : 9.0) * Dt));
+	// utsnittet stopper der skogen slutter. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
+	const FVector2D Land(Bygd.B * R, Bygd.H * R); const double Minst = FMath::Max(Vindu.X / (Land.X + 2 * KANT * R), Vindu.Y / (Land.Y + 2 * KANT * R)), Zoomet = FMath::Max(Minst, Zoommal * Vindu.Y / 1080.0);
+	const auto Innenfor = [&](FVector2D K, double Z) { const auto En = [&](double V, double L, double Halv) { const double Ut = FMath::Max(0.0, Halv - KANT * R); return Ut * 2.0 >= L ? L * 0.5 : FMath::Clamp(V, Ut, L - Ut); }; return FVector2D(En(K.X, Land.X, Vindu.X * 0.5 / Z), En(K.Y, Land.Y, Vindu.Y * 0.5 / Z)); };
+	Zoom = FMath::Max(Minst, FMath::Lerp(Zoom, Zoomet, 1.0 - FMath::Exp(-(Start > 0.0 ? 0.6 : 9.0) * Dt)));
+	Kameramal = Innenfor(Kameramal, Zoomet); Kamera = Innenfor(FMath::Lerp(Kamera, Kameramal, 1.0 - FMath::Exp(-10.0 * Dt)), Zoom);
 	if (bNede && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
 	{
 		Dragsted = Trykket;
