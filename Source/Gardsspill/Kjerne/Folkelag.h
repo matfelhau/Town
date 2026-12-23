@@ -42,6 +42,10 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall);
 // Et barn født i bygda. Arver utseende og personlighet, og får et navn ingen har
 Menneske Nyfodt(const Katalog& k, const Menneske& mor, const Menneske& far, uint32_t slump, const Navneliste& tatt);
 
+// Teksten om hvem noen er. biom er HER for den som er født i bygda. Regnes ut når den trengs, så nye tekster i folk.txt også gjelder dem som finnes
+constexpr int HER = -1;
+std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro);
+std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro); // klesstilen følger personligheten og landskapet
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt);
 utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter);
 }
