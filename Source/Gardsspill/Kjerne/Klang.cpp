@@ -337,7 +337,7 @@ void Lydbilde::Fyll(float* ut, int antall)
 void Lytter::Se(const gard::Bygd& b, double kx, double ky)
 {
 	const auto naer = [](double avstand, double nok, double langt) { return Klem(float((langt - avstand) / (langt - nok)), 0.0f, 1.0f); };
-	double baal = 1e9; int traerNaer = 0;
+	const double tid = 1e9; double baal = tid; int traerNaer = 0;
 	for (const int id : b.Alle(gard::Slag::Baal)) { const auto& t = b.ting.at(id); baal = std::min(baal, std::hypot(t.x + t.b * 0.5 - kx, t.y + t.h * 0.5 - ky)); }
 	for (int y = int(ky) - 12; y <= int(ky) + 12; ++y) for (int x = int(kx) - 12; x <= int(kx) + 12; ++x) if (std::hypot(x + 0.5 - kx, y + 0.5 - ky) < 11.0) if (const auto* t = b.Paa(x, y); t && t->slag == gard::Slag::Tre) ++traerNaer;
 	double vann = 1e9;
