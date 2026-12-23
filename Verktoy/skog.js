@@ -1,7 +1,7 @@
 // Tegner alt i spillet på ett ark: Content/Bilder/ark.png med ark.txt (navn x y b h fotx foty), og bakken i bakke.png. Kjør: node Verktoy/skog.js
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, FOLK, tilfeldig, UTT } = require('./kunst.js'), { NYE } = require('./innbyggere.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js');
+const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -59,22 +59,9 @@ legg('hus', ny(156, 152, u => { const G = 146;
 legg('lager', ny(112, 84, u => { u.flate(6, 20, 100, 58, INK); for (let i = 0; i < 9; i++) planke(u, 7, 24 + i * 6, 98, 6, F.tre, i + 3, { lys: -0.12 }); for (let i = 0; i < 6; i++) planke(u, 7 + i * 16.4, 6, 16, 20, BARK, i + 5, { lys: 0.02 }); planke(u, 3, 3, 106, 6, F.tre, 3, { lys: 0.12 }); [3, 101].forEach(x => { planke(u, x, 4, 8, 76, F.tre, x, { lys: 0.05 }); form(u, E(x + 4, 4, 5, 4), F.tre, { rund: 3, lys: 0.16 }); }); planke(u, 3, 74, 106, 7, F.tre, 8, { lys: 0.1, spiker: 1 }); lov(u, [[14, 5, 9, 4]], EIK, 4); u.kontur('#0a0a1e'); }), 56, 80);
 legg('stake', ny(8, 24, u => { planke(u, 2, 2, 4, 20, F.tre, 3); u.flate(2, 5, 4, 3, F.rod[4]); u.kontur('#0a0a1e'); }), 4, 22);
 legg('vogn', ny(8, 8, () => 0), 4, 4);
-// folk
-// Alle bildene av en person: _b blunker, _m snakker, _1 og _2 går, _f arm fram, _o arm opp, _s sitter, _t sitter og blunker
-const FOLKENE = { ida: () => FOLK.ida({ kasse: false }), bo: () => FOLK.bo({ oks: false }), ned: () => FOLK.ned({ ro: 1 }), ada: () => FOLK.ada({ sitt: false }), ...Object.fromEntries(['rosa', 'tor', 'edda', 'finn', 'liv', 'sam', 'una', 'jo'].map(n => [n, e => NYE[n](e)])) };
-const KJOLE = { rosa: 'gul', edda: 'lilla', liv: 'gront' }, BEIN = { ida: ['bla', 'svart'], bo: ['graatre', 'bark'], ned: ['gront', 'rod'], ada: ['bla', 'gront'], tor: ['svart', 'bark'], finn: ['bark', 'bark'], sam: ['bla', 'bark'], una: ['graatre', 'bark'], jo: ['bark', 'bark'] };
-const med = (o, f) => { Object.assign(UTT, o); const u = f(); Object.assign(UTT, { lukk: 0, snakk: 0, arm: '' }); return u; };
-const flytt = (til, fra, x0, y0, x1, y1, dx, dy) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = (y * fra.b + x) * 4, X = x + dx, Y = y + dy; if (fra.d[k + 3] < 128 || X < 0 || Y < 0 || X >= til.b || Y >= til.h) continue; const m = (Y * til.b + X) * 4; for (let e = 0; e < 4; e++) til.d[m + e] = fra.d[k + e]; } };
-for (const [n, f] of Object.entries(FOLKENE)) {
-  const fx = n === 'bo' ? 34 : 30, inn = (e, u) => legg('f_' + n + e, u, fx, 71), ledig = () => f({ ting: ['rosa', 'liv', 'sam'].includes(n) ? { rosa: 'kurv', liv: 'baby', sam: 'sekk' }[n] : '', opp: 0 }), tom = () => f({ ting: '', opp: 0 }), g = ledig(), snitt = KJOLE[n] ? 66 : n === 'ada' ? 60 : 58, mx = n === 'ada' ? 37 : fx + 1;
-  inn('', g); inn('_b', med({ lukk: 1 }, ledig)); inn('_m', med({ snakk: 1 }, ledig)); inn('_f', med({ arm: 'frem' }, tom)); inn('_o', med({ arm: 'opp' }, tom));
-  // gange: det ene beinet løftes og settes fram, det andre skyver fra. Kroppen ligger over
-  [1, -1].forEach((s, i) => inn('_' + (i + 1), ny(g.b, g.h, u => { flytt(u, g, 0, snitt - 5, mx, g.h, s > 0 ? 3 : -2, s > 0 ? -4 : 0); flytt(u, g, mx, snitt - 5, g.b, g.h, s > 0 ? -2 : 3, s > 0 ? 0 : -4); u.kontur(INK); flytt(u, g, 0, 0, g.b, snitt, 0, 0); })));
-  // sitte: overkroppen senkes, og beina strekkes fram
-  ['_s', '_t'].forEach((e, i) => { const o = i ? med({ lukk: 1 }, ledig) : g, [b, st] = BEIN[n] || [KJOLE[n], 'bark'], w = n === 'bo' ? 9 : 6; inn(e, ny(g.b, g.h, u => { form(u, E(fx, 65, w + 6, 6), F[b], { rund: 6 }); u.kontur(INK); flytt(u, o, 0, 0, g.b, 57, 0, 9); const l = ny(g.b, g.h, () => 0); [-1, 1].forEach(s => { form(l, S([[fx + s * (w - 1), 63, 4.6], [fx + s * (w + 4), 66, 4.4]]), F[b], { rund: 5 }); form(l, E(fx + s * (w + 6), 67.5, 4.6, 4.2), F[st], { rund: 4 }); l.flate(Math.round(fx + s * (w + 6)) - 2, 69, 5, 1, F[st][0]); }); l.kontur(INK); flytt(u, l, 0, 0, g.b, g.h, 0, 0); })); });
-}
-{ const n = FOLK.ned(); legg('f_ned_x', n, 30, 71); } // Ned når han skvetter
-{ const o = FOLK.bo(); legg('f_bo_oks', o, 34, 71); }
+// folk. _b blunker, _m snakker, _1 og _2 går, _f arm fram, _o arm opp, _s sitter, _t sitter og blunker
+for (const [n, o] of Object.entries(FIGURER)) for (const [e, st] of Object.entries(STILLING)) legg('f_' + n + e, tegn(o, st), o.fx || 30, o.barn ? 58 : 71);
+legg('f_ned_x', tegn(FIGURER.ned, SKVETT), 30, 71); // Ned når han skvetter
 
 const redskap = { oks: u => { form(u, S([[4, 34, 1.6], [16, 8, 1.6]]), F.tre, { rund: 2 }); form(u, K([[12, 3], [19, 5], [28, 1], [29, 10], [26, 18], [17, 13], [11, 10]]), F.jern, { rund: 4 }); }, hakke: u => { form(u, S([[6, 36, 1.7], [17, 8, 1.7]]), F.tre, { rund: 2 }); form(u, K([[2, 14], [12, 4], [22, 4], [31, 15], [21, 9], [12, 9]]), F.jern, { rund: 3 }); }, hammer: u => { form(u, S([[8, 34, 1.7], [16, 12, 1.7]]), F.tre, { rund: 2 }); form(u, P([[8, 4], [24, 8], [22, 16], [7, 12]]), F.jern, { rund: 4 }); }, kanne: u => { form(u, S([[20, 22, 2.4], [29, 12, 2]]), F.irr, { rund: 3 }); form(u, K([[5, 14], [21, 14], [22, 31], [4, 31]]), F.irr, { rund: 7 }); form(u, S([[7, 15, 1.4], [13, 6, 1.4], [19, 15, 1.4]]), F.messing, { rund: 2 }); }, stang: u => { form(u, S([[3, 36, 1.4], [30, 3, 0.8]]), F.tre, { rund: 2 }); form(u, E(8, 31, 3), F.messing, { rund: 3 }); } }; for (const [n, f] of Object.entries(redskap)) legg('r_' + n, ny(34, 40, u => { f(u); u.kontur('#0a0a1e'); }), 6, 34);
 legg('draape', ny(10, 13, u => { form(u, K([[5, 1.5], [8, 7], [7.4, 10.6], [5, 11.8], [2.6, 10.6], [2, 7]]), F.vann, { rund: 4, lys: 0.16, kant: null }); u.flate(3, 7, 1, 2, W); u.kontur('#101e3c'); }), 5, 13); // tegnet for at jorden trenger vann
@@ -83,6 +70,10 @@ legg('panel', ny(24, 24, u => { for (let y = 0; y < 24; y++) for (let x = 0; x <
 
 vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på arket først
 
+// omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
+for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  legg(navn + '_k', ny(x1 - x0 + 3, y1 - y0 + 3, k => { for (let y = 0; y < k.h; y++) for (let x = 0; x < k.b; x++) { const X = x + x0 - 1, Y = y + y0 - 1; if (!u.a(X, Y) && (u.a(X - 1, Y) || u.a(X + 1, Y) || u.a(X, Y - 1) || u.a(X, Y + 1))) k.p(x, y, W); } }), fx - x0 + 1, fy - y0 + 1); }
+
 // pakk arket
 ark.sort((a, b) => b.u.h - a.u.h); { let x = 0, y = 0, rad = 0; for (const s of ark) { if (x + s.u.b + 2 > 2048) { x = 0; y += rad + 2; rad = 0; } s.x = x; s.y = y; x += s.u.b + 2; rad = Math.max(rad, s.u.h); } if (y + rad > 2048 - 200) throw Error('arket er fullt: ' + (y + rad)); }
 const A = new Bilde(2048, 2048), linjer = []; for (const s of ark) { for (let y = 0; y < s.u.h; y++) for (let x = 0; x < s.u.b; x++) { const q = (y * s.u.b + x) * 4, k = ((s.y + y) * 2048 + s.x + x) * 4; for (let e = 0; e < 4; e++) A.d[k + e] = s.u.d[q + e]; } linjer.push(`${s.navn} ${s.x} ${s.y} ${s.u.b} ${s.u.h} ${s.fx} ${s.fy}`); }
@@ -90,7 +81,7 @@ const A = new Bilde(2048, 2048), linjer = []; for (const s of ark) { for (let y 
   const d = fs.readFileSync(path.join(__dirname, 'skrift.png')), b = d.readUInt32BE(16), h = d.readUInt32BE(20), k = d[25] === 6 ? 4 : 3, z = []; for (let i = 8; i < d.length;) { const n = d.readUInt32BE(i); if (d.toString('latin1', i + 4, i + 8) === 'IDAT') z.push(d.subarray(i + 8, i + 8 + n)); i += n + 12; } const r = zlib.inflateSync(Buffer.concat(z)), l = b * k; if (k !== 4) throw Error('skriften mangler gjennomsiktighet'); let f = Buffer.alloc(l); const y0 = 2048 - h; if (b > 2048) throw Error('skrift');
   for (let y = 0; y < h; y++) { const t = r[y * (l + 1)], c = Buffer.from(r.subarray(y * (l + 1) + 1, (y + 1) * (l + 1))); for (let x = 0; x < l; x++) { const a = x >= 4 ? c[x - 4] : 0, o = f[x], e = x >= 4 ? f[x - 4] : 0; let v = 0; if (t === 1) v = a; else if (t === 2) v = o; else if (t === 3) v = (a + o) >> 1; else if (t === 4) { const p = a + o - e, A1 = Math.abs(p - a), O = Math.abs(p - o), C = Math.abs(p - e); v = A1 <= O && A1 <= C ? a : O <= C ? o : e; } c[x] = (c[x] + v) & 255; } for (let x = 0; x < l; x++) A.d[((y0 + y) * 2048) * 4 + x] = c[x]; f = c; }
   for (let c = 33; c < 256; c++) { let w = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) if (A.a((c % 16) * 8 + x, y0 + (c >> 4) * 12 + y) > 127) w = Math.max(w, x + 1); if (w) linjer.push(`#${c} ${(c % 16) * 8} ${y0 + (c >> 4) * 12} ${w} 12 0 0`); } }
-if (process.argv[2]) { const q = ark.filter(s => s.navn.startsWith('f_')), c = new Bilde(9 * 78, 14 * 78); c.flate(0, 0, c.b, c.h, '#2f8450'); const rad = [...new Set(q.map(s => s.navn.split('_')[1]))]; rad.forEach((n, j) => q.filter(s => s.navn.split('_')[1] === n).sort((a, b) => a.navn < b.navn ? -1 : 1).slice(0, 9).forEach((s, i) => c.legg(s.u, i * 78, j * 78))); fs.writeFileSync(process.argv[2], c.skala(2).png()); }
+if (process.argv[2]) { const q = ark.filter(s => s.navn.startsWith('f_') && !s.navn.endsWith('_k')), c = new Bilde(9 * 78, 14 * 78); c.flate(0, 0, c.b, c.h, '#2f8450'); const rad = [...new Set(q.map(s => s.navn.split('_')[1]))]; rad.forEach((n, j) => q.filter(s => s.navn.split('_')[1] === n).sort((a, b) => a.navn < b.navn ? -1 : 1).slice(0, 9).forEach((s, i) => c.legg(s.u, i * 78, j * 78))); fs.writeFileSync(process.argv[2], c.skala(2).png()); }
 fs.writeFileSync(path.join(UT, 'ark.png'), A.png()); fs.writeFileSync(path.join(UT, 'ark.txt'), linjer.join('\n') + '\n');
 
 // bakken: virvlende penselstrøk i få, dype toner. Elven må ligge der reglene legger den

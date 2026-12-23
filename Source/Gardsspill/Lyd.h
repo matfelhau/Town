@@ -7,25 +7,21 @@
 
 class UAudioComponent;
 class USoundWaveProcedural;
+namespace gard { class Bygd; }
 
+/** Samme rekkefølge som klang::Effekt i Kjerne/Klang.h, som forklarer lydene. */
 enum class ELyd : uint8
 {
-	// Knapper og kort
 	Klikk, Loft, Slipp, Kort, Feil,
-	// Våpnene, én per type, og papirsplinten fra Magnet
-	Ildkule, Bolge, Stein, Lyn, Splint,
-	// Kampen
-	Eksplosjon, Treff, Dod, HeltTruffet,
-	Plukk, // tonen stiger av seg selv når det plukkes tett
-	Liv, // limstift eller Skip
-	// Store øyeblikk
-	Pakke, Utvikling, Samspill, NyttKort, Visket, Boss, BossDod, Soloppgang, Tapt,
+	Hogg, Hakke, Hamre, Plask, Grav,
+	Knak, Trefall, Plukk, Spis, Fottrinn,
+	Maal, Ferdig, NyDag, Kveld, Velkommen,
 	Antall
 };
 
-struct FMusikk;
+struct FLydbilde;
 
-/** Lager korte 8-bits lyder og nattens musikk selv, uten lydfiler. */
+/** Spiller lydene, naturen og musikken fra Kjerne/Klang. Alt regnes ut her, uten lydfiler. */
 UCLASS()
 class ULyd : public UActorComponent
 {
@@ -34,19 +30,20 @@ class ULyd : public UActorComponent
 public:
 	void Start();
 	void Spill(ELyd Lyd, float Styrke = 1.0f);
-	/** Bakgrunnsmusikken. Kalles hvert bilde. Styrke 0 til 1 er hvor høyt, Trykk 0 til 1 er hvor tett. Begge glir mykt. */
-	void Musikk(float Styrke, float Trykk);
+	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising og trær som faller. Kalles hvert bilde. Kamera er i ruter. */
+	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny);
 	bool bStille = false;
 
 private:
+	void Fyll();
 	// Faste stemmer som går hele tiden og får lydene lagt i kø
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Stemmer;
 	UPROPERTY() TArray<TObjectPtr<USoundWaveProcedural>> Bolger;
-	UPROPERTY() TObjectPtr<UAudioComponent> Musikkstemme;
-	UPROPERTY() TObjectPtr<USoundWaveProcedural> Musikkbolge;
-	TSharedPtr<FMusikk> Musikken;
+	UPROPERTY() TObjectPtr<UAudioComponent> Bakgrunnstemme;
+	UPROPERTY() TObjectPtr<USoundWaveProcedural> Bakgrunnbolge;
+	TSharedPtr<FLydbilde> Bakgrunn;
 	TArray<double> Ledig; // når hver stemme er ferdig
-	TArray<TArray<int16>> Ferdige; // én utregnet lyd per ELyd, og til slutt trinnene i Plukk
+	TArray<TArray<TArray<int16>>> Ferdige; // utgavene av hver lyd
 	TArray<double> SistSpilt;
-	int32 Plukktrinn = 0;
+	TArray<int32> Sistutgave;
 };
