@@ -1,6 +1,7 @@
 #pragma once
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
+#include "Familie.h"
 #include "Tall.h"
 #include <cstdint>
 #include <map>
@@ -17,7 +18,7 @@ enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker };
 
 struct Ting
 {
@@ -50,6 +51,9 @@ struct Folk
 	int sultet = 0;                 // tikk helt uten metthet, går ett ned for hvert tikk med mat i magen
 	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
 	bool kald() const { return kulde > 0 || frost > 0; }
+	std::string figur; bool kvinne = false, gammel = false, barn = false; // figur er navnet på bildet, og aldri tom
+	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
+	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
@@ -72,16 +76,17 @@ public:
 	std::vector<Folk> folk;
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
+	int maalnr = 0;                           // hvor langt spilleren er kommet i målene. Reglene bare lagrer det
 
 	void Start(int b, int h);                 // tomt land
 	void NyDal(uint32_t fro);                 // dag 1: fire folk, bål, et lite lager
 	int NyTing(Slag s, int x, int y, int b = 1, int h = 1);
-	int NyFolk(const std::string& navn, int x, int y);
+	int NyFolk(const std::string& navn, int x, int y); // en voksen
 	void GiVarer(int id, Vare v, int n);
 
 	// Det spilleren kan gjøre
 	Jobb JobbPaa(int x, int y) const;          // hva det betyr å slippe noen her
-	bool GiOppgave(int folkId, int x, int y);
+	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber
 	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten
 	bool KanBygge(Slag s, int x, int y) const;
 	int Bygg(Slag s, int x, int y);            // Lager, Hus eller Aaker
@@ -95,6 +100,7 @@ public:
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt
+	int Hjem(const Folk& f) const;             // huset familien sover i, eller -1 for dem som tar en ledig seng
 	int Antall(Vare v) const;                  // det som ligger på lager
 	Folk* Finn(int id);
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
@@ -117,6 +123,9 @@ private:
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
+	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
+	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
+	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();

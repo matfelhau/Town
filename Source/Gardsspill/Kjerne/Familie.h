@@ -13,6 +13,9 @@ constexpr int FODSEL_MELLOMROM = 2;  // dager mellom hver fødsel i hele bygda
 constexpr int BARN_MAT = 6;          // så mye mat per person må ligge på lager
 constexpr int BARN_SJANSE = 35;      // prosent hver morgen når alt ligger til rette
 constexpr int BARN_PORSJON = 50;     // prosent av det en voksen spiser. Brukes av bygda
+constexpr int PAR_KJENT = 10;        // så godt må to kjenne hverandre før de blir par
+constexpr int KJENT_PRAT = 2, KJENT_TAK = 1; // for en prat, høyst én gang om dagen, og for en natt under samme tak
+constexpr int ALDER_VOKSEN = 24, ALDER_GAMMEL = 72; // dager, for dem som flytter hit
 constexpr int EVNE_VANLIG = 100, EVNE_MIN = 80, EVNE_MAKS = 200, EVNE_AVVIK = 10;
 constexpr int BARNEFIGURER = 8;      // barn0 til barn7: partall er jenter, oddetall er gutter
 
