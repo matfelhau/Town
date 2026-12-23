@@ -42,7 +42,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Bygd.*` | R1, så R3, så B2. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
 | `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
-| `Kjerne/Tall.h` (ny) | R1 lager den, deretter eier balanseteamet tallene |
+| `Kjerne/Tall.h` | balanseteamet, som også får rette `vinter_test.cpp` når et tall endres |
 | `Tester/vinter_test.cpp` (ny) | R1 |
 | `Verktoy/innbyggere.js`, `kunst.js`, `skog.js`, `Content/Bilder/ark.*` | F1, så F2 |
 | `Verktoy/vinter.js` (ny) | F2 |
@@ -158,14 +158,14 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - Gjør bakken hvit ved å blande inn snøfarge over `bakke.png`. Ikke lag en ny stor bakke, for B4 bytter ut hele bakken.
 - `torr-jord`: vis den nye tørre jorden og en dråpe ved planter som mangler vann.
 - Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
-- **Ferdig når:** spillet er bygd på PC-en, og selvtesten går gjennom en vinter uten feil og tar bilder.
+- **Ferdig når:** spillet er bygd på PC-en, og selvtesten går gjennom en hel vinter uten feil og tar bilder. I dag stopper den på dag 7, så vinteren er aldri spilt i Unreal.
 
 ### S2: familier og nye figurer på skjermen
 - Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
 - Bruk `Bygd.maalnr` i stedet for `Malnr`, så nådde mål forblir nådd etter lasting (sak 16).
 - Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
 - `folk-bak-hus`: huset beholder fargene, og personen bak vises med omrisset fra F2.
-- Portrettene nederst får bare plass til omtrent 18 personer i et vanlig bredskjermvindu. Lag en løsning for flere.
+- Portrettene nederst går inn under byggeknappene fra omtrent person nummer 19 i et vanlig bredskjermvindu. Lag en løsning for flere.
 - **Ferdig når:** selvtesten viser et par, et barn og et barn som blir voksent, og hele spillet er pakket og prøvd.
 
 ### Stort kart med biomer: hva det betyr
