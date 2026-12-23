@@ -38,7 +38,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
-| **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
+| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen kan lages nå. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
@@ -96,18 +96,18 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne, trygge lagringer | T2, S2, R5, R4, T1, S3, O3, R7 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
 | 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, U5, B5, B6, B4 |
-| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, og matrasjoner | K1, F1, A1, A2, K2, K3, F2, R6 |
+| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, mord, og matrasjoner | K1, F1, A1, A2, K2, F4, K3, F2, R6 |
 | 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Styring med musa, jobber med pluss og minus, innstillinger, vanskelighet, rask natt, årstider i skogen, soveplasser og stemmer. Disse kan komme tidligere, etter hvert som det de venter på er inne | M1, M2, M3, M4, T3, W8, Y1 |
 | 10 | Frukthage, isfiske, rotter og katt, livsønsker, hest og hund | E2, E3, D2, K5, D3 |
-| 11 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
+| 11 | Uvær og brann, stier, kokk, jeger og bær til barna | V1, G1, E1 |
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, N2, modulen til K6, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, N2, modulene til F4 og K6, C1 og C2.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -441,9 +441,10 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 - Følg `sykdom-og-lege` i panelet: feber om høsten, legehytte, og spilleren velger om syke skal hjem eller fortsette å jobbe.
 - Sykdom smitter mellom folk som bor eller jobber tett, og kommer oftere om vinteren og hos kalde og sultne. En lege steller syke i en egen hytte og bruker urter fra skogen. De fleste blir friske av hvile. Urter og pleie avgjør for de svake.
 
-### F4: uvennskap og drap
+### F4: uvennskap og mord
+- Mathias minnet om mord 23. desember kl. 20.36. Modulen lages nå uten `Bygd.h`, og kobles inn rett etter F1 og K2. Personkortet (K3), vakter (W5) og tyveri kommer til etterpå, og skal ikke holde den tilbake. Til K3 er inne, må beskjedene alene vise forhistorien.
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
-- **Spilleren kan gripe inn:** skille de to i arbeid og bolig, gi dem mat, sende en vakt eller en venn, eller be en av dem dra. De fleste konflikter skal ende godt eller i en krangel.
+- **Spilleren kan påvirke:** skille de to i arbeid og bolig, og gi dem mat. Venner og senere vakter griper inn selv. De fleste konflikter skal ende godt eller i en krangel.
 - Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
 
