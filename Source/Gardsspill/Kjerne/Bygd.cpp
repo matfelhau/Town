@@ -357,7 +357,7 @@ std::map<int, int> Bygd::Hjemmene() const
 	std::map<int, std::vector<int>> fam; std::map<int, int> ut, ledig;
 	for (const Folk& f : folk)
 	{
-		const Folk* v = &f; if (f.barn) { v = her(f.mor); if (!v) v = her(f.far); if (!v) v = &f; }
+		const Folk* v = &f; if (f.barn) { v = her(f.mor); if (!v) v = her(f.far); if (!v) v = her(f.verge); if (!v) v = &f; }
 		fam[v->partner >= 0 ? std::min(v->id, v->partner) : v->id].push_back(f.id);
 	}
 	for (int id : Alle(Slag::Hus)) ledig[id] = Senger();
@@ -499,7 +499,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 // Bare når det finnes mat å nå, og ikke når arbeidet er ferdig om et øyeblikk
 bool Bygd::SpiserFoerst(const Folk& f)
 {
-	if (f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
+	if (!FaarMat(f) || f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
 	bool sett = false;
 	for (int id : Matsteder())
 	{
@@ -512,6 +512,7 @@ bool Bygd::SpiserFoerst(const Folk& f)
 
 bool Bygd::VelgMat(Folk& f, int langt) // den nærmeste maten, hvis den ikke er lenger unna enn langt
 {
+	if (f.ordre != behov::Ordre::Spis && !FaarMat(f)) return false;
 	Plan p; int bd = UENDELIG;
 	for (int id : Matsteder())
 	{
@@ -760,16 +761,6 @@ void Bygd::Kulde()
 	}
 }
 
-// Den som har hatt det verst lengst, gir opp og drar. Høyst én voksen hver morgen, og aldri de siste
-bool Bygd::NoenDrar()
-{
-	int voksne = 0; for (const Folk& f : folk) voksne += !f.barn;
-	if (voksne <= tall::MINST_FOLK) return false;
-	Folk* v = nullptr; for (Folk& f : folk) if (!f.barn && (f.sultet >= tall::SULT_DRAR || f.kulde >= tall::KULDE_DRAR) && (!v || f.sultet > v->sultet || (f.sultet == v->sultet && f.kulde > v->kulde))) v = &f;
-	if (!v) return false;
-	Dra(v->id); return true;
-}
-
 // Barna blir hvis de har en forelder igjen her, ellers drar de sammen med den siste
 void Bygd::Dra(int id)
 {
@@ -792,7 +783,7 @@ void Bygd::Oppvekst()
 	for (Folk& f : folk)
 	{
 		++f.alder; if (!f.barn) continue;
-		const Folk* v = Finn(f.mor); if (!v) v = Finn(f.far); if (v) { f.ox = v->x; f.oy = v->y; }
+		const Folk* v = Finn(f.mor); if (!v) v = Finn(f.far); if (!v) v = Finn(f.verge); if (v) { f.ox = v->x; f.oy = v->y; }
 		familie::Person p; p.barn = true; p.alder = f.alder; if (!familie::BlirVoksen(p)) continue;
 		f.figur = familie::VoksenFigur(Liste(), f.kvinne, Kast()); f.barn = false; f.grunn = Grunn::TrengerOppgave; person::Husk(f.person, person::Minne::Voksen, Dag()); Meld(Hendelse::Voksen, &f);
 	}
@@ -836,7 +827,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid();
-	NyttDoegn(); Oppvekst(); const bool dro = NoenDrar(); Naboer(); if (dro) return;
+	const Doegnet natt = Natten(); NyttDoegn(); Oppvekst(); const bool dod = LivOgDod(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = int(Alle(Slag::Hus).size()) * Senger(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -1002,7 +993,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
-static const int VERSJON = 12;
+// Versjon 13: liv og død med graver, og matrasjoner
+static const int VERSJON = 13, LIV_FRA = 13;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
@@ -1044,6 +1036,7 @@ std::string Bygd::Lagre() const
 	o << ting.size() << ' '; for (auto [id, t] : ting) Alt(a, t, VERSJON);
 	o << folk.size() << ' ';
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
+	{ std::ostringstream l; SkrivLiv(l); o << "LIV " << l.str(); }
 	o << "LUFT SLUTT"; return std::move(o.s);
 }
 
@@ -1136,6 +1129,7 @@ bool Bygd::Last(const std::string& s)
 		f.neste = klokke(f.neste); if (versjon < 7) { f.sult = om(f.sult, 2, 1); f.sultet = om(f.sultet, tall::SULT_DRAR, 1800); f.frost = om(f.frost, tall::KALD_NATT, 200); } // like mett, og like nær å gi opp
 		n.folk.push_back(f);
 	}
+	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i))) return false;
 	i >> m; const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
