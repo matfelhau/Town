@@ -11,19 +11,21 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | Oppgave | Hva | Gren | Venter på | Hvem |
 | --- | --- | --- | --- | --- |
 | **P1** | Klikk på folk og større lager | `klikk-paa-folk` | slått sammen 23. desember | utvikler på PC-en |
+| **O1** | Lagerstrek og ingen svart kartkant | `smaa-forbedringer` | ingenting | utvikler på PC-en |
 | **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
-| **F2** | Vinterbilder: snø og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
+| **F2** | Vinterbilder: snø og ikoner, tørr jord og omriss | `vinterbilder` | slått sammen; omrissene venter på F1 | Claude i skyen |
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
-| **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | ingenting | Claude i skyen |
+| **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 | **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | **Codex** |
 | **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | R1 og R2 | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | ingenting | Claude i skyen |
 | **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | B1 og R3 | Claude i skyen |
-| **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | ingenting | Claude i skyen |
-| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | P1, F2 og R1 | utvikler på PC-en |
+| **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
+| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | O1, F2 og R1 | utvikler på PC-en |
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2, B2 og B3 | utvikler på PC-en |
+| **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
 Den lengste kjeden er R1, R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
 
@@ -35,7 +37,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 | Filer | Eier |
 | --- | --- |
-| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | P1, så S1, så S2, så B4 |
+| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | O1, så S1, så S2, så B4. Lydteamet får legge inn en liten kobling i `Spill.cpp` |
 | `Kjerne/Bygd.*` | R1, så R3, så B2. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
 | `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
@@ -60,6 +62,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
   `g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk`
 - Prøvd 23. desember på koden i `main`: den bygger med 1 feil, «fullt lager». P1 rettet den, så alle prøver skal være grønne på samlegrenen.
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
+- Forbedringsteamet har laget et verktøy som kjører spillets tegnekode og selvtest på Linux: `/mnt/project-files/forbedringer/tegneverktoy/LES.md`. Bruk det gjerne til å se på bilder underveis. Det erstatter ikke prøving i Unreal.
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
 
 ## Tall å begynne med
@@ -77,6 +80,13 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 
 ## Oppgavene
 
+De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og etterbilder ligger i idékontrollpanelet. Skissekoden bygger på gammel `main`, så skriv den inn på nytt.
+
+### O1: lagerstrek og kartkant
+- `lager-hvor-fullt`: en tynn strek under hver vare. Grønn, gul over 60 prosent og rød når det nesten er fullt. Den måler mot plassen i alle lagrene til sammen.
+- `svart-kartkant`: kameraet stopper der skogen slutter, uansett zoom og vindu. Bruk kartets egen størrelse, ikke faste tall, så det også virker på det store kartet.
+- **Ferdig når:** selvtesten i Unreal går uten feil, med bilde av hjørnet på ytterste zoom.
+
 ### F1: 24 voksne og 8 barn
 - Tegn de 12 nye voksne: mira, freya, noor, signe, yara, astrid, leo, erik, kai, omar, nils og mateo. Tegn `barn0` til `barn7` som egne barnefigurer; `barn()` og fire barn finnes i `innbyggere.js`.
 - Gjør de 12 gamle penere. Kvinner og menn skal være attraktive: tydelige ansikter, flott hår, god holdning og klær som skiller dem. Alle er påkledd. Barna er vanlige barn i lek.
@@ -88,6 +98,7 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 ### F2: vinterbilder
 - Lag `Verktoy/vinter.js` med snø på gran og løvtrær, stubbe, berg, hus og lager, og ikoner for vår, sommer, høst, vinter og kulde. Bakken lages i B3, ikke her.
 - Bruk samme størrelse og fotpunkt som originalen, og navn med `_v` til slutt, for eksempel `hus_v`. Ikonene heter `t_vaar`, `t_sommer`, `t_host`, `t_vinter` og `t_kald`.
+- Lag også en lysere, sprukken `jordtorr`, en dråpe som heter `draape`, og et lyst omriss av hvert folkebilde. Omrisset har samme navn med `_k` til slutt. Blir arket fullt, holder det med omriss av stående, gående og sittende.
 - Koble modulen inn i `skog.js` og lag arket på nytt etter at F1 er slått sammen.
 - **Ferdig når:** alle navn finnes i `ark.txt`, og pull requesten viser en vinterscene satt sammen av bildene.
 
@@ -121,6 +132,9 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 
 ### R3: par og barn i bygda
 - Koble `Familie` inn i `Bygd`. Voksne som prater ofte, blir par og sover i samme hus. Barn blir født om morgenen, og teller med i senger og mat.
+- Behold `mor` og `far` når en forelder drar, ellers glemmes det hvem som er søsken. Sett `partner` til -1 hos den som blir igjen.
+- Øk `alder` hver morgen, også for voksne, før `FaarBarn` spørres. Legg barnet i listen før neste par spørres, bytt på hvilket par som er først, og bruk et nytt `Slump`-tall til hvert kall.
+- `Tester/bygg.bat` må også bygge `Familie.cpp`.
 - Barn leker, spiser og sover, men tar ikke jobber: `GiJobb` og `GiOppgave` gir `false`. Når de er gamle nok, blir de voksne og kan få jobb.
 - Drar en forelder, blir barnet hvis den andre er igjen. Ellers drar barnet sammen med forelderen. Et barn blir aldri alene.
 - Nye folk som kommer til bygda, velges blant alle 24.
@@ -128,15 +142,17 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 - **Ferdig når:** regelprøvene kjører flere år med familier uten feil, og lagring midt i et barns oppvekst går likt videre.
 
 ### S1: vinteren på skjermen
-- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer.
-- Bytt til vinterbilder, la det snø, og vis kulde over folk som fryser.
+- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer, og ett konkret råd. Skisse: [skisse-vinterpanel.jpg](../Skjermbilder/skisse-vinterpanel.jpg). Tallene i den er eksempler.
+- Bytt til `_v` for alt som har en vinterutgave, la det snø med `snofnugg`, og vis kulde over folk som fryser.
 - Gjør bakken hvit ved å blande inn snøfarge over `bakke.png`. Ikke lag en ny stor bakke, for B4 bytter ut hele bakken.
+- `torr-jord`: vis den nye tørre jorden og en dråpe ved planter som mangler vann.
 - Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
 - **Ferdig når:** spillet er bygd på PC-en, og selvtesten går gjennom en vinter uten feil og tar bilder.
 
 ### S2: familier og nye figurer på skjermen
 - Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
 - Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
+- `folk-bak-hus`: huset beholder fargene, og personen bak vises med omrisset fra F2.
 - Portrettene nederst får bare plass til omtrent 18 personer i et vanlig bredskjermvindu. Lag en løsning for flere.
 - **Ferdig når:** selvtesten viser et par, et barn og et barn som blir voksent, og hele spillet er pakket og prøvd.
 
@@ -174,16 +190,26 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 ### B3: bakkebilder
 - Lag `Verktoy/bakke.js`, som tegner `bakke_skog.png`, `bakke_eng.png`, `bakke_fjell.png`, `bakke_myr.png` og `bakke_vann.png`, hver på 512 x 512 piksler, altså 16 ruter. De skal kunne gjentas uten synlige skjøter. Lag også en vinterutgave av hver, med `_v` til slutt.
 - Samme penselstrøk og farger som `bakke.png` i dag. Ikke endre `bakke.png` eller `skog.js`.
+- Mathias har ikke svart på forslaget om roligere gress. Hold mønsteret i én funksjon, så det er lett å bytte senere.
+- Hvert biom skal ha sin egen palett, så man ser forskjell fra langt unna. Fjellet er grå stein uten snø om sommeren, ellers ser det ut som vinter hele året.
 - **Ferdig når:** pull requesten viser hvert bilde gjentatt 3 x 3, og et eksempel på overgangen mellom to biomer.
 
 ### B4: det store kartet på skjermen
+- Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
 
 ## Venter på Mathias
 
+- Tørkestativ for mat. Forslaget er lite å se til, men gir en ny bygning, en ny vare og mat som blir dårlig. Det gjør vinteren vanskeligere, så Mathias bør velge det i panelet.
+- De store forslagene i panelet, også roligere gress, tråkkede stier og hus med særpreg.
 - Skogen vokser ikke tilbake når den er hogd. Balanseteamet foreslår planting av trær før bygda blir stor. Det haster ikke, for det er omtrent 3400 ved i dalen, og det store kartet får mer.
+
+### E1: barna plukker bær og sopp
+- Lite forslag fra idéteamet, innenfor par og barn. Barn som leker, finner av og til litt mat og tar den med hjem. Det er ikke en jobb, og barna kan fortsatt ikke få oppgaver.
+- Maten telles i `laget` og er så liten at vinteren ikke blir lettere. Balanseteamet setter tallet. Ingen bær om vinteren.
+- **Ferdig når:** regelprøvene går uten feil, og selvtesten viser et barn som plukker.
 
 ## Valg som er tatt i planen
 
