@@ -36,7 +36,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | T1, W1 og K1 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
-| **F3** | Sykdom, urter og pleier | `sykdom` | F2 og K2 | bestemmes senere |
+| **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
@@ -44,6 +44,14 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **V1** | Uvær, lyn, brann og brønn | `uvaer` | H3 | bestemmes senere |
 | **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
 | **E1** | Barna plukker bær og sopp, kokk og jeger | `barna-plukker` | W3 | bestemmes senere |
+| **R6** | Matrasjoner når det er lite igjen | `matrasjoner` | F1 og L2 | bestemmes senere |
+| **W6** | Steinveier og bruer | `veier` | W3 og B4 | bestemmes senere |
+| **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
+| **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
+| **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
+| **K4** | Skole og lærer | `skole` | K3 | bestemmes senere |
+| **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
+| **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
 ### Rekkefølgen
@@ -52,15 +60,15 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | --- | --- | --- |
 | 1 | Familier på skjermen, lengre dager, ingen stengt inne | S2, R5, R4, T1, O3 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
-| 3 | Utforsking, nye biomer og roligere gress | U1, U2, B5, B4 |
-| 4 | Dype karakterer, og folk som kan dø av alder, sult og kulde | K1, F1, K2, K3, F2 |
-| 5 | Husutbygging, og hus som ikke er like | H1, H2, H3 |
-| 6 | Gruve, smie og verktøy | W4 |
-| 7 | Ulver om natten, vakt og vakttårn. Sykdom, urter og pleier | W5, F3 |
-| 8 | Høner og sauer, uvær og brann, stier, kokk, jeger og bær til barna | D1, V1, G1, E1 |
-| 9 | Uvennskap som kan ende i drap | F4 |
+| 3 | Utforsking av ukjent land, blomsterlund, kyst og isvidde, roligere gress | U1, U2, B5, B4 |
+| 4 | Dype karakterer, folk som kan dø, og matrasjoner | K1, F1, K2, K3, F2, R6 |
+| 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
+| 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
+| 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
+| 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
+| 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, H2, K1 og C1. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, H2, K1, C1 og C2. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne og optimaliseringsteamet har meldt hva som passer best.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -93,7 +101,9 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 - **Samlegrenen er `claude/project-thread-fu2nlc`.** Start fra den, og send pull requesten dit, ikke til `main`. En gren og en pull request per oppgave.
 - Planteamet går gjennom pull requestene og slår dem sammen til samlegrenen når prøvene er grønne. `main` står urørt til Mathias har sett på arbeidet.
-- Kommentarer og navn på norsk, i samme stil som koden rundt. Tekst spilleren ser, er på engelsk.
+- Kommentarer og navn på norsk, i samme stil som koden rundt.
+- **All tekst i spillet er på engelsk:** menyer, jobber, varer, bygninger, biomnavn, beskjeder, replikker, grunner, livshistorier og karakterark, også når teksten lages i `Kjerne/`. Skissene i panelet har norsk tekst, så oversett den.
+- Navn på biomene: Forest, Meadow, Mountains, Marsh, Flower Grove, Coast, Ice Plains, Red Canyon, Ashlands og Giant Forest.
 - Regelkoden i `Kjerne` bruker ikke noe fra Unreal. Den bygges og prøves på Linux:
   `g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk`
 - Alle prøvene i `Tester/` skal være grønne på samlegrenen. `spiller_test` tar noen minutter.
@@ -122,6 +132,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - **Ferdig når:** alle regelprøvene er grønne, også lasting av en bygd fra hvert eldre merke. Slås sammen rett etter S2.
 
 ### O3: mål før vinteren, og selvtesten
+- Vinduet skal hete «Clockwork Acres», ikke `Gardsspill`. Sett `ProjectDisplayedTitle` i `Config/DefaultGame.ini`.
 - «Spare beds and food bring new people» (6 folk) flyttes foran «Store food and wood for winter», og regnes også som ferdig når høsten kommer. Vinterlageret kan tidligst bli ferdig når høsten begynner, men fremdriften vises hele tiden.
 - `maalnr` er nytt på skjermen med S2, så rekkefølgen bør endres før Mathias får en utgave. Endre målene i `spiller_test.cpp` samtidig.
 - Vedforbruket er doblet. `-Vinter` legger inn 60 ved, øk til 150 hvis den feiler. Ventetidene må tåle dagene fra T1.
@@ -129,22 +140,24 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 ## Verden som vokser
 
-Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», «slik som minecraft». Undersøkelsen til karttråden ligger i `/mnt/project-files/kart/land-som-vokser.md`.
+Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og «ikke blindt kopier hvordan minecraft har gjort det. Undersøk hva som er best for spillet». Undersøkelsen til karttråden ligger i `/mnt/project-files/kart/land-som-vokser.md`.
 
-**Slik gjør vi det:**
+**Optimaliseringsteamet undersøker nå hvilken løsning som passer best.** Tallene under er et utgangspunkt, ikke avgjort. U1 kan lages nå, fordi terrenget bare er en funksjon av frø og sted. Hvordan landet deles, holdes i minnet, lagres og tegnes, avgjøres før U2 og B4.
+
+**Utgangspunktet:**
 - Land lages i **felt på 48 x 34 ruter**, fra frøet og feltets plass, når noen kommer nær. Rekkefølgen har ingenting å si.
 - Verden ligger i en fast ramme på **41 x 41 felt (1968 x 1394 ruter)**, med startområdet på 3 x 3 felt i midten. Det er omtrent 20 felt til hver side. Ingen koordinater flyttes når landet vokser. I praksis når man ikke enden. Rammen lagres i filen, så den kan gjøres større senere.
 - Bare felt som finnes, koster tid og plass i filen. Derfor kan ingen regler eller tegning gå over hele rammen.
 - **Tåke:** ved start ser man bare området rundt bålet, omtrent 24 ruter. Resten av startområdet finnes, men er ukjent. Folk avdekker land rundt seg når de går. Ukjent land er stengt for andre enn den som utforsker.
 - **Å utforske:** en egen jobb, Explore. Klikk en person og så i tåken, eller velg jobben, så går personen til nærmeste kant av det kjente og videre. Utforskeren går hjem i tide til mat og seng, så rekkevidden er omtrent en halv dagsreise. Nye hus lenger ute gjør at man når lenger.
-- **Nye biomer lenger ute:** løvskog fra rundt to felt utenfor startområdet, kyst med strand og sjø fra rundt tre, og snøvidde fra rundt fem. De gir ulike mengder av ved, stein, fisk og bær. Nye råvarer kommer med W4.
+- **Biomene lenger ute**, alle godkjent av Mathias: blomsterlunden først, som et trygt funn, så kysten, så isvidda og den røde kløften, og kjempeskogen og askelandet ytterst. Jo lenger ut, desto farligere og mer verdt.
 
-Skisser av tåken og verdenskartet: `/mnt/project-files/ideer/utforsking/`. Skisser av seks nye biomer: `ideer/biomer/biom-*.jpg`. Kyst og snøvidde er med i første pakke. Blomsterlund, rød kløft, askeland og kjempeskog lages når Mathias har valgt i panelet, så U1 må gjøre det lett å legge til flere biomer.
+Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og `ideer/biomer/biom-*.jpg` for biomene. Teksten i panelet sier hva hvert biom har.
 
 ### U1: land i felt (kan starte nå)
 - `LagFelt(fro, fx, fy)` i `Kjerne/Kart.*`, uten `Bygd.h`. Startområdet lages som i dag, og feltene utenfor passer til det.
 - Biomer, elver og passasjer passer sammen over alle kanter, uten rette skjøter. Hvert felt kan nås til fots fra naboene, om nødvendig ved å hogge.
-- `enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra };` Nye legges alltid til sist.
+- `enum class Biom : int { Skog, Eng, Fjell, Myr, Blomst, Kyst, Is, Kloft, Aske, Kjempe };` Nye legges alltid til sist. Blomst, Kyst og Is skal være på plass i første pull request. De tre siste kan komme etterpå.
 - **Ferdig når:** prøven viser at samme felt blir likt i enhver rekkefølge, at kantene passer på mange hundre felt, og at et bilde av 11 x 11 felt ligger i pull requesten.
 
 ### U2: utforsking i reglene
@@ -155,10 +168,16 @@ Skisser av tåken og verdenskartet: `/mnt/project-files/ideer/utforsking/`. Skis
 
 ### B5: bilder av de nye biomene (kan starte nå)
 - **Roligere gress først:** Mathias har godkjent å bytte de krøllete mønstrene med rolige flater og små tuster. Endre mønsterfunksjonen i `bakke.js`, så det gjelder alle biomene. Elven og fargene ellers er som før. Skissen ligger i panelet som `roligere-bakke`.
-- `bakke_lauvskog`, `bakke_kyst` og `bakke_tundra`, med `_v`, laget som de fire andre i `bakke.js`. Tundraen må skille seg tydelig fra vanlig vinter.
+- `bakke_blomst`, `bakke_kyst` og `bakke_is`, med `_v`, laget som de fire andre i `bakke.js`. Isvidda har snø hele året og må skille seg tydelig fra vanlig vinter. Etterpå, i egen pull request: `bakke_kloft`, `bakke_aske` og `bakke_kjempe`.
 - Tre til fire trær eller busker og litt småtteri til hvert, i egen fil `Verktoy/biomtraer.js` som `skog.js` henter inn. W2 kan endre arket samtidig, så den siste kjører `skog.js` på nytt.
 - Tåke: et mykt, gjentakbart bilde `taake.png` på 512 x 512, som ser ut som skumring over skogen, ikke som svart.
 - **Ferdig når:** pull requesten viser hvert biom gjentatt 3 x 3 med trærne på, sommer og vinter.
+
+### U3: ekspedisjoner
+- Velg et sted på verdenskartet, og send et lag med mat og fakler. De er borte noen dager og kommer hjem med funn, en ny innbygger eller en skade. Hvem man sender, betyr noe. Laget følger reglene i «Liv og død»: varsel før noen dør.
+
+### U4: funn i biomene
+- Hvert biom får det som står i panelet: honning og bier, skjell og vrak, moskus og frosset skip, leire, gull og knokler, obsidian, varm jord og varme kilder, krystaller, kjempesopp og fremmede. Del opp i én pull request per biom. En ny vare skal ha minst én bruk når den kommer.
 
 ### B4: stort, voksende kart på skjermen
 - **Skjermen skal aldri gå over hele kartet**, bare over rutene som vises. Det gjelder også skyggekartet, elven, glitteret og `SeEtterEndringer`. Ingen bilder eller lister får ha én plass per rute i hele rammen.
@@ -186,7 +205,8 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 | Kokk (Cook) | lager måltider som metter mer enn råvarene | kjøkken | E1 |
 | Jeger (Hunter) | skaffer mat om vinteren | jakthytte, og dyr i skogen | E1 |
 | Vakt (Guard) | ser ulvene tidlig og varsler | vakttårn og fakler | W5 |
-| Pleier (Healer) | steller syke og samler urter | hytte og urter fra skogen | F3 |
+| Lege (Doctor) | steller syke | legehytte, og urter som sankerne finner | F3 |
+| Lærer (Teacher) | underviser barna | skole | K4 |
 | Gjeter (Herder) | steller høner og sauer | hønsehus, gjerde og fôr | D1 |
 
 Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jobber/`. Tallene i bildene er eksempler.
@@ -195,10 +215,13 @@ Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jo
 - En arbeidsplass er en bygning med en slags jobb, plass til noen få arbeidere, en sirkel den virker i, og et lite lager. Lag det generelt, i en tabell, så jakthytte, fiskebrygge, gruve og smie kan bruke det samme.
 - **Sankerhytte:** to arbeidere. Gir den nye varen `BAER` (Berries), som er mat. Mengden følger hvor mange trær som står i sirkelen. Ingenting om vinteren.
 - **Skogvokterhytte:** to arbeidere. Hogger modne trær og planter nye, så skogen i sirkelen holder seg. Et plantet tre er lite og må vokse før det kan hogges.
-- **Bud:** Haul tar også varer fra hyttene, den fulleste først. **Bygda skal ikke stoppe uten bud:** er lageret ved hytta fullt, bærer arbeiderne selv til bygda, men da får de gjort mindre.
+- **Bud:** Haul tar også varer fra hyttene, den fulleste først. **Er hytta full, stopper arbeidet**, slik Mathias godkjente i panelet. Hytta viser da at den venter på bud, og arbeiderne får en egen grunn (`Grunn`) på engelsk.
 - Gi jobb ved å klikke på personen og så på hytta. Velges jobben i panelet, går personen til nærmeste ledige hytte. `Bygd` sier hvem som jobber hvor.
 - `BAER` er en ny vare, så gå gjennom alt som bruker `VARER`, også lagring av gamle bygder og maten i `MatPerDag`, råd og mål. Alt som plukkes, telles i `laget`.
-- **Ferdig når:** prøver viser at varene stemmer i regnskapet, at skogen holder seg i fem år rundt en skogvokter, og at en bygd med hytter og ingen bud fortsatt får mat.
+- **Ferdig når:** prøver viser at varene stemmer i regnskapet, at skogen holder seg i fem år rundt en skogvokter, og at arbeidet stopper når hytta er full, og starter igjen når et bud har hentet.
+
+### W6: steinveier og bruer
+- Vei legges rute for rute og koster stein. Folk går raskere der, så budene rekker flere turer. Bru gir vei over elven. Veifinningen må ta hensyn til farten. De nedslitte stiene i G1 er fortsatt bare pynt.
 
 ### W2: bilder til hytter og jobber (ferdig)
 - Navnene, og hvor varene skal ligge på benken, står i pull request 27. Tegnene er `r_kurv`, `r_plante`, `r_kikkert`, `r_ambolt`, `r_gryte`, `r_bue` og `r_skjold`.
@@ -238,10 +261,20 @@ Skisser av personkortet, sorg og forhold, og livsløpet: `/mnt/project-files/ide
 - **Ferdig når:** `person_test` prøver hver regel, og viser at et godt plassert arbeidslag gjør omtrent 15 til 30 prosent mer enn et dårlig.
 
 ### K2: karakterene i bygda
+- Fra panelet (`karakterark`): uvenner jobber saktere sammen, sorg gjør folk trege, og gamle lærer opp de unge.
 - Koble modulen inn i `Bygd` og lagre det. Gamle bygder får trekk ut fra figuren. Balanseteamet prøver tallene med den tenkte spilleren.
 
 ### K3: personkortet
 - Klikk på en person viser jobb og ferdighet først, så humør med grunner, trekk, familie og venner, og livshistorien. I en stor by må man kunne finne den som er best til en jobb.
+
+### K4: skole og lærer
+- Barn som går på skole, begynner å jobbe senere, men lærer dobbelt så fort. Uten skole hjelper de til tidligere og blir ikke like flinke.
+
+### N1: fremmede som vil flytte inn
+- Av og til kommer en gruppe. Spilleren ser hva de kan, hva de har med, og hvor lenge maten rekker med dem, og sier ja eller nei. Den stille innflyttingen i dag blir igjen for små bygder, så de kan komme seg etter en dårlig vinter.
+
+### P1: bygdeboka
+- Om maten rekker, barn, arbeidere og gamle, hva bygda lager og bruker, og hva man bør gjøre nå, med en knapp som viser stedet. Tellerne må lagres i reglene.
 
 ## Liv og død
 
@@ -263,11 +296,15 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 - Graver, årsaker og sorg lagres. En gammel bygd skal ikke miste noen med det samme den lastes: tellerne for sult og kulde starter på nytt.
 - **Ferdig når:** prøvene viser at ingen dør uten varsel, at mat eller varme i tide redder personen, at en vanlig spiller klarer den første vinteren uten dødsfall av sult og kulde, og at bygda lever videre etter en dårlig vinter. Bygda skal også holde seg i live i mange år når de gamle dør, altså at det fødes og kommer nok nye. Balanseteamet prøver det med den tenkte spilleren.
 
+### R6: matrasjoner
+- Når det er lite mat om vinteren, velger spilleren full porsjon, halv porsjon eller barna først. Panelet viser hvor lenge maten varer. Mindre mat gir dårligere humør, saktere arbeid og senere mer sykdom.
+
 ### F2: på skjermen
 - Graver man kan peke på og lese, varsler i to trinn, sørgende med eget ikon, og en stille beskjed når noen dør. Lydteamet lager en rolig lyd.
 
-### F3: sykdom
-- Sykdom smitter mellom folk som bor eller jobber tett, og kommer oftere om vinteren og hos kalde og sultne. En pleier steller syke i en egen hytte og bruker urter fra skogen. De fleste blir friske av hvile. Urter og pleie avgjør for de svake.
+### F3: sykdom og legehytte
+- Følg `sykdom-og-lege` i panelet: feber om høsten, legehytte, og spilleren velger om syke skal hjem eller fortsette å jobbe.
+- Sykdom smitter mellom folk som bor eller jobber tett, og kommer oftere om vinteren og hos kalde og sultne. En lege steller syke i en egen hytte og bruker urter fra skogen. De fleste blir friske av hvile. Urter og pleie avgjør for de svake.
 
 ### F4: uvennskap og drap
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
@@ -301,11 +338,15 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 - **Følg planen til forbedringsteamet:** «Plan: ryddigere skjerm med kategorier», https://claude.ai/artifact/Dc5MmAphRJjgikZA5FAtcr. Før- og etterbilder ligger i `/mnt/project-files/forbedringer/ui-kategorier/`, og skissekoden i `forbedringer/tegneverktoy/ui/ny.inl`. Se etter justeringer fra Mathias på `ui-i-kategorier` i idékontrollpanelet før du bygger.
 - Fire trinn, gjerne en pull request for hvert: folk og jobber først, så byggemenyen, varene, og mat og ved under dagen. W3 kan starte når de to første er inne.
 - **Haul og Courier er samme jobb, og heter Courier.** Den ligger under Materials, i stedet for Hauler. `Jobb::Baer` i koden er som før.
-- **Nye jobber i denne rekkefølgen:** Gatherer og Forester (W1), Explorer (U2), Miner i gruven og Smith (W4), Guard (W5), Healer (F3), Herder (D1), Cook og Hunter (E1). Forester ligger under Materials, Healer under Safety & travel, Cook under Building & crafts og Hunter under Food. En jobb vises først når den finnes i reglene.
+- **Nye jobber i denne rekkefølgen:** Gatherer og Forester (W1), Explorer (U2), Miner i gruven og Smith (W4), Guard (W5), Doctor (F3), Herder (D1), Cook og Hunter (E1). Forester ligger under Materials, Doctor under Safety & travel, Cook under Building & crafts og Hunter under Food. En jobb vises først når den finnes i reglene.
 - Hyttene ligger i byggemenyen: sankerhytta under Food og skogvokterhytta under Crafts.
 - Lag knapper og kategorier av lister, så en ny jobb eller bygning er én linje.
 
 ## Codex
+
+### C2: spilltekst på engelsk (Codex)
+- Lag `Tester/spilltekst.js`, som finner tekst spilleren kan se i `Source/`, og feiler hvis noe er norsk. Hopp over filnavn, bildenavn, logg, `static_assert`, `Selvtest.cpp` og nøkler. Skriv ut listen over all tekst, så den er lett å lese gjennom. Ikke endre teksten i andres filer. Skriv funnene i pull requesten.
+- **Ferdig når:** prøven er grønn på samlegrenen, og feiler når man legger inn en norsk beskjed.
 
 ### C1: regelprøver på GitHub (Codex)
 - Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
@@ -314,7 +355,7 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Venter på Mathias
 
-- Tørkestativ og resten av forslagene i panelet som ikke er godkjent.
+- Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 19.09, står i planen.
 
 ## Valg som er tatt i planen
 
@@ -323,6 +364,6 @@ Mathias kan endre alle disse senere:
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
 - To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
-- Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er løvskog, kyst og snøvidde.
+- Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
 - Startområdet ligger i tåke til noen har vært der. Bygder på det gamle, lille kartet får ikke tåke og vokser ikke.
 - Sanker, skogvokter og bud kommer først av de nye jobbene, så gruve og smie.

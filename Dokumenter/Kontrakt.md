@@ -9,7 +9,7 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Ikke bruk Meshy eller andre bildetjenester. På PC-en finnes ikke Python; bruk Node og Bash.
 - `Gardsspill/Saved/Sverm` på PC-en skal ikke slettes.
 - Ikke kopier grafikk, navn eller figurer fra andre spill.
-- Kommentarer på norsk, i samme tette stil som koden ellers. All tekst spilleren ser, er på engelsk.
+- Kommentarer på norsk, i samme tette stil som koden ellers. **All tekst i spillet er på engelsk**, også beskjeder, replikker, grunner, biomnavn og livshistorier som lages i `Kjerne/`. Skissene i idékontrollpanelet har norsk tekst, så oversett den.
 
 ## Nye regler (Bygd.h)
 - `enum class Aarstid : int { Vaar, Sommer, Host, Vinter };`
