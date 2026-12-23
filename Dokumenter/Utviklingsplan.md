@@ -24,6 +24,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | P1, F2 og R1 | utvikler på PC-en |
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2, B2 og B3 | utvikler på PC-en |
+| **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
 Den lengste kjeden er R1, R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
 
@@ -128,7 +129,7 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 - **Ferdig når:** regelprøvene kjører flere år med familier uten feil, og lagring midt i et barns oppvekst går likt videre.
 
 ### S1: vinteren på skjermen
-- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer.
+- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer, og ett konkret råd. Skisse: [skisse-vinterpanel.jpg](../Skjermbilder/skisse-vinterpanel.jpg). Tallene i den er eksempler.
 - Bytt til vinterbilder, la det snø, og vis kulde over folk som fryser.
 - Gjør bakken hvit ved å blande inn snøfarge over `bakke.png`. Ikke lag en ny stor bakke, for B4 bytter ut hele bakken.
 - Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
@@ -174,6 +175,7 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 ### B3: bakkebilder
 - Lag `Verktoy/bakke.js`, som tegner `bakke_skog.png`, `bakke_eng.png`, `bakke_fjell.png`, `bakke_myr.png` og `bakke_vann.png`, hver på 512 x 512 piksler, altså 16 ruter. De skal kunne gjentas uten synlige skjøter. Lag også en vinterutgave av hver, med `_v` til slutt.
 - Samme penselstrøk og farger som `bakke.png` i dag. Ikke endre `bakke.png` eller `skog.js`.
+- Hvert biom skal ha sin egen palett, så man ser forskjell fra langt unna. Fjellet er grå stein uten snø om sommeren, ellers ser det ut som vinter hele året.
 - **Ferdig når:** pull requesten viser hvert bilde gjentatt 3 x 3, og et eksempel på overgangen mellom to biomer.
 
 ### B4: det store kartet på skjermen
@@ -183,7 +185,14 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 
 ## Venter på Mathias
 
+- Tørkestativ for mat. Forslaget er lite å se til, men gir en ny bygning, en ny vare og mat som blir dårlig. Det gjør vinteren vanskeligere, så Mathias bør velge det i panelet.
+- De ni store forslagene i panelet.
 - Skogen vokser ikke tilbake når den er hogd. Balanseteamet foreslår planting av trær før bygda blir stor. Det haster ikke, for det er omtrent 3400 ved i dalen, og det store kartet får mer.
+
+### E1: barna plukker bær og sopp
+- Lite forslag fra idéteamet, innenfor par og barn. Barn som leker, finner av og til litt mat og tar den med hjem. Det er ikke en jobb, og barna kan fortsatt ikke få oppgaver.
+- Maten telles i `laget` og er så liten at vinteren ikke blir lettere. Balanseteamet setter tallet. Ingen bær om vinteren.
+- **Ferdig når:** regelprøvene går uten feil, og selvtesten viser et barn som plukker.
 
 ## Valg som er tatt i planen
 
