@@ -176,8 +176,8 @@ private:
 	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
 	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
-	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først
-	static constexpr int32 SYNLIG = 4;
+	void Meld(FMelding M); void StellMeldinger(double Dt); // de tre første vises. Resten venter i kø, og de røde først
+	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);

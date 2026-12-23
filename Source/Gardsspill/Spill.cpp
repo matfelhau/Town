@@ -361,7 +361,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 		else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } // angre
 		else if (Valgt && !bMeny) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
 		else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen);
-		else if (!bMeny) { if (Fjern(Mus)) Lyd->Spill(ELyd::Slipp); }
+		else if (!bMeny && !PaaFlate(Mus)) { if (Fjern(Mus)) Lyd->Spill(ELyd::Slipp); }
 		return true;
 	}
 	if (bNed && Start <= 0.0 && !bMeny && A.Key == EKeys::M) { Aapnekart(!bKart); return true; }

@@ -182,7 +182,7 @@ TArray<ASkog::FStille> ASkog::Stillefolk() const
 	return Ut;
 }
 ASkog::FBoks ASkog::Stilleboks() const { const double H = STOPP + FMath::Min(STILLERADER, Stillefolk().Num()) * SH + 5.0; return {FVector2D(MARG, 540.0 - MARG - KH - 6.0 - H), FVector2D(SB, H)}; }
-ASkog::FBoks ASkog::Stilleknapp(int32 I) const { return {Stilleboks().Sted + FVector2D(SB - 52.0, STOPP + I * SH + 1.5), FVector2D(43.0, 17.0)}; }
+ASkog::FBoks ASkog::Stilleknapp(int32 I) const { return {Stilleboks().Sted + FVector2D(SB - 52.0, STOPP + I * SH + 1.0), FVector2D(43.0, 18.0)}; }
 void ASkog::Hjelp(int32 I)
 {
 	const TArray<FStille> S = Stillefolk(); if (!S.IsValidIndex(I)) return; // den som sto der, er i gang igjen
@@ -242,7 +242,7 @@ void ASkog::Ansikt(const Folk& A, FVector2D H, double St, const FLinearColor& Bu
 }
 double ASkog::Hint(const FString& Ord, double Midt, double Ekstra, double Y)
 {
-	const double B = Flatebredde(), L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, Y), FVector2D(L, 20), Farge(Morkt, 0.95f), 2.0); P->Tekst(Ord, FVector2D(X + 8, Y + 5.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0;
+	const double B = Flatebredde(), L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, Y), FVector2D(L, 20), Farge(Morkt, 0.94f), 2.0); P->Tekst(Ord, FVector2D(X + 8, Y + 5.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0;
 }
 
 void ASkog::TegnFolkeflate()
@@ -278,7 +278,7 @@ void ASkog::TegnFolkeflate()
 		const bool bO = Knapp == F.Slag, bPaa = (F.Slag == FOLK && Apent == EPanel::Folk) || (F.Slag == STILLE && Apent == EPanel::Stille); const FVector2D H = F.Boks.Sted - FVector2D(0, bO && !bPaa ? 3 : 0); const double Br = F.Boks.Str.X, M = Br * 0.5; const FString N = FString::FromInt(F.Hvem.Num());
 		P->Panel(H, F.Boks.Str, bPaa ? Farge(Gull) : F.Slag == NOD ? Farge(bO ? 0xa83a3e : 0x8e2f33, 0.97f) : bO ? Farge(0x3a4f86) : Farge(Panelfarge, 0.97f), 2.0);
 		if (F.Slag == LEDIGE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(Gull), 1.0); P->Tekst(TEXT("?"), H + FVector2D(M - 9, 9), Farge(0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(Gull)); }
-		else if (F.Slag == STILLE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(0xe0833a), 1.0); P->Tekst(TEXT("!"), H + FVector2D(M - 9, 9), Farge(0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(0xe0833a)); }
+		else if (F.Slag == STILLE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(Gull), 1.0); P->Tekst(TEXT("!"), H + FVector2D(M - 9, 9), Farge(0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(Gull)); }
 		else if (const Folk* A = Bygd.Finn(F.Hvem[0])) Ansikt(*A, H + FVector2D(6, 5), 20, Farge(bPaa ? 0xd9a62c : F.Slag == NOD ? 0xb8444a : 0x3a4f86));
 		P->Tekst(N, H + FVector2D(Br - 8, 11), bPaa ? Farge(Morkt) : FLinearColor::White, 1.0, 1.0, !bPaa); P->Tekst(F.Navn, H + FVector2D(M, 28), bPaa ? Farge(Morkt) : F.Slag == NOD ? Farge(0xffd0c8) : F.Slag == LEDIGE ? Farge(Gull) : Farge(Krem), 1.0, 0.5, !bPaa);
 	}
@@ -344,10 +344,10 @@ void ASkog::TegnJobbpanel()
 	}
 	for (int32 I = 0; I < K.Num(); ++I)
 	{
-		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge;
-		P->Panel(Q, K[I].Str, bNaa ? Farge(C) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M, 5), bNaa || bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5); continue; }
+		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge; const FLinearColor Tone = bNaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem);
+		P->Panel(Q, K[I].Str, bNaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M, 5), Tone, 1.0, 0.5, !bNaa); continue; }
 		int32 N = 0; for (const Folk& F : Bygd.folk) N += !F.barn && F.jobb == Yrker[I].Jobb;
-		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), bNaa || bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? FLinearColor::White : Farge(C), 1.0, 1.0);
+		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
 	}
 	P->Tekst(bMange ? TEXT("Give them all a job") : TEXT("Or click a tree, a rock, a field..."), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
 }

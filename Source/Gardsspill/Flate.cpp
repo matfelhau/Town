@@ -31,7 +31,7 @@ void ASkog::TegnFlate()
 	// hele forrådet: hvor lenge maten og veden varer, og det viktigste å gjøre nå. Streken er full når det rekker vinteren ut
 	if (Vinterpanel())
 	{
-		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH), Bunn, 2.0);
+		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH), Farge(Morkt, 0.94f), 2.0);
 		const auto Rad = [&](double Y, const TCHAR* Bilde, const TCHAR* Navn, int32 Har, int32 Per, int32 Mangler, const TCHAR* En, const TCHAR* Flere)
 		{
 			const int32 N = Har / Per; const double Q = static_cast<double>(Har) / FMath::Max(1, Har + Mangler); const FLinearColor C = Rekker(Har, Mangler); FStil S; S.Skala = FVector2D(0.8, 0.8);
