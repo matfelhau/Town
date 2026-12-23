@@ -66,7 +66,7 @@ void ASkog::Lagre() { if (!FParse::Param(FCommandLine::Get(), TEXT("Selvtest")))
 void ASkog::NyttSpill()
 {
 	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Skyggekart.Reset(); Skyggemal.Reset();
-	Start = Startlengde; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = 1; bMeny = false; Dra = EDra::Ingen;
+	Start = Startlengde; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = 1; bMeny = false; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = 4.0; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -101,11 +101,11 @@ void ASkog::Oppdater(double Dt)
 	if (bNede && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
 	{
 		Dragsted = Trykket;
-		if (const int32 K = KortUnder(Trykket) ? KortUnder(Trykket) : FolkUnder(Trykket)) { Dra = EDra::Folk; DraFolk = K; Lyd->Spill(ELyd::Loft); }
-		else if (const int32 V = VerktoyUnder(Trykket); V >= 0) { Dra = EDra::Bygg; DraSlag = Verktoy[V]; Lyd->Spill(ELyd::Loft); }
-		else if (KnappUnder(Trykket) < 0) Dra = EDra::Kart;
+		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : VerktoyUnder(Trykket); V >= 0) { Dra = EDra::Bygg; DraSlag = Verktoy[V]; Valgt = 0; Lyd->Spill(ELyd::Loft); }
+		else if (!PaaFlate(Trykket)) Dra = EDra::Kart;
 	}
-	if (Dra == EDra::Folk) { const FVector2D For = Dragsted; Dragsted = FMath::Lerp(Dragsted, Mus, 1.0 - FMath::Exp(-22.0 * Dt)); Dragfart = FMath::Lerp(Dragfart, (Dragsted - For) / FMath::Max(Dt, 0.001), 1.0 - FMath::Exp(-9.0 * Dt)); }
+	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0;
+	Maal = Valgt && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
 	// folk glir mellom rutene, og blir litt klemt når de lander
 	for (const Folk& F : Bygd.folk)
@@ -209,6 +209,38 @@ int32 ASkog::FolkUnder(FVector2D Skjerm) const
 	for (const Folk& F : Bygd.folk) if (const FVis* S = Vis.Find(F.id)) if (FMath::Abs(V.X - S->Sted.X) < 17.0 && V.Y < S->Sted.Y + 6.0 && V.Y > S->Sted.Y - 52.0 && S->Sted.Y > D) { D = S->Sted.Y; Best = F.id; }
 	return Best;
 }
+int32 ASkog::Pekt() const { if (PanelUnder(Mus)) return 0; if (const int32 K = KortUnder(Mus)) return K; return PaaFlate(Mus) ? 0 : FolkUnder(Mus); }
+bool ASkog::PanelUnder(FVector2D Skjerm) const { const FVector2D D = TilFlate(Skjerm) - Panelsted; return Valgt && D.X >= 0.0 && D.Y >= 0.0 && D.X < PB && D.Y < PH; }
+int32 ASkog::JobbUnder(FVector2D Skjerm) const
+{
+	if (Valgt) for (int32 I = 0; I < 7; ++I) { const FVector2D D = TilFlate(Skjerm) - Jobbsted(I); if (D.X >= 0.0 && D.Y >= 0.0 && D.X < JB && D.Y < JH) return I; }
+	return -1;
+}
+bool ASkog::PaaFlate(FVector2D Skjerm) const
+{
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0) return true;
+	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP);
+}
+FVector2D ASkog::Trefot(const Ting& T) { const int32 Fro = T.x * 131 + T.y * 17; return FVector2D((T.x + 0.5) * R + (Slump(Fro, 5) - 0.5) * 12.0, (T.y + 0.85) * R + (Slump(Fro, 6) - 0.5) * 8.0); }
+FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
+{
+	const FVector2D V = TilVerden(Skjerm); const FIntPoint Q = Rute(V); const Ting* Her = Bygd.Paa(Q.X, Q.Y); const Jobb J = Bygd.JobbPaa(Q.X, Q.Y);
+	if (J != Jobb::Ingen && J != Jobb::Hogg) return Q; // jorder, tomter, stein og vann er flate og går foran trærne
+	FIntPoint Best = Q; double Fremst = Her && Her->slag == Slag::Tre ? -1e8 : -1e9;
+	for (auto& [Id, T] : Bygd.ting)
+	{
+		if (T.slag == Slag::Tre)
+		{
+			const FVector2D F = Trefot(T), D = V - F; const double S = 1.0 + 0.3 * Slump(T.x * 131 + T.y * 17, 3);
+			if (D.Y < 4.0 && D.Y > -112.0 * S && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
+		}
+		else if (T.slag == Slag::Berg)
+		{
+			const FVector2D D = V - FVector2D(T.x + 0.5, T.y + 1.0) * R; if (D.Y < 0.0 && D.Y > -42.0 && FMath::Abs(D.X) < 20.0 && (T.y + 0.92) * R > Fremst) { Fremst = (T.y + 0.92) * R; Best = FIntPoint(T.x, T.y); }
+		}
+	}
+	return Best;
+}
 int32 ASkog::KortUnder(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) { const FVector2D D = F - Kortsted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < KB + MELLOM && D.Y < KH + MARG) return Bygd.folk[I].id; }
@@ -242,19 +274,45 @@ void ASkog::Trykk()
 	bNede = true; Trykket = Mus; Dra = EDra::Ingen;
 	if (Start > 1.5) { Start = 1.5; bNede = false; return; } // hopp over åpningen
 }
+void ASkog::Velg(int32 Id, bool bFraKort)
+{
+	Valgt = Id; Paneltid = 0.0; Lyd->Spill(ELyd::Klikk); const double Nederst = 540.0 - MARG - KH - 8.0 - PH; FVector2D S(0, Nederst);
+	if (bFraKort) { for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == Id) S.X = Kortsted(I).X + KB * 0.5; }
+	else if (const FVis* V = Vis.Find(Id))
+	{
+		// over hodet, eller under føttene når det ikke er plass
+		const FVector2D Fot = ((V->Sted - Kamera) * Zoom + Vindu * 0.5) / Flateskala(); const double Hode = 58.0 * Zoom / Flateskala(); S = FVector2D(Fot.X, Fot.Y - Hode - PH); if (S.Y < MARG + TOPP + 32.0) S.Y = Fot.Y + 12.0;
+	}
+	Panelsted = FVector2D(FMath::Clamp(S.X - PB * 0.5, MARG, FMath::Max(MARG, Flatebredde() - MARG - PB)), FMath::Min(S.Y, Nederst));
+}
+void ASkog::Kvitter(int32 Id, FVector2D Sted)
+{
+	FVis& V = Vis.FindOrAdd(Id); V.Sprett = 1.0; Stov(Sted, TEXT("prikk"), 10, Farge(Gull), 90, 100); if (const Folk* F = Bygd.Finn(Id)) Oppsprett.Add({V.Sted - FVector2D(0, 58), FString(Bygd::Tekst(F->jobb)) + TEXT("!"), -1, 0.0});
+	Lyd->Spill(ELyd::Kort); Valgt = 0;
+}
 void ASkog::Slipp()
 {
 	if (!bNede) return;
 	bNede = false; const EDra D = Dra; Dra = EDra::Ingen;
-	if (D == EDra::Ingen) { if (const int32 K = KnappUnder(Mus); K >= 0) Knapp(K); else if (const int32 F = KortUnder(Mus)) { if (const FVis* V = Vis.Find(F)) Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; }
+	if (D == EDra::Ingen)
+	{
+		// trykket ned ett sted og sluppet et annet er ikke et klikk
+		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus)) return;
+		if (JobbUnder(Mus) < 0 && !PanelUnder(Mus)) if (const int32 K = KnappUnder(Mus); K >= 0) { Knapp(K); return; }
+		if (bMeny) return;
+		if (const int32 J = JobbUnder(Mus); J >= 0) { const int32 Hvem = Valgt; if (Bygd.GiJobb(Hvem, JOBBVALG[J])) Kvitter(Hvem, Vis.FindOrAdd(Hvem).Sted); return; }
+		if (PanelUnder(Mus)) return;
+		if (const int32 F = KortUnder(Mus)) { if (F != Valgt) Velg(F, true); else if (const FVis* V = Vis.Find(F)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
+		if (PaaFlate(Mus)) return;
+		if (const int32 F = FolkUnder(Mus)) { if (F != Valgt) Velg(F, false); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); } return; }
+		if (!Valgt) return;
+		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager
+		const FIntPoint Q = Maalrute(Mus); const int32 Hvem = Valgt;
+		if (Bygd.JobbPaa(Q.X, Q.Y) != Jobb::Ingen && Bygd.GiOppgave(Hvem, Q.X, Q.Y)) Kvitter(Hvem, TilVerden(Mus)); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
+		return;
+	}
 	if (D == EDra::Kart) return;
 	const bool bFlate = TilFlate(Mus).Y > 450.0 && (KortUnder(Mus) || VerktoyUnder(Mus) >= 0);
-	if (D == EDra::Folk)
-	{
-		const FIntPoint Q = Rute(TilVerden(Mus));
-		if (!bFlate && Bygd.GiOppgave(DraFolk, Q.X, Q.Y)) { FVis& V = Vis.FindOrAdd(DraFolk); V.Sprett = 1.0; const Folk* F = Bygd.Finn(DraFolk); Stov(TilVerden(Mus), TEXT("prikk"), 10, Farge(Gull), 90, 100); if (F && F->jobb != Jobb::Ingen) Oppsprett.Add({V.Sted - FVector2D(0, 58), FString(Bygd::Tekst(F->jobb)) + TEXT("!"), -1, 0.0}); Lyd->Spill(ELyd::Kort); }
-		else Lyd->Spill(ELyd::Slipp);
-	}
 	if (D == EDra::Bygg && !bFlate)
 	{
 		const FIntPoint Q = Byggested(DraSlag, Mus); bool bGikk = false;
@@ -274,10 +332,11 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::RightMouseButton)
 	{
 		if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } // angre
+		else if (Valgt) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
 		else { const FIntPoint Q = Rute(TilVerden(Mus)); if (const Ting* T = Bygd.Paa(Q.X, Q.Y)) if (Bygd.Fjern(T->id)) Lyd->Spill(ELyd::Slipp); }
 		return true;
 	}
-	if (bNed && A.Key == EKeys::Escape) { if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else bMeny = !bMeny; return true; }
+	if (bNed && A.Key == EKeys::Escape) { if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt) Valgt = 0; else bMeny = !bMeny; return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoommal = T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]; return true; }
 	return Super::InputKey(A);
@@ -290,11 +349,11 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs) const
 	const auto Gi = [&](int64 A, int32 B, const TCHAR* S) { Ferdig = static_cast<int32>(FMath::Min<int64>(A, B)); Trengs = B; return FString(S); };
 	switch (Malnr)
 	{
-	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Drag Bo onto a tree"));
+	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click Bo, then click a tree"));
 	case 1: return Gi(Aakre, 6, TEXT("Drag a Field onto open ground"));
-	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Drag Ned onto the field"));
-	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Drag someone onto a rock"));
-	case 4: return Gi(Hus, 1, TEXT("Place a House, then drag Ida onto it"));
+	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click Ned, then the field"));
+	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
+	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
 	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path east, then let Ada fish"));
 	case 6: return Gi(static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people"));
 	case 7: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
