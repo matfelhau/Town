@@ -246,7 +246,9 @@ void FUtvikler::Legg()
 		Linjer.Add(FString::Printf(TEXT("%s, %d days old, number %d"), F->barn ? TEXT("Child") : F->gammel ? TEXT("Old") : TEXT("Adult"), F->alder, F->id));
 		Linjer.Add(FString::Printf(TEXT("Food %d%%, cold nights %d, carries %d of %d"), F->sult * 100 / tall::METT, F->kulde, F->antall, F->plass));
 		if (Fane == EFane::Behov) Linjer.Add(FString::Printf(TEXT("Without food for %d steps, without heat for %d"), F->sultet, F->frost));
-		if (!F->barn) { FString E; for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) E += FString::Printf(TEXT("%s%s %d"), J > 1 ? TEXT(", ") : TEXT(""), *Ord(Bygd::Tekst(static_cast<Jobb>(J))), F->evne[J]); Linjer.Add(E); }
+		// ferdighetene i prosent, på så mange linjer som trengs
+		FString E; if (!F->barn) for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) { const FString N = FString::Printf(TEXT("%s %d"), *Ord(Bygd::Tekst(static_cast<Jobb>(J))), F->evne[J]); if (!E.IsEmpty() && S.P->Bredde(E + TEXT(", ") + N) > BREDDE - 2 * KANTEN) { Linjer.Add(E); E.Reset(); } E += (E.IsEmpty() ? TEXT("") : TEXT(", ")) + N; }
+		if (!E.IsEmpty()) Linjer.Add(E);
 	}
 	Hoyde = Y + Linjer.Num() * 12.0 + 32.0 - Y0;
 }
@@ -315,7 +317,7 @@ void FUtvikler::LagTest()
 		S.Steg.Add([=, this] { if (Valg[I].Tekst == TEXT("Back to my town")) return true; if (Runde) S.Valgt = S.Bygd.folk[S.Bygd.folk.size() / 2].id; else S.Valgt = 0; S.Panelsted = FVector2D(560, 330); const bool bOk = Paa(I); S.Sjekk(*FString::Printf(TEXT("%s: %s, %s"), *Valg[I].Gruppe, *Valg[I].Tekst, Runde ? TEXT("en valgt") : TEXT("alle")), bOk && Hel() && bProve && S.Bygd.folk.size() > 0 && Les(TEXT("skogen.txt")) == *Egen); return true; });
 		S.Steg.Add([this] { Fram = FMath::Min(Fram, 200); return Fram == 0; });
 	}
-	Steg1([=, this] { S.Valgt = 0; for (int32 I = 0; I < 6; ++I) { Fane = static_cast<EFane>(I); Legg(); S.Sjekk(*FString::Printf(TEXT("fanen %s får plass over kortene"), Fanenavn[I]), Y0 + Hoyde < 540.0 - S.MARG - S.KH - 3.0); } Fane = EFane::Bygd; }); Ta(TEXT("67_bygd"));
+	Steg1([=, this] { for (int32 V = 0; V < 2; ++V) for (int32 I = 0; I < 6; ++I) { S.Valgt = V ? 0 : S.Bygd.folk[0].id; Fane = static_cast<EFane>(I); Legg(); bool bSmal = true; for (const FString& L : Linjer) bSmal &= S.P->Bredde(L) <= BREDDE - 2 * KANTEN; for (const FTittel& T : Titler) bSmal &= S.P->Bredde(T.Tekst) <= BREDDE - 2 * KANTEN; S.Sjekk(*FString::Printf(TEXT("fanen %s får plass"), Fanenavn[I]), bSmal && Y0 + Hoyde < 540.0 - S.MARG - S.KH - 3.0); } Fane = EFane::Bygd; }); Ta(TEXT("67_bygd"));
 	Steg1([=, this] { Gjor(TEXT("Leave the test"), TEXT("Back to my town")); S.Sjekk(TEXT("den vanlige bygda er tilbake, helt lik"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Egen && Les(TEXT("skogen.txt")) == *Egen); S.Sjekk(TEXT("prøvebygda er tatt vare på"), !Les(TEXT("test_skogen.txt")).IsEmpty()); S.Fart = 0; }); Ta(TEXT("68_tilbake"));
 	Steg1([=, this] { S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 lukker verktøyet"), !bAapen && !Over(FVector2D(100, 200))); });
 }
