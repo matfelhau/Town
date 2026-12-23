@@ -78,6 +78,12 @@ void ASkog::LagTest()
 		TilDet(TEXT("barnet ble voksent"), 30, [=, this] { Fyll(); return Skjedd.Contains(Hendelse::Voksen); }); Vent(0.5); Ta(TEXT("45_voksen"));
 		Steg.Add([=, this] { const Folk* F = Bygd.Finn(*Barnet); Sjekk(TEXT("den voksne har ny figur og kan få jobb"), F && !Vis.Find(F->id)->Figur.StartsWith(TEXT("barn")) && Bygd.GiJobb(F->id, Jobb::Hogg));
 			Bygd.maalnr = 5; Sjekk(TEXT("bygda kan lagres og lastes"), Bygd.Last(Bygd.Lagre())); Nullstill(false); return true; }); Vent(0.3); Steg.Add([this] { Sjekk(TEXT("nådde mål er fortsatt nådd etter lasting"), Bygd.maalnr >= 5); return true; });
+		// mye på én gang: to par, tre andre gode nyheter, og så noen som sulter og en som drar
+		Steg.Add([=, this] { Fart = 0; Meldinger.Reset(); const auto Hend = [this](Hendelse::Slag S, const char* N, int32 Id) { Hendelse H; H.slag = S; H.navn = N; H.folk = Id; H.x = 21; H.y = 20; Bygd.hendelser.push_back(H); };
+			Hend(Hendelse::Par, "Ida", Finn("Ida")->id); Hend(Hendelse::Par, "Bo", Finn("Bo")->id); LesHendelser(); Sjekk(TEXT("hvert par får sin egen beskjed"), Meldinger.Num() == 2);
+			Hend(Hendelse::Kom, "Mira", -1); Hend(Hendelse::Voksen, "Maya", -1); Hend(Hendelse::Vaar, "", -1); LesHendelser(); Hend(Hendelse::Sulten, "Ned", -1); Hend(Hendelse::Dro, "Ada", -1); LesHendelser();
+			Sjekk(TEXT("ingen beskjeder forsvinner, og de røde står først i køen"), Meldinger.Num() == 7 && Meldinger[SYNLIG].bIlle && Meldinger[SYNLIG + 1].bIlle); return true; });
+		Vent(3.0); Steg.Add([this] { int32 N = 0; for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I) N += Meldinger[I].bIlle; Sjekk(TEXT("de røde beskjedene vises etter kort tid"), N == 2); return true; }); Ta(TEXT("46_beskjeder"));
 		return;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Vinter")))

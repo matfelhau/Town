@@ -128,7 +128,7 @@ void ASkog::Oppdater(double Dt)
 		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); }
 		if (Vern >= 200) Rest = 0.0;
 	}
-	SeEtterEndringer(); LesHendelser(); for (FMelding& M : Meldinger) M.Tid += Dt; Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > 7.0; });
+	SeEtterEndringer(); LesHendelser(); StellMeldinger(Dt);
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); Lagre(); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
@@ -428,8 +428,8 @@ void ASkog::LesHendelser()
 		Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
 		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
-		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meldinger.Add({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
-		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meldinger.Add({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
+		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
+		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
 		else Hvem.FindOrAdd(H.slag).Add(N);
 	}
 	Bygd.hendelser.clear();
@@ -448,9 +448,22 @@ void ASkog::LesHendelser()
 		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
 		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
 		}
-		Meldinger.Add(M); if (M.Tone == Ille) Lyd->Spill(ELyd::Feil, 0.5f);
+		M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
 	}
-	while (Meldinger.Num() > 4) Meldinger.RemoveAt(0);
+}
+void ASkog::Meld(FMelding M)
+{
+	int32 I = Meldinger.Num(); if (M.bIlle) while (I > SYNLIG && !Meldinger[I - 1].bIlle) --I;
+	Meldinger.Insert(M, I);
+	// blir køen lang, for eksempel når tiden går fort, ryker de eldste gode nyhetene som venter
+	while (Meldinger.Num() > 16) { int32 K = SYNLIG; while (K < Meldinger.Num() - 1 && Meldinger[K].bIlle) ++K; Meldinger.RemoveAt(K); }
+}
+void ASkog::StellMeldinger(double Dt)
+{
+	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
+	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > 7.0; });
+	// venter det en rød beskjed, gir en god nyhet som har stått en stund, fra seg plassen
+	if (Meldinger.Num() > SYNLIG && Meldinger[SYNLIG].bIlle) for (int32 I = 0; I < SYNLIG; ++I) if (!Meldinger[I].bIlle && Meldinger[I].Tid > 2.0) { Meldinger.RemoveAt(I); break; }
 }
 
 // Målene leder spilleren gjennom starten. De ser bare på hva som faktisk er gjort
