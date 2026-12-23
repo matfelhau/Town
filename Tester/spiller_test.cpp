@@ -47,12 +47,10 @@ struct Spiller
 		}
 		vx = vy = -1; return -1;
 	}
-	// Et hus skal ha en åpen rute rundt seg. Bygg tett i tett kan stenge folk inne, se Tester/Feil/innestengt-mellom-hus.md
-	static bool Trangt(const Bygd& g, int x, int y, int b, int h) { for (int j = y - 1; j <= y + h; ++j) for (int i = x - 1; i <= x + b; ++i) if (const Ting* t = g.Paa(i, j); t && (t->slag == Slag::Hus || t->slag == Slag::Tomt || t->slag == Slag::Lager || t->slag == Slag::Berg)) return true; return false; }
 	static bool Sett(Bygd& g, Slag s)
 	{
 		int b, h, bx = -1, by = -1; Bygd::Storrelse(s, b, h); double best = 1e9; const double hx = s == Slag::Aaker ? 19 : 25, hy = s == Slag::Aaker ? 21 : 13;
-		for (int y = 1; y < g.H - h; ++y) for (int x = 1; x < g.B - b; ++x) { const double mx = x + b * 0.5, my = y + h * 0.5, a = std::hypot(mx - hx, my - hy) + (std::abs(mx - 21.5) < 3.6 && std::abs(my - 17.5) < 2.6 ? 20 : 0); if (a < best && g.KanBygge(s, x, y) && (s == Slag::Aaker || !Trangt(g, x, y, b, h))) { best = a; bx = x; by = y; } }
+		for (int y = 1; y < g.H - h; ++y) for (int x = 1; x < g.B - b; ++x) { const double mx = x + b * 0.5, my = y + h * 0.5, a = std::hypot(mx - hx, my - hy) + (std::abs(mx - 21.5) < 3.6 && std::abs(my - 17.5) < 2.6 ? 20 : 0); if (a < best && g.KanBygge(s, x, y)) { best = a; bx = x; by = y; } }
 		return bx >= 0 && g.Bygg(s, bx, by) >= 0;
 	}
 	static bool Til(Bygd& g, Folk& f, Slag s) { const Ting* t = Naer(g, s, f.x, f.y); return t && g.GiOppgave(f.id, t->x, t->y); }
