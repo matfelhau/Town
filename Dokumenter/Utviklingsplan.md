@@ -150,20 +150,20 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Utvikler på PC-en | W3 | F2 | W4 på skjermen |
-| Skjerm på PC-en | M2 | M1 | knapper for matrasjoner (R6) |
+| Utvikler på PC-en | liten regel i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram | F2 | W4 på skjermen |
+| Skjerm på PC-en | varsler og dødsfall på skjermen, sammen med PR 115 | M2 og M1 flettet på nytt | knapper for matrasjoner (R6) |
 | Optimalisering på PC-en | måle utgave 1 med 81 felt | U6 og U8 på skjermen | G1 |
 | Testpanelet på PC-en | bygge og prøve PR 88, 96 og 92 | T3 | verktøy for behov og andre byer |
-| Forsiden på PC-en | M4, vanskelighet og innstillinger | S5, statistikken på skjermen, sammen med statistikkteamet | T3 |
+| Forsiden på PC-en | valget av vanskelighet når en ny bygd startes (M4) | T3 | ny linje i «What's new» før hver utgave |
 | Test på PC-en | utgave 1 | utgave 2 | utgave 3 |
 | Kart | U4 (`Kjerne/Steder`) og så U7 (`Kjerne/Seilas`) som hver sin pull request | koble U4 til `Bygd.*`: utforskere finner stedene, og folk kan gå dit | koble U7 når det er tur |
-| Utseende | rette det PC-en finner i PR 92 | flere klær, og så forbildet (`r4-005`), når PR 92 er inne. Ingen av dem trenger nytt merke | klær til vakter og krig |
+| Utseende | rette det PC-en finner i PR 92 | flere klær, så alder og bakgrunn, så forbildet (`r4-005`), når PR 92 er inne. Ingen av dem trenger nytt merke | klær til folk fra andre byer, vakter og krig |
 | Behov | personkortet, PR 108 (også K3) | K2 del 2: fart, kraft og vaner fra personligheten | utedo, brønn og badehus |
 | Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
 | Håndverk | naturkrefter (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 trinn 2 |
 | Andre byer | N7 som egen modul, `Krigsfolk` | N6 som egen modul | N3, når det er tur i `Bygd.*` |
-| Balanse | liten pull request i `Bygd.*`, uten nytt merke: byggmesteren sier fra når ingen kommer fram til tomten | H1 som egen modul, `Kjerne/Husbygg.*` | tall for vanskelighet til M4 |
-| Statistikk | tre små rettelser, hver sin pull request: Nabo får vinterlengden, `person::FAG_NAA`, og mellomrommet i `behov::Skriv` | hard vinter på skjermen: `Vinterdager()` i stedet for `AARSDAGER` i `Flate.cpp` og `Veiledning.cpp`, når hyttene er inne | bygdeboka (P1) som egen modul |
+| Balanse | koble H1 til `Bygd.*`, med `GARD16` | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
+| Statistikk | bygdeboka (P1) som egen modul | grafer for behov og humør | Nabo får vinterlengden, så andre byer tåler hard vinter |
 | Figurer | bilder til E1 til E4 | `Husbilde.*` som pull request, og så koblingene av årstider, natur og hus når PR 92 er inne | bilder til W10 |
 | Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
 | Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
@@ -173,16 +173,16 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
-1. **W3, hyttene.** Til de er inne, lar alle andre `Flate.cpp`, `Spill.cpp` og `Spill.h` ligge.
+1. **W3, hyttene** (PR 112), og så **S5, statistikken med innstillingene** (PR 116).
 2. **Den store verdenen på skjermen** (grenen `nytt-land`). Reglene for U6 og U8 er inne.
-3. **S5, statistikken** (PR 96).
+3. **F1 på skjermen**, varsler og dødsfall, sammen med PR 115.
 4. **M2 og M1**, jobber, byggeplasser, mus og oversikt (PR 100, så PR 101).
 5. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
 6. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
 7. **Årstider, levende natur og egne hus**, i `Verden.cpp`. Koblingene ligger klare hos figurteamet.
 8. **Personkortet** (PR 108), og så valget av vanskelighet (M4).
 
-Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder.
+Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder. `Tester/skjerm.sh <mappe>` kjører selvtestene uten Unreal og lagrer skjermbilder.
 
 **Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
@@ -206,7 +206,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13`, K2 del 2 `GARD14`, U4 `GARD15`, F4 med hevn `GARD16`, W4 `GARD17`, W5 `GARD18` og N3 `GARD19`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), K2 del 2 `GARD14`, F4 med hevn `GARD15`, H1 `GARD16`, U4 `GARD17`, W4 `GARD18`, W5 `GARD19` og N3 `GARD20`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
