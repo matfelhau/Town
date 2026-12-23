@@ -17,14 +17,23 @@ $av = 4063, 4100, 4121, 4127, 4180, 4189, 4200, 4201, 4217, 4244, 4245, 4251, 42
 $flagg += $av | ForEach-Object { "/wd$_" }
 $ut = Join-Path ([IO.Path]::GetTempPath()) "gard-unreal-$PID"
 New-Item -ItemType Directory $ut | Out-Null
+$bat = Join-Path $ut 'bygg.bat'
+function Kompiler($filer) { Set-Content $bat "@call `"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl $($flagg -join ' ') `"/Fo$ut\\`" $filer" -Encoding ascii; & cmd /c $bat }
 try
 {
-	$linje = "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl $($flagg -join ' ') `"/Fo$ut\\`" Source\Gardsspill\Kjerne\*.cpp"
-	$bat = Join-Path $ut 'bygg.bat'
-	Set-Content $bat "@$linje" -Encoding ascii
-	& cmd /c $bat
-	$status = $LASTEXITCODE
+	# Først to feil som skal oppdages, så vi vet at advarslene er på
+	$feil = @{
+		C4458 = 'struct A { int tall = 0; int F() { int tall = 1; return tall; } }; int G() { A a; return a.F(); }'
+		C4800 = 'struct A { int tall = 0; }; const A* Finn(int id); bool G() { const bool her = Finn(1); return her; }'
+	}
+	foreach ($nr in $feil.Keys)
+	{
+		$fil = Join-Path $ut "$nr.cpp"; Set-Content $fil $feil[$nr] -Encoding ascii
+		$svar = (Kompiler "`"$fil`"") -join "`n"
+		if (-not $LASTEXITCODE -or $svar -notmatch "error $nr") { Write-Host "Prøven oppdaget ikke $nr. Svaret var:`n$svar"; exit 1 }
+	}
+	Kompiler 'Source\Gardsspill\Kjerne\*.cpp'
+	if ($LASTEXITCODE) { Write-Host 'Dette stopper trolig byggingen i Unreal. Se feilene over.'; exit 1 }
 }
 finally { Remove-Item -Recurse -Force $ut }
-if ($status) { Write-Host 'Dette stopper trolig byggingen i Unreal. Se feilene over.'; exit 1 }
-Write-Host 'Kjerne bygger med MSVC og advarslene til Unreal.'
+Write-Host 'Kjerne bygger med MSVC og kravene til Unreal, og begge de innlagte feilene ble oppdaget.'
