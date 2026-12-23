@@ -164,7 +164,7 @@ std::string Tekst(const Hendelse& h, const std::string& a, const std::string& by
 	{
 	case Hendelse::Husker: return a + " will never forget what " + fiende + " did to " + h.offer;
 	case Hendelse::Sverget: return a + " has grown up, and swears to avenge " + h.offer;
-	case Hendelse::Erkefiende: return "The whole village now curses the name of " + fiende;
+	case Hendelse::Erkefiende: return "The whole town now curses the name of " + fiende;
 	case Hendelse::Mistillit: return "People turn away from " + a + " after what happened in " + by;
 	case Hendelse::Hevnet: return a.empty() ? fiende + " is dead. " + h.offer + " is avenged" : a + " has avenged " + h.offer + ". " + fiende + " is dead";
 	case Hendelse::Uforsonlig: return a + " cannot forgive " + by + " for the death of " + h.offer;
