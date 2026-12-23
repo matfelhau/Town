@@ -55,7 +55,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
 | **U5** | Blomsterlund, rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | U1 | Claude i skyen (kart) |
-| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | første del ferdig, PR 38. Resten venter på R8 | Claude i skyen (figurer) |
+| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | første del ferdig, PR 38. PR 40 er sett over, men står som utkast | Claude i skyen (figurer) |
 | **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ingenting | optimaliseringsteamet, på PC-en |
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | R7 | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ingenting | Claude i skyen (utseende) |
@@ -113,7 +113,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
-**Arket er nesten fullt:** 1767 av 1848 rader er brukt, og resten er skrift. Ingen legger til store bilder før R8 lar arket være høyere.
+**Arket er nesten fullt:** 1767 av 1848 rader er brukt, 1821 når PR 40 er inne, og resten er skrift. Ingen andre legger til bilder før R8 lar arket være høyere. Ett høyt ark er valgt framfor to, så alt fortsatt kan sorteres og tegnes i ett kall. R8 kan velge noe annet hvis målingene taler for det.
 
 ## Felles krav
 
@@ -136,7 +136,7 @@ Målt av optimaliseringsteamet på PC-en med en prototype på 81 felt.
 - **Hele landet holdes levende i flate tabeller.** Vi laster ikke biter inn og ut slik Minecraft gjør, for folk arbeider også utenfor skjermen, og minnet er ikke et problem: 51 MB for hele rammen på 41 x 41 felt. Felt på 48 x 34 ruter brukes bare til å lage og lagre land.
 - **Ingen løkke går over hele kartet.** Veifinningen søker utover fra personen og stopper ved målet. Jobbvalg bruker lister per slag. Gjelder også `Herfra`, `Stenger` og `NaermesteUte` fra R5, som R7 bytter til sammenhengende områder.
 - **R7** er bare regler: `Bygd.*`, `Vei.cpp`, og korte endringer i `Klang.*` og `Spill.*` der det trengs. Bygda skal bli lik på tallet før og etter.
-- **R8** er bare tegning, i `Verden.cpp` og `Pensel.*`. `Skjult()` skal ikke gå gjennom alle ting per person. Skygge regnes om bare rundt endrede trær, og trefigurer slås opp én gang. `Pensel` leser høyden på arket fra bildet i stedet for et fast tall, så arket kan bli høyere.
+- **R8** er bare tegning, i `Verden.cpp` og `Pensel.*`. `Skjult()` skal ikke gå gjennom alle ting per person. Skygge regnes om bare rundt endrede trær, og trefigurer slås opp én gang. `Pensel` leser høyden på arket fra bildet i stedet for et fast tall, så arket kan bli høyere. Skriften skal fortsatt finnes gjennom linjene som begynner med # i `ark.txt`, for den flyttes ned når arket vokser.
 - **Mål:** under 8,3 ms per bilde nær og på vanlig avstand, 16,7 ms helt zoomet ut. Regler under 1 ms i snitt og 4 ms på det verste, med 81 felt og 30 folk.
 - **Til U2:** lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
 
