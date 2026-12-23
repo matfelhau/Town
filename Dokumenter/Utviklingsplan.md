@@ -17,12 +17,12 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | ferdig, PR 25 | utvikler på PC-en |
 | **R5** | Ingen skal bli stengt inne av hus | `ikke-steng-inne` | ferdig, PR 28 | Claude i skyen |
 | **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
-| **T1** | Lengre dager og år | `lengre-dager` | tall fra balanseteamet | balanseteamet |
-| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | T1 | utvikler på PC-en |
+| **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | klokka på skjermen og O3, PR 41 | balanseteamet |
+| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | PR 41. Slås sammen samtidig med den | utvikler på PC-en |
 | **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | bygger på S2 | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
-| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | PR 33 i utkast, prøvd og grønn | Claude i skyen (kart) |
+| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
 | **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R7 | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
 | **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | R7 | optimaliseringsteamet, på PC-en |
@@ -54,11 +54,11 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
-| **U5** | Blomsterlund, rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | U1 | Claude i skyen (kart) |
+| **U5** | Rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | ingenting | Claude i skyen (kart) |
 | **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ferdig, PR 38 og 40 | Claude i skyen (figurer) |
-| **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ingenting | optimaliseringsteamet, på PC-en |
+| **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | selvtestene på PC-en, PR 42 | optimaliseringsteamet, på PC-en |
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | R7 | optimaliseringsteamet, på PC-en |
-| **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ingenting | Claude i skyen (utseende) |
+| **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
@@ -77,7 +77,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R7, T1, T2, L2, W1, U1, A1, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R7, T1, T2, L2, W1, U5, C1 og C2.
 
 **Rekkefølgen i `Bygd.*`:** T1 og R7 først, så W1, A2, koblingen av F1, og til slutt U2. R7 går foran fordi alle de andre leter etter ting og veier med de samme funksjonene. W1 fortsetter i sin egen fil imens. På skjermen går R8 foran B4, A2 og W3.
 
@@ -138,10 +138,12 @@ Målt av optimaliseringsteamet på PC-en med en prototype på 81 felt.
 - **R7** er bare regler: `Bygd.*`, `Vei.cpp`, og korte endringer i `Klang.*` og `Spill.*` der det trengs. Bygda skal bli lik på tallet før og etter.
 - **R8** er bare tegning, i `Verden.cpp` og `Pensel.*`. `Skjult()` skal ikke gå gjennom alle ting per person. Skygge regnes om bare rundt endrede trær, og trefigurer slås opp én gang. `Pensel` leser høyden på arket fra bildet i stedet for et fast tall, så arket kan bli høyere. Skriften skal fortsatt finnes gjennom linjene som begynner med # i `ark.txt`, for den flyttes ned når arket vokser.
 - **Mål:** under 8,3 ms per bilde nær og på vanlig avstand, 16,7 ms helt zoomet ut. Regler under 1 ms i snitt og 4 ms på det verste, med 81 felt og 30 folk.
-- **Til U2:** lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
+- **Nytt slag** i `Slag` må ligge før `Baal`, ellers må listene i `Alle(slag)` bli lengre.
+- **Til U2:** omtrent ett av 750 felt kan ikke nås til fots, og det må reglene tåle. Utvid områdene bare for det nye feltet. Lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
 
 ### A1 og A2: utseende som arves, og klær
 Bestilt av Mathias 23. desember.
+- 100 folk i alle ti stillinger trenger omtrent 1300 rader på arket. Tegn bildene først når de trengs, og kast de eldste. De gamle `f_`-bildene tas ut når A2 er inne. Nye jobber får arbeidstøy i `Arbeidstoy` i `Utseende.cpp`.
 - Hud, hår og øyne arves fra foreldrene, så barna ligner på dem. De som er her fra før, og de som flytter inn, får egne farger.
 - Folk har egne klær med jobbplagg oppå, vinterklær når det er kaldt, og egne klær for barn. Gamle får grått hår. Bare voksne får jobbplagg.
 - Et ferdig bilde settes sammen én gang og legges på arket, så det tegnes like raskt som i dag. **Det trenger plass, så A2 venter på R8.**
@@ -199,7 +201,7 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og `ideer/biomer/biom-*.jpg` for biomene. Teksten i panelet sier hva hvert biom har.
 
-### U1: land i felt (pull request 33)
+### U1: land i felt (ferdig)
 - `LagFelt(fro, fx, fy)` i `Kjerne/Kart.*`, uten `Bygd.h`. Startområdet lages som i dag, og feltene utenfor passer til det.
 - Biomer, elver og passasjer passer sammen over alle kanter, uten rette skjøter. Hvert felt kan nås til fots fra naboene, om nødvendig ved å hogge.
 - `enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe };` Nye legges alltid til sist. `Tundra` er isvidda i panelet. Lauvskog, Kyst, Tundra og Blomst skal være på plass i første pull request. De tre siste kan komme etterpå.
@@ -220,7 +222,7 @@ Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og 
 - Følg skissene i `/mnt/project-files/ideer/biomer/`. Vrak, skip, skjelett og andre funn kommer i U4.
 
 ### U5: flere biomer i kartet (kan starte nå)
-- Legg til Blomst, Kloft, Aske og Kjempe i `LagFelt`. Blomsterlunden kan komme fra rundt ett felt utenfor startområdet, de tre andre langt ute. Feltene som alt finnes i prøvene, får gjerne endre seg, for ingen bygder bruker dem ennå.
+- Legg til Kloft, Aske og Kjempe i `LagFelt`, langt ute. Blomsterlunden er alt med. Feltene som finnes i prøvene, får gjerne endre seg, for ingen bygder bruker dem ennå.
 
 ### U3: ekspedisjoner
 - Velg et sted på verdenskartet, og send et lag med mat og fakler. De er borte noen dager og kommer hjem med funn, en ny innbygger eller en skade. Hvem man sender, betyr noe. Laget følger reglene i «Liv og død»: varsel før noen dør.
