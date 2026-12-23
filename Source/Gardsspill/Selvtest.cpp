@@ -2,6 +2,7 @@
 #include "Spill.h"
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
+#include "Meny.h"
 
 #include "HAL/FileManager.h"
 #include "HighResScreenshot.h"
@@ -22,6 +23,7 @@ void ASkog::LagTest()
 {
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
+	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
 	const auto Skjerm = [this](double X, double Y) { return (FVector2D(X, Y) * R - Kamera) * Zoom + Vindu * 0.5; };
 	const auto Finn = [this](const char* N) -> Folk* { for (Folk& F : Bygd.folk) if (F.navn == N) return &F; return nullptr; };
 	const auto Naer = [this](Slag S, FVector2D Til) -> const Ting* { const Ting* Best = nullptr; double D = 1e9; for (auto& [Id, T] : Bygd.ting) { const double A = FVector2D::Distance(FVector2D(T.x, T.y), Til); if (T.slag == S && A < D) { D = A; Best = &T; } } return Best; };
@@ -176,37 +178,10 @@ void ASkog::LagTest()
 		// blir listen for høy, rulles den, og alle kan fortsatt nås
 		Steg.Add([=, this] { Bygd.folk[0].kulde = 0; const size_t Antall = Bygd.folk.size(); for (int32 I = 0; I < 160; ++I) { Folk F = Bygd.folk[20]; F.id = 100000 + I; F.partner = 100000 + (I ^ 1); F.barn = false; Bygd.folk.push_back(F); } Apent = EPanel::Folk; bFamilier = true; Rull = 0; TSet<int32> Sett; const double Maks = Folkeliste().Maks; for (;;) { for (const FListerad& Q : Folkeliste().Rader) Sett.Append(Q.Hvem); if (Rull >= Maks) break; Mus = (Folkeliste().Boks.Sted + FVector2D(20, 60)) * Flateskala(); const double Z = Zoommal, Foer = Rull; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseScrollDown, IE_Pressed, 1.0f)); if (Rull <= Foer || Z != Zoommal) break; } Sjekk(TEXT("en lang liste kan rulles til alle er vist"), Maks > 0 && Sett.Num() == 200); Bygd.folk.resize(Antall); Apent = EPanel::Ingen; bFamilier = false; Rull = 0; return true; });
 		Steg.Add([=, this] { Bygd.folk.resize(4); Valgt = 0; Fart = 1; Mus = FVector2D(Vindu.X * 0.5, 4); Kameramal = Sted(27, 17) * R; return Stegtid > 1.0; });
-		Steg.Add([this] { bMeny = true; return Stegtid > 0.3; }); Ta(TEXT("23_meny"));
+		Steg.Add([this] { if (!bMeny) Meny->Apne(FMeny::ESide::Pause); return Stegtid > 0.3; }); Ta(TEXT("23_meny"));
 		Steg.Add([=, this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(Sted(27.5, 14.5).X, Sted(27.5, 14.5).Y), 0.12); return Stegtid > 0.8; }); Ta(TEXT("24_drar_mens_menyen_er_oppe"));
-		Steg.Add([=, this] { Mus = Skjerm(Sted(27.5, 14.5).X, Sted(27.5, 14.5).Y); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });
-		Steg.Add([=, this] { const int32 Id = Bygd.Bygg(Slag::Aaker, static_cast<int32>(Sted(20, 20).X), static_cast<int32>(Sted(20, 20).Y)); Mus = Skjerm(Sted(20.5, 20.5).X, Sted(20.5, 20.5).Y); bMeny = true; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); Sjekk(TEXT("menyen stopper høyreklikk som fjerner jorder"), Id >= 0 && Bygd.ting.count(Id) > 0); bMeny = false; return true; });
-		// menyen: lydstyrken huskes, og «New forest» spør først og tar vare på bygda
-		const auto Meny = [=, this](int32 Nr) { Mus = (Nr >= 40 ? FVector2D(Flatebredde() * 0.5, Radhoyde(Nr - 40)) : Nr == 15 ? FVector2D(Flatebredde() * 0.5, 398.0) : Nr >= 20 ? FVector2D(Flatebredde() * 0.5 - 36.0 + (Nr - 20) * 8.0, 391.0) : Nr == 13 ? FVector2D(Flatebredde() * 0.5 + 63.0, 391.0) : FVector2D(Flatebredde() * 0.5, 232.0 + (Nr == 14 ? 2 : Nr == 12 ? 3 : Nr - 10) * 40.0)) * Flateskala(); Klikk(); };
-		const auto Les = [this](const TCHAR* Navn) { FString T; FFileHelper::LoadFileToString(T, *Fil(Navn)); return T; };
-		Steg.Add([=, this] { bMeny = true; Meny(23); Sjekk(TEXT("lydstyrken kan endres"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && !Lyd->bStille); Meny(13); Sjekk(TEXT("lyden kan slås av"), Lyd->bStille); Lyd->Volum = 1.0f; Lyd->bStille = false; LesLyd(); Sjekk(TEXT("lydvalget huskes"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && Lyd->bStille); return true; }); Ta(TEXT("25_lyd_av"));
-		Steg.Add([this] { for (int32 I = 1; I <= PLASSER; ++I) IFileManager::Get().Delete(*Fil(*Forrigefil(I))); return true; }); // filene er testens egne, fra forrige kjøring
-		Steg.Add([=, this] { Meny(13); Meny(29); const std::string For = Bygd.Lagre(); Meny(11); Meny(11); Sjekk(TEXT("New forest spør først, også ved dobbeltklikk"), bSikker && Bygd.Lagre() == For); return true; }); Vent(0.6); Ta(TEXT("26_ny_skog_spor"));
-		Steg.Add([=, this] { const std::string For = Bygd.Lagre(); Meny(11); const FString Kopi = Les(TEXT("skogen_forrige.txt")); Sjekk(TEXT("ny skog, og den gamle bygda er tatt vare på"), !Verdt() && !bMeny && Kopi == UTF8_TO_TCHAR(For.c_str()));
-			TaVare(); Sjekk(TEXT("en tom ny skog skriver ikke over kopien"), Les(TEXT("skogen_forrige.txt")) == Kopi); return true; });
-		Steg.Add([=, this] { const FString Gammel = Les(TEXT("skogen_forrige.txt")), Ny = UTF8_TO_TCHAR(Bygd.Lagre().c_str()); const auto Naa = [this] { return FString(UTF8_TO_TCHAR(Bygd.Lagre().c_str())); };
-			Start = 0.0; bMeny = true; Meny(14); Sjekk(TEXT("menyen viser den ene bygda, og lar den ligge"), bMeny && Menyside == 1 && Gamle.Num() == 1 && Gamle[0].bLest && Naa() == Ny); Meny(40); Sjekk(TEXT("forrige bygd kan hentes tilbake, og de to bytter plass"), !bMeny && Naa() == Gammel && Les(TEXT("skogen_forrige.txt")) == Ny && Les(TEXT("skogen.txt")) == Gammel);
-			bMeny = true; Meny(14); Meny(40); Sjekk(TEXT("et nytt bytte gir den nye skogen tilbake"), Naa() == Ny && Les(TEXT("skogen_forrige.txt")) == Gammel);
-			FFileHelper::SaveStringToFile(TEXT("tull"), *Fil(TEXT("skogen_forrige.txt"))); bMeny = true; Meny(14); Meny(40); Sjekk(TEXT("en ødelagt forrige bygd endrer ingenting"), Naa() == Ny && Les(TEXT("skogen_forrige.txt")) == TEXT("tull")); Meny(15); Sjekk(TEXT("Back går til menyen"), bMeny && Menyside == 0); bMeny = false;
-			// to ødelagte lagringer på rad skal begge bli liggende. Filene er testens egne, i bildemappen
-			for (const TCHAR* N : {TEXT("skogen_ulest.txt"), TEXT("skogen_ulest_2.txt")}) IFileManager::Get().Delete(*Fil(N)); for (const TCHAR* T : {TEXT("en"), TEXT("to")}) { FFileHelper::SaveStringToFile(T, *Fil(TEXT("skogen.txt"))); TaVareUlest(); }
-			Sjekk(TEXT("hver ødelagt lagring får sitt eget navn"), Les(TEXT("skogen_ulest.txt")) == TEXT("en") && Les(TEXT("skogen_ulest_2.txt")) == TEXT("to")); return true; });
-		// fem bygder på rad får hver sin plass. Den sjette spør hvilken som skal bort
-		Steg.Add([=, this] { IFileManager::Get().Delete(*Fil(TEXT("skogen_forrige.txt"))); for (int32 I = 1; I <= PLASSER; ++I) { Bygd.laget[VED] = 100 + I; Bygd.brukt[VED] = 100 + I - Bygd.Antall(VED); Bygd.tikk = I * 3 * DOGN; Sjekk(TEXT("bygda får en ledig plass"), LedigPlass() == I && TaVare()); }
-			Bygd.tikk = 40 * DOGN; Start = 0.0; bMeny = true; Meny(11); Sjekk(TEXT("er det fullt, må spilleren velge"), Menyside == 2 && Gamle.Num() == PLASSER && Bygd.tikk == 40 * DOGN && !TaVare()); return true; }); Vent(0.2); Ta(TEXT("27_fullt"));
-		Steg.Add([=, this] { FString For[PLASSER]; for (int32 I = 0; I < PLASSER; ++I) For[I] = Les(*Forrigefil(I + 1)); Meny(41); Meny(41); Meny(42); bool bLike = true; for (int32 I = 0; I < PLASSER; ++I) bLike &= For[I] == Les(*Forrigefil(I + 1));
-			Sjekk(TEXT("ett klikk, et dobbeltklikk og et nytt valg sletter ingenting"), bLike && bSikker && Sikkerrad == 42); return true; }); Vent(0.6); Ta(TEXT("28_slett_spor"));
-		Steg.Add([=, this] { const int32 Valg = Gamle[2].Plass; FString For[PLASSER]; for (int32 I = 0; I < PLASSER; ++I) For[I] = Les(*Forrigefil(I + 1)); const FString Naa = UTF8_TO_TCHAR(Bygd.Lagre().c_str()); Meny(42);
-			bool bRett = true; for (int32 I = 0; I < PLASSER; ++I) bRett &= Les(*Forrigefil(I + 1)) == (I + 1 == Valg ? Naa : For[I]); Sjekk(TEXT("bare den valgte byttes ut, og en ny skog begynner"), bRett && !Verdt() && !bMeny);
-			Start = 0.0; bMeny = true; Meny(14); Sjekk(TEXT("den nyeste står øverst"), Gamle.Num() == PLASSER && Gamle[0].Plass == Valg && Gamle[0].Dag == 41); return true; }); Vent(0.2); Ta(TEXT("29_forrige_bygder"));
-		Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Escape går tilbake til menyen"), bMeny && Menyside == 0); bMeny = false;
-			// spillet stoppet midt i et bytte: bygda kommer tilbake, og ingen andre røres
-			IFileManager& M = IFileManager::Get(); M.Delete(*Fil(TEXT("skogen.txt"))); FFileHelper::SaveStringToFile(TEXT("a"), *Fil(TEXT("skogen_bytte.txt"))); Rydd(); const bool bEn = Les(TEXT("skogen.txt")) == TEXT("a");
-			M.Delete(*Fil(*Forrigefil(4))); FFileHelper::SaveStringToFile(TEXT("b"), *Fil(TEXT("skogen_bytte.txt"))); Rydd(); Sjekk(TEXT("et avbrutt bytte mister ingen bygd"), bEn && Les(*Forrigefil(4)) == TEXT("b") && Les(TEXT("skogen.txt")) == TEXT("a") && !M.FileExists(*Fil(TEXT("skogen_bytte.txt")))); return true; });
+		Steg.Add([=, this] { Mus = Skjerm(Sted(27.5, 14.5).X, Sted(27.5, 14.5).Y); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); Meny->Lukk(); return true; });
+		Steg.Add([=, this] { const int32 Id = Bygd.Bygg(Slag::Aaker, static_cast<int32>(Sted(20, 20).X), static_cast<int32>(Sted(20, 20).Y)); Mus = Skjerm(Sted(20.5, 20.5).X, Sted(20.5, 20.5).Y); Meny->Apne(FMeny::ESide::Pause); InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); Sjekk(TEXT("menyen stopper høyreklikk som fjerner jorder"), Id >= 0 && Bygd.ting.count(Id) > 0); Meny->Lukk(); return true; });
 		return;
 	}
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
