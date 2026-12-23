@@ -1043,7 +1043,7 @@ std::string Bygd::Lagre() const
 	}
 	o << ting.size() << ' '; for (auto [id, t] : ting) Alt(a, t, VERSJON);
 	o << folk.size() << ' ';
-	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int k : *l) p << ' ' << k; } o << p.str() << ' '; }
+	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
 	o << "LUFT SLUTT"; return std::move(o.s);
 }
 
@@ -1126,7 +1126,7 @@ bool Bygd::Last(const std::string& s)
 		{
 			i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0; i >> x >> y; f.naer[x] = y; }
 			for (auto* l : {&f.pratet, &f.unna}) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0; i >> x; l->insert(x); } }
-			for (int k = 1; k < behov::SLAG; ++k) if (f.behov.tall[k] < 0 || f.behov.tall[k] > behov::FULLT) return false;
+			for (int b = 1; b < behov::SLAG; ++b) if (f.behov.tall[b] < 0 || f.behov.tall[b] > behov::FULLT) return false;
 			if (f.ordre < behov::Ordre::Ingen || f.ordre >= behov::Ordre::Antall || f.plan.behov < -1 || f.plan.behov >= behov::SLAG || (f.plan.gjor == Gjor::Dekk && f.plan.behov < 1) || (f.ordre == behov::Ordre::Gaa && !inne(f.ordreMaal))) return false;
 			f.behovVent = klokke(f.behovVent); f.ordreFrist = klokke(f.ordreFrist);
 		}
@@ -1139,7 +1139,7 @@ bool Bygd::Last(const std::string& s)
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
 	n.Kjennetegn();
-	if (versjon < 11) for (Folk& f : n.folk) for (const auto& [id, k] : f.kjent) if (Folk* q = n.Finn(id); q && k.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, k.first); // de som kjente hverandre, gjør det fortsatt
+	if (versjon < 11) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
 	n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
 }
