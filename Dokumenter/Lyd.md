@@ -4,18 +4,52 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 20 lydene, naturen, melodiene og det som lytter til bygda | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 70 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
+| Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
 | Prøven, som også skriver lydene som WAV | `Tester\lyd.bat Saved\Lyd` |
 
-- **Natur:** vind i løvet, fugler om dagen, gresshopper og ugle om natten, bekk nær vann og knitring nær bål. Styrken følger kameraet.
-- **Musikk:** en melodi for dagen og en for natten, begge i tretakt, med stille pauser mellom. I rask fart går dagens melodi videre, for natten er så kort.
-- **Av seg selv:** `Lytter` leser bygda og melder fra om fottrinn, spising, trær som begynner å falle, kvelden og nye innbyggere.
-- **Stemmer:** når folk prater, bytter de på å si korte lyder uten ord. Tone, klang, tempo og svingninger regnes ut fra id, kjønn og alder, så de lagres ikke. Sultne snakker mørkere, saktere og svakere. Høyst to stemmer høres om gangen, og bare nær kameraet.
+- **Natur:** følger kameraet, og hvert biom har sin egen stemning: måker og bølger ved kysten, frosker i myra, bier i blomsterlunden, ulende vind på tundraen, i fjellet og i kløften, og tung rumling i askelandet. Om vinteren er det nesten bare vind igjen.
+- **Musikk:** dag, natt, forside, sorg, fare og fest. Bare forsiden, fare og fest spilles uten lang pause. I rask fart går dagens melodi videre om natten, for natten er så kort.
+- **Av seg selv:** `Lytter` leser bygda og melder fra om fottrinn, spising, trær som begynner å falle, kvelden, nye innbyggere og arbeidet i sankerhytta og skogvokterhytta.
+- **Stemmer:** når folk prater, bytter de på å si korte lyder uten ord. Tone, klang, tempo og svingninger regnes ut fra id, kjønn og alder, så de lagres ikke. Sultne snakker mørkere, saktere og svakere. Høyst to stemmer høres om gangen, og bare nær kameraet. Venner snakker lyst og livlig og ler av og til, og uvenner kort, mørkt og hardt.
+- **Søvn:** hver tredje snorker svakt når kameraet er nær, og aldri to samtidig.
 
 ## Kobling i Spill.cpp
 
 `Lyd->Folg(...)` nederst i `Oppdater` styrer natur, døgn, musikk og det `Lytter` hører. Slagene i arbeidet spilles sammen med flisene og sprutet, med `Lyd->Spill(...)`.
 
 Den siste verdien i `Folg` er `Tid`. Den styrer også munnen og boblen i `TegnFolk`, der hver får snakke i 2,4 sekunder. Endres det tallet, må `Lytter::TUR` i `Klang.h` endres likt.
+
+## Miksen
+
+`Vekten` i `Miks.cpp` deler lydene i tre. **Varsler** (feil, alarm, brann, død, ulver, lyn) har egne stemmer, og alt annet dempes mens de spilles. **Vanlige** er knapper, mål og store hendelser. **Små** er arbeid, skritt, dyr og behov. De blir sjeldnere og svakere jo travlere det er, så hundre folk låter nesten like høyt som åtte. En ny lyd som kommer ofte, må stå under små.
+
+Prøven spiller en hel bygd med 8 og 100 folk og feiler hvis miksen sprenger, bråker eller gjemmer varslene. Med en mappe som argument skrives `bygd-100-fart-1.wav`, så den kan høres.
+
+## Klart til bruk
+
+Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, legger inn kallet.
+
+| Oppgave | Kall |
+| --- | --- |
+| S4, forsiden | `Lyd->Forside()` hvert bilde mens forsiden vises, i stedet for `Lyd->Folg(...)` |
+| N5, angrep | `Lyd->Angrep(Slaget, Hjorne, Kamera / R, Dt)` hvert bilde slaget varer, rett før `Lyd->Folg(...)`. Alarm, slag, port, brann og musikk kommer av seg selv. `herjing::Slag::hendelser` trengs ikke |
+| F2, død | `Lyd->Spill(ELyd::Farvel)` når beskjeden vises, og `Lyd->Sorg()` én gang når noen begraves |
+| W4, gruve og smie | `ELyd::Gruvehakke`, `Ambolt` og `Blasebelg` på hvert slag, ganget med `Naer` som de andre jobbene |
+| W5, ulver | `ELyd::Ulvehyl`, gjerne litt før de kommer. `Klinge`, `Stoet` og `Falt` passer også der |
+| V1 og V3, uvær | `Lyd->Vaer(Regn, Storm)` når været endrer seg, fra 0 til 1. Fuglene tier og vinden øker av seg selv. `ELyd::Lynnedslag` når lynet slår ned nær, og `Torden` et par sekunder etter et lyn langt borte |
+| D1, D2, D3, D4 og D5, dyr | `Lyd->Dyr(Id, ELyd::Sau, Sted, bUro)` hvert bilde for hvert dyr nær kameraet, før `Lyd->Folg(...)`. Lyden bestemmer selv når dyret sier noe. Hanen galer når natten er over. `ELyd::Hov` spilles på hvert skritt til en hest, ganget med `Naer` |
+| W10 og W12, farlige dyr og vakt | `ELyd::Bjorn`, `Orn`, og `Gaas` eller `Hund` med `bUro` når noen nærmer seg |
+| K12, behov | `Lyd->Hverdag(Id, EHverdag::Vasker, Sted)` hvert bilde for hver som har `Gjor::Dekk` og har begynt, før `Lyd->Folg(...)`. `Spiser` er ved langbordet, `Do` på utedoen og `Bronn` ved brønnen. `ELyd::Gjesp` når noen sovner av utmattelse, `Uhell`, `Venner` og `Uvenner` (også ved krangel) fra hendelsene |
+| K12, ordre | `Lyd->Svar(Folk, bJa)` når en ordre gis |
+| K2, forhold | `Lyd->Forhold = [this](int32 A, int32 B) { return ...; }` én gang etter `Lyd->Start()`, fra -1 til 1. Da følger praten vennskapet |
+| K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
+| Familier | `ELyd::Spedbarn` når et barn blir født, eller når det gråter om natten, ganget med `Naer` |
+| N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
+| N4, en by på kartet | `Lyd->Folkeliv(Naer)` når kameraet nærmer seg en annen by som er synlig, fra 0 til 1, og 0 når det går bort |
+| V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
+
+Kommer det et nytt biom, stopper byggingen til det har fått en kolonne i tabellen i `Lydbilde::Sett`.
