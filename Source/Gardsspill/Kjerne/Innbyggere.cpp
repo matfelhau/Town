@@ -34,7 +34,7 @@ void Bygd::Startfolk(int cx, int cy)
 // En ny fra et av stedene rundt. De som kommer fra samme sted, ligner litt på hverandre
 int Bygd::Innflytter(int x, int y)
 {
-	const uint32_t sted = katalog::Bland(landfro, uint32_t(Slump(NABOSTEDER))); const folkelag::Hjem hjem{sted, Biom(katalog::Bland(sted, 1) % uint32_t(ALLE_BIOMER))};
+	const uint32_t sted = landfro ? katalog::Bland(landfro, uint32_t(Slump(NABOSTEDER))) : Kast(); /* den faste dalen har ikke noe eget land rundt seg */ const folkelag::Hjem hjem{sted, Biom(katalog::Bland(sted, 1) % uint32_t(ALLE_BIOMER))};
 	return NyttMenneske(folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, Navnene()), x, y);
 }
 
