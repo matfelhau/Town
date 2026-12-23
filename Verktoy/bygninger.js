@@ -1,4 +1,4 @@
-// Graver, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv, med snøutgaver. Mål er fra fotpunktet, i bildepiksler.
+// Graver, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv, med snøutgaver, og varer og verktøy fra gruven og smia. Mål er fra fotpunktet, i bildepiksler.
 // smie står på 4 x 3 ruter som huset, og varene ligger på bordet midt på -46, 12 over. gruveinngang står på 3 x 2 som hyttene, og varene ligger på vogna midt på 35, 12 over, 30 bred
 // smie_ild0 og smie_ild1 har smias fotpunkt og legges oppå, vekselvis, når noen arbeider. Uten dem er det bare glør
 'use strict';
@@ -79,6 +79,21 @@ const ulv = (g, lav, hx, hy, uler) => u => { const D = 6 + lav, pels = (x, y) =>
   u.flate(x + 14, y + 2, 3, 3, INK); u.flate(x + 4, y + 1, 3, 2, '#ffd23c'); u.p(x + 5, y + 1, '#fff6b0'); u.p(x + 3, y, INK); u.p(x + 4, y, INK); u.p(x + 5, y, INK); u.p(x + 6, y + 1, INK);
   if (lav > 3) { u.strek([[x + 5, y + 8], [x + 15, y + 7]], '#120c22'); u.strek([[x + 6, y + 9], [x + 14, y + 9]], '#3a1022'); [7, 10, 13].forEach(a => { u.flate(x + a, y + 8, 1, 2, W); }); for (let i = 0; i < 8; i++) u.strek([[25 + i * 4, 21 + lav - i * 0.4], [22 + i * 4, 16 + lav - i * 0.4]], ULV[i % 2 ? 3 : 1]); } else u.strek([[x + 7, y + 7], [x + 15, y + 6]], '#120c22'); };
 
+// verktøyet i tre trinn: r_oks_stein, r_oks_jern og r_oks_gull, og det samme for hakke og hammer. Samme lerret og fotpunkt som r_oks. Bedre verktøy har penere skaft og blinker i eggen
+const KRYSTALL = rampe('#123a5c', '#1f8fa8', '#6fe8dc', '#f0fffb'), TRINN = { stein: F.stein, jern: F.jern, gull: F.messing };
+const skaft = (u, q, n) => { form(u, S(q), n === 'stein' ? BARK : F.tre, { rund: 2, lys: 0.06 }); const [[x, y], [X, Y]] = q; if (n !== 'stein') for (const t of [0.12, 0.2, 0.28]) u.strek([[x + (X - x) * t - 1, y + (Y - y) * t], [x + (X - x) * t + 2, y + (Y - y) * t]], n === 'gull' ? F.rod[4] : BARK[2]); };
+const hode = (u, f, n, glans) => { form(u, f, TRINN[n], { rund: 4, lys: n === 'stein' ? -0.02 : 0.08, tekst: n === 'stein' ? (x, y) => (mykstoy(x / 3, y / 3, 4) - 0.5) * 0.5 : undefined }); if (n === 'stein') return; u.strek(glans, n === 'gull' ? '#fffbe0' : W); if (n === 'gull') { const [x, y] = glans[0]; [[0, -2], [0, 2], [-2, 0], [2, 0], [0, 0]].forEach(([a, b]) => u.p(x + a, y + b, W)); } };
+const VERKTOY = {
+  oks: (u, n) => { skaft(u, [[4, 34, 1.7], [16, 8, 1.7]], n); hode(u, K([[11, 4], [19, 5], [28, 1], [30, 10], [26, 18], [17, 13], [11, 11]]), n, [[27, 5], [27, 13]]); if (n === 'stein') [[12, 6], [12, 10]].forEach(([x, y]) => u.strek([[x, y], [x + 6, y + 3]], F.puss[3])); },
+  hakke: (u, n) => { skaft(u, [[6, 36, 1.8], [17, 8, 1.8]], n); hode(u, K([[2, 15], [11, 4], [22, 4], [32, 16], [21, 10], [12, 10]]), n, [[26, 9], [29, 12]]); if (n === 'stein') u.strek([[13, 11], [21, 5]], F.puss[3]); },
+  hammer: (u, n) => { skaft(u, [[8, 35, 1.8], [16, 12, 1.8]], n); hode(u, P([[7, 3], [25, 7], [23, 16], [5, 12]]), n, [[10, 6], [20, 8]]); if (n === 'stein') u.strek([[13, 14], [18, 5]], F.puss[3]); },
+};
+// varene fra gruven, som i_0 til i_4
+const VARE = {
+  i_jern: u => { form(u, P([[2, 15], [5, 8], [17, 8], [20, 15]]), F.jern, { rund: 4, lys: 0.06 }); u.flate(6, 8, 10, 2, F.jern[6]); form(u, P([[5, 8], [7, 3], [15, 3], [17, 8]]), F.jern, { rund: 3, lys: 0.12 }); u.flate(8, 3, 6, 1, W); },
+  i_krystall: u => { for (const q of [[[2, 16], [3, 9], [6, 6], [8, 10], [8, 16]], [[14, 16], [14, 9], [17, 5], [20, 9], [19, 16]], [[7, 16], [7, 6], [11, 1], [15, 6], [15, 16]]]) form(u, P(q), KRYSTALL, { rund: 3, lys: 0.04, tekst: x => x % 5 === 0 ? 0.2 : 0 }); u.strek([[9, 6], [9, 12]], W); },
+};
+
 const SNOE = {
   taarn: u => hauger(kopi(u), [[19, 164, 9, 4], [80, 164, 9, 4]], { ut: 1, fro: 4 }),
   taarn_foran: u => { const v = kopi(u); sno(v, (x, y) => y > 1 && y < 24 + mykstoy(x / 6, 1, 5) * 8 && P([[50, 2], [97, 33], [3, 33]])(x, y), { ut: 1, fro: 3, tekst: (x, y) => (mykstoy(x / 14, y / 8, 8) - 0.5) * 0.3 }); sno(v, (x, y) => y >= 57 && y < 60 + mykstoy(x / 5, 4, 3) * 3 && x > 9 && x < 91, { ut: 1, fro: 2 }); [9, 24, 41, 66, 88].forEach((x, i) => istapp(v, x, 34, 3 + i % 3 * 2)); return v; },
@@ -97,6 +112,7 @@ function bygninger(legg) {
   ta('gravkrans', ferdig(18, 14, krans), 9, 7); ta('smie', ny(160, 152, smie), 80, 144); for (const i of [0, 1]) ta('smie_ild' + i, ild(i), 80 - ILD.x, 144 - ILD.y);
   ta('ambolt', ferdig(40, 34, ambolt(0)), 20, 31); ta('ambolt_l', ferdig(40, 34, ambolt(1)), 20, 31); ta('gruveinngang', ny(116, 114, gruve), 57, 108);
   ta('taarn', ferdig(TB, TH, taarn), 50, TG); ta('taarn_foran', ferdig(TB, 106, taarnforan), 50, TG); ta('fakkel', ferdig(18, 53, fakkel), 9, 49); for (const i of [0, 1]) ta('fakkel_ild' + i, ny(18, 25, flamme(i)), 9, 23); ta('legehytte', ferdig(116, 112, legehytte), 57, 108);
+  for (const [n, f] of Object.entries(VARE)) ta(n, ferdig(22, 18, f), 11, 16); for (const [n, f] of Object.entries(VERKTOY)) for (const t of Object.keys(TRINN)) ta('r_' + n + '_' + t, ferdig(34, 40, u => f(u, t)), 6, 34);
   for (const [n, a] of [['ulv', [1, 0, 65, 15]], ['ulv_1', [6, 0, 65, 16]], ['ulv_2', [-5, 1, 65, 17]], ['ulv_l', [4, 6, 65, 27]], ['ulv_u', [2, 0, 0, 0, 1]]]) ta(n, ferdig(84, 58, ulv(...a)), 40, 53);
 }
 module.exports = { bygninger };
@@ -106,4 +122,5 @@ if (require.main === module) { // prøveark: node Verktoy/bygninger.js <fil>
     s('smie', 88, G); if (v) s('smie_ild1', 88, G); s(v ? 'ambolt_l' : 'ambolt', 116, G + 16); s('gruveinngang', 230, G); ['grav0', 'grav1', 'grav2', 'grav0'].forEach((n, i) => { s(n, 325 + i * 38, G - 50); s(n, 325 + i * 38, G); }); s('gravkrans', 325, G - 1); s('gravkrans', 401, G - 1); if (!v) { s('smie_ild0', 330, 100); s('smie_ild1', 380, 100); } });
   [0, 1].forEach(v => { const G = 380 + 178 + v * 190, s = (n, x, y) => { const q = (v && b[n + '_v']) || b[n]; c.legg(q.u, x - q.fx, y - q.fy); }; c.flate(0, 380 + v * 190, 470, 190, v ? '#cfdef5' : '#2f7d4c');
     s('taarn', 55, G); s('taarn_foran', 55, G); s('fakkel', 122, G); s('fakkel', 146, G); s('fakkel_ild' + v, 146, G - 38); s('legehytte', 220, G); ['ulv', 'ulv_1', 'ulv_2', 'ulv_l', 'ulv_u'].forEach((n, i) => s(n, i > 2 ? 235 + (i - 3) * 90  : 325 + (i % 2) * 90, i > 2 ? G - 118 : G - (i >> 1) * 62)); });
+  Object.keys(VERKTOY).forEach((n, i) => Object.keys(TRINN).forEach((t, j) => c.legg(b['r_' + n + '_' + t].u, 370 + j * 33, 384 + i * 39))); Object.keys(VARE).forEach((n, i) => c.legg(b[n].u, 232 + i * 26, 446));
   require('fs').writeFileSync(process.argv[2], c.skala(3).png()); }
