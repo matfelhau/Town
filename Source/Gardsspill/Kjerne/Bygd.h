@@ -47,7 +47,7 @@ struct Folk
 	int vare = -1, antall = 0, tilTomt = -1;
 	int sult = tall::START_METT, plass = 5, neste = 0;
 	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
-	int sultet = 0;                 // tikk på rad helt uten metthet
+	int sultet = 0;                 // tikk helt uten metthet, går ett ned for hvert tikk med mat i magen
 	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
 	bool kald() const { return kulde > 0 || frost > 0; }
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;

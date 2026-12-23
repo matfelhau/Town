@@ -83,6 +83,8 @@ static void Foelger()
 	const auto fart = [](int sult, int kulde) { Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Berg, 8, 8); Folk& f = *g.Finn(g.NyFolk("Jo", 7, 8)); f.sult = sult; f.kulde = kulde; g.GiJobb(f.id, Jobb::Gruve); int n = 0; while (!g.laget[STEIN] && n < 1000) { g.Tikk(); ++n; } return n; };
 	const int frisk = fart(9000, 0); KREV(fart(700, 0) > frisk * 3 / 2 && fart(9000, 1) > frisk * 3 / 2, "følger: sultne og kalde skal jobbe saktere");
 	{ Bygd g = Tomt(); Folk& a = *g.Finn(g.NyFolk("Jo", 7, 8)); a.kulde = 1; for (int i = 0; i < 100; ++i) g.Tikk(); KREV(g.folk[0].sult == tall::START_METT - 100 * tall::SULT_DAG * tall::KULDE_SULT, "følger: den som er kald, skal bli fortere sulten"); }
+	{ // ett måltid visker ikke ut lang sult, men den går sakte tilbake
+		Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 1); Folk& f = *g.Finn(g.NyFolk("Jo", 5, 5)); f.sult = 0; f.sultet = 900; int n = 0; while (!f.sult && n++ < 200) g.Tikk(); const int s = f.sultet; KREV(f.sult > 0 && s >= 899, "følger: ett måltid skal ikke viske ut sulten"); for (int i = 0; i < 100; ++i) g.Tikk(); KREV(f.sultet == s - 100, "følger: sulten skal gå sakte tilbake"); }
 	{ // MatPerDag skal stemme med det folk faktisk spiser
 		Bygd g = Tomt(); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); g.NyTing(Slag::Baal, 12, 8); for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10); TilDag(g, 9); const double n = double(g.brukt[KAAL]) / 8; KREV(n <= g.MatPerDag() && n > g.MatPerDag() * 0.75, "følger: spiste " + std::to_string(n) + " om dagen, MatPerDag sier " + std::to_string(g.MatPerDag())); }
 	{ // uten mat drar folk én etter én, til det er to igjen. De får varsel først
@@ -106,7 +108,7 @@ static void Spill(uint32_t fro, bool sloes)
 
 static void Kalde()
 {
-	// nok mat, men ingen ved: varsel etter første natt, og først etter tre kan én dra
+	// nok mat, men ingen ved: varsel etter første natt, og først etter KULDE_DRAR netter kan én dra
 	Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10);
 	Vitne v; v.TilDag(g, VINTERDAG + 1, "kulde"); KREV(v.kald.size() == 4 && !v.dro, "kulde: alle skal varsle etter første natt"); v.TilDag(g, VINTERDAG + tall::KULDE_DRAR - 1, "kulde"); KREV(!v.dro, "kulde: noen dro for tidlig"); v.TilDag(g, VINTERDAG + tall::KULDE_DRAR, "kulde"); KREV(v.dro == 1, "kulde: én skal dra"); v.TilDag(g, AAR + 3, "kulde"); for (auto& f : g.folk) KREV(!f.kald(), "kulde: skal være varm igjen til våren");
 }
