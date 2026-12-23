@@ -26,10 +26,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ingenting | Claude i skyen (bilder) |
 | **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | L1 | utvikler på PC-en |
 | **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | R4 | Claude i skyen (regler) |
-| **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ingenting | Claude i skyen (figurer) |
-| **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1, W2 og L2 | utvikler på PC-en |
+| **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
+| **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
-| **H2** | Bilder av alle husdelene | `husbilder` | W2 | Claude i skyen (figurer) |
+| **H2** | Bilder av alle husdelene | `husbilder` | ingenting | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ingenting | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
@@ -60,7 +60,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 8 | Høner og sauer, uvær og brann, stier, kokk, jeger og bær til barna | D1, V1, G1, E1 |
 | 9 | Uvennskap som kan ende i drap | F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, W2, K1 og C1. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, H2, K1 og C1. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -78,7 +78,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | S2, så L1. Etter L1: L2 eier `Flate.cpp`, B4 eier `Verden.cpp` og `Pensel.*` |
-| `Verktoy/skog.js`, `kunst.js`, `figurer.js`, `vinter.js`, `Content/Bilder/ark.*` | W2, så H2. B5 legger trærne sine i egen fil |
+| `Verktoy/skog.js`, `kunst.js`, `figurer.js`, `vinter.js`, `Content/Bilder/ark.*` | H2. B5 legger trærne sine i egen fil |
 | `Verktoy/bakke.js`, `Content/Bilder/bakke_*.png` | B5 |
 | `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
@@ -200,7 +200,8 @@ Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jo
 - `BAER` er en ny vare, så gå gjennom alt som bruker `VARER`, også lagring av gamle bygder og maten i `MatPerDag`, råd og mål. Alt som plukkes, telles i `laget`.
 - **Ferdig når:** prøver viser at varene stemmer i regnskapet, at skogen holder seg i fem år rundt en skogvokter, og at en bygd med hytter og ingen bud fortsatt får mat.
 
-### W2: bilder til hytter og jobber (kan starte nå)
+### W2: bilder til hytter og jobber (ferdig)
+- Navnene, og hvor varene skal ligge på benken, står i pull request 27. Tegnene er `r_kurv`, `r_plante`, `r_kikkert`, `r_ambolt`, `r_gryte`, `r_bue` og `r_skjold`.
 - `sankerhytte` og `skogvokterhytte`, 3 x 2 ruter som lageret, med `_v` og med plass til å vise varer utenfor. `plante` for et lite, plantet tre, i to størrelser. `i_4` for bær.
 - Ikoner til Gather, Forest og Explore i samme stil som de sju jobbene i dag, og Smith, Cook, Hunt og Guard samtidig, så UI-et kan planlegges.
 - **Ferdig når:** `skog.js` går uten feil, og et bilde viser alt sammen i en skog, sommer og vinter.
