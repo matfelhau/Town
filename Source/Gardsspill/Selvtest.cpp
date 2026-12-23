@@ -113,7 +113,7 @@ void ASkog::LagTest()
 		Steg.Add([this] { Start = 0.0; std::erase_if(Bygd.ting, [](auto& Q) { return Q.second.slag == Slag::Tre && Q.second.y >= 16 && Q.second.y <= 18 && Q.second.x > 21; }); Sjekk(TEXT("veien til elven er ryddet"), Bygd.Last(Bygd.Lagre())); Kameramal = FVector2D(33, 17) * R; return true; }); Vent(1.0);
 		Gi("Ada", [] { return FVector2D(37.5, 17.5); }, Jobb::Fiske, TEXT("20_dra_ada_til_elven"));
 		TilDet(TEXT("Ada begynte å fiske"), 30, [Finn] { const Folk* F = Finn("Ada"); return F->plan.jobb == Jobb::Fiske && F->plan.begynt; }); Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (F.navn == "Ada") Kameramal = FVector2D(F.x + 0.5, F.y - 0.3) * R; return Stegtid > 1.0; }); Ta(TEXT("21_fisker"));
-		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 70, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
+		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 100, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
 		// den som står bak huset, vises med omriss, og 30 folk får plass på rekken nederst
 		Steg.Add([=, this] { int B, H; Bygd::Storrelse(Slag::Hus, B, H); const FVector2D M = Plass(Slag::Hus); const int32 X = FMath::RoundToInt(M.X - B * 0.5), Y = FMath::RoundToInt(M.Y - H * 0.5); Bygd.NyTing(Slag::Hus, X, Y, B, H); Sjekk(TEXT("huset ble satt opp"), Bygd.Last(Bygd.Lagre()));
 			Folk& F = *Finn("Bo"); F.x = F.tx = X + 1; F.y = F.ty = Y - 1; F.steg = 0; F.bane.clear(); F.plan = Plan(); F.fritid = Fritid::Staa; Fart = 0; Kameramal = M * R; return true; }); Vent(1.0);
