@@ -27,14 +27,14 @@ struct Regnskap
 			KREV(a.laget[v] + gitt[v] == s.Alt(R_LAGET + v), hvor + ": folkene har laget " + std::to_string(a.laget[v]) + " av " + std::to_string(s.Alt(R_LAGET + v) - gitt[v]) + " " + Varenavn(v));
 		}
 		KREV(int(g.folk.size()) == foerFolk + s.Alt(R_FODT) + s.Alt(R_KOM) - s.Alt(R_DRO), hvor + ": folketallet går ikke opp"); KREV(s.folk.size() == g.folk.size(), hvor + ": feil antall personer");
-		KREV(a.levert == s.Alt(R_LEVERT), hvor + ": levert"); KREV(a.maaltid == s.Alt(R_MAALTID), hvor + ": måltider"); KREV(a.skritt == s.Alt(R_SKRITT), hvor + ": skritt"); KREV(s.Alt(R_MAALTID) == s.Alt(R_BRUKT + int(FISK)) + s.Alt(R_BRUKT + int(KAAL)), hvor + ": hvert måltid er én vare");
+		KREV(a.levert == s.Alt(R_LEVERT), hvor + ": levert"); KREV(a.maaltid == s.Alt(R_MAALTID), hvor + ": måltider"); KREV(a.skritt == s.Alt(R_SKRITT), hvor + ": skritt"); KREV(s.Alt(R_MAALTID) == s.Alt(R_BRUKT + int(FISK)) + s.Alt(R_BRUKT + int(KAAL)) + s.Alt(R_BRUKT + int(BAER)), hvor + ": hvert måltid er én vare");
 	}
 };
 
 static void Styr(Bygd& g, Regnskap& r, std::mt19937& t)
 {
 	for (Folk& f : g.folk) if (!f.barn && t() % 3 == 0) g.GiJobb(f.id, Jobb(t() % JOBBER));
-	const Slag S[] = {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Aaker, Slag::Aaker}; for (int i = 0; i < 6; ++i) g.Bygg(S[t() % 5], 10 + int(t() % 24), 8 + int(t() % 20));
+	const Slag S[] = {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Aaker, Slag::Aaker, Slag::Sankerhytte}; for (int i = 0; i < 6; ++i) g.Bygg(S[t() % 6], 10 + int(t() % 24), 8 + int(t() % 20));
 	if (t() % 2) for (int v : {int(KAAL), int(VED), int(STEIN)}) { const int n = 10 + int(t() % 40); g.GiVarer(Lager(g), Vare(v), n); r.gitt[v] += n; }
 }
 

@@ -39,9 +39,20 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - `GiJobb` og `GiOppgave` gir `false` for barn. `Ada` og `Edda` er de eneste gamle, og blir ikke foreldre.
 
 ## Det store kartet slik det er laget (B2)
-- Lagringen er `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
+- Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
-- `Kjent(x, y)` sier om noen har sett ruten. Den er sann for hele kartet til U2 er inne. Tegn og klikk bare på det som er kjent.
+- `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
+
+## Landet som vokser slik det er laget (U2)
+- `NyVerden(fro, 41)` starter en verden med ramme på 41 x 41 felt, og startområdet i midten. `NyVerden(fro)` er som før: 144 x 102 ruter der alt er kjent. `Vokser()` skiller dem. Koden ligger i `Kjerne/Land.cpp`.
+- **Tegn og klikk bare på det som er `Kjent`.** Ukjent land kan ha ting i seg, eller ikke være laget ennå, og da er ruten skog uten vann. Gå aldri over hele rammen: finn rutene fra det kameraet ser.
+- Ukjent land er stengt for alle, så `Fri` er usann der. Hytter kan ikke settes der, og `Skogen` teller bare trær noen har sett. Folk ser 11 ruter rundt seg når de går, og 24 ruter rundt bålet er kjent fra starten.
+- `Jobb::Utforsk` («Explore») gis med `GiJobb`, eller med `GiOppgave` på en ukjent rute. Da går personen mot stedet. Den som utforsker, er hjemme igjen før natten.
+- Nye grunner: `AltSett`, `ForLangt` og `ForSent`.
+- `Hendelse::Land` kommer første gang noen ser et biom. `biom` sier hvilket, `folk` hvem som så det, og `x, y` hvor.
+- Høyst ett felt lages i hvert tikk, på hovedtråden. Alle ting i det kommer i `Endret` som nye.
+- Lagringen er `GARD9`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
 
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
@@ -119,3 +130,9 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
+
+## Byggemenyen slik den er laget (L2, trinn 2)
+- En ny bygning er én linje i `Byggverk` i `Tegnehjelp.h`: slag, fane, navn, bilde og en setning om nytten på høyst rundt 45 tegn. Prisen kommer fra `Bygd::Pris`. Fanene ligger i `Byggfaner`, og en fane uten bygninger vises ikke.
+- Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
+- Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
+- Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.

@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <mutex>
 #include <queue>
 #include <set>
@@ -13,16 +14,19 @@ static std::atomic<int> husTall{0}, nektetTall{0};
 static void Feil(const std::string& s) { if (feil++ < 12) { std::lock_guard l(laas); printf("  FEIL: %s\n", s.c_str()); } }
 #define KREV(b, s) do { ++sjekker; if (!(b)) Feil(s); } while (0)
 
+static bool Fast(Slag s) { return s == Slag::Hus || s == Slag::Sankerhytte || s == Slag::Skogvokterhytte; } // ingen går gjennom dem
 // Egen utregning av hvor noen kan gå. Deler ingen kode med reglene
 // Med planlagt regnes hus som ennå ikke er bygd, som ferdige
 static std::vector<char> Naabart(const Bygd& g, int x, int y, bool planlagt = false)
 {
 	std::vector<char> s(size_t(g.B) * g.H, 0); std::queue<std::pair<int, int>> q; q.push({x, y}); s[size_t(y) * g.B + x] = 1;
-	while (!q.empty()) { const auto [a, b] = q.front(); q.pop(); const int n[4][2] = {{a + 1, b}, {a - 1, b}, {a, b + 1}, {a, b - 1}}; for (auto& p : n) if (g.Fri(p[0], p[1]) && !(planlagt && g.Paa(p[0], p[1]) && g.Paa(p[0], p[1])->slag == Slag::Tomt && g.Paa(p[0], p[1])->blir == Slag::Hus) && !s[size_t(p[1]) * g.B + p[0]]) { s[size_t(p[1]) * g.B + p[0]] = 1; q.push({p[0], p[1]}); } }
+	while (!q.empty()) { const auto [a, b] = q.front(); q.pop(); const int n[4][2] = {{a + 1, b}, {a - 1, b}, {a, b + 1}, {a, b - 1}}; for (auto& p : n) if (g.Fri(p[0], p[1]) && !(planlagt && g.Paa(p[0], p[1]) && g.Paa(p[0], p[1])->slag == Slag::Tomt && Fast(g.Paa(p[0], p[1])->blir)) && !s[size_t(p[1]) * g.B + p[0]]) { s[size_t(p[1]) * g.B + p[0]] = 1; q.push({p[0], p[1]}); } }
 	return s;
 }
 static bool Ved(const Bygd& g, const std::vector<char>& s, const Ting& t) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if ((ix || iy) && x >= 0 && y >= 0 && x < g.B && y < g.H && s[size_t(y) * g.B + x]) return true; } return false; }
 static bool TilLager(const Bygd& g, const Folk& f) { const auto s = Naabart(g, f.tx, f.ty); for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager && Ved(g, s, t)) return true; return false; }
+// Den som sto der huset nettopp ble ferdig, flyttes ut på neste tikk
+static bool SlippesUt(const Bygd& g, int id) { Bygd n = g; const Folk* f = n.Finn(id); if (n.Fri(f->tx, f->ty)) return false; n.Tikk(); f = n.Finn(id); return n.Fri(f->tx, f->ty) && TilLager(n, *f); }
 static int Tell(const Bygd& g, Slag s) { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == s; return n; }
 
 // Et smalt land med vann over og under, så et hus på fire ganger tre kan fylle hele bredden
@@ -44,14 +48,29 @@ static void Nekter()
 	{ Bygd g; g.Start(20, 12); g.NyFolk("Bo", 5, 5); KREV(g.KanBygge(Slag::Hus, 0, 0) && g.KanBygge(Slag::Hus, 16, 9), "nekter: uten bål og i hjørnene skal det gå"); }
 }
 
+// Et nytt bygg kan ta den siste ruten ved naboen, og nye folk skal ikke havne i en lomme ved bålet
+static void Lommer()
+{
+	for (Slag nabo : {Slag::Hus, Slag::Sankerhytte}) for (Slag ny : {Slag::Hus, Slag::Skogvokterhytte})
+	{
+		Bygd g; g.Start(36, 20); g.NyTing(Slag::Baal, 3, 15); g.NyTing(Slag::Lager, 5, 14, 3, 2); int b, h; Bygd::Storrelse(nabo, b, h); g.NyTing(nabo, 10, 5, b, h); KREV(g.KanBygge(ny, 10 + b, 5), "lommer: det er fortsatt vei rundt");
+		for (int x = 10; x < 10 + b; ++x) { g.NyTing(Slag::Berg, x, 4); g.NyTing(Slag::Berg, x, 5 + h); }
+		for (int y = 5; y < 5 + h; ++y) g.NyTing(Slag::Berg, 9, y);
+		int nb, nh; Bygd::Storrelse(ny, nb, nh); for (int y = 5 + nh; y < 5 + h; ++y) g.NyTing(Slag::Berg, 10 + b, y); // er det nye bygget lavere, står det ellers igjen en rute
+		KREV(g.Hindring(ny, 10 + b, 5) == Byggfeil::Stenger, "lommer: tok den siste ruten ved naboen"); KREV(g.KanBygge(ny, 11 + b, 5), "lommer: med en rute imellom går det bra");
+	}
+	Bygd g; g.Start(30, 20); g.NyTing(Slag::Baal, 12, 8); const int l = g.NyTing(Slag::Lager, 4, 3, 3, 2); g.GiVarer(l, KAAL, 100); g.NyTing(Slag::Hus, 20, 3, 4, 3); g.NyTing(Slag::Berg, 11, 9); g.NyTing(Slag::Berg, 13, 9); g.NyTing(Slag::Berg, 12, 10); g.NyFolk("Bo", 8, 8); g.NyFolk("Ned", 9, 8);
+	for (int i = 0; i < 3 * DOGN && g.folk.size() < 3; ++i) g.Tikk(); KREV(g.folk.size() == 3, "lommer: ingen kom"); const auto s = Naabart(g, g.ting[l].x, g.ting[l].y); for (auto& f : g.folk) KREV(s[size_t(f.ty) * g.B + f.tx], "lommer: " + f.navn + " kom inn i en lomme");
+}
+
 static void Venter()
 {
 	// Ned går inn bak huset etter at tomta er satt. Huset skal vente til Ned er ute igjen
-	Bygd g = Stripe(3); const int bo = g.NyFolk("Bo", 10, 5), ned = g.NyFolk("Ned", 11, 5), h = g.Bygg(Slag::Hus, 14, 4); g.GiJobb(bo, Jobb::Bygg); g.GiOppgave(ned, 24, 5); bool inne = false, utenfor = true;
-	for (int i = 0; i < 4000 && g.ting[h].slag == Slag::Tomt; ++i) { g.Tikk(); const Folk& n = *g.Finn(ned); inne |= n.x > 17; if (i == 1000) { KREV(n.x > 17, "venter: Ned skulle vært på den andre siden"); g.GiOppgave(ned, 9, 5); } if (g.ting[h].slag == Slag::Hus) for (auto& f : g.folk) utenfor &= TilLager(g, f); }
-	KREV(inne && utenfor, "venter: noen ble stengt inne"); KREV(g.ting[h].slag == Slag::Hus, "venter: huset ble aldri ferdig");
+	Bygd g = Stripe(3); const int bo = g.NyFolk("Bo", 10, 5), ned = g.NyFolk("Ned", 11, 5), h = g.Bygg(Slag::Hus, 14, 4); g.GiJobb(bo, Jobb::Bygg); bool inne = false, utenfor = true, ventet = false;
+	for (int i = 0; i < 4000 && g.ting[h].slag == Slag::Tomt; ++i) { if (i < 1500 && i % 90 == 0) g.GiOppgave(ned, 24, 5); /* ellers går Ned tilbake av seg selv */ g.Tikk(); const Folk& n = *g.Finn(ned); inne |= n.x > 17; if (i == 1500) { ventet = g.ting[h].arbeid <= 1; KREV(n.x > 17, "venter: Ned skulle vært på den andre siden"); g.GiOppgave(ned, 9, 5); } if (g.ting[h].slag == Slag::Hus) for (auto& f : g.folk) utenfor &= TilLager(g, f); }
+	KREV(inne && utenfor, "venter: noen ble stengt inne"); KREV(ventet, "venter: huset var ikke klart til å bli ferdig mens Ned var bak det"); KREV(g.ting[h].slag == Slag::Hus, "venter: huset ble aldri ferdig");
 	{ // byggeren kommer fra feil side
-		Bygd k = Stripe(3); const int t = k.Bygg(Slag::Hus, 14, 4); k.ting[t].varer[VED] = tall::HUS_VED; k.ting[t].varer[STEIN] = tall::HUS_STEIN; k.laget[VED] += tall::HUS_VED; k.laget[STEIN] += tall::HUS_STEIN; const int a = k.NyFolk("Ida", 22, 5); k.GiJobb(a, Jobb::Bygg); for (int i = 0; i < 700; ++i) k.Tikk(); KREV(k.ting[t].slag == Slag::Hus && TilLager(k, *k.Finn(a)), "venter: byggeren stengte seg selv inne"); }
+		Bygd k = Stripe(3); const int t = k.Bygg(Slag::Hus, 14, 4); k.ting[t].varer[VED] = tall::HUS_VED; k.ting[t].varer[STEIN] = tall::HUS_STEIN; k.laget[VED] += tall::HUS_VED; k.laget[STEIN] += tall::HUS_STEIN; const int a = k.NyFolk("Ida", 22, 5); k.GiJobb(a, Jobb::Bygg); for (int i = 0; i < 2 * tall::ARBEID_HUS / 100; ++i) k.Tikk(); KREV(k.ting[t].slag == Slag::Hus && TilLager(k, *k.Finn(a)), "venter: byggeren stengte seg selv inne"); }
 }
 
 static void Ut()
@@ -72,25 +91,26 @@ static void Ut()
 static void Tett(uint32_t fro)
 {
 	const std::string hvor = "tett dal " + std::to_string(fro); Bygd g; g.NyDal(fro); int l = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) l = id;
-	uint32_t r = fro * 6151u + 9; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[i].id, i < 2 ? Jobb::Bygg : i == 2 ? Jobb::Hogg : Jobb::Ingen); int nektet = 0; std::set<int> naadd;
+	uint32_t r = fro * 6151u + 9; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[i].id, i < 2 ? Jobb::Bygg : i == 2 ? Jobb::Hogg : Jobb::Ingen); int nektet = 0; std::set<int> naadd, midt;
 	for (int t = 0; t < 10 * DOGN; ++t)
 	{
 		if (t % 200 == 0) for (int v : {int(VED), int(STEIN), int(KAAL)}) if (g.ting[l].varer[v] < 100) g.GiVarer(l, Vare(v), 40);
-		if (t % 150 == 0) for (int i = 0; i < 40; ++i) { const int x = 12 + slump(22), y = 8 + slump(18); const Slag s = slump(5) ? Slag::Hus : slump(2) ? Slag::Aaker : Slag::Lager; if (g.Hindring(s, x, y) == Byggfeil::Stenger) ++nektet; if (Tell(g, Slag::Tomt) < 4 && g.Bygg(s, x, y) >= 0) break; }
+		if (t % 150 == 0) for (int i = 0; i < 40; ++i) { const int x = 12 + slump(22), y = 8 + slump(18); const Slag s = slump(5) ? slump(4) ? Slag::Hus : slump(2) ? Slag::Sankerhytte : Slag::Skogvokterhytte : slump(2) ? Slag::Aaker : Slag::Lager; if (g.Hindring(s, x, y) == Byggfeil::Stenger) ++nektet; if (Tell(g, Slag::Tomt) < 4 && g.Bygg(s, x, y) >= 0) break; }
 		if (t % 400 == 0) for (auto& f : g.folk) if (!f.barn && slump(3) == 0) g.GiJobb(f.id, slump(2) ? Jobb::Bygg : Jobb(slump(int(Jobb::Antall))));
 		if (t % 700 == 0 && slump(2)) { auto& f = g.folk[size_t(slump(int(g.folk.size())))]; g.GiOppgave(f.id, 12 + slump(22), 8 + slump(18)); }
 		g.Tikk(); if (t % 25) continue;
-		const auto s = Naabart(g, g.ting[l].x, g.ting[l].y), p = Naabart(g, g.ting[l].x, g.ting[l].y, true); for (auto& f : g.folk) { KREV(s[size_t(f.ty) * g.B + f.tx], hvor + ": " + f.navn + " er stengt inne dag " + std::to_string(g.Dag())); KREV(f.sult > 0, hvor + ": " + f.navn + " sulter"); }
-		for (auto& [id, q] : g.ting) if (q.slag == Slag::Hus || q.slag == Slag::Lager || q.slag == Slag::Aaker || q.slag == Slag::Tomt) { if (Ved(g, p, q)) naadd.insert(id); KREV(!naadd.count(id) || Ved(g, s, q), hvor + ": noe bygd kan ikke nås lenger"); } // en glenne i skogen kan ha vært stengt hele tiden, eller åpnet seg bare over en tomt
+		const auto s = Naabart(g, g.ting[l].x, g.ting[l].y), p = Naabart(g, g.ting[l].x, g.ting[l].y, true); for (auto& f : g.folk) { KREV(s[size_t(f.ty) * g.B + f.tx] || SlippesUt(g, f.id), hvor + ": " + f.navn + " er stengt inne dag " + std::to_string(g.Dag())); KREV(f.sult > 0, hvor + ": " + f.navn + " sulter"); }
+		for (auto& [id, q] : g.ting) if (Fast(q.slag) || q.slag == Slag::Lager || q.slag == Slag::Aaker || q.slag == Slag::Tomt) { if (Ved(g, p, q)) naadd.insert(id); KREV(!naadd.count(id) || Ved(g, s, q), hvor + ": noe bygd kan ikke nås lenger"); } // en glenne i skogen kan ha vært stengt hele tiden, eller åpnet seg bare over en tomt
 	}
-	husTall += Tell(g, Slag::Hus); nektetTall += nektet;
+	for (Slag s : {Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte}) husTall += Tell(g, s); nektetTall += nektet;
 }
 
-int main()
+int main(int antall, char** ord)
 {
-	Nekter(); Venter(); Ut(); printf("Enkeltprøver ferdige\n");
+	if (antall == 3) { for (int k = std::atoi(ord[1]); k <= std::atoi(ord[2]); ++k) Tett(uint32_t(k)); printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0; } // bare dalene fra og med det første tallet til og med det andre
+	Nekter(); Lommer(); Venter(); Ut(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 96;) Tett(uint32_t(k + 1)); }); for (auto& q : t) q.join();
-	KREV(husTall > 700 && nektetTall > 100, "tett: for lite bygd til å prøve noe"); printf("%d hus i 96 daler, %d plasser nektet fordi de ville stengt\n", husTall.load(), nektetTall.load());
+	KREV(husTall > 700 && nektetTall > 100, "tett: for lite bygd til å prøve noe"); printf("%d hus og hytter i 96 daler, %d plasser nektet fordi de ville stengt\n", husTall.load(), nektetTall.load());
 	{ // bare til opplysning: det spørres for hvert bilde mens spilleren peker
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 40; ++i) g.Bygg(Slag::Hus, x - 12 + 7 * (i % 5), y - 8 + 5 * (i / 5)); int ja = 0; const auto a = std::chrono::steady_clock::now(); for (int i = 0; i < 1000; ++i) ja += g.KanBygge(Slag::Hus, x - 15 + i % 30, y - 10 + i / 30 % 20);
 		printf("KanBygge på det store kartet: %.0f mikrosekunder i snitt, %d av 1000 var lov\n", std::chrono::duration<double, std::micro>(std::chrono::steady_clock::now() - a).count() / 1000, ja);

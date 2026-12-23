@@ -13,6 +13,11 @@ constexpr int ALLE_BIOMER = 11;
 constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
 constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
+// Trær og berg tegnes større enn ruten sin: et berg er halvannen rute bredt, og en trekrone dekker flere rader bak treet. Derfor trenger de luft.
+// To berg ligger aldri side ved side eller rett foran hverandre, og et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
+// dx, dy: hvor treet står, regnet fra berget. Sør er foran
+constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2; }
+
 struct Kart
 {
 	struct Punkt { int x = 0, y = 0; };

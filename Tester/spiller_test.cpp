@@ -16,7 +16,7 @@ static void Krev(bool b, const std::string& s) { ++sjekker; if (!b && feil++ < 1
 
 static constexpr int AAR = 4 * AARSDAGER, AARENE = 3, DALER = 24;
 
-// Målene er de samme som i Spill.cpp på vinter-paa-skjermen. Endres de der, må de endres her
+// Målene er de samme som i ASkog::Mal i Flate.cpp. Endres de der, må de endres her
 struct Spiller
 {
 	int mal = 0, venter = 0, naadd[11] = {};
@@ -71,9 +71,9 @@ struct Spiller
 	void Styr(Bygd& g, Folk& ida)
 	{
 		const int folk = int(g.folk.size()), M = AARSDAGER * g.MatPerDag(), V = AARSDAGER * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
-		const bool vokse = mal >= 8 && folk >= Tell(g, Slag::Hus) * Bygd::Senger();
+		const bool vokse = folk >= Tell(g, Slag::Hus) * Bygd::Senger();
 		if (vokse && !Tell(g, Slag::Tomt)) Sett(g, Slag::Hus);
-		if (!vinter && mal >= 8) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
+		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
 		const auto Trengs = [&](Jobb j)
 		{
 			switch (j)
@@ -105,9 +105,9 @@ struct Spiller
 		case 3: return g.laget[STEIN] >= 6;
 		case 4: return Tell(g, Slag::Hus) >= 1;
 		case 5: return g.laget[FISK] >= 6;
-		case 6: return g.Tid() == Aarstid::Vinter || g.Aar() > 1 || (Mat(g) >= M && g.Antall(VED) >= V);
-		case 7: return g.Aar() > 1;
-		case 8: return g.folk.size() >= 6;
+		case 6: return g.folk.size() >= 6 || g.Tid() >= Aarstid::Host || g.Aar() > 1;
+		case 7: return g.Tid() == Aarstid::Vinter || g.Aar() > 1 || (g.Tid() == Aarstid::Host && Mat(g) >= M && g.Antall(VED) >= V);
+		case 8: return g.Aar() > 1;
 		case 9: return g.folk.size() >= 12;
 		default: return false;
 		}
@@ -140,7 +140,7 @@ int main()
 	for (int i = 0; i < traader; ++i) t.emplace_back([&] { for (int k; (k = n++) < MAATER * DALER;) { auto& s = m[k % MAATER]; const int dal = k / MAATER; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
 	for (auto& q : t) q.join();
 
-	printf("%d daler i %d år. Vanlig fart er 180 sekunder per døgn\n", DALER, AARENE);
+	printf("%d daler i %d år. Vanlig fart er %d sekunder per døgn\n", DALER, AARENE, DOGN / TIKK);
 	for (auto& s : m)
 	{
 		printf("%s\n", s.navn);
