@@ -18,17 +18,17 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 | **C2** | Replikker for alle 24 voksne og barna | `replikker` | slått sammen 23. desember | Claude i skyen |
-| **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | ingenting | Claude i skyen |
+| **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | slått sammen 23. desember | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | slått sammen 23. desember | Claude i skyen |
-| **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | R3 | Claude i skyen |
+| **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | ingenting | Claude i skyen |
 | **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
 | **O2** | Tryggere meny, lydstyrke og feilretting | `meny` | slått sammen 23. desember | utvikler på PC-en |
 | **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | ferdig, testes i Unreal | utvikler på PC-en |
-| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1 og R3 | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2 og B2 | utvikler på PC-en |
 | **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
-Den lengste kjeden er R3, S2, B4. C1 er lagt til Codex og holder ingen andre igjen, i tilfelle Codex ikke er koblet til ennå.
+Den lengste kjeden er S1, S2, B4. **Ikke pakk en utgave til Mathias før S2 er inne**, for barn født i bygda blir ikke tegnet riktig før det. C1 er lagt til Codex og holder ingen andre igjen, i tilfelle Codex ikke er koblet til ennå.
 
 S1, S2 og B4 bør gå til samme utvikler som P1, fordi de endrer de samme filene og må bygges på PC-en.
 
@@ -39,7 +39,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | Filer | Eier |
 | --- | --- |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | O2, så S1, så S2, så B4 |
-| `Kjerne/Bygd.*` | R1, så R3, så B2. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
+| `Kjerne/Bygd.*` | B2 |
 | `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
 | `Kjerne/Tall.h` | balanseteamet, som også får rette `vinter_test.cpp` når et tall endres |

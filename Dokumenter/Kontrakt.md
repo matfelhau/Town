@@ -29,13 +29,15 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - `Ting::varme` er over 0 når det brenner ved i huset eller bålet.
 - `Vinter` og `Vaar` har `folk` lik -1 og stedet til bålet. `Dro` har navn og sted, men personen finnes ikke lenger.
 - `VedPerNatt()` er det høyeste som kan gå med, også når det ikke er vinter. `MatPerDag()` er en vanlig dag uten kulde.
-- Lagringen er `GARD3`. Et nytt felt tas med i `Alt` bak `if (versjon >= N)`, og `VERSJON` økes. `GARD2` begynner året om våren den dagen den lastes.
+- Årstidene kom i `GARD3`. Et nytt felt tas med i `Alt` bak `if (versjon >= N)`, og `VERSJON` økes. `GARD2` begynner året om våren den dagen den lastes.
+
+## Familiene slik de er laget (R3)
+- Lagringen er `GARD4`. `GARD2` og `GARD3` kan fortsatt lastes. `int maalnr` sier hvor langt spilleren er kommet i målene; reglene bare lagrer det.
+- `Hjem(f)` gir huset til familien, eller -1. `f.kjent` er hvor godt to kjenner hverandre, og bare den med lavest id har det.
+- `Grunn::Leker` er grunnen til barn uten plan. Den skal ikke ha noen boble på skjermen.
+- `Hendelse::Par` har id-en til den ene; den andre er `partner`. Drar en forelder med barn, kommer det en `Dro` for hver av dem.
+- `GiJobb` og `GiOppgave` gir `false` for barn. `Ada` og `Edda` er de eneste gamle, og blir ikke foreldre.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
-
-## Hvor langt dette er kommet (23. desember 2026)
-- Arbeidet ble satt på pause før noen kode for vinter, mat, par, barn eller nye figurer var skrevet. Kopiene i `Saved/Sverm` er like koden på `main`, så det er ingenting å hente der.
-- `GiJobb` og 150 plasser per vare ligger alt på `main`. Jobbpanelet som bruker dem, kommer på grenen `klikk-paa-folk`.
-- `Skjermbilder/figurer-na.png` viser de tolv figurene slik de er i dag, med alle stillingene.
