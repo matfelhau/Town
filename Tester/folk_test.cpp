@@ -100,9 +100,9 @@ static void Hver()
 static void Problemer()
 {
 	{ // fullt lager, så et nytt
-		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 36); for (int i = 0; i < 9; ++i) g.NyTing(Slag::Tre, 12 + i, 8); const int a = g.NyFolk("Bo", 5, 5); g.GiOppgave(a, 14, 8); Kjor(g, 600, "fullt lager"); KREV(g.Antall(VED) == 40 && g.Finn(a)->grunn == Grunn::FulltLager, "fullt lager: skal stoppe og si fra"); g.NyTing(Slag::Lager, 2, 8, 3, 2); Kjor(g, 500, "fullt lager"); KREV(g.Antall(VED) > 40, "fullt lager: skal fortsette når det blir plass"); }
+		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, Bygd::Rom() - 4); for (int i = 0; i < 9; ++i) g.NyTing(Slag::Tre, 12 + i, 8); const int a = g.NyFolk("Bo", 5, 5); g.GiOppgave(a, 14, 8); Kjor(g, 600, "fullt lager"); KREV(g.Antall(VED) == Bygd::Rom() && g.Finn(a)->grunn == Grunn::FulltLager, "fullt lager: skal stoppe og si fra"); g.NyTing(Slag::Lager, 2, 8, 3, 2); Kjor(g, 500, "fullt lager"); KREV(g.Antall(VED) > Bygd::Rom(), "fullt lager: skal fortsette når det blir plass"); }
 	{ // lageret er fullt av ved og stein: maten skal likevel inn
-		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 40); g.GiVarer(l, STEIN, 40); for (int i = 0; i < 6; ++i) g.Bygg(Slag::Aaker, 8 + i % 3, 8 + i / 3); const int a = g.NyFolk("Ned", 5, 5); g.GiOppgave(a, 9, 8); Kjor(g, DOGN * 3, "mat i fullt lager"); KREV(g.laget[KAAL] >= 12, "mat i fullt lager: maten ble ikke høstet"); }
+		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, Bygd::Rom()); g.GiVarer(l, STEIN, Bygd::Rom()); for (int i = 0; i < 6; ++i) g.Bygg(Slag::Aaker, 8 + i % 3, 8 + i / 3); const int a = g.NyFolk("Ned", 5, 5); g.GiOppgave(a, 9, 8); Kjor(g, DOGN * 3, "mat i fullt lager"); KREV(g.laget[KAAL] >= 12, "mat i fullt lager: maten ble ikke høstet"); }
 	{ // ledige folk finner på noe selv, og kommer straks når det trengs
 		Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Baal, 12, 8); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 10 + i, 10); std::set<int> gikk, satt, pratet, eget; Vakt v;
 		for (int t = 0; t < 1300; ++t) { g.Tikk(); v.Se(g, "fritid"); if (t % 7 == 0 || Mistenkt(v)) IngenLater(g, "fritid", v); for (auto& f : g.folk) { KREV(f.plan.gjor == Gjor::Ingenting, "fritid: det finnes ikke noe å gjøre"); KREV(g.Fri(f.tx, f.ty), "fritid: går der det er stengt"); if (f.steg) gikk.insert(f.id); if (f.steg || !f.bane.empty()) continue; if (f.fritid == Fritid::Sitt) satt.insert(f.id); if (f.fritid == Fritid::Egen) eget.insert(f.id); if (f.fritid == Fritid::Prat) { pratet.insert(f.id); const Folk* m = g.Finn(f.med); KREV(m && m->id != f.id && std::abs(m->x - f.x) <= 2, "fritid: prater med ingen"); } } }
@@ -119,6 +119,20 @@ static void Problemer()
 	{ // ingen oppgave: rydder likevel, og spør
 		Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); const int h = g.NyTing(Slag::Haug, 12, 8); g.GiVarer(h, STEIN, 9); const int a = g.NyFolk("Jo", 5, 5); Kjor(g, 400, "uten oppgave"); KREV(g.Antall(STEIN) == 9 && g.Finn(a)->grunn == Grunn::TrengerOppgave, "uten oppgave: skal rydde og så spørre"); g.GiOppgave(a, 20, 12); Kjor(g, 100, "uten oppgave"); KREV(g.Finn(a)->x == 20 && g.Finn(a)->y == 12, "uten oppgave: skal gå dit jeg peker"); }
 	{ Bygd g; KREV(!g.Last("") && !g.Last("GARD1 5 5 tull") && !g.Last("GARD1 9999999 2"), "lagring: ødelagte filer skal avvises"); g.NyDal(3); std::string s = g.Lagre(); KREV(!g.Last(s.substr(0, s.size() / 2)), "lagring: halv fil skal avvises"); }
+}
+
+// Jobben alene, slik jobbpanelet gir den: personen finner selv et sted i nærheten
+static void Panel()
+{
+	const auto dal = [] { Bygd g = Tomt(); for (int x = 0; x < 24; ++x) g.vann[15 * 24 + x] = 1; const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 30); g.GiVarer(l, STEIN, 10); g.GiVarer(l, KAAL, 10); for (int i = 0; i < 5; ++i) { g.NyTing(Slag::Tre, 15 + i, 4); g.NyTing(Slag::Berg, 15 + i, 11); g.Bygg(Slag::Aaker, 8 + i, 12); } g.Bygg(Slag::Hus, 8, 6); return g; };
+	const struct { Jobb j; Vare v; } gir[] = {{Jobb::Hogg, VED}, {Jobb::Gruve, STEIN}, {Jobb::Fiske, FISK}};
+	for (auto& q : gir) { Bygd g = dal(); const long long foer = g.laget[q.v]; const int a = g.NyFolk("Jo", 6, 5); KREV(g.GiJobb(a, q.j), "panel: fikk ikke jobben"); KREV(g.Finn(a)->jobb == q.j && !g.Finn(a)->gaaDit, "panel: feil jobb"); Kjor(g, 900, "panel"); KREV(g.laget[q.v] > foer, std::string("panel: ingenting kom ut av ") + Bygd::Tekst(q.j)); }
+	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Dyrk); Kjor(g, 900, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Aaker && t.saadd; KREV(n == 5, "panel: jordene ble ikke sådd"); }
+	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Bygg); Kjor(g, 1300, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Hus; KREV(n == 1, "panel: huset ble ikke bygget"); }
+	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5), h = g.NyTing(Slag::Haug, 20, 8); g.GiVarer(h, STEIN, 9); g.GiJobb(a, Jobb::Baer); Kjor(g, 600, "panel"); KREV(!g.ting.count(h), "panel: haugen ble ikke båret bort"); }
+	{ // ny jobb med noe i hendene, så fri: ingenting blir borte, og personen slutter å jobbe
+		Bygd g = dal(); const int a = g.NyFolk("Jo", 14, 5); g.GiJobb(a, Jobb::Hogg); for (int i = 0; i < 400 && !g.Finn(a)->antall; ++i) g.Tikk(); KREV(g.Finn(a)->antall > 0, "panel: fikk ikke ved"); g.GiJobb(a, Jobb::Gruve); Kjor(g, 300, "panel"); g.GiJobb(a, Jobb::Ingen); Kjor(g, 200, "panel"); const long long n = g.laget[STEIN]; Kjor(g, 300, "panel"); KREV(g.laget[STEIN] == n && g.Finn(a)->jobb == Jobb::Ingen && g.Finn(a)->grunn == Grunn::TrengerOppgave, "panel: den som er fri, skal ikke jobbe"); }
+	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); KREV(!g.GiJobb(a + 99, Jobb::Hogg) && !g.GiJobb(a, Jobb::Antall) && !g.GiJobb(a, Jobb(-1)) && g.Finn(a)->jobb == Jobb::Ingen, "panel: ugyldige valg skal avvises"); }
 }
 
 static void Nye()
@@ -138,7 +152,7 @@ static void Rot(uint32_t fro, int dager)
 		if (slump(90) == 0)
 		{
 			nettopp = 25; const int k = slump(10), x = slump(g.B), y = slump(g.H);
-			if (k < 5) { auto& f = g.folk[slump(int(g.folk.size()))]; int a = x, b = y; const Slag onske = Slag(slump(9)); for (auto& [id, q] : g.ting) if (q.slag == onske && slump(3) == 0) { a = q.x; b = q.y; break; } g.GiOppgave(f.id, a, b); }
+			if (k < 5) { auto& f = g.folk[slump(int(g.folk.size()))]; int a = x, b = y; const Slag onske = Slag(slump(9)); for (auto& [id, q] : g.ting) if (q.slag == onske && slump(3) == 0) { a = q.x; b = q.y; break; } if (slump(3) == 0) g.GiJobb(f.id, Jobb(slump(int(Jobb::Antall)))); else g.GiOppgave(f.id, a, b); }
 			else if (k == 5) g.Bygg(Slag::Hus, x, y); else if (k == 6) g.Bygg(Slag::Lager, x, y);
 			else if (k == 7) for (int i = 0; i < 9; ++i) g.Bygg(Slag::Aaker, x + i % 3, y + i / 3);
 			else if (k == 8) { for (auto& [id, q] : g.ting) if ((q.slag == Slag::Tomt || q.slag == Slag::Aaker) && slump(6) == 0) { g.Fjern(id); break; } }
@@ -152,7 +166,7 @@ static void Rot(uint32_t fro, int dager)
 
 int main()
 {
-	Hver(); Problemer(); Nye(); printf("Enkeltprøver ferdige\n");
+	Hver(); Problemer(); Panel(); Nye(); printf("Enkeltprøver ferdige\n");
 	std::atomic<int> n{1}; std::vector<std::thread> t; for (int i = 0; i < 12; ++i) t.emplace_back([&] { for (int k; (k = n++) <= 48;) Rot(k, 10); alle += sjekker; }); for (auto& q : t) q.join();
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;
 }
