@@ -63,8 +63,7 @@ void ASkog::Lagre() { FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c
 bool ASkog::Verdt() const
 {
 	if (Bygd.Dag() > 1 || Bygd.laget[VED] > tall::START_VED || Bygd.laget[STEIN] > 0) return true;
-	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Aaker || T.slag == Slag::Tomt || T.slag == Slag::Hus) return true;
-	return false;
+	return !Bygd.Alle(Slag::Aaker).empty() || !Bygd.Alle(Slag::Tomt).empty() || !Bygd.Alle(Slag::Hus).empty();
 }
 int32 ASkog::LedigPlass() const { for (int32 I = 1; I <= PLASSER; ++I) if (!IFileManager::Get().FileExists(*Fil(*Forrigefil(I)))) return I; return 0; }
 bool ASkog::TaVare(int32 Plass)
@@ -117,7 +116,7 @@ void ASkog::NyttSpill()
 }
 void ASkog::Nullstill(bool bAapning)
 {
-	Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
+	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -215,10 +214,11 @@ void ASkog::Oppdater(double Dt)
 	if (FMath::FRand() < Dt * 5.0 * (1.0 - Sno)) { const FVector2D S = Kamera + FVector2D(FMath::FRandRange(-0.6, 0.6) * Vindu.X, -0.6 * Vindu.Y) / Zoom; Fnugg.Add({S, FVector2D(FMath::FRandRange(-24.0, -6.0), FMath::FRandRange(18.0, 32.0)), 14.0, 14.0, FMath::FRandRange(-90.0, 90.0), 0.0, 1.0, FMath::RandBool() ? Farge(0xfcd04a) : Farge(0x8ccc48), TEXT("blad")}); }
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
-	for (int32 I = 0; I < Skyggekart.Num(); ++I) Skyggekart[I] += (Skyggemal[I] - Skyggekart[I]) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt));
+	for (auto I = Lysner.CreateIterator(); I; ++I) { float& S = Skyggekart[*I]; S += (Skyggemal[*I] - S) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt)); if (FMath::Abs(Skyggemal[*I] - S) < 0.001f) { S = Skyggemal[*I]; I.RemoveCurrent(); } }
 	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
-	for (auto& [Id, T] : Bygd.ting)
+	for (const Slag Hva : {Slag::Baal, Slag::Hus}) for (const int Id : Bygd.Alle(Hva))
 	{
+		const Ting& T = Bygd.ting.at(Id);
 		if (T.slag == Slag::Baal && Slukket(T)) { if (FMath::FRand() < Dt * 2.0) Stov(FVector2D(T.x + 0.5, T.y + 0.4) * R, TEXT("poff"), 1, Farge(0xaab4cc, 0.45f), 10, -40); }
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
@@ -227,31 +227,38 @@ void ASkog::Oppdater(double Dt)
 	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
 }
 
+float ASkog::Trekrone(int32 X, int32 Y) const
+{
+	float S = 0.0f, V = 0.0f; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) { const float W = 1.0f / (1 + I * I + J * J); const int32 A = X + I, C = Y + J; V += W; if (A < 0 || C < 0 || A >= Bygd.B || C >= Bygd.H) S += W * 0.85f; else if (const Ting* T = Bygd.Paa(A, C); T && T->slag == Slag::Tre) S += W; }
+	return S / V;
+}
+
 void ASkog::SeEtterEndringer()
 {
-	bool bTraer = Skyggekart.IsEmpty(); TSet<int32> Her;
-	for (auto& [Id, T] : Bygd.ting)
+	// reglene sier hva som er endret, så skjermen aldri leter gjennom hele kartet
+	const bool bNy = Skyggekart.Num() != Bygd.B * Bygd.H; const bool bAlt = !Bygd.Endret(Lest, [&](const Endring& E)
 	{
-		Her.Add(Id); int32* For = Sist.Find(Id); const int32 Na = static_cast<int32>(T.slag); const FVector2D Midt((T.x + T.b * 0.5) * R, (T.y + T.h) * R);
-		if (For && *For != Na)
+		if (bNy) return;
+		const auto I = Bygd.ting.find(E.id); if (I != Bygd.ting.end() && static_cast<int32>(I->second.slag) == E.til)
 		{
-			if (T.slag == Slag::Spire) { double Vei = 1.0; for (const Folk& F : Bygd.folk) if (FMath::Abs(F.x - T.x) < 2 && FMath::Abs(F.y - T.y) < 2) Vei = F.x > T.x ? -1.0 : 1.0; Fall.Add({FVector2D(T.x + 0.5, T.y + 0.85) * R, T.x * 131 + T.y * 17, 0.0, Vei}); bTraer = true; }
-			if (T.slag == Slag::Hus || T.slag == Slag::Lager) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
+			const Ting& T = I->second; const FVector2D Midt((T.x + T.b * 0.5) * R, (T.y + T.h) * R);
+			if (T.slag == Slag::Spire) { double Vei = 1.0; for (const Folk& F : Bygd.folk) if (FMath::Abs(F.x - T.x) < 2 && FMath::Abs(F.y - T.y) < 2) Vei = F.x > T.x ? -1.0 : 1.0; Fall.Add({FVector2D(T.x + 0.5, T.y + 0.85) * R, T.x * 131 + T.y * 17, 0.0, Vei}); }
+			else if (E.fra >= 0 && (T.slag == Slag::Hus || T.slag == Slag::Lager)) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
+			else if (E.fra < 0 && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
 		}
-		else if (!For && !Skyggekart.IsEmpty() && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
-		Sist.Add(Id, Na);
-	}
-	for (auto I = Sist.CreateIterator(); I; ++I) if (!Her.Contains(I.Key())) I.RemoveCurrent();
-	if (!bTraer) return;
-	// skygge: hvor tett trærne står rundt hver rute
-	const int32 B = Bygd.B, H = Bygd.H; TArray<float> T; T.SetNumZeroed(B * H); for (auto& [Id, Q] : Bygd.ting) if (Q.slag == Slag::Tre) T[Q.y * B + Q.x] = 1.0f;
-	Skyggemal.SetNumZeroed(B * H);
+		if (E.fra == static_cast<int32>(Slag::Tre) || E.til == static_cast<int32>(Slag::Tre))
+			for (int32 Y = FMath::Max(0, E.y - 2); Y <= FMath::Min(Bygd.H - 1, E.y + 2); ++Y) for (int32 X = FMath::Max(0, E.x - 2); X <= FMath::Min(Bygd.B - 1, E.x + 2); ++X) { Skyggemal[Y * Bygd.B + X] = Trekrone(X, Y); Lysner.Add(Y * Bygd.B + X); }
+	});
+	if (!bNy && !bAlt) return;
+	// hele kartet, bare når bygda er ny. Ett tall per rute først, for det er mye raskere enn å slå opp tingene 25 ganger per rute
+	const int32 B = Bygd.B, H = Bygd.H; TArray<float> Tre; Tre.SetNumZeroed(B * H); for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Tre) Tre[T.y * B + T.x] = 1.0f;
+	Skyggemal.SetNumUninitialized(B * H); Lysner.Reset();
 	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
 	{
-		float S = 0.0f, V = 0.0f; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) { const float W = 1.0f / (1 + I * I + J * J); const int32 A = X + I, C = Y + J; S += W * (A < 0 || C < 0 || A >= B || C >= H ? 0.85f : T[C * B + A]); V += W; }
+		float S = 0.0f, V = 0.0f; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) { const float W = 1.0f / (1 + I * I + J * J); const int32 A = X + I, C = Y + J; S += W * (A < 0 || C < 0 || A >= B || C >= H ? 0.85f : Tre[C * B + A]); V += W; }
 		Skyggemal[Y * B + X] = S / V;
 	}
-	if (Skyggekart.IsEmpty()) Skyggekart = Skyggemal;
+	Skyggekart = Skyggemal;
 }
 
 void ASkog::Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fartt, double Tyngde)
@@ -273,9 +280,9 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 	const FVector2D V = TilVerden(Skjerm); const FIntPoint Q = Rute(V); const Ting* Her = Bygd.Paa(Q.X, Q.Y); const Jobb J = Bygd.JobbPaa(Q.X, Q.Y);
 	if (J != Jobb::Ingen && J != Jobb::Hogg) return Q; // jorder, tomter, stein og vann er flate og går foran trærne
 	FIntPoint Best = Q; double Fremst = Her && Her->slag == Slag::Tre ? -1e8 : -1e9;
-	for (auto& [Id, T] : Bygd.ting)
+	for (int32 Y = Q.Y - 2; Y <= Q.Y + 6; ++Y) for (int32 X = Q.X - 3; X <= Q.X + 3; ++X) if (const Ting* Tp = Bygd.Paa(X, Y))
 	{
-		if (T.slag == Slag::Tre)
+		const Ting& T = *Tp; if (T.slag == Slag::Tre)
 		{
 			const FVector2D F = Trefot(T), D = V - F; const double S = 1.0 + 0.3 * Slump(T.x * 131 + T.y * 17, 3);
 			if (D.Y < 4.0 && D.Y > -112.0 * S && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
