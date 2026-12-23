@@ -9,9 +9,7 @@
 #include "ImageUtils.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/KismetSystemLibrary.h"
-#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
-#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Widgets/SWidget.h"
 
@@ -84,7 +82,7 @@ void FMeny::TilForsiden()
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks FMeny::Ramme() const
 {
-	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, 322) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
+	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, 344) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
 int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
@@ -195,21 +193,22 @@ void FMeny::Trykk(int32 Id)
 	case NYLAGRING: Lagre(std::string()); break;
 	case LYD: S.Lyd->bStille = !S.Lyd->bStille; S.LagreValg(); break;
 	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
-	case STORRELSE: // den neste som er større enn vinduet nå, og ellers den minste. Alle er mindre enn skjermen, så kanten av vinduet alltid kan nås
-	{
-		const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); if (!G || !Vindu()) break; const FIntPoint Hele = G->GetDesktopResolution(); FIntPoint N(960, 540);
-		for (const FIntPoint& Q : {FIntPoint(1280, 720), FIntPoint(1600, 900), FIntPoint(1920, 1080), FIntPoint(2560, 1440), FIntPoint(3200, 1800), FIntPoint(3840, 2160)}) if (Q.X > S.Vindu.X + 8 && Q.X < Hele.X && Q.Y < Hele.Y) { N = Q; break; }
-		S.Vindusvalg = N; S.LagreValg(); Skjerm(true, N); break;
-	}
+	case STORRELSE: if (const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); G && Vindu()) { S.Vindusvalg = Storre(FIntPoint(FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y)), G->GetDesktopResolution()); S.LagreValg(); Skjerm(true, S.Vindusvalg); } break;
 	case AUTO: S.Autodager = S.Autodager == 1 ? 3 : S.Autodager ? 0 : 1; S.LagreValg(); break;
 	default: break;
 	}
 }
 
+// Den neste som er større enn vinduet nå, og ellers den minste. Alle er mindre enn skjermen, så kanten av vinduet alltid kan nås
+FIntPoint FMeny::Storre(FIntPoint Naa, FIntPoint Hele)
+{
+	for (const FIntPoint& Q : {FIntPoint(1280, 720), FIntPoint(1600, 900), FIntPoint(1920, 1080), FIntPoint(2560, 1440), FIntPoint(3200, 1800), FIntPoint(3840, 2160)}) if (Q.X > Naa.X + 8 && Q.X < Hele.X && Q.Y < Hele.Y) return Q;
+	return FIntPoint(960, 540);
+}
 bool FMeny::Vindu() { const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); return G && G->GetFullscreenMode() == EWindowMode::Windowed; }
 void FMeny::Skjerm(bool bVindu, FIntPoint Str)
 {
-	UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); static const bool bProv = FParse::Param(FCommandLine::Get(), TEXT("Skjermbytte")); if (!G || (S.bTest && !bProv)) return;
+	UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); if (!G || (S.bTest && !bSkjermprov)) return;
 	G->SetFullscreenMode(bVindu ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen); G->SetScreenResolution(bVindu ? Str : G->GetDesktopResolution()); G->ApplyResolutionSettings(false); G->ConfirmVideoMode(); if (!S.bTest) G->SaveSettings();
 }
 
