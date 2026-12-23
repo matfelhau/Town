@@ -76,6 +76,13 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **`StorHendelse`** etter et dødsfall i nær krets, en hard vinter eller en redning.
 - **`Matlyst`** er lavere for den som sultet som barn. `NyHelse` teller dagene selv.
 
+## Behovene slik modulen er laget (K12)
+- `Kjerne/Behov.*` (`gard::behov`) har seks behov: Food, Sleep, Toilet, Hygiene, Company og Fun. Food er `Folk::sult`, så det finnes bare ett tall for mat. De andre går fra `FULLT` til 0; vis dem med `Verdi` (0 til 100), `Nivaaet`, `Navn` og `Hjelp`. Bruk varselfarge bare for `Kritisk` og `Tomt`.
+- **Hvert tikk:** `Tikk` med en `Stund` som sier hva personen gjør. Tungt og skittent arbeid, og å være mer enn `LANGT` ruter fra bålet, tærer mer. Den kan svare `Uhell` eller `Sovnet`.
+- **Folk velger selv** med `Haster`: under 30 prosent, eller 60 mot kvelden for vask, prat og moro. `Dekker` sier hva et sted gir. Skog, elv og bål dekker alt, så ingen bygning er nødvendig, bare bedre. `Lyst` sier hvem de går til, og `NEI` betyr en uvenn.
+- **Følgene:** `Fart` ganges på arbeidet (aldri under 60). `Grunner` legges til dem fra `person::Grunner` før `person::Humor`. `Smittefare` er til F3.
+- **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
+
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
 - **Hver morgen:** `person::NyHelse` for alle, så `livslop::NyMorgen` én gang for hele bygda. Den gir varslene og høyst én som døde. Bygda må telle måltider, tikk uten metthet og tikk uten varme for hver person siden forrige morgen, og nullstille etterpå.
