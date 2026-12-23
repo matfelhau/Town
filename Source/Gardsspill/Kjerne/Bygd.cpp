@@ -57,7 +57,7 @@ int Bygd::NyFolk(const std::string& navn, int x, int y)
 	if (navn == "Bo") f.evne[int(Jobb::Hogg)] = 160;
 	if (navn == "Ned") f.evne[int(Jobb::Dyrk)] = 150;
 	if (navn == "Ada") f.evne[int(Jobb::Fiske)] = 160;
-	folk.push_back(f); return f.id;
+	folk.push_back(f); Kjennetegn(); return f.id;
 }
 
 void Bygd::GiVarer(int id, Vare v, int n) { ting.at(id).varer[v] += n; laget[v] += n; }
@@ -81,7 +81,7 @@ void Bygd::NyDal(uint32_t fro)
 		Ting t; t.id = nesteId++; t.x = x; t.y = y; ting[t.id] = t;
 	}
 	Oppdater();
-	NyFolk("Ida", cx - 2, cy + 2); NyFolk("Bo", cx + 2, cy); NyFolk("Ned", cx + 1, cy + 2); NyFolk("Ada", cx - 1, cy - 2);
+	Startfolk(cx, cy);
 }
 
 void Bygd::NyVerden(uint32_t fro, int felt)
@@ -101,7 +101,7 @@ void Bygd::NyVerden(uint32_t fro, int felt)
 	}
 	NyTing(Slag::Baal, cx, cy); { const int l = NyTing(Slag::Lager, cx - 5, cy - 2, 3, 2); GiVarer(l, VED, tall::START_VED); GiVarer(l, KAAL, tall::START_KAAL); }
 	if (Vokser()) Avdekk(cx, cy, tall::SYN_BAAL, nullptr);
-	NyFolk("Ida", cx - 2, cy + 2); NyFolk("Bo", cx + 2, cy); NyFolk("Ned", cx + 1, cy + 2); NyFolk("Ada", cx - 1, cy - 2);
+	Startfolk(cx, cy);
 }
 
 Folk* Bygd::Finn(int id) { for (Folk& f : folk) if (f.id == id) return &f; return nullptr; }
@@ -810,6 +810,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 		const int r = NaermesteUte(m.x, m.y, true); if (r < 0) return false;
 		Folk k = Folk(); k.id = nesteId++; k.navn = p.navn; k.figur = p.figur; k.kvinne = p.kvinne; k.barn = true; k.mor = p.mor; k.far = p.far; k.grunn = Grunn::Leker; k.x = k.tx = k.ox = r % B; k.y = k.ty = k.oy = r / B;
 		const std::vector<int> e = familie::ArvEvner({m.evne, m.evne + J}, {q.evne, q.evne + J}, Kast()); std::copy(e.begin(), e.end(), k.evne); k.plass = familie::ArvPlass(m.plass, q.plass, Kast());
+		if (Deler) Arv(k, Kast(), true);
 		folk.push_back(k); Meld(Hendelse::Fodt, &k); return true; // høyst én om dagen
 	}
 	return false;
@@ -824,7 +825,8 @@ void Bygd::NyMorgen()
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
 	if (!baal || int(folk.size()) + venter >= senger /* hvert par som ikke har fått barn det siste året, får holde av en seng */ || Mat() < tall::NY_MAT * int(folk.size())) return;
-	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast()); const int r = NaermesteUte(baal->x, baal->y + 1, true);
+	const int r = NaermesteUte(baal->x, baal->y + 1, true); if (Deler) { if (r >= 0) { const int id = Innflytter(r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); } return; }
+	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast());
 	if (ny && r >= 0) { const int id = NyFolk(ny->navn, r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); }
 }
 
@@ -973,7 +975,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute.
 // Versjon 6: avbrutte fiskekast. Versjon 7: hvor lange dagen, dagslyset og årstiden var, så klokka kan regnes om når tallene endres
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
-static const int VERSJON = 9;
+// Versjon 10: utseende, personlighet, hjemsted og yrke
+static const int VERSJON = 10;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
@@ -1013,7 +1016,7 @@ std::string Bygd::Lagre() const
 	}
 	o << ting.size() << ' '; for (auto [id, t] : ting) Alt(a, t, VERSJON);
 	o << folk.size() << ' ';
-	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; }
+	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); o << p.str() << ' '; }
 	o << "LUFT SLUTT"; return std::move(o.s);
 }
 
@@ -1091,6 +1094,7 @@ bool Bygd::Last(const std::string& s)
 		i >> q; if (!i || q > 100000) return false;
 		while (q--) { int x = 0, y = 0; i >> x >> y; f.unngaa[x] = klokke(y); }
 		if (versjon >= 4) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0, z = 0; i >> x >> y >> z; f.kjent[x] = {y, z}; } } else Utseende(f);
+		if (versjon >= 10) { int y = 0; i >> f.hjem >> y; if (!i || f.hjem < Folk::UKJENT || f.hjem >= ALLE_BIOMER || y < 0 || y >= person::FAG || !utseende::Les(i, f.utseende) || !person::Les(i, f.person)) return false; f.yrke = person::Fag(y); }
 		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || !vare(f.plan.vare) || int(f.jobb) < 0 || f.jobb >= Jobb::Antall || int(f.plan.jobb) < 0 || f.plan.jobb >= Jobb::Antall || int(f.fritid) < 0 || f.fritid > Fritid::Egen || int(f.grunn) < 0 || f.grunn > Grunn::ForSent || f.kurv < 0 || f.plan.sted < -1 || f.plan.sted >= n.B * n.H || f.alder < 0 || f.kast < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0) return false;
 		f.neste = klokke(f.neste); if (versjon < 7) { f.sult = om(f.sult, 2, 1); f.sultet = om(f.sultet, tall::SULT_DRAR, 1800); f.frost = om(f.frost, tall::KALD_NATT, 200); } // like mett, og like nær å gi opp
 		n.folk.push_back(f);
@@ -1098,6 +1102,6 @@ bool Bygd::Last(const std::string& s)
 	i >> m; const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
-	n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
+	n.Kjennetegn(); n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
 }

@@ -27,6 +27,7 @@ int Juks::Sted(const Bygd& g, int x, int y)
 int Juks::NyVoksen(Bygd& g, bool kvinne, bool gammel, int x, int y)
 {
 	const int r = int(g.folk.size()) < FLEST ? Sted(g, x, y) : -1; if (r < 0) return -1;
+	if (Bygd::Deler) for (;;) { const folkelag::Menneske m = folkelag::Lag(*Bygd::Deler, g.Kast(), {g.Kast(), Biom(g.Slump(ALLE_BIOMER))}, gammel ? familie::ALDER_GAMMEL : familie::ALDER_VOKSEN, g.Navnene()); if (m.kvinne == kvinne) return g.NyttMenneske(m, r % g.B, r / g.B); }
 	// først de som har sitt eget navn, og så Rosa2 når alle er her. Finnes det ingen gammel mann, får han figuren til en voksen
 	std::vector<const familie::Voksen*> v; for (int runde = 0; runde < 2 && v.empty(); ++runde) for (const auto& a : familie::Voksne()) if (a.kvinne == kvinne && (runde || a.gammel == gammel)) v.push_back(&a);
 	const auto tatt = [&](const std::string& n) { for (const Folk& f : g.folk) if (f.navn == n) return true; return false; };
@@ -43,6 +44,7 @@ int Juks::NyttBarn(Bygd& g, int forelder, int x, int y)
 	const int r = Sted(g, x, y); if (r < 0) return -1;
 	const familie::Person p = familie::NyttBarn(g.Liste(), forelder, far, g.Kast());
 	Folk k = Folk(); k.id = g.nesteId++; k.navn = p.navn; k.figur = p.figur; k.kvinne = p.kvinne; k.barn = true; k.mor = p.mor; k.far = p.far; k.grunn = Grunn::Leker; k.x = k.tx = k.ox = r % g.B; k.y = k.ty = k.oy = r / g.B;
+	if (Bygd::Deler) g.Arv(k, g.Kast(), true);
 	g.folk.push_back(k); return k.id;
 }
 

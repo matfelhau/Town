@@ -18,7 +18,7 @@ static void Regnskap(const Bygd& g, const std::string& hvor)
 // Samme frø i liten og stor ramme: folk skal gjøre akkurat det samme
 static void Likt(uint32_t fro)
 {
-	const std::string hvor = "likt " + std::to_string(fro); Bygd a, b; a.NyVerden(fro, 41); b.NyVerden(fro, Bygd::STOR); const int dx = Baalet(b).x - Baalet(a).x, dy = Baalet(b).y - Baalet(a).y;
+	const std::string hvor = "likt " + std::to_string(fro); Bygd a, b; a.NyVerden(fro, 41); b.NyVerden(fro, Bygd::STOR); KREV(a.Sett() == b.Sett() && b.Sett() > 0 && b.Sett() < 5000, hvor + ": feil antall sette ruter"); const int dx = Baalet(b).x - Baalet(a).x, dy = Baalet(b).y - Baalet(a).y;
 	KREV(b.B == 16384 && b.H == 16384 && a.ting.size() == b.ting.size(), hvor + ": feil størrelse"); KREV(std::min(Baalet(b).x, b.B - Baalet(b).x) > 8000 && std::min(Baalet(b).y, b.H - Baalet(b).y) > 8000, hvor + ": starten er ikke i midten");
 	const Jobb J[] = {Jobb::Utforsk, Jobb::Utforsk, Jobb::Hogg, Jobb::Fiske}; for (int i = 0; i < 4; ++i) { a.GiJobb(a.folk[size_t(i)].id, J[i]); b.GiJobb(b.folk[size_t(i)].id, J[i]); }
 	int ulikt = 0; for (int t = 0; t < 3 * DOGN; ++t)
