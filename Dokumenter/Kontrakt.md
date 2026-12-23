@@ -54,6 +54,17 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Høyst ett felt lages i hvert tikk, på hovedtråden. Alle ting i det kommer i `Endret` som nye.
 - Lagringen er `GARD9`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
 
+## Det som synes nå (U6)
+- `Synlig(x, y)` sier om noen av våre folk eller bygninger ser ruten akkurat nå. `Kjent` uten `Synlig` er land som er sett før. Der alt er kjent fra starten, er alt også synlig. Koden ligger i `Kjerne/Syn.cpp`.
+- Folk og ferdige bygninger ser 11 ruter, og bålet 24. Svaret er likt for ruter på 4 x 4, regnes ut høyst én gang for hvert tikk, og lagres ikke.
+- Landet, trærne og våre egne ting vises slik de er. Det andre eier, må huskes slik det så ut sist, av den som lager det.
+
+## Den store verdenen (U8)
+- `NyVerden(fro, Bygd::STOR)` starter en verden på 16384 x 16384 ruter med start i midten. Størrelsen er tallet `STORB` i `Bygd.h`. Det kan være 8192, 16384 eller 32768, og lagrede verdener beholder sin egen størrelse.
+- Rutene ligger i `Flis<T>`, som brukes som en vector med `y * B + x`. Bare sider på 64 x 64 ruter som noe er skrevet i, finnes. **Gå aldri over alle rutene, og bruk ikke `begin` og `end` på en stor verden.** Reglene bruker `HverRute`.
+- Skjermen bør spørre med `Vann(x, y)`, `Vad(x, y)`, `BiomPaa(x, y)`, `Kjent(x, y)` og `Synlig(x, y)`.
+- Folk gjør nøyaktig det samme i en ramme på 41 felt og i den store.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.
@@ -82,6 +93,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Folk velger selv** med `Haster`: under 30 prosent, eller 60 mot kvelden for vask, prat og moro. `Dekker` sier hva et sted gir. Skog, elv og bål dekker alt, så ingen bygning er nødvendig, bare bedre. `Lyst` sier hvem de går til, og `NEI` betyr en uvenn.
 - **Følgene:** `Fart` ganges på arbeidet (aldri under 60). `Grunner` legges til dem fra `person::Grunner` før `person::Humor`. `Smittefare` er til F3.
 - **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
+
+### Behovene i bygda (GARD12)
+- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- **Spilleren:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
+- **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
+- **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
+- **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
+- **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
+- **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
 
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
