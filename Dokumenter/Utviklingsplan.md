@@ -62,6 +62,19 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
 
+## Tall å begynne med
+
+Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves på nytt når vinteren kan spilles.
+
+| Hva | Tall |
+| --- | --- |
+| Ved per vinternatt | 6 for bålet, 8 for hvert hus i bruk |
+| Sult | halv fart under 800, drar etter ett døgn (1800 tikk) med sult 0 |
+| Kulde | halv fart og dobbel sult dagen etter en kald natt, drar etter tre kalde netter på rad |
+| Fødsler | høyst ett barn per par per år og én fødsel i bygda annenhver dag, ikke om vinteren |
+| Krav for barn | ledig seng og 6 mat per person på lager |
+| Barn | spiser halvparten av en voksen, blir voksne etter 12 dager |
+
 ## Oppgavene
 
 ### F1: 24 voksne og 8 barn
@@ -86,6 +99,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - **Varsel:** `Kaldt` og `Sulten` kommer minst én dag før noen kan dra.
 - La `Last` ta hensyn til versjonsnummeret felt for felt, for B2 legger til mer senere. Lagringen får merket `GARD3`. `GARD2` skal fortsatt kunne lastes, så Mathias beholder bygda si.
 - Ved som brennes, må telles i `brukt`, ellers feiler regnskapet i prøvene.
+- Fiskere som er stengt ute av skog, sier i dag «No water I can reach». La teksten si at det må ryddes en vei til vannet.
 - **Ferdig når:** `vinter_test.cpp` viser at en forberedt bygd klarer vinteren, at en uforberedt får varsel før noen drar, og at gammel lagring kan lastes. `folk_test.cpp` går uten feil.
 
 ### R2: familieregler i egen modul
@@ -166,6 +180,10 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
+
+## Venter på Mathias
+
+- Skogen vokser ikke tilbake når den er hogd. Balanseteamet foreslår planting av trær før bygda blir stor. Det haster ikke, for det er omtrent 3400 ved i dalen, og det store kartet får mer.
 
 ## Valg som er tatt i planen
 
