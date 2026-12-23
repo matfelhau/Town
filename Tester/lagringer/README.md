@@ -12,6 +12,7 @@ Hver fil er direkte utdata fra den oppgitte utgavens `Bygd::Lagre()`, uten endri
 | GARD7.txt | 76d563a66c9a95c0a1cf785cefe5ee82abc21e16 |
 | GARD8.txt | ba6f3c2cb9f882995d50f4c44aa09c4343c7d0ed |
 | GARD9.txt | 76db5f05d8c269962c042ea57372c92cd94e17c4 |
+| GARD10.txt | 8f2c775e4721cd5897ed31e08f51d7629c8ab5d1 |
 
 Legg denne koden i `lag.cpp` utenfor repoet.
 
@@ -40,7 +41,7 @@ git archive "$ref" Source/Gardsspill/Kjerne | tar -x -C "$d"
 k=$d/Source/Gardsspill/Kjerne
 g++ -std=c++20 -pthread -I"$k" "$kilde" "$k"/*.cpp -o "$d/lag"
 "$d/lag" > "$d/ut"
-head -c5 "$d/ut"
+head -c6 "$d/ut"
 ```
 
 Sammenlign med `cmp "$d/ut" Tester/lagringer/GARD2.txt` for GARD2, og tilsvarende for de andre merkene.
