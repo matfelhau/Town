@@ -60,7 +60,7 @@ void Skriv(std::ostream& o, const Rasjon& r) { o << int(r.valg) << ' ' << r.side
 bool Les(std::istream& i, Rasjon& ut) { int v = 0; Rasjon r; i >> v >> r.siden; if (!i || !Gyldig(Porsjon(v)) || r.siden < 0) return false; r.valg = Porsjon(v); ut = r; return true; }
 
 const char* Navn(Porsjon p) { return p == Porsjon::Full ? "Full meals" : p == Porsjon::Halv ? "Half rations" : p == Porsjon::BarnaForst ? "Children first" : ""; }
-const char* Hjelp(Porsjon p) { return p == Porsjon::Full ? "Everyone eats when they are hungry" : p == Porsjon::Halv ? "Everyone eats less. The food lasts longer, but people get sad, slow and ill more easily" : p == Porsjon::BarnaForst ? "Children eat as usual. Grown-ups get less, and wait if there is little left" : ""; }
+const char* Hjelp(Porsjon p) { return p == Porsjon::Full ? "Everyone eats when they are hungry" : p == Porsjon::Halv ? "Everyone eats less. The food lasts longer, but people get sad and slow, and fall sick more easily" : p == Porsjon::BarnaForst ? "Children eat as usual. Adults get less, and wait if there is little left" : ""; }
 
 std::string Varer(const Rasjon& r, const Bygda& b)
 {

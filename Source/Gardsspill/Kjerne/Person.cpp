@@ -221,11 +221,11 @@ std::vector<Grunn> Grunner(const Person& p, const Tilstand& t)
 	for (const auto& [id, k] : p.kjente) if (k.nivaa == Forhold::Fiende && k.hat >= HAT_DAGER) { legg(-12, "Consumed by hatred"); break; }
 	if (p.overset) legg(-8, "Feels unnoticed");
 	if (p.motlosFra && t.dag - p.motlosFra < MOTLOS) legg(-8, "Has lost heart");
-	if (t.fag == Fag::Ingen) legg(flid * -6, flid > 0 ? "Nothing useful to do" : "Enjoys the free time");
+	if (t.fag == Fag::Ingen) legg(flid * -6, flid > 0 ? "Nothing useful to do" : "Enjoys free time");
 	else
 	{
 		const int s = Smaker(p, t.fag); legg(s * 10, s > 0 ? "Likes the work" : "Dislikes the work");
-		if (p.ferdighet[int(t.fag)] >= MESTER) legg(5, "Proud of the craft");
+		if (p.ferdighet[int(t.fag)] >= MESTER) legg(5, "Proud of their work");
 		if (t.pratsomme > 0) legg(4, "Good company at work");
 		if (sosial > 0 && !t.kolleger) legg(-4, "Lonely at work");
 	}
@@ -387,7 +387,7 @@ const char* Saernavn(Saer s)
 
 const char* Saerhjelp(Saer s)
 {
-	static const char* const N[] = {"", "Will not work outside after sunset without a friend", "Always puts goods in their place, but takes a little longer", "Hauls faster, but sometimes drops goods at the door", "Works hard without a word, but gives up if nobody says thanks", "Gives food to those who are starving", "Starts an hour late and stays an hour longer"}; static_assert(sizeof N / sizeof *N == size_t(Saer::Antall));
+	static const char* const N[] = {"", "Will not work outside after sunset without a friend", "Always puts goods in their place, but takes a little longer", "Carries goods faster, but sometimes drops goods at the door", "Works hard without a word, but gives up if no one says thanks", "Gives food to those who are starving", "Starts an hour late and stays an hour longer"}; static_assert(sizeof N / sizeof *N == size_t(Saer::Antall));
 	return s < Saer::Ingen || s >= Saer::Antall ? "" : N[int(s)];
 }
 
@@ -396,7 +396,7 @@ const char* Rytmehjelp(int r) { return r > 0 ? "Works best in the morning, and m
 
 const char* Fagnavn(Fag f)
 {
-	static const char* const N[FAG] = {"", "Woodcutting", "Mining", "Fishing", "Farming", "Building", "Hauling", "Gathering", "Forestry", "Exploring", "Smithing", "Cooking", "Hunting", "Guarding", "Herding"};
+	static const char* const N[FAG] = {"", "Woodcutting", "Mining", "Fishing", "Farming", "Building", "Carrying", "Gathering", "Forestry", "Exploring", "Smithing", "Cooking", "Hunting", "Guarding", "Herding"};
 	return f < Fag::Ingen || f >= Fag::Antall ? "" : N[int(f)];
 }
 
@@ -423,7 +423,7 @@ std::string Tekst(const Minne& m)
 {
 	switch (m.slag)
 	{
-	case Minne::Kom: return "Came to the village";
+	case Minne::Kom: return "Came to town";
 	case Minne::Fodt: return "Was born here";
 	case Minne::Voksen: return "Grew up";
 	case Minne::Venn: return "Became friends with " + m.navn;
@@ -435,7 +435,7 @@ std::string Tekst(const Minne& m)
 	case Minne::Mistet: return "Said goodbye to " + m.navn;
 	case Minne::Dode: return "Lost " + m.navn + Dodstekst(m.tall);
 	case Minne::Dod: return m.tall == int(Dodsfall::Alder) ? "Died of old age" : "Died" + Dodstekst(m.tall);
-	case Minne::Drepte: return "Took the life of " + m.navn;
+	case Minne::Drepte: return "Killed " + m.navn;
 	case Minne::Talent: return std::string("Discovered a gift for ") + Fagnavn(Fag(m.tall));
 	case Minne::Vendte: return m.tall > 0 ? "Turned over a new leaf" : "Lost heart";
 	case Minne::Skam: return "Did something terrible in the war";
@@ -443,7 +443,7 @@ std::string Tekst(const Minne& m)
 	case Minne::Angret: return "Helped blame " + m.navn + ", who was innocent";
 	case Minne::Hevnet: return "Saw " + m.navn + " avenged";
 	case Minne::Meglet: return "Made peace between others";
-	case Minne::Dom: return m.tall == 0 ? "Was forgiven by the village" : m.tall == 1 ? "Had to make amends for " + m.navn : "Was sent away";
+	case Minne::Dom: return m.tall == 0 ? "Was forgiven by the town" : m.tall == 1 ? "Had to make amends for " + m.navn : "Was sent away";
 	case Minne::Vinter: return "Got through the first winter";
 	case Minne::HardVinter: return "Got through a hard winter";
 	case Minne::Mester: return std::string("Mastered ") + Fagnavn(Fag(m.tall));
@@ -451,10 +451,10 @@ std::string Tekst(const Minne& m)
 	}
 }
 
-// ------------------------------------------------ lagring. Alt er skilt med mellomrom, så et tomt navn skrives som en strek
+// ------------------------------------------------ lagring. Alt er skilt med mellomrom, så et tomt navn skrives som en strek, og mellomrom i navn som _
 void Skriv(std::ostream& o, const Person& p)
 {
-	const auto ord = [](const std::string& s) { return s.empty() ? std::string("-") : s; };
+	const auto ord = [](std::string s) { std::replace(s.begin(), s.end(), ' ', '_'); return s.empty() ? std::string("-") : s; };
 	o << AKSER << ' '; for (int t : p.trekk) o << t << ' ';
 	o << p.liker[0] << ' ' << p.liker[1] << ' ' << p.misliker << ' ' << FAG << ' '; for (int f = 0; f < FAG; ++f) o << p.ferdighet[f] << ' ' << p.topp[f] << ' ' << p.hvile[f] << ' ';
 	o << int(p.saertrekk) << ' ' << p.rytme << ' ' << p.talent << ' ' << p.talentKjent << ' ' << p.takk << ' ' << p.overset << ' ' << p.sultetBarn << ' ' << p.deler << ' ' << p.motlosFra << ' ';
@@ -465,7 +465,7 @@ void Skriv(std::ostream& o, const Person& p)
 
 bool Les(std::istream& i, Person& ut)
 {
-	Person p; int n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); }; const auto fag = [](int f) { return f >= 0 && f < FAG; };
+	Person p; int n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); std::replace(s.begin(), s.end(), '_', ' '); }; const auto fag = [](int f) { return f >= 0 && f < FAG; };
 	i >> n; if (!i || n < 0 || n > AKSER) return false;
 	for (int a = 0; a < n; ++a) { i >> p.trekk[a]; if (!i || std::abs(p.trekk[a]) > 1) return false; }
 	i >> p.liker[0] >> p.liker[1] >> p.misliker >> n; if (!i || !fag(p.liker[0]) || !fag(p.liker[1]) || !fag(p.misliker) || n < 1 || n > FAG) return false;

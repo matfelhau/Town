@@ -19,7 +19,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
 | **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | ferdig, PR 41 | balanseteamet |
 | **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | ferdig, PR 51 | utvikler på PC-en |
-| **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | første utgave ferdig, PR 46. Logg, feilrapport og målinger er PR 52 | utvikler på PC-en |
+| **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | ferdig, PR 46 og 52 | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | ferdig, PR 49, 65 og 90. Må prøves med resten i Unreal | egen tråd på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
@@ -37,7 +37,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen kommer etter K12 og K2 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
-| **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
+| **F3** | Sykdom, urter og legehytte | `sykdom` | modulen er ferdig, PR 98. Kobles etter F1 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55, 56 og 66 (sorg og hevn). Koblingen kommer rett etter F1 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | modulen `Smie` er ferdig, PR 83. Koblingen kommer etter F4 | Claude i skyen (håndverk) |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | modulen er ferdig, PR 86. Koblingen kommer etter W4 | bestemmes senere |
@@ -59,7 +59,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ferdig, PR 42 | optimaliseringsteamet, på PC-en |
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | ferdig, PR 50 | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
-| **A2** | Utseende og klær koblet inn i bygda og på skjermen | `claude/project-thread-hje77m` | reglene er inne, PR 64. Tegningen kan starte nå | Claude i skyen (utseende), prøves på PC-en |
+| **A2** | Utseende og klær koblet inn i bygda og på skjermen | `claude/project-thread-hje77m` | reglene er inne, PR 64. Tegningen er PR 92, og skal bygges i Unreal | Claude i skyen (utseende), prøves på PC-en |
 | **A4** | Ansikter av løse deler, og slank, fyldig og rund kropp | `claude/project-thread-03cu0q` | ferdig, PR 57 og 60 | Claude i skyen (figurer) |
 | **A3** | Folk som genereres: startfolk, innflyttere, fremmede og folk i andre byer | `claude/project-thread-hje77m` | modulen og koblingen er ferdig, PR 61 og 64 | Claude i skyen (utseende) |
 | **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig, PR 71 | balanseteamet |
@@ -67,7 +67,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | kan starte nå | «Bygg ryddigere skjerm med kategorier», på PC-en |
 | **M3** | Merk skog for hogst, og tegn opp jorder | `dra-ut-omraader` | U2 og M1 | bestemmes senere |
 | **S4** | Forsidemeny, lagring med flere navngitte bygder, og versjonshistorikk | `forsidemeny` | ferdig, PR 89. Må prøves med resten i Unreal | «Lag forsidemeny med lagring», på PC-en |
-| **S5** | Statistikk med levende grafer | `statistikk` | reglene er ferdige, PR 62 og 77. Skjermen kan lages nå | «Lag statistikk med levende grafer», i skyen |
+| **S5** | Statistikk med levende grafer | `statistikk` | skjermen er skrevet, PR 96, og skal bygges i Unreal | «Lag statistikk med levende grafer», i skyen |
 | **M4** | Innstillinger og vanskelighet | `nytt-spill-og-valg` | vinteren er laget i reglene, PR 84. Valget på forsiden kan lages nå | «Lag forsidemeny med lagring», og tallene fra balanseteamet |
 | **T3** | Natta går fort når alle sover | `rask-natt` | T1 og L2 | utvikler på PC-en |
 | **W8** | Skog med årstider, og soveplasser rundt bålet | `aarstider` | bildene er ferdige, PR 85. Skjermen kan lages nå | Claude i skyen (figurer) |
@@ -79,10 +79,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
 | **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53. Byer i alle retninger, PR 58 | Claude i skyen (andre byer) |
 | **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | W4 i `Bygd.*`, og U8 | Claude i skyen (andre byer) |
-| **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | egne filer kan lages nå. Koblingen venter på N3, U6 og L2 | Claude i skyen (andre byer) |
+| **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | ferdig i egne filer, PR 94. Koblingen venter på N3 | Claude i skyen (andre byer) |
 | **N5** | Angrep og krig på kartet, med brann og plyndring | `krig` | modulen er ferdig, PR 63 og 69. Koblingen venter på N4 og W5, ikke på W9 | Claude i skyen (andre byer) |
-| **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er bygget. PR kan åpnes nå | Claude i skyen (kart) |
-| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | reglene er bygget, 16384 x 16384 ruter. PR kan åpnes nå | Claude i skyen (kart) |
+| **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
+| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
 | **U9** | Biomer som følger klimaet, laget prosedyremessig | `klimabiomer` | under arbeid | Claude i skyen (kart) |
 | **B7** | Trær og malm skal ikke stå oppå hverandre, meldt av Mathias | patch fra karttråden | ferdig på samlegrenen. Må prøves i Unreal | Claude i skyen (kart), og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
@@ -153,21 +153,35 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Utvikler på PC-en | W3 | K3 | F2 |
 | Skjerm på PC-en | M2 | M1 | knapper for matrasjoner (R6) |
 | Optimalisering på PC-en | måle utgave 1 med 81 felt | U6 og U8 på skjermen | G1 |
-| Testpanelet på PC-en | T2, PR 52 | W8 på skjermen, årstider og soveplasser | verktøy for behov og andre byer |
+| Testpanelet på PC-en | bygge og prøve PR 88, 96 og 92 | T3 | verktøy for behov og andre byer |
 | Forsiden på PC-en | M4, vanskelighet og innstillinger | S5, statistikken på skjermen, sammen med statistikkteamet | T3 |
 | Test på PC-en | utgave 1 | utgave 2 | utgave 3 |
-| Kart | U6 og U8 som PR | U9 | sjeldne steder, funn (U4) og hav, i egen modul |
+| Kart | pull request med U9 (klima), og så U4 (`Kjerne/Steder`) | øyer og regler for båt (U7) | kobling av U4 når det er tur i `Bygd.*` |
 | Utseende | tegningen av A2 | flere klær og frisyrer | klær til vakter og krig |
 | Behov | K12 og K2 | behovene på personkortet, i egen flatefil | utedo, brønn og badehus |
-| Liv og død | sykdom og urter (F3) som egen modul | F1 med matrasjoner | koble F4 med hevn |
+| Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
 | Håndverk | naturkrefter (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 trinn 2 |
-| Andre byer | N4 i egne filer, `Byplan` og `Byskjerm` | N3 | N7 |
+| Andre byer | N7 som egen modul, `Krigsfolk` | N6 som egen modul | N3, når det er tur i `Bygd.*` |
 | Balanse | gjennomgang av samlingen | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
 | Statistikk | S5 på skjermen, som pull request nå | bygdeboka (P1) som egen modul | grafer for behov og humør |
-| Figurer | høner, sauer og katt til D1, D2 og D4 | V2 | E1 til E3, så W10 |
-| Lyd | rette det PC-en finner i PR 76, 81, 87 og 88 | mord, rykter og forlis: F6 og U10 | samlet miks når utgave 2 er pakket |
+| Figurer | W8 på skjermen (ferdig, venter på PR 92) | bilder til V2, så E1 til E4 | bilder til W10 |
+| Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
 | Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
 | Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
+
+### Skjermen: hvem som fletter når
+
+Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
+
+1. **W3, hyttene.** Til de er inne, lar alle andre `Flate.cpp`, `Spill.cpp` og `Spill.h` ligge.
+2. **S5, statistikken** (PR 96).
+3. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
+4. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
+5. **U6 og U8 på skjermen.** Reglene er inne (PR 93), og lagringsmerket er fortsatt `GARD11`. Optimaliseringsteamet tegner land man ikke ser nå dempet med `Synlig`, og starter spillet med `NyVerden(fro, Bygd::STOR)` når skjermen tåler det.
+6. **M2 og M1**, jobber, byggeplasser, mus og oversikt. Grenene `jobber-og-bygg` og `mus-og-oversikt` er åpne som pull requester. M2 går først, og de kan gå rett etter hyttene hvis de er flettet på nytt før de andre er klare.
+7. **W8, årstider og soveplasser**, i `Verden.cpp`. Endringen er ferdig og åpnes som pull request når PR 92 er inne.
+
+**Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
 ### Rekkefølgen
 
@@ -189,7 +203,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** A2 med A3 `GARD10` og vanskelighet (M4) `GARD11` er inne. Så K12 med K2 `GARD12`, F1 med matrasjoner `GARD13`, F4 med hevn `GARD14`, W4 `GARD15`, W5 `GARD16`, N3 `GARD17`. U8 er unntaket: den øker bare grensen for kartet, og tas så snart den er grønn. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** A2 med A3 `GARD10` og vanskelighet (M4) `GARD11` er inne. Så K12 med K2 `GARD12`, F1 med matrasjoner `GARD13`, F4 med hevn `GARD14`, W4 `GARD15`, W5 `GARD16`, N3 `GARD17`. U8 er inne uten nytt merke. K12 er PR 103. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
@@ -222,6 +236,12 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Tellere.h` | S5. Den som kobler inn død, drap, handel, krig eller vær, øker tallene der |
 | `Kjerne/Arkiv.*`, `Kjerne/Nyheter.*`, `Lagring.*`, `Meny.*`, `Menytest.cpp`, `Content/Bilder/whatsnew.txt` | S4 |
 | `Vareflate.cpp` | L2 |
+| `Kjerne/Sykdom.*`, `Tester/sykdom_test.cpp` | F3 |
+| `Kjerne/Krigsfolk.*`, `Tester/krigsfolk_test.cpp` (nye) | N7 |
+| `Kjerne/Steder.*` (ny) | U4 |
+| `Kjerne/Veiledning.*`, `Tester/veiledning_test.cpp`, `Sprak.md` | lydteamet |
+| W8 i `Verden.cpp`, etter PR 92 | W8, figurteamet |
+| `Testdata.*` | T2 |
 | `Hytteflate.cpp` (ny) | W3 |
 | `Pekeflate.cpp` (ny) | M1 |
 | `Folkeflate.cpp` | L2 |
@@ -258,6 +278,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
 - Forbedringsteamet har laget et verktøy som kjører spillets tegnekode og selvtest på Linux: `/mnt/project-files/forbedringer/tegneverktoy/LES.md`. Bruk det gjerne til å se på bilder underveis. Det erstatter ikke prøving i Unreal.
 - **Lyd** ligger klar for krig, brann, sorg, gruve, smie, forside, dyr og uvær. Tabellen i [Lyd.md](Lyd.md) sier hvilket kall S4, N5, F2, W4, W5, V1 og D1 til D5 skal legge inn. Bilder til krig, mur, behov og arbeidsdyr ligger på arket (PR 78).
+- **Tekst i spillet** følger [Sprak.md](Sprak.md): samme ord for samme ting overalt.
 - **Skjermer** følger [Stilguide.md](Stilguide.md): farger, plasser, knapper og taster. Tastene J, B og F er holdt av til folkelisten, byggemenyen og «følg person».
 - MSVC stopper på ting g++ godtar: skriv `!= nullptr` når en peker blir til en `bool`, og ikke la en lokal variabel hete det samme som et medlem.
 - Spillet starter på forsiden. Prøver som skal rett inn i bygda, bruker `-Play`.

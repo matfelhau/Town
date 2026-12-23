@@ -102,7 +102,7 @@ int Fart(const Behov& b)
 std::vector<Grunn> Grunner(const Behov& b)
 {
 	std::vector<Grunn> g; const auto legg = [&](Slag s, int litt, const char* t, int mye, const char* u) { if (Under(b, s, KRITISK)) g.push_back({-mye, u}); else if (litt && Under(b, s, LAVT)) g.push_back({-litt, t}); };
-	legg(Slag::Sovn, 4, "Tired", 14, "Exhausted"); legg(Slag::Do, 0, "", 8, "Really needs the toilet"); legg(Slag::Vask, 3, "Feels grubby", 9, "Filthy");
+	legg(Slag::Sovn, 4, "Tired", 14, "Exhausted"); legg(Slag::Do, 0, "", 8, "Really needs the toilet"); legg(Slag::Vask, 3, "Feels dirty", 9, "Filthy");
 	legg(Slag::Prat, 3, "Misses company", 10, "Lonely"); legg(Slag::Moro, 3, "Bored", 8, "All work and no fun");
 	if (g.empty() && std::all_of(b.tall + 1, b.tall + SLAG, [](int n) { return n >= Prosent(60); })) g.push_back({6, "Feels great"});
 	return g;
@@ -127,13 +127,13 @@ const char* Navn(Slag s) { static const char* const N[SLAG] = {"Food", "Sleep", 
 const char* Hjelp(Slag s)
 {
 	static const char* const N[SLAG] = {"Eats from storage when hungry", "Sleeps at night, best in a bed. Heavy work is tiring", "Goes behind a tree when there is no outhouse",
-		"Washes in the river, or by the fire. Digging, chopping and building are dirty work", "Talks with friends. Working far from the village is lonely", "Rests by the fire. Work they like is almost fun"};
+		"Washes in the river, or by the fire. Digging, chopping and building are messy work", "Talks with friends. Working far from town is lonely", "Rests by the fire. Work they like is almost fun"};
 	return s < Slag::Mat || s >= Slag::Antall ? "" : N[int(s)];
 }
-const char* Gjor(Slag s) { static const char* const N[SLAG] = {"Eating", "Sleeping", "Answering nature's call", "Washing", "Talking", "Taking a break"}; return s < Slag::Mat || s >= Slag::Antall ? "" : N[int(s)]; }
+const char* Gjor(Slag s) { static const char* const N[SLAG] = {"Eating", "Sleeping", "Using the toilet", "Washing", "Talking", "Taking a break"}; return s < Slag::Mat || s >= Slag::Antall ? "" : N[int(s)]; }
 const char* Navn(Ordre o) { static const char* const N[int(Ordre::Antall)] = {"", "Eat", "Go to sleep", "Use the toilet", "Wash up", "Talk to someone", "Relax", "Keep working", "Go here"}; return o < Ordre::Ingen || o >= Ordre::Antall ? "" : N[int(o)]; }
 
-void Skriv(std::ostream& o, const Behov& b) { o << SLAG - 1; for (int s = 1; s < SLAG; ++s) o << ' ' << b.tall[s]; }
+void Skriv(std::ostream& o, const Behov& b) { o << SLAG - 1 << ' '; for (int s = 1; s < SLAG; ++s) o << b.tall[s] << ' '; }
 bool Les(std::istream& i, Behov& b)
 {
 	int n = 0; if (!(i >> n) || n < 0 || n >= SLAG) return false;
