@@ -53,6 +53,14 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Død (F1):** `Dode` for alle som er igjen, `Avslutt` for den døde, så livshistorien kan stå på graven. `Dro` når noen flytter. Modulen lar aldri noen dø. `helse` 0 betyr bare at kroppen har gitt opp, og F1 bestemmer hva det fører til.
 - **Fiendskap (F4):** `Trusselen` går Nag, Hat, Fare, alltid i rekkefølge. Krangler alene gir aldri Fare, noe mer må ha hendt.
 
+## Liv og død slik reglene er laget (F1, første del)
+- `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
+- **Hver morgen:** `person::NyHelse` for alle, så `livslop::NyMorgen` én gang for hele bygda. Den gir varslene og høyst én som døde. Bygda må telle måltider, tikk uten metthet og tikk uten varme for hver person siden forrige morgen, og nullstille etterpå.
+- **Sult og kulde** går i to trinn, `VARSLET` og `KRITISK`, og så dør personen den tredje morgenen. Ett måltid stopper sulten, og et godt døgn går ett trinn tilbake. `Varsel::trinn` 0 betyr at faren er over.
+- **Alder:** varselet kommer når personen blir skrøpelig, og ingen dør før `ALDER_FRED` dager etter det.
+- **Når noen dør:** `person::Avslutt` for den døde, lag graven, `person::Dode` for alle som er igjen, og `Verge` for barna. Bygda legger ned det personen bar, og rydder jobb, partner, seng og planer.
+- `NyInnflytter` her erstatter den i `Familie` når det finnes graver. `NyeOmVaaren` spørres den første vårdagen.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
