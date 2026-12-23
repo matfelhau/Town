@@ -2,6 +2,10 @@
 
 Plan for det Mathias har bestilt: vinter og mat, par og barn, og flere karakterer. Navn på felter, funksjoner og figurer står i [Kontrakt.md](Kontrakt.md). Nye idéer kommer inn her når Mathias har godkjent dem i idékontrollpanelet. Mens Mathias er borte, kan små forbedringer innenfor det bestilte tas inn uten godkjenning. Større ting venter.
 
+## Retning
+
+Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banished og Stonehearth. Bruk det når du velger mellom to løsninger: forråd som teller, folk man blir glad i, og en verden man rydder og bygger selv. Vi kopierer ikke grafikk, navn eller figurer derfra. Helt nye systemer venter på Mathias.
+
 ## Oversikt
 
 | Oppgave | Hva | Gren | Venter på | Hvem |
