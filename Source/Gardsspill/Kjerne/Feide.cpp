@@ -159,7 +159,7 @@ static bool Gammelt(Feider& f, Sak& s, std::vector<En>& alle, int dag, Morgen& m
 	m.hendelser.push_back(Om(s, Hendelse::Gammelt, s.skyldig, s.aarsak));
 	if (s.domt >= 0)
 	{
-		m.hendelser.push_back(Om(s, Hendelse::Angrer, s.domt)); const bool her = Finn(alle, s.domt); std::erase_if(f.straffer, [&](const Straff& x) { return x.id == s.domt && x.dag > s.avslortDag && x.dag <= s.avslortDag + 2; });
+		m.hendelser.push_back(Om(s, Hendelse::Angrer, s.domt)); const bool her = Finn(alle, s.domt) != nullptr; std::erase_if(f.straffer, [&](const Straff& x) { return x.id == s.domt && x.dag > s.avslortDag && x.dag <= s.avslortDag + 2; });
 		for (En& e : alle) if (e.voksen && e.id != s.domt && e.id != s.skyldig) { if (Har(s.dommere, e.id)) person::Husk(*e.hvem, Minne::Angret, dag, s.domtNavn); if (her) person::Endre(*e.hvem, s.domt, s.domtNavn, 30, Aarsak::Hjelp, dag); }
 		s.domt = -1;
 	}
