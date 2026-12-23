@@ -12,7 +12,16 @@ Mathias skriver bare «ta neste oppgave». Da gjør du dette:
 4. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
 5. Begynn på punkt 1 igjen, uten å vente på svar.
 
-Kan du ikke gjøre en oppgave, skriv hvorfor i pull requesten eller i chatten, og ta den neste.
+### Velg selv, ikke spør
+
+Mathias er ofte borte, så et spørsmål stopper arbeidet. Endrer noe seg underveis, velg slik og skriv valget i pull requesten:
+
+- **Oppgaven er tatt av andre, eller gjort ferdig:** la den ligge, og ta den neste ledige. Har du upubliserte endringer til den, legg dem på din egen gren hvis den er åpen. Ellers dropper du dem.
+- **Denne filen sier noe annet enn chatten eller Utviklingsplan.md:** denne filen gjelder for C-oppgavene, hvis ikke Mathias nettopp har bestemt noe annet i chatten.
+- **Oppgaven er uklar:** ta den enkleste tolkningen som oppfyller «Ferdig når».
+- **Du får ikke gjort oppgaven:** skriv hvorfor, og ta den neste.
+
+Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
@@ -24,7 +33,7 @@ Kan du ikke gjøre en oppgave, skriv hvorfor i pull requesten eller i chatten, o
 | C3 | Spilltekst på engelsk | `codex/spilltekst` | ferdig, PR 68 |
 | C4 | Gamle lagringer | `codex/gamle-lagringer` | ferdig, PR 70 |
 | C5 | Bildenavn | `codex/bildenavn` | ferdig, PR 73 |
-| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | Claude tar den. Codex er ferdig med sin del i PR 80 |
+| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | levert av Claude, bygger på PR 80 |
 | C7 | Teksten i «What's new» | `codex/versjonstekst` | venter på S4, hopp over |
 | C8 | Tilfeldige handlinger | `codex/tilfeldig` | ledig |
 | C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | Claude tar den |
