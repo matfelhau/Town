@@ -336,7 +336,7 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 - **K5, livsønsker** (`livsonsker`): én drøm per person, noen ganger hemmelig. Oppfylt drøm gir varig glede.
 - **N2, andre bygder** (`nabobygder`): folk med eget forråd, vennskap, hjelp og giftemål på tvers. De andre bygdene er regnskap og hendelser i første utgave, ikke folk som går rundt.
 
-**På vent, selv om de er godkjent:** foreldreløse barn (`foreldrelose-barn`) og bygdemøte (`bygdemote`). I begge velger spilleren for folk. Mathias skrev om tyveforslaget at folkene skal velge selv, og er spurt om det samme gjelder her. Ikke begynn på dem før han har svart.
+**På vent, selv om de er godkjent:** foreldreløse barn (`foreldrelose-barn`) og bygdemøte (`bygdemote`). Mathias har bestemt at folkene velger selv i begge, slik han også skrev om tyveforslaget. Idéteamet endrer forslagene, og de skal godkjennes på nytt i panelet før noen begynner.
 
 ## Dype karakterer
 
@@ -402,7 +402,7 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 ### F4: uvennskap og drap
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
 - **Spilleren kan gripe inn:** skille de to i arbeid og bolig, gi dem mat, sende en vakt eller en venn, eller be en av dem dra. De fleste konflikter skal ende godt eller i en krangel.
-- Etterpå reagerer bygda. Hvem som avgjør hva som skjer med den skyldige, spilleren eller folkene selv, avklares med Mathias før F4 starter. Han vil at folkene velger selv når noen stjeler.
+- Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
 
 ## Husutbygging
@@ -449,13 +449,14 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 ## Venter på Mathias
 
 - Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 20.10, står i planen.
-- Om folkene selv skal velge i `foreldrelose-barn` og `bygdemote`.
+- Ny godkjenning av `foreldrelose-barn` og `bygdemote`, der folkene velger selv.
 
 ## Valg som er tatt i planen
 
 Mathias kan endre alle disse senere:
 
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
+- Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn og bygdemøte.
 - To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
