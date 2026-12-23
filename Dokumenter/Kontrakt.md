@@ -124,16 +124,10 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Ny vare eller jobb** får rekkene sine av seg selv. Gi varen navn i `Varenavn`, og ta den med i `Mat` hvis den kan spises.
 - **Ny ting å telle:** ett navn i listen over rekker, én linje i `LagRekker`, og ett kall til `Tell` (noe skjedde) eller `Sett` (slik er det nå). Da vises den på skjermen og blir lagret.
 - Historiene har 120 punkter for et døgn, en årstid, et år, ti år og alt. De vokser aldri.
-- **Når du kobler noe nytt inn i `Bygd`:** la bygda ha et tall som bare vokser og lagres, slik som `laget` og `brukt`. Statistikken regner ut hva som er nytt siden forrige tikk. Hendelsene i `hendelser` kan ikke brukes, for skjermen tømmer dem, og den som er død, er borte når statistikken ser etter. Forslag til navn:
-
-| Hva | Tall i `Bygd` | Oppgave |
-| --- | --- | --- |
-| Dødsfall etter årsak | `long long dode[int(person::Dodsfall::Antall)]` | F1. Alle som forsvinner uten å stå her, telles som «Left town» |
-| Drap, angrep og oppklarte saker | `feider[...]`, ett tall per `feide::Hendelse::Slag` | F4 |
-| Handel | `kjopt[VARER]` og `solgt[VARER]`, som også føres i `laget` og `brukt` | N3 |
-| Krig | `tapt[VARER]`, som også føres i `brukt`, og antall angrep, hus brent og fiender falt | N5 |
-
-- Behov og vennskap leses rett fra hver person når K2 er inne, og trenger ikke egne tall.
+- **Når du kobler dødsfall, drap, vennskap, handel, krig eller vær inn i `Bygd`:** bruk `Kjerne/Tellere.h`. Den har et tall for hver ting, og rekkene i statistikken er alt laget og prøvd. Bygda får ett felt `Tellere teller`, øker tallene der det skjer, og lagrer dem med `Skriv` og `Les`. Så gis de med: `Tall.Folg(Bygd, Bygd.teller)`, og likt for `Start` og `Last`.
+- Hendelsene i `hendelser` brukes ikke til dette, for skjermen tømmer dem. Den som er død, må være borte fra `folk` i samme tikk som `dode` øker. Alle andre som forsvinner, telles som «Left town».
+- `kjopt` skal også stå i `laget`, og `solgt` og `tapt` i `brukt`, ellers går ikke regnskapet opp. Statistikken trekker dem fra igjen, så «Made» og «Used» bare er det bygda selv har gjort.
+- En rekke som er merket `sent`, vises først når det har skjedd, se `Hendt`.
 - `Bygd::Sett()` er antall ruter noen har sett, og `Bygd::Biomer()` har én bit for hvert biom. Den som endrer hvordan landet lagres, beholder de to.
 
 ## Angrep på kartet (N5, modulen)

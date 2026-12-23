@@ -4,6 +4,7 @@
 #include "Familie.h"
 #include "Kart.h"
 #include "Tall.h"
+#include "Vare.h"
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -15,7 +16,6 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum Vare : int { VED, STEIN, FISK, KAAL, BAER, VARER };
 enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */ };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
