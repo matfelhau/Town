@@ -122,3 +122,9 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
 - Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
 - Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.
+
+## Varer, mat og ved på skjermen slik det er laget (L2, trinn 3 og 4)
+- Øverst til venstre står mat samlet, ved og stein. Et klikk åpner alle varene i grupper (`Vareflate.cpp`). En vare vises der når bygda har hatt den.
+- En ny vare er én linje i `Varer` og ett bilde i `Varefigur` i `Tegnehjelp.h`. Mangler en av dem, stopper byggingen. Skal den regnes som mat, må den også telles i `Forraad`.
+- Verktøy får sitt tall øverst når smia finnes.
+- Under dagen står hvor lenge mat og ved varer. Et klikk der åpner forrådet (`EPanel::Forraad`). Det åpner seg selv når maten varer i mindre enn én dag, og om høsten og vinteren når veden varer i mindre enn én natt.
