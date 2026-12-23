@@ -39,6 +39,15 @@ constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og seng
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
 constexpr int START_VED = 10, START_KAAL = 16;
 
+// Arbeidsplasser: arbeid, det de gir, plass til varer og folk, og hvor langt de rekker
+constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, HYTTE_FOLK = 2, HYTTE_SIRKEL = 8;
+constexpr int SANK_ROM = 30, SKOG_ROM = 60;
+constexpr int ARBEID_BAER = 24000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
+constexpr int SANK_SKOG = 40, SANK_MINST = 4;    // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
+constexpr int ARBEID_PLANTE = 4000, TRE_VOKSER = 6 * DOGN; // et plantet tre vokser ikke om vinteren
+constexpr int SKOG_MAAL = 60;          // så mange trær holder skogvokteren i sirkelen, hvis det er plass
+constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 2;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

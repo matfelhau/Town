@@ -12,8 +12,8 @@ inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
 constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
 inline const gard::Slag Verktoy[] = {gard::Slag::Aaker, gard::Slag::Lager, gard::Slag::Hus}; // knappene nederst til høyre
 inline const TCHAR* const Verktoynavn[] = {TEXT("Field"), TEXT("Storage"), TEXT("House")};
-inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3")};
-inline const uint32 Jobbfarge[] = {0x6b7a9e, 0xd8762c, 0x7d8ca8, 0x3f9be8, 0x3fbf7a, 0xe0a92c, 0xb04cae};
-constexpr int32 KALDT = 4, FROST = 5, HJERTE = 6; // ikoner i boblene ved siden av varene
+inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4")};
+inline const uint32 Jobbfarge[] = {0x6b7a9e, 0xd8762c, 0x7d8ca8, 0x3f9be8, 0x3fbf7a, 0xe0a92c, 0xb04cae, 0xd8475a, 0x2f8f5b};
+constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 constexpr double Startlengde = 15.0;
 }
