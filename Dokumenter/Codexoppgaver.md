@@ -24,7 +24,7 @@ Kan du ikke gjøre en oppgave, skriv hvorfor i pull requesten eller i chatten, o
 | C3 | Spilltekst på engelsk | `codex/spilltekst` | ferdig, PR 68 |
 | C4 | Gamle lagringer | `codex/gamle-lagringer` | ferdig, PR 70 |
 | C5 | Bildenavn | `codex/bildenavn` | ferdig, PR 73 |
-| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | Claude tar den. Codex er ferdig med sin del i PR 80 |
+| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | levert av Claude, bygger på PR 80 |
 | C7 | Teksten i «What's new» | `codex/versjonstekst` | venter på S4, hopp over |
 | C8 | Tilfeldige handlinger | `codex/tilfeldig` | ledig |
 | C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | Claude tar den |
