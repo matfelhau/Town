@@ -59,6 +59,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Bakkebilde;
 	FSlateBrush Ark, Grunn;
+	FVector2f Arkmaal = FVector2f(2048.0f, 2048.0f); // størrelsen på ark.png, lest fra bildet
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
 	FBunke Oppe, Nede;
