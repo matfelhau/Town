@@ -89,7 +89,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | i arbeid | **Codex** |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | ferdig, PR 54 | **Codex** |
 | **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ingenting | **Codex** |
 | **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ingenting | **Codex** |
 | **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
@@ -112,7 +112,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til K6 og A3, og C1, C3, C4 og C5.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til K6 og A3, og C3, C4 og C5.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
