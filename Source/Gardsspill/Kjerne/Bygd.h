@@ -1,6 +1,7 @@
 #pragma once
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
+#include "Tall.h"
 #include <cstdint>
 #include <map>
 #include <string>
@@ -8,14 +9,15 @@
 
 namespace gard
 {
-constexpr int DOGN = 1800, NATT = 1400, TIKK = 10; // et døgn er 180 sekunder med 10 tikk i sekundet
+constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
 enum Vare : int { VED, STEIN, FISK, KAAL, VARER };
 enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal };
+enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt };
 
 struct Ting
 {
@@ -24,6 +26,7 @@ struct Ting
 	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante har vokst
 	int arbeid = 0;      // arbeid igjen på en tomt
 	int saadd = 0, vaat = 0;
+	int varme = 0;       // tikk til veden som brenner her, er brent ned
 	Slag blir = Slag::Hus;
 	int sum() const { int s = 0; for (int v : varer) s += v; return s; }
 };
@@ -42,12 +45,22 @@ struct Folk
 	int x = 0, y = 0, tx = 0, ty = 0, steg = 0, stegAlt = 0; // går fra x,y til tx,ty når steg > 0
 	Jobb jobb = Jobb::Ingen; int ox = 0, oy = 0; bool gaaDit = false;
 	int vare = -1, antall = 0, tilTomt = -1;
-	int sult = 9000, plass = 5, neste = 0;
+	int sult = tall::START_METT, plass = 5, neste = 0;
 	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
+	int sultet = 0;                 // tikk på rad helt uten metthet
+	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
+	bool kald() const { return kulde > 0 || frost > 0; }
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
+};
+
+// Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
+struct Hendelse
+{
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten } slag;
+	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 };
 
 class Bygd
@@ -57,6 +70,7 @@ public:
 	std::vector<uint8_t> vann;
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
+	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
 
 	void Start(int b, int h);                 // tomt land
@@ -76,6 +90,11 @@ public:
 	void Tikk();
 	bool Natt() const { return tikk % DOGN >= NATT; }
 	int Dag() const { return tikk / DOGN + 1; }
+	Aarstid Tid() const { return Aarstid((Dag() - 1 - nullDag) / AARSDAGER % 4); }
+	int Aar() const { return (Dag() - 1 - nullDag) / (4 * AARSDAGER) + 1; }
+	int DagerTilVinter() const;                // 0 når det er vinter
+	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
+	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt
 	int Antall(Vare v) const;                  // det som ligger på lager
 	Folk* Finn(int id);
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
@@ -83,11 +102,11 @@ public:
 	std::string Lagre() const;
 	bool Last(const std::string& s);
 
-	static int Rom() { return 150; } // av hver vare, så ved og stein aldri kan stenge maten ute
-	static int Senger() { return 4; }
+	static int Rom() { return tall::ROM; } // av hver vare, så ved og stein aldri kan stenge maten ute
+	static int Senger() { return tall::SENGER; }
 	static void Storrelse(Slag s, int& b, int& h);
 	static void Pris(Slag s, int& ved, int& stein);
-	static int Moden() { return 2400; }
+	static int Moden() { return tall::MODEN; }
 	static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
 	std::string Gjoremaal(const Folk& f) const; // hva noen gjør akkurat nå
@@ -95,7 +114,10 @@ public:
 private:
 	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	std::vector<int> avst, fra;
-	void NyMorgen();
+	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
+	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
+	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
+	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();
 	void Vandre(const Folk& f);                // avstand fra f til alle ruter

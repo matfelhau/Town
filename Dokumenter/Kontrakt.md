@@ -23,6 +23,14 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - `figur` lagres aldri som tom tekst, for lagringen deles ved mellomrom.
 - `int MatPerDag() const;` hvor mye bygda spiser per dag, og `int VedPerNatt() const;` hvor mye ved som brennes per vinternatt.
 
+## Vinteren slik den er laget (R1)
+- Alle tall som styrer vanskeligheten, ligger i `Kjerne/Tall.h` (`gard::tall`).
+- `kulde` er kalde netter på rad, og `frost` er tikk uten varme i natt. `f.kald()` er sant i begge tilfeller; bruk den til å vise at noen fryser. `sultet` er tikk på rad helt uten metthet.
+- `Ting::varme` er over 0 når det brenner ved i huset eller bålet.
+- `Vinter` og `Vaar` har `folk` lik -1 og stedet til bålet. `Dro` har navn og sted, men personen finnes ikke lenger.
+- `VedPerNatt()` er det høyeste som kan gå med, også når det ikke er vinter. `MatPerDag()` er en vanlig dag uten kulde.
+- Lagringen er `GARD3`. Et nytt felt tas med i `Alt` bak `if (versjon >= N)`, og `VERSJON` økes. `GARD2` begynner året om våren den dagen den lastes.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo

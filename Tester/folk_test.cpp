@@ -51,7 +51,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 			if (tatt.count(id)) continue;
 			if (f.jobb == Jobb::Hogg && t.slag == Slag::Tre && rom[VED] >= gir && ved(t, false)) kan = "hogge";
 			if (f.jobb == Jobb::Gruve && t.slag == Slag::Berg && rom[STEIN] >= gir && ved(t, false)) kan = "hakke stein";
-			if (f.jobb == Jobb::Dyrk && t.slag == Slag::Aaker && ved(t, true) && (!t.saadd || (t.mengde < Bygd::Moden() && !t.vaat) || (t.mengde >= Bygd::Moden() && rom[KAAL] >= gir))) kan = "dyrke";
+			if (f.jobb == Jobb::Dyrk && t.slag == Slag::Aaker && ved(t, true) && ((g.Tid() != Aarstid::Vinter && (!t.saadd || (t.mengde < Bygd::Moden() && !t.vaat))) || (t.mengde >= Bygd::Moden() && rom[KAAL] >= gir))) kan = "dyrke";
 			if (t.slag == Slag::Haug && ved(t, true)) for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && rom[v] > 0) kan = "rydde";
 			if ((f.jobb == Jobb::Bygg || f.jobb == Jobb::Baer) && t.slag == Slag::Tomt && ved(t, false))
 			{
@@ -167,6 +167,6 @@ static void Rot(uint32_t fro, int dager)
 int main()
 {
 	Hver(); Problemer(); Panel(); Nye(); printf("Enkeltprøver ferdige\n");
-	std::atomic<int> n{1}; std::vector<std::thread> t; for (int i = 0; i < 12; ++i) t.emplace_back([&] { for (int k; (k = n++) <= 48;) Rot(k, 10); alle += sjekker; }); for (auto& q : t) q.join();
+	std::atomic<int> n{1}; std::vector<std::thread> t; for (int i = 0; i < 12; ++i) t.emplace_back([&] { for (int k; (k = n++) <= 48;) Rot(k, 14); alle += sjekker; }); for (auto& q : t) q.join();
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;
 }
