@@ -4,15 +4,17 @@
 #define _CRT_SECURE_NO_WARNINGS // fopen i Visual Studio
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include "../Source/Gardsspill/Kjerne/Klang.h"
+#include "../Source/Gardsspill/Kjerne/Herjing.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <sstream>
 #include <string>
 using namespace klang;
 static int feil = 0;
 static void Krev(bool b, const std::string& s) { if (!b) { ++feil; printf("  FEIL: %s\n", s.c_str()); } }
-static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen"};
+static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl"};
 static_assert(sizeof(NAVN) / sizeof(*NAVN) == size_t(Effekt::Antall));
 
 static void Skriv(const std::string& fil, const std::vector<float>& d, int kanaler)
@@ -25,9 +27,9 @@ static void Skriv(const std::string& fil, const std::vector<float>& d, int kanal
 }
 static float Topp(const std::vector<float>& d) { float t = 0; for (float v : d) t = std::isfinite(v) ? std::max(t, std::abs(v)) : 1e9f; return t; }
 static double Snitt(const std::vector<float>& d) { double s = 0; for (float v : d) s += double(v) * v; return std::sqrt(s / double(std::max<size_t>(1, d.size()))); }
-static std::vector<float> Bakgrunn(const Omgivelser& o, float natur, float musikk, bool natt, double sekunder)
+static std::vector<float> Bakgrunn(const Omgivelser& o, float natur, float musikk, Stykke stykke, double sekunder)
 {
-	Lydbilde l(7); l.Sett(o, natur, musikk, natt); std::vector<float> d(size_t(sekunder * TAKT) * 2); l.Fyll(d.data(), int(d.size() / 2)); return d;
+	Lydbilde l(7); l.Sett(o, natur, musikk, stykke); std::vector<float> d(size_t(sekunder * TAKT) * 2); l.Fyll(d.data(), int(d.size() / 2)); return d;
 }
 
 /** Grunntonen, målt på lyden selv: hvor langt lyden må flyttes for å ligne mest på seg selv. Midten av mange korte biter. */
@@ -73,6 +75,30 @@ static void Stemmer(const std::string& mappe)
 
 }
 
+/** Et angrep på en liten bygd. Lytteren skal høre alarmen, slagene og ilden, og aldri endre slaget. */
+static void Angrepet()
+{
+	using namespace gard::herjing; int sett[int(Effekt::Antall)] = {}; int brant = 0, slag = 0;
+	for (uint32_t fro = 1; fro <= 12; ++fro)
+	{
+		const auto lag = [&] { Slag s = NyttSlag(80, 60, fro); int id = 0; for (int i = 0; i < 4; ++i) { Hus h; h.id = 100 + i; h.x = 27 + i % 2 * 9; h.y = 20 + i / 2 * 9; h.b = 5; h.h = 4; s.hus.push_back(h); } Lager l; l.id = 200; l.x = 38; l.y = 40; l.b = 4; l.h = 3; l.gods[0] = 200; s.lager.push_back(l);
+			for (int x = 20; x < 60; ++x) { Mur(s, x, 14, x == 40); Mur(s, x, 47, false); } for (int y = 15; y < 47; ++y) { Mur(s, 20, y, false); Mur(s, 59, y, false); }
+			for (int i = 0; i < 22; ++i) { Kar k; k.id = ++id; k.angriper = i >= 12; k.rolle = i < 2 ? Rolle::Vakt : Rolle::Voksen; k.x = k.angriper ? 36 + i % 10 : 24 + i * 7 % 30; k.y = k.angriper ? 1 : 34 + i % 4; k.mot = k.angriper ? 70 : 20 + i * 6; k.hjem = 100 + i % 4; s.folk.push_back(k); } Start(s, fro % 2 == 0); return s; };
+		Slag s = lag(), uten = lag(); Slaglytter l; std::vector<Lytter::Hendelse> h; bool fare = false; int horn = 0, trygt = 0;
+		for (int n = 0; n < 20000 && !s.ferdig; ++n)
+		{
+			Tikk(s); Tikk(uten); h.clear(); l.Folg(s, 40, 30, 0.1, h); fare |= l.Fare(); brant += l.Brann() > 0.1f; Krev(l.Brann() >= 0 && l.Brann() <= 1, "rar brann");
+			for (auto& e : h) { ++sett[int(e.lyd)]; horn += e.lyd == Effekt::Horn; trygt += e.lyd == Effekt::Trygt; Krev(e.styrke > 0 && e.styrke <= 1, "rar styrke i slaget"); }
+			h.clear(); l.Folg(s, 40, 30, 0.1, h); Krev(h.empty(), "pause i slaget skal ikke gi hendelser");
+		}
+		std::ostringstream a, b; Skriv(a, s); Skriv(b, uten); Krev(a.str() == b.str(), "lytteren endret slaget"); Krev(horn <= 1 && trygt <= 1, "horn mer enn én gang"); Krev(!l.Fare(), "faren gikk aldri over"); slag += fare;
+	}
+	{ Slag s = NyttSlag(30, 30, 1); Hus hus1; hus1.id = 1; hus1.x = 10; hus1.y = 10; hus1.b = hus1.h = 4; s.hus.push_back(hus1); Slaglytter l; std::vector<Lytter::Hendelse> h; l.Folg(s, 12, 12, 0.1, h); Krev(h.empty(), "et nytt slag begynner med lyd"); // et hus som brenner ned
+		s.tikk = 1; s.hus[0].brenner = true; s.hus[0].brann = 600; l.Folg(s, 12, 12, 0.1, h); Krev(h.size() == 1 && h[0].lyd == Effekt::Tent && l.Brann() > 0.5f, "huset tok fyr uten lyd"); h.clear(); s.tikk = 2; s.hus[0].brenner = false; s.hus[0].nede = true; l.Folg(s, 12, 12, 0.1, h); Krev(h.size() == 1 && h[0].lyd == Effekt::Raser && l.Brann() == 0.0f, "huset raste uten lyd"); }
+	const auto S = [&](Effekt e) { return sett[int(e)]; }; printf("  12 angrep: %d horn, %d klinger, %d støt, %d ramming, %d brudd, %d falt, %d tent, %d bøtter, %d raste, %d trygt\n", S(Effekt::Horn), S(Effekt::Klinge), S(Effekt::Stoet), S(Effekt::Ramme), S(Effekt::Gjennom), S(Effekt::Falt), S(Effekt::Tent), S(Effekt::Boette), S(Effekt::Raser), S(Effekt::Trygt));
+	Krev(slag == 12, "et angrep uten fare"); for (Effekt e : {Effekt::Horn, Effekt::Klinge, Effekt::Stoet, Effekt::Ramme, Effekt::Gjennom, Effekt::Falt, Effekt::Tent, Effekt::Trygt}) Krev(S(e) > 0, std::string(NAVN[int(e)]) + " ble aldri hørt"); Krev(brant > 0, "ilden høres ikke");
+}
+
 int main(int antall, char** arg)
 {
 	const std::string mappe = antall > 1 ? std::string(arg[1]) + "/" : "";
@@ -93,12 +119,16 @@ int main(int antall, char** arg)
 	}
 	for (size_t e = 0; e < lyder.size(); ++e) for (size_t u = 1; u < lyder[e].size(); ++u) Krev(lyder[e][u] != lyder[e][0], std::string(NAVN[e]) + ": to like utgaver");
 
-	Stemmer(mappe);
+	Stemmer(mappe); Angrepet();
 
-	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1};
-	struct { const char* navn; Omgivelser o; float natur, musikk; bool natt; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, false, 30}, {"natur-elv", elv, 0.85f, 0, false, 20}, {"natur-baal-natt", baal, 0.85f, 0, true, 25}, {"natur-natt", natt, 0.85f, 0, true, 25}, {"musikk-dag", {}, 0, 0.65f, false, 68}, {"musikk-natt", {}, 0, 0.65f, true, 50}};
-	for (auto& b : bak) { const auto d = Bakgrunn(b.o, b.natur, b.musikk, b.natt, b.s); printf("  %-16s topp %.2f, snitt %.1f dB\n", b.navn, Topp(d), 20 * std::log10(Snitt(d))); Krev(Topp(d) > 0.02f && Topp(d) < 0.95f, std::string(b.navn) + ": stille eller for høy"); if (!mappe.empty()) Skriv(mappe + b.navn + ".wav", d, 2); }
-	Krev(Topp(Bakgrunn(dag, 0, 0, false, 3)) < 0.0001f, "styrke null skal være helt stille");
+	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1}, brann{0.4f, 0, 0, 0, 0, 1};
+	struct { const char* navn; Omgivelser o; float natur, musikk; Stykke stykke; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, Stykke::Dag, 30}, {"natur-elv", elv, 0.85f, 0, Stykke::Dag, 20}, {"natur-baal-natt", baal, 0.85f, 0, Stykke::Natt, 25}, {"natur-natt", natt, 0.85f, 0, Stykke::Natt, 25}, {"musikk-dag", {}, 0, 0.65f, Stykke::Dag, 68}, {"musikk-natt", {}, 0, 0.65f, Stykke::Natt, 50}, {"musikk-forside", {}, 0, 0.65f, Stykke::Forside, 74}, {"musikk-sorg", {}, 0, 0.65f, Stykke::Sorg, 45}, {"musikk-fare", {}, 0, 0.65f, Stykke::Fare, 34}, {"natur-brann", brann, 0.85f, 0, Stykke::Dag, 15}};
+	for (auto& b : bak) { const auto d = Bakgrunn(b.o, b.natur, b.musikk, b.stykke, b.s); printf("  %-16s topp %.2f, snitt %.1f dB\n", b.navn, Topp(d), 20 * std::log10(Snitt(d))); Krev(Topp(d) > 0.02f && Topp(d) < 0.95f, std::string(b.navn) + ": stille eller for høy"); if (!mappe.empty()) Skriv(mappe + b.navn + ".wav", d, 2); }
+	// hvert biom skal høres, og ingen skal låte som skogen
+	const char* biomer[BIOMSLAG] = {"skog", "eng", "fjell", "myr", "lauvskog", "kyst", "tundra", "blomst", "kloft", "aske", "kjempe"}; std::vector<float> skogen;
+	for (int i = 0; i < BIOMSLAG; ++i) { Omgivelser o; o.biom[i] = 1; o.skog = i == 0 || i == 4 || i == 10 ? 0.9f : i == 3 || i == 7 ? 0.3f : 0.05f; o.vann = i == 5 ? 0.8f : i == 3 ? 0.3f : 0; const auto d = Bakgrunn(o, 0.85f, 0, Stykke::Dag, 14); printf("  biom %-11s topp %.2f, snitt %.1f dB\n", biomer[i], Topp(d), 20 * std::log10(Snitt(d))); Krev(Topp(d) > 0.02f && Topp(d) < 0.6f && Snitt(d) > 0.002, std::string(biomer[i]) + ": stille eller for høy"); if (i == 0) skogen = d; else Krev(d != skogen, std::string(biomer[i]) + " låter som skogen"); if (!mappe.empty()) Skriv(mappe + "biom-" + biomer[i] + ".wav", d, 2); }
+	{ Omgivelser o = dag; Lydbilde l(5); std::vector<float> d(size_t(TAKT) * 2); double hoyest = 0; for (int s = 0; s < 40; ++s) { l.Sett(o, 0.5f, 0.65f, Stykke(s * 7 % int(Stykke::Antall))); l.Fyll(d.data(), TAKT); hoyest = std::max(hoyest, double(Topp(d))); } Krev(hoyest < 0.95 && hoyest > 0.05, "hyppige bytter av musikk"); }
+	Krev(Topp(Bakgrunn(dag, 0, 0, Stykke::Dag, 3)) < 0.0001f, "styrke null skal være helt stille");
 
 	// Én hel dag og natt i en ekte bygd, med arbeid. Lytteren skal merke alt, men aldri endre bygda
 	gard::Bygd g, uten; g.NyDal(7); uten.NyDal(7); double kx = 20, ky = 17; for (auto& [id, t] : g.ting) if (t.slag == gard::Slag::Baal) { kx = t.x + 0.5; ky = t.y + 0.5; }
@@ -110,7 +140,7 @@ int main(int antall, char** arg)
 	{
 		if (n % 10 == 0) { g.Tikk(); uten.Tikk(); }
 		h.clear(); l.Folg(g, kx, ky, 0.01, n * 0.01, h); for (auto& e : h) { ++sett[int(e.lyd)]; Krev(e.styrke > 0 && e.styrke <= 1.5f, "rar styrke"); }
-		lyd.Sett(l.Rundt(), 0.85f, 0.65f, g.Natt()); std::vector<float> d(size_t(BIT) * 2); const auto t0 = std::chrono::steady_clock::now(); lyd.Fyll(d.data(), BIT); lydms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+		lyd.Sett(l.Rundt(), 0.85f, 0.65f, g.Natt() ? Stykke::Natt : Stykke::Dag); std::vector<float> d(size_t(BIT) * 2); const auto t0 = std::chrono::steady_clock::now(); lyd.Fyll(d.data(), BIT); lydms += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 		spor.insert(spor.end(), d.begin(), d.end());
 	}
 	const auto S = [&](Effekt e) { return sett[int(e)]; };

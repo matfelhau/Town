@@ -7,7 +7,7 @@
 
 class UAudioComponent;
 class USoundWaveProcedural;
-namespace gard { class Bygd; }
+namespace gard { class Bygd; namespace herjing { struct Slag; } }
 
 /** Samme rekkefølge som klang::Effekt i Kjerne/Klang.h, som forklarer lydene. */
 enum class ELyd : uint8
@@ -16,6 +16,9 @@ enum class ELyd : uint8
 	Hogg, Hakke, Hamre, Plask, Grav,
 	Knak, Trefall, Plukk, Spis, Fottrinn,
 	Maal, Ferdig, NyDag, Kveld, Velkommen,
+	Kurv, Planting, Gruvehakke, Ambolt, Blasebelg,
+	Horn, Klinge, Stoet, Ramme, Gjennom, Falt, Trygt,
+	Tent, Boette, Raser, Farvel, Sorgklokke, Ulvehyl,
 	Antall
 };
 
@@ -32,6 +35,12 @@ public:
 	void Spill(ELyd Lyd, float Styrke = 1.0f);
 	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising, stemmer og trær som faller. Kalles hvert bilde. Kamera er i ruter, og Tid er klokka som også styrer munnen til dem som prater. */
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid);
+	/** Et angrep på kartet: alarm, slag, brann og egen musikk. Kalles hvert bilde slaget varer, rett før Folg. Hjorne er ruten på kartet der utsnittet til slaget begynner. */
+	void Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt);
+	/** Forsidens musikk, med litt skog bak. Kalles hvert bilde i stedet for Folg. */
+	void Forside();
+	/** Begravelse: klokken slår, og bygda får en stille melodi en stund. Kalles én gang. */
+	void Sorg(float Sekunder = 48.0f);
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 
@@ -45,6 +54,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Bakgrunnstemme;
 	UPROPERTY() TObjectPtr<USoundWaveProcedural> Bakgrunnbolge;
 	TSharedPtr<FLydbilde> Bakgrunn;
+	float Sorgtid = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
 	TArray<double> Ledig; // når hver stemme er ferdig
 	TArray<TArray<TArray<int16>>> Ferdige; // utgavene av hver lyd
 	TArray<double> SistSpilt;

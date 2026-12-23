@@ -3,10 +3,12 @@
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
+#include "Async/ParallelFor.h"
 #include "HAL/PlatformTime.h"
 #include "Sound/SoundWaveProcedural.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Herjing.h"
 #include "Kjerne/Klang.h"
 
 static_assert(static_cast<int32>(ELyd::Antall) == static_cast<int32>(klang::Effekt::Antall), "ELyd og klang::Effekt skal ha de samme lydene");
@@ -22,6 +24,10 @@ double Avstand(ELyd Lyd)
 	switch (Lyd)
 	{
 	case ELyd::Hogg: case ELyd::Hakke: case ELyd::Hamre: case ELyd::Plask: case ELyd::Grav: return 0.10;
+	case ELyd::Kurv: case ELyd::Planting: case ELyd::Gruvehakke: case ELyd::Ambolt: return 0.10;
+	case ELyd::Klinge: return 0.16;
+	case ELyd::Stoet: case ELyd::Falt: return 0.14;
+	case ELyd::Ramme: case ELyd::Boette: return 0.30;
 	case ELyd::Fottrinn: return 0.09;
 	case ELyd::Spis: return 0.12;
 	case ELyd::Slipp: case ELyd::Plukk: return 0.055;
@@ -34,6 +40,7 @@ struct FLydbilde
 {
 	klang::Lydbilde Bilde{static_cast<uint32>(FPlatformTime::Cycles())};
 	klang::Lytter Lytter;
+	klang::Slaglytter Slaglytter;
 	std::vector<klang::Lytter::Hendelse> Hendelser;
 };
 
@@ -43,11 +50,14 @@ void ULyd::Start()
 	if (!Stemmer.IsEmpty() || !GetOwner() || !Verden || !Verden->GetAudioDeviceRaw()) return; // uten lydkort er alt stille
 	constexpr int32 Lydene = static_cast<int32>(ELyd::Antall);
 	Ferdige.SetNum(Lydene);
-	for (int32 Nr = 0; Nr < Lydene; ++Nr) for (int32 U = 0; U < klang::Utgaver(static_cast<klang::Effekt>(Nr)); ++U)
+	ParallelFor(Lydene, [this](int32 Nr) // hver lyd har sin egen plass, så de kan regnes ut samtidig
 	{
-		TArray<int16>& Ut = Ferdige[Nr].AddDefaulted_GetRef();
-		for (const float V : klang::Lydeffekt(static_cast<klang::Effekt>(Nr), U)) Ut.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
-	}
+		for (int32 U = 0; U < klang::Utgaver(static_cast<klang::Effekt>(Nr)); ++U)
+		{
+			TArray<int16>& Ut = Ferdige[Nr].AddDefaulted_GetRef();
+			for (const float V : klang::Lydeffekt(static_cast<klang::Effekt>(Nr), U)) Ut.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
+		}
+	});
 	SistSpilt.Init(-10.0, Lydene);
 	Sistutgave.Init(0, Lydene);
 	Ledig.Init(0.0, AntallStemmer);
@@ -92,9 +102,40 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 		for (const float V : klang::Snakk(Q.stemme, Q.sliten, Q.fro)) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
 		Legg(Valgt, MoveTemp(Prover), Q.styrke);
 	}
+	klang::Omgivelser Rundt = L.Lytter.Rundt();
+	if (bSlag) Rundt.brann = L.Slaglytter.Brann();
+	Sorgtid = FMath::Max(0.0f, Sorgtid - Dt);
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
-	L.Bilde.Sett(L.Lytter.Rundt(), bMeny ? 0.35f : 0.85f, bMeny ? 0.35f : 0.65f, Fart <= 1 && Bygd.Natt());
+	const klang::Stykke Stykke = bSlag && L.Slaglytter.Fare() ? klang::Stykke::Fare : Sorgtid > 0.0f ? klang::Stykke::Sorg : Fart <= 1 && Bygd.Natt() ? klang::Stykke::Natt : klang::Stykke::Dag;
+	bSlag = false;
+	L.Bilde.Sett(Rundt, bMeny ? 0.35f : 0.85f, bMeny ? 0.35f : 0.65f, Stykke);
 	Fyll();
+}
+
+void ULyd::Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt)
+{
+	if (!Bakgrunn) return;
+	FLydbilde& L = *Bakgrunn;
+	L.Hendelser.clear();
+	L.Slaglytter.Folg(Slaget, Kamera.X - Hjorne.X, Kamera.Y - Hjorne.Y, Dt, L.Hendelser);
+	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
+	bSlag = true;
+}
+
+void ULyd::Forside()
+{
+	if (!Bakgrunn) return;
+	klang::Omgivelser Skogen;
+	Skogen.skog = 0.8f;
+	Skogen.baal = 0.35f;
+	Bakgrunn->Bilde.Sett(Skogen, 0.45f, 0.8f, klang::Stykke::Forside);
+	Fyll();
+}
+
+void ULyd::Sorg(float Sekunder)
+{
+	Spill(ELyd::Sorgklokke);
+	Sorgtid = Sekunder;
 }
 
 void ULyd::Fyll()

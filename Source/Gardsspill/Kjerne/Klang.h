@@ -1,13 +1,14 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
-// Lydeffekt lager én kort lyd, Lydbilde er naturen og musikken som går hele tiden, og Lytter ser på bygda og sier hva som skal høres.
+// Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter og Slaglytter ser på bygda og på et angrep og sier hva som skal høres.
 #include "Stemme.h"
 
 #include <cstdint>
 #include <map>
+#include <utility>
 #include <vector>
 
-namespace gard { class Bygd; }
+namespace gard { class Bygd; namespace herjing { struct Slag; } }
 
 namespace klang
 {
@@ -21,6 +22,11 @@ enum class Effekt : int
 	Plukk,                                      // noen fikk noe i hendene. Tonen stiger når det går tett
 	Spis, Fottrinn,
 	Maal, Ferdig, NyDag, Kveld, Velkommen,      // mål nådd, bygg ferdig, morgen, natt, ny innbygger
+	Kurv, Planting, Gruvehakke, Ambolt, Blasebelg, // hyttene, gruven og smia
+	Horn, Klinge, Stoet, Ramme, Gjennom, Falt, Trygt, // et angrep: alarm, slag, port som blir slått på, port som ryker, noen faller, faren er over
+	Tent, Boette, Raser,                        // et hus tar fyr, blir slukket, faller sammen
+	Farvel, Sorgklokke,                         // beskjeden om at noen er død, og begravelsen
+	Ulvehyl,
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -31,7 +37,10 @@ int Utgaver(Effekt e);
 std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
-struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f; };
+constexpr int BIOMSLAG = 11; // som gard::Biom
+struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f; float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
+
+enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Antall };
 
 struct Tilfeldig
 {
@@ -42,13 +51,13 @@ struct Tilfeldig
 	float Stoy() { return Null1() * 2.0f - 1.0f; }
 };
 
-/** Bakgrunnen: vind, bekk, bål, fugler, gresshopper og ugle, og en melodi for dagen og en for natten med stille pauser mellom. */
+/** Bakgrunnen: naturen der kameraet er, og ett musikkstykke om gangen med stille pauser mellom. */
 class Lydbilde
 {
 public:
 	explicit Lydbilde(uint32_t fro = 1);
 	/** Ønsket styrke fra 0 til 1. Alt glir mykt dit. */
-	void Sett(const Omgivelser& o, float natur, float musikk, bool nattmusikk);
+	void Sett(const Omgivelser& o, float natur, float musikk, Stykke stykke);
 	/** Lager neste bit i stereo: venstre, høyre, venstre, ... */
 	void Fyll(float* ut, int antall);
 
@@ -62,11 +71,12 @@ private:
 	void Musikken(float& v, float& h);
 	void Naturen(float& v, float& h);
 
-	Omgivelser maal, naa;
+	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, LAGENE };
+	float maal[LAGENE] = {}, naa[LAGENE] = {};
 	float maalNatur = 0.0f, maalMusikk = 0.0f, natur = 0.0f, musikk = 0.0f;
-	bool maalNatt = false, natt = false;
+	Stykke maalStykke = Stykke::Dag, stykke = Stykke::Dag;
 	Tilfeldig r;
-	Tone toner[24];
+	Tone toner[28];
 	int prove = 0, steg = 0, pause = 0; float toning = 1.0f;
 	std::vector<float> ekkoV, ekkoH; int ekkoplass = 0; float ekkoMykV = 0.0f, ekkoMykH = 0.0f;
 	float vindV = 0.0f, vindH = 0.0f, vindV2 = 0.0f, vindH2 = 0.0f, kast = 0.5f, kastMaal = 0.5f; int kastIgjen = 0;
@@ -74,6 +84,8 @@ private:
 	float glo = 0.0f, glo2 = 0.0f; Knitter knitter[4];
 	Fugl fugler[3]; int fuglVent[3] = {}; double sirissFase[2] = {}; double sirissTid[2] = {};
 	int ugleVent = 0; float ugleTid = -1.0f; double ugleFase = 0.0;
+	float hulLav[2] = {}, hulBaand[2] = {}, hulHz = 420.0f, hulMaal = 420.0f; double bolgeTid = 0.0; float bolgeV = 0.0f, bolgeH = 0.0f, bolgeMyk = 0.0f;
+	double froskTid[2] = {}, froskFase[2] = {}, bieFase = 0.0; float bieTid = 0.0f, bieSide = 0.0f, rumle = 0.0f, rumle2 = 0.0f, ild = 0.0f, ild2 = 0.0f;
 };
 
 /** Følger bygda fra bilde til bilde. Leser bare, og endrer aldri noe i reglene. */
@@ -91,10 +103,25 @@ public:
 	const Omgivelser& Rundt() const { return rundt; }
 
 private:
-	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0; long long tur = -1; };
+	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0, arbeid = 0.0; long long tur = -1; };
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0;
 	Omgivelser rundt; std::vector<Replikk> replikker;
+};
+
+/** Følger et angrep fra tikk til tikk, på samme måte. Leser bare. */
+class Slaglytter
+{
+public:
+	/** kx og ky er midten av kameraet, i rutene til utsnittet slaget skjer på. */
+	void Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser);
+	float Brann() const { return brann; } // hvor mye det brenner nær kameraet, 0 til 1
+	bool Fare() const { return fare; }    // fra alarmen går eller det første slaget faller, til de snur
+
+private:
+	struct Mann { int liv = 0; bool oppe = false; double neste = 0.0; }; struct Bygg { bool brenner = false, nede = false; };
+	std::map<std::pair<int, bool>, Mann> folk; std::map<int, Bygg> hus;
+	int sistTikk = -1, mur = -1; bool alarm = false, snur = false, ferdig = false, kjent = false, fare = false; float brann = 0.0f; double tid = 0.0, nesteMur = 0.0;
 };
 }
