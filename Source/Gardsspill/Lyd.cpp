@@ -139,6 +139,22 @@ bool ULyd::Si(const std::vector<float>& Replikk, float Styrke)
 	return true;
 }
 
+void ULyd::Nullstill()
+{
+	Regn = Storm = Sorgtid = Festtid = Byliv = 0.0f;
+	bSlag = false;
+	if (!Bakgrunn) return;
+	FLydbilde& L = *Bakgrunn;
+	const auto Beholdt = L.Lytter.forhold;
+	L.Lytter = klang::Lytter();
+	L.Lytter.forhold = Beholdt;
+	L.Slaglytter = klang::Slaglytter();
+	L.Flokk = klang::Flokk();
+	L.Hverdag = klang::Hverdag();
+	L.Dyrene.clear();
+	L.Dagen.clear();
+}
+
 void ULyd::Forside()
 {
 	if (!Bakgrunn) return;

@@ -267,7 +267,7 @@ class UAudioComponent : public USceneComponent { public: uint8 bAutoDestroy : 1,
 #include "Components/AudioComponent.h"
 #define INDEFINITELY_LOOPING_DURATION 10000.0f
 enum ESoundGroup { SOUNDGROUP_Default, SOUNDGROUP_Effects, SOUNDGROUP_UI, SOUNDGROUP_Music, SOUNDGROUP_Voice }; enum class EVirtualizationMode : uint8 { Disabled, PlayWhenSilent, Restart };
-class USoundWave : public USoundBase { public: int32 NumChannels; float Duration; ESoundGroup SoundGroup; uint8 bLooping : 1; EVirtualizationMode VirtualizationMode; void SetSampleRate(uint32 V); static UClass* StaticClass(); };
+class USoundWave : public USoundBase { public: int32 NumChannels; float Duration; ESoundGroup SoundGroup; uint8 bLooping : 1; EVirtualizationMode VirtualizationMode; uint32 Takt; double Slutt; /* når køen er tom */ void SetSampleRate(uint32 V); static UClass* StaticClass(); };
 class USoundWaveProcedural : public USoundWave { public: void QueueAudio(const uint8* D, const int32 N); void ResetAudio(); int32 GetAvailableAudioByteCount(); static UClass* StaticClass(); };
 //@ HighResScreenshot.h
 #include "CoreMinimal.h"

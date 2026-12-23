@@ -46,6 +46,8 @@ public:
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid);
 	/** Et angrep på kartet: alarm, slag, brann og egen musikk. Kalles hvert bilde slaget varer, rett før Folg. Hjorne er ruten på kartet der utsnittet til slaget begynner. */
 	void Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt);
+	/** Glemmer bygda som var: fest, sorg, vær, dyr og alt som ventet på å høres. Kalles når skjermen gjøres klar for en annen bygd. Styrken og Forhold blir stående. */
+	void Nullstill();
 	/** Forsidens musikk, med litt skog bak. Kalles hvert bilde i stedet for Folg. */
 	void Forside();
 	/** Begravelse: klokken slår, og bygda får en stille melodi en stund. Kalles én gang. */

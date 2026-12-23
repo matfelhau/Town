@@ -260,7 +260,7 @@ UWorld* UObject::GetWorld() const { return Verden; }
 UObject* UObject::GetOuter() const { return Eier; }
 UGameViewportClient* UWorld::GetGameViewport() const { return Utsikt; }
 APlayerController* UWorld::GetFirstPlayerController() const { return Spiller; }
-FAudioDevice* UWorld::GetAudioDeviceRaw() const { return nullptr; } // uten lydkort, så lyden er stille
+FAudioDevice* UWorld::GetAudioDeviceRaw() const { static int32 Kort; return reinterpret_cast<FAudioDevice*>(&Kort); }
 bool UWorld::IsGameWorld() const { return true; }
 UWorld* FWorldContext::World() const { return Verden; }
 UEngine* GEngine = new UEngine();
@@ -293,14 +293,28 @@ void UGameUserSettings::SetScreenResolution(FIntPoint) {}
 FIntPoint UGameUserSettings::GetDesktopResolution() const { return {1920, 1080}; }
 void UGameUserSettings::ApplyResolutionSettings(bool) {}
 void UGameUserSettings::SaveSettings() {}
-// lyden regnes ut, men spilles ikke
+// Lyden spilles ikke, men køene tømmes i takt med tiden. Med -Lydfil=<fil.wav> skrives alt som ville vært hørt, i to kanaler
+namespace { FString Lydfil; std::vector<float> Opptak; double Lydstart = 0.0; constexpr int32 OPPTAK = 24000; }
 void UAudioComponent::SetSound(USoundBase*) {}
 void UAudioComponent::Play(float) {}
 bool UAudioComponent::IsPlaying() const { return true; }
-void USoundWave::SetSampleRate(uint32) {}
-void USoundWaveProcedural::QueueAudio(const uint8*, const int32) {}
-void USoundWaveProcedural::ResetAudio() {}
-int32 USoundWaveProcedural::GetAvailableAudioByteCount() { return 0; }
+void USoundWave::SetSampleRate(uint32 V) { Takt = V; }
+void USoundWaveProcedural::QueueAudio(const uint8* D, const int32 N)
+{
+	const int32 Antall = N / 2 / NumChannels; Slutt = FMath::Max(Slutt, Klokka); const int64 Fra = int64((Slutt - Lydstart) * OPPTAK); Slutt += double(Antall) / Takt; if (Lydfil.IsEmpty()) return;
+	const int64 Ut = int64(double(Antall) * OPPTAK / Takt); if (int64(Opptak.size()) < (Fra + Ut) * 2) Opptak.resize(size_t(Fra + Ut) * 2); const int16* P = reinterpret_cast<const int16*>(D);
+	for (int64 I = 0; I < Ut; ++I) { const int64 J = I * Takt / OPPTAK * NumChannels; Opptak[size_t(Fra + I) * 2] += P[J] / 32768.0f; Opptak[size_t(Fra + I) * 2 + 1] += P[J + NumChannels - 1] / 32768.0f; }
+}
+void USoundWaveProcedural::ResetAudio() { Slutt = 0.0; }
+int32 USoundWaveProcedural::GetAvailableAudioByteCount() { return Slutt > Klokka ? int32((Slutt - Klokka) * Takt) * 2 * NumChannels : 0; }
+namespace
+{
+void SkrivWav()
+{
+	std::string T; const auto Le = [&](uint32 V, int B) { for (int I = 0; I < B; ++I) T += char(V >> (8 * I)); }; const uint32 N = uint32(Opptak.size() * 2);
+	T += "RIFF"; Le(36 + N, 4); T += "WAVEfmt "; Le(16, 4); Le(1, 2); Le(2, 2); Le(OPPTAK, 4); Le(OPPTAK * 4, 4); Le(4, 2); Le(16, 2); T += "data"; Le(N, 4); for (const float V : Opptak) Le(uint32(uint16(int16(FMath::Clamp(V, -1.0f, 1.0f) * 32767.0f))), 2); Skrivfil(*Lydfil, T.data(), T.size());
+}
+}
 
 // Kjor <rot av repoet> <mappe til lagring> <valgene til spillet>. Svarer 0 når selvtesten er grønn, som spillet selv
 int main(int N, char** V)
@@ -308,7 +322,7 @@ int main(int N, char** V)
 	if (N < 3) { std::fprintf(stderr, "Bruk: Kjor <rot> <mappe> [valg som i Unreal]\n"); return 2; }
 	Rot = UTF8_TO_TCHAR(V[1]); Lagret = UTF8_TO_TCHAR(V[2]); for (int I = 3; I < N; ++I) Linje += FString(TEXT(" ")) + UTF8_TO_TCHAR(V[I]);
 	FString T; if (FParse::Value(*Linje, TEXT("ResX="), T)) Vindu.X = FCString::Atoi(*T); if (FParse::Value(*Linje, TEXT("ResY="), T)) Vindu.Y = FCString::Atoi(*T);
-	double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
+	Lydstart = Klokka; FParse::Value(*Linje, TEXT("Lydfil="), Lydfil); double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
 	Verden = new UWorld(); Utsikt = new USkogvindu(); ASkog* S = new ASkog(); Spiller = S; for (const TFunction<void()>& F : Ventende()) F();
 	S->BeginPlay();
 	for (int64 Bilde = 0; !bSlutt; ++Bilde)
@@ -318,5 +332,5 @@ int main(int N, char** V)
 		const FSlateWindowElementList U = Mal(*Flaten.Get()); if (Foto.IsEmpty()) continue;
 		if (!SkrivPng(*Foto, Fremkall(U).GetData(), int32(Vindu.X), int32(Vindu.Y))) { UE_LOG(LogTemp, Error, TEXT("Fikk ikke skrevet bildet %s"), *Foto); Svar = 4; } Foto.Reset();
 	}
-	S->EndPlay(EEndPlayReason::Quit); std::fflush(stdout); std::_Exit(Svar);
+	S->EndPlay(EEndPlayReason::Quit); if (!Lydfil.IsEmpty()) SkrivWav(); std::fflush(stdout); std::_Exit(Svar);
 }
