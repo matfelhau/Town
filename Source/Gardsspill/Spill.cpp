@@ -353,7 +353,9 @@ void ASkog::Slipp()
 	{
 		const FIntPoint Q = Byggested(DraSlag, Mus); bool bGikk = false;
 		if (DraSlag == Slag::Aaker) { for (int32 I = 0; I < 6; ++I) bGikk |= Bygd.Bygg(DraSlag, Q.X + I % 3, Q.Y + I / 3) >= 0; } else bGikk = Bygd.Bygg(DraSlag, Q.X, Q.Y) >= 0;
-		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); if (!bGikk && bBaerer) Dra = EDra::Bygg; // var det ikke plass, kan man prøve et annet sted
+		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); 
+		// var det ikke plass, kan man prøve et annet sted. Holder man Shift, får man en ny av samme slag
+		const bool bFlere = bTest ? bTestshift : IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift); if (bFlere || (!bGikk && bBaerer)) { Dra = EDra::Bygg; bBaerer = true; }
 	}
 }
 
