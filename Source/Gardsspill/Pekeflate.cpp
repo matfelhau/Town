@@ -85,7 +85,7 @@ bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 	const auto Bygning = [&](Slag S)
 	{
 		if (Dra == EDra::Bygg) return; int32 I = 0; while (I < UE_ARRAY_COUNT(Byggverk) - 1 && Byggverk[I].Slag != S) ++I; const auto Over = [](const FBoks& K) { return K.Sted + FVector2D(K.Str.X * 0.5, 2.0); };
-		if (Apent != EPanel::Bygg) Ut.Add({1, Over(Byggknapp())}); else if (Byggfane != Byggverk[I].Fane) Ut.Add({2, Over(Byggboks(BYGGFANE + Byggverk[I].Fane))}); else Ut.Add({3, Over(Byggboks(BYGGVERK + I))});
+		if (Apent != EPanel::Bygg) Ut.Add({1, Over(Byggknapp())}); else if (Byggfane != Byggverk[I].Fane) Ut.Add({2, Over(Byggboks(BYGGFANE + Byggverk[I].Fane))}); else Ut.Add({3, Byggboks(BYGGVERK + I).Sted + FVector2D(13, 28)}); /* i hjørnet av kortet, så fanen over kan leses */
 	};
 	switch (Bygd.maalnr)
 	{
@@ -111,7 +111,7 @@ void ASkog::TegnPeking()
 	if (Peketid >= VENTER && Peketing > 0 && !Pekelinjer.IsEmpty())
 	{
 		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
-		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
+		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); if (Pekelinjer[I].Bilde == TEXT("hjerte")) Hjerte(Q + FVector2D(7, 5), 1.0); else Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
 	}
 	// merkene ligger øverst, så boksen aldri dekker dem
 	if (Visermal >= 0 && !bKart)
