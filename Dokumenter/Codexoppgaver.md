@@ -1,6 +1,18 @@
 # Oppgaver til Codex
 
-Køen for Codex. C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md), resten her. Ta dem i rekkefølge, én gren og én pull request per oppgave. Grenen heter `codex/` og navnet i parentes. Alle oppgavene er prøver og verktøy, så de kolliderer ikke med det de andre bygger, og ingen av dem trenger Unreal.
+Køen for Codex. Alt Codex trenger, står her og i [AGENTS.md](../AGENTS.md). C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md), resten her. Ta dem i rekkefølge, én gren og én pull request per oppgave. Grenen heter `codex/` og navnet i parentes. Alle oppgavene er prøver og verktøy, så de kolliderer ikke med det de andre bygger, og ingen av dem trenger Unreal.
+
+## Slik går du fram
+
+Mathias skriver bare «ta neste oppgave». Da gjør du dette:
+
+1. Hent siste `claude/project-thread-fu2nlc`, og les denne filen på nytt.
+2. Har du en åpen pull request med en ubesvart kommentar, gjør den ferdig først. Det gjelder ikke oppgaver som er merket «Claude tar den».
+3. Ta den øverste oppgaven som er **ledig**. Lag en ny gren fra samlegrenen, og åpne pull requesten som utkast mot samlegrenen.
+4. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
+5. Begynn på punkt 1 igjen, uten å vente på svar.
+
+Kan du ikke gjøre en oppgave, skriv hvorfor i pull requesten eller i chatten, og ta den neste.
 
 ## Status
 
@@ -12,10 +24,10 @@ Køen for Codex. C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md)
 | C3 | Spilltekst på engelsk | `codex/spilltekst` | ferdig, PR 68 |
 | C4 | Gamle lagringer | `codex/gamle-lagringer` | ferdig, PR 70 |
 | C5 | Bildenavn | `codex/bildenavn` | ferdig, PR 73 |
-| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | tatt, PR 80. Les kommentaren der |
+| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | Claude tar den. Codex er ferdig med sin del i PR 80 |
 | C7 | Teksten i «What's new» | `codex/versjonstekst` | venter på S4, hopp over |
 | C8 | Tilfeldige handlinger | `codex/tilfeldig` | ledig |
-| C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | ledig |
+| C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | Claude tar den |
 | C10 | Mange år | `codex/mange-aar` | ledig |
 | C11 | Samme start, samme bygd | `codex/samme-bygd` | ledig |
 | C12 | Veifinning mot fasit | `codex/veifinning` | ledig |
