@@ -129,6 +129,14 @@ static void Skog(uint32_t fro)
 	if (fro <= 3) { std::lock_guard k(laas); printf("  Dal %u: %d trær først, minst %d, til slutt %d gamle og %d unge. %d hogd og %d plantet på fem år\n", fro, flest, minst, s.gamle, s.unge, hogd, plantet); }
 }
 
+// Om vinteren kan ingenting plantes. Da skal skogvokterne slutte å hogge før skogen er borte, også når hytta tømmes hele tiden
+static void Vinterhogst()
+{
+	Bygd g = Land(100); const int h = g.NyTing(Slag::Skogvokterhytte, HX, HY, 3, 2), foer = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk("F" + std::to_string(i), HX + i, HY + 3); g.GiOppgave(id[i], HX, HY); }
+	g.tikk = 3 * AARSDAGER * DOGN; for (int i = 0; i < 2 * DOGN + 1000; ++i) { if (i % 100 == 0) { Fyll(g); g.brukt[VED] += g.ting[h].varer[VED]; g.ting[h].varer[VED] = 0; } g.Tikk(); } Se(g, "vinterhogst");
+	const int igjen = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; Krev(igjen < foer && igjen >= foer / 3, "vinterhogst: " + std::to_string(igjen) + " av " + std::to_string(foer) + " trær igjen"); Krev(Tell(g, Slag::Plante) == 0, "vinterhogst: plantet om vinteren"); for (int i : id) Krev(Tekst(*g.Finn(i), Grunn::SkogVokser), "vinterhogst: skal si at skogen må vokse");
+}
+
 // Et plantet tre er lite, kan ikke hogges, står stille om vinteren, og blir et vanlig tre
 static void Plante()
 {
@@ -160,7 +168,7 @@ static void Rot(uint32_t fro)
 
 int main()
 {
-	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); printf("Enkeltprøver ferdige\n");
+	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); Vinterhogst(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 52;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
 	{ // farten på det store kartet med to skogvokterhytter
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; int satt = 0; for (int d = 6; d < 30 && satt < 2; ++d) if (g.KanBygge(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9))) { const int h = g.NyTing(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9), 3, 2); (void)h; ++satt; }

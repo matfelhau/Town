@@ -4,6 +4,7 @@
 #include "Familie.h"
 #include "Kart.h"
 #include "Tall.h"
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <string>
@@ -73,6 +74,9 @@ struct Arbeidsplass
 };
 struct Skogtall { int gamle = 0, unge = 0; }; // trær som kan hogges, og plantede som vokser
 
+// En ting som er ny (fra er -1), borte (til er -1) eller blitt noe annet. Den som følger med, husker hvor langt i loggen den har lest, se Bygd::Endret
+struct Endring { int id, fra, til, x, y; };
+
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
@@ -111,6 +115,7 @@ public:
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
 	static const Arbeidsplass* Plassen(Jobb j);
+	static bool Vegger(Slag s) { return s == Slag::Hus || Plassen(s); } // bygninger ingen går gjennom
 	static bool Rekker(Slag s, int x, int y, int a, int b); // er ruten a,b i sirkelen til en hytte på x,y?
 	Skogtall Skogen(Slag s, int x, int y) const; // trærne i sirkelen, også før hytta er bygget
 	std::vector<int> Arbeidere(int id) const;  // hvem som jobber i hytta
@@ -131,6 +136,9 @@ public:
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H; } // om noen har sett ruten. Hele kartet til U2 er inne
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
+	// Går gjennom det som er endret siden sist. sett er hvor langt man har lest, -1 første gang. Gir false når noe er mistet, og da må man se på alt på nytt
+	template <class F> bool Endret(long long& sett, F gjor) const { const long long fra = sett; sett = endretNr + (long long)(endret.size()); if (fra < endretNr || fra > sett) return false; for (size_t i = size_t(fra - endretNr); i < endret.size(); ++i) gjor(endret[i]); return true; }
+	const std::vector<int>& Alle(Slag s) const { return etter[int(s)]; } // id-ene til alt av et slag, uten å gå over hele kartet. Tom for trær og berg, for dem er det for mange av
 	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
 	std::string Lagre() const;
 	bool Last(const std::string& s);
@@ -148,8 +156,15 @@ public:
 private:
 	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	std::vector<uint8_t> dekket;               // hvor mange ting som ligger på ruten
-	std::vector<int> avst; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1
-	std::vector<int> koe[8];                   // rutene Vandre har igjen, etter avstand
+	// Leten etter vei, se Vei.cpp. Den går bare så langt ut som den som spør, trenger
+	mutable std::vector<int> avst, rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
+	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
+	mutable std::vector<int> omr, omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
+	std::vector<int> etter[int(Slag::Plante) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
+	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
+	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
+	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
+	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
@@ -159,9 +174,10 @@ private:
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
-	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t); // én ting: ny, borte, eller med nytt slag
-	void Vandre(const Folk& f);                // avstand fra f til alle ruter
-	std::vector<uint8_t> Herfra(const std::vector<uint8_t>& vegg, int start) const; // rutene som kan nås til fots
+	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
+	void Vandre(const Folk& f);                // begynner å lete fra f
+	std::vector<uint8_t> Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
+	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
 	std::vector<int> VedBaalet(const std::vector<uint8_t>& vegg) const;
 	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
@@ -173,7 +189,7 @@ private:
 	int Mangler(const Ting& tomt, int vare, const Folk& f) const;
 	int IHytta(const Ting& h, const Folk& f) const; // plass igjen i hytta, etter det arbeiderne der har planlagt
 	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
-	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f);
+	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
@@ -182,4 +198,17 @@ private:
 	void Dropp(int x, int y, int vare, int n); int NaermesteFri(int x, int y, bool utenTing) const;
 	static int Gir(Jobb j, int& vare);
 };
+
+// Ser i større og større firkanter. Er flere like nær, velges den første på kartet
+template <class F> int Bygd::Naermest(int x, int y, F god) const
+{
+	int best = -1, d = 1 << 29;
+	for (int k = 0; k <= std::max(B, H) && k * k <= d; ++k)
+	{
+		const auto prov = [&](int a, int b) { if (a < 0 || b < 0 || a >= B || b >= H) return; const int r = b * B + a, q = (a - x) * (a - x) + (b - y) * (b - y); if ((q < d || (q == d && r < best)) && god(r)) { d = q; best = r; } };
+		for (int a = x - k; a <= x + k; ++a) { prov(a, y - k); if (k) prov(a, y + k); }
+		for (int b = y - k + 1; b < y + k; ++b) { prov(x - k, b); prov(x + k, b); }
+	}
+	return best;
+}
 }

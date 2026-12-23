@@ -44,7 +44,7 @@ int Bygd::IHytta(const Ting& h, const Folk& f) const
 int Bygd::FinnHytte(const Folk& f) const
 {
 	const Arbeidsplass* a = Plassen(f.jobb); int best = -1, bd = UENDELIG; if (!a) return best;
-	for (auto& [id, t] : ting) if (t.slag == a->slag) if (const int r = Naa(t); r >= 0 && avst[r] < bd && int(Arbeidere(id).size()) < a->folk) { bd = avst[r]; best = id; }
+	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && avst[r] < bd && int(Arbeidere(id).size()) < a->folk) { bd = avst[r]; best = id; }
 	return best;
 }
 
@@ -125,13 +125,16 @@ bool Bygd::TilHytta(Folk& f)
 	Plan p; p.gjor = Gjor::Lever; p.jobb = f.jobb; p.maal = h.id; p.rute = r; return Sett(f, p);
 }
 
+// Alt det går an å spise av, etter id
+std::vector<int> Bygd::Matsteder() const { auto u = Varesteder(); const auto& h = Alle(Slag::Sankerhytte); const auto n = std::ptrdiff_t(u.size()); u.insert(u.end(), h.begin(), h.end()); std::inplace_merge(u.begin(), u.begin() + n, u.end()); return u; }
+
 // Budet tar den fulleste hytta først. noe: det ligger varer der, men lageret har ikke plass
 bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 {
 	Plan best; int fullest = -1, bd = UENDELIG;
-	for (auto& [id, t] : ting)
+	for (const Arbeidsplass& p : PLASSER) for (int id : Alle(p.slag))
 	{
-		const Arbeidsplass* a = Plassen(t.slag); if (!a || Unngaas(f, id)) continue;
+		const Arbeidsplass* a = &p; const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
 		const int l = Ledig(t, a->vare, f), r = Naa(t); if (l <= 0 || r < 0 || (bareFulle && a->rom - l >= a->gir)) continue;
 		if (l < std::min(f.plass, tall::BUD_MINST) && !Arbeidere(id).empty() && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter)) continue; // vent til turen er verdt det
 		const int n = std::min({l, f.plass, Plass(f, a->vare)}); if (n <= 0) { noe = true; continue; }
