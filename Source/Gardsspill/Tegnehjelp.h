@@ -50,6 +50,8 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
 };
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
+inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest")}; // samme rekkefølge som Biom
+static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);
 constexpr double Startlengde = 15.0;
 // Tiden på dagen, uansett hvor lang dagen er: 0 om morgenen, 1400 når natten kommer og 1800 når den er over
 inline double Klokke(double Tikk) { const double T = FMath::Fmod(Tikk, static_cast<double>(gard::DOGN)); return T < gard::NATT ? T * 1400.0 / gard::NATT : 1400.0 + (T - gard::NATT) * 400.0 / (gard::DOGN - gard::NATT); }

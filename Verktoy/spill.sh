@@ -20,6 +20,6 @@ if [[ " $* " == *" -Ytelse "* ]]; then
 else
 	until Ta "$PLASS-1.lock" || Ta "$PLASS-2.lock" || Ta "$PLASS-3.lock"; do sleep 2; done
 fi
-timeout ${TID:-280} "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproject" -game -RenderOffscreen -windowed -ResX=$B -ResY=$H -ForceRes -Selvtest -Bildemappe="$P/Saved/$M" -abslog="$P/Saved/$L.log" -unattended -nosplash -nosound "$@"; K=$?
+timeout ${TID:-280} "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproject" -game -Multiprocess -RenderOffscreen -windowed -ResX=$B -ResY=$H -ForceRes -Selvtest -Bildemappe="$P/Saved/$M" -abslog="$P/Saved/$L.log" -unattended -nosplash -nosound "$@"; K=$?
 echo "$L: exit $K"; grep -aE "SELVTEST FEIL|SELVTEST FERDIG|SELVTEST TALL|YTELSE|MANGLER|Fatal|Assert" "Saved/$L.log" | sed 's/.*Display: //' | cut -c1-260
 exit $K
