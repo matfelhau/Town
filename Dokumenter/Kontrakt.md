@@ -46,12 +46,12 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 ## Landet som vokser slik det er laget (U2)
 - `NyVerden(fro, 41)` starter en verden med ramme på 41 x 41 felt, og startområdet i midten. `NyVerden(fro)` er som før: 144 x 102 ruter der alt er kjent. `Vokser()` skiller dem. Koden ligger i `Kjerne/Land.cpp`.
 - **Tegn og klikk bare på det som er `Kjent`.** Ukjent land kan ha ting i seg, eller ikke være laget ennå, og da er ruten skog uten vann. Gå aldri over hele rammen: finn rutene fra det kameraet ser.
-- Ukjent land er stengt for alle, så `Fri` er usann der. Folk ser 11 ruter rundt seg når de går, og 24 ruter rundt bålet er kjent fra starten.
+- Ukjent land er stengt for alle, så `Fri` er usann der. Hytter kan ikke settes der, og `Skogen` teller bare trær noen har sett. Folk ser 11 ruter rundt seg når de går, og 24 ruter rundt bålet er kjent fra starten.
 - `Jobb::Utforsk` («Explore») gis med `GiJobb`, eller med `GiOppgave` på en ukjent rute. Da går personen mot stedet. Den som utforsker, er hjemme igjen før natten.
 - Nye grunner: `AltSett`, `ForLangt` og `ForSent`.
 - `Hendelse::Land` kommer første gang noen ser et biom. `biom` sier hvilket, `folk` hvem som så det, og `x, y` hvor.
 - Høyst ett felt lages i hvert tikk, på hovedtråden. Alle ting i det kommer i `Endret` som nye.
-- Lagringen er `GARD8`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
+- Lagringen er `GARD9`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
 
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
