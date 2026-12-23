@@ -33,12 +33,27 @@ Minnet er ikke problemet: en bygd med 81 felt bruker 7 MB, og 51 MB i en ramme p
 | 81 felt, 100 folk | 8,9 ms | 0,05 ms | 345 ms | 7,9 ms |
 | 81 felt i ramme 41 x 41, 30 folk | 3,3 ms | 0,02 ms | 89 ms | 5,8 ms |
 
+## Målt på skjermen
+Tid per bilde i snitt med 81 felt. «Etter» er med R7 og R8, og ett spill om gangen. «Før» ble målt mens andre prøver gikk.
+
+| Utsnitt | 1920 x 1080 før | etter | 5120 x 1440 før | etter |
+| --- | --- | --- | --- | --- |
+| 30 folk, vanlig | 28,5 ms | 2,7 ms | 29,6 ms | 3,7 ms |
+| 30 folk, langt ute om vinteren | 32,2 ms | 6,1 ms | 44,5 ms | 9,6 ms |
+| 100 folk, vanlig | 78,9 ms | 3,2 ms | 97,0 ms | 4,9 ms |
+| 100 folk, langt ute om vinteren | 88,8 ms | 7,1 ms | 107,0 ms | 12,0 ms |
+
+Skjermkortet bruker under 1 ms. Tiden går til å regne ut hva som skal tegnes.
+
 ## Det som gjenstår
+- `Flate.cpp` går fortsatt gjennom alle ting i hvert bilde to steder. Bruk `Bygd.Alle(...)`.
 - **Lagring** tar 120 til 200 ms med 81 felt og 0,7 til 1,1 sekund med hele rammen, og skjer hver ny dag. Lagre bare kjente felt, og skriv i bakgrunnen fra en kopi. Kopien tar 4 til 8 ms (7 til 13 i rammen).
 - `Last` avviser kart over 512 x 512, så rammen på 41 x 41 kan ikke lastes ennå.
 - Med hele rammen er den verste tikken over målet.
-- Å lage et nytt felt er ikke målt.
+- Å lage et nytt felt tar 1,9 ms i snitt og 3,3 ms på det verste på PC-en. Å sette det inn i bygda er ikke målt.
 
 ## Slik prøver du
 - `Verktoy/regler.sh` kjører alle regelprøvene samtidig, og folk med de to kjente feilene. Det tar rundt ett minutt.
+- `Verktoy/ytelse.sh` måler selve spillet i to skjermstørrelser, uten synlig vindu. Med `-Krav` feiler den når målene ikke holdes.
+- `Verktoy/spill.sh` kjører ett spill om gangen på maskinen, med en felles lås.
 - `Tester/ytelse.bat kort` måler reglene. Med `krav` feiler den når målet ikke holdes. Er avtrykket likt før og etter en endring, spiller folk helt likt.

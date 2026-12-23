@@ -4,6 +4,7 @@
 cd "$(dirname "$0")/.." || exit 1
 P=$(pwd -W); UE="C:/Users/mathi/Epic Games/UE_5.9/Engine"; LAAS="$P/../spill-kjorer.lock"; L=$1; M=$2; B=$3; H=$4; shift 4; mkdir -p "Saved/$M"
 Lever() { [ -n "$1" ] && tasklist //FI "PID eq $1" //NH 2>/dev/null | grep -q " $1 "; }
+sleep 10 # så andre som venter, slipper til mellom kjøringene
 MIN=$(cat /proc/$$/winpid)
 until (set -C; echo "$(basename "$P") $MIN" > "$LAAS") 2>/dev/null; do
 	E=$(cat "$LAAS" 2>/dev/null); N=$(grep -oE "[0-9]+" <<< "$E" | tail -1)

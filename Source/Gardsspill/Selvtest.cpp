@@ -1,5 +1,6 @@
 // Spiller åpningen med en liksommus: klikker på folk og drar bygninger slik en spiller gjør, og tar bilder. Kjøres med -Selvtest
 #include "Spill.h"
+#include "Utvikler.h"
 
 #include "HAL/FileManager.h"
 #include "HighResScreenshot.h"
@@ -18,6 +19,7 @@ void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bil
 void ASkog::LagTest()
 {
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
+	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	const auto Skjerm = [this](double X, double Y) { return (FVector2D(X, Y) * R - Kamera) * Zoom + Vindu * 0.5; };
 	const auto Finn = [this](const char* N) -> Folk* { for (Folk& F : Bygd.folk) if (F.navn == N) return &F; return nullptr; };
 	const auto Naer = [this](Slag S, FVector2D Til) -> const Ting* { const Ting* Best = nullptr; double D = 1e9; for (auto& [Id, T] : Bygd.ting) { const double A = FVector2D::Distance(FVector2D(T.x, T.y), Til); if (T.slag == S && A < D) { D = A; Best = &T; } } return Best; };
@@ -118,6 +120,10 @@ void ASkog::LagTest()
 		Steg.Add([=, this] { int B, H; Bygd::Storrelse(Slag::Hus, B, H); const FVector2D M = Plass(Slag::Hus); const int32 X = FMath::RoundToInt(M.X - B * 0.5), Y = FMath::RoundToInt(M.Y - H * 0.5); Bygd.NyTing(Slag::Hus, X, Y, B, H); Sjekk(TEXT("huset ble satt opp"), Bygd.Last(Bygd.Lagre()));
 			Folk& F = *Finn("Bo"); F.x = F.tx = X + 1; F.y = F.ty = Y - 1; F.steg = 0; F.bane.clear(); F.plan = Plan(); F.fritid = Fritid::Staa; Fart = 0; Kameramal = M * R; return true; }); Vent(1.0);
 		Steg.Add([=, this] { Sjekk(TEXT("den bak huset vises med omriss"), Skjult(Vis.Find(Finn("Bo")->id)->Sted) && Bakhus > 0); return true; }); Ta(TEXT("22b_bak_huset"));
+		// et hus som ville stengt veien: en stripe land med Ned på den andre siden. Rutene er røde, og boblen sier hvorfor
+		TSharedRef<std::string> Spart = MakeShared<std::string>(); Steg.Add([=, this] { *Spart = Bygd.Lagre(); Bygd.Start(60, 40); for (int32 I = 0; I < 60 * 40; ++I) Bygd.vann[I] = I / 60 < 18 || I / 60 > 20; Bygd.NyTing(Slag::Baal, 18, 19); Bygd.NyTing(Slag::Lager, 21, 18, 3, 2); Bygd.NyFolk("Bo", 20, 20); Bygd.NyFolk("Ned", 38, 19); Nullstill(false); Fart = 0; Kamera = Kameramal = FVector2D(30, 19) * R; Dra = EDra::Bygg; DraSlag = Slag::Hus; return true; });
+		Steg.Add([=, this] { Mus = Skjerm(30, 19.5); return Stegtid > 1.0; }); Ta(TEXT("22d_stenger_veien"));
+		Steg.Add([=, this] { const FIntPoint Q = Byggested(Slag::Hus, Mus); Sjekk(TEXT("huset ville stengt veien"), Bygd.Hindring(Slag::Hus, Q.X, Q.Y) == Byggfeil::Stenger); const size_t For = Bygd.ting.size(); Slipp(); Sjekk(TEXT("huset blir ikke satt opp"), Bygd.ting.size() == For); const bool bLastet = Bygd.Last(*Spart); Nullstill(false); Fart = 0; Sjekk(TEXT("bygda er tilbake"), bLastet); return true; });
 		Steg.Add([=, this] { static const char* N[] = {"Rosa", "Tor", "Edda", "Finn", "Liv", "Sam", "Una", "Jo", "Leo", "Kai", "Nils", "Mira", "Freya", "Noor", "Signe", "Yara", "Astrid", "Erik", "Omar", "Mateo"}; int32 Nr = 0;
 			for (int32 Y = 12; Y < 24; ++Y) for (int32 X = 14; X < 30; ++X) if (Bygd.folk.size() < 30 && (X + Y) % 3 == 0 && Bygd.Fri(X, Y) && !Bygd.Paa(X, Y)) { const int32 Id = Bygd.NyFolk(N[Nr % 20], X, Y); if (Nr % 3) Bygd.Finn(Id)->jobb = JOBBVALG[Nr % 6]; ++Nr; }
 			bool bAlle = Bygd.folk.size() == 30 && Kortsted(29).X + KB < Verktoysted(0).X; for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) bAlle &= KortUnder((Kortsted(I) + FVector2D(Kortsteg() * 0.5, KH * 0.5)) * Flateskala()) == Bygd.folk[I].id; Sjekk(TEXT("30 portretter får plass, og alle kan klikkes på"), bAlle);
