@@ -39,7 +39,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55, 56 og 66 (sorg og hevn). Koblingen kommer rett etter F1 | Claude i skyen (regler) |
-| **W4** | Gruve, smie og verktøy | `gruve-og-smie` | modulen `Smie` kan starte nå. Koblingen kommer etter F4 | Claude i skyen (håndverk) |
+| **W4** | Gruve, smie og verktøy | `gruve-og-smie` | modulen `Smie` er ferdig, PR 83. Koblingen kommer etter F4 | Claude i skyen (håndverk) |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
 | **V1** | Uvær, lyn, brann og brønn | `uvaer` | H3 | bestemmes senere |
@@ -160,7 +160,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Utseende | A2 med A3 | tegningen av A2 | flere klær og frisyrer |
 | Behov | behovene på personkortet, i egen flatefil | K12 og K2, når A2 er inne | utedo, brønn og badehus |
 | Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
-| Håndverk | W4 trinn 1, `Smie`-modulen | W5 som egen modul | W4 trinn 2 |
+| Håndverk | W5, ulver og vakt, som egen modul | sykdom og urter (F3) som egen modul | W4 trinn 2 |
 | Andre byer | N4 i egne filer, `Byplan` og `Byskjerm` | N3 | N7 |
 | Balanse | gjennomgang av samlingen | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
 | Statistikk | S5 på skjermen, når S4 er inne | grafer for behov og humør | død, handel og krig når de kobles inn |
