@@ -1,6 +1,6 @@
 # Godkjente idéer fra idébanken
 
-Mathias godkjente disse 320 idéene i idébanken 23. desember, i hele grupper. De ni under «Store idéer» svarte han på én og én. Teksten er den han svarte på. Les `idesvar` i idékontrollpanelet på nytt rett før bygging, for han kan ombestemme seg. Hver gruppe er én oppgave i [Utviklingsplan.md](Utviklingsplan.md), og kan deles i flere pull requester.
+Mathias godkjente disse 479 idéene i idébanken 23. desember, i hele grupper. De ni under «Store idéer» svarte han på én og én. Teksten er den han svarte på. Les `idesvar` i idékontrollpanelet på nytt rett før bygging, for han kan ombestemme seg. Hver gruppe er én oppgave i [Utviklingsplan.md](Utviklingsplan.md), og kan deles i flere pull requester.
 
 **Felles regler:**
 
@@ -444,3 +444,222 @@ Mathias godkjente disse 320 idéene i idébanken 23. desember, i hele grupper. D
 | `r7-046` | Hovslageren | Hester på steinveier trenger sko. Uten smed blir de halte og må stå. |
 | `r7-047` | Snusehunden finner folk | En hund kan følge lukten til den som er borte, hvis noen har et plagg å gi den. |
 | `r7-048` | Dyr som sørger | Dør eieren, kan hunden ligge ved graven i mange dager til noen tar den med hjem. |
+
+## V3: Vær og naturkrefter
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-095` | Tåkedagen | Tykk tåke gjør at folk går seg bort. Klokker og fakler leder dem hjem. |
+| `r1-097` | Gassen i gruven | Dypt nede kan lufta være farlig. En fugl i bur varsler gruvearbeiderne. |
+| `r1-099` | Isen brister | Går mange over elva sent på vinteren, kan isen gå. Du kan sperre veien i tide. |
+| `r1-100` | Solformørkelsen | Midt på dagen blir det mørkt. Noen får panikk, andre ser det som et tegn. |
+| `r1-106` | Kaldeste natten | Én natt i året er mye kaldere enn resten. Folk kan samles i ett hus for å dele varmen. |
+| `r1-107` | Leirras ved elva | Graver du for mye leire i elvebredden, kan den rase ut. |
+| `r1-109` | Hevngjerrig vinterstorm | En storm kan vare i dager. Ingen kommer ut, så det du har inne i huset, er det du har. |
+| `r1-112` | Vann i gruven | Graver du under elva, siver vannet inn. Pumper må gå hele tiden, ellers må nivået forlates. |
+| `r1-113` | Lynet i det gamle treet | Det eldste treet i bygda blir truffet. Du kan redde det, bruke veden eller la det stå som minne. |
+| `r1-190` | Hagl | Haglet kommer brått og ødelegger tak og spirer. Dyr og folk må inn på få sekunder. |
+| `r1-193` | Elva skifter løp | Etter mange år graver elva seg en ny vei. Et hus kan plutselig stå på feil side. |
+| `r1-194` | Kvikksand | Noen steder i kløften synker folk. Den som går sammen med andre, blir dratt opp. |
+| `r2-091` | Tordenvær på sjøen | Fiskerne må velge om de skal ta inn garnet eller redde seg selv. |
+| `r2-095` | Støv i kornlageret | Tørt kornstøv og åpen ild er en dårlig blanding. |
+| `r2-103` | Frostrøyk og blindhet | Sterk sol på snø gjør folk snøblinde. Smale briller av tre hjelper. |
+| `r2-107` | Regn i en uke | Alt blir vått, veden brenner dårlig, og veiene blir til gjørme. |
+| `r3-058` | Høststorm river tak | Løse tak blåser av. Folk rekker å binde dem fast hvis noen har sett på himmelen. |
+| `r3-063` | Det store hullet | Et hull åpner seg i bakken etter regn. Under ligger gamle gruveganger. |
+| `r3-068` | Vårknipa | Vinteren er over, men det er ennå ingenting å høste. Mange bygder går under akkurat da. |
+| `r3-069` | Kjerra velter | På glatt vei kan et helt lass gå tapt, og budet kan bli liggende under. |
+| `r5-055` | Tegn på hva som kommer | Svaler flyr lavt før regn, og dyrene blir urolige før storm. Erfarne folk sier fra dagen før. |
+| `r5-056` | Hetebølge | I sterk varme trenger folk dobbelt så mye vann og jobber best tidlig og sent. Gamle bør holde seg i skyggen. |
+
+## H6: Hus og hjem
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-051` | Gjenbruk av gamle hus | River du et hus, får du tilbake noen av materialene og kan flytte det du er glad i. |
+| `r1-053` | Hus som eldes | Tak og vegger slites av vær og må lappes. Et hus ingen steller, begynner å lekke. |
+| `r1-068` | Hageflekk til hvert hus | Familier steller sin egen lille hage. Hva de planter, avhenger av hvem de er. |
+| `r1-128` | Snekkeren lager møbler | Gode senger og stoler gjør folk mer uthvilte. Mesterstykker går i arv. |
+| `r1-183` | Tak med gress | Gress på taket holder på varmen, og en geit kan forville seg opp dit. |
+| `r2-002` | Hvem sover hvor | Ektepar, tenåringer og gamle vil helst ha hver sin krok. Trange rom gir krangler, god plass gir søvn. |
+| `r2-046` | Hus med verksted nede | Smeden kan bo over smien og slippe reiseveien, men får det varmt og bråkete. |
+| `r2-049` | Skorstein som må feies | Glemmer dere å feie, kan pipa ta fyr midt på vinteren. |
+| `r2-056` | Låste kister | Hver familie kan ha en egen kiste. Det gir trygghet, men mindre deling. |
+| `r2-057` | Gulv av stein, tre eller jord | Gulvet bestemmer hvor kaldt og rent huset er. |
+| `r3-030` | Vindskjerm av trær | En rekke trær mot nord gjør hele bygda varmere etter noen år. |
+| `r3-034` | Dyrene bor under gulvet | Varmen fra dyrene holder huset varmt, men lukta følger med. |
+| `r4-004` | Folk bytter hus seg imellom | En familie som vokser, kan bytte hus med et gammelt par uten at du ber om det. |
+| `r4-029` | Byggmesterens stil | Hver byggmester har sin egen måte å gjøre tak og dører på, så du ser hvem som har bygget hva. |
+| `r5-029` | Hver familie får sitt preg | Hyller, tepper og bilder viser hva familien driver med. Fiskerens hus får garn på veggen og smedens hus får jern. |
+| `r5-030` | Et rom til det nye barnet | Venter noen barn, begynner de å spare materialer selv og ber om et rom i god tid. |
+| `r5-031` | Kalde og varme hus | Hvert hus har en temperatur du kan se. Vegger, ildsted og antall folk avgjør hvor mye ved det trenger. |
+
+## F7: Når maten tar slutt
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r8-013` | Hvem spiser først | Folkene blir enige om barna, arbeiderne eller alle skal få først. Valget huskes lenge etterpå. |
+| `r8-014` | Sekken som ble gjemt | Noen holder unna mat til sin egen familie. Blir det kjent, svikter tilliten. |
+| `r8-015` | Den siste sauen | Å slakte det siste dyret gir mat nå, men ingen ull eller lam neste år. |
+| `r8-016` | Suppe på bark | I nød koker folk bark, røtter og gammelt lær. Det metter litt, men gjør folk svake. |
+| `r8-017` | Noen gir opp og drar | En familie kan pakke og gå midt på vinteren. Venner prøver å få dem til å bli. |
+| `r8-018` | Foreldre som later som | En mor sier hun har spist og gir maten til barnet. Hun blir svakere uten å si fra. |
+| `r8-019` | Svake folk jobber saktere | Sultne folk går saktere, bærer mindre og fryser fortere, så nøden forsterker seg selv. |
+| `r8-020` | Matkjerren som reddet dem | Kommer det mat i siste liten, husker folk hvem som kom med den, i flere generasjoner. |
+| `r8-021` | Spise såkornet | Bygda kan spise det som skulle sås. Da overlever de vinteren, men våren blir vanskelig. |
+| `r8-022` | Lang gjenreising | Etter en hungersnød tar det tid før folk blir sterke igjen. Mye mat på én gang gjør dem dårlige. |
+| `r8-023` | Lærdommen etterpå | De som har sultet, bygger større lagre og kaster aldri en skorpe resten av livet. |
+| `r8-024` | Bønn om hjelp | Bygda kan sende bud og be en annen by om mat. Svaret kommer an på hvordan dere har behandlet dem før. |
+
+## V4: Naturen i balanse
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r8-025` | Færre ulver, flere hjort | Drepes alle ulvene, blir det flere hjort. De spiser små trær, og skogen vokser ikke tilbake. |
+| `r8-026` | Gammel skog og ung skog | Gamle trær sprer frø og gir ly til dyr. Hugges alle samtidig, tar det mange år før skogen er tilbake. |
+| `r8-027` | Mus, ugle og korn | Mye korn gir mange mus, og mange mus gir flere ugler. Forsvinner uglene, spiser musene lageret. |
+| `r8-028` | Dyr flytter fra bråk | Hogst, røyk og mange folk får dyrene til å trekke bort. Jegerne må gå lenger. |
+| `r8-029` | Land som hviler | Et område ingen bruker på noen år, får tilbake gress, blomster og dyr. |
+| `r8-030` | Trekket går en fast vei | Hjorten går samme vei hvert år. Bygger du på stien deres, må de finne en ny. |
+| `r8-031` | Elva nedenfor | Avfall i elva øverst gir mindre fisk nederst. Folk kan legge vaskeplass og garveri på riktig sted. |
+| `r8-032` | Bier gir frukt | Flere blomster i nærheten gir flere bier, og flere bier gir mer frukt på trærne. |
+| `r8-033` | Fremmed plante sprer seg | Et frø fra et annet land kan ta over enger og kvele det som vokste der før. |
+| `r8-034` | Døde trær er hjem | Et veltet tre gir sopp, insekter og bol til dyr. Rydder folk alt til ved, blir det stillere i skogen. |
+| `r8-035` | Jorda blåser bort | Uten trær og gress tar vinden den gode jorda i tørre år. |
+| `r8-036` | Første dyr tilbake | Når en art kommer tilbake til et område, sier jegerne fra, og folk går ut for å se. |
+
+## K13: Slekter og ry
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r8-037` | Navn som åpner dører | En familie kjent for å hjelpe blir trodd og sluppet inn, også av folk som aldri har møtt dem. |
+| `r8-038` | Hammeren gjennom fire ledd | Gode redskaper går i arv. Folk vet hvem som eide dem før, og passer bedre på dem. |
+| `r8-039` | Et navn med skam | Barn av en tyv må bevise mer enn andre. En god gjerning kan gjøre navnet rent igjen. |
+| `r8-040` | Hvem får huset | Når foreldrene dør, må søsken bli enige om hus og ting. Noen deler, andre slutter å snakke sammen. |
+| `r8-041` | Familiens merke | En slekt får sitt eget merke på dør, redskap og kaker. Barna er stolte av det. |
+| `r8-042` | Slekt med samme yrke | Tre generasjoner smeder gjør at folk venter at den fjerde også blir det. Noen vil noe helt annet. |
+| `r8-043` | Gift mellom to slekter | Et bryllup kan gjøre to uvennlige familier til én, eller flytte krangelen inn i samme hus. |
+| `r8-044` | Familiens møte | Store familier snakker sammen før viktige valg, og de fleste følger det den eldste sier. |
+| `r8-045` | Den siste av slekten | Er det bare én igjen, kjenner hen på ansvaret og kan ta til seg et barn som skal bære navnet. |
+| `r8-046` | Ukjent slektning | En nybygger viser seg å være i slekt med noen i bygda. Det forklarer den samme nesen. |
+| `r8-047` | Slekten som bygde broen | Folk husker hvem som bygde hva. Barna får høre det hver gang de går over. |
+| `r8-048` | Rike fettere | En gren av familien klarer seg bedre enn den andre. Noen deler, og noen later som de ikke ser det. |
+
+## E7: Uvanlige yrker
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r8-049` | Feieren | Feieren er innom alle hus og ser hvordan folk egentlig har det. Hen hører mye og sier lite. |
+| `r8-050` | Graveren | Graveren steller gravplassen og kjenner historien til alle familiene som ligger der. |
+| `r8-051` | Jordmoren | En jordmor gjør fødsler tryggere for mor og barn. Er hun på reise, blir alle nervøse. |
+| `r8-052` | Kjeleflikkeren | En omreisende lapper gryter og har med seg sladder fra alle stedene hen har vært. |
+| `r8-053` | Barbereren | Barbereren klipper hår, trekker tenner og gir råd ingen har bedt om. Frisyrene blir av og til feil. |
+| `r8-054` | Rottefangeren | En som er flink med feller og katter, holder lageret rent. Barna følger etter for å se på. |
+| `r8-055` | Vannbæreren | Før bygda har vannrør, går noen fra dør til dør med vann. Gamle folk er avhengige av den runden. |
+| `r8-056` | Skriveren | De færreste kan skrive. Skriveren skriver brev, avtaler og testament for andre, og vet derfor alt. |
+| `r8-057` | Utroperen | Utroperen står på torget og roper ut nyheter. Den som roper feil, lager full forvirring. |
+| `r8-058` | Hyrden i fjellet | Hyrden er borte hele sommeren med dyrene og kommer hjem med ost, historier og langt skjegg. |
+| `r8-059` | Lappedamen | En som lapper klær, får dem til å vare ett år til. Du kan kjenne igjen lappene hennes på andre. |
+| `r8-060` | Vaktmesteren | Vaktmesteren retter på små ting før de blir store: en løs planke, en knirkende dør, en skjev port. |
+
+## K14: Makt og opprør
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r9-001` | Lederen har sin stil | En snill, streng eller grådig leder styrer ulikt. Du merker det på hvor hardt folk jobber og hva de sier. |
+| `r9-002` | Andel til felleslageret | Lederen krever en del av avlingen. Er andelen for stor, begynner folk å gjemme mat. |
+| `r9-003` | Rådgiverne | Et par personer hvisker råd til lederen. De er ofte uenige, og noen tenker mest på seg selv. |
+| `r9-004` | Alle legger ned arbeidet | Er folk misfornøyde lenge nok, slutter de å jobbe til noen hører på dem. |
+| `r9-005` | Planen i mørket | Noen vil ta over ledelsen og samler folk i det skjulte. Planen kan lykkes, bli avslørt eller løpe ut i sanden. |
+| `r9-006` | Lederens familie | Barn av lederen kan vente seg fordeler. Noen misliker det, særlig hvis barnet ikke kan jobben. |
+| `r9-007` | Taler på torget | En leder som snakker godt, kan få folk med på harde vedtak. En dårlig tale gjør det verre. |
+| `r9-008` | Lederen går av | En sliten leder kan gi seg selv og anbefale en etterfølger. Folk hører ikke alltid på det. |
+| `r9-009` | To ledere | Er bygda delt på midten, kan to personer lede hver sin del en stund. Det tærer på alle. |
+| `r9-010` | Lederen på åkeren | En leder som tar i et tak selv, får mer respekt enn en som bare peker. |
+| `r9-011` | Løfter før valget | Den som vil lede, lover ting. Folk husker om løftet ble holdt. |
+| `r9-012` | Etter opprøret | Taper noen et opprør, må bygda leve med dem etterpå. De kan bli tilgitt, holdt øye med eller sendt bort. |
+
+## K15: Rykter, løgner og spioner
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r9-013` | Historien som vokser | Et kutt i fingeren blir til en tapt arm når fem har fortalt det videre. Du kan sammenligne med det som egentlig skjedde. |
+| `r9-014` | Den vennlige fremmede | En gjest spør mye om vakter og lager. Kanskje er hen nysgjerrig, kanskje er hen sendt av noen. |
+| `r9-015` | Brevet du ikke skulle lese | Noen finner et hemmelig brev. De velger selv om de sier fra, brenner det eller svarer på det. |
+| `r9-016` | Egen spion | En fra bygda kan ta jobb i en fremmed by og sende hjem nyheter. Hen kan bli avslørt. |
+| `r9-017` | Tillit som brister | Blir en hemmelighet spredt, prøver folk å finne ut hvem som fortalte den. |
+| `r9-018` | Hvem som hørte det først | Rykter går fra person til person. Brønnen og bålet sprer dem raskest. |
+| `r9-019` | En løgn for å beskytte | Noen lyver for å skåne en venn. Det kan være det rette, og det kan ødelegge mye. |
+| `r9-020` | Falske nyheter fra fienden | En annen by kan spre et rykte for å skremme dere. Folk hamstrer mat til de finner ut at det var usant. |
+| `r9-021` | Den som aldri blir trodd | Har noen løyet mange ganger, blir hen ikke trodd når det endelig er sant. |
+| `r9-022` | Dobbeltspion | En avslørt spion kan bytte side og gi falske svar tilbake. Ingen kan være helt sikre på hen. |
+| `r9-023` | Tegn på døren | Et lite merke i en dørkarm betyr noe for noen få. En våken person legger merke til det. |
+| `r9-024` | Ryktet om skatten | Noen sier det ligger noe gravd ned i skogen. Folk går ut og graver, og kanskje finner de noe annet. |
+
+## V5: Når det brenner
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r10-001` | Bøttekjeden | Folk stiller seg på rekke fra brønnen til brannen. Jo flere som hjelper, desto raskere går det. |
+| `r10-002` | Noen er fortsatt inne | En modig person løper inn for å hente noen. Begge kan komme ut, eller ingen. |
+| `r10-003` | Rive nabohuset | For å stoppe brannen kan folk rive huset ved siden av. Familien som bodde der, trenger hjelp etterpå. |
+| `r10-004` | Hva folk redder | Noen tar kua, andre brevene eller redskapen. Det sier noe om hvem de er. |
+| `r10-005` | Et sted å sove | Naboer åpner dørene for dem som mistet huset. To familier under samme tak kan bli venner eller lei hverandre. |
+| `r10-006` | Vinden avgjør | Sterk vind sender gnister til neste tak. Folk ser hvilken vei det blåser, og løper dit først. |
+| `r10-007` | Stråtak og steintak | Stråtak er billige, men tar lett fyr. Etter en brann vil flere ha tak av stein. |
+| `r10-008` | Hvem glemte ovnen | En glemt gryte kan starte det hele. Den som gjorde det, bærer på det lenge. |
+| `r10-009` | Brent, men brukbart | Forkullede bjelker og stein kan brukes om igjen, så huset kan bygges opp raskere. |
+| `r10-010` | Dyrene slippes ut | Noen må åpne båsene. Dyr som får panikk, løper langt og må finnes igjen. |
+| `r10-011` | Brannsår og røyk | De som var nærmest, trenger lege og hvile. Hosten kan sitte i noen dager. |
+| `r10-012` | Bygda bygger opp igjen | Hele nabolaget reiser et nytt hus på samme tomt, og det blir ofte litt bedre enn det gamle. |
+
+## F8: Rett og straff
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r10-013` | Høre begge sider | Begge får fortelle sin versjon før noe blir bestemt. Et vitne kan snu hele saken. |
+| `r10-014` | Dagen i gapestokken | Den skyldige må sitte på torget en dag. Noen ler, noen kommer med vann. |
+| `r10-015` | Reparere det du ødela | Den som har skadet noe, må sette det i stand igjen, med eieren ved siden av. |
+| `r10-016` | Det låste rommet | En farlig person kan bli låst inne. Noen må gi hen mat, og de begynner kanskje å snakke sammen. |
+| `r10-017` | Når unnskyld er nok | Har noen gjort noe lite, kan en ærlig unnskyldning være slutten på saken. |
+| `r10-018` | Bygdas egne lover | Etter en alvorlig sak kan folk bli enige om en regel. Den henges opp på torget og gjelder alle. |
+| `r10-019` | Straff som var for hard | Er straffen verre enn det som skjedde, får den dømte medfølelse, og dommerne blir mindre populære. |
+| `r10-020` | Samme regel for alle | Slipper en venn av lederen unna, legger folk merke til det og slutter å stole på reglene. |
+| `r10-021` | Bot i varer | Noen betaler for skaden med korn, ved eller et dyr i stedet for å jobbe. |
+| `r10-022` | Kausjon fra en venn | En venn kan gå god for noen. Bryter vedkommende løftet, går det ut over vennen også. |
+| `r10-023` | Gammel sak åpnes | Dukker det opp noe nytt mange år senere, kan folk ta saken opp igjen og rydde et navn. |
+| `r10-024` | Den som slipper ut | Etter å ha sonet må en person finne tilbake til jobb og venner. Noen gir en ny sjanse, andre ikke. |
+
+## N8: Nye folk i bygda
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r10-025` | Alt de eier på en kjerre | Innflyttere har med frø, redskap, dyr og en bestemor. Lasten forteller hvor de kommer fra. |
+| `r10-026` | Ny måte å snakke på | Innflyttere har andre ord. Barna tar etter dem, og de voksne ler av det. |
+| `r10-027` | De gamle er forsiktige | Noen i bygda holder avstand i starten. Det går over når de har jobbet sammen en stund. |
+| `r10-028` | Evnen ingen spurte om | En innflytter kan være flink til noe uten å si det. Noen må spørre eller se det. |
+| `r10-029` | Dagen de sier vi | Etter lang tid begynner en innflytter å si «vår bru» i stedet for «brua deres». Da er hen hjemme. |
+| `r10-030` | Gården de måtte forlate | De snakker om stedet de kom fra. Noen vil besøke det igjen, andre vil helst glemme. |
+| `r10-031` | En hel familie eller én | En enslig innflytter finner fort venner. En familie holder mer sammen og trenger større plass. |
+| `r10-032` | Prøvetid | Bygda kan la folk bo der én vinter før de bestemmer om de får bli. |
+| `r10-033` | Uvenner fra samme sted | To innflyttere fra samme by kan ha en gammel krangel med seg. |
+| `r10-034` | Hjelp fra dem som kom sist | De som selv var nye i fjor, tar best imot de neste. |
+| `r10-035` | Mat på døren | Naboer setter et brød på trappen til de nye. Det gir en god start. |
+| `r10-036` | Den som ikke fant seg til rette | Noen passer ikke inn og drar igjen etter en stund. De forteller andre om hvordan de ble behandlet. |
+
+## W13: Smedens arbeid
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r10-049` | Godt og dårlig jern | Jern fra ulike fjell er ulikt. En god smed kjenner forskjell på lyden når det slås. |
+| `r10-050` | Riktig farge på metallet | Smeden må slå når jernet har riktig farge. Venter hen for lenge, er arbeidet ødelagt. |
+| `r10-051` | Slipedagen | Én gang i måneden står folk i kø med økser og ljåer. Skarpt verktøy gjør arbeidet lettere. |
+| `r10-052` | Gammelt jern blir nytt | En sprukket gryte blir til spiker og hengsler. Ingenting kastes. |
+| `r10-053` | Smedens hemmelighet | En egen måte å herde stål på fortelles til bare én lærling. Dør smeden for tidlig, er den borte. |
+| `r10-054` | Skreddersydd redskap | Smeden lager redskap som passer hånden til den som skal bruke det. Andre jobber dårligere med det. |
+| `r10-055` | Brukket midt i arbeidet | Verktøy brekker av slitasje, ofte på verst tenkelige tidspunkt. God stell forlenger livet. |
+| `r10-056` | Nøkler og låser | Smeden lager låser til lager og kister. Hen vet også hvem som har bedt om en ekstra nøkkel. |
+| `r10-057` | Pynt av jern | En smed med god tid lager dørhåndtak, lykter og rekkverk som gjør bygda finere. |
+| `r10-058` | Kull eller ved | Kull gir varmere ild enn ved. Uten kull kan smeden bare gjøre de enkle tingene. |
+| `r10-059` | Slagene som høres | Hammerslagene høres over hele bygda. Blir det stille, lurer folk på om noe er galt. |
+| `r10-060` | Mesterstykket | En dyktig smed kan bruke et helt år på én ting som blir kjent også i andre byer. |
