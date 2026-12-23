@@ -334,8 +334,8 @@ int Kraft(const Person& p, int alder) { return std::max(50, (p.helse >= FRISK ? 
 // ------------------------------------------------ livshistorie
 void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
 {
-	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom Talent Vendte
-	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9, 5, 5}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
+	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom Talent Vendte Skam Sverget Hevnet Angret
+	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9, 5, 5, 8, 9, 7, 6}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
 	Minne m; m.slag = slag; m.dag = dag; m.tall = tall; m.navn = navn; p.historie.push_back(m);
 	if (int(p.historie.size()) > MINNER) p.historie.erase(std::min_element(p.historie.begin(), p.historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
 }
@@ -409,7 +409,7 @@ const char* Trusseltekst(Trussel t) { return t == Trussel::Nag ? "Holds a grudge
 
 const char* Aarsaktekst(Aarsak a)
 {
-	static const char* const N[] = {"", "over nothing at all", "after a quarrel", "out of jealousy", "over food", "after a betrayal", "after getting help", "after working together"}; static_assert(sizeof N / sizeof *N == size_t(Aarsak::Antall));
+	static const char* const N[] = {"", "over nothing at all", "after a quarrel", "out of jealousy", "over food", "after a betrayal", "after getting help", "after working together", "for what they did in the war"}; static_assert(sizeof N / sizeof *N == size_t(Aarsak::Antall));
 	return a < Aarsak::Ingen || a >= Aarsak::Antall ? "" : N[int(a)];
 }
 
@@ -438,6 +438,10 @@ std::string Tekst(const Minne& m)
 	case Minne::Drepte: return "Took the life of " + m.navn;
 	case Minne::Talent: return std::string("Discovered a gift for ") + Fagnavn(Fag(m.tall));
 	case Minne::Vendte: return m.tall > 0 ? "Turned over a new leaf" : "Lost heart";
+	case Minne::Skam: return "Did something terrible in the war";
+	case Minne::Sverget: return "Swore to avenge " + m.navn;
+	case Minne::Angret: return "Helped blame " + m.navn + ", who was innocent";
+	case Minne::Hevnet: return "Saw " + m.navn + " avenged";
 	case Minne::Meglet: return "Made peace between others";
 	case Minne::Dom: return m.tall == 0 ? "Was forgiven by the village" : m.tall == 1 ? "Had to make amends for " + m.navn : "Was sent away";
 	case Minne::Vinter: return "Got through the first winter";

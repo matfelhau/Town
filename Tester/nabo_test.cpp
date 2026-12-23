@@ -120,6 +120,61 @@ static void Handling()
 	{ int seire = 0, tap = 0; for (uint32_t s = 0; s < 200; ++s) { Verden v = En(k, Biom::Eng, 24); v.rng = s; Se(v, 0, 0); Bygda b = vi; b.voksne = 20; b.vakter = 10; Sett(b, 0); KREV(Angrip(v, b, 0, 12, 10, 25), "krig"); for (int d = 1; d < 5; ++d) { Sett(b, d); for (const Nyhet& n : NyMorgen(v, b)) if (n.slag == Nyhet::Hjem) { seire += n.vant; tap += n.doede; KREV(n.tall + n.doede == 12 && n.skadde <= n.tall, "alle skal gjøres rede for"); if (!n.vant) KREV(!n.gods[Mat] && !n.gods[Ved] && !n.gods[Stein], "den som taper, får ingenting"); } } KREV(v.byer[0].tillit < UVENN, "krig gir uvenner"); Regnskap(v, "krig"); } KREV(seire > 60 && seire < 190 && tap > 100, "krig skal koste folk, og kan tapes"); printf("  12 mot en by på 24: vant %d av 200, %.1f døde i snitt\n", seire, tap / 200.0); }
 }
 
+// Slag som bygda utkjemper selv på kartet
+static void Selv()
+{
+	const Kart k = LagKart(1); int ventet = 0, angrep = 0;
+	for (uint32_t s = 0; s < 40; ++s) // bygda blir angrepet
+	{
+		Verden v = En(k, Biom::Fjell, 24); v.rng = s * 31 + 1; v.byer[0].tillit = -80; v.byer[0].fred = 0; Bygda vi = Vi(k); vi.kart = true; int id = -1; Folkeflokk hvem;
+		for (int d = AAR; d < 40 * AAR && id < 0; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { KREV(n.slag != Nyhet::Angrepet, "slaget skal ikke gjøres opp uten bygda"); if (n.slag == Nyhet::Angriper) { id = n.flokk; hvem = n.hvem; KREV(int(hvem.size()) == n.tall && n.tall >= 3 && Tekst(v, n).find("are here") != std::string::npos, "hvem som kom"); } } }
+		if (id < 0) continue;
+		++ventet; for (int d = 0; d < 3; ++d) { Sett(vi, vi.dag + 1); for (const Nyhet& n : NyMorgen(v, vi)) KREV(n.slag != Nyhet::Angriper && n.slag != Nyhet::Angrepet, "meldt én gang"); }
+		{ std::istringstream i(Tatt(v)); Verden w; KREV(Les(i, w) && Tatt(w) == Tatt(v), "lagring mens det slåss"); } const std::string foer = Tatt(v); const int ute = v.byer[0].ute;
+		Utfall u; u.vant = true; u.doede = {hvem[0]}; u.fanger = {hvem[0]}; KREV(!Avgjort(v, vi, id, u) && Tatt(v) == foer, "ingen kan både dø og bli tatt til fange"); u.fanger = {hvem[1]}; u.gods[Mat] = 9; u.brent = 1; KREV(!Avgjort(v, vi, id + 99, u) && Tatt(v) == foer, "ukjent flokk"); KREV(Avgjort(v, vi, id, u) && !Avgjort(v, vi, id, u), "gjøres opp én gang"); Regnskap(v, "slag i bygda");
+		bool hjemme = false; for (int d = 0; d < 4; ++d) { Sett(vi, vi.dag + 1); NyMorgen(v, vi); Regnskap(v, "slag i bygda"); if (v.flokker.empty()) hjemme = true; for (const Innbygger& p : v.byer[0].folk) KREV(!(p.fro == hvem[0].fro && (p.nr == hvem[0].nr || p.nr == hvem[1].nr)), "den døde og fangen skal ikke være hjemme"); } KREV(hjemme && ute > 0 && v.byer[0].ute == 0, "resten kommer hjem");
+	}
+	for (uint32_t s = 0; s < 40; ++s) // bygda angriper
+	{
+		Verden v = En(k, Biom::Eng, 24); v.rng = s; Se(v, 0, 0); Bygda vi = Vi(k); vi.voksne = 20; vi.kart = true; Sett(vi, 0); KREV(Angrip(v, vi, 0, 12, 2, 0), "krig"); int id = -1; for (int d = 1; d < 4 && id < 0; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Angriper) { id = n.flokk; KREV(n.by == 0 && n.tall == 12, "framme"); } } if (id < 0) continue;
+		++angrep;
+		By& b = v.byer[0]; Utfall u; u.vant = true; u.doede = {b.folk[0], b.folk[1]}; u.fanger = {b.folk[2]}; u.vaare = 2; u.saarede = 1; u.brent = 2; u.gods[Mat] = b.lager[Mat] + 1; const std::string foer = Tatt(v); KREV(!Avgjort(v, vi, id, u) && Tatt(v) == foer, "kan ikke ta mer enn det var"); u.gods[Mat] = 20; const int hus = b.hus, folk = b.Folk(); KREV(Avgjort(v, vi, id, u) && b.hus == hus - 2 && b.Folk() == folk - 3 && b.skatt > vi.dag && b.tillit < UVENN, "byen merker det"); Regnskap(v, "slag i byen");
+		int hjem = 0; for (int d = 0; d < 3; ++d) { Sett(vi, vi.dag + 1); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Hjem) { ++hjem; KREV(n.tall == 10 && n.doede == 2 && n.skadde == 1 && n.brent == 2 && n.gods[Mat] == 20 && Tekst(v, n).find("2 houses burned") != std::string::npos, "flokken kommer hjem med det de tok"); } Regnskap(v, "hjem"); } KREV(hjem == 1, "hjem én gang");
+	}
+	KREV(ventet > 30 && angrep == 40, "for få slag prøvd");
+}
+
+// Rivaler, etterlatte og hat
+static void Hevn()
+{
+	const Kart k = LagKart(1); int kom = 0, sverget = 0, igjen = 0, uskyldig = 0;
+	for (uint32_t s = 0; s < 40; ++s) // en som drepte et barn i bygda, kommer tilbake, til personen faller
+	{
+		Verden v = En(k, Biom::Fjell, 40); v.rng = s * 17 + 3; v.byer[0].tillit = -80; v.byer[0].fred = 0; Bygda vi = Vi(k); vi.kart = true; Innbygger hvem; int ganger = 0; bool varslet = false;
+		for (int d = AAR; d < 14 * AAR && ganger < 3; ++d)
+		{
+			Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi))
+			{
+				if (n.slag == Nyhet::Hevner) { KREV(n.hvem.size() == 1 && ErRival(v, n.hvem[0]), "hvem hevneren er"); varslet = true; }
+				if (n.slag != Nyhet::Angriper) continue;
+				const bool med = ganger && std::any_of(n.hvem.begin(), n.hvem.end(), [&](const Innbygger& p) { return p.fro == hvem.fro && p.nr == hvem.nr; }); if (med) { ++igjen; KREV(varslet, "en rival skal varsles på veien"); }
+				Utfall u; u.vant = true; const std::string foer = Tatt(v); u.gjort = {{{1, 999999, 20, Biom::Eng}, 1, 0}}; KREV(!Avgjort(v, vi, n.flokk, u) && Tatt(v) == foer, "ukjent gjerningsperson"); u.gjort.clear(); if (!ganger) { hvem = n.hvem[0]; u.gjort = {{hvem, 1, 1}}; } else if (med) u.doede = {hvem};
+				KREV(Avgjort(v, vi, n.flokk, u), "utfall"); if (!ganger) KREV(ErRival(v, hvem) && ErRival(v, hvem)->uskyldige == 1, "personen skal huskes"); if (med) { KREV(!ErRival(v, hvem), "det er over når personen er død"); ganger = 9; } ++ganger; ++kom;
+				std::istringstream i(Tatt(v)); Verden w; KREV(Les(i, w) && Tatt(w) == Tatt(v) && w.rivaler.size() == v.rivaler.size(), "rivaler lagres"); break;
+			}
+			Regnskap(v, "hevn"); KREV(int(v.rivaler.size()) <= RIVALER, "for mange rivaler");
+		}
+	}
+	for (uint32_t s = 0; s < 40; ++s) for (const bool ille : {false, true}) // bygda angriper, og sparer ingen
+	{
+		Verden v = En(k, Biom::Eng, 30); v.rng = s; Se(v, 0, 0); Bygda vi = Vi(k); vi.voksne = 20; vi.kart = true; Sett(vi, 0); KREV(Angrip(v, vi, 0, 12, 2, 0, !ille), "krig"); int id = -1; for (int d = 1; d < 4 && id < 0; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Angriper) id = n.flokk; } By& b = v.byer[0];
+		Utfall u; u.vant = true; for (const Innbygger& p : b.folk) if ((p.alder < VOKSEN) == ille && p.alder < GAMMEL) { u.doede = {p}; break; } KREV(u.doede.size() == 1 && Avgjort(v, vi, id, u), "utfall"); KREV(b.hat == (ille ? 40 : 0) && !v.rivaler.empty(), "de hater den som dreper barn, og noen husker det");
+		for (const Rival& r : v.rivaler) KREV(r.grunn == Rival::Etterlatt && r.hvem.alder < GAMMEL, "etterlatt");
+		const int start = vi.dag; for (int d = start + 1; d < start + 2 * AAR; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { sverget += n.slag == Nyhet::Sverger; if (n.slag == Nyhet::Hjem) { KREV((n.uskyldige == 1) == ille && (Tekst(v, n).find("forget") != std::string::npos) == ille, "det blir kjent hjemme"); uskyldig += n.uskyldige; } if (n.slag == Nyhet::Angriper) { Utfall x; KREV(Avgjort(v, vi, n.flokk, x), "utfall"); } } Regnskap(v, "udåd"); } if (ille) KREV(b.hat > 20 && b.hat < 40, "hatet blekner sakte");
+	}
+	KREV(kom > 60 && igjen > 15 && sverget > 20 && uskyldig == 40, "for få hevnere"); printf("  drapsmannen kom tilbake i %d av 40 land, og %d barn vokste opp og sverget hevn\n", igjen, sverget);
+}
+
 static int Vinn(Side a, Side b) { int n = 0; for (uint32_t s = 0; s < 4000; ++s) { const Kamp k = Slaass(a, b, s * 7919u); KREV(k.doedeA + k.skaddeA <= a.folk && k.doedeB + k.skaddeB <= b.folk && k.doedeB <= b.tapbare, "flere ute enn det var folk"); n += k.vant; } return n / 40; }
 static void Slag()
 {
@@ -129,4 +184,4 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 6; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag, Selv, Hevn}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 8; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

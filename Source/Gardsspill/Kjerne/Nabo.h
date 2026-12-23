@@ -30,6 +30,7 @@ constexpr int FRIST = 2;                        // dager fra et krav kommer til 
 constexpr int FRED = AAR;                       // dager uten nye krav etter et angrep eller et krav som ble betalt
 constexpr int RO_START = AAR;                   // ingen truer bygda de første dagene
 constexpr int VI = -1;                          // spillerens bygd, der det ellers står nummeret på en by
+constexpr int RIVALER = 3;
 constexpr int VENN = 40, UVENN = -30;           // tillit går fra -100 til 100
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
@@ -47,6 +48,7 @@ struct By
 	int sult = 0, kulde = 0, syk = 0;           // dårlige dager på rad, og dager igjen av en sykdom
 	int stridslyst = 50, handel = 50;           // lynnet, 0 til 100. Endrer seg ikke så lenge byen lever
 	int tillit = 0; bool kjenner = false;       // til bygda, og om de vet at den finnes
+	int hat = 0;                                // 0 til 100. Kommer når bygda dreper barn og gamle der, og blekner over mange år. Tilliten kommer ikke tilbake så lenge det varer
 	int fred = 0;                               // truer ikke bygda før denne dagen
 	int skatt = 0;                              // dagen de slutter å betale skatt til bygda
 	int ute = 0;                                // voksne som er borte i en flokk. De er ikke med i folk
@@ -54,6 +56,13 @@ struct By
 	int Barn() const, Voksne() const, Gamle() const, Folk() const;
 	int MatPerDag() const;
 	int Krigere() const { return Voksne() / 2; } // så mange kan de sende. Barn og gamle er aldri med i en kamp
+};
+
+// En navngitt fiende i en annen by: en som drepte noen i bygda og kom seg unna, eller en som mistet noen da bygda angrep. Barn vokser opp først
+struct Rival
+{
+	enum Grunn : int { Drapsmann, Etterlatt, Antall } grunn = Drapsmann;
+	Innbygger hvem; int by = -1, siden = 0, drap = 0, uskyldige = 0, besok = 0; // siden er dagen det begynte. drap og uskyldige er det personen har gjort mot bygda, og besok er angrep personen har vært med på
 };
 
 // Det spilleren sist fikk vite om en by
@@ -72,7 +81,9 @@ struct Flokk
 	Folkeflokk hvem;                            // hvem de er, når de kommer fra en by. Bygda holder selv styr på sine
 	Gods vil = Mat;                             // det en handelsflokk helst vil ha igjen
 	bool sett = false;                          // om spilleren vet om den. Egne flokker er alltid sett
-	int doede = 0, skadde = 0; bool vant = false; // etter et angrep, eller om freden ble godtatt
+	int doede = 0, skadde = 0, brent = 0, uskyldige = 0; bool vant = false; // etter et angrep, eller om freden ble godtatt. brent er hus de tente på
+	bool skaan = true;                          // har fått beskjed om å la barn og gamle være
+	bool slaass = false;                        // framme, og slåss på kartet. Venter på Avgjort
 	std::vector<std::pair<int, Vet>> nytt;      // det de så da de dro: egen by først, så byer de kjenner. Spilleren får vite det når de kommer fram
 };
 
@@ -82,13 +93,13 @@ struct Tilbud { int by = -1, faar = Mat, faarAntall = 0, gir = Ved, girAntall = 
 // Noe spilleren får vite. dag er når det hendte, som kan være lenge før det blir kjent
 struct Nyhet
 {
-	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Antall } slag = Funnet;
+	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Antall } slag = Funnet;
 	int by = -1, annen = -1, dag = 0, tall = 0, flokk = -1; // tall: folk eller dager. annen: den andre byen i en krig
-	int gods[GODS] = {}; int doede = 0, skadde = 0; bool vant = false; Folkeflokk hvem /* flyktningene, eller de som kom til bygda. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
+	int gods[GODS] = {}; int doede = 0, skadde = 0, brent = 0, uskyldige = 0 /* barn og gamle blant de døde. I Hjem: dem bygda drepte */; bool vant = false; Folkeflokk hvem /* flyktningene, de som kom til bygda, eller fienden det gjelder. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
 };
 
 // Det byene trenger å vite om bygda denne morgenen. vern er mur, tårn og lys i prosent ekstra styrke, og varslet er om noen holdt utkikk
-struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; };
+struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
 
 struct Verden
 {
@@ -96,6 +107,7 @@ struct Verden
 	std::vector<By> byer; std::vector<Vet> vet;  // like lange. Nummeret til en by endrer seg aldri
 	std::map<std::pair<int, int>, int> vennskap; // mellom naboer, -100 til 100. Den med lavest nummer først
 	uint32_t fro = 0; int kantX = KANT, kantY = KANT, hx = 0, hy = 0; std::set<std::pair<int, int>> vekket; // hx, hy er der bygda startet, og vekket er rutene som har fått det de skal ha
+	std::vector<Rival> rivaler;                  // høyst RIVALER i hver by
 	std::vector<Flokk> flokker; Krav krav; Tilbud tilbud;
 	std::vector<Nyhet> rykter;                   // hendt, men ikke kjent i bygda
 	long long laget[GODS] = {}, brukt[GODS] = {}, inn[GODS] = {}, ut[GODS] = {}; // inn og ut er det som kom fra bygda og gikk til den
@@ -112,11 +124,25 @@ bool Se(Verden& v, int by, int dag);             // noen fra bygda ser byen nå.
 bool SeFlokk(Verden& v, int flokk);              // noen, eller et vakttårn, ser en flokk
 bool Gave(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk);   // varene bæres dit. Samme flokk som handel, uten å be om noe igjen
 bool Handle(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk, Gods vil);
-bool Angrip(Verden& v, const Bygda& vi, int by, int folk, int vakter, int utstyr);
+bool Angrip(Verden& v, const Bygda& vi, int by, int folk, int vakter, int utstyr, bool skaan = true); // skaan: barn og gamle skal spares
 bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk); // tilbyr varer for ett år uten krav og angrep. Svaret kommer med dem som gikk
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
 bool Nekt(Verden& v);
+
+// Slag på kartet. Når Bygda::kart er sann, gjør modulen ikke opp slag der bygda er med. Den sender nyheten Angriper og venter til bygda har utkjempet slaget og melder fra her
+struct Gjerning { Innbygger hvem; int drap = 0, uskyldige = 0; };   // en fra den andre byen, og hvor mange i bygda personen drepte
+struct Utfall
+{
+	bool vant = false;                          // angriperne
+	Folkeflokk doede, fanger;                   // folk fra den andre byen. Fanger følger med bygda, og er ute av regnskapet her
+	int vaare = 0, saarede = 0;                 // døde og sårede av bygdas egne
+	std::vector<Gjerning> gjort;
+	int brent = 0, gods[GODS] = {};             // hus og varer hos den som ble angrepet. Varene er det angriperne fikk med seg
+};
+bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
+
+const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
 int Verdi(const By& b, Gods g);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig

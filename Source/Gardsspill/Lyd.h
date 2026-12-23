@@ -30,13 +30,15 @@ class ULyd : public UActorComponent
 public:
 	void Start();
 	void Spill(ELyd Lyd, float Styrke = 1.0f);
-	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising og trær som faller. Kalles hvert bilde. Kamera er i ruter. */
-	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny);
+	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising, stemmer og trær som faller. Kalles hvert bilde. Kamera er i ruter, og Tid er klokka som også styrer munnen til dem som prater. */
+	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid);
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 
 private:
 	void Fyll();
+	int32 LedigStemme(int32 Antall, int32& Opptatt) const; // blant de første, eller INDEX_NONE
+	void Legg(int32 Stemme, TArray<int16> Prover, float Styrke);
 	// Faste stemmer som går hele tiden og får lydene lagt i kø
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Stemmer;
 	UPROPERTY() TArray<TObjectPtr<USoundWaveProcedural>> Bolger;
