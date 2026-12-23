@@ -84,10 +84,8 @@ function stovler(u, n, g) { if (g === 3) return; const c = n === 'c', M_ = KROPP
   (g === 1 ? [[33 - d, G - 4], [28 + d, G]] : g === 2 ? [[34 + d, G - 4], [28 - d, G]] : [[29.4 - d, G], [30.6 + d, G]]).forEach(([x, y]) => { const w = M_ ? M_.w - (KROPP[n].kvinne ? 0.2 : 0.4) : c ? 2.7 : n === 'k' ? 3 : 3.5; form(u, K([[x - w, y - 4 - H], [x + w, y - 4 - H], [x + w - 0.3, y - 3], [x - w + 0.3, y - 3]]), M.SKO, { rund: 3 }); u.flate(Math.round(x - w + 1), Math.round(y - 4 - H), Math.round(w * 2 - 2), 2, M.SKO[5]); }); }
 
 // ---------------------------------------------------------------- hoder, hår, skjegg og hatter er like for alle kropper
-for (const [n, A] of Object.entries({ k: { kvinne: 1 }, m: {}, c: { barn: 1 } })) {
-  const o = { ...felles, ...A }; for (const [s, st] of Object.entries({ aapne: {}, lukket: { lukk: 1 } })) { del(`hode_${n}_${s}`, u => f.ansikt(u, o, st, 'hode')); if (n !== 'c') forskjell(`rynker_${n}_${s}`, u => f.ansikt(u, o, st, 'hode'), u => f.ansikt(u, { ...o, gammel: 1, harf: 'HAAR' }, st, 'hode')); }
-  for (const [s, e, st] of [['smil', {}, {}], ['tenner', { tenner: 1 }, {}], ['snakk', {}, { snakk: 1 }]]) if (n !== 'c' || s !== 'tenner') del(`munn_${n}_${s}`, u => f.ansikt(u, { ...o, ...e }, st, 'munn'));
-}
+for (const [n, t] of require('./ansiktsdeler.js').ansiktsdeler({ ...felles })) del(n, t);
+del('rynker', u => { [[[23, 22], [25, 22]], [[36, 22], [37, 22]], [[27, 24], [26, 26]], [[35, 24], [36, 26]]].forEach(q => u.strek(q, h[2])); u.strek([[28, 11], [33, 11]], h[3]); });
 del('munn_s_smil', u => f.ansikt(u, { ...felles, skjegg: 'kort' }, {}, 'munn')); del('munn_s_tenner', u => f.ansikt(u, { ...felles, skjegg: 'kort', tenner: 1 }, {}, 'munn')); del('munn_s_snakk', u => f.ansikt(u, { ...felles, skjegg: 'kort' }, { snakk: 1 }, 'munn'));
 del('fregner', u => [[25, 22], [27, 21], [26, 23], [34, 21], [36, 21], [35, 23]].forEach(([x, y]) => u.p(x, y, h[2])));
 for (const s of ['kort', 'stort', 'bart', 'fipp']) del('skjegg_' + s, u => f.ansikt(u, { ...felles, skjegg: s }, {}, 'skjegg'));
