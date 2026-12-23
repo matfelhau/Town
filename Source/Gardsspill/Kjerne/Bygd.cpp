@@ -329,7 +329,7 @@ bool Bygd::Ut(Folk& f)
 	if (!f.barn && (t->slag == Slag::Tre || t->slag == Slag::Berg))
 	{
 		f.grunn = Grunn::Innestengt; if (Tatt(t->id, f)) return true; // noen er alt i gang med det
-		p.gjor = Gjor::Arbeid; p.jobb = t->slag == Slag::Tre ? Jobb::Hogg : Jobb::Gruve; p.maal = t->id; p.antall = Gir(p.jobb, p.vare); p.igjen = t->slag == Slag::Tre ? tall::ARBEID_TRE : tall::ARBEID_BERG; return Sett(f, p);
+		p.gjor = Gjor::Arbeid; p.jobb = t->slag == Slag::Tre ? Jobb::Hogg : Jobb::Gruve; p.maal = t->id; p.antall = Gir(p.jobb, p.vare); p.igjen = t->arbeid ? t->arbeid : t->slag == Slag::Tre ? tall::ARBEID_TRE : tall::ARBEID_BERG; return Sett(f, p);
 	}
 	if (p.rute != s) { p.gjor = Gjor::Gaa; return Sett(f, p); }
 	while (i < vei.size() && sperret[vei[i]]) ++i;
@@ -495,7 +495,8 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	auto prov = [&](int id, int r, int arbeid, int antall)
 	{
 		naar = true; if (antall && !rom) return;
-		const int d = avst[r] + (mer ? 0 : 3 * (std::abs(r % B - f.ox) + std::abs(r / B - f.oy)));
+		const int halv = id >= 0 ? ting.at(id).arbeid : f.kast; if (halv) arbeid = std::min(arbeid, halv);
+		const int d = avst[r] + (mer ? 0 : 3 * (std::abs(r % B - f.ox) + std::abs(r / B - f.oy))) - (halv && id >= 0 ? 100 : 0); // helst det som er halvferdig
 		if (d < bd) { bd = d; best.maal = id; best.rute = r; best.igjen = arbeid; best.vare = antall ? v : -1; best.antall = antall; }
 	};
 	bool opptatt = false, fullt = false, kaldt = false;
@@ -525,6 +526,20 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	if (best.rute >= 0) return Sett(f, best);
 	f.grunn = fullt ? (lager ? Grunn::FulltLager : Grunn::IngenLager) : kaldt ? Grunn::ForKaldt : opptatt ? Grunn::Opptatt : j == Jobb::Hogg ? Grunn::IngenTraer : j == Jobb::Gruve ? Grunn::IngenStein : j == Jobb::Fiske ? Grunn::IngenVann : finnes ? Grunn::Vokser : Grunn::IngenAaker;
 	(void)naar; return false;
+}
+
+// Bare når det finnes mat å nå, og ikke når arbeidet er ferdig om et øyeblikk
+bool Bygd::SpiserFoerst(const Folk& f)
+{
+	if (f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
+	bool sett = false;
+	for (auto& [id, t] : ting)
+	{
+		if ((t.slag != Slag::Lager && t.slag != Slag::Haug) || (Ledig(t, KAAL, f) <= 0 && Ledig(t, FISK, f) <= 0)) continue;
+		if (!sett) { Vandre(f); sett = true; }
+		if (Naa(t) >= 0) return true;
+	}
+	return false;
 }
 
 void Bygd::Velg(Folk& f)
@@ -608,6 +623,10 @@ void Bygd::LeggNed(Folk& f) { if (f.antall) Dropp(f.tx, f.ty, f.vare, f.antall);
 
 void Bygd::Avbryt(Folk& f, bool unngaa)
 {
+	if (f.plan.gjor == Gjor::Arbeid && f.plan.begynt && f.plan.igjen > 0 && f.plan.jobb != Jobb::Bygg) // det som er gjort, står igjen
+	{
+		if (f.plan.maal < 0) f.kast = f.plan.igjen; else if (const auto i = ting.find(f.plan.maal); i != ting.end() && (i->second.slag == Slag::Tre || i->second.slag == Slag::Berg || i->second.slag == Slag::Aaker)) i->second.arbeid = f.plan.igjen;
+	}
 	if (unngaa && f.plan.maal >= 0) f.unngaa[f.plan.maal] = tikk + 60;
 	if (f.plan.gjor == Gjor::Hent) f.tilTomt = -1;
 	f.plan = Plan(); f.bane.clear(); f.neste = tikk; f.fritid = Fritid::Staa; f.friTid = 10; f.med = -1;
@@ -660,7 +679,7 @@ void Bygd::Utfor(Folk& f)
 		return;
 	}
 	if (p.igjen > 0) return;
-	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall;
+	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; (t ? t->arbeid : f.kast) = 0;
 	if (p.jobb == Jobb::Hogg) { t->slag = Slag::Spire; t->mengde = 0; Byttet(*t); }
 	else if (p.jobb == Jobb::Gruve) { n = std::min(n, t->mengde); t->mengde -= n; if (t->mengde <= 0) TaBort(t->id); }
 	else if (p.jobb == Jobb::Dyrk)
@@ -740,7 +759,7 @@ void Bygd::NyAarstid()
 {
 	if (Tid() == Aarstid::Vaar) Meld(Hendelse::Vaar);
 	if (Tid() != Aarstid::Vinter) return;
-	for (auto& [id, t] : ting) if (t.slag == Slag::Aaker && t.mengde < Moden()) t.saadd = t.mengde = t.vaat = 0;
+	for (auto& [id, t] : ting) if (t.slag == Slag::Aaker && t.mengde < Moden()) t.saadd = t.mengde = t.vaat = t.arbeid = 0;
 	Meld(Hendelse::Vinter);
 }
 
@@ -873,6 +892,7 @@ void Bygd::Tikk()
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
 		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; } else continue; }
 		if (Natt() && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
+		if (f.plan.gjor == Gjor::Arbeid && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && SpiserFoerst(f)) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Ingenting && (tikk >= f.neste || !f.bane.empty())) Velg(f);
 		if (f.plan.gjor == Gjor::Ingenting) { HaFri(f); continue; }
 		if (f.bane.empty()) { Utfor(f); continue; }
@@ -968,8 +988,9 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 
 // ------------------------------------------------ lagring
 // Nye felter tas med fra versjonen de kom i, så gamle lagringer fortsatt kan leses. Versjon 3: årstider, sult og kulde.
-// Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute
-static const int VERSJON = 5;
+// Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute.
+// Versjon 6: avbrutte fiskekast
+static const int VERSJON = 6;
 template <class A> static void Alt(A& a, Ting& t, int versjon) { int s = int(t.slag), b = int(t.blir); a(t.id); a(s); a(t.x); a(t.y); a(t.b); a(t.h); for (int& v : t.varer) a(v); a(t.mengde); a(t.arbeid); a(t.saadd); a(t.vaat); a(b); if (versjon >= 3) a(t.varme); t.slag = Slag(s); t.blir = Slag(b); }
 template <class A> static void Alt(A& a, Folk& f, int versjon)
 {
@@ -978,6 +999,7 @@ template <class A> static void Alt(A& a, Folk& f, int versjon)
 	for (int& e : f.evne) a(e);
 	if (versjon >= 3) for (int* p : {&f.sultet, &f.frost, &f.kulde}) a(*p);
 	if (versjon >= 4) { int kv = f.kvinne, ga = f.gammel, ba = f.barn; a(f.figur); for (int* p : {&kv, &ga, &ba, &f.alder, &f.partner, &f.mor, &f.far}) a(*p); f.kvinne = kv != 0; f.gammel = ga != 0; f.barn = ba != 0; }
+	if (versjon >= 6) a(f.kast);
 	f.fritid = Fritid(fr); f.jobb = Jobb(j); f.gaaDit = g != 0; f.grunn = Grunn(gr); f.plan.gjor = Gjor(pg); f.plan.jobb = Jobb(pj); f.plan.begynt = be != 0;
 }
 
@@ -1018,7 +1040,7 @@ bool Bygd::Last(const std::string& s)
 		i >> q; if (!i || q > 100000) return false;
 		while (q--) { int x = 0, y = 0; i >> x >> y; f.unngaa[x] = y; }
 		if (versjon >= 4) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0, z = 0; i >> x >> y >> z; f.kjent[x] = {y, z}; } } else Utseende(f);
-		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || !vare(f.plan.vare) || int(f.jobb) < 0 || f.jobb >= Jobb::Antall || int(f.plan.jobb) < 0 || f.plan.jobb >= Jobb::Antall || int(f.fritid) < 0 || f.fritid > Fritid::Egen || int(f.grunn) < 0 || f.grunn > Grunn::Innestengt || f.alder < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0) return false;
+		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || !vare(f.plan.vare) || int(f.jobb) < 0 || f.jobb >= Jobb::Antall || int(f.plan.jobb) < 0 || f.plan.jobb >= Jobb::Antall || int(f.fritid) < 0 || f.fritid > Fritid::Egen || int(f.grunn) < 0 || f.grunn > Grunn::Innestengt || f.alder < 0 || f.kast < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0) return false;
 		n.folk.push_back(f);
 	}
 	i >> m; if (!i || m != "SLUTT") return false;
