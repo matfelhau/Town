@@ -18,10 +18,16 @@ struct Regnskap
 {
 	std::map<int, Ferd> sist; Ferd borte; long long gitt[VARER] = {}, foerLaget[VARER], foerBrukt[VARER]; int foerFolk; std::map<int, long long> egne;
 	Regnskap(const Bygd& g) { for (int v = 0; v < VARER; ++v) { foerLaget[v] = g.laget[v]; foerBrukt[v] = g.brukt[v]; } foerFolk = int(g.folk.size()); }
-	void Etter(const Statistikk& s) { for (auto& [id, f] : sist) if (!s.folk.count(id)) { for (int v = 0; v < VARER; ++v) borte.laget[v] += f.laget[v]; borte.levert += f.levert; borte.maaltid += f.maaltid; borte.skritt += f.skritt; } sist = s.folk; }
+	void Etter(const Statistikk& s) { for (auto& [id, f] : sist) if (!s.folk.count(id)) { for (int v = 0; v < VARER; ++v) borte.laget[v] += f.laget[v]; borte.levert += f.levert; borte.maaltid += f.maaltid; borte.skritt += f.skritt; for (int v = 0; v < VARER; ++v) borte.spist[v] += f.spist[v]; } sist = s.folk; }
 	void Se(const Bygd& g, const Statistikk& s, const std::string& hvor)
 	{
-		Ferd a = borte; for (auto& [id, f] : s.folk) { for (int v = 0; v < VARER; ++v) a.laget[v] += f.laget[v]; a.levert += f.levert; a.maaltid += f.maaltid; a.skritt += f.skritt; }
+		Ferd a = borte; for (auto& [id, f] : s.folk) { for (int v = 0; v < VARER; ++v) a.laget[v] += f.laget[v]; a.levert += f.levert; a.maaltid += f.maaltid; a.skritt += f.skritt; for (int v = 0; v < VARER; ++v) a.spist[v] += f.spist[v]; }
+		for (int v = 0; v < VARER; ++v) if (Mat(v)) KREV(a.spist[v] == s.Alt(R_BRUKT + v), hvor + ": folkene har spist " + std::to_string(a.spist[v]) + " " + Varenavn(v));
+		for (auto& [id, f] : s.folk)
+		{
+			long long j = 0; for (long long t : f.jobbtid) j += t; KREV(j == f.arbeid, hvor + ": tiden i hver jobb"); KREV(f.dager.size() <= DAGBOK && f.Dagene(D_METT).size() == f.dager.size() + 1, hvor + ": dagboken"); for (double p : f.Dagene(D_METT)) KREV(p >= 0 && p <= 100, hvor + ": metthet"); for (double p : f.Dagene(D_ARBEID)) KREV(p >= 0 && p <= 100, hvor + ": arbeid");
+			if (f.dager.size() < DAGBOK) { double n = 0; for (double p : f.Dagene(D_SKRITT)) n += p; KREV(n == double(f.skritt), hvor + ": skrittene i dagboken"); }
+		}
 		for (int v = 0; v < VARER; ++v)
 		{
 			KREV(s.Alt(R_LAGET + v) == g.laget[v] - foerLaget[v], hvor + ": laget stemmer ikke for " + Varenavn(v)); KREV(s.Alt(R_BRUKT + v) == g.brukt[v] - foerBrukt[v], hvor + ": brukt stemmer ikke for " + Varenavn(v));
@@ -60,6 +66,26 @@ static void Skogen(long long* sett)
 	KREV(s.Alt(R_LAGET + BAER) == g.laget[BAER] && s.Alt(R_LAGET + BAER) > 0, "bær"); Husk(s, sett);
 }
 
+// Hver person, talt på nytt her: skritt, mat, sult, kulde og sykdom dag for dag
+static void Personene()
+{
+	Bygd g; g.NyDal(4); Statistikk s; s.Start(g); struct Egen { int x, y; long long sulten = 0, kald = 0, skritt = 0, syk = 0; std::vector<long long> dag; }; std::map<int, Egen> e; for (const Folk& f : g.folk) e[f.id] = {f.x, f.y}; const int syk = g.folk[0].id; int dag = g.Dag();
+	for (int i = 0; i < 30 * DOGN; ++i)
+	{
+		if (i % DOGN == 0) { for (Folk& f : g.folk) if (!f.barn) g.GiJobb(f.id, Jobb((i / DOGN + f.id) % JOBBER)); if (g.Mat() < 20 && i / DOGN % 6) g.GiVarer(Lager(g), KAAL, 20); }
+		if (i == 1000) s.Om(syk, true, 2, 1); if (i == 9000) s.Om(syk, false, 3, 1); if (i == 50) s.Om(99999, true, 1, 1); // en som ikke finnes
+		g.Tikk(); g.hendelser.clear(); s.Folg(g);
+		for (const Folk& f : g.folk) { const auto q = e.find(f.id); if (q == e.end()) { e[f.id] = {f.x, f.y}; continue; } Egen& a = q->second; const int n = std::max(std::abs(f.x - a.x), std::abs(f.y - a.y)); if (n <= 2) a.skritt += n; a.x = f.x; a.y = f.y; a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.syk += f.id == syk && i >= 1000 && i < 9000; }
+		if (g.Dag() != dag) { dag = g.Dag(); for (auto& [id, a] : e) { long long n = a.skritt; for (long long d : a.dag) n -= d; a.dag.push_back(n); } }
+	}
+	int fulgt = 0; for (auto& [id, f] : s.folk)
+	{
+		const Egen& a = e[id]; KREV(f.skritt == a.skritt && f.sulten == a.sulten && f.kald == a.kald && f.syk == a.syk, "tallene for " + f.navn); if (f.Tid() < 30 * DOGN) continue; ++fulgt; KREV(f.dager.size() == DAGBOK, "24 dager i dagboken"); const auto d = f.Dagene(D_SKRITT); for (size_t k = 0; k < DAGBOK; ++k) KREV(d[k] == double(a.dag[a.dag.size() - DAGBOK + k]), "dagboken for " + f.navn);
+	}
+	KREV(fulgt > 0 && s.folk[syk].syk == 8000 && s.folk[syk].venner == 3 && s.folk[syk].uvenner == 1 && s.Alt(R_SYKE) > 0 && s.Verdi(R_SYKE, DOGNET) == 0 && !s.folk.count(99999), "sykdom og venner");
+	const std::string L = g.Lagre() + s.Lagre(); Statistikk q; KREV(q.Last(L, g) && q.folk == s.folk, "personene etter lasting");
+}
+
 // Det store kartet: landet folk ser, talt rute for rute
 static void Landet(long long* sett)
 {
@@ -84,7 +110,7 @@ static void Fortalt(long long* sett)
 	{
 		g.Tikk(); g.hendelser.clear(); t.vaer = i < DOGN ? Vaer::Klart : Vaer(i / 100 % 4);
 		if (i % 500 == 300) { for (int v = 0; v < VARER; ++v) { g.GiVarer(L, Vare(v), 9); t.kjopt[v] += 9; if (g.ting.at(L).varer[v] > 12) { ut(v, 5); t.solgt[v] += 5; ut(v, 2); t.tapt[v] += 2; } } ++t.handler; }
-		if (i % DOGN == 700) { ++t.venner; ++t.uvenner; ++t.forsont; ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; ++t.husbrent; ++t.lyn; }
+		if (i % DOGN == 700) { ++t.venner; ++t.uvenner; ++t.forsont; ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; s.Om(g.folk[0].id, true, 1, 1); ++t.husbrent; ++t.lyn; }
 		if (i % DOGN == 900 && dode < DODSFALL) for (int k = 0; k < 2; ++k) { const int id = g.NyFolk("Test", 20, 20); s.Folg(g, t); std::erase_if(g.folk, [&](const Folk& f) { return f.id == id; }); ++t.dode[dode++]; } // kommer, og er borte ved neste tikk
 		s.Folg(g, t);
 	}
@@ -139,7 +165,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Landet(sett); Fortalt(sett);
+	Skogen(sett); Personene(); Landet(sett); Fortalt(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
