@@ -16,9 +16,7 @@ enum class ELyd : uint8
 	Hogg, Hakke, Hamre, Plask, Grav,
 	Knak, Trefall, Plukk, Spis, Fottrinn,
 	Maal, Ferdig, NyDag, Kveld, Velkommen,
-	Antall,
-	// Navnene Spill.cpp bruker til den tar i bruk de nye
-	Stein = Hogg, Treff = Hakke, Liv = Maal, Pakke = Ferdig, NyttKort = NyDag
+	Antall
 };
 
 struct FLydbilde;
@@ -32,10 +30,8 @@ class ULyd : public UActorComponent
 public:
 	void Start();
 	void Spill(ELyd Lyd, float Styrke = 1.0f);
-	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising og trær som faller. Kalles hvert bilde i stedet for Musikk. Kamera er i ruter. */
+	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising og trær som faller. Kalles hvert bilde. Kamera er i ruter. */
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny);
-	/** Bare melodien, uten natur og døgn. Kalles hvert bilde. Trykk er ikke i bruk. */
-	void Musikk(float Styrke, float Trykk);
 	bool bStille = false;
 
 private:

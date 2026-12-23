@@ -90,7 +90,7 @@ void ASkog::Oppdater(double Dt)
 		if (Vern >= 200) Rest = 0.0;
 	}
 	SeEtterEndringer();
-	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); Lagre(); Lyd->Spill(ELyd::NyttKort, 0.6f); }
+	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); Lagre(); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
 	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
@@ -137,11 +137,11 @@ void ASkog::Oppdater(double Dt)
 				const double Naer = FMath::Clamp(1.0 - FVector2D::Distance(Ny, Kamera) / 700.0, 0.0, 1.0);
 				switch (F.plan.jobb)
 				{
-				case Jobb::Hogg: Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Stov(M - FVector2D(0, 80), TEXT("blad"), 3, Farge(0x8ccc48), 26, 26); Lyd->Spill(ELyd::Stein, 0.5f * Naer); break;
-				case Jobb::Gruve: Stov(M - FVector2D(0, 20), TEXT("prikk"), 6, Farge(0xc9d6e0), 80, 280); Lyd->Spill(ELyd::Treff, 0.6f * Naer); break;
-				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.vann[Y * Bygd.B + X]; }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(Ny + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); break; }
-				case Jobb::Dyrk: Stov(M, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); break;
-				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); Lyd->Spill(ELyd::Stein, 0.4f * Naer); break;
+				case Jobb::Hogg: Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Stov(M - FVector2D(0, 80), TEXT("blad"), 3, Farge(0x8ccc48), 26, 26); Lyd->Spill(ELyd::Hogg, 0.5f * Naer); break;
+				case Jobb::Gruve: Stov(M - FVector2D(0, 20), TEXT("prikk"), 6, Farge(0xc9d6e0), 80, 280); Lyd->Spill(ELyd::Hakke, 0.6f * Naer); break;
+				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.vann[Y * Bygd.B + X]; }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(Ny + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); Lyd->Spill(ELyd::Plask, 0.5f * Naer); break; }
+				case Jobb::Dyrk: Stov(M, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Grav, 0.5f * Naer); break;
+				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); Lyd->Spill(ELyd::Hamre, 0.5f * Naer); break;
 				default: break;
 				}
 			}
@@ -152,7 +152,7 @@ void ASkog::Oppdater(double Dt)
 	for (int32 I = Fall.Num() - 1; I >= 0; --I)
 	{
 		Fall[I].Tid += Dt; if (Fall[I].Tid < 1.15) continue;
-		const FVector2D S = Fall[I].Sted; for (int32 K = 0; K < 5; ++K) Stov(S + FVector2D(Fall[I].Vei * (30 + K * 15), -4), TEXT("blad"), 5, K % 2 ? Farge(0x8ccc48) : Farge(0x2a8450), 70, 60); Stov(S + FVector2D(Fall[I].Vei * 60, 0), TEXT("poff"), 7, Farge(0xd8e8c8, 0.7f), 50, -10); Lyd->Spill(ELyd::Kort, 0.8f); Fall.RemoveAt(I);
+		const FVector2D S = Fall[I].Sted; for (int32 K = 0; K < 5; ++K) Stov(S + FVector2D(Fall[I].Vei * (30 + K * 15), -4), TEXT("blad"), 5, K % 2 ? Farge(0x8ccc48) : Farge(0x2a8450), 70, 60); Stov(S + FVector2D(Fall[I].Vei * 60, 0), TEXT("poff"), 7, Farge(0xd8e8c8, 0.7f), 50, -10); Lyd->Spill(ELyd::Trefall, 0.8f * FMath::Clamp(1.0 - FVector2D::Distance(S, Kamera) / 700.0, 0.0, 1.0)); Fall.RemoveAt(I);
 	}
 	// blader som daler og ildfluer om natten
 	if (FMath::FRand() < Dt * 5.0) { const FVector2D S = Kamera + FVector2D(FMath::FRandRange(-0.6, 0.6) * Vindu.X, -0.6 * Vindu.Y) / Zoom; Fnugg.Add({S, FVector2D(FMath::FRandRange(-24.0, -6.0), FMath::FRandRange(18.0, 32.0)), 14.0, 14.0, FMath::FRandRange(-90.0, 90.0), 0.0, 1.0, FMath::RandBool() ? Farge(0xfcd04a) : Farge(0x8ccc48), TEXT("blad")}); }
@@ -165,8 +165,8 @@ void ASkog::Oppdater(double Dt)
 		if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Malnr; Malpop = 1.0; Lyd->Spill(ELyd::Liv, 0.7f); }
-	Lyd->Musikk(bMeny ? 0.2f : 0.4f, 0.0f);
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Malnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
 }
 
 void ASkog::SeEtterEndringer()
@@ -178,7 +178,7 @@ void ASkog::SeEtterEndringer()
 		if (For && *For != Na)
 		{
 			if (T.slag == Slag::Spire) { double Vei = 1.0; for (const Folk& F : Bygd.folk) if (FMath::Abs(F.x - T.x) < 2 && FMath::Abs(F.y - T.y) < 2) Vei = F.x > T.x ? -1.0 : 1.0; Fall.Add({FVector2D(T.x + 0.5, T.y + 0.85) * R, T.x * 131 + T.y * 17, 0.0, Vei}); bTraer = true; }
-			if (T.slag == Slag::Hus || T.slag == Slag::Lager) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Pakke); }
+			if (T.slag == Slag::Hus || T.slag == Slag::Lager) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
 		}
 		else if (!For && !Skyggekart.IsEmpty() && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
 		Sist.Add(Id, Na);

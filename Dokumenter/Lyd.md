@@ -14,10 +14,4 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 ## Kobling i Spill.cpp
 
-`Musikk` gir bare dagens melodi. Naturen, døgnet og det `Lytter` hører, kommer først når linjen med `Lyd->Musikk` i `Oppdater` byttes til dette:
-
-```cpp
-Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
-```
-
-Slagene i arbeidet skal bruke `ELyd::Hogg`, `Hakke`, `Plask`, `Grav` og `Hamre`, og treet som lander `ELyd::Trefall`. Da kan de gamle navnene nederst i `ELyd` fjernes.
+`Lyd->Folg(...)` nederst i `Oppdater` styrer natur, døgn, musikk og det `Lytter` hører. Slagene i arbeidet spilles sammen med flisene og sprutet, med `Lyd->Spill(...)`.

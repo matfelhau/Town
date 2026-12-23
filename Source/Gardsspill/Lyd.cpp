@@ -89,13 +89,6 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	Fyll();
 }
 
-void ULyd::Musikk(float Styrke, float /* Trykk */)
-{
-	if (!Bakgrunn) return;
-	Bakgrunn->Bilde.Sett(klang::Omgivelser(), 0.0f, Styrke * 1.6f, false);
-	Fyll();
-}
-
 void ULyd::Fyll()
 {
 	if (!Bakgrunnstemme || !Bakgrunnbolge) return;
