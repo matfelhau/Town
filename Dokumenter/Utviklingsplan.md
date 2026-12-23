@@ -17,14 +17,14 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | slått sammen 23. desember | Claude i skyen |
 | **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
-| **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | Claude i skyen |
+| **C2** | Replikker for alle 24 voksne og barna | `replikker` | slått sammen 23. desember | Claude i skyen |
 | **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | ingenting | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | slått sammen 23. desember | Claude i skyen |
 | **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | R3 | Claude i skyen |
 | **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
 | **O2** | Tryggere meny, lydstyrke og feilretting | `meny` | ingenting | utvikler på PC-en |
 | **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | O2 | utvikler på PC-en |
-| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, R3 og C2 | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1 og R3 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2 og B2 | utvikler på PC-en |
 | **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
@@ -161,7 +161,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - **Ferdig når:** spillet er bygd på PC-en, og selvtesten går gjennom en hel vinter uten feil og tar bilder. I dag stopper den på dag 7, så vinteren er aldri spilt i Unreal.
 
 ### S2: familier og nye figurer på skjermen
-- Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
+- Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. Slett da den gamle `Replikk` i `Tegning.cpp`, og Livs linje «Shh, she sleeps.», for babyen er borte. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
 - Bruk `Bygd.maalnr` i stedet for `Malnr`, så nådde mål forblir nådd etter lasting (sak 16).
 - S1 la til to mål i midten av rekken. Bruk de nye numrene når `maalnr` tas i bruk. En gammel lagring uten `maalnr` teller seg opp fra 0, som i dag.
 - La bålet slukke på skjermen når det er tomt for ved om vinteren (`Ting::varme` om natten, ved på lager om dagen).
