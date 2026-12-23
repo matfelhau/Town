@@ -23,10 +23,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
-| **U2** | Utforsking og voksende verden i reglene | `utforsking` | ingenting | Claude i skyen (kart) |
+| **U2** | Utforsking og voksende verden i reglene | `utforsking` | ferdig bygget, PR 48. Venter på T1 og W1 | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
 | **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | R7 | optimaliseringsteamet, på PC-en |
-| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | PR 44 i utkast. Venter på T1 | Claude i skyen (regler) |
+| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | ferdig bygget, PR 44. Venter på T1 | Claude i skyen (regler) |
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
@@ -60,7 +60,20 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | ingenting | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
-| **R9** | Den tenkte spilleren prøver også det store kartet, og tallene settes for det | `spiller-paa-stort-kart` | T1 | balanseteamet |
+| **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig og grønn hos balanseteamet. Pull requesten åpnes når T1 er inne | balanseteamet |
+| **M1** | Zoom mot musa, navn med Alt, pek på ting, følg en person, og mål som peker | `mus-og-oversikt` | L2 og B4 | utvikler på PC-en |
+| **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | L2 | utvikler på PC-en |
+| **M3** | Merk skog for hogst, og tegn opp jorder | `dra-ut-omraader` | U2 og M1 | bestemmes senere |
+| **M4** | Innstillinger, lagringer med navn og vanskelighet | `nytt-spill-og-valg` | L2 og F1 | bestemmes senere |
+| **T3** | Natta går fort når alle sover | `rask-natt` | T1 og L2 | utvikler på PC-en |
+| **W8** | Skog med årstider, og soveplasser rundt bålet | `aarstider` | R8, og B4 for skjermen | Claude i skyen (figurer) |
+| **Y1** | Folk har hver sin stemme | `stemmer` | PR 47, grønn på Linux. Venter på prøven i Unreal | lydteamet |
+| **K5** | Livsønsker | `livsoensker` | K3 og U3 | bestemmes senere |
+| **D2** | Rotter og katt | `rotter-og-katt` | W3. Feberen venter på F3 | bestemmes senere |
+| **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
+| **E2** | Frukthage | `frukthage` | U2 og K2 | bestemmes senere |
+| **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
+| **N2** | Andre bygder der ute | `nabobygder` | U3 og N1 | bestemmes senere |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -76,11 +89,13 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
-| 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
+| 9 | Styring med musa, jobber med pluss og minus, innstillinger, vanskelighet, rask natt, årstider i skogen, soveplasser og stemmer. Disse kan komme tidligere, etter hvert som det de venter på er inne | M1, M2, M3, M4, T3, W8, Y1 |
+| 10 | Frukthage, isfiske, rotter og katt, livsønsker, hest og hund, og andre bygder | E2, E3, D2, K5, D3, N2 |
+| 11 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, R8, resten av T2, L2, W1, U2, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, R8, resten av T2, L2, W1, U2, Y1, C1 og C2.
 
-**Rekkefølgen i `Bygd.*`:** T1 først, så W1, R9, A2, koblingen av F1, og til slutt U2. U2 kan bygges i `Land.cpp` imens. På skjermen går R8 foran B4, A2 og W3.
+**Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -110,7 +125,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 **Når W1 og U2 går samtidig:** legg de nye reglene i din egen fil (`Arbeidsplass.cpp` eller `Land.cpp`), som medlemmer av `Bygd`, og hold endringene i `Bygd.cpp` til korte kall. Den som blir ferdig sist, fletter inn den første og tar neste lagringsnummer.
 
-**Lagringen** øker med ett for hver oppgave som endrer den. Satt av: T1 `GARD7`, W1 `GARD8`, A2 `GARD9`, F1 `GARD10`, U2 `GARD11`. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. R7 skal ikke endre lagringen. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
+**Lagringen** øker med ett for hver oppgave som endrer den. Satt av: T1 `GARD7`, W1 `GARD8`, U2 `GARD9`, A2 `GARD10`, F1 `GARD11`. Nye jobber og hendelser fra U2 legges etter dem fra W1, for de lagres som tall. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. R7 skal ikke endre lagringen. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
@@ -245,6 +260,7 @@ Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og 
 - Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
 - `KANT` i `Spill.h` sier hvor mange ruter skog som tegnes utenfor kartet, og kameraet stopper der. Sørg for at vannet passer med reglene også utenfor kartkanten; i dag synes en stripe strand øverst og nederst.
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
+- Faste ruter i `Spill.cpp` og `Selvtest.cpp`, for eksempel rundt (21, 17), må regnes fra bålet. På det store kartet ligger det et annet sted. Samme feil lå i `spiller_test`.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
 
@@ -303,6 +319,24 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 - **Roligere gress:** tas i B5 og B4, som likevel bytter ut bakken.
 - **Hus som ikke er like:** tas i H2 og H3. Rødt, blått, grønt eller gult tak, noen speilvendt, røyk fra pipa, og lys i vinduene bare om kvelden og natten. Er huset uten ved, er de mørke.
 - **Tørr jord** er ferdig med S1, og **barna plukker bær** er E1.
+
+**Godkjent mellom kl. 20.02 og 20.10 samme kveld.** Navnet i parentes er forslaget i panelet:
+
+- **M1, mus og oversikt:** bildet zoomer mot det musa peker på (`zoom-mot-musen`). Hold Alt for navn og jobb over alle (`hold-for-navn`). Pek på hus, jorder, trær, stein og lager og få vite det viktigste (`pek-pa-ting`). Følg en person til man trykker Esc (`folg-person`). Klikk på målet og se nummererte merker der man skal klikke (`mal-peker`).
+- **M2, jobber og bygg:** pluss og minus på hver jobb, der den som passer best tar plassen (`antall-i-hver-jobb`). En liste over dem som står stille, med grunn og en knapp som hjelper (`stille-folk`). Panel på byggeplassen med det som mangler, hvem som kommer, og «bygg dette først» (`byggeplass-panel`). Velg flere folk med en firkant eller Shift, og gi dem samme jobb (`velg-flere-folk`). «Bygg først» er en regel og må lagres.
+- **M3, dra ut områder:** merk trær og stein som skal tas (`marker-traer`), og tegn opp jorder i valgfri størrelse (`mal-opp-jorder`). Begge må lagres. Jorder er i dag alltid 3 x 2 ruter, også i eldre lagringer. Et stort jorde skal ikke stenge noen inne, og kravene til fart i `Ytelse.md` gjelder.
+- **M4, nytt spill og innstillinger:** tekststørrelse, taster og lagringer med navn (`innstillinger-og-lagringer`), bygger på S3. Rolig, vanlig eller hard vinter, og navn på bygda (`velg-vanskelighet`). Vanskeligheten lagres. Eldre bygder er «vanlig». Balanseteamet setter tallene og prøver alle tre.
+- **T3, rask natt** (`rask-natt`): tiden går fortere når alle sover, og i vanlig fart med en gang noe farlig skjer eller man trykker mellomrom. Bare farten endres, så reglene gir samme resultat.
+- **W8, bilder:** trærne skifter farge med årstidene (`arstider-i-skogen`), og de uten hus får matte, pute og teppe rundt bålet i sin egen farge (`soveplasser`).
+- **Y1, stemmer** (`folk-har-stemme`): korte lyder uten ord når folk prater. Tonen bestemmes av personen, barn er lysere, og sultne høres slitne ut.
+- **E2, frukthage** (`frukthage`): trær som gir lite først og mye etter noen år. De trenger vann som unge, tåler hard frost dårlig, og husker hvem som plantet dem.
+- **E3, isfiske** (`isfiske`): fisk gjennom hull i isen. Tynn is er synlig og farlig. Vernet i «Liv og død» gjelder, også varselet.
+- **D2, rotter og katt** (`rotter-og-katter`): et fullt, rotete lager trekker til seg rotter som spiser. Katt, tønner og rydding hjelper. Det rottene spiser, føres som `brukt`.
+- **D3, hest og hund** (`hest-og-hund`): speidere temmer ville dyr. Hesten bærer mer for budene, og hunden varsler om ulver.
+- **K5, livsønsker** (`livsonsker`): én drøm per person, noen ganger hemmelig. Oppfylt drøm gir varig glede.
+- **N2, andre bygder** (`nabobygder`): folk med eget forråd, vennskap, hjelp og giftemål på tvers. De andre bygdene er regnskap og hendelser i første utgave, ikke folk som går rundt.
+
+**På vent, selv om de er godkjent:** foreldreløse barn (`foreldrelose-barn`) og bygdemøte (`bygdemote`). Mathias har bestemt at folkene velger selv i begge, slik han også skrev om tyveforslaget. Idéteamet endrer forslagene, og de skal godkjennes på nytt i panelet før noen begynner.
 
 ## Dype karakterer
 
@@ -368,7 +402,7 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 ### F4: uvennskap og drap
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
 - **Spilleren kan gripe inn:** skille de to i arbeid og bolig, gi dem mat, sende en vakt eller en venn, eller be en av dem dra. De fleste konflikter skal ende godt eller i en krangel.
-- Etterpå reagerer bygda, og spilleren bestemmer hva som skjer med den skyldige.
+- Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
 
 ## Husutbygging
@@ -414,13 +448,15 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Venter på Mathias
 
-- Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 19.09, står i planen.
+- Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 20.10, står i planen.
+- Ny godkjenning av `foreldrelose-barn` og `bygdemote`, der folkene velger selv.
 
 ## Valg som er tatt i planen
 
 Mathias kan endre alle disse senere:
 
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
+- Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn og bygdemøte.
 - To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
