@@ -113,6 +113,7 @@ private:
 	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
 	void Hjerte(FVector2D Midt, double S);
+	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
 	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først

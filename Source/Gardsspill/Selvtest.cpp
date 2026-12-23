@@ -78,6 +78,10 @@ void ASkog::LagTest()
 		TilDet(TEXT("barnet ble voksent"), 30, [=, this] { Fyll(); return Skjedd.Contains(Hendelse::Voksen); }); Vent(0.5); Ta(TEXT("45_voksen"));
 		Steg.Add([=, this] { const Folk* F = Bygd.Finn(*Barnet); Sjekk(TEXT("den voksne har ny figur og kan få jobb"), F && !Vis.Find(F->id)->Figur.StartsWith(TEXT("barn")) && Bygd.GiJobb(F->id, Jobb::Hogg));
 			Bygd.maalnr = 5; Sjekk(TEXT("bygda kan lagres og lastes"), Bygd.Last(Bygd.Lagre())); Nullstill(false); return true; }); Vent(0.3); Steg.Add([this] { Sjekk(TEXT("nådde mål er fortsatt nådd etter lasting"), Bygd.maalnr >= 5); return true; });
+		// målene før vinteren: seks folk eller høst, og så vinterlageret, som ikke blir ferdig før høsten
+		Steg.Add([this] { Fart = 0; Bygd.maalnr = 6; Bygd.tikk = DOGN; int32 A = 0, B = 0; Mal(A, B); Sjekk(TEXT("om våren er målet seks folk"), B == 6 && A == FMath::Min(6, static_cast<int32>(Bygd.folk.size()))); return true; });
+		Steg.Add([this] { Bygd.maalnr = 7; int32 A = 0, B = 0; Mal(A, B); Sjekk(TEXT("vinterlageret viser fremdrift om våren, men venter på høsten"), B > 6 && MalVenter()); Bygd.maalnr = 6; Bygd.tikk = 2 * AARSDAGER * DOGN; Sjekk(TEXT("om høsten kan lageret bli ferdig"), !MalVenter()); return true; });
+		Vent(0.3); Steg.Add([this] { Sjekk(TEXT("om høsten går målet videre til vinterlageret"), Bygd.maalnr >= 7); return true; });
 		// mye på én gang: to par, tre andre gode nyheter, og så noen som sulter og en som drar
 		Steg.Add([=, this] { Fart = 0; Meldinger.Reset(); const auto Hend = [this](Hendelse::Slag S, const char* N, int32 Id) { Hendelse H; H.slag = S; H.navn = N; H.folk = Id; H.x = 21; H.y = 20; Bygd.hendelser.push_back(H); };
 			Hend(Hendelse::Par, "Ida", Finn("Ida")->id); Hend(Hendelse::Par, "Bo", Finn("Bo")->id); LesHendelser(); Sjekk(TEXT("hvert par får sin egen beskjed"), Meldinger.Num() == 2);
