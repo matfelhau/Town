@@ -17,7 +17,7 @@ namespace
 constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 244.0, KANTEN = 8.0, RAD = 17.0; // panelet, i samme mål som resten av flaten
 const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("Town")};
 // Navn på varene. En ny vare virker med en gang, men heter «Goods 5» til den får navn her
-FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
+FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables"), TEXT("Berries")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
 FString Ord(const char* T) { return UTF8_TO_TCHAR(T); }
 }
 
