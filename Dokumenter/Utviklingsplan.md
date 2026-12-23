@@ -17,11 +17,11 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | ferdig, PR 25 | utvikler på PC-en |
 | **R5** | Ingen skal bli stengt inne av hus | `ikke-steng-inne` | ferdig, PR 28 | Claude i skyen |
 | **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
-| **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | klokka på skjermen og O3, PR 41 | balanseteamet |
-| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | PR 41. Slås sammen samtidig med den | utvikler på PC-en |
+| **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | PR 41, inne i O3 | balanseteamet |
+| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | PR 51. Siste prøverunde går på PC-en | utvikler på PC-en |
 | **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | første utgave ferdig, PR 46. Logg, feilrapport og testbyer kommer | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
-| **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
+| **L2** | Ryddig UI i kategorier | `ryddig-ui` | trinn 1 ferdig, PR 49. Byggemenyen testes | egen tråd på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
 | **U2** | Utforsking og voksende verden i reglene | `utforsking` | ferdig bygget, PR 48. Venter på T1 og W1 | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
@@ -57,7 +57,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **U5** | Rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | ferdig, PR 45 | Claude i skyen (kart) |
 | **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ferdig, PR 38 og 40 | Claude i skyen (figurer) |
 | **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ferdig, PR 42 | optimaliseringsteamet, på PC-en |
-| **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | ingenting | optimaliseringsteamet, på PC-en |
+| **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | PR 50. Venter på de siste prøvene | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
 | **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig og grønn hos balanseteamet. Pull requesten åpnes når T1 er inne | balanseteamet |
@@ -73,7 +73,19 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
 | **E2** | Frukthage | `frukthage` | U2 og K2 | bestemmes senere |
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
-| **N2** | Andre bygder der ute | `nabobygder` | U3 og N1 | bestemmes senere |
+| **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ingenting | Claude i skyen (andre byer) |
+| **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | N2, U2 og F1 | Claude i skyen (andre byer) |
+| **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | N3, U6 og L2 | bestemmes senere |
+| **N5** | Angrep og krig | `krig` | N4, W5 og W9 | bestemmes senere |
+| **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | U2 i reglene, B4 på skjermen | Claude i skyen (kart) |
+| **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
+| **W9** | Mur og port | `mur-og-port` | W5 | bestemmes senere |
+| **K6** | Flere trekk: 34 godkjente idéer om personlighet | `trekk` | ingenting for modulen, K2 for bygda | Claude i skyen (regler) |
+| **K7** | Kjærlighet og bryllup | `kjaerlighet` | K2 og K3 | bestemmes senere |
+| **K8** | Vennskap og uvennskap | `vennskap` | K2 og K3 | bestemmes senere |
+| **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
+| **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
+| **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -90,10 +102,12 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Styring med musa, jobber med pluss og minus, innstillinger, vanskelighet, rask natt, årstider i skogen, soveplasser og stemmer. Disse kan komme tidligere, etter hvert som det de venter på er inne | M1, M2, M3, M4, T3, W8, Y1 |
-| 10 | Frukthage, isfiske, rotter og katt, livsønsker, hest og hund, og andre bygder | E2, E3, D2, K5, D3, N2 |
+| 10 | Frukthage, isfiske, rotter og katt, livsønsker, hest og hund | E2, E3, D2, K5, D3 |
 | 11 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
+| 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
+| 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, R8, resten av T2, L2, W1, U2, Y1, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, N2, modulen til K6, C1 og C2.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -113,7 +127,9 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Arbeidsplass.cpp` (ny) | W1 |
 | `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
-| `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
+| `Kjerne/Person.*`, `Tester/person_test.cpp` | K6 |
+| `Kjerne/Nabo.*`, `Tester/nabo_test.cpp` (nye) | N2 |
+| `Folkeflate.cpp` | L2 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
 | `Spill.*`, `Tegning.cpp`, `Selvtest.cpp` | delt: hold endringene korte, og flett ofte |
 | `Flate.cpp`, `Tegnehjelp.h` | L2. Andre kan legge til nye linjer i `Tegnehjelp.h` |
@@ -334,9 +350,35 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 - **D2, rotter og katt** (`rotter-og-katter`): et fullt, rotete lager trekker til seg rotter som spiser. Katt, tønner og rydding hjelper. Det rottene spiser, føres som `brukt`.
 - **D3, hest og hund** (`hest-og-hund`): speidere temmer ville dyr. Hesten bærer mer for budene, og hunden varsler om ulver.
 - **K5, livsønsker** (`livsonsker`): én drøm per person, noen ganger hemmelig. Oppfylt drøm gir varig glede.
-- **N2, andre bygder** (`nabobygder`): folk med eget forråd, vennskap, hjelp og giftemål på tvers. De andre bygdene er regnskap og hendelser i første utgave, ikke folk som går rundt.
 
-**På vent, selv om de er godkjent:** foreldreløse barn (`foreldrelose-barn`) og bygdemøte (`bygdemote`). Mathias har bestemt at folkene velger selv i begge, slik han også skrev om tyveforslaget. Idéteamet endrer forslagene, og de skal godkjennes på nytt i panelet før noen begynner.
+**Godkjent mellom kl. 20.12 og 20.25:**
+
+- **Foreldreløse barn** (`foreldrelose-barn`) er godkjent på nytt. Folkene bestemmer selv hvem som tar imot barna, ut fra plass, personlighet og hvor godt de kjenner dem. Søsken holdes helst sammen. Tas i K2, som bygger videre på F1. **Bygdemøtet** (`bygdemote`) venter fortsatt på ny godkjenning.
+- **Tyveri** (`tyv-i-bygda`): folkene avgjør selv om tyven tilgis, jobber det av seg eller sendes bort. Tas sammen med F4.
+- **K6:** morgenfugl og nattugle (`morgenfugl-eller-nattugle`).
+- **K7:** forelsket på avstand (`forelsket-pa-avstand`), bryllup på tunet (`bryllup-pa-tunet`) og tvillinger (`tvillinger`).
+- **K4:** lek som blir ferdighet (`lek-som-blir-ferdighet`), i tillegg til skolen.
+- **H1:** bygge sammen (`bygge-sammen`). Hver ekstra bygger hjelper litt mindre enn den forrige.
+- **L2, trinn 2:** klikk for å bygge, og hold Shift for flere (`klikk-for-a-bygge`). **M1:** en rute med planter må høyreklikkes to ganger før den fjernes (`sikker-fjerning`).
+- **V2:** lange skygger (`lange-skygger`) og liv i elva (`levende-elv`).
+- **W9:** mur av stokker og en port noen må passe (`mur-og-port`). Muren må følge regelen fra R5 om å ikke stenge noen inne. **U7:** båt og øyer (`seil-til-oyer`).
+
+**Godkjent i idébanken:** 120 idéer i seks grupper. De står i [Godkjent-fra-idebanken.md](Godkjent-fra-idebanken.md), med én oppgave per gruppe: K6, K7, K8, K9, E4 og V2.
+
+## Andre byer
+
+Mathias, kl. 20.31: «andre byer med folk i seg. de kan vi gå til krig med, de kan angripe oss, de kan trades med, osv. de må simuleres på egen hånd så byen er i naturlig vekst / krympe og det lever sitt eget liv». Og: «Det må nok være Fog of war».
+
+- **N2, modulen:** `Kjerne/Nabo.*` og `Tester/nabo_test.cpp`, uten `Bygd.h`. Folketall, mat, ved og naturlig vekst og krymping. Den skiller mellom det som er sant om en by, og det spilleren sist fikk vite.
+- **N3, koblingen:** byene får plass i verdenen og lagres. Forhold, hjelp, giftemål og handel i reglene. Dette tar også med `nabobygder` i panelet. Varer som handles, føres i regnskapet som `laget` og `brukt`.
+- **N4, skjermen:** byene på kartet, og et panel for forhold og handel. En handelsbåt, hvis den godkjennes, er en måte å handle med de samme byene på, ikke et eget system.
+- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut.
+- **Ekspedisjonene i U3** er måten man finner og besøker byene på.
+
+### U6: tåke i to trinn
+- `Kjent(x, y)` er som i U2. En ny `Synlig(x, y)` sier om noen av våre folk eller bygninger ser stedet nå. Den regnes i grove ruter på 8 x 8, noen ganger i sekundet.
+- Land som er sett før, men ikke synes nå, vises dempet. Bare det andre eier, trenger et minne om hvordan det så ut sist.
+- B4 tegner tåken så begge trinnene får plass.
 
 ## Dype karakterer
 
@@ -449,7 +491,7 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 ## Venter på Mathias
 
 - Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 20.10, står i planen.
-- Ny godkjenning av `foreldrelose-barn` og `bygdemote`, der folkene velger selv.
+- Ny godkjenning av `bygdemote`, der folkene velger selv.
 
 ## Valg som er tatt i planen
 
