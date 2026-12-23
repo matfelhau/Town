@@ -59,7 +59,7 @@ bool Katalog::Les(const std::string& tekst)
 	*this = Katalog(); std::string galt; int nr = 0;
 	const std::map<std::string, std::function<void(Linje&, const std::string&)>> slag = {
 		{"stil", [&](Linje& l, const std::string& n) { Stil v; v.navn = n; v.biom = l.Biomer(); v.trekk = l.Trekkene(); v.bare = l.Ja("bare"); stiler.push_back(v); }},
-		{"farge", [&](Linje& l, const std::string& n) { Fargevalg v; v.farge = l.Blant(n, TOY); v.til = l.Farger("til"); v.bunn = l.Farger("bunn"); if (v.til.empty() || v.bunn.empty()) galt = "til og bunn mangler"; farger.push_back(v); }},
+		{"farge", [&](Linje& l, const std::string& n) { Fargevalg v; v.farge = l.Blant(n, TOY); v.til = l.Farger("til"); v.bunn = l.Farger("bunn"); v.ikke = l.Farger("ikke"); if (v.til.empty() || v.bunn.empty()) galt = "til og bunn mangler"; farger.push_back(v); }},
 		{"opphav", [&](Linje& l, const std::string& n) { Opphav o; o.navn = n; o.hud = l.Tallene("hud", 100); o.haar = l.Tallene("haar", 3); o.oye = l.Tallene("oye", 5); o.krus = l.Tallene("krus", 3); o.fregner = l.Antall("fregner", 0, 0, 100); o.rod = l.Antall("rod", 0, 0, 100); if (o.hud.empty() || o.haar.empty() || o.oye.empty() || o.krus.empty()) galt = "hud, haar, oye eller krus mangler"; opphav.push_back(o); }},
 		{"ansikt", [&](Linje& l, const std::string& n) { static const char* DELER[] = {"form", "oye", "bryn", "nese", "munn"}; ansikt[l.Blant(n, DELER)] = l.Tallene("vekter", 9); }},
 		{"kropp", [&](Linje& l, const std::string& n) { const int til = l.Antall("til", 100, 0, 100); kropper.push_back({n, til, l.Bokstav("k", 'k'), l.Bokstav("m", 'm')}); }},
@@ -114,5 +114,6 @@ const Yrke* Katalog::FinnRolle(const std::string& hva, unsigned hvem, uint32_t f
 	for (const Yrke& y : roller) if (y.navn == hva) { ++nr; if (const uint32_t n = Lodd(fro, hva + std::to_string(nr), y.vekt); (y.hvem & hvem) && (!best || n > hoyest)) { best = &y; hoyest = n; } }
 	return best;
 }
+bool Katalog::Skjaerer(int a, int b) const { for (const Fargevalg& f : farger) if (f.farge == a || f.farge == b) if (std::find(f.ikke.begin(), f.ikke.end(), f.farge == a ? b : a) != f.ikke.end()) return true; return false; }
 const Fargevalg& Katalog::Farge(int farge) const { for (const Fargevalg& f : farger) if (f.farge == farge) return f; return farger[0]; }
 }

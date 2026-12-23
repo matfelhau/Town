@@ -24,7 +24,7 @@ struct Valg
 	std::vector<std::string> stil;               // tomt passer til alle stiler
 };
 struct Stil { std::string navn; std::vector<Biom> biom; std::vector<Trekk> trekk; bool bare = false; }; // bare: bare for folk fra biomene som står der
-struct Fargevalg { int farge = 0; std::vector<int> til, bunn; };
+struct Fargevalg { int farge = 0; std::vector<int> til, bunn, ikke; }; // ikke: farger den skjærer mot
 struct Opphav { std::string navn; std::vector<int> hud, haar, oye, krus; int fregner = 0, rod = 0; };
 struct Kropp { std::string navn; int til = 100; char kvinne = 'k', mann = 'm'; };
 struct Haar { std::string bak, foran, bakHatt, foranHatt; };
@@ -62,6 +62,7 @@ struct Katalog
 	const Stil* FinnStil(const std::string& navn) const;
 	const Yrke* FinnYrke(Fag f, bool kvinne) const;
 	const Yrke* FinnRolle(const std::string& navn, unsigned hvem, uint32_t fro) const;
+	bool Skjaerer(int a, int b) const;           // to farger som ikke skal være ved siden av hverandre
 	const Fargevalg& Farge(int farge) const;     // den første når fargen ikke er en yndlingsfarge
 };
 

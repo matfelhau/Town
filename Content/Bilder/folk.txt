@@ -27,19 +27,19 @@ stil sete biom=Fjell bare=1
 stil naver biom=Skog,Lauvskog bare=1
 stil marked biom=Eng bare=1
 
-# ---------------------------------------------------------------- farger: til er det som kler fargen, og bunn er det man har på beina til den
-farge rod til=lin,marine,gul,graatre bunn=marine,bark,graatre,svart
-farge korall til=lin,gront,marine,hvit bunn=marine,bark,graatre,gront
-farge oransje til=marine,lin,gront,laer bunn=marine,bark,svart
+# ---------------------------------------------------------------- farger: til er det som kler fargen, bunn er det man har på beina til den, og ikke er det den skjærer mot
+farge rod til=lin,marine,gul,graatre bunn=marine,bark,graatre,svart ikke=rosa,korall,oransje,lilla,vin
+farge korall til=lin,gront,marine,hvit bunn=marine,bark,graatre,gront ikke=rosa,oransje,vin
+farge oransje til=marine,lin,gront,laer bunn=marine,bark,svart ikke=rosa,lilla
 farge sennep til=gront,lin,vin,marine bunn=marine,bark,svart,gront
-farge gul til=bla,rod,marine,lin bunn=marine,bark,graatre
-farge gronn til=lin,rod,laer,sennep bunn=bark,laer,svart
+farge gul til=bla,rod,marine,lin bunn=marine,bark,graatre ikke=sennep
+farge gronn til=lin,rod,laer,sennep bunn=bark,laer,svart ikke=gront
 farge gront til=gul,lin,korall,laer bunn=bark,marine,graatre,laer
-farge bla til=gul,hvit,rod,lin bunn=bark,laer,graatre,svart
+farge bla til=gul,hvit,rod,lin bunn=bark,laer,graatre,svart ikke=marine
 farge marine til=rod,hvit,sennep,lin bunn=laer,graatre,bark
 farge lilla til=gul,rosa,lin,hvit bunn=marine,graatre,svart
 farge vin til=lin,gront,sennep,graatre bunn=marine,bark,svart,graatre
-farge rosa til=lin,lilla,hvit,gront bunn=marine,graatre,bark
+farge rosa til=lin,lilla,hvit,gront bunn=marine,graatre,bark ikke=vin,sennep
 
 # ---------------------------------------------------------------- opphav: hva slags hud, hår og øyne som er vanlige sammen. Tallene er anleggene i Utseende.h
 opphav bris hud=4,10,18 haar=0,1,1,2,2,3 oye=0,0,1,2,3,4 krus=0,0,1,2 fregner=22 rod=14
@@ -199,10 +199,10 @@ ting haarbaand plass=hatt lag=baand gruppe=hatt hvem=k sjanse=14 blikk=1 stil=fr
 ting skaut plass=hatt lag=skaut gruppe=hatt hvem=k sjanse=12 gammel=30 blikk=1 stil=enkel,gard farge=hvit,lin,rod
 ting sikspens plass=hatt gruppe=hatt hvem=k,m,g sjanse=16 gammel=30 blikk=1 stil=pen,gard,enkel,havn farge=graatre,bark,marine,laer
 ting kronehatt plass=hatt gruppe=hatt hvem=m sjanse=8 blikk=1 stil=pen,marked farge=svart,bark,vin
-ting leke_dukke lag=dukke plass=pynt gruppe=leke hvem=j,g sjanse=9 blikk=1
-ting leke_bamse lag=bamse plass=pynt gruppe=leke hvem=j,g sjanse=11 blikk=1
-ting leke_sverd lag=tresverd plass=pynt gruppe=leke hvem=j,g sjanse=11 blikk=1
-ting leke_molle lag=vindmolle plass=pynt gruppe=leke hvem=j,g sjanse=9 blikk=1
+ting leke_dukke lag=dukke plass=pynt gruppe=leke hvem=j,g sjanse=6 blikk=1
+ting leke_bamse lag=bamse plass=pynt gruppe=leke hvem=j,g sjanse=8 blikk=1
+ting leke_sverd lag=tresverd plass=pynt gruppe=leke hvem=j,g sjanse=8 blikk=1
+ting leke_molle lag=vindmolle plass=pynt gruppe=leke hvem=j,g sjanse=6 blikk=1
 ting bjornelue plass=hatt gruppe=hatt hvem=j,g sjanse=8 blikk=1 farge=bark,laer,graatre,lin
 ting papirhatt plass=hatt gruppe=hatt hvem=j,g sjanse=7 blikk=1
 ting krans_barn plass=hatt lag=blomsterkrans gruppe=hatt hvem=j sjanse=10 blikk=1
