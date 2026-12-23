@@ -1,7 +1,7 @@
 // Tegner alt i spillet på ett ark: Content/Bilder/ark.png med ark.txt (navn x y b h fotx foty), og bakken i bakke.png. Kjør: node Verktoy/skog.js
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, FOLK, tilfeldig, UTT } = require('./kunst.js'), { NYE } = require('./innbyggere.js'), { VEKST, siv } = require('./ting.js');
+const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -57,22 +57,9 @@ legg('hus', ny(156, 152, u => { const G = 146;
 legg('lager', ny(112, 84, u => { u.flate(6, 20, 100, 58, INK); for (let i = 0; i < 9; i++) planke(u, 7, 24 + i * 6, 98, 6, F.tre, i + 3, { lys: -0.12 }); for (let i = 0; i < 6; i++) planke(u, 7 + i * 16.4, 6, 16, 20, BARK, i + 5, { lys: 0.02 }); planke(u, 3, 3, 106, 6, F.tre, 3, { lys: 0.12 }); [3, 101].forEach(x => { planke(u, x, 4, 8, 76, F.tre, x, { lys: 0.05 }); form(u, E(x + 4, 4, 5, 4), F.tre, { rund: 3, lys: 0.16 }); }); planke(u, 3, 74, 106, 7, F.tre, 8, { lys: 0.1, spiker: 1 }); lov(u, [[14, 5, 9, 4]], EIK, 4); u.kontur('#0a0a1e'); }), 56, 80);
 legg('stake', ny(8, 24, u => { planke(u, 2, 2, 4, 20, F.tre, 3); u.flate(2, 5, 4, 3, F.rod[4]); u.kontur('#0a0a1e'); }), 4, 22);
 legg('vogn', ny(8, 8, () => 0), 4, 4);
-// folk
-// Alle bildene av en person: _b blunker, _m snakker, _1 og _2 går, _f arm fram, _o arm opp, _s sitter, _t sitter og blunker
-const FOLKENE = { ida: () => FOLK.ida({ kasse: false }), bo: () => FOLK.bo({ oks: false }), ned: () => FOLK.ned({ ro: 1 }), ada: () => FOLK.ada({ sitt: false }), ...Object.fromEntries(['rosa', 'tor', 'edda', 'finn', 'liv', 'sam', 'una', 'jo'].map(n => [n, e => NYE[n](e)])) };
-const KJOLE = { rosa: 'gul', edda: 'lilla', liv: 'gront' }, BEIN = { ida: ['bla', 'svart'], bo: ['graatre', 'bark'], ned: ['gront', 'rod'], ada: ['bla', 'gront'], tor: ['svart', 'bark'], finn: ['bark', 'bark'], sam: ['bla', 'bark'], una: ['graatre', 'bark'], jo: ['bark', 'bark'] };
-const med = (o, f) => { Object.assign(UTT, o); const u = f(); Object.assign(UTT, { lukk: 0, snakk: 0, arm: '' }); return u; };
-const flytt = (til, fra, x0, y0, x1, y1, dx, dy) => { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const k = (y * fra.b + x) * 4, X = x + dx, Y = y + dy; if (fra.d[k + 3] < 128 || X < 0 || Y < 0 || X >= til.b || Y >= til.h) continue; const m = (Y * til.b + X) * 4; for (let e = 0; e < 4; e++) til.d[m + e] = fra.d[k + e]; } };
-for (const [n, f] of Object.entries(FOLKENE)) {
-  const fx = n === 'bo' ? 34 : 30, inn = (e, u) => legg('f_' + n + e, u, fx, 71), ledig = () => f({ ting: ['rosa', 'liv', 'sam'].includes(n) ? { rosa: 'kurv', liv: 'baby', sam: 'sekk' }[n] : '', opp: 0 }), tom = () => f({ ting: '', opp: 0 }), g = ledig(), snitt = KJOLE[n] ? 66 : n === 'ada' ? 60 : 58, mx = n === 'ada' ? 37 : fx + 1;
-  inn('', g); inn('_b', med({ lukk: 1 }, ledig)); inn('_m', med({ snakk: 1 }, ledig)); inn('_f', med({ arm: 'frem' }, tom)); inn('_o', med({ arm: 'opp' }, tom));
-  // gange: det ene beinet løftes og settes fram, det andre skyver fra. Kroppen ligger over
-  [1, -1].forEach((s, i) => inn('_' + (i + 1), ny(g.b, g.h, u => { flytt(u, g, 0, snitt - 5, mx, g.h, s > 0 ? 3 : -2, s > 0 ? -4 : 0); flytt(u, g, mx, snitt - 5, g.b, g.h, s > 0 ? -2 : 3, s > 0 ? 0 : -4); u.kontur(INK); flytt(u, g, 0, 0, g.b, snitt, 0, 0); })));
-  // sitte: overkroppen senkes, og beina strekkes fram
-  ['_s', '_t'].forEach((e, i) => { const o = i ? med({ lukk: 1 }, ledig) : g, [b, st] = BEIN[n] || [KJOLE[n], 'bark'], w = n === 'bo' ? 9 : 6; inn(e, ny(g.b, g.h, u => { form(u, E(fx, 65, w + 6, 6), F[b], { rund: 6 }); u.kontur(INK); flytt(u, o, 0, 0, g.b, 57, 0, 9); const l = ny(g.b, g.h, () => 0); [-1, 1].forEach(s => { form(l, S([[fx + s * (w - 1), 63, 4.6], [fx + s * (w + 4), 66, 4.4]]), F[b], { rund: 5 }); form(l, E(fx + s * (w + 6), 67.5, 4.6, 4.2), F[st], { rund: 4 }); l.flate(Math.round(fx + s * (w + 6)) - 2, 69, 5, 1, F[st][0]); }); l.kontur(INK); flytt(u, l, 0, 0, g.b, g.h, 0, 0); })); });
-}
-{ const n = FOLK.ned(); legg('f_ned_x', n, 30, 71); } // Ned når han skvetter
-{ const o = FOLK.bo(); legg('f_bo_oks', o, 34, 71); }
+// folk. _b blunker, _m snakker, _1 og _2 går, _f arm fram, _o arm opp, _s sitter, _t sitter og blunker
+for (const [n, o] of Object.entries(FIGURER)) for (const [e, st] of Object.entries(STILLING)) legg('f_' + n + e, tegn(o, st), o.fx || 30, o.barn ? 58 : 71);
+legg('f_ned_x', tegn(FIGURER.ned, SKVETT), 30, 71); // Ned når han skvetter
 
 const redskap = { oks: u => { form(u, S([[4, 34, 1.6], [16, 8, 1.6]]), F.tre, { rund: 2 }); form(u, K([[12, 3], [19, 5], [28, 1], [29, 10], [26, 18], [17, 13], [11, 10]]), F.jern, { rund: 4 }); }, hakke: u => { form(u, S([[6, 36, 1.7], [17, 8, 1.7]]), F.tre, { rund: 2 }); form(u, K([[2, 14], [12, 4], [22, 4], [31, 15], [21, 9], [12, 9]]), F.jern, { rund: 3 }); }, hammer: u => { form(u, S([[8, 34, 1.7], [16, 12, 1.7]]), F.tre, { rund: 2 }); form(u, P([[8, 4], [24, 8], [22, 16], [7, 12]]), F.jern, { rund: 4 }); }, kanne: u => { form(u, S([[20, 22, 2.4], [29, 12, 2]]), F.irr, { rund: 3 }); form(u, K([[5, 14], [21, 14], [22, 31], [4, 31]]), F.irr, { rund: 7 }); form(u, S([[7, 15, 1.4], [13, 6, 1.4], [19, 15, 1.4]]), F.messing, { rund: 2 }); }, stang: u => { form(u, S([[3, 36, 1.4], [30, 3, 0.8]]), F.tre, { rund: 2 }); form(u, E(8, 31, 3), F.messing, { rund: 3 }); } }; for (const [n, f] of Object.entries(redskap)) legg('r_' + n, ny(34, 40, u => { f(u); u.kontur('#0a0a1e'); }), 6, 34);
 // grensesnitt: runde flater som farges i spillet
