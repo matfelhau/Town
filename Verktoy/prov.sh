@@ -10,4 +10,4 @@ grep -q "Result: Succeeded" Saved/bygg.log || { grep -E "error|Result" Saved/byg
 Spill() { timeout 280 "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproject" -game -windowed -ResX=1920 -ResY=1080 -ForceRes -Selvtest -Bildemappe="$P/Saved/$2" -abslog="$P/Saved/$1.log" $STILLE -nosplash $3; local K=$?; echo "$1: exit $K"; grep -aE "SELVTEST|MANGLER|Fatal|Assert" "Saved/$1.log" | sed 's/.*Display: //' | cut -c1-200; }
 # låsen slippes mellom hver, så andre tråder slipper til
 Tur() { TaLaas "${TRAAD:-$(basename "$P")}"; Spill "$@"; SlippLaas; sleep 4; }
-Tur selvtest Bilder; Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter -Vinter; Tur familie BilderFamilie -Familie; wait
+Tur selvtest Bilder; Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter "-Vinter${LAGRING:+ -Lagring=$LAGRING}"; Tur familie BilderFamilie -Familie; wait
