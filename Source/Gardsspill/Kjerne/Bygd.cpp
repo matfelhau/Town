@@ -475,7 +475,7 @@ bool Bygd::SpiserFoerst(const Folk& f)
 	return false;
 }
 
-bool Bygd::VelgMat(Folk& f) // den nærmeste maten
+bool Bygd::VelgMat(Folk& f, int langt) // den nærmeste maten, hvis den ikke er lenger unna enn langt
 {
 	Plan p; int bd = UENDELIG;
 	for (int id : Varesteder())
@@ -484,7 +484,7 @@ bool Bygd::VelgMat(Folk& f) // den nærmeste maten
 		const int r = Naa(t); if (r < 0) continue;
 		for (int v : {int(KAAL), int(FISK)}) if (Ledig(t, v, f) > 0 && avst[r] < bd) { bd = avst[r]; p.gjor = Gjor::Spis; p.maal = id; p.rute = r; p.vare = v; p.antall = 1; p.igjen = 2500; }
 	}
-	return bd < UENDELIG && Sett(f, p);
+	return bd < langt && Sett(f, p);
 }
 
 void Bygd::Velg(Folk& f)
@@ -988,7 +988,8 @@ bool Bygd::Last(const std::string& s)
 	n.kjent.assign(n.vann.size(), n.ramme ? 0 : 1); n.rad1 = n.H;
 	if (versjon >= 11)
 	{
-		int v = 0, like = 0; const auto les = [&](size_t r) { if (!like) { i >> like >> v; if (!i || like < 1 || v < 0 || v >= 128 || v % 16 >= ALLE_BIOMER) return false; } --like; n.biom[r] = uint8_t(v % 16); n.vann[r] = v >> 4 & 1; n.vad[r] = v >> 5 & 1; n.kjent[r] = v >> 6; return true; };
+		n.ukjente = n.B * n.H;
+		int v = 0, like = 0; const auto les = [&](size_t r) { if (!like) { i >> like >> v; if (!i || like < 1 || v < 0 || v >= 128 || v % 16 >= ALLE_BIOMER) return false; } --like; n.biom[r] = uint8_t(v % 16); n.vann[r] = v >> 4 & 1; n.vad[r] = v >> 5 & 1; n.kjent[r] = v >> 6; n.ukjente -= v >> 6; return true; };
 		if (!n.ramme) { for (size_t r = 0; r < n.vann.size(); ++r) if (!les(r)) return false; }
 		else
 		{

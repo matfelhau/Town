@@ -154,9 +154,10 @@ private:
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
 	std::vector<uint8_t> kjent, laget_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
 	int rad0 = 0, rad1 = 0;                    // radene der det finnes land. Alt utenfor er ukjent
+	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Hus || s == Slag::Baal; }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); void Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
-	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f);
+	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();

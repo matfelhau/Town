@@ -147,6 +147,8 @@ bool Juks::Rydd(Bygd& g, int x, int y)
 	return true;
 }
 
+void Juks::Avdekk(Bygd& g, int x, int y, int langt) { if (g.Vokser()) g.Avdekk(x, y, langt, nullptr); }
+
 int Juks::Ferdigstill(Bygd& g)
 {
 	int n = 0;

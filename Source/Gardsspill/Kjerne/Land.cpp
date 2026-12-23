@@ -21,7 +21,7 @@ void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
 {
 	const int n = felt | 1; Start(n * FELTB, n * FELTH); ramme = n; landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro));
 	// ingenting er kjent, så alt er stengt til noen ser det
-	std::fill(kjent.begin(), kjent.end(), uint8_t(0)); std::fill(sperret.begin(), sperret.end(), uint8_t(1)); laget_.assign(size_t(n) * n, 0); rad0 = H; rad1 = 0; omrFeil = true;
+	std::fill(kjent.begin(), kjent.end(), uint8_t(0)); std::fill(sperret.begin(), sperret.end(), uint8_t(1)); laget_.assign(size_t(n) * n, 0); rad0 = H; rad1 = 0; ukjente = B * H; omrFeil = true;
 }
 
 // Setter inn ett felt. fx og fy regnes fra hjørnet av rammen
@@ -50,7 +50,7 @@ void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
 	for (int b = std::max(0, y - langt); b <= std::min(H - 1, y + langt); ++b) for (int a = std::max(0, x - langt); a <= std::min(B - 1, x + langt); ++a)
 	{
 		const int r = b * B + a; if (kjent[r] || (a - x) * (a - x) + (b - y) * (b - y) > langt * langt) continue;
-		LagLand(a / FELTB, b / FELTH); kjent[r] = 1;
+		LagLand(a / FELTB, b / FELTH); kjent[r] = 1; --ukjente;
 		if (const uint32_t m = 1u << biom[r]; !(settBiom & m))
 		{
 			settBiom |= m; if (f) { Meld(Hendelse::Land, f); hendelser.back().biom = biom[r]; hendelser.back().x = a; hendelser.back().y = b; }
@@ -74,8 +74,12 @@ bool Bygd::VedKanten(int x, int y) const
 bool Bygd::VelgUtforsk(Folk& f)
 {
 	constexpr int IKKE_NAA = -2; // plassen i unngaa for «det er ikke noe å finne akkurat nå», så ingen leter i hvert tikk
-	if (Unngaas(f, IKKE_NAA)) return false;
+	if (!ukjente) { f.grunn = Grunn::AltSett; return false; }
+	if (Unngaas(f, IKKE_NAA)) { if (f.grunn < Grunn::AltSett) f.grunn = tikk % DOGN < NATT / 3 ? Grunn::ForLangt : Grunn::ForSent; return false; }
+	if (lette == tikk) { f.grunn = Grunn::Opptatt; return false; } // høyst én leter i hvert tikk, for det kan bli langt
+	lette = tikk;
 	if (f.gaaDit && Kjent(f.ox, f.oy)) f.gaaDit = false; // målet er sett, gå videre på egen hånd
+	if (f.sult < tall::METT - tall::MAALTID && VelgMat(f, 200)) return true; // spis før turen, ikke midt i den
 	int hjem = Hjem(f), dit = -1, langt = 0; if (hjem < 0 && !Alle(Slag::Baal).empty()) hjem = Alle(Slag::Baal)[0];
 	if (hjem >= 0) { dit = Naa(ting.at(hjem)); if (dit >= 0) langt = avst[dit]; }
 	// Et skritt rett fram koster 5 og tar 4 tikk. Tur og retur er aldri lenger enn ut, samme vei tilbake og så hjem
@@ -92,7 +96,7 @@ bool Bygd::VelgUtforsk(Folk& f)
 	for (const int r : rort) if (avst[r] <= ferdig) se(r);
 	while (iKoe && ferdig < tid && (f.gaaDit || (best < 0 && sulten < 0))) { Utover(); for (const int r : siste) se(r); }
 	if (best >= 0) { Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Utforsk; p.rute = best; p.igjen = tall::ARBEID_SE; return Sett(f, p); }
-	if (sulten >= 0 && f.sult < tall::METT - tall::MAALTID && VelgMat(f)) return true; // spis godt først
+	if (sulten >= 0 && f.sult < tall::METT - tall::MAALTID && VelgMat(f)) return true;
 	f.unngaa[IKKE_NAA] = tikk + 60; f.grunn = finnes ? Grunn::Opptatt : !iKoe ? Grunn::AltSett : tikk % DOGN < NATT / 3 ? Grunn::ForLangt : Grunn::ForSent;
 	if (sulten >= 0) f.grunn = Grunn::ForLangt;
 	if (dit < 0 || langt < 60) return false;
