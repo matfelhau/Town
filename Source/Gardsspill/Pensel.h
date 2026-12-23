@@ -57,6 +57,12 @@ public:
 	void Panel(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone, double Lofting = 3.0);
 	void Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Storrelse = 1.0, double Justering = 0.0, bool bSkygge = true);
 	double Bredde(const FString& Ord, double Storrelse = 1.0) const;
+	bool Har(TCHAR C) const { return C == ' ' || (C < 256 && Bokstaver[C].Storrelse.X > 0.0f); } // finnes tegnet i skriften?
+	/** Bilder som ikke ligger på arket, for eksempel skiltet på forsiden og bildene av lagringene. */
+	bool Les(const FString& Nokkel, const FString& Sti, int32 Ganger = 1);
+	void Glem(const FString& Nokkel) { Lose.Remove(Nokkel); Penslene.Remove(Nokkel); }
+	FVector2D Maal(const FString& Nokkel) const { const TSharedPtr<FSlateBrush>* F = Penslene.Find(Nokkel); return F ? FVector2D((*F)->ImageSize) : FVector2D::ZeroVector; }
+	void Bilde(const FString& Nokkel, FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone = FLinearColor::White, float Topp = 0.0f, float Bunn = 1.0f);
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
 	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
@@ -84,6 +90,7 @@ private:
 	mutable TArray<FKlipp> Klipp;
 	mutable TMap<FString, int32> Klippnr;
 	int64 Runde = 0; // hvor mange bilder som er tegnet
+	mutable int32 Nye = 0; // hvor mange folk som er satt sammen i dette bildet
 	int32 Arkbunn = 0; // der de ferdige bildene slutter
 
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
@@ -93,6 +100,8 @@ private:
 	FVector2f Arkmaal = FVector2f(2048.0f, 2048.0f); // størrelsen på ark.png, lest fra bildet
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> Lose;
+	TMap<FString, TSharedPtr<FSlateBrush>> Penslene;
 	TArray<TUniquePtr<FBunke>> Bunker; int32 Brukt = 0; // i den rekkefølgen de skal tegnes. De tas vare på, så minnet brukes om igjen
 	TArray<FLinearColor> Lysnett;
 	FSlateRenderTransform Flytting;

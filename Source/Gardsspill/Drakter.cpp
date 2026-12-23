@@ -8,15 +8,15 @@ using namespace gard;
 
 namespace
 {
-constexpr int32 PLASSB = 56, PLASSH = 80, PLASSRADER = 8; // én plass har rom for den bredeste figuren med omriss, og luft rundt
+constexpr int32 PLASSB = 56, PLASSH = 80, PLASSRADER = 20, NYE = 6; // én plass har rom for den bredeste figuren med omriss, og luft rundt. 720 plasser holder til 200 folk som går, arbeider og prater. Aldri flere enn NYE i ett bilde når det finnes noe annet å vise
 const FIntPoint FOT(28, 73); // der føttene står i plassen
 }
 
 std::shared_ptr<const katalog::Katalog> UPensel::LesFolk()
 {
-	TArray<uint8> Tekst, Data; const FString Mappe = FPaths::ProjectContentDir() / TEXT("Bilder"); const auto Deler = std::make_shared<katalog::Katalog>();
-	const bool bLest = FFileHelper::LoadFileToArray(Tekst, *(Mappe / TEXT("folk.txt"))) && FFileHelper::LoadFileToArray(Data, *(Mappe / TEXT("deler.bin")));
-	if (!bLest || !Deler->Les(std::string(reinterpret_cast<const char*>(Tekst.GetData()), static_cast<size_t>(Tekst.Num()))) || !Lager.Les(Data.GetData(), static_cast<size_t>(Data.Num())))
+	TArray<uint8> Raa, Data; const FString Mappe = FPaths::ProjectContentDir() / TEXT("Bilder"); const auto Deler = std::make_shared<katalog::Katalog>();
+	const bool bLest = FFileHelper::LoadFileToArray(Raa, *(Mappe / TEXT("folk.txt"))) && FFileHelper::LoadFileToArray(Data, *(Mappe / TEXT("deler.bin")));
+	if (!bLest || !Deler->Les(std::string(reinterpret_cast<const char*>(Raa.GetData()), static_cast<size_t>(Raa.Num()))) || !Lager.Les(Data.GetData(), static_cast<size_t>(Data.Num())))
 	{
 		UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE folk.txt eller deler.bin")); return nullptr;
 	}
@@ -36,9 +36,16 @@ const FFigur* UPensel::SettSammen(const FString& Navn) const
 	if (const int32* I = Klippnr.Find(Navn)) { Klipp[*I].Vist = Runde; return &Klipp[*I].Figur; }
 	const int32 Nr = FCString::Atoi(*Navn.Mid(3)); if (Nr < 0 || Nr >= Drakter.Num()) return nullptr;
 	int32 Plass = 0; for (int32 I = 1; I < Klipp.Num(); ++I) if (Klipp[I].Vist < Klipp[Plass].Vist) Plass = I;
-	if (Klipp[Plass].Vist == Runde) return nullptr; // alt er i bruk i dette bildet
+	const bool bOmriss = Navn.EndsWith(TEXT("_k"));
+	if (Nye >= NYE || Klipp[Plass].Vist == Runde) // da står personen rolig ett bilde til, så ingen bilder tar lang tid å tegne
+	{
+		int32 Strek = 0; const FString Rolig = Navn.Mid(3).FindChar('_', Strek) ? Navn.Left(3 + Strek) + (bOmriss ? TEXT("_k") : TEXT("")) : Navn;
+		if (const int32* I = Klippnr.Find(Rolig)) { Klipp[*I].Vist = Runde; return &Klipp[*I].Figur; }
+		if (Klipp[Plass].Vist == Runde) return nullptr; // alt er i bruk i dette bildet
+	}
+	++Nye;
 
-	const drakt::Drakt& D = Drakter[Nr]; const bool bOmriss = Navn.EndsWith(TEXT("_k")), bBarn = D.kropp == 'c'; int32 Slutt = 0; FString Endelse; if (Navn.Mid(3).FindChar('_', Slutt)) Endelse = Navn.Mid(3 + Slutt); if (bOmriss) Endelse = Endelse.LeftChop(2);
+	const drakt::Drakt& D = Drakter[Nr]; const bool bBarn = D.kropp == 'c'; int32 Slutt = 0; FString Endelse; if (Navn.Mid(3).FindChar('_', Slutt)) Endelse = Navn.Mid(3 + Slutt); if (bOmriss) Endelse = Endelse.LeftChop(2);
 	drakt::Bilde B = Lager.Tegn(D, drakt::FraEndelse(TCHAR_TO_UTF8(*Endelse))); if (bOmriss) B = Lager.Omriss(B);
 	TArray<FColor> Ut; Ut.Init(FColor(0, 0, 0, 0), PLASSB * PLASSH);
 	for (int32 Y = 0; Y < B.h; ++Y) for (int32 X = 0; X < B.b; ++X)
