@@ -40,7 +40,7 @@ public:
 	/** Bakken i utsnittet, men aldri utenfor Del, som er i ruter. Sno er fra 0 til 1. Må tegnes før alt annet. */
 	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno);
 	/** Tåken over det ukjente. Tett gir hvor tett den er i hvert rutehjørne, fra 0 til 1. Det som tegnes etterpå, ligger over den. */
-	void Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys, double Drift);
+	void Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys);
 	/** Et bilde laget i farten, for eksempel oversiktskartet. Tall skal ha B * H farger. */
 	void SettKart(const TArray<FColor>& Tall, int32 B, int32 H);
 	void Kart(FVector2D Hjorne, FVector2D Storrelse);

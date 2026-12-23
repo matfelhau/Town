@@ -34,7 +34,7 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 
 bool UPensel::Start()
 {
-	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2); if (Taakebilde) { Taakebilde->AddressX = Taakebilde->AddressY = TA_Wrap; Taakebilde->UpdateResource(); }
+	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2);
 	const bool bBakke = Biter.Start(FPaths::ProjectContentDir() / TEXT("Bilder"));
 	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
 	for (const FString& L : Linjer)
@@ -103,15 +103,16 @@ void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColo
 	for (int32 By = Ut.Min.Y; By <= Ut.Max.Y; ++By) for (int32 Bx = Ut.Min.X; Bx <= Ut.Max.X; ++Bx) if (Bx < X0 || Bx > X1 || By < Y0 || By > Y1) Biter.Bit(L, Bx, By, Sno > 0.0, true);
 }
 
-void UPensel::Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys, double Drift)
+void UPensel::Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys)
 {
 	constexpr double R = 32.0; const FIntRect S = Synlig(); const int32 Nx = S.Width() + 1, Ny = S.Height() + 1; TArray<float, TInlineAllocator<4096>> D; D.SetNumUninitialized(Nx * Ny); bool bNoe = false;
 	for (int32 Y = 0; Y < Ny; ++Y) for (int32 X = 0; X < Nx; ++X) { const float T = Tett(S.Min.X + X, S.Min.Y + Y); D[Y * Nx + X] = T; bNoe |= T > 0.003f; }
 	if (!bNoe) return;
+	// bildet er 16 ruter og gjentas. Slate gjentar ikke bilder selv, så hver rute får sin plass i det
 	FBunke& B = Bunke(Taakepensel);
 	for (int32 Y = 0; Y + 1 < Ny; ++Y) for (int32 X = 0; X + 1 < Nx; ++X)
 	{
-		FVector2f P[4], U[4]; FColor C[4]; float Sum = 0.0f; for (int32 I = 0; I < 4; ++I) { const int32 A = X + (I == 1 || I == 2), E = Y + (I > 1); const FVector2D V(S.Min.X + A, S.Min.Y + E); FLinearColor F = Lys; F.A = D[E * Nx + A]; Sum += F.A; P[I] = Pa(V * R); U[I] = FVector2f(static_cast<float>((V.X + Drift) / 16.0), static_cast<float>(V.Y / 16.0)); C[I] = F.GetClamped().ToFColor(false); }
+		FVector2f P[4], U[4]; FColor C[4]; float Sum = 0.0f; for (int32 I = 0; I < 4; ++I) { const int32 A = X + (I == 1 || I == 2), E = Y + (I > 1); const FVector2D V(S.Min.X + A, S.Min.Y + E); FLinearColor F = Lys; F.A = D[E * Nx + A]; Sum += F.A; P[I] = Pa(V * R); U[I] = FVector2f(((S.Min.X + X) & 15) + A - X, ((S.Min.Y + Y) & 15) + E - Y) / 16.0f; C[I] = F.GetClamped().ToFColor(false); }
 		if (Sum > 0.003f) Kvad(B, P, U, C);
 	}
 }
