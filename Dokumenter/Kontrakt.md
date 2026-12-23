@@ -94,6 +94,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Følgene:** `Fart` ganges på arbeidet (aldri under 60). `Grunner` legges til dem fra `person::Grunner` før `person::Humor`. `Smittefare` er til F3.
 - **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
 
+### Behovene i bygda (GARD12)
+- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- **Spilleren:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
+- **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
+- **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
+- **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
+- **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
+- **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
+
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
 - **Hver morgen:** `person::NyHelse` for alle, så `livslop::NyMorgen` én gang for hele bygda. Den gir varslene og høyst én som døde. Bygda må telle måltider, tikk uten metthet og tikk uten varme for hver person siden forrige morgen, og nullstille etterpå.
@@ -185,6 +194,8 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Gamle lagringer** (`skogen.txt`, `skogen_bytte.txt` og `skogen_forrige*.txt`) kopieres inn første gang spillet starter. Originalene røres ikke.
 - Åpnes en egen lagring som er eldre enn den automatiske, får spillet en ny linje, så den automatiske blir liggende.
 - **Ny side eller knapp:** ett valg i `ESide` eller `EKnapp`, plassen i `Legg()` og det den gjør i `Trykk()`. Prøven ligger i `Menytest.cpp` og kjøres med `-Selvtest -Forside`.
+- **Innstillinger:** `Saved/lyd.txt` er én linje med tall: hovedstyrke, stille, så styrke og av for musikk, stemmer og lyder, så dager mellom autolagringene (0 er bare når spilleren går ut) og bredde og høyde på vinduet. Nye valg legges bakerst, så gamle filer fortsatt virker. `ULyd::FDel` holder styrken til hver del.
+- **Skjermbytte:** prøves med `-Selvtest -Forside -Skjermbytte`. Det virker bare i spillet uten synlig vindu, og innstillingene i Unreal lagres ikke.
 - **Versjonshistorikken** på forsiden leses fra `Content/Bilder/whatsnew.txt`, og det øverste tallet er versjonen spillet viser. Før hver pakking legges en ny utgave øverst, med `<tall> <år-måned-dag>` og linjer som begynner med `new:` eller `fix:`. Teksten er på engelsk, i spillerens ord, og bare om det som er med i pakken. `Tester/nyheter_test.cpp` prøver filen, også på Linux.
 - Navnet «Clockwork Acres» på skiltet er tegnet av `Verktoy/forside.js`. Byttes navnet, endres teksten der og bildet lages på nytt.
 
