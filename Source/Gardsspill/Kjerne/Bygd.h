@@ -6,6 +6,7 @@
 #include "Kart.h"
 #include "Smie.h"
 #include "Tall.h"
+#include "Ulv.h"
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -18,12 +19,12 @@ namespace gard
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
 enum Vare : int { VED, STEIN, FISK, KAAL, BAER, JERN, KULL, KRYSTALL, VARER };
-enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Gruvehus, Smie };
+enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Gruvehus, Smie, Vakttaarn, Fakkel };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
-enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Smi, Antall }; // samme tall som person::Fag. Den som jobber i en gruve, har Jobb::Gruve og gruven i hytte
+enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Smi, Vakt, Antall }; // Bygd::Faget gir faget. Den som jobber i en gruve, har Jobb::Gruve og gruven i hytte
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie, VenterNatt };
 enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenBerg };
 
 struct Ting
@@ -54,7 +55,7 @@ struct Folk
 	Jobb jobb = Jobb::Ingen; int ox = 0, oy = 0; bool gaaDit = false;
 	int vare = -1, antall = 0, tilTomt = -1;
 	int sult = tall::START_METT, plass = 5, neste = 0;
-	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
+	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
 	int sultet = 0;                 // tikk helt uten metthet, går ett ned for hvert tikk med mat i magen
 	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
 	bool kald() const { return kulde > 0 || frost > 0; }
@@ -89,10 +90,10 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Verksted /* fra smien, se tekst */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Verksted /* fra smien, se tekst */, Ulver /* om natten, se tekst */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // bare for Land
-	std::string tekst; int hva = -1; // bare for Verksted: ferdig engelsk setning, og smie::Hendelse::Slag
+	std::string tekst; int hva = -1; // bare for Verksted og Ulver: ferdig engelsk setning, som er tom når bare lyden trengs, og smie::Hendelse::Slag eller ulv::Hendelse::Slag
 };
 
 class Bygd
@@ -107,6 +108,7 @@ public:
 	long long laget[VARER] = {}, brukt[VARER] = {};
 	std::map<int, smie::Gruve> gruver;        // fjellet under hver gruve, etter id. Den lages når noen begynner der
 	smie::Smie verksted;                      // verktøy, våpen og bestillinger. Én for hele bygda, også når det står flere smier der
+	ulv::Ulvene ulver; int fare = 100;        // ulvene rundt bygda, og hvor ofte de kommer i prosent. 0 er aldri
 	int maalnr = 0;                           // hvor langt spilleren er kommet i målene. Reglene bare lagrer det
 
 	void Start(int b, int h);                 // tomt land
@@ -140,6 +142,10 @@ public:
 
 	int Fylt(const Ting& h) const;             // varene som venter på bud. Det arbeiderne selv trenger, er ikke med
 	int Onsker(const Ting& h, int vare) const; // så mye av varen de som arbeider der, vil ha liggende. 0 når ingen jobber der
+
+	static person::Fag Faget(Jobb j) { return j == Jobb::Vakt ? person::Fag::Vakt : person::Fag(j); }
+	std::vector<int> Utsatt() const;           // lager, hauger og hytter med mat som ulvene kan nå i mørket. Vis det om kvelden
+	bool Lyser(const Ting& t) const;           // bål, fakler, hus der noen sover, og tårn der noen står
 
 	// Gruven og smien, se Haandverk.cpp
 	bool OnskeGruve(int id, int stoff);        // smie::Stoff de skal lete mest etter, eller -1
@@ -190,7 +196,7 @@ private:
 	mutable std::vector<int> avst, rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
 	mutable std::vector<int> omr, omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
-	std::vector<int> etter[int(Slag::Smie) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
+	std::vector<int> etter[int(Slag::Fakkel) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
 	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
@@ -206,7 +212,7 @@ private:
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
-	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
+	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id, bool dod = false);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
 	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
@@ -241,6 +247,9 @@ private:
 	bool IHytte(const Folk& f) const;          // skal jobben gjøres i en hytte? En gruvearbeider kan også hakke i bergene ute
 	smie::Gruve& Gruven(int id); int Jernet() const; smie::Raad Raadet(const Ting& smia) const; void Verkstedet(const smie::Hendelse& h, const std::string& borte = "");
 	bool VelgGruve(Folk& f, const Ting& h); bool VelgSmi(Folk& f, const Ting& h); void Haandverk(Folk& f, Ting& t, int fart); void SmieMorgen(); void Utdeling();
+	// Ulver og vakt, se Vakthold.cpp
+	struct Ulvesyn { ulv::Land land; std::vector<uint8_t> lys; ulv::Naa naa; };
+	bool Ulvenatt(Ulvesyn& s) const; bool Sovetid(const Folk& f) const; bool VelgVakt(Folk& f, const Ting* taarn); void Skumring(); void Ulvetikk(); void Ulvene(const std::vector<ulv::Hendelse>& h);
 	void Faa(Folk& f, int x, int y, int vare, int n); // noe nytt er laget: i hendene, og resten på bakken
 };
 

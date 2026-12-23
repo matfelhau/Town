@@ -5,10 +5,10 @@
 
 namespace gard
 {
-static_assert(int(Jobb::Gruve) == int(person::Fag::Gruve) && int(Jobb::Skog) == int(person::Fag::Skogvokt) && int(Jobb::Smi) == int(person::Fag::Smi), "verktøyet kjenner arbeidet på tallet");
+static_assert(int(Jobb::Gruve) == int(person::Fag::Gruve) && int(Jobb::Skog) == int(person::Fag::Skogvokt) && int(Jobb::Smi) == int(person::Fag::Smi) && int(Jobb::Antall) == int(Jobb::Smi) + 2, "Faget må kjenne jobben");
 static constexpr Vare VARENE[smie::STOFFER] = {STEIN, JERN, KULL, KRYSTALL};
 
-bool Bygd::IHytte(const Folk& f) const { if (f.jobb == Jobb::Gruve) { const auto i = ting.find(f.hytte); return i != ting.end() && i->second.slag == Slag::Gruvehus; } return Plassen(f.jobb); }
+bool Bygd::IHytte(const Folk& f) const { if (f.jobb == Jobb::Gruve || f.jobb == Jobb::Vakt) { const auto i = ting.find(f.hytte); return i != ting.end() && i->second.slag == Plassen(f.jobb)->slag; } /* begge kan også gjøres ute */ return Plassen(f.jobb); }
 smie::Gruve& Bygd::Gruven(int id) { auto i = gruver.find(id); if (i == gruver.end()) i = gruver.emplace(id, smie::NyGruve(Kast())).first; return i->second; }
 
 int Bygd::Onsker(const Ting& h, int v) const
@@ -50,7 +50,7 @@ bool Bygd::VelgSmi(Folk& f, const Ting& h)
 	if (!arbeid)
 	{
 		if (noe && Forsyn(f, h.id)) return true; // det som er bestilt, går foran, så da brukes ikke jernet til noe annet
-		std::vector<smie::Arbeider> alle; for (const Folk& a : folk) if (!a.barn) alle.push_back({a.id, person::Fag(a.jobb)});
+		std::vector<smie::Arbeider> alle; for (const Folk& a : folk) if (!a.barn) alle.push_back({a.id, Faget(a.jobb)});
 		for (const smie::Bestilling& b : smie::Forslag(verksted, alle)) { if (!noe) { noe = true; mangler = b; } const smie::Kost k = smie::Koster(verksted, b, Raadet(h)); if (k.nok && (!bestilt || !k.jern) && smie::Bestill(verksted, b) && (arbeid = velg())) break; }
 	}
 	if (!arbeid)
@@ -102,7 +102,7 @@ void Bygd::Utdeling()
 {
 	for (const Folk& f : folk)
 	{
-		const auto fag = person::Fag(f.jobb); if (f.barn || f.jobb == Jobb::Ingen || smie::Med(verksted, f.id, fag)) continue;
+		const auto fag = Faget(f.jobb); if (f.barn || f.jobb == Jobb::Ingen || smie::Med(verksted, f.id, fag)) continue;
 		const smie::Redskap* best = nullptr; for (const smie::Redskap& r : verksted.ting) if (r.eier < 0 && !r.mester && !r.Brukket() && smie::Til(r.slag, fag) && (!best || r.kvalitet > best->kvalitet)) best = &r;
 		if (best) smie::Gi(verksted, best->id, f.id, f.navn);
 	}

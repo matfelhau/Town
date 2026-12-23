@@ -125,7 +125,7 @@ static void Bygda(uint32_t fro, int dager)
 
 static void Lagringen()
 {
-	Bygd g = Land(); const int h = Gruve(g); Smia(g); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l), "lagring: kan ikke lastes"); const size_t p = l.find(" LUFT"); Krev(p != std::string::npos && !k.Last(l.substr(0, p - 2) + l.substr(p)), "lagring: en smie som mangler noe, skal avvises");
+	Bygd g = Land(); const int h = Gruve(g); Smia(g); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l), "lagring: kan ikke lastes"); const size_t p = l.find(" LUFT"); Krev(p != std::string::npos && !k.Last(l.substr(0, l.rfind(' ', p - 1)) + l.substr(p)), "lagring: en smie som mangler noe, skal avvises");
 	std::string q = l; const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = q.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!k.Last(q), "lagring: en gruve som er et lager, skal avvises"); } Krev(k.Lagre() == l, "lagring: en avvist fil endrer ingenting");
 }
 

@@ -10,8 +10,8 @@ constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de først
 
 folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); return l; }
 
-static void FraFerdighet(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[j] / 100); }
-static void TilFerdighet(Folk& f) { person::SettEvner(f.person, std::vector<int>(f.evne, f.evne + int(Jobb::Antall))); }
+static void FraFerdighet(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[int(Bygd::Faget(Jobb(j)))] / 100); }
+static void TilFerdighet(Folk& f) { std::vector<int> e(size_t(person::FAG), 100); for (int j = 1; j < int(Jobb::Antall); ++j) e[size_t(Bygd::Faget(Jobb(j)))] = f.evne[j]; person::SettEvner(f.person, e); }
 
 int Bygd::NyttMenneske(const folkelag::Menneske& m, int x, int y)
 {
@@ -27,7 +27,8 @@ void Bygd::Startfolk(int cx, int cy)
 	const auto l = folkelag::Startfolk(*Deler, Kast(), 4); int sterk = 0; for (int i = 1; i < 4; ++i) { const auto kropp = [&](int n) { return l[size_t(n)].person.trekk[int(person::Akse::Kropp)]; }; if (kropp(i) > kropp(sterk)) sterk = i; }
 	for (int i = 0; i < 4; ++i)
 	{
-		Folk& f = *Finn(NyttMenneske(l[size_t(i)], cx + STED[i][0], cy + STED[i][1])); int& e = f.evne[int(f.yrke)]; e = std::max(e, START_FLINK); if (i == sterk) f.plass = START_BAERER; TilFerdighet(f);
+		Folk& f = *Finn(NyttMenneske(l[size_t(i)], cx + STED[i][0], cy + STED[i][1])); if (int(f.yrke) < person::FAG_NAA) f.evne[int(f.yrke)] = std::max(f.evne[int(f.yrke)], START_FLINK); // de første kan alltid noe fra starten av spillet
+	 if (i == sterk) f.plass = START_BAERER; TilFerdighet(f);
 	}
 }
 
@@ -59,7 +60,7 @@ void Bygd::Kjennetegn()
 		if (Finn(f.mor) || Finn(f.far)) { Arv(f, katalog::Bland(uint32_t(f.id), 0x4132u), false); continue; } // tallet er fast, så barnet blir likt hver gang lagringen åpnes
 		f.utseende = utseende::FraFigur(*Deler, f.figur, f.navn); f.person = person::FraFigur(f.figur, f.navn); f.hjem = f.mor >= 0 || f.far >= 0 ? folkelag::HER : int(katalog::Tall(f.navn) % uint32_t(ALLE_BIOMER));
 		f.utseende.stil = folkelag::Stilen(*Deler, f.person, f.hjem < 0 ? BiomPaa(f.x, f.y) : Biom(f.hjem), f.utseende.fro); TilFerdighet(f);
-		if (!f.barn && f.hjem >= 0) { int best = f.person.liker[0]; for (int j = 1; j < int(Jobb::Antall); ++j) if (f.evne[j] > f.evne[best]) best = j; f.yrke = Fag(best); }
+		if (!f.barn && f.hjem >= 0) { int best = f.person.liker[0]; for (int j = 1; j < int(Jobb::Antall); ++j) if (f.evne[j] > f.evne[best]) best = j; f.yrke = Faget(Jobb(best)); }
 	}
 }
 

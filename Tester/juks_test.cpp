@@ -67,7 +67,7 @@ int main(int n, char** arg)
 			case 10: Juks::Ta(g, Vare(T(VARER)), T(200)); break;
 			case 11: if (T(4) == 0) Juks::Til(g, K(T(4))); break;
 			case 12: if (T(8) == 0) Juks::Til(g, Aarstid(T(4))); break;
-			case 13: for (int k = 0; k < 20; ++k) Juks::Sett(g, Slag(T(int(Slag::Smie) + 1)), T(g.B), T(g.H)); break;
+			case 13: for (int k = 0; k < 20; ++k) Juks::Sett(g, Slag(T(int(Slag::Fakkel) + 1)), T(g.B), T(g.H)); break;
 			case 14: for (int k = 0; k < 10; ++k) Juks::Rydd(g, T(g.B), T(g.H)); break;
 			case 15: g.Bygg(T(2) ? Slag::Hus : Slag::Lager, x, y); g.GiJobb(id, Jobb::Bygg); break;
 			case 16: Juks::Ferdigstill(g); break;

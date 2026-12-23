@@ -59,6 +59,12 @@ constexpr int GRUVE_VED = 14, GRUVE_VEDEN = 4, GRUVE_STEINEN = 4; // veden og st
 constexpr int SMIE_FOLK = 2, SMIE_VED = 16, SMIE_STEIN = 14, ARBEID_SMIE = 80000;
 constexpr int SMIE_JERN = 10, SMIE_KULL = 6, SMIE_VEDEN = 8; // det smedene vil ha liggende
 
+// Vakt og fakler. Resten av tallene for ulvene står øverst i Ulv.h
+constexpr int TAARN_FOLK = 2, TAARN_VED = 14, TAARN_STEIN = 6, ARBEID_TAARN = 50000;
+constexpr int FAKKEL_VEDEN = 2, ARBEID_FAKKEL = 3000; // å sette den opp. Den brenner Ulv.h sin FAKKEL_VED hver natt
+constexpr int VAKT_SOVER = 1500;       // tikk en vakt sover om morgenen, etter å ha vært våken hele natten
+constexpr int HELSE_NATT = 8;          // helse den som er bitt, får tilbake hvert døgn. Bare til helsen i Person kobles inn
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

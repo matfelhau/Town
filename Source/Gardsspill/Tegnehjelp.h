@@ -30,6 +30,7 @@ inline const FYrke Yrker[] =
 	{gard::Jobb::Skog, MATERIALER, TEXT("Forester"), TEXT("r_plante"), 0.55},
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
 	{gard::Jobb::Smi, HANDVERK, TEXT("Smith"), TEXT("r_hammer_jern"), 0.55},
+	{gard::Jobb::Vakt, TRYGGHET, TEXT("Guard"), TEXT("r_spyd"), 0.55},
 	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
