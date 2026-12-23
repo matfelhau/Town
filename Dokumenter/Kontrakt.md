@@ -51,7 +51,19 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Hver morgen:** `NyDag` og `NyHelse` for alle, og `Vaar` når vinteren er over. `Prat` høyst én gang om dagen per par, ikke for barn og foreldre.
 - **Hendelser:** `Endre` med `Aarsak::Sjalusi`, `Mat`, `Svik`, `Hjelp` eller `Arbeid` når noe skjer mellom to. `Husk` for Kom, Fodt, Voksen, Par og Barn. Venner, uvenner, savn, vintre og mester skriver modulen selv.
 - **Død (F1):** `Dode` for alle som er igjen, `Avslutt` for den døde, så livshistorien kan stå på graven. `Dro` når noen flytter. Modulen lar aldri noen dø. `helse` 0 betyr bare at kroppen har gitt opp, og F1 bestemmer hva det fører til.
-- **Fiendskap (F4):** `Trusselen` går Nag, Hat, Fare, alltid i rekkefølge. Krangler alene gir aldri Fare, noe mer må ha hendt.
+- **Fiendskap (F4):** `Trusselen` går Nag, Hat, Fare, alltid i rekkefølge. Krangler alene gir ikke Fare. Noe mer må ha hendt, eller de må gå oppå hverandre lenge (`GAMMEL_FEIDE` i `Feide.h`).
+
+### Vaner, rytme og talenter (K6)
+Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`saertrekk`). Vis dem med `Saernavn`, `Saerhjelp`, `Rytmenavn` og `Rytmehjelp`. Bygda (K2) må kalle:
+- **`Sted`** i `Fart` har fått `klokke` (0 ved soloppgang, 100 ved solnedgang, mer om natten) og `ute`. **`Tilstand`** har fått `kolleger` og `pratsomme`.
+- **`Ov`** svarer nå `Nytt`: ingenting, et talent ble oppdaget, eller mester. Vis aldri `talent` før `talentKjent` er sann.
+- **`Arbeidstid`** gir når dagen starter og slutter for hver person. **`Tor`** er false når det er for mørkt ute uten en venn.
+- **`Sovner`** én gang per nattevakt.
+- **`PaaPlass`** når noen legger varer på lageret. Svarer den nei, blir varene liggende ved døra som en vanlig haug, og noen må bære dem inn. De skal fortsatt stå i regnskapet.
+- **`DelerMat`** før et måltid. Svarer den ja, får den andre måltidet i stedet. Kall så `Delte`, og `SaaDeling` for venner i nærheten. Måltidet føres som `brukt` én gang.
+- **`Takk`** når spilleren eller andre roser noen. Prat med en venn gjør det av seg selv.
+- **`StorHendelse`** etter et dødsfall i nær krets, en hard vinter eller en redning.
+- **`Matlyst`** er lavere for den som sultet som barn. `NyHelse` teller dagene selv.
 
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.

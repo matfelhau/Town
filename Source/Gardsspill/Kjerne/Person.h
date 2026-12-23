@@ -17,6 +17,8 @@ constexpr int FAG = int(Fag::Antall), FAG_NAA = 7; // de som er mindre enn FAG_N
 // Hvert trekk er en side av en motsetning: +1, -1, eller 0 når det ikke er noe å merke
 enum class Akse : int { Flid, Mot, Selskap, Ute, Laere, Kropp, Antall };
 constexpr int AKSER = int(Akse::Antall), TREKK_MIN = 2, TREKK_MAKS = 3;
+// Et særtrekk er en vane i tillegg til trekkene. Høyst ett per person. Nye legges alltid til sist
+enum class Saer : int { Ingen, Morkredd, Ryddig, Rotete, StilleHelt, Gavmild, Sein, Antall };
 
 // ------------------------------------------------ tallene
 constexpr int AAR = 4 * tall::AARSDAGER;        // dager
@@ -37,12 +39,18 @@ constexpr int HAT_DAGER = 4, FARE_DAGER = 8, FARE_TALL = -85, FARE_HUMOR = 45, F
 constexpr int SORG = AAR / 2;                   // dager til man er over at noen er borte
 constexpr int FRISK = 70, SVAK = 40, KRITISK = 15; // helse går fra 0 til 100
 constexpr int SKROPELIG = 3 * AAR, SKROPELIG_ULIKT = 3 * AAR; // dager fra man er gammel til man er skrøpelig, og hvor mye det kan variere
+constexpr int TIME = DOGN / 24;                 // tikk
+constexpr int RYTME_FART = 5, VAAKEN_FART = 12; // prosent for morgenfugl og nattugle tidlig og sent på dagen, og for den som er våken til feil tid om natten
+constexpr int TALENT_FART = 8, TALENT_VISES = 1000; // prosent, og hvor mye man må ha øvd før noen oppdager det
+constexpr int TAKK_DAGER = AAR / 3;             // så lenge holder den stille helten ut uten at noen takker
+constexpr int SULTET_BARN = 2, SPARER = 10;     // dager uten mat som barn som gjør noen sparsommelig for livet, og prosent mindre mat
+constexpr int MOTLOS = AAR;                     // dager en som mistet motet, bærer på det
 constexpr int MINNER = 20;                      // linjer i livshistorien
 
 struct Minne
 {
-	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Antall } slag = Kom;
-	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester, Aarsak for Uvenn og Fiende, Dodsfall for Dode og Dod, og feide::Dom for Dom. navn er den andre, som kan være borte siden
+	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Talent, Vendte, Antall } slag = Kom;
+	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester og Talent, 1 eller -1 for Vendte, Aarsak for Uvenn og Fiende, Dodsfall for Dode og Dod, og feide::Dom for Dom. navn er den andre, som kan være borte siden
 	bool operator==(const Minne&) const = default;
 };
 enum class Dodsfall : int { Alder, Sult, Kulde, Sykdom, Angrep, Drap, Antall };
@@ -65,6 +73,11 @@ struct Person
 	int trekk[AKSER] = {};
 	int liker[2] = {}, misliker = 0;             // Fag, 0 er ingen
 	int ferdighet[FAG] = {}, topp[FAG] = {}, hvile[FAG] = {}; // nå, det beste man har vært, og dager siden sist
+	Saer saertrekk = Saer::Ingen; int rytme = 1; // 1 er morgenfugl og -1 nattugle. Alle er en av delene
+	int talent = 0; bool talentKjent = false;    // Fag, 0 er ingen. Vis det aldri før talentKjent er sann
+	int takk = 0; bool overset = false;          // dagen noen sist viste at de satte pris på en, og om det er for lenge siden
+	int sultetBarn = 0; bool deler = false;      // dager uten mat som barn, og om man har lært å dele av en venn
+	int motlosFra = 0;                           // dagen man mistet motet, 0 er aldri
 	uint32_t saer = 0;                           // skiller to med samme trekk når de blir kjent
 	int helse = 100;
 	std::map<int, Bekjent> kjente;               // etter id. Blir værende selv om bygda nullstiller kjent
@@ -81,9 +94,9 @@ int FraEvne(int evne);                           // evne i Bygd var prosent fart
 void SettEvner(Person& p, const std::vector<int>& evne); // gamle lagringer: ferdighetene blir som de var
 
 // ------------------------------------------------ arbeid
-struct Sted { int folk = 1, venner = 0, uvenner = 0; bool langtUnna = false; }; // andre som arbeider like ved, og om det er langt hjem
+struct Sted { int folk = 1, venner = 0, uvenner = 0; bool langtUnna = false; int klokke = 50; bool ute = true; }; // andre som arbeider like ved, om det er langt hjem, og hvor langt dagen er kommet: 0 ved soloppgang, 100 ved solnedgang, mer om natten
 int Fart(const Person& p, Fag f, const Sted& s, int humor); // prosent, der 100 er en vanlig nybegynner. Sult, kulde og Kraft regner bygda med etterpå
-int Egnet(const Person& p, Fag f);               // farten et vanlig sted i vanlig humør. Til å finne den beste til en jobb
+int Egnet(const Person& p, Fag f);               // farten et vanlig sted i vanlig humør. Til å finne den beste til en jobb. Et talent ingen har oppdaget, er ikke med
 int Gangfart(const Person& p, Fag f);            // prosent. Gjelder alle, og bæreren blir raskere med øvelse
 int Baerer(const Person& p, int plass);          // plass er det bygda alt har gitt personen
 int Matlyst(const Person& p);                    // prosent av vanlig sult
@@ -91,7 +104,18 @@ int Rekkevidde(const Person& p);                 // prosent av hvor langt en utf
 int Pratelyst(const Person& p);                  // prosent av hvor ofte man ellers går bort til noen i fritiden
 
 int Laerefart(const Person& p, Fag f);           // prosent
-bool Ov(Person& p, Fag f, int dag);              // én øvelse. true når personen nettopp ble mester for første gang
+enum class Nytt : int { Ingen, Talent, Mester };
+Nytt Ov(Person& p, Fag f, int dag);              // én øvelse, og om det førte til at et talent ble oppdaget, eller at noen ble mester for første gang
+struct Tid { int start, slutt; };                // tikk etter soloppgang
+Tid Arbeidstid(const Person& p);                 // den som alltid kommer for sent, blir igjen like lenge
+bool Tor(const Person& p, const Sted& s);        // false når det er for mørkt ute uten en venn like ved
+bool Sovner(const Person& p, const Sted& s, uint32_t slump); // spørres én gang i løpet av en nattevakt
+bool PaaPlass(const Person& p, uint32_t slump);  // false når varene blir sluppet ved døra til lageret, så noen må bære dem inn
+bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre); // om noen gir bort måltidet sitt til en som er sulten
+void Delte(Person& giver, int idG, const std::string& navnG, Person& faar, int idF, const std::string& navnF, int dag);
+bool SaaDeling(Person& venn, int idGiver);       // en som så det. true når vennen begynner å dele selv
+void Takk(Person& p, int dag);                   // noen satte pris på det personen gjør. Prat med en venn gjør det av seg selv
+bool StorHendelse(Person& p, int dag, uint32_t slump); // etter et dødsfall i nær krets, en hard vinter eller en redning. Den bedagelige kan forandre seg, én gang i livet
 void NyDag(Person& p, int dag);                  // hver morgen: det som ikke brukes, glemmes litt etter litt, og uvennskap går sakte over
 
 // ------------------------------------------------ humør
@@ -101,6 +125,7 @@ struct Tilstand
 	bool seng = false, eget = false;             // sover inne, og i et hus som er familiens
 	bool partner = false; int barn = 0;          // som bor her nå
 	Fag fag = Fag::Ingen; int dag = 1;
+	int kolleger = 1, pratsomme = 0;             // andre som arbeider like ved, og hvor mange av dem som er pratsomme
 };
 struct Grunn { int poeng; std::string tekst; };
 std::vector<Grunn> Grunner(const Person& p, const Tilstand& t); // de som veier mest, først
@@ -140,6 +165,8 @@ void Avslutt(Person& p, Dodsfall d, int dag);    // siste linje i ens egen livsh
 // ------------------------------------------------ tekst spilleren ser
 const char* Trekknavn(Akse a, int side);         // "Hardworking"
 const char* Trekkhjelp(Akse a, int side);        // hva trekket gjør
+const char* Saernavn(Saer s); const char* Saerhjelp(Saer s); // "Tidy"
+const char* Rytmenavn(int rytme); const char* Rytmehjelp(int rytme); // "Early bird"
 const char* Fagnavn(Fag f);
 const char* Nivaa(int ferdighet);                // "Beginner" til "Master"
 const char* Humornavn(int humor);
