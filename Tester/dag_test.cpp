@@ -16,11 +16,19 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
 	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
-	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
+	const int varer = versjon >= 8 ? int(BAER) + 1 : int(BAER); const auto uten = [](const std::string& s) { const size_t p = s.find("LUFT"); std::istringstream r(s.substr(0, p)); std::string folk; r >> folk; return ' ' + folk + ' ' + s.substr(p); }; // uten gruvene og smien, for bygder uten folk
+	if (versjon >= 9) // de samme linjene, men uten varene som kom senere
 	{
-		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; const bool baer = versjon >= 8;
-		tall(1); tall(3, false); tall(2 * BAER); tall(2 * (VARER - BAER), baer); std::string vann, land; for (int n = 0, like = 0, v = 0; n < B * H && r >> like >> v; n += like) for (int q = 0; q < like; ++q) { vann += v & 16 ? " 1" : " 0"; land += ' ' + std::to_string(v % 16 + (v & 32 ? BIOMER : 0)); }
-		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + BAER); tall(VARER - BAER, baer); tall(6); } tall(-1); rest = u.str();
+		std::istringstream r(rest); std::ostringstream u; std::string s; for (int k = 0; k < 4 + 2 * VARER && r >> s; ++k) if (k < 4 + 2 * varer) u << ' ' << s;
+		for (int k = 0, like = 0; k < B * H && r >> like >> s; k += like) u << ' ' << like << ' ' << s;
+		int k = 0; r >> k; u << ' ' << k; while (k--) for (int j = 0; j < 12 + VARER && r >> s; ++j) if (j < 6 + varer || j >= 6 + VARER) u << ' ' << s;
+		std::getline(r, s); rest = u.str() + uten(s);
+	}
+	else // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
+	{
+		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; 
+		tall(1); tall(3, false); tall(2 * varer); tall(2 * (VARER - varer), false); std::string vann, land; for (int n = 0, like = 0, v = 0; n < B * H && r >> like >> v; n += like) for (int q = 0; q < like; ++q) { vann += v & 16 ? " 1" : " 0"; land += ' ' + std::to_string(v % 16 + (v & 32 ? BIOMER : 0)); }
+		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + varer); tall(VARER - varer, false); tall(6); } std::string s; std::getline(r, s); rest = u.str() + uten(s);
 	}
 	std::ostringstream o; o << "GARD" << versjon << ' ' << B << ' ' << H << ' '; if (versjon >= 7) o << dogn << ' ' << natt << ' ' << aarsdager << ' ';
 	o << tikk << ' ' << id << ' ' << rng << ' ' << nullDag << ' ' << sistKom << rest; return o.str();

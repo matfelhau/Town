@@ -52,6 +52,13 @@ constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vo
 constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
 constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
 
+// Gruven og smien. Resten av tallene deres står øverst i Smie.h
+constexpr int GRUVE_FOLK = 3, GRUVE_SIRKEL = 5;  // gruven må ligge så nær et berg
+constexpr int GRUVE_STEIN = 24;        // mer stein enn dette blir ikke liggende i gruven, for da ble det ikke plass til malmen. Resten kastes på berghalden
+constexpr int GRUVE_VED = 14, GRUVE_VEDEN = 4, GRUVE_STEINEN = 4; // veden og steinen den koster, og ved til fakler som skal ligge der
+constexpr int SMIE_FOLK = 2, SMIE_VED = 16, SMIE_STEIN = 14, ARBEID_SMIE = 80000;
+constexpr int SMIE_JERN = 10, SMIE_KULL = 6, SMIE_VEDEN = 8; // det smedene vil ha liggende
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

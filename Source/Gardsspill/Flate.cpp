@@ -178,6 +178,7 @@ void ASkog::LesHendelser()
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
+		else if (H.slag == Hendelse::Verksted) Meld({UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, Farge(H.hva == gard::smie::Hendelse::Brakk || H.hva == gard::smie::Hendelse::Glemt ? 0xff8a7c : 0x8ff0b4)});
 		else Hvem.FindOrAdd(H.slag).Add(N);
 	}
 	Bygd.hendelser.clear();

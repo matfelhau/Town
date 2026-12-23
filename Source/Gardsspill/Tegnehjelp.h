@@ -10,7 +10,7 @@ inline FLinearColor Farge(uint32 F, float A = 1.0f) { return UPensel::Farge(F, A
 inline FLinearColor Gang(const FLinearColor& A, const FLinearColor& B) { return FLinearColor(A.R * B.R, A.G * B.G, A.B * B.B, A.A * B.A); }
 inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
 constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
-inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4")};
+inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4"), TEXT("i_jern"), TEXT("i_1"), TEXT("i_krystall")}; // kull har ikke eget bilde ennå
 
 // Gruppene har samme farge overalt. En gruppe uten jobber vises ikke
 struct FGruppe { const TCHAR* Navn; const TCHAR* Mer; uint32 Farge; };
@@ -29,6 +29,7 @@ inline const FYrke Yrker[] =
 	{gard::Jobb::Baer, MATERIALER, TEXT("Courier"), TEXT("i_0"), 0.8},
 	{gard::Jobb::Skog, MATERIALER, TEXT("Forester"), TEXT("r_plante"), 0.55},
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
+	{gard::Jobb::Smi, HANDVERK, TEXT("Smith"), TEXT("r_hammer_jern"), 0.55},
 	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig

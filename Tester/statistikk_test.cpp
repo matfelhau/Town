@@ -59,6 +59,18 @@ static void Skogen(long long* sett)
 	KREV(s.Alt(R_LAGET + BAER) == g.laget[BAER] && s.Alt(R_LAGET + BAER) > 0, "bær"); Husk(s, sett);
 }
 
+// Gruven og smien: varene som kommer opp av fjellet, blir skrevet på dem som hentet dem, og det smeden bruker, telles
+static void Berget(long long* sett)
+{
+	Bygd g; g.Start(40, 24); g.NyTing(Slag::Baal, 10, 12); const int l = g.NyTing(Slag::Lager, 6, 8, 3, 2), gruve = g.NyTing(Slag::Gruvehus, 24, 8, 3, 2), smia = g.NyTing(Slag::Smie, 14, 7, 4, 3); g.GiVarer(l, VED, 140); g.GiVarer(l, KAAL, 140);
+	for (int i = 0; i < 7; ++i) { const int id = g.NyFolk("F" + std::to_string(i), 9 + i, 14); if (i < 3) g.GiOppgave(id, 24, 8); else if (i < 5) g.GiOppgave(id, 14, 7); else g.GiJobb(id, Jobb::Baer); }
+	smie::Gruve& b = g.gruver[gruve] = smie::NyGruve(5); b.dybde = 4; for (int d = 0; d < 3; ++d) b.fjell[size_t(d)] = {}; // nede ved krystallene
+	Statistikk s; s.Start(g); for (int i = 0; i < 12 * DOGN; ++i) { if (i % DOGN == 0) { if (g.Mat() < 80) g.GiVarer(l, KAAL, 60); if (g.Antall(VED) < 60) g.GiVarer(l, VED, 60); } g.Tikk(); g.hendelser.clear(); s.Folg(g); }
+	if (int& k = g.ting.at(l).varer[KRYSTALL]; k > 0) { --k; ++g.brukt[KRYSTALL]; s.Folg(g); } // ingenting bruker krystaller ennå, så prøven tar én
+	for (int v : {int(STEIN), int(JERN), int(KULL), int(KRYSTALL)}) { long long n = 0; for (auto& [id, f] : s.folk) n += f.laget[v]; KREV(n == g.laget[v] && s.Alt(R_LAGET + v) == n && n > 0, std::string("gruven: ") + Varenavn(v) + " " + std::to_string(g.laget[v]) + ", av folkene " + std::to_string(n)); }
+	KREV(s.Alt(R_BRUKT + JERN) == g.brukt[JERN] && g.brukt[JERN] > 0 && s.Verdi(R_HYTTER, DOGNET) == 1, "smien: jernet som er brukt"); (void)smia; Husk(s, sett);
+}
+
 // Det store kartet: landet folk ser, talt rute for rute
 static void Landet(long long* sett)
 {
@@ -114,7 +126,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Landet(sett);
+	Skogen(sett); Landet(sett); Berget(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
