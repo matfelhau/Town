@@ -292,6 +292,7 @@ void UGameUserSettings::SetFullscreenMode(EWindowMode::Type) {}
 void UGameUserSettings::SetScreenResolution(FIntPoint) {}
 FIntPoint UGameUserSettings::GetDesktopResolution() const { return {1920, 1080}; }
 void UGameUserSettings::ApplyResolutionSettings(bool) {}
+void UGameUserSettings::ConfirmVideoMode() {}
 void UGameUserSettings::SaveSettings() {}
 // lyden regnes ut, men spilles ikke
 void UAudioComponent::SetSound(USoundBase*) {}
