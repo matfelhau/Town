@@ -52,6 +52,7 @@ Utseende Fremmed(const Katalog& k, uint32_t slump, const Opphav* o)
 	Smak(k, u, t); return u;
 }
 
+constexpr uint32_t UTKAST = 150; // så mange utgaver prøves for hver i en gammel bygd. Det skjer bare første gang den åpnes
 static Gener FraTall(const Fast& f, Gener g) { const int* n = f.gener; for (auto* l : {&g.hud, &g.haar, &g.rod, &g.oye, &g.krus, &g.fregner}) for (int& v : *l) v = *n++; return g; }
 
 Utseende FraFigur(const Katalog& k, const std::string& figur, const std::string& navn)
@@ -59,7 +60,7 @@ Utseende FraFigur(const Katalog& k, const std::string& figur, const std::string&
 	// samme hud, hår, øyne og klær som bildet hadde, så ingen i en gammel bygd blir en annen
 	Utseende u = Fremmed(k, Tall(navn));
 	if (const Fast* f = k.FinnFast(figur)) { const familie::Voksen* v = familie::FinnVoksen(navn); u.g = FraTall(*f, u.g); u.g.kropp[0] = u.g.kropp[1] = f->kropp; u.farge = f->farge; u.farge2 = f->farge2; if (v && figur == v->figur) u.fast = figur; }
-	else if (const Fast* b = k.FinnBarn(figur)) u.g = FraTall(*b, u.g);
+	else if (const Fast* b = k.FinnBarn(figur)) { u.g = FraTall(*b, u.g); u.farge = b->farge; u.farge2 = b->farge2; }
 	return u;
 }
 
@@ -159,6 +160,29 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	Farge(Plass::Arm, d.farge[int(q.vinter || plagg == "jakke" ? Plass::Lag : Plass::Topp)]); if (plagg == "jakke") d.erme = 'l';
 	d.hatt = hatt; Farge(Plass::Hatt, hattfarge); const bool dekker = !d.hatt.empty() && d.hatt != "baand" && d.hatt != "briller"; d.bak = hijab ? "" : dekker ? h.bakHatt : h.bak; d.foran = dekker ? h.foranHatt : h.foran;
 	return d;
+}
+
+int Likhet(const Drakt& a, const Drakt& b)
+{
+	const auto Lik = [](const auto& x, const auto& y, int n) { return x == y ? n : 0; }; const auto Farge = [&](Plass p, int n) { return Lik(a.farge[int(p)], b.farge[int(p)], n); };
+	const auto Har = [](const Drakt& d, const char* n) { return std::any_of(d.pynt.begin(), d.pynt.end(), [&](const std::string& p) { return p.starts_with(n); }) || std::any_of(d.liv.begin(), d.liv.end(), [&](const Plagg& p) { return p.navn == n; }); };
+	int n = -2 * std::abs(a.hud - b.hud) + Lik(a.haar, b.haar, 40) + Lik(a.iris, b.iris, 8) + Lik(a.bak, b.bak, 20) + Lik(a.foran, b.foran, 20) + Lik(a.skjegg.empty(), b.skjegg.empty(), 15) + Lik(a.skjegg, b.skjegg, 10) + Lik(a.kropp, b.kropp, 10) + Lik(a.fregner, b.fregner, 5);
+	n += Farge(Plass::Topp, 25) + Farge(Plass::Bunn, 15) + Lik(a.bein, b.bein, 15) + Lik(a.monster, b.monster, 6) + Lik(a.erme, b.erme, 4) + Lik(a.hatt.empty(), b.hatt.empty(), 8) + Lik(a.hatt, b.hatt, 8) + Lik(a.hals.empty(), b.hals.empty(), 5);
+	for (const char* p : {"brille", "hijab", "vest", "jakke", "overall", "seler", "forkle", "spenner"}) n += Lik(Har(a, p), Har(b, p), 6);
+	return n;
+}
+
+void Gjenkjenn(const Katalog& k, Utseende& u, const std::string& figur, const Kledning& q, const std::function<Utseende(uint32_t)>& utkast)
+{
+	const Fast *f = k.FinnFast(figur), *b = q.barn ? k.FinnBarn(figur) : nullptr; if (q.barn ? !b : !f) return;
+	Utseende gammel = u; gammel.g = FraTall(q.barn ? *b : *f, gammel.g); gammel.farge = (q.barn ? b : f)->farge; if (!q.barn) { gammel.fast = figur; gammel.g.kropp[0] = gammel.g.kropp[1] = f->kropp; }
+	const Drakt var = Kle(k, gammel, q); int best = 0; bool fant = false;
+	for (uint32_t n = 0; n < UTKAST; ++n)
+	{
+		Utseende v = utkast(n); v.farge = (q.barn ? b : f)->farge; v.farge2 = (q.barn ? b : f)->farge2; // av barna er det bare hud, hår, øyne og farger vi vet noe om
+		const Drakt d = Kle(k, v, q); const int l = q.barn ? -2 * std::abs(d.hud - var.hud) + (d.haar == var.haar ? 40 : 0) + (d.iris == var.iris ? 8 : 0) - 10 * std::abs(Krus(v.g) - Krus(gammel.g)) + (d.farge[int(Plass::Topp)] == gammel.farge ? 25 : 0) : Likhet(d, var);
+		if (!fant || l > best) { u = v; best = l; fant = true; }
+	}
 }
 
 // ------------------------------------------------ lagring. Hver verdi har en øverste grense, så ingenting ugyldig slipper inn
