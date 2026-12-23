@@ -1,0 +1,52 @@
+#pragma once
+// Panelene for andre byer: listen over dem, forholdet til dem, handel, gaver, fred og angrep, kortene når noen kommer, og nyhetene.
+// Regner ut hva som skal stå hvor, og hva et klikk gjør. Skjermen tegner bare Skjerm::deler og sender musa hit, så alt kan prøves uten Unreal.
+// Viser bare det spilleren vet: Vet, nyhetene og flokker som er sett. All tekst er på engelsk. Høyden på flaten er alltid 540, som ellers på skjermen.
+#include "Nabo.h"
+#include <functional>
+
+namespace gard::byskjerm
+{
+using namespace nabo;
+
+struct Del
+{
+	enum Slag : int { Panel, Flate, Tekst, Ikon, Ansikt } slag = Flate;
+	double x = 0, y = 0, b = 0, h = 0;           // Tekst og Ikon bruker bare x og y. Ikon står midt i punktet
+	uint32_t farge = 0xffffff; float dekning = 1; double str = 1, just = 0 /* 0 venstre, 0.5 midt, 1 høyre */;
+	std::string ord; Innbygger hvem;             // teksten, eller navnet på bildet
+};
+struct Knapp { int nr = 0; double x = 0, y = 0, b = 0, h = 0; bool kan = true; std::string hvorfor; bool Har(double mx, double my) const { return mx >= x && my >= y && mx < x + b && my < y + h; } }; // hvorfor er grunnen til at den ikke kan brukes, og står også i panelet
+struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0, y = 0, b = 0, h = 0; bool Har(double mx, double my) const { return b > 0 && mx >= x && my >= y && mx < x + b && my < y + h; } };
+
+enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav };
+struct Valg // det spilleren holder på med. Lagres ikke
+{
+	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true;
+};
+struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+
+// Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
+struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };
+struct Dagbok { std::vector<Linje> linjer; void Legg(const Verden& v, const Nyhet& n, int dag); void Skriv(std::ostream& o) const; bool Les(std::istream& i); };
+constexpr int HUSKER = 60;
+
+uint32_t Tone(Nyhet::Slag s);                    // fargen på beskjeden
+bool Haster(Nyhet::Slag s);                      // skal vises før de andre, og i rødt
+
+struct Forhold { const char* navn; uint32_t farge; };
+Forhold Forholdet(const Verden& v, int by);      // hva de synes om bygda
+std::vector<int> Kjente(const Verden& v, const Bygda& vi); // byene spilleren har hørt om, den nærmeste først
+
+Skjerm Lag(const Verden& v, const Bygda& vi, const Dagbok& d, const Valg& q, const Omgivelser& o);
+void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by -1 er den som er valgt, eller den nærmeste
+
+// Hva klikket gjorde. tar er varene bygda skal ta ut av lageret nå, og faar er det den får. De er alt ført i Verden
+struct Svar
+{
+	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Vis /* flytt kameraet til x, y */ } hva = Ingen;
+	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0;
+};
+Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå
+void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer);
+}
