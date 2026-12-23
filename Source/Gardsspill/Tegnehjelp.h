@@ -12,7 +12,7 @@ inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
 constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
 inline const gard::Slag Verktoy[] = {gard::Slag::Aaker, gard::Slag::Lager, gard::Slag::Hus}; // knappene nederst til høyre
 inline const TCHAR* const Verktoynavn[] = {TEXT("Field"), TEXT("Storage"), TEXT("House")};
-inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3")};
+inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4")};
 
 // Gruppene har samme farge overalt. En gruppe uten jobber vises ikke
 struct FGruppe { const TCHAR* Navn; const TCHAR* Mer; uint32 Farge; };
@@ -32,7 +32,7 @@ inline const FYrke Yrker[] =
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
-constexpr int32 KALDT = 4, FROST = 5, HJERTE = 6; // ikoner i boblene ved siden av varene
+constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 constexpr double Startlengde = 15.0;
 // Tiden på dagen, uansett hvor lang dagen er: 0 om morgenen, 1400 når natten kommer og 1800 når den er over
 inline double Klokke(double Tikk) { const double T = FMath::Fmod(Tikk, static_cast<double>(gard::DOGN)); return T < gard::NATT ? T * 1400.0 / gard::NATT : 1400.0 + (T - gard::NATT) * 400.0 / (gard::DOGN - gard::NATT); }

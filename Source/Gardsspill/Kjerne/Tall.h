@@ -41,6 +41,15 @@ constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider,
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
 constexpr int START_VED = 10, START_KAAL = 16;
 
+// Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
+constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;
+constexpr int HYTTE_FOLK = 2, HYTTE_SIRKEL = 8, HYTTE_ROM = 40; // arbeidere, ruter den rekker, og varer den har plass til
+constexpr int ARBEID_BAER = 45000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
+constexpr int SANK_SKOG = 80, SANK_MINST = 15;   // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
+constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vokser ikke om vinteren
+constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
+constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

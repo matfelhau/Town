@@ -11,7 +11,7 @@ namespace gard
 {
 static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
 static const int UENDELIG = 1 << 29;
-static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Hus || s == Slag::Baal; }
+static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || Bygd::Vegger(s); }
 
 // ------------------------------------------------ tingene på kartet
 void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { endret.erase(endret.begin(), endret.begin() + 2000); endretNr += 2000; } endret.push_back({t.id, fra, til, t.x, t.y}); }

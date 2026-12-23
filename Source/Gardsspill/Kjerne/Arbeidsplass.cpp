@@ -1,0 +1,153 @@
+// Bygninger folk har arbeidet sitt i. Arbeiderne fyller hytta, og bare et bud bærer varene til bygda. Er hytta full, står arbeidet.
+#include "Bygd.h"
+#include <algorithm>
+
+namespace gard
+{
+static const int UENDELIG = 1 << 29;
+static const Arbeidsplass PLASSER[] = {
+	{Slag::Sankerhytte, Jobb::Sank, BAER, "Gatherer's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::HYTTE_ROM, tall::GIR_BAER},
+	{Slag::Skogvokterhytte, Jobb::Skog, VED, "Forester's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::HYTTE_ROM, tall::GIR_VED},
+};
+const Arbeidsplass* Bygd::Plassen(Slag s) { for (const Arbeidsplass& a : PLASSER) if (a.slag == s) return &a; return nullptr; }
+const Arbeidsplass* Bygd::Plassen(Jobb j) { for (const Arbeidsplass& a : PLASSER) if (a.jobb == j) return &a; return nullptr; }
+
+// Avstanden regnes fra midten av hytta til midten av ruten, i halve ruter
+bool Bygd::Rekker(Slag s, int x, int y, int a, int b)
+{
+	const Arbeidsplass* p = Plassen(s); if (!p) return false;
+	int w, h; Storrelse(s, w, h); const int dx = 2 * a + 1 - 2 * x - w, dy = 2 * b + 1 - 2 * y - h; return dx * dx + dy * dy <= 4 * p->sirkel * p->sirkel;
+}
+
+template <class F> static void Sirkelen(const Bygd& g, Slag s, int x, int y, F f) // hver rute på kartet som hytta rekker
+{
+	const Arbeidsplass* p = Bygd::Plassen(s); if (!p) return;
+	for (int b = std::max(0, y - p->sirkel - 1); b <= std::min(g.H - 1, y + p->sirkel + 2); ++b) for (int a = std::max(0, x - p->sirkel - 1); a <= std::min(g.B - 1, x + p->sirkel + 3); ++a) if (Bygd::Rekker(s, x, y, a, b)) f(a, b);
+}
+
+Skogtall Bygd::Skogen(Slag s, int x, int y) const
+{
+	Skogtall n; Sirkelen(*this, s, x, y, [&](int a, int b) { if (const Ting* t = Paa(a, b)) { n.gamle += t->slag == Slag::Tre; n.unge += t->slag == Slag::Plante; } }); return n;
+}
+
+std::vector<int> Bygd::Arbeidere(int id) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == id) ut.push_back(f.id); return ut; }
+bool Bygd::VenterBud(int id) const { const auto i = ting.find(id); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); return a && a->rom - i->second.sum() < a->gir; }
+
+int Bygd::IHytta(const Ting& h, const Folk& f) const
+{
+	const Arbeidsplass& a = *Plassen(h.slag); int n = a.rom - h.sum();
+	for (const Folk& q : folk) if (q.hytte == h.id) { if (q.vare == a.vare) n -= q.antall; if (q.id != f.id && q.plan.gjor == Gjor::Arbeid) n -= q.plan.antall; }
+	return n;
+}
+
+// Den nærmeste hytta med en ledig plass. Avstandene må gjelde fra f
+int Bygd::FinnHytte(const Folk& f) const
+{
+	const Arbeidsplass* a = Plassen(f.jobb); int best = -1, bd = UENDELIG; if (!a) return best;
+	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && avst[r] < bd && int(Arbeidere(id).size()) < a->folk) { bd = avst[r]; best = id; }
+	return best;
+}
+
+bool Bygd::VelgHytte(Folk& f, bool mer)
+{
+	const Arbeidsplass& a = *Plassen(f.jobb); auto i = ting.find(f.hytte);
+	if (i == ting.end() || i->second.slag != a.slag)
+	{
+		f.hytte = FinnHytte(f); i = ting.find(f.hytte); if (i == ting.end()) { f.hytte = -1; f.grunn = Grunn::IngenHytte; return false; }
+	}
+	const Ting& h = i->second; const int r = Naa(h); if (r < 0) { f.grunn = Grunn::IngenHytte; return false; }
+	f.ox = r % B; f.oy = r / B; // holder seg ved hytta også når det ikke er noe å gjøre
+	if (IHytta(h, f) < a.gir) { f.grunn = Grunn::VenterBud; return false; }
+	if (f.antall + a.gir > f.plass) return false;
+	switch (f.jobb) { case Jobb::Sank: return VelgSank(f, h); case Jobb::Skog: return VelgSkog(f, h, mer); default: return false; }
+}
+
+// Leter ved et tilfeldig tre i sirkelen. Jo færre trær, desto lenger tar det å fylle kurven
+bool Bygd::VelgSank(Folk& f, const Ting& h)
+{
+	if (Tid() == Aarstid::Vinter) { f.grunn = Grunn::IngenBaer; return false; }
+	int n = 0; std::vector<std::pair<int, int>> kan; // tre og ruten ved det
+	Sirkelen(*this, h.slag, h.x, h.y, [&](int x, int y) { const Ting* t = Paa(x, y); if (!t || t->slag != Slag::Tre) return; ++n; if (const int r = Naa(*t); r >= 0 && !Tatt(t->id, f) && !Unngaas(f, t->id)) kan.push_back({t->id, r}); });
+	if (n < tall::SANK_MINST) { f.grunn = Grunn::FaaTraer; return false; }
+	if (kan.empty()) { f.grunn = Grunn::Opptatt; return false; }
+	std::pair<int, int> best = kan[size_t(Slump(int(kan.size())))]; for (int i = 0; i < 2; ++i) if (const auto k = kan[size_t(Slump(int(kan.size())))]; avst[k.second] < avst[best.second]) best = k;
+	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Sank; p.maal = best.first; p.rute = best.second; p.vare = BAER; p.antall = tall::GIR_BAER; p.igjen = tall::ARBEID_BAER * tall::SANK_SKOG / std::min(n, tall::SANK_SKOG);
+	if (f.kurv) p.igjen = std::min(p.igjen, f.kurv);
+	return Sett(f, p);
+}
+
+// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget
+bool Bygd::KanPlante(int r) const
+{
+	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire)) return false;
+	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
+	for (const Folk& f : folk) if ((f.x == x && f.y == y) || (f.tx == x && f.ty == y)) return false;
+	return true;
+}
+
+void Bygd::Plant(int r) { if (oppslag[size_t(r)]) TaBort(oppslag[size_t(r)]); Ting t; t.slag = Slag::Plante; t.x = r % B; t.y = r / B; SettInn(t); }
+
+// Ett tre ned og ett nytt opp der stubben står. Når det ikke er nok store trær å ta av, gjøres skogen tettere. Skogvokteren hogger aldri så mye at skogen i sirkelen tar slutt
+bool Bygd::VelgSkog(Folk& f, const Ting& h, bool mer)
+{
+	int gamle = 0, iAlt = 0, plass = 0, bd = UENDELIG; Plan hogg; std::vector<int> stubber, gress; const bool vinter = Tid() == Aarstid::Vinter;
+	Sirkelen(*this, h.slag, h.x, h.y, [&](int x, int y)
+	{
+		const int rute = y * B + x; const Ting* t = Paa(x, y);
+		if (t && t->slag == Slag::Plante) { ++iAlt; ++plass; return; }
+		if (t && t->slag == Slag::Tre)
+		{
+			++iAlt; ++plass; ++gamle; const int r = Naa(*t); if (r < 0 || Tatt(t->id, f) || Unngaas(f, t->id)) return;
+			const int d = avst[r] - (t->arbeid ? 100 : 0); if (d < bd) { bd = d; hogg.maal = t->id; hogg.rute = r; hogg.igjen = t->arbeid ? t->arbeid : tall::ARBEID_TRE; }
+			return;
+		}
+		if (!KanPlante(rute)) return;
+		++plass; for (const Folk& a : folk) if (a.id != f.id && a.plan.sted == rute) { ++iAlt; return; }
+		(t ? stubber : gress).push_back(rute);
+	});
+	const int maal = plass * tall::SKOG_TETT / 100;
+	const auto plant = [&](std::vector<int>& v)
+	{
+		if (mer || vinter || iAlt >= maal) return false;
+		for (int i = 0; i < 4 && !v.empty(); ++i) // noen få forsøk, for Stenger kan koste litt
+		{
+			const size_t k = size_t(Slump(int(v.size()))); const int s = v[k]; v[k] = v.back(); v.pop_back();
+			Ting t; t.slag = Slag::Plante; t.x = s % B; t.y = s / B; const int r = Naa(t); if (r < 0 || Stenger(Slag::Plante, t.x, t.y)) continue;
+			Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Skog; p.sted = s; p.rute = r; p.igjen = tall::ARBEID_PLANTE; return Sett(f, p);
+		}
+		return false;
+	};
+	if (plant(stubber)) return true;
+	if (hogg.maal >= 0 && gamle * 100 > maal * tall::SKOG_MODEN) { hogg.gjor = Gjor::Arbeid; hogg.jobb = Jobb::Skog; hogg.vare = VED; hogg.antall = tall::GIR_VED; return Sett(f, hogg); }
+	if (plant(gress)) return true;
+	f.grunn = Grunn::SkogVokser; f.neste = tikk + 50; return false;
+}
+
+// Den som har hendene fulle av det hytta tar imot, tar litt til eller leverer der
+bool Bygd::TilHytta(Folk& f)
+{
+	const auto i = ting.find(f.hytte); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); if (!a || a->jobb != f.jobb || a->vare != f.vare || f.tilTomt >= 0) return false;
+	if (VelgHytte(f, true)) return true;
+	const Ting& h = i->second; const int r = Naa(h); if (r < 0 || Unngaas(f, h.id) || a->rom <= h.sum()) return false;
+	Plan p; p.gjor = Gjor::Lever; p.jobb = f.jobb; p.maal = h.id; p.rute = r; return Sett(f, p);
+}
+
+// Alt det går an å spise av, etter id
+std::vector<int> Bygd::Matsteder() const { auto u = Varesteder(); const auto& h = Alle(Slag::Sankerhytte); const auto n = std::ptrdiff_t(u.size()); u.insert(u.end(), h.begin(), h.end()); std::inplace_merge(u.begin(), u.begin() + n, u.end()); return u; }
+
+// Budet tar den fulleste hytta først. noe: det ligger varer der, men lageret har ikke plass
+bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
+{
+	Plan best; int fullest = -1, bd = UENDELIG;
+	for (const Arbeidsplass& p : PLASSER) for (int id : Alle(p.slag))
+	{
+		const Arbeidsplass* a = &p; const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
+		const int l = Ledig(t, a->vare, f), r = Naa(t); if (l <= 0 || r < 0 || (bareFulle && a->rom - l >= a->gir)) continue;
+		if (l < std::min(f.plass, tall::BUD_MINST) && !Arbeidere(id).empty() && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter)) continue; // vent til turen er verdt det
+		const int n = std::min({l, f.plass, Plass(f, a->vare)}); if (n <= 0) { noe = true; continue; }
+		const int full = l * 100 / a->rom; if (full < fullest || (full == fullest && avst[r] >= bd)) continue;
+		fullest = full; bd = avst[r]; best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = a->vare; best.antall = n;
+	}
+	return fullest >= 0 && Sett(f, best);
+}
+}
