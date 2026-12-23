@@ -2,8 +2,10 @@
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
 #include "Familie.h"
+#include "Folkelag.h"
 #include "Kart.h"
 #include "Tall.h"
+#include "Vare.h"
 #include <algorithm>
 #include <cstdint>
 #include <map>
@@ -15,9 +17,9 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum Vare : int { VED, STEIN, FISK, KAAL, BAER, VARER };
 enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */ };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
+enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
@@ -62,6 +64,9 @@ struct Folk
 	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
 	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
+	// Hvem personen er, se Innbyggere.cpp. evne bestemmer farten til personligheten kobles inn. hjem er biomet man kommer fra, HER for dem som er født her, og UKJENT til utseendet er laget
+	static constexpr int UKJENT = -2;
+	utseende::Utseende utseende; person::Person person; int hjem = UKJENT; person::Fag yrke = person::Fag::Ingen;
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
@@ -97,6 +102,7 @@ public:
 	std::vector<Folk> folk;
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
+	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
 	int maalnr = 0;                           // hvor langt spilleren er kommet i målene. Reglene bare lagrer det
 
 	void Start(int b, int h);                 // tomt land
@@ -104,6 +110,10 @@ public:
 	void NyVerden(uint32_t fro, int felt = 3); // dag 1 på det store kartet med biomer. Med mer enn 3 felt til hver kant er landet ukjent, og lages når noen kommer dit
 	int NyTing(Slag s, int x, int y, int b = 1, int h = 1); // går over hele kartet, så bruk den bare til å sette opp en bygd
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
+	// Delene folk lages av, fra folk.txt. Settes én gang, før en ny bygd startes eller lastes. Uten dem er alle blant de 24 faste
+	static std::shared_ptr<const katalog::Katalog> Deler;
+	std::string Bakgrunn(const Folk& f) const;  // engelsk, tom uten Deler
+	drakt::Drakt Klaer(const Folk& f) const;    // det personen har på seg nå. Bare når Deler er satt
 	void GiVarer(int id, Vare v, int n);
 
 	// Det spilleren kan gjøre
@@ -127,7 +137,8 @@ public:
 	void Tikk();
 	bool Natt() const { return tikk % DOGN >= NATT; }
 	int Dag() const { return tikk / DOGN + 1; }
-	Aarstid Tid() const { return Aarstid((Dag() - 1 - nullDag) / AARSDAGER % 4); }
+	Aarstid Tid() const { return Tid(Dag()); }
+	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return (Dag() - 1 - nullDag) / (4 * AARSDAGER) + 1; }
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
@@ -161,6 +172,7 @@ public:
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
+	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
 	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	std::vector<uint8_t> dekket;               // hvor mange ting som ligger på ruten
 	// Leten etter vei, se Vei.cpp. Den går bare så langt ut som den som spør, trenger
@@ -186,6 +198,8 @@ private:
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
+	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
+	folkelag::Navneliste Navnene() const;
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt

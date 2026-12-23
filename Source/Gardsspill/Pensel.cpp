@@ -13,11 +13,11 @@ namespace
 {
 constexpr int32 Arkskala = 3;
 
-UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
+UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger)
 {
 	// Hver piksel blir til Ganger x Ganger og jevnes ut først når den vises. Da er pikslene like store i alle størrelser
 	FImage B; UTexture2D* T = nullptr;
-	if (FImageUtils::LoadImage(*(FPaths::ProjectContentDir() / TEXT("Bilder") / Navn), B))
+	if (FImageUtils::LoadImage(*Navn, B))
 	{
 		B.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); const TArrayView64<FColor> F = B.AsBGRA8(); const int32 X = B.SizeX, Y = B.SizeY; TArray<FColor> K(F.GetData(), X * Y);
 		// gjennomsiktige piksler låner farge av naboen, så kantene ikke får en mørk rand
@@ -25,11 +25,12 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 		T = UTexture2D::CreateTransient(X * Ganger, Y * Ganger, PF_B8G8R8A8);
 		if (T) { FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); ParallelFor(Y * Ganger, [&](int32 J) { for (int32 I = 0; I < X * Ganger; ++I) Ut[static_cast<int64>(J) * X * Ganger + I] = K[J / Ganger * X + I / Ganger]; }); M.BulkData.Unlock(); T->SRGB = true; }
 	}
-	if (!T) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), Navn); return nullptr; }
+	if (!T) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Navn); return nullptr; }
 	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource();
 	Pensel.SetResourceObject(T); Pensel.DrawAs = ESlateBrushDrawType::Image; Pensel.ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
 	return T;
 }
+UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger) { return LesFil(FPaths::ProjectContentDir() / TEXT("Bilder") / Navn, Pensel, Ganger); }
 }
 
 bool UPensel::Start()
@@ -198,4 +199,17 @@ void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone
 void UPensel::Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag)
 {
 	for (int32 I = 0; I < Brukt; ++I) if (const FBunke& B = *Bunker[I]; !B.Tall.IsEmpty()) FSlateDrawElement::MakeCustomVerts(Ut, ++Lag, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*B.Bilde), B.Punkter, B.Tall, nullptr, 0, 0);
+}
+
+bool UPensel::Les(const FString& Nokkel, const FString& Sti, int32 Ganger)
+{
+	const TSharedPtr<FSlateBrush> F = MakeShared<FSlateBrush>(); UTexture2D* T = LesFil(Sti, *F, Ganger); if (!T) { Glem(Nokkel); return false; }
+	F->ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY()) / Ganger; Lose.Add(Nokkel, T); Penslene.Add(Nokkel, F); return true;
+}
+
+void UPensel::Bilde(const FString& Nokkel, FVector2D H, FVector2D S, const FLinearColor& Tone, float Topp, float Bunn)
+{
+	const TSharedPtr<FSlateBrush>* F = Penslene.Find(Nokkel); if (!F) return;
+	const FVector2f P[4] = {Pa(H), Pa(H + FVector2D(S.X, 0.0)), Pa(H + S), Pa(H + FVector2D(0.0, S.Y))}, U[4] = {{0.0f, Topp}, {1.0f, Topp}, {1.0f, Bunn}, {0.0f, Bunn}};
+	const FColor K = Tone.GetClamped().ToFColor(false); const FColor C[4] = {K, K, K, K}; Kvad(Bunke(**F), P, U, C);
 }

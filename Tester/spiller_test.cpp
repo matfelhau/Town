@@ -70,7 +70,7 @@ struct Spiller
 	// Etter de første målene: ledige folk får det rådet sier, og bygda får hus og jorder til de nye
 	void Styr(Bygd& g, Folk& ida)
 	{
-		const int folk = int(g.folk.size()), M = AARSDAGER * g.MatPerDag(), V = AARSDAGER * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
+		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
 		const bool vokse = folk >= Tell(g, Slag::Hus) * Bygd::Senger();
 		if (vokse && !Tell(g, Slag::Tomt)) Sett(g, Slag::Hus);
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
@@ -96,7 +96,7 @@ struct Spiller
 	}
 	bool Naadd(const Bygd& g) const
 	{
-		const int M = AARSDAGER * g.MatPerDag(), V = AARSDAGER * g.VedPerNatt(); int saadd = 0; for (auto& [i, t] : g.ting) saadd += t.slag == Slag::Aaker && t.saadd;
+		const int M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); int saadd = 0; for (auto& [i, t] : g.ting) saadd += t.slag == Slag::Aaker && t.saadd;
 		switch (mal)
 		{
 		case 0: return g.laget[VED] >= tall::START_VED + 12;
@@ -125,7 +125,7 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verd
 	{
 		const int a = g.Aar() - 1; if (hver) p.Tikk(g, hver); g.Tikk(); Aarstall& q = r.aar[a];
 		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
-		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == 3 * AARSDAGER * DOGN) { q.mat = Spiller::Mat(g); q.ved = g.Antall(VED); }
+		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == (AAR - g.Vinterdager()) * DOGN) { q.mat = Spiller::Mat(g); q.ved = g.Antall(VED); }
 		if (iaar == AAR * DOGN) { q.folk = int(g.folk.size()); for (auto& f : g.folk) q.barn += f.barn; }
 		if (g.tikk % (5 * DOGN) == 700) { Bygd k; const std::string s = g.Lagre(); const bool ok = k.Last(s) && k.Lagre() == s; Krev(ok, hvor + ": lagringen ble endret dag " + std::to_string(g.Dag())); if (ok) g = k; } // spilles videre fra lagringen
 	}
