@@ -47,6 +47,9 @@ struct Juks
 	static int Modne(Bygd& g);                                // alle jorder
 	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 
+	// Hver rute fra x0,y0 til og med x1,y1: 0 er ukjent eller opptatt, 1 kan nås til fots, og 2 er ledig, men stengt av. Det regnes fra personen, eller fra bålet når id er -1
+	static std::vector<uint8_t> Rekker(const Bygd& g, int id, int x0, int y0, int x1, int y1);
+
 	static void Lag(Bygd& g, Oppsett o, uint32_t fro, int felt = 41); // en ferdig bygd å prøve ting i, i samme slags verden som et nytt spill. 0 felt gir den lille dalen
 
 private:
