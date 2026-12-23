@@ -121,9 +121,9 @@ struct Grunnlag
 	void Vekst(int x, int y, const int vekt[ALLE_BIOMER], int loft, int& berg, int& tre) const
 	{
 		const int tett = Stoy(x, y, 9, 40), rygg = Stoy(x, y, 11, 41) + loft;
-		// prosent trær: skogen har glenner, enga har små holt, fjellet nesten ingenting, myra spredte kratt. Løvskogen er lysere enn skogen
-		const int t[ALLE_BIOMER] = {tett < 330 ? 8 : 72, tett > 700 ? 40 : 2, tett > 640 ? 16 : 2, tett > 600 ? 38 : 7, tett < 380 ? 5 : 52, tett > 680 ? 22 : 3, tett > 690 ? 24 : 2};
-		const int b[ALLE_BIOMER] = {0, 0, std::clamp((rygg - 420) / 3, 6, 80), 0, 0, rygg > 640 ? 14 : 1, rygg > 620 ? 26 : 3}; // bergrygger med daler imellom
+		// prosent trær: skogen har glenner, enga har små holt, fjellet nesten ingenting, myra spredte kratt. Løvskogen er lysere enn skogen, og blomsterlunden er åpen med små lunder
+		const int t[ALLE_BIOMER] = {tett < 330 ? 8 : 72, tett > 700 ? 40 : 2, tett > 640 ? 16 : 2, tett > 600 ? 38 : 7, tett < 380 ? 5 : 52, tett > 680 ? 22 : 3, tett > 690 ? 24 : 2, tett > 660 ? 34 : 5};
+		const int b[ALLE_BIOMER] = {0, 0, std::clamp((rygg - 420) / 3, 6, 80), 0, 0, rygg > 640 ? 14 : 1, rygg > 620 ? 26 : 3, 0}; // bergrygger med daler imellom
 		berg = tre = 0; for (int i = 0; i < ALLE_BIOMER; ++i) { tre += t[i] * vekt[i]; berg += b[i] * vekt[i]; }
 	}
 };
@@ -389,6 +389,7 @@ struct Feltlager : Grunnlag
 	static constexpr int UB = FELTB + 2, UH = FELTH + 2; // feltet og én rute til på hver side
 	const Kart& start; Felt f; int x0, y0;
 	std::vector<Sted> ute;                  // biomstedene i nærheten
+	Punkt lund{LANGT, LANGT};               // cellen der den første blomsterlunden ligger
 	std::vector<uint8_t> vann, vad;         // UB x UH ruter
 	std::vector<uint8_t> tre, stein; std::vector<int> port; // rutene i feltet der portene er, to for hver
 
@@ -408,16 +409,22 @@ struct Feltlager : Grunnlag
 	}
 
 	// ------------------------------------------------ biomer
+	void Lunden() // én celle like utenfor startområdet er alltid blomsterlund, så det første funnet er trygt og aldri langt unna
+	{
+		std::vector<Punkt> ring; for (int cy = -1; cy <= start.H / CH; ++cy) for (int cx = -1; cx <= start.B / CB; ++cx) { Sted s; if (Celle(cx, cy, s) && Ut(s.x, s.y) >= 26) ring.push_back({cx, cy}); }
+		if (!ring.empty()) lund = ring[size_t(Terning(0, 0, 207, int(ring.size())))];
+	}
 	bool Celle(int cx, int cy, Sted& s) const
 	{
 		s.x = cx * CB + CB / 6 + Terning(cx, cy, 200, CB * 2 / 3); s.y = cy * CH + CH / 6 + Terning(cx, cy, 201, CH * 2 / 3); if (Ut(s.x, s.y) < 20) return false;
 		// hvor mange felt utenfor start stedet er, ganger 100. Nye biomer kommer etter hvert som man går utover
 		const int langt = std::max(std::max({0, -s.x, s.x - start.B}) * 100 / FELTB, std::max({0, -s.y, s.y - start.H}) * 100 / FELTH);
+		if (cx == lund.x && cy == lund.y) { s.biom = int(Biom::Blomst); return true; }
 		const int hav = EnStoy(cx * 16, cy * 16, 36, 210), frost = EnStoy(cx * 16, cy * 16, 44, 211); // jevn støy, så hav og snø samler seg i større strøk
 		if (langt >= 400 && frost > std::max(480, 660 - (langt - 400) / 4)) { s.biom = int(Biom::Tundra); return true; }
 		if (langt >= 280 && hav > 610) { s.biom = int(Biom::Kyst); return true; }
-		const int n = Terning(cx, cy, 202, langt >= 180 ? 100 : 74);
-		s.biom = int(n < 22 ? Biom::Skog : n < 42 ? Biom::Eng : n < 60 ? Biom::Fjell : n < 74 ? Biom::Myr : Biom::Lauvskog); return true;
+		const int n = Terning(cx, cy, 202, langt >= 180 ? 108 : 82);
+		s.biom = int(n < 22 ? Biom::Skog : n < 42 ? Biom::Eng : n < 60 ? Biom::Fjell : n < 74 ? Biom::Myr : n < 82 ? Biom::Blomst : Biom::Lauvskog); return true;
 	}
 	void Avstander(int x, int y, int d[ALLE_BIOMER]) const
 	{
@@ -428,6 +435,7 @@ struct Feltlager : Grunnlag
 
 	void Biomer()
 	{
+		Lunden();
 		for (int cy = Ned(y0 - 130, CH); cy <= Ned(y0 + FELTH + 130, CH); ++cy) for (int cx = Ned(x0 - 130, CB); cx <= Ned(x0 + FELTB + 130, CB); ++cx) { Sted s; if (Celle(cx, cy, s)) ute.push_back(s); }
 		const int b = FELTB + 2 * LUFT, h = FELTH + 2 * LUFT; std::vector<uint8_t> stort(size_t(b) * h), fast(size_t(b) * h, 0);
 		for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x)
@@ -486,7 +494,7 @@ struct Feltlager : Grunnlag
 		{
 			const int kast = Terning(s.x, s.y, 203, 100), lag = 35;
 			if (s.biom == int(Biom::Myr)) k.sjoer.push_back({s.x, s.y, 6 + kast % 7, 5 + kast % 4, uint32_t(lag)});
-			else if ((s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
+			else if ((s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30) || (s.biom == int(Biom::Blomst) && kast < 40)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
 		}
 		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - 1, y0 - 1, UB, UH, vann, vad);
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
