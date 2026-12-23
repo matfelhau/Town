@@ -135,6 +135,37 @@ void ASkog::LagTest()
 			Steg.Add([this] { Fart = 24 * DOGN / 1800; return Stegtid > 8.0; }); Steg.Add([this] { Fart = 1; Sjekk(TEXT("den gamle bygda lever videre et døgn"), Bygd.folk.size() >= 2); return true; }); Ta(TEXT("39b_gammel_neste_dag")); }
 		return;
 	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Hytter")))
+	{
+		// arbeidshyttene: fra byggemenyen, via tomta, til arbeidere, bær og et bud som henter
+		TSharedRef<int32> Sanker = MakeShared<int32>(0), Skog = MakeShared<int32>(0); const auto Lagerting = [this]() -> Ting* { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) return &T; return nullptr; };
+		const auto Ny = [this](Slag S) { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Tomt && T.blir == S) return Id; return 0; };
+		const auto Paataket = [=, this](int32 Id) { const Ting& T = Bygd.ting.at(Id); return Skjerm(T.x + T.b * 0.5, T.y + T.h - 2.6); }; // et sted på taket, over rutene hytta står på
+		// stedet med flest trær i sirkelen, ikke lenger unna enn at alle står i bildet
+		const auto Tett = [this](Slag S) { int B, H; Bygd::Storrelse(S, B, H); FVector2D Best(0, 0); int32 Flest = -1; for (int32 Y = 11; Y < 25; ++Y) for (int32 X = 15; X < 35; ++X) if (Bygd.KanBygge(S, X, Y)) if (const int32 N = Bygd.Skogen(S, X, Y).gamle; N > Flest) { Flest = N; Best = FVector2D(X + B * 0.5, Y + H * 0.5); } return Best; };
+		const auto Klikkhytte = [=, this](int32 Id) { Mus = Paataket(Id); Klikk(); };
+		const auto Ansett = [=, this](int32 Nr, int32 Id) { const int32 Hvem = Bygd.folk[Nr].id; TilPortrett(Hvem); Klikk(); Klikkhytte(Id); return Hvem; };
+		const auto Status = [this] { FLinearColor Tone; const Ting* T = Hytta(); return T ? Hyttestatus(*T, Tone) : FString(); };
+		Steg.Add([=, this] { Start = 0.0; Bygd.tikk = 300; Bygd.GiVarer(Lagerting()->id, VED, 80); Bygd.GiVarer(Lagerting()->id, STEIN, 20); Bygd.GiVarer(Lagerting()->id, KAAL, 130); Kameramal = FVector2D(25, 17) * R; return true; }); Vent(1.0);
+		Sett(Slag::Sankerhytte, [=] { return Tett(Slag::Sankerhytte); }, TEXT("70_plasser_sankerhytte")); Steg.Add([=, this] { *Sanker = Ny(Slag::Sankerhytte); Sjekk(TEXT("sankerhytta er en tomt"), *Sanker > 0); return true; });
+		Sett(Slag::Skogvokterhytte, [=] { return Plass(Slag::Skogvokterhytte); }, TEXT("71_plasser_skogvokterhytte")); Steg.Add([=, this] { *Skog = Ny(Slag::Skogvokterhytte); Sjekk(TEXT("skogvokterhytta er en tomt"), *Skog > 0); for (Folk& F : Bygd.folk) Bygd.GiJobb(F.id, Jobb::Bygg); return *Skog > 0; });
+		TilDet(TEXT("en hytte er halvferdig"), 60, [=, this] { for (const int32 Id : {*Sanker, *Skog}) if (const Ting& T = Bygd.ting.at(Id); T.slag == Slag::Tomt && T.arbeid > 0 && T.arbeid < tall::ARBEID_HYTTE / 2) return true; return false; }); Ta(TEXT("72_tomt"));
+		TilDet(TEXT("begge hyttene er bygget"), 90, [=, this] { return Bygd.ting.at(*Sanker).slag == Slag::Sankerhytte && Bygd.ting.at(*Skog).slag == Slag::Skogvokterhytte; });
+		Steg.Add([=, this] { for (Folk& F : Bygd.folk) Bygd.GiJobb(F.id, Jobb::Ingen); Klikkhytte(*Sanker); Sjekk(TEXT("et klikk på taket åpner panelet"), Hytte == *Sanker && Status() == TEXT("Click someone, then click the hut")); return true; }); Vent(0.5); Ta(TEXT("73_tom_hytte"));
+		Steg.Add([=, this] { const FBoks K = Hytteboks(); bool bInne = K.Sted.X >= MARG && K.Sted.Y >= MARG && K.Sted.X + K.Str.X <= Flatebredde() - MARG && K.Sted.Y + K.Str.Y <= 540.0 - MARG; Sjekk(TEXT("panelet står inne på skjermen og over portrettene"), bInne && !K.Treffer({Kortsted(0), FVector2D(Bygd.folk.size() * (KB + MELLOM), KH)}) && !K.Treffer(Byggknapp()));
+			InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Escape lukker panelet og ikke mer"), !Hytte && !bMeny); return true; });
+		Steg.Add([=, this] { const int32 A = Ansett(0, *Sanker), B = Ansett(1, *Sanker); Sjekk(TEXT("to fikk jobb i hytta ved klikk"), Bygd.Finn(A)->jobb == Jobb::Sank && Bygd.Finn(B)->jobb == Jobb::Sank && Bygd.Arbeidere(*Sanker).size() == 2);
+			const int32 C = Ansett(2, *Sanker); Sjekk(TEXT("den tredje får ikke plass, og panelet viser hvorfor"), Bygd.Finn(C)->jobb == Jobb::Ingen && Hytte == *Sanker && !Valgt); return true; });
+		TilDet(TEXT("det kom bær i hytta"), 90, [=, this] { return Bygd.ting.at(*Sanker).varer[BAER] >= 4; }); Steg.Add([=, this] { Mus = FVector2D(Vindu.X * 0.5, 4); if (Hytte != *Sanker) VelgHytte(*Sanker); return Stegtid > 0.5; }); Ta(TEXT("74_sankere"));
+		Steg.Add([=, this] { Ting& T = Bygd.ting.at(*Sanker); Bygd.GiVarer(T.id, BAER, tall::HYTTE_ROM - T.varer[BAER]); for (Folk& F : Bygd.folk) if (F.jobb == Jobb::Baer) Bygd.GiJobb(F.id, Jobb::Ingen); Sjekk(TEXT("en full hytte ber om et bud"), Bygd.VenterBud(T.id) && Status() == TEXT("Full. Give someone the job Courier")); return Stegtid > 0.0; }); Vent(0.5); Ta(TEXT("75_full"));
+		Steg.Add([=, this] { Bygd.GiJobb(Bygd.folk[2].id, Jobb::Baer); Sjekk(TEXT("med et bud venter hytta bare"), Status() == TEXT("Full. Waiting for a courier")); return true; }); TilDet(TEXT("budet bar bær til lageret"), 60, [=, this] { return Lagerting()->varer[BAER] > 0 && !Bygd.VenterBud(*Sanker); });
+		Steg.Add([=, this] { VelgHytte(*Sanker); const std::vector<int> De = Bygd.Arbeidere(*Sanker); Sjekk(TEXT("sankerne er her fortsatt"), De.size() == 2 && Bygd.folk.size() >= 4); const int32 Hvem = De.empty() ? -1 : De[0]; Peker(Arbeiderboks(0)); Klikk(); Sjekk(TEXT("et klikk på en arbeider åpner jobbpanelet"), Valgt == Hvem && !Hytte); return true; }); Vent(0.4); Ta(TEXT("76_arbeider")); Steg.Add([this] { Valgt = 0; return true; });
+		Steg.Add([=, this] { const int32 D = Ansett(3, *Skog); Sjekk(TEXT("skogvokteren fikk jobb"), Bygd.Finn(D)->jobb == Jobb::Skog); int32 N = 0; const Ting H = Bygd.ting.at(*Skog); for (int32 Y = H.y - 5; Y < H.y + 7 && N < 6; ++Y) for (int32 X = H.x - 6; X < H.x + 9 && N < 6; ++X) if (!Bygd.Paa(X, Y) && Bygd.Fri(X, Y) && (X + Y) % 3 == 0) { const int32 Id = Bygd.NyTing(Slag::Plante, X, Y); Bygd.ting.at(Id).mengde = N++ % 2 ? tall::TRE_VOKSER * 3 / 4 : 100; }
+			Sjekk(TEXT("plantene telles i sirkelen"), N > 0 && Bygd.Skogen(H.slag, H.x, H.y).unge > 0); VelgHytte(*Skog); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(1.0); Ta(TEXT("77_skogvokter"));
+		Steg.Add([this] { Zoommal = 1.0; return Stegtid > 1.2; }); Ta(TEXT("78_oversikt")); Steg.Add([=, this] { Zoommal = UTSIKT; Bygd.tikk = 3 * AARSDAGER * DOGN + 700; Bygd.GiVarer(Lagerting()->id, VED, 60); Hytte = 0; return true; }); Vent(4.5);
+		Steg.Add([=, this] { VelgHytte(*Sanker); Fart = 1; return Stegtid > 4.0; }); Steg.Add([=, this] { Sjekk(TEXT("om vinteren sier panelet at det ikke er noe å plukke"), Status() == FString(UTF8_TO_TCHAR(Bygd::Tekst(Grunn::IngenBaer)))); const std::string S = Bygd.Lagre(); gard::Bygd N; Sjekk(TEXT("lagring og lasting med hytter"), N.Last(S) && N.Lagre() == S); return true; }); Ta(TEXT("79_vinter"));
+		return;
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Ekstra")))
 	{
 		// fiske ved elven, og menyen: når den er åpen, skal ingenting bak den kunne endres
