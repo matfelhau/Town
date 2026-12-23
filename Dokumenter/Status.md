@@ -8,14 +8,14 @@ Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Ko
 - Håndtegnet pikselkunst i 2D med dype farger og glød («balatro grafikk»). Ingen gammel skjerm-effekt.
 - Alt fokus er på folk man kan gi oppgaver til. **Automatisering venter** til brukeren ber om det.
 - Ikke 3D-figurer og ikke Meshy.
-- Spilltekst på engelsk, dra og slipp, få knapper.
+- Spilltekst på engelsk, få knapper. **Folk klikkes på, de dras ikke.** Bygninger dras fortsatt ut på bakken.
 - Brukeren sier at dette spillet ser best ut, men at det trenger forbedringer. Vi tar én ting om gangen.
 
 ## Laget
 
 - **Regler:** hogge, gruve, fiske, dyrke, bygge og bære, sult, søvn, hus, lager, jorder og nye innbyggere.
 - **Kunst:** trær i lag som svaier, tolv figurer, hus, lager, redskap og bakke.
-- **Spillet i Unreal:** åpning, kamera, folkekort og byggekort man drar, snakkebobler, mål, dag og natt, pause og fart, meny og lagring.
+- **Spillet i Unreal:** åpning, kamera, jobbpanel, folkekort og byggekort, snakkebobler, mål, dag og natt, pause og fart, meny og lagring.
 
 ## Prøvd
 
@@ -55,7 +55,8 @@ Senere: barn og familier, matlaging, reparasjon og flere mål.
 
 - **På egen hånd:** ledige folk rusler, sitter ved bålet, går bort til noen og prater, eller gjør noe bare de gjør (Ned skvetter, Ida trener, Bo koser med fuglen, Ada rister på hodet). Det er aldri en plan, så de slipper alt straks det finnes arbeid (`HaFri` i `Bygd.cpp`).
 - **Animasjoner:** gå, blunke, snakke, arm fram, arm opp og sitte for alle tolv, tegnet av `Verktoy/skog.js`. Når de våkner, strekker de seg, og redskapen følger hånden.
-- **Lager:** 40 plasser til hver vare, så ved og stein aldri stenger maten ute.
+- **Gi jobb:** klikk på en person i verden eller på kortet, og velg jobben fra ikonene (`GiJobb`). Mens panelet er åpent, kan man klikke rett på et tre, en stein, et jorde, vannet, en tomt eller et lager (`GiOppgave`). Klikk på bar bakke, høyreklikk eller Esc lukker panelet. Klikk på kortet en gang til flytter kameraet til personen.
+- **Lager:** 150 plasser til hver vare, så ved og stein aldri stenger maten ute.
 
 ### Mine forslag
 
