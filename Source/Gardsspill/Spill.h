@@ -27,6 +27,7 @@ public:
 	int32 Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag);
 
 private:
+	friend struct FYtelse; // ytelsesprøven, se Ytelse.cpp
 	static constexpr double R = 32.0; // piksler per rute
 	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
@@ -126,6 +127,7 @@ private:
 	gard::Bygd Bygd;
 	TMap<int32, FVis> Vis;
 	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
+	TArray<FVector2D> Synlige; TSet<int32> Arbeid; // regnes ut i hvert bilde: folk nær utsnittet, og tingene det arbeides på
 	TSet<int32> Lysner; // rutene der skyggen ennå ikke er kommet dit den skal
 	TArray<FBoble> Bobler; TSet<FString> Brukt; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten

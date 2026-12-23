@@ -11,7 +11,7 @@
 
 namespace
 {
-constexpr float Arkmaal = 2048.0f;
+constexpr int32 Arkskala = 3;
 
 UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 {
@@ -34,7 +34,7 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 
 bool UPensel::Start()
 {
-	Arkbilde = LesBilde(TEXT("ark.png"), Ark, 3); Bakkebilde = LesBilde(TEXT("bakke.png"), Grunn, 2);
+	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Bakkebilde = LesBilde(TEXT("bakke.png"), Grunn, 2);
 	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
 	for (const FString& L : Linjer)
 	{
