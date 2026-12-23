@@ -90,6 +90,8 @@ extern int32 GNumDrawCallsRHI[1]; extern int32 GNumPrimitivesDrawnRHI[1];
 //@ DynamicRHI.h
 #include "CoreMinimal.h"
 uint32 RHIGetGPUFrameCycles(uint32 Kort = 0);
+//@ RHI.h
+#include "DynamicRHI.h"
 //@ Modules/ModuleManager.h
 #include "CoreMinimal.h"
 class FDefaultGameModuleImpl {};
@@ -155,12 +157,14 @@ class SLeafWidget : public SWidget {};
 #include "Widgets/SWidget.h"
 class FSlateRenderer { public: FSlateResourceHandle GetResourceHandle(const FSlateBrush& B); };
 class FSlateApplication { public: static bool IsInitialized(); static FSlateApplication& Get(); FSlateRenderer* GetRenderer() const; bool TakeScreenshot(const TSharedRef<SWidget>& W, TArray<FColor>& Ut, FIntVector& Maal); FVector2D GetCursorPos() const; };
-//@ InputKeyEventArgs.h
+//@ InputCoreTypes.h
 #include "CoreMinimal.h"
-class FViewport;
 struct FKey { FKey() {} explicit FKey(const FName N) : K(N) {} bool operator==(const FKey& O) const { return K == O.K; } FName GetFName() const { return K; } FString ToString() const { return K.ToString(); } bool IsValid() const; private: FName K; };
 struct EKeys { static const FKey LeftMouseButton, RightMouseButton, MiddleMouseButton, MouseScrollUp, MouseScrollDown, BackSpace, Tab, Enter, Escape, SpaceBar, PageUp, PageDown, End, Home, Left, Up, Right, Down, Insert, Delete, Zero, One, Two, Three, Four, Five, Six, Seven, Eight, Nine, A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, F11, F12, LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt, Comma, Period, Add, Subtract; };
 enum EInputEvent { IE_Pressed, IE_Released, IE_Repeat, IE_DoubleClick, IE_Axis, IE_MAX };
+//@ InputKeyEventArgs.h
+#include "InputCoreTypes.h"
+class FViewport;
 struct FInputKeyEventArgs { FViewport* Viewport = nullptr; int32 ControllerId = 0; FKey Key; EInputEvent Event = IE_Pressed; float AmountDepressed = 1.0f; static FInputKeyEventArgs CreateSimulated(const FKey& K, EInputEvent E, float Mengde, int32 Antall = 1); bool IsGamepad() const; };
 //@ UnrealClient.h
 #include "InputKeyEventArgs.h"
