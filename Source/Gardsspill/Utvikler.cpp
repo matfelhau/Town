@@ -97,7 +97,7 @@ void FUtvikler::LagValg()
 	const EFane Pr = EFane::Prove;
 	Legg1(Pr, TEXT("Numbers on screen"), TEXT("Performance (F3)"), [this] { bTall = !bTall; Talltid = 0.0; Si(bTall ? TEXT("Showing performance") : TEXT("Performance is hidden")); }, [this] { return bTall; }, false);
 
-	Legg1(Pr, TEXT("Show on the map"), TEXT("Where people can walk"), [this] { bRekker = !bRekker; Si(bRekker ? TEXT("Green can be reached, red is cut off") : TEXT("Hidden")); }, [this] { return bRekker; }, false);
+	Legg1(Pr, TEXT("Show on the map"), TEXT("Where people can walk"), [this] { bRekker = !bRekker; Si(bRekker ? TEXT("Blue can be reached, red is cut off") : TEXT("Hidden")); }, [this] { return bRekker; }, false);
 	Legg1(Pr, TEXT("Show on the map"), TEXT("What people do"), [this] { bGjor = !bGjor; Si(bGjor ? TEXT("Showing what everyone does, and why") : TEXT("Hidden")); }, [this] { return bGjor; }, false);
 	const auto Selv = [=, this](const TCHAR* T, int32 Hver) { Legg1(Pr, TEXT("Let the computer play"), T, [this, T, Hver] { Spillerhver = Spillerhver == Hver ? 0 : Hver; Spiller = {}; Si(Spillerhver ? FString::Printf(TEXT("The computer looks after the town: %s"), *FString(T).ToLower()) : FString(TEXT("You decide again"))); }, [this, Hver] { return Spillerhver == Hver; }); };
 	Selv(TEXT("Every 10 s"), 10 * TIKK); Selv(TEXT("Every minute"), 60 * TIKK); Selv(TEXT("Once a day"), DOGN);
@@ -340,7 +340,7 @@ void FUtvikler::TegnRekker()
 	const double K = S.Zoom / S.Flateskala(); const FIntPoint A = S.Rute(S.TilVerden(FVector2D::ZeroVector)), C = S.Rute(S.TilVerden(S.Vindu)); const int32 B = C.X - A.X + 1; if (B < 1) return;
 	const std::vector<uint8_t> R = Juks::Rekker(S.Bygd, S.Valgt ? S.Valgt : -1, A.X, A.Y, C.X, C.Y); const FVector2D H = ((FVector2D(A.X, A.Y) * S.R - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala();
 	// like ruter etter hverandre tegnes som én stripe
-	for (int32 Y = 0; Y <= C.Y - A.Y; ++Y) for (int32 X = 0, N; X < B; X = N) { const uint8 V = R[Y * B + X]; for (N = X + 1; N < B && R[Y * B + N] == V;) ++N; if (V) S.P->Flate(H + FVector2D(X, Y) * S.R * K, FVector2D(N - X, 1.0) * S.R * K, Farge(V == 1 ? Gront : Rodt, V == 1 ? 0.22f : 0.45f)); }
+	for (int32 Y = 0; Y <= C.Y - A.Y; ++Y) for (int32 X = 0, N; X < B; X = N) { const uint8 V = R[Y * B + X]; for (N = X + 1; N < B && R[Y * B + N] == V;) ++N; if (V) S.P->Flate(H + FVector2D(X, Y) * S.R * K, FVector2D(N - X, 1.0) * S.R * K, Farge(V == 1 ? 0x4da6ee : Rodt, V == 1 ? 0.3f : 0.45f)); }
 }
 
 void FUtvikler::TegnGjor()
@@ -348,8 +348,8 @@ void FUtvikler::TegnGjor()
 	UPensel& P = *S.P; TArray<FBox2D> Opptatt; const double Bredden = S.Flatebredde();
 	for (const Folk& F : S.Bygd.folk)
 	{
-		const auto* V = S.Vis.Find(F.id); const FString T = Ord(F.navn.c_str()) + TEXT(": ") + Ord(S.Bygd.Gjoremaal(F).c_str()), G = Hvorfor(F); const double B = FMath::Max(P.Bredde(T), P.Bredde(G)) + 8.0;
-		const FVector2D M = (((V ? V->Sted : FVector2D(F.x + 0.5, F.y + 1.0) * S.R) - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala(); if (M.X < 0.0 || M.Y < 0.0 || M.X > Bredden || M.Y > 560.0) continue;
+		const auto* V = S.Vis.Find(F.id); const FString Hva = Ord(S.Bygd.Gjoremaal(F).c_str()), T = Ord(F.navn.c_str()) + TEXT(": ") + (Hva.IsEmpty() ? FString(TEXT("Between tasks")) : Hva), G = Hvorfor(F); const double B = FMath::Max(P.Bredde(T), P.Bredde(G)) + 8.0;
+		const FVector2D M = (((V ? V->Sted : FVector2D(F.x + 0.5, F.y + 1.0) * S.R) - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala(); if (M.X < 0.0 || M.Y < 62.0 /* under linjene øverst */ || M.X > Bredden || M.Y > 560.0) continue;
 		FVector2D H(FMath::RoundToDouble(M.X - B * 0.5), FMath::RoundToDouble(M.Y + 3.0)); FBox2D Q; // under føttene, og lenger ned når det står noe der fra før
 		for (int32 I = 0; I < 40; ++I) { Q = FBox2D(H, H + FVector2D(B, 24)); const FBox2D* I1 = Opptatt.FindByPredicate([&](const FBox2D& O) { return O.Min.X < Q.Max.X && Q.Min.X < O.Max.X && O.Min.Y < Q.Max.Y && Q.Min.Y < O.Max.Y; }); if (!I1) break; H.Y = I1->Max.Y + 1.0; }
 		Opptatt.Add(Q); P.Flate(H, FVector2D(B, 24), Farge(Morkt, 0.85f)); P.Tekst(T, H + FVector2D(4, 2), Farge(F.id == S.Valgt ? Gull : Krem)); P.Tekst(G, H + FVector2D(4, 13), Farge(0x8f9cc4));
