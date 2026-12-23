@@ -59,7 +59,8 @@ void ASkog::LagTest()
 		if (Bildenavn) Ta(Bildenavn);
 		Steg.Add([=, this] { const size_t For = Bygd.ting.size(); Mus = Skjerm(Hus->X, Hus->Y); Slipp(); Sjekk(*FString::Printf(TEXT("byggverk %d kom på plass"), Nr), Bygd.ting.size() > For); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	};
-	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
+	// et døgn går på sju og et halvt sekund, uansett hvor langt det er i spillet
+	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24 * DOGN / 1800; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
 
 	const auto Naermere = [this](TFunction<bool(const Folk&)> Hvem) { Steg.Add([this, Hvem] { for (const Folk& F : Bygd.folk) if (Hvem(F)) if (const FVis* V = Vis.Find(F.id)) { Kameramal = V->Sted - FVector2D(0, 20); break; } Zoommal = 4.0; return Stegtid > 0.9; }); };
 
@@ -84,6 +85,10 @@ void ASkog::LagTest()
 		TilDet(TEXT("barnet ble voksent"), 30, [=, this] { Fyll(); return Skjedd.Contains(Hendelse::Voksen); }); Vent(0.5); Ta(TEXT("45_voksen"));
 		Steg.Add([=, this] { const Folk* F = Bygd.Finn(*Barnet); Sjekk(TEXT("den voksne har ny figur og kan få jobb"), F && !Vis.Find(F->id)->Figur.StartsWith(TEXT("barn")) && Bygd.GiJobb(F->id, Jobb::Hogg));
 			Bygd.maalnr = 5; Sjekk(TEXT("bygda kan lagres og lastes"), Bygd.Last(Bygd.Lagre())); Nullstill(false); return true; }); Vent(0.3); Steg.Add([this] { Sjekk(TEXT("nådde mål er fortsatt nådd etter lasting"), Bygd.maalnr >= 5); return true; });
+		// målene før vinteren: seks folk eller høst, og så vinterlageret, som ikke blir ferdig før høsten
+		Steg.Add([this] { Fart = 0; Bygd.maalnr = 6; Bygd.tikk = DOGN; int32 A = 0, B = 0; Mal(A, B); Sjekk(TEXT("om våren er målet seks folk"), B == 6 && A == FMath::Min(6, static_cast<int32>(Bygd.folk.size()))); return true; });
+		Steg.Add([this] { Bygd.maalnr = 7; int32 A = 0, B = 0; Mal(A, B); Sjekk(TEXT("vinterlageret viser fremdrift om våren, men venter på høsten"), B > 6 && MalVenter()); Bygd.maalnr = 6; Bygd.tikk = 2 * AARSDAGER * DOGN; Sjekk(TEXT("om høsten kan lageret bli ferdig"), !MalVenter()); return true; });
+		Vent(0.3); Steg.Add([this] { Sjekk(TEXT("om høsten går målet videre til vinterlageret"), Bygd.maalnr >= 7); return true; });
 		// mye på én gang: to par, tre andre gode nyheter, og så noen som sulter og en som drar
 		Steg.Add([=, this] { Fart = 0; Meldinger.Reset(); const auto Hend = [this](Hendelse::Slag S, const char* N, int32 Id) { Hendelse H; H.slag = S; H.navn = N; H.folk = Id; H.x = 21; H.y = 20; Bygd.hendelser.push_back(H); };
 			Hend(Hendelse::Par, "Ida", Finn("Ida")->id); Hend(Hendelse::Par, "Bo", Finn("Bo")->id); LesHendelser(); Sjekk(TEXT("hvert par får sin egen beskjed"), Meldinger.Num() == 2);
@@ -111,6 +116,12 @@ void ASkog::LagTest()
 		TilDet(TEXT("morgenen etter kulden"), 30, [this] { return VinterIgjen() == 1 && Bygd.tikk % DOGN > 250; }); Steg.Add([this] { Sjekk(TEXT("det meldes at noen frøs"), Skjedd.Contains(Hendelse::Kaldt)); return true; }); Vent(0.6); Ta(TEXT("35_kalde_folk"));
 		Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && F.kald()) Kameramal = V->Sted - FVector2D(0, 20); return Stegtid > 1.0; }); Ta(TEXT("36_kald_naer")); Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = FVector2D(21.5, 17.8) * R; Bygd.GiVarer(Lagerting()->id, VED, 60); return true; });
 		TilDet(TEXT("våren kom"), 40, Til(Aarstid::Vaar, 300)); Vent(4.5); Steg.Add([this] { Sjekk(TEXT("snøen er borte, og bygda klarte vinteren"), Sno == 0.0 && Skjedd.Contains(Hendelse::Vaar) && Bygd.Aar() == 2 && Bygd.folk.size() >= 4); const std::string S = Bygd.Lagre(); gard::Bygd N; Sjekk(TEXT("lagring og lasting etter vinteren"), N.Last(S) && N.Lagre() == S); return true; }); Ta(TEXT("37_vaar"));
+		// lyset gjennom et helt døgn. Klokke går fra 0 til 1800, uansett hvor langt døgnet er
+		const auto Kl = [=, this](double Fra, const TCHAR* Bilde) { TilDet(TEXT("klokka gikk til neste bilde"), 30, [this, Fra] { const double K = tegning::Klokke(Bygd.tikk); return K >= Fra && K < Fra + 60.0; }); Vent(0.3); Ta(Bilde); };
+		Kl(20, TEXT("38a_morgen")); Kl(700, TEXT("38b_dag")); Kl(1220, TEXT("38c_kveld")); Kl(1380, TEXT("38d_skumring")); Kl(1600, TEXT("38e_natt"));
+		// en gammel lagring kan åpnes: -Lagring=fil. Filen bare leses
+		if (FString F, T; FParse::Value(FCommandLine::Get(), TEXT("Lagring="), F)) { Steg.Add([this, F] { FString T; gard::Bygd N; const bool b = FFileHelper::LoadFileToString(T, *F) && N.Last(TCHAR_TO_UTF8(*T)); Sjekk(TEXT("den gamle lagringen kan åpnes"), b); if (b) { Bygd = MoveTemp(N); Nullstill(false); } return true; }); Vent(1.5); Ta(TEXT("39_gammel_lagring"));
+			Steg.Add([this] { Fart = 24 * DOGN / 1800; return Stegtid > 8.0; }); Steg.Add([this] { Fart = 1; Sjekk(TEXT("den gamle bygda lever videre et døgn"), Bygd.folk.size() >= 2); return true; }); Ta(TEXT("39b_gammel_neste_dag")); }
 		return;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Ekstra")))
