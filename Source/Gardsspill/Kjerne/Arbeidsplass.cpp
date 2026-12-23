@@ -76,11 +76,12 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 	return Sett(f, p);
 }
 
-// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget
+// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, og ikke tett på et berg
 bool Bygd::KanPlante(int r) const
 {
 	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire)) return false;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
+	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
 	for (const Folk& f : folk) if ((f.x == x && f.y == y) || (f.tx == x && f.ty == y)) return false;
 	return true;
 }

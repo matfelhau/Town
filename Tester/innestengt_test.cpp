@@ -91,7 +91,7 @@ static void Ut()
 static void Tett(uint32_t fro)
 {
 	const std::string hvor = "tett dal " + std::to_string(fro); Bygd g; g.NyDal(fro); int l = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) l = id;
-	uint32_t r = fro * 6151u + 9; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[i].id, i < 2 ? Jobb::Bygg : i == 2 ? Jobb::Hogg : Jobb::Ingen); int nektet = 0; std::set<int> naadd;
+	uint32_t r = fro * 6151u + 9; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[i].id, i < 2 ? Jobb::Bygg : i == 2 ? Jobb::Hogg : Jobb::Ingen); int nektet = 0; std::set<int> naadd, midt;
 	for (int t = 0; t < 10 * DOGN; ++t)
 	{
 		if (t % 200 == 0) for (int v : {int(VED), int(STEIN), int(KAAL)}) if (g.ting[l].varer[v] < 100) g.GiVarer(l, Vare(v), 40);
