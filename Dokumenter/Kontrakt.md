@@ -79,6 +79,15 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Boken om dyr og planter:** `Tegn(biom, dag, kast, hvem)` når en utforsker har vært en dag i biomet. Etter fem sider er `Trygg(biom)` sann, og bygda vet hva som er trygt å spise der.
 - Skjermen viser steder med `Kjent()`, og bruker `Navn`, `Om` og `Tegning`, som er på engelsk.
 
+## Øyer og båter (U7)
+- Øyene ligger i havet der det er langt til land, og følger av landet. `LagOyer(start, fx, fy)` i `Kart.h` gir dem som har midten i feltet, i startkartets egne tall. De fleste kan ikke nås til fots.
+- `Kjerne/Seilas.*` (`gard::seilas`) kjenner ikke `Bygd`. Bygda skal ha én `Flaate` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`.
+- **Av gårde:** spør `Kan` og vis `Tekst(Nei)`. `Trengs(folk, Tar(...))` sier hvor mye mat og vann som må med. Bygda tar maten ut av lageret før `LaUt`. Den er fortsatt bygdas til den er spist: før det som mangler i `tur.mat` ved hjemkomst som `brukt`, og legg resten tilbake.
+- **Hver morgen:** `Morgen(dag, vaer, kast, vern)` gir turene som er ferdige. Før `tur.fisk` som `laget`. `baat` er usann når båten gikk tapt, og da er lasten borte. `skadd` er folk som må hvile, og `druknet` er den som døde. `vern` er de bygda ikke kan miste. Ingen dør uten at `Lekk` er meldt minst én morgen før.
+- Folk som er på tur (`Paa(id)`), er borte fra kartet. `Sent` betyr at båten er forsinket. Da skal noen vente på bryggen med lys.
+- `tur.skatt` er ting som bare finnes på øyene. De er varer bygda ikke har ennå, og hver øy gir dem én gang.
+- Mannskapet velger selv hva de gjør med hvalen, ut fra `mot`. Hver fjerde blir sjøsyk til hen har vært med på seks turer. Sjøkartet gjør turene kortere og tryggere.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.
