@@ -74,7 +74,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 ## Tekst
 
 - Engelsk, enkle ord, korte setninger. Stor bokstav bare først: «Winter in 5 days». Ordliste og tone står i [Sprak.md](Sprak.md).
-- Ikke hold spilleren i hånda. Ingen tips, velkomstkort eller veiledning som dukker opp av seg selv. Mathias har sagt nei til det.
+- Ikke hold spilleren i hånda. Mathias svarte «Man trenger ikke støttehjul» på et forslag om tips, og nei til velkomstkort og årstidskort.
 - Si hva spilleren kan gjøre: «Fish or harvest 13 food today», ikke bare «Food low».
 - Ett ord betyr én ting. `Free` er en person uten jobb. Det som ikke koster noe, heter `No cost`.
 
