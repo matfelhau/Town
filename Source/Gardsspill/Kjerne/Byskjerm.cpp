@@ -84,7 +84,7 @@ static bool FlokkUt(Ark s) { return s == Ark::Handel || s == Ark::Gave || s == A
 static std::string Hvorfor(const Bygda& vi, const Valg& q) // tomt når flokken kan gå
 {
 	if (vi.voksne < 2) return "Someone has to stay at home"; if (!q.folk) return "Choose how many should go"; if (q.side == Ark::Angrep) return {};
-	if (!Sum(q.gods)) return "Choose what they should bring"; if (Sum(q.gods) > Plass(q)) return "They can not carry that much. Send more people"; if (q.side == Ark::Handel && q.gods[q.vil]) return "Keep one kind of goods to ask for"; return {};
+	if (!Sum(q.gods)) return "Choose what they should bring"; if (Sum(q.gods) > Plass(q)) return "They can't carry that much. Send more people"; if (q.side == Ark::Handel && q.gods[q.vil]) return "Keep one kind of goods to ask for"; return {};
 }
 
 static void Hode(Tegner& t, const Valg& q, const char* tittel)
@@ -168,7 +168,7 @@ static void Sending(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 		if (q.side == Ark::Handel) { y += 4; t.Ord("What do we want back?", x, y + 4, GULL); for (int g = 0; g < GODS; ++g) t.Knapp(int(VIL) + g, Tekst(Gods(g)), x2 - 24 + g * 53.0, y, 50, 18, !q.gods[g], FLATE, "We are sending that", q.vil == g); y += 24; }
 	}
 	t.Flate(x, y, br, 1, STREK); y += 8;
-	t.Ord(q.side == Ark::Angrep ? "How many go?" : "How many carry?", x, y + 4, GULL); t.Ord(std::to_string(vi.voksne) + " grown-ups at home", x + 110, y + 4, SVAK); t.Teller(FOLK_, x2, y, q.folk, MestFolk(vi), false); y += 24;
+	t.Ord(q.side == Ark::Angrep ? "How many go?" : "How many carry?", x, y + 4, GULL); t.Ord(std::to_string(vi.voksne) + " adults at home", x + 110, y + 4, SVAK); t.Teller(FOLK_, x2, y, q.folk, MestFolk(vi), false); y += 24;
 	if (q.side == Ark::Angrep)
 	{
 		t.Ord("Guards among them", x, y + 4, GULL); t.Ord("We have " + std::to_string(vi.vakter), x + 124, y + 4, SVAK); t.Teller(VAKTER, x2, y, q.vakter, std::min(q.folk, vi.vakter), false); y += 24;
@@ -176,7 +176,7 @@ static void Sending(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 		y = t.Avsnitt(q.skaan ? "In a fight, some people still lose control." : "Their families will hate us for years, and so will other towns.", x, y, br, q.skaan ? SVAK : ROSA) + 4;
 		t.Flate(x, y, br, 1, STREK); y += 8; const int siden = vi.dag - k.dag;
 		y = t.Avsnitt((siden > 0 ? Dager(siden) + " ago they had" : std::string("They have")) + " about " + Antall(k.krigere, "person", "people") + " who can fight. We send " + std::to_string(q.folk) + (t.o.utstyr > 20 ? ", well equipped." : "."), x, y, br, KREM);
-		y = t.Avsnitt("Those who go can die. While they are away, " + Antall(std::max(0, vi.voksne - q.folk), "grown-up is", "grown-ups are") + " left to defend the village.", x, y, br, ROSA);
+		y = t.Avsnitt("Those who go can die. While they are away, " + Antall(std::max(0, vi.voksne - q.folk), "adult is", "adults are") + " left to defend the town.", x, y, br, ROSA);
 	}
 	else
 	{
@@ -202,7 +202,7 @@ static void Kravet(Tegner& t, const Verden& v, const Bygda& vi)
 	const Krav& k = v.krav; const By& b = v.byer[size_t(k.by)]; const double br = 276, x = t.o.bredde - 12 - br; t.Ramme(x, 170, br, 172, ROD); double y = t.s.y + 10; t.Ord(b.navn + " threatens us", x + 12, y, ROSA); t.Knapp(LUKK, "x", x + br - 24, t.s.y + 6, 18, 18); y += 18;
 	t.Ord(k.svart ? "We have said no. They wanted:" : "They want:", x + 12, y, KREM); y += 15; t.Varer(k.gods, x + 12, y); y += 18; const int igjen = std::max(0, k.frist - vi.dag); bool kan = true; for (int g = 0; g < GODS; ++g) kan = kan && vi.lager[g] >= k.gods[g];
 	y = t.Avsnitt(k.svart ? "They can come from day " + std::to_string(k.frist) + ". Everyone who can fight should be ready." : (igjen ? "Answer within " + Dager(igjen) + ". " : std::string("Answer today. ")) + "If we pay, they leave us alone for a year. If not, they may come to burn and steal.", x + 12, y, br - 24, SVAK) + 2;
-	t.Ord((kan || k.svart ? "" : "We do not have that much. ") + Antall(vi.vakter, "guard", "guards") + ", " + Antall(vi.voksne, "grown-up", "grown-ups"), x + 12, y, vi.vakter ? KREM : ROSA); if (k.svart) return;
+	t.Ord((kan || k.svart ? "" : "We do not have that much. ") + Antall(vi.vakter, "guard", "guards") + ", " + Antall(vi.voksne, "adult", "adults"), x + 12, y, vi.vakter ? KREM : ROSA); if (k.svart) return;
 	t.Knapp(JA, "Pay", x + 12, t.s.y + t.s.h - 30, 122, 22, kan, FLATE, "We do not have that much"); t.Knapp(NEI, "Refuse", x + 142, t.s.y + t.s.h - 30, 122, 22, true, KRIG);
 }
 
