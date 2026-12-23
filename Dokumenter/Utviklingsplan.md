@@ -32,10 +32,14 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **H2** | Bilder av alle husdelene | `husbilder` | W2 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ingenting | Claude i skyen |
-| **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og W1 | Claude i skyen (regler) |
+| **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
+| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | T1, W1 og K1 | Claude i skyen (regler) |
+| **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
+| **F3** | Sykdom, urter og pleier | `sykdom` | F2 og K2 | bestemmes senere |
+| **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
-| **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3 og K2 | bestemmes senere |
+| **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
 | **V1** | Uvær, lyn, brann og brønn | `uvaer` | H3 | bestemmes senere |
 | **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
@@ -49,11 +53,12 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 1 | Familier på skjermen, lengre dager, ingen stengt inne | S2, R5, R4, T1, O3 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
 | 3 | Utforsking, nye biomer og roligere gress | U1, U2, B5, B4 |
-| 4 | Dype karakterer | K1, K2, K3 |
+| 4 | Dype karakterer, og folk som kan dø av alder, sult og kulde | K1, F1, K2, K3, F2 |
 | 5 | Husutbygging, og hus som ikke er like | H1, H2, H3 |
 | 6 | Gruve, smie og verktøy | W4 |
-| 7 | Ulver om natten, vakt og vakttårn | W5 |
+| 7 | Ulver om natten, vakt og vakttårn. Sykdom, urter og pleier | W5, F3 |
 | 8 | Høner og sauer, uvær og brann, stier, kokk, jeger og bær til barna | D1, V1, G1, E1 |
+| 9 | Uvennskap som kan ende i drap | F4 |
 
 Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, W2, K1 og C1. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne.
 
@@ -69,6 +74,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U1 |
 | `Kjerne/Land.cpp` (ny) | U2 |
 | `Kjerne/Arbeidsplass.cpp` (ny) | W1 |
+| `Kjerne/Livslop.cpp` (ny) | F1 |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | S2, så L1. Etter L1: L2 eier `Flate.cpp`, B4 eier `Verden.cpp` og `Pensel.*` |
@@ -178,6 +184,7 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 | Kokk (Cook) | lager måltider som metter mer enn råvarene | kjøkken | E1 |
 | Jeger (Hunter) | skaffer mat om vinteren | jakthytte, og dyr i skogen | E1 |
 | Vakt (Guard) | ser ulvene tidlig og varsler | vakttårn og fakler | W5 |
+| Pleier (Healer) | steller syke og samler urter | hytte og urter fra skogen | F3 |
 | Gjeter (Herder) | steller høner og sauer | hønsehus, gjerde og fôr | D1 |
 
 ### W1: arbeidsplasser (første pakke)
@@ -202,7 +209,7 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og det er teksten der som gjelder. Hver oppgave deles i regler, bilder og skjerm når runden nærmer seg.
 
 - **W4, gruve og smie:** en stige fører ned til en gruve i flere nivåer med stein, jern og krystaller. Jo dypere, desto flere fakler og støttebjelker. Smeden gjør jern og ved til bedre økser, hakker og hammere. Spilleren velger hvem som får verktøyet, og den personen jobber raskere. Begge er arbeidsplasser fra W1. Første utgave av gruven er en inngang med dybde og regnskap, uten eget kart under bakken.
-- **W5, ulver:** noen netter kommer ulver. De holder seg unna lys fra bål og fakler. Er det mørkt, tar de mat og skremmer folk fra arbeidet. En vakt i et vakttårn ser dem tidlig. De skader ingen før Mathias har svart på om folk kan dø.
+- **W5, ulver:** noen netter kommer ulver. De holder seg unna lys fra bål og fakler. Er det mørkt, tar de mat og skremmer folk fra arbeidet. En vakt i et vakttårn ser dem tidlig. Angrep kan skade og drepe, se «Liv og død». Første ulvenatt tar de bare mat, så spilleren lærer hva lyset gjør.
 - **D1, høner og sauer:** gjerde, hønsehus og en gjeter. Høner gir egg, og sauer gir ull til varme klær. Dyrene må ha fôr, også om vinteren.
 - **V1, uvær og brann:** regn vanner jordene. Lyn kan tenne et tak, og folk lager en kjede med bøtter fra brønnen. Ligger brønnen langt unna, kan huset gå tapt.
 - **G1, stier:** gresset slites ned der mange går, og gror igjen etter noen dager. Bare til pynt.
@@ -218,7 +225,8 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 - **Ferdigheter:** en per jobb, fra nybegynner til mester, som vokser med arbeidet og kan falle litt når de ikke brukes. Folk liker noen jobber bedre enn andre. `evne` i `Bygd` er starten på dette, så lag overgangen fra den.
 - **Humør:** summen av noen få grunner man kan lese: mett, varm, seng, venner, likt arbeid, tap av noen. Humøret påvirker farten litt og hvor lett man drar. Hver grunn har en kort tekst på engelsk.
 - **Forhold:** venner og uvenner, i tillegg til par og familie. Bruk `kjent` som grunnlag.
-- **Livshistorie:** en kort liste over det viktigste: kom hit, ble venn med, giftet seg, fikk barn, klarte den harde vinteren, ble mester. Høyst rundt 20 linjer per person.
+- **Livshistorie:** en kort liste over det viktigste: kom hit, ble venn med, giftet seg, fikk barn, klarte den harde vinteren, ble mester. Høyst rundt 20 linjer per person. Ta med plass til dødsfall: at man mistet noen, og hvordan personen selv døde.
+- **Sorg og uvennskap:** sorg etter partner, barn, foreldre og nære venner, som går over med tiden. Uvennskap har et tall og en årsak man kan lese, for eksempel sjalusi, sult eller en krangel, og kan bli bedre igjen. F1 og F4 bygger på dette, men ingen skader noen i K1.
 - **Banished først:** den som plasserer folk godt, skal merke det i mat og ved. Ingen trekk skal gjøre en person ubrukelig.
 - **Ferdig når:** `person_test` prøver hver regel, og viser at et godt plassert arbeidslag gjør omtrent 15 til 30 prosent mer enn et dårlig.
 
@@ -227,6 +235,38 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 
 ### K3: personkortet
 - Klikk på en person viser jobb og ferdighet først, så humør med grunner, trekk, familie og venner, og livshistorien. I en stor by må man kunne finne den som er best til en jobb.
+
+## Liv og død
+
+Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, sykdom, angrep og drap. Det kommer i trinn, F1 til F4, og angrep kommer med ulvene i W5.
+
+**Dette gjelder alle dødsfall:**
+
+- **Varsel først.** Sult, kulde, sykdom og sår går gjennom tydelige trinn på minst ett døgn, og spilleren kan redde personen i hvert trinn. Alderdom varsles med at personen blir svak. Beskjeden sier hvem det gjelder, og hva som hjelper.
+- **Ett dødsfall av sult eller kulde om dagen, høyst.** De andre blir svake, så spilleren rekker å gjøre noe.
+- **Bygda dør ikke ut.** Når det bare er to voksne igjen, som `MINST_FOLK` i dag, blir de svake, men dør ikke. Er bygda liten, kommer det nye folk om våren, også etter en dårlig vinter.
+- **Grav, sorg og minne.** Den døde får en grav på en ledig rute ved bygda. Familie og nære venner sørger noen dager og jobber litt saktere. Dødsfallet står i livshistorien til dem som var glad i personen, og graven husker navn, alder og årsak.
+- **Rolig fremstilling.** Ingen blod og ingen døde kropper på skjermen. Personen legger seg eller blir borte, og så står graven der.
+- **Barn** får mat og varme først og er de siste som rammes. Dør et barn, vises bare beskjeden og graven. Ulver og drap rammer aldri barn.
+
+### F1: alder, sult og kulde
+- Bytt ut regelen om at folk drar fra sult og kulde. `Hendelse::Dro` blir igjen for eldre lagringer og for dem som er misfornøyde. Legg reglene i ny fil `Kjerne/Livslop.cpp`.
+- Høy alder gir en økende sjanse for å dø hver morgen, etter at personen er blitt gammel. Den som var gammel ved start, må få en rimelig tid i bygda.
+- Alt den døde bar, legges ned, og regnskapet for varer stemmer. Jobb, partner, seng, arbeidsplass og reservasjoner ryddes. Enker og enkemenn kan finne en ny partner etter sorgen. Barn uten foreldre får en voksen som passer på seg.
+- Graver, årsaker og sorg lagres. En gammel bygd skal ikke miste noen med det samme den lastes: tellerne for sult og kulde starter på nytt.
+- **Ferdig når:** prøvene viser at ingen dør uten varsel, at mat eller varme i tide redder personen, at en vanlig spiller klarer den første vinteren uten dødsfall av sult og kulde, og at bygda lever videre etter en dårlig vinter. Bygda skal også holde seg i live i mange år når de gamle dør, altså at det fødes og kommer nok nye. Balanseteamet prøver det med den tenkte spilleren.
+
+### F2: på skjermen
+- Graver man kan peke på og lese, varsler i to trinn, sørgende med eget ikon, og en stille beskjed når noen dør. Lydteamet lager en rolig lyd.
+
+### F3: sykdom
+- Sykdom smitter mellom folk som bor eller jobber tett, og kommer oftere om vinteren og hos kalde og sultne. En pleier steller syke i en egen hytte og bruker urter fra skogen. De fleste blir friske av hvile. Urter og pleie avgjør for de svake.
+
+### F4: uvennskap og drap
+- **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
+- **Spilleren kan gripe inn:** skille de to i arbeid og bolig, gi dem mat, sende en vakt eller en venn, eller be en av dem dra. De fleste konflikter skal ende godt eller i en krangel.
+- Etterpå reagerer bygda, og spilleren bestemmer hva som skjer med den skyldige.
+- Bare voksne kan være med. Ingen detaljer vises.
 
 ## Husutbygging
 
@@ -263,14 +303,13 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Venter på Mathias
 
-- Skal folk kunne dø av alder, sult og kulde? I dag drar de bare.
 - Tørkestativ og resten av forslagene i panelet som ikke er godkjent.
 
 ## Valg som er tatt i planen
 
 Mathias kan endre alle disse senere:
 
-- Folk som sulter eller fryser lenge, drar. De dør ikke. Ingen dør av alder.
+- Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
 - To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er løvskog, kyst og snøvidde.
