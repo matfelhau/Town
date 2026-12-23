@@ -137,9 +137,9 @@ void Bygd::Meld(Hendelse::Slag s, const Folk* f)
 std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const
 {
 	std::vector<uint8_t> ut(vegg.size(), 0); if (vegg[start]) return ut;
-	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> brukt;
+	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> besokt;
 	static thread_local std::vector<int> hos; if (hos.size() < vegg.size()) hos.assign(vegg.size(), -1); // hvem som har vært på ruten. Tømmes etterpå, så ingen må gå over hele kartet
-	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); brukt.push_back(r); };
+	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); besokt.push_back(r); };
 	const auto finn = [&](int n) { while (let[n].far != n) n = let[n].far = let[let[n].far].far; return n; };
 	const auto steg = [&](int n) // n er alltid den første i sin gruppe, så start er 0 hele veien
 	{
@@ -147,7 +147,7 @@ std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, c
 		const auto til = [&](int k)
 		{
 			if (vegg[k]) return;
-			if (hos[k] < 0) { hos[k] = n; let[n].ko.push_back(k); brukt.push_back(k); return; }
+			if (hos[k] < 0) { hos[k] = n; let[n].ko.push_back(k); besokt.push_back(k); return; }
 			int a = n, b = finn(hos[k]); if (a == b) return; if (b < a) std::swap(a, b);
 			Let &A = let[a], &C = let[b]; C.far = a; if (A.ko.size() - A.neste < C.ko.size() - C.neste) { std::swap(A.ko, C.ko); std::swap(A.neste, C.neste); }
 			A.ko.insert(A.ko.end(), C.ko.begin() + std::ptrdiff_t(C.neste), C.ko.end()); C.ko.clear(); C.neste = 0; n = a;
@@ -166,7 +166,7 @@ std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, c
 		igjen.resize(k); if (k && !tom(0)) steg(0);
 	}
 	ut[start] = 1; for (int r : maal) if (hos[r] >= 0 && !finn(hos[r])) ut[r] = 1;
-	for (int r : brukt) hos[r] = -1;
+	for (int r : besokt) hos[r] = -1;
 	return ut;
 }
 
