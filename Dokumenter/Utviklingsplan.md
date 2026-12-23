@@ -16,21 +16,21 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | --- | --- | --- | --- | --- |
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | ferdig, PR 25 | utvikler på PC-en |
 | **R5** | Ingen skal bli stengt inne av hus | `ikke-steng-inne` | ferdig, PR 28 | Claude i skyen |
-| **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | R5 | samme som R5 |
-| **T1** | Lengre dager og år | `lengre-dager` | S2 og tall fra balanseteamet | balanseteamet |
-| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | S2 og T1 | utvikler på PC-en |
+| **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
+| **T1** | Lengre dager og år | `lengre-dager` | tall fra balanseteamet | balanseteamet |
+| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | T1 | utvikler på PC-en |
 | **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | bygger på S2 | utvikler på PC-en |
-| **L1** | Del skjermkoden i to filer | `del-skjermen` | S2 | utvikler på PC-en |
-| **L2** | Ryddig UI i kategorier | `ryddig-ui` | L1 | utvikler på PC-en |
-| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ingenting | Claude i skyen (kart) |
-| **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R4 | Claude i skyen (kart) |
+| **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
+| **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
+| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | PR 33 i utkast, prøvd og grønn | Claude i skyen (kart) |
+| **U2** | Utforsking og voksende verden i reglene | `utforsking` | funnene fra optimaliseringsteamet | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
-| **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | L1 | utvikler på PC-en |
-| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | R4 | Claude i skyen (regler) |
+| **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | funnene fra optimaliseringsteamet | optimaliseringsteamet, på PC-en |
+| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | ingenting | Claude i skyen (regler) |
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
-| **H2** | Bilder av alle husdelene | `husbilder` | ingenting | Claude i skyen (figurer) |
+| **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
@@ -52,8 +52,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
 | **K4** | Skole og lærer | `skole` | K3 | bestemmes senere |
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
-| **S3** | Ta vare på flere forrige bygder | `flere-bygder` | L1 | utvikler på PC-en |
-| **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ingenting | Claude i skyen (bilder) |
+| **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ingenting | utvikler på PC-en |
+| **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | blomsterlund ferdig, PR 34 | Claude i skyen (bilder) |
+| **U5** | Blomsterlund, rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | U1 | Claude i skyen (kart) |
+| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ingenting | Claude i skyen (figurer) |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -63,7 +65,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | --- | --- | --- |
 | 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne, trygge lagringer | T2, S2, R5, R4, T1, S3, O3 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
-| 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, B5, B6, B4 |
+| 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, U5, B5, B6, B4 |
 | 4 | Dype karakterer, folk som kan dø, og matrasjoner | K1, F1, K2, K3, F2, R6 |
 | 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
@@ -71,7 +73,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** L1, T1, T2, U1, B6, H2, C1 og C2. L1 slås sammen før T2. Rett etter L1: L2 og B4 samtidig. S3 og O3 tas imellom. Rett etter R4: W1, og U2 når U1 er inne og optimaliseringsteamet har meldt hva som passer best.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, T2, S3, L2, W1, U5, B6, W7, F1 (som egen modul), C1 og C2. S3 slås sammen før L2. U2 og B4 starter når optimaliseringsteamet har meldt hva som passer best.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -81,16 +83,18 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 | Filer | Eier |
 | --- | --- |
-| `Kjerne/Bygd.*` | R5, så R4. Etterpå deler W1 og U2 den, se under |
-| `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U1 |
+| `Kjerne/Bygd.*` | W1. Senere deler W1 og U2 den, se under. T1 endrer bare `Lagre` og `Last` |
+| `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U5 |
 | `Kjerne/Land.cpp` (ny) | U2 |
 | `Kjerne/Arbeidsplass.cpp` (ny) | W1 |
 | `Kjerne/Livslop.cpp` (ny) | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
-| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | S2, så L1. Etter L1: L2 eier `Flate.cpp`, B4 eier `Verden.cpp` og `Pensel.*` |
-| `Verktoy/skog.js`, `kunst.js`, `figurer.js`, `vinter.js`, `Content/Bilder/ark.*` | H2. B6 legger trærne sine i egen fil |
+| `Spill.*`, `Tegning.cpp`, `Selvtest.cpp` | delt: hold endringene korte, og flett ofte |
+| `Flate.cpp`, `Tegnehjelp.h` | L2. S3 endrer menyen i `Flate.cpp` først. Andre kan legge til nye linjer i `Tegnehjelp.h` |
+| `Verden.cpp`, `Pensel.*` | B4 |
+| `Verktoy/skog.js`, `kunst.js`, `figurer.js`, `vinter.js`, `Content/Bilder/ark.*` | W7. B6 legger trærne sine i egen fil |
 | `Verktoy/bakke.js`, `Verktoy/biomtraer.js`, `Content/Bilder/bakke_*.png` | B6 |
 | `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
@@ -169,7 +173,7 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og `ideer/biomer/biom-*.jpg` for biomene. Teksten i panelet sier hva hvert biom har.
 
-### U1: land i felt (kan starte nå)
+### U1: land i felt (pull request 33)
 - `LagFelt(fro, fx, fy)` i `Kjerne/Kart.*`, uten `Bygd.h`. Startområdet lages som i dag, og feltene utenfor passer til det.
 - Biomer, elver og passasjer passer sammen over alle kanter, uten rette skjøter. Hvert felt kan nås til fots fra naboene, om nødvendig ved å hogge.
 - `enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe };` Nye legges alltid til sist. `Tundra` er isvidda i panelet. Lauvskog, Kyst, Tundra og Blomst skal være på plass i første pull request. De tre siste kan komme etterpå.
@@ -188,6 +192,9 @@ Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og 
 ### B6: flere biomer (kan starte nå)
 - `bakke_blomst`, `bakke_kloft`, `bakke_aske` og `bakke_kjempe`, med `_v`, og trær, busker og småting til hvert, laget som i B5. Blomsterlunden først, i egen pull request.
 - Følg skissene i `/mnt/project-files/ideer/biomer/`. Vrak, skip, skjelett og andre funn kommer i U4.
+
+### U5: flere biomer i kartet (kan starte nå)
+- Legg til Blomst, Kloft, Aske og Kjempe i `LagFelt`. Blomsterlunden kan komme fra rundt ett felt utenfor startområdet, de tre andre langt ute. Feltene som alt finnes i prøvene, får gjerne endre seg, for ingen bygder bruker dem ennå.
 
 ### U3: ekspedisjoner
 - Velg et sted på verdenskartet, og send et lag med mat og fakler. De er borte noen dager og kommer hjem med funn, en ny innbygger eller en skade. Hvem man sender, betyr noe. Laget følger reglene i «Liv og død»: varsel før noen dør.
@@ -266,7 +273,7 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 
 Skisser av personkortet, sorg og forhold, og livsløpet: `/mnt/project-files/ideer/karakterer/`.
 
-### K1: hvem folk er, i egen modul (kan starte nå)
+### K1: hvem folk er, i egen modul (ferdig)
 - Lag `Kjerne/Person.h` og `.cpp` uten `Bygd.h`, slik `Familie` er laget: enkle verdier og et tilfeldig tall inn, svar ut.
 - **Personlighet:** to eller tre trekk per person, i motsetninger man merker, for eksempel flittig og bedagelig, modig og forsiktig, sosial og rolig, frilufts og hjemmekjær. Hvert trekk skal endre minst én ting i arbeidet eller et valg. De 24 voksne har faste trekk som passer figuren og replikkene. Barn arver litt og får litt eget.
 - **Ferdigheter:** en per jobb, fra nybegynner til mester, som vokser med arbeidet og kan falle litt når de ikke brukes. Folk liker noen jobber bedre enn andre. `evne` i `Bygd` er starten på dette, så lag overgangen fra den.
