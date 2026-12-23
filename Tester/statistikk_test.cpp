@@ -38,6 +38,41 @@ static void Styr(Bygd& g, Regnskap& r, std::mt19937& t)
 	if (t() % 2) for (int v : {int(KAAL), int(VED), int(STEIN)}) { const int n = 10 + int(t() % 40); g.GiVarer(Lager(g), Vare(v), n); r.gitt[v] += n; }
 }
 
+static void Husk(const Statistikk& s, long long* sett) { for (int k = 0; k < REKKER; ++k) { const auto a = s.Kurve(k, ALT); sett[k] += Rekker()[size_t(k)].type == Type::Nivaa ? *std::max_element(a.begin(), a.end()) > 0 : s.Alt(k); } }
+
+// Hyttene i skogen: planting, trær som vokser opp, og varene gjennom hyttene, talt på nytt her ved å se på alle tingene før og etter hvert tikk
+static void Skogen(long long* sett)
+{
+	Bygd g; g.NyDal(3); int hytte = -1, sank = -1; for (Slag s : {Slag::Skogvokterhytte, Slag::Sankerhytte}) { int id = -1; for (int y = 4; y < g.H - 8 && id < 0; ++y) for (int x = 4; x < g.B - 8 && id < 0; ++x) if (g.Skogen(s, x, y).gamle > 25) id = g.Bygg(s, x, y); (s == Slag::Sankerhytte ? sank : hytte) = id; } KREV(hytte >= 0 && sank >= 0, "hyttene kan ikke bygges");
+	Statistikk s; s.Start(g); const int start = g.ting.at(Lager(g)).sum(); std::map<int, Slag> foer; for (auto& [id, t] : g.ting) foer[id] = t.slag; long long plantet = 0, vokst = 0, felt = 0; g.GiVarer(Lager(g), KAAL, 100); g.GiVarer(Lager(g), VED, 60); g.GiVarer(Lager(g), STEIN, 60);
+	for (int i = 0; i < 24 * DOGN; ++i)
+	{
+		if (i % DOGN == 0) { if (g.Mat() < 60) g.GiVarer(Lager(g), KAAL, 60); const Jobb J[] = {Jobb::Skog, Jobb::Sank, Jobb::Baer, Jobb::Skog}; int n = 0; for (Folk& f : g.folk) if (!f.barn) { g.GiJobb(f.id, g.Alle(Slag::Tomt).empty() ? J[n % 4] : Jobb::Bygg); ++n; } }
+		g.Tikk(); g.hendelser.clear(); s.Folg(g);
+		for (auto& [id, t] : g.ting) { const auto q = foer.find(id); if (q == foer.end()) { plantet += t.slag == Slag::Plante; foer[id] = t.slag; } else if (q->second != t.slag) { vokst += q->second == Slag::Plante && t.slag == Slag::Tre; felt += q->second == Slag::Tre && t.slag == Slag::Spire; q->second = t.slag; } }
+	}
+	long long p = 0, f = 0; for (auto& [id, a] : s.folk) { p += a.plantet; f += a.felt; } KREV(s.Alt(R_DRO) == 0, "noen dro fra skogen, så tallene kan ikke sammenlignes");
+	KREV(plantet > 5 && s.Alt(R_PLANTET) == plantet && p == plantet, "plantede trær: " + std::to_string(plantet) + ", talt " + std::to_string(s.Alt(R_PLANTET)) + ", av folkene " + std::to_string(p));
+	KREV(vokst > 0 && s.Alt(R_VOKST) == vokst, "trær som har vokst opp: " + std::to_string(vokst)); KREV(s.Alt(R_FELT) == felt && f == felt, "felte trær: " + std::to_string(felt) + ", av folkene " + std::to_string(f)); KREV(s.Alt(R_BYGDHYTTE) == 2 && s.Verdi(R_HYTTER, DOGNET) == 2, "to hytter er bygget");
+	KREV(s.steder[Lager(g)].inn - s.steder[Lager(g)].ut == g.ting.at(Lager(g)).sum() - start, "lageret: inn minus ut er ikke det som ligger der");
+	for (int id : {hytte, sank}) { const Ting& t = g.ting.at(id); const Sted& q = s.steder[id]; KREV(q.inn > 0 && q.inn - q.ut == t.sum(), "hytta: inn " + std::to_string(q.inn) + ", ut " + std::to_string(q.ut) + ", ligger der " + std::to_string(t.sum())); }
+	KREV(s.Alt(R_LAGET + BAER) == g.laget[BAER] && s.Alt(R_LAGET + BAER) > 0, "bær"); Husk(s, sett);
+}
+
+// Det store kartet: landet folk ser, talt rute for rute
+static void Landet(long long* sett)
+{
+	Bygd g; g.NyVerden(5, 9); Statistikk s; s.Start(g); const auto tell = [&] { long long n = 0; for (int y = 0; y < g.H; ++y) for (int x = 0; x < g.B; ++x) n += g.Kjent(x, y); return n; }; const long long fra = tell(); const Ting baal = g.ting.at(g.Alle(Slag::Baal)[0]); int lengst = 0;
+	for (int i = 0; i < 6 * DOGN; ++i)
+	{
+		if (i % DOGN == 0) { if (g.Mat() < 60) g.GiVarer(Lager(g), KAAL, 60); for (Folk& f : g.folk) if (!f.barn) g.GiJobb(f.id, Jobb::Utforsk); }
+		g.Tikk(); g.hendelser.clear(); s.Folg(g); for (const Folk& f : g.folk) lengst = std::max({lengst, std::abs(f.x - baal.x), std::abs(f.y - baal.y)});
+		if (i % (DOGN / 3) == 0) { const long long n = tell(); KREV(s.Alt(R_NYTTLAND) == n - fra && g.Sett() == n, "nytt land: " + std::to_string(n - fra) + ", talt " + std::to_string(s.Alt(R_NYTTLAND))); }
+	}
+	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h) && q.Lagre() == s.Lagre(), "det store kartet etter lasting"); h.Tikk(); q.Folg(h); g.Tikk(); s.Folg(g); KREV(q.Lagre() == s.Lagre(), "det store kartet går annerledes etter lasting");
+	KREV(s.Alt(R_NYTTLAND) > 500 && s.rekorder[REK_LAND].tall > 0 && s.rekorder[REK_LENGST].tall >= lengst - 1 && s.rekorder[REK_LENGST].tall <= lengst + 1 && s.Verdi(R_BIOMER, DOGNET) >= 1, "utforsking: lengst " + std::to_string(lengst) + ", rekorden " + std::to_string(s.rekorder[REK_LENGST].tall)); Husk(s, sett);
+}
+
 int main()
 {
 	// rekkene har hver sin nøkkel, og alle har navn
@@ -79,6 +114,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
+	Skogen(sett); Landet(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
