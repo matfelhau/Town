@@ -295,7 +295,7 @@ void UGameUserSettings::ApplyResolutionSettings(bool) {}
 void UGameUserSettings::SaveSettings() {}
 void UGameUserSettings::ConfirmVideoMode() {}
 // Lyden spilles ikke, men køene tømmes i takt med tiden. Med -Lydfil=<fil.wav> skrives alt som ville vært hørt, i to kanaler
-namespace { FString Lydfil; std::vector<float> Opptak; double Lydstart = 0.0; constexpr int32 OPPTAK = 24000; }
+namespace { FString Lydfil; std::vector<float> Opptak; double Lydstart = 0.0; constexpr int32 OPPTAK = 44100; }
 void UAudioComponent::SetSound(USoundBase*) {}
 void UAudioComponent::Play(float) {}
 bool UAudioComponent::IsPlaying() const { return true; }
