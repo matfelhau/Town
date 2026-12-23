@@ -53,7 +53,7 @@ void ASkog::TegnFlate()
 	}
 
 	TegnByggflate();
-	TegnPlass(); TegnJobbpanel();
+	TegnPlass(); TegnJobbpanel(); TegnPeking();
 	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 248), Farge(Morkt), 5.0); if (Menyside) { TegnForrige(); return; }
 		P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const bool bForrige = Forrige(); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? Click once more") : TEXT("New forest"), TEXT("Previous towns"), TEXT("Save and quit")}; for (int32 I = 0; I < 4; ++I) { const bool bO = KnappUnder(Mus) == MENY[I] && (I != 2 || bForrige); P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), I == 2 && !bForrige ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); }
 		// lydstyrken: ti streker å klikke på, og en knapp som slår lyden av

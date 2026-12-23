@@ -241,6 +241,8 @@ void ASkog::LagTest()
 		return;
 	}
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
+	// målet viser først Bo, så et tre
+	Steg.Add([=, this] { Mus = FVector2D(MARG + 20, MARG + TOPP + 8) * Flateskala(); Klikk(); TArray<FMerke> M; Malmerker(M); Sjekk(TEXT("det første målet viser Bo og et tre"), Visermal == 0 && M.Num() == 2 && M[0].Nr == 1 && M[1].Nr == 2); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.3); Ta(TEXT("03b_maalet_viser")); Steg.Add([this] { Visermal = -1; return true; });
 	const auto Gjor1 = [](Fritid S) { return [S](const Folk& F) { return F.plan.gjor == Gjor::Ingenting && F.fritid == S && F.steg == 0 && F.bane.empty(); }; };
 	const auto Fritid1 = [=, this](const TCHAR* Navn, Fritid S, const TCHAR* Bilde1) { Steg.Add([=, this] { Fart = 4; bool b = false; for (const Folk& F : Bygd.folk) b |= Gjor1(S)(F) && F.friTid > 40; if (b || Stegtid > 25) { Fart = 1; Sjekk(Navn, b); return true; } return false; }); Naermere(Gjor1(S)); Ta(Bilde1); };
 	Fritid1(TEXT("noen satte seg ved bålet"), Fritid::Sitt, TEXT("03b_sitter")); Fritid1(TEXT("to begynte å prate"), Fritid::Prat, TEXT("03c_prater")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 0.9; });
@@ -284,6 +286,22 @@ void ASkog::LagTest()
 		const size_t For = Bygd.ting.size(); for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Mus = Skjerm(T.x + 0.5, T.y + 0.5); if (!PaaFlate(Mus)) { Klikk(); Sjekk(TEXT("på et opptatt sted blir bygningen i hånden"), Dra == EDra::Bygg && Bygd.ting.size() == For); }
 		Mus = Skjerm(Hus->X, Hus->Y); Klikk(); Sjekk(TEXT("neste klikk setter bygningen ned"), Dra == EDra::Ingen && Bygd.ting.size() > For); Mus = FVector2D(Vindu.X * 0.5, 4); return true;
 	});
+	// musa: den zoomer mot det den peker på, og boksen sier hva det er
+	{
+		TSharedRef<FVector2D> Festet = MakeShared<FVector2D>(0, 0); Steg.Add([=, this] { Kameramal = Hjem(); return Stegtid > 1.2; }); Steg.Add([=, this] { Mus = Vindu * FVector2D(0.7, 0.4); *Festet = TilVerden(Mus); Zoomtil(2.5); return true; }); Vent(1.8);
+		Steg.Add([=, this] { Sjekk(TEXT("det musa peker på, blir stående når man zoomer"), FVector2D::Distance(TilVerden(Mus), *Festet) < 6.0); Mus = Vindu * 0.5; Zoomtil(UTSIKT); return true; }); Vent(1.5);
+		Steg.Add([=, this] { const Ting& T = Bygd.ting.at(Bygd.Alle(Slag::Lager)[0]); Kameramal = FVector2D(T.x + 1.5, T.y + 1.0) * R; return Stegtid > 1.0; });
+		Steg.Add([=, this] { const Ting& T = Bygd.ting.at(Bygd.Alle(Slag::Lager)[0]); if (Stegtid < 0.1 || FolkUnder(Mus)) for (int32 I = 0; I < T.b * T.h; ++I) { Mus = Skjerm(T.x + I % T.b + 0.5, T.y + I / T.b + 0.5); if (!FolkUnder(Mus)) break; } return Stegtid > 0.8; });
+		Steg.Add([=, this] { Sjekk(TEXT("boksen forteller om lageret"), Peketittel == TEXT("Storage") && Pekelinjer.Num() >= 2 && Peketid > 0.3); return true; }); Ta(TEXT("12f_peker_paa_lager"));
+		Steg.Add([=, this] { for (const int Id : Bygd.Alle(Slag::Aaker)) if (Bygd.ting.at(Id).saadd) { const Ting& T = Bygd.ting.at(Id); Kameramal = FVector2D(T.x, T.y) * R; Mus = Skjerm(T.x + 0.5, T.y + 0.5); break; } return Stegtid > 1.8; }); Ta(TEXT("12g_peker_paa_jorde"));
+		Steg.Add([=, this] { Mus = FVector2D(Vindu.X * 0.5, 4); bTestalt = true; return Stegtid > 0.3; }); Ta(TEXT("12h_navn_med_alt"));
+		Steg.Add([=, this] { bTestalt = false; Velg(Finn("Bo")->id, true); Peker(Folgknapp()); const int32 Bo = Finn("Bo")->id; Klikk(); Sjekk(TEXT("Follow følger personen"), Folges == Bo && !Valgt); return true; }); Vent(1.5);
+		Steg.Add([=, this] { Sjekk(TEXT("bildet holder seg på den man følger"), Folges && FVector2D::Distance(Kamera, Vis.Find(Folges)->Sted - FVector2D(0, 20)) < 24.0); return true; }); Ta(TEXT("12i_folger_bo"));
+		Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Esc slutter å følge"), !Folges && !bMeny); return true; });
+		// målet: de seks første har merker, og et klikk på målet viser og skjuler dem
+		Steg.Add([=, this] { const int32 For = Bygd.maalnr; bool bAlle = true; for (int32 I = 0; I < 10; ++I) { Bygd.maalnr = I; TArray<FMerke> M; bAlle &= Malmerker(M) == (I < 6); } Bygd.maalnr = For; Sjekk(TEXT("målene som er ett klikk, har merker"), bAlle);
+			TArray<FMerke> M; const bool bKan = Malmerker(M); Mus = (FVector2D(MARG + 20, MARG + TOPP + 8)) * Flateskala(); Klikk(); const bool bPaa = Visermal >= 0; Klikk(); Sjekk(TEXT("et klikk på målet viser merkene, og et til skjuler dem"), bPaa == bKan && Visermal < 0); return true; });
+	}
 	// varene: tallene øverst åpner alle varene, og bare det bygda har hatt, vises
 	Steg.Add([=, this]
 	{
