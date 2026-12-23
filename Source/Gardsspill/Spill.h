@@ -41,7 +41,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
@@ -95,6 +95,11 @@ private:
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
+	// Varene, se Vareflate.cpp
+	bool Kjent(gard::Vare V) const; // har bygda hatt den?
+	double Fullt(gard::Vare V) const; // hvor fullt lagrene er av den, 0 til 1
+	FBoks Vareknapp() const; FBoks Varemeny() const; bool VarerUnder(FVector2D Skjerm) const; bool VaremenyUnder(FVector2D Skjerm) const;
+	void TegnVarer(const FString& Ml, const FString& Antall, double Andel);
 	// Byggemenyen, se Byggflate.cpp. Et nummer er knappen, en fane eller en bygning
 	enum EByggnr : int32 { BYGGKNAPP = 0, BYGGFANE = 10, BYGGVERK = 100 };
 	FBoks Byggknapp() const; FBoks Byggmeny() const; FBoks Byggboks(int32 Nr) const;

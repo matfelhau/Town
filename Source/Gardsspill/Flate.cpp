@@ -11,15 +11,8 @@ void ASkog::TegnFlate()
 	const double B = P->Vindu.X / (P->Vindu.Y / 540.0); const FLinearColor Bunn = Farge(Morkt, 0.88f), Svak = Farge(0x8f9cc4);
 	for (int32 I = 0; I < 6; ++I) { const FLinearColor V(0.02f, 0.03f, 0.10f, 0.018f); const double D = 10.0 * (6 - I); P->Flate(FVector2D(0, 0), FVector2D(D, 540), V); P->Flate(FVector2D(B - D, 0), FVector2D(D, 540), V); P->Flate(FVector2D(0, 0), FVector2D(B, D * 0.7), V); P->Flate(FVector2D(0, 540 - D), FVector2D(B, D), V); }
 
-	// øverst til venstre: varene og målet i samme panel. Streken viser hvor fullt lageret er: grønn, gul over 60 prosent og rød når det nesten er fullt
-	int32 F = 0, T = 1; const FString Ml = Mal(F, T); const FString Antall = FString::Printf(TEXT("%d/%d"), FMath::Max(0, F), T); const int32 Rom = static_cast<int32>(Bygd.Alle(Slag::Lager).size()) * Bygd::Rom();
-	const double Bredde = FMath::Max(200.0, Ml.IsEmpty() ? 0.0 : P->Bredde(Ml) + P->Bredde(Antall) + 34.0); P->Panel(FVector2D(MARG, MARG), Venstre = FVector2D(Bredde, Ml.IsEmpty() ? TOPP : TOPP + 26.0), Bunn, 2.0);
-	for (int32 V = 0; V < VARER; ++V) { const int32 N = Bygd.Antall(static_cast<Vare>(V)); const double X = MARG + 10.0 + V * 48.0; FStil S; S.Skala = FVector2D(0.8, 0.8); S.Tone.A = N ? 1.0f : 0.4f; P->Figur(Varefigur[V], FVector2D(X + 8.0, MARG + 18.5), S); P->Tekst(FString::FromInt(N), FVector2D(X + 21.0, MARG + 7.0), N ? FLinearColor::White : Svak); const double Fullt = Rom ? FMath::Min(1.0, static_cast<double>(N) / Rom) : 0.0; P->Flate(FVector2D(X, MARG + 20), FVector2D(38, 2), Farge(0x3a4a78)); P->Flate(FVector2D(X, MARG + 20), FVector2D(38.0 * Fullt, 2), Farge(Fullt > 0.9 ? Rodt : Fullt > 0.6 ? Gull : Gront)); }
-	if (!Ml.IsEmpty())
-	{
-		const double Y = MARG + TOPP; P->Flate(FVector2D(MARG + 10, Y), FVector2D(Bredde - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Ml, FVector2D(MARG + 10, Y + 5), Malpop > 0.0 ? Farge(0x8ff0b4) : Farge(Krem)); P->Tekst(Antall, FVector2D(MARG + Bredde - 10, Y + 5), Svak, 1.0, 1.0);
-		P->Flate(FVector2D(MARG + 10, Y + 20), FVector2D(Bredde - 20, 2), Farge(0x3a4a78)); P->Flate(FVector2D(MARG + 10, Y + 20), FVector2D((Bredde - 20) * FMath::Clamp(static_cast<double>(FMath::Max(0, F)) / T, 0.0, 1.0), 2), Farge(Gull));
-	}
+	// øverst til venstre: varene og målet i samme panel
+	int32 F = 0, T = 1; const FString Ml = Mal(F, T); TegnVarer(Ml, FString::Printf(TEXT("%d/%d"), FMath::Max(0, F), T), static_cast<double>(F) / FMath::Max(1, T));
 
 	// øverst til høyre: dagen, døgnet og farten i ett panel
 	{
@@ -107,7 +100,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 
