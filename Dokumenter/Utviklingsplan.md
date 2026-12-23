@@ -166,7 +166,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Statistikk | bygdeboka (P1) som egen modul | grafer for behov og humør | Nabo får vinterlengden, så andre byer tåler hard vinter |
 | Figurer | bilder til E1 til E4 | `Husbilde.*` som pull request, og så koblingene av årstider, natur og hus når PR 92 er inne | bilder til W10 |
 | Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
-| Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
+| Codex | C8 | C10 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
 | Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
 
 ### Skjermen: hvem som fletter når
@@ -206,7 +206,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), K2 del 2 `GARD14`, F4 med hevn `GARD15`, H1 `GARD16`, U4 `GARD17`, W4 `GARD18`, W5 `GARD19` og N3 `GARD20`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), K2 del 2 `GARD14`, F4 med hevn `GARD15`, H1 `GARD16`, U4 `GARD17`, W4 `GARD18`, W5 `GARD19` og N3 `GARD20`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
