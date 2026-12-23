@@ -38,7 +38,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
-| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen kan lages nå. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
+| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
@@ -73,11 +73,12 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
 | **E2** | Frukthage | `frukthage` | U2 og K2 | bestemmes senere |
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
-| **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ingenting | Claude i skyen (andre byer) |
+| **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53 | Claude i skyen (andre byer) |
 | **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | N2, U2 og F1 | Claude i skyen (andre byer) |
 | **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | N3, U6 og L2 | bestemmes senere |
 | **N5** | Angrep og krig | `krig` | N4, W5 og W9 | bestemmes senere |
 | **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | U2 i reglene, B4 på skjermen | Claude i skyen (kart) |
+| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | løsningen avklares, så U2 | Claude i skyen (kart) og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
 | **W9** | Mur og port | `mur-og-port` | W5 | bestemmes senere |
 | **K6** | Flere trekk: 34 godkjente idéer om personlighet | `trekk` | ingenting for modulen, K2 for bygda | Claude i skyen (regler) |
@@ -86,8 +87,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
-| **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | i arbeid | **Codex** |
+| **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ingenting | **Codex** |
+| **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ingenting | **Codex** |
+| **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
 
 ### Rekkefølgen
 
@@ -107,7 +110,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, N2, modulene til F4 og K6, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulen til K6, og C1, C3, C4 og C5.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -128,6 +131,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` | K6 |
+| `Kjerne/Feide.*`, `Tester/feide_test.cpp` | F4 |
 | `Kjerne/Nabo.*`, `Tester/nabo_test.cpp` (nye) | N2 |
 | `Folkeflate.cpp` | L2 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
@@ -138,6 +142,9 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Verktoy/bakke.js`, `Verktoy/biomtraer.js`, `Content/Bilder/bakke_*.png` | ledig |
 | `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
+| `Tester/spilltekst.js` (ny) | C3 |
+| `Tester/lagring_test.cpp`, `Tester/lagringer/` (nye) | C4 |
+| `Tester/bildenavn.js` (ny) | C5 |
 
 **Når W1 og U2 går samtidig:** legg de nye reglene i din egen fil (`Arbeidsplass.cpp` eller `Land.cpp`), som medlemmer av `Bygd`, og hold endringene i `Bygd.cpp` til korte kall. Den som blir ferdig sist, fletter inn den første og tar neste lagringsnummer.
 
@@ -229,6 +236,13 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 **Optimaliseringsteamet undersøker nå hvilken løsning som passer best.** Tallene under er et utgangspunkt, ikke avgjort. U1 kan lages nå, fordi terrenget bare er en funksjon av frø og sted. Hvordan landet deles, holdes i minnet, lagres og tegnes, avgjøres før U2 og B4.
 
+**Verden må bli mye større (Mathias, 23. desember kl. 20.43):** «man skal kunne dra musa 5 minutter i retning nord og f.eks. finne en by». Rammen på 41 x 41 felt gir bare rundt ett minutt, ifølge bytråden. Derfor gjelder dette foran det som står under:
+
+- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Optimaliseringsteamet målte 161 x 161 felt med flate tabeller til 729 MB og 20 ms i verste tikk. **U8:** ett sammenhengende land på rundt 300 x 300 felt, der reglene lagrer landet i sider som bare finnes der det er laget land. Karttråden prøver dette nå.
+- B4 kan slås sammen før U8, med 41 x 41 felt.
+- Kameraet skal kunne dras fritt over ukjent land. B4 skal ikke stoppe det ved kanten av det kjente.
+- Byene må ligge spredt over hele den nye verdenen, også langt ute.
+
 **Utgangspunktet:**
 - Land lages i **felt på 48 x 34 ruter**, fra frøet og feltets plass, når noen kommer nær. Rekkefølgen har ingenting å si.
 - Verden ligger i en fast ramme på **41 x 41 felt (1968 x 1394 ruter)**, med startområdet på 3 x 3 felt i midten. Det er omtrent 20 felt til hver side. Ingen koordinater flyttes når landet vokser. I praksis når man ikke enden. Rammen lagres i filen, så den kan gjøres større senere.
@@ -271,7 +285,7 @@ Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og 
 ### B4: stort, voksende kart på skjermen
 - **Skjermen skal aldri gå over hele kartet**, bare over rutene som vises. Det gjelder også skyggekartet, elven, glitteret og `SeEtterEndringer`. Ingen bilder eller lister får ha én plass per rute i hele rammen.
 - Bygg det mot `Bygd::Kjent(x, y)`. Den finnes alt og svarer ja for hele kartet til U2 er inne, så B4 kan bli ferdig med `NyVerden` først.
-- Kameraet stopper litt utenfor det kjente landet. Oversiktskartet tegnes av det som er kjent, og kan være grovere enn én piksel per rute.
+- Kameraet kan dras fritt over ukjent land. Oversiktskartet tegnes av det som er kjent, og kan være grovere enn én piksel per rute.
 - Når U2 er inne: klikk i tåken, beskjed om nytt land, og tåken som letter mykt.
 - Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
 - `KANT` i `Spill.h` sier hvor mange ruter skog som tegnes utenfor kartet, og kameraet stopper der. Sørg for at vannet passer med reglene også utenfor kartkanten; i dag synes en stripe strand øverst og nederst.
@@ -372,7 +386,7 @@ Mathias, kl. 20.31: «andre byer med folk i seg. de kan vi gå til krig med, de 
 - **N2, modulen:** `Kjerne/Nabo.*` og `Tester/nabo_test.cpp`, uten `Bygd.h`. Folketall, mat, ved og naturlig vekst og krymping. Den skiller mellom det som er sant om en by, og det spilleren sist fikk vite.
 - **N3, koblingen:** byene får plass i verdenen og lagres. Forhold, hjelp, giftemål og handel i reglene. Dette tar også med `nabobygder` i panelet. Varer som handles, føres i regnskapet som `laget` og `brukt`.
 - **N4, skjermen:** byene på kartet, og et panel for forhold og handel. En handelsbåt, hvis den godkjennes, er en måte å handle med de samme byene på, ikke et eget system.
-- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut.
+- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut. Skissene ligger i panelet som `krig-med-andre-byer`. Vent på svaret fra Mathias der.
 - **Ekspedisjonene i U3** er måten man finner og besøker byene på.
 
 ### U6: tåke i to trinn
@@ -480,14 +494,25 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Codex
 
-### C2: spilltekst på engelsk (Codex)
-- Lag `Tester/spilltekst.js`, som finner tekst spilleren kan se i `Source/`, og feiler hvis noe er norsk. Hopp over filnavn, bildenavn, logg, `static_assert`, `Selvtest.cpp` og nøkler. Skriv ut listen over all tekst, så den er lett å lese gjennom. Ikke endre teksten i andres filer. Skriv funnene i pull requesten.
-- **Ferdig når:** prøven er grønn på samlegrenen, og feiler når man legger inn en norsk beskjed.
-
 ### C1: regelprøver på GitHub (Codex)
 - Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
 - Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
 - **Ferdig når:** en pull request viser grønt eller rødt av seg selv.
+
+### C3: spilltekst på engelsk (Codex)
+- Lag `Tester/spilltekst.js`, som finner tekst spilleren kan se i `Source/`, og feiler hvis noe er norsk. Hopp over filnavn, bildenavn, logg, `static_assert`, `Selvtest.cpp` og nøkler. Skriv ut listen over all tekst, så den er lett å lese gjennom. Ikke endre teksten i andres filer. Skriv funnene i pull requesten.
+- **Ferdig når:** prøven er grønn på samlegrenen, og feiler når man legger inn en norsk beskjed.
+
+### C4: gamle lagringer (Codex)
+- Lag `Tester/lagring_test.cpp` og mappen `Tester/lagringer/` med én liten, ekte lagring for hvert merke fra `GARD2` til det nyeste. Lag dem ved å bygge `Kjerne/` fra den committen som hadde merket, og skriv i en `README.md` i mappen hvilken commit hver fil kommer fra.
+- Prøven laster hver fil, sjekker folk, varer, regnskap, dag og bygninger, spiller noen døgn videre, og lagrer og laster på nytt med samme resultat. Skriv ikke tall som endres med døgnlengden, inn som fasit.
+- Bruk stien til filene som argument, eller finn dem ut fra mappen prøven kjøres i. Prøv også en avkortet og en ødelagt fil. De skal avvises uten krasj.
+- **Ferdig når:** alle merkene lastes, og prøven feiler når ett av dem ikke lenger godtas. Nye merker legges til etter hvert som de kommer på samlegrenen.
+
+### C5: bildenavn (Codex)
+- Lag `Tester/bildenavn.js`, uten pakker, som finner alle bildenavn `Source/` ber om, og sjekker at de finnes i `Content/Bilder/ark.txt`. Navn som settes sammen, for eksempel `gran%d` og `f_` med figurnavn, må regnes ut fra tallene i koden, eller stå i en kort, forklart liste i skriptet.
+- Skriv også ut bilder i arket som ingen bruker, men la det ikke være en feil. Mange er tegnet før de er koblet inn.
+- **Ferdig når:** skriptet er grønt på samlegrenen, og feiler når et navn i koden er skrevet feil.
 
 ## Venter på Mathias
 
