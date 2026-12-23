@@ -59,7 +59,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ferdig, PR 42 | optimaliseringsteamet, på PC-en |
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | PR 50, grønn. Slås sammen rett etter O3 | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
-| **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
+| **A2** | Utseende og klær koblet inn i bygda og på skjermen | `claude/project-thread-hje77m` | reglene er bygget, PR 64. Venter på at T1, W1, U2 og R8 er inne, og tegningen på B4 | Claude i skyen (utseende), prøves på PC-en |
 | **A4** | Ansikter av løse deler, og slank, fyldig og rund kropp | `claude/project-thread-03cu0q` | ferdig, PR 57 og 60 | Claude i skyen (figurer) |
 | **A3** | Folk som genereres: startfolk, innflyttere, fremmede og folk i andre byer | `claude/project-thread-hje77m` | modulen er ferdig, PR 61. Koblingen tas sammen med A2 | Claude i skyen (utseende) |
 | **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig og grønn hos balanseteamet. Pull requesten åpnes når T1 er inne | balanseteamet |
@@ -67,11 +67,11 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | L2 | utvikler på PC-en |
 | **M3** | Merk skog for hogst, og tegn opp jorder | `dra-ut-omraader` | U2 og M1 | bestemmes senere |
 | **S4** | Forsidemeny, og lagring med flere navngitte bygder | `forsidemeny` | O3, for den endrer `Spill.*` og `Flate.cpp` | «Lag forsidemeny med lagring», på PC-en |
-| **S5** | Statistikk med levende grafer | `statistikk` | modulen kan lages nå. Skjermen venter på S4 | «Lag statistikk med levende grafer», i skyen |
+| **S5** | Statistikk med levende grafer | `statistikk` | reglene er ferdige, PR 62. Skjermen er skrevet og venter på O3 og S4 | «Lag statistikk med levende grafer», i skyen |
 | **M4** | Innstillinger og vanskelighet | `nytt-spill-og-valg` | S4 og F1 | bestemmes senere |
 | **T3** | Natta går fort når alle sover | `rask-natt` | T1 og L2 | utvikler på PC-en |
 | **W8** | Skog med årstider, og soveplasser rundt bålet | `aarstider` | R8, og B4 for skjermen | Claude i skyen (figurer) |
-| **Y1** | Folk har hver sin stemme | `stemmer` | PR 47, grønn på Linux. Venter på prøven i Unreal | lydteamet |
+| **Y1** | Folk har hver sin stemme | `stemmer` | PR 47, bygget i Unreal. Går inn sammen med O3 | lydteamet |
 | **K5** | Livsønsker | `livsoensker` | K3 og U3 | bestemmes senere |
 | **D2** | Rotter og katt | `rotter-og-katt` | W3. Feberen venter på F3 | bestemmes senere |
 | **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
@@ -80,11 +80,11 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53. Byer i alle retninger, PR 58 | Claude i skyen (andre byer) |
 | **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | N2, U2, U8 og F1 | Claude i skyen (andre byer) |
 | **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | N3, U6 og L2 | bestemmes senere |
-| **N5** | Angrep og krig | `krig` | N4, W5 og W9 | bestemmes senere |
+| **N5** | Angrep og krig på kartet, med brann og plyndring | `krig` | modulen er ferdig, PR 63. Koblingen venter på N4 og W5, ikke på W9 | Claude i skyen (andre byer) |
 | **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er bygget. Venter på U2, og B4 på skjermen | Claude i skyen (kart) |
 | **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | reglene er bygget, 16384 x 16384 ruter. Venter på U2 | Claude i skyen (kart) |
 | **U9** | Biomer som følger klimaet, laget prosedyremessig | `klimabiomer` | under arbeid | Claude i skyen (kart) |
-| **B7** | Trær og malm skal ikke stå oppå hverandre, meldt av Mathias | patch i `/mnt/project-files/taake` | under arbeid, **skal med i neste utgave** | Claude i skyen (kart), og en linje i `Verden.cpp` på PC-en |
+| **B7** | Trær og malm skal ikke stå oppå hverandre, meldt av Mathias | patch fra karttråden | reglene er ferdige og går inn sammen med O3, **i neste utgave**. En linje i `Verden.cpp` gjenstår | Claude i skyen (kart), og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
 | **W9** | Mur og port | `mur-og-port` | W5 | bestemmes senere |
 | **K6** | Flere trekk: 34 godkjente idéer om personlighet | `trekk` | de ti første er i modulen, PR 59. Merkes i spillet med K2 | Claude i skyen (regler) |
@@ -452,7 +452,11 @@ Mathias, kl. 20.31: «andre byer med folk i seg. de kan vi gå til krig med, de 
 - **N2, modulen:** `Kjerne/Nabo.*` og `Tester/nabo_test.cpp`, uten `Bygd.h`. Folketall, mat, ved og naturlig vekst og krymping. Den skiller mellom det som er sant om en by, og det spilleren sist fikk vite.
 - **N3, koblingen:** byene får plass i verdenen og lagres. Forhold, hjelp, giftemål og handel i reglene. Dette tar også med `nabobygder` i panelet. Varer som handles, føres i regnskapet som `laget` og `brukt`.
 - **N4, skjermen:** byene på kartet, og et panel for forhold og handel. En handelsbåt, hvis den godkjennes, er en måte å handle med de samme byene på, ikke et eget system.
-- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut. Skissene ligger i panelet som `krig-med-andre-byer`. Vent på svaret fra Mathias der.
+- **N5, angrep og krig:** Mathias vil at angriperne går inn i byen, brenner hus og stjeler som vikinger, på liv og død. Slaget skjer derfor på kartet med `Kjerne/Herjing.*`. Bare slag ingen ser, regnes ut. Vernet i «Liv og død» gjelder til Mathias svarer på det i panelet.
+  - **Brann** er felles med V1: samme brann, slukking og kjede med bøtter. Et nedbrent hus blir en ruin som må ryddes eller bygges opp igjen, og tapet av materialer føres som `brukt`.
+  - **Folk uten hus** finner seg ledig seng, ellers sover de ved bålet og fryser som andre uten seng.
+  - **Varene** i slaget er en kopi av lagrene. Når slaget slutter, føres bare det som ble båret ut av kartet, som `brukt`. Det som ligger igjen i `hauger`, må også føres tilbake, også når det ikke finnes noe lager.
+  - Koblingen må virke både med og uten mur.
 - **Ekspedisjonene i U3** er måten man finner og besøker byene på.
 
 ### U6: tåke i to trinn

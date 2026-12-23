@@ -1,0 +1,82 @@
+#pragma once
+// Statistikken: alt som skjer i bygda, talt opp og husket over tid. Leser bare: Folg kalles etter hvert Bygd::Tikk og sammenligner med tikket før, så reglene vet ikke om den.
+// Hver rekke har fem historier med PUNKTER punkter: et døgn, en årstid, et år, ti år og alt. Verken minnet eller filen vokser med tiden.
+// En ny rekke er én linje i LagRekker og ett kall til Tell (noe skjedde) eller Sett (slik er det nå). Er rekken ny i en gammel fil, begynner den på null.
+#include "Bygd.h"
+#include <array>
+#include <string_view>
+
+namespace gard::stat
+{
+constexpr int PUNKTER = 120, PR_DOGN = 120, STEG = DOGN / PR_DOGN; // en prøve er 1/120 døgn
+static_assert(DOGN % PR_DOGN == 0, "prøvene må gå opp i døgnet");
+enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
+constexpr int JOBBER = int(Jobb::Antall);
+
+enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Antall }; // rutene på skjermen
+
+// Rekkene. De første er én per vare eller jobb, så en ny vare eller jobb får sine av seg selv
+enum : int
+{
+	R_LAGET = 0, R_BRUKT = R_LAGET + VARER, R_LAGER = R_BRUKT + VARER, R_JOBB = R_LAGER + VARER, R_VINTER = R_JOBB + JOBBER, R_NATT,
+	R_MATDAGER, R_VEDNETTER, R_FOLK, R_VOKSNE, R_BARN, R_GAMLE, R_KVINNER, R_MENN, R_PAR,
+	R_FODT, R_KOM, R_VOKSEN, R_NYTTPAR, R_DRO, R_METTHET, R_ERFARING, R_ALDER, R_SULTNE, R_KALDE, R_UTENSENG, R_SULTET, R_FROS,
+	R_ARBEIDER, R_GAAR, R_SPISER, R_SOVER, R_FRI, R_HUS, R_LAGRE, R_JORDER, R_TOMTER, R_HAUGER,
+	R_FELT, R_STEINFJERNET, R_FANGST, R_SAADD, R_VANNET, R_HOSTET, R_BYGDHUS, R_BYGDLAGER,
+	R_MAALTID, R_LEVERT, R_PRAT, R_BRENT, R_SKRITT, REKKER
+};
+struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; };
+const std::vector<Rekke>& Rekker();
+const char* Varenavn(int v); inline bool Mat(int v) { return v == FISK || v == KAAL; }
+
+// Det én person har gjort siden statistikken begynte å følge med
+struct Ferd
+{
+	std::string navn; int fra = 1; long long laget[VARER] = {}; // fra: dagen man begynte å telle
+	long long skritt = 0, levert = 0, maaltid = 0, prat = 0, felt = 0, kalde = 0; // felt er trær
+	long long arbeid = 0, gaar = 0, spiser = 0, sover = 0, fri = 0; // tikk
+	long long Laget() const { long long n = 0; for (long long v : laget) n += v; return n; }
+	bool operator==(const Ferd&) const = default;
+};
+struct Sted { long long inn = 0, ut = 0, netter = 0, hostet = 0; bool operator==(const Sted&) const = default; }; // et lager, et hus, et bål eller et jorde
+
+// Rekordene blir stående også når den som satte dem, har dratt
+enum : int { REK_DAG = 0 /* mest laget på én dag, per vare */, REK_MEST = REK_DAG + VARER /* mest laget av én person */, REK_FOLK = REK_MEST + VARER, REK_MAT, REK_VED, REK_DAGSKRITT, REK_SKRITT, REK_LEVERT, REK_ARBEID, REK_MAALTID, REK_PRAT, REK_FELT, REK_KALDE, REKORDER };
+struct Rekord { long long tall = 0; int dag = 0; std::string navn; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas
+std::string Rekordnavn(int nr); const char* Rekordenhet(int nr); // enheten er tom for varer. REK_ARBEID er i tikk
+
+class Statistikk
+{
+public:
+	void Start(const Bygd& b);                   // glemmer alt og begynner å følge denne bygda
+	void Folg(const Bygd& b);                    // etter hvert Tikk
+	std::string Lagre() const;                   // legges bak lagringen av bygda, som ikke leser lenger enn til SLUTT
+	bool Last(std::string_view fil, const Bygd& b); // hele filen. Uten statistikk, eller når den ikke kan leses, begynner den på nytt og svarer false
+
+	// Punktene i et tidsrom, det eldste først og det siste er nå. Nivåer er i hele enheter, strømmer per dag, summer er summen så langt
+	std::vector<double> Kurve(int rekke, int rom) const;
+	double Verdi(int rekke, int rom) const;      // nivået nå, eller hvor mye det ble i hele tidsrommet
+	double Siden(int rom, int fra_slutten) const; // hvor mange døgn siden et punkt var ferdig, talt fra det siste, som er 0
+	long long Alt(int rekke) const { return totalt[rekke]; } // siden statistikken begynte
+	int Dager() const { return int(prover / PR_DOGN); }       // så mange døgn er fulgt
+
+	std::map<int, Ferd> folk;                    // bare de som bor her
+	std::map<int, Sted> steder;
+	std::array<Rekord, REKORDER> rekorder;
+
+private:
+	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
+	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0; bool barn = false, sov = false, prat = false; Plan plan; };
+	void Fest(const Bygd& b); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = ""); void Personrekorder(const Ferd& f, int dag);
+	void Tell(int r, long long n = 1) { naa[r] += n; totalt[r] += n; } void Sett(int r, long long tideler) { naa[r] = tideler; }
+	int32_t& P(Historie& h, int r, int i) { return h.p[size_t(r) * PUNKTER + i]; } int32_t P(const Historie& h, int r, int i) const { return h.p[size_t(r) * PUNKTER + (&h == &hist[ALT] || h.n < PUNKTER ? i : (h.n + i) % PUNKTER)]; }
+	static int Antall(const Historie& h) { return std::min(h.n, PUNKTER); }
+	void Legg(Historie& h, bool alt); void Tomme();
+
+	std::array<Historie, TIDSROM> hist; std::array<long long, REKKER> naa{}, totalt{}; long long prover = 0;
+	std::array<long long, 5> tid{}; int tidtikk = 0;     // hva folk har brukt tiden til siden forrige prøve
+	long long dagLaget[VARER] = {}, dagSkritt = 0; int dag = 1;
+	std::map<int, Foer> foer; long long laget[VARER] = {}, brukt[VARER] = {}, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
+};
+}
