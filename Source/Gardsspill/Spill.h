@@ -160,7 +160,7 @@ private:
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
-	EPanel Apent = EPanel::Ingen; int32 Byggfane = 1 /* Food, for det første målet er et jorde */; bool bBaerer = false /* bygningen er løftet med et klikk, og følger musa til neste */, bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
+	EPanel Apent = EPanel::Ingen; int32 Byggfane = 1 /* Food, for det første målet er et jorde */; bool bBaerer = false /* bygningen er løftet med et klikk, og følger musa til neste */, bTestshift = false /* selvtesten holder Shift */, bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
 	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest», eller bygda i Sikkerrad, er trykket én gang
 	int32 Menyside = 0, Sikkerrad = -1; TArray<FForrige> Gamle; // Menyside: 0 menyen, 1 velg en bygd å hente, 2 velg en å slette når det er fullt
 	TSharedPtr<SWidget> Lerret;

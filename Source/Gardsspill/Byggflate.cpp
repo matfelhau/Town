@@ -49,7 +49,7 @@ void ASkog::TegnByggflate()
 	const int32 O = Dra == EDra::Ingen && !PanelUnder(Mus) ? ByggUnder(Mus) : -1; const bool bApen = Apent == EPanel::Bygg;
 	const auto Passe = [this](const TCHAR* Navn, FVector2D M, double Br, double Ho) { const FFigur& F = P->Finn(Navn); Ikon(Navn, M, FMath::Min(Br / F.Storrelse.X, Ho / F.Storrelse.Y)); }; // så stor den kan være i ruten
 	{ const FBoks K = Byggknapp(); const FVector2D H = K.Sted - FVector2D(0, O == BYGGKNAPP && !bApen ? 3 : 0); P->Panel(H, K.Str, bApen ? Farge(Gull) : O == BYGGKNAPP ? Farge(0x3a4f86) : Farge(Panelfarge, 0.97f), 2.0); Passe(TEXT("r_hammer"), H + FVector2D(29, 15), 28, 22); P->Tekst(TEXT("Build"), H + FVector2D(29, 28), bApen ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bApen); }
-	if (Dra == EDra::Bygg && bBaerer) { static const TCHAR* Hjelp = TEXT("Click to place, right click to cancel"); Hint(Hjelp, Flatebredde() * 0.5); }
+	if (Dra == EDra::Bygg && bBaerer) Hint(TEXT("Click to place, hold Shift for more, right click to cancel"), Flatebredde() * 0.5);
 	if (!bApen) return;
 
 	const FBoks M = Byggmeny(); P->Panel(M.Sted, M.Str, Farge(Morkt, 0.94f), 2.0);

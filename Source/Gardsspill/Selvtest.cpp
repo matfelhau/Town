@@ -209,13 +209,16 @@ void ASkog::LagTest()
 	// menyen: hver bygning ligger i en fane, klikk i den gjør ikke noe i bygda, og Esc lukker den før pausemenyen
 	Steg.Add([=, this]
 	{
-		const auto Esc = [this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); }; const size_t For = Bygd.ting.size(); bool bAlle = true; for (const FByggverk& B : Byggverk) bAlle &= Tilbygg(B.Slag) && Byggfane == B.Fane; Sjekk(TEXT("alle bygningene kan nås i menyen"), bAlle);
+		const auto Esc = [this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); }; const size_t For = Bygd.ting.size(); const int32 ForsteNye = Bygd.ting.rbegin()->first + 1; bool bAlle = true; for (const FByggverk& B : Byggverk) bAlle &= Tilbygg(B.Slag) && Byggfane == B.Fane; Sjekk(TEXT("alle bygningene kan nås i menyen"), bAlle);
 		Mus = (Byggmeny().Sted + FVector2D(3, 60)) * Flateskala(); Klikk(); Sjekk(TEXT("klikk i menyen gjør ikke noe i bygda"), Apent == EPanel::Bygg && PaaFlate(Mus) && Bygd.ting.size() == For && !Valgt);
 		Esc(); Sjekk(TEXT("Esc lukker byggemenyen først"), Apent == EPanel::Ingen && !bMeny); const int32 Fane1 = Byggfane; Peker(Byggknapp()); Klikk(); const bool bApnet = Apent == EPanel::Bygg && Byggfane == Fane1; Klikk(); Sjekk(TEXT("Build åpner på den forrige fanen, og lukker igjen"), bApnet && Apent == EPanel::Ingen);
 		// et klikk løfter bygningen, og Esc, høyreklikk eller et klikk på en knapp legger den fra seg
 		Tilbygg(Slag::Lager); Klikk(); const bool bLoftet = Dra == EDra::Bygg && DraSlag == Slag::Lager && Apent == EPanel::Ingen; Esc(); const bool bEsc = Dra == EDra::Ingen && !bMeny; Tilbygg(Slag::Lager); Klikk(); InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); const bool bHoyre = Dra == EDra::Ingen; Tilbygg(Slag::Lager); Klikk(); Peker(Byggknapp()); Klikk(); const bool bKnapp = Dra == EDra::Ingen && Apent == EPanel::Bygg; Esc();
 		Sjekk(TEXT("et klikk løfter bygningen, og den kan legges fra seg"), bLoftet && bEsc && bHoyre && bKnapp && Bygd.ting.size() == For);
-		Tilbygg(Slag::Lager); Klikk(); *Hus = Plass(Slag::Lager); return true;
+		// med Shift settes to jorder etter hverandre uten å åpne menyen igjen
+		{ TArray<int32> Nye; bTestshift = true; Tilbygg(Slag::Aaker); Klikk(); bool bIgjen = true; for (int32 I = 0; I < 2; ++I) { TSet<int32> Var; for (auto& [Id, T] : Bygd.ting) Var.Add(Id); for (int32 Y = 12; Y < 26 && Nye.Num() == I; ++Y) for (int32 X = 12; X < 32 && Nye.Num() == I; ++X) { Mus = Skjerm(X + 0.5, Y + 0.5); const FIntPoint Q = Byggested(Slag::Aaker, Mus); if (PaaFlate(Mus) || !Bygd.KanBygge(Slag::Aaker, Q.X, Q.Y)) continue; Klikk(); for (auto& [Id, T] : Bygd.ting) if (!Var.Contains(Id)) { Nye.Add(Id); break; } } bIgjen &= Dra == EDra::Bygg; } bTestshift = false; Esc(); Sjekk(TEXT("Shift setter ned flere etter hverandre"), Nye.Num() == 2 && bIgjen && Dra == EDra::Ingen && !bMeny); }
+		TArray<int32> Tomme; for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Aaker && Id >= ForsteNye) Tomme.Add(Id); bool bBorte = Tomme.Num() >= 2; for (const int32 Id : Tomme) bBorte &= Bygd.Fjern(Id);
+		Sjekk(TEXT("prøvejordene er fjernet igjen"), bBorte); Tilbygg(Slag::Lager); Klikk(); *Hus = Plass(Slag::Lager); return true;
 	});
 	Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(Hus->X, Hus->Y), 0.12); return Stegtid > 0.8; }); Ta(TEXT("12d_klikk_lager"));
 	Steg.Add([=, this]
