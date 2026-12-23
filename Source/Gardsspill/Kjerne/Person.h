@@ -31,9 +31,9 @@ constexpr int FART_MIN = -25, FART_MAKS = 30;   // så mye kan alt utenom ferdig
 constexpr int BAERER_STERK = 8;                 // en sterk bærer minst så mye
 constexpr int VENN = 40, NAER = 75;             // forhold går fra -100 til 100. Uvenn og fiende er det samme med minus foran
 constexpr int SLINGRING = 15;                   // så mye må tallet tilbake før forholdet skifter igjen
-constexpr int KRANGEL = 15, KRANGEL_BUNN = -85; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt
+constexpr int KRANGEL = 15, KRANGEL_BUNN = -80; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt
 constexpr int NAG_HVILE = 3;                    // dager uten noe nytt vondt før uvennskap begynner å gå over, ett poeng om dagen
-constexpr int HAT_DAGER = 4, FARE_DAGER = 10, FARE_TALL = -90, FARE_HUMOR = 25; // dager på rad som fiende. Se Trusselen
+constexpr int HAT_DAGER = 4, FARE_DAGER = 8, FARE_TALL = -85, FARE_HUMOR = 45, FARE_GAMMEL = 30; // dager på rad som fiende. Et gammelt hat er farlig også i bedre humør, opptil så mye. Se Trusselen
 constexpr int SORG = AAR / 2;                   // dager til man er over at noen er borte
 constexpr int FRISK = 70, SVAK = 40, KRITISK = 15; // helse går fra 0 til 100
 constexpr int SKROPELIG = 3 * AAR, SKROPELIG_ULIKT = 3 * AAR; // dager fra man er gammel til man er skrøpelig, og hvor mye det kan variere
@@ -41,8 +41,8 @@ constexpr int MINNER = 20;                      // linjer i livshistorien
 
 struct Minne
 {
-	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Antall } slag = Kom;
-	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester, Aarsak for Uvenn og Fiende, og Dodsfall for Dode og Dod. navn er den andre, som kan være borte siden
+	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Antall } slag = Kom;
+	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester, Aarsak for Uvenn og Fiende, Dodsfall for Dode og Dod, og feide::Dom for Dom. navn er den andre, som kan være borte siden
 	bool operator==(const Minne&) const = default;
 };
 enum class Dodsfall : int { Alder, Sult, Kulde, Sykdom, Angrep, Drap, Antall };

@@ -177,6 +177,7 @@ std::vector<Grunn> Grunner(const Person& p, const Tilstand& t)
 	if (p.helse < SVAK) legg(-12, "Feels weak"); else if (p.helse < FRISK) legg(-5, "Feels unwell");
 	if (const int v = Venner(p)) legg(std::min(v, 2) * (sosial > 0 ? 6 : 4), v > 1 ? "Has good friends" : "Has a good friend"); else if (sosial > 0) legg(-6, "Longs for a friend");
 	if (const int u = Uvenner(p)) legg(-4 * std::min(u, 2), u > 1 ? "Has rivals here" : "Has a rival here");
+	for (const auto& [id, k] : p.kjente) if (k.nivaa == Forhold::Fiende && k.hat >= HAT_DAGER) { legg(-12, "Consumed by hatred"); break; }
 	if (t.fag == Fag::Ingen) legg(flid * -6, flid > 0 ? "Nothing useful to do" : "Enjoys the free time");
 	else
 	{
@@ -263,7 +264,7 @@ Trussel Trusselen(const Person& p, int id, int humor)
 	const Bekjent& k = i->second; if (k.nivaa != Forhold::Fiende) return Trussel::Ingen;
 	// venner å snakke med og et rolig eller forsiktig sinn holder igjen, og da tar det lengre tid
 	const int brems = 100 + 25 * std::min(Venner(p), 2) + (T(p, Akse::Flid) < 0 ? 50 : 0) + (T(p, Akse::Mot) < 0 ? 50 : 0);
-	if (k.hat * 100 >= FARE_DAGER * brems && k.tall <= FARE_TALL && humor < FARE_HUMOR) return Trussel::Fare;
+	if (k.hat * 100 >= FARE_DAGER * brems && k.tall <= FARE_TALL && humor < FARE_HUMOR + std::clamp(k.hat - FARE_DAGER * brems / 100, 0, FARE_GAMMEL)) return Trussel::Fare;
 	return k.hat * 100 >= HAT_DAGER * brems ? Trussel::Hat : Trussel::Nag;
 }
 
@@ -286,8 +287,8 @@ int Kraft(const Person& p, int alder) { return std::max(50, (p.helse >= FRISK ? 
 // ------------------------------------------------ livshistorie
 void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
 {
-	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død
-	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
+	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom
+	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
 	Minne m; m.slag = slag; m.dag = dag; m.tall = tall; m.navn = navn; p.historie.push_back(m);
 	if (int(p.historie.size()) > MINNER) p.historie.erase(std::min_element(p.historie.begin(), p.historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
 }
@@ -372,6 +373,9 @@ std::string Tekst(const Minne& m)
 	case Minne::Mistet: return "Said goodbye to " + m.navn;
 	case Minne::Dode: return "Lost " + m.navn + Dodstekst(m.tall);
 	case Minne::Dod: return m.tall == int(Dodsfall::Alder) ? "Died of old age" : "Died" + Dodstekst(m.tall);
+	case Minne::Drepte: return "Took the life of " + m.navn;
+	case Minne::Meglet: return "Made peace between others";
+	case Minne::Dom: return m.tall == 0 ? "Was forgiven by the village" : m.tall == 1 ? "Had to make amends for " + m.navn : "Was sent away";
 	case Minne::Vinter: return "Got through the first winter";
 	case Minne::HardVinter: return "Got through a hard winter";
 	case Minne::Mester: return std::string("Mastered ") + Fagnavn(Fag(m.tall));
