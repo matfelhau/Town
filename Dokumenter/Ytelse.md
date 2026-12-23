@@ -73,5 +73,5 @@ Skjermkortet bruker under 1 ms. Tiden går til å regne ut hva som skal tegnes.
 ## Slik prøver du
 - `Verktoy/regler.sh` kjører alle regelprøvene samtidig, og folk med de to kjente feilene. Det tar rundt ett minutt.
 - `Verktoy/ytelse.sh` måler selve spillet i to skjermstørrelser, uten synlig vindu. Med `-Krav` feiler den når målene ikke holdes.
-- `Verktoy/spill.sh` kjører ett spill om gangen på maskinen, med en felles lås.
+- `Verktoy/spill.sh` kjører et spill uten vindu og lyd. `Verktoy/laas.sh` deler ut tre plasser på maskinen, og målinger tar alle tre.
 - `Tester/ytelse.bat kort` måler reglene. Med `krav` feiler den når målet ikke holdes. Er avtrykket likt før og etter en endring, spiller folk helt likt.

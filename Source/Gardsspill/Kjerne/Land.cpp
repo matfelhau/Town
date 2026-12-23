@@ -12,24 +12,29 @@
 namespace gard
 {
 static const int UENDELIG = 1 << 29;
-constexpr int SYN = 11;                 // hvor langt folk ser, i ruter
+using tall::SYN;
 constexpr int KANT = 8;                 // er noe ukjent så nær, er det noe å se her. Mindre enn SYN, så hver tur viser nytt land
 constexpr int FORAN = 20;               // land lages så langt foran folk
 static_assert(KANT < SYN && SYN < FORAN);
 
+void Bygd::Ramme(int felt) // den store verdenen er like bred som den er høy i ruter, og har noen få ruter til overs langs kanten som aldri blir land
+{
+	ramme = felt; rammeH = Flis<int>::Skift(size_t(B) * H) ? H / FELTH - 1 + H / FELTH % 2 : felt; laget_.assign(size_t(ramme) * rammeH, 0); felt_.clear(); ukjente = ramme ? ramme * FELTB * rammeH * FELTH : B * H;
+}
+
 void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
 {
-	const int n = felt | 1; Start(n * FELTB, n * FELTH); ramme = n; landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro));
+	const int n = felt >= STOR ? STOR : std::min(felt, 85) | 1; const bool stor = n == STOR; Start(stor ? STORB : n * FELTB, stor ? STORB : n * FELTH); Ramme(n); landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro));
 	// ingenting er kjent, så alt er stengt til noen ser det
-	std::fill(kjent.begin(), kjent.end(), uint8_t(0)); std::fill(sperret.begin(), sperret.end(), uint8_t(1)); laget_.assign(size_t(n) * n, 0); rad0 = H; rad1 = 0; ukjente = B * H; omrFeil = true;
+	kjent.assign(size_t(B) * H, 0); sperret.assign(size_t(B) * H, 1); omrFeil = true;
 }
 
 // Setter inn ett felt. fx og fy regnes fra hjørnet av rammen
 void Bygd::LagLand(int fx, int fy)
 {
 	uint8_t& her = laget_[size_t(fy) * ramme + fx]; if (her) return;
-	her = 1; const Felt f = LagFelt(*startkart, fx - ramme / 2, fy - ramme / 2); const int x0 = fx * FELTB, y0 = fy * FELTH; rad0 = std::min(rad0, y0); rad1 = std::max(rad1, y0 + FELTH);
-	for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int y = 0; y < FELTH; ++y) std::copy_n(fra->begin() + y * FELTB, FELTB, til->begin() + size_t(y0 + y) * B + x0);
+	her = 1; felt_.push_back(fy * ramme + fx); const Felt f = LagFelt(*startkart, fx - ramme / 2, fy - rammeH / 2); const int x0 = fx * FELTB, y0 = fy * FELTH;
+	for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) (*til)[size_t(y0 + y) * B + x0 + x] = (*fra)[size_t(y) * FELTB + x];
 	for (auto [slag, p, mengde] : {std::tuple{Slag::Berg, &f.berg, 40}, std::tuple{Slag::Tre, &f.traer, 0}}) for (auto [x, y] : *p) { Ting t; t.slag = slag; t.x = x0 + x; t.y = y0 + y; t.mengde = mengde; SettInn(t); }
 }
 
@@ -38,7 +43,7 @@ void Bygd::Voks()
 {
 	for (const Folk& f : folk)
 	{
-		const int a = std::max(0, f.x - FORAN) / FELTB, b = std::min(B - 1, f.x + FORAN) / FELTB, c = std::max(0, f.y - FORAN) / FELTH, d = std::min(H - 1, f.y + FORAN) / FELTH;
+		const int a = std::max(0, f.x - FORAN) / FELTB, b = std::min(ramme - 1, (f.x + FORAN) / FELTB), c = std::max(0, f.y - FORAN) / FELTH, d = std::min(rammeH - 1, (f.y + FORAN) / FELTH);
 		for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) if (!laget_[size_t(y) * ramme + x]) { LagLand(x, y); return; }
 	}
 }
@@ -47,7 +52,7 @@ void Bygd::Voks()
 void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
 {
 	bool nytt = false;
-	for (int b = std::max(0, y - langt); b <= std::min(H - 1, y + langt); ++b) for (int a = std::max(0, x - langt); a <= std::min(B - 1, x + langt); ++a)
+	for (int b = std::max(0, y - langt); b <= std::min(rammeH * FELTH - 1, y + langt); ++b) for (int a = std::max(0, x - langt); a <= std::min(ramme * FELTB - 1, x + langt); ++a)
 	{
 		const int r = b * B + a; if (kjent[r] || (a - x) * (a - x) + (b - y) * (b - y) > langt * langt) continue;
 		LagLand(a / FELTB, b / FELTH); kjent[r] = 1; --ukjente;
@@ -66,7 +71,7 @@ void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return;
 // Er det noe ukjent like ved?
 bool Bygd::VedKanten(int x, int y) const
 {
-	constexpr int S = KANT * 7 / 10; const auto ukjent = [&](int a, int b) { return a >= 0 && b >= 0 && a < B && b < H && !kjent[size_t(b) * B + a]; };
+	constexpr int S = KANT * 7 / 10; const auto ukjent = [&](int a, int b) { return a >= 0 && b >= 0 && a < ramme * FELTB && b < rammeH * FELTH && !kjent[size_t(b) * B + a]; };
 	return ukjent(x + KANT, y) || ukjent(x - KANT, y) || ukjent(x, y + KANT) || ukjent(x, y - KANT) || ukjent(x + S, y + S) || ukjent(x - S, y + S) || ukjent(x + S, y - S) || ukjent(x - S, y - S);
 }
 

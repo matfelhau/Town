@@ -29,6 +29,7 @@ int By::Voksne() const { int n = 0; for (const Innbygger& p : folk) n += p.alder
 int By::Folk() const { return int(folk.size()); }
 int By::MatPerDag() const { return ((Folk() * 2 - Barn()) * MAT_VOKSEN + 1) / 2; }
 
+int Vanlig(Gods g) { return VERDI[g]; }
 int Verdi(const By& b, Gods g)
 {
 	const int trenger = std::max(20, g == Mat ? b.MatPerDag() * MAT_MAAL : g == Ved ? b.hus * tall::VED_HUS * tall::AARSDAGER + 40 : 60);
@@ -41,6 +42,11 @@ int Reise(const Verden& v, int fra, int til, const Bygda& vi)
 	const int a = std::abs(ax - bx), b = std::abs(ay - by); return std::max(1, (std::max(a, b) + std::min(a, b) / 2 + DAGSREISE - 1) / DAGSREISE);
 }
 
+void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y)
+{
+	const int fra = f.hjem ? f.til : f.fra, til = f.hjem ? f.fra : f.til; const double del = std::clamp((vi.dag - f.gikk + dogn) / std::max(1, f.framme - f.gikk), 0.0, 1.0); const auto sted = [&](int b) { return b == VI ? std::pair{vi.x, vi.y} : std::pair{v.byer[size_t(b)].x, v.byer[size_t(b)].y}; };
+	const auto [ax, ay] = sted(fra); const auto [bx, by] = sted(til); x = ax + (bx - ax) * del; y = ay + (by - ay) * del;
+}
 void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y)
 {
 	const int fra = f.hjem ? f.til : f.fra, til = f.hjem ? f.fra : f.til; const long long hel = std::max(1, f.framme - f.gikk) * 1000LL, gaatt = std::clamp((vi.dag - f.gikk) * 1000LL + promille, 0LL, hel);
@@ -79,7 +85,7 @@ static int Naermeste(const Verden& v, int fra, bool lever)
 
 static int Forraad(const By& b) { const int d = b.lager[Mat] / std::max(1, b.MatPerDag()); return b.sult || d < 2 ? 0 : d < MAT_MAAL ? 1 : 2; }
 static Vet Bilde(const By& b, int dag, bool sett) { return {dag, sett, b.lever, b.Folk() + b.ute, b.hus, b.Krigere(), b.lever ? Forraad(b) : 0}; }
-static bool Laer(Verden& v, int by, Vet nytt) { Vet& k = v.vet[size_t(by)]; const bool ukjent = k.dag < 0; if (nytt.dag >= k.dag) { nytt.sett |= k.sett; k = nytt; } return ukjent; } // gammelt nytt erstatter aldri nyere
+static bool Laer(Verden& v, int by, Vet nytt) { nytt.dag = std::max(0, nytt.dag); Vet& k = v.vet[size_t(by)]; const bool ukjent = k.dag < 0; if (nytt.dag >= k.dag) { nytt.sett |= k.sett; k = nytt; } return ukjent; } // gammelt nytt erstatter aldri nyere -1 betyr ukjent, og det første nyttet kan være eldre enn bygda
 static Nyhet Nytt(Nyhet::Slag s, int by, int dag) { Nyhet n; n.slag = s; n.by = by; n.dag = dag; return n; }
 
 static void Fortell(Verden& v, int by, const Vet& nytt, std::vector<Nyhet>& ut) { if (Laer(v, by, nytt)) ut.push_back(Nytt(Nyhet::Hort, by, nytt.dag)); }
@@ -626,14 +632,14 @@ static std::string Varer(const Nyhet& n, int fortegn)
 	std::string s; for (size_t i = 0; i < d.size(); ++i) s += (i ? i + 1 == d.size() ? " and " : ", " : "") + d[i]; return s.empty() ? "nothing" : s;
 }
 static std::string Svake(const Nyhet& n) { return n.uskyldige == 1 ? " One of the dead was a child or an elder." : n.uskyldige ? " " + std::to_string(n.uskyldige) + " of the dead were children or elders." : ""; }
-static std::string Tap(const Nyhet& n) { return (n.brent ? " " + Antall(n.brent, "house", "houses") + " burned down." : std::string()) + (n.doede + n.skadde == 0 ? " No one was hurt." : " " + std::to_string(n.doede) + " died and " + std::to_string(n.skadde) + (n.skadde == 1 ? " was wounded." : " were wounded.")); }
+static std::string Tap(const Nyhet& n) { return (n.brent ? " " + Antall(n.brent, "house", "houses") + " burned down." : std::string()) + (n.doede + n.skadde == 0 ? " No one was hurt." : " " + (n.doede ? std::to_string(n.doede) + " died" : std::string()) + (n.doede && n.skadde ? " and " : "") + (n.skadde ? std::to_string(n.skadde) + (n.skadde == 1 ? " was wounded" : " were wounded") : std::string()) + "."); }
 
 std::string Tekst(const Verden& v, const Nyhet& n)
 {
 	const std::string by = v.byer[size_t(n.by)].navn;
 	switch (n.slag)
 	{
-	case Nyhet::Funnet: return "You found " + by;
+	case Nyhet::Funnet: return "We found " + by;
 	case Nyhet::Hort: return "Travellers speak of a town called " + by;
 	case Nyhet::Handler: return "Traders from " + by + " offer " + Varer(n, 1) + " for " + Varer(n, -1);
 	case Nyhet::Krever: return by + " demands " + Varer(n, -1) + " within " + Antall(n.tall, "day", "days") + ", or they will come and take it";
@@ -643,11 +649,11 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	case Nyhet::Hevner: return "An old enemy from " + by + " is with them";
 	case Nyhet::Truer: return "Fighters from " + by + " are on their way. They can be here in " + Antall(n.tall, "day", "days");
 	case Nyhet::Paavei: return Antall(n.tall, "stranger", "strangers") + " from " + by + " seen on the way here";
-	case Nyhet::Angrepet: return (n.vant ? "You drove off the attack from " + by + "." : by + " raided the village and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
-	case Nyhet::Hjelper: return by + " heard you were hungry and sent " + Varer(n, 1);
+	case Nyhet::Angrepet: return (n.vant ? "We drove off the attack from " + by + "." : by + " raided the town and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
+	case Nyhet::Hjelper: return by + " heard we were hungry and sent " + Varer(n, 1);
 	case Nyhet::Fred: return by + " agreed to keep the peace for a year";
 	case Nyhet::Hjem: if (!n.tall) return "No one came back from " + by;
-		return "Your group is back from " + by + " with " + Varer(n, 1) + (n.doede + n.skadde + n.brent ? "." + Tap(n) : std::string()) + (n.uskyldige ? " They killed people who could not fight. No one here will forget it." : "");
+		return "Our group is back from " + by + " with " + Varer(n, 1) + (n.doede + n.skadde + n.brent ? "." + Tap(n) : std::string()) + (n.uskyldige ? " They killed people who could not fight. No one here will forget it." : "");
 	case Nyhet::Skatt: return by + " paid tribute: " + Varer(n, 1);
 	case Nyhet::Flyktninger: return Antall(n.tall, "person", "people") + " fled the hunger in " + by;
 	case Nyhet::Forlatt: return by + " has been abandoned";

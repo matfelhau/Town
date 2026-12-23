@@ -25,7 +25,7 @@ struct Grunnlag
 	Kart k;
 
 	static int Rot(int n) { return int(std::sqrt(double(n))); }
-	int FraStart(int x, int y) const { const int a = x - k.sx, b = y - k.sy; return a * a + 2 * b * b; }
+	int FraStart(int x, int y) const { const int a = x - k.sx, b = y - k.sy; return int(std::min<int64_t>(int64_t(a) * a + 2 * int64_t(b) * b, 1 << 30)); }
 
 	// ------------------------------------------------ jevn støy, 0 til 1023
 	uint32_t Hakk(int x, int y, uint32_t lag) const
@@ -36,9 +36,9 @@ struct Grunnlag
 	uint32_t Kryss(int x, int y, uint32_t lag) const { return Hakk(x, y, lag) & 1023u; }
 	int EnStoy(int x, int y, int s, uint32_t lag) const
 	{
-		x += 4096 * s; y += 4096 * s; const int a = x / s, b = y / s; // holder tallene positive utenfor kartet også
+		const auto del = [&](int& t) { int q = t / s; t %= s; if (t < 0) { t += s; --q; } return q + 4096; }; const int a = del(x), b = del(y); // rundes ned også under null, så støyen er jevn så langt ute som man vil
 		auto mykt = [&](int d) { const int t = d * 256 / s; return t * t * (768 - 2 * t) / 65536; };
-		const int u = mykt(x % s), v = mykt(y % s);
+		const int u = mykt(x), v = mykt(y);
 		const int o = int(Kryss(a, b, lag)) * (256 - u) + int(Kryss(a + 1, b, lag)) * u, n = int(Kryss(a, b + 1, lag)) * (256 - u) + int(Kryss(a + 1, b + 1, lag)) * u;
 		return (o / 256 * (256 - v) + n / 256 * v) / 256;
 	}
@@ -53,7 +53,7 @@ struct Grunnlag
 	{
 		for (size_t i = 0; i < sted.size(); ++i)
 		{
-			const int u = p.x - sted[i].x, v = p.y - sted[i].y; int n = Rot((u * u + v * v) * 64) + tillegg;
+			const int u = p.x - sted[i].x, v = p.y - sted[i].y; int n = int(std::sqrt(double(int64_t(u) * u + int64_t(v) * v) * 64.0)) + tillegg;
 			if (start && !i) n = std::max(0, n - 12 * 8); // startskogen er romsligere enn resten
 			d[sted[i].biom] = std::min(d[sted[i].biom], n);
 		}

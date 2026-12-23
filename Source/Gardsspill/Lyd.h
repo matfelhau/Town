@@ -34,6 +34,9 @@ public:
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid);
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
+	/** Styrken til hver del, 0 til 1, og ganges med hovedstyrken. En del som er av, husker styrken sin. */
+	struct FDel { float Volum = 1.0f; bool bAv = false; float Styrke() const { return bAv ? 0.0f : Volum; } };
+	FDel Musikk, Tale, Effekter; // Effekter er naturen og alle de korte lydene
 
 private:
 	void Fyll();

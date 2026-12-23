@@ -84,16 +84,16 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	L.Hendelser.clear();
 	L.Lytter.Folg(Bygd, Kamera.X, Kamera.Y, Dt, Tid, L.Hendelser);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
-	if (!bStille && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
+	if (!bStille && !bMeny && Tale.Styrke() > 0.0f) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
 		int32 Opptatt = 0; const int32 Valgt = LedigStemme(AntallStemmer, Opptatt);
 		if (Valgt == INDEX_NONE) break;
 		TArray<int16> Prover;
 		for (const float V : klang::Snakk(Q.stemme, Q.sliten, Q.fro)) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
-		Legg(Valgt, MoveTemp(Prover), Q.styrke);
+		Legg(Valgt, MoveTemp(Prover), Q.styrke * Tale.Styrke());
 	}
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
-	L.Bilde.Sett(L.Lytter.Rundt(), bMeny ? 0.35f : 0.85f, bMeny ? 0.35f : 0.65f, Fart <= 1 && Bygd.Natt());
+	L.Bilde.Sett(L.Lytter.Rundt(), (bMeny ? 0.35f : 0.85f) * Effekter.Styrke(), (bMeny ? 0.35f : 0.65f) * Musikk.Styrke(), Fart <= 1 && Bygd.Natt());
 	Fyll();
 }
 
@@ -115,7 +115,7 @@ void ULyd::Fyll()
 
 void ULyd::Spill(ELyd Lyd, float Styrke)
 {
-	const int32 Nr = static_cast<int32>(Lyd);
+	const int32 Nr = static_cast<int32>(Lyd); Styrke *= Effekter.Styrke();
 	if (bStille || Stemmer.IsEmpty() || !Ferdige.IsValidIndex(Nr) || Ferdige[Nr].IsEmpty() || !(Styrke > 0.0f)) return;
 
 	const double Naa = FPlatformTime::Seconds(), Siden = Naa - SistSpilt[Nr], Minst = Avstand(Lyd);
