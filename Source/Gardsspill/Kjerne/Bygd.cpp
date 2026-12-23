@@ -108,7 +108,7 @@ Folk* Bygd::Finn(int id) { for (Folk& f : folk) if (f.id == id) return &f; retur
 int Bygd::Antall(Vare v) const { int n = 0; for (int id : Alle(Slag::Lager)) n += ting.at(id).varer[v]; return n; }
 
 // ------------------------------------------------ året, maten og veden
-int Bygd::DagerTilVinter() const { return std::max(0, 3 * AARSDAGER - (Dag() - 1 - nullDag) % (4 * AARSDAGER)); }
+int Bygd::DagerTilVinter() const { return std::max(0, 4 * AARSDAGER - Vinterdager() - (Dag() - 1 - nullDag) % (4 * AARSDAGER)); }
 int Bygd::MatPerDag() const
 {
 	int n = 0; for (const Folk& f : folk) n += f.barn ? familie::BARN_PORSJON : 100; // prosent av en voksen
@@ -819,7 +819,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 // Om morgenen kan det bli født et barn, eller komme en ny hvis det er en ledig seng og nok mat. Ingen reiser om vinteren
 void Bygd::NyMorgen()
 {
-	Kulde(); if ((Dag() - 1 - nullDag) % AARSDAGER == 0) NyAarstid();
+	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid();
 	Oppvekst(); const bool dro = NoenDrar(); Naboer(); if (dro) return;
 	const int senger = int(Alle(Slag::Hus).size()) * Senger(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
@@ -975,8 +975,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute.
 // Versjon 6: avbrutte fiskekast. Versjon 7: hvor lange dagen, dagslyset og årstiden var, så klokka kan regnes om når tallene endres
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
-// Versjon 10: utseende, personlighet, hjemsted og yrke
-static const int VERSJON = 10;
+// Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
+static const int VERSJON = 11;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
@@ -1003,7 +1003,7 @@ template <class A> static void Alt(A& a, Folk& f, int versjon)
 std::string Bygd::Lagre() const
 {
 	Skriver o; auto a = [&](auto& v) { o << v << ' '; };
-	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << DOGN << ' ' << NATT << ' ' << AARSDAGER << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ' << ramme << ' ' << landfro << ' ' << settBiom << ' ';
+	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << DOGN << ' ' << NATT << ' ' << AARSDAGER << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ' << ramme << ' ' << landfro << ' ' << settBiom << ' ' << int(vanskelighet) << ' ';
 	for (int v = 0; v < VARER; ++v) o << laget[v] << ' ' << brukt[v] << ' ';
 	// ett tall per rute, skrevet som hvor mange like det er på rad
 	const auto rute = [&](size_t r) { return biom[r] + 16 * vann[r] + 32 * vad[r] + 64 * kjent[r]; }; int forrige = -1, like = 0;
@@ -1053,6 +1053,7 @@ bool Bygd::Last(const std::string& s)
 	if (versjon >= 3) i >> n.nullDag >> n.sistKom; else n.nullDag = n.Dag() - 1;
 	if (versjon >= 4) i >> n.maalnr;
 	if (versjon >= 9) { i >> n.ramme >> n.landfro >> n.settBiom; if (!i || n.ramme < 0 || (n.ramme && (n.ramme < 3 || n.ramme % 2 == 0 || n.ramme * FELTB != n.B || n.ramme * FELTH != n.H))) return false; }
+	if (versjon >= 11) { int v = -1; i >> v; if (!i || v < 0 || v >= int(Vanskelighet::Antall)) return false; n.vanskelighet = Vanskelighet(v); } // eldre bygder har vanlig vinter
 	if (n.maalnr < 0 || n.nullDag < 0 || n.nullDag >= n.Dag()) return false;
 	// samme år og årstid når årstidene har fått en annen lengde
 	const int gaatt = n.Dag() - 1 - n.nullDag, flytt = om(gaatt, AARSDAGER, aarsdager) - gaatt; if (n.Dag() + flytt >= INT32_MAX / 2 / DOGN) return false;

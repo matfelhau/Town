@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 
@@ -12,6 +13,8 @@
 
 class SWidget;
 struct FUtvikler;
+struct FMeny;
+class FLagring;
 
 /** Skogen: viser bygda, og lar spilleren klikke på folk for å gi dem en jobb, og dra bygninger ut på bakken. */
 UCLASS()
@@ -25,12 +28,15 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Grunn) override;
 	virtual void PlayerTick(float DeltaTime) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Params) override;
+	void Tegnet(TCHAR C); // en bokstav fra tastaturet, for navnefeltet i menyen
 	int32 Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag);
 
 private:
 	friend struct FYtelse; // ytelsesprøven, se Ytelse.cpp
 	friend FUtvikler; // utviklerverktøyet på F1, se Utvikler.h
 	TSharedPtr<FUtvikler> Utvikler;
+	friend FMeny; // forsiden og menyen, se Meny.h
+	TSharedPtr<FMeny> Meny; TSharedPtr<FLagring> Lagring;
 	static constexpr double R = 32.0; // piksler per rute
 	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
@@ -50,20 +56,9 @@ private:
 	struct FListe { TArray<FListerad> Rader; FBoks Boks; double Maks = 0.0, Synlig = 1.0; }; // Maks: hvor langt den kan rulles
 
 	void NyttSpill();
-	void Lagre();
-	FString Fil(const TCHAR* Navn) const; // i lagringsmappen. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
-	bool Verdt() const; // er det noe i denne bygda å ta vare på?
-	// De fem forrige bygdene ligger i skogen_forrige.txt og skogen_forrige_2.txt til _5. Ingen av dem slettes uten at spilleren har valgt den
-	static constexpr int32 PLASSER = 5;
-	struct FForrige { int32 Plass, Dag, Folk; bool bLest; FDateTime Tid; };
-	static FString Forrigefil(int32 Plass) { return Plass == 1 ? FString(TEXT("skogen_forrige.txt")) : FString::Printf(TEXT("skogen_forrige_%d.txt"), Plass); }
-	int32 LedigPlass() const; // 0 når alle er brukt
-	void LesForrige();        // fyller Gamle, den nyeste først
-	void Rydd();              // stoppet spillet midt i et bytte, finner bygda veien tilbake
-	bool TaVare(int32 Plass = 0); // lagrer bygda på en ledig plass, eller på den som er valgt. false hvis den ikke ble lagret
-	void TaVareUlest(); // en lagring som ikke kan leses, får et nytt navn hver gang
-	bool Forrige() const; // finnes det en forrige bygd å hente?
-	void ByttBygd(int32 Plass); // henter en forrige bygd. Den som er åpen nå, får plassen dens
+	bool Lagre(); // den automatiske lagringen, se Lagring.h. En prøvebygd fra utviklerverktøyet lagres for seg selv
+	FString Fil(const TCHAR* Navn) const; // lydvalget og prøvebygdene. Lagringene ligger i Saves. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
+	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
@@ -76,8 +71,6 @@ private:
 	FIntPoint Rute(FVector2D Verden) const { return FIntPoint(FMath::FloorToInt(Verden.X / R), FMath::FloorToInt(Verden.Y / R)); }
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
 	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
-	static constexpr int32 MENY[4] = {10, 11, 14, 12}; // knappene i menyen, ovenfra
-	static double Radhoyde(int32 I) { return 232.0 + I * 33.0; } // midten av linjene med forrige bygder
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
 	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
@@ -162,7 +155,7 @@ private:
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
-	void TegnForrige(); void TegnVerden(); void TegnFlate(); void TegnStart();
+	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs);
 	// Vinteren
@@ -205,11 +198,20 @@ private:
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
 	EPanel Apent = EPanel::Ingen; int32 Byggfane = 1 /* Food, for det første målet er et jorde */; bool bBaerer = false /* bygningen er løftet med et klikk, og følger musa til neste */, bTestshift = false /* selvtesten holder Shift */, bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
-	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; TArray<int32> Flere; /* når flere er valgt, er Valgt en av dem */ int32 Plassvalgt = 0, Fjernes = 0; double Fjerntid = 0.0; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest», eller bygda i Sikkerrad, er trykket én gang
-	int32 Menyside = 0, Sikkerrad = -1; TArray<FForrige> Gamle; // Menyside: 0 menyen, 1 velg en bygd å hente, 2 velg en å slette når det er fullt
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; TArray<int32> Flere; /* når flere er valgt, er Valgt en av dem */ int32 Plassvalgt = 0, Fjernes = 0; double Fjerntid = 0.0; bool bNede = false, bMeny = false; // bMeny: menyen er åpen, og tiden står. Bare FMeny endrer den
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;
+};
+
+/** Sender bokstavene videre, så navn kan skrives med alle tastaturer. Satt i DefaultEngine.ini. */
+UCLASS()
+class USkogvindu : public UGameViewportClient
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool InputChar(FViewport* InViewport, int32 ControllerId, TCHAR Tegn) override;
 };
 
 UCLASS()
