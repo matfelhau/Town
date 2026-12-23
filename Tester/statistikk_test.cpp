@@ -18,11 +18,12 @@ struct Regnskap
 {
 	std::map<int, Ferd> sist; Ferd borte; long long gitt[VARER] = {}, foerLaget[VARER], foerBrukt[VARER]; int foerFolk; std::map<int, long long> egne;
 	Regnskap(const Bygd& g) { for (int v = 0; v < VARER; ++v) { foerLaget[v] = g.laget[v]; foerBrukt[v] = g.brukt[v]; } foerFolk = int(g.folk.size()); }
+	long long ulvene = 0; void Ulver(const Bygd& g) { for (const auto& h : g.hendelser) if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Tok)) ulvene += h.tall; } // maten ulvene tok
 	void Etter(const Statistikk& s) { for (auto& [id, f] : sist) if (!s.folk.count(id)) { for (int v = 0; v < VARER; ++v) borte.laget[v] += f.laget[v]; borte.levert += f.levert; borte.maaltid += f.maaltid; borte.skritt += f.skritt; for (int v = 0; v < VARER; ++v) borte.spist[v] += f.spist[v]; } sist = s.folk; }
 	void Se(const Bygd& g, const Statistikk& s, const std::string& hvor)
 	{
-		Ferd a = borte; for (auto& [id, f] : s.folk) { for (int v = 0; v < VARER; ++v) a.laget[v] += f.laget[v]; a.levert += f.levert; a.maaltid += f.maaltid; a.skritt += f.skritt; for (int v = 0; v < VARER; ++v) a.spist[v] += f.spist[v]; }
-		for (int v = 0; v < VARER; ++v) if (Mat(v)) KREV(a.spist[v] == s.Alt(R_BRUKT + v), hvor + ": folkene har spist " + std::to_string(a.spist[v]) + " " + Varenavn(v));
+		long long borteMat = 0; Ferd a = borte; for (auto& [id, f] : s.folk) { for (int v = 0; v < VARER; ++v) a.laget[v] += f.laget[v]; a.levert += f.levert; a.maaltid += f.maaltid; a.skritt += f.skritt; for (int v = 0; v < VARER; ++v) a.spist[v] += f.spist[v]; }
+		for (int v = 0; v < VARER; ++v) if (Mat(v)) { const long long rest = s.Alt(R_BRUKT + v) - a.spist[v]; KREV(rest >= 0, hvor + ": folkene har spist " + std::to_string(a.spist[v]) + " " + Varenavn(v)); borteMat += rest; } KREV(borteMat == ulvene, hvor + ": maten som ikke ble spist, er " + std::to_string(borteMat) + ", og ulvene tok " + std::to_string(ulvene));
 		for (auto& [id, f] : s.folk)
 		{
 			long long j = 0; for (long long t : f.jobbtid) j += t; KREV(j == f.arbeid, hvor + ": tiden i hver jobb"); KREV(f.dager.size() <= DAGBOK && f.Dagene(D_METT).size() == f.dager.size() + 1, hvor + ": dagboken"); for (double p : f.Dagene(D_METT)) KREV(p >= 0 && p <= 100, hvor + ": metthet"); for (double p : f.Dagene(D_ARBEID)) KREV(p >= 0 && p <= 100, hvor + ": arbeid");
@@ -34,7 +35,7 @@ struct Regnskap
 			KREV(a.laget[v] + gitt[v] == s.Alt(R_LAGET + v), hvor + ": folkene har laget " + std::to_string(a.laget[v]) + " av " + std::to_string(s.Alt(R_LAGET + v) - gitt[v]) + " " + Varenavn(v));
 		}
 		KREV(int(g.folk.size()) == foerFolk + s.Alt(R_FODT) + s.Alt(R_KOM) - s.Alt(R_DRO), hvor + ": folketallet går ikke opp"); KREV(s.folk.size() == g.folk.size(), hvor + ": feil antall personer");
-		KREV(a.levert == s.Alt(R_LEVERT), hvor + ": levert"); KREV(a.maaltid == s.Alt(R_MAALTID), hvor + ": måltider"); KREV(a.skritt == s.Alt(R_SKRITT), hvor + ": skritt"); KREV(s.Alt(R_MAALTID) == s.Alt(R_BRUKT + int(FISK)) + s.Alt(R_BRUKT + int(KAAL)) + s.Alt(R_BRUKT + int(BAER)), hvor + ": hvert måltid er én vare");
+		KREV(a.levert == s.Alt(R_LEVERT), hvor + ": levert"); KREV(a.maaltid == s.Alt(R_MAALTID), hvor + ": måltider"); KREV(a.skritt == s.Alt(R_SKRITT), hvor + ": skritt"); KREV(s.Alt(R_MAALTID) == s.Alt(R_BRUKT + int(FISK)) + s.Alt(R_BRUKT + int(KAAL)) + s.Alt(R_BRUKT + int(BAER)) - ulvene, hvor + ": hvert måltid er én vare");
 	}
 };
 
@@ -150,7 +151,7 @@ int main()
 		{
 			if (hjelp && i % (DOGN / 2) == 100 && i < 60 * DOGN) { Styr(g, r, t); if (fro % 4 == 1) Styr(uten, r2, t2); } if (i >= 60 * DOGN && i % DOGN == 0 && g.Antall(KAAL) < 60) { g.GiVarer(Lager(g), KAAL, 60); r.gitt[KAAL] += 60; if (fro % 4 == 1) uten.GiVarer(Lager(uten), KAAL, 60); }
 			if (fro % 4 == 1) { uten.Tikk(); uten.hendelser.clear(); }
-			g.Tikk(); g.hendelser.clear(); const auto a = std::chrono::steady_clock::now(); s.Folg(g); tid += std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count(); ++tikk; r.Etter(s);
+			g.Tikk(); r.Ulver(g); g.hendelser.clear(); const auto a = std::chrono::steady_clock::now(); s.Folg(g); tid += std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count(); ++tikk; r.Etter(s);
 			if (i % 997 == 0) r.Se(g, s, hvor);
 			if (g.tikk % STEG == 0) for (int v = 0; v < VARER; ++v) KREV(s.Verdi(R_LAGER + v, DOGNET) == g.Antall(Vare(v)), hvor + ": lageret");
 			if (i % (17 * DOGN) == 5 * DOGN)

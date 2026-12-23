@@ -94,7 +94,7 @@ struct Hendelse
 	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Verksted /* fra smien, se tekst */, Ulver /* om natten, se tekst */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // bare for Land
-	std::string tekst; int hva = -1; // bare for Verksted og Ulver: ferdig engelsk setning, som er tom når bare lyden trengs, og smie::Hendelse::Slag eller ulv::Hendelse::Slag
+	std::string tekst; int hva = -1, tall = 0; // bare for Verksted og Ulver. tall er maten som ble tatt eller skaden av et bitt. tekst er en ferdig engelsk setning, som er tom når bare lyden trengs, og hva er smie::Hendelse::Slag eller ulv::Hendelse::Slag
 };
 
 class Bygd

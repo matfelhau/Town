@@ -189,6 +189,12 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
+### Gruve og smie i bygda (W4, koblingen)
+- Varene `JERN`, `KULL` og `KRYSTALL` ligger sist i `Vare`. `Slag::Gruvehus` og `Slag::Smie` er arbeidsplasser i `Arbeidsplass.cpp`. Gruven må stå ved berg, ellers sier `Hindring` `Byggfeil::IngenBerg`. Reglene står i `Kjerne/Haandverk.cpp`.
+- **Gruvearbeideren har `Jobb::Gruve` og gruven i `hytte`.** Jobben alene gir den nærmeste gruven med plass og noe igjen, ellers bergene ute. Smeden har `Jobb::Smi`. `Bygd::Faget(jobb)` gir faget, for numrene er ikke like for alle jobbene.
+- **Skjermen** leser `gruver` og `verksted`, og kaller `OnskeGruve`, `Bestill`, `Avbestill` og `GiRedskap`. Uten bestillinger lager smeden selv det `smie::Forslag` sier. `Arbeidsplass` kan nå gi flere varer, se `Gir(v)`.
+- `Hendelse::Verksted` har en ferdig engelsk setning i `tekst`. Er den tom, er det bare en lyd. `hva` er `smie::Hendelse::Slag`.
+
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.
 - **Hver kveld:** `Kommer` sier om det blir ulver, og da kaller bygda `Start`. Lyset regnes ut med `Lyskart` fra bål, fakler, hus og tårn, og på nytt når noe tennes eller slukker. En fakkel koster `FAKKEL_VED` hver natt.
@@ -197,6 +203,13 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Vernet:** barn blir aldri rørt, høyst én dør hver natt, og ingen dør når `tapbare` er 0. Den første natten tar de bare mat.
 - **Vakter:** den i tårnet ser lengst, men jager dem ikke lenger unna enn en vakt på bakken. `vaaken` kommer fra `person::Sovner`, og `styrke` fra `smie::Styrke`. En hund hører dem også.
 - **Ikke med:** gauper, bjørn, rev og de andre dyrene i W10, og runder om natten og de andre idéene i W12.
+
+### Ulver og vakt i bygda (W5, koblingen)
+- `Bygd::ulver` er ulvene, og `fare` er hvor ofte de kommer i prosent. 0 er aldri, og 100 er vanlig. `Vanskelighet` styrer ikke `fare` ennå. Reglene står i `Kjerne/Vakthold.cpp`.
+- `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.
+- `Slag::Fakkel` tennes i skumringen for én ved, men ikke for veden som trengs mot kulden. `Lyser(t)` sier om noe lyser nå, og `Utsatt()` gir maten som ligger mørkt.
+- `Hendelse::Ulver` har `tekst` og `hva`, som er `ulv::Hendelse::Slag`. `tall` er maten som ble tatt, eller skaden av et bitt. Maten føres i `brukt`.
+- **Til F1:** den ulvene dreper, fjernes med `Dra(id, true)`. Det skal bli et dødsfall med `Dodsfall::Angrep`, og `Tellere::tapt` skal øke når maten blir tatt. `Folk::person.helse` kommer tilbake med `HELSE_NATT` hver natt til helsen er koblet inn.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid

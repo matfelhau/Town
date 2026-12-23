@@ -23,20 +23,20 @@ struct Vitne
 	{
 		std::map<int, bool> barn; int voksne = 0; for (auto& f : g.folk) barn[f.id] = f.barn;
 		const size_t foer = g.folk.size(); const long long ved = g.brukt[VED]; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
-		g.Tikk(); int droNaa = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
+		g.Tikk(); int droNaa = 0, komNaa = 0, fulgte = 0, fodt = 0, drept = 0; for (auto& f : g.folk) voksne += !f.barn;
 		for (auto& h : g.hendelser)
 		{
 			if (h.slag == Hendelse::Sulten) sulten[h.folk] = g.tikk; if (h.slag == Hendelse::Kaldt) kald[h.folk] = g.tikk;
 			if (h.slag == Hendelse::Kom) { ++komNaa; KREV(g.Tid() != Aarstid::Vinter, hvor + ": noen kom om vinteren"); }
 			if (h.slag == Hendelse::Voksen) barn[h.folk] = false; // ble voksen samme morgen, og drar for egen regning
-			fodt += h.slag == Hendelse::Fodt; if (h.slag != Hendelse::Dro) continue;
-			if (barn[h.folk]) { ++fulgte; KREV(droNaa == 1, hvor + ": et barn dro alene"); continue; }
+			fodt += h.slag == Hendelse::Fodt; if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!barn[h.folk] && !g.Finn(h.folk) && voksne >= tall::MINST_FOLK, hvor + ": ulvene drepte feil"); } if (h.slag != Hendelse::Dro) continue;
+			if (barn[h.folk]) { ++fulgte; KREV(droNaa == 1 || drept, hvor + ": et barn dro alene"); continue; }
 			++droNaa; KREV(g.tikk % DOGN == 0 && g.tikk != sistDro, hvor + ": noen dro utenom morgenen"); sistDro = g.tikk; KREV(!g.Finn(h.folk), hvor + ": den som dro, er her ennå");
 			const auto lenge = [&](const std::map<int, int>& m) { auto i = m.find(h.folk); return i != m.end() && g.tikk - i->second >= DOGN; };
 			KREV(lenge(sulten) || lenge(kald), hvor + ": " + h.navn + " dro uten varsel dagen før");
 		}
 		g.hendelser.clear(); dro += droNaa; kom += komNaa;
-		KREV(droNaa <= 1, hvor + ": flere dro samme morgen"); KREV(g.folk.size() == foer - droNaa - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!droNaa || voksne >= tall::MINST_FOLK, hvor + ": for få igjen");
+		KREV(droNaa <= 1, hvor + ": flere dro samme morgen"); KREV(g.folk.size() == foer - droNaa - drept - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!droNaa || voksne >= tall::MINST_FOLK, hvor + ": for få igjen");
 		if (g.tikk % DOGN == NATT) brent = 0; if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved
 			 brent += int(g.brukt[VED] - ved); KREV(brent <= maks, hvor + ": brente mer enn VedPerNatt sier"); }
 		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= Bygd::Moden(), hvor + ": noe vokser om vinteren"); }

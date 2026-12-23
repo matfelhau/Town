@@ -33,21 +33,21 @@ struct Vitne
 	std::map<int, Folk> foer; int sisteFodsel = -99; std::map<int, int> sisteBarn;
 	void Se(Bygd& g, const std::string& hvor)
 	{
-		int fodt = 0, kom = 0; std::set<int> dro;
+		int fodt = 0, kom = 0; std::set<int> dro, drept;
 		for (auto& h : g.hendelser)
 		{
 			const Folk* f = g.Finn(h.folk);
 			if (h.slag == Hendelse::Par) { ++parTall; KREV(f && f->partner >= 0, hvor + ": hendelsen om et par stemmer ikke"); }
 			if (h.slag == Hendelse::Kom) ++kom;
 			if (h.slag == Hendelse::Voksen) { ++voksneTall; KREV(f && !f->barn && f->alder == familie::VOKSEN_ALDER && f->navn == foer[h.folk].navn, hvor + ": " + h.navn + " ble voksen på feil måte"); }
-			if (h.slag == Hendelse::Dro) dro.insert(h.folk);
+			if (h.slag == Hendelse::Dro) dro.insert(h.folk); if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { dro.insert(h.folk); drept.insert(h.folk); KREV(!foer[h.folk].barn, hvor + ": ulvene drepte et barn"); }
 			if (h.slag != Hendelse::Fodt) continue;
 			++fodt; ++fodtTall; KREV(f && f->barn && f->alder == 0 && f->navn == h.navn, hvor + ": hendelsen om en fødsel stemmer ikke"); if (!f) continue;
 			int hus = 0; for (auto& [id, t] : g.ting) hus += t.slag == Slag::Hus;
 			KREV(g.tikk % DOGN == 0 && g.Tid() != Aarstid::Vinter, hvor + ": født utenom morgenen, eller om vinteren"); KREV(int(g.folk.size()) <= hus * Bygd::Senger(), hvor + ": født uten seng"); KREV(g.Antall(KAAL) + g.Antall(FISK) >= familie::BARN_MAT * int(g.folk.size() - 1), hvor + ": født uten nok mat");
 			KREV(g.Dag() - sisteFodsel >= 2, hvor + ": fødsler for tett"); sisteFodsel = g.Dag(); for (int p : {f->mor, f->far}) { KREV(!sisteBarn.count(p) || g.Dag() - sisteBarn[p] >= 12, hvor + ": to barn på et år"); sisteBarn[p] = g.Dag(); const Folk* q = g.Finn(p); KREV(q && !q->barn, hvor + ": født uten foreldre"); if (q && q->mor >= 0) ++barnebarn; }
 		}
-		int voksneDro = 0; for (int id : dro) { const Folk& f = foer[id]; if (!f.barn) { ++voksneDro; continue; } ++fulgteTall; KREV(dro.count(f.mor) || dro.count(f.far), hvor + ": " + f.navn + " dro uten en forelder"); KREV(!g.Finn(f.mor) && !g.Finn(f.far), hvor + ": " + f.navn + " dro fra en forelder"); }
+		int voksneDro = 0; for (int id : dro) { const Folk& f = foer[id]; if (!f.barn) { voksneDro += !drept.count(id); continue; } ++fulgteTall; KREV(dro.count(f.mor) || dro.count(f.far), hvor + ": " + f.navn + " dro uten en forelder"); KREV(!g.Finn(f.mor) && !g.Finn(f.far), hvor + ": " + f.navn + " dro fra en forelder"); }
 		KREV(voksneDro <= 1, hvor + ": flere voksne dro samme morgen"); if (!foer.empty()) KREV(g.folk.size() == foer.size() - dro.size() + fodt + kom, hvor + ": folk kom eller ble borte uten hendelse");
 		g.hendelser.clear(); foer.clear(); std::set<std::string> navn;
 		for (const Folk& f : g.folk)

@@ -529,6 +529,7 @@ void Bygd::Velg(Folk& f)
 {
 	f.neste = tikk + 5; Vandre(f); Plan p;
 	if (f.tilTomt >= 0 && (!f.antall || !ting.count(f.tilTomt))) f.tilTomt = -1;
+	if (!Natt() && Sovetid(f) && f.sult < tall::SULT_SPISER && VelgMat(f)) return; // en vakt spiser før den legger seg
 	if (Sovetid(f))
 	{
 		// helst hjemme hos familien, så en seng ingen familie trenger, så en hvilken som helst seng, så bålet, ellers der man står
@@ -549,7 +550,11 @@ void Bygd::Velg(Folk& f)
 	}
 	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
-	if (lager && !naar && Ut(f)) return;
+	if (const int her = f.ty * B + f.tx; lager && !naar && Ut(f))
+	{
+		if (f.plan.gjor != Gjor::Ingenting || f.ty * B + f.tx != her || f.barn || f.antall || f.jobb == Jobb::Ingen) return;
+		const Grunn g = f.grunn; if (!VelgJobb(f, f.jobb, false)) f.grunn = g; return; // en annen er på vei ut til den som er stengt inne, så imens gjøres det som kan gjøres der
+	}
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -896,8 +901,8 @@ void Bygd::Tikk()
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
 		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; } else continue; }
 		if (Vokser()) Se(f);
-		if (Sovetid(f) && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
-		if (f.plan.gjor == Gjor::Arbeid && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && SpiserFoerst(f)) Avbryt(f, false);
+		if (Sovetid(f) && (Natt() || f.plan.gjor != Gjor::Spis) && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
+		if ((f.plan.gjor == Gjor::Arbeid || f.plan.gjor == Gjor::Sov) && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && SpiserFoerst(f)) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Ingenting && (tikk >= f.neste || !f.bane.empty())) Velg(f);
 		if (f.plan.gjor == Gjor::Ingenting) { HaFri(f); continue; }
 		if (f.bane.empty()) { Utfor(f); continue; }
