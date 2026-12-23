@@ -44,34 +44,14 @@ void ASkog::TegnFlate()
 		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem));
 	}
 
+	TegnFolkeflate();
+
 	// midt på øverst: det som nettopp skjedde
 	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I)
 	{
 		const FMelding& M = Meldinger[I]; const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (7.0 - M.Tid) * 2.0), 0.0, 1.0)); const double Ib = M.Ikon ? 18.0 : 0.0, L = P->Bredde(M.Tekst) + 20.0 + Ib; const FVector2D H(FMath::RoundToDouble((B - L) * 0.5), 70.0 + I * 26.0 - 6.0 * FMath::Exp(-M.Tid * 9.0));
 		P->Panel(H, FVector2D(L, 22), Farge(Morkt, 0.92f * A), 2.0); if (M.Ikon && FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(H + FVector2D(16, 11), 1.3); } else if (M.Ikon) { FStil S; S.Skala = FVector2D(0.7, 0.7); S.Tone.A = A; P->Figur(M.Ikon, H + FVector2D(16, 11), S); } P->Tekst(M.Tekst, H + FVector2D(10 + Ib, 6), Klar(M.Tone, A));
 	}
-
-	const auto Hint = [&](const FString& Ord, double Midt, double Ekstra) { const double L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, 540.0 - MARG - KH - 27.0), FVector2D(L, 20), Farge(Morkt, 0.95f), 2.0); P->Tekst(Ord, FVector2D(X + 8, 540.0 - MARG - KH - 22.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0; };
-
-	// nederst til venstre: ett portrett per person, med merke for jobben. Rød kant betyr sulten
-	const int32 Over = Dra == EDra::Ingen && !PanelUnder(Mus) ? KortUnder(Mus) : 0; static const TCHAR* Jobbredskap[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr};
-	// ligger kortene oppå hverandre, tegnes det man peker på og det som er valgt til slutt, og merkene står på den siden som synes
-	const bool bTett = Kortsteg() < KB; TArray<int32> Rekke; for (int32 Runde = 0; Runde < 3; ++Runde) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if ((Bygd.folk[I].id == Over ? 2 : Bygd.folk[I].id == Valgt ? 1 : 0) == Runde) Rekke.Add(I);
-	const Folk* Fokus = Valgt || Over ? Bygd.Finn(Valgt ? Valgt : Over) : nullptr;
-	for (const int32 I : Rekke)
-	{
-		const double Mx = bTett ? 0.0 : KB - 13.0; const Folk& A = Bygd.folk[I]; const FVis* V = Vis.Find(A.id); if (!V) continue;
-		const bool bValgt = Valgt == A.id; const FVector2D H = Kortsted(I) - FVector2D(0, Over == A.id || bValgt ? 3 : 0); const uint32 C = Jobbfarge[static_cast<int32>(A.jobb)]; const float De = 1.0f;
-		if (bValgt) P->Panel(H - FVector2D(2, 2), FVector2D(KB + 4, KH + 4), Farge(Gull), 0.0); else if (A.sult < 2500) P->Panel(H - FVector2D(1.5, 1.5), FVector2D(KB + 3, KH + 3), Farge(Rodt, De * (0.7f + 0.3f * static_cast<float>(FMath::Sin(Tid * 5.0)))), 0.0); P->Panel(H, FVector2D(KB, KH), Over == A.id ? Farge(0x3a4f86, De) : Farge(Panelfarge, De * 0.95f), 2.0);
-		FFigur Fi = P->Finn(TEXT("f_") + V->Figur); Fi.Hjorne.X += Fi.Fot.X - 27.0f; Fi.Fot.X = 27.0f; Fi.Storrelse.X = 54.0f; FStil S; S.Skala = FVector2D(0.7, 0.7); S.Bunn = 0.62f; S.Tone.A = De; P->Figur(Fi, H + FVector2D(KB * 0.5, KH - 5.0 + (Fi.Fot.Y - Fi.Storrelse.Y * 0.62) * 0.7), S);
-		if (A.kald()) { FStil K; K.Skala = FVector2D(0.6, 0.6); P->Figur(TEXT("t_kald"), H + FVector2D(7, bTett ? 24 : 8), K); }
-		P->Flate(H + FVector2D(4, KH - 5), FVector2D(KB - 8, 2), Farge(A.jobb == Jobb::Ingen ? 0x4a5c90 : C, De));
-		if (Fokus && Fokus->id != A.id && Familie(*Fokus, A)) Hjerte(H + FVector2D(bTett ? 9 : KB - 9, KH - 13), 1.4);
-		if (A.barn) continue; // barn leker, og venter ikke på en oppgave
-		if (A.jobb == Jobb::Ingen) { P->Panel(H + FVector2D(Mx, -3), FVector2D(16, 16), Farge(Gull, De), 1.0); P->Tekst(TEXT("?"), H + FVector2D(Mx + 8, -1), Farge(0x22264a, De), 1.0, 0.5, false); }
-		else { P->Panel(H + FVector2D(Mx, -3), FVector2D(16, 16), Farge(C, De), 1.0); FStil K; K.Tone.A = De; if (const TCHAR* N = Jobbredskap[static_cast<int32>(A.jobb)]) { K.Skala = FVector2D(0.34, 0.34); P->Figur(N, H + FVector2D(Mx + 4, 11), K); } else { K.Skala = FVector2D(0.5, 0.5); P->Figur(TEXT("i_0"), H + FVector2D(Mx + 8, 9), K); } }
-	}
-	if (Over && !Valgt) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == Over) Hint(FString(UTF8_TO_TCHAR(Bygd.folk[I].navn.c_str())) + TEXT(" - ") + UTF8_TO_TCHAR(Bygd.Gjoremaal(Bygd.folk[I]).c_str()), Kortsted(I).X + KB * 0.5, 0.0);
 
 	// nederst til høyre: det man kan bygge. Navn og pris kommer når man peker
 	const int32 Vo = Dra == EDra::Ingen && !PanelUnder(Mus) ? VerktoyUnder(Mus) : -1; for (int32 I = 0; I < 3; ++I)
@@ -85,30 +65,7 @@ void ASkog::TegnFlate()
 		for (int32 V = 0; V < 2; ++V) if (Pris[V]) { FStil W; W.Skala = FVector2D(0.6, 0.6); P->Figur(Varefigur[V], FVector2D(X + 7, Y + 10.5), W); P->Tekst(FString::FromInt(Pris[V]), FVector2D(X + 16, Y), Bygd.Antall(static_cast<Vare>(V)) >= Pris[V] ? FLinearColor::White : Farge(0xff8a7c)); X += 34.0; } if (!Ant) P->Tekst(TEXT("Free"), FVector2D(X, Y), Farge(Gull));
 	}
 
-	// jobbpanelet: ett ikon per jobb. Den personen har nå, er fylt
-	if (const Folk* A = Valgt ? Bygd.Finn(Valgt) : nullptr)
-	{
-		const FVector2D Inn(0, 6.0 * FMath::Exp(-Paneltid * 16.0)), H = Panelsted + Inn; const int32 Jo = JobbUnder(Mus); P->Panel(H - FVector2D(1.5, 1.5), FVector2D(PB + 3, PH + 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, FVector2D(PB, PH), Farge(Morkt), 0.0);
-		const FString Eget(UTF8_TO_TCHAR(A->navn.c_str())), Make = Navn(A->partner); P->Tekst(Eget, H + FVector2D(10, 7), Farge(Gull)); if (!Make.IsEmpty()) { const double Nb = P->Bredde(Eget); Hjerte(H + FVector2D(20 + Nb, 12), 1.0); P->Tekst(Make, H + FVector2D(30 + Nb, 7), Farge(0xff9ab8)); } P->Tekst(UTF8_TO_TCHAR(Bygd.Gjoremaal(*A).c_str()), H + FVector2D(PB - 10, 7), Svak, 1.0, 1.0);
-		if (A->barn)
-		{
-			// et barn har ingen jobber: alder, foreldre, og når det blir voksent
-			const auto Dager = [](int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("day") : TEXT("days")); }; const FString Mor = Navn(A->mor), Far = Navn(A->far);
-			P->Tekst(FString(A->kvinne ? TEXT("Girl, ") : TEXT("Boy, ")) + (A->alder ? Dager(A->alder) + TEXT(" old") : FString(TEXT("born today"))), H + FVector2D(10, 28), FLinearColor::White);
-			P->Tekst(Mor.IsEmpty() && Far.IsEmpty() ? FString(TEXT("The parents have left")) : TEXT("Child of ") + (Mor.IsEmpty() ? Far : Far.IsEmpty() ? Mor : Mor + TEXT(" and ") + Far), H + FVector2D(10, 45), Farge(0xff9ab8));
-			P->Tekst(TEXT("Grows up in ") + Dager(FMath::Max(1, familie::VOKSEN_ALDER - A->alder)), H + FVector2D(10, 62), Farge(Krem));
-		}
-		else for (int32 I = 0; I < 7; ++I)
-		{
-			const Jobb J = JOBBVALG[I]; const int32 Nr = static_cast<int32>(J); const bool bNaa = A->jobb == J, bO = Jo == I; const FVector2D Q = Jobbsted(I) + Inn + FVector2D(2, bO ? -2 : 0); const double Bb = JB - 4.0;
-			P->Panel(Q, FVector2D(Bb, JH - 2.0), bNaa ? Farge(Jobbfarge[Nr]) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 2.0);
-			FStil K; if (const TCHAR* N = Jobbredskap[Nr]) { K.Skala = FVector2D(0.62, 0.62); P->Figur(N, Q + FVector2D(Bb * 0.5 - 7.0, 25), K); }
-			else if (J == Jobb::Baer) for (int32 V = 0; V < 3; ++V) { K.Skala = FVector2D(0.7, 0.7); P->Figur(Varefigur[V == 2 ? 0 : V], Q + FVector2D(Bb * 0.5 + (V == 2 ? 0 : V ? 7 : -7), V == 2 ? 16 : 24), K); }
-			else { K.Skala = FVector2D(0.6, 0.6); P->Figur(TEXT("baal"), Q + FVector2D(Bb * 0.5, 23), K); K.Skala = FVector2D(0.5, 0.5); for (int32 F1 = 0; F1 < 3; ++F1) P->Figur(*FString::Printf(TEXT("flamme%d"), F1), Q + FVector2D(Bb * 0.5, 20), K); }
-			P->Tekst(UTF8_TO_TCHAR(Bygd::Tekst(J)), Q + FVector2D(Bb * 0.5, 28), bNaa || bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5);
-		}
-		if (!A->barn) P->Tekst(TEXT("Or click a tree, a rock, a field..."), H + FVector2D(PB * 0.5, PH - 17.0), Svak, 1.0, 0.5);
-	}
+	TegnJobbpanel();
 	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 248), Farge(Morkt), 5.0); P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const bool bForrige = Forrige(); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? Click once more") : TEXT("New forest"), TEXT("Previous town"), TEXT("Save and quit")}; for (int32 I = 0; I < 4; ++I) { const bool bO = KnappUnder(Mus) == MENY[I] && (I != 2 || bForrige); P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), I == 2 && !bForrige ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); }
 		// lydstyrken: ti streker å klikke på, og en knapp som slår lyden av
 		const int32 O = KnappUnder(Mus), Na = FMath::RoundToInt(Lyd->Volum * 10.0f); const double M = B * 0.5; P->Tekst(TEXT("Sound"), FVector2D(M - 80, 386), Farge(Krem));
@@ -143,24 +100,10 @@ void ASkog::Hjerte(FVector2D M, double S)
 	P->Flate(M + FVector2D(-2.5, -2.0) * S, FVector2D(S, S), Farge(0xffd0dc));
 }
 
-bool ASkog::PanelUnder(FVector2D Skjerm) const { const FVector2D D = TilFlate(Skjerm) - Panelsted; return Valgt && D.X >= 0.0 && D.Y >= 0.0 && D.X < PB && D.Y < PH; }
-
-int32 ASkog::JobbUnder(FVector2D Skjerm) const
-{
-	if (Valgt && !Barn(Valgt)) for (int32 I = 0; I < 7; ++I) { const FVector2D D = TilFlate(Skjerm) - Jobbsted(I); if (D.X >= 0.0 && D.Y >= 0.0 && D.X < JB && D.Y < JH) return I; }
-	return -1;
-}
-
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
-}
-
-int32 ASkog::KortUnder(FVector2D Skjerm) const
-{
-	const FVector2D F = TilFlate(Skjerm); const int32 N = static_cast<int32>(Bygd.folk.size()); for (int32 I = 0; I < N; ++I) { const FVector2D D = F - Kortsted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < (I == N - 1 ? KB + MELLOM : Kortsteg()) && D.Y < KH + MARG) return Bygd.folk[I].id; }
-	return 0;
 }
 
 int32 ASkog::VerktoyUnder(FVector2D Skjerm) const
