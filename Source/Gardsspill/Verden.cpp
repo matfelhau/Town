@@ -151,8 +151,8 @@ void ASkog::TegnTing(const Ting& T)
 	{
 		static const TCHAR* const Bilde[] = {TEXT("sted_bier"), TEXT("sted_vrak"), TEXT("sted_skute"), TEXT("sted_knokler"), TEXT("sted_kilde"), TEXT("sted_krystaller"), TEXT("sted_drivgods")}; static_assert(UE_ARRAY_COUNT(Bilde) == steder::SLAG);
 		const auto I = Bygd.steder.poster.find(T.mengde); if (I == Bygd.steder.poster.end()) break;
-		const steder::Slag Hva = I->second.sted.slag; Skyg(T.b * 0.8, 0.7 + 0.25 * T.h, 0.35f); P->Figur(Bilde[static_cast<int32>(Hva)], bV, Fot, S);
-		if (Hva == steder::Slag::Krystaller) { FStil G; const float Puls = static_cast<float>(0.5 + 0.12 * FMath::Sin(Tid * 1.3 + Fro)); G.Skala = FVector2D(1.3, 1.1); G.Tone = Farge(0x8a7cff, Puls * (Klokke(Bygd.tikk) > 1230.0 ? 1.0f : 0.4f)); P->Figur(TEXT("glod"), Fot - FVector2D(0, 36), G); } // lyser i mørket
+		const steder::Slag Hva = I->second.sted.slag; Skyg(T.b * 0.8, 0.7 + 0.25 * T.h, 0.35f); if (Hva == steder::Slag::Krystaller) S.Tone = FMath::Lerp(L, FLinearColor::White, 0.6f); P->Figur(Bilde[static_cast<int32>(Hva)], bV, Fot, S);
+		if (Hva == steder::Slag::Krystaller) { FStil G; const float Puls = static_cast<float>(0.5 + 0.12 * FMath::Sin(Tid * 1.3 + Fro)); G.Skala = FVector2D(1.9, 1.5); G.Tone = Farge(0xa89cff, Puls * (Klokke(Bygd.tikk) > 1230.0 ? 0.7f : 0.3f)); P->Figur(TEXT("glod"), Fot - FVector2D(0, 36), G); } // lyser i mørket
 		if (Hva == steder::Slag::Kilde) for (int32 K = 0; K < 5; ++K) { const double Q = FMath::Fmod(Tid * 0.22 + K * 0.2, 1.0); FStil G; G.Skala = FVector2D(0.35 + 0.35 * Q, 0.4 + 0.5 * Q); G.Tone = FLinearColor(1, 1, 1, static_cast<float>(0.5 * FMath::Sin(Q * UE_DOUBLE_PI))); P->Figur(TEXT("taake"), Fot + FVector2D((K * 2 % 5 - 2) * 13.0 + FMath::Sin(Tid * 0.7 + K) * 4.0, -26.0 - Q * 46.0), G); } // damp
 		break;
 	}

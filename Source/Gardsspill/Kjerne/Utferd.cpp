@@ -11,6 +11,7 @@ namespace gard
 {
 static const int UENDELIG = 1 << 29;
 constexpr int VEKK = 32;                // tikk mellom hver gang det ses etter steder rundt folk. De vekkes så langt unna at ingen rekker å gå forbi
+constexpr int LYSNING = 4;              // rader foran et sted uten trær og stein, for et tre er nesten fire rader høyt
 constexpr int ARBEID_LETE = 4500;       // å gå over et sjeldent sted, tre ganger så lenge som å se seg om
 
 static const char* Retning(int dx, int dy) { const int a = std::abs(dx), b = std::abs(dy); return 2 * a < b ? dy < 0 ? "north" : "south" : 2 * b < a ? dx < 0 ? "west" : "east" : dy < 0 ? dx < 0 ? "north-west" : "north-east" : dx < 0 ? "south-west" : "south-east"; }
@@ -46,7 +47,7 @@ void Bygd::SeSteder(Folk& f)
 	}
 }
 
-// Setter stedet på kartet, og rydder trærne på og rundt det. false når det ikke er plass, eller når det ville stengt en vei
+// Setter stedet på kartet i en lysning uten trær og stein, så det synes og går an å gå rundt. false når det ikke er plass, eller når det ville stengt en vei
 bool Bygd::SettSted(int nr)
 {
 	const auto& s = steder.poster.at(nr).sted; Ting t; t.slag = Slag::Sted; t.mengde = nr; steder::Storrelse(s.slag, t.b, t.h); t.x = s.x + (ramme / 2 - 1) * FELTB; t.y = s.y + (rammeH / 2 - 1) * FELTH;
@@ -57,15 +58,16 @@ bool Bygd::SettSted(int nr)
 	for (int y = t.y - 1; y < t.y + t.h; ++y) rundt.push_back(y * B + t.x + t.b);
 	for (int x = t.x + t.b; x >= t.x; --x) rundt.push_back((t.y + t.h) * B + x);
 	for (int y = t.y + t.h; y >= t.y; --y) rundt.push_back(y * B + t.x - 1);
-	const auto skog = [&](int r) { const Ting* q = Paa(r % B, r / B); return q && (q->slag == Slag::Tre || q->slag == Slag::Spire || q->slag == Slag::Plante); };
-	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (vann[r] || vad[r]) return false; if (skog(r)) bort.push_back(oppslag[r]); else if (oppslag[r]) return false; }
+	const auto skog = [&](int r) { const Ting* q = Paa(r % B, r / B); return q && (q->slag == Slag::Tre || q->slag == Slag::Berg || q->slag == Slag::Spire || q->slag == Slag::Plante); };
+	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (vann[r] || vad[r]) return false; if (oppslag[r] && !skog(r)) return false; }
 	int hull = 0; bool foran = false; // går det an å gå rundt, blir ingen stengt ute
 	for (size_t i = 0; i < rundt.size(); ++i)
 	{
 		const auto aapen = [&](int r) { const Ting* q = Paa(r % B, r / B); return !vann[r] && (!q || !Hindrer(q->slag) || skog(r)); }; const int r = rundt[i];
-		hull += !aapen(r) && aapen(rundt[(i + 1) % rundt.size()]); if (skog(r)) bort.push_back(oppslag[r]); foran |= aapen(r) && r / B == t.y + t.h && r % B >= t.x && r % B < t.x + t.b;
+		hull += !aapen(r) && aapen(rundt[(i + 1) % rundt.size()]); foran |= aapen(r) && r / B == t.y + t.h && r % B >= t.x && r % B < t.x + t.b;
 	}
 	if (hull > 1 || !foran) return false;
+	for (int y = t.y - 1; y < std::min(t.y + t.h + LYSNING, rammeH * FELTH); ++y) for (int x = std::max(0, t.x - 2); x < std::min(t.x + t.b + 2, ramme * FELTB); ++x) if (const int r = y * B + x; skog(r)) bort.push_back(oppslag[r]);
 	for (const int id : bort) TaBort(id);
 	SettInn(t); return true;
 }
