@@ -31,8 +31,8 @@ struct FYtelse
 		for (const FVerden& W : {FVerden{144, 102, 12, TEXT("9 felt")}, FVerden{432, 306, 30, TEXT("81 felt")}, FVerden{432, 306, 100, TEXT("81 felt")}})
 		{
 			S.Steg.Add([&S, W] {
-				S.Bygd = storbygd::Verden(W.B, W.H, W.B, W.H, W.Folk); S.Bygd.tikk = 500; S.Vis.Reset(); S.Fnugg.Reset(); S.Fall.Reset(); S.Skyggekart.Reset(); S.Skyggemal.Reset(); S.Start = 0.0; S.Rest = 0.0; S.Fart = 1; S.Sno = 0.0; S.Dagvist = S.Bygd.Dag(); S.Mus = FVector2D(S.Vindu.X * 0.5, 4);
-				for (auto& [Id, T] : S.Bygd.ting) if (T.slag == Slag::Baal) S.Kamera = S.Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * ASkog::R;
+				S.Bygd = storbygd::Verden(W.B, W.H, W.B, W.H, W.Folk); S.Bygd.tikk = 500; S.Vis.Reset(); S.Fnugg.Reset(); S.Fall.Reset(); S.Skygger.Tom(); S.Taaken.Tom(); S.Lysner.Reset(); S.FinnKjentland(); S.Start = 0.0; S.Rest = 0.0; S.Fart = 1; S.Sno = 0.0; S.Dagvist = S.Bygd.Dag(); S.Mus = FVector2D(S.Vindu.X * 0.5, 4);
+				S.Kamera = S.Kameramal = S.Hjem();
 				const double Forste = Tid([&S] { S.SeEtterEndringer(); }); const double Lagre = Tid([&S] { S.Bygd.Lagre(); });
 				UE_LOG(LogTemp, Display, TEXT("YTELSE VERDEN %s, %d folk, %d ting: lagre %.0f ms, første gang %.1f ms, minne %.0f MB"), W.Navn, W.Folk, static_cast<int32>(S.Bygd.ting.size()), Lagre, Forste, FPlatformMemory::GetStats().UsedPhysical / 1048576.0); return true; });
 			struct FUtsikt { const TCHAR* Navn; double Zoom; int32 Klokke; double Sno; };

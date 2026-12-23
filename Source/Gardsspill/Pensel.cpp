@@ -34,7 +34,8 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 
 bool UPensel::Start()
 {
-	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Bakkebilde = LesBilde(TEXT("bakke.png"), Grunn, 2);
+	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2); if (Taakebilde) { Taakebilde->AddressX = Taakebilde->AddressY = TA_Wrap; Taakebilde->UpdateResource(); }
+	const bool bBakke = Biter.Start(FPaths::ProjectContentDir() / TEXT("Bilder"));
 	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
 	for (const FString& L : Linjer)
 	{
@@ -44,7 +45,7 @@ bool UPensel::Start()
 		if (D[0].StartsWith(TEXT("#"))) Bokstaver[FMath::Clamp(FCString::Atoi(*D[0].Mid(1)), 0, 255)] = F;
 		else { Figurer.Add(D[0], F); if (D[0].EndsWith(TEXT("_v"))) Vinterfigurer.Add(D[0].LeftChop(2), F); }
 	}
-	return Arkbilde && Bakkebilde && Figurer.Num() > 50;
+	return Arkbilde && Taakebilde && bBakke && Figurer.Num() > 50;
 }
 
 const FFigur& UPensel::Finn(const FString& Navn) const
@@ -56,7 +57,7 @@ const FFigur& UPensel::Finn(const FString& Navn) const
 
 void UPensel::Ny(const FGeometry& Plass)
 {
-	Oppe.Punkter.Reset(); Oppe.Tall.Reset(); Nede.Punkter.Reset(); Nede.Tall.Reset();
+	Brukt = 0;
 	Vindu = FVector2D(Plass.GetLocalSize()); Flytting = Plass.GetAccumulatedRenderTransform();
 }
 
@@ -67,23 +68,69 @@ void UPensel::Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], 
 	B.Tall.Append({N, N + 1, N + 2, N, N + 2, N + 3});
 }
 
-void UPensel::Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys, bool bDekke)
+UPensel::FBunke& UPensel::Bunke(const FSlateBrush& Bilde)
 {
-	// et rutenett, så hver rute kan ha sitt eget lys
-	const FVector2D Halv = Vindu * 0.5 / Skala; constexpr double R = 32.0; const FFigur& Hvit = Finn(TEXT("hvit")); const FVector2f M = (Hvit.Hjorne + Hvit.Storrelse * 0.5f) / Arkmaal;
-	const int32 Nx = FMath::RoundToInt(Storrelse.X / R), Ny = FMath::RoundToInt(Storrelse.Y / R);
-	const int32 X0 = FMath::Clamp(FMath::FloorToInt((Midt.X - Halv.X - Hjorne.X) / R), 0, Nx), X1 = FMath::Clamp(FMath::CeilToInt((Midt.X + Halv.X - Hjorne.X) / R), 0, Nx);
-	const int32 Y0 = FMath::Clamp(FMath::FloorToInt((Midt.Y - Halv.Y - Hjorne.Y) / R), 0, Ny), Y1 = FMath::Clamp(FMath::CeilToInt((Midt.Y + Halv.Y - Hjorne.Y) / R), 0, Ny);
-	for (int32 Y = Y0; Y < Y1; ++Y) for (int32 X = X0; X < X1; ++X)
+	if (Brukt > 0 && Bunker[Brukt - 1]->Bilde == &Bilde) return *Bunker[Brukt - 1];
+	if (Brukt == Bunker.Num()) Bunker.Add(MakeUnique<FBunke>());
+	FBunke& B = *Bunker[Brukt++]; B.Bilde = &Bilde; B.Punkter.Reset(); B.Tall.Reset(); return B;
+}
+
+FIntRect UPensel::Synlig() const
+{
+	constexpr double R = 32.0; const FVector2D Halv = Vindu * 0.5 / Skala;
+	return FIntRect(FMath::FloorToInt32((Midt.X - Halv.X) / R), FMath::FloorToInt32((Midt.Y - Halv.Y) / R), FMath::CeilToInt32((Midt.X + Halv.X) / R), FMath::CeilToInt32((Midt.Y + Halv.Y) / R));
+}
+
+void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno)
+{
+	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty() || L.B < 1) return;
+	// lyset regnes ut én gang i hvert rutehjørne
+	const int32 Nx = S.Width() + 1, Ny = S.Height() + 1; Lysnett.SetNumUninitialized(Nx * Ny); for (int32 Y = 0; Y < Ny; ++Y) for (int32 X = 0; X < Nx; ++X) Lysnett[Y * Nx + X] = Lys((S.Min.X + X) * R, (S.Min.Y + Y) * R);
+	const auto Ned = [](int32 V) { return FMath::FloorToInt32(static_cast<double>(V) / N); }; const int32 X0 = Ned(S.Min.X), X1 = Ned(S.Max.X - 1), Y0 = Ned(S.Min.Y), Y1 = Ned(S.Max.Y - 1); Biter.Ny();
+	for (int32 V = Sno >= 1.0 ? 1 : 0; V < (Sno > 0.0 ? 2 : 1); ++V) for (int32 By = Y0; By <= Y1; ++By) for (int32 Bx = X0; Bx <= X1; ++Bx)
 	{
-		FVector2f P[4], U[4]; FColor C[4];
-		for (int32 I = 0; I < 4; ++I)
+		const FSlateBrush* Bilde = Biter.Bit(L, Bx, By, V > 0); if (!Bilde) continue;
+		FBunke& B = Bunke(*Bilde); FIntRect D(Bx * N, By * N, (Bx + 1) * N, (By + 1) * N); D.Clip(S); const SlateIndex Forst = B.Punkter.Num(); const int32 Mx = D.Width() + 1;
+		for (int32 Y = D.Min.Y; Y <= D.Max.Y; ++Y) for (int32 X = D.Min.X; X <= D.Max.X; ++X)
 		{
-			const int32 A = X + (I == 1 || I == 2), B = Y + (I > 1); const FVector2D V = Hjorne + FVector2D(A, B) * R;
-			P[I] = Pa(V); U[I] = bDekke ? M : FVector2f(static_cast<float>(A) / Nx, static_cast<float>(B) / Ny); C[I] = Lys(V.X, V.Y).GetClamped().ToFColor(false);
+			FLinearColor F = Lysnett[(Y - S.Min.Y) * Nx + X - S.Min.X]; if (V > 0 && Sno < 1.0) { const double U = FMath::Frac(FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453); F.A *= static_cast<float>(FMath::Clamp(Sno * 1.6 - U * 0.6, 0.0, 1.0)); } // snøen legger seg ujevnt
+			B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Pa(FVector2D(X, Y) * R), FVector2f(static_cast<float>(X - Bx * N) / N, static_cast<float>(Y - By * N) / N), FVector2f(1.0f, 1.0f), F.GetClamped().ToFColor(false)));
 		}
-		Kvad(bDekke ? Oppe : Nede, P, U, C);
+		for (int32 Y = 0; Y < D.Height(); ++Y) for (int32 X = 0; X < D.Width(); ++X) { const SlateIndex P = Forst + Y * Mx + X; B.Tall.Append({P, P + 1, P + Mx + 1, P, P + Mx + 1, P + Mx}); }
 	}
+	// én bit rett utenfor utsnittet lages på forhånd, så det ikke hakker når kameraet flytter seg
+	FIntRect Ut(FMath::Max(X0 - 1, Ned(Del.Min.X)), FMath::Max(Y0 - 1, Ned(Del.Min.Y)), FMath::Min(X1 + 1, Ned(Del.Max.X - 1)), FMath::Min(Y1 + 1, Ned(Del.Max.Y - 1)));
+	for (int32 By = Ut.Min.Y; By <= Ut.Max.Y; ++By) for (int32 Bx = Ut.Min.X; Bx <= Ut.Max.X; ++Bx) if (Bx < X0 || Bx > X1 || By < Y0 || By > Y1) Biter.Bit(L, Bx, By, Sno > 0.0, true);
+}
+
+void UPensel::Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys, double Drift)
+{
+	constexpr double R = 32.0; const FIntRect S = Synlig(); const int32 Nx = S.Width() + 1, Ny = S.Height() + 1; TArray<float, TInlineAllocator<4096>> D; D.SetNumUninitialized(Nx * Ny); bool bNoe = false;
+	for (int32 Y = 0; Y < Ny; ++Y) for (int32 X = 0; X < Nx; ++X) { const float T = Tett(S.Min.X + X, S.Min.Y + Y); D[Y * Nx + X] = T; bNoe |= T > 0.003f; }
+	if (!bNoe) return;
+	FBunke& B = Bunke(Taakepensel);
+	for (int32 Y = 0; Y + 1 < Ny; ++Y) for (int32 X = 0; X + 1 < Nx; ++X)
+	{
+		FVector2f P[4], U[4]; FColor C[4]; float Sum = 0.0f; for (int32 I = 0; I < 4; ++I) { const int32 A = X + (I == 1 || I == 2), E = Y + (I > 1); const FVector2D V(S.Min.X + A, S.Min.Y + E); FLinearColor F = Lys; F.A = D[E * Nx + A]; Sum += F.A; P[I] = Pa(V * R); U[I] = FVector2f(static_cast<float>((V.X + Drift) / 16.0), static_cast<float>(V.Y / 16.0)); C[I] = F.GetClamped().ToFColor(false); }
+		if (Sum > 0.003f) Kvad(B, P, U, C);
+	}
+}
+
+void UPensel::SettKart(const TArray<FColor>& Tall, int32 B, int32 H)
+{
+	if (!Kartbilde || Kartbilde->GetSizeX() != B || Kartbilde->GetSizeY() != H)
+	{
+		Kartbilde = UTexture2D::CreateTransient(B, H, PF_B8G8R8A8); if (!Kartbilde) return;
+		Kartbilde->SRGB = true; Kartbilde->Filter = TF_Nearest; Kartbilde->AddressX = Kartbilde->AddressY = TA_Clamp; Kartbilde->UpdateResource(); Kartpensel.SetResourceObject(Kartbilde); Kartpensel.DrawAs = ESlateBrushDrawType::Image; Kartpensel.ImageSize = FVector2D(B, H);
+	}
+	FColor* Data = static_cast<FColor*>(FMemory::Malloc(Tall.Num() * sizeof(FColor))); FMemory::Memcpy(Data, Tall.GetData(), Tall.Num() * sizeof(FColor));
+	Kartbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, B, H), B * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
+}
+
+void UPensel::Kart(FVector2D Hjorne, FVector2D S)
+{
+	if (!Kartbilde) return;
+	const FVector2f P[4] = {Pa(Hjorne), Pa(Hjorne + FVector2D(S.X, 0.0)), Pa(Hjorne + S), Pa(Hjorne + FVector2D(0.0, S.Y))}, U[4] = {FVector2f(0, 0), FVector2f(1, 0), FVector2f(1, 1), FVector2f(0, 1)}; const FColor C[4] = {FColor::White, FColor::White, FColor::White, FColor::White}; Kvad(Bunke(Kartpensel), P, U, C);
 }
 
 void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
@@ -100,14 +147,14 @@ void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
 		P[I] = Pa(Sted + FVector2D(X * Co - Y * Si, X * Si + Y * Co));
 		U[I] = (F.Hjorne + FVector2f((bHoyre != S.bSpeil ? 1.0f : 0.0f) * F.Storrelse.X, V * F.Storrelse.Y)) / Arkmaal;
 	}
-	Kvad(Oppe, P, U, C);
+	Kvad(Bunke(Ark), P, U, C);
 }
 
 void UPensel::Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone)
 {
 	static const FString Hvit(TEXT("hvit")); const FFigur& F = Finn(Hvit); const FVector2f M = (F.Hjorne + F.Storrelse * 0.5f) / Arkmaal;
 	const FVector2f P[4] = {Pa(Hjorne), Pa(Hjorne + FVector2D(Storrelse.X, 0.0)), Pa(Hjorne + Storrelse), Pa(Hjorne + FVector2D(0.0, Storrelse.Y))}, U[4] = {M, M, M, M};
-	const FColor K = Tone.GetClamped().ToFColor(false); const FColor C[4] = {K, K, K, K}; Kvad(Oppe, P, U, C);
+	const FColor K = Tone.GetClamped().ToFColor(false); const FColor C[4] = {K, K, K, K}; Kvad(Bunke(Ark), P, U, C);
 }
 
 void UPensel::Panel(FVector2D H, FVector2D S, const FLinearColor& Tone, double Lofting)
@@ -121,7 +168,7 @@ void UPensel::Panel(FVector2D H, FVector2D S, const FLinearColor& Tone, double L
 		for (int32 J = 0; J < 3; ++J) for (int32 I = 0; I < 3; ++I)
 		{
 			FVector2f P[4], U[4]; for (int32 N = 0; N < 4; ++N) { const int32 A = I + (N == 1 || N == 2), B = J + (N > 1); P[N] = Pa(O + FVector2D(X[A], Y[B])); U[N] = (F.Hjorne + FVector2f(Q[A], Q[B])) / Arkmaal; }
-			Kvad(Oppe, P, U, C);
+			Kvad(Bunke(Ark), P, U, C);
 		}
 	};
 	if (Lofting > 0.0) Tegn(H + FVector2D(0.0, Lofting), FLinearColor(0.02f, 0.02f, 0.06f, 0.55f * Tone.A));
@@ -149,10 +196,5 @@ void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone
 
 void UPensel::Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag)
 {
-	const auto Legg = [&](FBunke& B, const FSlateBrush& P)
-	{
-		if (B.Tall.IsEmpty()) return;
-		FSlateDrawElement::MakeCustomVerts(Ut, ++Lag, FSlateApplication::Get().GetRenderer()->GetResourceHandle(P), B.Punkter, B.Tall, nullptr, 0, 0);
-	};
-	Legg(Nede, Grunn); Legg(Oppe, Ark);
+	for (int32 I = 0; I < Brukt; ++I) if (const FBunke& B = *Bunker[I]; !B.Tall.IsEmpty()) FSlateDrawElement::MakeCustomVerts(Ut, ++Lag, FSlateApplication::Get().GetRenderer()->GetResourceHandle(*B.Bilde), B.Punkter, B.Tall, nullptr, 0, 0);
 }

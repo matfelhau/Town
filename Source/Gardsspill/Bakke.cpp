@@ -1,0 +1,104 @@
+#include "Bakke.h"
+
+#include "Async/ParallelFor.h"
+#include "Engine/Texture2D.h"
+#include "Hash/CityHash.h"
+#include "ImageCore.h"
+#include "ImageUtils.h"
+
+namespace
+{
+constexpr int32 N = FBakke::PIKSLER, RUTE = N / FBakke::RUTER; // piksler i en bit og i en rute
+constexpr int32 VANN = FBakke::ARTER - 1;
+
+double Tall(int32 X, int32 Y, uint32 Fro) { uint32 H = static_cast<uint32>(X) * 374761393u + static_cast<uint32>(Y) * 668265263u + Fro * 2246822519u; H = (H ^ (H >> 13)) * 1274126177u; return ((H ^ (H >> 16)) & 0xffffff) / 16777216.0; }
+double Stoy(double X, double Y, uint32 Fro)
+{
+	const int32 A = FMath::FloorToInt32(X), B = FMath::FloorToInt32(Y); const double U = X - A, V = Y - B, I = U * U * (3 - 2 * U), J = V * V * (3 - 2 * V);
+	return (Tall(A, B, Fro) * (1 - I) + Tall(A + 1, B, Fro) * I) * (1 - J) + (Tall(A, B + 1, Fro) * (1 - I) + Tall(A + 1, B + 1, Fro) * I) * J;
+}
+// X og Y er i ruter på hele kartet, så mønsteret går i ett fra bit til bit
+double Fbm(double X, double Y, uint32 Fro, double Tett) { X *= Tett; Y *= Tett; return Stoy(X, Y, Fro) * 0.55 + Stoy(X * 2, Y * 2, Fro + 1) * 0.3 + Stoy(X * 4, Y * 4, Fro + 2) * 0.15; }
+FColor Bland(FColor A, FColor B, double T) { const auto En = [T](uint8 P, uint8 Q) { return static_cast<uint8>(P + (Q - P) * T); }; return FColor(En(A.R, B.R), En(A.G, B.G), En(A.B, B.B)); }
+}
+
+bool FBakke::Start(const FString& Mappe)
+{
+	static const TCHAR* Navn[ARTER] = {TEXT("skog"), TEXT("eng"), TEXT("fjell"), TEXT("myr"), TEXT("lauvskog"), TEXT("kyst"), TEXT("tundra"), TEXT("blomst"), TEXT("kloft"), TEXT("aske"), TEXT("kjempe"), TEXT("vann")}; // samme rekkefølge som Biom
+	bool bAlle = true;
+	for (int32 V = 0; V < 2; ++V) for (int32 I = 0; I < ARTER; ++I)
+	{
+		const FString Fil = Mappe / FString::Printf(TEXT("bakke_%s%s.png"), Navn[I], V ? TEXT("_v") : TEXT("")); FImage B;
+		if (!FImageUtils::LoadImage(*Fil, B) || B.SizeX != N || B.SizeY != N) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Fil); Kilde[V][I].Init(FColor(47, 132, 80), N * N); Middel[V][I] = FColor(47, 132, 80); bAlle = false; continue; }
+		B.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); Kilde[V][I] = TArray<FColor>(B.AsBGRA8().GetData(), N * N);
+		uint64 R = 0, G = 0, Bl = 0; for (const FColor& F : Kilde[V][I]) { R += F.R; G += F.G; Bl += F.B; } Middel[V][I] = FColor(static_cast<uint8>(R / (N * N)), static_cast<uint8>(G / (N * N)), static_cast<uint8>(Bl / (N * N)));
+	}
+	return bAlle;
+}
+
+const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter, bool bVent)
+{
+	// utsnittet av reglene under biten. Utenfor kartet fortsetter det som ligger ytterst
+	FUtsnitt U; for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X)
+	{
+		const int32 Rute = FMath::Clamp(By * RUTER - RAND + Y, 0, L.H - 1) * L.B + FMath::Clamp(Bx * RUTER - RAND + X, 0, L.B - 1), I = Y * SIDE + X;
+		U.Vad[I] = L.Vad[Rute] != 0; U.Vann[I] = L.Vann[Rute] != 0 || U.Vad[I]; U.Biom[I] = FMath::Min<uint8>(L.Biom[Rute], VANN - 1);
+	}
+	// merket sier om landet er det samme som sist, så nytt land og en ny bygd alltid gir ny bakke
+	const uint64 Merke = CityHash64(reinterpret_cast<const char*>(&U), sizeof(U)); const FIntVector Plass(Bx, By, bVinter); TUniquePtr<FBit>* Fant = Biter.Find(Plass);
+	if (Fant && (*Fant)->Merke == Merke) { (*Fant)->Brukt = Bildenr; return &(*Fant)->Pensel; }
+	if (bVent && Laget > 0) return nullptr;
+	++Laget; TUniquePtr<FBit> Ny; if (Fant) Ny = MoveTemp(*Fant);
+	else if (Biter.Num() >= MAKS)
+	{
+		// den som ikke har vært i bruk på lengst, blir til den nye
+		const FIntVector* Eldst = nullptr; uint32 Alder = 0; for (const auto& [K, B] : Biter) if (Bildenr - B->Brukt > Alder) { Alder = Bildenr - B->Brukt; Eldst = &K; }
+		if (Eldst) { const FIntVector K = *Eldst; Ny = MoveTemp(Biter[K]); Biter.Remove(K); }
+	}
+	if (!Ny)
+	{
+		Ny = MakeUnique<FBit>(); UTexture2D* T = UTexture2D::CreateTransient(N, N, PF_B8G8R8A8); if (!T) return nullptr;
+		T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); Ny->Bilde.Reset(T); Ny->Pensel.SetResourceObject(T); Ny->Pensel.DrawAs = ESlateBrushDrawType::Image; Ny->Pensel.ImageSize = FVector2D(N, N);
+	}
+	FColor* Data = static_cast<FColor*>(FMemory::Malloc(N * N * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data);
+	Ny->Bilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, N, N), N * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
+	Ny->Merke = Merke; Ny->Brukt = Bildenr; return &Biter.Add(Plass, MoveTemp(Ny))->Pensel;
+}
+
+// Setter sammen en bit. Alt på land går i ruter på 2 x 2 piksler, som i bakke.js. Vannet er finere
+void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* Ut) const
+{
+	bool bVaat = false, bEtt = true; for (int32 I = 0; I < SIDE * SIDE; ++I) { bVaat |= U.Vann[I] != 0; bEtt &= U.Biom[I] == U.Biom[0]; }
+	const TArray<FColor>* K = Kilde[bVinter]; if (bEtt && !bVaat) { FMemory::Memcpy(Ut, K[U.Biom[0]].GetData(), N * N * sizeof(FColor)); return; }
+	static const FColor Strand[] = {FColor(0x7f, 0x57, 0x3a), FColor(0x9a, 0x6f, 0x4a), FColor(0xb4, 0x87, 0x5a), FColor(0xca, 0xa2, 0x70)}, Snostrand[] = {FColor(0xa1, 0xbe, 0xdf), FColor(0xb2, 0xcc, 0xe6), FColor(0xc4, 0xda, 0xee)}, Stein[] = {FColor(0x4b, 0x51, 0x60), FColor(0x80, 0x88, 0x93), FColor(0xa3, 0xab, 0xae)};
+	// mellom midten av fire ruter, fra 0 til 1. A og B er ruter regnet fra hjørnet av utsnittet
+	const auto Myk = [](const uint8* F, double A, double B) { A = FMath::Clamp(A - 0.5, 0.0, SIDE - 1.001); B = FMath::Clamp(B - 0.5, 0.0, SIDE - 1.001); const int32 I = static_cast<int32>(A), J = static_cast<int32>(B); const double X = A - I, Y = B - J; const uint8* Q = F + J * SIDE + I; return (Q[0] * (1 - X) + Q[1] * X) * (1 - Y) + (Q[SIDE] * (1 - X) + Q[SIDE + 1] * X) * Y; };
+	ParallelFor(N / 2, [&](int32 J)
+	{
+		for (int32 I = 0; I < N / 2; ++I)
+		{
+			const double A = (I + 0.5) * 2 / RUTE, B = (J + 0.5) * 2 / RUTE, X = Bx * RUTER + A, Y = By * RUTER + B; const int32 Px = Bx * (N / 2) + I, Py = By * (N / 2) + J; const double Dryss = Tall(Px, Py, 9);
+			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; int32 Art = VANN; bool bFast = false; FColor F;
+			if (V < 0.5)
+			{
+				if (V > 0.46) { bFast = true; F = bVinter ? FColor(0xd4, 0xeb, 0xf2) : FColor(0x5f, 0xb3, 0xc4); } // skum langs bredden
+				else if (V > 0.18 + 0.06 * (Dryss - 0.5)) { bFast = true; const int32 T = FMath::FloorToInt32((V - 0.18) / 0.28 * 2.2 + Dryss * 1.3); F = bVinter ? Snostrand[FMath::Clamp(T, 0, 2)] : Strand[FMath::Clamp(T, 0, 3)]; }
+				else if (bEtt) Art = U.Biom[0];
+				else
+				{
+					// grensen bølger, og de siste pikslene drysses
+					const double D = (Dryss - 0.5) * 0.7, Bx1 = (Fbm(X, Y, 201, 0.4) - 0.5) * 4.0 + (Fbm(X, Y, 205, 1.5) - 0.5) * 1.6 + D, By1 = (Fbm(X, Y, 221, 0.4) - 0.5) * 4.0 + (Fbm(X, Y, 225, 1.5) - 0.5) * 1.6 - D;
+					Art = U.Biom[FMath::Clamp(FMath::FloorToInt32(B + By1) + RAND, 0, SIDE - 1) * SIDE + FMath::Clamp(FMath::FloorToInt32(A + Bx1) + RAND, 0, SIDE - 1)];
+				}
+			}
+			const double G = Art == VANN && !bFast ? Myk(U.Vad, A + RAND, B + RAND) + (Fbm(X, Y, 231, 1.2) - 0.5) * 0.3 : 0.0; double Grunt = 0.0;
+			if (G > 0.3)
+			{
+				// vadested: vannet blir grunt i tre trinn, med steiner å gå på
+				Grunt = FMath::Clamp(FMath::FloorToInt32((G - 0.3) * 6.0 + Dryss) / 3.0, 0.0, 1.0) * 0.62; const int32 Sx = FMath::FloorToInt32(X * 1.4), Sy = FMath::FloorToInt32(Y * 1.8);
+				if (G > 0.5) { const double Dx = X * 1.4 - Sx - 0.3 - 0.4 * Tall(Sx, Sy, 31), Dy = Y * 1.8 - Sy - 0.35 - 0.3 * Tall(Sx, Sy, 32), Str = 0.2 + 0.14 * Tall(Sx, Sy, 33), E = FMath::Sqrt(Dx * Dx + Dy * Dy) / Str; if (Tall(Sx, Sy, 34) < 0.72 && E < 1.0) { bFast = true; F = E > 0.78 || Dy > Str * 0.55 ? Stein[0] : Dy < -Str * 0.2 ? Stein[2] : Stein[1]; if (bVinter && E <= 0.78 && Dy < Str * 0.3) F = FColor(0xea, 0xf4, 0xfa); } }
+			}
+			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * N + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Bland(K[VANN][P], bVinter ? Snostrand[1] : FColor(0x9a, 0xb4, 0x92), Grunt) : K[Art][P]; Ut[P].A = 255; }
+		}
+	});
+}

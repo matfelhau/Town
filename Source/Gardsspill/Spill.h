@@ -97,10 +97,19 @@ private:
 	int32 VerktoyUnder(FVector2D Skjerm) const;
 	int32 KnappUnder(FVector2D Skjerm) const;
 	FIntPoint Byggested(gard::Slag S, FVector2D Skjerm) const;
+	FLinearColor Dagslyset() const; // fargen på lyset nå, uten skygge og lamper
 	FLinearColor Lys(double X, double Y) const; // dagslys, skygge under trærne og skinn fra bål og vinduer
 	double Skygge(double X, double Y) const;
 	void Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fart, double Tyngde);
-	void TegnTre(FVector2D Fot, int32 Fro, double Rist, double Vinkel, float Dekning, bool bSkygge);
+	void TegnTre(FVector2D Fot, int32 Fro, gard::Biom Biom, double Rist, double Vinkel, float Dekning, bool bSkygge);
+	static FVector2D Tremaal(gard::Biom Biom, int32 Fro); // hvor bredt og høyt treet er, regnet i vanlige trær
+	// Kartet kan være stort og ukjent, så skjermen spør bare om rutene den viser
+	bool Ukjent(int32 X, int32 Y) const { return bUkjent && !Bygd.Kjent(X, Y); }
+	void FinnKjentland(); void UtvidKjentland(); // området kameraet kan se
+	FVector2D Hjem() const; // midten av bygda: bålet
+	void TegnTaake(double Dt);
+	// Oversiktskartet, se Oversikt.cpp
+	void Aapnekart(bool bAapen); void LagKartbilde(); void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
@@ -131,10 +140,18 @@ private:
 	TMap<int32, FVis> Vis;
 	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
 	TArray<FVector2D> Synlige; TSet<int32> Arbeid; // regnes ut i hvert bilde: folk nær utsnittet, og tingene det arbeides på
-	TSet<int32> Lysner; // rutene der skyggen ennå ikke er kommet dit den skal
+	/** Et tall per rute, men bare for rutene som nylig har vært i bruk. Ruter 256 fra hverandre deler plass, og så langt ser ingen. */
+	struct FVindu
+	{
+		static constexpr int32 N = 256; TArray<int32> Rute; TArray<float> Naa, Mal;
+		void Tom() { Rute.Init(-1, N * N); Naa.SetNumZeroed(N * N); Mal.SetNumZeroed(N * N); }
+		static int32 Plass(int32 X, int32 Y) { return (Y & (N - 1)) * N + (X & (N - 1)); }
+	};
+	mutable FVindu Skygger; FVindu Taaken; TSet<int32> Lysner; // plassene der skyggen ennå ikke er kommet dit den skal
+	FIntRect Kjentland; bool bUkjent = false; // ruter. bUkjent: det finnes land ingen har sett
+	bool bKart = false; double Karttid = 0.0; FLinearColor Daglys = FLinearColor::White; double Sisttegnet = 0.0;
 	TArray<FBoble> Bobler; TSet<FString> Brukt; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten
-	TArray<float> Skyggekart, Skyggemal;
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;

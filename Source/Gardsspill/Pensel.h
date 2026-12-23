@@ -5,6 +5,8 @@
 #include "Styling/SlateBrush.h"
 #include "UObject/Object.h"
 
+#include "Bakke.h"
+
 #include "Pensel.generated.h"
 
 class FSlateWindowElementList;
@@ -35,8 +37,15 @@ public:
 	void Ny(const FGeometry& Plass);
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
-	/** bDekke: en ensfarget hinne over bakken i stedet for bildet, for eksempel snø. Må tegnes før alt annet. */
-	void Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys, bool bDekke = false);
+	/** Bakken i utsnittet, men aldri utenfor Del, som er i ruter. Sno er fra 0 til 1. Må tegnes før alt annet. */
+	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno);
+	/** Tåken over det ukjente. Tett gir hvor tett den er i hvert rutehjørne, fra 0 til 1. Det som tegnes etterpå, ligger over den. */
+	void Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys, double Drift);
+	/** Et bilde laget i farten, for eksempel oversiktskartet. Tall skal ha B * H farger. */
+	void SettKart(const TArray<FColor>& Tall, int32 B, int32 H);
+	void Kart(FVector2D Hjorne, FVector2D Storrelse);
+	const FBakke& Grunnen() const { return Biter; }
+	FIntRect Synlig() const; // rutehjørnene i utsnittet
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
 	void Figur(const TCHAR* Navn, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn), Sted, Stil); }
 	void Figur(const TCHAR* Navn, bool bVinter, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn, bVinter), Sted, Stil); }
@@ -52,17 +61,20 @@ public:
 	FVector2D Vindu = FVector2D(1280.0, 720.0);
 
 private:
-	struct FBunke { TArray<FSlateVertex> Punkter; TArray<SlateIndex> Tall; };
+	struct FBunke { const FSlateBrush* Bilde = nullptr; TArray<FSlateVertex> Punkter; TArray<SlateIndex> Tall; };
+	FBunke& Bunke(const FSlateBrush& Bilde); // alt med samme bilde etter hverandre går i samme kall
 	void Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4]);
 	FVector2f Pa(FVector2D V) const { return FVector2f((V - Midt) * Skala + Vindu * 0.5); }
 
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
-	UPROPERTY(Transient) TObjectPtr<UTexture2D> Bakkebilde;
-	FSlateBrush Ark, Grunn;
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> Taakebilde;
+	UPROPERTY(Transient) TObjectPtr<UTexture2D> Kartbilde;
+	FSlateBrush Ark, Taakepensel, Kartpensel; FBakke Biter;
 	FVector2f Arkmaal = FVector2f(2048.0f, 2048.0f); // størrelsen på ark.png, lest fra bildet
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
-	FBunke Oppe, Nede;
+	TArray<TUniquePtr<FBunke>> Bunker; int32 Brukt = 0; // i den rekkefølgen de skal tegnes. De tas vare på, så minnet brukes om igjen
+	TArray<FLinearColor> Lysnett;
 	FSlateRenderTransform Flytting;
 	FVector2D Midt = FVector2D::ZeroVector;
 	double Skala = 1.0;
