@@ -215,7 +215,7 @@ void ASkog::Oppdater(double Dt)
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
 	for (auto I = Lysner.CreateIterator(); I; ++I) { float& S = Skyggekart[*I]; S += (Skyggemal[*I] - S) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt)); if (FMath::Abs(Skyggemal[*I] - S) < 0.001f) { S = Skyggemal[*I]; I.RemoveCurrent(); } }
-	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
+	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Klokke(Bygd.tikk) - 1200.0) / 200.0, 0.0, 1.0);
 	for (const Slag Hva : {Slag::Baal, Slag::Hus}) for (const int Id : Bygd.Alle(Hva))
 	{
 		const Ting& T = Bygd.ting.at(Id);
