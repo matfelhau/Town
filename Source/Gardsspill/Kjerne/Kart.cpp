@@ -299,9 +299,9 @@ struct Kartlager : Grunnlag
 		for (int b = -2; b <= 2; ++b) for (int a = -3; a <= 3; ++a) if (Slump(100) < 85 - 9 * (a * a + 2 * b * b)) Berg(bx + a, by + b);
 		Luft();
 	}
-	void Luft() // tar bort berg som ligger inntil hverandre, i tilfeldig rekkefølge (annenhver rute litt før, så det blir plass til flere), men aldri de tre ved bålet. Så ryddes trærne rundt dem som er igjen
+	void Luft() // tar bort berg som ligger inntil hverandre, i tilfeldig rekkefølge, men aldri de tre ved bålet. Så ryddes trærne rundt dem som er igjen
 	{
-		std::vector<std::pair<uint32_t, int>> berg; for (int r = 0; r < B * H; ++r) if (stein[r]) berg.push_back({k.Lysning(r % B, r / B) ? 0 : 1 + (Hakk(r % B, r / B, 260) >> 4) % 1000 + ((r % B + r / B) & 1) * 500, r});
+		std::vector<std::pair<uint32_t, int>> berg; for (int r = 0; r < B * H; ++r) if (stein[r]) berg.push_back({k.Lysning(r % B, r / B) ? 0 : 1 + (Hakk(r % B, r / B, 260) >> 4) % 1000, r});
 		std::sort(berg.begin(), berg.end()); std::fill(stein.begin(), stein.end(), uint8_t(0));
 		for (auto [kast, r] : berg) { bool ved = false; for (int j = 0; j < 4; ++j) { const int x = r % B + KDX[j], y = r / B + KDY[j]; ved |= Inne(x, y) && stein[y * B + x]; } stein[r] = !ved; }
 		// lufta skal ikke tømme fjellet: er det igjen lite stein, vokser knausene på skrå til det holder
@@ -534,7 +534,7 @@ struct Feltlager : Grunnlag
 		}
 		// luft: av berg som ligger inntil hverandre, blir det som vinner over alle naboene. Bergene i startområdet ligger fast
 		for (const Punkt& p : start.berg) if (const int x = p.x - x0 + RM, y = p.y - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) bergher[size_t(y) * UB + x] = 1;
-		const auto kast = [&](int x, int y) { const int u = x0 - RM + x, v = y0 - RM + y; return Terning(u, v, 260, 1000) + ((u + v) & 1) * 500; };
+		const auto kast = [&](int x, int y) { const int u = x0 - RM + x, v = y0 - RM + y; return Terning(u, v, 260, 1 << 20); };
 		const auto staar = [&](int x, int y)
 		{
 			if (!bergher[size_t(y) * UB + x]) return false;

@@ -10,8 +10,6 @@ inline FLinearColor Farge(uint32 F, float A = 1.0f) { return UPensel::Farge(F, A
 inline FLinearColor Gang(const FLinearColor& A, const FLinearColor& B) { return FLinearColor(A.R * B.R, A.G * B.G, A.B * B.B, A.A * B.A); }
 inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
 constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
-inline const gard::Slag Verktoy[] = {gard::Slag::Aaker, gard::Slag::Lager, gard::Slag::Hus}; // knappene nederst til høyre
-inline const TCHAR* const Verktoynavn[] = {TEXT("Field"), TEXT("Storage"), TEXT("House")};
 inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4")};
 
 // Gruppene har samme farge overalt. En gruppe uten jobber vises ikke
@@ -35,6 +33,18 @@ inline const FYrke Yrker[] =
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
+
+// Byggemenyen. En ny bygning er én linje i Byggverk, og en fane vises når den har minst én bygning. Prisen kommer fra Bygd::Pris
+struct FByggfane { const TCHAR* Navn; const TCHAR* Ikon; uint32 Farge; };
+enum EByggfane : int32 { BOLIGER, MATBYGG, LAGRE, VERKSTEDER, VAKTBYGG };
+inline const FByggfane Byggfaner[] = {{TEXT("Homes"), TEXT("hus"), 0xf0786a}, {TEXT("Food"), TEXT("v_kal"), 0x3fbf7a}, {TEXT("Storage"), TEXT("lager"), 0xe0833a}, {TEXT("Crafts"), TEXT("ambolt"), 0xc76bd0}, {TEXT("Safety"), TEXT("t_vinter"), 0x4da6ee}}; // Safety trenger et eget ikon før den første bygningen kommer dit
+struct FByggverk { gard::Slag Slag; int32 Fane; const TCHAR* Navn; const TCHAR* Ikon; const TCHAR* Nytte; }; // uten ikon tegnes et jorde
+inline const FByggverk Byggverk[] =
+{
+	{gard::Slag::Hus, BOLIGER, TEXT("House"), TEXT("hus"), TEXT("Beds for a family, warm in winter")},
+	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
+	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
+};
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 constexpr double Startlengde = 15.0;
 // Tiden på dagen, uansett hvor lang dagen er: 0 om morgenen, 1400 når natten kommer og 1800 når den er over

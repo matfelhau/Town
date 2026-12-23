@@ -1027,7 +1027,7 @@ void Bygd::Luft()
 		Ting* til = nullptr; for (const int r : {t.y * B + t.x - B, t.y * B + t.x + B, t.x ? t.y * B + t.x - 1 : -1, t.x + 1 < B ? t.y * B + t.x + 1 : -1}) if (const auto i = berg.find(r); i != berg.end() && (!til || i->second->mengde < til->mengde)) til = i->second;
 		if (til) { til->mengde += t.mengde; bort.push_back(id); } else berg[t.y * B + t.x] = &t;
 	}
-	for (auto& [id, t] : ting) if (t.slag == Slag::Tre || t.slag == Slag::Spire)
+	for (auto& [id, t] : ting) if (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante)
 	{
 		bool ved = false; for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) ved |= ForNaer(a, b) && t.x >= a && t.x - a < B && berg.count((t.y - b) * B + t.x - a);
 		if (ved) bort.push_back(id);
