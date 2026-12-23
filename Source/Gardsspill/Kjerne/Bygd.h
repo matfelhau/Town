@@ -27,7 +27,7 @@ struct Ting
 	int id = 0; Slag slag = Slag::Tre; int x = 0, y = 0, b = 1, h = 1;
 	int varer[VARER] = {};
 	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante har vokst
-	int arbeid = 0;      // arbeid igjen på en tomt
+	int arbeid = 0;      // arbeid igjen på en tomt, eller på noe som ble forlatt halvferdig (0: ikke påbegynt)
 	int saadd = 0, vaat = 0;
 	int varme = 0;       // tikk til veden som brenner her, er brent ned
 	Slag blir = Slag::Hus;
@@ -54,6 +54,7 @@ struct Folk
 	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
 	bool kald() const { return kulde > 0 || frost > 0; }
 	std::string figur; bool kvinne = false, gammel = false, barn = false; // figur er navnet på bildet, og aldri tom
+	int kast = 0;                   // arbeid igjen på et fiskekast som ble avbrutt
 	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
 	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
@@ -151,6 +152,7 @@ private:
 	int Ledig(const Ting& lager, int vare, const Folk& f) const;
 	int Plass(const Folk& f, int vare) const;  // plass til varen i lagre f kan nå, etter det andre allerede har planlagt
 	int Mangler(const Ting& tomt, int vare, const Folk& f) const;
+	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
 	bool Skritt(Folk& f, int rett, int skraa); void HaFri(Folk& f); int Leie(const Ting& baal, const Folk& f) const;
