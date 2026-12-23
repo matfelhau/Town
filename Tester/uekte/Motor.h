@@ -85,7 +85,7 @@ class FMemoryReader : public FArchive { public: explicit FMemoryReader(const TAr
 #include "CoreMinimal.h"
 extern uint32 GRenderThreadTime; extern uint32 GGameThreadTime; extern uint32 GRHIThreadTime;
 //@ RHIStats.h
-#include "CoreMinimal.h"
+#include "DynamicRHI.h"
 extern int32 GNumDrawCallsRHI[1]; extern int32 GNumPrimitivesDrawnRHI[1];
 //@ DynamicRHI.h
 #include "CoreMinimal.h"
@@ -109,12 +109,14 @@ struct FImageUtils { static bool LoadImage(const TCHAR* F, FImage& Ut); static b
 #include "UObject/Object.h"
 enum TextureFilter { TF_Nearest, TF_Bilinear, TF_Trilinear, TF_Default }; enum TextureAddress { TA_Wrap, TA_Clamp, TA_Mirror }; enum EPixelFormat : uint8 { PF_Unknown, PF_B8G8R8A8, PF_G8 };
 struct FUpdateTextureRegion2D { uint32 DestX, DestY; int32 SrcX, SrcY; uint32 Width, Height; FUpdateTextureRegion2D() {} FUpdateTextureRegion2D(uint32 Dx, uint32 Dy, int32 Sx, int32 Sy, uint32 B, uint32 H) : DestX(Dx), DestY(Dy), SrcX(Sx), SrcY(Sy), Width(B), Height(H) {} };
+enum { LOCK_READ_ONLY = 1, LOCK_READ_WRITE = 2 }; struct FByteBulkData { void* Lock(uint32 F); void Unlock(); }; struct FTexture2DMipMap { FByteBulkData BulkData; int32 SizeX, SizeY; };
+struct FTexturePlatformData { TArray64<FTexture2DMipMap> Mips; };
 class UTexture : public UObject { public: uint8 SRGB : 1; uint8 NeverStream : 1; TextureFilter Filter; virtual void UpdateResource(); static UClass* StaticClass(); };
-class UTexture2D : public UTexture { public: TextureAddress AddressX, AddressY; static UTexture2D* CreateTransient(int32 B, int32 H, EPixelFormat F = PF_B8G8R8A8, const FName Navn = NAME_None); int32 GetSizeX() const; int32 GetSizeY() const; void UpdateTextureRegions(int32 Nivaa, uint32 Antall, const FUpdateTextureRegion2D* R, uint32 Radlengde, uint32 Bildepunkt, uint8* D, TFunction<void(uint8*, const FUpdateTextureRegion2D*)> Rydd = [](uint8*, const FUpdateTextureRegion2D*) {}); static UClass* StaticClass(); };
+class UTexture2D : public UTexture { public: TextureAddress AddressX, AddressY; static UTexture2D* CreateTransient(int32 B, int32 H, EPixelFormat F = PF_B8G8R8A8, const FName Navn = NAME_None); FTexturePlatformData* GetPlatformData(); int32 GetSizeX() const; int32 GetSizeY() const; void UpdateTextureRegions(int32 Nivaa, uint32 Antall, const FUpdateTextureRegion2D* R, uint32 Radlengde, uint32 Bildepunkt, uint8* D, TFunction<void(uint8*, const FUpdateTextureRegion2D*)> Rydd = [](uint8*, const FUpdateTextureRegion2D*) {}); static UClass* StaticClass(); };
 //@ Styling/SlateBrush.h
 #include "UObject/Object.h"
 namespace ESlateBrushDrawType { enum Type { NoDrawType, Box, Border, Image, RoundedBox }; }
-struct FDeprecateSlateVector2D : FVector2f { using FVector2f::FVector2f; FDeprecateSlateVector2D() {} FDeprecateSlateVector2D(const FVector2D& V) : FVector2f(float(V.X), float(V.Y)) {} FDeprecateSlateVector2D(const FVector2f& V) : FVector2f(V) {} operator FVector2D() const { return FVector2D(X, Y); } };
+struct FDeprecateSlateVector2D : FVector2f { using TVector2<float>::TVector2; FDeprecateSlateVector2D() {} FDeprecateSlateVector2D(const FVector2D& V) : FVector2f(float(V.X), float(V.Y)) {} FDeprecateSlateVector2D(const FVector2f& V) : FVector2f(V) {} operator FVector2D() const { return FVector2D(X, Y); } };
 struct FSlateBrush { ESlateBrushDrawType::Type DrawAs = ESlateBrushDrawType::Image; FDeprecateSlateVector2D ImageSize; void SetResourceObject(UObject* O); UObject* GetResourceObject() const; };
 //@ Rendering/RenderingCommon.h
 #include "Styling/SlateBrush.h"
@@ -134,10 +136,11 @@ struct FSlateDrawElement { static void MakeCustomVerts(FSlateWindowElementList& 
 //@ Widgets/SWidget.h
 #include "Rendering/DrawElements.h"
 #include "Styling/SlateBrush.h"
+struct EVisibility { static const EVisibility Visible, Collapsed, Hidden, HitTestInvisible, SelfHitTestInvisible; };
 class SWidget : public std::enable_shared_from_this<SWidget>
 {
 public:
-	virtual ~SWidget() {} virtual int32 OnPaint(const FPaintArgs& A, const FGeometry& G, const FSlateRect& R, FSlateWindowElementList& Ut, int32 Lag, const FWidgetStyle& S, bool bPaa) const = 0; virtual FVector2D ComputeDesiredSize(float Skala) const = 0; void SetCanTick(bool b); void SetVisibility(int32 V);
+	virtual ~SWidget() {} virtual int32 OnPaint(const FPaintArgs& A, const FGeometry& G, const FSlateRect& R, FSlateWindowElementList& Ut, int32 Lag, const FWidgetStyle& S, bool bPaa) const = 0; virtual FVector2D ComputeDesiredSize(float Skala) const = 0; void SetCanTick(bool b); void SetVisibility(EVisibility V); void ForceVolatile(bool b);
 };
 // SNew(Klasse).Navn(verdi): FArguments har én funksjon for hvert argument
 #define SLATE_BEGIN_ARGS(Klasse) public: struct FArguments { using WidgetArgsType = FArguments; FArguments()
@@ -197,7 +200,7 @@ class UMaterialInterface : public UObject { public: static UClass* StaticClass()
 #include "Components/SceneComponent.h"
 class UMaterialInterface;
 struct FProcMeshTangent { FVector TangentX; bool bFlipTangentY; FProcMeshTangent() : bFlipTangentY(false) {} FProcMeshTangent(FVector T, bool b) : TangentX(T), bFlipTangentY(b) {} };
-class UProceduralMeshComponent : public USceneComponent { public: bool bUseAsyncCooking; void CreateMeshSection(int32 Nr, const TArray<FVector>& P, const TArray<int32>& T, const TArray<FVector>& N, const TArray<FVector2D>& Uv, const TArray<FColor>& F, const TArray<FProcMeshTangent>& Ta, bool bKollisjon); void SetMaterial(int32 Nr, UMaterialInterface* M); static UClass* StaticClass(); };
+class UProceduralMeshComponent : public USceneComponent { public: bool bUseAsyncCooking; void CreateMeshSection(int32 Nr, const TArray<FVector>& P, const TArray<int32>& T, const TArray<FVector>& N, const TArray<FVector2D>& Uv, const TArray<FColor>& F, const TArray<FProcMeshTangent>& Ta, bool bKollisjon); void SetMaterial(int32 Nr, UMaterialInterface* M); int32 GetNumSections() const; static UClass* StaticClass(); };
 //@ Camera/CameraComponent.h
 #include "Components/SceneComponent.h"
 enum EAutoExposureMethod { AEM_Histogram, AEM_Basic, AEM_Manual };
@@ -218,10 +221,11 @@ class UCameraComponent; class ACameraActor : public AActor { public: UCameraComp
 //@ GameFramework/PlayerController.h
 #include "GameFramework/Actor.h"
 #include "InputKeyEventArgs.h"
+struct FInputModeGameAndUI { FInputModeGameAndUI& SetHideCursorDuringCapture(bool b); };
 class AController : public AActor { public: static UClass* StaticClass(); };
-class APlayerController : public AController { public: uint32 bShowMouseCursor : 1, bEnableClickEvents : 1; virtual void PlayerTick(float Dt); virtual bool InputKey(const FInputKeyEventArgs& A); bool IsInputKeyDown(FKey K) const; bool GetMousePosition(float& X, float& Y) const; void SetViewTarget(AActor* A); FString ConsoleCommand(const FString& K, bool bLogg = true); static UClass* StaticClass(); };
+class APlayerController : public AController { public: uint32 bShowMouseCursor : 1, bEnableClickEvents : 1; virtual void PlayerTick(float Dt); virtual bool InputKey(const FInputKeyEventArgs& A); bool IsInputKeyDown(FKey K) const; bool GetMousePosition(float& X, float& Y) const; void SetInputMode(const FInputModeGameAndUI& M); void SetViewTarget(AActor* A); FString ConsoleCommand(const FString& K, bool bLogg = true); static UClass* StaticClass(); };
 //@ GameFramework/GameModeBase.h
-#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
 class APawn; class AGameModeBase : public AActor { public: TSubclassOf<APawn> DefaultPawnClass; TSubclassOf<APlayerController> PlayerControllerClass; virtual void StartPlay(); static UClass* StaticClass(); };
 //@ GameFramework/GameUserSettings.h
 #include "UObject/Object.h"

@@ -12,6 +12,14 @@ jobs:
         with:
           persist-credentials: false
       - run: Tester/bygg.sh
+  # Skjermfilene mot en etterligning av Unreal. Se Dokumenter/Uekte-unreal.md
+  skjerm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/uekte.sh
   # Unreal bygger med MSVC og gjør advarsler til feil. Denne finner det samme uten Unreal
   msvc:
     runs-on: windows-latest

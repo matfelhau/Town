@@ -94,20 +94,19 @@ template <class... A> struct Format
 };
 }
 
-// ---- regning. Som i Unreal må begge sider av Max, Min og Clamp ha samme type, bortsett fra float og double
+// ---- regning. Som i Unreal kan Max, Min og Clamp blande float med double, og heltall med fortegn, men ikke int32 med uint32 eller heltall med desimaltall
+namespace uekte { template <class T> concept Desimal = std::is_floating_point_v<T>; template <class T> concept Hel = std::is_integral_v<T> && std::is_signed_v<T>; template <class A, class B> concept Blandes = !std::is_same_v<A, B> && ((Desimal<A> && Desimal<B>) || (Hel<A> && Hel<B>)); }
 struct FMath
 {
 	template <class T> static constexpr T Max(T A, T B) { return A < B ? B : A; }
-	static constexpr double Max(double A, float B) { return Max<double>(A, B); }
-	static constexpr double Max(float A, double B) { return Max<double>(A, B); }
+	template <class A, class B> requires uekte::Blandes<A, B> static constexpr auto Max(A X, B Y) { using C = std::common_type_t<A, B>; return Max<C>(C(X), C(Y)); }
 	template <class T> static constexpr T Min(T A, T B) { return B < A ? B : A; }
-	static constexpr double Min(double A, float B) { return Min<double>(A, B); }
-	static constexpr double Min(float A, double B) { return Min<double>(A, B); }
+	template <class A, class B> requires uekte::Blandes<A, B> static constexpr auto Min(A X, B Y) { using C = std::common_type_t<A, B>; return Min<C>(C(X), C(Y)); }
 	template <class T> static constexpr T Max3(T A, T B, T C) { return Max(Max(A, B), C); }
 	template <class T> static constexpr T Min3(T A, T B, T C) { return Min(Min(A, B), C); }
 	template <class T> static constexpr T Clamp(T V, T A, T B) { return Max(Min(V, B), A); }
-	template <class A, class B, class C> requires (std::is_floating_point_v<A> || std::is_floating_point_v<B> || std::is_floating_point_v<C>) && (!std::is_same_v<A, B> || !std::is_same_v<B, C>)
-	static constexpr double Clamp(A V, B Fra, C Til) { return Clamp<double>(V, Fra, Til); }
+	template <class A, class B, class C> requires ((uekte::Desimal<A> && uekte::Desimal<B> && uekte::Desimal<C>) || (uekte::Hel<A> && uekte::Hel<B> && uekte::Hel<C>)) && (!std::is_same_v<A, B> || !std::is_same_v<B, C>)
+	static constexpr auto Clamp(A V, B Fra, C Til) { using D = std::common_type_t<A, B, C>; return Clamp<D>(D(V), D(Fra), D(Til)); }
 	template <class T> static constexpr T Abs(T V) { return V < T(0) ? T(-V) : V; }
 	template <class T> static constexpr T Square(T V) { return V * V; }
 	template <class T> static constexpr T Sign(T V) { return V > T(0) ? T(1) : V < T(0) ? T(-1) : T(0); }
@@ -168,7 +167,7 @@ template <class T> struct TVector2
 	template <class U> requires (!std::is_same_v<T, U>) constexpr explicit TVector2(const TVector2<U>& O) : X(T(O.X)), Y(T(O.Y)) {}
 	static const TVector2 ZeroVector, UnitVector;
 	TVector2 operator+(const TVector2& O) const { return {X + O.X, Y + O.Y}; } TVector2 operator-(const TVector2& O) const { return {X - O.X, Y - O.Y}; } TVector2 operator*(const TVector2& O) const { return {X * O.X, Y * O.Y}; } TVector2 operator/(const TVector2& O) const { return {X / O.X, Y / O.Y}; }
-	TVector2 operator+(T K) const { return {X + K, Y + K}; } TVector2 operator-(T K) const { return {X - K, Y - K}; } TVector2 operator*(T K) const { return {X * K, Y * K}; } TVector2 operator/(T K) const { return {X / K, Y / K}; } TVector2 operator-() const { return {-X, -Y}; }
+	TVector2 operator+(T K) const { return {X + K, Y + K}; } TVector2 operator-(T K) const { return {X - K, Y - K}; } TVector2 operator*(T K) const { return {X * K, Y * K}; } TVector2 operator/(T K) const { return {X / K, Y / K}; } TVector2 operator-() const { return {-X, -Y}; } T operator|(const TVector2& O) const { return X * O.X + Y * O.Y; }
 	TVector2& operator+=(const TVector2& O) { X += O.X; Y += O.Y; return *this; } TVector2& operator-=(const TVector2& O) { X -= O.X; Y -= O.Y; return *this; } TVector2& operator*=(const TVector2& O) { X *= O.X; Y *= O.Y; return *this; } TVector2& operator*=(T K) { X *= K; Y *= K; return *this; } TVector2& operator/=(T K) { X /= K; Y /= K; return *this; }
 	bool operator==(const TVector2& O) const { return X == O.X && Y == O.Y; }
 	T Size() const { return std::sqrt(X * X + Y * Y); } T Length() const { return Size(); } T SizeSquared() const { return X * X + Y * Y; } bool IsZero() const { return X == 0 && Y == 0; } bool Equals(const TVector2& O, T E = T(1e-4)) const { return FMath::Abs(X - O.X) <= E && FMath::Abs(Y - O.Y) <= E; }
@@ -177,8 +176,7 @@ template <class T> struct TVector2
 };
 template <class T> inline const TVector2<T> TVector2<T>::ZeroVector{}; template <class T> inline const TVector2<T> TVector2<T>::UnitVector{1, 1};
 template <class T> TVector2<T> operator*(std::type_identity_t<T> K, const TVector2<T>& V) { return V * K; }
-struct FVector2f : TVector2<float> { using TVector2<float>::TVector2; constexpr FVector2f() {} constexpr FVector2f(const TVector2<float>& V) : TVector2<float>(V) {} };
-struct FVector2D : TVector2<double> { using TVector2<double>::TVector2; constexpr FVector2D() {} constexpr FVector2D(const TVector2<double>& V) : TVector2<double>(V) {} constexpr explicit FVector2D(const FVector2f& V) : TVector2<double>(V.X, V.Y) {} };
+using FVector2f = TVector2<float>; using FVector2D = TVector2<double>;
 struct FBox2D { FVector2D Min, Max; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} };
 struct FRotator { double Pitch, Yaw, Roll; FRotator() : Pitch(0), Yaw(0), Roll(0) {} FRotator(double P, double Y, double R) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; };
 struct FVector
@@ -264,7 +262,7 @@ template <class K, class V> class TMap
 	void Bort(int32 I) { Nr.erase(L[size_t(I)].Key); if (size_t(I) + 1 < L.size()) { L[size_t(I)] = std::move(L.back()); Nr[L[size_t(I)].Key] = I; } L.pop_back(); }
 	void Paa_nytt() { Nr.clear(); for (size_t I = 0; I < L.size(); ++I) Nr[L[I].Key] = int32(I); }
 public:
-	TMap() {} TMap(TMap&&) = default; TMap& operator=(TMap&&) = default; TMap(const TMap& O) requires std::is_copy_constructible_v<V> : L(O.L), Nr(O.Nr) {} TMap& operator=(const TMap& O) requires std::is_copy_constructible_v<V> { L = O.L; Nr = O.Nr; return *this; }
+	TMap() {} TMap(std::initializer_list<TPair<K, V>> I) { for (const Par& P : I) Add(P.Key, P.Value); } TMap(TMap&&) = default; TMap& operator=(TMap&&) = default; TMap(const TMap& O) requires std::is_copy_constructible_v<V> : L(O.L), Nr(O.Nr) {} TMap& operator=(const TMap& O) requires std::is_copy_constructible_v<V> { L = O.L; Nr = O.Nr; return *this; }
 	int32 Num() const { return int32(L.size()); } bool IsEmpty() const { return L.empty(); } void Reset() { L.clear(); Nr.clear(); } void Empty(int32 = 0) { Reset(); } void Reserve(int32 N) { L.reserve(size_t(N)); }
 	V* Find(const K& N) { const auto I = Nr.find(N); return I == Nr.end() ? nullptr : &L[size_t(I->second)].Value; } const V* Find(const K& N) const { return const_cast<TMap*>(this)->Find(N); } bool Contains(const K& N) const { return Nr.count(N) != 0; }
 	V& FindOrAdd(const K& N) { if (V* F = Find(N)) return *F; Nr[N] = Num(); L.emplace_back(); L.back().Key = N; return L.back().Value; } V FindRef(const K& N) const { const V* F = Find(N); return F ? *F : V(); } V& FindChecked(const K& N) { return *Find(N); } const V& FindChecked(const K& N) const { return *Find(N); } V& operator[](const K& N) { return FindChecked(N); } const V& operator[](const K& N) const { return FindChecked(N); }
@@ -279,7 +277,7 @@ template <class K> class TSet
 	TMap<K, uint8> M;
 public:
 	TSet() {} TSet(std::initializer_list<K> I) { for (const K& V : I) Add(V); } int32 Num() const { return M.Num(); } bool IsEmpty() const { return M.IsEmpty(); } void Reset() { M.Reset(); } void Empty(int32 = 0) { M.Reset(); } void Reserve(int32 N) { M.Reserve(N); }
-	void Add(const K& V, bool* bFantes = nullptr) { if (bFantes) *bFantes = M.Contains(V); M.Add(V); } bool Contains(const K& V) const { return M.Contains(V); } int32 Remove(const K& V) { return M.Remove(V); } void Append(const TSet& O) { for (const K& V : O) Add(V); }
+	void Add(const K& V, bool* bFantes = nullptr) { if (bFantes) *bFantes = M.Contains(V); M.Add(V); } bool Contains(const K& V) const { return M.Contains(V); } int32 Remove(const K& V) { return M.Remove(V); } void Append(const TSet& O) { for (const K& V : O) Add(V); } void Append(const TArray<K>& O) { for (const K& V : O) Add(V); }
 	struct TConstIterator { const TPair<K, uint8>* P; const K& operator*() const { return P->Key; } void operator++() { ++P; } bool operator!=(const TConstIterator& O) const { return P != O.P; } }; TConstIterator begin() const { return {M.begin()}; } TConstIterator end() const { return {M.end()}; }
 	struct TIterator { typename TMap<K, uint8>::TIterator I; explicit operator bool() const { return bool(I); } void operator++() { ++I; } const K& operator*() const { return I.Key(); } void RemoveCurrent() { I.RemoveCurrent(); } }; TIterator CreateIterator() { return {M.CreateIterator()}; }
 };
@@ -326,7 +324,7 @@ struct FCString
 	static int32 Stricmp(const TCHAR* A, const TCHAR* B) { for (; *A && std::towlower(wint_t(*A)) == std::towlower(wint_t(*B)); ++A) ++B; return int32(std::towlower(wint_t(*A))) - int32(std::towlower(wint_t(*B))); }
 	static const TCHAR* Strstr(const TCHAR* A, const TCHAR* B) { return std::wcsstr(A, B); } static const TCHAR* Stristr(const TCHAR* A, const TCHAR* B); static int32 Atoi(const TCHAR* A) { return int32(std::wcstol(A, nullptr, 10)); } static int64 Atoi64(const TCHAR* A) { return std::wcstoll(A, nullptr, 10); } static float Atof(const TCHAR* A) { return std::wcstof(A, nullptr); } static double Atod(const TCHAR* A) { return std::wcstod(A, nullptr); }
 };
-struct FCStringAnsi { static int32 Strlen(const ANSICHAR* A) { return int32(std::strlen(A)); } static int32 Strcmp(const ANSICHAR* A, const ANSICHAR* B) { return std::strcmp(A, B); } };
+struct FCStringAnsi { static int32 Atoi(const ANSICHAR* A) { return std::atoi(A); } static int32 Strlen(const ANSICHAR* A) { return int32(std::strlen(A)); } static int32 Strcmp(const ANSICHAR* A, const ANSICHAR* B) { return std::strcmp(A, B); } };
 struct FChar { static bool IsDigit(TCHAR C) { return C >= L'0' && C <= L'9'; } static bool IsWhitespace(TCHAR C) { return std::iswspace(wint_t(C)) != 0; } static bool IsAlpha(TCHAR C) { return std::iswalpha(wint_t(C)) != 0; } static bool IsAlnum(TCHAR C) { return std::iswalnum(wint_t(C)) != 0; } static bool IsPrint(TCHAR C) { return std::iswprint(wint_t(C)) != 0; } static TCHAR ToUpper(TCHAR C) { return TCHAR(std::towupper(wint_t(C))); } static TCHAR ToLower(TCHAR C) { return TCHAR(std::towlower(wint_t(C))); } };
 class FString
 {
@@ -344,7 +342,7 @@ public:
 	int32 ParseIntoArray(TArray<FString>& Ut, const TCHAR* Skille, bool bHoppTomme = true) const { Ut.Reset(); FString Igjen(*this), A, B; while (Igjen.Split(Skille, &A, &B)) { if (!bHoppTomme || !A.IsEmpty()) Ut.Add(A); Igjen = B; } if (!bHoppTomme || !Igjen.IsEmpty()) Ut.Add(Igjen); return Ut.Num(); } int32 ParseIntoArrayWS(TArray<FString>& Ut) const { Ut.Reset(); FString D; for (TCHAR C : S) if (!FChar::IsWhitespace(C)) D += C; else if (!D.IsEmpty()) { Ut.Add(D); D.Reset(); } if (!D.IsEmpty()) Ut.Add(D); return Ut.Num(); } int32 ParseIntoArrayLines(TArray<FString>& Ut, bool bHoppTomme = true) const { return Replace(TEXT("\r"), TEXT("")).ParseIntoArray(Ut, TEXT("\n"), bHoppTomme); }
 	bool IsNumeric() const { bool bTall = false; for (size_t I = 0; I < S.size(); ++I) { if (FChar::IsDigit(S[I])) bTall = true; else if (S[I] != L'.' && !(I == 0 && (S[I] == L'-' || S[I] == L'+'))) return false; } return bTall; } static FString FromInt(int32 N) { return FString(std::to_wstring(N).c_str()); } static FString Chr(TCHAR C) { return FString(1, &C); } static FString Join(const TArray<FString>& L, const TCHAR* Skille) { FString R; for (int32 I = 0; I < L.Num(); ++I) { if (I) R += Skille; R += L[I]; } return R; }
 	template <class... A> static FString Printf(uekte::Format<std::type_identity_t<A>...> F, A... V) { return Lag(F.T, V...); }
-	static FString Lag(const TCHAR* F, ...) { std::wstring G; for (; *F; ++F) { G += *F; if (*F == L'%' && F[1] == L'%') { G += *++F; continue; } if (*F != L'%') continue; for (++F; std::wcschr(L"-+ #0123456789.*l", *F); ++F) G += *F; if (*F == L's') G += L'l'; G += *F; } TCHAR T[4096]; va_list L; va_start(L, F); (void)G; T[0] = 0; va_end(L); return T; }
+	static FString Lag(const TCHAR* Mal, ...) { std::wstring G; const TCHAR* F = Mal; for (; *F; ++F) { G += *F; if (*F == L'%' && F[1] == L'%') { G += *++F; continue; } if (*F != L'%') continue; for (++F; std::wcschr(L"-+ #0123456789.*l", *F); ++F) G += *F; if (*F == L's') G += L'l'; G += *F; } std::vector<TCHAR> T(8192); va_list L; va_start(L, Mal); const int N = std::vswprintf(T.data(), T.size(), G.c_str(), L); va_end(L); return N < 0 ? FString() : FString(T.data()); }
 };
 inline uint32 GetTypeHash(const FString& S) { uint32 H = 5381; for (TCHAR C : S) H = H * 33 + uint32(FChar::ToLower(C)); return H; }
 struct FName { FName() {} FName(const TCHAR* N) : T(N) {} explicit FName(const FString& N) : T(N) {} FString ToString() const { return T; } bool operator==(const FName& O) const { return T == O.T; } private: FString T; };
@@ -386,6 +384,7 @@ public:
 	T* Get() const { return P; } T* operator->() const { return P; } T& operator*() const { return *P; } operator T*() const { return P; } explicit operator bool() const { return P != nullptr; } bool operator!() const { return P == nullptr; }
 };
 template <class T> class TWeakObjectPtr { T* P = nullptr; public: TWeakObjectPtr() {} TWeakObjectPtr(T* V) : P(V) {} TWeakObjectPtr(const TObjectPtr<T>& V) : P(V.Get()) {} T* Get() const { return P; } bool IsValid() const { return P != nullptr; } T* operator->() const { return P; } void Reset() { P = nullptr; } explicit operator bool() const { return P != nullptr; } };
+#include "HAL/PlatformTime.h"
 //@ UObject/Object.h
 #include "CoreMinimal.h"
 class UObject
@@ -399,7 +398,7 @@ enum EObjectFlags { RF_NoFlags = 0, RF_Public = 1, RF_Standalone = 2, RF_Transie
 template <class T> T* NewObject(UObject* Eier) { static_assert(std::is_base_of_v<UObject, T>, "bare for UObject"); (void)Eier; return new T(); }
 template <class T> T* NewObject(UObject* Eier, UClass* Klasse, FName Navn = NAME_None, EObjectFlags F = RF_NoFlags);
 template <class T> T* LoadObject(UObject* Eier, const TCHAR* Navn);
-template <class T, class U> T* Cast(U* V) { return dynamic_cast<T*>(V); }
+template <class T, class U> T* Cast(U* V) { return static_cast<T*>(V); } // Unreal ser etter på ordentlig, uten dynamic_cast
 bool IsValid(const UObject* V);
 //@ UObject/StrongObjectPtr.h
 #include "UObject/Object.h"

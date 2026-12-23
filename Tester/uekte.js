@@ -1,5 +1,5 @@
 // Lager overskriftene i Tester/uekte/ som egne filer med samme stier som i Unreal, og *.generated.h for klassene i spillet: node Tester/uekte.js <mappe>
-// Se Dokumenter/Uekte-unreal.md. Skriver ut filene i Source/Gardsspill som skal kompileres mot dem.
+// Se Dokumenter/Uekte-unreal.md. Skriver ut filene i Source/Gardsspill som skal kompileres mot dem, regnet fra roten av repoet.
 const fs = require('fs'), path = require('path');
 const rot = path.resolve(__dirname, '..'), kilde = path.join(rot, 'Source', 'Gardsspill'), ut = path.resolve(process.argv[2] || '');
 if (!process.argv[2]) { console.error('Bruk: node Tester/uekte.js <mappe>'); process.exit(2); }
@@ -31,4 +31,4 @@ for (const fil of fs.readdirSync(kilde).filter((f) => f.endsWith('.h')))
 	});
 	skriv(`${navn}.generated.h`, t);
 }
-for (const f of fs.readdirSync(kilde).filter((n) => n.endsWith('.cpp')).sort()) console.log(path.join(kilde, f));
+for (const f of fs.readdirSync(kilde).filter((n) => n.endsWith('.cpp')).sort()) console.log(path.relative(rot, path.join(kilde, f)));
