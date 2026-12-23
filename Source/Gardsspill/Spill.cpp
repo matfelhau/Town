@@ -130,6 +130,7 @@ void ASkog::Oppdater(double Dt)
 		else if (!PaaFlate(Trykket)) Dra = Skift() ? EDra::Velg : EDra::Kart;
 	}
 	Paneltid += Dt; Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0];
+	if (FHusdata D; Apent == EPanel::Hus && !Husdata(Husid, D)) Apent = EPanel::Ingen;
 	if ((Apent == EPanel::Plass && !Plassen()) || (Apent == EPanel::Stille && Stillefolk().IsEmpty())) Apent = EPanel::Ingen; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
@@ -314,6 +315,7 @@ void ASkog::Slipp()
 		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
 		if (PanelUnder(Mus)) return;
+		if (const int32 K = HusUnder(Mus); K >= 0) { if (HusUnder(Trykket) == K) Husklikk(K); return; }
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
@@ -324,9 +326,10 @@ void ASkog::Slipp()
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
 		if (Plassen() && Plassknapp().Har(TilFlate(Mus))) { if (Plassknapp().Har(TilFlate(Trykket)) && Bygd.Fjern(Plassvalgt)) { Apent = EPanel::Ingen; Lyd->Spill(ELyd::Slipp); } return; }
 		if (PaaFlate(Mus)) return;
+		if (const husbygg::Del Q = HusfeltUnder(Mus); Q != husbygg::Del::Ingen) { if (HusfeltUnder(Trykket) == Q) { Husdel = Q; Lyd->Spill(ELyd::Klikk); } return; }
 		if (const int32 F = FolkUnder(Mus); F && Skift()) { Veksle(F, false); return; }
 		if (const int32 F = FolkUnder(Mus)) { if (F != Valgt) Velg(F, false); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); } return; }
-		if (!Valgt && Apneplass(Mus)) return;
+		if (!Valgt && (Apneplass(Mus) || Apnehus(Mus))) return;
 		if (Apent != EPanel::Ingen) { Apne(EPanel::Ingen); return; } // et klikk utenfor lukker bare panelet
 		if (!Valgt) return;
 		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager

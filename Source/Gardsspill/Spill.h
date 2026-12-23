@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Husbygg.h"
 #include "Kjerne/Rasjon.h"
 #include "Lyd.h"
 #include "Pensel.h"
@@ -49,7 +50,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart, Velg /* en firkant rundt folk, med Shift */ };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Stille, Plass }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Stille, Plass, Hus }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, STILLE, FANE_JOBBER, FANE_FAMILIER, PLUSS = 100, MINUS = 200, HJELP = 300 }; // de tre siste er den første av flere: én per linje i Yrker, og én per rad i Stillefolk
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
@@ -114,6 +115,34 @@ private:
 	bool bSparte = false; // rådet i forrige bilde, så beskjeden kommer én gang
 	gard::rasjon::Rasjon Proverasjon; // selvtestens egen, til Bygd har en
 	bool bProverasjon = false;
+	// Huset man har klikket på, se Husflate.cpp
+	struct FHusdata { gard::husbygg::Hus Hus; int32 Varene[2] = {0, 0}; gard::husbygg::Rute Grunn; bool bHoyre = false, bVenstre = false; }; // Varene: ved og stein som er kommet. bHoyre og bVenstre: om det er plass til et rom der
+	struct FHusrad { gard::husbygg::Del Slag; FString Gir; bool bKan; };
+	struct FHusknapp { int32 Nr; FBoks Boks; };
+	enum EHusfane : int32 { HUSVEGGER = 1, HUSTAK, HUSPYNT }; // 0 er rom og etasje
+	enum EHusnr : int32 { HUSRAD = 0, HUSFANEN = 10, HUSTAKET = 20, HUSDOREN = 30, HUSPYNTEN = 40, HUSLUKK = 50, HUSBYGG = 51 }; // de fem første er den første av flere
+	bool Husdata(int32 Id, FHusdata& Ut) const;
+	bool Husarbeid(int32 Id, gard::husbygg::Del D);
+	void Husutseende(int32 Id, const gard::husbygg::Hus& H);
+	bool Huset(FHusdata& Ut) const; // det som er åpent nå
+	FBoks Husboks() const;
+	bool HuspanelUnder(FVector2D Skjerm) const;
+	TArray<FHusrad> Husrader(const FHusdata& D) const;
+	gard::husbygg::Del Husvalgt(const FHusdata& D) const;
+	TArray<FHusknapp> Husknapper(const FHusdata& D) const;
+	int32 HusUnder(FVector2D Skjerm) const;
+	FBoks Husfelt(const FHusdata& D, gard::husbygg::Del Q) const;
+	gard::husbygg::Del HusfeltUnder(FVector2D Skjerm) const;
+	bool Apnehus(FVector2D Skjerm);
+	void Husklikk(int32 Nr);
+	void TegnHuspanel();
+	int32 Husid = 0;
+	TArray<int32> Husbor; // de som bor i huset som er åpent
+	int32 Husborid = 0;
+	double Hussett = 0.0;
+	int32 Husfane = 0;
+	gard::husbygg::Del Husdel = gard::husbygg::Del::Ingen; // raden man har valgt
+	TMap<int32, FHusdata> Provehus; // selvtestens egne, til Bygd har dem
 	// Musa og oversikten, se Pekeflate.cpp
 	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
 	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);
