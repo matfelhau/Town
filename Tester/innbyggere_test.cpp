@@ -1,0 +1,68 @@
+// Prøver at bygda bruker folkene som lages av løse deler: de første, de som flytter hit, barna, lagringen og gamle bygder. Kjør fra roten av repoet, for den leser Content/Bilder/folk.txt
+#include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
+#include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <set>
+using namespace gard;
+
+static int feil = 0; static std::shared_ptr<const katalog::Katalog> K;
+#define KREV(ok, hva) do { if (!(ok) && ++feil <= 20) std::cout << "FEIL: " << (hva) << "\n"; } while (0)
+
+static void Alle(const Bygd& g, const std::string& hvor)
+{
+	std::set<std::string> navn; for (const Folk& f : g.folk)
+	{
+		const std::string h = hvor + ", " + f.navn + ": "; KREV(navn.insert(f.navn).second, h + "to heter det samme"); KREV(f.hjem != Folk::UKJENT && K->FinnStil(f.utseende.stil), h + "mangler utseende"); KREV(!f.figur.empty(), h + "mangler figur"); KREV(g.Bakgrunn(f).size() > 10, h + "mangler bakgrunn");
+		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == f.barn && d.gammel == f.gammel, h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
+	}
+	const std::string s = g.Lagre(); Bygd n; KREV(n.Last(s) && n.Lagre() == s, hvor + ": lagringen ble ikke lik"); for (size_t i = 0; i < g.folk.size() && i < n.folk.size(); ++i) KREV(n.folk[i].utseende == g.folk[i].utseende && n.folk[i].person == g.folk[i].person, hvor + ": noen ble en annen");
+}
+
+// Et par år i en bygd med nok av alt, så det både kommer folk og fødes barn
+static Bygd Lev(uint32_t fro, int dager, int& fodt, int& kom, int& voksne)
+{
+	Bygd g; if (fro % 2) g.NyVerden(fro); else g.NyDal(fro);
+	const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); int hus = 0; for (int r = 4; r < 14 && hus < 5; ++r) for (int k = -r; k <= r && hus < 5; k += 6) if (Juks::Sett(g, Slag::Hus, b.x + k, b.y + r) >= 0) ++hus;
+	for (int d = 0; d < dager; ++d)
+	{
+		for (int id : g.Alle(Slag::Lager)) for (Vare v : {VED, KAAL}) if (const int m = Bygd::Rom() - g.ting.at(id).varer[v]; m > 0) g.GiVarer(id, v, m);
+		for (int t = 0; t < DOGN; ++t) g.Tikk(); for (const Hendelse& h : g.hendelser) { fodt += h.slag == Hendelse::Fodt; kom += h.slag == Hendelse::Kom; voksne += h.slag == Hendelse::Voksen; if (h.slag == Hendelse::Fodt || h.slag == Hendelse::Kom) KREV(g.Finn(h.folk) && g.Finn(h.folk)->navn == h.navn, "beskjed: feil navn"); } g.hendelser.clear();
+	}
+	return g;
+}
+
+int main()
+{
+	std::ifstream f("Content/Bilder/folk.txt", std::ios::binary); auto k = std::make_shared<katalog::Katalog>(); if (!k->Les(std::string((std::istreambuf_iterator<char>(f)), {}))) { std::cout << "FEIL: " << k->feil << "\n"; return 1; } K = k;
+	Bygd gammel; gammel.NyDal(4); KREV(gammel.Finn(gammel.folk[0].id)->navn == "Ida" && gammel.Bakgrunn(gammel.folk[0]).empty(), "uten deler: de fire skal være som før");
+	const int barn = Juks::NyttBarn(gammel, gammel.folk[0].id, 0, 0); { Folk &a = gammel.folk[0], &b = gammel.folk[1]; Folk& c = *gammel.Finn(barn); a.partner = b.id; b.partner = a.id; c.far = b.id; } const std::string for_ = gammel.Lagre();
+
+	Bygd::Deler = K; std::set<std::string> navn;
+	for (uint32_t i = 0; i < 40; ++i)
+	{
+		Bygd g, h; g.NyDal(i); h.NyDal(i); KREV(g.Lagre() == h.Lagre(), "start: samme tall skal gi samme bygd"); Alle(g, "start"); KREV(g.folk.size() == 4, "start: skal være fire"); int kvinner = 0, baerer = 0; for (const Folk& p : g.folk) { navn.insert(p.navn); kvinner += p.kvinne; baerer += p.plass == 10; KREV(p.evne[int(p.yrke)] >= 150 && !p.barn && !p.gammel, "start: skal være flinke voksne"); } KREV(kvinner == 2 && baerer == 1, "start: feil blanding");
+	}
+	KREV(navn.size() > 80, "start: for få ulike folk");
+
+	// en gammel bygd: de fire er seg selv, og barnet ligner på foreldrene
+	{
+		Bygd g; KREV(g.Last(for_), "gammel: kan ikke lastes"); Alle(g, "gammel"); KREV(g.folk[0].utseende.fast == "ida" && g.folk[1].utseende.fast == "bo" && g.folk[0].evne[int(Jobb::Bygg)] == 130 && g.folk[0].navn == "Ida", "gammel: Ida er ikke seg selv");
+		const Folk &b = *g.Finn(barn), &m = g.folk[0], &q = g.folk[1]; const int l = utseende::Hud(q.utseende.g), n = utseende::Hud(m.utseende.g), v = utseende::Hud(b.utseende.g); KREV(v > l + 10 && v < n - 10, "gammel: barnet ligner ikke på foreldrene"); KREV(b.navn == gammel.Finn(barn)->navn && b.utseende.fast.empty(), "gammel: barnet ble en annen"); Bygd o; KREV(o.Last(for_) && o.Lagre() == g.Lagre(), "gammel: blir ikke lik hver gang");
+	}
+	// en ødelagt lagring skal avvises, ikke krasje
+	{ Bygd g; g.NyDal(3); const std::string s = g.Lagre(); const std::string stil = " " + g.folk[0].utseende.stil + " "; std::string t = s; t.replace(t.rfind(stil), stil.size(), " "); const std::string var = g.Lagre(); KREV(!g.Last(t) && g.Lagre() == var, "lagring: godtok en ødelagt"); }
+
+	int fodt = 0, kom = 0, voksne = 0;
+	for (uint32_t i = 0; i < 6; ++i)
+	{
+		const Bygd g = Lev(i, 50, fodt, kom, voksne); Alle(g, "etter fire år");
+		for (const Folk& b : g.folk) if (b.mor >= 0) { KREV(b.hjem == folkelag::HER, "barn: født her"); Bygd c = g; const Folk *m = c.Finn(b.mor), *q = c.Finn(b.far); if (m && q) { const int x = utseende::Hud(m->utseende.g), y = utseende::Hud(q->utseende.g), z = utseende::Hud(b.utseende.g); KREV(z >= std::min(x, y) - 4 && z <= std::max(x, y) + 4, "barn: huden stemmer ikke med foreldrene"); } }
+		Bygd a = g, b; KREV(b.Last(a.Lagre()), "videre: kan ikke lastes"); for (int t = 0; t < 2 * DOGN; ++t) { a.Tikk(); b.Tikk(); } KREV(a.Lagre() == b.Lagre(), "videre: går annerledes etter lasting");
+	}
+	std::cout << fodt << " født, " << kom << " flyttet hit, " << voksne << " ble voksne\n"; KREV(fodt > 5 && kom > 10 && voksne > 0, "liv: det skjer for lite");
+	{ Bygd g; g.NyDal(1); for (int i = 0; i < 60; ++i) Juks::NyVoksen(g, i % 2 == 0, i % 5 == 0, 21, 17); for (int i = 0; i < 8; ++i) Juks::NyttBarn(g, i % 2 ? g.folk[size_t(i)].id : -1, 21, 17); KREV(g.folk.size() == 72, "juks: kom ikke alle"); Alle(g, "juks"); }
+	std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("INNBYGGERE OK")) << "\n"; return feil != 0;
+}
