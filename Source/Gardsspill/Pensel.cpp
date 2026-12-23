@@ -7,13 +7,14 @@
 #include "ImageUtils.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "RHI.h"
 #include "Rendering/DrawElements.h"
 
 namespace
 {
-constexpr int32 Arkskala = 3;
+constexpr int32 Arkskala = 3, FOLKEPLASS = 640; // rader nederst på arket til folk som settes sammen underveis
 
-UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
+UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0)
 {
 	// Hver piksel blir til Ganger x Ganger og jevnes ut først når den vises. Da er pikslene like store i alle størrelser
 	FImage B; UTexture2D* T = nullptr;
@@ -22,8 +23,8 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 		B.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); const TArrayView64<FColor> F = B.AsBGRA8(); const int32 X = B.SizeX, Y = B.SizeY; TArray<FColor> K(F.GetData(), X * Y);
 		// gjennomsiktige piksler låner farge av naboen, så kantene ikke får en mørk rand
 		for (int32 J = 1; J < Y - 1; ++J) for (int32 I = 1; I < X - 1; ++I) if (F[J * X + I].A == 0) for (const int32 N : {-1, 1, -X, X}) if (const FColor& Q = F[J * X + I + N]; Q.A) { K[J * X + I] = FColor(Q.R, Q.G, Q.B, 0); break; }
-		T = UTexture2D::CreateTransient(X * Ganger, Y * Ganger, PF_B8G8R8A8);
-		if (T) { FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); ParallelFor(Y * Ganger, [&](int32 J) { for (int32 I = 0; I < X * Ganger; ++I) Ut[static_cast<int64>(J) * X * Ganger + I] = K[J / Ganger * X + I / Ganger]; }); M.BulkData.Unlock(); T->SRGB = true; }
+		T = UTexture2D::CreateTransient(X * Ganger, (Y + Ekstra) * Ganger, PF_B8G8R8A8);
+		if (T) { FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); ParallelFor(Y * Ganger, [&](int32 J) { for (int32 I = 0; I < X * Ganger; ++I) Ut[static_cast<int64>(J) * X * Ganger + I] = K[J / Ganger * X + I / Ganger]; }); FMemory::Memzero(Ut + static_cast<int64>(Y) * Ganger * X * Ganger, static_cast<int64>(Ekstra) * Ganger * X * Ganger * sizeof(FColor)); M.BulkData.Unlock(); T->SRGB = true; }
 	}
 	if (!T) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), Navn); return nullptr; }
 	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource();
@@ -34,7 +35,7 @@ UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger)
 
 bool UPensel::Start()
 {
-	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala); if (Arkbilde) Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Bakkebilde = LesBilde(TEXT("bakke.png"), Grunn, 2);
+	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala, FOLKEPLASS); if (Arkbilde) { Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Arkbunn = Arkbilde->GetSizeY() / Arkskala - FOLKEPLASS; } Bakkebilde = LesBilde(TEXT("bakke.png"), Grunn, 2);
 	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
 	for (const FString& L : Linjer)
 	{
@@ -47,16 +48,25 @@ bool UPensel::Start()
 	return Arkbilde && Bakkebilde && Figurer.Num() > 50;
 }
 
+void UPensel::LastOpp(FIntPoint Hjorne, FIntPoint Storrelse, const TArray<FColor>& Bilde) const
+{
+	const int32 B = Storrelse.X * Arkskala, H = Storrelse.Y * Arkskala; FColor* Ut = static_cast<FColor*>(FMemory::Malloc(static_cast<SIZE_T>(B) * H * sizeof(FColor)));
+	for (int32 J = 0; J < H; ++J) for (int32 I = 0; I < B; ++I) Ut[J * B + I] = Bilde[J / Arkskala * Storrelse.X + I / Arkskala];
+	// skjermkortet henter bildet senere, så det ryddes først når det er brukt
+	Arkbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(Hjorne.X * Arkskala, Hjorne.Y * Arkskala, 0, 0, B, H), B * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Ut), [](uint8* Data, const FUpdateTextureRegion2D* Del) { FMemory::Free(Data); delete Del; });
+}
+
 const FFigur& UPensel::Finn(const FString& Navn) const
 {
 	if (const FFigur* F = Figurer.Find(Navn)) return *F;
+	if (const FFigur* F = SettSammen(Navn)) return *F;
 	static TSet<FString> Meldt; if (!Meldt.Contains(Navn)) { Meldt.Add(Navn); UE_LOG(LogTemp, Error, TEXT("MANGLER FIGUR %s"), *Navn); }
 	static const FFigur Tom{FVector2f(0, 0), FVector2f(1, 1), FVector2f(0, 0)}; return Tom;
 }
 
 void UPensel::Ny(const FGeometry& Plass)
 {
-	Oppe.Punkter.Reset(); Oppe.Tall.Reset(); Nede.Punkter.Reset(); Nede.Tall.Reset();
+	++Runde; Oppe.Punkter.Reset(); Oppe.Tall.Reset(); Nede.Punkter.Reset(); Nede.Tall.Reset();
 	Vindu = FVector2D(Plass.GetLocalSize()); Flytting = Plass.GetAccumulatedRenderTransform();
 }
 
