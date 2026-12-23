@@ -12,7 +12,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | --- | --- | --- | --- | --- |
 | **P1** | Klikk på folk og større lager | `klikk-paa-folk` | i arbeid | utvikler på PC-en |
 | **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
-| **F2** | Vinterbilder: snø, bakke og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
+| **F2** | Vinterbilder: snø og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
 | **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | ingenting | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
@@ -37,7 +37,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | --- | --- |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | P1, så S1, så S2, så B4 |
 | `Kjerne/Bygd.*` | R1, så R3, så B2. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
-| `Tester/folk_test.cpp` | P1. R1 og R3 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
+| `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
 | `Kjerne/Tall.h` (ny) | R1 lager den, deretter eier balanseteamet tallene |
 | `Tester/vinter_test.cpp` (ny) | R1 |
