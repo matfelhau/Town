@@ -94,7 +94,7 @@ Husstil Stil(const Sted& s, Biom biom)
 std::vector<Bit> Husbiter(const Husstil& h, bool lys, bool vinter)
 {
 	std::vector<Bit> ut; const double opp = h.etasje ? -46 : 0; const std::string v = h.vegg, t = h.tak, vindu = lys ? "h_vindu_l" : "h_vindu"; const auto legg = [&](const std::string& n, double x = 0, double y = 0, bool s = false) { ut.push_back({n, x, y, s}); };
-	legg("h_pipe", 0, opp); for (int s = 1; s >= 0; --s) if (s ? h.venstre : h.hoyre) { legg("h_rom_" + v, 0, 0, s); if (vinter) legg("h_rom_sno", 0, 0, s); legg(vindu, s ? -99 : 99, -16, s); legg("h_romtak_" + t, 0, 0, s); if (vinter) legg("h_romtak_sno", 0, 0, s); }
+	legg("h_pipe", 0, opp); for (int s = 1; s >= 0; --s) if (s ? h.venstre : h.hoyre) { legg("h_rom_" + v, 0, 0, s == 1); if (vinter) legg("h_rom_sno", 0, 0, s == 1); legg(vindu, s ? -99 : 99, -16, s == 1); legg("h_romtak_" + t, 0, 0, s == 1); if (vinter) legg("h_romtak_sno", 0, 0, s == 1); }
 	legg("h_vegg_" + v); if (vinter) legg("h_vegg_sno"); legg(std::string("h_dor_") + h.dor); legg(vindu, -39, -18); legg(vindu, 40, -18); if (h.etasje) { legg("h_etasje_" + v); for (int x : {-38, 0, 38}) legg(vindu, x, -71); }
 	if (h.lykt) legg(lys ? "h_lykt_l" : "h_lykt"); if (h.blomster) { legg("h_blomster"); if (h.etasje) legg("h_blomster", 0, opp); } legg("h_tak_" + t, 0, opp); if (vinter) legg("h_tak_sno", 0, opp); return ut;
 }
@@ -125,12 +125,12 @@ static Punkt Torget(const Plan& p, const Arbeid& a, int nr, bool sitter)
 {
 	// rundt bålet på de tre sidene som ikke er bak det, så veien dit er fri. nr er plassen i listen over folk, så ingen sitter oppå hverandre før det er flere enn 24
 	static constexpr double PLASS[12][2] = {{1.35, 0.15}, {0.5, 1.05}, {2.3, -0.2}, {2.2, 0.75}, {1.35, 1.2}, {1.7, -0.75}, {3.1, 0.35}, {2.75, -0.85}, {3.0, 1.2}, {2.15, 1.4}, {0.95, 1.45}, {3.5, -0.3}};
-	const bool venstre = nr % 2; const double* q = PLASS[nr / 2 % 12]; return {(a.baal ? a.baal->x : p.av.x) + 0.5 + (venstre ? -q[0] : q[0]), std::min((a.baal ? a.baal->y : p.av.y - 2) + 0.9 + q[1], p.av.y + 0.6), p.av.y, sitter ? Gjor::Sitter : Gjor::Prater, !venstre};
+	const bool venstre = nr % 2 == 1; const double* q = PLASS[nr / 2 % 12]; return {(a.baal ? a.baal->x : p.av.x) + 0.5 + (venstre ? -q[0] : q[0]), std::min((a.baal ? a.baal->y : p.av.y - 2) + 0.9 + q[1], p.av.y + 0.6), p.av.y, sitter ? Gjor::Sitter : Gjor::Prater, !venstre};
 }
 static Punkt Skogen(const Plan& p, uint32_t fro)
 {
 	// der en gate slutter, begynner skogen
-	int r = Tall(fro, 23, 2 * RADER + 1); for (int k = 0; k <= 2 * RADER && !p.rader[r].fri; ++k) r = (r + 1) % (2 * RADER + 1); const Plan::Rad& q = p.rader[r]; const bool v = Tall(fro, 24, 2); const int y = p.av.y + (r - RADER) * GATE; return {p.av.x + (v ? q.fra + 0.2 : q.til + 0.8), y + 0.5, y, Gjor::Hogger, v};
+	int r = Tall(fro, 23, 2 * RADER + 1); for (int k = 0; k <= 2 * RADER && !p.rader[r].fri; ++k) r = (r + 1) % (2 * RADER + 1); const Plan::Rad& q = p.rader[r]; const bool v = Tall(fro, 24, 2) == 1; const int y = p.av.y + (r - RADER) * GATE; return {p.av.x + (v ? q.fra + 0.2 : q.til + 0.8), y + 0.5, y, Gjor::Hogger, v};
 }
 
 constexpr int DEL = (NATT - 400) / 5;             // dagen har fem deler: hjemme, arbeid, mat, arbeid og kveld. Den lengste veien i en by tar kortere tid enn en del, og alle er hjemme før det blir morgen
