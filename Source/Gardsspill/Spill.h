@@ -109,6 +109,15 @@ private:
 	FVector2D Panelmaal() const;
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
+	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person
+	enum EKortfane : int32 { KORT_JOBB, KORT_BEHOV, KORT_VENNER, KORT_OM, KORTFANER };
+	enum EKortslag : int32 { KORT_FANE, KORT_ORDRE, KORT_GAA, KORT_SNAKK, KORT_UNNA, KORT_ANSIKT };
+	struct FKortknapp { EKortslag Slag = KORT_FANE; int32 Id = 0; FString Tekst; FBoks Boks; bool bPaa = false, bAv = false; };
+	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false; };
+	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
+	void Kortklikk(int32 Nr); void Kortsvar(bool bGikk, const FString& Nei = FString()); void Velgsted(FIntPoint Q); bool Kortrulling(int32 Vei); void TegnKort(const gard::Folk& A, FVector2D Inn);
+	double Avsnitt(const FString& Tekst, FVector2D Hjorne, double Bredde, const FLinearColor& Tone, int32 Linjer);
+	EKortfane Kortfane = KORT_JOBB; int32 Kortrull = 0; bool bVelgSted = false; /* neste klikk i verden sier hvor personen skal gå */ FString Kortbeskjed; double Korttid = 0.0;
 	void Velg(int32 Id, bool bFraKort); // åpner panelet
 	void Kvitter(int32 Id, FVector2D Sted); // viser at noen fikk en jobb, og lukker panelet
 	bool PanelUnder(FVector2D Skjerm) const;

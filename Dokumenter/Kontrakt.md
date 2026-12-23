@@ -101,6 +101,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
+- **Personkortet** ligger i `Personkort.cpp`, med fanene Job, Needs, Friends og About. Alle knappene lages i `Kortknapper()`, som både tegningen og musa bruker. Et nytt behov er én linje i `Rader`, og en ny linje om personen legges i `KORT_OM`. Nytt innhold om én person skal hit, ikke i et eget vindu.
 - **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
 
 ## Liv og død slik reglene er laget (F1, første del)

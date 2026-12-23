@@ -8,7 +8,7 @@ using namespace tegning;
 namespace
 {
 constexpr int32 KOLONNER = 4, REKKE = 12;                                    // jobber per linje i jobbpanelet, og ansikter per linje i folkelisten
-constexpr double YB = 63.0, YH = 40.0, GB = 70.0, HODE = 34.0, FOT = 28.0;   // jobbpanelet: en jobb, bredden på gruppenavnet, toppen og bunnen
+constexpr double YB = 63.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0;   // jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
 constexpr double LB = 272.0, LH = 29.0, LINJE = 24.0, TITTEL = 15.0, LUFT = 5.0, LTOPP = 28.0, ANSIKT = 22.0; // folkelisten: en kolonne, en rad, hver ekstra linje med ansikter, overskriften, og toppen med fanene
 constexpr double LISTEBREDDE = 2 * LB + 22.0;
 int32 PerLinje(bool bBred) { return bBred ? 16 : REKKE; } // en bred rad går over begge kolonnene
@@ -82,7 +82,7 @@ FVector2D ASkog::Ansiktsted(const FListerad& Rd, int32 I) const
 FVector2D ASkog::Panelmaal() const
 {
 	int32 Linjer = 0, Flest = 1; for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G) { int32 N = 0; for (const FYrke& Y : Yrker) N += Y.Gruppe == G; Linjer += (N + KOLONNER - 1) / KOLONNER; Flest = FMath::Max(Flest, FMath::Min(N, KOLONNER)); }
-	return FVector2D(GB + Flest * YB + 4.0, Barn(Valgt) ? HODE + 54.0 : HODE + Linjer * YH + FOT);
+	return FVector2D(GB + Flest * YB + 4.0, HODE + Linjer * YH + FOT);
 }
 
 TArray<ASkog::FBoks> ASkog::Jobbknapper() const
@@ -110,7 +110,7 @@ bool ASkog::PanelUnder(FVector2D Skjerm) const { return Valgt && FBoks{Panelsted
 
 int32 ASkog::JobbUnder(FVector2D Skjerm) const
 {
-	if (!Valgt || Barn(Valgt)) return -1;
+	if (!Valgt || Kortside() != KORT_JOBB) return -1;
 	const TArray<FBoks> K = Jobbknapper(); for (int32 I = 0; I < K.Num(); ++I) if (K[I].Har(TilFlate(Skjerm))) return I; return -1;
 }
 Jobb ASkog::Jobbvalg(int32 I) { return I < UE_ARRAY_COUNT(Yrker) ? Yrker[I].Jobb : Jobb::Ingen; }
@@ -228,14 +228,7 @@ void ASkog::TegnJobbpanel()
 	const FYrke* Naa = Yrke(A->jobb); const FString Eget(UTF8_TO_TCHAR(A->navn.c_str())), Make = Navn(A->partner), Gjor1(UTF8_TO_TCHAR(Bygd.Gjoremaal(*A).c_str())); P->Tekst(Eget, H + FVector2D(36, 7), Farge(Gull)); if (!Make.IsEmpty()) { const double Nb = P->Bredde(Eget); Hjerte(H + FVector2D(46 + Nb, 12), 1.0); P->Tekst(Make, H + FVector2D(56 + Nb, 7), Farge(0xff9ab8)); }
 	P->Tekst(Naa ? FString(Naa->Navn) + TEXT(": ") + Gjor1 : Gjor1, H + FVector2D(36, 19), Svak);
 	if (Trenger(*A)) P->Tekst(A->sult < SULTEN ? TEXT("Hungry") : TEXT("Cold"), H + FVector2D(Str.X - 10, 7), A->sult < SULTEN ? Farge(0xff8a7c) : Farge(0x9fd4ff), 1.0, 1.0);
-	if (A->barn)
-	{
-		// et barn har ingen jobber: alder, foreldre, og når det blir voksent
-		const auto Dager = [](int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("day") : TEXT("days")); }; const FString Mor = Navn(A->mor), Far = Navn(A->far);
-		P->Tekst(FString(A->kvinne ? TEXT("Girl, ") : TEXT("Boy, ")) + (A->alder ? Dager(A->alder) + TEXT(" old") : FString(TEXT("born today"))), H + FVector2D(10, HODE + 2), FLinearColor::White);
-		P->Tekst(Mor.IsEmpty() && Far.IsEmpty() ? FString(TEXT("The parents have left")) : TEXT("Child of ") + (Mor.IsEmpty() ? Far : Far.IsEmpty() ? Mor : Mor + TEXT(" and ") + Far), H + FVector2D(10, HODE + 18), Farge(0xff9ab8));
-		P->Tekst(TEXT("Grows up in ") + Dager(FMath::Max(1, familie::VOKSEN_ALDER - A->alder)), H + FVector2D(10, HODE + 34), Farge(Krem)); return;
-	}
+	TegnKort(*A, Inn); if (Kortside() != KORT_JOBB) return; // resten er fanen Job
 	const TArray<FBoks> K = Jobbknapper(); const int32 Jo = JobbUnder(Mus);
 	for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G)
 	{
