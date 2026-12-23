@@ -17,7 +17,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | slått sammen 23. desember | Claude i skyen |
 | **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
-| **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | **Codex** |
+| **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | Claude i skyen |
 | **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | ingenting | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | slått sammen 23. desember | Claude i skyen |
 | **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | R3 | Claude i skyen |
@@ -28,7 +28,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2 og B2 | utvikler på PC-en |
 | **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
-Den lengste kjeden er R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
+Den lengste kjeden er R3, S2, B4. C1 er lagt til Codex og holder ingen andre igjen, i tilfelle Codex ikke er koblet til ennå.
 
 S1, S2 og B4 bør gå til samme utvikler som P1, fordi de endrer de samme filene og må bygges på PC-en.
 
@@ -136,7 +136,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
 - **Ferdig når:** en pull request viser grønt eller rødt av seg selv.
 
-### C2: replikker (Codex)
+### C2: replikker
 - Lag `Replikker.h` med tre til fem korte replikker på engelsk for hver av de 24 voksne, og fem felles for barn. Høyst 22 tegn hver. Behold replikkene som finnes i `Tegning.cpp`.
 - **Ferdig når:** alle figurnavnene i kontrakten er med. S2 kobler filen inn.
 
@@ -163,6 +163,9 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 ### S2: familier og nye figurer på skjermen
 - Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
 - Bruk `Bygd.maalnr` i stedet for `Malnr`, så nådde mål forblir nådd etter lasting (sak 16).
+- S1 la til to mål i midten av rekken. Bruk de nye numrene når `maalnr` tas i bruk. En gammel lagring uten `maalnr` teller seg opp fra 0, som i dag.
+- La bålet slukke på skjermen når det er tomt for ved om vinteren (`Ting::varme` om natten, ved på lager om dagen).
+- Portrettene og `folk-bak-hus` trenger ikke R3 og kan lages først.
 - Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
 - `folk-bak-hus`: huset beholder fargene, og personen bak vises med omrisset fra F2.
 - Portrettene nederst går inn under byggeknappene fra omtrent person nummer 19 i et vanlig bredskjermvindu. Lag en løsning for flere.
