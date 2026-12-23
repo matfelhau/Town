@@ -2,6 +2,8 @@
 # Pakker spillet til Ferdig/Windows, sjekker at bildene er med og kjører selvtesten i den pakkede utgaven. Lukk spillet først.
 # Med et navn bak, for eksempel Saved/Provepakke, havner alt der i stedet, og Ferdig står urørt
 cd "$(dirname "$0")/.." || exit 1
+# versjonshistorikken spilleren ser, må være riktig skrevet. Se om den nye utgaven er kommet med
+cmd //c "Tester\\en.bat nyheter" || { echo "Rett Content/Bilder/whatsnew.txt først"; exit 1; }
 P=$(pwd -W); Ut=${1:-Ferdig}; mkdir -p Saved/PakkeBilder Saved/PakkeBilderFamilie Saved/PakkeBilderForside
 "C:/Users/mathi/Epic Games/UE_5.9/Engine/Build/BatchFiles/RunUAT.bat" BuildCookRun -project="$P/Gardsspill.uproject" -noP4 -platform=Win64 -clientconfig=Shipping -build -cook -stage -pak -archive -archivedirectory="$P/$Ut" -unattended -utf8output > Saved/pakk.log 2>&1
 grep -q "BUILD SUCCESSFUL" Saved/pakk.log || { echo "Pakkingen feilet, se Saved/pakk.log"; grep -E "error|ERROR" Saved/pakk.log | cut -c1-260 | head; exit 1; }

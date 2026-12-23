@@ -20,14 +20,22 @@ using arkiv::Svar;
 namespace
 {
 constexpr int32 LENGST = 22; // bokstaver i et navn
-constexpr double RADH = 62.0, RADL = 66.0;
+constexpr double RADH = 62.0, RADL = 66.0, NYTTB = 440.0, NYTTL = 17.0; // NYTT: bredden på teksten og høyden på en linje i versjonshistorikken
 const TCHAR* Bynavn[] = {TEXT("Mossford"), TEXT("Fernhollow"), TEXT("Alderwick"), TEXT("Pinewater"), TEXT("Emberfield"), TEXT("Brackenholt"), TEXT("Thistledown"), TEXT("Owlbridge"), TEXT("Hearthglen"), TEXT("Birchmere"), TEXT("Lanternwood"), TEXT("Foxhollow"), TEXT("Stonebrook"), TEXT("Willowend"), TEXT("Cinderbrook"), TEXT("Larkspur")};
 const TCHAR* Aarstider[] = {TEXT("spring"), TEXT("summer"), TEXT("autumn"), TEXT("winter")};
 FString Folketall(int32 N) { return N == 1 ? FString(TEXT("1 person")) : FString::Printf(TEXT("%d people"), N); }
 FString Bildenokkel(const std::string& Fil) { return TEXT("lagret_") + Ord8(Fil); }
 }
 
-FMeny::FMeny(ASkog& InSkog) : S(InSkog) { S.P->Les(TEXT("forside"), FPaths::ProjectContentDir() / TEXT("Bilder/forside.png"), 3); }
+FMeny::FMeny(ASkog& InSkog) : S(InSkog) { S.P->Les(TEXT("forside"), FPaths::ProjectContentDir() / TEXT("Bilder/forside.png"), 3); LesNyheter(); }
+
+// Versjonshistorikken. Den siste utgaven spilleren har sett, huskes i whatsnew_seen.txt
+void FMeny::SettNyeste() { Sett = Utgaver[0].nummer; FFileHelper::SaveStringToFile(Ord8(Sett), *S.Fil(TEXT("whatsnew_seen.txt"))); }
+void FMeny::LesNyheter()
+{
+	FString T; std::string Galt; FFileHelper::LoadFileToString(T, *(FPaths::ProjectContentDir() / TEXT("Bilder/whatsnew.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent); Utgaver = nyheter::Les(Ord8(T), Galt); if (!Galt.empty()) UE_LOG(LogTemp, Error, TEXT("whatsnew.txt, %s"), *Ord8(Galt));
+	FString Q; if (FFileHelper::LoadFileToString(Q, *S.Fil(TEXT("whatsnew_seen.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent)) Sett = Ord8(Q.TrimStartAndEnd());
+}
 
 // ------------------------------------------------ åpne og lukke
 void FMeny::Si(const FString& T, bool bFeil) { Sagt = T; bSagtFeil = bFeil; Sagttid = 0.0; if (bFeil) S.Lyd->Spill(ELyd::Feil); }
@@ -47,12 +55,23 @@ void FMeny::Apne(ESide Ny)
 	Side = Ny; S.bMeny = true; S.bNede = false; Nede = -1; Rull = 0; Spor = ESpor::Ingen; bLikevel = false; if (Ny != ESide::Pause && Ny != ESide::Hjem) Sagttid = 1e9;
 	if (Ny == ESide::Hent || Ny == ESide::Lagre || Ny == ESide::Hjem) Les();
 	if (Ny == ESide::Lagre) { Navn = Ord8(S.Lagring->Naa.by); bHelNavn = true; } if (Ny == ESide::Ny) { Navn = Bynavn[FMath::RandRange(0, UE_ARRAY_COUNT(Bynavn) - 1)]; bHelNavn = true; }
+	if (Ny == ESide::Nytt)
+	{
+		static const TCHAR* M[] = {TEXT("January"), TEXT("February"), TEXT("March"), TEXT("April"), TEXT("May"), TEXT("June"), TEXT("July"), TEXT("August"), TEXT("September"), TEXT("October"), TEXT("November"), TEXT("December")}; Nyhetslinjer.Reset();
+		for (const nyheter::Utgave& U : Utgaver)
+		{
+			if (!Nyhetslinjer.IsEmpty()) Nyhetslinjer.AddDefaulted(); FNyhetslinje H; H.Tekst = TEXT("Version ") + Ord8(U.nummer); H.Dato = FString::Printf(TEXT("%d %s %d"), U.dag, M[U.maaned - 1], U.aar); H.bNy = nyheter::Nyere(U.nummer, Sett); Nyhetslinjer.Add(H);
+			for (const nyheter::Linje& L : U.linjer) { TArray<FString> Ord1; Ord8(L.tekst).ParseIntoArrayWS(Ord1); FNyhetslinje N; N.bRettet = L.rettet; N.bForste = true; for (const FString& O : Ord1) { const FString Med = N.Tekst.IsEmpty() ? O : N.Tekst + TEXT(" ") + O; if (N.Tekst.IsEmpty() || S.P->Bredde(Med) <= NYTTB) N.Tekst = Med; else { Nyhetslinjer.Add(N); N.bForste = false; N.Tekst = O; } } Nyhetslinjer.Add(N); }
+		}
+		if (Usett()) SettNyeste();
+	}
 }
 void FMeny::Lukk() { Side = ESide::Ingen; bFramside = false; S.bMeny = S.bNede = false; Sagttid = 1e9; for (const FLagret& L : Lagrede) S.P->Glem(Bildenokkel(L.Fil)); Lagrede.Reset(); Liste.Reset(); }
 
 void FMeny::TilForsiden()
 {
 	S.bSpiller = false; bFramside = true; Apne(ESide::Hjem); Bygd B; bool bFant = false;
+	if (Sett.empty() && Lagrede.IsEmpty() && !Utgaver.empty()) SettNyeste(); // den som aldri har spilt før, har ikke gått glipp av noe
 	for (const FLagret& L : Lagrede) if (L.Kan()) if (const Svar Q = S.Lagring->Hent(L.Fil, B); Q == Svar::Hel || Q == Svar::Reserve) { bFant = true; break; }
 	if (bFant) S.Bygd = MoveTemp(B); else S.Bygd.NyDal(static_cast<uint32>(FMath::RandRange(1, 9999)));
 	S.Nullstill(false); S.Fart = 0; S.bMeny = true; Steg(0.0); S.Kamera = S.Kameramal; S.Zoom = S.Zoommal * S.Vindu.Y / 1080.0;
@@ -65,7 +84,7 @@ ASkog::FBoks FMeny::Ramme() const
 	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(320, 190) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
-int32 FMeny::Synlige() const { return Side == ESide::Lagre ? 4 : 5; }
+int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
 ASkog::FBoks FMeny::Rad(int32 I) const { const FBoks R = Ramme(); return {R.Sted + FVector2D(16, (Side == ESide::Lagre ? 118.0 : 50.0) + (I - Rull) * RADL), FVector2D(R.Str.X - 40, RADH)}; }
 bool FMeny::Skrivefelt(FBoks& B) const { const FBoks R = Ramme(); if (Side == ESide::Ny) B = {R.Sted + FVector2D(20, 74), FVector2D(196, 28)}; else if (Side == ESide::Lagre) B = {R.Sted + FVector2D(16, 66), FVector2D(300, 28)}; else return false; return true; }
 
@@ -78,7 +97,7 @@ void FMeny::Legg()
 	case ESide::Hjem:
 	{
 		double Q = 150.0; const FLagret* N = Nyeste(); if (N) { FKnapp& K = Ny1(FORTSETT, 86, Q, 200, 34, TEXT("Continue")); K.bGull = true; K.Under = FString::Printf(TEXT("%s, day %d, %s"), *Ord8(N->Hode.by), N->Hode.dag, *Folketall(N->Hode.folk)); Q += 44; }
-		Ny1(NY, 86, Q, 200, 34, TEXT("New game")).bGull = !N; Ny1(HENT, 86, Q + 42, 200, 34, TEXT("Load game")).bAv = Lagrede.IsEmpty(); Ny1(VALG, 86, Q + 84, 200, 34, TEXT("Settings")); Ny1(AVSLUTT, 86, Q + 126, 200, 34, TEXT("Quit")); break;
+		Ny1(NY, 86, Q, 200, 34, TEXT("New game")).bGull = !N; Ny1(HENT, 86, Q + 42, 200, 34, TEXT("Load game")).bAv = Lagrede.IsEmpty(); Ny1(VALG, 86, Q + 84, 200, 34, TEXT("Settings")); Ny1(AVSLUTT, 86, Q + 126, 200, 34, TEXT("Quit")); if (!Utgaver.empty()) Ny1(NYTT, 86, 506, 96, 24, TEXT("What's new")).bGull = Usett(); break;
 	}
 	case ESide::Pause:
 	{
@@ -99,6 +118,7 @@ void FMeny::Legg()
 			Ny1(SLETT + I, Hx - 62, Q.Sted.Y + 36, 56, 20, TEXT("Delete")); Ny1(RAD + I, Q.Sted.X, Q.Sted.Y, Q.Str.X, Q.Str.Y, FString()).bAv = Side == ESide::Hent ? !Liste[I].Kan() : Liste[I].Svar == Svar::Nyere;
 		}
 		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
+	case ESide::Nytt: Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
 	default: break;
 	}
 }
@@ -119,7 +139,7 @@ bool FMeny::Tast(const FInputKeyEventArgs& A)
 	if (A.Key == EKeys::Escape || A.Key == EKeys::RightMouseButton) { if (Spor != ESpor::Ingen) Spor = ESpor::Ingen; else if (Side == ESide::Pause) Trykk(FORTSETT); else if (Side != ESide::Hjem) Trykk(TILBAKE); }
 	else if (A.Key == EKeys::Enter && bSkriver && A.Event != IE_Repeat) { Legg(); if (Spor == ESpor::Ingen && !Navn.TrimStartAndEnd().IsEmpty()) Trykk(Side == ESide::Ny ? START : NYLAGRING); }
 	else if (A.Key == EKeys::BackSpace && bSkriver) { if (bHelNavn) Navn.Reset(); else if (!Navn.IsEmpty()) Navn.LeftChopInline(1); bHelNavn = false; }
-	else if (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) { if (Side == ESide::Hent || Side == ESide::Lagre) { const int32 For = Rull; Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -1 : 1), 0, FMath::Max(0, Liste.Num() - Synlige())); if (Rull != For) Nede = -1; } }
+	else if (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) { if (Side == ESide::Hent || Side == ESide::Lagre || Side == ESide::Nytt) { const int32 For = Rull; Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -1 : 1) * (Side == ESide::Nytt ? 3 : 1), 0, FMath::Max(0, Lengde() - Synlige())); if (Rull != For) Nede = -1; } }
 	else if (!bFramside && (A.Key == EKeys::F2 || A.Key == EKeys::F3)) return false; // utviklerverktøyet
 	return true;
 }
@@ -158,6 +178,7 @@ void FMeny::Trykk(int32 Id)
 	case HENT: Apne(ESide::Hent); break;
 	case LAGRE: Apne(ESide::Lagre); break;
 	case VALG: Apne(ESide::Valg); break;
+	case NYTT: Apne(ESide::Nytt); break;
 	case TILBAKE: if (Side != ESide::Hent && Side != ESide::Lagre) Sagttid = 1e9; Apne(bFramside ? ESide::Hjem : ESide::Pause); break;
 	case HJEM: Forlat([this] { S.Utvikler->Forlat(); TilForsiden(); }); break;
 	case AVSLUTT: Forlat([this] { UKismetSystemLibrary::QuitGame(&S, &S, EQuitPreference::Quit, false); }); break;
@@ -222,10 +243,10 @@ void FMeny::Tegn()
 {
 	if (Side == ESide::Ingen) return;
 	UPensel* P = S.P; Legg(); const double B = P->Vindu.X / (P->Vindu.Y / 540.0); const int32 O = Etter ? -1 : Under(S.Mus); const FLinearColor Svak = Farge(0x8f9cc4), Ille = Farge(0xff8a7c); const FBoks R = Ramme(); const FVector2D H = R.Sted; const double Midt = H.X + R.Str.X * 0.5;
-	if (Side == ESide::Hjem) { for (int32 I = 0; I < 40; ++I) P->Flate(FVector2D(I * 14, 0), FVector2D(14, 540), Farge(0x0a1028, 0.74f * FMath::Square(1.0f - I / 40.0f))); P->Bilde(TEXT("forside"), FVector2D(40, 8 + 1.2 * FMath::Sin(Tid * 0.9)), P->Maal(TEXT("forside"))); }
+	if (Side == ESide::Hjem) { for (int32 I = 0; I < 40; ++I) P->Flate(FVector2D(I * 14, 0), FVector2D(14, 540), Farge(0x0a1028, 0.74f * FMath::Square(1.0f - I / 40.0f))); P->Bilde(TEXT("forside"), FVector2D(40, 8 + 1.2 * FMath::Sin(Tid * 0.9)), P->Maal(TEXT("forside"))); if (!Utgaver.empty()) P->Tekst(TEXT("Version ") + Ord8(Utgaver[0].nummer), FVector2D(194, 512), Svak); }
 	else { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(H, R.Str, Farge(Morkt), 5.0); }
 
-	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
+	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused"), TEXT("What's new")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
 	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag()), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
 	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept."), H + FVector2D(20, 116), Svak); }
 	if (Side == ESide::Valg) { P->Tekst(TEXT("Sound"), H + FVector2D(24, 60), Farge(Krem)); P->Tekst(TEXT("Screen"), H + FVector2D(24, 98), Farge(Krem)); const int32 Na = FMath::RoundToInt(S.Lyd->Volum * 10.0f); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.6; P->Flate(H + FVector2D(121 + I * 11, 76 - Hy), FVector2D(8, Hy), I < Na && !S.Lyd->bStille ? Farge(Gull) : O >= STYRKE && O < STYRKE + 10 && I <= O - STYRKE ? Svak : Farge(0x3a4a78)); } }
@@ -253,6 +274,17 @@ void FMeny::Tegn()
 			P->Tekst(FLagring::Naar(L.Hode.naar) + (L.Svar == Svar::Reserve ? TEXT(". Newest copy damaged, this is the one before") : TEXT("")), T + FVector2D(0, 40), L.Svar == Svar::Reserve ? Farge(Gull) : Svak);
 		}
 		if (const int32 N = Synlige(); Liste.Num() > N) { const double Hy = N * RADL - 4.0, L = Hy * N / Liste.Num(); const FVector2D Q(H.X + R.Str.X - 16, Rad(Rull).Sted.Y); P->Flate(Q, FVector2D(4, Hy), Farge(0x0c1226)); P->Flate(Q + FVector2D(0, (Hy - L) * Rull / (Liste.Num() - N)), FVector2D(4, L), Farge(0x4a5c90)); }
+	}
+
+	if (Side == ESide::Nytt)
+	{
+		const int32 N = Synlige(), Alt = Nyhetslinjer.Num();
+		for (int32 I = Rull; I < FMath::Min(Alt, Rull + N); ++I)
+		{
+			const FNyhetslinje& L = Nyhetslinjer[I]; const FVector2D T = H + FVector2D(24, 52 + (I - Rull) * NYTTL); if (!L.Dato.IsEmpty()) { P->Tekst(L.Tekst, T, Farge(Gull)); const double Bx = P->Bredde(L.Tekst) + 10.0; if (L.bNy) { P->Panel(T + FVector2D(Bx, -3), FVector2D(P->Bredde(TEXT("New")) + 10, 16), Farge(Gull), 0.0); P->Tekst(TEXT("New"), T + FVector2D(Bx + 5, 0), Farge(0x22264a), 1.0, 0.0, false); } P->Tekst(L.Dato, H + FVector2D(R.Str.X - 34, 52 + (I - Rull) * NYTTL), Svak, 1.0, 1.0); continue; }
+			if (L.bForste) P->Tekst(L.bRettet ? TEXT("Fixed") : TEXT("New"), T + FVector2D(4, 0), L.bRettet ? Farge(0x8ff0b4) : Farge(0x8fc4ff)); P->Tekst(L.Tekst, T + FVector2D(52, 0), Farge(Krem));
+		}
+		if (Alt > N) { const double Hy = N * NYTTL, L = Hy * N / Alt; const FVector2D Q(H.X + R.Str.X - 16, H.Y + 50); P->Flate(Q, FVector2D(4, Hy), Farge(0x0c1226)); P->Flate(Q + FVector2D(0, (Hy - L) * Rull / (Alt - N)), FVector2D(4, L), Farge(0x4a5c90)); }
 	}
 
 	for (const FKnapp& K : Knapper)

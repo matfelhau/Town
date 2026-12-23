@@ -42,7 +42,7 @@ void ASkog::BeginPlay()
 	P = NewObject<UPensel>(this); const bool bBilder = P->Start(); Lyd->Start(); if (!bTest) LesLyd();
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
-	if (bTest) IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); // testens egne, fra forrige kjøring
+	if (bTest) { IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); IFileManager::Get().Delete(*Fil(TEXT("whatsnew_seen.txt")), false, false, true); } // testens egne, fra forrige kjøring
 	Lagring = MakeShared<FLagring>(Fil(TEXT("Saves"))); if (!bTest) Lagring->HentGamle(FPaths::ProjectSavedDir());
 	Utvikler = MakeShared<FUtvikler>(*this); Meny = MakeShared<FMeny>(*this);
 	// utviklerverktøyet, -Play og de fleste selvtestene går rett inn i en bygd

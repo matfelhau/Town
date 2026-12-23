@@ -108,6 +108,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Gamle lagringer** (`skogen.txt`, `skogen_bytte.txt` og `skogen_forrige*.txt`) kopieres inn første gang spillet starter. Originalene røres ikke.
 - Åpnes en egen lagring som er eldre enn den automatiske, får spillet en ny linje, så den automatiske blir liggende.
 - **Ny side eller knapp:** ett valg i `ESide` eller `EKnapp`, plassen i `Legg()` og det den gjør i `Trykk()`. Prøven ligger i `Menytest.cpp` og kjøres med `-Selvtest -Forside`.
+- **Versjonshistorikken** på forsiden leses fra `Content/Bilder/whatsnew.txt`, og det øverste tallet er versjonen spillet viser. Før hver pakking legges en ny utgave øverst, med `<tall> <år-måned-dag>` og linjer som begynner med `new:` eller `fix:`. Teksten er på engelsk, i spillerens ord, og bare om det som er med i pakken. `Tester/nyheter_test.cpp` prøver filen, også på Linux.
 - Navnet «Clockwork Acres» på skiltet er tegnet av `Verktoy/forside.js`. Byttes navnet, endres teksten der og bildet lages på nytt.
 
 ## Statistikken slik den er laget (S5)

@@ -4,13 +4,14 @@
 
 #include "Lagring.h"
 #include "Spill.h"
+#include "Kjerne/Nyheter.h"
 
 struct FInputKeyEventArgs;
 
 struct FMeny
 {
-	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, STYRKE = 20 /* til 29 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000 };
+	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STYRKE = 20 /* til 29 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -37,9 +38,13 @@ private:
 	void Si(const FString& T, bool bFeil = false);
 	FBoks Ramme() const; int32 Synlige() const; FBoks Rad(int32 I) const;
 	bool Skrivefelt(FBoks& B) const;
+	int32 Lengde() const { return Side == ESide::Nytt ? Nyhetslinjer.Num() : Liste.Num(); } // hvor mye som kan rulles
+	void LesNyheter(); void SettNyeste(); bool Usett() const { return !Utgaver.empty() && gard::nyheter::Nyere(Utgaver[0].nummer, Sett); } // det er kommet noe nytt siden spilleren så på listen
 
 	ASkog& S; ESide Side = ESide::Ingen; bool bFramside = false, bFramme = false /* pausemenyen eller forsiden under */;
 	TArray<FKnapp> Knapper; int32 Nede = -1, Rull = 0;
 	TArray<FLagret> Lagrede, Liste; ESpor Spor = ESpor::Ingen; int32 Sporrad = -1; double Sportid = 0.0, Tid = 0.0, Sagttid = 1e9;
 	FString Navn, Sagt; bool bSagtFeil = false, bHelNavn = false /* neste bokstav erstatter hele navnet */, bLikevel = false; std::string Foto; TFunction<void()> Etter;
+	struct FNyhetslinje { FString Tekst, Dato; bool bRettet = false, bForste = false, bNy = false; }; // Dato står bare i overskriftene
+	std::vector<gard::nyheter::Utgave> Utgaver; std::string Sett; TArray<FNyhetslinje> Nyhetslinjer;
 };
