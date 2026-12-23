@@ -25,10 +25,13 @@ inline const FYrke Yrker[] =
 {
 	{gard::Jobb::Fiske, MATEN, TEXT("Fisher"), TEXT("r_stang"), 0.55},
 	{gard::Jobb::Dyrk, MATEN, TEXT("Farmer"), TEXT("r_kanne"), 0.55},
+	{gard::Jobb::Sank, MATEN, TEXT("Gatherer"), TEXT("r_kurv"), 0.55},
 	{gard::Jobb::Hogg, MATERIALER, TEXT("Woodcutter"), TEXT("r_oks"), 0.55},
 	{gard::Jobb::Gruve, MATERIALER, TEXT("Miner"), TEXT("r_hakke"), 0.55},
 	{gard::Jobb::Baer, MATERIALER, TEXT("Courier"), TEXT("i_0"), 0.8},
+	{gard::Jobb::Skog, MATERIALER, TEXT("Forester"), TEXT("r_plante"), 0.55},
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
+	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
