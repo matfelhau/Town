@@ -142,16 +142,16 @@ static void Nye()
 	g.NyTing(Slag::Hus, 18, 20, 4, 3); g.NyTing(Slag::Hus, 23, 20, 4, 3); Kjor(g, DOGN, "nye folk"); KREV(g.folk.size() == 5, "nye folk: en skal komme når det er seng og mat");
 }
 
-static void Rot(uint32_t fro, int dager)
+static void Rot(uint32_t fro, int dager, bool stort = false)
 {
-	Bygd g; g.NyDal(fro); uint32_t r = fro * 31337u + 5; auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % n); };
-	const std::string hvor = "dal " + std::to_string(fro); for (int i = 0; i < int(fro % 9); ++i) g.NyFolk("N" + std::to_string(i), 18 + i % 3, 20 + i / 3);
+	Bygd g; if (stort) g.NyVerden(fro); else g.NyDal(fro); uint32_t r = fro * 31337u + 5; auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % n); };
+	const std::string hvor = (stort ? "verden " : "dal ") + std::to_string(fro); const int hx = g.folk[0].x, hy = g.folk[0].y; for (int i = 0; i < int(fro % 9); ++i) g.NyFolk("N" + std::to_string(i), hx - 1 + i % 3, hy + 1 + i / 3);
 	Vakt v; int nettopp = 0;
 	for (int t = 0; t < DOGN * dager; ++t)
 	{
 		if (slump(90) == 0)
 		{
-			nettopp = 25; const int k = slump(10), x = slump(g.B), y = slump(g.H);
+			nettopp = 25; const int k = slump(10), x = stort ? hx - 24 + slump(48) : slump(g.B), y = stort ? hy - 17 + slump(34) : slump(g.H); // på det store kartet skjer det meste rundt bygda
 			if (k < 5) { auto& f = g.folk[slump(int(g.folk.size()))]; int a = x, b = y; const Slag onske = Slag(slump(9)); for (auto& [id, q] : g.ting) if (q.slag == onske && slump(3) == 0) { a = q.x; b = q.y; break; } if (slump(3) == 0) g.GiJobb(f.id, Jobb(slump(int(Jobb::Antall)))); else g.GiOppgave(f.id, a, b); }
 			else if (k == 5) g.Bygg(Slag::Hus, x, y); else if (k == 6) g.Bygg(Slag::Lager, x, y);
 			else if (k == 7) for (int i = 0; i < 9; ++i) g.Bygg(Slag::Aaker, x + i % 3, y + i / 3);
@@ -167,6 +167,6 @@ static void Rot(uint32_t fro, int dager)
 int main()
 {
 	Hver(); Problemer(); Panel(); Nye(); printf("Enkeltprøver ferdige\n");
-	std::atomic<int> n{1}; std::vector<std::thread> t; for (int i = 0; i < 12; ++i) t.emplace_back([&] { for (int k; (k = n++) <= 48;) Rot(k, 14); alle += sjekker; }); for (auto& q : t) q.join();
+	std::atomic<int> n{1}; std::vector<std::thread> t; for (int i = 0; i < 12; ++i) t.emplace_back([&] { for (int k; (k = n++) <= 56;) if (k <= 48) Rot(k, 14); else Rot(k, 5, true); alle += sjekker; }); for (auto& q : t) q.join();
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;
 }
