@@ -117,7 +117,7 @@ void ASkog::NyttSpill()
 void ASkog::Nullstill(bool bAapning)
 {
 	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = false;
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -157,7 +157,7 @@ void ASkog::Oppdater(double Dt)
 	if (bNede && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
 	{
 		Dragsted = Trykket;
-		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : VerktoyUnder(Trykket); V >= 0) { Dra = EDra::Bygg; DraSlag = Verktoy[V]; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
+		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
 		else if (!PaaFlate(Trykket)) Dra = EDra::Kart;
 	}
 	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
@@ -301,7 +301,7 @@ FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const
 }
 void ASkog::Trykk()
 {
-	bNede = true; Trykket = Mus; Dra = EDra::Ingen;
+	bNede = true; Trykket = Mus; if (Dra != EDra::Bygg || !bBaerer) Dra = EDra::Ingen;
 	if (Start > 1.5) { Start = 1.5; bNede = false; return; } // hopp over åpningen
 }
 void ASkog::Velg(int32 Id, bool bFraKort)
@@ -324,15 +324,16 @@ void ASkog::Kvitter(int32 Id, FVector2D Sted)
 void ASkog::Slipp()
 {
 	if (!bNede) return;
-	bNede = false; const EDra D = Dra; Dra = EDra::Ingen;
+	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; // et klikk på en knapp legger fra seg bygningen
 	if (D == EDra::Ingen)
 	{
 		// trykket ned ett sted og sluppet et annet er ikke et klikk
-		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus)) return;
+		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus) || ByggUnder(Trykket) != ByggUnder(Mus)) return;
 		if (JobbUnder(Mus) < 0 && !PanelUnder(Mus)) if (const int32 K = KnappUnder(Mus); K >= 0) { Knapp(K); return; }
 		if (bMeny) return;
 		if (const int32 J = JobbUnder(Mus); J >= 0) { const int32 Hvem = Valgt; if (Bygd.GiJobb(Hvem, Jobbvalg(J))) Kvitter(Hvem, Vis.FindOrAdd(Hvem).Sted); return; }
 		if (PanelUnder(Mus)) return;
+		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
 		if (PaaFlate(Mus)) return;
@@ -345,12 +346,12 @@ void ASkog::Slipp()
 		return;
 	}
 	if (D == EDra::Kart) return;
-	const bool bFlate = TilFlate(Mus).Y > 450.0 && (KortUnder(Mus) || FolkeknappUnder(Mus) >= 0 || VerktoyUnder(Mus) >= 0);
+	const bool bFlate = TilFlate(Mus).Y > 450.0 && (KortUnder(Mus) || FolkeknappUnder(Mus) >= 0 || ByggUnder(Mus) >= 0);
 	if (D == EDra::Bygg && !bFlate)
 	{
 		const FIntPoint Q = Byggested(DraSlag, Mus); bool bGikk = false;
 		if (DraSlag == Slag::Aaker) { for (int32 I = 0; I < 6; ++I) bGikk |= Bygd.Bygg(DraSlag, Q.X + I % 3, Q.Y + I / 3) >= 0; } else bGikk = Bygd.Bygg(DraSlag, Q.X, Q.Y) >= 0;
-		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil);
+		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); if (!bGikk && bBaerer) Dra = EDra::Bygg; // var det ikke plass, kan man prøve et annet sted
 	}
 }
 
