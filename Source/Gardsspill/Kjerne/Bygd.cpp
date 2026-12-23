@@ -116,15 +116,42 @@ void Bygd::Meld(Hendelse::Slag s, const Folk* f)
 }
 
 // ------------------------------------------------ ingen skal bli stengt inne
-// Går ut fra start til alle rutene i maal er funnet. Bare svaret for dem er sikkert, så det koster etter hvor stor bygda er, ikke etter hvor mye land som finnes.
-// Ingen sniker gjennom hjørner, så det holder å gå rett fram. Det som ikke henger sammen fra før, letes det ikke etter
+// Hvilke av rutene i maal henger sammen med start? Bare svaret for dem er sikkert.
+// Det letes ett steg om gangen fra start og fra hvert mål, og de som møtes, slår seg sammen. Er noen stengt inne, går den lille siden tom først.
+// Derfor koster det etter hvor stor bygda eller lommen er, ikke etter hvor mye land som finnes. Ingen sniker gjennom hjørner, så det holder å gå rett fram
 std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const
 {
 	std::vector<uint8_t> ut(vegg.size(), 0); if (vegg[start]) return ut;
-	const int her = Omraade(start); int igjen = 0; for (int r : maal) if (!vegg[r] && !ut[r] && Omraade(r) == her) { ut[r] = 2; ++igjen; }
-	std::vector<int> k; const auto til = [&](int r) { if (vegg[r] || ut[r] == 1) return; igjen -= ut[r] == 2; ut[r] = 1; k.push_back(r); };
-	til(start); for (size_t i = 0; i < k.size() && igjen; ++i) { const int r = k[i], x = r % B; if (x) til(r - 1); if (x + 1 < B) til(r + 1); if (r >= B) til(r - B); if (r + B < B * H) til(r + B); }
-	for (int r : maal) if (ut[r] == 2) ut[r] = 0;
+	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> brukt;
+	static thread_local std::vector<int> hos; if (hos.size() < vegg.size()) hos.assign(vegg.size(), -1); // hvem som har vært på ruten. Tømmes etterpå, så ingen må gå over hele kartet
+	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); brukt.push_back(r); };
+	const auto finn = [&](int n) { while (let[n].far != n) n = let[n].far = let[let[n].far].far; return n; };
+	const auto steg = [&](int n) // n er alltid den første i sin gruppe, så start er 0 hele veien
+	{
+		const int r = let[n].ko[let[n].neste++], x = r % B;
+		const auto til = [&](int k)
+		{
+			if (vegg[k]) return;
+			if (hos[k] < 0) { hos[k] = n; let[n].ko.push_back(k); brukt.push_back(k); return; }
+			int a = n, b = finn(hos[k]); if (a == b) return; if (b < a) std::swap(a, b);
+			Let &A = let[a], &C = let[b]; C.far = a; if (A.ko.size() - A.neste < C.ko.size() - C.neste) { std::swap(A.ko, C.ko); std::swap(A.neste, C.neste); }
+			A.ko.insert(A.ko.end(), C.ko.begin() + std::ptrdiff_t(C.neste), C.ko.end()); C.ko.clear(); C.neste = 0; n = a;
+		};
+		if (x) til(r - 1);
+		if (x + 1 < B) til(r + 1);
+		if (r >= B) til(r - B);
+		if (r + B < B * H) til(r + B);
+	};
+	fra(start); for (int r : maal) fra(r);
+	std::vector<int> igjen; for (int n = 1; n < int(let.size()); ++n) igjen.push_back(n);
+	const auto tom = [&](int n) { return let[n].neste == let[n].ko.size(); };
+	while (!igjen.empty() && !tom(0))
+	{
+		size_t k = 0; for (int n : igjen) { if (let[n].far != n || tom(n)) continue; steg(n); igjen[k++] = n; }
+		igjen.resize(k); if (k && !tom(0)) steg(0);
+	}
+	ut[start] = 1; for (int r : maal) if (hos[r] >= 0 && !finn(hos[r])) ut[r] = 1;
+	for (int r : brukt) hos[r] = -1;
 	return ut;
 }
 
