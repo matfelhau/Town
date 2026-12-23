@@ -36,6 +36,8 @@ constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 2;
 
 // Lager og bygg
 constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og senger per hus
+constexpr int ARBEID_HUS = 80000, ARBEID_LAGER = 24000;
+constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider, blir litt flinkere
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
 constexpr int START_VED = 10, START_KAAL = 16;
 

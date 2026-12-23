@@ -669,7 +669,7 @@ void Bygd::Utfor(Folk& f)
 	}
 	// arbeid: tingen kan ha endret seg siden planen ble lagt
 	if (t && ((p.jobb == Jobb::Hogg && t->slag != Slag::Tre) || (p.jobb == Jobb::Gruve && t->slag != Slag::Berg) || (p.jobb == Jobb::Bygg && t->slag != Slag::Tomt) || (p.jobb == Jobb::Dyrk && !p.antall && Tid() == Aarstid::Vinter))) { Avbryt(f, false); return; }
-	p.begynt = true; p.igjen -= fart; int& e = f.evne[int(p.jobb)]; if (e < 200 && tikk % 40 == f.id % 40) ++e;
+	p.begynt = true; p.igjen -= fart; int& e = f.evne[int(p.jobb)]; if (e < 200 && tikk % tall::OVELSE == f.id % tall::OVELSE) ++e;
 	if (p.jobb == Jobb::Bygg)
 	{
 		t->arbeid -= fart;
@@ -848,7 +848,12 @@ void Bygd::NyMorgen()
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
 	if (!baal || int(folk.size()) + venter >= senger /* hvert par som ikke har fått barn det siste året, får holde av en seng */ || Antall(KAAL) + Antall(FISK) < tall::NY_MAT * int(folk.size())) return;
-	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast()); const int r = NaermesteFri(baal->x, baal->y + 1, true);
+	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast()); int r = -1, d = UENDELIG;
+	for (auto& [id, t] : ting) if (t.slag == Slag::Lager) // ved bålet, men aldri i en lomme uten vei til lageret
+	{
+		const auto n = Herfra(sperret, t.y * B + t.x); for (int k = 0; k < B * H; ++k) if (n[k] && !oppslag[k]) { const int a = k % B - baal->x, b = k / B - baal->y - 1; if (a * a + b * b < d) { d = a * a + b * b; r = k; } }
+	}
+	if (r < 0) r = NaermesteFri(baal->x, baal->y + 1, true);
 	if (ny && r >= 0) { const int id = NyFolk(ny->navn, r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); }
 }
 
@@ -950,7 +955,7 @@ int Bygd::Bygg(Slag s, int x, int y)
 	if (!KanBygge(s, x, y)) return -1;
 	int b, h; Storrelse(s, b, h);
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (oppslag[j * B + i]) TaBort(oppslag[j * B + i]);
-	Ting t; t.slag = s; t.x = x; t.y = y; t.b = b; t.h = h; if (s != Slag::Aaker) { t.slag = Slag::Tomt; t.blir = s; t.arbeid = s == Slag::Hus ? 40000 : 12000; }
+	Ting t; t.slag = s; t.x = x; t.y = y; t.b = b; t.h = h; if (s != Slag::Aaker) { t.slag = Slag::Tomt; t.blir = s; t.arbeid = s == Slag::Hus ? tall::ARBEID_HUS : tall::ARBEID_LAGER; }
 	return SettInn(t);
 }
 

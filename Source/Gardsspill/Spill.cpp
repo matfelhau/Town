@@ -214,7 +214,7 @@ void ASkog::Oppdater(double Dt)
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
 	for (int32 I = 0; I < Skyggekart.Num(); ++I) Skyggekart[I] += (Skyggemal[I] - Skyggekart[I]) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt));
-	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
+	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Klokke(Bygd.tikk) - 1200.0) / 200.0, 0.0, 1.0);
 	for (auto& [Id, T] : Bygd.ting)
 	{
 		if (T.slag == Slag::Baal && Slukket(T)) { if (FMath::FRand() < Dt * 2.0) Stov(FVector2D(T.x + 0.5, T.y + 0.4) * R, TEXT("poff"), 1, Farge(0xaab4cc, 0.45f), 10, -40); }
