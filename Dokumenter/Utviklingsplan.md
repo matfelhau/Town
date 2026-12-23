@@ -11,23 +11,24 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | Oppgave | Hva | Gren | Venter på | Hvem |
 | --- | --- | --- | --- | --- |
 | **P1** | Klikk på folk og større lager | `klikk-paa-folk` | slått sammen 23. desember | utvikler på PC-en |
-| **O1** | Lagerstrek og ingen svart kartkant | `smaa-forbedringer` | ingenting | utvikler på PC-en |
-| **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
-| **F2** | Vinterbilder: snø og ikoner, tørr jord og omriss | `vinterbilder` | slått sammen; omrissene venter på F1 | Claude i skyen |
-| **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
+| **O1** | Lagerstrek og ingen svart kartkant | `smaa-forbedringer` | slått sammen 23. desember | utvikler på PC-en |
+| **F1** | 24 voksne og 8 barn som bilder | `figurer` | slått sammen 23. desember | Claude i skyen |
+| **F2** | Vinterbilder: snø og ikoner, tørr jord og omriss | `vinterbilder` | slått sammen 23. desember | Claude i skyen |
+| **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | slått sammen 23. desember | Claude i skyen |
 | **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 | **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | **Codex** |
-| **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | R1 og R2 | Claude i skyen |
-| **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | ingenting | Claude i skyen |
-| **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | B1 og R3 | Claude i skyen |
+| **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | ingenting | Claude i skyen |
+| **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | slått sammen 23. desember | Claude i skyen |
+| **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | R3 | Claude i skyen |
 | **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
-| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | O1, F2 og R1 | utvikler på PC-en |
-| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
-| **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2, B2 og B3 | utvikler på PC-en |
+| **O2** | Tryggere meny, lydstyrke og feilretting | `meny` | ingenting | utvikler på PC-en |
+| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | O2 | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, R3 og C2 | utvikler på PC-en |
+| **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2 og B2 | utvikler på PC-en |
 | **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
-Den lengste kjeden er R1, R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
+Den lengste kjeden er R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
 
 S1, S2 og B4 bør gå til samme utvikler som P1, fordi de endrer de samme filene og må bygges på PC-en.
 
@@ -37,7 +38,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 | Filer | Eier |
 | --- | --- |
-| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | O1, så S1, så S2, så B4. Lydteamet får legge inn en liten kobling i `Spill.cpp` |
+| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | O2, så S1, så S2, så B4 |
 | `Kjerne/Bygd.*` | R1, så R3, så B2. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
 | `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
@@ -49,7 +50,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Verktoy/bakke.js`, `Content/Bilder/bakke_*.png` (nye) | B3 |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
 | `Source/Gardsspill/Replikker.h` (ny) | C2 |
-| `Lyd.*` | lydteamet |
+| `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet. O2 får legge til det lydstyrken trenger i `Lyd.*` |
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
@@ -73,7 +74,7 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 | --- | --- |
 | Ved per vinternatt | 6 for bålet, 8 for hvert hus i bruk |
 | Sult | halv fart under 800, drar etter ett døgn (1800 tikk) med sult 0 |
-| Kulde | halv fart og dobbel sult dagen etter en kald natt, drar etter tre kalde netter på rad |
+| Kulde | halv fart og dobbel sult dagen etter en kald natt, kan dra etter to kalde netter på rad |
 | Fødsler | høyst ett barn per par per år og én fødsel i bygda annenhver dag, ikke om vinteren |
 | Krav for barn | ledig seng og 6 mat per person på lager |
 | Barn | spiser halvparten av en voksen, blir voksne etter 12 dager |
@@ -86,6 +87,15 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - `lager-hvor-fullt`: en tynn strek under hver vare. Grønn, gul over 60 prosent og rød når det nesten er fullt. Den måler mot plassen i alle lagrene til sammen.
 - `svart-kartkant`: kameraet stopper der skogen slutter, uansett zoom og vindu. Bruk kartets egen størrelse, ikke faste tall, så det også virker på det store kartet.
 - **Ferdig når:** selvtesten i Unreal går uten feil, med bilde av hjørnet på ytterste zoom.
+
+### O2: tryggere meny, lydstyrke og feilretting
+- **Først:** «New forest» skal spørre før bygda forsvinner ([sak 14](https://github.com/matfelhau/Town/issues/14)). Knappen må trykkes to ganger, og andre gang står det at bygda blir borte. Ta i tillegg vare på den gamle lagringen som `skogen_forrige.txt`, og ikke overskriv den kopien med en tom ny skog.
+- Kan ikke lagringen lastes, starter spillet i dag en ny skog og skriver over filen. Ta kopi også da.
+- Høyreklikk skal ikke gjøre noe bak menyen ([sak 15](https://github.com/matfelhau/Town/issues/15)).
+- Lydstyrke og «lyd av» i menyen, som huskes til neste gang. Ikke legg det i `Bygd`, for det er ikke en regel.
+- Flett inn grenen `testrapport`, som har en ekstra prøve av fiske og meny (`-Selvtest -Ekstra`). Slett filene i `Tester/Feil` for de to feilene når de er rettet.
+- Plantene vokser saktere og nye folk krever mer mat etter R1, så ventetidene i `Selvtest.cpp` må kanskje økes.
+- **Ferdig når:** selvtesten, også med `-Ekstra`, går uten feil, og menyen er vist på bilde.
 
 ### F1: 24 voksne og 8 barn
 - Tegn de 12 nye voksne: mira, freya, noor, signe, yara, astrid, leo, erik, kai, omar, nils og mateo. Tegn `barn0` til `barn7` som egne barnefigurer; `barn()` og fire barn finnes i `innbyggere.js`.
@@ -139,6 +149,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - Drar en forelder, blir barnet hvis den andre er igjen. Ellers drar barnet sammen med forelderen. Et barn blir aldri alene.
 - Nye folk som kommer til bygda, velges blant alle 24.
 - `figur` må aldri lagres som tom tekst, for lagringen deles ved mellomrom.
+- Lagringen får merket `GARD4`. Ta også med `int maalnr = 0;` i `Bygd`: hvor langt spilleren er kommet i målene ([sak 16](https://github.com/matfelhau/Town/issues/16)). Reglene bruker det ikke, bare lagrer det. `GARD2` og `GARD3` skal fortsatt kunne lastes.
 - **Ferdig når:** regelprøvene kjører flere år med familier uten feil, og lagring midt i et barns oppvekst går likt videre.
 
 ### S1: vinteren på skjermen
@@ -151,6 +162,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 
 ### S2: familier og nye figurer på skjermen
 - Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
+- Bruk `Bygd.maalnr` i stedet for `Malnr`, så nådde mål forblir nådd etter lasting (sak 16).
 - Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
 - `folk-bak-hus`: huset beholder fargene, og personen bak vises med omrisset fra F2.
 - Portrettene nederst får bare plass til omtrent 18 personer i et vanlig bredskjermvindu. Lag en løsning for flere.
@@ -183,7 +195,8 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 - **Ferdig når:** `kart_test.cpp` viser dette for minst 200 kart, at samme tall alltid gir samme kart, og et kart tegnet som bilde ligger i pull requesten.
 
 ### B2: det store kartet i reglene
-- Legg til `NyVerden(fro)` ved siden av `NyDal(fro)`, så spillet virker som før til B4 er klar. Biomene lagres som `GARD4`, og `GARD2` og `GARD3` skal fortsatt kunne lastes som ren skog.
+- Legg til `NyVerden(fro)` ved siden av `NyDal(fro)`, så spillet virker som før til B4 er klar. Biomene lagres som `GARD5`, og `GARD2`, `GARD3` og `GARD4` skal fortsatt kunne lastes som ren skog.
+- `LagKart(fro)` fra B1 gir alt som trengs. Bålet står på `sx, sy`, og lageret kan stå på `sx - 5, sy - 2`. Vadesteder har `vann` 0 og `vad` 1. Legg trær og berg rett inn i `ting`, for `NyTing` kaller `Oppdater` hver gang.
 - Fjern dobbel utregning av veier, og sørg for at `Oppdater` ikke går over hele kartet når bare én ting endres.
 - **Ferdig når:** regelprøvene også går uten feil på det store kartet, og tiden per tikk er målt før og etter.
 
@@ -196,6 +209,7 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 
 ### B4: det store kartet på skjermen
 - Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
+- `KANT` i `Spill.h` sier hvor mange ruter skog som tegnes utenfor kartet, og kameraet stopper der. Sørg for at vannet passer med reglene også utenfor kartkanten; i dag synes en stripe strand øverst og nederst.
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
