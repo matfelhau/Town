@@ -233,7 +233,9 @@ void ASkog::LagTest()
 	Steg.Add([=, this]
 	{
 		Peker(Vareknapp()); Klikk(); const size_t For = Bygd.ting.size(); bool bAlle = Apent == EPanel::Varer; Peker(Varemeny()); Klikk(); bAlle &= Apent == EPanel::Varer && Bygd.ting.size() == For; Sjekk(TEXT("varene åpnes, og klikk i dem gjør ikke noe i bygda"), bAlle);
-		const auto Laget = Bygd.laget[STEIN]; const double Hoy = Varemeny().Str.Y; Sjekk(TEXT("alle varene er kjent, og har rom på lageret"), Kjent(VED) && Kjent(STEIN) && Kjent(FISK) && Kjent(KAAL) && Laget > 0 && Hoy > 80.0 && Fullt(VED) > 0.0 && Fullt(VED) <= 1.0); return true;
+		// her er det hogd, hugget stein og høstet, men ingen har fisket ennå
+		const auto Fisk = Bygd.laget[FISK]; const bool bSkjult = !Kjent(FISK); Bygd.laget[FISK] = 1; const bool bVises = Kjent(FISK); Bygd.laget[FISK] = Fisk; Sjekk(TEXT("en vare vises først når bygda har hatt den"), bSkjult && bVises && Kjent(VED) && Kjent(STEIN) && Kjent(KAAL));
+		Sjekk(TEXT("streken viser hvor fullt lageret er"), Fullt(VED) > 0.0 && Fullt(VED) <= 1.0 && Fullt(FISK) == 0.0); return true;
 	});
 	Vent(0.3); Ta(TEXT("12e_varer"));
 	Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); const bool bEsc = Apent == EPanel::Ingen && !bMeny; Peker(Vareknapp()); Klikk(); Klikk(); Sjekk(TEXT("Esc og et nytt klikk lukker varene"), bEsc && Apent == EPanel::Ingen); return true; });
