@@ -105,7 +105,7 @@ void ASkog::NyttSpill()
 void ASkog::Nullstill(bool bAapning)
 {
 	Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -148,7 +148,7 @@ void ASkog::Oppdater(double Dt)
 		else if (!PaaFlate(Trykket)) Dra = EDra::Kart;
 	}
 	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0;
-	Maal = Valgt && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
+	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
 	// folk glir mellom rutene, og blir litt klemt når de lander
 	for (const Folk& F : Bygd.folk)
@@ -156,7 +156,7 @@ void ASkog::Oppdater(double Dt)
 		FVis& V = Vis.FindOrAdd(F.id); const double K = F.steg > 0 ? FMath::Clamp(1.0 - (F.steg - Rest) / FMath::Max(1, F.stegAlt), 0.0, 1.0) : 0.0;
 		const FVector2D Ny((F.x + (F.tx - F.x) * K + 0.5) * R, (F.y + (F.ty - F.y) * K + 0.8) * R);
 		if (F.steg > 0 && F.tx != F.x) V.bSpeil = F.tx < F.x;
-		if (V.Figur.IsEmpty()) { V.Figur = FString(UTF8_TO_TCHAR(F.navn.c_str())).ToLower(); V.Sted = Ny; }
+		if (V.Figur.IsEmpty()) V.Sted = Ny; V.Figur = UTF8_TO_TCHAR(F.figur.c_str()); // barn får en ny figur når de blir voksne
 		const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0; if (V.bSov && !bSover) V.Vaakn = 1.3 + 0.5 * Slump(F.id, 4); V.bSov = bSover; if (F.steg == 0) V.Vaakn = FMath::Max(0.0, V.Vaakn - Dt); else V.Vaakn = 0.0;
 		V.Sted = Ny; V.Hopp += Dt * Fart * (F.steg > 0 ? 44.0 / FMath::Max(1, F.stegAlt) : 0.0);
 		if (F.plan.gjor == Gjor::Ingenting && F.steg == 0 && F.bane.empty())
@@ -209,7 +209,7 @@ void ASkog::Oppdater(double Dt)
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Malnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
 }
 
@@ -257,7 +257,7 @@ int32 ASkog::Pekt() const { if (PanelUnder(Mus)) return 0; if (const int32 K = K
 bool ASkog::PanelUnder(FVector2D Skjerm) const { const FVector2D D = TilFlate(Skjerm) - Panelsted; return Valgt && D.X >= 0.0 && D.Y >= 0.0 && D.X < PB && D.Y < PH; }
 int32 ASkog::JobbUnder(FVector2D Skjerm) const
 {
-	if (Valgt) for (int32 I = 0; I < 7; ++I) { const FVector2D D = TilFlate(Skjerm) - Jobbsted(I); if (D.X >= 0.0 && D.Y >= 0.0 && D.X < JB && D.Y < JH) return I; }
+	if (Valgt && !Barn(Valgt)) for (int32 I = 0; I < 7; ++I) { const FVector2D D = TilFlate(Skjerm) - Jobbsted(I); if (D.X >= 0.0 && D.Y >= 0.0 && D.X < JB && D.Y < JH) return I; }
 	return -1;
 }
 bool ASkog::PaaFlate(FVector2D Skjerm) const
@@ -412,6 +412,9 @@ FString ASkog::Raad(const FForraad& F)
 	for (const Folk& A : Bygd.folk) if (A.grunn == Grunn::ForKaldt) return FString::Printf(TEXT("Give %s a winter job"), UTF8_TO_TCHAR(A.navn.c_str()));
 	return F.bVinter ? TEXT("Enough to last the winter") : TEXT("Ready for winter");
 }
+bool ASkog::Barn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return F.barn; return false; }
+FString ASkog::Navn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return UTF8_TO_TCHAR(F.navn.c_str()); return FString(); }
+void ASkog::Feire(int32 X, int32 Y, FLinearColor Tone) { const FVector2D S = FVector2D(X + 0.5, Y + 0.3) * R; Stov(S - FVector2D(0, 20), TEXT("prikk"), 36, Tone, 120, 90); Stov(S - FVector2D(0, 20), TEXT("blad"), 14, Tone, 90, 60); Lyd->Spill(ELyd::Maal, 0.6f); }
 bool ASkog::Vinterpanel() const
 {
 	const FVector2D F = TilFlate(Mus); if (F.Y >= 0.0 && F.Y < MARG + TOPP && F.X > Flatebredde() - MARG - Hoyre && F.X < Flatebredde()) return true;
@@ -420,7 +423,16 @@ bool ASkog::Vinterpanel() const
 void ASkog::LesHendelser()
 {
 	// flere av samme slag på én gang blir til én beskjed
-	TMap<int32, TArray<FString>> Hvem; for (const Hendelse& H : Bygd.hendelser) { Hvem.FindOrAdd(H.slag).Add(UTF8_TO_TCHAR(H.navn.c_str())); Skjedd.Add(H.slag); } Bygd.hendelser.clear();
+	TMap<int32, TArray<FString>> Hvem; for (const Hendelse& H : Bygd.hendelser)
+	{
+		Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
+		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
+		// par og fødsler har to navn hver, og får alltid sin egen beskjed
+		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meldinger.Add({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
+		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meldinger.Add({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
+		else Hvem.FindOrAdd(H.slag).Add(N);
+	}
+	Bygd.hendelser.clear();
 	for (const auto& [S, N] : Hvem)
 	{
 		const bool bFlere = N.Num() > 1; const FString Navn = !bFlere ? N[0] : N.Num() == 2 ? N[0] + TEXT(" and ") + N[1] : FString::Printf(TEXT("%s and %d others"), *N[0], N.Num() - 1); const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c); FMelding M{FString(), nullptr, God};
@@ -446,7 +458,7 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 {
 	int32 Aakre = 0, Hus = 0, Saadd = 0; for (auto& [Id, T] : Bygd.ting) { Aakre += T.slag == Slag::Aaker; Saadd += T.slag == Slag::Aaker && T.saadd; Hus += T.slag == Slag::Hus; }
 	const auto Gi = [&](int64 A, int32 B, const TCHAR* S) { Ferdig = static_cast<int32>(FMath::Min<int64>(A, B)); Trengs = B; return FString(S); };
-	switch (Malnr)
+	switch (Bygd.maalnr)
 	{
 	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click Bo, then click a tree"));
 	case 1: return Gi(Aakre, 6, TEXT("Drag a Field onto open ground"));

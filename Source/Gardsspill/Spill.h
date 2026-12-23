@@ -99,6 +99,12 @@ private:
 	int32 VinterIgjen();   // dager igjen av vinteren, med dagen i dag. 0 når det ikke er vinter
 	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren
 	FString Raad(const FForraad& F); // det viktigste å gjøre nå
+	// Familiene
+	bool Barn(int32 Id) const;
+	static bool Familie(const gard::Folk& A, const gard::Folk& B) { return A.partner == B.id || A.mor == B.id || A.far == B.id || B.mor == A.id || B.far == A.id; } // par, eller forelder og barn
+	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
+	void Feire(int32 X, int32 Y, FLinearColor Tone);
+	void Hjerte(FVector2D Midt, double S);
 	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 
@@ -114,7 +120,7 @@ private:
 	TArray<float> Skyggekart, Skyggemal;
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
-	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Malnr = 0, Dagvist = 1;
+	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
 	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest» er trykket én gang
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
