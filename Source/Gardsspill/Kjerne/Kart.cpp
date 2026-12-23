@@ -392,6 +392,7 @@ struct Feltlager : Grunnlag
 	Punkt lund{LANGT, LANGT};               // cellen der den første blomsterlunden ligger
 	std::vector<uint8_t> vann, vad;         // UB x UH ruter
 	std::vector<uint8_t> tre, stein; std::vector<int> port; // rutene i feltet der portene er, to for hver
+	std::vector<bool> aapen;                // om det går sti gjennom porten
 
 	Feltlager(const Kart& s, int fx, int fy) : start(s), x0((fx + 1) * FELTB), y0((fy + 1) * FELTH)
 	{
@@ -428,7 +429,8 @@ struct Feltlager : Grunnlag
 	}
 	void Avstander(int x, int y, int d[ALLE_BIOMER]) const
 	{
-		std::fill(d, d + ALLE_BIOMER, LANGT); const Punkt p = Boyd(x, y); Avstand(start.steder, p, d, true);
+		std::fill(d, d + ALLE_BIOMER, LANGT); Punkt p = Boyd(x, y); const int boy = std::clamp(Ut(x, y) - 10, 0, 66) / 3; // store buer i tillegg, ellers synes rutenettet cellene ligger i
+		p.x += (EnStoy(x, y, 44, 212) - 512) * boy / 512; p.y += (EnStoy(x, y, 44, 213) - 512) * boy / 512; Avstand(start.steder, p, d, true);
 		Avstand(ute, p, d, false, std::max(0, 100 - Ut(x, y) * 2) * BUNKE); // ved kanten av startområdet er det bare biomene derfra som teller
 	}
 	int Biomet(int x, int y) const { if (Istart(x, y)) return start.biom[size_t(y) * start.B + x]; int d[ALLE_BIOMER]; Avstander(x, y, d); return Best(d); }
@@ -436,7 +438,7 @@ struct Feltlager : Grunnlag
 	void Biomer()
 	{
 		Lunden();
-		for (int cy = Ned(y0 - 130, CH); cy <= Ned(y0 + FELTH + 130, CH); ++cy) for (int cx = Ned(x0 - 130, CB); cx <= Ned(x0 + FELTB + 130, CB); ++cx) { Sted s; if (Celle(cx, cy, s)) ute.push_back(s); }
+		for (int cy = Ned(y0 - 170, CH); cy <= Ned(y0 + FELTH + 170, CH); ++cy) for (int cx = Ned(x0 - 170, CB); cx <= Ned(x0 + FELTB + 170, CB); ++cx) { Sted s; if (Celle(cx, cy, s)) ute.push_back(s); }
 		const int b = FELTB + 2 * LUFT, h = FELTH + 2 * LUFT; std::vector<uint8_t> stort(size_t(b) * h), fast(size_t(b) * h, 0);
 		for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x)
 		{
@@ -466,7 +468,7 @@ struct Feltlager : Grunnlag
 	bool Havet(const int d[ALLE_BIOMER], int x, int y) const
 	{
 		const int m = int(Biom::Kyst); int neste = LANGT; for (int i = 0; i < ALLE_BIOMER; ++i) if (i != m) neste = std::min(neste, d[i]);
-		return neste - d[m] > 110 + Stoy(x, y, 14, 224) / 7 && !Eid(x, y); // stranden er kanten av biomet, havet er resten
+		return neste - d[m] > std::max(50, Stoy(x, y, 26, 224) / 2 - 70) && !Eid(x, y); // stranden er kanten av biomet, havet er resten
 	}
 
 	// Elvene som renner ut av startområdet, fortsetter til de møter en annen elv, havet eller et eget tjern
@@ -514,6 +516,18 @@ struct Feltlager : Grunnlag
 	}
 
 	// ------------------------------------------------ porter og stier
+	// Bare noen porter har åpen sti, ellers blir stiene et rutenett. Hvert felt har alltid sti mot ett felt nærmere start,
+	// så stiene greiner seg utover fra startområdet. Gjennom de andre portene kommer man fram hvis man hogger
+	Punkt Hjemover(int fx, int fy) const
+	{
+		const bool vannrett = !fy || (fx && Terning(fx, fy, 208, 2)); return vannrett ? Punkt{fx > 0 ? fx - 1 : fx + 1, fy} : Punkt{fx, fy > 0 ? fy - 1 : fy + 1};
+	}
+	bool MedSti(int side) const
+	{
+		const int a = f.fx + (side == 1) - (side == 0), b = f.fy + (side == 3) - (side == 2); if (std::max(std::abs(a), std::abs(b)) <= 1) return true;
+		const Punkt p = Hjemover(f.fx, f.fy), q = Hjemover(a, b); if ((p.x == a && p.y == b) || (q.x == f.fx && q.y == f.fy)) return true;
+		return Terning(f.fx + a, f.fy + b, side < 2 ? 209 : 210, 100) < 15; // og av og til en ekstra, så det går an å gå rundt
+	}
 	void Port(int side) // 0 vest, 1 øst, 2 nord, 3 sør
 	{
 		const bool staa = side < 2; const int n = staa ? FELTH : FELTB, dx = side == 0 ? -1 : side == 1, dy = side == 2 ? -1 : side == 3;
@@ -532,7 +546,8 @@ struct Feltlager : Grunnlag
 			if (p > poeng) { poeng = p; best = i; }
 		}
 		if (poeng < 12) return; // bare vann
-		for (int a : {best, best + 1}) { const Punkt q = inn(a); const int r = q.y * FELTB + q.x; if (f.vann[r]) { f.vann[r] = 0; f.vad[r] = 1; } tre[r] = stein[r] = 0; port.push_back(r); }
+		for (int a : {best, best + 1}) { const Punkt q = inn(a); port.push_back(q.y * FELTB + q.x); Aapne(port.back(), false); }
+		aapen.push_back(MedSti(side));
 	}
 
 	template <class G> std::vector<int> Flom(int fra, std::vector<uint8_t>& sett, const G& gaar) const
@@ -550,7 +565,7 @@ struct Feltlager : Grunnlag
 	void Veier(int fra0, std::vector<int>& avst, std::vector<int>& fra) const
 	{
 		using P = std::pair<int, int>; const int N = FELTB * FELTH; avst.assign(N, LANGT); fra.assign(N, -1); std::priority_queue<P, std::vector<P>, std::greater<P>> q; avst[fra0] = 0; q.push({0, fra0});
-		std::vector<int> sving(N); for (int r = 0; r < N; ++r) sving[r] = std::max(0, Stoy(x0 + r % FELTB, y0 + r / FELTB, 10, 61) - 350) / 8; // så stien bukter seg
+		std::vector<int> sving(N); for (int r = 0; r < N; ++r) sving[r] = std::max(0, Stoy(x0 + r % FELTB, y0 + r / FELTB, 9, 61) - 250) / 4; // så stien bukter seg
 		while (!q.empty())
 		{
 			const auto [d, r] = q.top(); q.pop(); if (d > avst[r]) continue;
@@ -573,14 +588,16 @@ struct Feltlager : Grunnlag
 	void Forbind()
 	{
 		if (port.empty()) return; // bare hav
-		std::vector<int> avst, fra; Veier(port[0], avst, fra);
-		for (size_t i = 0; i < port.size(); i += 2) // en åpen sti mellom alle portene, men ingen lang, rett sandrevle over havet
+		size_t rot = 0; while (rot < aapen.size() && !aapen[rot]) ++rot;
+		if (rot == aapen.size()) rot = 0;
+		std::vector<int> avst, fra; Veier(port[rot * 2], avst, fra);
+		for (size_t i = 0; i < port.size(); i += 2) // gjennom alle portene, med sti til de åpne, men ingen lang, rett sandrevle over havet
 		{
 			int vaatt = 0; for (int r = port[i]; r >= 0; r = fra[r]) vaatt += f.vann[r];
-			if (vaatt <= 26) Bryt(port[i], fra, true);
+			if (vaatt <= (aapen[i / 2] ? 26 : 8)) Bryt(port[i], fra, aapen[i / 2]);
+			if (aapen[i / 2]) for (int r : {port[i], port[i + 1]}) Aapne(r, true);
 		}
-		for (int r : port) f.sti[r] = 1;
-		const auto gaar = [&](int r) { return !f.vann[r] && !stein[r]; }; std::vector<uint8_t> naadd(size_t(FELTB) * FELTH, 0); Flom(port[0], naadd, gaar);
+		const auto gaar = [&](int r) { return !f.vann[r] && !stein[r]; }; std::vector<uint8_t> naadd(size_t(FELTB) * FELTH, 0); Flom(port[rot * 2], naadd, gaar);
 		for (int r = 0; r < FELTB * FELTH; ++r)
 		{
 			if (naadd[r] || !gaar(r)) continue;
