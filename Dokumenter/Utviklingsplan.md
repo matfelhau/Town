@@ -10,7 +10,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 | Oppgave | Hva | Gren | Venter på | Hvem |
 | --- | --- | --- | --- | --- |
-| **P1** | Klikk på folk og større lager | `klikk-paa-folk` | i arbeid | utvikler på PC-en |
+| **P1** | Klikk på folk og større lager | `klikk-paa-folk` | slått sammen 23. desember | utvikler på PC-en |
 | **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
 | **F2** | Vinterbilder: snø og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
@@ -58,7 +58,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Kommentarer og navn på norsk, i samme stil som koden rundt. Tekst spilleren ser, er på engelsk.
 - Regelkoden i `Kjerne` bruker ikke noe fra Unreal. Den bygges og prøves på Linux:
   `g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk`
-- Prøvd 23. desember på koden i `main`: den bygger, og 1 prøve feiler. «Fullt lager» venter fortsatt 40 plasser, men lageret tar nå 150. P1 retter den.
+- Prøvd 23. desember på koden i `main`: den bygger med 1 feil, «fullt lager». P1 rettet den, så alle prøver skal være grønne på samlegrenen.
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
 
@@ -113,7 +113,7 @@ Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves p
 ### C1: regelprøver på GitHub (Codex)
 - Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
 - Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
-- **Ferdig når:** en pull request viser grønt eller rødt av seg selv. Den er rød til P1 har rettet «fullt lager».
+- **Ferdig når:** en pull request viser grønt eller rødt av seg selv.
 
 ### C2: replikker (Codex)
 - Lag `Replikker.h` med tre til fem korte replikker på engelsk for hver av de 24 voksne, og fem felles for barn. Høyst 22 tegn hver. Behold replikkene som finnes i `Tegning.cpp`.
