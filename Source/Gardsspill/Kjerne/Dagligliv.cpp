@@ -107,7 +107,7 @@ bool Bygd::VelgPrat(Folk& f, int hvem, int langt)
 	{
 		if (m.id == f.id || (hvem >= 0 && m.id != hvem) || m.plan.gjor == Gjor::Sov || (hvem < 0 && (f.unna.count(m.id) || m.ordre != Ordre::Ingen))) continue;
 		const int lyst = behov::Lyst(f.person, m.id); if (hvem < 0 && lyst == behov::NEI) continue;
-		const bool rolig = m.bane.empty() && (m.plan.gjor == Gjor::Ingenting || m.plan.begynt); if (hvem < 0 && !rolig) continue;
+		const bool rolig = m.bane.empty() && !m.steg && (m.plan.gjor == Gjor::Ingenting || m.plan.begynt); if (hvem < 0 && !rolig) continue;
 		const int pris = -4 * lyst - (m.plan.gjor == Gjor::Ingenting ? 60 : 0) - (behov::Verdi(m.behov, Trang::Prat, 0) < behov::KVELD_LAVT ? 30 : 0);
 		for (int dy = -1; dy <= 1; ++dy) for (int dx : {-1, 1, -2, 2, 0})
 		{
