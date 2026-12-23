@@ -78,6 +78,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | N3, U6 og L2 | bestemmes senere |
 | **N5** | Angrep og krig | `krig` | N4, W5 og W9 | bestemmes senere |
 | **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | U2 i reglene, B4 på skjermen | Claude i skyen (kart) |
+| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | løsningen avklares, så U2 | Claude i skyen (kart) og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
 | **W9** | Mur og port | `mur-og-port` | W5 | bestemmes senere |
 | **K6** | Flere trekk: 34 godkjente idéer om personlighet | `trekk` | ingenting for modulen, K2 for bygda | Claude i skyen (regler) |
@@ -234,6 +235,12 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 **Optimaliseringsteamet undersøker nå hvilken løsning som passer best.** Tallene under er et utgangspunkt, ikke avgjort. U1 kan lages nå, fordi terrenget bare er en funksjon av frø og sted. Hvordan landet deles, holdes i minnet, lagres og tegnes, avgjøres før U2 og B4.
 
+**Verden må bli mye større (Mathias, 23. desember kl. 20.43):** «man skal kunne dra musa 5 minutter i retning nord og f.eks. finne en by». Rammen på 41 x 41 felt gir bare rundt ett minutt, ifølge bytråden. Derfor gjelder dette foran det som står under:
+
+- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Løsningen skrives inn her som **U8**.
+- Kameraet skal kunne dras fritt over ukjent land. B4 skal ikke stoppe det ved kanten av det kjente.
+- Byene må ligge spredt over hele den nye verdenen, også langt ute.
+
 **Utgangspunktet:**
 - Land lages i **felt på 48 x 34 ruter**, fra frøet og feltets plass, når noen kommer nær. Rekkefølgen har ingenting å si.
 - Verden ligger i en fast ramme på **41 x 41 felt (1968 x 1394 ruter)**, med startområdet på 3 x 3 felt i midten. Det er omtrent 20 felt til hver side. Ingen koordinater flyttes når landet vokser. I praksis når man ikke enden. Rammen lagres i filen, så den kan gjøres større senere.
@@ -276,7 +283,7 @@ Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og 
 ### B4: stort, voksende kart på skjermen
 - **Skjermen skal aldri gå over hele kartet**, bare over rutene som vises. Det gjelder også skyggekartet, elven, glitteret og `SeEtterEndringer`. Ingen bilder eller lister får ha én plass per rute i hele rammen.
 - Bygg det mot `Bygd::Kjent(x, y)`. Den finnes alt og svarer ja for hele kartet til U2 er inne, så B4 kan bli ferdig med `NyVerden` først.
-- Kameraet stopper litt utenfor det kjente landet. Oversiktskartet tegnes av det som er kjent, og kan være grovere enn én piksel per rute.
+- Kameraet kan dras fritt over ukjent land. Oversiktskartet tegnes av det som er kjent, og kan være grovere enn én piksel per rute.
 - Når U2 er inne: klikk i tåken, beskjed om nytt land, og tåken som letter mykt.
 - Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
 - `KANT` i `Spill.h` sier hvor mange ruter skog som tegnes utenfor kartet, og kameraet stopper der. Sørg for at vannet passer med reglene også utenfor kartkanten; i dag synes en stripe strand øverst og nederst.
