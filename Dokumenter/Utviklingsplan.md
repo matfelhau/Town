@@ -139,6 +139,8 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», «
 - **Å utforske:** en egen jobb, Explore. Klikk en person og så i tåken, eller velg jobben, så går personen til nærmeste kant av det kjente og videre. Utforskeren går hjem i tide til mat og seng, så rekkevidden er omtrent en halv dagsreise. Nye hus lenger ute gjør at man når lenger.
 - **Nye biomer lenger ute:** løvskog fra rundt to felt utenfor startområdet, kyst med strand og sjø fra rundt tre, og snøvidde fra rundt fem. De gir ulike mengder av ved, stein, fisk og bær. Nye råvarer kommer med W4.
 
+Skisser av tåken og verdenskartet: `/mnt/project-files/ideer/utforsking/`. Skisser av seks nye biomer: `ideer/biomer/biom-*.jpg`. Kyst og snøvidde er med i første pakke. Blomsterlund, rød kløft, askeland og kjempeskog lages når Mathias har valgt i panelet, så U1 må gjøre det lett å legge til flere biomer.
+
 ### U1: land i felt (kan starte nå)
 - `LagFelt(fro, fx, fy)` i `Kjerne/Kart.*`, uten `Bygd.h`. Startområdet lages som i dag, og feltene utenfor passer til det.
 - Biomer, elver og passasjer passer sammen over alle kanter, uten rette skjøter. Hvert felt kan nås til fots fra naboene, om nødvendig ved å hogge.
@@ -187,6 +189,8 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 | Pleier (Healer) | steller syke og samler urter | hytte og urter fra skogen | F3 |
 | Gjeter (Herder) | steller høner og sauer | hønsehus, gjerde og fôr | D1 |
 
+Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jobber/`. Tallene i bildene er eksempler.
+
 ### W1: arbeidsplasser (første pakke)
 - En arbeidsplass er en bygning med en slags jobb, plass til noen få arbeidere, en sirkel den virker i, og et lite lager. Lag det generelt, i en tabell, så jakthytte, fiskebrygge, gruve og smie kan bruke det samme.
 - **Sankerhytte:** to arbeidere. Gir den nye varen `BAER` (Berries), som er mat. Mengden følger hvor mange trær som står i sirkelen. Ingenting om vinteren.
@@ -218,6 +222,8 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 - **Tørr jord** er ferdig med S1, og **barna plukker bær** er E1.
 
 ## Dype karakterer
+
+Skisser av personkortet, sorg og forhold, og livsløpet: `/mnt/project-files/ideer/karakterer/`.
 
 ### K1: hvem folk er, i egen modul (kan starte nå)
 - Lag `Kjerne/Person.h` og `.cpp` uten `Bygd.h`, slik `Familie` er laget: enkle verdier og et tilfeldig tall inn, svar ut.
@@ -270,7 +276,7 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 
 ## Husutbygging
 
-Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det ut etterpå. Skisser: `/mnt/project-files/ideer/husbygging/`.
+Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det ut etterpå. Mathias godkjente skissene 23. desember (`bygg-ut-huset` i panelet, og `/mnt/project-files/ideer/husbygging/`).
 
 ### H1: regler
 - Et hus kan få et rom på hver side og en etasje oppå, og vegger av tømmer, puss eller stein. Rom og etasje gir flere senger, og stein bruker mindre ved. Takfarge, dørfarge og pynt er bare utseende, men lagres.
