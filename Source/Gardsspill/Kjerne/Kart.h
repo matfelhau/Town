@@ -7,9 +7,9 @@
 
 namespace gard
 {
-enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst }; // nye legges alltid til sist
+enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe }; // nye legges alltid til sist
 constexpr int BIOMER = 4;                    // de fire i startområdet. GARD5 lagrer biom og vadested med dette tallet, så det må aldri endres
-constexpr int ALLE_BIOMER = 8;
+constexpr int ALLE_BIOMER = 11;
 constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
 constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
