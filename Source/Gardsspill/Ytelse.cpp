@@ -58,9 +58,11 @@ struct FYtelse
 			if (W.Folk == 30) for (const double Z : {ASkog::UTSIKT, 1.0})
 			{
 				S.Steg.Add([&S, Z] { S.Sno = 0.0; S.Zoommal = Z; S.Kameramal = FVector2D(0.0, S.Hjem().Y); return S.Stegtid > 1.5; });
-				TSharedRef<FTall> Tur = MakeShared<FTall>(); S.Steg.Add([=, &S] {
-					if (!S.Bildetid.IsEmpty()) Tur->Add(S.Bildetid.Last() * 1000.0); const double Vei = S.Stegtid * 1350.0 / Z, Hele = S.Bygd.B * ASkog::R, F = FMath::Fmod(Vei, 2.0 * Hele); S.Kameramal = S.Kamera = FVector2D(F < Hele ? F : 2.0 * Hele - F, S.Hjem().Y); if (S.Stegtid < 20.0) return false;
+				TSharedRef<FTall> Tur = MakeShared<FTall>(); struct FTregt { double Ms, Naar; int32 Nye, Tikk; float Spill, Tegn; }; TSharedRef<TArray<FTregt>> Trege = MakeShared<TArray<FTregt>>(); S.Steg.Add([=, &S] {
+					if (!S.Bildetid.IsEmpty()) { const double M = S.Bildetid.Last() * 1000.0; Tur->Add(M); if (M > 6.0) Trege->Add({M, S.Stegtid, S.P->Grunnen().Nye(), S.Bygd.tikk, FPlatformTime::ToMilliseconds(GGameThreadTime), FPlatformTime::ToMilliseconds(GRenderThreadTime)}); } const double Vei = S.Stegtid * 1350.0 / Z, Hele = S.Bygd.B * ASkog::R, F = FMath::Fmod(Vei, 2.0 * Hele); S.Kameramal = S.Kamera = FVector2D(F < Hele ? F : 2.0 * Hele - F, S.Hjem().Y); if (S.Stegtid < 20.0) return false;
 					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, kjører kameraet, zoom %.2f: bilde %.1f ms (99%% %.1f, verst %.1f)"), W.Navn, W.Folk, Z, Tur->Snitt(), Tur->Del(0.99), Tur->Del(1.0));
+					// de tregeste bildene: når på turen, og hvor mange bakkebiter som ble laget
+					Trege->Sort([](const FTregt& A, const FTregt& C) { return A.Ms > C.Ms; }); for (int32 I = 0; I < FMath::Min(6, Trege->Num()); ++I) { const FTregt& T = (*Trege)[I]; UE_LOG(LogTemp, Display, TEXT("YTELSE   tregt bilde: %.1f ms etter %.2f s, %d nye biter, tikk %d, spilltråd %.1f, tegnetråd %.1f"), T.Ms, T.Naar, T.Nye, T.Tikk, T.Spill, T.Tegn); }
 					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) S.Sjekk(*FString::Printf(TEXT("kameraet går jevnt, zoom %.2f: 99%% under 16.7 ms"), Z), Tur->Del(0.99) < 16.7); return true; });
 			}
 		}
