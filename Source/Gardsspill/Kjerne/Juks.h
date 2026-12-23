@@ -22,12 +22,21 @@ struct Juks
 	static void Evner(Bygd& g, int id, int prosent);
 	static void Sett(Bygd& g, int id, Behov b);
 
+	static void Kjenn(Bygd& g, int id, int grad);             // hvor godt den kjenner alle andre voksne uten partner. 0 er fremmede, og PAR_KJENT - 1 er nesten et par
+
+	// Ting som ellers skjer av seg selv, med beskjeden spilleren får da. -1 eller false betyr at det ikke gikk
+	static int Fodsel(Bygd& g, int id);                       // barnet til id, eller til det første paret når id er -1
+	static int Innflytter(Bygd& g);
+	static bool Reis(Bygd& g, int id);
+
 	// Varer
+	static long long Avvik(const Bygd& g, Vare v);            // det som finnes, minus det regnskapet sier. Skal alltid være 0
 	static int Gi(Bygd& g, Vare v, int n);                    // legges i lagrene. Gir hvor mye det var plass til
 	static int Ta(Bygd& g, Vare v, int n);
 
 	// Tid. Hopper alltid framover, uten at dagene imellom blir spilt
 	static void Til(Bygd& g, Klokke k);
+	static void Fram(Bygd& g, int dager);                     // til morgenen så mange dager fram
 	static bool Til(Bygd& g, Aarstid a);                      // første morgen i årstiden. false når den er nå
 
 	// Bygninger og land
@@ -38,7 +47,7 @@ struct Juks
 	static int Modne(Bygd& g);                                // alle jorder
 	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 
-	static void Lag(Bygd& g, Oppsett o, uint32_t fro);        // en ferdig bygd å prøve ting i
+	static void Lag(Bygd& g, Oppsett o, uint32_t fro, int felt = 41); // en ferdig bygd å prøve ting i, i samme slags verden som et nytt spill. 0 felt gir den lille dalen
 
 private:
 	static int Sted(const Bygd& g, int x, int y);

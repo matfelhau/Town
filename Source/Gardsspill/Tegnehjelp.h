@@ -33,6 +33,10 @@ inline const FYrke Yrker[] =
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
+// Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
+struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
+inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Cabbage")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}};
+static_assert(UE_ARRAY_COUNT(Varer) == gard::VARER && UE_ARRAY_COUNT(Varefigur) == gard::VARER, "en vare mangler navn eller bilde");
 
 // Byggemenyen. En ny bygning er én linje i Byggverk, og en fane vises når den har minst én bygning. Prisen kommer fra Bygd::Pris
 struct FByggfane { const TCHAR* Navn; const TCHAR* Ikon; uint32 Farge; };
