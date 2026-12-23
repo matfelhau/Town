@@ -33,8 +33,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
-| **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | A2. Tas sammen med K12 | Claude i skyen (behov) |
-| **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
+| **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | del 1 er inne, PR 103. Del 2 er fart, kraft og vaner | Claude i skyen (behov) |
+| **K3** | Personkortet på skjermen | `personkort` | PR 108 | Claude i skyen (behov) |
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen kommer etter K12 og K2 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | modulen er ferdig, PR 98. Kobles etter F1 og K2 | bestemmes senere |
@@ -83,7 +83,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **N5** | Angrep og krig på kartet, med brann og plyndring | `krig` | modulen er ferdig, PR 63 og 69. Koblingen venter på N4 og W5, ikke på W9 | Claude i skyen (andre byer) |
 | **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
 | **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
-| **U9** | Biomer som følger klimaet, laget prosedyremessig | `klimabiomer` | under arbeid | Claude i skyen (kart) |
+| **U9** | Biomer som følger klimaet, laget prosedyremessig | `klimabiomer` | reglene er klare, PR 109 | Claude i skyen (kart) |
 | **B7** | Trær og malm skal ikke stå oppå hverandre, meldt av Mathias | patch fra karttråden | ferdig på samlegrenen. Må prøves i Unreal | Claude i skyen (kart), og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
 | **W9** | Mur og port | `mur-og-port` | W5 | bestemmes senere |
@@ -96,7 +96,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F6** | Mord og etterforskning | `etterforskning` | modulen er ferdig, PR 74. Kobles sammen med F4 | bestemmes senere |
 | **K10** | Barndom og oppvekst | `barndom` | K3 og K4 | bestemmes senere |
 | **K11** | Oppdagelser og kunnskap | `kunnskap` | K4 og P1 | bestemmes senere |
-| **K12** | Behov, vennskap og uvennskap for alle, bestilt av Mathias | `Behov`-modulen først, så koblingen sammen med K2 | modulen er ferdig, PR 79. Koblingen er neste i `Bygd.*` | «Gi folk behov og vennskap», i skyen |
+| **K12** | Behov, vennskap og uvennskap for alle, bestilt av Mathias | `Behov`-modulen først, så koblingen sammen med K2 | ferdig, PR 79 og 103 | «Gi folk behov og vennskap», i skyen |
 | **E5** | Åker og jord | `aaker-og-jord` | M3 og balanseteamet | bestemmes senere |
 | **E6** | Fiske, jakt og sanking | `fiske-og-jakt` | E1 og U4 | bestemmes senere |
 | **W10** | Farlige og plagsomme dyr | `plagsomme-dyr` | W5 | bestemmes senere |
@@ -150,21 +150,21 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Utvikler på PC-en | W3 | K3 | F2 |
+| Utvikler på PC-en | W3 | F2 | W4 på skjermen |
 | Skjerm på PC-en | M2 | M1 | knapper for matrasjoner (R6) |
 | Optimalisering på PC-en | måle utgave 1 med 81 felt | U6 og U8 på skjermen | G1 |
 | Testpanelet på PC-en | bygge og prøve PR 88, 96 og 92 | T3 | verktøy for behov og andre byer |
 | Forsiden på PC-en | M4, vanskelighet og innstillinger | S5, statistikken på skjermen, sammen med statistikkteamet | T3 |
 | Test på PC-en | utgave 1 | utgave 2 | utgave 3 |
-| Kart | pull request med U9 (klima), og så U4 (`Kjerne/Steder`) | øyer og regler for båt (U7) | kobling av U4 når det er tur i `Bygd.*` |
-| Utseende | tegningen av A2 | flere klær og frisyrer | klær til vakter og krig |
-| Behov | K12 og K2 | behovene på personkortet, i egen flatefil | utedo, brønn og badehus |
+| Kart | U4 (`Kjerne/Steder`) og så U7 (`Kjerne/Seilas`) som hver sin pull request | koble U4 til `Bygd.*`: utforskere finner stedene, og folk kan gå dit | koble U7 når det er tur |
+| Utseende | rette det PC-en finner i PR 92 | flere klær, og så forbildet (`r4-005`), når PR 92 er inne. Ingen av dem trenger nytt merke | klær til vakter og krig |
+| Behov | personkortet, PR 108 (også K3) | K2 del 2: fart, kraft og vaner fra personligheten | utedo, brønn og badehus |
 | Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
 | Håndverk | naturkrefter (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 trinn 2 |
 | Andre byer | N7 som egen modul, `Krigsfolk` | N6 som egen modul | N3, når det er tur i `Bygd.*` |
-| Balanse | gjennomgang av samlingen | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
-| Statistikk | S5 på skjermen, som pull request nå | bygdeboka (P1) som egen modul | grafer for behov og humør |
-| Figurer | W8 på skjermen (ferdig, venter på PR 92) | bilder til V2, så E1 til E4 | bilder til W10 |
+| Balanse | liten pull request i `Bygd.*`, uten nytt merke: byggmesteren sier fra når ingen kommer fram til tomten | H1 som egen modul, `Kjerne/Husbygg.*` | tall for vanskelighet til M4 |
+| Statistikk | tre små rettelser, hver sin pull request: Nabo får vinterlengden, `person::FAG_NAA`, og mellomrommet i `behov::Skriv` | hard vinter på skjermen: `Vinterdager()` i stedet for `AARSDAGER` i `Flate.cpp` og `Veiledning.cpp`, når hyttene er inne | bygdeboka (P1) som egen modul |
+| Figurer | bilder til E1 til E4 | `Husbilde.*` som pull request, og så koblingene av årstider, natur og hus når PR 92 er inne | bilder til W10 |
 | Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
 | Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
 | Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
@@ -174,12 +174,15 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
 1. **W3, hyttene.** Til de er inne, lar alle andre `Flate.cpp`, `Spill.cpp` og `Spill.h` ligge.
-2. **S5, statistikken** (PR 96).
-3. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
-4. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
-5. **U6 og U8 på skjermen.** Reglene er inne (PR 93), og lagringsmerket er fortsatt `GARD11`. Optimaliseringsteamet tegner land man ikke ser nå dempet med `Synlig`, og starter spillet med `NyVerden(fro, Bygd::STOR)` når skjermen tåler det.
-6. **M2 og M1**, jobber, byggeplasser, mus og oversikt. Grenene `jobber-og-bygg` og `mus-og-oversikt` er åpne som pull requester. M2 går først, og de kan gå rett etter hyttene hvis de er flettet på nytt før de andre er klare.
-7. **W8, årstider og soveplasser**, i `Verden.cpp`. Endringen er ferdig og åpnes som pull request når PR 92 er inne.
+2. **Den store verdenen på skjermen** (grenen `nytt-land`). Reglene for U6 og U8 er inne.
+3. **S5, statistikken** (PR 96).
+4. **M2 og M1**, jobber, byggeplasser, mus og oversikt (PR 100, så PR 101).
+5. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
+6. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
+7. **Årstider, levende natur og egne hus**, i `Verden.cpp`. Koblingene ligger klare hos figurteamet.
+8. **Personkortet** (PR 108), og så valget av vanskelighet (M4).
+
+Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder.
 
 **Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
@@ -203,7 +206,7 @@ Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn �
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** A2 med A3 `GARD10` og vanskelighet (M4) `GARD11` er inne. Så K12 med K2 `GARD12`, F1 med matrasjoner `GARD13`, F4 med hevn `GARD14`, W4 `GARD15`, W5 `GARD16`, N3 `GARD17`. U8 er inne uten nytt merke. K12 er PR 103. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13`, K2 del 2 `GARD14`, U4 `GARD15`, F4 med hevn `GARD16`, W4 `GARD17`, W5 `GARD18` og N3 `GARD19`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
