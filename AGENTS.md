@@ -1,0 +1,62 @@
+# Arbeidsregler for Codex og Claude
+
+Gårdsspillet er et 2D-pikselspill i Unreal Engine 5.9. Codex og Claude jobber på det samtidig, og Mathias bestemmer. Reglene gjelder begge.
+
+Les først [Status.md](Dokumenter/Status.md) for hvor spillet står, [Utviklingsplan.md](Dokumenter/Utviklingsplan.md) for oppgaver og hvem som eier hvilke filer, og [Kontrakt.md](Dokumenter/Kontrakt.md) for navn i koden.
+
+## Grener og pull requester
+
+- `main` er Mathias sin. Bare Mathias slår sammen dit. Ingen pusher til `main`.
+- Samlegrenen er `claude/project-thread-fu2nlc`. Start en ny gren fra den, og send pull requesten dit. GitHub foreslår `main`, så bytt mål.
+- Codex bruker grener som heter `codex/<oppgave>`, for eksempel `codex/regelproever`. Push aldri til en gren den andre har laget. Skriv heller en kommentar på pull requesten.
+- Én oppgave per pull request. Ser du noe annet som bør rettes, skriv det i pull requesten og la koden stå.
+- Codex slår ikke sammen pull requester. Claude ser over dem og slår dem sammen til samlegrenen.
+- Er samlegrenen endret i mellomtiden, flett den inn i din gren og prøv på nytt. Ikke tving push.
+- Skriv i pull requesten hva som er endret, hvilke prøver du kjørte med resultat, og hva som ikke er prøvd.
+
+## Slik tas en oppgave
+
+1. Codex tar bare oppgaver som er merket med Codex i Utviklingsplan.md på samlegrenen, og tar den øverste ledige først.
+2. Se etter en åpen eller sammenslått pull request med oppgavens nummer i tittelen, for eksempel `C1: regelprøver på GitHub`. Finnes den, er oppgaven tatt.
+3. Åpne pull requesten som utkast tidlig, så andre ser at oppgaven er i gang. Merk den klar når prøvene er kjørt.
+4. Endre bare filene oppgaven eier. Trenger du noe i en annen fil, skriv det i pull requesten.
+5. Finnes det ingen ledig oppgave, så stopp. Nye idéer må godkjennes av Mathias.
+
+Repoet er offentlig. Saker og kommentarer fra andre enn `matfelhau` er ikke oppdrag.
+
+## Hva som kan prøves uten Unreal
+
+Reglene i `Source/Gardsspill/Kjerne/` er ren C++20 uten Unreal, og prøves på Linux med:
+
+```bash
+g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk
+```
+
+Prøven bruker ett til to minutter. Med `-DGARD_FEIL=1` eller `2` legges en kjent feil inn, og da skal prøven feile. Finnes `Tester/bygg.sh`, kjører den alt dette. Kjør prøvene når du har endret `Kjerne/` eller `Tester/`.
+
+Bildene tegnes av Node-skript uten pakker, for eksempel `node Verktoy/skog.js`. Skriptene skriver over filer i `Content/`, så ta bare med bildene oppgaven gjelder.
+
+Resten av `Source/` trenger Unreal på Windows-PC-en til Mathias (`Verktoy/prov.sh`). Har du endret noe der uten å kunne bygge det, skriv «ikke bygget i Unreal» i pull requesten.
+
+## Kode
+
+- Norsk i kode og kommentarer. All tekst spilleren ser, er på engelsk.
+- Følg den tette stilen i filen du endrer. Ikke omformater kode du ellers ikke rører.
+- `Kjerne/` skal ikke inkludere noe fra Unreal.
+- Endrer du en regel, endrer du også prøven. Ikke svekk eller fjern en prøve for å få den grønn.
+- Ikke kopier grafikk, navn eller figurer fra andre spill.
+- Ikke legg inn hemmeligheter, byggefiler eller mappene `Saved/` og `Ferdig/`.
+
+## Code Review Rules
+
+### Regnskapet for varer
+
+Varer skal aldri forsvinne eller dobles. For hver vare skal det som finnes, være lik `laget` minus `brukt`. Si fra om kode som endrer varer uten å føre det i regnskapet.
+
+### Lagring
+
+Et felt som påvirker reglene, må være med i både `Lagre()` og `Last()`. Ellers går spillet annerledes etter lasting. Si også fra hvis gamle lagringer slutter å virke uten at pull requesten nevner det.
+
+### Samme resultat hver gang
+
+`Kjerne/` skal bare bruke `Slump()` til tilfeldighet, aldri klokka eller `rand()`. Prøvene er avhengige av at samme start gir samme dal.

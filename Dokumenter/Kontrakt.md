@@ -17,7 +17,8 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - `Aarstid Tid() const; int Aar() const; int DagerTilVinter() const;` (0 når det er vinter)
 - `bool GiJobb(int id, Jobb j);` finnes allerede. `Rom()` er 150 per vare per lager.
 - Folk får: `std::string figur;` (bildenavn, små bokstaver), `bool kvinne; bool gammel; int alder;` (dager), `int partner, mor, far;` (id eller -1), `bool barn;` `int kulde;` og `int sultet;`
-- Voksne har figur = navnet i små bokstaver. Barn har figur `barn0` til `barn7`.
+- Innflyttere har figur = navnet i små bokstaver. Barn har figur `barn0` til `barn7`: partall er jenter, oddetall er gutter.
+- Barn født i bygda beholder navnet sitt som voksne og får en voksen figur. Da er figuren ikke navnet i små bokstaver, så tegn alltid etter `figur`.
 - `std::vector<Hendelse> hendelser;` med `struct Hendelse { enum Slag { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten } slag; int folk; std::string navn; int x, y; };` Reglene legger til, skjermen tømmer. Lagres ikke.
 - `figur` lagres aldri som tom tekst, for lagringen deles ved mellomrom.
 - `int MatPerDag() const;` hvor mye bygda spiser per dag, og `int VedPerNatt() const;` hvor mye ved som brennes per vinternatt.
