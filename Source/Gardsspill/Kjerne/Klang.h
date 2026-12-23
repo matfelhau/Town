@@ -86,7 +86,7 @@ public:
 private:
 	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0; };
 	void Se(const gard::Bygd& b, double kx, double ky);
-	std::map<int, Sett> folk; std::map<int, int> traer; // traer: id til slag, bare for trær
+	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0;
 	Omgivelser rundt;
 };
