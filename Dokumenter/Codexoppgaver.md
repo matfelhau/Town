@@ -10,9 +10,9 @@ Køen for Codex. C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md)
 | --- | --- | --- | --- |
 | C1 | Regelprøver på GitHub | `codex/regelproever` | ferdig, PR 54 |
 | C3 | Spilltekst på engelsk | `codex/spilltekst` | ferdig, PR 68 |
-| C4 | Gamle lagringer | `codex/gamle-lagringer` | levert, PR 70 |
-| C5 | Bildenavn | `codex/bildenavn` | ledig |
-| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | ledig når C4 er slått sammen |
+| C4 | Gamle lagringer | `codex/gamle-lagringer` | ferdig, PR 70 |
+| C5 | Bildenavn | `codex/bildenavn` | ferdig, PR 73 |
+| C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | ledig |
 | C7 | Teksten i «What's new» | `codex/versjonstekst` | venter på S4, hopp over |
 | C8 | Tilfeldige handlinger | `codex/tilfeldig` | ledig |
 | C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | ledig |

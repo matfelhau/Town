@@ -62,7 +62,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `claude/project-thread-hje77m` | reglene er bygget, PR 64. Neste i `Bygd.*` | Claude i skyen (utseende), prøves på PC-en |
 | **A4** | Ansikter av løse deler, og slank, fyldig og rund kropp | `claude/project-thread-03cu0q` | ferdig, PR 57 og 60 | Claude i skyen (figurer) |
 | **A3** | Folk som genereres: startfolk, innflyttere, fremmede og folk i andre byer | `claude/project-thread-hje77m` | modulen er ferdig, PR 61. Koblingen tas sammen med A2 | Claude i skyen (utseende) |
-| **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig hos balanseteamet. PR kan åpnes nå | balanseteamet |
+| **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig, PR 71 | balanseteamet |
 | **M1** | Zoom mot musa, navn med Alt, pek på ting, følg en person, og mål som peker | `mus-og-oversikt` | M2 | «Bygg ryddigere skjerm med kategorier», på PC-en |
 | **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | mat og ved i L2 | «Bygg ryddigere skjerm med kategorier», på PC-en |
 | **M3** | Merk skog for hogst, og tegn opp jorder | `dra-ut-omraader` | U2 og M1 | bestemmes senere |
@@ -93,7 +93,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **F6** | Mord og etterforskning | `etterforskning` | koblingen av F4 | bestemmes senere |
+| **F6** | Mord og etterforskning | `etterforskning` | modulen er ferdig, PR 74. Kobles sammen med F4 | bestemmes senere |
 | **K10** | Barndom og oppvekst | `barndom` | K3 og K4 | bestemmes senere |
 | **K11** | Oppdagelser og kunnskap | `kunnskap` | K4 og P1 | bestemmes senere |
 | **K12** | Behov, vennskap og uvennskap for alle, bestilt av Mathias | `Behov`-modulen først, så koblingen sammen med K2 | modulen kan lages nå. Koblingen venter på A2 | «Gi folk behov og vennskap», i skyen |
@@ -124,8 +124,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **W13** | Smedens arbeid: 12 godkjente idéer | `smedens-arbeid` | W4 | bestemmes senere |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | ferdig, PR 54 | **Codex** |
 | **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ferdig, PR 68 | **Codex** |
-| **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | utkast, PR 70 | **Codex** |
-| **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
+| **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ferdig, PR 70 | **Codex** |
+| **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ferdig, PR 73 | **Codex** |
 | **C6** | Prøve som laster ødelagte lagringer | `codex/oedelagte-lagringer` | C4 | **Codex** |
 | **C7** | Prøve av teksten i «What's new» | `codex/versjonstekst` | S4 | **Codex** |
 
@@ -162,11 +162,11 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Liv og død | matrasjoner (R6) som egen modul | F1 | koble F4 med hevn |
 | Håndverk | W4 trinn 1, `Smie`-modulen | W5 som egen modul | W4 trinn 2 |
 | Andre byer | N4 i egne filer, `Byplan` og `Byskjerm` | N3 | N7 |
-| Balanse | R9 som PR | gjennomgang av samlingen | tall for vanskelighet til M4 |
+| Balanse | gjennomgang av samlingen | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
 | Statistikk | død, vær, handel og krig i modulen | S5 på skjermen | grafer for behov og humør |
 | Figurer | bilder til krig og behov | bilder av dyr til W5 og D1 | W8 |
 | Lyd | krig, brann og nye arbeidsplasser | lyd for biomene | lyd for dyr og uvær |
-| Codex | C4 | C5 | C6, så C7 |
+| Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
 | Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
 
 ### Rekkefølgen
@@ -251,6 +251,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Alle prøvene i `Tester/` skal være grønne på samlegrenen. `spiller_test` tar noen minutter.
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
 - Forbedringsteamet har laget et verktøy som kjører spillets tegnekode og selvtest på Linux: `/mnt/project-files/forbedringer/tegneverktoy/LES.md`. Bruk det gjerne til å se på bilder underveis. Det erstatter ikke prøving i Unreal.
+- **Skjermer** følger [Stilguide.md](Stilguide.md): farger, plasser, knapper og taster. Tastene J, B og F er holdt av til folkelisten, byggemenyen og «følg person».
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
 
 ## Retting og balanse
