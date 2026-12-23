@@ -7,6 +7,7 @@
 #include <charconv>
 #include <cstdlib>
 #include <queue>
+#include <set>
 #include <unordered_map>
 #include <sstream>
 
@@ -66,15 +67,17 @@ void Bygd::NyDal(uint32_t fro)
 	Start(48, 34); rng = fro * 7919u + 17u;
 	for (int y = 0; y < H; ++y) { const int m = 37 + (y % 17 < 8 ? 0 : 1) + (y > 22 ? 1 : 0); for (int x = m; x < m + 4; ++x) vann[y * B + x] = 1; }
 	Oppdater(); const int cx = 21, cy = 17;
-	NyTing(Slag::Baal, cx, cy); NyTing(Slag::Berg, cx + 6, cy - 3); NyTing(Slag::Berg, cx + 7, cy - 3); NyTing(Slag::Berg, cx + 6, cy - 4);
+	NyTing(Slag::Baal, cx, cy); NyTing(Slag::Berg, cx + 6, cy - 3); NyTing(Slag::Berg, cx + 8, cy - 3); NyTing(Slag::Berg, cx + 7, cy - 5);
 	{ const int l = NyTing(Slag::Lager, cx - 5, cy - 2, 3, 2); GiVarer(l, VED, tall::START_VED); GiVarer(l, KAAL, tall::START_KAAL); }
-	for (int i = 0; i < 14; ++i) { const int x = 27 + Slump(8), y = 2 + Slump(5); if (!Paa(x, y) && Fri(x, y)) NyTing(Slag::Berg, x, y); }
+	for (int i = 0; i < 14; ++i) { const int x = 27 + Slump(8), y = 2 + Slump(5); if (!Paa(x, y) && Fri(x, y)) { const int r = Naermest(x, y, [&](int k) { const int a = k % B, b = k / B; if (!Fri(a, b)) return false; for (int j = -1; j < 2; ++j) for (int m = -1; m < 2; ++m) if (const Ting* t = Paa(a + m, b + j); t && t->slag == Slag::Berg) return false; return true; }); if (r >= 0) NyTing(Slag::Berg, r % B, r / B); } }
 	// en romslig lysning, noen små glenner rundt om, og skog som er tykk uten å være en vegg
 	int gx[7], gy[7], gr[7]; for (int i = 0; i < 7; ++i) { gx[i] = 3 + Slump(32); gy[i] = 2 + Slump(30); gr[i] = 4 + Slump(9); }
 	for (int r = 0; r < B * H; ++r)
 	{
 		const int x = r % B, y = r / B, dx = x - cx, dy = y - cy; bool glenne = false; for (int i = 0; i < 7; ++i) glenne |= (x - gx[i]) * (x - gx[i]) + (y - gy[i]) * (y - gy[i]) * 2 < gr[i];
 		if (Paa(x, y) || !Fri(x, y) || glenne || dx * dx + dy * dy * 2 < 118 + Slump(26) || Slump(100) < 26) continue;
+		bool ved = false; for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* t = Paa(x - a, y - b); t && t->slag == Slag::Berg) ved |= ForNaer(a, b); // luft rundt bergene, se Kart.h
+		if (ved) continue;
 		Ting t; t.id = nesteId++; t.x = x; t.y = y; ting[t.id] = t;
 	}
 	Oppdater();
@@ -134,9 +137,9 @@ void Bygd::Meld(Hendelse::Slag s, const Folk* f)
 std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const
 {
 	std::vector<uint8_t> ut(vegg.size(), 0); if (vegg[start]) return ut;
-	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> brukt;
+	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> besokt;
 	static thread_local std::vector<int> hos; if (hos.size() < vegg.size()) hos.assign(vegg.size(), -1); // hvem som har vært på ruten. Tømmes etterpå, så ingen må gå over hele kartet
-	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); brukt.push_back(r); };
+	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); besokt.push_back(r); };
 	const auto finn = [&](int n) { while (let[n].far != n) n = let[n].far = let[let[n].far].far; return n; };
 	const auto steg = [&](int n) // n er alltid den første i sin gruppe, så start er 0 hele veien
 	{
@@ -144,7 +147,7 @@ std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, c
 		const auto til = [&](int k)
 		{
 			if (vegg[k]) return;
-			if (hos[k] < 0) { hos[k] = n; let[n].ko.push_back(k); brukt.push_back(k); return; }
+			if (hos[k] < 0) { hos[k] = n; let[n].ko.push_back(k); besokt.push_back(k); return; }
 			int a = n, b = finn(hos[k]); if (a == b) return; if (b < a) std::swap(a, b);
 			Let &A = let[a], &C = let[b]; C.far = a; if (A.ko.size() - A.neste < C.ko.size() - C.neste) { std::swap(A.ko, C.ko); std::swap(A.neste, C.neste); }
 			A.ko.insert(A.ko.end(), C.ko.begin() + std::ptrdiff_t(C.neste), C.ko.end()); C.ko.clear(); C.neste = 0; n = a;
@@ -163,7 +166,7 @@ std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, c
 		igjen.resize(k); if (k && !tom(0)) steg(0);
 	}
 	ut[start] = 1; for (int r : maal) if (hos[r] >= 0 && !finn(hos[r])) ut[r] = 1;
-	for (int r : brukt) hos[r] = -1;
+	for (int r : besokt) hos[r] = -1;
 	return ut;
 }
 
@@ -1014,7 +1017,25 @@ std::string Bygd::Lagre() const
 	o << ting.size() << ' '; for (auto [id, t] : ting) Alt(a, t, VERSJON);
 	o << folk.size() << ' ';
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); o << p.str() << ' '; }
-	o << "SLUTT"; return std::move(o.s);
+	o << "LUFT SLUTT"; return std::move(o.s);
+}
+
+// Før kunne trær og berg stå helt inntil hverandre. Berg side ved side blir ett, med all steinen fra begge, og trær og spirer tett på et berg blir borte.
+// Det spilleren har bygd eller lagret, røres ikke. Kalles før Oppdater()
+void Bygd::Luft()
+{
+	std::map<int, Ting*> berg; std::vector<int> bort;
+	for (auto& [id, t] : ting) if (t.slag == Slag::Berg)
+	{
+		Ting* til = nullptr; for (const int r : {t.y * B + t.x - B, t.y * B + t.x + B, t.x ? t.y * B + t.x - 1 : -1, t.x + 1 < B ? t.y * B + t.x + 1 : -1}) if (const auto i = berg.find(r); i != berg.end() && (!til || i->second->mengde < til->mengde)) til = i->second;
+		if (til) { til->mengde += t.mengde; bort.push_back(id); } else berg[t.y * B + t.x] = &t;
+	}
+	for (auto& [id, t] : ting) if (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante)
+	{
+		bool ved = false; for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) ved |= ForNaer(a, b) && t.x >= a && t.x - a < B && berg.count((t.y - b) * B + t.x - a);
+		if (ved) bort.push_back(id);
+	}
+	for (const int id : bort) ting.erase(id);
 }
 
 bool Bygd::Last(const std::string& s)
@@ -1078,8 +1099,9 @@ bool Bygd::Last(const std::string& s)
 		f.neste = klokke(f.neste); if (versjon < 7) { f.sult = om(f.sult, 2, 1); f.sultet = om(f.sultet, tall::SULT_DRAR, 1800); f.frost = om(f.frost, tall::KALD_NATT, 200); } // like mett, og like nær å gi opp
 		n.folk.push_back(f);
 	}
-	i >> m; if (!i || m != "SLUTT") return false;
+	i >> m; const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
+	if (!luftig) n.Luft();
 	n.Kjennetegn(); n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
 }

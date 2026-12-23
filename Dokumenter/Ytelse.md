@@ -13,11 +13,29 @@ Hele landet holdes levende i flate tabeller, og ingen løkke går over hele kart
 
 Minnet er ikke problemet: en bygd med 81 felt bruker 7 MB, og 51 MB i en ramme på 41 x 41 felt.
 
+**Dette holder opp til en ramme på rundt 41 x 41 felt.** Skal kameraet kunne dras i fem minutter én vei, trengs rundt 7200 ruter hver vei, altså omtrent 300 x 300 felt. Målt med U2, 4 folk og 1200 tikk:
+
+| Ramme | Ruter | Minne | Verste tikk |
+| --- | --- | --- | --- |
+| 41 | 1968 x 1394 | 48 MB | 1,7 ms |
+| 81 | 3888 x 2754 | 185 MB | 5,3 ms |
+| 161 | 7728 x 5474 | 729 MB | 20 ms |
+| 321 | 15408 x 10914 | 2,9 GB | 103 ms |
+
+Da må tabellene ligge felt for felt, og bare finnes der landet er laget (U8). Landet som er laget, koster lite: 432 felt på rad ga 7,7 MB lagring og 56 ms å lagre. Ett felt tar 3 til 4 ms å lage, så lag høyst ett per bilde.
+
 ## Regler for ny kode
 - Trenger du alle hus, lagre, åkrer og så videre, bruk `Bygd::Alle(slag)`, ikke `for (... : ting)`. Trær og berg er ikke med der. Finn dem fra ruten med `Paa(x, y)`.
 - Etter `Vandre(f)` er avstandene bare regnet så langt ut som noen har spurt. Bruk `Avstand(r)` eller `Naa(t)`, ikke `avst[r]` rett fra tabellen.
 - `KanNaa` svarer med en gang på om det finnes en vei, uten å lete.
 - Den som vil vite hva som er nytt, borte eller endret, bruker `Bygd::Endret` og sammenligner ikke alle ting selv.
+
+## Det store kartet på skjermen
+- All tegning av land går gjennom `ASkog::Landet(x, y)`. Den svarer med biom, vann, vad og ukjent i ett tall. Bytter reglene måten landet lagres på, er det bare den som må endres. Les ikke `vann`, `vad` og `biom` rett fra tabellene når du tegner.
+- `FBakke` setter sammen bakken i biter på 16 x 16 ruter og beholder de 160 siste. En bit lages på nytt når landet under den er endret. Biter der alt er ukjent, lages aldri.
+- Skygger og tåke ligger i `FVindu`, som bare har plass til rutene rundt utsnittet. Ingenting på skjermen har én plass per rute i hele rammen.
+- Tåken har tre svar, fra `ASkog::Sikt(x, y)`: `Ukjent` er tett tåke, `Husket` er et mørkt slør, og `Synlig` er klart. Reglene skiller ikke mellom `Husket` og `Synlig` ennå, så bare selvtesten viser sløret.
+- Kameraet stopper ved kanten av rammen, ikke ved kanten av kjent land. M åpner oversiktskartet, og H eller Home går hjem.
 
 ## Mål
 - Reglene: under 1 ms per tikk i snitt og 4 ms på det verste, med 81 felt og 30 folk.

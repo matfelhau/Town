@@ -31,14 +31,14 @@ struct FYtelse
 		for (const FVerden& W : {FVerden{144, 102, 12, TEXT("9 felt")}, FVerden{432, 306, 30, TEXT("81 felt")}, FVerden{432, 306, 100, TEXT("81 felt")}})
 		{
 			S.Steg.Add([&S, W] {
-				S.Bygd = storbygd::Verden(W.B, W.H, W.B, W.H, W.Folk); S.Bygd.tikk = 500; S.Vis.Reset(); S.Fnugg.Reset(); S.Fall.Reset(); S.Skyggekart.Reset(); S.Skyggemal.Reset(); S.Start = 0.0; S.Rest = 0.0; S.Fart = 1; S.Sno = 0.0; S.Dagvist = S.Bygd.Dag(); S.Mus = FVector2D(S.Vindu.X * 0.5, 4);
-				for (auto& [Id, T] : S.Bygd.ting) if (T.slag == Slag::Baal) S.Kamera = S.Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * ASkog::R;
+				S.Bygd = storbygd::Verden(W.B, W.H, W.B, W.H, W.Folk); S.Bygd.tikk = 500; S.Vis.Reset(); S.Fnugg.Reset(); S.Fall.Reset(); S.Skygger.Tom(); S.Taaken.Tom(); S.Sloret.Tom(); S.Lysner.Reset(); S.FinnKjentland(); S.Start = 0.0; S.Rest = 0.0; S.Fart = 1; S.Sno = 0.0; S.Dagvist = S.Bygd.Dag(); S.Mus = FVector2D(S.Vindu.X * 0.5, 4);
+				S.Kamera = S.Kameramal = S.Hjem();
 				const double Forste = Tid([&S] { S.SeEtterEndringer(); }); const double Lagre = Tid([&S] { S.Bygd.Lagre(); });
 				UE_LOG(LogTemp, Display, TEXT("YTELSE VERDEN %s, %d folk, %d ting: lagre %.0f ms, første gang %.1f ms, minne %.0f MB"), W.Navn, W.Folk, static_cast<int32>(S.Bygd.ting.size()), Lagre, Forste, FPlatformMemory::GetStats().UsedPhysical / 1048576.0); return true; });
 			struct FUtsikt { const TCHAR* Navn; double Zoom; int32 Klokke; double Sno; };
 			for (const FUtsikt& U : {FUtsikt{TEXT("nær"), 4.0, 500, 0.0}, FUtsikt{TEXT("vanlig"), ASkog::UTSIKT, 500, 0.0}, FUtsikt{TEXT("langt ute"), 1.0, 500, 0.0}, FUtsikt{TEXT("langt ute, natt"), 1.0, 1500, 0.0}, FUtsikt{TEXT("langt ute, vinter"), 1.0, 500, 1.0}})
 			{
-				S.Steg.Add([&S, U] { S.Zoommal = U.Zoom; S.Bygd.tikk = S.Bygd.tikk / DOGN * DOGN + U.Klokke; return S.Stegtid > 1.0; });
+				S.Steg.Add([&S, U] { S.Zoommal = U.Zoom; S.Bygd.tikk = S.Bygd.tikk / DOGN * DOGN + (U.Klokke < 1400 ? U.Klokke * NATT / 1400 : NATT + (U.Klokke - 1400) * (DOGN - NATT) / 400); return S.Stegtid > 1.0; });
 				TSharedRef<FTall> Bilde = MakeShared<FTall>(), Spilltraad = MakeShared<FTall>(), Tegnetraad = MakeShared<FTall>(), Kort = MakeShared<FTall>(), Styring = MakeShared<FTall>(), Endringer = MakeShared<FTall>(), Verden = MakeShared<FTall>(), Flate = MakeShared<FTall>(), Tikk = MakeShared<FTall>();
 				S.Steg.Add([=, &S] {
 					// hele bilder først, så hver del for seg, så målingen av delene ikke gjør bildene tregere
@@ -53,6 +53,15 @@ struct FYtelse
 					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) { const double M = U.Zoom > 1.0 ? 8.3 : 16.7; S.Sjekk(*FString::Printf(TEXT("%s, %d folk, %s: under %.1f ms per bilde, 99%% under %.1f"), W.Navn, W.Folk, U.Navn, M, M * 2.0), Bilde->Snitt() < M && Bilde->Del(0.99) < M * 2.0); }
 					return true; });
 				if (W.Folk == 30 && U.Klokke == 500) S.Steg.Add([&S, U] { S.Bilde(*FString::Printf(TEXT("ytelse_%.0f_%d"), U.Zoom * 100.0, U.Sno > 0.0)); return true; });
+			}
+			// en lang, jevn tur med kameraet, like fort som med piltastene: fram og tilbake over hele landet
+			if (W.Folk == 30) for (const double Z : {ASkog::UTSIKT, 1.0})
+			{
+				S.Steg.Add([&S, Z] { S.Sno = 0.0; S.Zoommal = Z; S.Kameramal = FVector2D(0.0, S.Hjem().Y); return S.Stegtid > 1.5; });
+				TSharedRef<FTall> Tur = MakeShared<FTall>(); S.Steg.Add([=, &S] {
+					if (!S.Bildetid.IsEmpty()) Tur->Add(S.Bildetid.Last() * 1000.0); const double Vei = S.Stegtid * 1350.0 / Z, Hele = S.Bygd.B * ASkog::R, F = FMath::Fmod(Vei, 2.0 * Hele); S.Kameramal = S.Kamera = FVector2D(F < Hele ? F : 2.0 * Hele - F, S.Hjem().Y); if (S.Stegtid < 20.0) return false;
+					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, kjører kameraet, zoom %.2f: bilde %.1f ms (99%% %.1f, verst %.1f)"), W.Navn, W.Folk, Z, Tur->Snitt(), Tur->Del(0.99), Tur->Del(1.0));
+					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) S.Sjekk(*FString::Printf(TEXT("kameraet går jevnt, zoom %.2f: 99%% under 16.7 ms"), Z), Tur->Del(0.99) < 16.7); return true; });
 			}
 		}
 	}

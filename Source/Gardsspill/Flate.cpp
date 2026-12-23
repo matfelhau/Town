@@ -13,7 +13,7 @@ void ASkog::TegnFlate()
 
 	// øverst til venstre: varene og målet i samme panel. Streken viser hvor fullt lageret er: grønn, gul over 60 prosent og rød når det nesten er fullt
 	int32 F = 0, T = 1; const FString Ml = Mal(F, T); const FString Antall = FString::Printf(TEXT("%d/%d"), FMath::Max(0, F), T); const int32 Rom = static_cast<int32>(Bygd.Alle(Slag::Lager).size()) * Bygd::Rom();
-	const double Bredde = FMath::Max(200.0, Ml.IsEmpty() ? 0.0 : P->Bredde(Ml) + P->Bredde(Antall) + 34.0); P->Panel(FVector2D(MARG, MARG), Venstre = FVector2D(Bredde, Ml.IsEmpty() ? TOPP : TOPP + 26.0), Bunn, 2.0);
+	const double Bredde = FMath::Max(8.0 + VARER * 48.0, Ml.IsEmpty() ? 0.0 : P->Bredde(Ml) + P->Bredde(Antall) + 34.0); P->Panel(FVector2D(MARG, MARG), Venstre = FVector2D(Bredde, Ml.IsEmpty() ? TOPP : TOPP + 26.0), Bunn, 2.0);
 	for (int32 V = 0; V < VARER; ++V) { const int32 N = Bygd.Antall(static_cast<Vare>(V)); const double X = MARG + 10.0 + V * 48.0; FStil S; S.Skala = FVector2D(0.8, 0.8); S.Tone.A = N ? 1.0f : 0.4f; P->Figur(Varefigur[V], FVector2D(X + 8.0, MARG + 18.5), S); P->Tekst(FString::FromInt(N), FVector2D(X + 21.0, MARG + 7.0), N ? FLinearColor::White : Svak); const double Fullt = Rom ? FMath::Min(1.0, static_cast<double>(N) / Rom) : 0.0; P->Flate(FVector2D(X, MARG + 20), FVector2D(38, 2), Farge(0x3a4a78)); P->Flate(FVector2D(X, MARG + 20), FVector2D(38.0 * Fullt, 2), Farge(Fullt > 0.9 ? Rodt : Fullt > 0.6 ? Gull : Gront)); }
 	if (!Ml.IsEmpty())
 	{
@@ -54,18 +54,7 @@ void ASkog::TegnFlate()
 		P->Panel(H, FVector2D(L, 22), Farge(Morkt, 0.92f * A), 2.0); if (M.Ikon && FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(H + FVector2D(16, 11), 1.3); } else if (M.Ikon) { FStil S; S.Skala = FVector2D(0.7, 0.7); S.Tone.A = A; P->Figur(M.Ikon, H + FVector2D(16, 11), S); } P->Tekst(M.Tekst, H + FVector2D(10 + Ib, 6), Klar(M.Tone, A));
 	}
 
-	// nederst til høyre: det man kan bygge. Navn og pris kommer når man peker
-	const int32 Vo = Dra == EDra::Ingen && !PanelUnder(Mus) ? VerktoyUnder(Mus) : -1; for (int32 I = 0; I < 3; ++I)
-	{
-		const FVector2D H = Verktoysted(I) - FVector2D(0, Vo == I ? 3 : 0); P->Panel(H, FVector2D(KB, KH), Vo == I ? Farge(0x3a4f86) : Farge(Panelfarge, 0.95f), 2.0); FStil S;
-		if (I == 0) for (int32 K = 0; K < 4; ++K) { S.Skala = FVector2D(0.48, 0.48); const FVector2D Q = H + FVector2D(12.5 + (K % 2) * 15.0, 14.5 + (K / 2) * 15.0); P->Figur(TEXT("jordvaat"), Q, S); FStil W; W.Skala = FVector2D(0.4, 0.4); P->Figur(K % 3 ? TEXT("v_spire") : TEXT("v_kal"), Q + FVector2D(0, 6), W); } else { S.Skala = I == 1 ? FVector2D(0.31, 0.31) : FVector2D(0.23, 0.23); P->Figur(I == 1 ? TEXT("lager") : TEXT("hus"), H + FVector2D(KB * 0.5, I == 1 ? 34 : 38), S); }
-	}
-	if (Vo >= 0)
-	{
-		int32 Pris[2] = {}; Bygd::Pris(Verktoy[Vo], Pris[0], Pris[1]); const int32 Ant = (Pris[0] > 0) + (Pris[1] > 0); double X = Hint(Verktoynavn[Vo], Verktoysted(Vo).X + KB * 0.5, Ant ? Ant * 34.0 + 4.0 : P->Bredde(TEXT("Free")) + 8.0); const double Y = 540.0 - MARG - KH - 22.0;
-		for (int32 V = 0; V < 2; ++V) if (Pris[V]) { FStil W; W.Skala = FVector2D(0.6, 0.6); P->Figur(Varefigur[V], FVector2D(X + 7, Y + 10.5), W); P->Tekst(FString::FromInt(Pris[V]), FVector2D(X + 16, Y), Bygd.Antall(static_cast<Vare>(V)) >= Pris[V] ? FLinearColor::White : Farge(0xff8a7c)); X += 34.0; } if (!Ant) P->Tekst(TEXT("Free"), FVector2D(X, Y), Farge(Gull));
-	}
-
+	TegnByggflate();
 	TegnJobbpanel();
 	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 248), Farge(Morkt), 5.0); if (Menyside) { TegnForrige(); return; }
 		P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const bool bForrige = Forrige(); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? Click once more") : TEXT("New forest"), TEXT("Previous towns"), TEXT("Save and quit")}; for (int32 I = 0; I < 4; ++I) { const bool bO = KnappUnder(Mus) == MENY[I] && (I != 2 || bForrige); P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), I == 2 && !bForrige ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); }
@@ -118,14 +107,8 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
-}
-
-int32 ASkog::VerktoyUnder(FVector2D Skjerm) const
-{
-	const FVector2D F = TilFlate(Skjerm); for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Verktoysted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < KB + MELLOM && D.Y < KH + MARG) return I; }
-	return -1;
 }
 
 int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. I menyen: 10 fortsett, 11 ny skog, 12 avslutt, 13 lyd av og på, 14 forrige bygder, 15 tilbake, 20 til 29 lydstyrke, 40 og opp bygdene i Gamle
@@ -213,7 +196,7 @@ void ASkog::LesHendelser()
 		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
 		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
 		}
-		M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
+		if (M.Tekst.IsEmpty()) continue; M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
 	}
 }
 
@@ -241,11 +224,11 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	switch (Bygd.maalnr)
 	{
 	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click Bo, then click a tree"));
-	case 1: return Gi(Aakre, 6, TEXT("Drag a Field onto open ground"));
+	case 1: return Gi(Aakre, 6, TEXT("Build a Field on open ground"));
 	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click Ned, then the field"));
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
 	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
-	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path east, then let Ada fish"));
+	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let Ada fish"));
 	case 6: return Gi(Bygd.Tid() >= Aarstid::Host || Bygd.Aar() > 1 ? 6 : static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people")); // om høsten er det vinteren som gjelder
 	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
 	case 8: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));

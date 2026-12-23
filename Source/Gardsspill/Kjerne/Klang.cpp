@@ -347,10 +347,10 @@ void Lytter::Se(const gard::Bygd& b, double kx, double ky)
 	rundt.skog = Klem(float(traerNaer) / 90.0f, 0.0f, 1.0f);
 }
 
-void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vector<Hendelse>& hendelser)
+void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double klokke, std::vector<Hendelse>& hendelser)
 {
 	using namespace gard;
-	tid += dt; const bool ny = sistTikk < 0 || b.tikk < sistTikk; // ny skog eller lastet bygd: se deg rundt først, uten å lage lyd
+	replikker.clear(); tid += dt; const bool ny = sistTikk < 0 || b.tikk < sistTikk; // ny skog eller lastet bygd: se deg rundt først, uten å lage lyd
 	if (ny) { folk.clear(); varNatt = b.Natt(); nesteSe = 0.0; }
 	const bool skritt = b.tikk != sistTikk; sistTikk = b.tikk;
 	if (tid >= nesteSe || ny) { Se(b, kx, ky); nesteSe = tid + 0.25; }
@@ -358,6 +358,7 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 	if (!skritt) return; // pause: ingenting nytt har hendt
 
 	const auto naer = [&](double x, double y) { return Klem(float(1.0 - std::hypot(x + 0.5 - kx, y + 0.5 - ky) / 20.0), 0.0f, 1.0f); };
+	const long long tur = static_cast<long long>(klokke / TUR); const bool nettopp = klokke - double(tur) * TUR < 0.6; // den som begynner midt i sin tur, venter til neste
 	for (const Folk& f : b.folk)
 	{
 		auto [i, nyFolk] = folk.try_emplace(f.id); Sett& s = i->second;
@@ -367,7 +368,12 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 		const bool spiser = f.plan.gjor == Gjor::Spis && f.plan.begynt;
 		if (spiser && (!s.spiser || tid >= s.neste)) { s.neste = tid + 0.42 + 0.03 * (f.id % 5); if (n > 0.0f) hendelser.push_back({Effekt::Spis, n}); }
 		s.spiser = spiser;
+		const bool prater = f.plan.gjor == Gjor::Ingenting && f.fritid == Fritid::Prat && f.steg == 0 && f.bane.empty() && (tur + (f.id < f.med ? 1 : 0)) % 2 == 0;
+		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur)}); }
 	}
+	// Rundt bålet kan mange prate samtidig. Da høres bare de to nærmeste
+	std::sort(replikker.begin(), replikker.end(), [](const Replikk& p, const Replikk& q) { return p.styrke != q.styrke ? p.styrke > q.styrke : p.folk < q.folk; });
+	if (replikker.size() > 2) replikker.erase(replikker.begin() + 2, replikker.end());
 	b.Endret(sett, [&](const Endring& e) { if (e.fra == int(Slag::Tre) && e.til == int(Slag::Spire) && !ny) if (const float n = naer(e.x, e.y); n > 0.0f) hendelser.push_back({Effekt::Knak, n}); });
 	if (b.Natt() && !varNatt) hendelser.push_back({Effekt::Kveld, 0.8f});
 	varNatt = b.Natt();
