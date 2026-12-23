@@ -1,7 +1,7 @@
 // Tegner alt i spillet på ett ark: Content/Bilder/ark.png med ark.txt (navn x y b h fotx foty), og bakken i bakke.png. Kjør: node Verktoy/skog.js
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { husdeler, tak } = require('./husdeler.js');
+const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js'), { husdeler, tak } = require('./husdeler.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -69,6 +69,7 @@ legg('panel', ny(24, 24, u => { for (let y = 0; y < 24; y++) for (let x = 0; x <
 
 hytter(legg);
 vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på arket først
+biomtraer(ark, legg, klase); // løvskog, kyst og snøvidde
 husdeler(legg); // delene har egne snølag
 
 // omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass

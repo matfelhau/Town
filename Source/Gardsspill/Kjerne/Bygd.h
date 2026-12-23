@@ -19,7 +19,8 @@ enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
 
 struct Ting
 {
@@ -91,7 +92,8 @@ public:
 	Jobb JobbPaa(int x, int y) const;          // hva det betyr å slippe noen her
 	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber
 	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten
-	bool KanBygge(Slag s, int x, int y) const;
+	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
+	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus eller Aaker
 	bool Fjern(int id);                       // tomt eller åker
 
@@ -120,6 +122,7 @@ public:
 	static int Moden() { return tall::MODEN; }
 	static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
+	static const char* Tekst(Byggfeil b);
 	std::string Gjoremaal(const Folk& f) const; // hva noen gjør akkurat nå
 
 private:
@@ -138,6 +141,9 @@ private:
 	void Oppdater();                           // hele kartet på nytt
 	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // avstand fra f til alle ruter
+	std::vector<uint8_t> Herfra(const std::vector<uint8_t>& vegg, int start) const; // rutene som kan nås til fots
+	std::vector<int> VedBaalet(const std::vector<uint8_t>& vegg) const;
+	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);
 	bool Unngaas(const Folk& f, int id) const;

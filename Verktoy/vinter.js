@@ -84,4 +84,4 @@ function vinter(ark, legg) {
   for (const [n, f] of Object.entries(VINTER)) { const s = ark.find(a => a.navn === n); if (!s) throw Error('vinter.js finner ikke ' + n); const u = f(s.u); if (u.b !== s.u.b || u.h !== s.u.h) throw Error(n + '_v har feil mål'); legg(n + '_v', u, s.fx, s.fy); }
   for (const [n, f] of Object.entries(IKON)) legg(n, ikon(f), 12, 12); legg('snofnugg', fnugg, 3.5, 3.5);
 }
-module.exports = { vinter, VINTER, IKON, sno, hauger, istapp };
+module.exports = { vinter, VINTER, IKON, sno, istapp, topp, hauger, krone, vissen, kopi };

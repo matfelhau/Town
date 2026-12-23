@@ -13,7 +13,7 @@ inline const TMap<FString, TArray<const TCHAR*>>& Replikker()
 		{TEXT("ada"), {TEXT("Shh. Fish."), TEXT("Hmph."), TEXT("Too loud."), TEXT("Rain tomorrow.")}},
 		{TEXT("rosa"), {TEXT("Soup later?"), TEXT("Eat more!"), TEXT("Needs more salt."), TEXT("Have you eaten today?")}},
 		{TEXT("edda"), {TEXT("In my day..."), TEXT("Sit, dear."), TEXT("I knitted you a scarf."), TEXT("My knees say storm.")}},
-		{TEXT("liv"), {TEXT("Shh, she sleeps."), TEXT("So peaceful."), TEXT("Listen to the birds."), TEXT("Breathe that air!")}},
+		{TEXT("liv"), {TEXT("So peaceful."), TEXT("Listen to the birds."), TEXT("Breathe that air!")}},
 		{TEXT("una"), {TEXT("Yes! Yes!"), TEXT("Let's dance!"), TEXT("Best day ever!"), TEXT("Sing with me!")}},
 		{TEXT("mira"), {TEXT("SHINY!"), TEXT("Rocks are friends."), TEXT("Is that gold? No."), TEXT("Dirt suits me. Ha!")}},
 		{TEXT("freya"), {TEXT("I fear no goose."), TEXT("Onward!"), TEXT("A song for the brave!"), TEXT("My braid? One hour.")}},
