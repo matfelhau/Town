@@ -32,11 +32,16 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Årstidene kom i `GARD3`. Et nytt felt tas med i `Alt` bak `if (versjon >= N)`, og `VERSJON` økes. `GARD2` begynner året om våren den dagen den lastes.
 
 ## Familiene slik de er laget (R3)
-- Lagringen er `GARD4`. `GARD2` og `GARD3` kan fortsatt lastes. `int maalnr` sier hvor langt spilleren er kommet i målene; reglene bare lagrer det.
+- Familiene kom i `GARD4`. `int maalnr` sier hvor langt spilleren er kommet i målene; reglene bare lagrer det.
 - `Hjem(f)` gir huset til familien, eller -1. `f.kjent` er hvor godt to kjenner hverandre, og bare den med lavest id har det.
 - `Grunn::Leker` er grunnen til barn uten plan. Den skal ikke ha noen boble på skjermen.
 - `Hendelse::Par` har id-en til den ene; den andre er `partner`. Drar en forelder med barn, kommer det en `Dro` for hver av dem.
 - `GiJobb` og `GiOppgave` gir `false` for barn. `Ada` og `Edda` er de eneste gamle, og blir ikke foreldre.
+
+## Det store kartet slik det er laget (B2)
+- Lagringen er `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
+- `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
+- `Kjent(x, y)` sier om noen har sett ruten. Den er sann for hele kartet til U2 er inne. Tegn og klikk bare på det som er kjent.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid

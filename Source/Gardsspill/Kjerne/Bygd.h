@@ -106,6 +106,7 @@ public:
 	int Hjem(const Folk& f) const;             // huset familien sover i, eller -1 for dem som tar en ledig seng
 	int Antall(Vare v) const;                  // det som ligger på lager
 	Folk* Finn(int id);
+	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H; } // om noen har sett ruten. Hele kartet til U2 er inne
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
 	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
