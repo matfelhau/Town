@@ -10,18 +10,23 @@ if (-not $vs) { Write-Host 'Fant ikke Visual Studio med C++.'; exit 1 }
 $flagg = '/nologo /TP /c /MP /std:c++20 /permissive- /GR- /EHsc /MD /utf-8 /bigobj /fp:precise /Zp8 /Od',
 	'/Zc:strictStrings- /Zc:__cplusplus /Zc:inline /Zc:preprocessor /diagnostics:caret',
 	'/W4 /WX /external:anglebrackets /external:W0',
-	'/we4191 /we4456 /we4458 /we4459 /we4668 /we4702', # blant dem et lokalt navn som skjuler et annet, et medlem eller noe globalt
+	'/we4191 /we4456 /we4458 /we4459 /we4668', # blant dem et lokalt navn som skjuler et annet, et medlem eller noe globalt
 	'/we4800'                                          # et tall eller en peker som blir bool uten sammenligning. Av ved /W4, men Unreal slår den på
-# Disse er av i Unreal, eller bare advarsler der
-$av = 4063, 4100, 4121, 4127, 4180, 4189, 4200, 4201, 4217, 4244, 4245, 4251, 4267, 4275, 4291, 4305, 4307, 4315, 4316, 4324, 4345, 4347, 4351, 4355, 4366, 4373, 4389, 4457, 4464, 4482, 4505, 4511, 4512, 4514, 4577,
+# Disse er av i Unreal, eller bare advarsler der. 4702, kode som aldri nås, er vår egen: 14.44 melder den for en løkke som alltid ender med break, men Unreal bygger den samme koden
+$av = 4702, 4063, 4100, 4121, 4127, 4180, 4189, 4200, 4201, 4217, 4244, 4245, 4251, 4267, 4275, 4291, 4305, 4307, 4315, 4316, 4324, 4345, 4347, 4351, 4355, 4366, 4373, 4389, 4457, 4464, 4482, 4505, 4511, 4512, 4514, 4577,
 	4592, 4599, 4605, 4623, 4625, 4626, 4640, 4699, 4710, 4711, 4714, 4746, 4748, 4768, 4799, 4819, 4828, 4838, 4868, 4917, 4946, 4984, 5054, 5105
 $flagg += $av | ForEach-Object { "/wd$_" }
+# Unreal på PC-en bruker 14.44. Nyere utgaver svarer ikke likt, så bruk den når den finnes
+$ver = if (Test-Path "$vs\VC\Tools\MSVC\14.44*") { ' -vcvars_ver=14.44' } else { '' }
 $ut = Join-Path ([IO.Path]::GetTempPath()) "gard-unreal-$PID"
 New-Item -ItemType Directory $ut | Out-Null
 $bat = Join-Path $ut 'bygg.bat'
-function Kompiler($filer) { Set-Content $bat "@call `"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl $($flagg -join ' ') `"/Fo$ut\\`" $filer" -Encoding ascii; & cmd /c $bat }
+function Kjor($hva) { Set-Content $bat "@call `"$vs\VC\Auxiliary\Build\vcvars64.bat`"$ver >nul && $hva" -Encoding ascii; & cmd /c $bat }
+function Kompiler($filer) { Kjor "cl $($flagg -join ' ') `"/Fo$ut\\`" $filer" }
 try
 {
+	Kjor 'call echo MSVC %%VCToolsVersion%%'
+	if ($LASTEXITCODE) { Write-Host 'Fikk ikke startet MSVC.'; exit 1 }
 	# Først to feil som skal oppdages, så vi vet at advarslene er på
 	$feil = @{
 		C4458 = 'struct A { int tall = 0; int F() { int tall = 1; return tall; } }; int G() { A a; return a.F(); }'
