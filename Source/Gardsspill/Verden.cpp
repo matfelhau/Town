@@ -138,7 +138,8 @@ void ASkog::TegnTing(const Ting& T)
 		TegnTre(F, Fro, Bygd.BiomPaa(T.x, T.y), Rist + (bMaal ? FMath::Sin(Tid * 22.0) * 1.5 : 0.0), 0.0, static_cast<float>(0.28 + 0.72 * D), true); break;
 	}
 	case Slag::Spire: Skyg(0.6, 0.6, 0.3f); P->Figur(TEXT("stubbe"), bV, Fot, S); break;
-	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * T.mengde / 40.0); S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Bergfigur(Bygd.BiomPaa(T.x, T.y), Fro), bV, Fot + FVector2D(Rist * 0.4, 0), S); break;
+	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * T.mengde / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så en fjellside ikke ser ut som ruter
+	 S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Bergfigur(Bygd.BiomPaa(T.x, T.y), Fro), bV, Fot + FVector2D(Rist * 0.4 + (Slump(Fro, 6) - 0.5) * 14.0, -6.0 * Slump(Fro, 7)), S); break;
 	case Slag::Haug: { int32 N = 0; Skyg(0.7, 0.7, 0.3f); for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(5, (T.varer[V] + 1) / 2); ++I, ++N) P->Figur(Varefigur[V], Fot + FVector2D((N % 3 - 1) * 9.0 + (N / 3 % 2) * 4.0, -(N / 3) * 6.0), S); break; }
 	case Slag::Lager:
 	{
@@ -243,13 +244,15 @@ bool ASkog::Skjult(FVector2D Fot) const
 
 void ASkog::TegnTaake(double Dt)
 {
-	if (!bUkjent) return;
-	// tåken over hver rute letter over et par sekunder når noen har sett den, og er tett over alt som er ukjent
+	if (!bUkjent && !bProvesikt) return;
+	// to lag: et mørkt slør over land som er sett før, og tett tåke over det ingen har sett. Begge kommer og går over et par sekunder
 	FIntRect S = P->Synlig(); S.InflateRect(3); const float Steg1 = static_cast<float>(Dt * 0.9);
 	const auto Er = [this](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; };
-	for (int32 Y = S.Min.Y; Y < S.Max.Y; ++Y) for (int32 X = S.Min.X; X < S.Max.X; ++X) if (Er(X, Y)) { const int32 I = FVindu::Plass(X, Y), N = Y * Bygd.B + X; const float M = Bygd.Kjent(X, Y) ? 0.0f : 1.0f; if (Taaken.Rute[I] != N) { Taaken.Rute[I] = N; Taaken.Naa[I] = M; } else Taaken.Naa[I] = FMath::Max(M, Taaken.Naa[I] - Steg1); }
-	FLinearColor L = FMath::Lerp(Daglys, FLinearColor::White, 0.25f); L.A = 1.0f;
-	P->Taake([&](int32 X, int32 Y) { float T = 0.0f; for (int32 J = -2; J < 2; ++J) for (int32 I = -2; I < 2; ++I) T += Er(X + I, Y + J) ? Taaken.Naa[FVindu::Plass(X + I, Y + J)] : 1.0f; return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((T / 16.0f - 0.04f) / 0.42f, 0.0f, 1.0f)); }, L, Tid * 0.06);
+	const auto Mot = [Steg1](FVindu& V, int32 I, int32 N, float M) { if (V.Rute[I] != N) { V.Rute[I] = N; V.Naa[I] = M; } else V.Naa[I] += FMath::Clamp(M - V.Naa[I], -Steg1, Steg1); };
+	for (int32 Y = S.Min.Y; Y < S.Max.Y; ++Y) for (int32 X = S.Min.X; X < S.Max.X; ++X) if (Er(X, Y)) { const int32 I = FVindu::Plass(X, Y), N = Y * Bygd.B + X; const ESikt Q = Sikt(X, Y); Mot(Taaken, I, N, Q == ESikt::Ukjent ? 1.0f : 0.0f); Mot(Sloret, I, N, Q == ESikt::Synlig ? 0.0f : 1.0f); }
+	const auto Tett = [&](const FVindu& V, int32 X, int32 Y) { float T = 0.0f; for (int32 J = -2; J < 2; ++J) for (int32 I = -2; I < 2; ++I) T += Er(X + I, Y + J) ? V.Naa[FVindu::Plass(X + I, Y + J)] : bUkjent ? 1.0f : V.Naa[FVindu::Plass(FMath::Clamp(X + I, 0, Bygd.B - 1), FMath::Clamp(Y + J, 0, Bygd.H - 1))]; return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((T / 16.0f - 0.04f) / 0.42f, 0.0f, 1.0f)); };
+	FLinearColor L = FMath::Lerp(Daglys, FLinearColor::White, 0.25f); P->Taake([&](int32 X, int32 Y) { return Tett(Sloret, X, Y) * 0.55f; }, FLinearColor(L.R * 0.45f, L.G * 0.45f, L.B * 0.5f), 0.0);
+	if (bUkjent) P->Taake([&](int32 X, int32 Y) { return Tett(Taaken, X, Y); }, L, Tid * 0.06);
 }
 
 void ASkog::TegnVerden()
@@ -282,7 +285,7 @@ void ASkog::TegnVerden()
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
 		if (bStrand && Slump(X, Y) < 0.55) Q.Add({(Y + 0.6) * R, 3, X, Y}); else if (Slump(X * 3, Y * 7) < 0.5) Q.Add({(Y + 0.3 + 0.6 * Slump(X, Y + 5)) * R, 2, X, Y});
 	}
-	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
+	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) if (!bProvesikt || Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)

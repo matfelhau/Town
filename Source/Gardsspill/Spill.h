@@ -104,7 +104,9 @@ private:
 	void TegnTre(FVector2D Fot, int32 Fro, gard::Biom Biom, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	static FVector2D Tremaal(gard::Biom Biom, int32 Fro); // hvor bredt og høyt treet er, regnet i vanlige trær
 	// Kartet kan være stort og ukjent, så skjermen spør bare om rutene den viser
-	bool Ukjent(int32 X, int32 Y) const { return bUkjent && !Bygd.Kjent(X, Y); }
+	enum class ESikt : uint8 { Ukjent, Husket, Synlig }; // Husket: sett før, men ingen ser dit nå. Vises dempet, uten folk
+	ESikt Sikt(int32 X, int32 Y) const; // det eneste stedet skjermen spør om hva spilleren kan se
+	bool Ukjent(int32 X, int32 Y) const { return bUkjent && Sikt(X, Y) == ESikt::Ukjent; }
 	void FinnKjentland(); void UtvidKjentland(); // området kameraet kan se
 	FVector2D Hjem() const; // midten av bygda: bålet
 	void TegnTaake(double Dt);
@@ -147,8 +149,8 @@ private:
 		void Tom() { Rute.Init(-1, N * N); Naa.SetNumZeroed(N * N); Mal.SetNumZeroed(N * N); }
 		static int32 Plass(int32 X, int32 Y) { return (Y & (N - 1)) * N + (X & (N - 1)); }
 	};
-	mutable FVindu Skygger; FVindu Taaken; TSet<int32> Lysner; // plassene der skyggen ennå ikke er kommet dit den skal
-	FIntRect Kjentland; bool bUkjent = false; // ruter. bUkjent: det finnes land ingen har sett
+	mutable FVindu Skygger; FVindu Taaken, Sloret; TSet<int32> Lysner; // plassene der skyggen ennå ikke er kommet dit den skal
+	FIntRect Kjentland; bool bUkjent = false, bProvesikt = false; // ruter. bUkjent: det finnes land ingen har sett. bProvesikt: selvtesten later som ingen ser lenger enn 12 ruter fra bålet
 	bool bKart = false; double Karttid = 0.0; FLinearColor Daglys = FLinearColor::White; double Sisttegnet = 0.0;
 	TArray<FBoble> Bobler; TSet<FString> Brukt; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten

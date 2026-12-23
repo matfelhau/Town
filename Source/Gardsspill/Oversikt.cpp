@@ -16,6 +16,7 @@ void ASkog::LagKartbilde()
 	Karttid = Tid; const FIntRect K = Kjentland; const int32 Grov = FMath::Max3(1, FMath::DivideAndRoundUp(K.Width(), 480), FMath::DivideAndRoundUp(K.Height(), 320)), B = FMath::DivideAndRoundUp(K.Width(), Grov), H = FMath::DivideAndRoundUp(K.Height(), Grov);
 	const bool bV = Sno > 0.5; const FBakke& G = P->Grunnen(); TArray<FColor> F; F.SetNumUninitialized(B * H);
 	const auto Morkere = [](FColor C, double M) { return FColor(static_cast<uint8>(C.R * M), static_cast<uint8>(C.G * M), static_cast<uint8>(C.B * M)); };
+	const auto Blandet = [](FColor C, FColor D, double V) { return FColor(static_cast<uint8>(C.R + (D.R - C.R) * V), static_cast<uint8>(C.G + (D.G - C.G) * V), static_cast<uint8>(C.B + (D.B - C.B) * V)); };
 	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
 	{
 		const int32 A = FMath::Min(K.Min.X + X * Grov + Grov / 2, K.Max.X - 1), C = FMath::Min(K.Min.Y + Y * Grov + Grov / 2, K.Max.Y - 1), I = C * Bygd.B + A; FColor Q;
@@ -25,7 +26,7 @@ void ASkog::LagKartbilde()
 		else
 		{
 			Q = G.Farge(Bygd.biom[I], bV); const Ting* T = Bygd.Paa(A, C);
-			if (T) Q = T->slag == Slag::Tre || T->slag == Slag::Spire ? Morkere(Q, bV ? 0.82 : 0.66) : T->slag == Slag::Berg ? FColor(0xa8, 0xb0, 0xba) : T->slag == Slag::Aaker ? FColor(0x7a, 0x50, 0x3c) : Q;
+			if (T) Q = T->slag == Slag::Tre || T->slag == Slag::Spire ? Morkere(Q, bV ? 0.82 : 0.66) : T->slag == Slag::Berg ? Blandet(Q, FColor(0xb4, 0xbc, 0xc8), 0.45) : T->slag == Slag::Aaker ? FColor(0x7a, 0x50, 0x3c) : Q;
 		}
 		F[Y * B + X] = Q; F[Y * B + X].A = 255;
 	}

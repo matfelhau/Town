@@ -302,7 +302,7 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click Ned, then the field"));
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
 	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
-	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path east, then let Ada fish"));
+	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let Ada fish"));
 	case 6: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); }
 	case 7: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));
 	case 8: return Gi(static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people"));

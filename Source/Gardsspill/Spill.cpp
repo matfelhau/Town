@@ -116,7 +116,7 @@ void ASkog::NyttSpill()
 }
 void ASkog::Nullstill(bool bAapning)
 {
-	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = 0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -252,6 +252,8 @@ void ASkog::SeEtterEndringer()
 }
 
 FVector2D ASkog::Hjem() const { for (const int Id : Bygd.Alle(Slag::Baal)) { const Ting& T = Bygd.ting.at(Id); return FVector2D(T.x + 0.5, T.y + 0.8) * R; } return FVector2D(Kjentland.Min + Kjentland.Max) * 0.5 * R; }
+// Reglene kjenner bare ukjent og kjent ennå. Når de sier hva folk ser akkurat nå, svares det med Husket her, og resten av skjermen følger med
+ASkog::ESikt ASkog::Sikt(int32 X, int32 Y) const { if (!Bygd.Kjent(X, Y)) return ESikt::Ukjent; return bProvesikt && FVector2D::Distance(FVector2D(X + 0.5, Y + 0.5) * R, Hjem()) > 12.0 * R ? ESikt::Husket : ESikt::Synlig; }
 void ASkog::FinnKjentland()
 {
 	// grovt over hele rammen når en bygd åpnes. Siden følger området med folkene
