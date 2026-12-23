@@ -31,7 +31,7 @@ constexpr int FART_MIN = -25, FART_MAKS = 30;   // så mye kan alt utenom ferdig
 constexpr int BAERER_STERK = 8;                 // en sterk bærer minst så mye
 constexpr int VENN = 40, NAER = 75;             // forhold går fra -100 til 100. Uvenn og fiende er det samme med minus foran
 constexpr int SLINGRING = 15;                   // så mye må tallet tilbake før forholdet skifter igjen
-constexpr int KRANGEL = 15, KRANGEL_BUNN = -80; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt
+constexpr int KRANGEL = 15, KRANGEL_BUNN = -80; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt, eller at de går oppå hverandre lenge. Se Feide.h
 constexpr int NAG_HVILE = 3;                    // dager uten noe nytt vondt før uvennskap begynner å gå over, ett poeng om dagen
 constexpr int HAT_DAGER = 4, FARE_DAGER = 8, FARE_TALL = -85, FARE_HUMOR = 45, FARE_GAMMEL = 30; // dager på rad som fiende. Et gammelt hat er farlig også i bedre humør, opptil så mye. Se Trusselen
 constexpr int SORG = AAR / 2;                   // dager til man er over at noen er borte

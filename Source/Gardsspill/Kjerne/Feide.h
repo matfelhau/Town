@@ -7,11 +7,15 @@ namespace gard::feide
 {
 using person::Person; using person::Trussel;
 
-constexpr int HETE = 4;                         // så mye vondt gjør det hver dag å være nær en uvenn når årsaken er sjalusi, sult eller svik
-constexpr int NID = 8;                          // det en som sulter, legger hver dag på en som er mett, og som han alt er på kant med
+// HVOR OFTE MORD SKJER: skru bare på dette. 100 gir omtrent ett på fem til åtte år i en bygd med dårlige kår. 50 gir omtrent en firedel færre, og 200 dobler i gode år. Varslene er de samme uansett
+constexpr int HYPPIGHET = 100;
+
+constexpr int HETE = 5;                         // så mye vondt gjør det hver dag å være nær en uvenn når årsaken er sjalusi, sult eller svik, eller feiden er gammel
+constexpr int GAMMEL_FEIDE = person::AAR / 2;   // dager på rad som fiender før også en krangel kan ende ille
+constexpr int NID = 10;                         // det en som sulter, legger hver dag på en som er mett, og som han alt er på kant med
 constexpr int FARE_VENT = 2;                    // dager med det siste varselet før noe kan skje
-constexpr int FARE_SJANSE = 20, DODELIG = 60;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
-constexpr int FRED = 2 * person::AAR;           // minst så mange dager mellom to mord i bygda
+constexpr int FARE_SJANSE = 50, DODELIG = 65;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
+constexpr int FRED = person::AAR;               // minst så mange dager mellom to mord i bygda
 constexpr int MINST_VOKSNE = tall::MINST_FOLK + 2; // offeret kan dø og den skyldige sendes bort, og bygda lever fortsatt
 constexpr int SETT = 20, SPOR = 20, BEVIS = 100, UTEN_BEVIS = 80; // prosent for at noen så det, og for et spor hver dag. En uskyldig kan aldri mistenkes mer enn UTEN_BEVIS
 constexpr int MISTENKT = 50;                    // da snakker folk om det
