@@ -108,7 +108,12 @@ TArray<FKolonne> Kolonner(bool bFolk)
 	TArray<FKolonne> K; if (!bFolk) { for (const TCHAR* N : {TEXT("Brought in"), TEXT("Taken out"), TEXT("Stored now"), TEXT("Nights slept"), TEXT("Harvested")}) K.Add({N}); K.Add({TEXT("Full"), -1, true}); return K; }
 	K.Add({TEXT("Steps")}); for (int32 V = 0; V < VARER; ++V) K.Add({nullptr, V}); for (const TCHAR* N : {TEXT("Carried"), TEXT("Trees"), TEXT("Meals"), TEXT("Chats"), TEXT("Cold")}) K.Add({N}); for (const TCHAR* N : {TEXT("Working"), TEXT("Walking"), TEXT("Free time")}) K.Add({N, -1, true}); return K;
 }
-double Kolonnebredde(double Bredde, bool bFolk) { return (Bredde - 24.0 - NAVNEB) / Kolonner(bFolk).Num(); }
+// venstre kant av hver kolonne, og kanten etter den siste. Varene har bare et bilde øverst og trenger mindre plass enn ord
+TArray<double> Kolonnekanter(double Bredde, bool bFolk)
+{
+	TArray<double> K, V; double Sum = 0.0; for (const FKolonne& Q : Kolonner(bFolk)) { V.Add(!bFolk ? 1.0 : Q.Vare >= 0 ? 0.8 : Q.bProsent ? 1.3 : 1.0); Sum += V.Last(); }
+	double X = NAVNEB; for (const double Q : V) { K.Add(X); X += (Bredde - 24.0 - NAVNEB) * Q / Sum; } K.Add(X); return K;
+}
 }
 
 TArray<ASkog::FTallrad> ASkog::Tallrader() const
@@ -142,8 +147,8 @@ int32 ASkog::TallUnder(FVector2D Skjerm) const
 	for (const auto& [Nr, K] : Tallknapper()) if (K.Har(F)) return Nr;
 	for (const FTallrute& T : Tallruter()) for (const auto& [I, K] : T.Rader) if (K.Har(F)) return REKKEN + I;
 	const int32 S = Faner[Tallfane].Slag; if ((S != FOLKENE && S != BYGNINGENE) || Personen()) return -1;
-	const FVector2D D = F - M.Sted - FVector2D(8.0, 34.0); const int32 Ant = Kolonner(S == FOLKENE).Num();
-	if (D.Y >= 0.0 && D.Y < 22.0 && D.X >= 0.0) return KOLONNEN + (D.X < NAVNEB ? 0 : FMath::Min(Ant, 1 + FMath::FloorToInt((D.X - NAVNEB) / Kolonnebredde(M.Str.X, S == FOLKENE))));
+	const FVector2D D = F - M.Sted - FVector2D(8.0, 34.0);
+	if (D.Y >= 0.0 && D.Y < 22.0 && D.X >= 0.0) { const TArray<double> Kant = Kolonnekanter(M.Str.X, S == FOLKENE); int32 I = 0; while (I < Kant.Num() - 1 && D.X >= Kant[I]) ++I; return KOLONNEN + I; }
 	if (S == FOLKENE && D.Y >= 26.0 && F.Y < M.Sted.Y + M.Str.Y - 8.0) { const TArray<FTallrad> Rader = Tallrader(); const int32 I = FMath::FloorToInt((D.Y - 26.0) / TABELLH) + FMath::RoundToInt(FMath::Clamp(Rull, 0.0, Tallmaks()) / TABELLH); if (Rader.IsValidIndex(I)) return PERSONEN + Rader[I].Folk; }
 	return -1;
 }
@@ -242,13 +247,13 @@ void ASkog::TegnRute(const FTallrute& T, int32 Over)
 
 void ASkog::TegnTabell(int32 Over)
 {
-	const bool bFolk = Faner[Tallfane].Slag == FOLKENE; const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, 34); const TArray<FKolonne> K = Kolonner(bFolk); const TArray<FTallrad> Rader = Tallrader(); const double L = M.Str.X - 16.0, Kb = Kolonnebredde(M.Str.X, bFolk); const auto Hx = [&](int32 I) { return NAVNEB + (I + 1) * Kb - 8.0; };
+	const bool bFolk = Faner[Tallfane].Slag == FOLKENE; const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, 34); const TArray<FKolonne> K = Kolonner(bFolk); const TArray<FTallrad> Rader = Tallrader(); const double L = M.Str.X - 16.0; const TArray<double> Kant = Kolonnekanter(M.Str.X, bFolk); const auto Hx = [&](int32 I) { return Kant[I + 1] - 8.0; };
 	P->Panel(H, FVector2D(L, 22), Farge(0x1f2a4e), 0.0); P->Tekst(bFolk ? TEXT("Name") : TEXT("Building"), H + FVector2D(8, 6), Tallsorter == 0 ? Farge(Gull) : Over == KOLONNEN ? FLinearColor::White : Svak);
 	TArray<double> Best; for (int32 I = 0; I < K.Num(); ++I)
 	{
-		double B = 0.0; for (const FTallrad& Rd : Rader) B = FMath::Max(B, Rd.Tall[I]); Best.Add(B); const bool bPaa = Tallsorter == I + 1, bO = Over == KOLONNEN + I + 1; if (bO) P->Panel(H + FVector2D(NAVNEB + I * Kb, 1), FVector2D(Kb, 20), Farge(0x3a4f86), 0.0);
+		double B = 0.0; for (const FTallrad& Rd : Rader) B = FMath::Max(B, Rd.Tall[I]); Best.Add(B); const bool bPaa = Tallsorter == I + 1, bO = Over == KOLONNEN + I + 1; if (bO) P->Panel(H + FVector2D(Kant[I], 1), FVector2D(Kant[I + 1] - Kant[I], 20), Farge(0x3a4f86), 0.0);
 		if (K[I].Vare >= 0) { if (K[I].Vare < static_cast<int32>(UE_ARRAY_COUNT(Varefigur))) Ikon(Varefigur[K[I].Vare], H + FVector2D(Hx(I) - 7, 11), 0.75); } else P->Tekst(K[I].Navn, H + FVector2D(Hx(I), 6), bPaa ? Farge(Gull) : bO ? FLinearColor::White : Svak, 1.0, 1.0);
-		if (bPaa) P->Flate(H + FVector2D(NAVNEB + I * Kb + 6, 19), FVector2D(Kb - 14, 2), Farge(Gull));
+		if (bPaa) P->Flate(H + FVector2D(Kant[I] + 6, 19), FVector2D(Kant[I + 1] - Kant[I] - 14, 2), Farge(Gull));
 	}
 	const int32 Synes = FMath::FloorToInt((HOYDE - 34.0 - 26.0 - 8.0) / TABELLH), Fra = FMath::Clamp(FMath::RoundToInt(Rull / TABELLH), 0, FMath::Max(0, Rader.Num() - Synes));
 	for (int32 I = Fra; I < FMath::Min(Rader.Num(), Fra + Synes); ++I)

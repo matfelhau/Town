@@ -7,6 +7,7 @@
 
 0.5 2026-12-24
 new: A main menu with new game, load game and settings.
+new: Choose a gentle, normal or hard winter when you start a new town.
 new: Save as many towns as you like, each with its own name and picture. Your old towns are in the list.
 new: This page, so you can see what changed.
 new: Statistics with graphs, and a page for every person.

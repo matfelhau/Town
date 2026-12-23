@@ -11,7 +11,7 @@ struct FInputKeyEventArgs;
 struct FMeny
 {
 	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -47,6 +47,7 @@ private:
 	ASkog& S; ESide Side = ESide::Ingen; bool bFramside = false, bFramme = false /* pausemenyen eller forsiden under */;
 	TArray<FKnapp> Knapper; int32 Nede = -1, Rull = 0;
 	TArray<FLagret> Lagrede, Liste; ESpor Spor = ESpor::Ingen; int32 Sporrad = -1; double Sportid = 0.0, Tid = 0.0, Sagttid = 1e9;
+	gard::Vanskelighet Vinter = gard::Vanskelighet::Vanlig; // valgt for den nye bygda
 	FString Navn, Sagt; bool bSagtFeil = false, bHelNavn = false /* neste bokstav erstatter hele navnet */, bLikevel = false; std::string Foto; TFunction<void()> Etter;
 	struct FNyhetslinje { FString Tekst, Dato; bool bRettet = false, bForste = false, bNy = false; }; // Dato står bare i overskriftene
 	std::vector<gard::nyheter::Utgave> Utgaver; std::string Sett; TArray<FNyhetslinje> Nyhetslinjer;

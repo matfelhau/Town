@@ -84,9 +84,9 @@ void ASkog::LesValg()
 	Autodager = FMath::Clamp(Verdi(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Verdi(9, 1280), 960, 7680), FMath::Clamp(Verdi(10, 720), 540, 4320));
 }
 
-void ASkog::NyttSpill()
+void ASkog::NyttSpill(gard::Vanskelighet Vinter)
 {
-	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), 41); Nullstill(true); bSpiller = true;
+	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), 41); Bygd.vanskelighet = Vinter; Nullstill(true); bSpiller = true;
 }
 void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
