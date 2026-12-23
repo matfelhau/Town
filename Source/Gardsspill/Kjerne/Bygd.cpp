@@ -782,7 +782,8 @@ void Bygd::Oppvekst()
 {
 	for (Folk& f : folk)
 	{
-		++f.alder; if (!f.barn) continue;
+		++f.alder; if (f.alder >= familie::ALDER_GAMMEL) f.gammel = true;
+		if (!f.barn) continue;
 		const Folk* v = Finn(f.mor); if (!v) v = Finn(f.far); if (!v) v = Finn(f.verge); if (v) { f.ox = v->x; f.oy = v->y; }
 		familie::Person p; p.barn = true; p.alder = f.alder; if (!familie::BlirVoksen(p)) continue;
 		f.figur = familie::VoksenFigur(Liste(), f.kvinne, Kast()); f.barn = false; f.grunn = Grunn::TrengerOppgave; person::Husk(f.person, person::Minne::Voksen, Dag()); Meld(Hendelse::Voksen, &f);

@@ -64,6 +64,12 @@ static void Matrasjonene()
 	Bygd g = Tomt(); g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(g.Tid() == Aarstid::Vinter && g.Matbod().tilVaar == 1, "rasjon: dager til våren");
 }
 
+static void Gammel()
+{
+	Bygd g = Tomt(); const int a = Ny(g, "Ida", 16, 14).id, b = Ny(g, "Bo", 18, 14).id; g.GiVarer(g.NyTing(Slag::Lager, 14, 10, 3, 2), KAAL, 100); g.Finn(a)->alder = familie::ALDER_GAMMEL - 2; g.Finn(b)->alder = familie::ALDER_VOKSEN;
+	for (int d = 0; d < 2; ++d) { KREV(!g.Finn(a)->gammel, "alder: gammel for tidlig"); for (int t = 0; t < DOGN; ++t) g.Tikk(); } KREV(g.Finn(a)->gammel && !g.Finn(b)->gammel, "alder: den som blir gammel i bygda, skal regnes som gammel");
+}
+
 static void Vaaren()
 {
 	for (int voksne : {2, 3, 4, 6})
@@ -73,4 +79,4 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Vaaren(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Gammel(); Vaaren(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
