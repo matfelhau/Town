@@ -215,7 +215,7 @@ void ASkog::Oppdater(double Dt)
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
 	for (auto I = Lysner.CreateIterator(); I; ++I) { float& S = Skyggekart[*I]; S += (Skyggemal[*I] - S) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt)); if (FMath::Abs(Skyggemal[*I] - S) < 0.001f) { S = Skyggemal[*I]; I.RemoveCurrent(); } }
-	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
+	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Klokke(Bygd.tikk) - 1200.0) / 200.0, 0.0, 1.0);
 	for (const Slag Hva : {Slag::Baal, Slag::Hus}) for (const int Id : Bygd.Alle(Hva))
 	{
 		const Ting& T = Bygd.ting.at(Id);
@@ -223,7 +223,7 @@ void ASkog::Oppdater(double Dt)
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
 }
 
@@ -379,5 +379,6 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 }
 
 bool ASkog::Barn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return F.barn; return false; }
+bool ASkog::MalVenter() const { return Bygd.maalnr == 7 && Bygd.Aar() == 1 && Bygd.Tid() < Aarstid::Host; }
 FString ASkog::Navn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return UTF8_TO_TCHAR(F.navn.c_str()); return FString(); }
 void ASkog::Feire(int32 X, int32 Y, FLinearColor Tone) { const FVector2D S = FVector2D(X + 0.5, Y + 0.3) * R; Stov(S - FVector2D(0, 20), TEXT("prikk"), 36, Tone, 120, 90); Stov(S - FVector2D(0, 20), TEXT("blad"), 14, Tone, 90, 60); Lyd->Spill(ELyd::Maal, 0.6f); }

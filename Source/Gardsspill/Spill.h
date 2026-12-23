@@ -79,7 +79,7 @@ private:
 	static double Radhoyde(int32 I) { return 232.0 + I * 33.0; } // midten av linjene med forrige bygder
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
-	static constexpr int32 KORTREKKE = 8, SULTEN = 2500; static constexpr double LISTETOPP = 70.0;
+	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
 	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald(); }
 	bool Kortrad() const;
 	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
@@ -137,6 +137,7 @@ private:
 	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
 	void Hjerte(FVector2D Midt, double S);
+	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
 	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først
