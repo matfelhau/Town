@@ -14,7 +14,7 @@
 using namespace klang;
 static int feil = 0;
 static void Krev(bool b, const std::string& s) { if (!b) { ++feil; printf("  FEIL: %s\n", s.c_str()); } }
-static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl"};
+static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn"};
 static_assert(sizeof(NAVN) / sizeof(*NAVN) == size_t(Effekt::Antall));
 
 static void Skriv(const std::string& fil, const std::vector<float>& d, int kanaler)
@@ -99,6 +99,14 @@ static void Angrepet()
 	Krev(slag == 12, "et angrep uten fare"); for (Effekt e : {Effekt::Horn, Effekt::Klinge, Effekt::Stoet, Effekt::Ramme, Effekt::Gjennom, Effekt::Falt, Effekt::Tent, Effekt::Trygt}) Krev(S(e) > 0, std::string(NAVN[int(e)]) + " ble aldri hørt"); Krev(brant > 0, "ilden høres ikke");
 }
 
+/** En flokk på jordet: rolige dyr sier litt, urolige mye, om natten er det stille, og hanen galer bare om morgenen. */
+static void Dyrene()
+{
+	const auto tell = [](bool uro, bool natt, double borte) { Flokk f; std::vector<Flokk::Dyr> d; for (int i = 0; i < 12; ++i) d.push_back({i, i < 6 ? Effekt::Hone : i < 10 ? Effekt::Sau : i == 10 ? Effekt::Hund : Effekt::Hane, 20.0 + i % 4 + borte, 20.0 + i / 4, uro}); std::vector<Lytter::Hendelse> h; int n = 0, hane = 0; for (int t = 0; t < 6000; ++t) { h.clear(); f.Folg(d, 20, 20, 0.02, natt, h); for (auto& e : h) { ++n; hane += e.lyd == Effekt::Hane; Krev(e.styrke > 0 && e.styrke <= 1, "rar styrke på et dyr"); } } Krev(hane == 0, "hanen galer midt på dagen eller natten"); return n; };
+	const int rolig = tell(false, false, 0), uro = tell(true, false, 0), natt = tell(false, true, 0); printf("  tolv dyr i to minutter: %d lyder, %d når de er urolige, %d om natten\n", rolig, uro, natt); Krev(rolig > 8 && rolig < 90, "flokken er stum eller bråker"); Krev(uro > rolig * 2, "urolige dyr skal høres mer"); Krev(natt < rolig / 2, "dyrene skal sove om natten"); Krev(tell(false, false, 60) == 0, "dyr høres langt borte");
+	Flokk f; std::vector<Lytter::Hendelse> h; const std::vector<Flokk::Dyr> d = {{1, Effekt::Hane, 20, 20, false}}; for (int t = 0; t < 1000; ++t) f.Folg(d, 20, 20, 0.02, t % 500 < 250, h); Krev(h.size() == 2, "hanen skal gale én gang hver morgen");
+}
+
 int main(int antall, char** arg)
 {
 	const std::string mappe = antall > 1 ? std::string(arg[1]) + "/" : "";
@@ -119,15 +127,16 @@ int main(int antall, char** arg)
 	}
 	for (size_t e = 0; e < lyder.size(); ++e) for (size_t u = 1; u < lyder[e].size(); ++u) Krev(lyder[e][u] != lyder[e][0], std::string(NAVN[e]) + ": to like utgaver");
 
-	Stemmer(mappe); Angrepet();
+	Stemmer(mappe); Angrepet(); Dyrene();
 
-	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1}, brann{0.4f, 0, 0, 0, 0, 1};
-	struct { const char* navn; Omgivelser o; float natur, musikk; Stykke stykke; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, Stykke::Dag, 30}, {"natur-elv", elv, 0.85f, 0, Stykke::Dag, 20}, {"natur-baal-natt", baal, 0.85f, 0, Stykke::Natt, 25}, {"natur-natt", natt, 0.85f, 0, Stykke::Natt, 25}, {"musikk-dag", {}, 0, 0.65f, Stykke::Dag, 68}, {"musikk-natt", {}, 0, 0.65f, Stykke::Natt, 50}, {"musikk-forside", {}, 0, 0.65f, Stykke::Forside, 74}, {"musikk-sorg", {}, 0, 0.65f, Stykke::Sorg, 45}, {"musikk-fare", {}, 0, 0.65f, Stykke::Fare, 34}, {"natur-brann", brann, 0.85f, 0, Stykke::Dag, 15}};
+	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1}, brann{0.4f, 0, 0, 0, 0, 1}, yr{0.8f, 0, 0, 0, 0, 0, 0.35f, 0}, regn{0.8f, 0, 0, 0, 0, 0, 1, 0.1f}, storm{0.8f, 0, 0, 0, 0, 0, 1, 1};
+	struct { const char* navn; Omgivelser o; float natur, musikk; Stykke stykke; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, Stykke::Dag, 30}, {"natur-elv", elv, 0.85f, 0, Stykke::Dag, 20}, {"natur-baal-natt", baal, 0.85f, 0, Stykke::Natt, 25}, {"natur-natt", natt, 0.85f, 0, Stykke::Natt, 25}, {"musikk-dag", {}, 0, 0.65f, Stykke::Dag, 68}, {"musikk-natt", {}, 0, 0.65f, Stykke::Natt, 50}, {"musikk-forside", {}, 0, 0.65f, Stykke::Forside, 74}, {"musikk-sorg", {}, 0, 0.65f, Stykke::Sorg, 45}, {"musikk-fare", {}, 0, 0.65f, Stykke::Fare, 34}, {"natur-brann", brann, 0.85f, 0, Stykke::Dag, 15}, {"vaer-yr", yr, 0.85f, 0, Stykke::Dag, 12}, {"vaer-regn", regn, 0.85f, 0, Stykke::Dag, 12}, {"vaer-storm", storm, 0.85f, 0, Stykke::Dag, 20}};
 	for (auto& b : bak) { const auto d = Bakgrunn(b.o, b.natur, b.musikk, b.stykke, b.s); printf("  %-16s topp %.2f, snitt %.1f dB\n", b.navn, Topp(d), 20 * std::log10(Snitt(d))); Krev(Topp(d) > 0.02f && Topp(d) < 0.95f, std::string(b.navn) + ": stille eller for høy"); if (!mappe.empty()) Skriv(mappe + b.navn + ".wav", d, 2); }
 	// hvert biom skal høres, og ingen skal låte som skogen
 	const char* biomer[BIOMSLAG] = {"skog", "eng", "fjell", "myr", "lauvskog", "kyst", "tundra", "blomst", "kloft", "aske", "kjempe"}; std::vector<float> skogen;
 	for (int i = 0; i < BIOMSLAG; ++i) { Omgivelser o; o.biom[i] = 1; o.skog = i == 0 || i == 4 || i == 10 ? 0.9f : i == 3 || i == 7 ? 0.3f : 0.05f; o.vann = i == 5 ? 0.8f : i == 3 ? 0.3f : 0; const auto d = Bakgrunn(o, 0.85f, 0, Stykke::Dag, 14); printf("  biom %-11s topp %.2f, snitt %.1f dB\n", biomer[i], Topp(d), 20 * std::log10(Snitt(d))); Krev(Topp(d) > 0.02f && Topp(d) < 0.6f && Snitt(d) > 0.002, std::string(biomer[i]) + ": stille eller for høy"); if (i == 0) skogen = d; else Krev(d != skogen, std::string(biomer[i]) + " låter som skogen"); if (!mappe.empty()) Skriv(mappe + "biom-" + biomer[i] + ".wav", d, 2); }
 	{ Omgivelser o = dag; Lydbilde l(5); std::vector<float> d(size_t(TAKT) * 2); double hoyest = 0; for (int s = 0; s < 40; ++s) { l.Sett(o, 0.5f, 0.65f, Stykke(s * 7 % int(Stykke::Antall))); l.Fyll(d.data(), TAKT); hoyest = std::max(hoyest, double(Topp(d))); } Krev(hoyest < 0.95 && hoyest > 0.05, "hyppige bytter av musikk"); }
+	const auto hoyt = [&](const Omgivelser& o) { return Snitt(Bakgrunn(o, 0.85f, 0, Stykke::Dag, 12)); }; Krev(hoyt(yr) < hoyt(regn) && hoyt(regn) < hoyt(storm), "uværet skal bli sterkere og sterkere");
 	Krev(Topp(Bakgrunn(dag, 0, 0, Stykke::Dag, 3)) < 0.0001f, "styrke null skal være helt stille");
 
 	// Én hel dag og natt i en ekte bygd, med arbeid. Lytteren skal merke alt, men aldri endre bygda

@@ -1,6 +1,6 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
-// Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter og Slaglytter ser på bygda og på et angrep og sier hva som skal høres.
+// Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter, Slaglytter og Flokk ser på bygda, et angrep og dyrene og sier hva som skal høres.
 #include "Stemme.h"
 
 #include <cstdint>
@@ -27,6 +27,8 @@ enum class Effekt : int
 	Tent, Boette, Raser,                        // et hus tar fyr, blir slukket, faller sammen
 	Farvel, Sorgklokke,                         // beskjeden om at noen er død, og begravelsen
 	Ulvehyl,
+	Torden, Lynnedslag,                         // langt borte, og rett ved
+	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -38,7 +40,7 @@ std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
 constexpr int BIOMSLAG = 11; // som gard::Biom
-struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f; float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
+struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f; /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
 
 enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Antall };
 
@@ -71,7 +73,7 @@ private:
 	void Musikken(float& v, float& h);
 	void Naturen(float& v, float& h);
 
-	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, LAGENE };
+	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, REGN, STORM, LAGENE };
 	float maal[LAGENE] = {}, naa[LAGENE] = {};
 	float maalNatur = 0.0f, maalMusikk = 0.0f, natur = 0.0f, musikk = 0.0f;
 	Stykke maalStykke = Stykke::Dag, stykke = Stykke::Dag;
@@ -86,6 +88,7 @@ private:
 	int ugleVent = 0; float ugleTid = -1.0f; double ugleFase = 0.0;
 	float hulLav[2] = {}, hulBaand[2] = {}, hulHz = 420.0f, hulMaal = 420.0f; double bolgeTid = 0.0; float bolgeV = 0.0f, bolgeH = 0.0f, bolgeMyk = 0.0f;
 	double froskTid[2] = {}, froskFase[2] = {}, bieFase = 0.0; float bieTid = 0.0f, bieSide = 0.0f, rumle = 0.0f, rumle2 = 0.0f, ild = 0.0f, ild2 = 0.0f;
+	float regnV = 0.0f, regnH = 0.0f, regnBunn = 0.0f, stormLav[2] = {}, stormBaand[2] = {}; struct Draape { float styrke = 0.0f, skritt = 0.0f, fase = 0.0f, side = 0.0f; } draaper[6];
 };
 
 /** Følger bygda fra bilde til bilde. Leser bare, og endrer aldri noe i reglene. */
@@ -123,5 +126,17 @@ private:
 	struct Mann { int liv = 0; bool oppe = false; double neste = 0.0; }; struct Bygg { bool brenner = false, nede = false; };
 	std::map<std::pair<int, bool>, Mann> folk; std::map<int, Bygg> hus;
 	int sistTikk = -1, mur = -1; bool alarm = false, snur = false, ferdig = false, kjent = false, fare = false; float brann = 0.0f; double tid = 0.0, nesteMur = 0.0;
+};
+
+/** Bestemmer når hvert dyr sier noe, så en flokk høres levende ut uten at alle roper samtidig. */
+class Flokk
+{
+public:
+	struct Dyr { int id; Effekt lyd; double x, y; bool uro; /* redd, sulten eller varsler: roper mye oftere */ };
+	/** dyr er alle som er i nærheten av kameraet. x, y, kx og ky er i ruter. Hanen galer når natten er over, og sover ellers til da. */
+	void Folg(const std::vector<Dyr>& dyr, double kx, double ky, double dt, bool natt, std::vector<Lytter::Hendelse>& hendelser);
+
+private:
+	std::map<int, double> neste; Tilfeldig r{4711}; double tid = 0.0, stille = 0.0; bool varNatt = false, begynt = false;
 };
 }

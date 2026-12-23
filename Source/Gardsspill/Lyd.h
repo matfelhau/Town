@@ -19,6 +19,8 @@ enum class ELyd : uint8
 	Kurv, Planting, Gruvehakke, Ambolt, Blasebelg,
 	Horn, Klinge, Stoet, Ramme, Gjennom, Falt, Trygt,
 	Tent, Boette, Raser, Farvel, Sorgklokke, Ulvehyl,
+	Torden, Lynnedslag,
+	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn,
 	Antall
 };
 
@@ -41,6 +43,10 @@ public:
 	void Forside();
 	/** Begravelse: klokken slår, og bygda får en stille melodi en stund. Kalles én gang. */
 	void Sorg(float Sekunder = 48.0f);
+	/** Været, fra 0 til 1. Holder seg til det settes på nytt. Snø har ingen lyd, så da er Regn 0. Torden spilles for seg, når lynet vises. */
+	void Vaer(float NyttRegn, float NyStorm) { Regn = NyttRegn; Storm = NyStorm; }
+	/** Ett dyr som er der nå. Kalles hvert bilde for hvert dyr, før Folg, som bestemmer når det sier noe. Sted er i ruter. bUro: redd, sulten eller varsler. */
+	void Dyr(int32 Id, ELyd Lyd, FVector2D Sted, bool bUro = false);
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 
@@ -54,7 +60,7 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Bakgrunnstemme;
 	UPROPERTY() TObjectPtr<USoundWaveProcedural> Bakgrunnbolge;
 	TSharedPtr<FLydbilde> Bakgrunn;
-	float Sorgtid = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
+	float Regn = 0.0f, Storm = 0.0f, Sorgtid = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
 	TArray<double> Ledig; // når hver stemme er ferdig
 	TArray<TArray<TArray<int16>>> Ferdige; // utgavene av hver lyd
 	TArray<double> SistSpilt;

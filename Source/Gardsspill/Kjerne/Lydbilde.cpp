@@ -94,6 +94,10 @@ void Lydbilde::Sett(const Omgivelser& o, float nyNatur, float nyMusikk, Stykke n
 	maal[RUMLE] = del(gard::Biom::Aske);
 	maal[SIRISS] = her(siriss) * sommer * o.natt;
 	maal[UGLE] = her(ugle) * o.natt * o.skog * (1.0f - o.brann);
+	// uvær: dyrene tier, og vinden tar i
+	maal[REGN] = Klem(o.regn, 0.0f, 1.0f); maal[STORM] = Klem(o.storm, 0.0f, 1.0f); const float uvaer = std::max(maal[REGN], maal[STORM]);
+	for (int i : {FUGLER, INSEKT, SIRISS, UGLE}) maal[i] *= 1.0f - std::min(1.0f, uvaer * 1.25f);
+	maal[MAAKER] *= 1.0f - 0.6f * uvaer; maal[FROSK] *= 1.0f - maal[STORM]; maal[VIND] += 1.3f * maal[STORM] + 0.2f * maal[REGN]; maal[HUL] = std::min(1.2f, maal[HUL] + 0.55f * maal[STORM]); maal[BOLGER] *= 1.0f + 0.7f * maal[STORM]; maal[BEKK] *= 1.0f + 0.4f * maal[REGN];
 }
 
 // ------------------------------------------------ musikken
@@ -241,6 +245,20 @@ void Lydbilde::Naturen(float& v, float& h)
 			for (Knitter& k : knitter) if (k.styrke < 0.002f) { const float x = r.Null1(); k.styrke = 0.10f + 0.9f * x * x * x; k.fall = std::exp(-1.0f / (r.Mellom(0.0008f, 0.005f) * T)); k.side = r.Mellom(-0.4f, 0.4f); k.a = r.Mellom(0.12f, 0.5f); break; }
 		for (Knitter& k : knitter) if (k.styrke >= 0.002f) { k.styrke *= k.fall; k.b1 += (r.Stoy() - k.b1) * k.a; k.b2 += (k.b1 - k.b2) * 0.05f; legg((k.b1 - k.b2) * k.styrke * varme * 0.42f, k.side); }
 		if (naa[BRANN] > 0.002f) { ild += (sv - ild) * 0.075f; ild2 += (ild - ild2) * 0.012f; legg((ild - ild2) * naa[BRANN] * 0.34f * (0.75f + 0.25f * std::sin(float(bolgeTid) + kast * 9.0f)), 0.0f); }
+	}
+	// regn: et tett sus, og dråper som treffer blader og tak
+	if (naa[REGN] > 0.002f)
+	{
+		const float g = naa[REGN], tett = 0.22f + 0.30f * g; regnV += (r.Stoy() - regnV) * tett; regnH += (r.Stoy() - regnH) * tett; regnBunn += ((regnV + regnH) * 0.5f - regnBunn) * 0.06f; const float s = g * (0.35f + 0.65f * g) * 0.115f;
+		v += (regnV - regnBunn) * s; h += (regnH - regnBunn) * s;
+		if (r.Null1() < (12.0f + 60.0f * g) / T) for (Draape& d : draaper) if (d.styrke < 0.003f) { const float x = r.Null1(); d.styrke = 0.15f + 0.85f * x * x; d.skritt = r.Mellom(900.0f, 3400.0f) / T; d.fase = 0.0f; d.side = r.Mellom(-0.9f, 0.9f); break; }
+		for (Draape& d : draaper) if (d.styrke >= 0.003f) { d.fase += d.skritt; if (d.fase >= 1.0f) d.fase -= 1.0f; d.styrke *= 0.9945f; legg(std::sin(d.fase * RUNDTF) * d.styrke * (0.35f + 0.65f * g) * 0.030f, d.side); }
+	}
+	// stormen: dype vindkast som presser på
+	if (naa[STORM] > 0.002f)
+	{
+		const float k = RUNDTF * (110.0f + 170.0f * kast) / T, g = naa[STORM] * (0.25f + 0.75f * kast) * 0.13f;
+		for (int i = 0; i < 2; ++i) { stormLav[i] += k * stormBaand[i]; stormBaand[i] += k * ((i ? sh : sv) - stormLav[i] - 0.55f * stormBaand[i]); legg(stormBaand[i] * g, i ? 0.5f : -0.5f); }
 	}
 	// asken: noe tungt som rører seg langt nede
 	if (naa[RUMLE] > 0.002f) { rumle += (r.Stoy() - rumle) * 0.012f; rumle2 += (rumle - rumle2) * 0.0035f; const float x = (rumle - rumle2) * naa[RUMLE] * (0.4f + 0.6f * kast) * 1.5f; v += x; h += x; }

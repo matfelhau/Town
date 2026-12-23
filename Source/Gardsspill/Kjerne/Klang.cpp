@@ -67,6 +67,19 @@ struct Lerret
 			d[s + n] += x * styrke * std::min(1.0f, t / 0.05f) * std::min(1.0f, (1.0f - del) * lengde / 0.18f);
 		}
 	}
+	/** Strupen til et dyr: en hes tone gjennom et gap som åpner og lukker seg. gap er de to klangene i starten og på det mest åpne. skjelv er hvor fort og hvor mye styrken dirrer. */
+	struct Gap { float a, b, a2, b2; }; struct Skjelv { float hz, mye; };
+	void Strupe(float start, float lengde, float fra, float midt, float til, Gap gap, Skjelv skjelv, float hes, float styrke)
+	{
+		float lav[2] = {}, baand[2] = {}, myk = 0.0f; double fase = 0.0; const size_t s = size_t(start * float(TAKT)), antall = size_t(lengde * float(TAKT));
+		for (size_t n = 0; n < antall && s + n < d.size(); ++n)
+		{
+			const float t = float(n) / float(TAKT), del = float(n) / float(antall), apen = std::sin(del * RUNDTF * 0.5f); const float hz = del < 0.4f ? fra + (midt - fra) * std::sin(del / 0.4f * RUNDTF * 0.25f) : midt + (til - midt) * (del - 0.4f) / 0.6f;
+			fase += double(hz * (1.0f + 0.02f * std::sin(t * RUNDTF * skjelv.hz))) / TAKT; fase -= std::floor(fase); myk += (float(1.0 - 2.0 * fase) - myk) * 0.45f; const float kilde = myk * (1.0f - hes) + r.Stoy() * hes; float ut = 0.0f;
+			for (int k = 0; k < 2; ++k) { const float f = 2.0f * std::sin(RUNDTF * 0.5f * std::min(6500.0f, k ? gap.b + (gap.b2 - gap.b) * apen : gap.a + (gap.a2 - gap.a) * apen) / float(TAKT)); lav[k] += f * baand[k]; baand[k] += f * (kilde - lav[k] - 0.22f * baand[k]); ut += baand[k] * 0.22f * (k ? 0.75f : 1.0f); }
+			d[s + n] += (ut + 0.10f * myk) * styrke * (1.0f - skjelv.mye * (0.5f + 0.5f * std::sin(t * RUNDTF * skjelv.hz))) * std::min(1.0f, t / 0.015f) * std::min(1.0f, (1.0f - del) * lengde / std::min(0.12f, lengde * 0.4f));
+		}
+	}
 	/** Kaster lyden tilbake noen ganger, som i en gruve eller mellom fjell. */
 	void Ekko(float etter, float styrke) { const size_t n = size_t(etter * float(TAKT)); float myk = 0.0f; for (size_t i = n; i < d.size(); ++i) { myk += (d[i - n] - myk) * 0.35f; d[i] += myk * styrke; } }
 	std::vector<float> Ferdig(float topp)
@@ -85,9 +98,11 @@ int Utgaver(Effekt e)
 {
 	switch (e)
 	{
-	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: return 5;
+	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: return 5;
 	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: return 4;
-	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: return 3;
+	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: return 3;
+	case Effekt::Sau: return 4;
+	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: return 2;
 	case Effekt::Plukk: return PLUKKTRINN;
 	default: return 1;
 	}
@@ -191,6 +206,42 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	{ Lerret l(2.60f, fro); l.Streng(0, 71, 0.55f, 0.80f); l.Streng(0.45f, 67, 0.55f, 0.90f); l.Streng(0.95f, 64, 0.60f, 1.10f); l.Streng(0.95f, 52, 0.40f, 1.10f); return l.Ferdig(0.30f); }
 	case Effekt::Ulvehyl:
 	{ Lerret l(3.00f, fro); l.Rop(0, 2.3f, 290 * p, 480 * p, 350 * p, 0.24f, 0.5f, 0.006f); l.Rop(0.75f, 1.9f, 370 * p, 565 * p, 430 * p, 0.20f, 0.22f, 0.008f); l.Ekko(0.29f, 0.35f); return l.Ferdig(0.30f); }
+
+	case Effekt::Torden: // langt borte: ruller i flere tak
+	{ Lerret l(5.20f, fro); float t = 0.0f; for (int i = 0; i < 6; ++i) { const float h = v.Mellom(0.4f, 1.0f) * (1.0f - 0.11f * float(i)); l.Sus(t, 2.2f, v.Mellom(130, 260) * p, 60, 0.9f, h, 0.10f, 0.50f); l.Sus(t, 1.2f, 420, 160, 0.9f, h * 0.45f, 0.06f, 0.25f); t += v.Mellom(0.25f, 0.75f); } return l.Ferdig(0.50f); }
+	case Effekt::Lynnedslag: // rett ved: et smell som revner, og så hele himmelen
+	{ Lerret l(5.60f, fro); l.Sus(0, 0.10f, 6500, 2500, 0.9f, 2.2f, 0.0005f, 0.03f); for (int i = 0; i < 9; ++i) l.Sus(v.Mellom(0.01f, 0.32f), 0.10f, v.Mellom(1500, 5000), 700, 0.7f, v.Mellom(0.6f, 1.6f), 0.0008f, 0.025f);
+		l.Sus(0.05f, 2.4f, 700, 90, 0.9f, 2.6f, 0.02f, 0.45f); for (int i = 0; i < 5; ++i) l.Sus(0.5f + 0.55f * float(i), 1.9f, v.Mellom(140, 280), 60, 0.9f, 1.5f - 0.22f * float(i), 0.12f, 0.45f);
+		return l.Ferdig(0.78f); }
+
+	case Effekt::Hone: // småprat, og av og til et ordentlig kakl
+	{ Lerret l(1.10f, fro); const int n = 2 + utgave % 3; float t = 0.0f; for (int i = 0; i < n; ++i) { l.Strupe(t, 0.075f, 430 * p, 560 * p, 400 * p, {700, 1700, 1100, 2300}, {30, 0.1f}, 0.12f, 0.7f); t += v.Mellom(0.13f, 0.20f); } if (utgave % 2) l.Strupe(t, 0.30f, 470 * p, 760 * p, 560 * p, {800, 1900, 1400, 2700}, {26, 0.2f}, 0.14f, 1.0f); return l.Ferdig(0.26f); }
+	case Effekt::Hane:
+	{ Lerret l(2.10f, fro); l.Strupe(0, 0.17f, 520, 640, 600, {900, 1900, 1300, 2400}, {24, 0.1f}, 0.10f, 0.7f); l.Strupe(0.21f, 0.14f, 700, 760, 740, {900, 2000, 1400, 2600}, {24, 0.1f}, 0.10f, 0.7f); l.Strupe(0.39f, 0.32f, 780, 960, 900, {1000, 2100, 1500, 2800}, {24, 0.1f}, 0.10f, 1.0f); l.Strupe(0.75f, 0.95f, 860, 820, 430, {1000, 2100, 1300, 2500}, {21, 0.25f}, 0.12f, 0.9f); l.Ekko(0.19f, 0.20f); return l.Ferdig(0.34f); }
+	case Effekt::Sau:
+	{ Lerret l(1.05f, fro); l.Strupe(0, v.Mellom(0.65f, 0.95f), 250 * p, 290 * p, 235 * p, {450, 1300, 780, 1750}, {8.5f, 0.55f}, 0.16f, 1.0f); return l.Ferdig(0.32f); }
+	case Effekt::Lam:
+	{ Lerret l(0.62f, fro); l.Strupe(0, v.Mellom(0.38f, 0.52f), 470 * p, 560 * p, 440 * p, {600, 1700, 1050, 2300}, {10.0f, 0.45f}, 0.12f, 1.0f); return l.Ferdig(0.26f); }
+	case Effekt::Geit:
+	{ Lerret l(0.90f, fro); l.Strupe(0, v.Mellom(0.55f, 0.75f), 360 * p, 400 * p, 330 * p, {500, 1600, 900, 2200}, {13.5f, 0.70f}, 0.20f, 1.0f); return l.Ferdig(0.30f); }
+	case Effekt::Ku:
+	{ Lerret l(1.80f, fro); l.Strupe(0, 1.60f, 118 * p, 172 * p, 128 * p, {240, 620, 520, 980}, {5.0f, 0.08f}, 0.08f, 1.0f); return l.Ferdig(0.38f); }
+	case Effekt::Hest: // vrinsk som ramler nedover, og et pust til slutt
+	{ Lerret l(2.10f, fro); l.Strupe(0, 1.25f, 760 * p, 980 * p, 420 * p, {900, 2000, 1500, 2700}, {11.0f, 0.60f}, 0.20f, 1.0f); l.Sus(1.35f, 0.60f, 500, 300, 0.9f, 1.3f, 0.03f, 0.20f); for (int i = 0; i < 9; ++i) l.Sus(1.36f + 0.045f * float(i), 0.04f, 420, 260, 0.8f, 0.9f - 0.08f * float(i), 0.004f, 0.02f); return l.Ferdig(0.34f); }
+	case Effekt::Hov:
+	{ Lerret l(0.16f, fro); l.Klokke(0, 165 * p, 0.022f, 0.9f, 1.6f, 0.006f); l.Klokke(0, 540 * p, 0.010f, 0.35f); l.Sus(0, 0.09f, 1200 * p, 700, 0.9f, 1.4f, 0.001f, 0.016f); return l.Ferdig(0.28f); }
+	case Effekt::Hund:
+	{ Lerret l(0.75f, fro); for (int i = 0; i < 1 + utgave % 2 + (utgave > 1); ++i) l.Strupe(0.24f * float(i), 0.15f, 330 * p, 520 * p, 260 * p, {500, 1200, 950, 1800}, {40, 0.15f}, 0.34f, 1.0f); return l.Ferdig(0.42f); }
+	case Effekt::Katt:
+	{ Lerret l(0.85f, fro); l.Strupe(0, v.Mellom(0.50f, 0.75f), 480 * p, 720 * p, 420 * p, {380, 2300, 1100, 1700}, {6.0f, 0.06f}, 0.05f, 1.0f); return l.Ferdig(0.26f); }
+	case Effekt::Rotte:
+	{ Lerret l(0.45f, fro); float t = 0.0f; for (int i = 0; i < 2 + utgave; ++i) { l.Rop(t, 0.055f, 2600 * p, 3500 * p, 2900 * p, 0.15f, v.Mellom(0.6f, 1.0f), 0.0f); t += v.Mellom(0.07f, 0.12f); } return l.Ferdig(0.14f); }
+	case Effekt::Gaas:
+	{ Lerret l(1.00f, fro); for (int i = 0; i < 1 + utgave; ++i) l.Strupe(0.30f * float(i), 0.24f, 340 * p, 470 * p, 360 * p, {800, 1700, 1250, 2500}, {32, 0.30f}, 0.18f, 1.0f); return l.Ferdig(0.38f); }
+	case Effekt::Orn: // to høye, tynne skrik som faller
+	{ Lerret l(2.20f, fro); for (int i = 0; i < 2; ++i) l.Rop(0.75f * float(i), 0.62f, 2350, 2700, 1850, 0.28f, i ? 0.35f : 0.5f, 0.010f); l.Ekko(0.31f, 0.30f); return l.Ferdig(0.20f); }
+	case Effekt::Bjorn:
+	{ Lerret l(1.90f, fro); l.Strupe(0, 1.70f, 62, 92, 56, {260, 640, 480, 950}, {23, 0.45f}, 0.45f, 1.0f); l.Sus(0, 1.6f, 260, 140, 0.8f, 0.5f, 0.2f, 0.7f); return l.Ferdig(0.48f); }
 	default: return {};
 	}
 }
@@ -287,5 +338,26 @@ void Slaglytter::Folg(const gard::herjing::Slag& s, double kx, double ky, double
 	if (tid >= nesteMur) { int na = 0; for (const Flate f : s.flate) na += f == Flate::Mur || f == Flate::Port; if (mur >= 0 && na < mur) si(Effekt::Gjennom, 0.9f); mur = na; nesteMur = tid + 0.25; }
 	if (kjent && !ny && (s.snur || s.ferdig) && !snur && !ferdig) si(Effekt::Trygt, 0.8f);
 	snur = s.snur; ferdig = s.ferdig; if (ferdig) kjent = false; fare = !s.ferdig && !s.snur && (s.alarm || kjent);
+}
+
+// ------------------------------------------------ dyrene
+void Flokk::Folg(const std::vector<Dyr>& dyr, double kx, double ky, double dt, bool natt, std::vector<Lytter::Hendelse>& hendelser)
+{
+	tid += dt; const bool morgen = begynt && varNatt && !natt; varNatt = natt; begynt = true;
+	std::map<int, double> na; // de som ikke er her lenger, glemmes
+	for (const Dyr& d : dyr)
+	{
+		// sekunder mellom hver gang, midt på dagen
+		const float vanlig = d.lyd == Effekt::Hone ? 9.0f : d.lyd == Effekt::Sau || d.lyd == Effekt::Lam || d.lyd == Effekt::Geit ? 17.0f : d.lyd == Effekt::Rotte ? 7.0f : d.lyd == Effekt::Gaas ? 20.0f : 32.0f;
+		const bool hane = d.lyd == Effekt::Hane, nattdyr = d.lyd == Effekt::Rotte || d.lyd == Effekt::Katt;
+		const auto ny = [&] { return tid + double(vanlig * r.Mellom(0.4f, 1.8f)) * (d.uro ? 0.12 : natt && !nattdyr ? 5.0 : 1.0); };
+		const auto i = neste.find(d.id); double& n = na[d.id]; n = i == neste.end() ? tid + double(vanlig * r.Null1()) * (d.uro ? 0.12 : 1.0) : i->second; if (d.uro) n = std::min(n, tid + 2.5);
+		const float naer = Klem(float(1.0 - std::hypot(d.x + 0.5 - kx, d.y + 0.5 - ky) / 22.0), 0.0f, 1.0f);
+		if (hane) { if (morgen) hendelser.push_back({d.lyd, std::max(0.35f, naer)}); continue; }
+		if (tid < n) continue;
+		if (tid < stille - (d.uro ? 0.7 : 0.0)) { n = stille + double(r.Mellom(0.2f, 2.0f)) * (d.uro ? 0.3 : 1.0); continue; } // noen andre sa nettopp noe
+		n = ny(); if (naer > 0.05f) { hendelser.push_back({d.lyd, naer * (d.uro ? 1.0f : 0.7f)}); stille = tid + 1.1; }
+	}
+	neste.swap(na);
 }
 }

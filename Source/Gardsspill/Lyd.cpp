@@ -28,6 +28,8 @@ double Avstand(ELyd Lyd)
 	case ELyd::Klinge: return 0.16;
 	case ELyd::Stoet: case ELyd::Falt: return 0.14;
 	case ELyd::Ramme: case ELyd::Boette: return 0.30;
+	case ELyd::Hov: return 0.05;
+	case ELyd::Hone: case ELyd::Sau: case ELyd::Lam: case ELyd::Geit: case ELyd::Rotte: return 0.25;
 	case ELyd::Fottrinn: return 0.09;
 	case ELyd::Spis: return 0.12;
 	case ELyd::Slipp: case ELyd::Plukk: return 0.055;
@@ -41,6 +43,8 @@ struct FLydbilde
 	klang::Lydbilde Bilde{static_cast<uint32>(FPlatformTime::Cycles())};
 	klang::Lytter Lytter;
 	klang::Slaglytter Slaglytter;
+	klang::Flokk Flokk;
+	std::vector<klang::Flokk::Dyr> Dyrene;
 	std::vector<klang::Lytter::Hendelse> Hendelser;
 };
 
@@ -94,6 +98,10 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	L.Hendelser.clear();
 	L.Lytter.Folg(Bygd, Kamera.X, Kamera.Y, Dt, Tid, L.Hendelser);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
+	L.Hendelser.clear();
+	if (Fart > 0 && !bMeny) L.Flokk.Folg(L.Dyrene, Kamera.X, Kamera.Y, Dt, Bygd.Natt(), L.Hendelser);
+	L.Dyrene.clear();
+	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
 	if (!bStille && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
 		int32 Opptatt = 0; const int32 Valgt = LedigStemme(AntallStemmer, Opptatt);
@@ -103,6 +111,8 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 		Legg(Valgt, MoveTemp(Prover), Q.styrke);
 	}
 	klang::Omgivelser Rundt = L.Lytter.Rundt();
+	Rundt.regn = Regn;
+	Rundt.storm = Storm;
 	if (bSlag) Rundt.brann = L.Slaglytter.Brann();
 	Sorgtid = FMath::Max(0.0f, Sorgtid - Dt);
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
@@ -120,6 +130,11 @@ void ULyd::Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D
 	L.Slaglytter.Folg(Slaget, Kamera.X - Hjorne.X, Kamera.Y - Hjorne.Y, Dt, L.Hendelser);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
 	bSlag = true;
+}
+
+void ULyd::Dyr(int32 Id, ELyd Lyd, FVector2D Sted, bool bUro)
+{
+	if (Bakgrunn) Bakgrunn->Dyrene.push_back({Id, static_cast<klang::Effekt>(Lyd), Sted.X, Sted.Y, bUro});
 }
 
 void ULyd::Forside()

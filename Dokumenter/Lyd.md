@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 38 lydene, og det som lytter til bygda og til et angrep | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 54 lydene, og det som lytter til bygda, et angrep og dyrene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -32,6 +32,9 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | F2, død | `Lyd->Spill(ELyd::Farvel)` når beskjeden vises, og `Lyd->Sorg()` én gang når noen begraves |
 | W4, gruve og smie | `ELyd::Gruvehakke`, `Ambolt` og `Blasebelg` på hvert slag, ganget med `Naer` som de andre jobbene |
 | W5, ulver | `ELyd::Ulvehyl`, gjerne litt før de kommer. `Klinge`, `Stoet` og `Falt` passer også der |
+| V1 og V3, uvær | `Lyd->Vaer(Regn, Storm)` når været endrer seg, fra 0 til 1. Fuglene tier og vinden øker av seg selv. `ELyd::Lynnedslag` når lynet slår ned nær, og `Torden` et par sekunder etter et lyn langt borte |
+| D1, D2, D3, D4 og D5, dyr | `Lyd->Dyr(Id, ELyd::Sau, Sted, bUro)` hvert bilde for hvert dyr nær kameraet, før `Lyd->Folg(...)`. Lyden bestemmer selv når dyret sier noe. Hanen galer når natten er over. `ELyd::Hov` spilles på hvert skritt til en hest, ganget med `Naer` |
+| W10 og W12, farlige dyr og vakt | `ELyd::Bjorn`, `Orn`, og `Gaas` eller `Hund` med `bUro` når noen nærmer seg |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
 Kommer det et nytt biom, stopper byggingen til det har fått en kolonne i tabellen i `Lydbilde::Sett`.
