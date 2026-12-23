@@ -75,6 +75,14 @@ static void Rot(uint32_t fro, bool stort)
 	Rutene(g, hvor);
 }
 
+// Et tre i en lang vegg felles. Den som felte det, skal bære veden rett gjennom åpningen og ikke rundt veggen
+static void Apning()
+{
+	Bygd g; g.Start(12, 10); const int l = g.NyTing(Slag::Lager, 8, 0, 3, 2); for (int y = 0; y < 9; ++y) g.NyTing(Slag::Tre, 5, y); const int a = g.NyFolk("Jo", 4, 1); g.GiJobb(a, Jobb::Hogg) /* står alt ved treet, så avstandene herfra er regnet ut før det faller */; int turer = 0;
+	for (int i = 0; i < 600; ++i) { const size_t foer = g.Finn(a)->bane.size(); g.Tikk(); const Folk& f = *g.Finn(a); if (f.bane.size() > foer) { ++turer; Veien(g, f, "åpning"); } }
+	KREV(turer > 2 && g.ting[l].varer[VED] >= 4, "åpning: veden kom ikke fram");
+}
+
 static void Lagring()
 {
 	static const char* DAL = "GARD4 12 8 2300 7 76067969 0 -2 3 24 0 0 0 18 0 30 4 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 3 1 8 6 4 1 1 0 0 0 0 0 0 0 0 7 0 2 4 1 1 3 2 24 0 16 26 0 0 0 0 7 0 4 2 8 6 1 1 0 0 0 0 40 0 0 0 7 0 2 Ned 5 4 3 4 3 0 7 1 4 5 0 -1 0 -1 4800 5 2305 2 0 0 -1 -1 -1 0 0 0 2 189 -1 100 102 100 100 150 100 100 0 0 0 ned 0 0 0 25 -1 -1 -1 0 0 0 Rosa 6 10 5 10 5 0 5 3 5 5 0 2 2 -1 4800 5 2233 0 1 3 -1 70 2 2 11639 1 0 0 -1 100 100 100 143 100 100 100 0 0 0 rosa 1 0 0 25 -1 -1 -1 0 0 0 SLUTT"; // laget av koden slik den var før det store kartet
@@ -89,7 +97,7 @@ static void Lagring()
 
 int main()
 {
-	Lagring(); printf("Lagring ferdig\n");
+	Apning(); Lagring(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 72;) { if (k < 12) Rot(uint32_t(k + 1), true); else if (k < 32) Rot(uint32_t(k), false); else Ny(uint32_t(k - 31)); } });
 	for (auto& q : t) q.join();
 	{ // bare til opplysning, for tiden avhenger av maskinen
