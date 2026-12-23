@@ -267,11 +267,16 @@ rolle kriger hatt=nesehjelm hattfarge=svart fast=1 over=vaapenkjole farge=merke 
 rolle kriger hatt=brynjehette hattfarge=merke fast=1 over=vaapenkjole farge=merke lag=ringbrynje rygg=skjold sko=stovel skofarge=svart hansker=svart
 rolle bueskytter hatt=hette hattfarge=merke fast=1 over=laerbrynje farge=laer rygg=kogger sko=stovel skofarge=laer hansker=laer
 rolle bueskytter hatt=baand hattfarge=merke over=vest farge=merke rygg=kogger sko=stovel skofarge=bark hansker=laer
-rolle roever hatt=laerlue hattfarge=bark fast=1 over=laerbrynje farge=bark hals=reinpels rygg=skjold sko=stovel skofarge=bark hansker=svart
-rolle roever hatt=nesehjelm hattfarge=svart fast=1 over=laerbrynje farge=svart pynt=krigsmaling sko=stovel skofarge=svart hansker=laer
-rolle roever hatt=hette hattfarge=svart fast=1 over=laerbrynje farge=laer pynt=krigsmaling rygg=skjold sko=stovel skofarge=bark
+rolle roever hatt=laerlue hattfarge=bark fast=1 over=laerbrynje farge=bark hals=skjerf halsfarge=merke rygg=skjold sko=stovel skofarge=bark hansker=svart
+rolle roever hatt=nesehjelm hattfarge=svart fast=1 over=laerbrynje farge=svart hals=skjerf halsfarge=merke pynt=krigsmaling sko=stovel skofarge=svart hansker=laer
+rolle roever hatt=hette hattfarge=merke fast=1 over=laerbrynje farge=laer pynt=krigsmaling rygg=skjold sko=stovel skofarge=bark
 rolle hovding hatt=vingehjelm hattfarge=merke fast=1 over=vaapenkjole farge=merke lag=ringbrynje kappe=1 pynt=sverdslire sko=stovel skofarge=svart hansker=laer
 rolle hovding hatt=pannering hattfarge=merke fast=1 over=laerbrynje farge=merke kappe=1 pynt=sverdslire sko=stovel skofarge=svart hansker=laer
+rolle reisende hvem=k,m vekt=2 hals=skjerf halsfarge=merke rygg=sekk sko=stovel skofarge=bark
+rolle reisende hvem=k,m hatt=hette hattfarge=merke hals=skjerf halsfarge=merke sko=stovel skofarge=laer
+rolle reisende hvem=j,g hals=skjerf halsfarge=merke
+rolle flyktning hvem=k,m hals=sjal halsfarge=graatre rygg=sekk sko=sko skofarge=bark
+rolle flyktning hvem=j,g hals=sjal halsfarge=graatre
 rolle sorg hvem=k,j topp=svart bunn=svart hals=sorgeslor halsfarge=svart sko=sko skofarge=svart
 rolle sorg hvem=m,g topp=svart bunn=svart hals=slips halsfarge=graatre sko=sko skofarge=svart
 rolle bryllup hvem=k hatt=blomsterkrans hattfarge=rosa topp=hvit bunn=hvit lag=broderi hals=perler halsfarge=hvit sko=sko skofarge=lin

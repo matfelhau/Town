@@ -82,8 +82,23 @@ static void Klesskikk()
 	int stil = 0, farge = 0; for (uint32_t i = 0; i < 500; ++i) { Menneske barn = Lag(K, i, {i, Biom::Skog}, 6); const Menneske for_ = barn, voksen = Lag(K, i + 9000, {i + 1, Biom::Kyst}, 30); Likne(K, barn, voksen, i); stil += barn.utseende.stil == voksen.utseende.stil; farge += barn.utseende.farge == voksen.utseende.farge; KREV(barn.utseende.g == for_.utseende.g && barn.utseende.fro == for_.utseende.fro && barn.person == for_.person && barn.navn == for_.navn, "forbilde: bare klærne skal endres"); } KREV(stil == 500 && farge > 320 && farge < 440, "forbilde: ligner for lite eller for mye");
 }
 
+// fremmede kjennes på fargen til byen sin, og ingen by har fargen til bygda
+static void Fremmede()
+{
+	for (uint32_t i = 0; i < 200; ++i)
+	{
+		std::vector<int> tatt; for (int b = 0; b < 12; ++b) { const Hjem h{i * 40 + uint32_t(b), Biom(b % ALLE_BIOMER)}; const int m = Merke(K, h, tatt); KREV(m == Merke(K, h, tatt) && m >= 0 && m < gard::drakt::TOYER, "merke: ikke fast"); KREV(tatt.empty() || m != tatt[0], "merke: samme farge som bygda"); if (b < 8) KREV(std::find(tatt.begin(), tatt.end(), m) == tatt.end(), "merke: to byer har samme farge"); tatt.push_back(m); }
+		const Hjem h{i * 40 + 1, Biom(i % ALLE_BIOMER)}; const int m = tatt[1]; const auto Baerer = [&](const gard::drakt::Drakt& d) { for (int f : d.farge) if (f == m) return true; return false; };
+		for (int alder : {7, 30, 80}) for (bool vinter : {false, true})
+		{
+			const Menneske p = Innbygger(K, h, int(i), alder); const gard::drakt::Drakt r = Reisedrakt(K, p, m, vinter); KREV(!r.hals.empty() && r.farge[int(gard::drakt::Plass::Skjerf)] == m, "reise: mangler skjerfet"); KREV(r == Reisedrakt(K, p, m, vinter), "reise: ikke likt"); KREV(!Reisedrakt(K, p, m, vinter, true).hals.empty(), "flukt: mangler sjal");
+			for (int vil = 0; vil < 3; ++vil) for (bool forer : {false, true}) { const gard::drakt::Drakt d = Slagdrakt(K, p, m, vinter, vil, forer); KREV(d.rygg.empty(), "slag: skjold på ryggen"); const bool brynje = std::any_of(d.liv.begin(), d.liv.end(), [](const gard::drakt::Plagg& q) { return q.navn == "laerbrynje" || q.navn == "ringbrynje" || q.navn == "vaapenkjole"; }); KREV(brynje == (alder == 30), "slag: feil klær for alderen"); if (alder == 30) KREV(Baerer(d), "slag: mangler fargen til byen"); }
+		}
+	}
+}
+
 int main()
 {
 	std::ifstream f("Content/Bilder/folk.txt", std::ios::binary); if (!K.Les(std::string((std::istreambuf_iterator<char>(f)), {}))) { std::cout << "FEIL: " << K.feil << "\n"; return 1; }
-	Byer(); Familier(); Start(); Klesskikk(); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("FOLKELAG OK")) << "\n"; return feil != 0;
+	Byer(); Familier(); Start(); Klesskikk(); Fremmede(); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("FOLKELAG OK")) << "\n"; return feil != 0;
 }

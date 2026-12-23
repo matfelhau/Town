@@ -124,6 +124,20 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall)
 
 utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle, int merke) { return {m.kvinne, m.Barn(), m.Gammel(), m.Barn() ? 0 : int(jobb), vinter, rolle, merke}; }
 int Merke(const Katalog& k, const Hjem& hjem) { return Preget(k, hjem).farge; }
+int Merke(const Katalog& k, const Hjem& hjem, const std::vector<int>& opptatt)
+{
+	const int egen = Merke(k, hjem); const auto Brukt = [&](int c) { return std::count(opptatt.begin(), opptatt.end(), c); }; if (!Brukt(egen)) return egen;
+	static constexpr int FARGER[] = {drakt::Rod, drakt::Bla, drakt::Gul, drakt::Lilla, drakt::Gront, drakt::Oransje, drakt::Hvit, drakt::Svart, drakt::Vin, drakt::Gronn, drakt::Marine, drakt::Rosa}; // lette å skille fra hverandre
+	const int n = int(std::size(FARGER)), fra = int(Bland(hjem.fro, 12) % uint32_t(n)); int best = -1; long minst = 0;
+	for (int i = 0; i < n; ++i) { const int c = FARGER[(fra + i) % n]; if (!opptatt.empty() && c == opptatt[0]) continue; const long b = Brukt(c); if (best < 0 || b < minst) { best = c; minst = b; } }
+	return best;
+}
+drakt::Drakt Reisedrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, bool flykter) { return utseende::Kle(k, m.utseende, Klaer(m, Fag::Ingen, vinter, flykter ? "flyktning" : "reisende", merke)); }
+drakt::Drakt Slagdrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, int vil, bool forer)
+{
+	drakt::Drakt d = utseende::Kle(k, m.utseende, Klaer(m, Fag::Ingen, vinter, m.Barn() || m.Gammel() ? "" : forer ? "hovding" : vil ? "roever" : "kriger", merke)); d.rygg.clear(); return d;
+}
+
 void Likne(const Katalog& k, Menneske& barn, const Menneske& forbilde, uint32_t fro)
 {
 	Terning t{fro}; utseende::Utseende& u = barn.utseende; const utseende::Utseende& v = forbilde.utseende; u.stil = v.stil;

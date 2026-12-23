@@ -49,5 +49,9 @@ std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt);
 utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle = "", int merke = -1); // rolle og merke er som i Kledning
 int Merke(const Katalog& k, const Hjem& hjem);   // Toy. Fargen til stedet, som mange der går i, og som krigerne bærer
+int Merke(const Katalog& k, const Hjem& hjem, const std::vector<int>& opptatt); // det samme, men en farge ingen av de opptatte har så lenge det finnes en. Bygda til spilleren står alltid først blant de opptatte
+// Klærne til en som er på reise, på flukt eller i kamp, i fargen til byen. Regn dem ut én gang og ta vare på dem
+drakt::Drakt Reisedrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, bool flykter = false);
+drakt::Drakt Slagdrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, int vil, bool forer = false); // vil er som i herjing::Kar. Våpen, skjold og fane tegnes utenpå. Barn og gamle får sine vanlige klær
 void Likne(const Katalog& k, Menneske& barn, const Menneske& forbilde, uint32_t fro); // barnet kler seg som en det ser opp til: samme stil, og oftest en av fargene
 }
