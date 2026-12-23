@@ -34,6 +34,8 @@ private:
 	struct FBoble { FString Ord; FVector2D Over; FLinearColor Tone; int32 Ikon = -1; };
 	struct FFnugg { FVector2D Sted, Fart; double Liv, Alt, Vri, Tyngde, Storrelse; FLinearColor Tone; const TCHAR* Figur; };
 	struct FFall { FVector2D Sted; int32 Fro; double Tid, Vei; };
+	struct FMelding { FString Tekst; const TCHAR* Ikon; FLinearColor Tone; double Tid = 0.0; };
+	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
 
@@ -55,6 +57,8 @@ private:
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	FVector2D Verktoysted(int32 I) const { return FVector2D(Flatebredde() - MARG - 3 * KB - 2 * MELLOM + I * (KB + MELLOM), 540.0 - MARG - KH); }
+	static constexpr double VB = 196.0, VH = 98.0; // vinterpanelet
+	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + TOPP + 8.0); }
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	static constexpr gard::Jobb JOBBVALG[7] = {gard::Jobb::Hogg, gard::Jobb::Gruve, gard::Jobb::Fiske, gard::Jobb::Dyrk, gard::Jobb::Bygg, gard::Jobb::Baer, gard::Jobb::Ingen};
@@ -81,7 +85,13 @@ private:
 	void TegnTing(const gard::Ting& T);
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
-	FString Mal(int32& Ferdig, int32& Trengs) const;
+	FString Mal(int32& Ferdig, int32& Trengs);
+	// Vinteren
+	int32 VinterIgjen();   // dager igjen av vinteren, med dagen i dag. 0 når det ikke er vinter
+	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren
+	FString Raad(const FForraad& F); // det viktigste å gjøre nå
+	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
+	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 
 	// Selvtest, se Selvtest.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
@@ -91,11 +101,11 @@ private:
 	TMap<int32, FVis> Vis;
 	TMap<int32, int32> Sist; // hva hver ting var i forrige bilde
 	TArray<FBoble> Bobler; TSet<FString> Brukt; // Brukt: alle figurbilder som har vært vist, for selvtesten
-	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett;
+	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten
 	TArray<float> Skyggekart, Skyggemal;
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
-	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0; int32 Fart = 1, Malnr = 0, Dagvist = 1;
+	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Fart = 1, Malnr = 0, Dagvist = 1;
 	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest» er trykket én gang
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;

@@ -54,13 +54,34 @@ void ASkog::LagTest()
 	};
 	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
 
+	if (FParse::Param(FCommandLine::Get(), TEXT("Vinter")))
+	{
+		// fra siste høstdag til våren: først med nok ved, så en natt uten, og så ved igjen
+		const auto Lagerting = [this]() -> Ting* { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) return &T; return nullptr; };
+		const auto Til = [this](Aarstid A, int32 T) { return [this, A, T] { return Bygd.Tid() == A && Bygd.tikk % DOGN >= T; }; };
+		Steg.Add([=, this] { Start = 0.0; Bygd.tikk = (3 * AARSDAGER - 1) * DOGN + 400; int B, H; Bygd::Storrelse(Slag::Hus, B, H); const FVector2D M = Plass(Slag::Hus); Bygd.NyTing(Slag::Hus, FMath::RoundToInt(M.X - B * 0.5), FMath::RoundToInt(M.Y - H * 0.5), B, H);
+			for (int32 I = 0; I < 6; ++I) if (const int32 Id = Bygd.Bygg(Slag::Aaker, 16 + I % 3, 20 + I / 3); Id >= 0) { Ting& T = Bygd.ting[Id]; T.saadd = 1; T.mengde = I * 600; T.vaat = I % 2; }
+			Bygd.GiVarer(Lagerting()->id, KAAL, 60); Sjekk(TEXT("høsten er stilt opp"), Bygd.Last(Bygd.Lagre()) && Bygd.DagerTilVinter() == 1); Kameramal = FVector2D(21.5, 17.8) * R; return true; }); Vent(1.0);
+		Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("om høsten rådes det til å samle det som mangler"), Vinterpanel() && !F.bVinter && F.ManglerVed > 0 && Raad(F) == FString::Printf(TEXT("Store %d more wood by winter"), F.ManglerVed)); return true; }); Ta(TEXT("30_host"));
+		Steg.Add([=, this] { Bygd.GiVarer(Lagerting()->id, VED, 60); return true; });
+		TilDet(TEXT("vinteren kom"), 30, Til(Aarstid::Vinter, 500)); Vent(4.5); Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("vinteren sees og meldes"), Sno > 0.99 && Skjedd.Contains(Hendelse::Vinter) && F.bVinter && F.Dager == AARSDAGER && !F.ManglerVed); return true; }); Ta(TEXT("31_vinter"));
+		Steg.Add([this] { Zoommal = 1.0; return Stegtid > 1.2; }); Ta(TEXT("32_vinter_oversikt")); Steg.Add([this] { Zoommal = UTSIKT; return true; });
+		TilDet(TEXT("første vinternatt"), 30, Til(Aarstid::Vinter, NATT + 250)); Vent(1.0); Ta(TEXT("33_vinternatt"));
+		TilDet(TEXT("dagen etter"), 30, [this] { return VinterIgjen() == AARSDAGER - 1 && Bygd.tikk % DOGN > 300; });
+		Steg.Add([=, this] { bool bVarme = true; for (const Folk& F : Bygd.folk) bVarme &= !F.kald(); Sjekk(TEXT("ingen frøs med ved på lager"), bVarme && !Skjedd.Contains(Hendelse::Kaldt)); Ting* L = Lagerting(); Bygd.brukt[VED] += L->varer[VED]; L->varer[VED] = 0; Sjekk(TEXT("uten ved rådes det til å hogge"), Raad(Forraad()) == FString::Printf(TEXT("Chop %d more wood today"), Forraad().VedPerNatt)); return true; });
+		TilDet(TEXT("det ble en natt uten ved"), 30, Til(Aarstid::Vinter, DOGN - 100)); Steg.Add([this] { bool bKald = false; for (const Folk& F : Bygd.folk) bKald |= F.kald(); Sjekk(TEXT("noen fryser"), bKald); return true; }); Vent(0.5); Ta(TEXT("34_natt_uten_ved"));
+		TilDet(TEXT("morgenen etter kulden"), 30, [this] { return VinterIgjen() == 1 && Bygd.tikk % DOGN > 250; }); Steg.Add([this] { Sjekk(TEXT("det meldes at noen frøs"), Skjedd.Contains(Hendelse::Kaldt)); return true; }); Vent(0.6); Ta(TEXT("35_kalde_folk"));
+		Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && F.kald()) Kameramal = V->Sted - FVector2D(0, 20); return Stegtid > 1.0; }); Ta(TEXT("36_kald_naer")); Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = FVector2D(21.5, 17.8) * R; Bygd.GiVarer(Lagerting()->id, VED, 60); return true; });
+		TilDet(TEXT("våren kom"), 40, Til(Aarstid::Vaar, 300)); Vent(4.5); Steg.Add([this] { Sjekk(TEXT("snøen er borte, og bygda klarte vinteren"), Sno == 0.0 && Skjedd.Contains(Hendelse::Vaar) && Bygd.Aar() == 2 && Bygd.folk.size() >= 4); const std::string S = Bygd.Lagre(); gard::Bygd N; Sjekk(TEXT("lagring og lasting etter vinteren"), N.Last(S) && N.Lagre() == S); return true; }); Ta(TEXT("37_vaar"));
+		return;
+	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Ekstra")))
 	{
 		// fiske ved elven, og menyen: når den er åpen, skal ingenting bak den kunne endres
 		Steg.Add([this] { Start = 0.0; std::erase_if(Bygd.ting, [](auto& Q) { return Q.second.slag == Slag::Tre && Q.second.y >= 16 && Q.second.y <= 18 && Q.second.x > 21; }); Sjekk(TEXT("veien til elven er ryddet"), Bygd.Last(Bygd.Lagre())); Kameramal = FVector2D(33, 17) * R; return true; }); Vent(1.0);
 		Gi("Ada", [] { return FVector2D(37.5, 17.5); }, Jobb::Fiske, TEXT("20_dra_ada_til_elven"));
 		TilDet(TEXT("Ada begynte å fiske"), 30, [Finn] { const Folk* F = Finn("Ada"); return F->plan.jobb == Jobb::Fiske && F->plan.begynt; }); Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (F.navn == "Ada") Kameramal = FVector2D(F.x + 0.5, F.y - 0.3) * R; return Stegtid > 1.0; }); Ta(TEXT("21_fisker"));
-		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 40, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
+		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 70, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
 		Steg.Add([this] { bMeny = true; return Stegtid > 0.3; }); Ta(TEXT("23_meny"));
 		Steg.Add([=, this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(27.5, 14.5), 0.12); return Stegtid > 0.8; }); Ta(TEXT("24_drar_mens_menyen_er_oppe"));
 		Steg.Add([=, this] { Mus = Skjerm(27.5, 14.5); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });

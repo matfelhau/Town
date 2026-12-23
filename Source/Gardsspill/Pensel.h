@@ -35,15 +35,18 @@ public:
 	void Ny(const FGeometry& Plass);
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
-	void Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys);
+	/** bDekke: en ensfarget hinne over bakken i stedet for bildet, for eksempel snø. Må tegnes før alt annet. */
+	void Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys, bool bDekke = false);
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
 	void Figur(const TCHAR* Navn, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn), Sted, Stil); }
+	void Figur(const TCHAR* Navn, bool bVinter, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn, bVinter), Sted, Stil); }
 	void Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone);
 	void Panel(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone, double Lofting = 3.0);
 	void Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Storrelse = 1.0, double Justering = 0.0, bool bSkygge = true);
 	double Bredde(const FString& Ord, double Storrelse = 1.0) const;
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
+	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
 	static FLinearColor Farge(uint32 Rgb, float Dekning = 1.0f) { return FLinearColor(((Rgb >> 16) & 255) / 255.0f, ((Rgb >> 8) & 255) / 255.0f, (Rgb & 255) / 255.0f, Dekning); }
 
 	FVector2D Vindu = FVector2D(1280.0, 720.0);
@@ -56,7 +59,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Bakkebilde;
 	FSlateBrush Ark, Grunn;
-	TMap<FString, FFigur> Figurer;
+	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
 	FBunke Oppe, Nede;
 	FSlateRenderTransform Flytting;
