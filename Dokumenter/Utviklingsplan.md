@@ -38,7 +38,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
-| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen kan lages nå. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
+| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55 og 56. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
@@ -60,6 +60,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | PR 50. Venter på de siste prøvene | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
+| **A4** | Ansikter av løse deler: form, øyne, bryn, nese og munn | `claude/project-thread-03cu0q` | bildene er ferdige, PR 57. Kobles inn i `deler.js` og arven før A2 | Claude i skyen (figurer, så utseende) |
+| **A3** | Folk som genereres: startfolk, innflyttere, fremmede og folk i andre byer | `folkelag` | modulen kan lages nå. Koblingen tas sammen med A2 | Claude i skyen (utseende) |
 | **R9** | Den tenkte spilleren prøver også det store kartet | `spiller-paa-stort-kart` | ferdig og grønn hos balanseteamet. Pull requesten åpnes når T1 er inne | balanseteamet |
 | **M1** | Zoom mot musa, navn med Alt, pek på ting, følg en person, og mål som peker | `mus-og-oversikt` | L2 og B4 | utvikler på PC-en |
 | **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | L2 | utvikler på PC-en |
@@ -87,7 +89,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | i arbeid | **Codex** |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | ferdig, PR 54 | **Codex** |
 | **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ingenting | **Codex** |
 | **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ingenting | **Codex** |
 | **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
@@ -99,7 +101,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne, trygge lagringer | T2, S2, R5, R4, T1, S3, O3, R7 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
 | 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, U5, B5, B6, B4 |
-| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, mord, og matrasjoner | K1, F1, A1, A2, K2, F4, K3, F2, R6 |
+| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, mord, og matrasjoner | K1, F1, A1, A4, A2, A3, K2, F4, K3, F2, R6 |
 | 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
@@ -110,7 +112,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til F4 og K6, og C1, C3, C4 og C5.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til K6 og A3, og C3, C4 og C5.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -131,6 +133,9 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` | K6 |
+| `Verktoy/ansiktsdeler.js` | A4 |
+| `Kjerne/Folkelag.*`, `Tester/folkelag_test.cpp` (nye) | A3 |
+| `Kjerne/Feide.*`, `Tester/feide_test.cpp` | F4 |
 | `Kjerne/Nabo.*`, `Tester/nabo_test.cpp` (nye) | N2 |
 | `Folkeflate.cpp` | L2 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
@@ -193,6 +198,17 @@ Bestilt av Mathias 23. desember.
 - Et ferdig bilde settes sammen én gang og legges på arket, så det tegnes like raskt som i dag. **Det trenger plass, så A2 venter på R8.**
 - Gamle bygder skal kunne lastes. Folk beholder figuren sin så langt det går, og barn av kjente foreldre får arvede farger.
 
+### A3: folk som genereres
+- Mathias, 23. desember kl. 20.47: «Folk skal også genereres».
+- Modulen `Kjerne/Folkelag.*` lager hele mennesker fra et frø: navn, kjønn, alder, utseende, klær, trekk, ferdigheter og kort forhistorie, og hele familier når det trengs. Samme frø gir samme folk. Den bruker `Utseende`, `Person` og `Familie`. Barn som fødes i bygda, arver som før.
+- Navn skal ikke gjentas i samme bygd, og folk skal være ulike nok til at man kjenner dem igjen.
+- Koblingen i `Bygd` tas sammen med A2, i samme lagringsmerke. Gamle bygder beholder folkene sine. K2, N1 og N3 bruker den samme modulen.
+
+### A4: ansikter av løse deler
+- Mathias, 23. desember kl. 20.47: «lag heller modeller osv litt som the sims 4». Folk settes sammen av løse deler i stedet for å være ferdig tegnet.
+- `Verktoy/ansiktsdeler.js` har fem utgaver av hver del for kvinne, mann og barn. Samme nummer er samme trekk hos alle tre, så det kan arves.
+- Tråden for utseende tar delene inn i `deler.js` og `Utseende.*`, og lager rynkene på nytt, siden brynene blir eget lag.
+
 ### R5: ingen skal bli stengt inne
 - Hus tett i tett kan stenge folk inne, så de sulter med fullt lager. Se `Tester/Feil/innestengt-mellom-hus.md`.
 - `KanBygge` skal si nei når bygget gjør at noen, et lager eller et annet hus ikke lenger kan nås fra bålet. Det må gå fort nok til å spørres hvert bilde mens spilleren peker. Et bygg som allerede stenger i en gammel lagring, må folk kunne komme seg ut av: la dem hogge seg mot lageret.
@@ -237,7 +253,8 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 **Verden må bli mye større (Mathias, 23. desember kl. 20.43):** «man skal kunne dra musa 5 minutter i retning nord og f.eks. finne en by». Rammen på 41 x 41 felt gir bare rundt ett minutt, ifølge bytråden. Derfor gjelder dette foran det som står under:
 
-- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Løsningen skrives inn her som **U8**.
+- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Optimaliseringsteamet målte 161 x 161 felt med flate tabeller til 729 MB og 20 ms i verste tikk. **U8:** ett sammenhengende land på rundt 300 x 300 felt, der reglene lagrer landet i sider som bare finnes der det er laget land. Karttråden prøver dette nå.
+- B4 kan slås sammen før U8, med 41 x 41 felt.
 - Kameraet skal kunne dras fritt over ukjent land. B4 skal ikke stoppe det ved kanten av det kjente.
 - Byene må ligge spredt over hele den nye verdenen, også langt ute.
 
@@ -457,6 +474,7 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 - Mathias minnet om mord 23. desember kl. 20.36. Modulen lages nå uten `Bygd.h`, og kobles inn rett etter F1 og K2. Personkortet (K3), vakter (W5) og tyveri kommer til etterpå, og skal ikke holde den tilbake. Til K3 er inne, må beskjedene alene vise forhistorien.
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
 - **Spilleren kan påvirke:** skille de to i arbeid og bolig, og gi dem mat. Venner og senere vakter griper inn selv. De fleste konflikter skal ende godt eller i en krangel.
+- **Hvor ofte:** `HYPPIGHET` i `Feide.h`. Nå blir det omtrent ett mord på sju år i en bygd med dårlige hus og sult, og svært sjelden i gode år.
 - Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
 

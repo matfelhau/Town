@@ -54,7 +54,9 @@ static void Forhistorien()
 	const int med = antall([](Gjeng& g, int d) { if (!d) for (int v : {3, 4}) { person::Endre(*g.E(1).hvem, v, "V", 60, Aarsak::Ingen, 1); person::Endre(*g.E(v).hvem, 1, "N1", 60, Aarsak::Ingen, 1); } }); printf("%d mord av 300 uten venner, %d med to venner\n", vanlig, med); KREV(med < vanlig / 2, "gripe inn: venner skal roe de fleste");
 	KREV(antall([](Gjeng& g, int d) { if (!d) { g.E(3).partner = 2; g.E(2).naer = {3}; } }) < vanlig * 9 / 10, "gripe inn: den som er glad i offeret, kan stoppe det");
 	for (int barn : {1, 2}) KREV(antall([&](Gjeng& g, int) { g.E(barn).voksen = false; }, 7) == 0, "barn: aldri offer eller skyldig");
-	KREV(antall([](Gjeng& g, int) { g.hvem[0].kjente[2].aarsak = Aarsak::Krangel; g.hvem[0].kjente[2].tall = std::max(g.hvem[0].kjente[2].tall, person::KRANGEL_BUNN); }) == 0, "mord: en krangel er ikke nok");
+	// krangler alene stopper på bunnen sin. Det blir først farlig når feiden er gammel og de fortsatt er nær hverandre
+	const auto krangel = [&](int hoyst, bool naer) { return antall([=](Gjeng& g, int d) { auto& k = g.hvem[0].kjente[2]; k.aarsak = Aarsak::Krangel; if (!d) k.tall = person::KRANGEL_BUNN; k.hat = std::min(k.hat, hoyst); if (!naer) g.E(1).naer.clear(); }); };
+	KREV(krangel(GAMMEL_FEIDE - 2, true) == 0, "mord: en ny krangel er ikke nok"); KREV(krangel(1000, true) > 100, "mord: en gammel krangel skal kunne ende ille"); KREV(krangel(1000, false) == 0, "mord: en gammel krangel går over når de er hver for seg");
 	{ Gjeng g(6); g.Hat(1, 2); for (int d = 0; d < 3; ++d) g.Dag(1); g.E(1).naer.clear(); g.E(1).humor = 60; for (int d = 0; d < 60; ++d) g.Dag(Tall(9, d)); KREV(g.Naar(H::Rolig) >= 0 && g.f.feider.empty(), "feide: skal gå over, og spilleren skal få vite det"); }
 	{ Gjeng g(6); g.Hat(1, 2); g.hvem[0].kjente[2].hat = 50; for (auto [slag, trinn] : {std::pair{H::Nag, Trussel::Nag}, {H::Hat, Trussel::Hat}, {H::Fare, Trussel::Fare}}) { const Morgen m = g.Dag(1); KREV(m.hendelser.size() == 1 && m.hendelser[0].slag == slag && g.f.feider.size() == 1 && g.f.feider[0].trinn == trinn, "feide: ett varsel om dagen, også for et gammelt hat"); } }
 	{ Gjeng g(6); g.Hat(1, 2); g.f.sistMord = 0; for (int d = 0; d < FRED - 1; ++d) KREV(g.Dag(Tall(3, d)).dod < 0, "mord: for tett på det forrige"); }
@@ -68,7 +70,7 @@ static void Aarsakene()
 		Gjeng g(5); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); person::Endre(*g.E(4).hvem, 2, "N2", 30, Aarsak::Ingen, 1); person::Endre(*g.E(5).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(5).partner = 4; NyttPar(g.alle, 2, 3, 1, i);
 		sjalu += person::Til(g.hvem[0], 3) <= Forhold::Uvenn; KREV(!g.hvem[3].kjente.count(3) && !g.hvem[4].kjente.count(3) && person::Til(g.hvem[0], 2) == Forhold::NaerVenn, "sjalusi: bare en enslig venn, og bare mot den andre");
 	}
-	KREV(sjalu > 1000 && sjalu < 1400, "sjalusi: feil sjanse, " + std::to_string(sjalu));
+	KREV(sjalu > 1400 && sjalu < 1600, "sjalusi: feil sjanse, " + std::to_string(sjalu));
 	{ Gjeng g(3); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(1).familie = {2}; for (uint32_t i = 0; i < 50; ++i) NyttPar(g.alle, 2, 3, 1, i); KREV(!g.hvem[0].kjente.count(3), "sjalusi: ikke familie"); }
 }
 
@@ -117,7 +119,7 @@ static void LagringOgTekst()
 }
 
 // Hele bygder i mange år, med prat, par, sult og arbeidslag. Slik ser vi hvor sjeldent det er
-struct Aar { int mord = 0, angrep = 0, nag = 0, hat = 0, fare = 0, megling = 0, minst = 99; };
+struct Aar { int mord = 0, angrep = 0, nag = 0, hat = 0, fare = 0, megling = 0, minst = 99, dom[3] = {}; };
 static Aar Bygda(uint32_t fro, int aar, bool god, bool sulter, bool griperInn)
 {
 	uint32_t r = fro * 7919u + 3; const auto kast = [&] { r = r * 1664525u + 1013904223u; return r ^ (r >> 15); }; const auto slump = [&](int n) { return int((kast() >> 4) % uint32_t(n)); };
@@ -134,7 +136,7 @@ static Aar Bygda(uint32_t fro, int aar, bool god, bool sulter, bool griperInn)
 		for (int k = 0; k < 9; ++k) { const size_t a = size_t(slump(int(l.size()))), b = size_t(slump(int(l.size()))); if (a == b) continue; person::Prat(l[a].p, l[a].id, e[a].navn, e[a].humor, l[b].p, l[b].id, e[b].navn, e[b].humor, dag, kast()); if (l[a].partner < 0 && l[b].partner < 0 && slump(6) == 0 && person::KanForelske(l[a].p, l[a].id, l[b].p, l[b].id, dag)) { l[a].partner = l[b].id; l[b].partner = l[a].id; NyttPar(e, l[a].id, l[b].id, dag, kast()); } }
 		const int gaar = dag % 10 == 0 ? l[size_t(slump(int(l.size())))].id : -1; // noen dør av alder eller flytter, så det alltid kommer nye
 		const Morgen m = NyMorgen(f, e, dag, gaar >= 0, 0, kast()); KREV(m.dod < 0 || int(l.size()) >= MINST_VOKSNE, "år: mord i en for liten bygd");
-		for (const H& h : m.hendelser) { ut.nag += h.slag == H::Nag; ut.hat += h.slag == H::Hat; ut.fare += h.slag == H::Fare; ut.angrep += h.slag == H::Angrep; ut.megling += h.slag == H::Megling; if (griperInn && h.slag == H::Hat) skilt.insert(h.a); if (h.slag == H::Rolig) skilt.erase(h.a); }
+		for (const H& h : m.hendelser) { ut.nag += h.slag == H::Nag; ut.hat += h.slag == H::Hat; ut.fare += h.slag == H::Fare; ut.angrep += h.slag == H::Angrep; ut.megling += h.slag == H::Megling; if (h.slag == H::Dommen) ++ut.dom[int(h.dom)]; if (griperInn && h.slag == H::Hat) skilt.insert(h.a); if (h.slag == H::Rolig) skilt.erase(h.a); }
 		for (int id : {m.dod, m.forvist, gaar}) if (id >= 0) { for (Folk& x : l) if (x.id != id) { const std::string navn = "N" + std::to_string(id); const auto b = x.partner == id ? person::Baand::Partner : person::Baand::Ingen; if (id == m.dod) person::Dode(x.p, id, navn, b, person::Dodsfall::Drap, dag); else person::Dro(x.p, id, navn, b, dag); if (x.partner == id) x.partner = -1; } std::erase_if(l, [&](const Folk& x) { return x.id == id; }); }
 		ut.mord += m.dod >= 0; ut.minst = std::min(ut.minst, int(l.size())); if (int(l.size()) < 14 && dag % 6 == 0) kom();
 		if (dag % (4 * person::AAR) == 0) for (Folk& x : l) x.lag = slump(4);
@@ -147,10 +149,10 @@ static void MangeAar()
 	int mord[5] = {}, k = 0; const int N = 60, AARENE = 40;
 	for (auto [navn, god, sulter, inn] : {std::tuple{"gode år", true, false, false}, {"dårlige hus", false, false, false}, {"sult hver vinter", true, true, false}, {"dårlige hus og sult hver vinter", false, true, false}, {"det samme, men spilleren skiller dem", false, true, true}})
 	{
-		Aar s; s.minst = 99; for (int i = 0; i < N; ++i) { const Aar a = Bygda(uint32_t(i + 1), AARENE, god, sulter, inn); s.mord += a.mord; s.angrep += a.angrep; s.nag += a.nag; s.hat += a.hat; s.fare += a.fare; s.megling += a.megling; s.minst = std::min(s.minst, a.minst); }
-		const double t = double(N * AARENE) / 10; printf("%s, per ti år i en bygd med 14 voksne: %.1f nag, %.1f hat, %.1f farlige, %.2f angrep og %.2f mord. Venner roet noen %.1f ganger\n", navn, s.nag / t, s.hat / t, s.fare / t, s.angrep / t, s.mord / t, s.megling / t); mord[k++] = s.mord; KREV(s.minst >= tall::MINST_FOLK, "år: bygda døde ut");
+		Aar s; s.minst = 99; for (int i = 0; i < N; ++i) { const Aar a = Bygda(uint32_t(i + 1), AARENE, god, sulter, inn); s.mord += a.mord; s.angrep += a.angrep; s.nag += a.nag; s.hat += a.hat; s.fare += a.fare; s.megling += a.megling; for (int x = 0; x < 3; ++x) s.dom[x] += a.dom[x]; s.minst = std::min(s.minst, a.minst); }
+		const double t = double(N * AARENE) / 10; printf("%s, per ti år i en bygd med 14 voksne: %.1f nag, %.1f hat, %.1f farlige, %.2f angrep og %.2f mord. Venner roet noen %.1f ganger. Dommer i alt: %d tilgitt, %d soner, %d forvist\n", navn, s.nag / t, s.hat / t, s.fare / t, s.angrep / t, s.mord / t, s.megling / t, s.dom[0], s.dom[1], s.dom[2]); mord[k++] = s.mord; KREV(s.minst >= tall::MINST_FOLK, "år: bygda døde ut");
 	}
-	KREV(mord[0] > 0 && mord[0] * 10 <= N * AARENE / 10 * 2, "år: skal nesten aldri skje i gode år"); KREV(mord[3] * 10 >= N * AARENE / 10 * 3 && mord[3] <= N * AARENE / 10, "år: skal kunne skje i harde år, men sjelden"); KREV(mord[3] > 3 * mord[0] && mord[4] * 4 < mord[3], "år: livet folk har, og det spilleren gjør, skal ha noe å si");
+	KREV(mord[0] > 0 && mord[0] * 10 <= N * AARENE / 10 * 2, "år: skal nesten aldri skje i gode år"); KREV(mord[3] * 8 >= N * AARENE && mord[3] * 5 <= N * AARENE, "år: i harde år skal det være omtrent ett på fem til åtte år"); KREV(mord[3] > 3 * mord[0] && mord[4] * 4 < mord[3], "år: livet folk har, og det spilleren gjør, skal ha noe å si");
 	const Aar a = Bygda(5, 20, false, true, false), b = Bygda(5, 20, false, true, false); KREV(a.mord == b.mord && a.hat == b.hat && a.nag == b.nag, "samme start skal gi samme bygd");
 }
 
