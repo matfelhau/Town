@@ -55,7 +55,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
 | **U5** | Blomsterlund, rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | U1 | Claude i skyen (kart) |
-| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | første del ferdig, PR 38. Resten venter på R8 | Claude i skyen (figurer) |
+| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ferdig, PR 38 og 40 | Claude i skyen (figurer) |
 | **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ingenting | optimaliseringsteamet, på PC-en |
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | R7 | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ingenting | Claude i skyen (utseende) |
@@ -113,7 +113,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
-**Arket er nesten fullt:** 1767 av 1848 rader er brukt, og resten er skrift. Ingen legger til store bilder før R8 lar arket være høyere.
+**Arket er nesten fullt:** 1814 av 1848 rader er brukt, og resten er skrift. Ingen legger til bilder før R8 lar arket være høyere. Ett høyt ark er valgt framfor to, så alt fortsatt kan sorteres og tegnes i ett kall. R8 kan velge noe annet hvis målingene taler for det.
 
 ## Felles krav
 
