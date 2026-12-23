@@ -12,6 +12,7 @@ static int feil = 0; static long long sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s\n", std::string(s).c_str()); } while (0)
 
 static int Antall(const Person& p) { int n = 0; for (int t : p.trekk) n += t != 0; return n; }
+static int T(const Person& p) { return p.trekk[0]; }
 static Person Med(Akse a, int side) { Person p; p.trekk[int(a)] = side; return p; }
 static std::string Ut(const Person& p) { std::ostringstream o; Skriv(o, p); return o.str(); }
 static bool Smaken(const Person& p) { return p.liker[0] > 0 && p.liker[0] < FAG_NAA && p.misliker > 0 && p.misliker < FAG_NAA && p.liker[0] != p.misliker && p.liker[1] != p.misliker && p.liker[1] != p.liker[0]; }
@@ -45,7 +46,7 @@ static void Trekk()
 	KREV(Matlyst(Med(Akse::Flid, 1)) > 100 && Matlyst(Med(Akse::Flid, -1)) < 100 && Matlyst(Med(Akse::Kropp, 1)) > 100, "matlyst: den som gjør mer, spiser mer");
 	KREV(Egnet(Med(Akse::Mot, 1), Fag::Gruve) > 100 && Egnet(Med(Akse::Mot, 1), Fag::Dyrk) < 100 && Egnet(Med(Akse::Mot, -1), Fag::Dyrk) > 100 && Egnet(Med(Akse::Mot, -1), Fag::Gruve) < 100, "mot: feil fag");
 	KREV(Rekkevidde(Med(Akse::Mot, 1)) > 100 && Rekkevidde(Med(Akse::Mot, -1)) < 100, "mot: rekkevidde");
-	KREV(Fart(Med(Akse::Selskap, 1), Fag::Hogg, flokk, 50) > 100 && Fart(Med(Akse::Selskap, 1), Fag::Hogg, alene, 50) < 100 && Fart(Med(Akse::Selskap, -1), Fag::Hogg, flokk, 50) < 100 && Fart(Med(Akse::Selskap, -1), Fag::Hogg, alene, 50) > 100, "selskap: hvem som er der, skal merkes");
+	KREV(Fart(Med(Akse::Selskap, 1), Fag::Hogg, flokk, 50) < 100 && Fart(Med(Akse::Selskap, 1), Fag::Hogg, alene, 50) == 100 && Fart(Med(Akse::Selskap, -1), Fag::Hogg, flokk, 50) > 100, "selskap: den pratsomme jobber mindre i selskap, og den stille mer");
 	KREV(Pratelyst(Med(Akse::Selskap, 1)) > 100 && Pratelyst(Med(Akse::Selskap, -1)) < 100, "selskap: prat");
 	KREV(Fart(Med(Akse::Ute, 1), Fag::Dyrk, langt, 50) > 100 && Fart(Med(Akse::Ute, -1), Fag::Dyrk, langt, 50) < 100 && Egnet(Med(Akse::Ute, 1), Fag::Fiske) > 100 && Egnet(Med(Akse::Ute, -1), Fag::Bygg) > 100, "ute: feil");
 	KREV(Gangfart(Med(Akse::Kropp, -1), Fag::Hogg) > 100 && Baerer(Med(Akse::Kropp, 1), 5) > 5 && Baerer(Med(Akse::Kropp, -1), 5) == 5 && Egnet(Med(Akse::Kropp, 1), Fag::Gruve) > 100, "kropp: feil");
@@ -63,8 +64,8 @@ static void Ferdighet()
 	KREV(FraEvne(80) == 0 && FraEvne(100) == 0 && FraEvne(150) == 5000 && FraEvne(200) == TAK && FraEvne(999) == TAK, "evne: feil overgang");
 	Person g = FraFigur("bo", "Bo"); SettEvner(g, {100, 200, 100, 137, 80, 100, 100}); for (int f = 1; f < FAG; ++f) KREV(g.ferdighet[f] == (f == 1 ? 10000 : f == 3 ? 3700 : 0) && g.topp[f] == g.ferdighet[f], "evne: gamle lagringer");
 	{ Person u; SettEvner(u, {100, 137}); KREV(Egnet(u, Fag::Hogg) == 137, "evne: en uten trekk skal ha samme fart som før"); }
-	Person p; int sist = 0, mester = 0, forrige = 1 << 20; for (int i = 0; i < 2000; ++i) { mester += Ov(p, Fag::Gruve, 7); const int d = p.ferdighet[2] - sist; KREV(d >= 0 && d <= forrige && p.ferdighet[2] <= TAK, "øvelse: skal øke mindre og mindre"); forrige = d; sist = p.ferdighet[2]; }
-	KREV(mester == 1 && p.ferdighet[2] == TAK && p.historie.size() == 1 && Tekst(p.historie[0]) == "Mastered Mining", "øvelse: mester skal meldes én gang"); KREV(!Ov(p, Fag::Ingen, 1) && !Ov(p, Fag::Antall, 1), "øvelse: ikke noe fag");
+	Person p; int sist = 0, mester = 0, forrige = 1 << 20; for (int i = 0; i < 2000; ++i) { mester += Ov(p, Fag::Gruve, 7) == Nytt::Mester; const int d = p.ferdighet[2] - sist; KREV(d >= 0 && d <= forrige && p.ferdighet[2] <= TAK, "øvelse: skal øke mindre og mindre"); forrige = d; sist = p.ferdighet[2]; }
+	KREV(mester == 1 && p.ferdighet[2] == TAK && p.historie.size() == 1 && Tekst(p.historie[0]) == "Mastered Mining", "øvelse: mester skal meldes én gang"); KREV(Ov(p, Fag::Ingen, 1) == Nytt::Ingen && Ov(p, Fag::Antall, 1) == Nytt::Ingen, "øvelse: ikke noe fag");
 	const int d = Dager(Person(), Fag::Hogg, MESTER), kjapp = Dager(Med(Akse::Laere, 1), Fag::Hogg, MESTER), sein = Dager(Med(Akse::Laere, -1), Fag::Hogg, MESTER);
 	printf("Fra nybegynner til mester: %d dager, nysgjerrig %d, stødig %d. Et år er %d\n", d, kjapp, sein, AAR); KREV(kjapp < d && d < sein, "lære: trekket skal merkes"); KREV(d >= AAR / 3 && sein <= AAR * 3 / 2, "lære: mester tar for kort eller lang tid");
 
@@ -74,7 +75,7 @@ static void Ferdighet()
 		NyDag(q, 1); KREV(q.ferdighet[1] == 8030 - (l < 0 ? 0 : l ? 2 : 1) * GLEMMER, "glemme: feil fart"); for (int i = 0; i < 500; ++i) NyDag(q, 1); KREV(q.ferdighet[1] == (l < 0 ? 8030 : 5621), "glemme: skal bare falle litt"); KREV(q.topp[1] == 8030, "glemme: det beste huskes");
 		Person r; r.ferdighet[1] = r.topp[1] = 5621; r.trekk[int(Akse::Laere)] = l; if (l >= 0) { Ov(q, Fag::Hogg, 1); Ov(r, Fag::Hogg, 1); KREV(q.ferdighet[1] > r.ferdighet[1] && q.hvile[1] == 0, "glemme: det kommer fortere tilbake"); }
 	}
-	Person m; m.ferdighet[1] = m.topp[1] = MESTER; for (int i = 0; i < 100; ++i) NyDag(m, 1); bool igjen = false; for (int i = 0; i < 500; ++i) igjen |= Ov(m, Fag::Hogg, 1); KREV(!igjen && m.ferdighet[1] >= MESTER, "mester: blir det bare én gang");
+	Person m; m.ferdighet[1] = m.topp[1] = MESTER; for (int i = 0; i < 100; ++i) NyDag(m, 1); bool igjen = false; for (int i = 0; i < 500; ++i) igjen |= Ov(m, Fag::Hogg, 1) != Nytt::Ingen; KREV(!igjen && m.ferdighet[1] >= MESTER, "mester: blir det bare én gang");
 	const char* n[] = {"Beginner", "Apprentice", "Skilled", "Expert", "Master"}; const int g2[] = {0, 1500, 4000, 6500, 9000}; for (int i = 0; i < 5; ++i) KREV(std::string(Nivaa(g2[i])) == n[i] && (!i || std::string(Nivaa(g2[i] - 1)) == n[i - 1]), "nivå: feil navn");
 }
 
@@ -85,11 +86,12 @@ static void Humoret()
 	int a = 0, b = 0; const Person p; Tilstand t; t.mett = 5000; t.seng = true; t.fag = Fag::Hogg;
 	KREV(Humor({}) == 50 && Humor({{-90, ""}}) == 0 && Humor({{90, ""}}) == 100, "humør: grenser");
 	const auto bedre = [&](const char* tekst, bool opp, auto endre) { Person q = p; Tilstand u = t; endre(q, u); int n = 0; const auto g = Grunner(q, u); KREV(Fins(g, tekst, n) && (n > 0) == opp && (Humor(g) > Humor(Grunner(p, t))) == opp, std::string("humør: ") + tekst); };
-	bedre("Well fed", true, [](Person&, Tilstand& u) { u.mett = 9000; }); bedre("Hungry", false, [](Person&, Tilstand& u) { u.mett = 3000; }); bedre("Starving", false, [](Person&, Tilstand& u) { u.mett = 0; });
+	bedre("Well fed", true, [](Person&, Tilstand& u) { u.mett = tall::METT * 9 / 10; }); bedre("Hungry", false, [](Person&, Tilstand& u) { u.mett = tall::SULT_SPISER - 500; }); bedre("Starving", false, [](Person&, Tilstand& u) { u.mett = 0; });
 	bedre("Freezing at night", false, [](Person&, Tilstand& u) { u.kald = u.vinter = true; }); bedre("Warm in winter", true, [](Person&, Tilstand& u) { u.vinter = true; }); bedre("Has a home", true, [](Person&, Tilstand& u) { u.eget = true; }); bedre("Sleeps outside", false, [](Person&, Tilstand& u) { u.seng = false; });
 	bedre("In love", true, [](Person&, Tilstand& u) { u.partner = true; }); bedre("Proud parent", true, [](Person&, Tilstand& u) { u.barn = 2; }); bedre("Has a good friend", true, [](Person& q, Tilstand&) { Kjenner(q, 4, 50); }); bedre("Has good friends", true, [](Person& q, Tilstand&) { for (int i : {4, 5, 6}) Kjenner(q, i, 50); }); bedre("Has a rival here", false, [](Person& q, Tilstand&) { Kjenner(q, 4, -50); });
 	bedre("Likes the work", true, [](Person& q, Tilstand&) { q.liker[0] = 1; }); bedre("Dislikes the work", false, [](Person& q, Tilstand&) { q.misliker = 1; }); bedre("Proud of the craft", true, [](Person& q, Tilstand&) { q.ferdighet[1] = MESTER; }); bedre("Misses Bo", false, [](Person& q, Tilstand&) { Kjenner(q, 7, 50); Dro(q, 7, "Bo", Baand::Ingen, 1); });
 	bedre("Mourns Bo", false, [](Person& q, Tilstand&) { Dode(q, 7, "Bo", Baand::Familie, Dodsfall::Sult, 1); }); bedre("Feels weak", false, [](Person& q, Tilstand&) { q.helse = 30; }); bedre("Feels unwell", false, [](Person& q, Tilstand&) { q.helse = 60; });
+	bedre("Good company at work", true, [](Person&, Tilstand& u) { u.pratsomme = 1; }); bedre("Lonely at work", false, [](Person& q, Tilstand& u) { q.trekk[int(Akse::Selskap)] = 1; u.kolleger = 0; }); bedre("Feels unnoticed", false, [](Person& q, Tilstand&) { q.overset = true; }); bedre("Has lost heart", false, [](Person& q, Tilstand& u) { q.motlosFra = u.dag; });
 	bedre("Longs for a friend", false, [](Person& q, Tilstand&) { q.trekk[int(Akse::Selskap)] = 1; }); bedre("Nothing useful to do", false, [](Person& q, Tilstand& u) { q.trekk[0] = 1; u.fag = Fag::Ingen; }); bedre("Enjoys the free time", true, [](Person& q, Tilstand& u) { q.trekk[0] = -1; u.fag = Fag::Ingen; });
 	t.kald = true; Fins(Grunner(p, t), "Freezing at night", a); Fins(Grunner(Med(Akse::Ute, 1), t), "Freezing at night", b); KREV(b > a, "humør: friluftsfolk tåler kulde bedre"); Fins(Grunner(Med(Akse::Flid, -1), t), "Freezing at night", b); KREV(b > a, "humør: den bedagelige tar det med ro");
 	t.kald = false; t.eget = true; Fins(Grunner(p, t), "Has a home", a); Fins(Grunner(Med(Akse::Ute, -1), t), "Has a home", b); KREV(b > a, "humør: den hjemmekjære er gladest i huset");
@@ -139,7 +141,7 @@ static void Trusler()
 	const auto dager = [](Person p, bool venner) { int sist = 0, hat = 0, d = 1; if (venner) { Kjenner(p, 5, 50); Kjenner(p, 6, 50); } for (; d < 200; ++d) { if (d % 2) Endre(p, 2, "Bo", -40, Aarsak::Mat, d); NyDag(p, d); const int n = int(Trusselen(p, 2, 10)); KREV(n - sist <= 1 && n >= sist, "trussel: et trinn ble hoppet over"); if (n == 2 && !hat) hat = d; sist = n; if (n == 3) { KREV(d - hat >= 2, "trussel: for kort varsel"); bool sett = false; for (const Minne& m : p.historie) sett |= m.slag == Minne::Fiende; KREV(sett, "trussel: forhistorien mangler"); break; } } return d; };
 	const int vanlig = dager(Person(), false), forsiktig = dager(Med(Akse::Mot, -1), false), venner = dager(Person(), true); printf("Uten at noen griper inn tar det %d dager fra det første vonde til et fiendskap er farlig, %d for en forsiktig og %d for en med venner\n", vanlig, forsiktig, venner);
 	KREV(vanlig >= FARE_DAGER && forsiktig > vanlig && venner > vanlig, "trussel: venner og et rolig sinn skal holde igjen");
-	Person p; for (int d = 1; d <= 30; ++d) { Endre(p, 2, "Bo", -40, Aarsak::Svik, d); NyDag(p, d); } KREV(Trusselen(p, 2, 10) == Trussel::Fare && Trusselen(p, 2, 40) == Trussel::Hat, "trussel: bedre humør skal avverge"); Endre(p, 2, "Bo", 15, Aarsak::Hjelp, 31); KREV(Trusselen(p, 2, 10) == Trussel::Hat, "trussel: hjelp skal avverge"); Endre(p, 2, "Bo", 60, Aarsak::Hjelp, 31); KREV(Trusselen(p, 2, 0) == Trussel::Ingen && Trusselen(p, 3, 0) == Trussel::Ingen, "trussel: forsont");
+	Person p; for (int d = 1; d <= 30; ++d) { Endre(p, 2, "Bo", -40, Aarsak::Svik, d); NyDag(p, d); } KREV(Trusselen(p, 2, 10) == Trussel::Fare && Trusselen(p, 2, FARE_HUMOR + FARE_GAMMEL) == Trussel::Hat, "trussel: bedre humør skal avverge"); Endre(p, 2, "Bo", 20, Aarsak::Hjelp, 31); KREV(Trusselen(p, 2, 10) == Trussel::Hat, "trussel: hjelp skal avverge"); Endre(p, 2, "Bo", 60, Aarsak::Hjelp, 31); KREV(Trusselen(p, 2, 0) == Trussel::Ingen && Trusselen(p, 3, 0) == Trussel::Ingen, "trussel: forsont");
 
 	// tjue år i vanlige bygder, også med elendig humør: krangler alene skal aldri gjøre noen farlige
 	int fare = 0, fiender = 0, folk = 0;
@@ -175,6 +177,37 @@ static void Barna()
 	std::set<std::string> gamle; for (const char* navn : {"Pip", "Tilde", "Odd", "Nia", "Hazel", "Ash"}) { const Person k = FraFigur("barn0", navn); KREV(Antall(k) >= 2 && Antall(k) <= 3 && Smaken(k), "barn: fra en gammel lagring"); std::string s; for (int t : k.trekk) s += char('1' + t); gamle.insert(s); } KREV(gamle.size() > 3, "barn: fra gamle lagringer skal være ulike");
 }
 
+// De ti godkjente idéene om vaner. Id-en i idébanken står ved hver
+static void Vaner()
+{
+	const auto Vane = [](Saer x) { Person p; p.saertrekk = x; return p; }; const auto naar = [](int k, bool ute = true, int venner = 0) { Sted s; s.klokke = k; s.ute = ute; s.venner = venner; return s; };
+	std::map<Saer, int> saer; int morgen = 0, talenter = 0; for (const auto& v : familie::Voksne()) { const Person p = FraFigur(v.figur, v.navn); ++saer[p.saertrekk]; morgen += p.rytme > 0; talenter += p.talent > 0; KREV(std::abs(p.rytme) == 1 && p.talent < FAG_NAA && (!p.talent || p.talent != p.liker[0]) && !p.talentKjent, std::string(v.figur) + ": rar rytme eller talent"); }
+	for (int i = 0; i < int(Saer::Antall); ++i) { KREV(saer[Saer(i)] >= 2, "vaner: for få har " + std::string(Saernavn(Saer(i)))); KREV(!i == !*Saernavn(Saer(i)) && !i == !*Saerhjelp(Saer(i)), "vaner: tekst"); } KREV(morgen >= 9 && morgen <= 15 && talenter >= 6 && talenter <= 18, "vaner: skjevt fordelt, " + std::to_string(morgen) + " morgenfugler og " + std::to_string(talenter) + " talenter");
+
+	// morgenfugl-eller-nattugle
+	Person m, n; n.rytme = -1; KREV(Fart(m, Fag::Hogg, naar(10), 50) > 100 && Fart(m, Fag::Hogg, naar(50), 50) == 100 && Fart(m, Fag::Hogg, naar(90), 50) < 100 && Fart(n, Fag::Hogg, naar(10), 50) < 100 && Fart(n, Fag::Hogg, naar(90), 50) > 100 && Fart(n, Fag::Vakt, naar(130), 50) > Fart(m, Fag::Vakt, naar(130), 50), "rytme: tidlig og sent");
+	int sum = 0; for (int k = 0; k <= 100; ++k) sum += Fart(m, Fag::Hogg, naar(k), 50) - 100; KREV(std::abs(sum) <= RYTME_FART, "rytme: skal jevne seg ut over dagen"); int sov = 0, sovUgle = 0, sovDag = 0, selskap = 0; for (uint32_t i = 0; i < 1000; ++i) { Sted s = naar(130); s.folk = 0; sov += Sovner(m, s, i); sovUgle += Sovner(n, s, i); s.folk = 1; selskap += Sovner(m, s, i); sovDag += Sovner(m, naar(60), i); } KREV(sov > 250 && sov < 450 && !sovUgle && !sovDag && selskap < sov, "rytme: nattevakt"); KREV(*Rytmenavn(1) && *Rytmenavn(-1) && *Rytmehjelp(1) && *Rytmehjelp(-1), "rytme: tekst");
+	// r5-005
+	KREV(Arbeidstid(Person()).start == 0 && Arbeidstid(Person()).slutt == NATT && Arbeidstid(Vane(Saer::Sein)).start == TIME && Arbeidstid(Vane(Saer::Sein)).slutt == NATT + TIME, "sein: like lang dag, bare senere");
+	// r1-007
+	const Person redd = Vane(Saer::Morkredd); KREV(!Tor(redd, naar(110)) && Tor(redd, naar(110, true, 1)) && Tor(redd, naar(110, false)) && Tor(redd, naar(90)) && Tor(Person(), naar(110)), "mørkredd: bare ute, etter solnedgang og uten en venn");
+	// r5-002
+	int rot = 0; for (uint32_t i = 0; i < 1000; ++i) { rot += !PaaPlass(Vane(Saer::Rotete), i); KREV(PaaPlass(Vane(Saer::Ryddig), i) && PaaPlass(Person(), i), "ryddig: alltid på plass"); } KREV(rot > 230 && rot < 370, "rotete: feil sjanse"); KREV(Gangfart(Vane(Saer::Rotete), Fag::Baer) > 100 && Gangfart(Vane(Saer::Ryddig), Fag::Baer) < 100 && Gangfart(Vane(Saer::Rotete), Fag::Hogg) == 100, "ryddig: farten");
+	// r2-009
+	Person h = Vane(Saer::StilleHelt); int d = 40; NyDag(h, d); KREV(!h.overset && Egnet(h, Fag::Hogg) > 100, "helt: jobber mer enn andre, og er ny når han kommer"); for (; d <= 40 + TAKK_DAGER; ++d) NyDag(h, d); KREV(!h.overset, "helt: for tidlig"); NyDag(h, d); KREV(h.overset && Egnet(h, Fag::Hogg) < 100, "helt: gir opp uten takk"); { Person v; Endre(h, 2, "B", 60, Aarsak::Ingen, d); Endre(v, 1, "A", 60, Aarsak::Ingen, d); uint32_t s = 0; while (Prat(h, 1, "A", 60, v, 2, "B", 60, d, s)) ++s; KREV(!h.overset && Egnet(h, Fag::Hogg) > 100, "helt: en prat med en venn hjelper"); } { Person v = Person(); NyDag(v, 1); NyDag(v, 900); KREV(!v.overset, "helt: gjelder ikke andre"); }
+	// r1-006
+	Person t; t.talent = int(Fag::Gruve); KREV(Egnet(t, Fag::Gruve) == 100 && Fart(t, Fag::Gruve, {}, 50) > 100 && Fart(t, Fag::Hogg, {}, 50) == 100, "talent: skal være skjult, men merkes"); int nytt = 0; for (int i = 0; i < 300; ++i) nytt += Ov(t, Fag::Gruve, 5) == Nytt::Talent; KREV(nytt == 1 && t.talentKjent && Tekst(t.historie[0]) == "Discovered a gift for Mining" && Egnet(t, Fag::Gruve) > Egnet([&] { Person x = t; x.talent = 0; return x; }(), Fag::Gruve), "talent: skal oppdages én gang"); KREV(Laerefart(t, Fag::Gruve) > 100 && Laerefart(t, Fag::Hogg) == 100, "talent: lærer fortere");
+	// r4-013
+	const Person g = Vane(Saer::Gavmild); const int mett = tall::METT, tom = 0; KREV(DelerMat(g, mett, Forhold::Bekjent, tom) && !DelerMat(g, mett, Forhold::Uvenn, tom) && !DelerMat(g, tom, Forhold::Venn, tom) && !DelerMat(g, mett, Forhold::Venn, mett) && !DelerMat(Person(), mett, Forhold::Venn, tom), "gavmild: bare til en som sulter, og ikke når man er sulten selv");
+	{ Person a = g, b, c; Delte(a, 1, "A", b, 2, "B", 3); KREV(b.kjente[1].tall == 20 && b.kjente[1].aarsak == Aarsak::Hjelp && a.takk == 3, "gavmild: mottakeren husker det"); KREV(!SaaDeling(c, 1), "gavmild: bare venner lærer"); Endre(c, 1, "A", 60, Aarsak::Ingen, 1); KREV(SaaDeling(c, 1) && !SaaDeling(c, 1) && DelerMat(c, mett, Forhold::Bekjent, tom), "gavmild: vennen deler også"); }
+	// r4-025
+	{ Person b; Tilstand s; s.mett = 0; NyHelse(b, s, 5); KREV(Matlyst(b) == 100, "sparsom: én dag er ikke nok"); NyHelse(b, s, 5); KREV(Matlyst(b) == 100 - SPARER, "sparsom: harde år setter spor"); Person v; for (int i = 0; i < 9; ++i) NyHelse(v, s, 40); KREV(Matlyst(v) == 100, "sparsom: bare den som var barn"); }
+	// r3-010
+	{ int bedre = 0, verre = 0; for (uint32_t i = 0; i < 2000; ++i) { Person a = Med(Akse::Flid, -1); if (StorHendelse(a, 9, i)) { const bool opp = T(a) > 0; ++(opp ? bedre : verre); KREV(a.historie.size() == 1 && opp == (Tekst(a.historie[0]) == "Turned over a new leaf") && opp == !a.motlosFra, "vending: feil"); KREV(!StorHendelse(a, 10, i), "vending: bare én gang"); } Person b; KREV(!StorHendelse(b, 9, i), "vending: bare den bedagelige"); } KREV(bedre > 550 && bedre < 850 && verre > 200 && verre < 400, "vending: feil sjanser"); }
+	// arv
+	{ const Person a = FraFigur("bo", "Bo"), b = FraFigur("rosa", "Rosa"), c = FraFigur("mira", "Mira"), e = FraFigur("sam", "Sam"); int gav = 0, rotet = 0, tidlig = 0, sent = 0, tal = 0; for (uint32_t i = 0; i < 4000; ++i) { const Person x = NyttBarn(a, b, "Pip", i), y = NyttBarn(c, e, "Nia", i); gav += x.saertrekk == Saer::Gavmild; rotet += y.saertrekk == Saer::Gavmild; tidlig += x.rytme > 0; sent += y.rytme > 0; tal += x.talent > 0; KREV(!x.talent || x.talent != x.liker[0], "arv: et talent for noe man alt liker best"); } KREV(gav > 5 * rotet && rotet > 0 && tidlig > 3000 && sent < 1000 && sent > 0 && tal > 1600 && tal < 3200, "arv: vaner og rytme følger familien"); }
+}
+
 static void Historie()
 {
 	Person p; Husk(p, Minne::Kom, 1); Vaar(p, 12, false); Vaar(p, 24, false); Vaar(p, 36, true); KREV(p.historie.size() == 3 && p.vintre == 3 && Tekst(p.historie[1]) == "Got through the first winter" && Tekst(p.historie[2]) == "Got through a hard winter", "historie: bare den første og de harde vintrene");
@@ -187,13 +220,13 @@ static void Historie()
 
 static void Lagring()
 {
-	Person p = NyttBarn(FraFigur("mira", "Mira"), FraFigur("tor", "Tor"), "Ash", 5), q; Person v = FraFigur("bo", "Bo"); for (int i = 0; i < 400; ++i) Ov(p, Fag::Gruve, i); for (int i = 0; i < 9; ++i) NyDag(p, 1); Husk(p, Minne::Fodt, 2); Prat(p, 1, "Ash", 50, v, 2, "Bo", 50, 9, 4); Dode(p, 3, "Tor", Baand::Familie, Dodsfall::Kulde, 11); Vaar(p, 12, true); Endre(p, 8, "Liv", -90, Aarsak::Sjalusi, 9); Endre(p, 9, "Una", 90, Aarsak::Hjelp, 9); p.helse = 63; p.kjente[8].hat = 7;
+	Person p = NyttBarn(FraFigur("mira", "Mira"), FraFigur("tor", "Tor"), "Ash", 5), q; Person v = FraFigur("bo", "Bo"); for (int i = 0; i < 400; ++i) Ov(p, Fag::Gruve, i); for (int i = 0; i < 9; ++i) NyDag(p, 1); Husk(p, Minne::Fodt, 2); Prat(p, 1, "Ash", 50, v, 2, "Bo", 50, 9, 4); Dode(p, 3, "Tor", Baand::Familie, Dodsfall::Kulde, 11); Vaar(p, 12, true); Endre(p, 8, "Liv", -90, Aarsak::Sjalusi, 9); Endre(p, 9, "Una", 90, Aarsak::Hjelp, 9); p.helse = 63; p.kjente[8].hat = 7; p.saertrekk = Saer::StilleHelt; p.rytme = -1; p.talent = 3; p.talentKjent = p.overset = p.deler = true; p.takk = 5; p.sultetBarn = 6; p.motlosFra = 7;
 	const std::string s = Ut(p); std::istringstream i(s + "slutt"); std::string rest; KREV(Les(i, q) && q == p && Ut(q) == s && (i >> rest) && rest == "slutt", "lagring: noe ble borte"); for (int k = 0; k < 50; ++k) { Ov(p, Fag::Hogg, k); Ov(q, Fag::Hogg, k); NyDag(p, 1); NyDag(q, 1); } KREV(Ut(p) == Ut(q), "lagring: går annerledes etterpå");
 	const auto feiler = [](const std::string& t) { std::istringstream x(t); Person r; r.vintre = 77; return !Les(x, r) && r.vintre == 77; };
 	for (size_t n = 0; n + 1 < s.size(); ++n) if (s[n] == ' ') KREV(feiler(s.substr(0, n)), "lagring: en avkuttet fil skal avvises");
 	KREV(feiler("x") && feiler("6 5 0 0 0 0 0 1 2 3 15 "), "lagring: tull skal avvises");
 	// en fil fra før de siste fagene kom
-	std::ostringstream o; o << "6 1 0 0 0 0 -1 1 2 3 7 "; for (int f = 0; f < 7; ++f) o << f * 100 << ' ' << f * 100 << " 0 "; o << "5 88 0 0 0 - 0 0 0 "; std::istringstream g(o.str()); KREV(Les(g, q) && q.ferdighet[6] == 600 && q.ferdighet[7] == 0 && q.tapNavn.empty(), "lagring: færre fag");
+	std::ostringstream o; o << "6 1 0 0 0 0 -1 1 2 3 7 "; for (int f = 0; f < 7; ++f) o << f * 100 << ' ' << f * 100 << " 0 "; o << "2 -1 0 0 0 0 0 0 0 5 88 0 0 0 - 0 0 0 "; std::istringstream g(o.str()); KREV(Les(g, q) && q.ferdighet[6] == 600 && q.ferdighet[7] == 0 && q.tapNavn.empty(), "lagring: færre fag");
 }
 
 // Seks voksne i et år: to på jordet, og én på fiske, hogst, stein og bygging. Hvor mye mer gjør de når de er plassert best mulig enn når de er plassert verst?
@@ -215,21 +248,24 @@ static double Aaret(std::vector<Person> l, const std::vector<int>& hvor)
 static void Plassering()
 {
 	uint32_t r = 5; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 8) % uint32_t(n)); };
-	std::vector<double> best, vanlig; const int fag[] = {4, 4, 3, 1, 2, 5};
+	std::vector<double> best, vanlig; int flaks = 0; const int fag[] = {4, 4, 3, 1, 2, 5};
 	for (int lag = 0; lag < 300; ++lag)
 	{
 		std::vector<Person> alle, l; for (const auto& v : familie::Voksne()) alle.push_back(FraFigur(v.figur, v.navn)); for (int i = 0; i < 6; ++i) { const int k = slump(int(alle.size())); l.push_back(alle[size_t(k)]); alle.erase(alle.begin() + k); }
 		std::vector<int> o = {0, 1, 2, 3, 4, 5}, g, d; int hoy = -1, lav = 1 << 30; do { int s = 0; for (int i = 0; i < 6; ++i) s += Egnet(l[size_t(o[size_t(i)])], Fag(fag[i])); if (s > hoy) { hoy = s; g = o; } if (s < lav) { lav = s; d = o; } } while (std::next_permutation(o.begin(), o.end()));
 		for (int i = 5; i > 0; --i) std::swap(o[size_t(i)], o[size_t(slump(i + 1))]);
-		const double G = Aaret(l, g), D = Aaret(l, d), V = Aaret(l, o); best.push_back(100 * (G / D - 1)); vanlig.push_back(100 * (G / V - 1)); KREV(G > D && G >= V * 0.99, "plassering: Egnet peker ut feil folk");
+		const double G = Aaret(l, g), D = Aaret(l, d), V = Aaret(l, o); best.push_back(100 * (G / D - 1)); vanlig.push_back(100 * (G / V - 1)); KREV(G > D, "plassering: Egnet peker ut feil folk"); flaks += G < V * 0.99;
+		// uten skjulte talenter skal Egnet alltid treffe. Et talent ingen har oppdaget, kan den ikke vite om
+		for (Person& p : l) p.talent = 0;
+		KREV(Aaret(l, g) >= Aaret(l, o) * 0.99, "plassering: Egnet peker ut feil folk, også uten talenter");
 	}
 	std::sort(best.begin(), best.end()); std::sort(vanlig.begin(), vanlig.end()); const double m = best[150];
 	printf("Et godt plassert lag gjør %.0f %% mer enn et dårlig i det første året (fra %.0f til %.0f), og %.0f %% mer enn et tilfeldig\n", m, best[15], best[284], vanlig[150]);
-	KREV(m >= 15 && m <= 30, "plassering: skal være verdt 15 til 30 prosent"); KREV(best[15] >= 12 && best[284] <= 35, "plassering: for stor forskjell mellom lagene");
+	KREV(flaks <= 9, "plassering: skjulte talenter slår Egnet for ofte, " + std::to_string(flaks)); KREV(m >= 15 && m <= 30, "plassering: skal være verdt 15 til 30 prosent"); KREV(best[15] >= 12 && best[284] <= 35, "plassering: for stor forskjell mellom lagene");
 }
 
 int main()
 {
-	Voksne(); Trekk(); Ferdighet(); Humoret(); Forholdene(); Trusler(); Helse(); Barna(); Historie(); Lagring(); Plassering();
+	Voksne(); Trekk(); Ferdighet(); Humoret(); Forholdene(); Trusler(); Helse(); Barna(); Vaner(); Historie(); Lagring(); Plassering();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

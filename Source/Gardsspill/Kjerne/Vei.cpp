@@ -11,15 +11,18 @@ namespace gard
 {
 static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
 static const int UENDELIG = 1 << 29;
-static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Hus || s == Slag::Baal; }
 
 // ------------------------------------------------ tingene på kartet
 void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { endret.erase(endret.begin(), endret.begin() + 2000); endretNr += 2000; } endret.push_back({t.id, fra, til, t.x, t.y}); }
 
 void Bygd::Oppdater()
 {
-	const size_t n = size_t(B) * H; sperret = vann; sperret.resize(n); oppslag.assign(n, 0); dekket.assign(n, 0); for (auto& l : etter) l.clear();
-	avst.assign(n, UENDELIG); rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true;
+	// utenfor radene med land er alt stengt og tomt fra før
+	const size_t n = size_t(B) * H; if (sperret.size() != n) { sperret.assign(n, 1); oppslag.assign(n, 0); dekket.assign(n, 0); avst.assign(n, UENDELIG); rort.clear(); }
+	for (size_t r = size_t(rad0) * B; r < size_t(rad1) * B; ++r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = dekket[r] = 0; }
+	for (auto& l : etter) l.clear();
+	for (const int r : rort) avst[r] = UENDELIG;
+	rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true;
 	for (auto& [id, t] : ting)
 	{
 		Merk(t);
@@ -47,7 +50,7 @@ void Bygd::TaBort(int id)
 {
 	const auto i = ting.find(id); if (i == ting.end()) return;
 	const Ting t = i->second; ting.erase(i); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
-	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r]) { sperret[r] = 0; Aapnet(r); } }
+	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 
 void Bygd::Byttet(const Ting& t, Slag fra)
@@ -56,7 +59,7 @@ void Bygd::Byttet(const Ting& t, Slag fra)
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x)
 	{
 		const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; }
-		const uint8_t ny = vann[r] || Hindrer(t.slag); if (ny == (sperret[r] != 0)) continue;
+		const uint8_t ny = vann[r] || !kjent[r] || Hindrer(t.slag); if (ny == (sperret[r] != 0)) continue;
 		sperret[r] = ny; if (ny) stengt = true; else Aapnet(r);
 	}
 	if (stengt) Stengt(t);
@@ -70,8 +73,8 @@ int Bygd::Omraade(int r) const
 	if (sperret[r]) return -1;
 	if (omrFeil)
 	{
-		omrFeil = false; omr.assign(size_t(B) * H, -1); omrFar.clear(); std::vector<int> ko;
-		for (int s = 0; s < B * H; ++s)
+		omrFeil = false; omr.resize(size_t(B) * H, -1); std::fill(omr.begin() + size_t(rad0) * B, omr.begin() + size_t(rad1) * B, -1); omrFar.clear(); std::vector<int> ko;
+		for (int s = rad0 * B; s < rad1 * B; ++s)
 		{
 			if (sperret[s] || omr[s] >= 0) continue;
 			const int nr = int(omrFar.size()); omrFar.push_back(nr); omr[s] = nr; ko.assign(1, s);

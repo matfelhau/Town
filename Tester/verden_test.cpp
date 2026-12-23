@@ -88,16 +88,50 @@ static void Lagring()
 	static const char* DAL = "GARD4 12 8 2300 7 76067969 0 -2 3 24 0 0 0 18 0 30 4 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 3 1 8 6 4 1 1 0 0 0 0 0 0 0 0 7 0 2 4 1 1 3 2 24 0 16 26 0 0 0 0 7 0 4 2 8 6 1 1 0 0 0 0 40 0 0 0 7 0 2 Ned 5 4 3 4 3 0 7 1 4 5 0 -1 0 -1 4800 5 2305 2 0 0 -1 -1 -1 0 0 0 2 189 -1 100 102 100 100 150 100 100 0 0 0 ned 0 0 0 25 -1 -1 -1 0 0 0 Rosa 6 10 5 10 5 0 5 3 5 5 0 2 2 -1 4800 5 2233 0 1 3 -1 70 2 2 11639 1 0 0 -1 100 100 100 143 100 100 100 0 0 0 rosa 1 0 0 25 -1 -1 -1 0 0 0 SLUTT"; // laget av koden slik den var før det store kartet
 	Bygd g; KREV(g.Last(DAL), "lagring: GARD4 skal kunne lastes"); if (feil) return;
 	KREV(g.folk.size() == 2 && g.maalnr == 3 && g.biom.size() == 96 && std::count(g.biom.begin(), g.biom.end(), uint8_t(Biom::Skog)) == 96 && std::count(g.vad.begin(), g.vad.end(), 1) == 0, "lagring: en gammel bygd skal være ren skog");
-	KREV(g.tikk == 2300 && g.folk[0].navn == "Ned" && g.folk[0].evne[int(Jobb::Hogg)] == 102 && g.folk[1].sult == 4800 && g.folk[1].plan.igjen == 11639 && g.folk[1].alder == 25 && g.Antall(VED) == 24 && g.Antall(KAAL) == 26 && g.Antall(FISK) == 16, "lagring: den gamle bygda ble endret");
+	KREV(g.Dag() == 2 && g.tikk % DOGN == 500 * NATT / 1400 && g.folk[0].navn == "Ned" && g.folk[0].evne[int(Jobb::Hogg)] == 102 && g.folk[1].sult == 2 * 4800 && g.folk[1].plan.igjen == 11639 && g.folk[1].alder == 25 && g.Antall(VED) == 24 && g.Antall(KAAL) == 26 && g.Antall(FISK) == 16, "lagring: den gamle bygda ble endret");
 	const int fisk = int(g.laget[FISK]); for (int i = 0; i < 3000; ++i) g.Tikk(); KREV(g.laget[FISK] > fisk && g.folk.size() == 2, "lagring: den gamle bygda lever ikke videre");
-	KREV(g.Lagre().compare(0, 6, "GARD6 ") == 0, "lagring: feil merke");
+	KREV(g.Lagre().compare(0, 6, "GARD9 ") == 0, "lagring: feil merke");
 	Bygd v, k; v.NyVerden(2); const std::string s = v.Lagre(); KREV(!k.Last(s.substr(0, s.size() / 2)), "lagring: halv fil skal avvises");
-	v.biom[5] = 2 * BIOMER; KREV(!k.Last(v.Lagre()), "lagring: et biom som ikke finnes, skal avvises"); KREV(k.BiomPaa(-1, 0) == Biom::Skog && k.BiomPaa(0, 9999) == Biom::Skog, "utenfor kartet skal telle som skog");
+	v.biom[5] = ALLE_BIOMER; KREV(!k.Last(v.Lagre()), "lagring: et biom som ikke finnes, skal avvises"); KREV(k.BiomPaa(-1, 0) == Biom::Skog && k.BiomPaa(0, 9999) == Biom::Skog, "utenfor kartet skal telle som skog");
+}
+
+// Hvor mange som står for tett: berg side ved side, og trær eller spirer oppå, like ved eller foran et berg
+static int Tett(const Bygd& g)
+{
+	const auto er = [&](int x, int y, Slag s) { const Ting* t = g.Paa(x, y); return t && t->slag == s; }; int n = 0;
+	for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) { n += er(t.x + 1, t.y, Slag::Berg) + er(t.x, t.y + 1, Slag::Berg); for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) n += er(t.x + a, t.y + b, Slag::Tre) + er(t.x + a, t.y + b, Slag::Spire); }
+	return n;
+}
+
+// Trær og stein er tegnet større enn ruten sin, og skal ha luft i nye daler. Gamle bygder ryddes når de lastes, uten at noe spilleren har, blir borte
+static void Luft()
+{
+	for (uint32_t fro = 0; fro < 300; ++fro)
+	{
+		const std::string hvor = "luft i dal " + std::to_string(fro); Bygd g; g.NyDal(fro); int berg = 0, traer = 0; for (auto& [id, t] : g.ting) { berg += t.slag == Slag::Berg; traer += t.slag == Slag::Tre; }
+		KREV(Tett(g) == 0, hvor + ": " + std::to_string(Tett(g)) + " trær og berg står for tett"); KREV(berg >= 10 && traer >= 300, hvor + ": bare " + std::to_string(berg) + " berg og " + std::to_string(traer) + " trær");
+	}
+	for (uint32_t fro = 0; fro < 40; ++fro)
+	{
+		const std::string hvor = "gammel, tett bygd " + std::to_string(fro); Bygd g; g.NyDal(fro); uint32_t r = fro * 4711u + 3; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); };
+		for (int i = 0; i < 3; ++i) g.Bygg(i ? Slag::Hus : Slag::Lager, g.folk[0].x - 4 + 5 * i, g.folk[0].y + 4); for (auto& f : g.folk) g.GiJobb(f.id, Jobb(1 + slump(6)));
+		for (int i = 0; i < DOGN; ++i) g.Tikk(); // så noen er midt i arbeidet
+		for (int i = 0; i < 400; ++i) { const int x = slump(g.B), y = slump(g.H); bool folk = false; for (auto& f : g.folk) folk |= (f.x == x && f.y == y) || (f.tx == x && f.ty == y); if (g.Fri(x, y) && !g.Paa(x, y) && !folk) g.NyTing(i % 3 ? Slag::Berg : Slag::Tre, x, y); }
+		for (auto& f : g.folk) { f.plan = Plan(); f.bane.clear(); } for (int i = 0; i < 300; ++i) g.Tikk();
+		std::string gammel = g.Lagre(); { Bygd k; KREV(k.Last(gammel) && k.Lagre() == gammel, hvor + ": en ny lagring skal lastes urørt"); }
+		const size_t merke = gammel.rfind("LUFT "); KREV(merke != std::string::npos, hvor + ": lagringen mangler merke"); if (merke != std::string::npos) gammel.erase(merke, 5); // slik så lagringene ut før
+		Bygd n; KREV(Tett(g) > 0 && n.Last(gammel), hvor + ": kunne ikke lastes"); KREV(Tett(n) == 0, hvor + ": " + std::to_string(Tett(n)) + " står fortsatt for tett");
+		long long foer = 0, etter = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) foer += t.mengde; for (auto& [id, t] : n.ting) if (t.slag == Slag::Berg) etter += t.mengde; KREV(foer == etter, hvor + ": stein i bergene ble borte");
+		bool likt = n.folk.size() == g.folk.size(); for (auto& [id, t] : g.ting) if (t.slag != Slag::Berg && t.slag != Slag::Tre && t.slag != Slag::Spire) { const auto i = n.ting.find(id); likt &= i != n.ting.end() && i->second.slag == t.slag && i->second.x == t.x && i->second.y == t.y && std::equal(t.varer, t.varer + VARER, i->second.varer); }
+		KREV(likt, hvor + ": noe spilleren har, ble endret"); for (int v = 0; v < VARER; ++v) KREV(n.Antall(Vare(v)) == g.Antall(Vare(v)) && n.laget[v] == g.laget[v] && n.brukt[v] == g.brukt[v], hvor + ": varer ble borte");
+		Bygd to; const std::string s = n.Lagre(); KREV(to.Last(s) && to.Lagre() == s, hvor + ": ryddes to ganger"); for (int i = 0; i < 2000; ++i) { n.Tikk(); to.Tikk(); } KREV(n.Lagre() == to.Lagre(), hvor + ": går annerledes etter lasting"); Rutene(n, hvor);
+		for (int v = 0; v < VARER; ++v) { long long finnes = 0; for (auto& [id, t] : n.ting) finnes += t.varer[v]; for (auto& f : n.folk) if (f.vare == v) finnes += f.antall; KREV(finnes == n.laget[v] - n.brukt[v], hvor + ": regnskapet stemmer ikke"); }
+	}
 }
 
 int main()
 {
-	Apning(); Lagring(); printf("Enkeltprøver ferdige\n");
+	Apning(); Lagring(); Luft(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 72;) { if (k < 12) Rot(uint32_t(k + 1), true); else if (k < 32) Rot(uint32_t(k), false); else Ny(uint32_t(k - 31)); } });
 	for (auto& q : t) q.join();
 	{ // bare til opplysning, for tiden avhenger av maskinen
