@@ -19,14 +19,14 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
 | **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | klokka på skjermen og O3, PR 41 | balanseteamet |
 | **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | PR 41. Slås sammen samtidig med den | utvikler på PC-en |
-| **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | bygger på S2 | utvikler på PC-en |
+| **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | første utgave ferdig, PR 46. Logg, feilrapport og testbyer kommer | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
-| **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R7 | Claude i skyen (kart) |
+| **U2** | Utforsking og voksende verden i reglene | `utforsking` | ingenting | Claude i skyen (kart) |
 | **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
 | **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | R7 | optimaliseringsteamet, på PC-en |
-| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | ingenting. Fletter inn R7 før den slås sammen | Claude i skyen (regler) |
+| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | PR 44 i utkast. Venter på T1 | Claude i skyen (regler) |
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
@@ -35,7 +35,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
-| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, R7 og W1 | Claude i skyen (regler) |
+| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
@@ -54,12 +54,13 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
-| **U5** | Rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | ingenting | Claude i skyen (kart) |
+| **U5** | Rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | ferdig, PR 45 | Claude i skyen (kart) |
 | **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ferdig, PR 38 og 40 | Claude i skyen (figurer) |
-| **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | selvtestene på PC-en, PR 42 | optimaliseringsteamet, på PC-en |
-| **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | R7 | optimaliseringsteamet, på PC-en |
+| **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | ferdig, PR 42 | optimaliseringsteamet, på PC-en |
+| **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | ingenting | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
+| **R9** | Den tenkte spilleren prøver også det store kartet, og tallene settes for det | `spiller-paa-stort-kart` | T1 | balanseteamet |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -77,9 +78,9 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R7, T1, T2, L2, W1, U5, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** T1, R8, resten av T2, L2, W1, U2, C1 og C2.
 
-**Rekkefølgen i `Bygd.*`:** T1 og R7 først, så W1, A2, koblingen av F1, og til slutt U2. R7 går foran fordi alle de andre leter etter ting og veier med de samme funksjonene. W1 fortsetter i sin egen fil imens. På skjermen går R8 foran B4, A2 og W3.
+**Rekkefølgen i `Bygd.*`:** T1 først, så W1, R9, A2, koblingen av F1, og til slutt U2. U2 kan bygges i `Land.cpp` imens. På skjermen går R8 foran B4, A2 og W3.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -89,7 +90,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 | Filer | Eier |
 | --- | --- |
-| `Kjerne/Bygd.*` | R7, så W1, se rekkefølgen over. T1 endrer bare `Lagre` og `Last` |
+| `Kjerne/Bygd.*` | se rekkefølgen over |
 | `Kjerne/Vei.cpp` (ny) | R7 |
 | `Kjerne/Utseende.*`, `Kjerne/Drakt.*`, `Verktoy/deler.js`, `Content/Bilder/deler.bin`, `Tester/utseende_test.cpp` (nye), `Verktoy/figurer.js` | A1 |
 | `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U5 |
@@ -137,9 +138,15 @@ Målt av optimaliseringsteamet på PC-en med en prototype på 81 felt.
 - **Ingen løkke går over hele kartet.** Veifinningen søker utover fra personen og stopper ved målet. Jobbvalg bruker lister per slag. Gjelder også `Herfra`, `Stenger` og `NaermesteUte` fra R5, som R7 bytter til sammenhengende områder.
 - **R7** er bare regler: `Bygd.*`, `Vei.cpp`, og korte endringer i `Klang.*` og `Spill.*` der det trengs. Bygda skal bli lik på tallet før og etter.
 - **R8** er bare tegning, i `Verden.cpp` og `Pensel.*`. `Skjult()` skal ikke gå gjennom alle ting per person. Skygge regnes om bare rundt endrede trær, og trefigurer slås opp én gang. `Pensel` leser høyden på arket fra bildet i stedet for et fast tall, så arket kan bli høyere. Skriften skal fortsatt finnes gjennom linjene som begynner med # i `ark.txt`, for den flyttes ned når arket vokser.
+- R8 viser også hvorfor et hus ikke kan stå der: når `Hindring` sier at det stenger veien, skal rutene være røde og teksten «This would block the way» vises. I dag er rutene grønne.
 - **Mål:** under 8,3 ms per bilde nær og på vanlig avstand, 16,7 ms helt zoomet ut. Regler under 1 ms i snitt og 4 ms på det verste, med 81 felt og 30 folk.
 - **Nytt slag** i `Slag` må ligge før `Baal`, ellers må listene i `Alle(slag)` bli lengre.
 - **Til U2:** omtrent ett av 750 felt kan ikke nås til fots, og det må reglene tåle. Utvid områdene bare for det nye feltet. Lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
+
+### R9: veien til vann, og balansen på det store kartet
+I noen få daler sulter folk det første året fordi veien til vann er stengt av trær og stein. Balanseteamet har undersøkt det: 120 av 150 av de gamle, små dalene har ingen åpen vei til vann på dag 1. På det store kartet (`NyVerden`) har alle 150 det.
+- Vi retter ikke den gamle dalen, for den byttes ut. **B4 tar `NyVerden` i bruk for nye bygder, og det skal skje før folk kan dø i spillet** (koblingen av F1).
+- `spiller_test` spiller også på `NyVerden`, og tallene settes på nytt om det trengs.
 
 ### A1 og A2: utseende som arves, og klær
 Bestilt av Mathias 23. desember.

@@ -140,7 +140,7 @@ int Juks::Sett(Bygd& g, Slag s, int x, int y)
 		Ting t; t.slag = s; t.x = x; t.y = y; t.mengde = s == Slag::Berg ? 40 : 0; return g.SettInn(t);
 	}
 	const int id = g.Bygg(s, x, y); if (id < 0 || s == Slag::Aaker) return id;
-	Ting& t = g.ting.at(id); t.slag = t.blir; t.arbeid = 0; g.Byttet(t); return id;
+	Ting& t = g.ting.at(id); t.slag = t.blir; t.arbeid = 0; g.Byttet(t, Slag::Tomt); return id;
 }
 
 bool Juks::Rydd(Bygd& g, int x, int y)
@@ -159,7 +159,7 @@ int Juks::Ferdigstill(Bygd& g)
 	{
 		if (t.slag != Slag::Tomt) continue;
 		for (int v = 0; v < VARER; ++v) { g.brukt[v] += t.varer[v]; t.varer[v] = 0; }
-		t.slag = t.blir; t.arbeid = 0; g.Byttet(t); ++n;
+		t.slag = t.blir; t.arbeid = 0; g.Byttet(t, Slag::Tomt); ++n;
 		// de som var på vei med materialer, bærer dem til lageret i stedet
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
