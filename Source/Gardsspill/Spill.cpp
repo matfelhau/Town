@@ -57,6 +57,7 @@ void ASkog::BeginPlay()
 
 void ASkog::EndPlay(const EEndPlayReason::Type Grunn)
 {
+	if (Utvikler) Utvikler->Slutt();
 	Lagre();
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Lerret) V->RemoveViewportWidgetContent(Lerret.ToSharedRef());
 	Lerret.Reset(); Super::EndPlay(Grunn);
@@ -109,12 +110,13 @@ void ASkog::Oppdater(double Dt)
 	Tid += Dt; if (Start > 0.0) Start = FMath::Max(0.0, Start - Dt);
 	if (!bMeny && Start <= 0.0)
 	{
-		Rest += Dt * TIKK * Fart; int32 Vern = 0;
+		const FTidtaker T(Utvikler ? &Utvikler->Maaler : nullptr, EDel::Regler); Rest += Dt * TIKK * Fart; int32 Vern = 0;
 		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); }
 		if (Vern >= 200) Rest = 0.0;
 	}
 	if (Utvikler) Utvikler->Steg(Dt);
-	SeEtterEndringer(); LesHendelser(); StellMeldinger(Dt);
+	{ const FTidtaker T(Utvikler ? &Utvikler->Maaler : nullptr, EDel::Endringer); SeEtterEndringer(); }
+	LesHendelser(); StellMeldinger(Dt);
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); const bool bTid = Dagvist < Lagretdag || (Autodager && Dagvist - Lagretdag >= Autodager); if (bTid) Lagretdag = Dagvist; if (bTid && !Lagre()) Meld({TEXT("Could not save the town. Is the disk full?"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
@@ -316,6 +318,8 @@ void ASkog::Slipp()
 		if (bMeny) return;
 		if (const int32 J = JobbUnder(Mus); J >= 0) { const int32 Hvem = Valgt; if (Bygd.GiJobb(Hvem, Jobbvalg(J))) Kvitter(Hvem, Vis.FindOrAdd(Hvem).Sted); return; }
 		if (PanelUnder(Mus)) return;
+		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
+		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }
 		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
@@ -334,7 +338,7 @@ void ASkog::Slipp()
 	{
 		const FIntPoint Q = Byggested(DraSlag, Mus); bool bGikk = false;
 		if (DraSlag == Slag::Aaker) { for (int32 I = 0; I < 6; ++I) bGikk |= Bygd.Bygg(DraSlag, Q.X + I % 3, Q.Y + I / 3) >= 0; } else bGikk = Bygd.Bygg(DraSlag, Q.X, Q.Y) >= 0;
-		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); 
+		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); if (bGikk && Utvikler) Utvikler->Bygde(DraSlag);
 		// var det ikke plass, kan man prøve et annet sted. Holder man Shift, får man en ny av samme slag
 		const bool bFlere = bTest ? bTestshift : IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift); if (bFlere || (!bGikk && bBaerer)) { Dra = EDra::Bygg; bBaerer = true; }
 	}
