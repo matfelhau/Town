@@ -39,7 +39,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 	if (g.Natt()) return;
 	for (auto& f : g.folk)
 	{
-		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting) continue;
+		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn) continue; // barn leker
 		bool unngaar = false; for (auto [k, t] : f.unngaa) unngaar |= t > g.tikk; if (unngaar) continue;
 		const auto s = Naabart(g, f); auto ved = [&](const Ting& t, bool oppaa) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if (oppaa ? !(ix && iy) : ix == iy) continue; if (x >= 0 && y >= 0 && x < g.B && y < g.H && s[y * g.B + x]) return true; } return false; };
 		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += Bygd::Rom() - t.varer[v]; paaLager[v] += t.varer[v]; } }
