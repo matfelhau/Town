@@ -201,7 +201,7 @@ void ASkog::Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 I
 
 void ASkog::TegnVerden()
 {
-	constexpr int32 Kant = 8; Bobler.Reset(); P->Bakke(FVector2D(-Kant * R, -Kant * R), FVector2D((Bygd.B + 2 * Kant) * R, (Bygd.H + 2 * Kant) * R), [this](double X, double Y) { return Lys(X, Y); });
+	constexpr int32 Kant = KANT; Bobler.Reset(); P->Bakke(FVector2D(-Kant * R, -Kant * R), FVector2D((Bygd.B + 2 * Kant) * R, (Bygd.H + 2 * Kant) * R), [this](double X, double Y) { return Lys(X, Y); });
 	const FVector2D Halv = P->Vindu * 0.5 / FMath::Max(0.2, Zoom * P->Vindu.Y / FMath::Max(1.0, Vindu.Y)); const int32 X0 = FMath::Max(-Kant, FMath::FloorToInt((Kamera.X - Halv.X) / R) - 3), X1 = FMath::Min(Bygd.B + Kant - 1, FMath::CeilToInt((Kamera.X + Halv.X) / R) + 3), Y0 = FMath::Max(-Kant, FMath::FloorToInt((Kamera.Y - Halv.Y) / R) - 2), Y1 = FMath::Min(Bygd.H + Kant - 1, FMath::CeilToInt((Kamera.Y + Halv.Y) / R) + 5);
 	const auto Vann = [this](int32 X, int32 Y) { Y = FMath::Clamp(Y, 0, Bygd.H - 1); return X >= 0 && X < Bygd.B && Bygd.vann[Y * Bygd.B + X] != 0; };
 	// flate ting på bakken: jorder, solflekker som driver, og glitter i elven
@@ -284,10 +284,10 @@ void ASkog::TegnFlate()
 	const double B = P->Vindu.X / (P->Vindu.Y / 540.0); const FLinearColor Bunn = Farge(Morkt, 0.88f), Svak = Farge(0x8f9cc4);
 	for (int32 I = 0; I < 6; ++I) { const FLinearColor V(0.02f, 0.03f, 0.10f, 0.018f); const double D = 10.0 * (6 - I); P->Flate(FVector2D(0, 0), FVector2D(D, 540), V); P->Flate(FVector2D(B - D, 0), FVector2D(D, 540), V); P->Flate(FVector2D(0, 0), FVector2D(B, D * 0.7), V); P->Flate(FVector2D(0, 540 - D), FVector2D(B, D), V); }
 
-	// øverst til venstre: varene og målet i samme panel. Tallet blir gult når det ikke er plass til mer
+	// øverst til venstre: varene og målet i samme panel. Streken viser hvor fullt lageret er: grønn, gul over 60 prosent og rød når det nesten er fullt
 	int32 F = 0, T = 1; const FString Ml = Mal(F, T); const FString Antall = FString::Printf(TEXT("%d/%d"), FMath::Max(0, F), T); int32 Rom = 0; for (auto& [Id, Q] : Bygd.ting) if (Q.slag == Slag::Lager) Rom += Bygd::Rom();
 	const double Bredde = FMath::Max(200.0, Ml.IsEmpty() ? 0.0 : P->Bredde(Ml) + P->Bredde(Antall) + 34.0); P->Panel(FVector2D(MARG, MARG), Venstre = FVector2D(Bredde, Ml.IsEmpty() ? TOPP : TOPP + 26.0), Bunn, 2.0);
-	for (int32 V = 0; V < VARER; ++V) { const int32 N = Bygd.Antall(static_cast<Vare>(V)); const double X = MARG + 10.0 + V * 48.0; FStil S; S.Skala = FVector2D(0.8, 0.8); S.Tone.A = N ? 1.0f : 0.4f; P->Figur(Varefigur[V], FVector2D(X + 8.0, MARG + 18.5), S); P->Tekst(FString::FromInt(N), FVector2D(X + 21.0, MARG + 7.0), N > Rom - 4 ? Farge(Gull) : N ? FLinearColor::White : Svak); }
+	for (int32 V = 0; V < VARER; ++V) { const int32 N = Bygd.Antall(static_cast<Vare>(V)); const double X = MARG + 10.0 + V * 48.0; FStil S; S.Skala = FVector2D(0.8, 0.8); S.Tone.A = N ? 1.0f : 0.4f; P->Figur(Varefigur[V], FVector2D(X + 8.0, MARG + 18.5), S); P->Tekst(FString::FromInt(N), FVector2D(X + 21.0, MARG + 7.0), N ? FLinearColor::White : Svak); const double Fullt = Rom ? FMath::Min(1.0, static_cast<double>(N) / Rom) : 0.0; P->Flate(FVector2D(X, MARG + 20), FVector2D(38, 2), Farge(0x3a4a78)); P->Flate(FVector2D(X, MARG + 20), FVector2D(38.0 * Fullt, 2), Farge(Fullt > 0.9 ? Rodt : Fullt > 0.6 ? Gull : Gront)); }
 	if (!Ml.IsEmpty())
 	{
 		const double Y = MARG + TOPP; P->Flate(FVector2D(MARG + 10, Y), FVector2D(Bredde - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Ml, FVector2D(MARG + 10, Y + 5), Malpop > 0.0 ? Farge(0x8ff0b4) : Farge(Krem)); P->Tekst(Antall, FVector2D(MARG + Bredde - 10, Y + 5), Svak, 1.0, 1.0);

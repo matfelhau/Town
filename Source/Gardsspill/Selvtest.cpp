@@ -76,6 +76,14 @@ void ASkog::LagTest()
 	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([this] { Mus = (Verktoysted(2) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
 	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Steg.Add([this] { Zoommal = 1.0; Bildetid.Reset(); return true; }); Vent(2.5); Ta(TEXT("13_oversikt"));
+	// i alle fire hjørnene, langt ute og nær, skal utsnittet holde seg innenfor skogen
+	for (const double Z : {4.0, 1.0}) for (int32 I = 0; I < 4; ++I)
+	{
+		Steg.Add([this, Z, I] { Zoommal = Z; Kameramal = FVector2D(I % 2 ? 1e5 : -1e5, I / 2 ? 1e5 : -1e5); return Stegtid > 1.2; });
+		Steg.Add([this, Z, I] { const FVector2D A = TilVerden(FVector2D::ZeroVector), C = TilVerden(Vindu); Sjekk(*FString::Printf(TEXT("ingen svart kant i hjørne %d, zoom %.0f"), I, Z), A.X >= -KANT * R - 0.01 && A.Y >= -KANT * R - 0.01 && C.X <= (Bygd.B + KANT) * R + 0.01 && C.Y <= (Bygd.H + KANT) * R + 0.01); return true; });
+		if (Z == 1.0 && I % 3 == 0) Ta(I ? TEXT("15_hjorne_nede") : TEXT("14_hjorne_oppe"));
+	}
+	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, FMath::Max(0, 146 - T.varer[VED])); Bygd.GiVarer(Id, STEIN, FMath::Max(0, 100 - T.varer[STEIN])); break; } return true; }); Vent(0.3); Ta(TEXT("16_lagerstrek"));
 	Steg.Add([this] { Bildetid.Sort(); const double M = Bildetid[Bildetid.Num() / 2]; UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %.1f ms per bilde med hele skogen, dag %d, ved %lld, stein %lld, mat %lld, folk %d"), M * 1000.0, Bygd.Dag(), Bygd.laget[VED], Bygd.laget[STEIN], Bygd.laget[KAAL], static_cast<int32>(Bygd.folk.size())); Sjekk(TEXT("under 17 ms per bilde"), M < 0.017);
 		TSet<FString> Slag1; for (const FString& B : Brukt) Slag1.Add(B.Right(2)); Sjekk(*FString::Printf(TEXT("animasjoner i bruk: %d bilder"), Brukt.Num()), Slag1.Contains(TEXT("_1")) && Slag1.Contains(TEXT("_2")) && Slag1.Contains(TEXT("_b")) && Slag1.Contains(TEXT("_m")) && Slag1.Contains(TEXT("_f")) && Slag1.Contains(TEXT("_o")) && Slag1.Contains(TEXT("_s")));
 		const std::string S = Bygd.Lagre(); gard::Bygd N; Sjekk(TEXT("lagring og lasting gir samme bygd"), N.Last(S) && N.Lagre() == S); return true; });
