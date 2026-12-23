@@ -1,5 +1,6 @@
 // Alt som ligger oppå verdenen: knapper, paneler, beskjeder, mål og åpningen, både hvordan det tegnes og hva musa treffer
 #include "Tegnehjelp.h"
+#include "Utvikler.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 using namespace gard;
@@ -54,7 +55,7 @@ void ASkog::TegnFlate()
 	const auto Hint = [&](const FString& Ord, double Midt, double Ekstra) { const double L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, 540.0 - MARG - KH - 27.0), FVector2D(L, 20), Farge(Morkt, 0.95f), 2.0); P->Tekst(Ord, FVector2D(X + 8, 540.0 - MARG - KH - 22.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0; };
 
 	// nederst til venstre: ett portrett per person, med merke for jobben. Rød kant betyr sulten
-	const int32 Over = Dra == EDra::Ingen && !PanelUnder(Mus) ? KortUnder(Mus) : 0; static const TCHAR* Jobbredskap[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr};
+	const int32 Over = Dra == EDra::Ingen && !PanelUnder(Mus) ? KortUnder(Mus) : 0; static const TCHAR* Jobbredskap[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr, TEXT("r_kurv"), TEXT("r_plante")};
 	// ligger kortene oppå hverandre, tegnes det man peker på og det som er valgt til slutt, og merkene står på den siden som synes
 	const bool bTett = Kortsteg() < KB; TArray<int32> Rekke; for (int32 Runde = 0; Runde < 3; ++Runde) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if ((Bygd.folk[I].id == Over ? 2 : Bygd.folk[I].id == Valgt ? 1 : 0) == Runde) Rekke.Add(I);
 	const Folk* Fokus = Valgt || Over ? Bygd.Finn(Valgt ? Valgt : Over) : nullptr;
@@ -168,7 +169,7 @@ int32 ASkog::JobbUnder(FVector2D Skjerm) const
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 

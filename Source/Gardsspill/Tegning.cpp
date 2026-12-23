@@ -1,5 +1,6 @@
 // Ett bilde: først verdenen (Verden.cpp), så flaten oppå (Flate.cpp)
 #include "Spill.h"
+#include "Utvikler.h"
 
 int32 ASkog::Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag)
 {
@@ -8,5 +9,6 @@ int32 ASkog::Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag
 	const double K = P->Vindu.Y / FMath::Max(1.0, Skjerm.Y); // vindusskalering
 	P->Kamera(Kamera, Zoom * K); TegnVerden();
 	P->Kamera(P->Vindu * 0.5 / (Flateskala() * K), Flateskala() * K); if (Start <= 0.0) TegnFlate(); else TegnStart();
+	if (Utvikler) Utvikler->Tegn();
 	P->Send(Ut, Plass, Lag); return Lag;
 }

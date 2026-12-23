@@ -1,4 +1,5 @@
 #include "Spill.h"
+#include "Utvikler.h"
 #include "Tegnehjelp.h"
 
 #include "Engine/GameViewportClient.h"
@@ -46,7 +47,7 @@ void ASkog::BeginPlay()
 	else Nullstill(false);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
-	if (bTest) { LagTest(); Sjekk(TEXT("alle bilder finnes"), bBilder); }
+	Utvikler = MakeShared<FUtvikler>(*this); if (bTest) { LagTest(); Sjekk(TEXT("alle bilder finnes"), bBilder); }
 }
 
 void ASkog::EndPlay(const EEndPlayReason::Type Grunn)
@@ -57,7 +58,7 @@ void ASkog::EndPlay(const EEndPlayReason::Type Grunn)
 }
 
 // Testen slår av bTest når den er ferdig, så her spørres det om hvordan spillet ble startet: testen skal aldri skrive over spillerens bygd
-FString ASkog::Fil(const TCHAR* Navn) const { return (FParse::Param(FCommandLine::Get(), TEXT("Selvtest")) ? Bildemappe : FPaths::ProjectSavedDir()) / Navn; }
+FString ASkog::Fil(const TCHAR* Navn) const { return (FParse::Param(FCommandLine::Get(), TEXT("Selvtest")) ? Bildemappe : FPaths::ProjectSavedDir()) / (Utvikler ? Utvikler->Filnavn(Navn) : FString(Navn)); } // en prøvebygd har sine egne filer
 void ASkog::Lagre() { FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(TEXT("skogen.txt"))); }
 bool ASkog::Verdt() const
 {
@@ -139,6 +140,7 @@ void ASkog::Oppdater(double Dt)
 		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); }
 		if (Vern >= 200) Rest = 0.0;
 	}
+	if (Utvikler) Utvikler->Steg(Dt);
 	SeEtterEndringer(); LesHendelser(); StellMeldinger(Dt);
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); Lagre(); Lyd->Spill(ELyd::NyDag, 0.6f); }
@@ -351,6 +353,7 @@ void ASkog::Slipp()
 
 bool ASkog::InputKey(const FInputKeyEventArgs& A)
 {
+	if (Utvikler && Utvikler->Tast(A)) return true;
 	const bool bNed = A.Event == IE_Pressed || A.Event == IE_DoubleClick;
 	if (A.Key == EKeys::LeftMouseButton && (bNed || A.Event == IE_Released))
 	{

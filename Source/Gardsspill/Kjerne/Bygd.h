@@ -153,6 +153,7 @@ public:
 	static const char* Tekst(Byggfeil b);
 	std::string Gjoremaal(const Folk& f) const; // hva noen gjør akkurat nå
 
+	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
 	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	std::vector<uint8_t> dekket;               // hvor mange ting som ligger på ruten
