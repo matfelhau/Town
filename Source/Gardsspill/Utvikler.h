@@ -4,6 +4,7 @@
 #pragma once
 
 #include "Spill.h"
+#include "Kjerne/Provespiller.h"
 #include "Testdata.h"
 
 struct FInputKeyEventArgs;
@@ -34,6 +35,9 @@ private:
 	void Trykk(int32 Valg);
 	void Meldfeil();                        // samler alt som trengs for å finne en feil, i én mappe
 	bool Hel() const;                       // regnskapet går opp, og bygda er lik etter lagring og lasting
+	void TegnRekker();                      // rutene folk kan gå til
+	void TegnGjor();                        // hva alle holder på med, over hodene
+	FString Hvorfor(const gard::Folk& F) const;
 	void TegnTall();                        // feltet med bildetid, slås av og på med F3
 	bool TilProve();                        // sann når det er trygt å endre bygda
 	void Hjem();                            // tilbake til den vanlige bygda
@@ -54,6 +58,7 @@ private:
 	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;
 	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
 	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false, bTilHendelse = false;
+	bool bRekker = false, bGjor = false; gard::Provespiller Spiller; int32 Spillerhver = 0; // tikk mellom hver gang den tenkte spilleren ser til bygda, 0 når den er av
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
