@@ -138,6 +138,8 @@ public:
 	Folk* Finn(int id);
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
+	long long Sett() const { return (long long)(B) * H - ukjente; } // så mange ruter noen har sett
+	uint32_t Biomer() const { return settBiom; }                     // én bit for hvert biom noen har sett. 0 når landet ikke vokser
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
 	// Går gjennom det som er endret siden sist. sett er hvor langt man har lest, -1 første gang. Gir false når noe er mistet, og da må man se på alt på nytt
