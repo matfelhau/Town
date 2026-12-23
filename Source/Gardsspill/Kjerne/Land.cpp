@@ -1,0 +1,101 @@
+// Verden som vokser: landet lages felt for felt der folk ferdes, og er ukjent til noen har sett det.
+// - Rammen er fast, så ingen ruter flytter på seg når landet vokser. Bare felt som er laget, koster noe.
+// - Ukjent land er stengt for alle. Den som utforsker, går til kanten av det kjente, ser seg om og går videre derfra.
+// - Hvert felt lages fra frøet på et bestemt tikk, og bare av hvor folk står. Derfor går spillet likt hver gang, også etter lasting.
+#include "Bygd.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <tuple>
+#include <utility>
+
+namespace gard
+{
+static const int UENDELIG = 1 << 29;
+constexpr int SYN = 11;                 // hvor langt folk ser, i ruter
+constexpr int KANT = 8;                 // er noe ukjent så nær, er det noe å se her. Mindre enn SYN, så hver tur viser nytt land
+constexpr int FORAN = 20;               // land lages så langt foran folk
+static_assert(KANT < SYN && SYN < FORAN);
+
+void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
+{
+	const int n = felt | 1; Start(n * FELTB, n * FELTH); ramme = n; landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro));
+	// ingenting er kjent, så alt er stengt til noen ser det
+	std::fill(kjent.begin(), kjent.end(), uint8_t(0)); std::fill(sperret.begin(), sperret.end(), uint8_t(1)); laget_.assign(size_t(n) * n, 0); rad0 = H; rad1 = 0; omrFeil = true;
+}
+
+// Setter inn ett felt. fx og fy regnes fra hjørnet av rammen
+void Bygd::LagLand(int fx, int fy)
+{
+	uint8_t& her = laget_[size_t(fy) * ramme + fx]; if (her) return;
+	her = 1; const Felt f = LagFelt(*startkart, fx - ramme / 2, fy - ramme / 2); const int x0 = fx * FELTB, y0 = fy * FELTH; rad0 = std::min(rad0, y0); rad1 = std::max(rad1, y0 + FELTH);
+	for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int y = 0; y < FELTH; ++y) std::copy_n(fra->begin() + y * FELTB, FELTB, til->begin() + size_t(y0 + y) * B + x0);
+	for (auto [slag, p, mengde] : {std::tuple{Slag::Berg, &f.berg, 40}, std::tuple{Slag::Tre, &f.traer, 0}}) for (auto [x, y] : *p) { Ting t; t.slag = slag; t.x = x0 + x; t.y = y0 + y; t.mengde = mengde; SettInn(t); }
+}
+
+// Lager land foran dem som er på vei utover. Høyst ett felt i hvert tikk, for det tar et par millisekunder
+void Bygd::Voks()
+{
+	for (const Folk& f : folk)
+	{
+		const int a = std::max(0, f.x - FORAN) / FELTB, b = std::min(B - 1, f.x + FORAN) / FELTB, c = std::max(0, f.y - FORAN) / FELTH, d = std::min(H - 1, f.y + FORAN) / FELTH;
+		for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) if (!laget_[size_t(y) * ramme + x]) { LagLand(x, y); return; }
+	}
+}
+
+// Alt innenfor langt ruter blir kjent. f er den som ser det, eller ingen når bygda settes opp
+void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
+{
+	bool nytt = false;
+	for (int b = std::max(0, y - langt); b <= std::min(H - 1, y + langt); ++b) for (int a = std::max(0, x - langt); a <= std::min(B - 1, x + langt); ++a)
+	{
+		const int r = b * B + a; if (kjent[r] || (a - x) * (a - x) + (b - y) * (b - y) > langt * langt) continue;
+		LagLand(a / FELTB, b / FELTH); kjent[r] = 1;
+		if (const uint32_t m = 1u << biom[r]; !(settBiom & m))
+		{
+			settBiom |= m; if (f) { Meld(Hendelse::Land, f); hendelser.back().biom = biom[r]; hendelser.back().x = a; hendelser.back().y = b; }
+		}
+		const Ting* t = oppslag[r] ? Paa(a, b) : nullptr; if (vann[r] || (t && Hindrer(t->slag))) continue;
+		sperret[r] = 0; Aapnet(r); nytt = true;
+	}
+	if (nytt) vandretFra = -1;
+}
+
+void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; Avdekk(f.x, f.y, SYN, &f); }
+
+// Er det noe ukjent like ved?
+bool Bygd::VedKanten(int x, int y) const
+{
+	constexpr int S = KANT * 7 / 10; const auto ukjent = [&](int a, int b) { return a >= 0 && b >= 0 && a < B && b < H && !kjent[size_t(b) * B + a]; };
+	return ukjent(x + KANT, y) || ukjent(x - KANT, y) || ukjent(x, y + KANT) || ukjent(x, y - KANT) || ukjent(x + S, y + S) || ukjent(x - S, y + S) || ukjent(x + S, y - S) || ukjent(x - S, y - S);
+}
+
+// Nærmeste sted med noe nytt å se, eller det som ligger nærmest dit spilleren pekte. Går aldri lenger enn at turen hjem rekkes før natten og før maten tar slutt
+bool Bygd::VelgUtforsk(Folk& f)
+{
+	constexpr int IKKE_NAA = -2; // plassen i unngaa for «det er ikke noe å finne akkurat nå», så ingen leter i hvert tikk
+	if (Unngaas(f, IKKE_NAA)) return false;
+	if (f.gaaDit && Kjent(f.ox, f.oy)) f.gaaDit = false; // målet er sett, gå videre på egen hånd
+	int hjem = Hjem(f), dit = -1, langt = 0; if (hjem < 0 && !Alle(Slag::Baal).empty()) hjem = Alle(Slag::Baal)[0];
+	if (hjem >= 0) { dit = Naa(ting.at(hjem)); if (dit >= 0) langt = avst[dit]; }
+	// Et skritt rett fram koster 5 og tar 4 tikk. Tur og retur er aldri lenger enn ut, samme vei tilbake og så hjem
+	const auto rekker = [&](int t) { return (t * 5 / 4 - langt) / 2; };
+	const int tid = rekker(NATT - tikk % DOGN - tall::UTFORSK_LUFT), mat = rekker((f.sult - tall::SULT_SVAK) / (tall::SULT_DAG * (f.kulde ? tall::KULDE_SULT : 1)));
+	int best = -1, bd = UENDELIG, sulten = -1; bool finnes = false;
+	const auto se = [&](int r)
+	{
+		const int x = r % B, y = r / B; if (avst[r] > tid || !VedKanten(x, y)) return;
+		finnes = true; for (const Folk& a : folk) if (a.id != f.id && a.plan.gjor == Gjor::Arbeid && a.plan.jobb == Jobb::Utforsk && std::max(std::abs(a.plan.rute % B - x), std::abs(a.plan.rute / B - y)) < SYN) return; // noen er alt på vei dit
+		if (avst[r] > mat) { sulten = r; return; }
+		const int u = std::abs(x - f.ox), v = std::abs(y - f.oy), d = avst[r] + (f.gaaDit ? 8 * std::max(u, v) + 4 * std::min(u, v) : 0); if (d < bd || (d == bd && r < best)) { bd = d; best = r; }
+	};
+	for (const int r : rort) if (avst[r] <= ferdig) se(r);
+	while (iKoe && ferdig < tid && (f.gaaDit || (best < 0 && sulten < 0))) { Utover(); for (const int r : siste) se(r); }
+	if (best >= 0) { Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Utforsk; p.rute = best; p.igjen = tall::ARBEID_SE; return Sett(f, p); }
+	if (sulten >= 0 && f.sult < tall::METT - tall::MAALTID && VelgMat(f)) return true; // spis godt først
+	f.unngaa[IKKE_NAA] = tikk + 60; f.grunn = finnes ? Grunn::Opptatt : !iKoe ? Grunn::AltSett : tikk % DOGN < NATT / 3 ? Grunn::ForLangt : Grunn::ForSent;
+	if (sulten >= 0) f.grunn = Grunn::ForLangt;
+	if (dit < 0 || langt < 60) return false;
+	const Grunn g = f.grunn; Plan p; p.gjor = Gjor::Gaa; p.jobb = Jobb::Utforsk; p.rute = dit; const bool gaar = Sett(f, p); f.grunn = g; return gaar;
+}
+}
