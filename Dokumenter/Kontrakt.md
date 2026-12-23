@@ -54,6 +54,11 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Høyst ett felt lages i hvert tikk, på hovedtråden. Alle ting i det kommer i `Endret` som nye.
 - Lagringen er `GARD9`. Bare felt som er laget, er med, med rutene deres, så gammelt land ikke endrer seg når kartkoden gjør det. Eldre bygder vokser ikke.
 
+## Det som synes nå (U6)
+- `Synlig(x, y)` sier om noen av våre folk eller bygninger ser ruten akkurat nå. `Kjent` uten `Synlig` er land som er sett før. Der alt er kjent fra starten, er alt også synlig. Koden ligger i `Kjerne/Syn.cpp`.
+- Folk og ferdige bygninger ser 11 ruter, og bålet 24. Svaret er likt for ruter på 4 x 4, regnes ut høyst én gang for hvert tikk, og lagres ikke.
+- Landet, trærne og våre egne ting vises slik de er. Det andre eier, må huskes slik det så ut sist, av den som lager det.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.

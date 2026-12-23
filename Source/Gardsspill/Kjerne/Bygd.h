@@ -138,6 +138,7 @@ public:
 	Folk* Finn(int id);
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
+	bool Synlig(int x, int y) const;           // om noen av våre folk eller bygninger ser ruten akkurat nå, se Syn.cpp. Alltid sant der alt er kjent fra starten
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
 	// Går gjennom det som er endret siden sist. sett er hvor langt man har lest, -1 første gang. Gir false når noe er mistet, og da må man se på alt på nytt
@@ -178,6 +179,8 @@ private:
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || Vegger(s); }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); void Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
 	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
+	// Det som synes nå, i grove ruter. Regnes ut når noen spør, og høyst én gang for hvert tikk. Lagres ikke
+	static constexpr int SYNRUTE = 4; mutable std::vector<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();

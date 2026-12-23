@@ -12,7 +12,7 @@
 namespace gard
 {
 static const int UENDELIG = 1 << 29;
-constexpr int SYN = 11;                 // hvor langt folk ser, i ruter
+using tall::SYN;
 constexpr int KANT = 8;                 // er noe ukjent så nær, er det noe å se her. Mindre enn SYN, så hver tur viser nytt land
 constexpr int FORAN = 20;               // land lages så langt foran folk
 static_assert(KANT < SYN && SYN < FORAN);

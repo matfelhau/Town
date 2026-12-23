@@ -100,7 +100,7 @@ void Bygd::NyVerden(uint32_t fro, int felt)
 		legg(Slag::Berg, k.berg, 40); legg(Slag::Tre, k.traer, 0); // rett inn, for NyTing går over hele kartet hver gang
 	}
 	NyTing(Slag::Baal, cx, cy); { const int l = NyTing(Slag::Lager, cx - 5, cy - 2, 3, 2); GiVarer(l, VED, tall::START_VED); GiVarer(l, KAAL, tall::START_KAAL); }
-	if (Vokser()) Avdekk(cx, cy, 24, nullptr);
+	if (Vokser()) Avdekk(cx, cy, tall::SYN_BAAL, nullptr);
 	NyFolk("Ida", cx - 2, cy + 2); NyFolk("Bo", cx + 2, cy); NyFolk("Ned", cx + 1, cy + 2); NyFolk("Ada", cx - 1, cy - 2);
 }
 
