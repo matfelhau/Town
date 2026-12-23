@@ -2,4 +2,4 @@
 
 En fil per feil, til de kan legges inn som saker i Town. Slett filen når feilen er rettet.
 
-Selvtesten har en ekstra prøve av fiske og meny. Kjør spillet med `-Selvtest -Ekstra`, eller `Verktoy/prov.sh`, som kjører begge.
+Selvtesten har tre ekstra prøver: `-Ekstra` (fiske, meny og mange folk), `-Vinter` og `-Familie`. Kjør spillet med `-Selvtest` og én av dem, eller `Verktoy/prov.sh`, som kjører alt samtidig.
