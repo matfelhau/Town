@@ -132,8 +132,10 @@ void FTestdata::Valgte(const Bygd& G, const FString& Slag1, const FString& Hvem,
 
 void FTestdata::Dag(const Bygd& G, bool bHel)
 {
+	// varer skal aldri forsvinne eller dobles. Sies fra om én gang per bygd
+	for (int32 V = 0; V < VARER && !bAvvik; ++V) if (const long long A = Juks::Avvik(G, static_cast<Vare>(V))) { bAvvik = true; Varsel = FString::Printf(TEXT("Goods do not add up: %+lld of goods %d"), A, V + 1); Skriv(G, TEXT("error"), FString(), Varsel); }
 	const FDogn& D = Dogn; const auto Pst = [](long long A, long long B) { return B ? 100.0 * A / B : 0.0; }; int32 Jobber[ANDRE] = {}, Barn = 0, Hus = 0; for (const Folk& F : G.folk) if (F.barn) ++Barn; else ++Jobber[static_cast<int32>(F.jobb)];
-	for (const auto& [Id, T] : G.ting) Hus += T.slag == Slag::Hus;
+	Hus = static_cast<int32>(G.Alle(Slag::Hus).size());
 	const int32 N = static_cast<int32>(G.folk.size()); FString Hvorfor; TMap<int32, long long> Grunner = D.Grunner; Grunner.ValueSort(TGreater<long long>()); for (const auto& [Nr, A] : Grunner) { const FString T = Ord(Bygd::Tekst(static_cast<Grunn>(Nr))); Hvorfor += FString::Printf(TEXT("%s%s %.0f%%"), Hvorfor.IsEmpty() ? TEXT("") : TEXT("; "), T.IsEmpty() ? TEXT("Free time") : *T, Pst(A, D.Ledig)); }
 	Dager += FString::Printf(TEXT("%.1f,%s,%d,%d,%d,%s,%d,%d,%d,%d"), FPlatformTime::Seconds() - Start, *Modus, Bygdnr, D.Dag, D.Aar, *D.Aarstid, bHel ? 1 : 0, DOGN, NATT, AARSDAGER);
 	Dager += FString::Printf(TEXT(",%.1f,%.1f,%.1f,%.1f,%d,%.1f,%.1f"), D.Fart[0], D.Fart[1], D.Fart[2], D.Fart[3], D.Valg, D.Valg ? D.Mellom / D.Valg : 0.0, D.Lengst);
@@ -145,11 +147,9 @@ void FTestdata::Dag(const Bygd& G, bool bHel)
 
 void FTestdata::Rad(const Bygd& G)
 {
-	// varer skal aldri forsvinne eller dobles. Sies fra om én gang per bygd
-	for (int32 V = 0; V < VARER && !bAvvik; ++V) if (const long long A = Juks::Avvik(G, static_cast<Vare>(V))) { bAvvik = true; Varsel = FString::Printf(TEXT("Goods do not add up: %+lld of goods %d"), A, V + 1); Skriv(G, TEXT("error"), FString(), Varsel); }
 	Sistrad = G.tikk; int32 Barn = 0, Par = 0, Sultne = 0, Tomme = 0, Kalde = 0, Minst = tall::METT; int64 Sum = 0; int32 Jobber[ANDRE] = {}, Hus = 0, Lagre = 0, Jorder = 0, Tomter = 0;
 	for (const Folk& F : G.folk) { Barn += F.barn; Par += F.partner > F.id; Sultne += F.sult < tall::SULT_SPISER; Tomme += F.sult == 0; Kalde += F.kald(); Minst = FMath::Min(Minst, F.sult); Sum += F.sult; ++Jobber[static_cast<int32>(F.jobb)]; }
-	for (const auto& [Id, T] : G.ting) { Hus += T.slag == Slag::Hus; Lagre += T.slag == Slag::Lager; Jorder += T.slag == Slag::Aaker; Tomter += T.slag == Slag::Tomt; }
+	const auto Tell1 = [&G](Slag H) { return static_cast<int32>(G.Alle(H).size()); }; Hus = Tell1(Slag::Hus); Lagre = Tell1(Slag::Lager); Jorder = Tell1(Slag::Aaker); Tomter = Tell1(Slag::Tomt);
 	const int32 N = static_cast<int32>(G.folk.size()); const auto Andel = [this](int32 S) { return Tikktid ? 100.0 * Brukt[S] / Tikktid : 0.0; };
 	Maal += FString::Printf(TEXT("%.1f,%s,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"), FPlatformTime::Seconds() - Start, *Modus, Bygdnr, G.tikk, G.Dag(), G.Aar(), Aarstidnavn(G), G.tikk % DOGN * 100 / DOGN, Fart, N, Barn, Par, Hus, Hus * Bygd::Senger(), Lagre, Jorder, Tomter);
 	Maal += FString::Printf(TEXT(",%d,%d,%d,%d,%d,%d,%d,%d,%.0f"), Sultne, Tomme, Kalde, static_cast<int32>(N ? Sum * 100 / N / tall::METT : 0), N ? Minst * 100 / tall::METT : 0, G.B, G.H, static_cast<int32>(G.ting.size()), FMaaler::Minne());

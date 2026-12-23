@@ -7,7 +7,7 @@ Trykk **F1** i spillet. Panelet har sju faner: People, Needs, Goods, Time, Build
 - **Skip** hopper i tid uten å spille dagene imellom. **Play fast** spiller dem med alle reglene.
 - **F3** viser bildetid, hvor tiden går, minne, folk og kartstørrelse. Tallene er fra de siste 600 bildene, og streken i søylene er 60 bilder i sekundet.
 - **F2** lager en feilrapport i `BugReports` ved siden av lagringene: bygda, skjermbilde, utgave, hva alle gjør, og testdataene.
-- **Check this town** sjekker at varene går opp og at bygda er lik etter lagring og lasting. Varene sjekkes også av seg selv seks ganger i døgnet, og en feil vises i panelet.
+- **Check this town** sjekker at varene går opp og at bygda er lik etter lagring og lasting. Varene sjekkes også av seg selv når et døgn er over, og en feil vises i panelet.
 - Spillet skriver tall om hver økt, se [Testdata.md](Testdata.md).
 
 ## Fra kommandolinjen
