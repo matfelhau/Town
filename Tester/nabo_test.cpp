@@ -1,0 +1,99 @@
+// Prøver de andre byene: at de vokser, krymper og dør ut av seg selv, at varer og folk stemmer, at spilleren bare får vite det noen kan ha fortalt, og krig begge veier.
+#include "../Source/Gardsspill/Kjerne/Nabo.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <set>
+#include <sstream>
+using namespace gard; using namespace gard::nabo;
+static int feil = 0; static long long sjekker = 0;
+#define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s\n", std::string(s).c_str()); } while (0)
+
+static Bygda Vi(const Kart& k) { Bygda b; b.x = k.sx; b.y = k.sy; b.folk = 18; b.voksne = 12; b.vakter = 2; b.lager[Mat] = 400; b.lager[Ved] = 300; b.lager[Stein] = 60; return b; }
+static void Sett(Bygda& vi, int dag) { vi.dag = dag; vi.tid = dag / tall::AARSDAGER % 4; }
+static std::string Tatt(const Verden& v) { std::ostringstream o; Skriv(o, v); return o.str(); }
+
+static void Regnskap(const Verden& v, const std::string& hvor)
+{
+	for (int g = 0; g < GODS; ++g) { long long n = 0; for (const By& b : v.byer) { KREV(b.lager[g] >= 0, hvor + ": lager under 0"); n += b.lager[g]; } for (const Flokk& f : v.flokker) { KREV(f.gods[g] >= 0, hvor + ": flokk med mindre enn ingenting"); n += f.gods[g]; } KREV(n == v.laget[g] - v.brukt[g] + v.inn[g] - v.ut[g], hvor + ": " + Tekst(Gods(g)) + " stemmer ikke"); }
+	long long folk = 0; for (const By& b : v.byer) { folk += b.Folk(); if (!b.lever) KREV(b.Folk() == 0 && b.lager[Mat] + b.lager[Ved] + b.lager[Stein] == 0, hvor + ": en forlatt by skal være tom"); }
+	for (const Flokk& f : v.flokker) { KREV(f.folk >= 0, hvor + ": flokk uten folk"); if (f.fra != VI) folk += f.folk; }
+	KREV(folk == v.fodt - v.doede + v.kom - v.dro, hvor + ": folk stemmer ikke, " + std::to_string(folk) + " mot " + std::to_string(v.fodt - v.doede + v.kom - v.dro));
+}
+
+// 60 år uten at spilleren gjør noe
+static void EgetLiv()
+{
+	int vokste = 0, krympet = 0, forlatt = 0, nye = 0, kriger = 0, angrep = 0, vunnet = 0, krav = 0, bygder = 0, kjent5 = 0; double ms = 0, verst = 0; long long dager = 0;
+	for (uint32_t fro = 1; fro <= 24; ++fro)
+	{
+		const std::string hvor = "frø " + std::to_string(fro); const Kart k = LagKart(fro); Verden v = NyeByer(k, fro); Bygda vi = Vi(k); ++bygder;
+		KREV(int(v.byer.size()) == STEDER, hvor + ": for få steder"); KREV(Tatt(v) == Tatt(NyeByer(k, fro)), hvor + ": samme frø skal gi samme byer");
+		std::set<std::string> navn; int naer = 99; for (const By& b : v.byer) { navn.insert(b.navn); if (b.lever) naer = std::min(naer, Reise(v, VI, int(&b - v.byer.data()), vi)); } KREV(navn.size() == v.byer.size(), hvor + ": to byer heter det samme"); KREV(naer == 1, hvor + ": ingen by i nærheten");
+		std::vector<int> foer(STEDER), foerLever(STEDER); int sistKrav = -100, fraKrav = -1;
+		for (int d = 0; d < 60 * AAR; ++d)
+		{
+			for (int i = 0; i < STEDER; ++i) foerLever[size_t(i)] = v.byer[size_t(i)].lever;
+			Sett(vi, d); const auto t = std::chrono::steady_clock::now(); const auto ut = NyMorgen(v, vi); const double n = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); ms += n; verst = std::max(verst, n); ++dager;
+			Regnskap(v, hvor + ", dag " + std::to_string(d)); int lever = 0;
+			for (int i = 0; i < STEDER; ++i) { const By& b = v.byer[size_t(i)]; lever += b.lever; if (foerLever[size_t(i)] && !b.lever) ++forlatt; if (!foerLever[size_t(i)] && b.lever) ++nye; KREV(b.Folk() < 250, hvor + ": en by vokste uten grenser"); KREV(v.vet[size_t(i)].dag <= d, hvor + ": nytt fra framtiden"); }
+			KREV(lever >= 1, hvor + ": landet ble helt tomt");
+			for (const Nyhet& e : ut)
+			{
+				KREV(!Tekst(v, e).empty() && e.dag <= d, hvor + ": nyhet uten mening"); KREV(v.vet[size_t(e.by)].dag >= 0, hvor + ": nytt om en by spilleren aldri har hørt om");
+				if (e.slag == Nyhet::Krever) { KREV(d >= RO_START, hvor + ": krav i det første året"); KREV(d - sistKrav >= AAR / 2, hvor + ": kravene kommer for tett"); sistKrav = d; fraKrav = e.by; ++krav; }
+				if (e.slag == Nyhet::Angrepet) { ++angrep; vunnet += e.vant; KREV(e.by == fraKrav && d - sistKrav >= FRIST + 1, hvor + ": angrep uten varsel"); KREV(e.tall <= vi.voksne * 2 / 3 && e.doede <= vi.voksne - tall::MINST_FOLK, hvor + ": for mange mot bygda"); }
+				kriger += e.slag == Nyhet::Krig;
+			}
+			if (d % (5 * AAR) == 0) for (int i = 0; i < STEDER; ++i) { const int na = v.byer[size_t(i)].Folk(); vokste += na > foer[size_t(i)] * 5 / 4; krympet += na < foer[size_t(i)] * 3 / 4; foer[size_t(i)] = na; }
+			if (d == 3 * AAR) for (const Vet& x : v.vet) kjent5 += x.dag >= 0;
+		}
+	}
+	KREV(vokste > 400 && krympet > 400, "byene skal både vokse og krympe"); KREV(forlatt > 24 && nye > 24, "byer skal dø ut, og nye skal komme"); KREV(kriger > 24, "byene skal gå til krig mot hverandre"); KREV(verst < 4, "en morgen tok for lang tid");
+	KREV(angrep > 24 && vunnet * 100 > angrep * 45 && vunnet < angrep, "bygda skal helst vinne, men ikke alltid");
+	printf("  %d land i 60 år: vokste %d, krympet %d, forlatt %d, nye %d, kriger kjent %d, krav %d, angrep %d, slått tilbake %d. Kjente byer etter 3 år: %.1f. %.4f ms i snitt, %.2f verst\n", bygder, vokste, krympet, forlatt, nye, kriger, krav, angrep, vunnet, double(kjent5) / bygder, ms / double(dager), verst);
+}
+
+static void Lagring()
+{
+	const Kart k = LagKart(3); Verden v = NyeByer(k, 3); Bygda vi = Vi(k);
+	for (int d = 0; d < 300; ++d)
+	{
+		Sett(vi, d); NyMorgen(v, vi); if (d % 7) continue;
+		std::istringstream i(Tatt(v)); Verden w; KREV(Les(i, w), "skal kunne lastes"); KREV(Tatt(w) == Tatt(v), "lastet er ikke likt"); Verden a = v; for (int e = 1; e < 20; ++e) { Bygda x = vi; Sett(x, d + e); NyMorgen(a, x); NyMorgen(w, x); } KREV(Tatt(a) == Tatt(w), "skal gå likt videre etter lasting");
+	}
+	const std::string hel = Tatt(v); Verden w; for (size_t n = 0; n + 2 < hel.size(); n += 97) { std::istringstream i(hel.substr(0, n)); KREV(!Les(i, w) && w.byer.empty(), "en halv fil skal avvises"); }
+}
+
+// En by for seg selv, langt unna alt
+static Verden En(const Kart& k, Biom biom, int folk) { Verden v; v.rng = 5; By b; b.navn = "Test"; b.x = k.sx + 200; b.y = k.sy; b.biom = biom; b.lever = b.kjenner = true; b.hus = (folk + 3) / 4; b.fred = 1 << 20; b.handel = 0; b.stridslyst = 0; for (int i = 0; i < folk; ++i) ++b.alder[i % 3 ? 14 + i % 40 : i % 12]; v.kom = folk; b.lager[Mat] = v.laget[Mat] = 300; b.lager[Ved] = v.laget[Ved] = 300; b.lager[Stein] = v.laget[Stein] = 30; v.byer = {b}; v.vet.resize(1); v.vennskap = {0}; return v; }
+
+static void Taake()
+{
+	const Kart k = LagKart(1); Verden v = En(k, Biom::Eng, 24); Bygda vi = Vi(k); const int gir[GODS] = {0, 30, 0};
+	KREV(Tekst(v, 0, 0) == "Unknown" && !Handle(v, vi, 0, gir, 5, Mat) && !Angrip(v, vi, 0, 5, 0, 0), "en ukjent by kan man ikke gå til"); KREV(Se(v, 0, 0) && !Se(v, 0, 0), "funnet én gang");
+	const Vet sett = v.vet[0]; for (int d = 1; d < 5 * AAR; ++d) { Sett(vi, d); NyMorgen(v, vi); } KREV(v.vet[0].dag == 0 && v.vet[0].folk == sett.folk && v.byer[0].Folk() != sett.folk, "spilleren skal huske byen slik den var");
+	Se(v, 0, vi.dag); KREV(v.vet[0].folk == v.byer[0].Folk() + v.byer[0].ute, "og se den slik den er");
+	// det flokken så, gjelder dagen de var der
+	KREV(Handle(v, vi, 0, gir, 5, Mat), "handel"); int hjemme = -1; for (int i = 0; i < 6 && hjemme < 0; ++i) { Sett(vi, vi.dag + 1); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Hjem) { hjemme = vi.dag; KREV(n.tall == 5 && n.gods[Mat] > 0 && !n.gods[Ved], "varene skal være byttet"); } if (hjemme < 0) KREV(v.vet[0].dag < vi.dag, "nytt før noen er hjemme"); }
+	KREV(hjemme > 0 && v.vet[0].dag == hjemme - 1, "nytt fra dagen de var der"); Regnskap(v, "handel");
+}
+
+static void Handling()
+{
+	const Kart k = LagKart(1); Bygda vi = Vi(k); const int mat[GODS] = {60, 0, 0}, formye[GODS] = {401, 0, 0}, tung[GODS] = {90, 0, 0};
+	{ Verden v = En(k, Biom::Fjell, 20); Se(v, 0, 0); const int f = v.byer[0].tillit; const std::string foer = Tatt(v); KREV(!Gave(v, vi, 0, formye, 60) && !Gave(v, vi, 0, tung, 10) && !Gave(v, vi, 0, mat, 12) && !Gave(v, vi, 3, mat, 9) && !Betal(v, vi) && !Nekt(v) && !TaImot(v, vi) && Tatt(v) == foer, "det som ikke går, skal ikke endre noe"); KREV(Gave(v, vi, 0, mat, 8), "gave"); for (int d = 1; d < 4; ++d) { Sett(vi, d); NyMorgen(v, vi); } KREV(v.byer[0].tillit > f + 5, "gaver gir venner"); Regnskap(v, "gave"); }
+	{ Verden v = En(k, Biom::Fjell, 20); Se(v, 0, 0); v.byer[0].tillit = -70; v.byer[0].fred = 0; const int lite[GODS] = {5, 0, 0}, mye[GODS] = {80, 0, 0}; int fred = 0; for (auto* g : {lite, mye}) { Sett(vi, 0); KREV(SluttFred(v, vi, 0, g, 10), "fred"); for (int d = 1; d < 4; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { if (n.slag == Nyhet::Hjem) KREV(g == lite && n.gods[Mat] == 5, "nei skal gi varene tilbake"); fred += n.slag == Nyhet::Fred; } } } KREV(fred == 1 && v.byer[0].fred > AAR, "nok varer skal gi ett år med fred"); Regnskap(v, "fred"); }
+	{ Verden v = En(k, Biom::Fjell, 20); v.byer[0].tillit = -80; v.byer[0].fred = 0; int krevd = -1; for (int d = AAR; d < 40 * AAR && krevd < 0; ++d) { Sett(vi, d); NyMorgen(v, vi); if (v.krav.by == 0) krevd = d; } KREV(krevd > 0, "en uvenn skal kreve noe"); if (krevd > 0) { Verden w = v; KREV(Betal(w, vi) && w.krav.by < 0, "betaling"); Regnskap(w, "krav"); for (int d = krevd + 1; d < krevd + AAR; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(w, vi)) KREV(n.slag != Nyhet::Angrepet && n.slag != Nyhet::Krever, "betaling gir fred i et år"); } KREV(Nekt(v) && !Nekt(v) && !Betal(v, vi), "nei er nei"); int kom = -1; for (int d = krevd + 1; d < krevd + 8; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Angrepet) kom = d; } KREV(kom >= krevd + FRIST + 1, "den som sier nei, får besøk, men ikke med en gang"); Regnskap(v, "angrep"); } }
+	{ int seire = 0, tap = 0; for (uint32_t s = 0; s < 200; ++s) { Verden v = En(k, Biom::Eng, 24); v.rng = s; Se(v, 0, 0); Bygda b = vi; b.voksne = 20; b.vakter = 10; Sett(b, 0); KREV(Angrip(v, b, 0, 12, 10, 25), "krig"); for (int d = 1; d < 5; ++d) { Sett(b, d); for (const Nyhet& n : NyMorgen(v, b)) if (n.slag == Nyhet::Hjem) { seire += n.vant; tap += n.doede; KREV(n.tall + n.doede == 12 && n.skadde <= n.tall, "alle skal gjøres rede for"); if (!n.vant) KREV(!n.gods[Mat] && !n.gods[Ved] && !n.gods[Stein], "den som taper, får ingenting"); } } KREV(v.byer[0].tillit < UVENN, "krig gir uvenner"); Regnskap(v, "krig"); } KREV(seire > 60 && seire < 190 && tap > 100, "krig skal koste folk, og kan tapes"); printf("  12 mot en by på 24: vant %d av 200, %.1f døde i snitt\n", seire, tap / 200.0); }
+}
+
+static int Vinn(Side a, Side b) { int n = 0; for (uint32_t s = 0; s < 4000; ++s) { const Kamp k = Slaass(a, b, s * 7919u); KREV(k.doedeA + k.skaddeA <= a.folk && k.doedeB + k.skaddeB <= b.folk && k.doedeB <= b.tapbare, "flere ute enn det var folk"); n += k.vant; } return n / 40; }
+static void Slag()
+{
+	const Side ran{8, 6, 0}; const int uten = Vinn(ran, {12, 0, 0, 10}), vakt = Vinn(ran, {12, 4, 0, 10}), mur = Vinn(ran, {12, 4, 60, 10});
+	printf("  8 angripere mot 12 voksne: vinner %d %% uten vakter, %d %% med 4 vakter, %d %% med vakter og mur\n", uten, vakt, mur); KREV(uten > vakt + 3 && vakt > mur + 1 && mur < 10 && uten > 15 && uten < 60, "vakter og murer skal hjelpe");
+	KREV(Vinn({3, 0, 0}, {3, 0, 0, 1}) >= 0 && Vinn({20, 20, 50}, {3, 0, 0, 1}) > 90, "de mange vinner"); KREV(Slaass({0, 0, 0}, {3, 0, 0}, 1).vant == false && Slaass({3, 0, 0}, {0, 0, 0}, 1).vant, "tomme sider");
+}
+
+int main() { EgetLiv(); Lagring(); Taake(); Handling(); Slag(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
