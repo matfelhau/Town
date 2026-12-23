@@ -393,7 +393,7 @@ void Bygd::Utfor(Folk& f)
 	case Gjor::Sov: if (!Natt()) Avbryt(f, false); return;
 	case Gjor::Spis:
 		if (!p.begynt) { if (t->varer[p.vare] < 1) { Avbryt(f, false); return; } --t->varer[p.vare]; ++brukt[p.vare]; p.begynt = true; p.maal = -1; if (t->slag == Slag::Haug && !t->sum()) { ting.erase(t->id); Oppdater(); } }
-		p.igjen -= 100; if (p.igjen <= 0) { f.sult = std::min(tall::METT, f.sult + tall::MAALTID); f.sultet = 0; Avbryt(f, false); }
+		p.igjen -= 100; if (p.igjen <= 0) { f.sult = std::min(tall::METT, f.sult + tall::MAALTID); Avbryt(f, false); }
 		return;
 	case Gjor::Hent:
 	{
@@ -584,7 +584,7 @@ void Bygd::Tikk()
 	for (Folk& f : folk)
 	{
 		f.sult = std::max(0, f.sult - (Natt() ? tall::SULT_NATT : tall::SULT_DAG) * (f.kulde ? tall::KULDE_SULT : 1));
-		if (f.sult) f.sultet = 0; else if (++f.sultet == 1) Meld(Hendelse::Sulten, &f);
+		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else if (++f.sultet == 1) Meld(Hendelse::Sulten, &f);
 		if (!Fri(f.tx, f.ty)) { const int r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
 		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; } else continue; }
 		if (Natt() && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);

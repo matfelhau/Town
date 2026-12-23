@@ -25,7 +25,7 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 
 ## Vinteren slik den er laget (R1)
 - Alle tall som styrer vanskeligheten, ligger i `Kjerne/Tall.h` (`gard::tall`).
-- `kulde` er kalde netter på rad, og `frost` er tikk uten varme i natt. `f.kald()` er sant i begge tilfeller; bruk den til å vise at noen fryser. `sultet` er tikk på rad helt uten metthet.
+- `kulde` er kalde netter på rad, og `frost` er tikk uten varme i natt. `f.kald()` er sant i begge tilfeller; bruk den til å vise at noen fryser. `sultet` er tikk helt uten metthet, og går ett ned per tikk når personen har spist.
 - `Ting::varme` er over 0 når det brenner ved i huset eller bålet.
 - `Vinter` og `Vaar` har `folk` lik -1 og stedet til bålet. `Dro` har navn og sted, men personen finnes ikke lenger.
 - `VedPerNatt()` er det høyeste som kan gå med, også når det ikke er vinter. `MatPerDag()` er en vanlig dag uten kulde.
