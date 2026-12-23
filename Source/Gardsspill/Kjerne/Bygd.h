@@ -1,6 +1,7 @@
 #pragma once
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
+#include "Behov.h"
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Kart.h"
@@ -11,6 +12,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -22,7 +24,7 @@ enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt,
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
-enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
+enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent };
 enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
@@ -42,6 +44,7 @@ struct Ting
 struct Plan
 {
 	Gjor gjor = Gjor::Ingenting; Jobb jobb = Jobb::Ingen;
+	int behov = -1, hvor = -1; // behov::Slag og behov::Sted når noen tar seg av et behov. For en prat er hvor id-en til den andre
 	int maal = -1, rute = -1; // tingen det gjelder, og ruten man står på
 	int sted = -1;             // ruten et tre skal plantes på
 	int vare = -1, antall = 0; // det man henter, eller det arbeidet kommer til å gi
@@ -65,6 +68,13 @@ struct Folk
 	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
 	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
+	// Behov, ordre og forhold, se Dagligliv.cpp. Hva folk føler for hverandre, står i person.kjente
+	behov::Behov behov; int behovVent = 0; // når man igjen ser etter et sted, hvis det ikke fantes noe sist
+	behov::Ordre ordre = behov::Ordre::Ingen; int ordreMaal = -1, ordreFrist = 0; // hvem eller hvilken rute den gjelder, og når man gir opp
+	std::map<int, int> naer;        // tikk man har arbeidet ved siden av hver av de andre siden i går morges
+	std::set<int> pratet, unna;     // hvem man har pratet ordentlig med i dag, og hvem spilleren har bedt en holde seg unna
+	bool selskap = false; int hjemmefra = 0; // noen like ved, og ruter til bålet. Ses på nå og da
+	struct Doegn { int maaltider = 0, sulten = 0, kald = 0, lavest = tall::METT; } doegn; // siden forrige morgen: måltider, tikk uten metthet, tikk uten varme, og den laveste mettheten
 	// Hvem personen er, se Innbyggere.cpp. evne bestemmer farten til personligheten kobles inn. hjem er biomet man kommer fra, HER for dem som er født her, og UKJENT til utseendet er laget
 	static constexpr int UKJENT = -2;
 	utseende::Utseende utseende; person::Person person; int hjem = UKJENT; person::Fag yrke = person::Fag::Ingen;
@@ -88,9 +98,10 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // bare for Land
+	int med = -1; std::string medNavn; // den andre, når det gjelder to
 };
 
 class Bygd
@@ -124,6 +135,8 @@ public:
 	Jobb JobbPaa(int x, int y) const;          // hva det betyr å slippe noen her
 	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber, og for en hytte som har folk nok
 	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten, eller den nærmeste hytta med plass
+	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
+	bool HoldUnna(int a, int b, bool paa);     // de to går ikke bort til hverandre, og sover ikke i samme hus når det finnes andre senger
 	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass
@@ -151,6 +164,9 @@ public:
 	int Antall(Vare v) const;                  // det som ligger på lager
 	int Mat() const { return Antall(KAAL) + Antall(FISK) + Antall(BAER); }
 	Folk* Finn(int id);
+	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
+	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
+	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
 	bool Synlig(int x, int y) const;           // om noen av våre folk eller bygninger ser ruten akkurat nå, se Syn.cpp. Alltid sant der alt er kjent fra starten
@@ -236,6 +252,10 @@ private:
 	int IHytta(const Ting& h, const Folk& f) const; // plass igjen i hytta, etter det arbeiderne der har planlagt
 	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
 	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
+	// Behov og forhold, se Dagligliv.cpp
+	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
+	void Lev(Folk& f); void SeRundt(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
+	bool Samtale(Folk& a, Folk& b); bool Familie(const Folk& a, const Folk& b) const; void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
