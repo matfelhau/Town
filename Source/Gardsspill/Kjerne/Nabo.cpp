@@ -645,7 +645,7 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	const std::string by = v.byer[size_t(n.by)].navn;
 	switch (n.slag)
 	{
-	case Nyhet::Funnet: return "You found " + by;
+	case Nyhet::Funnet: return "We found " + by;
 	case Nyhet::Hort: return "Travellers speak of a town called " + by;
 	case Nyhet::Handler: return "Traders from " + by + " offer " + Varer(n, 1) + " for " + Varer(n, -1);
 	case Nyhet::Krever: return by + " demands " + Varer(n, -1) + " within " + Antall(n.tall, "day", "days") + ", or they will come and take it";
@@ -655,11 +655,11 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	case Nyhet::Hevner: return "An old enemy from " + by + " is with them";
 	case Nyhet::Truer: return "Fighters from " + by + " are on their way. They can be here in " + Antall(n.tall, "day", "days");
 	case Nyhet::Paavei: return Antall(n.tall, "stranger", "strangers") + " from " + by + " seen on the way here";
-	case Nyhet::Angrepet: return (n.vant ? "You drove off the attack from " + by + "." : by + " raided the village and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
-	case Nyhet::Hjelper: return by + " heard you were hungry and sent " + Varer(n, 1);
+	case Nyhet::Angrepet: return (n.vant ? "We drove off the attack from " + by + "." : by + " raided the town and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
+	case Nyhet::Hjelper: return by + " heard we were hungry and sent " + Varer(n, 1);
 	case Nyhet::Fred: return by + " agreed to keep the peace for a year";
 	case Nyhet::Hjem: if (!n.tall) return "No one came back from " + by;
-		return "Your group is back from " + by + " with " + Varer(n, 1) + (n.doede + n.skadde + n.brent ? "." + Tap(n) : std::string()) + (n.uskyldige ? " They killed people who could not fight. No one here will forget it." : "");
+		return "Our group is back from " + by + " with " + Varer(n, 1) + (n.doede + n.skadde + n.brent ? "." + Tap(n) : std::string()) + (n.uskyldige ? " They killed people who could not fight. No one here will forget it." : "");
 	case Nyhet::Skatt: return by + " paid tribute: " + Varer(n, 1);
 	case Nyhet::Flyktninger: return Antall(n.tall, "person", "people") + " fled the hunger in " + by;
 	case Nyhet::Forlatt: return by + " has been abandoned";

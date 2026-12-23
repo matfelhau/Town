@@ -5,7 +5,7 @@
 
 namespace gard::stat
 {
-const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Vegetables", "Berries"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
+const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
 
 static std::vector<Rekke> LagRekker()
 {
@@ -18,25 +18,25 @@ static std::vector<Rekke> LagRekker()
 	for (int j = 0; j < JOBBER; ++j) r[R_JOBB + j] = {"jobb" + std::to_string(j), Bygd::Tekst(Jobb(j)), Kort::Jobber, N};
 	en(R_VINTER, "vinter", "Winter", Kort::Skjult, N); en(R_NATT, "natt", "Night", Kort::Skjult, N);
 	en(R_MATDAGER, "matdager", "Days of food", Kort::Rekker, N, false, true); en(R_VEDNETTER, "vednetter", "Winter nights of wood", Kort::Rekker, N, false, true);
-	en(R_FOLK, "folk", "Everyone", Kort::Folket, N); en(R_VOKSNE, "voksne", "Adults", Kort::Folket, N); en(R_BARN, "barn", "Children", Kort::Folket, N); en(R_GAMLE, "gamle", "Old people", Kort::Folket, N, true); en(R_KVINNER, "kvinner", "Women and girls", Kort::Folket, N, true); en(R_MENN, "menn", "Men and boys", Kort::Folket, N, true); en(R_PAR, "par", "Couples", Kort::Folket, N, true);
-	en(R_FODT, "fodt", "Born", Kort::Kommer, A); en(R_KOM, "kom", "Moved in", Kort::Kommer, A); en(R_VOKSEN, "voksen", "Grew up", Kort::Kommer, A); en(R_NYTTPAR, "nyttpar", "New couples", Kort::Kommer, A); en(R_DRO, "dro", "Left town", Kort::Kommer, A);
-	en(R_METTHET, "metthet", "How full people are, %", Kort::Velferd, N); en(R_ERFARING, "erfaring", "Best skill, average %", Kort::Velferd, N, true); en(R_ALDER, "alder", "Average age, days", Kort::Velferd, N, true);
+	en(R_FOLK, "folk", "Everyone", Kort::Folket, N); en(R_VOKSNE, "voksne", "Adults", Kort::Folket, N); en(R_BARN, "barn", "Children", Kort::Folket, N); en(R_GAMLE, "gamle", "Elders", Kort::Folket, N, true); en(R_KVINNER, "kvinner", "Women and girls", Kort::Folket, N, true); en(R_MENN, "menn", "Men and boys", Kort::Folket, N, true); en(R_PAR, "par", "Couples", Kort::Folket, N, true);
+	en(R_FODT, "fodt", "Born", Kort::Kommer, A); en(R_KOM, "kom", "Moved in", Kort::Kommer, A); en(R_VOKSEN, "voksen", "Grew up", Kort::Kommer, A); en(R_NYTTPAR, "nyttpar", "New couples", Kort::Kommer, A); en(R_DRO, "dro", "Moved away", Kort::Kommer, A);
+	en(R_METTHET, "metthet", "How well fed people are, %", Kort::Velferd, N); en(R_ERFARING, "erfaring", "Best skill, average %", Kort::Velferd, N, true); en(R_ALDER, "alder", "Average age, days", Kort::Velferd, N, true);
 	en(R_SULTNE, "sultne", "Hungry", Kort::Noed, N); en(R_KALDE, "kalde", "Cold", Kort::Noed, N); en(R_UTENSENG, "utenseng", "Without a bed", Kort::Noed, N); en(R_SULTET, "sultet", "Began to starve", Kort::Hverdag, A, true); en(R_FROS, "fros", "Cold nights", Kort::Hverdag, A, true);
 	en(R_ARBEIDER, "arbeider", "Working", Kort::Tiden, N); en(R_GAAR, "gaar", "Walking", Kort::Tiden, N); en(R_SPISER, "spiser", "Eating", Kort::Tiden, N); en(R_SOVER, "sover", "Sleeping", Kort::Tiden, N); en(R_FRI, "fri", "Free time", Kort::Tiden, N);
-	en(R_HUS, "hus", "Houses", Kort::Bygg, N); en(R_LAGRE, "lagre", "Storages", Kort::Bygg, N); en(R_JORDER, "jorder", "Field plots", Kort::Bygg, N); en(R_TOMTER, "tomter", "Building sites", Kort::Bygg, N); en(R_HAUGER, "hauger", "Piles on the ground", Kort::Bygg, N, true);
-	en(R_FELT, "felt", "Trees chopped", Kort::Land, S); en(R_STEINFJERNET, "steinfjernet", "Rocks cleared", Kort::Utfoert, S); en(R_FANGST, "fangst", "Fishing catches", Kort::Utfoert, S); en(R_SAADD, "saadd", "Plots sown", Kort::Utfoert, S); en(R_VANNET, "vannet", "Plots watered", Kort::Utfoert, S); en(R_HOSTET, "hostet", "Plots harvested", Kort::Utfoert, S); en(R_BYGDHUS, "bygdhus", "Houses built", Kort::Utfoert, S, true); en(R_BYGDLAGER, "bygdlager", "Storages built", Kort::Utfoert, S, true);
+	en(R_HUS, "hus", "Houses", Kort::Bygg, N); en(R_LAGRE, "lagre", "Storage buildings", Kort::Bygg, N); en(R_JORDER, "jorder", "Field plots", Kort::Bygg, N); en(R_TOMTER, "tomter", "Building sites", Kort::Bygg, N); en(R_HAUGER, "hauger", "Piles on the ground", Kort::Bygg, N, true);
+	en(R_FELT, "felt", "Trees chopped", Kort::Land, S); en(R_STEINFJERNET, "steinfjernet", "Rocks cleared", Kort::Utfoert, S); en(R_FANGST, "fangst", "Catches of fish", Kort::Utfoert, S); en(R_SAADD, "saadd", "Plots sown", Kort::Utfoert, S); en(R_VANNET, "vannet", "Plots watered", Kort::Utfoert, S); en(R_HOSTET, "hostet", "Plots harvested", Kort::Utfoert, S); en(R_BYGDHUS, "bygdhus", "Houses built", Kort::Utfoert, S, true); en(R_BYGDLAGER, "bygdlager", "Storage buildings built", Kort::Utfoert, S, true);
 	en(R_MAALTID, "maaltid", "Meals eaten", Kort::Hverdag, S); en(R_LEVERT, "levert", "Goods carried home", Kort::Hverdag, S); en(R_PRAT, "prat", "Chats", Kort::Hverdag, S); en(R_BRENT, "brent", "Firewood burned", Kort::Hverdag, S); en(R_SKRITT, "skritt", "Steps walked", Kort::Hverdag, S, true);
-	en(R_HYTTER, "hytter", "Huts in the wild", Kort::Bygg, N); en(R_BYGDHYTTE, "bygdhytte", "Huts built", Kort::Utfoert, S);
+	en(R_HYTTER, "hytter", "Huts", Kort::Bygg, N); en(R_BYGDHYTTE, "bygdhytte", "Huts built", Kort::Utfoert, S);
 	en(R_KJENTLAND, "kjentland", "Known land, tiles", Kort::Skjult, N); en(R_NYTTLAND, "nyttland", "New land, tiles", Kort::Land, S, true); en(R_BIOMER, "biomer", "Kinds of land seen", Kort::Skjult, N); en(R_LENGST, "lengst", "Farthest from the campfire now, tiles", Kort::Skjult, N);
 	en(R_PLANTET, "plantet", "Trees planted", Kort::Land, S); en(R_VOKST, "vokst", "Planted trees grown up", Kort::Land, S); en(R_UNGE, "unge", "Young trees growing", Kort::Skjult, N);
 	// det som kommer fra Tellere. Vises først når det har skjedd
 	const auto sent = [&](int nr, const std::string& noekkel, const char* navn, Kort k, Type t) { r[nr] = {noekkel, navn, k, t, false, false, true}; };
-	static const char* D[] = {"Old age", "Hunger", "Cold", "Illness", "Attack", "Murder"}; static_assert(std::size(D) == DODSFALL); for (int d = 0; d < DODSFALL; ++d) sent(R_DODE + d, "dode" + std::to_string(d), D[d], Kort::Dode, A);
+	static const char* D[] = {"Old age", "Hunger", "Cold", "Sickness", "Attack", "Murder"}; static_assert(std::size(D) == DODSFALL); for (int d = 0; d < DODSFALL; ++d) sent(R_DODE + d, "dode" + std::to_string(d), D[d], Kort::Dode, A);
 	for (int v = 0; v < VARER; ++v) { const std::string nr = std::to_string(v); sent(R_KJOPT + v, "kjopt" + nr, Varenavn(v), Kort::Kjopt, S); sent(R_SOLGT + v, "solgt" + nr, Varenavn(v), Kort::Solgt, S); sent(R_TAPT + v, "tapt" + nr, Varenavn(v), Kort::Tapt, A); }
 	static const char* W[] = {"Clear", "Rain", "Storm", "Snow"}; static_assert(std::size(W) == size_t(Vaer::Antall)); for (int w = 0; w < int(Vaer::Antall); ++w) sent(R_VAER + w, "vaer" + std::to_string(w), W[w], Kort::Vaeret, N);
 	sent(R_VENNER, "venner", "New friends", Kort::Vennskap, A); sent(R_UVENNER, "uvenner", "New rivals", Kort::Vennskap, A); sent(R_FORSONT, "forsont", "Made peace", Kort::Vennskap, A);
 	sent(R_DRAPSFORSOK, "drapsforsok", "Attacks between people", Kort::Strid, A); sent(R_OPPKLART, "oppklart", "Crimes solved", Kort::Strid, A); sent(R_UOPPKLART, "uoppklart", "Never solved", Kort::Strid, A);
-	sent(R_HANDLER, "handler", "Trades", Kort::Krig, A); sent(R_ANGREP, "angrep", "Raids on the town", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Raids beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies fallen", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Vaeret, A); sent(R_SYKE, "syke", "Sick", Kort::Noed, N);
+	sent(R_HANDLER, "handler", "Trades", Kort::Krig, A); sent(R_ANGREP, "angrep", "Raids on the town", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Raids beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies killed", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Vaeret, A); sent(R_SYKE, "syke", "Sick", Kort::Noed, N);
 	return r;
 }
 const std::vector<Rekke>& Rekker() { static const std::vector<Rekke> R = LagRekker(); return R; }

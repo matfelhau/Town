@@ -308,6 +308,6 @@ bool Les(std::istream& i, Slag& ut)
 	Plasser(s); ut = std::move(s); return true;
 }
 
-const char* Tekst(Gjor g) { static const char* const t[] = {"Standing ready", "On the way", "Fighting", "Breaking the wall", "Breaking in", "Setting fire", "Plundering", "Putting out fire", "Helping the wounded", "Bringing them to safety", "Hiding", "Running", "Leaving"}; return t[int(g)]; }
+const char* Tekst(Gjor g) { static const char* const t[] = {"Standing ready", "On the way", "Fighting", "Breaking the wall", "Breaking in", "Setting fire", "Plundering", "Putting out fire", "Helping the wounded", "Bringing them to safety", "Hiding", "Running away", "Leaving"}; return t[int(g)]; }
 const char* Tekst(Ordre o) { static const char* const t[] = {"Decide for themselves", "Everyone fights", "Save the houses", "Hide", "Give up the food"}; return t[int(o)]; }
 }
