@@ -14,28 +14,28 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 | Oppgave | Hva | Gren | Venter på | Hvem |
 | --- | --- | --- | --- | --- |
-| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | testteamet | utvikler på PC-en |
-| **R5** | Ingen skal bli stengt inne av hus | `ikke-steng-inne` | ingenting | Claude i skyen |
-| **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | R5 | samme som R5 |
-| **T1** | Lengre dager og år | `lengre-dager` | S2 og tall fra balanseteamet | balanseteamet |
-| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | S2 og T1 | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | ferdig, PR 25 | utvikler på PC-en |
+| **R5** | Ingen skal bli stengt inne av hus | `ikke-steng-inne` | ferdig, PR 28 | Claude i skyen |
+| **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | ferdig, PR 32 | samme som R5 |
+| **T1** | Lengre dager og år | `claude/project-thread-m8f77i` | klokka på skjermen og O3, PR 41 | balanseteamet |
+| **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | PR 41. Slås sammen samtidig med den | utvikler på PC-en |
 | **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | bygger på S2 | utvikler på PC-en |
-| **L1** | Del skjermkoden i to filer | `del-skjermen` | S2 | utvikler på PC-en |
-| **L2** | Ryddig UI i kategorier | `ryddig-ui` | L1 | utvikler på PC-en |
-| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ingenting | Claude i skyen (kart) |
-| **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R4 | Claude i skyen (kart) |
-| **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ingenting | Claude i skyen (bilder) |
-| **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | L1 | utvikler på PC-en |
-| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | R4 | Claude i skyen (regler) |
+| **L1** | Del skjermkoden i to filer | `del-skjermen` | ferdig, PR 35 | utvikler på PC-en |
+| **L2** | Ryddig UI i kategorier | `ryddig-ui` | ingenting | egen tråd på PC-en |
+| **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ferdig, PR 33 | Claude i skyen (kart) |
+| **U2** | Utforsking og voksende verden i reglene | `utforsking` | U1 og R7 | Claude i skyen (kart) |
+| **B5** | Bakkebilder og trær for de nye biomene | `nye-biomer` | ferdig, PR 29 | Claude i skyen (bilder) |
+| **B4** | Stort, voksende kart på skjermen | `kart-paa-skjermen` | R7 | optimaliseringsteamet, på PC-en |
+| **W1** | Arbeidsplasser: sankerhytte, skogvokterhytte og bud | `arbeidsplasser` | ingenting. Fletter inn R7 før den slås sammen | Claude i skyen (regler) |
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | W1 og L2 | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
-| **H2** | Bilder av alle husdelene | `husbilder` | ingenting | Claude i skyen (figurer) |
+| **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
-| **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ingenting | Claude i skyen |
+| **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
-| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | T1, W1 og K1 | Claude i skyen (regler) |
+| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, R7 og W1 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
@@ -52,6 +52,14 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
 | **K4** | Skole og lærer | `skole` | K3 | bestemmes senere |
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
+| **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
+| **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
+| **U5** | Rød kløft, askeland og kjempeskog i kartet | `biomer-i-kartet` | ingenting | Claude i skyen (kart) |
+| **W7** | Bilder: grav, smie, gruveinngang, vakttårn, fakkel, legehytte og ulv | `bygningsbilder` | ferdig, PR 38 og 40 | Claude i skyen (figurer) |
+| **R7** | Raske regler: veifinning og jobbvalg som ikke leter gjennom hele kartet | `raske-regler` | selvtestene på PC-en, PR 42 | optimaliseringsteamet, på PC-en |
+| **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | R7 | optimaliseringsteamet, på PC-en |
+| **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
+| **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -59,17 +67,19 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 | Runde | Hva Mathias får | Oppgaver |
 | --- | --- | --- |
-| 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne | T2, S2, R5, R4, T1, O3 |
+| 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne, trygge lagringer | T2, S2, R5, R4, T1, S3, O3, R7 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
-| 3 | Utforsking av ukjent land, blomsterlund, kyst og isvidde, roligere gress | U1, U2, B5, B4 |
-| 4 | Dype karakterer, folk som kan dø, og matrasjoner | K1, F1, K2, K3, F2, R6 |
+| 3 | Utforsking av ukjent land, løvskog, blomsterlund, kyst og isvidde, roligere gress | U1, U2, U5, B5, B6, B4 |
+| 4 | Dype karakterer, utseende som arves, klær, folk som kan dø, og matrasjoner | K1, F1, A1, A2, K2, K3, F2, R6 |
 | 5 | Husutbygging, hus som ikke er like, veier og bruer, og fremmede som vil inn | H1, H2, H3, W6, N1 |
 | 6 | Gruve, smie og verktøy. Ekspedisjoner, rød kløft, askeland og kjempeskog | W4, U3, U4 |
 | 7 | Ulver, vakt og vakttårn. Sykdom, urter og legehytte | W5, F3 |
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, T2, R5, U1, B5, H2, K1, C1 og C2. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne og optimaliseringsteamet har meldt hva som passer best.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R7, T1, T2, L2, W1, U5, C1 og C2.
+
+**Rekkefølgen i `Bygd.*`:** T1 og R7 først, så W1, A2, koblingen av F1, og til slutt U2. R7 går foran fordi alle de andre leter etter ting og veier med de samme funksjonene. W1 fortsetter i sin egen fil imens. På skjermen går R8 foran B4, A2 og W3.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -79,25 +89,31 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 | Filer | Eier |
 | --- | --- |
-| `Kjerne/Bygd.*` | R5, så R4. Etterpå deler W1 og U2 den, se under |
-| `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U1 |
+| `Kjerne/Bygd.*` | R7, så W1, se rekkefølgen over. T1 endrer bare `Lagre` og `Last` |
+| `Kjerne/Vei.cpp` (ny) | R7 |
+| `Kjerne/Utseende.*`, `Kjerne/Drakt.*`, `Verktoy/deler.js`, `Content/Bilder/deler.bin`, `Tester/utseende_test.cpp` (nye), `Verktoy/figurer.js` | A1 |
+| `Kjerne/Kart.*`, `Tester/kart_test.cpp` | U5 |
 | `Kjerne/Land.cpp` (ny) | U2 |
 | `Kjerne/Arbeidsplass.cpp` (ny) | W1 |
-| `Kjerne/Livslop.cpp` (ny) | F1 |
-| `Utvikler.*` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
+| `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
+| `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
-| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | S2, så L1. Etter L1: L2 eier `Flate.cpp`, B4 eier `Verden.cpp` og `Pensel.*` |
-| `Verktoy/skog.js`, `kunst.js`, `figurer.js`, `vinter.js`, `Content/Bilder/ark.*` | H2. B5 legger trærne sine i egen fil |
-| `Verktoy/bakke.js`, `Content/Bilder/bakke_*.png` | B5 |
+| `Spill.*`, `Tegning.cpp`, `Selvtest.cpp` | delt: hold endringene korte, og flett ofte |
+| `Flate.cpp`, `Tegnehjelp.h` | L2. Andre kan legge til nye linjer i `Tegnehjelp.h` |
+| `Verden.cpp`, `Pensel.*` | R8, så B4 |
+| `Verktoy/skog.js`, `kunst.js`, `vinter.js`, `bygninger.js`, `Content/Bilder/ark.*` | W7 (tråden for figurer). Bare én pull request om gangen endrer arket |
+| `Verktoy/bakke.js`, `Verktoy/biomtraer.js`, `Content/Bilder/bakke_*.png` | ledig |
 | `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
 
 **Når W1 og U2 går samtidig:** legg de nye reglene i din egen fil (`Arbeidsplass.cpp` eller `Land.cpp`), som medlemmer av `Bygd`, og hold endringene i `Bygd.cpp` til korte kall. Den som blir ferdig sist, fletter inn den første og tar neste lagringsnummer.
 
-**Lagringen** øker med ett for hver oppgave som endrer den. Bruk det neste ledige tallet når du sender pull requesten. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
+**Lagringen** øker med ett for hver oppgave som endrer den. Satt av: T1 `GARD7`, W1 `GARD8`, A2 `GARD9`, F1 `GARD10`, U2 `GARD11`. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. R7 skal ikke endre lagringen. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
+
+**Arket er nesten fullt:** 1821 av 1848 rader er brukt, og resten er skrift. Ingen legger til bilder før R8 lar arket være høyere. Ett høyt ark er valgt framfor to, så alt fortsatt kan sorteres og tegnes i ett kall. R8 kan velge noe annet hvis målingene taler for det.
 
 ## Felles krav
 
@@ -114,6 +130,24 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
 
 ## Retting og balanse
+
+### R7 og R8: raskt nok for en stor verden
+Målt av optimaliseringsteamet på PC-en med en prototype på 81 felt.
+- **Hele landet holdes levende i flate tabeller.** Vi laster ikke biter inn og ut slik Minecraft gjør, for folk arbeider også utenfor skjermen, og minnet er ikke et problem: 51 MB for hele rammen på 41 x 41 felt. Felt på 48 x 34 ruter brukes bare til å lage og lagre land.
+- **Ingen løkke går over hele kartet.** Veifinningen søker utover fra personen og stopper ved målet. Jobbvalg bruker lister per slag. Gjelder også `Herfra`, `Stenger` og `NaermesteUte` fra R5, som R7 bytter til sammenhengende områder.
+- **R7** er bare regler: `Bygd.*`, `Vei.cpp`, og korte endringer i `Klang.*` og `Spill.*` der det trengs. Bygda skal bli lik på tallet før og etter.
+- **R8** er bare tegning, i `Verden.cpp` og `Pensel.*`. `Skjult()` skal ikke gå gjennom alle ting per person. Skygge regnes om bare rundt endrede trær, og trefigurer slås opp én gang. `Pensel` leser høyden på arket fra bildet i stedet for et fast tall, så arket kan bli høyere. Skriften skal fortsatt finnes gjennom linjene som begynner med # i `ark.txt`, for den flyttes ned når arket vokser.
+- **Mål:** under 8,3 ms per bilde nær og på vanlig avstand, 16,7 ms helt zoomet ut. Regler under 1 ms i snitt og 4 ms på det verste, med 81 felt og 30 folk.
+- **Nytt slag** i `Slag` må ligge før `Baal`, ellers må listene i `Alle(slag)` bli lengre.
+- **Til U2:** omtrent ett av 750 felt kan ikke nås til fots, og det må reglene tåle. Utvid områdene bare for det nye feltet. Lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
+
+### A1 og A2: utseende som arves, og klær
+Bestilt av Mathias 23. desember.
+- 100 folk i alle ti stillinger trenger omtrent 1300 rader på arket. Tegn bildene først når de trengs, og kast de eldste. De gamle `f_`-bildene tas ut når A2 er inne. Nye jobber får arbeidstøy i `Arbeidstoy` i `Utseende.cpp`.
+- Hud, hår og øyne arves fra foreldrene, så barna ligner på dem. De som er her fra før, og de som flytter inn, får egne farger.
+- Folk har egne klær med jobbplagg oppå, vinterklær når det er kaldt, og egne klær for barn. Gamle får grått hår. Bare voksne får jobbplagg.
+- Et ferdig bilde settes sammen én gang og legges på arket, så det tegnes like raskt som i dag. **Det trenger plass, så A2 venter på R8.**
+- Gamle bygder skal kunne lastes. Folk beholder figuren sin så langt det går, og barn av kjente foreldre får arvede farger.
 
 ### R5: ingen skal bli stengt inne
 - Hus tett i tett kan stenge folk inne, så de sulter med fullt lager. Se `Tester/Feil/innestengt-mellom-hus.md`.
@@ -135,11 +169,14 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 ### T2: utviklerverktøy
 Mathias vil ha et verktøy som gjør det enklere å teste: sette inn folk, endre ting og så videre.
-- All koden ligger i `Utvikler.h` og `Utvikler.cpp`. Andre steder får det bare korte kall: tast og klikk i `Spill.cpp`, og tegning i `Tegn()` i `Tegning.cpp`, ikke i `TegnFlate` eller `TegnVerden`. Da kolliderer det ikke med L1.
-- Endre bygda gjennom offentlige funksjoner i `Bygd`, som `NyFolk`, `GiVarer` og `NyTing`, så regnskapet for varer stemmer. Trengs det en ny funksjon i `Bygd`, si fra først, for R5 og R4 eier filene.
+- All koden ligger i `Utvikler.*`, `Kjerne/Juks.*` og `Tester/juks_test.cpp`. `Bygd.h` får bare linjen `friend struct Juks;`. Andre steder får det bare korte kall: tast og klikk i `Spill.cpp`, og tegning i `Tegn()` i `Tegning.cpp`, ikke i `TegnFlate` eller `TegnVerden`. Da kolliderer det ikke med L1.
+- Endre bygda gjennom offentlige funksjoner i `Bygd`, som `NyFolk`, `GiVarer` og `NyTing`, så regnskapet for varer stemmer. `Juks` skal også føre alt i `laget` og `brukt`.
 - Er av til vanlig, også i den pakkede utgaven, og slås på med en tast eller et startvalg. Teksten er på engelsk.
 - Lag knappene fra en liste, så hver ny oppgave kan legge til sine egne: hopp til årstid, utløs hendelse, avdekk kart, gi sykdom.
 - **Ferdig når:** selvtesten prøver hver knapp, og bygda kan lagres og lastes etter hver av dem.
+
+### S3: flere forrige bygder
+- I dag er det bare én plass, så «New forest» to ganger sletter den forrige bygda for godt, og knappen sier ikke fra. Ta vare på de fem siste, la spilleren velge i menyen med dag og antall folk, og slett aldri en bygd uten å spørre.
 
 ### O3: mål før vinteren, og selvtesten
 - Vinduet skal hete «Clockwork Acres», ikke `Gardsspill`. Sett `ProjectDisplayedTitle` i `Config/DefaultGame.ini`.
@@ -164,30 +201,34 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 Skisser: `/mnt/project-files/ideer/utforsking/` for tåken og verdenskartet, og `ideer/biomer/biom-*.jpg` for biomene. Teksten i panelet sier hva hvert biom har.
 
-### U1: land i felt (kan starte nå)
+### U1: land i felt (ferdig)
 - `LagFelt(fro, fx, fy)` i `Kjerne/Kart.*`, uten `Bygd.h`. Startområdet lages som i dag, og feltene utenfor passer til det.
 - Biomer, elver og passasjer passer sammen over alle kanter, uten rette skjøter. Hvert felt kan nås til fots fra naboene, om nødvendig ved å hogge.
-- `enum class Biom : int { Skog, Eng, Fjell, Myr, Blomst, Kyst, Is, Kloft, Aske, Kjempe };` Nye legges alltid til sist. Blomst, Kyst og Is skal være på plass i første pull request. De tre siste kan komme etterpå.
+- `enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe };` Nye legges alltid til sist. `Tundra` er isvidda i panelet. Lauvskog, Kyst, Tundra og Blomst skal være på plass i første pull request. De tre siste kan komme etterpå.
 - **Ferdig når:** prøven viser at samme felt blir likt i enhver rekkefølge, at kantene passer på mange hundre felt, og at et bilde av 11 x 11 felt ligger i pull requesten.
 
 ### U2: utforsking i reglene
 - Rammen, tåken, `bool Kjent(int x, int y) const`, `Jobb::Utforsk`, nye felt som lages når noen er omtrent 20 ruter unna, og `Hendelse::Land` med biomet når et nytt biom blir sett.
 - Lagre frøet og bare feltene som finnes, med rutene deres, så gamle bygder ikke endres når kartkoden endres. **`GARD5` lagrer biom og vadested som ett tall med `BIOMER` lik 4.** Les det slik også etter at det er flere biomer. `GARD5` har ikke frøet, så de bygdene vokser ikke.
 - **Fart:** `Vandre` skal ikke nullstille hele rammen hver gang, og skal stoppe ved en grense. Bare mat, seng og lager kan letes etter uten grense. Hold lister over strender, trær, åkrer og stubber per felt. Høyst noen få folk velger ny jobb i samme tikk.
+- `Bygd::Herfra`, `Stenger` og `NaermesteUte` fra R5 går over hele rammen. Det må de slutte med her.
 - **Ferdig når:** 30 folk med 80 åpne felt bruker under 3 ms i snitt per tikk og aldri over 12 ms på Linux, og alle prøvene er grønne.
 
-### B5: bilder av de nye biomene (kan starte nå)
-- **Roligere gress først:** Mathias har godkjent å bytte de krøllete mønstrene med rolige flater og små tuster. Endre mønsterfunksjonen i `bakke.js`, så det gjelder alle biomene. Elven og fargene ellers er som før. Skissen ligger i panelet som `roligere-bakke`.
-- `bakke_blomst`, `bakke_kyst` og `bakke_is`, med `_v`, laget som de fire andre i `bakke.js`. Isvidda har snø hele året og må skille seg tydelig fra vanlig vinter. Etterpå, i egen pull request: `bakke_kloft`, `bakke_aske` og `bakke_kjempe`.
-- Tre til fire trær eller busker og litt småtteri til hvert, i egen fil `Verktoy/biomtraer.js` som `skog.js` henter inn. W2 kan endre arket samtidig, så den siste kjører `skog.js` på nytt.
-- Tåke: et mykt, gjentakbart bilde `taake.png` på 512 x 512, som ser ut som skumring over skogen, ikke som svart.
-- **Ferdig når:** pull requesten viser hvert biom gjentatt 3 x 3 med trærne på, sommer og vinter.
+### B5: roligere gress, og bilder av løvskog, kyst og isvidde (ferdig)
+- Navnene på trærne, og hvilke som tegnes i lag, står i pull request 29. `bakke.png` har fortsatt krøllene, så det rolige gresset synes først når B4 bytter bakken.
+
+### B6: flere biomer (kan starte nå)
+- `bakke_blomst`, `bakke_kloft`, `bakke_aske` og `bakke_kjempe`, med `_v`, og trær, busker og småting til hvert, laget som i B5. Blomsterlunden først, i egen pull request.
+- Følg skissene i `/mnt/project-files/ideer/biomer/`. Vrak, skip, skjelett og andre funn kommer i U4.
+
+### U5: flere biomer i kartet (kan starte nå)
+- Legg til Kloft, Aske og Kjempe i `LagFelt`, langt ute. Blomsterlunden er alt med. Feltene som finnes i prøvene, får gjerne endre seg, for ingen bygder bruker dem ennå.
 
 ### U3: ekspedisjoner
 - Velg et sted på verdenskartet, og send et lag med mat og fakler. De er borte noen dager og kommer hjem med funn, en ny innbygger eller en skade. Hvem man sender, betyr noe. Laget følger reglene i «Liv og død»: varsel før noen dør.
 
 ### U4: funn i biomene
-- Hvert biom får det som står i panelet: honning og bier, skjell og vrak, moskus og frosset skip, leire, gull og knokler, obsidian, varm jord og varme kilder, krystaller, kjempesopp og fremmede. Del opp i én pull request per biom. En ny vare skal ha minst én bruk når den kommer.
+- Hvert biom får det som står i panelet: honning og bier, skjell og vrak, moskus og frosset skip, leire, gull og knokler, obsidian, varm jord og varme kilder, krystaller, kjempesopp og fremmede. Hele listen står under hvert biom i panelet. Del opp i én pull request per biom. En ny vare skal ha minst én bruk når den kommer.
 
 ### B4: stort, voksende kart på skjermen
 - **Skjermen skal aldri gå over hele kartet**, bare over rutene som vises. Det gjelder også skyggekartet, elven, glitteret og `SeEtterEndringer`. Ingen bilder eller lister får ha én plass per rute i hele rammen.
@@ -222,6 +263,7 @@ Mathias vil ha vakt, sanker, fisker, tømmerhogger, bonde, smed, byggmester, bud
 Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jobber/`. Tallene i bildene er eksempler.
 
 ### W1: arbeidsplasser (første pakke)
+- Hytter og plantede trær kan stenge veien. Bruk `Stenger` fra R5.
 - En arbeidsplass er en bygning med en slags jobb, plass til noen få arbeidere, en sirkel den virker i, og et lite lager. Lag det generelt, i en tabell, så jakthytte, fiskebrygge, gruve og smie kan bruke det samme.
 - **Sankerhytte:** to arbeidere. Gir den nye varen `BAER` (Berries), som er mat. Mengden følger hvor mange trær som står i sirkelen. Ingenting om vinteren.
 - **Skogvokterhytte:** to arbeidere. Hogger modne trær og planter nye, så skogen i sirkelen holder seg. Et plantet tre er lite og må vokse før det kan hogges.
@@ -259,7 +301,7 @@ Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og
 
 Skisser av personkortet, sorg og forhold, og livsløpet: `/mnt/project-files/ideer/karakterer/`.
 
-### K1: hvem folk er, i egen modul (kan starte nå)
+### K1: hvem folk er, i egen modul (ferdig)
 - Lag `Kjerne/Person.h` og `.cpp` uten `Bygd.h`, slik `Familie` er laget: enkle verdier og et tilfeldig tall inn, svar ut.
 - **Personlighet:** to eller tre trekk per person, i motsetninger man merker, for eksempel flittig og bedagelig, modig og forsiktig, sosial og rolig, frilufts og hjemmekjær. Hvert trekk skal endre minst én ting i arbeidet eller et valg. De 24 voksne har faste trekk som passer figuren og replikkene. Barn arver litt og får litt eget.
 - **Ferdigheter:** en per jobb, fra nybegynner til mester, som vokser med arbeidet og kan falle litt når de ikke brukes. Folk liker noen jobber bedre enn andre. `evne` i `Bygd` er starten på dette, så lag overgangen fra den.

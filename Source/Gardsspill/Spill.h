@@ -46,10 +46,17 @@ private:
 	void Lagre();
 	FString Fil(const TCHAR* Navn) const; // i lagringsmappen. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
 	bool Verdt() const; // er det noe i denne bygda å ta vare på?
-	void TaVare();      // lagrer bygda som skogen_forrige.txt før en ny skog
+	// De fem forrige bygdene ligger i skogen_forrige.txt og skogen_forrige_2.txt til _5. Ingen av dem slettes uten at spilleren har valgt den
+	static constexpr int32 PLASSER = 5;
+	struct FForrige { int32 Plass, Dag, Folk; bool bLest; FDateTime Tid; };
+	static FString Forrigefil(int32 Plass) { return Plass == 1 ? FString(TEXT("skogen_forrige.txt")) : FString::Printf(TEXT("skogen_forrige_%d.txt"), Plass); }
+	int32 LedigPlass() const; // 0 når alle er brukt
+	void LesForrige();        // fyller Gamle, den nyeste først
+	void Rydd();              // stoppet spillet midt i et bytte, finner bygda veien tilbake
+	bool TaVare(int32 Plass = 0); // lagrer bygda på en ledig plass, eller på den som er valgt. false hvis den ikke ble lagret
 	void TaVareUlest(); // en lagring som ikke kan leses, får et nytt navn hver gang
 	bool Forrige() const; // finnes det en forrige bygd å hente?
-	void ByttBygd();      // henter forrige bygd. Den som er åpen nå, blir den forrige
+	void ByttBygd(int32 Plass); // henter en forrige bygd. Den som er åpen nå, får plassen dens
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
@@ -62,6 +69,7 @@ private:
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
 	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
 	static constexpr int32 MENY[4] = {10, 11, 14, 12}; // knappene i menyen, ovenfra
+	static double Radhoyde(int32 I) { return 232.0 + I * 33.0; } // midten av linjene med forrige bygder
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// er det flere folk enn det er plass til før byggeknappene, legges kortene oppå hverandre som en korthånd
 	double Kortsteg() const { return FMath::Min(KB + MELLOM, (Verktoysted(0).X - 10.0 - KB - MARG) / FMath::Max(1, static_cast<int32>(Bygd.folk.size()) - 1)); }
@@ -95,7 +103,7 @@ private:
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
-	void TegnVerden(); void TegnFlate(); void TegnStart();
+	void TegnForrige(); void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs);
 	// Vinteren
@@ -126,7 +134,8 @@ private:
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
-	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest» er trykket én gang
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest», eller bygda i Sikkerrad, er trykket én gang
+	int32 Menyside = 0, Sikkerrad = -1; TArray<FForrige> Gamle; // Menyside: 0 menyen, 1 velg en bygd å hente, 2 velg en å slette når det er fullt
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;

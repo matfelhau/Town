@@ -38,7 +38,7 @@ void ASkog::BeginPlay()
 	Super::BeginPlay();
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest"));
 	P = NewObject<UPensel>(this); const bool bBilder = P->Start(); Lyd->Start(); if (!bTest) LesLyd();
-	FString Tekst; Start = Startlengde;
+	FString Tekst; Start = Startlengde; Rydd();
 	if (bTest || !FFileHelper::LoadFileToString(Tekst, *Fil(TEXT("skogen.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent) || !Bygd.Last(TCHAR_TO_UTF8(*Tekst)))
 	{
 		if (!bTest) TaVareUlest();
@@ -67,7 +67,27 @@ bool ASkog::Verdt() const
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Aaker || T.slag == Slag::Tomt || T.slag == Slag::Hus) return true;
 	return false;
 }
-void ASkog::TaVare() { if (Verdt()) FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(TEXT("skogen_forrige.txt"))); }
+int32 ASkog::LedigPlass() const { for (int32 I = 1; I <= PLASSER; ++I) if (!IFileManager::Get().FileExists(*Fil(*Forrigefil(I)))) return I; return 0; }
+bool ASkog::TaVare(int32 Plass)
+{
+	if (!Verdt()) return true; if (!Plass) Plass = LedigPlass();
+	return Plass && FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(*Forrigefil(Plass)));
+}
+void ASkog::LesForrige()
+{
+	Gamle.Reset(); for (int32 I = 1; I <= PLASSER; ++I)
+	{
+		const FString N = Fil(*Forrigefil(I)); if (!IFileManager::Get().FileExists(*N)) continue;
+		FString T; gard::Bygd B; const bool bLest = FFileHelper::LoadFileToString(T, *N, FFileHelper::EHashOptions::None, FILEREAD_Silent) && B.Last(TCHAR_TO_UTF8(*T));
+		Gamle.Add({I, bLest ? static_cast<int32>(B.Dag()) : 0, bLest ? static_cast<int32>(B.folk.size()) : 0, bLest, IFileManager::Get().GetTimeStamp(*N)});
+	}
+	Gamle.StableSort([](const FForrige& A, const FForrige& B) { return A.Tid > B.Tid; });
+}
+void ASkog::Rydd()
+{
+	const FString Bytte = Fil(TEXT("skogen_bytte.txt")), Naa = Fil(TEXT("skogen.txt")); IFileManager& M = IFileManager::Get(); if (!M.FileExists(*Bytte)) return;
+	if (!M.FileExists(*Naa)) M.Move(*Naa, *Bytte); else if (const int32 Plass = LedigPlass()) M.Move(*Fil(*Forrigefil(Plass)), *Bytte);
+}
 void ASkog::TaVareUlest()
 {
 	// den blir snart skrevet over. Den får sitt eget navn, så den verken tar plassen til forrige bygd eller til en eldre ødelagt lagring
@@ -75,10 +95,10 @@ void ASkog::TaVareUlest()
 	FString Navn = Fil(TEXT("skogen_ulest.txt")); for (int32 I = 2; IFileManager::Get().FileExists(*Navn); ++I) Navn = Fil(*FString::Printf(TEXT("skogen_ulest_%d.txt"), I));
 	IFileManager::Get().Copy(*Navn, *Fil(TEXT("skogen.txt")));
 }
-bool ASkog::Forrige() const { return IFileManager::Get().FileExists(*Fil(TEXT("skogen_forrige.txt"))); }
-void ASkog::ByttBygd()
+bool ASkog::Forrige() const { for (int32 I = 1; I <= PLASSER; ++I) if (IFileManager::Get().FileExists(*Fil(*Forrigefil(I)))) return true; return false; }
+void ASkog::ByttBygd(int32 Plass)
 {
-	FString Tekst; gard::Bygd Ny; const FString Naa = Fil(TEXT("skogen.txt")), For = Fil(TEXT("skogen_forrige.txt")), Bytte = Fil(TEXT("skogen_bytte.txt")); IFileManager& M = IFileManager::Get();
+	FString Tekst; gard::Bygd Ny; const FString Naa = Fil(TEXT("skogen.txt")), For = Fil(*Forrigefil(Plass)), Bytte = Fil(TEXT("skogen_bytte.txt")); IFileManager& M = IFileManager::Get();
 	if (!FFileHelper::LoadFileToString(Tekst, *For, FFileHelper::EHashOptions::None, FILEREAD_Silent) || !Ny.Last(TCHAR_TO_UTF8(*Tekst)) || !FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Naa)) { Lyd->Spill(ELyd::Feil); return; }
 	// filene bytter navn, så begge bygdene ligger på disken hele veien
 	if (!M.Move(*Bytte, *Naa)) { Lyd->Spill(ELyd::Feil); return; }
@@ -99,7 +119,7 @@ void ASkog::NyttSpill()
 void ASkog::Nullstill(bool bAapning)
 {
 	Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -342,7 +362,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 		else if (!bMeny) { const FIntPoint Q = Rute(TilVerden(Mus)); if (const Ting* T = Bygd.Paa(Q.X, Q.Y)) if (Bygd.Fjern(T->id)) Lyd->Spill(ELyd::Slipp); }
 		return true;
 	}
-	if (bNed && A.Key == EKeys::Escape) { if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt) Valgt = 0; else { bMeny = !bMeny; bSikker = false; } return true; }
+	if (bNed && A.Key == EKeys::Escape) { if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt) Valgt = 0; else if (bMeny && Menyside) { Menyside = 0; bSikker = false; } else { bMeny = !bMeny; Menyside = 0; bSikker = false; } return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoommal = T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]; return true; }
 	return Super::InputKey(A);
