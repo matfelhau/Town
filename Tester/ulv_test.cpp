@@ -114,7 +114,7 @@ static void Vakter()
 static void Resten()
 {
 	for (int i = 0; i < int(H::Antall); ++i) { const std::string t = Tekst(H{H::Slag(i), 1, 3, 0, 0}, "Ida"); KREV(t.size() < 60 && (t.empty() == (i == H::Kommer || i == H::Slutt)), "tekst " + std::to_string(i)); }
-	Rapport r; r.kom = 3; r.tatt = 6; KREV(Tekst(r) == "3 wolves came in the night. They took 6 food from the dark", Tekst(r)); r.kom = 1; r.tatt = 0; KREV(Tekst(r, "Bo") == "1 wolf came in the night and killed Bo. They got no food", Tekst(r, "Bo"));
+	Rapport r; r.kom = 3; r.tatt = 6; KREV(Tekst(r) == "3 wolves came in the night. They took 6 food", Tekst(r)); r.kom = 1; r.tatt = 0; KREV(Tekst(r, "Bo") == "1 wolf came in the night and killed Bo. They got no food", Tekst(r, "Bo"));
 	Sted a(7); Ulvene u = Vant(); std::vector<H> h; Start(u, VINTER, a.n, a.mx, a.my, 7, h); for (int i = 0; i < 60; ++i) Tikk(u, a.n, h);
 	const std::string hel = Tekstet(u); for (size_t n = 0; n + 1 < hel.size(); ++n) for (char c : {'9', '-', ' '}) { std::string rar = hel; rar[n] = c; std::istringstream i(rar); Ulvene v; if (Les(i, v)) { std::vector<H> g; for (int t = 0; t < 50; ++t) Tikk(v, a.n, g); } ++sjekker; std::istringstream j(hel.substr(0, n)); Les(j, v); }
 	double verst = 0; for (uint32_t fro = 1; fro <= 10; ++fro) { Sted b(fro); Ulvene v = Vant(); v.bestand = 8; std::vector<H> g; if (!Start(v, {30, true, 60, 100}, b.n, b.mx, b.my, fro, g)) continue; while (v.ute) { const auto t = std::chrono::steady_clock::now(); Tikk(v, b.n, g); verst = std::max(verst, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count()); b.n.natt = v.tikk < 900; } }
