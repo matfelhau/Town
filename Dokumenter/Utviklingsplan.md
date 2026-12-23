@@ -38,7 +38,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
-| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen kan lages nå. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
+| **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55. Koblingen venter på F1 og K2 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | W3 | bestemmes senere |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | W3, K2 og F2 | bestemmes senere |
 | **D1** | Høner og sauer | `husdyr` | W4 | bestemmes senere |
@@ -110,7 +110,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til F4 og K6, og C1, C3, C4 og C5.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulen til K6, og C1, C3, C4 og C5.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -131,6 +131,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Livslop.*`, `Tester/livslop_test.cpp` | F1 |
 | `Utvikler.*`, `Kjerne/Juks.*`, `Tester/juks_test.cpp` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` | K6 |
+| `Kjerne/Feide.*`, `Tester/feide_test.cpp` | F4 |
 | `Kjerne/Nabo.*`, `Tester/nabo_test.cpp` (nye) | N2 |
 | `Folkeflate.cpp` | L2 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
@@ -237,7 +238,8 @@ Mathias: «et kart som er stort og generer nye biomes ved å kunne explore», og
 
 **Verden må bli mye større (Mathias, 23. desember kl. 20.43):** «man skal kunne dra musa 5 minutter i retning nord og f.eks. finne en by». Rammen på 41 x 41 felt gir bare rundt ett minutt, ifølge bytråden. Derfor gjelder dette foran det som står under:
 
-- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Løsningen skrives inn her som **U8**.
+- Verden må bli minst fem ganger så lang hver vei, og flate tabeller for hele rammen holder trolig ikke. Karttråden og optimaliseringsteamet avklarer størrelse, lagring i minnet og fart. Optimaliseringsteamet målte 161 x 161 felt med flate tabeller til 729 MB og 20 ms i verste tikk. **U8:** ett sammenhengende land på rundt 300 x 300 felt, der reglene lagrer landet i sider som bare finnes der det er laget land. Karttråden prøver dette nå.
+- B4 kan slås sammen før U8, med 41 x 41 felt.
 - Kameraet skal kunne dras fritt over ukjent land. B4 skal ikke stoppe det ved kanten av det kjente.
 - Byene må ligge spredt over hele den nye verdenen, også langt ute.
 
