@@ -42,7 +42,7 @@ bool UPensel::Start()
 		const auto Tall = [&D](int32 I) { return FCString::Atof(*D[I]); };
 		const FFigur F{FVector2f(Tall(1), Tall(2)), FVector2f(Tall(3), Tall(4)), FVector2f(Tall(5), Tall(6))};
 		if (D[0].StartsWith(TEXT("#"))) Bokstaver[FMath::Clamp(FCString::Atoi(*D[0].Mid(1)), 0, 255)] = F;
-		else Figurer.Add(D[0], F);
+		else { Figurer.Add(D[0], F); if (D[0].EndsWith(TEXT("_v"))) Vinterfigurer.Add(D[0].LeftChop(2), F); }
 	}
 	return Arkbilde && Bakkebilde && Figurer.Num() > 50;
 }
@@ -67,10 +67,10 @@ void UPensel::Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], 
 	B.Tall.Append({N, N + 1, N + 2, N, N + 2, N + 3});
 }
 
-void UPensel::Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys)
+void UPensel::Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearColor(double, double)> Lys, bool bDekke)
 {
 	// et rutenett, så hver rute kan ha sitt eget lys
-	const FVector2D Halv = Vindu * 0.5 / Skala; constexpr double R = 32.0;
+	const FVector2D Halv = Vindu * 0.5 / Skala; constexpr double R = 32.0; const FFigur& Hvit = Finn(TEXT("hvit")); const FVector2f M = (Hvit.Hjorne + Hvit.Storrelse * 0.5f) / Arkmaal;
 	const int32 Nx = FMath::RoundToInt(Storrelse.X / R), Ny = FMath::RoundToInt(Storrelse.Y / R);
 	const int32 X0 = FMath::Clamp(FMath::FloorToInt((Midt.X - Halv.X - Hjorne.X) / R), 0, Nx), X1 = FMath::Clamp(FMath::CeilToInt((Midt.X + Halv.X - Hjorne.X) / R), 0, Nx);
 	const int32 Y0 = FMath::Clamp(FMath::FloorToInt((Midt.Y - Halv.Y - Hjorne.Y) / R), 0, Ny), Y1 = FMath::Clamp(FMath::CeilToInt((Midt.Y + Halv.Y - Hjorne.Y) / R), 0, Ny);
@@ -80,9 +80,9 @@ void UPensel::Bakke(FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FLinearC
 		for (int32 I = 0; I < 4; ++I)
 		{
 			const int32 A = X + (I == 1 || I == 2), B = Y + (I > 1); const FVector2D V = Hjorne + FVector2D(A, B) * R;
-			P[I] = Pa(V); U[I] = FVector2f(static_cast<float>(A) / Nx, static_cast<float>(B) / Ny); C[I] = Lys(V.X, V.Y).ToFColor(false);
+			P[I] = Pa(V); U[I] = bDekke ? M : FVector2f(static_cast<float>(A) / Nx, static_cast<float>(B) / Ny); C[I] = Lys(V.X, V.Y).GetClamped().ToFColor(false);
 		}
-		Kvad(Nede, P, U, C);
+		Kvad(bDekke ? Oppe : Nede, P, U, C);
 	}
 }
 

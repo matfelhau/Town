@@ -52,7 +52,7 @@ void ASkog::BeginPlay()
 		if (!bTest && IFileManager::Get().FileExists(*Fil(TEXT("skogen.txt")))) IFileManager::Get().Copy(*Fil(TEXT("skogen_ulest.txt")), *Fil(TEXT("skogen.txt")));
 		NyttSpill();
 	}
-	else { SeEtterEndringer(); Start = 0.0; for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.5) * R; }
+	else { SeEtterEndringer(); Start = 0.0; Sno = Bygd.Tid() == Aarstid::Vinter; for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.5) * R; }
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { LagTest(); Sjekk(TEXT("alle bilder finnes"), bBilder); }
@@ -84,7 +84,7 @@ void ASkog::LesLyd()
 
 void ASkog::NyttSpill()
 {
-	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Skyggekart.Reset(); Skyggemal.Reset();
+	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = 0.0; Skyggekart.Reset(); Skyggemal.Reset();
 	Start = Startlengde; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = 1; bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
 	Zoom = 4.0; Zoommal = UTSIKT; SeEtterEndringer();
@@ -108,7 +108,8 @@ void ASkog::Oppdater(double Dt)
 		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); }
 		if (Vern >= 200) Rest = 0.0;
 	}
-	SeEtterEndringer();
+	SeEtterEndringer(); LesHendelser(); for (FMelding& M : Meldinger) M.Tid += Dt; Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > 7.0; });
+	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); Lagre(); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
 	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
@@ -177,7 +178,7 @@ void ASkog::Oppdater(double Dt)
 		const FVector2D S = Fall[I].Sted; for (int32 K = 0; K < 5; ++K) Stov(S + FVector2D(Fall[I].Vei * (30 + K * 15), -4), TEXT("blad"), 5, K % 2 ? Farge(0x8ccc48) : Farge(0x2a8450), 70, 60); Stov(S + FVector2D(Fall[I].Vei * 60, 0), TEXT("poff"), 7, Farge(0xd8e8c8, 0.7f), 50, -10); Lyd->Spill(ELyd::Trefall, 0.8f * FMath::Clamp(1.0 - FVector2D::Distance(S, Kamera) / 700.0, 0.0, 1.0)); Fall.RemoveAt(I);
 	}
 	// blader som daler og ildfluer om natten
-	if (FMath::FRand() < Dt * 5.0) { const FVector2D S = Kamera + FVector2D(FMath::FRandRange(-0.6, 0.6) * Vindu.X, -0.6 * Vindu.Y) / Zoom; Fnugg.Add({S, FVector2D(FMath::FRandRange(-24.0, -6.0), FMath::FRandRange(18.0, 32.0)), 14.0, 14.0, FMath::FRandRange(-90.0, 90.0), 0.0, 1.0, FMath::RandBool() ? Farge(0xfcd04a) : Farge(0x8ccc48), TEXT("blad")}); }
+	if (FMath::FRand() < Dt * 5.0 * (1.0 - Sno)) { const FVector2D S = Kamera + FVector2D(FMath::FRandRange(-0.6, 0.6) * Vindu.X, -0.6 * Vindu.Y) / Zoom; Fnugg.Add({S, FVector2D(FMath::FRandRange(-24.0, -6.0), FMath::FRandRange(18.0, 32.0)), 14.0, 14.0, FMath::FRandRange(-90.0, 90.0), 0.0, 1.0, FMath::RandBool() ? Farge(0xfcd04a) : Farge(0x8ccc48), TEXT("blad")}); }
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
 	for (int32 I = 0; I < Skyggekart.Num(); ++I) Skyggekart[I] += (Skyggemal[I] - Skyggekart[I]) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt));
@@ -241,7 +242,7 @@ int32 ASkog::JobbUnder(FVector2D Skjerm) const
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || VerktoyUnder(Skjerm) >= 0 || KnappUnder(Skjerm) >= 0) return true;
-	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP);
+	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 FVector2D ASkog::Trefot(const Ting& T) { const int32 Fro = T.x * 131 + T.y * 17; return FVector2D((T.x + 0.5) * R + (Slump(Fro, 5) - 0.5) * 12.0, (T.y + 0.85) * R + (Slump(Fro, 6) - 0.5) * 8.0); }
 FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
@@ -365,8 +366,61 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	return Super::InputKey(A);
 }
 
+// ------------------------------------------------ vinteren
+int32 ASkog::VinterIgjen()
+{
+	const int32 For = Bygd.tikk; int32 N = 0; for (; N < AARSDAGER && Bygd.Tid() == Aarstid::Vinter; ++N) Bygd.tikk += DOGN; // spør reglene om dagene framover
+	Bygd.tikk = For; return N;
+}
+ASkog::FForraad ASkog::Forraad()
+{
+	const int32 Igjen = VinterIgjen(), T = Bygd.tikk % DOGN; FForraad F; F.bVinter = Igjen > 0; F.Dager = F.bVinter ? Igjen : AARSDAGER;
+	F.Mat = Bygd.Antall(FISK) + Bygd.Antall(KAAL); F.Ved = Bygd.Antall(VED); F.MatPerDag = FMath::Max(1, Bygd.MatPerDag()); F.VedPerNatt = FMath::Max(1, Bygd.VedPerNatt());
+	// det som alt er gått av dagen og natten, trengs det ikke noe til
+	const double D = F.Dager - (F.bVinter ? static_cast<double>(T) / DOGN : 0.0), N = F.Dager - (F.bVinter ? FMath::Max(0.0, static_cast<double>(T - NATT) / (DOGN - NATT)) : 0.0);
+	F.ManglerMat = FMath::Max(0, FMath::CeilToInt(D * F.MatPerDag) - F.Mat); F.ManglerVed = FMath::Max(0, FMath::CeilToInt(N * F.VedPerNatt) - F.Ved); return F;
+}
+FString ASkog::Raad(const FForraad& F)
+{
+	if (!F.bVinter && F.Mat < F.MatPerDag) return FString::Printf(TEXT("Fish or harvest %d food today"), F.MatPerDag - F.Mat);
+	// det som rekker kortest, kommer først
+	if (F.ManglerVed && (!F.ManglerMat || F.Ved * F.MatPerDag <= F.Mat * F.VedPerNatt))
+		return !F.bVinter ? FString::Printf(TEXT("Store %d more wood by winter"), F.ManglerVed) : F.Ved < F.VedPerNatt && !Bygd.Natt() ? FString::Printf(TEXT("Chop %d more wood today"), F.VedPerNatt - F.Ved) : FString::Printf(TEXT("Chop %d more wood"), F.ManglerVed);
+	if (F.ManglerMat) return F.bVinter ? FString::Printf(TEXT("Catch %d more fish"), F.ManglerMat) : FString::Printf(TEXT("Store %d more food by winter"), F.ManglerMat);
+	for (const Folk& A : Bygd.folk) if (A.grunn == Grunn::ForKaldt) return FString::Printf(TEXT("Give %s a winter job"), UTF8_TO_TCHAR(A.navn.c_str()));
+	return F.bVinter ? TEXT("Enough to last the winter") : TEXT("Ready for winter");
+}
+bool ASkog::Vinterpanel() const
+{
+	const FVector2D F = TilFlate(Mus); if (F.Y >= 0.0 && F.Y < MARG + TOPP && F.X > Flatebredde() - MARG - Hoyre && F.X < Flatebredde()) return true;
+	return Bygd.DagerTilVinter() <= AARSDAGER || Bygd.Antall(FISK) + Bygd.Antall(KAAL) < Bygd.MatPerDag();
+}
+void ASkog::LesHendelser()
+{
+	// flere av samme slag på én gang blir til én beskjed
+	TMap<int32, TArray<FString>> Hvem; for (const Hendelse& H : Bygd.hendelser) { Hvem.FindOrAdd(H.slag).Add(UTF8_TO_TCHAR(H.navn.c_str())); Skjedd.Add(H.slag); } Bygd.hendelser.clear();
+	for (const auto& [S, N] : Hvem)
+	{
+		const bool bFlere = N.Num() > 1; const FString Navn = !bFlere ? N[0] : N.Num() == 2 ? N[0] + TEXT(" and ") + N[1] : FString::Printf(TEXT("%s and %d others"), *N[0], N.Num() - 1); const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c); FMelding M{FString(), nullptr, God};
+		switch (S)
+		{
+		case Hendelse::Par: M.Tekst = Navn + TEXT(" fell in love"); break;
+		case Hendelse::Fodt: M.Tekst = Navn + (bFlere ? TEXT(" were born") : TEXT(" was born")); break;
+		case Hendelse::Voksen: M.Tekst = Navn + (bFlere ? TEXT(" are all grown up") : TEXT(" is all grown up")); break;
+		case Hendelse::Kom: M.Tekst = Navn + TEXT(" moved in"); break;
+		case Hendelse::Dro: M = {Navn + TEXT(" gave up and left"), nullptr, Ille}; break;
+		case Hendelse::Vinter: M = {TEXT("Winter is here. Nothing grows now"), TEXT("t_vinter"), Farge(0xcfe6ff)}; break;
+		case Hendelse::Vaar: M = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
+		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
+		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
+		}
+		Meldinger.Add(M); if (M.Tone == Ille) Lyd->Spill(ELyd::Feil, 0.5f);
+	}
+	while (Meldinger.Num() > 4) Meldinger.RemoveAt(0);
+}
+
 // Målene leder spilleren gjennom starten. De ser bare på hva som faktisk er gjort
-FString ASkog::Mal(int32& Ferdig, int32& Trengs) const
+FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 {
 	int32 Aakre = 0, Hus = 0, Saadd = 0; for (auto& [Id, T] : Bygd.ting) { Aakre += T.slag == Slag::Aaker; Saadd += T.slag == Slag::Aaker && T.saadd; Hus += T.slag == Slag::Hus; }
 	const auto Gi = [&](int64 A, int32 B, const TCHAR* S) { Ferdig = static_cast<int32>(FMath::Min<int64>(A, B)); Trengs = B; return FString(S); };
@@ -378,8 +432,10 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs) const
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
 	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
 	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path east, then let Ada fish"));
-	case 6: return Gi(static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people"));
-	case 7: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
+	case 6: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); }
+	case 7: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));
+	case 8: return Gi(static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people"));
+	case 9: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
 	default: Ferdig = 0; Trengs = 1; return FString();
 	}
 }
