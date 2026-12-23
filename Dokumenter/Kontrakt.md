@@ -51,7 +51,19 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Hver morgen:** `NyDag` og `NyHelse` for alle, og `Vaar` når vinteren er over. `Prat` høyst én gang om dagen per par, ikke for barn og foreldre.
 - **Hendelser:** `Endre` med `Aarsak::Sjalusi`, `Mat`, `Svik`, `Hjelp` eller `Arbeid` når noe skjer mellom to. `Husk` for Kom, Fodt, Voksen, Par og Barn. Venner, uvenner, savn, vintre og mester skriver modulen selv.
 - **Død (F1):** `Dode` for alle som er igjen, `Avslutt` for den døde, så livshistorien kan stå på graven. `Dro` når noen flytter. Modulen lar aldri noen dø. `helse` 0 betyr bare at kroppen har gitt opp, og F1 bestemmer hva det fører til.
-- **Fiendskap (F4):** `Trusselen` går Nag, Hat, Fare, alltid i rekkefølge. Krangler alene gir aldri Fare, noe mer må ha hendt.
+- **Fiendskap (F4):** `Trusselen` går Nag, Hat, Fare, alltid i rekkefølge. Krangler alene gir ikke Fare. Noe mer må ha hendt, eller de må gå oppå hverandre lenge (`GAMMEL_FEIDE` i `Feide.h`).
+
+### Vaner, rytme og talenter (K6)
+Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`saertrekk`). Vis dem med `Saernavn`, `Saerhjelp`, `Rytmenavn` og `Rytmehjelp`. Bygda (K2) må kalle:
+- **`Sted`** i `Fart` har fått `klokke` (0 ved soloppgang, 100 ved solnedgang, mer om natten) og `ute`. **`Tilstand`** har fått `kolleger` og `pratsomme`.
+- **`Ov`** svarer nå `Nytt`: ingenting, et talent ble oppdaget, eller mester. Vis aldri `talent` før `talentKjent` er sann.
+- **`Arbeidstid`** gir når dagen starter og slutter for hver person. **`Tor`** er false når det er for mørkt ute uten en venn.
+- **`Sovner`** én gang per nattevakt.
+- **`PaaPlass`** når noen legger varer på lageret. Svarer den nei, blir varene liggende ved døra som en vanlig haug, og noen må bære dem inn. De skal fortsatt stå i regnskapet.
+- **`DelerMat`** før et måltid. Svarer den ja, får den andre måltidet i stedet. Kall så `Delte`, og `SaaDeling` for venner i nærheten. Måltidet føres som `brukt` én gang.
+- **`Takk`** når spilleren eller andre roser noen. Prat med en venn gjør det av seg selv.
+- **`StorHendelse`** etter et dødsfall i nær krets, en hard vinter eller en redning.
+- **`Matlyst`** er lavere for den som sultet som barn. `NyHelse` teller dagene selv.
 
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
@@ -77,10 +89,12 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Oppgjøret:** `stemmer` sier hva hver voksen mente og hvorfor. Den som soner (`Soner`), skal jobbe for fellesskapet.
 
 ## Andre byer slik reglene er laget (N2)
-- `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, ramme / 2)` lager den.
+- `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
+- **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
+- **Innbyggerne er bestemte personer:** `Innbygger` har fødebyen (`fro` og `biom`), et nummer som aldri brukes om igjen, og alder. De beholder det når de flytter, reiser eller blir med i en flokk. Navn, utseende og personlighet regnes ut av `Kjerne/Folkelag.*` når noen skal vises. `Nyhet::hvem` sier hvem som kom.
 - **Sant og kjent:** `By` er det som er sant, og `Vet` er det spilleren sist fikk vite, med dagen. Skjermen viser bare `Vet`, nyhetene og flokker der `sett` er sann. Kall `Se` når byen er synlig, og `SeFlokk` når en flokk er det. De gir `true` første gang, og da lager bygda selv `Funnet` eller `Paavei`.
 - **Varer:** `Mat` er fisk og kål under ett. `Nyhet::gods` er det bygda får, eller mister når tallet er under 0, og bygda fører det som `laget` og `brukt`. `Handler` og `Krever` er bare spørsmål: der flyttes ingenting før `TaImot` eller `Betal` gir `true`. Da, og når `Gave`, `Handle` eller `SluttFred` gir `true`, tar bygda varene ut av lageret.
-- **Folk:** modulen teller bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med, og `MINST_FOLK` voksne overlever alltid et angrep på bygda.
+- **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med, og `MINST_FOLK` voksne overlever alltid et angrep på bygda.
 - **Varsel:** ingen krever noe det første året. Et angrep kommer alltid etter et krav, minst `FRIST` + 1 dager senere. Betaling gir ett år uten nye krav fra den byen.
 - `x` og `y` regnes fra hjørnet av startområdet, som i `LagFelt`, og kan være negative. Den som setter byen på kartet, må hoppe over trær og berg der.
 

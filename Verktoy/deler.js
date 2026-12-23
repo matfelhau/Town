@@ -23,9 +23,11 @@ function del(navn, tegn, bare) { const u = new Bilde(76, 76); tegn(u); let x0 = 
 // det som er annerledes når noe legges til
 const forskjell = (navn, for_, etter) => { const a = new Bilde(76, 76), b = new Bilde(76, 76); for_(a); etter(b); del(navn, u => { for (let i = 0; i < a.d.length; i += 4) if (a.d[i] !== b.d[i] || a.d[i + 1] !== b.d[i + 1] || a.d[i + 2] !== b.d[i + 2] || a.d[i + 3] !== b.d[i + 3]) u.d.set(b.d.subarray(i, i + 4), i); }); };
 
-// ---------------------------------------------------------------- kropper: k kvinne, m mann, b bred mann, c barn
-const KROPP = { k: { kvinne: 1 }, m: {}, b: { bred: 1.15 }, c: { barn: 1 } }, felles = { hud: 'HUD', harf: 'HAAR', topp: 'TOPP', lag: 'LAG', bukse: 'BUNN', sko: 'SKO', baand: 'PYNT', bord: 'PYNT', belte: 'PYNT', vott: 'HAAND', iris: M.OYE[1], leppe: M.LEPPE[0] };
-const q0 = { k: 0, m: 2, b: 3.4, c: 1 };
+// ---------------------------------------------------------------- kropper: k kvinne, l slank kvinne, f fyldig kvinne, m mann, b bred mann, t slank mann, r rund mann, c barn. Målene er forklart ved kropp() i figurer.js
+const KROPP = { k: { kvinne: 1 }, m: {}, b: { bred: 1.15 }, c: { barn: 1 },
+  l: { kvinne: 1, maal: { skuldre: 6.6, bryst: 6.3, liv: 4.2, hofter: 5.9, r: 2.1, w: 2.6, d: 3.2, skjort: 9.2 } }, f: { kvinne: 1, maal: { skuldre: 8.8, bryst: 9.9, liv: 8.4, hofter: 10.5, r: 3.3, w: 4.2, d: 4.9, skjort: 13.8 } },
+  t: { maal: { skuldre: 8.2, bryst: 7.4, liv: 6.4, hofter: 5.9, r: 2.8, w: 3.2, d: 3.7 } }, r: { maal: { skuldre: 10.6, bryst: 13.2, liv: 13.6, hofter: 10.6, r: 3.7, w: 4.4, d: 5.3 } } }, felles = { hud: 'HUD', harf: 'HAAR', topp: 'TOPP', lag: 'LAG', bukse: 'BUNN', sko: 'SKO', baand: 'PYNT', bord: 'PYNT', belte: 'PYNT', vott: 'HAAND', iris: M.OYE[1], leppe: M.LEPPE[0] };
+const q0 = { k: 0, m: 2, b: 3.4, c: 1, l: -0.9, f: 2.1, t: 0.6, r: 4.8 };
 for (const [n, K_] of Object.entries(KROPP)) {
   const barn = n === 'c', o = { ...felles, ...K_, belte: undefined }, q = q0[n], s = ([x, y], v) => [v < 0 ? x - q : 60 - x + q, y + (barn ? 1 : 0)], tegnliv = barn ? barnekropp : voksenkropp;
   del('hals_' + n, u => f.hals(u, o));
@@ -35,18 +37,18 @@ for (const [n, K_] of Object.entries(KROPP)) {
     for (const [st, A] of Object.entries(barn ? { ned: { v: [[24, 34], [21, 38], [20.5, 42]] } } : f.ARMER)) for (const g of [0, 1, 2]) { del(`arm_${n}_${st}_v${g}_${e}`, u => f.arm(u, a, gaar(A.v, -1, sving[g]))); del(`arm_${n}_${st}_h${g}_${e}`, u => f.arm(u, a, gaar(A.v, 1, -sving[g]))); }
     const r = s(barn ? [24, 34] : [22.5, 37], 1); del(`arm_${n}_frem_${e}`, u => f.arm(u, a, barn ? [r, [41, 38], [45, 37]] : [r, [(r[0] + 51) / 2, (r[1] + 43) / 2 + 2.5], [49.4, 43.4]])); del(`arm_${n}_opp_${e}`, u => f.arm(u, a, barn ? [r, [41, 32], [43, 25]] : [r, [Math.max(r[0] + 4, 46), 35], [47, 25.8]]));
     del(`arm_${n}_skvett_${e}`, u => f.arm(u, a, [[37.5, 37], [46, 34], [46, 25]].map(([x, y]) => [60 - x, y]))); }
-  // livet. ks er kvinner med skjørt eller kjole
+  // livet. ks, ls og fs er kvinner med skjørt eller kjole
   const liv = (navn, ekstra) => { const o1 = { ...o, ...ekstra }, tegn = tegnliv; del('liv_' + navn, u => tegn(u, o1)); const pluss = (p, e) => forskjell(`${p}_${navn}`, u => tegn(u, o1), u => tegn(u, { ...o1, ...e }));
     pluss('v', { krage: 'v' }); pluss('skjorte', { krage: 'skjorte' }); for (const p of ['vest', 'jakke', 'overall', 'seler', 'forkle', 'spenner']) pluss(p, { plagg: p }); pluss('belte', { belte: 'PYNT' });
     pluss('hoyhals', { hoyhals: 1 }); pluss('kaape', { kaape: 1 }); pluss('baerer', { baerer: 1 }); pluss('verktoy', { verktoy: 1 }); };
-  liv(n, {}); if (n === 'k') liv('ks', { skjort: 'BUNN' });
+  liv(n, {}); if (K_.kvinne) liv(n + 's', { skjort: 'BUNN' });
   // beina: gang 0 til 2, og sittende
   for (const [sn, sko] of Object.entries({ sko: {}, stovel: { stovel: 1 } })) for (const g of [0, 1, 2, 3]) { const st = { gang: g }, id = `${g === 3 ? 's' : g}_${sn}`, stov = u => { if (sko.stovel) stovler(u, n, g); };
     del(`bukse_${n}_${id}`, u => { g === 3 ? f.lar(u, o) : f.beina(u, o, st); stov(u); }); if (g < 3) del(`kne_${n}_${id}`, u => { f.beina(u, { ...o, kne: 1 }, st); stov(u); });
-    if (n === 'k' || barn) for (const [ln, L] of Object.entries({ kort: {}, lang: { langt: 1 } })) if (!(barn && L.langt) && !(g === 3 && L.langt)) { const a = { ...o, bukse: undefined, skjort: 'BUNN', ...L }; del(`skjort_${n}_${ln}_${id}`, u => { if (g === 3) { f.lar(u, a); stov(u); } else { const b = new Bilde(76, 76); f.beina(b, a, st); stov(b); const c = new Bilde(76, 76); f.beina(c, a, st); // støvlene skal ligge bak skjørtet
+    if (K_.kvinne || barn) for (const [ln, L] of Object.entries({ kort: {}, lang: { langt: 1 } })) if (!(barn && L.langt) && !(g === 3 && L.langt)) { const a = { ...o, bukse: undefined, skjort: 'BUNN', ...L }; del(`skjort_${n}_${ln}_${id}`, u => { if (g === 3) { f.lar(u, a); stov(u); } else { const b = new Bilde(76, 76); f.beina(b, a, st); stov(b); const c = new Bilde(76, 76); f.beina(c, a, st); // støvlene skal ligge bak skjørtet
         for (let i = 0; i < b.d.length; i += 4) { const w = c.d.subarray(i, i + 4), foran = w[3] && (() => { const k = kode.get('#' + hx(w[0]) + hx(w[1]) + hx(w[2])); return k > 40 && k <= 48; })(); u.d.set(foran ? w : b.d.subarray(i, i + 4), i); } } }); } }
-  for (const g of [0, 1, 2]) if (n === 'k' || barn) for (const L of barn ? ['kort'] : ['kort', 'lang']) { const a = { ...o, bukse: undefined, skjort: 'BUNN', bord: undefined, langt: L === 'lang' }; forskjell(`bord_${n}_${L}_${g}`, u => f.beina(u, a, { gang: g }), u => f.beina(u, { ...a, bord: 'PYNT' }, { gang: g })); forskjell(`forklened_${n}_${L}_${g}`, u => f.beina(u, a, { gang: g }), u => f.beina(u, { ...a, plagg: 'forkle' }, { gang: g })); }
-  const w = barn ? 8 : n === 'k' ? 9.4 : 10 * (K_.bred || 1), y0 = barn ? 42 : 48, y1 = barn ? 50 : 61; // skjøtet på kåper, og forkle over bukser
+  for (const g of [0, 1, 2]) if (K_.kvinne || barn) for (const L of barn ? ['kort'] : ['kort', 'lang']) { const a = { ...o, bukse: undefined, skjort: 'BUNN', bord: undefined, langt: L === 'lang' }; forskjell(`bord_${n}_${L}_${g}`, u => f.beina(u, a, { gang: g }), u => f.beina(u, { ...a, bord: 'PYNT' }, { gang: g })); forskjell(`forklened_${n}_${L}_${g}`, u => f.beina(u, a, { gang: g }), u => f.beina(u, { ...a, plagg: 'forkle' }, { gang: g })); }
+  const w = barn ? 8 : K_.maal ? Math.max(K_.maal.hofter + 2.6, K_.maal.liv + 0.8) : n === 'k' ? 9.4 : 10 * (K_.bred || 1), y0 = barn ? 42 : 48, y1 = barn ? 50 : 61; // skjøtet på kåper, og forkle over bukser
   del('skjot_' + n, u => form(u, K([[30 - w + 3, y0], [30 + w - 3, y0], [30 + w, y1 - 1], [30, y1 + 0.5], [30 - w, y1 - 1]]), M.LAG, { rund: 7, tekst: (x, y) => Math.abs(x - 30) < 0.8 ? -0.4 : FOLD(x, y) }));
   del('tunika_' + n, u => form(u, K([[30 - w + 3, y0], [30 + w - 3, y0], [30 + w - 0.6, y1 - 4], [30, y1 - 2.5], [30 - w + 0.6, y1 - 4]]), M.TOPP, { rund: 7, tekst: FOLD }));
   del('forklened_' + n, u => form(u, barn ? P([[25, 44], [35, 44], [36, 51], [24, 51]]) : P([[24, 48], [36, 48], [37, 60], [23, 60]]), M.LAG, { rund: 4, tekst: FOLD }));
@@ -74,18 +76,16 @@ function ekstra(u, o, m, n) { const c = n === 'c', dy = c ? -2 : 0, i = c ? 25 :
   if (o.hoyhals) form(u, S([[c ? 27.6 : 26.6, 32.6 + dy, 2], [30, 33.6 + dy, 2.3], [c ? 32.4 : 33.4, 32.6 + dy, 2]]), M.TOPP, { rund: 3, lys: 0.08, tekst: x => x % 2 ? -0.16 : 0 });
   if (o.kaape) { form(u, P([[14, 30], [46, 30], [46, 54], [14, 54]]), M.LAG, { bare: m, rund: 7, tekst: (x) => x === 30 ? -0.4 : 0 }); (c ? [38, 43] : [41, 46]).forEach(y => { u.flate(32, y, 2, 2, M.PYNT[4]); u.p(32, y, M.PYNT[6]); }); [i + 1, 56 - i].forEach(x => u.flate(x, c ? 42 : 47, 3, 1, M.LAG[1])); }
   if (o.baerer) [i + 2, 56 - i].forEach(x => { u.strek([[x, 31], [x, 52]], T.laer[4], m); u.strek([[x + 1, 31], [x + 1, 52]], T.laer[1], m); u.flate(x, 38 + dy, 2, 2, F.messing[5]); });
-  if (o.verktoy) { const y = c ? 43 : o.kvinne ? 45 : 49; for (let x = 15; x < 46; x++) for (let j = 0; j < 3; j++) if (m[(y + j) * 76 + x]) u.p(x, y + j, T.laer[4 - j * 2]); if (!c) { form(u, P([[35, y + 1], [40, y + 1], [40, y + 7], [35, y + 7]]), T.laer, { rund: 2 }); u.flate(36, y - 3, 1, 4, F.tre[5]); u.flate(38, y - 2, 2, 3, F.jern[5]); } u.flate(29, y, 3, 3, F.messing[5]); } }
+  if (o.verktoy) { const y = c ? 43 : o.kvinne ? 45 : 49; for (let x = 14; x < 47; x++) for (let j = 0; j < 3; j++) if (m[(y + j) * 76 + x]) u.p(x, y + j, T.laer[4 - j * 2]); if (!c) { form(u, P([[35, y + 1], [40, y + 1], [40, y + 7], [35, y + 7]]), T.laer, { rund: 2 }); u.flate(36, y - 3, 1, 4, F.tre[5]); u.flate(38, y - 2, 2, 3, F.jern[5]); } u.flate(29, y, 3, 3, F.messing[5]); } }
 // kroppen i figurer.js med det nye oppå
 function voksenkropp(u, o) { f.kropp(u, o); if (!(o.hoyhals || o.kaape || o.baerer || o.verktoy)) return; const m = new Uint8Array(76 * 76), kant = 1 + PLASS.indexOf('TOPP') * 8 + 7;
   for (let i = 0; i < m.length; i++) { const k = u.d[i * 4 + 3] ? tall('#' + hx(u.d[i * 4]) + hx(u.d[i * 4 + 1]) + hx(u.d[i * 4 + 2])) : 0; m[i] = k && k !== kant ? 1 : 0; } ekstra(u, o, m); }
-function stovler(u, n, g) { if (g === 3) return; const c = n === 'c', d = c ? 3.4 : n === 'k' ? 3.8 : n === 'b' ? 4.6 * 1.15 : 4.6, G = c ? 57 : 70, H = c ? 6 : 9;
-  (g === 1 ? [[33 - d, G - 4], [28 + d, G]] : g === 2 ? [[34 + d, G - 4], [28 - d, G]] : [[29.4 - d, G], [30.6 + d, G]]).forEach(([x, y]) => { const w = c ? 2.7 : n === 'k' ? 3 : 3.5; form(u, K([[x - w, y - 4 - H], [x + w, y - 4 - H], [x + w - 0.3, y - 3], [x - w + 0.3, y - 3]]), M.SKO, { rund: 3 }); u.flate(Math.round(x - w + 1), Math.round(y - 4 - H), Math.round(w * 2 - 2), 2, M.SKO[5]); }); }
+function stovler(u, n, g) { if (g === 3) return; const c = n === 'c', M_ = KROPP[n].maal, d = M_ ? M_.d : c ? 3.4 : n === 'k' ? 3.8 : n === 'b' ? 4.6 * 1.15 : 4.6, G = c ? 57 : 70, H = c ? 6 : 9;
+  (g === 1 ? [[33 - d, G - 4], [28 + d, G]] : g === 2 ? [[34 + d, G - 4], [28 - d, G]] : [[29.4 - d, G], [30.6 + d, G]]).forEach(([x, y]) => { const w = M_ ? M_.w - (KROPP[n].kvinne ? 0.2 : 0.4) : c ? 2.7 : n === 'k' ? 3 : 3.5; form(u, K([[x - w, y - 4 - H], [x + w, y - 4 - H], [x + w - 0.3, y - 3], [x - w + 0.3, y - 3]]), M.SKO, { rund: 3 }); u.flate(Math.round(x - w + 1), Math.round(y - 4 - H), Math.round(w * 2 - 2), 2, M.SKO[5]); }); }
 
 // ---------------------------------------------------------------- hoder, hår, skjegg og hatter er like for alle kropper
-for (const [n, A] of Object.entries({ k: { kvinne: 1 }, m: {}, c: { barn: 1 } })) {
-  const o = { ...felles, ...A }; for (const [s, st] of Object.entries({ aapne: {}, lukket: { lukk: 1 } })) { del(`hode_${n}_${s}`, u => f.ansikt(u, o, st, 'hode')); if (n !== 'c') forskjell(`rynker_${n}_${s}`, u => f.ansikt(u, o, st, 'hode'), u => f.ansikt(u, { ...o, gammel: 1, harf: 'HAAR' }, st, 'hode')); }
-  for (const [s, e, st] of [['smil', {}, {}], ['tenner', { tenner: 1 }, {}], ['snakk', {}, { snakk: 1 }]]) if (n !== 'c' || s !== 'tenner') del(`munn_${n}_${s}`, u => f.ansikt(u, { ...o, ...e }, st, 'munn'));
-}
+for (const [n, t] of require('./ansiktsdeler.js').ansiktsdeler({ ...felles })) del(n, t);
+del('rynker', u => { [[[23, 22], [25, 22]], [[36, 22], [37, 22]], [[27, 24], [26, 26]], [[35, 24], [36, 26]]].forEach(q => u.strek(q, h[2])); u.strek([[28, 11], [33, 11]], h[3]); });
 del('munn_s_smil', u => f.ansikt(u, { ...felles, skjegg: 'kort' }, {}, 'munn')); del('munn_s_tenner', u => f.ansikt(u, { ...felles, skjegg: 'kort', tenner: 1 }, {}, 'munn')); del('munn_s_snakk', u => f.ansikt(u, { ...felles, skjegg: 'kort' }, { snakk: 1 }, 'munn'));
 del('fregner', u => [[25, 22], [27, 21], [26, 23], [34, 21], [36, 21], [35, 23]].forEach(([x, y]) => u.p(x, y, h[2])));
 for (const s of ['kort', 'stort', 'bart', 'fipp']) del('skjegg_' + s, u => f.ansikt(u, { ...felles, skjegg: s }, {}, 'skjegg'));

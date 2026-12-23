@@ -24,11 +24,12 @@ struct Plagg { std::string navn; bool ekstra = false; bool operator==(const Plag
 // Alt som bestemmer hvordan en person ser ut akkurat nå. Navnene er navn på lag, og tomt betyr ingenting
 struct Drakt
 {
-	char kropp = 'm';                                // k kvinne, m mann, b bred mann, c barn
+	char kropp = 'm';                                // k, l slank og f fyldig kvinne. m, t slank, b bred og r rund mann. c barn
 	int hud = 0;                                     // 0 er lysest, 100 mørkest
 	Haarfarge haar = Haarfarge::Brun; uint32_t iris = 0x5a3a22, leppe = 0xc8404e;
 	std::string bak, foran, skjegg, hatt;            // hår bak og foran, skjegg og hatt
-	bool fregner = false, gammel = false, tenner = false;
+	int ansikt = 0, oye = 0, bryn = 0, nese = 0, munn = 0; // utgavene i ansiktsdeler.js. Samme nummer er samme trekk hos kvinner, menn og barn
+	bool fregner = false, foflekk = false, smilehull = false, gammel = false, tenner = false;
 	char erme = 'l'; std::string venstre = "ned", hoyre = "ned"; // l lang, k kort, t tykk. Hvor armene er når de hviler
 	std::vector<Plagg> liv;                          // over overkroppen, innerst først
 	std::string bein = "bukse"; std::string sko = "sko"; // bukse, kne, kort eller lang. De to siste er skjørt
