@@ -129,11 +129,11 @@ void ASkog::TegnTing(const Ting& T)
 	{
 	case Slag::Tre:
 	{
-		// trær foran folk blir gjennomsiktige, så ingen blir borte i skogen
+		// trær foran folk og hytter blir gjennomsiktige, så ingen blir borte i skogen
 		const FVector2D F = Trefot(T), M = Tremaal(Bygd.BiomPaa(T.x, T.y), Fro); double D = 1.0;
 		for (const FVector2D& V : Synlige) { const double X = FMath::Abs(V.X - F.X) / (50.0 * M.X), Y = (F.Y - V.Y) / (112.0 * M.Y); if (Y > -0.02) D = FMath::Min(D, FMath::Clamp(FMath::Max(X, Y) * 3.0 - 2.0, 0.0, 1.0)); }
 		// og de slipper fram jorder, tomter og hauger rett bak seg, og stein litt mindre
-		for (int32 J = 1; J < 4; ++J) for (int32 I = -1; I < 2; ++I) if (const Ting* B = Bygd.Paa(T.x + I, T.y - J)) if (B->slag == Slag::Aaker || B->slag == Slag::Tomt || B->slag == Slag::Haug) D = FMath::Min(D, 0.12); else if (B->slag == Slag::Berg || Bygd::Plassen(B->slag)) D = FMath::Min(D, 0.45);
+		for (int32 J = 1; J < 4; ++J) for (int32 I = -1; I < 2; ++I) if (const Ting* B = Bygd.Paa(T.x + I, T.y - J)) if (B->slag == Slag::Aaker || B->slag == Slag::Tomt || B->slag == Slag::Haug) D = FMath::Min(D, 0.12); else if (B->slag == Slag::Berg) D = FMath::Min(D, 0.45);
 		const bool bMaal = Maal == FIntPoint(T.x, T.y);
 		TegnTre(F, Fro, Bygd.BiomPaa(T.x, T.y), Rist + (bMaal ? FMath::Sin(Tid * 22.0) * 1.5 : 0.0), 0.0, static_cast<float>(0.28 + 0.72 * D), true); break;
 	}
@@ -278,6 +278,7 @@ void ASkog::TegnVerden()
 
 	// folk i nærheten av utsnittet, og tingene det arbeides på, så ikke hvert tre må gå gjennom alle
 	Synlige.Reset(); Arbeid.Reset(); for (const Folk& F : Bygd.folk) { if (F.plan.begynt && F.plan.gjor == Gjor::Arbeid) Arbeid.Add(F.plan.maal); if (const FVis* V = Vis.Find(F.id); V && FMath::Abs(V->Sted.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(V->Sted.Y - Kamera.Y) < Halv.Y + 300.0) Synlige.Add(V->Sted); }
+	for (const Slag S : {Slag::Sankerhytte, Slag::Skogvokterhytte}) for (const int Id : Bygd.Alle(S)) { const Ting& T = Bygd.ting.at(Id); const FVector2D M((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (FMath::Abs(M.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(M.Y - Kamera.Y) < Halv.Y + 300.0) { Synlige.Add(M); Synlige.Add(M + FVector2D(35, 0)); } } // døra og benken med varer
 	// alt som står, sortert etter hvor langt fram føttene er
 	struct FStaar { double Y; int32 Slag; int32 A, B; }; TArray<FStaar> Q; Q.Reserve(2600);
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
