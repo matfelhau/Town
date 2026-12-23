@@ -64,6 +64,7 @@ struct Spiller
 		if (mal == 2 && ned.jobb != Jobb::Dyrk) Til(g, ned, Slag::Aaker);
 		if (mal == 3 && ada.jobb != Jobb::Gruve) Til(g, ada, Slag::Berg);
 		if (mal == 4) { if (!Tell(g, Slag::Tomt)) Sett(g, Slag::Hus); if (ida.jobb != Jobb::Bygg) Til(g, ida, Slag::Tomt); }
+		if (mal == 5 && bo.grunn == Grunn::FulltLager && !Tell(g, Slag::Tomt)) Sett(g, Slag::Lager); // rådet på skjermen. Uten plass til mer ved blir treet i veien stående
 		if (mal == 5) { if (const int tre = Vei(g, x, y); tre >= 0) { const Ting t = g.ting[tre]; if (bo.ox != t.x || bo.oy != t.y) g.GiOppgave(bo.id, t.x, t.y); } else if (ada.jobb != Jobb::Fiske) Fisk(g, ada); }
 		if (mal >= 6) Styr(g, ida);
 	}
@@ -71,21 +72,25 @@ struct Spiller
 	void Styr(Bygd& g, Folk& ida)
 	{
 		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
-		const bool vokse = folk >= Tell(g, Slag::Hus) * Bygd::Senger();
-		if (vokse && !Tell(g, Slag::Tomt)) Sett(g, Slag::Hus);
+		int byggeplasser = 0, stein = 0, ved = 0; for (auto& [i, t] : g.ting) if (g.Bygges(t)) { const auto k = g.Trengs(t); ++byggeplasser; ved += k.ved - t.varer[VED]; stein += k.stein - t.varer[STEIN]; }
+		if (folk >= g.Sengene() && !byggeplasser) // først rom og etasje, så et nytt hus
+		{
+			bool ny = false; for (int id : std::vector<int>(g.Alle(Slag::Hus))) for (husbygg::Del d : {husbygg::Del::RomHoyre, husbygg::Del::RomVenstre, husbygg::Del::Etasje}) ny = ny || g.ByggUt(id, d);
+			if (ny || Sett(g, Slag::Hus)) ++byggeplasser;
+		}
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
 		const auto Trengs = [&](Jobb j)
 		{
 			switch (j)
 			{
-			case Jobb::Bygg: return Tell(g, Slag::Tomt) > 0 && !Med(g, j);
-			case Jobb::Gruve: return Tell(g, Slag::Tomt) > 0 && g.Antall(STEIN) < tall::HUS_STEIN && !Med(g, j) && Tell(g, Slag::Berg) > 0;
+			case Jobb::Bygg: return byggeplasser > 0 && Med(g, j) < 1 + folk / 10;
+			case Jobb::Gruve: return byggeplasser > 0 && g.Antall(STEIN) < stein && !Med(g, j) && Tell(g, Slag::Berg) > 0;
 			case Jobb::Dyrk: return !vinter && Med(g, j) < (Tell(g, Slag::Aaker) + 5) / 6;
-			case Jobb::Hogg: return g.Antall(VED) < V + (Tell(g, Slag::Tomt) ? tall::HUS_VED : 0) && (Mat(g) >= M || g.Antall(VED) * std::max(1, g.MatPerDag()) <= Mat(g) * std::max(1, g.VedPerNatt()));
+			case Jobb::Hogg: return g.Antall(VED) < V + ved && (Mat(g) >= M || g.Antall(VED) * std::max(1, g.MatPerDag()) <= Mat(g) * std::max(1, g.VedPerNatt()));
 			default: return Mat(g) < std::max(M, 7 * folk); // nok til at noen flytter inn og får barn
 			}
 		};
-		const auto Gi = [&](Folk& f, Jobb j) { return j == Jobb::Bygg ? Til(g, f, Slag::Tomt) : j == Jobb::Gruve ? Til(g, f, Slag::Berg) : j == Jobb::Dyrk ? Til(g, f, Slag::Aaker) : j == Jobb::Hogg ? Til(g, f, Slag::Tre) : Fisk(g, f); };
+		const auto Gi = [&](Folk& f, Jobb j) { return j == Jobb::Bygg ? g.GiJobb(f.id, j) : j == Jobb::Gruve ? Til(g, f, Slag::Berg) : j == Jobb::Dyrk ? Til(g, f, Slag::Aaker) : j == Jobb::Hogg ? Til(g, f, Slag::Tre) : Fisk(g, f); };
 		for (Jobb j : {Jobb::Bygg, Jobb::Gruve, Jobb::Dyrk}) if (Trengs(j)) // de som hogger, tas når ingen er ledige
 		{
 			Folk* f = j == Jobb::Bygg && Staar(ida) ? &ida : nullptr; for (Folk& a : g.folk) if (!f && !a.barn && Staar(a)) f = &a;

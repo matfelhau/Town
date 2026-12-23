@@ -95,6 +95,6 @@ private:
 	std::array<Historie, TIDSROM> hist; std::array<long long, REKKER> naa{}, totalt{}; long long prover = 0;
 	std::array<long long, 5> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva folk har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
-	std::map<int, Foer> foer; Tellere talt; std::map<int, int> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	std::map<int, Foer> foer; Tellere talt; std::map<int, int> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }
