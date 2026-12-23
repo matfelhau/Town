@@ -35,7 +35,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
 | **K2** | Karakterene koblet inn i bygda | `person-i-bygda` | K1 og F1 | Claude i skyen (regler) |
 | **K3** | Personkortet på skjermen | `personkort` | K2 og L2 | utvikler på PC-en |
-| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, R7 og W1 | Claude i skyen (regler) |
+| **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen venter på T1, W1, A2 og B4 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
 | **F3** | Sykdom, urter og legehytte | `sykdom` | F2 og K2 | bestemmes senere |
 | **F4** | Uvennskap som kan ende i drap | `uvennskap` | F2, K3 og W5 | bestemmes senere |
@@ -60,7 +60,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R8** | Rask tegning, og et bildeark som kan være høyere | `rask-tegning` | ingenting | optimaliseringsteamet, på PC-en |
 | **A1** | Utseende som arves, frisyrer og klær, i egen modul | `claude/project-thread-hje77m` | ferdig, PR 43 | Claude i skyen (utseende) |
 | **A2** | Utseende og klær koblet inn i bygda og på skjermen | `utseende-i-bygda` | A1, R7, R8 og W1 | Claude i skyen (utseende), prøves på PC-en |
-| **R9** | Ingen daler der veien til vann er for lang | `vei-til-vann` | T1 | balanseteamet |
+| **R9** | Den tenkte spilleren prøver også det store kartet, og tallene settes for det | `spiller-paa-stort-kart` | T1 | balanseteamet |
 | **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 
@@ -143,8 +143,10 @@ Målt av optimaliseringsteamet på PC-en med en prototype på 81 felt.
 - **Nytt slag** i `Slag` må ligge før `Baal`, ellers må listene i `Alle(slag)` bli lengre.
 - **Til U2:** omtrent ett av 750 felt kan ikke nås til fots, og det må reglene tåle. Utvid områdene bare for det nye feltet. Lagre bare felt som er kjent, og skriv i bakgrunnen fra en kopi. Å lagre 81 felt tar 130 til 200 ms i dag, og det skjer hver nye dag. `Last()` avviser over 512 x 512 ruter, og det må bli større.
 
-### R9: veien til vann
-I 2 til 3 av 150 daler (67, 110 og 113) sulter folk det første året fordi veien til vann er lang. Den som hakker seg fram i stein, stopper når steinlageret er fullt. Se først om det fortsatt gjelder etter T1. Rett det helst der dalen lages, så vannet alltid kan nås innen et rimelig antall skritt. Daler som er gode fra før, skal bli helt like.
+### R9: veien til vann, og balansen på det store kartet
+I noen få daler sulter folk det første året fordi veien til vann er stengt av trær og stein. Balanseteamet har undersøkt det: 120 av 150 av de gamle, små dalene har ingen åpen vei til vann på dag 1. På det store kartet (`NyVerden`) har alle 150 det.
+- Vi retter ikke den gamle dalen, for den byttes ut. **B4 tar `NyVerden` i bruk for nye bygder, og det skal skje før folk kan dø i spillet** (koblingen av F1).
+- `spiller_test` spiller også på `NyVerden`, og tallene settes på nytt om det trengs.
 
 ### A1 og A2: utseende som arves, og klær
 Bestilt av Mathias 23. desember.
