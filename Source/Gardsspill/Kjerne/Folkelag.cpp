@@ -28,8 +28,7 @@ static std::string Navnet(const Katalog& k, const Navn& skikk, bool kvinne, uint
 }
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt) { return Navnet(k, *Preget(k, hjem).navn, kvinne, Bland(hjem.fro, kvinne), Terning{fro}.Neste() % 40, tatt); }
 
-// Klesstilen følger personligheten og landskapet
-static std::string Stilen(const Katalog& k, const Person& p, Biom biom, uint32_t fro)
+std::string Stilen(const Katalog& k, const Person& p, Biom biom, uint32_t fro)
 {
 	std::vector<int> v; int sum = 0;
 	for (const Stil& s : k.stiler) { int n = 4; for (Biom b : s.biom) n += b == biom ? 5 : 0; for (const Trekk& t : s.trekk) n += p.trekk[int(t.akse)] * t.side * 4; v.push_back(std::max(1, n)); sum += v.back(); }
@@ -53,16 +52,16 @@ static void Laer(Menneske& m, const Preg& s, uint32_t fro)
 	for (int f : {p.liker[0], p.liker[1], ande}) if (f != p.misliker) Kan(f, n / 3);
 }
 
-static std::string Bakgrunn(const Katalog& k, const Menneske& m, uint32_t fro)
+std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool barn, uint32_t fro)
 {
 	std::string ut; const auto Med = [&](const char* slag, auto&& ok) { std::vector<const Tekst*> l; for (const Tekst& t : k.tekster) if (t.slag == slag && ok(t)) l.push_back(&t); if (!l.empty()) ut += (ut.empty() ? "" : " ") + l[Terning{Bland(fro, Tall(slag))}.Neste() % l.size()]->tekst; };
 	const auto Har = [](const auto& l, auto v) { return std::find(l.begin(), l.end(), v) != l.end(); };
-	if (m.Barn()) Med("barn", [](const Tekst&) { return true; });
-	else { Med("hjem", [&](const Tekst& t) { return Har(t.biom, m.hjem.biom); }); Med("laert", [&](const Tekst& t) { return Har(t.fag, m.yrke); }); }
-	Med("saer", [&](const Tekst& t) { for (const Trekk& x : t.trekk) if (m.person.trekk[int(x.akse)] != x.side) return false; return true; }); return ut;
+	if (barn) Med("barn", [](const Tekst&) { return true; });
+	else { if (biom == HER) Med("fodt", [](const Tekst&) { return true; }); else Med("hjem", [&](const Tekst& t) { return Har(t.biom, Biom(biom)); }); if (yrke != Fag::Ingen) Med("laert", [&](const Tekst& t) { return Har(t.fag, yrke); }); }
+	Med("saer", [&](const Tekst& t) { for (const Trekk& x : t.trekk) if (p.trekk[int(x.akse)] != x.side) return false; return true; }); return ut;
 }
 
-static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5)); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m, Bland(fro, 7)); return m; }
+static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5)); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), m.Barn(), m.utseende.fro); return m; }
 
 static Menneske Ny(const Katalog& k, uint32_t fro, const Hjem& hjem, int alder, bool kvinne, const std::string& navn)
 {

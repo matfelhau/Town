@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Engine/GameViewportClient.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 
@@ -12,6 +13,8 @@
 
 class SWidget;
 struct FUtvikler;
+struct FMeny;
+class FLagring;
 
 /** Skogen: viser bygda, og lar spilleren klikke på folk for å gi dem en jobb, og dra bygninger ut på bakken. */
 UCLASS()
@@ -25,12 +28,15 @@ public:
 	virtual void EndPlay(const EEndPlayReason::Type Grunn) override;
 	virtual void PlayerTick(float DeltaTime) override;
 	virtual bool InputKey(const FInputKeyEventArgs& Params) override;
+	void Tegnet(TCHAR C); // en bokstav fra tastaturet, for navnefeltet i menyen
 	int32 Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag);
 
 private:
 	friend struct FYtelse; // ytelsesprøven, se Ytelse.cpp
 	friend FUtvikler; // utviklerverktøyet på F1, se Utvikler.h
 	TSharedPtr<FUtvikler> Utvikler;
+	friend FMeny; // forsiden og menyen, se Meny.h
+	TSharedPtr<FMeny> Meny; TSharedPtr<FLagring> Lagring;
 	static constexpr double R = 32.0; // piksler per rute
 	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
@@ -42,7 +48,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
@@ -50,20 +56,9 @@ private:
 	struct FListe { TArray<FListerad> Rader; FBoks Boks; double Maks = 0.0, Synlig = 1.0; }; // Maks: hvor langt den kan rulles
 
 	void NyttSpill();
-	void Lagre();
-	FString Fil(const TCHAR* Navn) const; // i lagringsmappen. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
-	bool Verdt() const; // er det noe i denne bygda å ta vare på?
-	// De fem forrige bygdene ligger i skogen_forrige.txt og skogen_forrige_2.txt til _5. Ingen av dem slettes uten at spilleren har valgt den
-	static constexpr int32 PLASSER = 5;
-	struct FForrige { int32 Plass, Dag, Folk; bool bLest; FDateTime Tid; };
-	static FString Forrigefil(int32 Plass) { return Plass == 1 ? FString(TEXT("skogen_forrige.txt")) : FString::Printf(TEXT("skogen_forrige_%d.txt"), Plass); }
-	int32 LedigPlass() const; // 0 når alle er brukt
-	void LesForrige();        // fyller Gamle, den nyeste først
-	void Rydd();              // stoppet spillet midt i et bytte, finner bygda veien tilbake
-	bool TaVare(int32 Plass = 0); // lagrer bygda på en ledig plass, eller på den som er valgt. false hvis den ikke ble lagret
-	void TaVareUlest(); // en lagring som ikke kan leses, får et nytt navn hver gang
-	bool Forrige() const; // finnes det en forrige bygd å hente?
-	void ByttBygd(int32 Plass); // henter en forrige bygd. Den som er åpen nå, får plassen dens
+	bool Lagre(); // den automatiske lagringen, se Lagring.h. En prøvebygd fra utviklerverktøyet lagres for seg selv
+	FString Fil(const TCHAR* Navn) const; // lydvalget og prøvebygdene. Lagringene ligger i Saves. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
+	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
@@ -76,8 +71,6 @@ private:
 	FIntPoint Rute(FVector2D Verden) const { return FIntPoint(FMath::FloorToInt(Verden.X / R), FMath::FloorToInt(Verden.Y / R)); }
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
 	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
-	static constexpr int32 MENY[4] = {10, 11, 14, 12}; // knappene i menyen, ovenfra
-	static double Radhoyde(int32 I) { return 232.0 + I * 33.0; } // midten av linjene med forrige bygder
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
 	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
@@ -96,6 +89,11 @@ private:
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
+	// Varene, se Vareflate.cpp
+	bool Kjent(gard::Vare V) const; // har bygda hatt den?
+	double Fullt(gard::Vare V) const; // hvor fullt lagrene er av den, 0 til 1
+	FBoks Vareknapp() const; FBoks Varemeny() const; bool VarerUnder(FVector2D Skjerm) const; bool VaremenyUnder(FVector2D Skjerm) const;
+	void TegnVarer(const FString& Ml, const FString& Antall, double Andel);
 	// Byggemenyen, se Byggflate.cpp. Et nummer er knappen, en fane eller en bygning
 	enum EByggnr : int32 { BYGGKNAPP = 0, BYGGFANE = 10, BYGGVERK = 100 };
 	FBoks Byggknapp() const; FBoks Byggmeny() const; FBoks Byggboks(int32 Nr) const;
@@ -106,8 +104,10 @@ private:
 	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
-	static constexpr double VB = 196.0, VH = 98.0; // vinterpanelet
-	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + TOPP + 8.0); }
+	static constexpr double VB = 196.0, VH = 98.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
+	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
+	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }
+	bool DagUnder(FVector2D Skjerm) const { return Dagsted().Har(TilFlate(Skjerm)) && KnappUnder(Skjerm) < 0; }
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
@@ -145,7 +145,7 @@ private:
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
-	void TegnForrige(); void TegnVerden(); void TegnFlate(); void TegnStart();
+	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs);
 	// Vinteren
@@ -159,7 +159,7 @@ private:
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
 	void Hjerte(FVector2D Midt, double S);
 	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
-	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
+	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først
 	static constexpr int32 SYNLIG = 4;
@@ -188,11 +188,20 @@ private:
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
 	EPanel Apent = EPanel::Ingen; int32 Byggfane = 1 /* Food, for det første målet er et jorde */; bool bBaerer = false /* bygningen er løftet med et klikk, og følger musa til neste */, bTestshift = false /* selvtesten holder Shift */, bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
-	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest», eller bygda i Sikkerrad, er trykket én gang
-	int32 Menyside = 0, Sikkerrad = -1; TArray<FForrige> Gamle; // Menyside: 0 menyen, 1 velg en bygd å hente, 2 velg en å slette når det er fullt
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false; // bMeny: menyen er åpen, og tiden står. Bare FMeny endrer den
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;
+};
+
+/** Sender bokstavene videre, så navn kan skrives med alle tastaturer. Satt i DefaultEngine.ini. */
+UCLASS()
+class USkogvindu : public UGameViewportClient
+{
+	GENERATED_BODY()
+
+public:
+	virtual bool InputChar(FViewport* InViewport, int32 ControllerId, TCHAR Tegn) override;
 };
 
 UCLASS()

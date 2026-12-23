@@ -16,7 +16,7 @@ Les først [Status.md](Dokumenter/Status.md) for hvor spillet står, [Utviklings
 
 ## Slik tas en oppgave
 
-1. Codex tar bare oppgaver som er merket med Codex i Utviklingsplan.md på samlegrenen, og tar den øverste ledige først.
+1. Codex tar bare oppgaver som er merket med Codex i Utviklingsplan.md, og deretter dem i [Codexoppgaver.md](Dokumenter/Codexoppgaver.md), begge på samlegrenen. Ta den øverste ledige først. Når én er levert, hent samlegrenen på nytt og ta den neste, uten å vente på at den forrige slås sammen.
 2. Se etter en åpen eller sammenslått pull request med oppgavens nummer i tittelen, for eksempel `C1: regelprøver på GitHub`. Finnes den, er oppgaven tatt.
 3. Åpne pull requesten som utkast tidlig, så andre ser at oppgaven er i gang. Merk den klar når prøvene er kjørt.
 4. Endre bare filene oppgaven eier. Trenger du noe i en annen fil, skriv det i pull requesten.
