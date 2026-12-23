@@ -85,7 +85,7 @@ bool Bygd::VelgDekk(Folk& f, Trang s, int langt)
 			for (int i = 0; i < 4 && !ved; ++i)
 			{
 				const int a = x + (i == 0) - (i == 1), b = y + (i == 2) - (i == 3); if (a < 0 || b < 0 || a >= B || b >= H) continue;
-				if (s == Trang::Vask) ved = vann[b * B + a]; else if (const Ting* t = Paa(a, b)) ved = t->slag == Slag::Tre;
+				if (s == Trang::Vask) ved = vann[b * B + a] != 0; else if (const Ting* t = Paa(a, b)) ved = t->slag == Slag::Tre;
 			}
 			if (s == Trang::Vask) { if (!ved || avst[r] > bd || (avst[r] == bd && r > br)) continue; }
 			else { if (ved < tre || (ved == tre && (avst[r] > bd || (avst[r] == bd && r > br))) || baal(x, y)) continue; } // helst bak et tre, ellers et stykke unna bålet
