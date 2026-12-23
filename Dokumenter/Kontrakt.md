@@ -59,6 +59,12 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Folk og ferdige bygninger ser 11 ruter, og bålet 24. Svaret er likt for ruter på 4 x 4, regnes ut høyst én gang for hvert tikk, og lagres ikke.
 - Landet, trærne og våre egne ting vises slik de er. Det andre eier, må huskes slik det så ut sist, av den som lager det.
 
+## Den store verdenen (U8)
+- `NyVerden(fro, Bygd::STOR)` starter en verden på 16384 x 16384 ruter med start i midten. Størrelsen er tallet `STORB` i `Bygd.h`. Det kan være 8192, 16384 eller 32768, og lagrede verdener beholder sin egen størrelse.
+- Rutene ligger i `Flis<T>`, som brukes som en vector med `y * B + x`. Bare sider på 64 x 64 ruter som noe er skrevet i, finnes. **Gå aldri over alle rutene, og bruk ikke `begin` og `end` på en stor verden.** Reglene bruker `HverRute`.
+- Skjermen bør spørre med `Vann(x, y)`, `Vad(x, y)`, `BiomPaa(x, y)`, `Kjent(x, y)` og `Synlig(x, y)`.
+- Folk gjør nøyaktig det samme i en ramme på 41 felt og i den store.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.
