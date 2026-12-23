@@ -72,7 +72,8 @@ Ikke godkjent av brukeren.
 | --- | --- |
 | Regler | `Source/Gardsspill/Kjerne/Bygd.*` |
 | Styring, mål og åpning | `Source/Gardsspill/Spill.*` |
-| Tegning av verden og flate | `Source/Gardsspill/Tegning.cpp`, `Pensel.*` |
+| Tegning av verden | `Source/Gardsspill/Verden.cpp`, `Pensel.*` |
+| Knapper, paneler og beskjeder | `Source/Gardsspill/Flate.cpp` |
 | Selvtest i spillet | `Source/Gardsspill/Selvtest.cpp` |
 | Regelprøve | `Tester/folk_test.cpp` |
 | Tegner bildene | `node Verktoy/skog.js` |
