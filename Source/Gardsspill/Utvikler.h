@@ -1,0 +1,52 @@
+// Utviklerverktøyet: et panel som åpnes med F1 og endrer bygda, så spillet er lettere å prøve.
+// Den første endringen lager en prøvebygd. Den vanlige bygda er da lagret slik den var, og røres ikke før man går tilbake til den.
+// Ny knapp: én linje i LagValg() i Utvikler.cpp. Startvalg: -Dev åpner panelet, og -DevRun="Ready-made: Big town;Play fast: 1 day" trykker på knappene i tur og orden.
+#pragma once
+
+#include "Spill.h"
+
+struct FInputKeyEventArgs;
+
+struct FUtvikler
+{
+	explicit FUtvikler(ASkog& InSkog);
+	bool Tast(const FInputKeyEventArgs& A); // sann når verktøyet tok imot tasten eller klikket
+	void Steg(double Dt);                   // hvert bilde, etter at bygda har gått
+	void Tegn();
+	bool Over(FVector2D Skjerm) const;      // over panelet, så klikket ikke gjelder verden
+	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
+	void LagTest();                         // -Selvtest -Utvikler
+
+private:
+	enum class EFane : uint8 { Folk, Behov, Varer, Tid, Bygg, Bygd, Antall };
+	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Jorde, Tre, Berg, Rydd };
+	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
+	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
+	struct FTittel { FString Tekst; double Y; };
+
+	void LagValg();
+	void Legg();                            // regner ut hvor alt i panelet står
+	int32 KnappUnder(FVector2D Skjerm) const;
+	void Trykk(int32 Valg);
+	bool TilProve();                        // sann når det er trygt å endre bygda
+	void Hjem();                            // tilbake til den vanlige bygda
+	void Hent(const TCHAR* Fil, const TCHAR* Navn);
+	void NyBygd(TFunctionRef<void(gard::Bygd&)> Lag);
+	void Si(const FString& Tekst, bool bFeil = false);
+	TArray<int32> Hvem() const;             // den som er valgt, ellers alle
+	FString HvemTekst() const;
+	void Hold();                            // det som er slått på hele tiden
+	void Spill(int32 Tikk, const TCHAR* Navn);
+	bool Mal(FIntPoint Rute, bool bBareSe); // det penselen gjør på en rute
+	FIntPoint Penselrute() const;
+	static gard::Slag Penselslag(EPensel E);
+
+	ASkog& S;
+	TArray<FValg> Valg; TArray<FKnapp> Knapper; TArray<FTittel> Titler; TArray<FString> Linjer; TArray<FString> Ko;
+	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;
+	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
+	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false;
+	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
+	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
+	FString Sagt, Framnavn; FIntPoint Sistmalt = FIntPoint(-1, -1);
+};
