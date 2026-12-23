@@ -6,8 +6,8 @@ namespace gard
 {
 static const int UENDELIG = 1 << 29;
 static const Arbeidsplass PLASSER[] = {
-	{Slag::Sankerhytte, Jobb::Sank, BAER, "Gatherer's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::SANK_ROM, tall::GIR_BAER},
-	{Slag::Skogvokterhytte, Jobb::Skog, VED, "Forester's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::SKOG_ROM, tall::GIR_VED},
+	{Slag::Sankerhytte, Jobb::Sank, BAER, "Gatherer's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::HYTTE_ROM, tall::GIR_BAER},
+	{Slag::Skogvokterhytte, Jobb::Skog, VED, "Forester's hut", tall::HYTTE_FOLK, tall::HYTTE_SIRKEL, tall::HYTTE_ROM, tall::GIR_VED},
 };
 const Arbeidsplass* Bygd::Plassen(Slag s) { for (const Arbeidsplass& a : PLASSER) if (a.slag == s) return &a; return nullptr; }
 const Arbeidsplass* Bygd::Plassen(Jobb j) { for (const Arbeidsplass& a : PLASSER) if (a.jobb == j) return &a; return nullptr; }
@@ -71,7 +71,7 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 	if (n < tall::SANK_MINST) { f.grunn = Grunn::FaaTraer; return false; }
 	if (kan.empty()) { f.grunn = Grunn::Opptatt; return false; }
 	std::pair<int, int> best = kan[size_t(Slump(int(kan.size())))]; for (int i = 0; i < 2; ++i) if (const auto k = kan[size_t(Slump(int(kan.size())))]; avst[k.second] < avst[best.second]) best = k;
-	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Sank; p.maal = best.first; p.rute = best.second; p.vare = BAER; p.antall = tall::GIR_BAER; p.igjen = tall::ARBEID_BAER / std::min(n, tall::SANK_SKOG) * tall::SANK_SKOG;
+	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Sank; p.maal = best.first; p.rute = best.second; p.vare = BAER; p.antall = tall::GIR_BAER; p.igjen = tall::ARBEID_BAER * tall::SANK_SKOG / std::min(n, tall::SANK_SKOG);
 	if (f.kurv) p.igjen = std::min(p.igjen, f.kurv);
 	return Sett(f, p);
 }
@@ -87,7 +87,7 @@ bool Bygd::KanPlante(int r) const
 
 void Bygd::Plant(int r) { if (oppslag[size_t(r)]) TaBort(oppslag[size_t(r)]); Ting t; t.slag = Slag::Plante; t.x = r % B; t.y = r / B; SettInn(t); }
 
-// Ett tre ned og ett nytt opp. Skogvokteren hogger aldri så mye at skogen i sirkelen tar slutt
+// Ett tre ned og ett nytt opp der stubben står. Når det ikke er nok store trær å ta av, gjøres skogen tettere. Skogvokteren hogger aldri så mye at skogen i sirkelen tar slutt
 bool Bygd::VelgSkog(Folk& f, const Ting& h, bool mer)
 {
 	int gamle = 0, iAlt = 0, plass = 0, bd = UENDELIG; Plan hogg; std::vector<int> stubber, gress; const bool vinter = Tid() == Aarstid::Vinter;
@@ -105,15 +105,22 @@ bool Bygd::VelgSkog(Folk& f, const Ting& h, bool mer)
 		++plass; for (const Folk& a : folk) if (a.id != f.id && a.plan.sted == rute) { ++iAlt; return; }
 		(t ? stubber : gress).push_back(rute);
 	});
-	const int maal = std::min(tall::SKOG_MAAL, plass / 2);
-	if (!mer && !vinter && iAlt < maal) for (auto* v : {&stubber, &gress}) for (int i = 0; i < 4 && !v->empty(); ++i) // noen få forsøk, for Stenger kan koste litt
+	const int maal = plass * tall::SKOG_TETT / 100;
+	const auto plant = [&](std::vector<int>& v)
 	{
-		const size_t k = size_t(Slump(int(v->size()))); const int s = (*v)[k]; (*v)[k] = v->back(); v->pop_back();
-		Ting t; t.slag = Slag::Plante; t.x = s % B; t.y = s / B; const int r = Naa(t); if (r < 0 || Stenger(Slag::Plante, t.x, t.y)) continue;
-		Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Skog; p.sted = s; p.rute = r; p.igjen = tall::ARBEID_PLANTE; return Sett(f, p);
-	}
-	if (hogg.maal < 0 || iAlt <= maal / 2 || gamle <= maal / 4) { f.grunn = Grunn::SkogVokser; f.neste = tikk + 50; return false; }
-	hogg.gjor = Gjor::Arbeid; hogg.jobb = Jobb::Skog; hogg.vare = VED; hogg.antall = tall::GIR_VED; return Sett(f, hogg);
+		if (mer || vinter || iAlt >= maal) return false;
+		for (int i = 0; i < 4 && !v.empty(); ++i) // noen få forsøk, for Stenger kan koste litt
+		{
+			const size_t k = size_t(Slump(int(v.size()))); const int s = v[k]; v[k] = v.back(); v.pop_back();
+			Ting t; t.slag = Slag::Plante; t.x = s % B; t.y = s / B; const int r = Naa(t); if (r < 0 || Stenger(Slag::Plante, t.x, t.y)) continue;
+			Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Skog; p.sted = s; p.rute = r; p.igjen = tall::ARBEID_PLANTE; return Sett(f, p);
+		}
+		return false;
+	};
+	if (plant(stubber)) return true;
+	if (hogg.maal >= 0 && gamle * 100 > maal * tall::SKOG_MODEN) { hogg.gjor = Gjor::Arbeid; hogg.jobb = Jobb::Skog; hogg.vare = VED; hogg.antall = tall::GIR_VED; return Sett(f, hogg); }
+	if (plant(gress)) return true;
+	f.grunn = Grunn::SkogVokser; f.neste = tikk + 50; return false;
 }
 
 // Den som har hendene fulle av det hytta tar imot, tar litt til eller leverer der

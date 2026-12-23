@@ -3,24 +3,24 @@
 // Begrunnelsen står i balansenotatet. Arbeid telles i poeng: en vanlig person gjør 100 per tikk.
 namespace gard
 {
-constexpr int DOGN = 1800, NATT = 1400, TIKK = 10; // et døgn er 180 sekunder med 10 tikk i sekundet
+constexpr int DOGN = 5400, NATT = 4500, TIKK = 10; // et døgn er 9 minutter med 10 tikk i sekundet, og natten er halvannet av dem. Lagringer regnes om når tallene endres
 
 namespace tall
 {
 // Året
-constexpr int AARSDAGER = 3;           // dager per årstid, fire årstider i året
+constexpr int AARSDAGER = 3;           // dager per årstid, fire årstider i året. Et år er 108 minutter, og 27 på raskeste fart
 
-// Mat og sult. Metthet går fra 10000 til 0
-constexpr int METT = 10000, START_METT = 9000;
-constexpr int SULT_DAG = 6, SULT_NATT = 2; // metthet som forsvinner per tikk
-constexpr int MAALTID = 4000;          // metthet per måltid, som er én vare
-constexpr int SULT_SPISER = 3500;      // går og spiser når det er mindre igjen enn dette
-constexpr int SULT_SVAK = 800;         // jobber i halv fart under dette
-constexpr int SULT_DRAR = 1800;        // tikk helt uten metthet før noen kan dra. Går like sakte tilbake når de får mat. Varselet kommer ved det første
+// Mat og sult. Metthet går fra 20000 til 0
+constexpr int METT = 20000, START_METT = 18000;
+constexpr int SULT_DAG = 6, SULT_NATT = 2; // metthet som forsvinner per tikk. Delt på to for barn, så begge må være partall
+constexpr int MAALTID = 9600;          // metthet per måltid, som er én vare. En voksen spiser tre om dagen
+constexpr int SULT_SPISER = 7000;      // går og spiser når det er mindre igjen enn dette
+constexpr int SULT_SVAK = 1600;        // jobber i halv fart under dette
+constexpr int SULT_DRAR = 5400;        // tikk helt uten metthet før noen kan dra. Går like sakte tilbake når de får mat. Varselet kommer ved det første
 
 // Ved og kulde
 constexpr int VED_BAAL = 12, VED_HUS = 16; // ved per vinternatt for bålet, og for hvert hus der noen sover
-constexpr int KALD_NATT = 200;         // tikk uten varme som gjør natten til en kald natt
+constexpr int KALD_NATT = 450;         // tikk uten varme som gjør natten til en kald natt
 constexpr int KULDE_DRAR = 2;          // kalde netter på rad før noen kan dra. Varselet kommer etter den første
 constexpr int KULDE_SULT = 2;          // den som er kald, blir sulten så mange ganger fortere
 
@@ -28,31 +28,34 @@ constexpr int KULDE_SULT = 2;          // den som er kald, blir sulten så mange
 constexpr int MINST_FOLK = 2;
 
 // Jord og fiske
-constexpr int MODEN = 2400;            // tikk på vannet jord før en plante kan høstes
-constexpr int ARBEID_JORD = 6000;      // å så, vanne eller høste én rute
-constexpr int ARBEID_FISK = 28000, ARBEID_FISK_VINTER = 44000;
-constexpr int ARBEID_TRE = 7000, ARBEID_BERG = 7000;
-constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 3;
+constexpr int MODEN = 4000;            // tikk på vannet jord før en plante kan høstes
+constexpr int ARBEID_JORD = 10000;     // å så, vanne eller høste én rute
+constexpr int ARBEID_FISK = 60000, ARBEID_FISK_VINTER = 88000; // må bli ferdig, med veien fram og tilbake, før en som er mett nok til å begynne, går tom
+constexpr int ARBEID_TRE = 14000, ARBEID_BERG = 14000;
+constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 2;
 
 // Lager og bygg
 constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og senger per hus
+constexpr int ARBEID_HUS = 80000, ARBEID_LAGER = 24000;
+constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider, blir litt flinkere
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
 constexpr int START_VED = 10, START_KAAL = 16;
 
-// Arbeidsplasser: arbeid, det de gir, plass til varer og folk, og hvor langt de rekker
-constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, HYTTE_FOLK = 2, HYTTE_SIRKEL = 8;
-constexpr int SANK_ROM = 30, SKOG_ROM = 60;
-constexpr int ARBEID_BAER = 24000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
-constexpr int SANK_SKOG = 40, SANK_MINST = 4;    // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
-constexpr int ARBEID_PLANTE = 4000, TRE_VOKSER = 6 * DOGN; // et plantet tre vokser ikke om vinteren
-constexpr int SKOG_MAAL = 60;          // så mange trær holder skogvokteren i sirkelen, hvis det er plass
+// Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
+constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;
+constexpr int HYTTE_FOLK = 2, HYTTE_SIRKEL = 8, HYTTE_ROM = 40; // arbeidere, ruter den rekker, og varer den har plass til
+constexpr int ARBEID_BAER = 60000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
+constexpr int SANK_SKOG = 80, SANK_MINST = 15;   // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
+constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vokser ikke om vinteren
+constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
 constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
 
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
-constexpr int NY_DAGER = 2;            // minst så mange dager mellom hver
+constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her
 
 static_assert(SULT_DRAR >= DOGN && KULDE_DRAR >= 2, "noen kan dra mindre enn én dag etter varselet");
+static_assert(SULT_DAG % 2 == 0 && SULT_NATT % 2 == 0, "barn skal bli halvparten så fort sultne, også om natten");
 static_assert(VED_BAAL > 0 && VED_HUS >= VED_BAAL && VED_HUS <= DOGN - NATT, "VedPerNatt regner med dette");
 }
 }

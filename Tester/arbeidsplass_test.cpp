@@ -36,12 +36,12 @@ static void Se(const Bygd& g, const std::string& hvor)
 }
 static void Kjor(Bygd& g, int tikk, const std::string& hvor) { for (int i = 0; i < tikk; ++i) { g.Tikk(); Se(g, hvor); } }
 
-// Åpent land med bål, lager med mat og ved, og trær i et rutemønster rundt der hytta skal stå
+// Åpent land med bål, lager med mat og ved, og trær i rader rundt der hytta skal stå
 static constexpr int HX = 24, HY = 12;
 static Bygd Land(int traer, int mat = 100)
 {
 	Bygd g; g.Start(44, 28); g.NyTing(Slag::Baal, 6, 12); const int l = g.NyTing(Slag::Lager, 2, 8, 3, 2); g.GiVarer(l, KAAL, mat); g.GiVarer(l, VED, 60);
-	for (int y = HY - 6; y <= HY + 7; y += 2) for (int x = HX - 5; x <= HX + 7 && traer; x += 2) if ((x < HX - 1 || x > HX + 3 || y < HY - 1 || y > HY + 2) && Bygd::Rekker(Slag::Sankerhytte, HX, HY, x, y)) { g.NyTing(Slag::Tre, x, y); --traer; }
+	for (int y = HY - 6; y <= HY + 9; y += 2) for (int x = HX - 7; x <= HX + 9 && traer; ++x) if ((x < HX - 1 || x > HX + 3 || y < HY - 1 || y > HY + 2) && Bygd::Rekker(Slag::Sankerhytte, HX, HY, x, y)) { g.NyTing(Slag::Tre, x, y); --traer; }
 	return g;
 }
 static int Lager(const Bygd& g) { for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) return id; return -1; }
@@ -53,7 +53,7 @@ static void Bygge()
 	for (Slag s : {Slag::Sankerhytte, Slag::Skogvokterhytte})
 	{
 		Bygd g = Land(20); g.GiVarer(Lager(g), STEIN, 10); const Arbeidsplass& a = *Bygd::Plassen(s); Krev(Bygd::Plassen(a.jobb) == &a, "bygge: jobben og hytta hører sammen"); Krev(!g.KanBygge(s, 2, 8), "bygge: oppå lageret");
-		const int h = g.Bygg(s, HX, HY), id = g.NyFolk("Ida", 10, 12); Krev(h > 0 && g.ting[h].b == 3 && g.ting[h].h == 2, "bygge: gikk ikke"); Krev(g.JobbPaa(HX, HY) == Jobb::Bygg, "bygge: en tomt skal bygges"); g.GiOppgave(id, HX, HY); Kjor(g, 1390, "bygge");
+		const int h = g.Bygg(s, HX, HY), id = g.NyFolk("Ida", 10, 12); Krev(h > 0 && g.ting[h].b == 3 && g.ting[h].h == 2, "bygge: gikk ikke"); Krev(g.JobbPaa(HX, HY) == Jobb::Bygg, "bygge: en tomt skal bygges"); g.GiOppgave(id, HX, HY); Kjor(g, NATT - 10, "bygge");
 		Krev(g.ting[h].slag == s && g.brukt[VED] == tall::HYTTE_VED && g.brukt[STEIN] == tall::HYTTE_STEIN && !g.ting[h].sum(), "bygge: ble ikke ferdig eller feil pris"); Krev(!g.Fri(HX + 1, HY + 1) && g.JobbPaa(HX, HY) == a.jobb, "bygge: feil etterpå"); Krev(!g.Fjern(h), "bygge: en ferdig hytte rives ikke");
 	}
 	Krev(!Bygd::Plassen(Slag::Hus) && !Bygd::Plassen(Jobb::Hogg), "bygge: ikke alt er en arbeidsplass");
@@ -78,9 +78,9 @@ static void Full()
 	for (Slag s : {Slag::Sankerhytte, Slag::Skogvokterhytte})
 	{
 		const Arbeidsplass& a = *Bygd::Plassen(s); const std::string hvor = a.navn; Bygd g = Land(100); const int h = g.NyTing(s, HX, HY, 3, 2); g.GiVarer(h, a.vare, a.rom - 2 * a.gir); int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk("F" + std::to_string(i), HX + i, HY + 3); g.Finn(id[i])->sult = tall::METT; g.GiOppgave(id[i], HX, HY); }
-		Krev(!g.VenterBud(h), hvor + ": er ikke full ennå"); const long long foer = g.laget[a.vare]; const int paaLager = g.Antall(a.vare); Kjor(g, 1000, hvor); /* før noen er sultne nok til å spise av bærene */
+		Krev(!g.VenterBud(h), hvor + ": er ikke full ennå"); const long long foer = g.laget[a.vare]; const int paaLager = g.Antall(a.vare); Kjor(g, 2000, hvor); /* før noen er sultne nok til å spise av bærene */
 		Krev(g.VenterBud(h) && g.ting[h].sum() == a.rom && g.laget[a.vare] == foer + 2 * a.gir, hvor + ": skal stå når hytta er full"); Krev(g.Antall(a.vare) == paaLager, hvor + ": arbeiderne skal ikke bære til lageret selv"); for (int i : id) Krev(Tekst(*g.Finn(i), Grunn::VenterBud), hvor + ": skal si at de venter på bud");
-		g.tikk = 2 * DOGN; const int bud = g.NyFolk("Leo", 8, 10); g.GiJobb(bud, Jobb::Baer); const int maks = 1300; int hentet = 0; for (int i = 0; i < maks; ++i) { g.Tikk(); Se(g, hvor); hentet += g.Finn(bud)->plan.gjor == Gjor::Hent && g.Finn(bud)->plan.maal == h && g.Finn(bud)->bane.empty(); }
+		g.tikk = 2 * DOGN; const int bud = g.NyFolk("Leo", 8, 10); g.GiJobb(bud, Jobb::Baer); const int maks = NATT - 10; int hentet = 0; for (int i = 0; i < maks; ++i) { g.Tikk(); Se(g, hvor); hentet += g.Finn(bud)->plan.gjor == Gjor::Hent && g.Finn(bud)->plan.maal == h && g.Finn(bud)->bane.empty(); }
 		Krev(hentet && g.Antall(a.vare) > paaLager, hvor + ": budet hentet ikke"); Krev(g.laget[a.vare] > foer + 2 * a.gir, hvor + ": arbeidet skal gå videre når budet har hentet");
 	}
 }
@@ -88,7 +88,7 @@ static void Full()
 static void Bud()
 {
 	{ // den fulleste først
-		Bygd g = Land(0); const int a = g.NyTing(Slag::Sankerhytte, 12, 10, 3, 2), b = g.NyTing(Slag::Skogvokterhytte, 34, 10, 3, 2); g.GiVarer(a, BAER, 10); g.GiVarer(b, VED, 40); const int bud = g.NyFolk("Leo", 10, 13); g.GiJobb(bud, Jobb::Baer); g.Tikk(); Krev(g.Finn(bud)->plan.gjor == Gjor::Hent && g.Finn(bud)->plan.maal == b, "bud: den fulleste hytta først"); Kjor(g, 4 * DOGN, "bud"); Krev(!g.ting[a].sum() && !g.ting[b].sum() && g.Antall(VED) == 100, "bud: alt skal hentes når ingen jobber der"); }
+		Bygd g = Land(0); const int a = g.NyTing(Slag::Sankerhytte, 12, 10, 3, 2), b = g.NyTing(Slag::Skogvokterhytte, 34, 10, 3, 2); g.GiVarer(a, BAER, 10); g.GiVarer(b, VED, 40); const int bud = g.NyFolk("Leo", 10, 13); g.GiJobb(bud, Jobb::Baer); g.Tikk(); Krev(g.Finn(bud)->plan.gjor == Gjor::Hent && g.Finn(bud)->plan.maal == b, "bud: den fulleste hytta først"); Kjor(g, 3 * DOGN, "bud"); Krev(!g.ting[a].sum() && !g.ting[b].sum() && g.Antall(VED) == 100, "bud: alt skal hentes når ingen jobber der"); }
 	{ // bare et bud henter, og et fullt lager gir beskjed
 		Bygd g = Land(0); const int b = g.NyTing(Slag::Skogvokterhytte, 20, 10, 3, 2); g.GiVarer(b, VED, 40); const int id = g.NyFolk("Jo", 10, 13); Kjor(g, 600, "bud"); Krev(g.ting[b].sum() == 40, "bud: den som er fri, henter ikke fra hytta"); g.GiVarer(Lager(g), VED, Bygd::Rom() - g.Antall(VED)); g.GiJobb(id, Jobb::Baer); Kjor(g, 300, "bud"); Krev(g.ting[b].sum() == 40 && Tekst(*g.Finn(id), Grunn::FulltLager), "bud: lageret er fullt"); }
 	{ // et tomt lager med mat i hytta: folk spiser der
@@ -98,13 +98,13 @@ static void Bud()
 static long long Plukket(int traer, int tikk) { Bygd g = Land(traer); const int h = g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2), id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); for (int i = 0; i < tikk; ++i) { if (g.ting[h].sum() > 10) { g.brukt[BAER] += g.ting[h].sum(); g.ting[h].varer[BAER] = 0; } Fyll(g); g.Tikk(); Se(g, "sanking"); } return g.laget[BAER]; }
 static void Sanking()
 {
-	const long long lite = Plukket(12, 5 * DOGN), mye = Plukket(40, 5 * DOGN); Krev(lite > 0 && mye >= 2 * lite, "sanking: flere trær skal gi mer, " + std::to_string(lite) + " og " + std::to_string(mye)); printf("  En sanker på fem dager: %lld bær med 12 trær, %lld med 40\n", lite, mye);
-	Krev(Plukket(3, DOGN) == 0, "sanking: nesten ingen trær"); { Bygd g = Land(3); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); Kjor(g, 50, "sanking"); Krev(Tekst(*g.Finn(id), Grunn::FaaTraer), "sanking: skal si at det er for få trær"); }
+	const long long lite = Plukket(20, 5 * DOGN), mye = Plukket(80, 5 * DOGN); Krev(lite > 0 && mye >= 2 * lite, "sanking: flere trær skal gi mer, " + std::to_string(lite) + " og " + std::to_string(mye)); printf("  En sanker på fem dager: %lld bær med 20 trær, %lld med 80\n", lite, mye);
+	Krev(Plukket(tall::SANK_MINST - 1, DOGN) == 0, "sanking: nesten ingen trær"); { Bygd g = Land(tall::SANK_MINST - 1); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); Kjor(g, 50, "sanking"); Krev(Tekst(*g.Finn(id), Grunn::FaaTraer), "sanking: skal si at det er for få trær"); }
 	{ // vinter
-		Bygd g = Land(40); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); g.tikk = 3 * AARSDAGER * DOGN - 300; Kjor(g, 1500, "sanking om vinteren"); Krev(g.Tid() == Aarstid::Vinter && Tekst(*g.Finn(id), Grunn::IngenBaer), "sanking: skal si at det er vinter"); const long long n = g.laget[BAER]; Kjor(g, DOGN, "sanking om vinteren"); Krev(g.laget[BAER] == n, "sanking: ingenting om vinteren"); }
+		Bygd g = Land(80); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); g.tikk = 3 * AARSDAGER * DOGN - 300; Kjor(g, 2000, "sanking om vinteren"); Krev(g.Tid() == Aarstid::Vinter && Tekst(*g.Finn(id), Grunn::IngenBaer), "sanking: skal si at det er vinter"); const long long n = g.laget[BAER]; Kjor(g, DOGN, "sanking om vinteren"); Krev(g.laget[BAER] == n, "sanking: ingenting om vinteren"); }
 	{ // avbrutt av mat: kurven går ikke tapt, og treet er ikke halvveis hogd
-		Bygd g = Land(40); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); while (!g.Finn(id)->plan.begynt) g.Tikk(); for (int i = 0; i < 100; ++i) g.Tikk(); g.Finn(id)->sult = 700; while (g.Finn(id)->plan.gjor == Gjor::Arbeid) g.Tikk(); const int kurv = g.Finn(id)->kurv; Krev(kurv > 0 && kurv < tall::ARBEID_BAER, "kurv: skal huskes"); for (auto& [i, t] : g.ting) Krev(!t.arbeid, "kurv: treet er rørt");
-		int n = 0; for (int i = 0; i < 1000 && !g.laget[BAER]; ++i) { g.Tikk(); n += g.Finn(id)->plan.jobb == Jobb::Sank && g.Finn(id)->plan.begynt; } Krev(g.laget[BAER] && n <= kurv / 100 + 3 && !g.Finn(id)->kurv, "kurv: begynte på nytt"); }
+		Bygd g = Land(80); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); while (!g.Finn(id)->plan.begynt) g.Tikk(); for (int i = 0; i < 100; ++i) g.Tikk(); g.Finn(id)->sult = 700; while (g.Finn(id)->plan.gjor == Gjor::Arbeid) g.Tikk(); const int kurv = g.Finn(id)->kurv; Krev(kurv > 0 && kurv < 2 * tall::ARBEID_BAER, "kurv: skal huskes"); for (auto& [i, t] : g.ting) Krev(!t.arbeid, "kurv: treet er rørt");
+		int n = 0; for (int i = 0; i < 3000 && !g.laget[BAER]; ++i) { g.Tikk(); n += g.Finn(id)->plan.jobb == Jobb::Sank && g.Finn(id)->plan.begynt; } Krev(g.laget[BAER] && n <= kurv / 100 + 3 && !g.Finn(id)->kurv, "kurv: begynte på nytt"); }
 }
 
 // Fem år rundt en skogvokter med to folk og et bud. Skogen skal holde seg, og det skal komme ved hvert år
@@ -125,7 +125,7 @@ static void Skog(uint32_t fro)
 		const Skogtall s = g.Skogen(Slag::Skogvokterhytte, hx, hy); minst = std::min(minst, s.gamle + s.unge); Krev(s.gamle + s.unge >= std::min(flest, 30) - 2, hvor + ": skogen er nesten borte, " + std::to_string(s.gamle) + " gamle og " + std::to_string(s.unge) + " unge");
 		if (t && t % (4 * AARSDAGER * DOGN) == 0) { const long long na = g.laget[VED]; ved = na; }
 	}
-	const Skogtall s = g.Skogen(Slag::Skogvokterhytte, hx, hy); Krev(satt, hvor + ": hytta ble aldri ferdig"); Krev(hogd >= 100 && plantet >= 60, hvor + ": for lite arbeid, hogde " + std::to_string(hogd) + " og plantet " + std::to_string(plantet)); Krev(g.ting[l].varer[VED] > 0 && ved > 0, hvor + ": ingen ved");
+	const Skogtall s = g.Skogen(Slag::Skogvokterhytte, hx, hy); Krev(satt, hvor + ": hytta ble aldri ferdig"); Krev(hogd >= 200 && plantet >= 200, hvor + ": for lite arbeid, hogde " + std::to_string(hogd) + " og plantet " + std::to_string(plantet)); Krev(g.ting[l].varer[VED] > 0 && ved > 0, hvor + ": ingen ved");
 	if (fro <= 3) { std::lock_guard k(laas); printf("  Dal %u: %d trær først, minst %d, til slutt %d gamle og %d unge. %d hogd og %d plantet på fem år\n", fro, flest, minst, s.gamle, s.unge, hogd, plantet); }
 }
 
@@ -133,14 +133,14 @@ static void Skog(uint32_t fro)
 static void Vinterhogst()
 {
 	Bygd g = Land(100); const int h = g.NyTing(Slag::Skogvokterhytte, HX, HY, 3, 2), foer = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk("F" + std::to_string(i), HX + i, HY + 3); g.GiOppgave(id[i], HX, HY); }
-	g.tikk = 3 * AARSDAGER * DOGN; for (int i = 0; i < 2 * DOGN + 1000; ++i) { if (i % 100 == 0) { Fyll(g); g.brukt[VED] += g.ting[h].varer[VED]; g.ting[h].varer[VED] = 0; } g.Tikk(); } Se(g, "vinterhogst");
+	g.tikk = 3 * AARSDAGER * DOGN; for (int i = 0; i < 3 * DOGN - 1000; ++i) { if (i % 100 == 0) { Fyll(g); g.brukt[VED] += g.ting[h].varer[VED]; g.ting[h].varer[VED] = 0; } g.Tikk(); } Se(g, "vinterhogst");
 	const int igjen = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; Krev(igjen < foer && igjen >= foer / 3, "vinterhogst: " + std::to_string(igjen) + " av " + std::to_string(foer) + " trær igjen"); Krev(Tell(g, Slag::Plante) == 0, "vinterhogst: plantet om vinteren"); for (int i : id) Krev(Tekst(*g.Finn(i), Grunn::SkogVokser), "vinterhogst: skal si at skogen må vokse");
 }
 
 // Et plantet tre er lite, kan ikke hogges, står stille om vinteren, og blir et vanlig tre
 static void Plante()
 {
-	Bygd g = Land(0); const int p = g.NyTing(Slag::Plante, 20, 10), id = g.NyFolk("Bo", 18, 10); g.GiJobb(id, Jobb::Hogg); for (int i = 0; i < tall::TRE_VOKSER - 1; ++i) { if (i % 200 == 0) Fyll(g); g.Tikk(); } Krev(g.ting[p].slag == Slag::Plante && !g.Fri(20, 10), "plante: vokste for fort"); g.Tikk(); Krev(g.ting[p].slag == Slag::Tre, "plante: skal være et tre nå"); for (int i = 0; i < DOGN; ++i) g.Tikk(); Krev(g.ting[p].slag != Slag::Tre, "plante: skal kunne hogges til slutt");
+	Bygd g = Land(0); const int p = g.NyTing(Slag::Plante, 20, 10), id = g.NyFolk("Bo", 18, 10); g.GiJobb(id, Jobb::Hogg); g.ting[p].mengde = tall::TRE_VOKSER - 2 * DOGN; for (int i = 0; i < 2 * DOGN - 1; ++i) { if (i % 200 == 0) Fyll(g); g.Tikk(); } Krev(g.ting[p].slag == Slag::Plante && !g.Fri(20, 10), "plante: vokste for fort"); g.Tikk(); Krev(g.ting[p].slag == Slag::Tre, "plante: skal være et tre nå"); for (int i = 0; i < DOGN; ++i) g.Tikk(); Krev(g.ting[p].slag != Slag::Tre, "plante: skal kunne hogges til slutt");
 	Bygd v = Land(0); const int q = v.NyTing(Slag::Plante, 20, 10); v.tikk = 3 * AARSDAGER * DOGN; for (int i = 0; i < DOGN; ++i) v.Tikk(); Krev(v.ting[q].mengde == 0, "plante: vokser ikke om vinteren"); Krev(v.Skogen(Slag::Skogvokterhytte, 20, 12).unge == 1 && v.Skogen(Slag::Skogvokterhytte, 20, 12).gamle == 0, "plante: feil tall"); Krev(v.KanBygge(Slag::Hus, 19, 9) && v.Bygg(Slag::Hus, 19, 9) > 0 && !v.ting.count(q), "plante: et bygg kan ta plassen");
 }
 
