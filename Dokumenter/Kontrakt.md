@@ -128,6 +128,14 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Skjermen:** `Raadet` sier når valget skal vises og når det er trygt å slutte, `Forslag` hva som passer, og `Varer` hvor lenge maten holder. `Velg` er spillerens valg, høyst ett om dagen.
 - **Ellers:** `Humor` legges til `person::Grunner`. Tregere arbeid kommer av seg selv fra `SULT_SVAK`. `Smitte` er til sykdom (F3).
 
+## Sykdom slik reglene er laget (F3)
+- `Kjerne/Sykdom.*` (`gard::sykdom`) kjenner ikke `Bygd`. Bygda lagrer én `Syk` for hver person og ett `Valg` for hele bygda: de syke holder seg hjemme, eller de arbeider. Gamle bygder starter med `Syk{}`, frisk.
+- **Hver morgen**, etter `livslop::NyMorgen`: fyll ut `Dogn` for alle og kall `NyMorgen`. Døde noen av alder, sult eller kulde i natt, sett `dodAlt`. Dør noen her, er årsaken `Dodsfall::Sykdom`, og resten går som ved andre dødsfall (F1).
+- **Hver dag:** `Arbeider` sier hvem som skal på jobb, og `Fart` ganges med resten av farten. `Pasienter` sier hvem legen tar imot. De sover i legehytta den natten.
+- **Urter er varer.** Bygda tar én urt per pasient ut av lageret og fører den som `brukt`, og setter så `Dogn::urt`. Modulen teller ingen varer selv.
+- **`Dogn::fare`** er `rasjon::Smitte` ganget med `behov::Smittefare`, delt på 100.
+- Faget til legen og varen urt finnes ikke ennå. De legges til når F3 kobles inn.
+
 ## Sorg og hevn etter krig slik reglene er laget
 - `Kjerne/Hevn.*` (`gard::hevn`) er bygdas side: hvem som er sint på en by, og på en bestemt fiende der. Den kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda lagrer én `Hevner` med `Skriv` og `Les`. Fiendens side ligger hos krigen.
 - **Etter et slag:** kall `EtterSlag` med de døde, før `person::Dode` og før de tas ut av bygda, for den bruker vennskapet til dem. Kall så `Dode` for sorgen, og `Borte` for de døde. `Tap::av` er `{fro, nr}` til den som gjorde det, og `nr` 0 når ingen så det. Da får byen skylden.
