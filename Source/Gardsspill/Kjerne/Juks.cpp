@@ -45,6 +45,8 @@ int Juks::NyttBarn(Bygd& g, int forelder, int x, int y)
 	const familie::Person p = familie::NyttBarn(g.Liste(), forelder, far, g.Kast());
 	Folk k = Folk(); k.id = g.nesteId++; k.navn = p.navn; k.figur = p.figur; k.kvinne = p.kvinne; k.barn = true; k.mor = p.mor; k.far = p.far; k.grunn = Grunn::Leker; k.x = k.tx = k.ox = r % g.B; k.y = k.ty = k.oy = r / g.B;
 	if (Bygd::Deler) g.Arv(k, g.Kast(), true);
+	else { const auto av = [&](int id) { const Folk* f = g.Finn(id); return f ? f->person : person::FraFigur("", std::to_string(k.id)); }; k.person = person::NyttBarn(av(k.mor), av(k.far), k.navn, katalog::Bland(uint32_t(k.id), 7)); }
+	k.behov = behov::Start(uint32_t(k.id)); person::Husk(k.person, person::Minne::Fodt, g.Dag());
 	g.folk.push_back(k); return k.id;
 }
 
