@@ -2,6 +2,7 @@
 #include "Spill.h"
 
 #include "HighResScreenshot.h"
+#include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -52,6 +53,19 @@ void ASkog::LagTest()
 	};
 	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 12; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
 
+	if (FParse::Param(FCommandLine::Get(), TEXT("Ekstra")))
+	{
+		// fiske ved elven, og menyen: når den er åpen, skal ingenting bak den kunne endres
+		Steg.Add([this] { Start = 0.0; std::erase_if(Bygd.ting, [](auto& Q) { return Q.second.slag == Slag::Tre && Q.second.y >= 16 && Q.second.y <= 18 && Q.second.x > 21; }); Sjekk(TEXT("veien til elven er ryddet"), Bygd.Last(Bygd.Lagre())); Kameramal = FVector2D(33, 17) * R; return true; }); Vent(1.0);
+		Gi("Ada", [] { return FVector2D(37.5, 17.5); }, Jobb::Fiske, TEXT("20_dra_ada_til_elven"));
+		TilDet(TEXT("Ada begynte å fiske"), 30, [Finn] { const Folk* F = Finn("Ada"); return F->plan.jobb == Jobb::Fiske && F->plan.begynt; }); Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (F.navn == "Ada") Kameramal = FVector2D(F.x + 0.5, F.y - 0.3) * R; return Stegtid > 1.0; }); Ta(TEXT("21_fisker"));
+		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 40, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
+		Steg.Add([this] { bMeny = true; return Stegtid > 0.3; }); Ta(TEXT("23_meny"));
+		Steg.Add([=, this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(27.5, 14.5), 0.12); return Stegtid > 0.8; }); Ta(TEXT("24_drar_mens_menyen_er_oppe"));
+		Steg.Add([=, this] { Mus = Skjerm(27.5, 14.5); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });
+		Steg.Add([=, this] { const int32 Id = Bygd.Bygg(Slag::Aaker, 20, 20); Mus = Skjerm(20.5, 20.5); bMeny = true; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); Sjekk(TEXT("menyen stopper høyreklikk som fjerner jorder"), Id >= 0 && Bygd.ting.count(Id) > 0); bMeny = false; return true; });
+		return;
+	}
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
 	const auto Naermere = [this](TFunction<bool(const Folk&)> Hvem) { Steg.Add([this, Hvem] { for (const Folk& F : Bygd.folk) if (Hvem(F)) if (const FVis* V = Vis.Find(F.id)) { Kameramal = V->Sted - FVector2D(0, 20); break; } Zoommal = 4.0; return Stegtid > 0.9; }); };
 	const auto Gjor1 = [](Fritid S) { return [S](const Folk& F) { return F.plan.gjor == Gjor::Ingenting && F.fritid == S && F.steg == 0 && F.bane.empty(); }; };
