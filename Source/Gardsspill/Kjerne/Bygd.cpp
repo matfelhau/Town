@@ -108,7 +108,7 @@ Folk* Bygd::Finn(int id) { for (Folk& f : folk) if (f.id == id) return &f; retur
 int Bygd::Antall(Vare v) const { int n = 0; for (int id : Alle(Slag::Lager)) n += ting.at(id).varer[v]; return n; }
 
 // ------------------------------------------------ året, maten og veden
-int Bygd::DagerTilVinter() const { return std::max(0, 3 * AARSDAGER - (Dag() - 1 - nullDag) % (4 * AARSDAGER)); }
+int Bygd::DagerTilVinter() const { return std::max(0, 4 * AARSDAGER - Vinterdager() - (Dag() - 1 - nullDag) % (4 * AARSDAGER)); }
 int Bygd::MatPerDag() const
 {
 	int n = 0; for (const Folk& f : folk) n += f.barn ? familie::BARN_PORSJON : 100; // prosent av en voksen
@@ -835,7 +835,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 // Om morgenen kan det bli født et barn, eller komme en ny hvis det er en ledig seng og nok mat. Ingen reiser om vinteren
 void Bygd::NyMorgen()
 {
-	Kulde(); if ((Dag() - 1 - nullDag) % AARSDAGER == 0) NyAarstid();
+	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid();
 	NyttDoegn(); Oppvekst(); const bool dro = NoenDrar(); Naboer(); if (dro) return;
 	const int senger = int(Alle(Slag::Hus).size()) * Senger(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
@@ -1000,9 +1000,9 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute.
 // Versjon 6: avbrutte fiskekast. Versjon 7: hvor lange dagen, dagslyset og årstiden var, så klokka kan regnes om når tallene endres
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
-// Versjon 10: utseende, personlighet, hjemsted og yrke
-// Versjon 11: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
-static const int VERSJON = 11;
+// Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
+// Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
+static const int VERSJON = 12;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
@@ -1023,14 +1023,14 @@ template <class A> static void Alt(A& a, Folk& f, int versjon)
 	if (versjon >= 4) { int kv = f.kvinne, ga = f.gammel, ba = f.barn; a(f.figur); for (int* p : {&kv, &ga, &ba, &f.alder, &f.partner, &f.mor, &f.far}) a(*p); f.kvinne = kv != 0; f.gammel = ga != 0; f.barn = ba != 0; }
 	if (versjon >= 6) a(f.kast);
 	if (versjon >= 8) for (int* p : {&f.hytte, &f.kurv, &f.plan.sted}) a(*p);
-	if (versjon >= 11) { int o = int(f.ordre), se = f.selskap; for (int* p : {&f.plan.behov, &f.plan.hvor, &f.behovVent, &o, &f.ordreMaal, &f.ordreFrist, &se, &f.hjemmefra, &f.doegn.maaltider, &f.doegn.sulten, &f.doegn.kald, &f.doegn.lavest}) a(*p); for (int k = 1; k < behov::SLAG; ++k) a(f.behov.tall[k]); f.ordre = behov::Ordre(o); f.selskap = se != 0; }
+	if (versjon >= 12) { int o = int(f.ordre), se = f.selskap; for (int* p : {&f.plan.behov, &f.plan.hvor, &f.behovVent, &o, &f.ordreMaal, &f.ordreFrist, &se, &f.hjemmefra, &f.doegn.maaltider, &f.doegn.sulten, &f.doegn.kald, &f.doegn.lavest}) a(*p); for (int k = 1; k < behov::SLAG; ++k) a(f.behov.tall[k]); f.ordre = behov::Ordre(o); f.selskap = se != 0; }
 	f.fritid = Fritid(fr); f.jobb = Jobb(j); f.gaaDit = g != 0; f.grunn = Grunn(gr); f.plan.gjor = Gjor(pg); f.plan.jobb = Jobb(pj); f.plan.begynt = be != 0;
 }
 
 std::string Bygd::Lagre() const
 {
 	Skriver o; auto a = [&](auto& v) { o << v << ' '; };
-	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << DOGN << ' ' << NATT << ' ' << AARSDAGER << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ' << ramme << ' ' << landfro << ' ' << settBiom << ' ';
+	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << DOGN << ' ' << NATT << ' ' << AARSDAGER << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ' << ramme << ' ' << landfro << ' ' << settBiom << ' ' << int(vanskelighet) << ' ';
 	for (int v = 0; v < VARER; ++v) o << laget[v] << ' ' << brukt[v] << ' ';
 	// ett tall per rute, skrevet som hvor mange like det er på rad
 	const auto rute = [&](size_t r) { return biom[r] + 16 * vann[r] + 32 * vad[r] + 64 * kjent[r]; }; int forrige = -1, like = 0;
@@ -1080,6 +1080,7 @@ bool Bygd::Last(const std::string& s)
 	if (versjon >= 3) i >> n.nullDag >> n.sistKom; else n.nullDag = n.Dag() - 1;
 	if (versjon >= 4) i >> n.maalnr;
 	if (versjon >= 9) { i >> n.ramme >> n.landfro >> n.settBiom; if (!i || n.ramme < 0 || (n.ramme && (n.ramme < 3 || n.ramme % 2 == 0 || n.ramme * FELTB != n.B || n.ramme * FELTH != n.H))) return false; }
+	if (versjon >= 11) { int v = -1; i >> v; if (!i || v < 0 || v >= int(Vanskelighet::Antall)) return false; n.vanskelighet = Vanskelighet(v); } // eldre bygder har vanlig vinter
 	if (n.maalnr < 0 || n.nullDag < 0 || n.nullDag >= n.Dag()) return false;
 	// samme år og årstid når årstidene har fått en annen lengde
 	const int gaatt = n.Dag() - 1 - n.nullDag, flytt = om(gaatt, AARSDAGER, aarsdager) - gaatt; if (n.Dag() + flytt >= INT32_MAX / 2 / DOGN) return false;
@@ -1122,7 +1123,7 @@ bool Bygd::Last(const std::string& s)
 		while (q--) { int x = 0, y = 0; i >> x >> y; f.unngaa[x] = klokke(y); }
 		if (versjon >= 4) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0, z = 0; i >> x >> y >> z; f.kjent[x] = {y, z}; } } else Utseende(f);
 		if (versjon >= 10) { int y = 0; i >> f.hjem >> y; if (!i || f.hjem < Folk::UKJENT || f.hjem >= ALLE_BIOMER || y < 0 || y >= person::FAG || !utseende::Les(i, f.utseende) || !person::Les(i, f.person)) return false; f.yrke = person::Fag(y); }
-		if (versjon >= 11)
+		if (versjon >= 12)
 		{
 			i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0; i >> x >> y; f.naer[x] = y; }
 			for (auto* l : {&f.pratet, &f.unna}) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0; i >> x; l->insert(x); } }
@@ -1139,7 +1140,7 @@ bool Bygd::Last(const std::string& s)
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
 	n.Kjennetegn();
-	if (versjon < 11) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
+	if (versjon < 12) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
 	n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
 }

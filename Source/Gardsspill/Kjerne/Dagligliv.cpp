@@ -243,7 +243,7 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 // Hver morgen: de som arbeidet side om side i går uten å snakke ordentlig sammen, har likevel fått et inntrykk av hverandre. Så begynner et nytt døgn
 void Bygd::NyttDoegn()
 {
-	const int dag = Dag(); const bool vaar = Tid() == Aarstid::Vaar && (dag - 1 - nullDag) % AARSDAGER == 0 && dag - 1 > nullDag; bool hard = false; for (const Folk& f : folk) hard |= f.doegn.sulten > 0 || f.kulde > 0;
+	const int dag = Dag(); const bool vaar = Tid() == Aarstid::Vaar && dag - 1 > nullDag && Tid(dag - 1) != Aarstid::Vaar; bool hard = false; for (const Folk& f : folk) hard |= f.doegn.sulten > 0 || f.kulde > 0;
 	for (size_t i = 0; i < folk.size(); ++i) for (const auto& [id, n] : std::map<int, int>(folk[i].naer)) if (n >= NAER_TID && id > folk[i].id) if (Folk* m = Finn(id)) Samtale(folk[i], *m);
 	for (Folk& f : folk)
 	{
