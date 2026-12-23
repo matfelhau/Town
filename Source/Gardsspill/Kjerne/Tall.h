@@ -31,6 +31,8 @@ constexpr int MINST_FOLK = 2;
 constexpr int MODEN = 4000;            // tikk på vannet jord før en plante kan høstes
 constexpr int ARBEID_JORD = 10000;     // å så, vanne eller høste én rute
 constexpr int ARBEID_FISK = 60000, ARBEID_FISK_VINTER = 88000; // må bli ferdig, med veien fram og tilbake, før en som er mett nok til å begynne, går tom
+constexpr int ARBEID_SE = 1500;         // å se seg om på et nytt sted
+constexpr int UTFORSK_LUFT = 60;       // tikk til gode når den som utforsker, må snu for å være hjemme før natten
 constexpr int ARBEID_TRE = 14000, ARBEID_BERG = 14000;
 constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 2;
 

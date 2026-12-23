@@ -19,10 +19,10 @@ bool Bygd::Rekker(Slag s, int x, int y, int a, int b)
 	int w, h; Storrelse(s, w, h); const int dx = 2 * a + 1 - 2 * x - w, dy = 2 * b + 1 - 2 * y - h; return dx * dx + dy * dy <= 4 * p->sirkel * p->sirkel;
 }
 
-template <class F> static void Sirkelen(const Bygd& g, Slag s, int x, int y, F f) // hver rute på kartet som hytta rekker
+template <class F> static void Sirkelen(const Bygd& g, Slag s, int x, int y, F f) // hver kjent rute som hytta rekker
 {
 	const Arbeidsplass* p = Bygd::Plassen(s); if (!p) return;
-	for (int b = std::max(0, y - p->sirkel - 1); b <= std::min(g.H - 1, y + p->sirkel + 2); ++b) for (int a = std::max(0, x - p->sirkel - 1); a <= std::min(g.B - 1, x + p->sirkel + 3); ++a) if (Bygd::Rekker(s, x, y, a, b)) f(a, b);
+	for (int b = std::max(0, y - p->sirkel - 1); b <= std::min(g.H - 1, y + p->sirkel + 2); ++b) for (int a = std::max(0, x - p->sirkel - 1); a <= std::min(g.B - 1, x + p->sirkel + 3); ++a) if (g.Kjent(a, b) && Bygd::Rekker(s, x, y, a, b)) f(a, b);
 }
 
 Skogtall Bygd::Skogen(Slag s, int x, int y) const
