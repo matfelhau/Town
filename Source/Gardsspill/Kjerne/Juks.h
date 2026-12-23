@@ -32,10 +32,11 @@ struct Juks
 
 	// Bygninger og land
 	static bool KanSette(const Bygd& g, Slag s, int x, int y);
-	static int Sett(Bygd& g, Slag s, int x, int y);           // ferdig med en gang og uten kostnad: Hus, Lager, Aaker, Tre eller Berg
+	static int Sett(Bygd& g, Slag s, int x, int y);           // ferdig med en gang og uten kostnad: Hus, Lager, Aaker, en arbeidsplass, Tre, Plante eller Berg
 	static bool Rydd(Bygd& g, int x, int y);                  // alt unntatt bålet. Varene som lå der, blir liggende på bakken
 	static int Ferdigstill(Bygd& g);                          // alle tomter
 	static int Modne(Bygd& g);                                // alle jorder
+	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 
 	static void Lag(Bygd& g, Oppsett o, uint32_t fro);        // en ferdig bygd å prøve ting i
 

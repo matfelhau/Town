@@ -112,13 +112,13 @@ void ASkog::LesLyd()
 
 void ASkog::NyttSpill()
 {
-	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Nullstill(true);
+	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), 41); Nullstill(true);
 }
 void ASkog::Nullstill(bool bAapning)
 {
-	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
+	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Menyside = 0; Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
-	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
+	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
 
@@ -149,12 +149,12 @@ void ASkog::Oppdater(double Dt)
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
 	if (!bTest) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
 	if (Dra == EDra::Kart) { Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
-	// utsnittet stopper der skogen slutter. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
-	const FVector2D Land(Bygd.B * R, Bygd.H * R); const double Minst = FMath::Max(Vindu.X / (Land.X + 2 * KANT * R), Vindu.Y / (Land.Y + 2 * KANT * R)), Zoomet = FMath::Max(Minst, Zoommal * Vindu.Y / 1080.0);
+	// kameraet går fritt over ukjent land også, og stopper ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
+	UtvidKjentland(); const FVector2D Land(Bygd.B * R, Bygd.H * R); const double Minst = FMath::Max(Vindu.X / (Land.X + 2 * KANT * R), Vindu.Y / (Land.Y + 2 * KANT * R)), Zoomet = FMath::Max(Minst, Zoommal * Vindu.Y / 1080.0);
 	const auto Innenfor = [&](FVector2D K, double Z) { const auto En = [&](double V, double L, double Halv) { const double Ut = FMath::Max(0.0, Halv - KANT * R); return Ut * 2.0 >= L ? L * 0.5 : FMath::Clamp(V, Ut, L - Ut); }; return FVector2D(En(K.X, Land.X, Vindu.X * 0.5 / Z), En(K.Y, Land.Y, Vindu.Y * 0.5 / Z)); };
 	Zoom = FMath::Max(Minst, FMath::Lerp(Zoom, Zoomet, 1.0 - FMath::Exp(-(Start > 0.0 ? 0.6 : 9.0) * Dt)));
 	Kameramal = Innenfor(Kameramal, Zoomet); Kamera = Innenfor(FMath::Lerp(Kamera, Kameramal, 1.0 - FMath::Exp(-10.0 * Dt)), Zoom);
-	if (bNede && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
+	if (bNede && !bKart && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
 	{
 		Dragsted = Trykket;
 		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
@@ -195,7 +195,7 @@ void ASkog::Oppdater(double Dt)
 				{
 				case Jobb::Hogg: Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Stov(M - FVector2D(0, 80), TEXT("blad"), 3, Farge(0x8ccc48), 26, 26); Lyd->Spill(ELyd::Hogg, 0.5f * Naer); break;
 				case Jobb::Gruve: Stov(M - FVector2D(0, 20), TEXT("prikk"), 6, Farge(0xc9d6e0), 80, 280); Lyd->Spill(ELyd::Hakke, 0.6f * Naer); break;
-				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.vann[Y * Bygd.B + X]; }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(Ny + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); Lyd->Spill(ELyd::Plask, 0.5f * Naer); break; }
+				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && (Landet(X, Y) & FLand::VANN); }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(Ny + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); Lyd->Spill(ELyd::Plask, 0.5f * Naer); break; }
 				case Jobb::Dyrk: Stov(M, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Grav, 0.5f * Naer); break;
 				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); Lyd->Spill(ELyd::Hamre, 0.5f * Naer); break;
 				default: break;
@@ -214,8 +214,8 @@ void ASkog::Oppdater(double Dt)
 	if (FMath::FRand() < Dt * 5.0 * (1.0 - Sno)) { const FVector2D S = Kamera + FVector2D(FMath::FRandRange(-0.6, 0.6) * Vindu.X, -0.6 * Vindu.Y) / Zoom; Fnugg.Add({S, FVector2D(FMath::FRandRange(-24.0, -6.0), FMath::FRandRange(18.0, 32.0)), 14.0, 14.0, FMath::FRandRange(-90.0, 90.0), 0.0, 1.0, FMath::RandBool() ? Farge(0xfcd04a) : Farge(0x8ccc48), TEXT("blad")}); }
 	for (const FLampe& L : Lamper) if (L.Radius > 200.0 && FMath::FRand() < Dt * 7.0) Fnugg.Add({L.Sted + FVector2D(FMath::FRandRange(-6.0, 6.0), -14.0), FVector2D(FMath::FRandRange(-8.0, 8.0), FMath::FRandRange(-46.0, -26.0)), 1.2, 1.2, 0.0, 0.0, 0.7, Farge(0xffb23c), TEXT("prikk")});
 	// lyset slipper langsomt inn der trærne er borte
-	for (auto I = Lysner.CreateIterator(); I; ++I) { float& S = Skyggekart[*I]; S += (Skyggemal[*I] - S) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt)); if (FMath::Abs(Skyggemal[*I] - S) < 0.001f) { S = Skyggemal[*I]; I.RemoveCurrent(); } }
-	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
+	for (auto I = Lysner.CreateIterator(); I; ++I) { float& S = Skygger.Naa[*I]; const float Dit = Skygger.Mal[*I]; S += (Dit - S) * static_cast<float>(1.0 - FMath::Exp(-1.6 * Dt)); if (FMath::Abs(Dit - S) < 0.001f) { S = Dit; I.RemoveCurrent(); } }
+	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Klokke(Bygd.tikk) - 1200.0) / 200.0, 0.0, 1.0);
 	for (const Slag Hva : {Slag::Baal, Slag::Hus}) for (const int Id : Bygd.Alle(Hva))
 	{
 		const Ting& T = Bygd.ting.at(Id);
@@ -223,8 +223,8 @@ void ASkog::Oppdater(double Dt)
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
-	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 
 float ASkog::Trekrone(int32 X, int32 Y) const
@@ -236,9 +236,8 @@ float ASkog::Trekrone(int32 X, int32 Y) const
 void ASkog::SeEtterEndringer()
 {
 	// reglene sier hva som er endret, så skjermen aldri leter gjennom hele kartet
-	const bool bNy = Skyggekart.Num() != Bygd.B * Bygd.H; const bool bAlt = !Bygd.Endret(Lest, [&](const Endring& E)
+	const bool bAlt = !Bygd.Endret(Lest, [&](const Endring& E)
 	{
-		if (bNy) return;
 		const auto I = Bygd.ting.find(E.id); if (I != Bygd.ting.end() && static_cast<int32>(I->second.slag) == E.til)
 		{
 			const Ting& T = I->second; const FVector2D Midt((T.x + T.b * 0.5) * R, (T.y + T.h) * R);
@@ -247,18 +246,29 @@ void ASkog::SeEtterEndringer()
 			else if (E.fra < 0 && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
 		}
 		if (E.fra == static_cast<int32>(Slag::Tre) || E.til == static_cast<int32>(Slag::Tre))
-			for (int32 Y = FMath::Max(0, E.y - 2); Y <= FMath::Min(Bygd.H - 1, E.y + 2); ++Y) for (int32 X = FMath::Max(0, E.x - 2); X <= FMath::Min(Bygd.B - 1, E.x + 2); ++X) { Skyggemal[Y * Bygd.B + X] = Trekrone(X, Y); Lysner.Add(Y * Bygd.B + X); }
+			for (int32 Y = FMath::Max(0, E.y - 2); Y <= FMath::Min(Bygd.H - 1, E.y + 2); ++Y) for (int32 X = FMath::Max(0, E.x - 2); X <= FMath::Min(Bygd.B - 1, E.x + 2); ++X) if (const int32 I2 = FVindu::Plass(X, Y); Skygger.Rute[I2] == Y * Bygd.B + X) { Skygger.Mal[I2] = Trekrone(X, Y); Lysner.Add(I2); } // resten regnes ut når de vises
 	});
-	if (!bNy && !bAlt) return;
-	// hele kartet, bare når bygda er ny. Ett tall per rute først, for det er mye raskere enn å slå opp tingene 25 ganger per rute
-	const int32 B = Bygd.B, H = Bygd.H; TArray<float> Tre; Tre.SetNumZeroed(B * H); for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Tre) Tre[T.y * B + T.x] = 1.0f;
-	Skyggemal.SetNumUninitialized(B * H); Lysner.Reset();
-	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
-	{
-		float S = 0.0f, V = 0.0f; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) { const float W = 1.0f / (1 + I * I + J * J); const int32 A = X + I, C = Y + J; S += W * (A < 0 || C < 0 || A >= B || C >= H ? 0.85f : Tre[C * B + A]); V += W; }
-		Skyggemal[Y * B + X] = S / V;
-	}
-	Skyggekart = Skyggemal;
+	if (bAlt) { Skygger.Tom(); Lysner.Reset(); }
+}
+
+FVector2D ASkog::Hjem() const { for (const int Id : Bygd.Alle(Slag::Baal)) { const Ting& T = Bygd.ting.at(Id); return FVector2D(T.x + 0.5, T.y + 0.8) * R; } return FVector2D(Kjentland.Min + Kjentland.Max) * 0.5 * R; }
+// Reglene kjenner bare ukjent og kjent ennå. Når de sier hva folk ser akkurat nå, svares det med Husket her, og resten av skjermen følger med
+ASkog::ESikt ASkog::Sikt(int32 X, int32 Y) const { if (!Bygd.Kjent(X, Y)) return ESikt::Ukjent; return bProvesikt && FVector2D::Distance(FVector2D(X + 0.5, Y + 0.5) * R, Hjem()) > 12.0 * R ? ESikt::Husket : ESikt::Synlig; }
+uint8 ASkog::Landet(int32 X, int32 Y) const
+{
+	// utenfor kartet fortsetter det som ligger ytterst
+	const int32 A = FMath::Clamp(X, 0, Bygd.B - 1), C = FMath::Clamp(Y, 0, Bygd.H - 1), I = C * Bygd.B + A; return (Bygd.biom[I] & FLand::BIOM) | (Bygd.vann[I] ? FLand::VANN : 0) | (Bygd.vad[I] ? FLand::VAD : 0) | (Bygd.Kjent(A, C) ? 0 : FLand::UKJENT);
+}
+void ASkog::FinnKjentland()
+{
+	// grovt over hele rammen når en bygd åpnes. Siden følger området med folkene
+	constexpr int32 Steg1 = 6; bUkjent = false; Kjentland = FIntRect(Bygd.B, Bygd.H, 0, 0); for (int32 Y = 0; Y < Bygd.H; Y += Steg1) for (int32 X = 0; X < Bygd.B; X += Steg1) if (Bygd.Kjent(X, Y)) { Kjentland.Include(FIntPoint(X, Y)); Kjentland.Include(FIntPoint(FMath::Min(X + Steg1, Bygd.B), FMath::Min(Y + Steg1, Bygd.H))); } else bUkjent = true;
+	if (Kjentland.IsEmpty()) Kjentland = FIntRect(0, 0, Bygd.B, Bygd.H);
+}
+void ASkog::UtvidKjentland()
+{
+	if (!bUkjent) return;
+	for (const Folk& F : Bygd.folk) for (int32 I = 0; I < 4; ++I) for (int32 D = 4; D < 25; ++D) { const FIntPoint Q(F.x + (I == 0 ? D : I == 1 ? -D : 0), F.y + (I == 2 ? D : I == 3 ? -D : 0)); if (!Bygd.Kjent(Q.X, Q.Y)) break; Kjentland.Include(Q); Kjentland.Include(Q + FIntPoint(1, 1)); }
 }
 
 void ASkog::Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fartt, double Tyngde)
@@ -284,8 +294,8 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 	{
 		const Ting& T = *Tp; if (T.slag == Slag::Tre)
 		{
-			const FVector2D F = Trefot(T), D = V - F; const double S = 1.0 + 0.3 * Slump(T.x * 131 + T.y * 17, 3);
-			if (D.Y < 4.0 && D.Y > -112.0 * S && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
+			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Bygd.BiomPaa(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
+			if (D.Y < 4.0 && D.Y > -112.0 * S * M.Y && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S * M.X && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
 		}
 		else if (T.slag == Slag::Berg)
 		{
@@ -324,7 +334,7 @@ void ASkog::Kvitter(int32 Id, FVector2D Sted)
 void ASkog::Slipp()
 {
 	if (!bNede) return;
-	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; // et klikk på en knapp legger fra seg bygningen
+	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; if (KlikkKart()) return; // et klikk på en knapp legger fra seg bygningen
 	if (D == EDra::Ingen)
 	{
 		// trykket ned ett sted og sluppet et annet er ikke et klikk
@@ -370,13 +380,16 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	}
 	if (bNed && A.Key == EKeys::RightMouseButton)
 	{
-		if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } // angre
+		if (bKart) Aapnekart(false);
+		else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } // angre
 		else if (Valgt && !bMeny) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
 		else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen);
 		else if (!bMeny) { const FIntPoint Q = Rute(TilVerden(Mus)); if (const Ting* T = Bygd.Paa(Q.X, Q.Y)) if (Bygd.Fjern(T->id)) Lyd->Spill(ELyd::Slipp); }
 		return true;
 	}
-	if (bNed && A.Key == EKeys::Escape) { if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (bMeny && Menyside) { Menyside = 0; bSikker = false; } else { bMeny = !bMeny; Menyside = 0; bSikker = false; } return true; }
+	if (bNed && Start <= 0.0 && !bMeny && A.Key == EKeys::M) { Aapnekart(!bKart); return true; }
+	if (bNed && Start <= 0.0 && !bMeny && (A.Key == EKeys::H || A.Key == EKeys::Home)) { Aapnekart(false); Valgt = 0; Kameramal = Hjem(); Lyd->Spill(ELyd::Klikk); return true; }
+	if (bNed && A.Key == EKeys::Escape) { if (bKart) Aapnekart(false); else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (bMeny && Menyside) { Menyside = 0; bSikker = false; } else { bMeny = !bMeny; Menyside = 0; bSikker = false; } return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && ListeUnder(Mus)) { Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -29.0 : 29.0), 0.0, Folkeliste().Maks); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoommal = T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]; return true; }
@@ -384,5 +397,6 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 }
 
 bool ASkog::Barn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return F.barn; return false; }
+bool ASkog::MalVenter() const { return Bygd.maalnr == 7 && Bygd.Aar() == 1 && Bygd.Tid() < Aarstid::Host; }
 FString ASkog::Navn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return UTF8_TO_TCHAR(F.navn.c_str()); return FString(); }
 void ASkog::Feire(int32 X, int32 Y, FLinearColor Tone) { const FVector2D S = FVector2D(X + 0.5, Y + 0.3) * R; Stov(S - FVector2D(0, 20), TEXT("prikk"), 36, Tone, 120, 90); Stov(S - FVector2D(0, 20), TEXT("blad"), 14, Tone, 90, 60); Lyd->Spill(ELyd::Maal, 0.6f); }

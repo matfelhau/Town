@@ -143,7 +143,7 @@ int32 ASkog::VinterIgjen()
 ASkog::FForraad ASkog::Forraad()
 {
 	const int32 Igjen = VinterIgjen(), T = Bygd.tikk % DOGN; FForraad F; F.bVinter = Igjen > 0; F.Dager = F.bVinter ? Igjen : AARSDAGER;
-	F.Mat = Bygd.Antall(FISK) + Bygd.Antall(KAAL); F.Ved = Bygd.Antall(VED); F.MatPerDag = FMath::Max(1, Bygd.MatPerDag()); F.VedPerNatt = FMath::Max(1, Bygd.VedPerNatt());
+	F.Mat = Bygd.Mat(); F.Ved = Bygd.Antall(VED); F.MatPerDag = FMath::Max(1, Bygd.MatPerDag()); F.VedPerNatt = FMath::Max(1, Bygd.VedPerNatt());
 	// det som alt er gått av dagen og natten, trengs det ikke noe til
 	const double D = F.Dager - (F.bVinter ? static_cast<double>(T) / DOGN : 0.0), N = F.Dager - (F.bVinter ? FMath::Max(0.0, static_cast<double>(T - NATT) / (DOGN - NATT)) : 0.0);
 	F.ManglerMat = FMath::Max(0, FMath::CeilToInt(D * F.MatPerDag) - F.Mat); F.ManglerVed = FMath::Max(0, FMath::CeilToInt(N * F.VedPerNatt) - F.Ved); return F;
@@ -162,7 +162,7 @@ FString ASkog::Raad(const FForraad& F)
 
 bool ASkog::Vinterpanel() const
 {
-	if (Apent == EPanel::Forraad || Bygd.Antall(FISK) + Bygd.Antall(KAAL) < Bygd.MatPerDag()) return true;
+	if (Apent == EPanel::Forraad || Bygd.Mat() < Bygd.MatPerDag()) return true;
 	return Bygd.DagerTilVinter() <= AARSDAGER && Bygd.Antall(VED) < Bygd.VedPerNatt(); // veden haster først når vinteren er nær
 }
 
@@ -194,7 +194,7 @@ void ASkog::LesHendelser()
 		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
 		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
 		}
-		M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
+		if (M.Tekst.IsEmpty()) continue; M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
 	}
 }
 
@@ -226,10 +226,10 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click Ned, then the field"));
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
 	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
-	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path east, then let Ada fish"));
-	case 6: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); }
-	case 7: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));
-	case 8: return Gi(static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people"));
+	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let Ada fish"));
+	case 6: return Gi(Bygd.Tid() >= Aarstid::Host || Bygd.Aar() > 1 ? 6 : static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people")); // om høsten er det vinteren som gjelder
+	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
+	case 8: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));
 	case 9: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
 	default: Ferdig = 0; Trengs = 1; return FString();
 	}

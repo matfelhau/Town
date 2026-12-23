@@ -27,8 +27,8 @@ static void Kald()
 		Bygd g = Land(100, true); const int a = g.NyFolk("Tor", 12, 11); g.GiJobb(a, Jobb::Fiske); Folk& f = *g.Finn(a); f.sult = tall::SULT_SPISER + 200; f.kulde = 1; const Dagen d = Se(g, a, NATT - 10);
 		Krev(!d.sulten, "kald fisker: helt sulten i " + std::to_string(d.sulten) + " tikk med mat på lageret"); Krev(d.maaltider >= 1, "kald fisker: spiste ikke"); }
 	{ // kastet fortsetter der det slapp, også etter lagring midt i måltidet
-		Bygd g = Land(100, true); const int a = g.NyFolk("Tor", 12, 11); g.GiJobb(a, Jobb::Fiske); while (!g.Finn(a)->plan.begynt) g.Tikk(); int arbeidet = 0; for (int i = 0; i < 200; ++i) { g.Tikk(); arbeidet += g.Finn(a)->plan.gjor == Gjor::Arbeid; } g.Finn(a)->sult = 1000;
-		Bygd k; bool lastet = false; for (int i = 0; i < 800 && !g.laget[FISK]; ++i) { g.Tikk(); const Folk& f = *g.Finn(a); arbeidet += f.plan.gjor == Gjor::Arbeid && f.plan.begynt; if (f.plan.gjor == Gjor::Spis && !lastet) { lastet = true; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s, "kast: lagring endrer noe"); g = k; } }
+		Bygd g = Land(100, true); const int a = g.NyFolk("Tor", 12, 11); g.GiJobb(a, Jobb::Fiske); while (!g.Finn(a)->plan.begynt) g.Tikk(); int arbeidet = 0; for (int i = 0; i < 200; ++i) { g.Tikk(); arbeidet += g.Finn(a)->plan.gjor == Gjor::Arbeid; } g.Finn(a)->sult = tall::SULT_SPISER / 3;
+		Bygd k; bool lastet = false; for (int i = 0; i < tall::ARBEID_FISK_VINTER / 50 && !g.laget[FISK]; ++i) { g.Tikk(); const Folk& f = *g.Finn(a); arbeidet += f.plan.gjor == Gjor::Arbeid && f.plan.begynt; if (f.plan.gjor == Gjor::Spis && !lastet) { lastet = true; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s, "kast: lagring endrer noe"); g = k; } }
 		Krev(lastet && g.laget[FISK] > 0, "kast: fikk ingen fisk"); Krev(arbeidet <= tall::ARBEID_FISK_VINTER / 100 + 5, "kast: begynte på nytt, " + std::to_string(arbeidet) + " tikk arbeid"); }
 }
 

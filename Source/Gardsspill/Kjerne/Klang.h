@@ -1,6 +1,8 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
 // Lydeffekt lager én kort lyd, Lydbilde er naturen og musikken som går hele tiden, og Lytter ser på bygda og sier hva som skal høres.
+#include "Stemme.h"
+
 #include <cstdint>
 #include <map>
 #include <vector>
@@ -79,15 +81,20 @@ class Lytter
 {
 public:
 	struct Hendelse { Effekt lyd; float styrke; };
-	/** kx og ky er midten av kameraet i ruter. Hendelsene er det som skal høres akkurat nå. */
-	void Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vector<Hendelse>& hendelser);
+	struct Replikk { int folk; Stemme stemme; float sliten, styrke; uint32_t fro; };
+	/** kx og ky er midten av kameraet i ruter. klokke er skjermens tid, som også styrer munnen til dem som prater. Hendelsene er det som skal høres akkurat nå. */
+	void Folg(const gard::Bygd& b, double kx, double ky, double dt, double klokke, std::vector<Hendelse>& hendelser);
+	/** Det som blir sagt akkurat nå, sterkest først. Aldri flere enn to stemmer om gangen. */
+	const std::vector<Replikk>& Replikker() const { return replikker; }
+	/** Sekunder hver får snakke før den andre svarer. Samme tall som i TegnFolk. */
+	static constexpr double TUR = 2.4;
 	const Omgivelser& Rundt() const { return rundt; }
 
 private:
-	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0; };
+	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0; long long tur = -1; };
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0;
-	Omgivelser rundt;
+	Omgivelser rundt; std::vector<Replikk> replikker;
 };
 }
