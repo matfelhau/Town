@@ -4,11 +4,11 @@ Hver fil er direkte utdata fra den oppgitte utgavens `Bygd::Lagre()`, uten endri
 
 | Fil | Commit |
 | --- | --- |
-| GARD2.txt |  |
-| GARD3.txt |  |
-| GARD4.txt |  |
-| GARD5.txt |  |
-| GARD6.txt |  |
+| GARD2.txt | 101429a3996c4fb6e83cf6afefc2a8baa9b4ea1d |
+| GARD3.txt | 9eaece0b89ea622dc8ef1871acfbaae5b1a58b36 |
+| GARD4.txt | 871aebd00421ad67a03579e28565be9be0a223d5 |
+| GARD5.txt | a3ee75e21ed98f66d938c6271f32049c0703b641 |
+| GARD6.txt | 68ae4b093617bc5fa5897df6a67c149be1b34971 |
 
 Legg denne koden i `lag.cpp` utenfor repoet.
 
