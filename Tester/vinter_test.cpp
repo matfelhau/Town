@@ -96,10 +96,11 @@ static void Foelger()
 }
 
 // En enkel spiller: to hogger, resten på jordet, og Ida bygger. Sløs lar være å tenke på vinteren
-static void Spill(uint32_t fro, bool sloes)
+static void Spill(uint32_t fro, bool sloes, bool stort = false)
 {
-	const std::string hvor = (sloes ? "uforberedt dal " : "forberedt dal ") + std::to_string(fro); Bygd g; g.NyDal(fro); Vitne v;
-	const auto sett = [&](Slag s) { int bx = -1, by = 0, bd = 1 << 29; for (int y = 1; y < g.H; ++y) for (int x = 1; x < g.B; ++x) { const int d = (x - 21) * (x - 21) + (y - 17) * (y - 17) * 2; if (d > 12 && d < bd && g.KanBygge(s, x, y)) { bd = d; bx = x; by = y; } } return bx < 0 ? -1 : g.Bygg(s, bx, by); };
+	const std::string hvor = (sloes ? "uforberedt " : "forberedt ") + std::string(stort ? "verden " : "dal ") + std::to_string(fro); Bygd g; if (stort) g.NyVerden(fro); else g.NyDal(fro); Vitne v;
+	int cx = 0, cy = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Baal) { cx = t.x; cy = t.y; }
+	const auto sett = [&](Slag s) { int bx = -1, by = 0, bd = 1 << 29; for (int y = 1; y < g.H; ++y) for (int x = 1; x < g.B; ++x) { const int d = (x - cx) * (x - cx) + (y - cy) * (y - cy) * 2; if (d > 12 && d < bd && g.KanBygge(s, x, y)) { bd = d; bx = x; by = y; } } return bx < 0 ? -1 : g.Bygg(s, bx, by); };
 	if (sloes) { for (auto& f : g.folk) g.GiJobb(f.id, Jobb::Gruve); v.TilDag(g, AAR + 1, hvor); KREV(!v.sulten.empty() && v.dro > 0, hvor + ": skulle merke at det ikke er mat"); KREV(int(g.folk.size()) >= tall::MINST_FOLK, hvor + ": for få igjen"); return; }
 	for (int i = 0; i < 12; ++i) sett(Slag::Aaker); sett(Slag::Hus);
 	for (auto& f : g.folk) g.GiJobb(f.id, f.navn == "Ned" ? Jobb::Dyrk : f.navn == "Ida" ? Jobb::Bygg : f.navn == "Ada" ? Jobb::Gruve : Jobb::Hogg);
@@ -120,8 +121,8 @@ static void Lagring()
 	// laget av spillet slik det var før vinteren kom, på dag 11, som ellers ville vært midt på vinteren
 	static const char* GAMMEL = "GARD2 12 8 18500 11 3084727870 24 0 0 0 0 0 96 68 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 1 8 5 4 1 1 0 0 0 0 0 0 0 0 7 2 4 1 1 3 2 24 0 0 28 0 0 0 0 7 3 7 7 1 4 3 0 0 0 0 0 0 0 0 7 5 5 1 6 1 1 0 0 0 0 2101 0 1 1 7 6 5 2 6 1 1 0 0 0 0 2182 0 1 1 7 4 Ned 7 6 6 7 5 3 7 4 4 5 0 -1 0 -1 4000 5 18501 6 0 0 -1 -1 -1 0 0 0 1 53 -1 100 100 100 100 160 100 100 0 0 Bo 8 5 2 5 2 0 7 1 6 5 0 -1 0 -1 4000 5 18505 2 0 0 -1 -1 -1 0 0 0 3 119 10 100 161 100 100 100 100 100 0 0 Rosa 9 3 2 3 2 0 5 0 5 5 0 -1 0 -1 8194 5 18502 1 0 0 -1 -1 -1 0 0 0 0 6 -1 100 100 100 100 100 100 100 0 0 Tor 10 4 2 4 2 0 6 0 5 5 0 -1 0 -1 7394 5 18501 1 0 0 -1 -1 -1 0 0 0 3 118 8 100 100 100 100 100 100 100 0 0 SLUTT";
 	Bygd g; KREV(g.Last(GAMMEL), "lagring: GARD2 skal kunne lastes"); KREV(g.folk.size() == 4 && g.Finn(7) && g.Finn(7)->navn == "Ned" && g.Finn(10)->sult == 7394 && g.Antall(VED) == 24 && g.Antall(KAAL) == 28 && g.Dag() == 11, "lagring: den gamle bygda ble endret");
-	KREV(g.Tid() == Aarstid::Vaar && g.DagerTilVinter() == 9 && g.Aar() == 1, "lagring: en gammel bygd skal få et helt år før vinteren"); KREV(g.Lagre().compare(0, 6, "GARD4 ") == 0, "lagring: feil merke");
-	{ Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagring: gammel bygd skal kunne lagres på nytt"); std::string s = g.Lagre(); for (char c : {'1', '5', '9'}) { s[4] = c; KREV(!k.Last(s), "lagring: ukjent versjon skal avvises"); } }
+	KREV(g.Tid() == Aarstid::Vaar && g.DagerTilVinter() == 9 && g.Aar() == 1, "lagring: en gammel bygd skal få et helt år før vinteren"); KREV(g.Lagre().compare(0, 6, "GARD5 ") == 0, "lagring: feil merke");
+	{ Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagring: gammel bygd skal kunne lagres på nytt"); std::string s = g.Lagre(); for (char c : {'1', '6', '9'}) { s[4] = c; KREV(!k.Last(s), "lagring: ukjent versjon skal avvises"); } }
 	Vitne v; v.TilDag(g, 24, "gammel bygd");
 	// midt i en kald natt: alt om sult, kulde og varme skal være med
 	Bygd a = Tomt(); a.NyTing(Slag::Baal, 12, 8); const int l = a.NyTing(Slag::Lager, 2, 2, 3, 2); a.GiVarer(l, VED, 3); for (int i = 0; i < 4; ++i) a.NyFolk("F" + std::to_string(i), 9 + i, 10);
@@ -144,7 +145,7 @@ int main()
 	std::vector<std::thread> t; std::atomic<int> n{0};
 	for (auto* p : {Aaret, Jordene, Veden, Foelger, Kalde, Lagring}) p();
 	printf("Enkeltprøver ferdige\n");
-	for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 48;) { if (k < 12) Spill(uint32_t(k + 1), false); else if (k < 18) Spill(uint32_t(k), true); else Rot(uint32_t(k)); } alle += sjekker; });
+	for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 60;) { if (k >= 48) Spill(uint32_t(k - 47), false, true); else if (k < 12) Spill(uint32_t(k + 1), false); else if (k < 18) Spill(uint32_t(k), true); else Rot(uint32_t(k)); } alle += sjekker; });
 	for (auto& q : t) q.join();
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;
 }

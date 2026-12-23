@@ -2,6 +2,7 @@
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
 #include "Familie.h"
+#include "Kart.h"
 #include "Tall.h"
 #include <cstdint>
 #include <map>
@@ -72,6 +73,7 @@ class Bygd
 public:
 	int B = 0, H = 0, tikk = 0;
 	std::vector<uint8_t> vann;
+	std::vector<uint8_t> biom, vad;           // Biom per rute, og 1 på vadesteder. Bare skog og ingen vadesteder i dalen og i gamle lagringer
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
 	std::vector<Hendelse> hendelser;
@@ -80,7 +82,8 @@ public:
 
 	void Start(int b, int h);                 // tomt land
 	void NyDal(uint32_t fro);                 // dag 1: fire folk, bål, et lite lager
-	int NyTing(Slag s, int x, int y, int b = 1, int h = 1);
+	void NyVerden(uint32_t fro);              // dag 1 på det store kartet med biomer
+	int NyTing(Slag s, int x, int y, int b = 1, int h = 1); // går over hele kartet, så bruk den bare til å sette opp en bygd
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
 	void GiVarer(int id, Vare v, int n);
 
@@ -105,6 +108,7 @@ public:
 	Folk* Finn(int id);
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
+	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
 	std::string Lagre() const;
 	bool Last(const std::string& s);
 
@@ -119,7 +123,9 @@ public:
 
 private:
 	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
-	std::vector<int> avst, fra;
+	std::vector<uint8_t> dekket;               // hvor mange ting som ligger på ruten
+	std::vector<int> avst; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1
+	std::vector<int> koe[8];                   // rutene Vandre har igjen, etter avstand
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
@@ -128,7 +134,8 @@ private:
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
-	void Oppdater();
+	void Oppdater();                           // hele kartet på nytt
+	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // avstand fra f til alle ruter
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);
