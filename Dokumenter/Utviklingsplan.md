@@ -73,7 +73,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **D3** | Ville hester og hunder | `hest-og-hund` | U3, W5 og D1 | bestemmes senere |
 | **E2** | Frukthage | `frukthage` | U2 og K2 | bestemmes senere |
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
-| **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ingenting | Claude i skyen (andre byer) |
+| **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53 | Claude i skyen (andre byer) |
 | **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | N2, U2 og F1 | Claude i skyen (andre byer) |
 | **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | N3, U6 og L2 | bestemmes senere |
 | **N5** | Angrep og krig | `krig` | N4, W5 og W9 | bestemmes senere |
@@ -86,8 +86,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **C2** | Prøve som finner norsk i spillteksten | `spilltekst` | ingenting | **Codex** |
-| **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | ingenting | **Codex** |
+| **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ingenting | **Codex** |
+| **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ingenting | **Codex** |
+| **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
 
 ### Rekkefølgen
 
@@ -107,7 +109,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 12 | Andre byer med handel, og så angrep og krig. Mur og port, og båt til øyene. Modulen for byene bygges nå, så de kan komme tidligere | N2, N3, N4, U6, W9, N5, U7 |
 | 13 | De seks gruppene fra idébanken. De tas litt etter litt når karakterene er på skjermen | K6, K7, K8, K9, E4, V2 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, N2, modulene til F4 og K6, C1 og C2.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** R8, resten av T2, L2, modulene til F4 og K6, og C1, C3, C4 og C5.
 
 **Rekkefølgen i `Bygd.*`:** T1 først, så W1, U2, A2 og til slutt koblingen av F1. U2 går foran A2 og F1 fordi den er ferdig, og fordi B4 trenger tåken. På skjermen går R8 foran B4, A2 og W3.
 
@@ -138,6 +140,9 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Verktoy/bakke.js`, `Verktoy/biomtraer.js`, `Content/Bilder/bakke_*.png` | ledig |
 | `Lyd.*`, `Kjerne/Klang.*`, `Tester/lyd_test.cpp` | lydteamet |
 | `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
+| `Tester/spilltekst.js` (ny) | C3 |
+| `Tester/lagring_test.cpp`, `Tester/lagringer/` (nye) | C4 |
+| `Tester/bildenavn.js` (ny) | C5 |
 
 **Når W1 og U2 går samtidig:** legg de nye reglene i din egen fil (`Arbeidsplass.cpp` eller `Land.cpp`), som medlemmer av `Bygd`, og hold endringene i `Bygd.cpp` til korte kall. Den som blir ferdig sist, fletter inn den første og tar neste lagringsnummer.
 
@@ -372,7 +377,7 @@ Mathias, kl. 20.31: «andre byer med folk i seg. de kan vi gå til krig med, de 
 - **N2, modulen:** `Kjerne/Nabo.*` og `Tester/nabo_test.cpp`, uten `Bygd.h`. Folketall, mat, ved og naturlig vekst og krymping. Den skiller mellom det som er sant om en by, og det spilleren sist fikk vite.
 - **N3, koblingen:** byene får plass i verdenen og lagres. Forhold, hjelp, giftemål og handel i reglene. Dette tar også med `nabobygder` i panelet. Varer som handles, føres i regnskapet som `laget` og `brukt`.
 - **N4, skjermen:** byene på kartet, og et panel for forhold og handel. En handelsbåt, hvis den godkjennes, er en måte å handle med de samme byene på, ikke et eget system.
-- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut.
+- **N5, angrep og krig:** bygger på vaktene fra W5 og muren fra W9. Vernet i «Liv og død» gjelder: varsel først, aldri barn, og bygda dør ikke ut. Skissene ligger i panelet som `krig-med-andre-byer`. Vent på svaret fra Mathias der.
 - **Ekspedisjonene i U3** er måten man finner og besøker byene på.
 
 ### U6: tåke i to trinn
@@ -480,14 +485,25 @@ Mathias har valgt en mellomting: Man setter ned et lite ferdig hus og bygger det
 
 ## Codex
 
-### C2: spilltekst på engelsk (Codex)
-- Lag `Tester/spilltekst.js`, som finner tekst spilleren kan se i `Source/`, og feiler hvis noe er norsk. Hopp over filnavn, bildenavn, logg, `static_assert`, `Selvtest.cpp` og nøkler. Skriv ut listen over all tekst, så den er lett å lese gjennom. Ikke endre teksten i andres filer. Skriv funnene i pull requesten.
-- **Ferdig når:** prøven er grønn på samlegrenen, og feiler når man legger inn en norsk beskjed.
-
 ### C1: regelprøver på GitHub (Codex)
 - Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
 - Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
 - **Ferdig når:** en pull request viser grønt eller rødt av seg selv.
+
+### C3: spilltekst på engelsk (Codex)
+- Lag `Tester/spilltekst.js`, som finner tekst spilleren kan se i `Source/`, og feiler hvis noe er norsk. Hopp over filnavn, bildenavn, logg, `static_assert`, `Selvtest.cpp` og nøkler. Skriv ut listen over all tekst, så den er lett å lese gjennom. Ikke endre teksten i andres filer. Skriv funnene i pull requesten.
+- **Ferdig når:** prøven er grønn på samlegrenen, og feiler når man legger inn en norsk beskjed.
+
+### C4: gamle lagringer (Codex)
+- Lag `Tester/lagring_test.cpp` og mappen `Tester/lagringer/` med én liten, ekte lagring for hvert merke fra `GARD2` til det nyeste. Lag dem ved å bygge `Kjerne/` fra den committen som hadde merket, og skriv i en `README.md` i mappen hvilken commit hver fil kommer fra.
+- Prøven laster hver fil, sjekker folk, varer, regnskap, dag og bygninger, spiller noen døgn videre, og lagrer og laster på nytt med samme resultat. Skriv ikke tall som endres med døgnlengden, inn som fasit.
+- Bruk stien til filene som argument, eller finn dem ut fra mappen prøven kjøres i. Prøv også en avkortet og en ødelagt fil. De skal avvises uten krasj.
+- **Ferdig når:** alle merkene lastes, og prøven feiler når ett av dem ikke lenger godtas. Nye merker legges til etter hvert som de kommer på samlegrenen.
+
+### C5: bildenavn (Codex)
+- Lag `Tester/bildenavn.js`, uten pakker, som finner alle bildenavn `Source/` ber om, og sjekker at de finnes i `Content/Bilder/ark.txt`. Navn som settes sammen, for eksempel `gran%d` og `f_` med figurnavn, må regnes ut fra tallene i koden, eller stå i en kort, forklart liste i skriptet.
+- Skriv også ut bilder i arket som ingen bruker, men la det ikke være en feil. Mange er tegnet før de er koblet inn.
+- **Ferdig når:** skriptet er grønt på samlegrenen, og feiler når et navn i koden er skrevet feil.
 
 ## Venter på Mathias
 
