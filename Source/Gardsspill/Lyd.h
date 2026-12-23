@@ -3,11 +3,13 @@
 #include "CoreMinimal.h"
 #include "Components/ActorComponent.h"
 
+#include <vector>
+
 #include "Lyd.generated.h"
 
 class UAudioComponent;
 class USoundWaveProcedural;
-namespace gard { class Bygd; namespace herjing { struct Slag; } }
+namespace gard { class Bygd; struct Folk; namespace herjing { struct Slag; } }
 
 /** Samme rekkefølge som klang::Effekt i Kjerne/Klang.h, som forklarer lydene. */
 enum class ELyd : uint8
@@ -21,8 +23,12 @@ enum class ELyd : uint8
 	Tent, Boette, Raser, Farvel, Sorgklokke, Ulvehyl,
 	Torden, Lynnedslag,
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn,
+	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, Venner, Uvenner,
 	Antall
 };
+
+/** Samme rekkefølge som klang::Hverdag::Gjor. */
+enum class EHverdag : uint8 { Spiser, Vasker, Do, Bronn };
 
 struct FLydbilde;
 
@@ -47,12 +53,18 @@ public:
 	void Vaer(float NyttRegn, float NyStorm) { Regn = NyttRegn; Storm = NyStorm; }
 	/** Ett dyr som er der nå. Kalles hvert bilde for hvert dyr, før Folg, som bestemmer når det sier noe. Sted er i ruter. bUro: redd, sulten eller varsler. */
 	void Dyr(int32 Id, ELyd Lyd, FVector2D Sted, bool bUro = false);
+	/** Én som dekker et behov et bestemt sted akkurat nå. Kalles hvert bilde så lenge det varer, før Folg. Sted er i ruter. Søvn og vanlig spising høres uten kall. */
+	void Hverdag(int32 Id, EHverdag Gjor, FVector2D Sted);
+	/** Et kort ja eller nei fra den som får en ordre, med sin egen stemme. */
+	void Svar(const gard::Folk& Hvem, bool bJa);
+	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Gir tonen når de prater. Settes én gang. */
+	TFunction<float(int32, int32)> Forhold;
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 
 private:
 	void Fyll();
-	int32 LedigStemme(int32 Antall, int32& Opptatt) const; // blant de første, eller INDEX_NONE
+	bool Si(const std::vector<float>& Replikk, float Styrke); // false når ingen stemme er ledig
 	void Legg(int32 Stemme, TArray<int16> Prover, float Styrke);
 	// Faste stemmer som går hele tiden og får lydene lagt i kø
 	UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Stemmer;
@@ -61,8 +73,5 @@ private:
 	UPROPERTY() TObjectPtr<USoundWaveProcedural> Bakgrunnbolge;
 	TSharedPtr<FLydbilde> Bakgrunn;
 	float Regn = 0.0f, Storm = 0.0f, Sorgtid = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
-	TArray<double> Ledig; // når hver stemme er ferdig
 	TArray<TArray<TArray<int16>>> Ferdige; // utgavene av hver lyd
-	TArray<double> SistSpilt;
-	TArray<int32> Sistutgave;
 };

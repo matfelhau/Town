@@ -249,7 +249,7 @@ void Lydbilde::Naturen(float& v, float& h)
 	// regn: et tett sus, og dråper som treffer blader og tak
 	if (naa[REGN] > 0.002f)
 	{
-		const float g = naa[REGN], tett = 0.22f + 0.30f * g; regnV += (r.Stoy() - regnV) * tett; regnH += (r.Stoy() - regnH) * tett; regnBunn += ((regnV + regnH) * 0.5f - regnBunn) * 0.06f; const float s = g * (0.35f + 0.65f * g) * 0.115f;
+		const float g = naa[REGN], tett = 0.22f + 0.30f * g; regnV += (r.Stoy() - regnV) * tett; regnH += (r.Stoy() - regnH) * tett; regnBunn += ((regnV + regnH) * 0.5f - regnBunn) * 0.06f; const float s = g * (0.35f + 0.65f * g) * 0.085f;
 		v += (regnV - regnBunn) * s; h += (regnH - regnBunn) * s;
 		if (r.Null1() < (12.0f + 60.0f * g) / T) for (Draape& d : draaper) if (d.styrke < 0.003f) { const float x = r.Null1(); d.styrke = 0.15f + 0.85f * x * x; d.skritt = r.Mellom(900.0f, 3400.0f) / T; d.fase = 0.0f; d.side = r.Mellom(-0.9f, 0.9f); break; }
 		for (Draape& d : draaper) if (d.styrke >= 0.003f) { d.fase += d.skritt; if (d.fase >= 1.0f) d.fase -= 1.0f; d.styrke *= 0.9945f; legg(std::sin(d.fase * RUNDTF) * d.styrke * (0.35f + 0.65f * g) * 0.030f, d.side); }
@@ -257,7 +257,7 @@ void Lydbilde::Naturen(float& v, float& h)
 	// stormen: dype vindkast som presser på
 	if (naa[STORM] > 0.002f)
 	{
-		const float k = RUNDTF * (110.0f + 170.0f * kast) / T, g = naa[STORM] * (0.25f + 0.75f * kast) * 0.13f;
+		const float k = RUNDTF * (110.0f + 170.0f * kast) / T, g = naa[STORM] * (0.25f + 0.75f * kast) * 0.10f;
 		for (int i = 0; i < 2; ++i) { stormLav[i] += k * stormBaand[i]; stormBaand[i] += k * ((i ? sh : sv) - stormLav[i] - 0.55f * stormBaand[i]); legg(stormBaand[i] * g, i ? 0.5f : -0.5f); }
 	}
 	// asken: noe tungt som rører seg langt nede

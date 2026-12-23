@@ -5,6 +5,7 @@
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include "../Source/Gardsspill/Kjerne/Klang.h"
 #include "../Source/Gardsspill/Kjerne/Herjing.h"
+#include "../Source/Gardsspill/Kjerne/Miks.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -14,7 +15,7 @@
 using namespace klang;
 static int feil = 0;
 static void Krev(bool b, const std::string& s) { if (!b) { ++feil; printf("  FEIL: %s\n", s.c_str()); } }
-static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn"};
+static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn", "snork", "gjesp", "skje", "vask", "doer", "vinsj", "uhell", "venner", "uvenner"};
 static_assert(sizeof(NAVN) / sizeof(*NAVN) == size_t(Effekt::Antall));
 
 static void Skriv(const std::string& fil, const std::vector<float>& d, int kanaler)
@@ -69,7 +70,13 @@ static void Stemmer(const std::string& mappe)
 	Krev(Snakk(StemmeTil(person(5, true, false)), 0, 9) != Snakk(StemmeTil(person(5, true, false)), 0, 10), "to replikker er like");
 	Krev(Sliten(person(1, false, false)) == 0.0f && Sliten(person(1, false, false, gard::tall::SULT_SVAK)) == 1.0f, "sliten følger ikke sulten");
 	const auto t0 = std::chrono::steady_clock::now(); for (uint32_t i = 0; i < 20; ++i) Snakk(StemmeTil(person(int(i), true, false)), 0, i); printf("  en replikk regnes ut på %.1f ms\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 20);
+	// venner og uvenner: samme person, ulik tone. Uten forhold skal alt låte som før
+	const auto tone = [&](const gard::Folk& f, float varme) { std::vector<float> d; for (uint32_t i = 1; i <= 8; ++i) { const auto r = Snakk(StemmeTil(f), 0, i, varme); Krev(double(r.size()) / TAKT < REPLIKK_MAKS && Topp(r) > 0.15f && Topp(r) < 0.5f, "rar replikk mellom venner eller uvenner"); d.insert(d.end(), r.begin(), r.end()); d.insert(d.end(), size_t(TAKT) / 4, 0.0f); } return d; };
+	for (int id : {3, 5, 6}) { const auto f = person(id, id != 3, false); const auto god = tone(f, 1), sur = tone(f, -1); Krev(Tone(sur) < Tone(god) * 0.93, "uvenner skal høres mørkere ut enn venner"); Krev(sur.size() < god.size(), "uvenner skal si mindre"); Krev(Snakk(StemmeTil(f), 0, 4, 0) == Snakk(StemmeTil(f), 0, 4), "nøytral er ikke som før"); }
+	for (int id = 1; id < 20; ++id) for (bool ja : {false, true}) { const auto d = Svar(StemmeTil(person(id, id % 2 == 0, id % 5 == 0)), ja); Krev(d.size() > size_t(TAKT) / 6 && d.size() < size_t(TAKT) && Topp(d) > 0.15f && std::abs(d.back()) < 0.001f, "rart ja eller nei"); }
 	if (mappe.empty()) return;
+	{ std::vector<float> d; for (int id : {3, 5, 4, 7}) for (bool ja : {true, false}) { const auto x = Svar(StemmeTil(person(id, id > 4, id == 7)), ja); d.insert(d.end(), x.begin(), x.end()); d.insert(d.end(), size_t(TAKT) / 2, 0.0f); } Skriv(mappe + "svar.wav", d, 1); }
+	for (auto [navn, varme] : {std::pair{"prat-venner", 1.0f}, std::pair{"prat-uvenner", -1.0f}, std::pair{"prat-kjente", 0.0f}}) { std::vector<float> d; for (uint32_t i = 1; i <= 6; ++i) { const auto x = Snakk(StemmeTil(person(i % 2 ? 5 : 4, i % 2, false)), 0, i + 20, varme); d.insert(d.end(), x.begin(), x.end()); d.insert(d.end(), size_t(TAKT) / 5, 0.0f); } Skriv(mappe + navn + ".wav", d, 1); }
 	struct { const char* navn; gard::Folk f; } hvem[] = {{"stemme-mann", person(3, false, false)}, {"stemme-mann-2", person(4, false, false)}, {"stemme-kvinne", person(5, true, false)}, {"stemme-kvinne-2", person(6, true, false)}, {"stemme-barn", person(7, true, true)}, {"stemme-sulten", person(5, true, false, 0)}};
 	for (auto& q : hvem) Skriv(mappe + q.navn + ".wav", prat(q.f, 4), 1);
 
@@ -107,6 +114,47 @@ static void Dyrene()
 	Flokk f; std::vector<Lytter::Hendelse> h; const std::vector<Flokk::Dyr> d = {{1, Effekt::Hane, 20, 20, false}}; for (int t = 0; t < 1000; ++t) f.Folg(d, 20, 20, 0.02, t % 500 < 250, h); Krev(h.size() == 2, "hanen skal gale én gang hver morgen");
 }
 
+/** Folk som dekker behovene sine: døra går to ganger på utedoen, de andre lydene kommer i takt, og langt borte er det stille. */
+static void Hverdagen()
+{
+	using G = Hverdag::Gjor; int sett[int(Effekt::Antall)] = {}; std::vector<Lytter::Hendelse> h; Hverdag d; const auto kjor = [&](const std::vector<Hverdag::En>& alle, int bilder, double kx) { for (int i = 0; i < bilder; ++i) { h.clear(); d.Folg(alle, kx, 20, 0.02, h); for (auto& e : h) { ++sett[int(e.lyd)]; Krev(e.styrke > 0 && e.styrke <= 1, "rar styrke på et behov"); } } };
+	const auto S = [&](Effekt e) { return sett[int(e)]; }; const std::vector<Hverdag::En> alle = {{1, G::Do, 20, 20}, {2, G::Vasker, 21, 20}, {3, G::Spiser, 19, 20}, {4, G::Bronn, 20, 22}};
+	kjor(alle, 500, 60); Krev(std::all_of(std::begin(sett), std::end(sett), [](int n) { return n == 0; }), "behov høres langt borte"); kjor({}, 1, 60); kjor(alle, 500, 20); Krev(S(Effekt::Doer) == 1, "døra skal gå én gang inn"); Krev(S(Effekt::Vask) >= 6 && S(Effekt::Vask) <= 13, "rar takt i vasken"); Krev(S(Effekt::Skje) >= 5 && S(Effekt::Skje) <= 13, "rar takt i maten"); Krev(S(Effekt::Vinsj) >= 5 && S(Effekt::Vinsj) <= 8, "rar takt i brønnen");
+	const int vask = S(Effekt::Vask); kjor({}, 100, 20); Krev(S(Effekt::Doer) == 2 && S(Effekt::Vask) == vask + 1, "døra ut, eller vannet opp av brønnen, mangler");
+}
+
+/** Hele miksen slik spillet spiller den: hundre folk i full jobb rundt kameraet. Skal verken bråke, sprenge eller gjemme varslene. */
+static void Miksen(const std::string& mappe, const std::vector<std::vector<std::vector<float>>>& lyder)
+{
+	std::vector<std::vector<float>> sekunder; for (const auto& e : lyder) { sekunder.emplace_back(); for (const auto& u : e) sekunder.back().push_back(float(u.size()) / float(TAKT)); }
+	for (const int mange : {8, 100}) for (const int tikkfart : {1, 3})
+	{
+		gard::Bygd b; b.NyDal(7); int bx = 0, by = 0; for (auto& [id, t] : b.ting) if (t.slag == gard::Slag::Baal) { bx = t.x; by = t.y; }
+		for (int i = 0; int(b.folk.size()) < mange && i < 4000; ++i) b.NyFolk("F", bx - 9 + i % 19, by - 6 + i / 19 % 13);
+		const gard::Jobb jobber[] = {gard::Jobb::Hogg, gard::Jobb::Gruve, gard::Jobb::Fiske, gard::Jobb::Baer, gard::Jobb::Hogg, gard::Jobb::Ingen}; for (size_t i = 0; i < b.folk.size(); ++i) b.GiJobb(b.folk[i].id, jobber[i % 6]); for (int i = 0; i < 400; ++i) b.Tikk();
+		constexpr int BILDER = 60, SEK = 40, BIT = TAKT / BILDER; std::vector<float> spor(size_t(SEK + 8) * TAKT * 2, 0.0f), varsler(spor.size(), 0.0f); Miks m(sekunder); Lytter l; l.forhold = [](int p, int q) { return (p + q) % 3 == 0 ? 1.0f : (p + q) % 5 == 0 ? -1.0f : 0.0f; }; Lydbilde lyd(3); Hverdag dag; std::vector<Lytter::Hendelse> h; std::map<int, int> hender; int smaa = 0, bedt = 0, prat = 0; std::map<int, double> opptatt;
+		const auto legg = [&](const std::vector<float>& d, Miks::Valg v, double naa, bool varsel) { Krev(v.stemme >= 0 && v.stemme < Miks::STEMMER, "stemme utenfor"); Krev(!opptatt.count(v.stemme) || opptatt[v.stemme] <= naa, "to lyder på samme stemme"); opptatt[v.stemme] = naa + double(d.size()) / TAKT; const size_t s = size_t(naa * TAKT) * 2; for (size_t n = 0; n < d.size() && s + n * 2 + 1 < spor.size(); ++n) for (size_t k = 0; k < 2; ++k) (varsel ? varsler : spor)[s + n * 2 + k] += d[n] * std::min(1.5f, v.styrke); };
+		for (int n = 0; n < SEK * BILDER; ++n)
+		{
+			const double naa = double(n) / BILDER; const auto spill = [&](Effekt e, float styrke) { ++bedt; if (const auto v = m.Spill(e, styrke, naa); v.stemme >= 0) { smaa += Vekten(e) == Vekt::Smaa; legg(lyder[size_t(e)][size_t(v.utgave)], v, naa, Vekten(e) == Vekt::Varsel); return true; } return false; };
+			if (n % (BILDER / 10) == 0) for (int i = 0; i < tikkfart; ++i) b.Tikk();
+			h.clear(); l.Folg(b, bx, by, 1.0 / BILDER, naa, h); std::vector<Hverdag::En> behov; if (mange > 50) for (int i = 0; i < 12; ++i) behov.push_back({i, Hverdag::Gjor(i % 4), double(bx - 6 + i), double(by + i % 5)}); dag.Folg(behov, bx, by, 1.0 / BILDER, h); for (auto& e : h) spill(e.lyd, e.styrke);
+			for (const gard::Folk& f : b.folk) // slagene og varene, som i Spill.cpp
+			{
+				const float naer = std::max(0.0f, 1.0f - float(std::hypot(f.x - bx, f.y - by)) / 14.6f); if (f.antall > hender[f.id]) spill(Effekt::Plukk, 0.5f); else if (f.antall < hender[f.id] && f.plan.gjor != gard::Gjor::Arbeid) spill(Effekt::Slipp, 0.35f); hender[f.id] = f.antall;
+				if (f.plan.gjor == gard::Gjor::Arbeid && f.plan.begynt && std::fmod(naa * 1.7 + f.id * 0.37, 1.0) < std::fmod((naa - 1.0 / BILDER) * 1.7 + f.id * 0.37 + 1.0, 1.0)) spill(f.plan.jobb == gard::Jobb::Gruve ? Effekt::Hakke : f.plan.jobb == gard::Jobb::Fiske ? Effekt::Plask : Effekt::Hogg, 0.5f * naer);
+			}
+			for (const auto& q : l.Replikker()) { const auto d = Snakk(q.stemme, q.sliten, q.fro, q.varme); if (const auto v = m.Prat(float(d.size()) / float(TAKT), q.styrke, naa); v.stemme >= 0) { ++prat; legg(d, v, naa, false); } }
+			if (n == 15 * BILDER) Krev(spill(Effekt::Feil, 0.5f), "varselet ble borte i mengden"); if (n == 28 * BILDER) Krev(spill(Effekt::Horn, 0.9f), "alarmen ble borte i mengden");
+			const float vik = m.Bakgrunn(naa); lyd.Sett(l.Rundt(), 0.85f * vik, 0.65f * vik, Stykke::Dag); std::vector<float> d(size_t(BIT) * 2); lyd.Fyll(d.data(), BIT); for (size_t i = 0; i < d.size(); ++i) spor[size_t(n * BIT) * 2 + i] += d[i];
+		}
+		const auto del = [](const std::vector<float>& d, double fra, double til) { return std::vector<float>(d.begin() + long(fra * TAKT) * 2, d.begin() + long(til * TAKT) * 2); }; const auto db = [](double x) { return 20 * std::log10(x + 1e-9); };
+		const double feilen = db(Snitt(del(varsler, 15, 15.3))) - db(Snitt(del(spor, 15, 15.3))), hornet = db(Snitt(del(varsler, 28.1, 29.5))) - db(Snitt(del(spor, 28.1, 29.5))); std::vector<float> alt = spor; for (size_t i = 0; i < alt.size(); ++i) alt[i] += varsler[i];
+		printf("  %3d folk i fart %d: %.1f små lyder i sekundet av %.1f, %.2f replikker, topp %.2f, snitt %.1f dB, feil %+.1f dB og horn %+.1f dB over resten\n", int(b.folk.size()), tikkfart, double(smaa) / SEK, double(bedt) / SEK, double(prat) / SEK, Topp(alt), db(Snitt(del(spor, 0, 28))), feilen, hornet);
+		Krev(int(b.folk.size()) >= mange, "bygda ble ikke full"); Krev(double(smaa) / SEK < 8.0, "for mange små lyder"); Krev(Topp(alt) < 0.98f, "miksen sprenger"); Krev(feilen > 0 && hornet > 6, "varslene drukner"); if (!mappe.empty()) Skriv(mappe + "bygd-" + std::to_string(mange) + "-fart-" + std::to_string(tikkfart) + ".wav", alt, 2);
+	}
+}
+
 int main(int antall, char** arg)
 {
 	const std::string mappe = antall > 1 ? std::string(arg[1]) + "/" : "";
@@ -127,7 +175,7 @@ int main(int antall, char** arg)
 	}
 	for (size_t e = 0; e < lyder.size(); ++e) for (size_t u = 1; u < lyder[e].size(); ++u) Krev(lyder[e][u] != lyder[e][0], std::string(NAVN[e]) + ": to like utgaver");
 
-	Stemmer(mappe); Angrepet(); Dyrene();
+	Stemmer(mappe); Angrepet(); Dyrene(); Hverdagen(); Miksen(mappe, lyder);
 
 	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1}, brann{0.4f, 0, 0, 0, 0, 1}, yr{0.8f, 0, 0, 0, 0, 0, 0.35f, 0}, regn{0.8f, 0, 0, 0, 0, 0, 1, 0.1f}, storm{0.8f, 0, 0, 0, 0, 0, 1, 1};
 	struct { const char* navn; Omgivelser o; float natur, musikk; Stykke stykke; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, Stykke::Dag, 30}, {"natur-elv", elv, 0.85f, 0, Stykke::Dag, 20}, {"natur-baal-natt", baal, 0.85f, 0, Stykke::Natt, 25}, {"natur-natt", natt, 0.85f, 0, Stykke::Natt, 25}, {"musikk-dag", {}, 0, 0.65f, Stykke::Dag, 68}, {"musikk-natt", {}, 0, 0.65f, Stykke::Natt, 50}, {"musikk-forside", {}, 0, 0.65f, Stykke::Forside, 74}, {"musikk-sorg", {}, 0, 0.65f, Stykke::Sorg, 45}, {"musikk-fare", {}, 0, 0.65f, Stykke::Fare, 34}, {"natur-brann", brann, 0.85f, 0, Stykke::Dag, 15}, {"vaer-yr", yr, 0.85f, 0, Stykke::Dag, 12}, {"vaer-regn", regn, 0.85f, 0, Stykke::Dag, 12}, {"vaer-storm", storm, 0.85f, 0, Stykke::Dag, 20}};

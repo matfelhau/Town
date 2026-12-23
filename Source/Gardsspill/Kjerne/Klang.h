@@ -4,6 +4,7 @@
 #include "Stemme.h"
 
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <utility>
 #include <vector>
@@ -29,6 +30,8 @@ enum class Effekt : int
 	Ulvehyl,
 	Torden, Lynnedslag,                         // langt borte, og rett ved
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
+	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, // behovene: søvn, trøtt, suppe, vann, døra på utedoen, brønnen, og den som ikke rakk det
+	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -96,7 +99,7 @@ class Lytter
 {
 public:
 	struct Hendelse { Effekt lyd; float styrke; };
-	struct Replikk { int folk; Stemme stemme; float sliten, styrke; uint32_t fro; };
+	struct Replikk { int folk; Stemme stemme; float sliten, styrke; uint32_t fro; float varme; };
 	/** kx og ky er midten av kameraet i ruter. klokke er skjermens tid, som også styrer munnen til dem som prater. Hendelsene er det som skal høres akkurat nå. */
 	void Folg(const gard::Bygd& b, double kx, double ky, double dt, double klokke, std::vector<Hendelse>& hendelser);
 	/** Det som blir sagt akkurat nå, sterkest først. Aldri flere enn to stemmer om gangen. */
@@ -104,12 +107,14 @@ public:
 	/** Sekunder hver får snakke før den andre svarer. Samme tall som i TegnFolk. */
 	static constexpr double TUR = 2.4;
 	const Omgivelser& Rundt() const { return rundt; }
+	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Bestemmer tonen når de prater. Uten den er alle nøytrale. */
+	std::function<float(int, int)> forhold;
 
 private:
-	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0, arbeid = 0.0; long long tur = -1; };
+	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0, arbeid = 0.0, pust = 0.0; long long tur = -1; };
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
-	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0;
+	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0, nesteSnork = 0.0;
 	Omgivelser rundt; std::vector<Replikk> replikker;
 };
 
@@ -138,5 +143,18 @@ public:
 
 private:
 	std::map<int, double> neste; Tilfeldig r{4711}; double tid = 0.0, stille = 0.0; bool varNatt = false, begynt = false;
+};
+
+/** Lydene fra dem som dekker et behov et bestemt sted. Bestemmer selv takten, og hva som høres når noen begynner og er ferdig. Søvn og vanlig spising hører Lytter av seg selv. */
+class Hverdag
+{
+public:
+	enum class Gjor : int { Spiser /* ved et bord */, Vasker, Do, Bronn };
+	struct En { int id; Gjor gjor; double x, y; };
+	/** alle er de som holder på akkurat nå. x, y, kx og ky er i ruter. */
+	void Folg(const std::vector<En>& alle, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser);
+
+private:
+	struct Sett { Gjor gjor; double x, y, neste; }; std::map<int, Sett> folk; Tilfeldig r{991}; double tid = 0.0;
 };
 }

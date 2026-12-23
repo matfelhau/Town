@@ -10,33 +10,9 @@
 #include "Kjerne/Bygd.h"
 #include "Kjerne/Herjing.h"
 #include "Kjerne/Klang.h"
+#include "Kjerne/Miks.h"
 
 static_assert(static_cast<int32>(ELyd::Antall) == static_cast<int32>(klang::Effekt::Antall), "ELyd og klang::Effekt skal ha de samme lydene");
-
-namespace
-{
-constexpr int32 AntallStemmer = 12, Smaastemmer = 7; // de siste stemmene er bare for viktige lyder
-constexpr double Plukkpause = 0.9; // sekunder uten plukk før tonen begynner nederst igjen
-
-/** Sekunder det minst går mellom to like lyder. De som kommer ofte, får god avstand, så de ikke hoper seg opp. 0 for de andre. */
-double Avstand(ELyd Lyd)
-{
-	switch (Lyd)
-	{
-	case ELyd::Hogg: case ELyd::Hakke: case ELyd::Hamre: case ELyd::Plask: case ELyd::Grav: return 0.10;
-	case ELyd::Kurv: case ELyd::Planting: case ELyd::Gruvehakke: case ELyd::Ambolt: return 0.10;
-	case ELyd::Klinge: return 0.16;
-	case ELyd::Stoet: case ELyd::Falt: return 0.14;
-	case ELyd::Ramme: case ELyd::Boette: return 0.30;
-	case ELyd::Hov: return 0.05;
-	case ELyd::Hone: case ELyd::Sau: case ELyd::Lam: case ELyd::Geit: case ELyd::Rotte: return 0.25;
-	case ELyd::Fottrinn: return 0.09;
-	case ELyd::Spis: return 0.12;
-	case ELyd::Slipp: case ELyd::Plukk: return 0.055;
-	default: return 0.0;
-	}
-}
-}
 
 struct FLydbilde
 {
@@ -45,6 +21,9 @@ struct FLydbilde
 	klang::Slaglytter Slaglytter;
 	klang::Flokk Flokk;
 	std::vector<klang::Flokk::Dyr> Dyrene;
+	klang::Hverdag Hverdag;
+	std::vector<klang::Hverdag::En> Dagen;
+	klang::Miks Miks;
 	std::vector<klang::Lytter::Hendelse> Hendelser;
 };
 
@@ -62,9 +41,8 @@ void ULyd::Start()
 			for (const float V : klang::Lydeffekt(static_cast<klang::Effekt>(Nr), U)) Ut.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
 		}
 	});
-	SistSpilt.Init(-10.0, Lydene);
-	Sistutgave.Init(0, Lydene);
-	Ledig.Init(0.0, AntallStemmer);
+	std::vector<std::vector<float>> Sekunder(Lydene);
+	for (int32 Nr = 0; Nr < Lydene; ++Nr) for (const TArray<int16>& U : Ferdige[Nr]) Sekunder[Nr].push_back(static_cast<float>(U.Num()) / klang::TAKT);
 	const auto LagStemme = [this](TObjectPtr<UAudioComponent>& Stemme, TObjectPtr<USoundWaveProcedural>& Bolge, int32 Kanaler)
 	{
 		Bolge = NewObject<USoundWaveProcedural>(this);
@@ -84,11 +62,13 @@ void ULyd::Start()
 		Stemme->RegisterComponent();
 		Stemme->Play();
 	};
-	Stemmer.SetNum(AntallStemmer);
-	Bolger.SetNum(AntallStemmer);
-	for (int32 Nr = 0; Nr < AntallStemmer; ++Nr) LagStemme(Stemmer[Nr], Bolger[Nr], 1);
+	Stemmer.SetNum(klang::Miks::STEMMER);
+	Bolger.SetNum(klang::Miks::STEMMER);
+	for (int32 Nr = 0; Nr < klang::Miks::STEMMER; ++Nr) LagStemme(Stemmer[Nr], Bolger[Nr], 1);
 	LagStemme(Bakgrunnstemme, Bakgrunnbolge, 2);
 	Bakgrunn = MakeShared<FLydbilde>();
+	Bakgrunn->Miks = klang::Miks(MoveTemp(Sekunder));
+	Bakgrunn->Lytter.forhold = [this](int A, int B) { return Forhold ? Forhold(A, B) : 0.0f; };
 }
 
 void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid)
@@ -101,14 +81,12 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	L.Hendelser.clear();
 	if (Fart > 0 && !bMeny) L.Flokk.Folg(L.Dyrene, Kamera.X, Kamera.Y, Dt, Bygd.Natt(), L.Hendelser);
 	L.Dyrene.clear();
+	if (Fart > 0 && !bMeny) L.Hverdag.Folg(L.Dagen, Kamera.X, Kamera.Y, Dt, L.Hendelser);
+	L.Dagen.clear();
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
-	if (!bStille && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
+	if (!bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
-		int32 Opptatt = 0; const int32 Valgt = LedigStemme(AntallStemmer, Opptatt);
-		if (Valgt == INDEX_NONE) break;
-		TArray<int16> Prover;
-		for (const float V : klang::Snakk(Q.stemme, Q.sliten, Q.fro)) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
-		Legg(Valgt, MoveTemp(Prover), Q.styrke);
+		if (!Si(klang::Snakk(Q.stemme, Q.sliten, Q.fro, Q.varme), Q.styrke)) break;
 	}
 	klang::Omgivelser Rundt = L.Lytter.Rundt();
 	Rundt.regn = Regn;
@@ -118,7 +96,8 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
 	const klang::Stykke Stykke = bSlag && L.Slaglytter.Fare() ? klang::Stykke::Fare : Sorgtid > 0.0f ? klang::Stykke::Sorg : Fart <= 1 && Bygd.Natt() ? klang::Stykke::Natt : klang::Stykke::Dag;
 	bSlag = false;
-	L.Bilde.Sett(Rundt, bMeny ? 0.35f : 0.85f, bMeny ? 0.35f : 0.65f, Stykke);
+	const float Vik = L.Miks.Bakgrunn(FPlatformTime::Seconds()); // naturen og musikken viker for varsler
+	L.Bilde.Sett(Rundt, (bMeny ? 0.35f : 0.85f) * Vik, (bMeny ? 0.35f : 0.65f) * Vik, Stykke);
 	Fyll();
 }
 
@@ -135,6 +114,27 @@ void ULyd::Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D
 void ULyd::Dyr(int32 Id, ELyd Lyd, FVector2D Sted, bool bUro)
 {
 	if (Bakgrunn) Bakgrunn->Dyrene.push_back({Id, static_cast<klang::Effekt>(Lyd), Sted.X, Sted.Y, bUro});
+}
+
+void ULyd::Hverdag(int32 Id, EHverdag Gjor, FVector2D Sted)
+{
+	if (Bakgrunn) Bakgrunn->Dagen.push_back({Id, static_cast<klang::Hverdag::Gjor>(Gjor), Sted.X, Sted.Y});
+}
+
+void ULyd::Svar(const gard::Folk& Hvem, bool bJa)
+{
+	Si(klang::Svar(klang::StemmeTil(Hvem), bJa), 0.9f);
+}
+
+bool ULyd::Si(const std::vector<float>& Replikk, float Styrke)
+{
+	if (bStille || !Bakgrunn) return false;
+	const klang::Miks::Valg Valgt = Bakgrunn->Miks.Prat(static_cast<float>(Replikk.size()) / klang::TAKT, Styrke, FPlatformTime::Seconds());
+	if (Valgt.stemme < 0) return false;
+	TArray<int16> Prover;
+	for (const float V : Replikk) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
+	Legg(Valgt.stemme, MoveTemp(Prover), Valgt.styrke);
+	return true;
 }
 
 void ULyd::Forside()
@@ -172,39 +172,9 @@ void ULyd::Fyll()
 void ULyd::Spill(ELyd Lyd, float Styrke)
 {
 	const int32 Nr = static_cast<int32>(Lyd);
-	if (bStille || Stemmer.IsEmpty() || !Ferdige.IsValidIndex(Nr) || Ferdige[Nr].IsEmpty() || !(Styrke > 0.0f)) return;
-
-	const double Naa = FPlatformTime::Seconds(), Siden = Naa - SistSpilt[Nr], Minst = Avstand(Lyd);
-	if (Siden < FMath::Max(Minst, 0.03)) return;
-	const bool bOfte = Minst > 0.0;
-	const int32 Utgavene = Ferdige[Nr].Num();
-	int32 Utgave = 0;
-	if (Lyd == ELyd::Plukk) Utgave = Siden > Plukkpause ? 0 : FMath::Min(Sistutgave[Nr] + 1, Utgavene - 1);
-	else if (Utgavene > 1) Utgave = (Sistutgave[Nr] + FMath::RandRange(1, Utgavene - 1)) % Utgavene; // aldri den samme to ganger på rad
-	if (bOfte && Lyd != ELyd::Plukk && Siden < Minst * 3.0) Styrke *= 0.7f; // en jevn strøm dempes
-
-	// Lydene som kommer ofte, får ikke bruke de siste stemmene, og blir svakere jo flere som alt spiller
-	const int32 Antall = bOfte ? Smaastemmer : AntallStemmer;
-	int32 Opptatt = 0; const int32 Valgt = LedigStemme(Antall, Opptatt);
-	if (Valgt == INDEX_NONE) return;
-	if (bOfte) Styrke *= 1.0f - 0.07f * Opptatt;
-
-	Legg(Valgt, Ferdige[Nr][Utgave], Styrke);
-	SistSpilt[Nr] = Naa;
-	Sistutgave[Nr] = Utgave;
-}
-
-int32 ULyd::LedigStemme(int32 Antall, int32& Opptatt) const
-{
-	const double Naa = FPlatformTime::Seconds();
-	int32 Valgt = INDEX_NONE;
-	Opptatt = 0;
-	for (int32 S = 0; S < FMath::Min(Antall, Stemmer.Num()); ++S)
-	{
-		if (Ledig[S] > Naa) ++Opptatt;
-		else if (Valgt == INDEX_NONE && Stemmer[S] && Bolger[S]) Valgt = S;
-	}
-	return Valgt;
+	if (bStille || !Bakgrunn || !Ferdige.IsValidIndex(Nr)) return;
+	const klang::Miks::Valg Valgt = Bakgrunn->Miks.Spill(static_cast<klang::Effekt>(Nr), Styrke, FPlatformTime::Seconds());
+	if (Valgt.stemme >= 0) Legg(Valgt.stemme, Ferdige[Nr][Valgt.utgave], Valgt.styrke);
 }
 
 void ULyd::Legg(int32 Stemme, TArray<int16> Prover, float Styrke)
@@ -214,5 +184,4 @@ void ULyd::Legg(int32 Stemme, TArray<int16> Prover, float Styrke)
 	for (int16& P : Prover) P = static_cast<int16>(FMath::Clamp(P * Ganger, -32767.0f, 32767.0f));
 	if (!Stemmer[Stemme]->IsPlaying()) Stemmer[Stemme]->Play();
 	Bolger[Stemme]->QueueAudio(reinterpret_cast<const uint8*>(Prover.GetData()), Prover.Num() * static_cast<int32>(sizeof(int16)));
-	Ledig[Stemme] = FPlatformTime::Seconds() + static_cast<double>(Prover.Num()) / klang::TAKT + 0.05;
 }
