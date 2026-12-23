@@ -49,7 +49,7 @@ constexpr int MINNER = 20;                      // linjer i livshistorien
 
 struct Minne
 {
-	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Talent, Vendte, Skam /* drepte noen forsvarsløse i krig */, Sverget, Hevnet, Antall } slag = Kom;
+	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Talent, Vendte, Skam /* drepte noen forsvarsløse i krig */, Sverget, Hevnet, Angret /* dømte feil person */, Antall } slag = Kom;
 	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester og Talent, 1 eller -1 for Vendte, Aarsak for Uvenn og Fiende, Dodsfall for Dode og Dod, og feide::Dom for Dom. navn er den andre, som kan være borte siden
 	bool operator==(const Minne&) const = default;
 };

@@ -1,5 +1,6 @@
 #pragma once
 // Uvennskap som i sjeldne tilfeller ender i mord, og det som skjer etterpå: spor, mistanke og et oppgjør folkene avgjør selv. Kjenner ikke bygda.
+// Etterforskningen har mange veier: spor i snøen, et vitne som tier, et redskap, en venn som lyver, en som rømmer, og gamle saker som løses mange år etterpå. Bygda kan også ta feil.
 // Et mord har alltid en forhistorie spilleren har fått tre varsler om, med dager imellom. Bare voksne er med på noe av dette, også som mistenkte og i oppgjøret.
 #include "Person.h"
 
@@ -21,6 +22,15 @@ constexpr int SETT = 20, SPOR = 20, BEVIS = 100, UTEN_BEVIS = 80; // prosent for
 constexpr int MISTENKT = 50;                    // da snakker folk om det
 constexpr int SAK_DAGER = person::AAR;          // så lenge leter de etter sannheten
 constexpr int SONING = person::AAR / 2;         // dager med ekstra arbeid for fellesskapet
+constexpr int SNOSPOR = 2, SNOSJANSE = 60;      // dager fotspor i snøen varer hvis det ikke snør igjen, og prosent om dagen for å finne dem
+constexpr int VITNE = 30, SNAKKER = 6, SNAKKER_GLAD = 8; // prosent for at noen så det og tier, for at vitnet snakker en dag, og tillegget når vitnet var glad i den døde
+constexpr int REDSKAP = 35, REDSKAP_FEIL = 30;  // prosent for at et redskap mangler eller er vasket for godt, og for at det var en annens
+constexpr int LYVER = 60, SPREKKER = 7;         // prosent for at en som er glad i den skyldige, gir ham et alibi, og for at løgnen sprekker en dag
+constexpr int FEIL_VENT = person::AAR / 3, FEIL_SJANSE = 12; // dager før bygda kan bli sikker på feil person, og prosent om dagen når noen uskyldig er mest mistenkt
+constexpr int ROMMER = 60, ROMMER_SJANSE = 5;   // så mistenkt må den skyldige være for å stikke av, og prosent om dagen. Mer for den modige
+constexpr int FUNNET_SENT = 4;                  // så mange dager kan det gå før noen finner en som ble drept alene i skogen
+constexpr int GAMMELT_SPOR = 5, GAMMELT_FEIL = 15; // prosent i året for at en uløst sak får svar, og for at en uskyldig blir renvasket
+constexpr int UTRYGG = person::AAR / 3;         // dager folk låser dørene og er redde etterpå
 constexpr int SAAR = 30;                        // helsen til en som overlevde et angrep, er høyst dette
 
 // En innbygger denne morgenen
@@ -30,6 +40,7 @@ struct En
 	bool voksen = true, sulten = false, mett = false; // sulten: har et varsel om sult. mett: har spist godt i det siste
 	int partner = -1; std::vector<int> familie;  // foreldre, søsken og voksne barn
 	std::vector<int> naer;                       // de som arbeidet ved siden av eller sov under samme tak det siste døgnet
+	bool ute = false;                            // var langt fra folk. Da tar det tid før noen finner en
 };
 
 enum class Dom : int { Tilgitt, Soner, Forvist, Antall };
@@ -37,23 +48,32 @@ struct Stemme { int id = 0; Dom dom = Dom::Soner; std::string grunn; };
 
 struct Hendelse
 {
-	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Antall } slag = Nag;
+	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Savnet /* b kom ikke hjem */, Funnet /* og ble drept */, Snospor, Snakker /* a så det, og har tiet */, Redskap /* a eier det */, Lognen /* a løy for c */, Overbevist /* bygda er sikker på a, og kan ta feil */, Romte, Gammelt /* svaret kom mange år etter */, Angrer /* a var uskyldig, og ble dømt */, Antall } slag = Nag;
 	int a = -1, b = -1, c = -1; person::Aarsak aarsak = person::Aarsak::Ingen; Dom dom = Dom::Soner;
+	std::string aNavn, bNavn;                    // når de kan være borte fra bygda. Tekst bruker dem hvis den ikke får navn
 };
 
 // Det bygda må lagre
 struct Feiden { int fra = 0, mot = 0; Trussel trinn = Trussel::Ingen; int dager = 0, varslet[4] = {}; bool operator==(const Feiden&) const = default; }; // dager på rad i trinnet, og dagen hvert varsel sist kom
 struct Sak
 {
-	int offer = -1, skyldig = -1, dag = 0; std::string navn; person::Aarsak aarsak = person::Aarsak::Ingen;
+	int offer = -1, skyldig = -1, dag = 0; std::string navn, skyldigNavn; person::Aarsak aarsak = person::Aarsak::Ingen; // dag er da det ble oppdaget
+	bool sinne = false;                          // en krangel som gikk for langt, ikke planlagt
+	bool skjult = false, snoBorte = false;       // ingen har funnet den døde, og sporene i snøen er borte
+	int vitne = -1, redskap = -1, logner = -1;   // den som så det og tier, eieren av redskapet, og den som lyver for den skyldige
+	int domt = -1; std::string domtNavn;         // en uskyldig bygda er sikker på
+	std::vector<int> alibi, dommere;             // de som var sammen med noen den natten, og de som ikke tilga en uskyldig
 	bool avslort = false, tilstod = false; int avslortDag = 0;
 	std::map<int, int> mistanke; std::vector<int> sorg; // poeng mot hver mistenkt, og de som sto offeret nær
 	bool operator==(const Sak&) const = default;
 };
 struct Straff { int id = 0; Dom dom = Dom::Soner; int dag = 0; bool operator==(const Straff&) const = default; };
+struct Romling { int id = 0; std::string navn, offer; int dag = 0; bool operator==(const Romling&) const = default; };
 struct Feider
 {
 	std::vector<Feiden> feider; std::vector<Sak> saker; std::vector<Straff> straffer; int sistMord = -FRED;
+	std::vector<Sak> gamle;                      // uløst, eller med en uskyldig dømt. Barna forteller om dem
+	std::vector<Romling> romt;                   // de som stakk av. Kan dukke opp i en annen by
 	bool operator==(const Feider&) const = default;
 };
 
@@ -61,13 +81,20 @@ struct Morgen
 {
 	std::vector<Hendelse> hendelser; std::vector<Stemme> stemmer; // stemmene hører til Dommen
 	int dod = -1;                                // den som ble drept. Bygda gjør som for alle dødsfall, med Dodsfall::Drap
-	int forvist = -1;                            // den som må dra. Bygda gjør som når noen flytter
+	bool savnet = false;                         // ingen vet at dod er død. Ta personen bort, men vent med person::Dode og graven til Funnet
+	int forvist = -1;                            // den som må dra, eller som rømmer. Bygda gjør som når noen flytter
 };
-// Én gang hver morgen, etter person::NyDag og livslop::NyMorgen. rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
-Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, bool rolig, int vakter, uint32_t slump);
+enum class Sno : int { Ingen, Ligger, Faller };
+struct Natt { bool rolig = false; int vakter = 0; Sno sno = Sno::Ingen; }; // rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
+// Én gang hver morgen, etter person::NyDag og livslop::NyMorgen
+Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uint32_t slump);
 void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump); // en som var glad i den ene, kan bli sjalu på den andre
 bool Soner(const Feider& f, int id, int dag);
 std::vector<int> Mistenkte(const Feider& f);     // de folk snakker om nå, den mest mistenkte først. Røper ikke den skyldige
+bool Utrygg(const Feider& f, int dag);           // folk låser dørene, og går sammen om kvelden
+bool Tynget(const Feider& f, int id, int dag);   // sover dårlig, spiser lite og unngår folk. Gjelder den skyldige, men også dem som sørger, så det røper ingen
+std::vector<person::Grunn> Humor(const Feider& f, int id, int dag); // legges til person::Grunner
+std::vector<std::string> Historier(const Feider& f, int dag); // det barna forteller om de uløste sakene
 
 void Skriv(std::ostream& o, const Feider& f); bool Les(std::istream& i, Feider& f);
 
