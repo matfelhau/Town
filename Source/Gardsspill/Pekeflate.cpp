@@ -107,12 +107,15 @@ void ASkog::TegnPeking()
 	{
 		const FString S = TEXT("Following ") + N; const double Br = P->Bredde(S) + 78.0; const FVector2D H((B - Br) * 0.5, MARG + 62.0); P->Panel(H, FVector2D(Br, 22), Farge(Morkt, 0.92f), 2.0); P->Tekst(S, H + FVector2D(10, 7), Farge(Krem)); P->Panel(H + FVector2D(Br - 62, 3), FVector2D(26, 16), Farge(Krem), 0.0); P->Tekst(TEXT("Esc"), H + FVector2D(Br - 49, 7), Farge(Morkt), 1.0, 0.5, false); P->Tekst(TEXT("stop"), H + FVector2D(Br - 9, 7), Farge(0x8f9cc4), 1.0, 1.0);
 	}
+	if (Peketid >= VENTER && Peketing > 0 && !Pekelinjer.IsEmpty())
+	{
+		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
+		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
+	}
+	// merkene ligger øverst, så boksen aldri dekker dem
 	if (Visermal >= 0 && !bKart)
 	{
 		TArray<FMerke> M; Malmerker(M); const double Hopp = 2.0 * FMath::Sin(Tid * 5.0);
 		for (const FMerke& Q : M) { const FVector2D S(FMath::Clamp(Q.Sted.X, 14.0, B - 14.0), FMath::Clamp(Q.Sted.Y, MARG + 26.0, 530.0) + Hopp); P->Panel(S + FVector2D(-9, -25), FVector2D(18, 18), Farge(Gull), 2.0); for (int32 I = 0; I < 6; ++I) P->Flate(S + FVector2D(-6 + I, -7 + I), FVector2D(12 - 2 * I, 1), Farge(Gull)); P->Tekst(FString::FromInt(Q.Nr), S + FVector2D(0, -20), Farge(Morkt), 1.0, 0.5, false); }
 	}
-	if (Peketid < VENTER || Peketing <= 0 || Pekelinjer.IsEmpty()) return;
-	double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
-	P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
 }
