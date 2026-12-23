@@ -32,7 +32,7 @@ static void Prov(const std::string& mappe, const std::string& merke)
 	const std::string s((std::istreambuf_iterator<char>(fil)), {});
 	Krev(s.starts_with(merke + " "), "feil merke i filen");
 	Bygd g; Krev(g.Last(s), "kan ikke laste");
-	Krev(g.Dag() == 1 && g.tikk == 180, "feil starttid");
+	Krev(g.Dag() == 1 && !g.Natt(), "feil starttid");
 	Krev(g.folk.size() == 2 && g.folk[0].navn == "Ida" && g.folk[1].navn == "Bo", "feil folk");
 	auto bygg = [&](int x, int y, Slag slag, int b, int h) {
 		const Ting* t = g.Paa(x, y);
@@ -60,7 +60,7 @@ static void Prov(const std::string& mappe, const std::string& merke)
 int main(int n, char** arg)
 {
 	int feil = 0;
-	for (int v = 2; v <= 6; ++v)
+	for (int v = 2; v <= 9; ++v)
 	{
 		const std::string merke = "GARD" + std::to_string(v);
 		try { Prov(n > 1 ? arg[1] : "Tester/lagringer", merke); std::cout << merke << " OK\n"; }
