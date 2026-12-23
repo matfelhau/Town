@@ -1,6 +1,7 @@
 // Fast ytelsesprøve av selve spillet: store, utforskede verdener med mange folk, sett fra flere avstander. Kjøres med -Selvtest -Ytelse
 // Skriver tid per bilde og hvor tiden går. Loggen har linjer som begynner med YTELSE. Se Verktoy/ytelse.sh og Dokumenter/Ytelse.md
 #include "Spill.h"
+#include "Lagring.h"
 
 #if !UE_BUILD_SHIPPING
 
@@ -70,6 +71,11 @@ struct FYtelse
 						S.Bilde(*FString::Printf(TEXT("ytelse_tall_%d_%d_%d"), Q.Nr, Q.Rull > 0.0, Q.bPerson)); return true; });
 				}
 				S.Steg.Add([&S] { S.Apne(ASkog::EPanel::Ingen); return true; });
+				// lagringen, med fire dagers statistikk: hvor lenge spillet står, hvor lenge disken arbeider, og hvor lang tid det tar å åpne den igjen
+				S.Steg.Add([&S, W] {
+					FTall Staar, Hele, Aapne, Liste; for (int32 I = 0; I < 10; ++I) { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); const double A = FPlatformTime::Seconds(); S.Lagring->Selvbak(S.Bygd); Staar.Add((FPlatformTime::Seconds() - A) * 1000.0); S.Lagring->Vent(); Hele.Add((FPlatformTime::Seconds() - A) * 1000.0); Bygd B; Aapne.Add(Tid([&] { S.Lagring->Hent(S.Lagring->Autofil(), B); })); Liste.Add(Tid([&S] { S.Lagring->Alle(); })); }
+					S.Sjekk(TEXT("den store bygda ble lagret og kan åpnes"), !S.Lagring->Feilet() && S.Lagring->Lesauto() == S.Bygd.Lagre());
+					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, lagring: spillet står %.1f ms (verst %.1f), ferdig på disken etter %.1f (verst %.1f), åpne %.1f, listen %.1f, bygda er %.0f kB og statistikken %.0f"), W.Navn, W.Folk, Staar.Snitt(), Staar.Del(1.0), Hele.Snitt(), Hele.Del(1.0), Aapne.Snitt(), Liste.Snitt(), S.Bygd.Lagre().size() / 1024.0, S.Tall.Lagre().size() / 1024.0); return true; });
 			}
 			// en lang, jevn tur med kameraet, like fort som med piltastene: fram og tilbake over hele landet
 			if (W.Folk == 30) for (const double Z : {ASkog::UTSIKT, 1.0})

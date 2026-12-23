@@ -32,7 +32,7 @@ private:
 	int32 Under(FVector2D Skjerm) const;
 	void Trykk(int32 Id); void Tilbake();   // ett steg tilbake: Escape, høyreklikk og et klikk utenfor
 	void Les();                             // listen og bildene på nytt
-	const FLagret* Nyeste() const;          // den «Continue» åpner
+	const FLagret* Nyeste() const; static bool Kopi(const FLagret& L) { return L.Fil.compare(0, 5, "back-") == 0; } bool HarKopi(const FLagret& L) const; // finnes det en eldre kopi av samme bygd som kan åpnes?          // den «Continue» åpner
 	void Hent(const FLagret& L); void Lagre(const std::string& Fil);
 	void Forlat(TFunction<void()> Saa);     // lagrer bygda og tar et bilde av den først. Går det ikke, må spilleren klikke en gang til
 	void Ta(const std::string& Fil); void TaBilde();

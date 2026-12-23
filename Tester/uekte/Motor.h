@@ -70,6 +70,11 @@ struct FDelayedAutoRegisterHelper { FDelayedAutoRegisterHelper(EDelayedRegisterR
 //@ Hash/CityHash.h
 #include "CoreMinimal.h"
 uint32 CityHash32(const char* D, uint32 N); uint64 CityHash64(const char* D, uint32 N);
+//@ Async/Async.h
+#include "CoreMinimal.h"
+enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadIfForkSafe, ThreadPool };
+template <class T> class TFuture { public: TFuture() = default; TFuture(TFuture&&) = default; TFuture& operator=(TFuture&&) = default; TFuture(const TFuture&) = delete; bool IsReady() const; bool IsValid() const; void Wait() const; T Get() const; };
+template <class F> auto Async(EAsyncExecution E, F&& Fn, TFunction<void()> Etter = TFunction<void()>()) -> TFuture<decltype(Fn())>;
 //@ Async/ParallelFor.h
 #include "CoreMinimal.h"
 enum class EParallelForFlags { None = 0, ForceSingleThread = 1, Unbalanced = 2 };

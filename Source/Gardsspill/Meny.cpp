@@ -47,8 +47,9 @@ void FMeny::Les()
 	for (const FLagret& L : Lagrede) S.P->Glem(Bildenokkel(L.Fil));
 	Lagrede = S.Lagring->Alle(); for (const FLagret& L : Lagrede) if (const FString F = S.Lagring->Bildefil(L.Fil); IFileManager::Get().FileExists(*F)) S.P->Les(Bildenokkel(L.Fil), F);
 	// de automatiske kan ikke lagres over for hånd
-	Liste = Side == ESide::Lagre ? Lagrede.FilterByPredicate([](const FLagret& L) { return !L.Hode.selv && L.Fil.compare(0, 5, "auto-") != 0; }) : Lagrede; Rull = FMath::Clamp(Rull, 0, FMath::Max(0, Liste.Num() - Synlige()));
+	Liste = Side == ESide::Lagre ? Lagrede.FilterByPredicate([](const FLagret& L) { return !L.Hode.selv && L.Fil.compare(0, 5, "auto-") != 0 && !Kopi(L); }) : Lagrede; Rull = FMath::Clamp(Rull, 0, FMath::Max(0, Liste.Num() - Synlige()));
 }
+bool FMeny::HarKopi(const FLagret& L) const { const std::string Linje = L.Fil.compare(0, 5, "auto-") == 0 ? L.Fil.substr(5) : L.Hode.linje; return !Linje.empty() && Lagrede.ContainsByPredicate([&](const FLagret& Q) { return Q.Kan() && Q.Fil != L.Fil && Q.Fil.compare(0, 6 + Linje.size(), "back-" + Linje + "-") == 0; }); }
 const FLagret* FMeny::Nyeste() const { return Lagrede.FindByPredicate([](const FLagret& L) { return L.Kan(); }); }
 
 void FMeny::Apne(ESide Ny)
@@ -75,6 +76,8 @@ void FMeny::TilForsiden()
 	S.bSpiller = false; bFramside = true; Apne(ESide::Hjem); Bygd B; bool bFant = false;
 	if (Sett.empty() && Lagrede.IsEmpty() && !Utgaver.empty()) SettNyeste(); // den som aldri har spilt før, har ikke gått glipp av noe
 	for (const FLagret& L : Lagrede) if (L.Kan()) if (const Svar Q = S.Lagring->Hent(L.Fil, B); Q == Svar::Hel || Q == Svar::Reserve) { bFant = true; break; }
+	// «Continue» åpner den nyeste som er hel. Er det ikke den aller nyeste, skal spilleren vite det
+	if (!Lagrede.IsEmpty()) { const FLagret For = Lagrede[0]; Les(); if (Lagrede[0].Fil == For.Fil && !Lagrede[0].Kan()) Si(Lagrede[0].Svar == Svar::Nyere ? TEXT("Your newest save needs a newer version of the game") : bFant ? TEXT("Your newest save is damaged. Continue opens the one before it") : TEXT("Your newest save is damaged and can't be opened"), true); }
 	if (bFant) S.Bygd = MoveTemp(B); else S.Bygd.NyVerden(static_cast<uint32>(FMath::RandRange(1, 9999)), 41);
 	S.Nullstill(false); S.Fart = 0; S.bMeny = true; Steg(0.0); S.Kamera = S.Kameramal; S.Zoom = S.Zoommal * S.Vindu.Y / 1080.0;
 	if (!S.Lagring->Varsel.IsEmpty()) { Si(S.Lagring->Varsel); S.Lagring->Varsel.Reset(); }
@@ -220,14 +223,14 @@ void FMeny::Lagre(const std::string& Fil)
 	if (S.Utvikler->Prove()) return;
 	// et gammelt navn beholdes når det lagres over noe
 	FString N = Navn.TrimStartAndEnd(); for (const FLagret& L : Liste) if (L.Fil == Fil && !L.Hode.navn.empty() && (bHelNavn || N.IsEmpty())) N = Ord8(L.Hode.navn);
-	if (!S.Lagring->Lagre(Fil, N, S.Bygd)) { Si(TEXT("Could not save. Nothing was changed. Is the disk full?"), true); return; }
+	if (!S.Lagring->Lagre(Fil, N, S.Bygd)) { Si(S.Lagring->Feil, true); return; }
 	IFileManager::Get().Delete(*S.Lagring->Bildefil(S.Lagring->Fillagret), false, false, true); Ta(S.Lagring->Fillagret); Apne(ESide::Pause); Si(TEXT("Saved: ") + N); S.Lyd->Spill(ELyd::Ferdig, 0.6f);
 }
 
 void FMeny::Hent(const FLagret& L)
 {
 	Bygd B; const Svar Q = S.Lagring->Hent(L.Fil, B);
-	if (Q != Svar::Hel && Q != Svar::Reserve) { Les(); Si(Q == Svar::Nyere ? TEXT("This save is from a newer version of the game") : TEXT("This save is damaged and can't be opened"), true); return; }
+	if (Q != Svar::Hel && Q != Svar::Reserve) { Les(); Si(Q == Svar::Nyere ? TEXT("This save is from a newer version of the game") : HarKopi(L) ? TEXT("This save is damaged. Try a backup of the same town") : TEXT("This save is damaged and can't be opened"), true); return; }
 	S.Utvikler->Forlat(); S.Bygd = MoveTemp(B); S.Nullstill(false); S.LesTall(); S.bSpiller = true; Lukk();
 	if (Q == Svar::Reserve) S.Meld({TEXT("The newest copy was damaged. This is the one before it"), nullptr, Farge(Gull), 0.0, true});
 }
@@ -295,9 +298,9 @@ void FMeny::Tegn()
 			if (const FString N = Bildenokkel(L.Fil); P->Maal(N).X > 0.0) P->Bilde(N, Q.Sted + FVector2D(4, 4), FVector2D(96, 54), bKan ? FLinearColor::White : FLinearColor(0.4f, 0.4f, 0.4f)); else { FStil St; St.Skala = FVector2D(0.3, 0.3); if (!bKan) St.Tone.A = 0.4f; P->Figur(TEXT("hus"), Q.Sted + FVector2D(52, 53), St); }
 			P->Tekst(L.Hode.navn.empty() ? FString(TEXT("Unknown save")) : Ord8(L.Hode.navn), T + FVector2D(0, 7), bKan ? FLinearColor::White : Svak);
 			if (bSpor) { P->Tekst(Spor == ESpor::Slett ? TEXT("Delete this for good?") : Spor == ESpor::Over ? TEXT("Save over this one?") : TEXT("Go back to this? What happened since is lost."), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + (Spor == ESpor::Tilbake ? 21 : 7)), Farge(Krem), 1.0, 1.0); continue; }
-			if (L.Hode.selv) P->Tekst(TEXT("Autosave"), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + 7), Farge(Gull), 1.0, 1.0);
+			if (L.Hode.selv || Kopi(L)) P->Tekst(Kopi(L) ? TEXT("Backup") : TEXT("Autosave"), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + 7), Kopi(L) ? Svak : Farge(Gull), 1.0, 1.0);
 			const FString By = L.Hode.by == L.Hode.navn || L.Hode.by.empty() ? FString() : Ord8(L.Hode.by) + TEXT(", ");
-			if (L.Svar == Svar::Nyere) P->Tekst(TEXT("Made by a newer version of the game"), T + FVector2D(0, 23), Ille); else if (L.Svar == Svar::Odelagt) P->Tekst(TEXT("Damaged. This file can't be opened"), T + FVector2D(0, 23), Ille);
+			if (L.Svar == Svar::Nyere) P->Tekst(TEXT("Made by a newer version of the game"), T + FVector2D(0, 23), Ille); else if (L.Svar == Svar::Odelagt) P->Tekst(HarKopi(L) ? TEXT("Damaged. Try a backup of this town") : TEXT("Damaged. This file can't be opened"), T + FVector2D(0, 23), Ille);
 			else P->Tekst((By.IsEmpty() ? FString(TEXT("D")) : By + TEXT("d")) + FString::Printf(TEXT("ay %d, %s of year %d, %s"), L.Hode.dag, Aarstider[FMath::Clamp(L.Hode.tid, 0, 3)], L.Hode.aar, *Folketall(L.Hode.folk)), T + FVector2D(0, 23), Farge(Krem));
 			P->Tekst(FLagring::Naar(L.Hode.naar) + (L.Svar == Svar::Reserve ? TEXT(". Newest copy damaged, this is the one before") : TEXT("")), T + FVector2D(0, 40), L.Svar == Svar::Reserve ? Farge(Gull) : Svak);
 		}
