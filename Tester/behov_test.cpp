@@ -90,4 +90,7 @@ static void Lagring()
 	KREV(ulike.size() > 190, "alle starter likt"); Behov b; std::istringstream kort("2 500 600"), tull("5 1 2"), mye("5 1 2 3 4 1000001"), minus("1 -1"), mange("9 1 1 1 1 1 1 1 1 1"); KREV(Les(kort, b) && b.tall[1] == 500 && b.tall[3] == FULLT, "eldre lagringer med færre behov skal kunne leses"); KREV(!Les(tull, b) && !Les(mye, b) && !Les(minus, b) && !Les(mange, b), "ødelagte tall skal avvises");
 }
 
-int main() { Synker(); Natten(); Uhell(); Hast(); Steder(); Folgene(); Tekst(); Lagring(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main()
+{
+	{ std::ostringstream o; const Behov a = Start(1), b = Start(2); Skriv(o, a); Skriv(o, b); std::istringstream i(o.str()); Behov c, d; KREV(Les(i, c) && Les(i, d) && c == a && d == b, "to rett etter hverandre kan ikke leses"); }
+	Synker(); Natten(); Uhell(); Hast(); Steder(); Folgene(); Tekst(); Lagring(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

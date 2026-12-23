@@ -67,8 +67,22 @@ static void Lydig(Spill& s)
 	}
 }
 
+// Rådet før vinteren skal regne med så mange dager som vinteren varer i denne bygda
+static void Vinterlengden()
+{
+	for (int n = 0; n < int(Vanskelighet::Antall); ++n)
+	{
+		Bygd b; b.Start(24, 16); b.vanskelighet = Vanskelighet(n); const int l = b.NyTing(Slag::Lager, 2, 2, 3, 2); b.NyTing(Slag::Baal, 10, 8); b.NyFolk("Bo", 8, 8); b.NyFolk("Ida", 9, 9);
+		b.tikk = (4 * AARSDAGER - b.Vinterdager() - 1) * DOGN + 100; const int mat = b.Vinterdager() * b.MatPerDag(), ved = b.Vinterdager() * b.VedPerNatt(); b.GiVarer(l, KAAL, mat - 1); b.GiVarer(l, VED, ved - 1);
+		const auto raad = [&] { Veileder v; for (int i = 0; i < 3000; ++i) { v.Folg(b, 1.0); if (const Linje* q = v.Naa(); q && q->tips == Tips::Vinter) return q->tekst; } return std::string(); };
+		const std::string r = raad(); Krev(r == "Winter comes in 1 day. Store 1 more food and 1 more wood", "vinterlengden " + std::to_string(n) + ": feil råd, " + r);
+		b.GiVarer(l, KAAL, 1); b.GiVarer(l, VED, 1); Krev(raad().empty(), "vinterlengden " + std::to_string(n) + ": maser når det er nok");
+	}
+}
+
 int main()
 {
+	Vinterlengden();
 	// Den som ikke gjør noe: får det første tipset fort, og beskjed om maten før den er slutt
 	for (uint32_t fro = 1; fro <= 2; ++fro)
 	{

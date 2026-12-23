@@ -92,9 +92,16 @@ static void Gammel()
 	for (int n = 2; n <= 9; ++n) { std::ifstream i("Tester/lagringer/GARD" + std::to_string(n) + ".txt"); std::stringstream s; s << i.rdbuf(); Bygd g; if (!i) continue; KREV(g.Last(s.str()), "gammel bygd kunne ikke lastes"); for (auto& f : g.folk) for (Trang t : ALLE) KREV(Verdi(f, t) >= 55, "folk i en gammel bygd skal starte med det bra"); }
 }
 
+static void Helse() // den som får mat hver gang, blir friskere og ikke sykere
+{
+	Bygd g = Land(); for (int i = 0; i < 4; ++i) { g.NyFolk("Bo", 18 + i, 10); g.folk.back().person.helse = 60; }
+	for (int i = 0; i < 6 * DOGN; ++i) g.Tikk();
+	for (auto& f : g.folk) KREV(f.person.helse >= 85, "mett, men helsen er bare " + std::to_string(f.person.helse));
+}
+
 int main()
 {
-	Selv(); Langt(); Ordrer(); Unna(); Gammel(); Venner();
+	Selv(); Langt(); Ordrer(); Unna(); Gammel(); Helse(); Venner();
 	std::ifstream i("Content/Bilder/folk.txt"); std::stringstream s; s << i.rdbuf(); auto k = std::make_shared<katalog::Katalog>(); if (k->Les(s.str())) { Bygd::Deler = k; Venner(); } else KREV(false, "fant ikke folk.txt. Kjør fra prosjektroten");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

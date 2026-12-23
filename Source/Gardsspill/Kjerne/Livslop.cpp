@@ -87,20 +87,20 @@ const familie::Voksen* NyInnflytter(const familie::Folkeliste& alle, const famil
 	const familie::Voksen* v = familie::NyInnflytter(l, slump); return v ? v : familie::NyInnflytter(alle, slump); // går navnene tomme, får noen et navn som har vært her før
 }
 
-// ------------------------------------------------ lagring. Tomme navn skrives som en strek
+// ------------------------------------------------ lagring. Tomme navn skrives som en strek, og mellomrom i navn som _
 void Skriv(std::ostream& o, const Liv& l) { o << l.sult << ' ' << l.kulde << ' ' << l.skropelig << ' '; }
 bool Les(std::istream& i, Liv& ut) { Liv l; i >> l.sult >> l.kulde >> l.skropelig; if (!i || l.sult < 0 || l.kulde < 0 || l.skropelig < 0) return false; ut = l; return true; }
 
 void Skriv(std::ostream& o, const Grav& g)
 {
-	const auto ord = [](const std::string& s) { return s.empty() ? std::string("-") : s; }; const familie::Person& p = g.hvem;
+	const auto ord = [](std::string s) { std::replace(s.begin(), s.end(), ' ', '_'); return s.empty() ? std::string("-") : s; }; const familie::Person& p = g.hvem;
 	o << p.id << ' ' << ord(p.navn) << ' ' << ord(p.figur) << ' ' << p.kvinne << ' ' << p.gammel << ' ' << p.barn << ' ' << p.alder << ' ' << p.partner << ' ' << p.mor << ' ' << p.far << ' ' << int(g.av) << ' ' << g.dag << ' ' << g.aar << ' ' << g.x << ' ' << g.y << ' ';
 	o << g.historie.size() << ' '; for (const auto& m : g.historie) o << int(m.slag) << ' ' << m.dag << ' ' << m.tall << ' ' << ord(m.navn) << ' ';
 }
 
 bool Les(std::istream& i, Grav& ut)
 {
-	Grav g; familie::Person& p = g.hvem; int av = 0, n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); };
+	Grav g; familie::Person& p = g.hvem; int av = 0, n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); std::replace(s.begin(), s.end(), '_', ' '); };
 	i >> p.id; ord(p.navn); ord(p.figur); i >> p.kvinne >> p.gammel >> p.barn >> p.alder >> p.partner >> p.mor >> p.far >> av >> g.dag >> g.aar >> g.x >> g.y >> n;
 	if (!i || av < 0 || av >= int(Dodsfall::Antall) || n < 0 || n > person::MINNER) return false;
 	g.av = Dodsfall(av);

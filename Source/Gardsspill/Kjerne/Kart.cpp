@@ -431,21 +431,48 @@ struct Feltlager : Grunnlag
 		std::vector<Punkt> ring; for (int cy = -1; cy <= start.H / CH; ++cy) for (int cx = -1; cx <= start.B / CB; ++cx) { Sted s; if (Celle(cx, cy, s) && Ut(s.x, s.y) >= 26) ring.push_back({cx, cy}); }
 		if (!ring.empty()) lund = ring[size_t(Terning(0, 0, 207, int(ring.size())))];
 	}
+	// De fire som er mest forskjellige fra start, har hvert sitt sikre strøk, hvert i sin himmelretning: snøen 5 til 7 felt i nord, og de andre 11 til 15 felt ute
+	bool Hjemsted(int cx, int cy, Sted& s, bool fjernt) const
+	{
+		constexpr Biom B4[4] = {Biom::Tundra, Biom::Kjempe, Biom::Kloft, Biom::Aske}; constexpr int R4[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}; const int vend = Terning(1, 1, 215, 2) ? 1 : -1;
+		for (int i = 0; i < 4; ++i)
+		{
+			const int ut = (i ? 11 : 5) + Terning(i, 2, 216, i ? 5 : 3), skjevt = Terning(i, 3, 217, 9) - 4, dx = R4[i][0] * vend, dy = R4[i][1]; // ut og skjevt er felt
+			const int a = (cx * CB - (dx * ut + (dx ? 0 : skjevt) + 1) * FELTB) / CB, b = (cy * CH - (dy * ut + (dy ? 0 : skjevt) + 1) * FELTH) / CH;
+			if (a * a + b * b <= 3 + Terning(cx, cy, 218, 3)) { if (i && !fjernt) return false; s.biom = int(B4[i]); return true; }
+		}
+		return false;
+	}
+	// Klimaet er jevn støy i store strøk, 0 til 1023. s er størrelsen på strøkene i celler, og en celle er 72 x 51 ruter
+	int Klima(int cx, int cy, int s, uint32_t lag) const { return std::clamp((EnStoy(cx * 16, cy * 16, s * 16, lag) * 3 + EnStoy(cx * 16, cy * 16, s * 5, lag + 50) * 2) / 5, 0, 1023); }
 	bool Celle(int cx, int cy, Sted& s) const
 	{
 		s.x = cx * CB + CB / 6 + Terning(cx, cy, 200, CB * 2 / 3); s.y = cy * CH + CH / 6 + Terning(cx, cy, 201, CH * 2 / 3); if (Ut(s.x, s.y) < 20) return false;
 		// hvor mange felt utenfor start stedet er, ganger 100. Nye biomer kommer etter hvert som man går utover
 		const int langt = std::max(std::max({0, -s.x, s.x - start.B}) * 100 / FELTB, std::max({0, -s.y, s.y - start.H}) * 100 / FELTH);
 		if (cx == lund.x && cy == lund.y) { s.biom = int(Biom::Blomst); return true; }
-		const int hav = EnStoy(cx * 16, cy * 16, 36, 210), frost = EnStoy(cx * 16, cy * 16, 44, 211); // jevn støy, så hav og snø samler seg i større strøk
-		const int ild = EnStoy(cx * 16, cy * 16, 40, 214); // aske der den er høy og kjempetrær der den er lav
-		if (langt >= 1000 && ild > std::max(655, 780 - (langt - 1000) / 4)) { s.biom = int(Biom::Aske); return true; }
-		if (langt >= 800 && ild < std::min(365, 240 + (langt - 800) / 4)) { s.biom = int(Biom::Kjempe); return true; }
-		if (langt >= 400 && frost > std::max(570, 660 - (langt - 400) / 4)) { s.biom = int(Biom::Tundra); return true; }
-		if (langt >= 600 && frost < std::min(380, 280 + (langt - 600) / 4)) { s.biom = int(Biom::Kloft); return true; } // varmt og tørt, langt fra snøen
-		if (langt >= 280 && hav > 610) { s.biom = int(Biom::Kyst); return true; }
-		const int n = Terning(cx, cy, 202, langt >= 180 ? 108 : 82);
-		s.biom = int(n < 22 ? Biom::Skog : n < 42 ? Biom::Eng : n < 60 ? Biom::Fjell : n < 74 ? Biom::Myr : n < 82 ? Biom::Blomst : Biom::Lauvskog); return true;
+		if (langt >= 400 && langt < 2200 && Hjemsted(cx, cy, s, langt >= 1000)) return true;
+		// Kaldere nordover og varmere sørover, i belter på 80 celler, så det aldri blir det samme for alltid
+		const int belte = ((cy + 40) % 160 + 160) % 160, varme = Klima(cx, cy, 13, 240) + (belte < 80 ? belte - 40 : 120 - belte) * 5, vaatt = Klima(cx, cy, 10, 242), hoyt = Klima(cx, cy, 7, 244), n = Terning(cx, cy, 202, 100);
+		const auto sett = [&](Biom b, int fra) { if (langt < fra) return false; s.biom = int(b); return true; };
+		if (Klima(cx, cy, 5, 246) > 690 && sett(Biom::Kyst, 280)) return true;
+		if (hoyt > 500 && Klima(cx, cy, 5, 248) > 725 && sett(Biom::Aske, 1000)) return true; // vulkanene står i høylandet, og er sjeldne
+		if (hoyt > 665 && n < 72) { s.biom = int(varme < 400 && n < 25 && langt >= 400 ? Biom::Tundra : Biom::Fjell); return true; }
+		if (varme < 385 && n < 82 && sett(Biom::Tundra, 400)) return true;
+		if (varme > 560 && vaatt < 455 && n < 82 && sett(Biom::Kloft, 600)) return true;
+		if (varme > 440 && vaatt > 630 && n < 75 && sett(Biom::Kjempe, 800)) return true;
+		const int m = Terning(cx, cy, 219, 100); // resten er temperert, og fuktigheten avgjør hva det er mest av
+		if (langt < 180) s.biom = int(m < 27 ? Biom::Skog : m < 51 ? Biom::Eng : m < 73 ? Biom::Fjell : m < 90 ? Biom::Myr : Biom::Blomst);
+		else if (vaatt > 560) s.biom = int(m < 34 ? Biom::Myr : m < 68 ? Biom::Skog : m < 90 ? Biom::Lauvskog : Biom::Eng);
+		else if (vaatt < 460) s.biom = int(m < 45 ? Biom::Eng : m < 60 ? Biom::Blomst : m < 80 ? Biom::Lauvskog : m < 90 ? Biom::Skog : Biom::Fjell);
+		else s.biom = int(m < 30 ? Biom::Skog : m < 55 ? Biom::Lauvskog : m < 75 ? Biom::Eng : m < 85 ? Biom::Myr : m < 93 ? Biom::Blomst : Biom::Fjell);
+		return true;
+	}
+	// Samme biom er ikke likt overalt: noen strøk er tette og andre glisne, og noen er fulle av stein. Like ved start er det som før
+	void Egenart(int x, int y, int& pb, int& pt) const
+	{
+		const int m = std::clamp(Ut(x, y) - 40, 0, 160); if (!m) return;
+		pt += pt * (EnStoy(x, y, 230, 250) - 512) / 512 * m / 260; pb += pb * std::min(60, EnStoy(x, y, 170, 251) - 512) / 512 * m / 200; // blir det mer stein i fjellet enn dette, stenger den folk inne
 	}
 	void Avstander(int x, int y, int d[ALLE_BIOMER]) const
 	{
@@ -527,7 +554,7 @@ struct Feltlager : Grunnlag
 			if (best == int(Biom::Kyst) && Havet(d, u, v)) { vann[r] = 1; vad[r] = 0; }
 			else if (!vann[r] && !vad[r]) { if (Elven(u, v)) (Grunt(u, v) ? vad : vann)[r] = 1; else vann[r] = Pytt(u, v, w[int(Biom::Myr)]); }
 			{ // og hva som vokser her
-				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); const int lykke = Terning(u, v, 204, 10000);
+				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); const int lykke = Terning(u, v, 204, 10000);
 				if (vann[r] || vad[r]) continue;
 				if (lykke < pb) bergher[r] = Ut(u, v) > 3; else if (lykke < pb + pt) treher[r] = 1;
 			}
