@@ -113,7 +113,7 @@ static void Avreise()
 static void Lagring()
 {
 	static const char* TRE = "GARD3 12 8 17700 8 590468588 0 2 20 2 0 0 0 0 40 40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 1 8 6 4 1 1 0 0 0 0 0 0 0 0 7 0 2 4 1 1 3 2 18 0 0 0 0 0 0 0 7 0 3 7 7 0 4 3 0 0 0 0 0 0 0 0 7 15 2 Ned 4 6 2 6 2 0 5 0 5 5 0 -1 0 -1 0 5 17605 0 5 0 3 30 -1 0 0 0 0 0 -1 100 100 100 100 150 100 100 7534 0 0 0 0 Bo 5 6 2 6 2 0 5 0 4 5 0 -1 0 -1 0 5 17609 0 5 0 3 30 -1 0 0 0 0 0 -1 100 160 100 100 100 100 100 7534 0 0 0 0 SLUTT"; // laget av koden slik den var før familiene, midt på en vinternatt
-	Bygd g; KREV(g.Last(TRE), "lagring: GARD3 skal kunne lastes"); KREV(g.folk.size() == 2 && g.folk[0].navn == "Ned" && g.folk[0].figur == "ned" && g.folk[1].figur == "bo" && g.folk[0].partner == -1 && !g.folk[0].barn && g.folk[0].alder > familie::VOKSEN_ALDER && g.folk[0].sultet == 7534 && g.Tid() == Aarstid::Vinter && g.maalnr == 0, "lagring: den gamle bygda ble endret"); for (int i = 0; i < DOGN; ++i) g.Tikk();
+	Bygd g; KREV(g.Last(TRE), "lagring: GARD3 skal kunne lastes"); KREV(g.folk.size() == 2 && g.folk[0].navn == "Ned" && g.folk[0].figur == "ned" && g.folk[1].figur == "bo" && g.folk[0].partner == -1 && !g.folk[0].barn && g.folk[0].alder > familie::VOKSEN_ALDER && g.folk[0].sultet == 3 * 7534 && g.Tid() == Aarstid::Vinter && g.maalnr == 0, "lagring: den gamle bygda ble endret"); for (int i = 0; i < DOGN; ++i) g.Tikk();
 	Bygd a = Grend(3, 4); a.maalnr = 5; Gift(a, a.folk[0].id, a.folk[1].id); Bygd k; KREV(k.Last(a.Lagre()) && k.maalnr == 5 && k.Lagre() == a.Lagre(), "lagring: målet skal være med");
 	int medBarn = 0;
 	for (int d = 1; d < 2 * AAR; ++d) for (int t : {0, 333, 1111, NATT + 100})
@@ -130,7 +130,7 @@ static void Lagring()
 static void Aar(uint32_t fro, int aar, bool knapp)
 {
 	uint32_t r = fro * 7331u + 11; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; const std::string hvor = (knapp ? "knapp bygd " : "bygd ") + std::to_string(fro);
-	Bygd g = Grend(2 + slump(6), 4); { const std::string s = g.Lagre(); size_t p = 0; for (int i = 0; i < 5; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
+	Bygd g = Grend(2 + slump(6), 4); { const std::string s = g.Lagre(); size_t p = 0; for (int i = 0; i < 8; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
 	for (int i = 0; i < 6; ++i) g.NyTing(Slag::Berg, 25 + i, 9); const int l = Lager(g); Vitne v; v.Se(g, hvor); int lagret = 0;
 	for (int d = 1; d <= aar * AAR; ++d)
 	{

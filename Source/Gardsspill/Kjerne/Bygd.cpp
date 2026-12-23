@@ -989,8 +989,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // ------------------------------------------------ lagring
 // Nye felter tas med fra versjonen de kom i, så gamle lagringer fortsatt kan leses. Versjon 3: årstider, sult og kulde.
 // Versjon 4: familier og mål. Versjon 5: biomer og vadesteder, som ett tall per rute.
-// Versjon 6: avbrutte fiskekast
-static const int VERSJON = 6;
+// Versjon 6: avbrutte fiskekast. Versjon 7: hvor lange dagen, dagslyset og årstiden var, så klokka kan regnes om når tallene endres
+static const int VERSJON = 7;
 template <class A> static void Alt(A& a, Ting& t, int versjon) { int s = int(t.slag), b = int(t.blir); a(t.id); a(s); a(t.x); a(t.y); a(t.b); a(t.h); for (int& v : t.varer) a(v); a(t.mengde); a(t.arbeid); a(t.saadd); a(t.vaat); a(b); if (versjon >= 3) a(t.varme); t.slag = Slag(s); t.blir = Slag(b); }
 template <class A> static void Alt(A& a, Folk& f, int versjon)
 {
@@ -1006,7 +1006,7 @@ template <class A> static void Alt(A& a, Folk& f, int versjon)
 std::string Bygd::Lagre() const
 {
 	std::ostringstream o; auto a = [&](auto& v) { o << v << ' '; };
-	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ';
+	o << "GARD" << VERSJON << ' ' << B << ' ' << H << ' ' << DOGN << ' ' << NATT << ' ' << AARSDAGER << ' ' << tikk << ' ' << nesteId << ' ' << rng << ' ' << nullDag << ' ' << sistKom << ' ' << maalnr << ' ';
 	for (int v = 0; v < VARER; ++v) o << laget[v] << ' ' << brukt[v] << ' ';
 	for (uint8_t v : vann) o << int(v) << ' ';
 	for (size_t r = 0; r < biom.size(); ++r) o << biom[r] + BIOMER * vad[r] << ' ';
@@ -1020,27 +1020,38 @@ bool Bygd::Last(const std::string& s)
 {
 	std::istringstream i(s); auto a = [&](auto& v) { i >> v; }; Bygd n; std::string m; size_t k = 0;
 	i >> m >> n.B >> n.H; const int versjon = m.size() == 5 && m.compare(0, 4, "GARD") == 0 ? m[4] - '0' : 0; if (versjon < 2 || versjon > VERSJON || !i || n.B < 1 || n.H < 1 || n.B > 512 || n.H > 512) return false;
-	i >> n.tikk >> n.nesteId >> n.rng; if (!i || n.tikk < 0) return false;
+	int dogn = 1800, natt = 1400, aarsdager = 3; if (versjon >= 7) i >> dogn >> natt >> aarsdager; // slik var dagen til og med versjon 6
+	i >> n.tikk >> n.nesteId >> n.rng; if (!i || n.tikk < 0 || dogn < 2 || natt < 1 || natt >= dogn || aarsdager < 1 || aarsdager > 1000) return false;
+	// samme dag og samme tid på dagen som før, også når dagen har fått en annen lengde
+	const int lagret = n.tikk, tid = lagret % dogn; const auto om = [](int v, int til, int fra) { return int(std::clamp<int64_t>(int64_t(v) * til / fra, INT32_MIN / 2, INT32_MAX / 2)); };
+	if (lagret / dogn >= INT32_MAX / 2 / DOGN) return false;
+	n.tikk = lagret / dogn * DOGN + (tid < natt ? om(tid, NATT, natt) : NATT + om(tid - natt, DOGN - NATT, dogn - natt));
 	// gamle bygder kjente ingen vinter: året begynner om våren den dagen de lastes
 	if (versjon >= 3) i >> n.nullDag >> n.sistKom; else n.nullDag = n.Dag() - 1;
 	if (versjon >= 4) i >> n.maalnr;
 	if (n.maalnr < 0 || n.nullDag < 0 || n.nullDag >= n.Dag()) return false;
+	// samme år og årstid når årstidene har fått en annen lengde
+	const int gaatt = n.Dag() - 1 - n.nullDag, flytt = om(gaatt, AARSDAGER, aarsdager) - gaatt; if (n.Dag() + flytt >= INT32_MAX / 2 / DOGN) return false;
+	n.tikk += flytt * DOGN; n.sistKom += flytt; const auto klokke = [&](int v) { return om(v - lagret, 1, 1) + n.tikk; };
 	for (int v = 0; v < VARER; ++v) i >> n.laget[v] >> n.brukt[v];
 	const auto inne = [&](int r) { return r >= 0 && r < n.B * n.H; }; const auto vare = [](int v) { return v >= -1 && v < VARER; };
 	n.vann.resize(size_t(n.B) * n.H); for (uint8_t& v : n.vann) { int q = 0; i >> q; v = uint8_t(q); }
 	n.biom.assign(n.vann.size(), 0); n.vad.assign(n.vann.size(), 0); // gamle bygder ligger i ren skog
 	if (versjon >= 5) for (size_t r = 0; r < n.biom.size(); ++r) { int q = -1; i >> q; if (q < 0 || q >= 2 * BIOMER) return false; n.biom[r] = uint8_t(q % BIOMER); n.vad[r] = uint8_t(q / BIOMER); }
 	i >> k; if (!i || k > 100000) return false;
-	while (k--) { Ting t; Alt(a, t, versjon); if (!i || t.x < 0 || t.y < 0 || t.b < 1 || t.h < 1 || t.x + t.b > n.B || t.y + t.h > n.H || int(t.slag) < 0 || int(t.slag) > int(Slag::Baal)) return false; n.ting[t.id] = t; }
+	while (k--) { Ting t; Alt(a, t, versjon); if (!i || t.x < 0 || t.y < 0 || t.b < 1 || t.h < 1 || t.x + t.b > n.B || t.y + t.h > n.H || int(t.slag) < 0 || int(t.slag) > int(Slag::Baal)) return false;
+		if (t.slag == Slag::Spire) t.mengde = om(t.mengde, DOGN, dogn); else if (t.slag == Slag::Aaker && versjon < 7) t.mengde = om(t.mengde, Moden(), 2400);
+		t.varme = om(t.varme, DOGN - NATT, dogn - natt); n.ting[t.id] = t; }
 	i >> k; if (!i || k > 1000) return false;
 	while (k--)
 	{
 		Folk f; i >> f.navn; Alt(a, f, versjon); size_t q = 0; i >> q; if (!i || q > 100000) return false;
 		while (q--) { int r = 0; i >> r; if (!inne(r)) return false; f.bane.push_back(r); }
 		i >> q; if (!i || q > 100000) return false;
-		while (q--) { int x = 0, y = 0; i >> x >> y; f.unngaa[x] = y; }
+		while (q--) { int x = 0, y = 0; i >> x >> y; f.unngaa[x] = klokke(y); }
 		if (versjon >= 4) { i >> q; if (!i || q > 1000) return false; while (q--) { int x = 0, y = 0, z = 0; i >> x >> y >> z; f.kjent[x] = {y, z}; } } else Utseende(f);
 		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || !vare(f.plan.vare) || int(f.jobb) < 0 || f.jobb >= Jobb::Antall || int(f.plan.jobb) < 0 || f.plan.jobb >= Jobb::Antall || int(f.fritid) < 0 || f.fritid > Fritid::Egen || int(f.grunn) < 0 || f.grunn > Grunn::Innestengt || f.alder < 0 || f.kast < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0) return false;
+		f.neste = klokke(f.neste); if (versjon < 7) { f.sult = om(f.sult, 2, 1); f.sultet = om(f.sultet, tall::SULT_DRAR, 1800); f.frost = om(f.frost, tall::KALD_NATT, 200); } // like mett, og like nær å gi opp
 		n.folk.push_back(f);
 	}
 	i >> m; if (!i || m != "SLUTT") return false;
