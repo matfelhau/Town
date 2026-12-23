@@ -8,12 +8,13 @@ using namespace katalog; using person::Person;
 static_assert(VOKSEN == familie::VOKSEN_ALDER && GAMMEL == familie::ALDER_GAMMEL);
 
 // Det som er felles for et sted. Alt kommer fra frøet, så det trenger ikke lagres
-struct Preg { const Opphav *vanlig, *ogsaa; const Navn* navn; person::Akse akse; int side; Fag fag; int del, utgave; };
+struct Preg { const Opphav *vanlig, *ogsaa; const Navn* navn; person::Akse akse; int side; Fag fag; int del, utgave, farge, stil; };
 static Preg Preget(const Katalog& k, const Hjem& h)
 {
 	static const Fag KJENT[ALLE_BIOMER][3] = {{Fag::Hogg, Fag::Jakt, Fag::Skogvokt}, {Fag::Dyrk, Fag::Gjet, Fag::Sank}, {Fag::Gruve, Fag::Smi, Fag::Gjet}, {Fag::Fiske, Fag::Sank, Fag::Bygg}, {Fag::Skogvokt, Fag::Sank, Fag::Bygg}, {Fag::Fiske, Fag::Utforsk, Fag::Baer}, {Fag::Jakt, Fag::Gjet, Fag::Fiske}, {Fag::Sank, Fag::Kokk, Fag::Dyrk}, {Fag::Gruve, Fag::Smi, Fag::Vakt}, {Fag::Smi, Fag::Gruve, Fag::Utforsk}, {Fag::Hogg, Fag::Bygg, Fag::Utforsk}};
 	Terning t{Bland(h.fro, 0x53544544u)}; Preg p; const int a = t.Kast(int(k.opphav.size())); p.vanlig = &k.opphav[size_t(a)]; p.ogsaa = &k.opphav[size_t(a + 1) % k.opphav.size()]; p.navn = &t.Av(k.navn);
-	p.akse = person::Akse(t.Kast(person::AKSER)); p.side = t.Prosent(50) ? 1 : -1; p.fag = KJENT[int(h.biom)][t.Kast(3)]; p.del = t.Kast(utseende::ANSIKT); p.utgave = t.Kast(int(k.ansikt[p.del].size())); return p;
+	p.akse = person::Akse(t.Kast(person::AKSER)); p.side = t.Prosent(50) ? 1 : -1; p.fag = KJENT[int(h.biom)][t.Kast(3)]; p.del = t.Kast(utseende::ANSIKT); p.utgave = t.Kast(int(k.ansikt[p.del].size())); p.farge = t.Av(k.farger).farge;
+	std::vector<int> l; for (size_t i = 0; i < k.stiler.size(); ++i) if (!k.stiler[i].bare) l.push_back(int(i)); p.stil = t.Av(l); return p;
 }
 
 static bool Tatt(const Navneliste& l, const std::string& n) { return std::find(l.begin(), l.end(), n) != l.end(); }
@@ -28,10 +29,10 @@ static std::string Navnet(const Katalog& k, const Navn& skikk, bool kvinne, uint
 }
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt) { return Navnet(k, *Preget(k, hjem).navn, kvinne, Bland(hjem.fro, kvinne), Terning{fro}.Neste() % 40, tatt); }
 
-std::string Stilen(const Katalog& k, const Person& p, Biom biom, uint32_t fro)
+std::string Stilen(const Katalog& k, const Person& p, Biom biom, uint32_t fro, int bystil)
 {
 	std::vector<int> v; int sum = 0;
-	for (const Stil& s : k.stiler) { int n = 4; for (Biom b : s.biom) n += b == biom ? 5 : 0; for (const Trekk& t : s.trekk) n += p.trekk[int(t.akse)] * t.side * 4; v.push_back(std::max(1, n)); sum += v.back(); }
+	for (const Stil& s : k.stiler) { if (s.bare) { v.push_back(std::find(s.biom.begin(), s.biom.end(), biom) != s.biom.end() ? 16 : 0); sum += v.back(); continue; } int n = int(v.size()) == bystil ? 12 : 4; for (Biom b : s.biom) n += b == biom ? 5 : 0; for (const Trekk& t : s.trekk) n += p.trekk[int(t.akse)] * t.side * 4; v.push_back(std::max(1, n)); sum += v.back(); }
 	int n = Terning{fro}.Kast(sum); size_t i = 0; while (n >= v[i]) n -= v[i++]; return k.stiler[i].navn;
 }
 
@@ -61,12 +62,13 @@ std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool
 	Med("saer", [&](const Tekst& t) { for (const Trekk& x : t.trekk) if (p.trekk[int(x.akse)] != x.side) return false; return true; }); return ut;
 }
 
-static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5)); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), m.Barn(), m.utseende.fro); return m; }
+static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5), s.stil); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), m.Barn(), m.utseende.fro); return m; }
 
 static Menneske Ny(const Katalog& k, uint32_t fro, const Hjem& hjem, int alder, bool kvinne, const std::string& navn)
 {
 	const Preg s = Preget(k, hjem); Menneske m; m.hjem = hjem; m.alder = std::max(0, alder); m.kvinne = kvinne; m.navn = navn; Terning t{Bland(fro, 3)};
 	const int v = t.Kast(100); m.utseende = utseende::Fremmed(k, Bland(fro, 4), v < 65 ? s.vanlig : v < 85 ? s.ogsaa : &t.Av(k.opphav)); if (t.Prosent(45)) m.utseende.g.ansikt[s.del][0] = s.utgave; // mange i samme by har samme nese eller øyne
+	if (t.Prosent(30)) { m.utseende.farge = s.farge; m.utseende.farge2 = t.Av(k.Farge(s.farge).til); } // stedets egen farge
 	m.person = Personlighet(navn, fro, s); return Fullfor(k, m, s, fro);
 }
 static bool Kjonn(uint32_t fro) { return Terning{Bland(fro, 1)}.Prosent(50); }
@@ -82,6 +84,7 @@ static Menneske Barnet(const Katalog& k, const Menneske& mor, const Menneske& fa
 {
 	const Preg s = Preget(k, mor.hjem); Menneske m; m.hjem = mor.hjem; m.alder = alder; m.kvinne = Kjonn(fro); m.navn = LedigNavn(k, m.kvinne, m.hjem, Bland(fro, 2), tatt);
 	m.utseende = utseende::NyttBarn(k, mor.utseende, far.utseende, Bland(fro, 4)); m.person = person::NyttBarn(mor.person, far.person, m.navn, Bland(fro, 8)); const Person arv = m.person; m = Fullfor(k, m, s, fro);
+	if (Terning t{Bland(fro, 9)}; alder >= 4 && t.Prosent(50)) Likne(k, m, t.Prosent(50) ? mor : far, Bland(fro, 10));
 	if (m.Barn()) for (int f = 0; f < person::FAG; ++f) { m.person.ferdighet[f] = arv.ferdighet[f]; m.person.topp[f] = arv.topp[f]; } // litt av det foreldrene kan, som for alle barn i bygda
 	return m;
 }
@@ -119,5 +122,11 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall)
 	return ut;
 }
 
-utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter) { return {m.kvinne, m.Barn(), m.Gammel(), m.Barn() ? 0 : int(jobb), vinter}; }
+utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle, int merke) { return {m.kvinne, m.Barn(), m.Gammel(), m.Barn() ? 0 : int(jobb), vinter, rolle, merke}; }
+int Merke(const Katalog& k, const Hjem& hjem) { return Preget(k, hjem).farge; }
+void Likne(const Katalog& k, Menneske& barn, const Menneske& forbilde, uint32_t fro)
+{
+	Terning t{fro}; utseende::Utseende& u = barn.utseende; const utseende::Utseende& v = forbilde.utseende; u.stil = v.stil;
+	if (t.Prosent(70)) { u.farge = v.farge; u.farge2 = t.Prosent(60) ? v.farge2 : t.Av(k.Farge(v.farge).til); }
+}
 }

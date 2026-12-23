@@ -55,7 +55,7 @@ int Kropp(const Gener& g);                       // 0 til 100
 int Del(const Utseende& u, Ansikt a, const Katalog& k); // hvilken nese, og så videre
 
 // Klærne. Arbeidstøyet tas utenpå personens egne klær, og alle får varme klær når det er kaldt
-struct Kledning { bool kvinne = false, barn = false, gammel = false; int fag = 0; /* person::Fag, som Jobb */ bool vinter = false; };
+struct Kledning { bool kvinne = false, barn = false, gammel = false; int fag = 0; /* person::Fag, som Jobb */ bool vinter = false; std::string rolle; /* navn på en rolle i folk.txt, som doktor eller kriger. Går foran faget */ int merke = -1; /* Toy, fargen til bygda eller byen. -1: personens egen */ };
 drakt::Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q);
 
 // tekst spilleren ser

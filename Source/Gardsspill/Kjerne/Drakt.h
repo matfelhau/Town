@@ -35,6 +35,7 @@ struct Drakt
 	std::string bein = "bukse"; std::string sko = "sko"; // bukse, kne, kort eller lang. De to siste er skjørt
 	std::vector<Plagg> nede;                         // over beina: skjot, tunika, forklened og bord
 	bool kappe = false;                              // i fargen til arbeidstøyet
+	std::string rygg;                                // skjold, kogger, sekk eller staver, bak kroppen
 	std::vector<std::string> hals, pynt;             // skjerf og sjal, og småting helt ytterst
 	int farge[PLASSER] = {};                         // Toy. Brukes av Topp, Arm, Lag, Bunn, Sko, Hatt, Skjerf, Pynt og Ekstra
 	int hansker = -1;                                // Toy, eller -1 for bare hender
@@ -42,6 +43,8 @@ struct Drakt
 	bool operator==(const Drakt&) const = default;
 	std::string Nokkel() const;                      // lik tekst betyr likt bilde
 };
+
+bool LangtSkjegg(const std::string& skjegg);         // dekker halsen, så det ikke er plass til skjerf
 
 struct Bilde { int b = 0, h = 0, fotx = 0, foty = 0; std::vector<uint8_t> rgba; }; // foten er der personen står, målt fra hjørnet
 

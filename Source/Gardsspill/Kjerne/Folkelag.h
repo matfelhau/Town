@@ -45,7 +45,9 @@ Menneske Nyfodt(const Katalog& k, const Menneske& mor, const Menneske& far, uint
 // Teksten om hvem noen er. biom er HER for den som er født i bygda. Regnes ut når den trengs, så nye tekster i folk.txt også gjelder dem som finnes
 constexpr int HER = -1;
 std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro);
-std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro); // klesstilen følger personligheten og landskapet
+std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro, int bystil = -1); // klesstilen følger personligheten og landskapet. bystil er stilen som er vanligst på stedet
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt);
-utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter);
+utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle = "", int merke = -1); // rolle og merke er som i Kledning
+int Merke(const Katalog& k, const Hjem& hjem);   // Toy. Fargen til stedet, som mange der går i, og som krigerne bærer
+void Likne(const Katalog& k, Menneske& barn, const Menneske& forbilde, uint32_t fro); // barnet kler seg som en det ser opp til: samme stil, og oftest en av fargene
 }

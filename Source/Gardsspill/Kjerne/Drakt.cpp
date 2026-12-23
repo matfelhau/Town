@@ -10,10 +10,13 @@ static constexpr const char* ENDELSER[STILLINGER] = {"", "_b", "_m", "_1", "_2",
 
 Stilling FraEndelse(const std::string& e) { for (int i = 0; i < STILLINGER; ++i) if (e == ENDELSER[i]) return Stilling(i); return Stilling::Vanlig; }
 
+bool LangtSkjegg(const std::string& s) { return s == "stort" || s == "flettet" || s == "langt" || s == "to_fletter"; }
+static bool IHanden(const std::string& n) { return n == "kurv" || n == "dukke" || n == "bamse" || n == "tresverd" || n == "vindmolle" || n == "bok"; } // legges fra seg når armen er i bruk
+
 std::string Drakt::Nokkel() const
 {
 	std::ostringstream o; const char* S = ",";
-	o << kropp << hud << S << int(haar) << S << iris << S << leppe << S << bak << S << foran << S << skjegg << S << hatt << S << ansikt << S << oye << S << bryn << S << nese << S << munn << S << fregner << foflekk << smilehull << gammel << tenner << erme << venstre << S << hoyre << S << bein << S << sko << S << kappe << hansker << S << int(monster) << int(monsterBunn);
+	o << kropp << hud << S << int(haar) << S << iris << S << leppe << S << bak << S << foran << S << skjegg << S << hatt << S << ansikt << S << oye << S << bryn << S << nese << S << munn << S << fregner << foflekk << smilehull << gammel << tenner << erme << venstre << S << hoyre << S << bein << S << sko << S << kappe << rygg << S << hansker << S << int(monster) << int(monsterBunn);
 	for (const auto* l : {&liv, &nede}) { o << '/'; for (const Plagg& p : *l) o << p.navn << p.ekstra << S; }
 	for (const auto* l : {&hals, &pynt}) { o << '/'; for (const std::string& p : *l) o << p << S; }
 	for (int f : farge) o << S << f;
@@ -70,20 +73,21 @@ std::vector<Lager::Steg> Lager::Rekke(const Drakt& d, Stilling s) const
 			else r.push_back({p.navn + "_" + K, p.ekstra});
 		}
 	};
+	if (!d.rygg.empty()) Legg("rygg_" + d.rygg);
 	if (d.kappe) Legg("kappe_" + K, true);
 	if (!d.bak.empty()) Legg("bak_" + d.bak);
 	if (!sitt) Beina();
 	Legg("hals_" + K); Legg("liv_" + L); for (const Plagg& p : d.liv) Legg(p.navn + "_" + L, p.ekstra);
 	const std::string v = barn ? "ned" : d.venstre, h = barn ? "ned" : d.hoyre; const bool strak = s == Stilling::Frem || s == Stilling::Opp || s == Stilling::Skvett;
 	Legg(s == Stilling::Skvett ? "arm_" + K + "_skvett_" + E : "arm_" + K + "_" + v + "_v" + G + "_" + E); if (!strak) Legg("arm_" + K + "_" + h + "_h" + G + "_" + E);
-	const auto Nr = [](int n) { return "_" + std::to_string(n); }; const bool iSkjegg = d.skjegg == "kort" || d.skjegg == "stort" || d.skjegg == "flettet", dekt = iSkjegg || d.skjegg == "bart";
+	const auto Nr = [](int n) { return "_" + std::to_string(n); }; const bool iSkjegg = d.skjegg == "kort" || LangtSkjegg(d.skjegg), dekt = iSkjegg || d.skjegg == "bart" || d.skjegg == "hestesko";
 	Legg("ansikt_" + H + Nr(d.ansikt)); Legg("kinn_" + H); if (d.fregner) Legg("fregner"); if (d.gammel && !barn) Legg("rynker"); if (d.smilehull && !iSkjegg) Legg("smilehull"); if (d.foflekk && !iSkjegg) Legg("foflekk"); if (!d.skjegg.empty()) Legg("skjegg_" + d.skjegg);
 	Legg((dekt ? std::string("munn_s") : "munn_" + H + Nr(d.munn)) + (snakk ? "_snakk" : d.tenner && !barn ? "_tenner" : dekt ? "_smil" : ""));
 	Legg("nese_" + H + Nr(d.nese)); Legg("oye_" + H + Nr(d.oye) + (lukk ? "_lukket" : "_aapne")); Legg("bryn_" + H + Nr(d.bryn) + (d.gammel && !barn ? "_gammel" : ""));
 	const bool hijab = std::find(d.pynt.begin(), d.pynt.end(), "hijab") != d.pynt.end(); if (hijab) Legg("hijab"); else if (!d.foran.empty()) Legg("foran_" + d.foran);
 	if (!d.hatt.empty()) Legg("hatt_" + d.hatt);
 	for (const std::string& n : d.hals) Legg(n + "_" + K, n == "kappekrage");
-	for (const std::string& n : d.pynt) if (n != "hijab" && !(n == "kurv" && strak)) Legg(n);
+	for (const std::string& n : d.pynt) if (n != "hijab" && !(IHanden(n) && strak)) Legg(n);
 	if (strak) Legg("arm_" + K + (s == Stilling::Frem ? "_frem_" : "_opp_") + E);
 	if (sitt) Beina();
 	return r;

@@ -75,8 +75,15 @@ static void Start()
 	const auto f = Husstand(K, 5, {1, Biom::Eng}, 2, 0); const Menneske b = Nyfodt(K, f[0], f[1], 9, tatt); KREV(b.alder == 0 && b == Nyfodt(K, f[0], f[1], 9, tatt) && std::find(tatt.begin(), tatt.end(), b.navn) == tatt.end(), "nyfødt: feil"); Hel(b, "nyfødt");
 }
 
+// Landskapet og byen synes på klærne, og barna kler seg som noen de ser opp til
+static void Klesskikk()
+{
+	for (int b = 0; b < ALLE_BIOMER; ++b) { int egen = 0, farge = 0, merker[gard::drakt::TOYER] = {}; for (uint32_t i = 0; i < 600; ++i) { const Hjem h{i / 60 + 500, Biom(b)}; const Menneske m = Innbygger(K, h, int(i % 60), 30); const auto* s = K.FinnStil(m.utseende.stil); if (s->bare) { ++egen; KREV(std::find(s->biom.begin(), s->biom.end(), h.biom) != s->biom.end(), "drakt: fra feil landskap"); } const int merke = Merke(K, h); farge += m.utseende.farge == merke; ++merker[merke]; } KREV(egen > 90 && egen < 420, "drakt: feil antall i landskapet, " + std::to_string(egen)); KREV(farge > 150 && farge < 330, "by: feil antall i fargen til byen, " + std::to_string(farge)); KREV(std::count_if(merker, merker + gard::drakt::TOYER, [](int n) { return n > 0; }) >= 3, "by: alle byer har samme farge"); }
+	int stil = 0, farge = 0; for (uint32_t i = 0; i < 500; ++i) { Menneske barn = Lag(K, i, {i, Biom::Skog}, 6); const Menneske for_ = barn, voksen = Lag(K, i + 9000, {i + 1, Biom::Kyst}, 30); Likne(K, barn, voksen, i); stil += barn.utseende.stil == voksen.utseende.stil; farge += barn.utseende.farge == voksen.utseende.farge; KREV(barn.utseende.g == for_.utseende.g && barn.utseende.fro == for_.utseende.fro && barn.person == for_.person && barn.navn == for_.navn, "forbilde: bare klærne skal endres"); } KREV(stil == 500 && farge > 320 && farge < 440, "forbilde: ligner for lite eller for mye");
+}
+
 int main()
 {
 	std::ifstream f("Content/Bilder/folk.txt", std::ios::binary); if (!K.Les(std::string((std::istreambuf_iterator<char>(f)), {}))) { std::cout << "FEIL: " << K.feil << "\n"; return 1; }
-	Byer(); Familier(); Start(); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("FOLKELAG OK")) << "\n"; return feil != 0;
+	Byer(); Familier(); Start(); Klesskikk(); std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("FOLKELAG OK")) << "\n"; return feil != 0;
 }

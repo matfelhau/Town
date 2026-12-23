@@ -3,6 +3,7 @@
 #   vekt   hvor vanlig noe er, 1 til 9 (vanlig er 2)
 #   stil   hvilke stiler det hører til. Uten stil passer det til alle
 #   hvem   k kvinne, m mann, j jente, g gutt. Uten passer det alle
+#   gammel=1 på en frisyre: bare for gamle. skjort=1 på en ting: passer også til skjørt
 #   blikk  hvor mye det drar til seg blikket. Et antrekk får aldri mer enn 3 til sammen
 # Hvert valg trekkes for seg ut fra navnet på delen. Legger du til noe nytt, beholder de fleste derfor klærne sine.
 # Navnene på linjene kan stå i lagringer (stil og fast), så ikke gi dem nye navn.
@@ -14,6 +15,17 @@ stil lun biom=Tundra,Fjell,Kyst trekk=Selskap-,Flid-,Ute-
 stil fri biom=Blomst,Eng,Kjempe trekk=Selskap+,Laere+,Flid-
 stil enkel biom=Myr,Aske,Kloft trekk=Laere-,Flid+
 stil barsk biom=Fjell,Kjempe,Aske,Skog trekk=Mot+,Ute+
+# egne drakter fra hvert landskap. bare=1: bare folk derfra går slik
+stil havn biom=Kyst bare=1
+stil vidde biom=Tundra bare=1
+stil rodberg biom=Kloft bare=1
+stil hage biom=Blomst bare=1
+stil siv biom=Myr bare=1
+stil sot biom=Aske bare=1
+stil lovtak biom=Kjempe bare=1
+stil sete biom=Fjell bare=1
+stil naver biom=Skog,Lauvskog bare=1
+stil marked biom=Eng bare=1
 
 # ---------------------------------------------------------------- farger: til er det som kler fargen, og bunn er det man har på beina til den
 farge rod til=lin,marine,gul,graatre bunn=marine,bark,graatre,svart
@@ -89,6 +101,27 @@ frisyre herreafro hvem=m,g haar=afro/afro//snau krus=3-3
 frisyre herrelocs hvem=m haar=locs/locs/locs/locs krus=3-3
 frisyre herrerader hvem=m,g haar=/rader//rader krus=3-3
 
+frisyre langkrull hvem=k,j haar=langkrull/krull/langkrull/krull krus=2-3 vekt=3
+frisyre halvt_oppsatt hvem=k,j haar=halvt/skill/langt/skill krus=0-1
+frisyre langflette hvem=k,j haar=langflette/sving/langflette/sving krus=0-2
+frisyre smaafletter hvem=k,j haar=smaafletter/rader/smaafletter/rader krus=2-3
+frisyre lav_knute hvem=k haar=lavknute/gardin/lavknute/gardin krus=0-1
+frisyre sidehale hvem=k,j haar=/sidehale//sidehale krus=0-2
+frisyre gardin hvem=k haar=bob/gardin/bob/gardin krus=0-1
+frisyre kort_dame hvem=k haar=/underklipp//stramt krus=0-2 vekt=1 stil=barsk,fri
+frisyre fontene hvem=j haar=fontene/pannelugg//pannelugg krus=0-1
+frisyre luggfletter hvem=j haar=/luggfletter//luggfletter krus=0-1 vekt=3
+frisyre virvel hvem=g haar=/virvel//kort krus=0-1 vekt=3
+frisyre hanekam hvem=m,g haar=/hanekam//snau krus=0-3 vekt=1 stil=barsk,fri
+frisyre underklipp hvem=m,g haar=/underklipp//snau krus=0-2 stil=barsk,pen,fri
+frisyre midtskill hvem=m,g haar=/gardin//gardin krus=0-1
+frisyre langt_herre hvem=m haar=langt/gardin/langt/gardin krus=0-1 stil=barsk,lun,fri
+frisyre herrehale hvem=m haar=piskehale/bakover/piskehale/bakover krus=0-2 vekt=1
+frisyre herreflette hvem=m haar=langflette/bakover/langflette/bakover krus=0-1 vekt=1 stil=barsk,fri
+frisyre tynt hvem=m haar=/tynt//tynt krus=0-3 gammel=1 vekt=6
+frisyre krans hvem=m haar=/krans//krans krus=0-3 gammel=1 vekt=6
+frisyre gammel_knute hvem=k haar=lavknute/stramt/lavknute/stramt krus=0-3 gammel=1 vekt=4
+
 skjegg uten vekt=6
 skjegg stubb
 skjegg kort vekt=3
@@ -96,6 +129,10 @@ skjegg stort blikk=1 vekt=1 stil=barsk,gard,lun
 skjegg bart vekt=1 stil=pen,gard,fri
 skjegg fipp vekt=1 stil=pen,fri
 skjegg flettet blikk=1 vekt=1 stil=barsk
+skjegg kinnskjegg vekt=1 stil=pen,gard,havn
+skjegg langt blikk=1 vekt=1 stil=barsk,lun,sete,naver
+skjegg hestesko vekt=1 stil=barsk,enkel,rodberg
+skjegg to_fletter blikk=1 vekt=1 stil=barsk,vidde
 
 # ---------------------------------------------------------------- overdeler. Har krage, monster eller erme flere verdier, trekkes én av dem
 topp genser krage=ingen,v erme=l,k vekt=3
@@ -107,6 +144,11 @@ topp islender krage=ingen,hoyhals monster=islender blikk=2 stil=lun,barsk
 topp stripet monster=stripe blikk=1 erme=l,k stil=fri,enkel,lun
 topp prikket hvem=k,j monster=prikk blikk=1 erme=l,k stil=fri,pen
 topp barnestripe hvem=j,g monster=stripe blikk=1 vekt=4
+topp sjogenser krage=ingen,hoyhals monster=stripe,strikk blikk=1 stil=havn vekt=6
+topp viddegenser krage=hoyhals monster=islender,strikk blikk=1 stil=vidde,sete vekt=6
+topp lett_skjorte krage=v erme=k,l stil=rodberg,siv vekt=5
+topp blomstertopp krage=ingen,v monster=prikk,ingen blikk=1 erme=k,l stil=hage vekt=5
+topp skogsskjorte krage=skjorte monster=rute blikk=1 stil=lovtak,naver vekt=5
 
 # ---------------------------------------------------------------- nederst. kjole har samme stoff som overdelen, og bord er sjansen for en pyntekant i prosent
 under bukse bein=bukse vekt=4
@@ -126,12 +168,19 @@ over overall blikk=1 til=bukse farge=bla,laer hel=1 stil=gard,barsk
 over seler hvem=m,g til=bukse farge=laer stil=gard,enkel,pen
 over forkle hvem=k,j farge=lin,hvit blikk=1 stil=gard,enkel
 over spenner hvem=k til=skjort stil=gard,fri
+over strikkejakke hvem=k,m,j,g blikk=1 stil=lun,pen,havn,sete vekt=3
+over snoring hvem=k farge=lin,laer,vin,svart blikk=1 stil=pen,gard,marked,hage
+over barkvest farge=bark blikk=1 stil=lovtak vekt=7
+over naververst lag=vest farge=laer,gronn,bark blikk=1 stil=naver vekt=4
+over smekke lag=forkle farge=laer,svart blikk=1 stil=sot vekt=4
+over markedsvest lag=vest farge=vin,gront,sennep blikk=1 stil=marked vekt=3
 over lekeoverall lag=overall hvem=j,g til=bukse farge=bla,laer,rod hel=1 blikk=1 vekt=3
 
 sko laer farge=laer vekt=4
 sko bark farge=bark vekt=3
 sko svart farge=svart vekt=2
 sko rod farge=rod blikk=1 vekt=1 stil=fri,pen
+sko lys farge=graatre stil=rodberg,siv,hage
 
 # ---------------------------------------------------------------- småting. sjanse og gammel er prosent, for vanlige og for gamle
 ting blomst plass=pynt hvem=k,j sjanse=30 blikk=1 stil=fri,gard
@@ -148,6 +197,40 @@ ting filthatt plass=hatt lag=filt gruppe=hatt hvem=k,m sjanse=12 blikk=1 stil=ba
 ting lue plass=hatt lag=lue gruppe=hatt hvem=m sjanse=14 blikk=1 stil=lun,enkel
 ting haarbaand plass=hatt lag=baand gruppe=hatt hvem=k sjanse=14 blikk=1 stil=fri,barsk
 ting skaut plass=hatt lag=skaut gruppe=hatt hvem=k sjanse=12 gammel=30 blikk=1 stil=enkel,gard farge=hvit,lin,rod
+ting sikspens plass=hatt gruppe=hatt hvem=k,m,g sjanse=16 gammel=30 blikk=1 stil=pen,gard,enkel,havn farge=graatre,bark,marine,laer
+ting kronehatt plass=hatt gruppe=hatt hvem=m sjanse=8 blikk=1 stil=pen,marked farge=svart,bark,vin
+ting leke_dukke lag=dukke plass=pynt gruppe=leke hvem=j,g sjanse=9 blikk=1
+ting leke_bamse lag=bamse plass=pynt gruppe=leke hvem=j,g sjanse=11 blikk=1
+ting leke_sverd lag=tresverd plass=pynt gruppe=leke hvem=j,g sjanse=11 blikk=1
+ting leke_molle lag=vindmolle plass=pynt gruppe=leke hvem=j,g sjanse=9 blikk=1
+ting bjornelue plass=hatt gruppe=hatt hvem=j,g sjanse=8 blikk=1 farge=bark,laer,graatre,lin
+ting papirhatt plass=hatt gruppe=hatt hvem=j,g sjanse=7 blikk=1
+ting krans_barn plass=hatt lag=blomsterkrans gruppe=hatt hvem=j sjanse=10 blikk=1
+ting lapper plass=liv hvem=k,m,j,g sjanse=12 stil=enkel,gard,barsk
+ting broderi plass=liv gruppe=liv skjort=1 hvem=k,j sjanse=30 blikk=1 stil=fri,gard,marked,hage
+ting sjerp plass=liv gruppe=liv skjort=1 hvem=k,m sjanse=25 blikk=1 stil=fri,pen,rodberg
+ting perler plass=hals gruppe=hals hvem=k,j sjanse=15 blikk=1 stil=fri,pen,hage,rodberg
+ting krystall plass=hals gruppe=hals hvem=k,m sjanse=8 blikk=1 stil=pen,fri,sete
+ting slips plass=hals gruppe=hals hvem=m,g sjanse=22 blikk=1 stil=pen,marked
+ting oyelapp plass=pynt gruppe=ansikt hvem=k,m sjanse=2 gammel=4 blikk=1 stil=barsk,havn
+ting arr plass=pynt gruppe=ansikt hvem=k,m sjanse=7 gammel=12 stil=barsk,sot,vidde
+ting havn_lue lag=lue plass=hatt gruppe=hatt hvem=k,m,g sjanse=45 blikk=1 stil=havn farge=marine,rod,graatre
+ting havn_torkle lag=torkle plass=hals gruppe=hals hvem=k,m,j sjanse=40 blikk=1 stil=havn farge=rod,hvit
+ting vidde_lue lag=orelue plass=hatt gruppe=hatt sjanse=65 blikk=1 stil=vidde farge=bla,rod,marine
+ting vidde_pels lag=reinpels plass=hals gruppe=hals sjanse=60 blikk=1 stil=vidde
+ting rodberg_turban lag=turban plass=hatt gruppe=hatt hvem=k,m sjanse=50 blikk=1 stil=rodberg farge=lin,sennep,korall,hvit
+ting rodberg_poncho lag=poncho plass=hals gruppe=hals sjanse=55 blikk=1 stil=rodberg farge=korall,sennep,vin,oransje
+ting hage_krans lag=blomsterkrans plass=hatt gruppe=hatt hvem=k,j,g sjanse=55 blikk=1 stil=hage farge=rosa,hvit,gul,lilla
+ting hage_hatt lag=straa plass=hatt gruppe=hatt hvem=k,m sjanse=40 blikk=1 stil=hage farge=rosa,gul,lilla
+ting siv_hatt lag=sivhatt plass=hatt gruppe=hatt sjanse=65 blikk=1 stil=siv
+ting siv_sjerp lag=sjerp plass=liv gruppe=liv skjort=1 sjanse=45 stil=siv
+ting sot_skjerf lag=torkle plass=hals gruppe=hals sjanse=55 blikk=1 stil=sot farge=svart,graatre,oransje
+ting sot_hette lag=hette plass=hatt gruppe=hatt hvem=k,m sjanse=40 blikk=1 stil=sot farge=svart,graatre,bark
+ting lovtak_krans lag=bladkrans plass=hatt gruppe=hatt sjanse=60 blikk=1 stil=lovtak
+ting sete_lue lag=topplue plass=hatt gruppe=hatt sjanse=45 blikk=1 stil=sete farge=rod,marine,gront
+ting sete_sjal lag=sjal plass=hals gruppe=hals hvem=k,j sjanse=45 blikk=1 stil=sete
+ting naver_hatt lag=filt plass=hatt gruppe=hatt hvem=k,m sjanse=45 blikk=1 stil=naver farge=gronn,laer,bark
+ting marked_hatt lag=straa plass=hatt gruppe=hatt hvem=k,m sjanse=40 blikk=1 stil=marked farge=rod,bla,vin
 
 # ---------------------------------------------------------------- arbeidstøy, etter faget i Person.h. fast hatt brukes også om vinteren. selv er redskap i egne farger
 yrke Hogg hatt=lue hattfarge=rod over=seler farge=laer sko=stovel skofarge=bark hansker=laer
@@ -165,6 +248,36 @@ yrke Kokk hatt=kokk hattfarge=hvit over=forkle farge=hvit
 yrke Jakt hatt=pelslue hattfarge=bark fast=1 farge=gronn kappe=1 sko=stovel skofarge=bark hansker=laer
 yrke Vakt hatt=vakt hattfarge=svart fast=1 farge=rod kappe=1 sko=stovel skofarge=svart hansker=svart
 yrke Gjet hatt=straa hattfarge=bla farge=graatre kappe=1 sko=stovel skofarge=laer
+
+# ---------------------------------------------------------------- roller: tøy som ikke følger faget. Har en rolle flere linjer, trekkes én av dem for hver person
+#   farge=merke er fargen til bygda eller byen. lag er det som ligger under yttertøyet, og rygg er det som henger bak
+rolle doktor hatt=lerretslue hattfarge=hvit over=laeger farge=hvit pynt=veske sko=sko skofarge=svart
+rolle doktor hatt=briller hattfarge=messing over=laeger farge=hvit pynt=veske sko=sko skofarge=laer
+rolle laerer hvem=k over=strikkejakke farge=vin pynt=bok sko=sko skofarge=svart
+rolle laerer hvem=m hatt=sikspens hattfarge=graatre over=strikkejakke farge=bark hals=slips pynt=bok sko=sko skofarge=svart
+rolle skredder hatt=briller hattfarge=messing over=forkle farge=marine hals=maaleband pynt=saks
+rolle garver hatt=baand hattfarge=bark over=forkle farge=laer sko=stovel skofarge=bark hansker=bark
+rolle barber hatt=lerretslue hattfarge=rod over=forkle farge=hvit pynt=saks
+rolle bud hatt=sikspens hattfarge=marine over=vest farge=marine rygg=sekk sko=stovel skofarge=laer
+rolle handler hvem=m hatt=kronehatt hattfarge=vin over=vest farge=vin rygg=sekk sko=stovel skofarge=bark
+rolle handler hatt=turban hattfarge=lin over=vest farge=vin lag=sjerp rygg=sekk sko=stovel skofarge=bark
+rolle kriger vekt=3 hatt=nesehjelm hattfarge=merke fast=1 over=laerbrynje farge=laer rygg=skjold sko=stovel skofarge=bark hansker=laer
+rolle kriger hatt=laerlue hattfarge=laer fast=1 over=vaapenkjole farge=merke lag=ringbrynje rygg=skjold sko=stovel skofarge=svart hansker=laer
+rolle kriger hatt=nesehjelm hattfarge=svart fast=1 over=vaapenkjole farge=merke lag=ringbrynje sko=stovel skofarge=svart hansker=laer
+rolle kriger hatt=brynjehette hattfarge=merke fast=1 over=vaapenkjole farge=merke lag=ringbrynje rygg=skjold sko=stovel skofarge=svart hansker=svart
+rolle bueskytter hatt=hette hattfarge=merke fast=1 over=laerbrynje farge=laer rygg=kogger sko=stovel skofarge=laer hansker=laer
+rolle bueskytter hatt=baand hattfarge=merke over=vest farge=merke rygg=kogger sko=stovel skofarge=bark hansker=laer
+rolle roever hatt=laerlue hattfarge=bark fast=1 over=laerbrynje farge=bark hals=reinpels rygg=skjold sko=stovel skofarge=bark hansker=svart
+rolle roever hatt=nesehjelm hattfarge=svart fast=1 over=laerbrynje farge=svart pynt=krigsmaling sko=stovel skofarge=svart hansker=laer
+rolle roever hatt=hette hattfarge=svart fast=1 over=laerbrynje farge=laer pynt=krigsmaling rygg=skjold sko=stovel skofarge=bark
+rolle hovding hatt=vingehjelm hattfarge=merke fast=1 over=vaapenkjole farge=merke lag=ringbrynje kappe=1 pynt=sverdslire sko=stovel skofarge=svart hansker=laer
+rolle hovding hatt=pannering hattfarge=merke fast=1 over=laerbrynje farge=merke kappe=1 pynt=sverdslire sko=stovel skofarge=svart hansker=laer
+rolle sorg hvem=k,j topp=svart bunn=svart hals=sorgeslor halsfarge=svart sko=sko skofarge=svart
+rolle sorg hvem=m,g topp=svart bunn=svart hals=slips halsfarge=graatre sko=sko skofarge=svart
+rolle bryllup hvem=k hatt=blomsterkrans hattfarge=rosa topp=hvit bunn=hvit lag=broderi hals=perler halsfarge=hvit sko=sko skofarge=lin
+rolle bryllup hvem=m topp=hvit bunn=svart over=vest farge=svart hals=slips halsfarge=merke sko=sko skofarge=svart
+rolle fest hvem=k,j hatt=blomsterkrans hattfarge=gul lag=broderi
+rolle fest hvem=m,g hatt=bladkrans hals=slips halsfarge=rod
 
 # ---------------------------------------------------------------- navn. Hvert sted har én skikk som er vanligst
 navn natur kvinner=Hazel,Ivy,Wren,Clover,Poppy,Juniper,Fern,Olive,Willow,Daisy,Marigold,Rosa,Violet,Lily,Iris,Rowena,Sage,Maple,Linnea,Primrose,Laurel,Bryony,Heather,Flora,Aster,Briar,Meadow,Tansy,Posy,Robin,Dahlia,Myrtle,Autumn,Coral,Pearl,Opal,Ember,Skye,Isla,Brooke menn=Rowan,Ash,Basil,Reed,Birk,Storm,Forrest,Cliff,Heath,Glen,Jasper,Flint,Sorrel,Alder,Linden,Bramble,Hawk,Finch,Jay,Wolf,Dale,Wade,Clay,Cole,Oakley,Thorn,Moss,Hollis,Birch,Corin,Sylvan,Garnet,Lark,Aspen,Bay,Marsh,Ridge,Heron,Peregrine

@@ -30,7 +30,7 @@ struct Linje
 	bool Ja(const char* n) { return Antall(n, 0, 0, 1) != 0; }
 	std::vector<int> Tallene(const char* n, int til) { std::vector<int> ut; for (const std::string& s : Liste(n)) ut.push_back(Heltall(s, 0, til)); return ut; }
 	template <size_t N> int Blant(const std::string& s, const char* const (&l)[N]) { for (size_t i = 0; i < N; ++i) if (s == l[i]) return int(i); feil = "ukjent navn «" + s + "»"; return 0; }
-	int Farge(const char* n, int ellers) { return f.count(n) ? Blant(Ord(n), TOY) : ellers; }
+	int Farge(const char* n, int ellers) { if (!f.count(n)) return ellers; const std::string s = Ord(n); return s == "merke" ? MERKE : Blant(s, TOY); }
 	std::vector<int> Farger(const char* n) { std::vector<int> ut; for (const std::string& s : Liste(n)) ut.push_back(Blant(s, TOY)); return ut; }
 	std::vector<Biom> Biomer() { std::vector<Biom> ut; for (const std::string& s : Liste("biom")) ut.push_back(Biom(Blant(s, BIOM))); return ut; }
 	std::vector<Trekk> Trekkene() { std::vector<Trekk> ut; for (const std::string& s : Liste("trekk")) { if (s.size() < 2 || (s.back() != '+' && s.back() != '-')) { feil = "trekk må slutte på + eller -"; break; } ut.push_back({person::Akse(Blant(s.substr(0, s.size() - 1), AKSE)), s.back() == '+' ? 1 : -1}); } return ut; }
@@ -48,23 +48,30 @@ static Fast LesFast(Linje& l, const std::string& navn)
 	const auto a = l.Liste("armer"); if (a.size() == 2) { f.venstre = a[0]; f.hoyre = a[1]; } f.hatt = l.Ord("hatt"); f.hattfarge = l.Farge("hattfarge", 0); f.hals = l.Ord("hals"); f.halsfarge = l.Farge("halsfarge", 0); f.pynt = l.Liste("pynt"); f.topp = l.Farge("topp", UTEN); return f;
 }
 
+static Yrke LesYrke(Linje& l, const std::string& navn, unsigned hvem)
+{
+	Yrke v; const bool alle = !l.f.count("hvem"); l.Felles(v, navn); if (alle) v.hvem = hvem;
+	v.hatt = l.Ord("hatt"); v.over = l.Ord("over"); v.sko = l.Ord("sko"); v.selv = l.Ord("selv"); v.pynt = l.Ord("pynt"); v.hals = l.Ord("hals"); v.rygg = l.Ord("rygg"); v.lag = l.Liste("lag"); v.hattfarge = l.Farge("hattfarge", 0); v.farge = l.Farge("farge", 0); v.skofarge = l.Farge("skofarge", 0); v.halsfarge = l.Farge("halsfarge", UTEN); v.hansker = l.Farge("hansker", UTEN); v.topp = l.Farge("topp", UTEN); v.bunn = l.Farge("bunn", UTEN); v.fastHatt = l.Ja("fast"); v.kappe = l.Ja("kappe"); return v;
+}
+
 bool Katalog::Les(const std::string& tekst)
 {
 	*this = Katalog(); std::string galt; int nr = 0;
 	const std::map<std::string, std::function<void(Linje&, const std::string&)>> slag = {
-		{"stil", [&](Linje& l, const std::string& n) { stiler.push_back({n, l.Biomer(), l.Trekkene()}); }},
+		{"stil", [&](Linje& l, const std::string& n) { Stil v; v.navn = n; v.biom = l.Biomer(); v.trekk = l.Trekkene(); v.bare = l.Ja("bare"); stiler.push_back(v); }},
 		{"farge", [&](Linje& l, const std::string& n) { Fargevalg v; v.farge = l.Blant(n, TOY); v.til = l.Farger("til"); v.bunn = l.Farger("bunn"); if (v.til.empty() || v.bunn.empty()) galt = "til og bunn mangler"; farger.push_back(v); }},
 		{"opphav", [&](Linje& l, const std::string& n) { Opphav o; o.navn = n; o.hud = l.Tallene("hud", 100); o.haar = l.Tallene("haar", 3); o.oye = l.Tallene("oye", 5); o.krus = l.Tallene("krus", 3); o.fregner = l.Antall("fregner", 0, 0, 100); o.rod = l.Antall("rod", 0, 0, 100); if (o.hud.empty() || o.haar.empty() || o.oye.empty() || o.krus.empty()) galt = "hud, haar, oye eller krus mangler"; opphav.push_back(o); }},
 		{"ansikt", [&](Linje& l, const std::string& n) { static const char* DELER[] = {"form", "oye", "bryn", "nese", "munn"}; ansikt[l.Blant(n, DELER)] = l.Tallene("vekter", 9); }},
 		{"kropp", [&](Linje& l, const std::string& n) { const int til = l.Antall("til", 100, 0, 100); kropper.push_back({n, til, l.Bokstav("k", 'k'), l.Bokstav("m", 'm')}); }},
-		{"frisyre", [&](Linje& l, const std::string& n) { Frisyre v; l.Felles(v, n); v.haar = l.Haaret(); const auto k = Del(l.Ord("krus", "0-3"), '-'); if (k.size() == 2) { v.fra = l.Heltall(k[0], 0, 3); v.til = l.Heltall(k[1], 0, 3); } else galt = "krus skrives fra-til"; frisyrer.push_back(v); }},
+		{"frisyre", [&](Linje& l, const std::string& n) { Frisyre v; l.Felles(v, n); v.haar = l.Haaret(); const auto k = Del(l.Ord("krus", "0-3"), '-'); if (k.size() == 2) { v.fra = l.Heltall(k[0], 0, 3); v.til = l.Heltall(k[1], 0, 3); } else galt = "krus skrives fra-til"; v.gammel = l.Ja("gammel"); frisyrer.push_back(v); }},
 		{"skjegg", [&](Linje& l, const std::string& n) { Valg v; l.Felles(v, n); skjegg.push_back(v); }},
 		{"topp", [&](Linje& l, const std::string& n) { Topp v; l.Felles(v, n); if (auto k = l.Liste("krage"); !k.empty()) { for (auto& s : k) if (s == "ingen") s.clear(); v.krage = k; } if (const auto m = l.Liste("monster"); !m.empty()) { v.monster.clear(); for (const auto& s : m) v.monster.push_back(Monster(l.Blant(s, MONSTER))); } if (const auto e = l.Liste("erme"); !e.empty()) { v.erme.clear(); for (const auto& s : e) v.erme.push_back(s.empty() ? 'l' : s[0]); } topper.push_back(v); }},
 		{"under", [&](Linje& l, const std::string& n) { Under v; l.Felles(v, n); v.bein = l.Ord("bein", "bukse"); v.kjole = l.Ja("kjole"); v.tunika = l.Ja("tunika"); v.bord = l.Antall("bord", 0, 0, 100); under.push_back(v); }},
 		{"over", [&](Linje& l, const std::string& n) { Over v; l.Felles(v, n); v.lag = l.Ord("lag", n == "uten" ? "" : n); v.farge = l.Farger("farge"); const std::string til = l.Ord("til"); v.bukse = til == "bukse"; v.skjort = til == "skjort"; v.hel = l.Ja("hel"); over.push_back(v); }},
 		{"sko", [&](Linje& l, const std::string& n) { Sko v; l.Felles(v, n); v.farge = l.Farge("farge", 0); sko.push_back(v); }},
-		{"ting", [&](Linje& l, const std::string& n) { Ting v; l.Felles(v, n); v.lag = l.Ord("lag", n); v.plass = l.Ord("plass"); v.gruppe = l.Ord("gruppe", n); v.farge = l.Farger("farge"); v.sjanse = l.Antall("sjanse", 0, 0, 100); v.gammel = l.Antall("gammel", v.sjanse, 0, 100); if (v.plass != "pynt" && v.plass != "hals" && v.plass != "hatt" && v.plass != "liv") galt = "plass er pynt, hals, hatt eller liv"; ting.push_back(v); }},
-		{"yrke", [&](Linje& l, const std::string& n) { Yrke v; v.fag = Fag(l.Blant(n, FAGENE)); v.hvem = l.Hvem(); v.hatt = l.Ord("hatt"); v.over = l.Ord("over"); v.sko = l.Ord("sko"); v.selv = l.Ord("selv"); v.pynt = l.Ord("pynt"); v.hattfarge = l.Farge("hattfarge", 0); v.farge = l.Farge("farge", 0); v.skofarge = l.Farge("skofarge", 0); v.hansker = l.Farge("hansker", UTEN); v.fastHatt = l.Ja("fast"); v.kappe = l.Ja("kappe"); yrker.push_back(v); }},
+		{"ting", [&](Linje& l, const std::string& n) { Ting v; l.Felles(v, n); v.lag = l.Ord("lag", n); v.plass = l.Ord("plass"); v.gruppe = l.Ord("gruppe", n); v.farge = l.Farger("farge"); v.sjanse = l.Antall("sjanse", 0, 0, 100); v.gammel = l.Antall("gammel", v.sjanse, 0, 100); v.skjort = l.Ja("skjort"); if (v.plass != "pynt" && v.plass != "hals" && v.plass != "hatt" && v.plass != "liv") galt = "plass er pynt, hals, hatt eller liv"; ting.push_back(v); }},
+		{"yrke", [&](Linje& l, const std::string& n) { yrker.push_back(LesYrke(l, n, Kvinne | Mann)); yrker.back().fag = Fag(l.Blant(n, FAGENE)); }},
+		{"rolle", [&](Linje& l, const std::string& n) { roller.push_back(LesYrke(l, n, Kvinne | Mann)); }},
 		{"navn", [&](Linje& l, const std::string& n) { navn.push_back({n, l.Liste("kvinner"), l.Liste("menn")}); if (navn.back().kvinner.empty() || navn.back().menn.empty()) galt = "kvinner eller menn mangler"; }},
 		{"fast", [&](Linje& l, const std::string& n) { faste.push_back(LesFast(l, n)); }},
 		{"barnefigur", [&](Linje& l, const std::string& n) { barn.push_back(LesFast(l, n)); }},
@@ -84,14 +91,14 @@ bool Katalog::Les(const std::string& tekst)
 	// alle må kunne bli kledd, uansett stil
 	if (galt.empty()) nr = 0;
 	const auto Stiler = [&](const auto& l) { for (const auto& v : l) for (const std::string& x : v.stil) if (galt.empty() && !FinnStil(x)) galt = v.navn + ": ukjent stil «" + x + "»"; };
-	Stiler(frisyrer); Stiler(skjegg); Stiler(topper); Stiler(under); Stiler(over); Stiler(sko); Stiler(ting);
-	if (galt.empty() && (stiler.empty() || farger.empty() || opphav.empty() || kropper.empty() || kropper.back().til != 100 || navn.empty())) galt = "stil, farge, opphav, kropp eller navn mangler";
+	Stiler(frisyrer); Stiler(skjegg); Stiler(topper); Stiler(under); Stiler(over); Stiler(sko); Stiler(ting); Stiler(yrker); Stiler(roller);
+	if (galt.empty() && (stiler.empty() || stiler[0].bare || farger.empty() || opphav.empty() || kropper.empty() || kropper.back().til != 100 || navn.empty())) galt = "stil, farge, opphav, kropp eller navn mangler";
 	for (const auto& a : ansikt) if (galt.empty() && a.empty()) galt = "ansikt mangler";
 	for (const Stil& t : stiler) for (unsigned h : {Kvinne, Mann, Jente, Gutt})
 	{
 		const auto Finnes = [&](const auto& l, const char* hva) { if (galt.empty() && !Loddtrekk(l, 1, h, t.navn, [](const auto&) { return true; })) galt = std::string(hva) + " mangler til stilen " + t.navn; };
 		Finnes(topper, "topp"); Finnes(under, "under"); Finnes(over, "over"); Finnes(sko, "sko"); if (h == Mann) Finnes(skjegg, "skjegg");
-		for (int k = 0; k < 4; ++k) if (galt.empty() && !Loddtrekk(frisyrer, 1, h, t.navn, [&](const Frisyre& f) { return k >= f.fra && k <= f.til; })) galt = "frisyre mangler til stilen " + t.navn;
+		for (int k = 0; k < 4; ++k) if (galt.empty() && !Loddtrekk(frisyrer, 1, h, t.navn, [&](const Frisyre& f) { return !f.gammel && k >= f.fra && k <= f.til; })) galt = "frisyre mangler til stilen " + t.navn;
 	}
 	if (galt.empty()) return true;
 	const std::string melding = nr ? "folk.txt linje " + std::to_string(nr) + ": " + galt : "folk.txt: " + galt; *this = Katalog(); feil = melding; return false;
@@ -101,5 +108,11 @@ const Fast* Katalog::FinnFast(const std::string& figur) const { for (const Fast&
 const Fast* Katalog::FinnBarn(const std::string& figur) const { for (const Fast& f : barn) if (f.figur == figur) return &f; return nullptr; }
 const Stil* Katalog::FinnStil(const std::string& hva) const { for (const Stil& s : stiler) if (s.navn == hva) return &s; return nullptr; }
 const Yrke* Katalog::FinnYrke(Fag f, bool kvinne) const { for (const Yrke& y : yrker) if (y.fag == f && (y.hvem & (kvinne ? Kvinne : Mann))) return &y; return nullptr; }
+const Yrke* Katalog::FinnRolle(const std::string& hva, unsigned hvem, uint32_t fro) const
+{
+	const Yrke* best = nullptr; uint32_t hoyest = 0, nr = 0; // linjene heter det samme, så loddet følger nummeret
+	for (const Yrke& y : roller) if (y.navn == hva) { ++nr; if (const uint32_t n = Lodd(fro, hva + std::to_string(nr), y.vekt); (y.hvem & hvem) && (!best || n > hoyest)) { best = &y; hoyest = n; } }
+	return best;
+}
 const Fargevalg& Katalog::Farge(int farge) const { for (const Fargevalg& f : farger) if (f.farge == farge) return f; return farger[0]; }
 }
