@@ -67,7 +67,7 @@ static Stemme Stem(const En& e, const Sak& s, const En& skyldig, bool igjen, int
 	int mild = tall / 2 + (glad ? 40 : 0) - (sorg ? 45 : 0) + (s.aarsak == Aarsak::Mat ? 20 : 0) + (s.tilstod ? 15 : 0) + (s.sinne ? 20 : 0) + (dag - s.dag > SAK_DAGER ? 20 : 0) - (igjen ? 100 : 0);
 	mild += 10 * T(p, Akse::Selskap) - 10 * T(p, Akse::Mot) - 10 * T(p, Akse::Flid) + 10;
 	Stemme v; v.id = e.id; v.dom = mild >= 25 ? Dom::Tilgitt : mild >= -20 ? Dom::Soner : Dom::Forvist;
-	if (v.dom == Dom::Forvist) v.grunn = igjen ? "It has happened before" : sorg ? "Grieves for " + s.navn : tall < 0 ? "Does not trust " + skyldig.navn : "Wants the village to be safe";
+	if (v.dom == Dom::Forvist) v.grunn = igjen ? "It has happened before" : sorg ? "Mourns " + s.navn : tall < 0 ? "Does not trust " + skyldig.navn : "Wants the town to be safe";
 	else if (v.dom == Dom::Tilgitt) v.grunn = glad ? "Loves " + skyldig.navn : tall > 0 ? "Is a friend of " + skyldig.navn : s.aarsak == Aarsak::Mat ? "Remembers the hunger" : s.sinne ? "Thinks it was a moment of anger" : "Believes in second chances";
 	else v.grunn = s.tilstod ? "Respects the confession" : "Thinks work can make amends";
 	return v;
@@ -296,29 +296,29 @@ std::string Tekst(const Hendelse& h, const std::string& a_, const std::string& b
 	{
 	case Hendelse::Nag: return a + " holds a grudge against " + b + fordi;
 	case Hendelse::Hat: return a + " is consumed by hatred for " + b + ". Keep them apart";
-	case Hendelse::Fare: return a + " could do something terrible to " + b + ". Keep them apart!";
+	case Hendelse::Fare: return a + " could do something terrible to " + b + ". Keep them apart now";
 	case Hendelse::Rolig: return a + " no longer hates " + b;
 	case Hendelse::Megling: return a + " talked sense into " + b;
 	case Hendelse::Angrep: return a + " attacked " + b + (c.empty() ? ", who got away" : ", but " + c + " stepped in");
-	case Hendelse::Mord: return h.a < 0 ? b + " was murdered. Nobody knows who did it" : b + " was murdered by " + a + fordi;
+	case Hendelse::Mord: return h.a < 0 ? b + " was murdered. No one knows who did it" : b + " was murdered by " + a + fordi;
 	case Hendelse::Vitne: return "Someone saw something the night " + b + " died";
 	case Hendelse::Funn: return "A clue was found where " + b + " died";
 	case Hendelse::Mistanke: return "People suspect that " + a + " killed " + b;
 	case Hendelse::Tilstod: return a + " confessed to killing " + b;
 	case Hendelse::Avslort: return "The truth is out: " + a + " killed " + b + fordi;
-	case Hendelse::Dommen: return h.dom == Dom::Tilgitt ? "The village has forgiven " + a : h.dom == Dom::Soner ? "The village decided that " + a + " must make amends" : "The village sent " + a + " away";
-	case Hendelse::Uoppklart: return "Nobody ever found out who killed " + b;
+	case Hendelse::Dommen: return h.dom == Dom::Tilgitt ? "The town has forgiven " + a : h.dom == Dom::Soner ? "The town decided that " + a + " must make amends" : "The town sent " + a + " away";
+	case Hendelse::Uoppklart: return "No one ever found out who killed " + b;
 	case Hendelse::Renvasket: return a + " was innocent all along";
 	case Hendelse::Savnet: return b + " did not come home last night";
-	case Hendelse::Funnet: return b + " was found dead, far from the village. It was murder";
+	case Hendelse::Funnet: return b + " was found dead, far from town. It was murder";
 	case Hendelse::Snospor: return "Someone found footprints in the snow where " + b + " died";
 	case Hendelse::Snakker: return a + " has kept quiet, but now tells what happened to " + b;
 	case Hendelse::Redskap: return "A tool that belongs to " + a + " has been washed a little too well";
 	case Hendelse::Lognen: return a + " admits to lying for " + c;
-	case Hendelse::Overbevist: return "The village is certain that " + a + " killed " + b;
+	case Hendelse::Overbevist: return "The town is certain that " + a + " killed " + b;
 	case Hendelse::Romte: return a + " fled in the night";
 	case Hendelse::Gammelt: return "An old clue gives the answer: " + a + " killed " + b + fordi;
-	case Hendelse::Angrer: return a + " was innocent. The village blamed the wrong person";
+	case Hendelse::Angrer: return a + " was innocent. The town blamed the wrong person";
 	default: return "";
 	}
 }
