@@ -16,8 +16,9 @@ const trinn = (v, n = 4) => Math.floor(Math.min(0.999, v) * n) / n;
 // sprekker mellom steinheller: avstand til nærmeste grense, og hvilken helle vi står på
 const helle = (x, y, fro, n) => { x *= n / RUTER; y *= n / RUTER; const a = Math.floor(x), b = Math.floor(y); let d1 = 9, d2 = 9, id = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const c = rest(a + i, n), e = rest(b + j, n), d = Math.hypot(a + i + 0.15 + stoy(c, e, fro) * 0.7 - x, b + j + 0.15 + stoy(c, e, fro + 1) * 0.7 - y); if (d < d1) { d2 = d1; d1 = d; id = stoy(c, e, fro + 2); } else if (d < d2) d2 = d; } return [d2 - d1, id]; };
 
-const SKOG = rampe('#0f2c42', '#17544e', '#2f8450', '#74b84c', '#c0dc62'), ENG = rampe('#1c5a4c', '#3c8a48', '#7cb64a', '#bcd658', '#f0ec8c'), FJELL = rampe('#232a4a', '#44506e', '#6f7e94', '#a3b0b6', '#dfe8dc'), MYR = rampe('#14263a', '#26443f', '#4c6040', '#85884a', '#c4b866');
-const MOSE = rampe('#1c3440', '#2c5450', '#4a7c58', '#86a868'), SNO = rampe('#5a78b4', '#8fb0d8', '#c4daee', '#eaf4fa', '#ffffff'), IS = rampe('#1b3a6c', '#3a6c9c', '#7db0cc', '#c2e2ec', '#f4fcfc'), KULP = rampe('#10243c', '#1a4654', '#33707a', '#7fb4a8');
+const SKOG = rampe('#0f2c42', '#17544e', '#2f8450', '#74b84c', '#c0dc62'), ENG = rampe('#6e3c22', '#a4642a', '#d09a38', '#ecc452', '#fbeea0'), FJELL = rampe('#232a4a', '#44506e', '#6f7e94', '#a3b0b6', '#dfe8dc'), MYR = rampe('#140f33', '#2c215c', '#4c3884', '#7c5cac', '#bc98d4');
+// hvert biom har sin egen farge, også i snøen, så man ser forskjell fra langt unna
+const MOSE = rampe('#1c3440', '#2c5450', '#4a7c58', '#86a868'), SNO = rampe('#5a78b4', '#8fb0d8', '#c4daee', '#eaf4fa', '#ffffff'), SNOENG = rampe('#6c84b8', '#a4bcdc', '#dce6ee', '#f8f8f2', '#ffffff'), SNOMYR = rampe('#5c58a4', '#9890d0', '#cec4ea', '#ece8fa', '#ffffff'), IS = rampe('#1b3a6c', '#3a6c9c', '#7db0cc', '#c2e2ec', '#f4fcfc'), KULP = rampe('#10243c', '#1a4654', '#33707a', '#7fb4a8');
 const prikk = (i, j, fro) => stoy(i >> 1, j >> 1, fro);
 
 // Hvert biom gir en farge for piksel i, j, der x og y er i ruter. v er vinter: samme strøk, så bakken ikke hopper når snøen kommer
@@ -27,9 +28,9 @@ const BIOM = {
     const m = flekk(x, y, 34, 11); if (m > 0.665) return tone(MOSE, 0.36 + (q - 0.4) * 0.3 + prikk(i, j, 2) * 0.2, i, j, 0.25); if (m > 0.64) return tone(SNO, 0.3, i, j, 0.25); // mose stikker opp
     return tone(SNO, 0.62 + (q - 0.4) * 0.26 + f * 0.26 + (prikk(i, j, 2) > 0.95 ? 0.12 : 0), i, j, 0.25); },
   eng: (i, j, x, y, v) => { const q = trinn(virvel(x, y, 41, 4, 9), 3), f = flekk(x, y, 50, 4) - 0.5, straa = ring(x, y, 53, 128) * ring(x, y, 54, 32), b = stoy(i >> 2, j >> 2, 57), midt = (i & 3) < 2 && (j & 3) < 2;
-    if (!v) { if (b > 0.9965 && midt) return [F.gul[5], '#fff8ea', '#f58cb4'][Math.floor(stoy(i >> 2, j >> 2, 58) * 3)]; return tone(ENG, 0.42 + (q - 0.33) * 0.2 + f * 0.3 + (straa > 0.62 ? 0.12 : 0), i, j, 0.25); }
-    if (b > 0.985 && (i & 3) === 1) return (j & 3) < 3 ? '#c8a878' : '#8fb0d8'; // visne strå gjennom snøen
-    return tone(SNO, 0.76 + (q - 0.33) * 0.16 + f * 0.3, i, j, 0.25); },
+    if (!v) { if (b > 0.9965 && midt) return ['#4a9a58', '#fff8ea', '#f58cb4'][Math.floor(stoy(i >> 2, j >> 2, 58) * 3)]; return tone(ENG, 0.42 + (q - 0.33) * 0.2 + f * 0.3 + (straa > 0.62 ? 0.12 : 0), i, j, 0.25); }
+    if (b > 0.965 && (i & 3) === 1) return (j & 3) < 3 ? '#d09a38' : '#a4bcdc'; // visne strå gjennom snøen
+    return tone(SNOENG, 0.64 + (q - 0.33) * 0.16 + f * 0.3, i, j, 0.25); },
   fjell: (i, j, x, y, v) => { const wx = x + fbm(x, y, 61, 8) * 1.6, wy = y + fbm(x, y, 64, 8) * 1.6, [d, id] = helle(wx, wy, 67, 7), q = trinn(virvel(x, y, 70, 5, 8), 3), f = flekk(x, y, 80, 4) - 0.5, kant = helle(wx + 0.09, wy + 0.12, 67, 7)[0], mose = flekk(x, y, 84, 10);
     const spr = d < 0.035 ? -0.3 : kant < 0.04 ? 0.16 : 0, L = 0.46 + (id - 0.5) * 0.2 + (q - 0.33) * 0.2 + f * 0.24 + spr;
     if (!v) return mose > 0.645 && spr >= 0 ? tone(MOSE, 0.5 + (q - 0.33) * 0.2 + (prikk(i, j, 5) > 0.9 ? 0.12 : 0), i, j, 0.25) : tone(FJELL, L + (prikk(i, j, 6) > 0.95 ? 0.1 : 0), i, j, 0.25);
@@ -37,9 +38,9 @@ const BIOM = {
     if (d < 0.035) return bar > 0.54 ? tone(FJELL, L + 0.1, i, j, 0.25) : tone(SNO, 0.3, i, j, 0.25); return tone(SNO, 0.66 + (id - 0.4) * 0.2 + (q - 0.33) * 0.16 + f * 0.24 + Math.max(0, spr) * 0.8, i, j, 0.25); },
   myr: (i, j, x, y, v) => { const q = trinn(virvel(x, y, 91, 5, 8)), f = flekk(x, y, 100, 4) - 0.5, dyp = flekk(x, y, 104, 9) - 0.655;
     if (dyp > 0) { const st = Math.sin((y * 1.5 + fbm(x, y, 111, 8) * 4) * PI); return v ? tone(IS, 0.62 + (st > 0.8 ? 0.2 : 0) + f * 0.2, i, j, 0.25) : tone(KULP, 0.3 + (st > 0.86 ? 0.26 : 0) + (dyp < 0.012 ? 0.2 : 0), i, j, 0.25); }
-    if (dyp > -0.022) return v ? tone(SNO, 0.34, i, j, 0.25) : tone(MYR, 0.14, i, j, 0.25); // våt kant
+    if (dyp > -0.022) return v ? tone(SNOMYR, 0.34, i, j, 0.25) : tone(MYR, 0.14, i, j, 0.25); // våt kant
     if (!v) return tone(MYR, 0.42 + (q - 0.4) * 0.3 + f * 0.34 + (prikk(i, j, 9) > 0.94 ? 0.14 : 0), i, j, 0.25);
-    return flekk(x, y, 114, 12) > 0.655 ? tone(MYR, 0.46 + (q - 0.4) * 0.3 + prikk(i, j, 9) * 0.2, i, j, 0.25) : tone(SNO, 0.56 + (q - 0.4) * 0.24 + f * 0.34, i, j, 0.25); },
+    return flekk(x, y, 114, 12) > 0.655 ? tone(MYR, 0.46 + (q - 0.4) * 0.3 + prikk(i, j, 9) * 0.2, i, j, 0.25) : tone(SNOMYR, 0.56 + (q - 0.4) * 0.24 + f * 0.34, i, j, 0.25); },
   // åpent vann også om vinteren, med isflak: ingen kan gå på det, og det skal synes
   vann: (i, j, x, y, v) => { const st = Math.sin((y * 1.25 + fbm(x, y, 121, 8) * 5) * PI), f = flekk(x, y, 125, 5) - 0.5, L = 0.32 + f * 0.3 + (st > 0.86 ? 0.2 : st > 0.5 ? 0.06 : 0); if (!v) return tone(F.vann, L, i, j, 0.2);
     const wx = x + fbm(x, y, 131, 10), wy = y + fbm(x, y, 134, 10), [d, id] = helle(wx, wy, 137, 13); if (id > 0.8 && d > 0.16) return d < 0.22 ? IS[3] : tone(IS, 0.86 + f * 0.3, i, j, 0.25); return tone(F.vann, L - 0.1, i, j, 0.2); },
