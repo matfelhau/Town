@@ -48,6 +48,21 @@ static void Nekter()
 	{ Bygd g; g.Start(20, 12); g.NyFolk("Bo", 5, 5); KREV(g.KanBygge(Slag::Hus, 0, 0) && g.KanBygge(Slag::Hus, 16, 9), "nekter: uten bål og i hjørnene skal det gå"); }
 }
 
+// Et nytt bygg kan ta den siste ruten ved naboen, og nye folk skal ikke havne i en lomme ved bålet
+static void Lommer()
+{
+	for (Slag nabo : {Slag::Hus, Slag::Sankerhytte}) for (Slag ny : {Slag::Hus, Slag::Skogvokterhytte})
+	{
+		Bygd g; g.Start(36, 20); g.NyTing(Slag::Baal, 3, 15); g.NyTing(Slag::Lager, 5, 14, 3, 2); int b, h; Bygd::Storrelse(nabo, b, h); g.NyTing(nabo, 10, 5, b, h); KREV(g.KanBygge(ny, 10 + b, 5), "lommer: det er fortsatt vei rundt");
+		for (int x = 10; x < 10 + b; ++x) { g.NyTing(Slag::Berg, x, 4); g.NyTing(Slag::Berg, x, 5 + h); }
+		for (int y = 5; y < 5 + h; ++y) g.NyTing(Slag::Berg, 9, y);
+		int nb, nh; Bygd::Storrelse(ny, nb, nh); for (int y = 5 + nh; y < 5 + h; ++y) g.NyTing(Slag::Berg, 10 + b, y); // er det nye bygget lavere, står det ellers igjen en rute
+		KREV(g.Hindring(ny, 10 + b, 5) == Byggfeil::Stenger, "lommer: tok den siste ruten ved naboen"); KREV(g.KanBygge(ny, 11 + b, 5), "lommer: med en rute imellom går det bra");
+	}
+	Bygd g; g.Start(30, 20); g.NyTing(Slag::Baal, 12, 8); const int l = g.NyTing(Slag::Lager, 4, 3, 3, 2); g.GiVarer(l, KAAL, 100); g.NyTing(Slag::Hus, 20, 3, 4, 3); g.NyTing(Slag::Berg, 11, 9); g.NyTing(Slag::Berg, 13, 9); g.NyTing(Slag::Berg, 12, 10); g.NyFolk("Bo", 8, 8); g.NyFolk("Ned", 9, 8);
+	for (int i = 0; i < 3 * DOGN && g.folk.size() < 3; ++i) g.Tikk(); KREV(g.folk.size() == 3, "lommer: ingen kom"); const auto s = Naabart(g, g.ting[l].x, g.ting[l].y); for (auto& f : g.folk) KREV(s[size_t(f.ty) * g.B + f.tx], "lommer: " + f.navn + " kom inn i en lomme");
+}
+
 static void Venter()
 {
 	// Ned går inn bak huset etter at tomta er satt. Huset skal vente til Ned er ute igjen
@@ -93,7 +108,7 @@ static void Tett(uint32_t fro)
 int main(int antall, char** ord)
 {
 	if (antall == 3) { for (int k = std::atoi(ord[1]); k <= std::atoi(ord[2]); ++k) Tett(uint32_t(k)); printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0; } // bare dalene fra og med det første tallet til og med det andre
-	Nekter(); Venter(); Ut(); printf("Enkeltprøver ferdige\n");
+	Nekter(); Lommer(); Venter(); Ut(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 96;) Tett(uint32_t(k + 1)); }); for (auto& q : t) q.join();
 	KREV(husTall > 700 && nektetTall > 100, "tett: for lite bygd til å prøve noe"); printf("%d hus og hytter i 96 daler, %d plasser nektet fordi de ville stengt\n", husTall.load(), nektetTall.load());
 	{ // bare til opplysning: det spørres for hvert bilde mens spilleren peker
