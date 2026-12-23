@@ -18,16 +18,16 @@ const TCHAR *const ST = TEXT("stamme"), *const BJ = TEXT("bjork");
 const FSort GRAN{TEXT("gran"), EForm::Gran, ST, 0.0};
 const TArray<FSort>& Sorter(Biom B)
 {
-	const auto Med = [](FSort S, double A) { S.Andel = A; return S; }; const FSort Eik{TEXT("eik"), EForm::Lauv, ST, 0.0}, Gull{TEXT("gull"), EForm::Lauv, BJ, 0.0}, Lilla{TEXT("lilla"), EForm::Lauv, ST, 0.0};
+	const auto Med = [](FSort S, double A) { S.Andel = A; return S; }; const FSort Eik{TEXT("eik"), EForm::Lauv, ST, 0.0}, Gulltre{TEXT("gull"), EForm::Lauv, BJ, 0.0}, Lilla{TEXT("lilla"), EForm::Lauv, ST, 0.0};
 	static const TArray<FSort> Alle[ALLE_BIOMER] = {
-		{Med(GRAN, 0.36), Med(Eik, 0.52), Med(Gull, 0.085), Med(Lilla, 0.035)},
-		{Med(Gull, 0.8), Med(Eik, 0.2)},
+		{Med(GRAN, 0.36), Med(Eik, 0.52), Med(Gulltre, 0.085), Med(Lilla, 0.035)},
+		{Med(Gulltre, 0.8), Med(Eik, 0.2)},
 		{Med(GRAN, 1.0)},
 		{Med(Lilla, 0.8), Med(GRAN, 0.2)},
 		{{TEXT("bok"), EForm::Lauv, ST, 0.45}, {TEXT("lonn"), EForm::Lauv, ST, 0.2}, {TEXT("lind"), EForm::Lauv, BJ, 0.2}, Med(Eik, 0.15)},
 		{{TEXT("furu0"), EForm::Hel, nullptr, 0.5, FVector2D(1.3, 1.0)}, {TEXT("furu1"), EForm::Hel, nullptr, 0.5, FVector2D(1.3, 1.0)}},
 		{{TEXT("snogran"), EForm::Gran, ST, 0.6}, {TEXT("fjellbjork0"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}, {TEXT("fjellbjork1"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}},
-		{{TEXT("rosa"), EForm::Lauv, ST, 0.6}, {TEXT("kirse"), EForm::Lauv, BJ, 0.25}, Med(Gull, 0.15)},
+		{{TEXT("rosa"), EForm::Lauv, ST, 0.6}, {TEXT("kirse"), EForm::Lauv, BJ, 0.25}, Med(Gulltre, 0.15)},
 		{{TEXT("kaktus0"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}, {TEXT("kaktus1"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}},
 		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}},
 		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}}};
@@ -36,7 +36,7 @@ const TArray<FSort>& Sorter(Biom B)
 const FSort& Sorten(Biom B, int32 Fro) { const TArray<FSort>& S = Sorter(B); double A = Slump(Fro, 1); for (const FSort& Q : S) { if (A < Q.Andel) return Q; A -= Q.Andel; } return S.Last(); }
 const FDeler& Delene(const UPensel* P, const FSort& S)
 {
-	static TMap<const TCHAR*, TUniquePtr<FDeler>> Lest; if (const TUniquePtr<FDeler>* D = Lest.Find(S.Navn)) return **D;
+	static TMap<const void*, TUniquePtr<FDeler>> Lest; if (const TUniquePtr<FDeler>* D = Lest.Find(S.Navn)) return **D;
 	TUniquePtr<FDeler> D = MakeUnique<FDeler>(); for (int32 V = 0; V < 2; ++V) { const int32 N = S.Form == EForm::Gran ? 4 : S.Form == EForm::Lauv ? 3 : 1; for (int32 I = 0; I < N; ++I) D->Del[V][I] = P->Finn(N == 1 ? FString(S.Navn) : FString::Printf(TEXT("%s%d"), S.Navn, I), V > 0); if (S.Stamme) D->Stamme[V] = P->Finn(S.Stamme, V > 0); }
 	return *Lest.Add(S.Navn, MoveTemp(D));
 }
