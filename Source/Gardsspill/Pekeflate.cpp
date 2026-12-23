@@ -18,7 +18,7 @@ void ASkog::Zoomtil(double Ny)
 	const double Minst = FMath::Max(Vindu.X / ((Bygd.B + 2 * KANT) * R), Vindu.Y / ((Bygd.H + 2 * KANT) * R)), A = FMath::Max(Minst, Foer * Vindu.Y / 1080.0), B = FMath::Max(Minst, Ny * Vindu.Y / 1080.0); Kameramal += (Mus - Vindu * 0.5) * (1.0 / A - 1.0 / B);
 }
 bool ASkog::Alt() const { return bTest ? bTestalt : IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt); }
-ASkog::FBoks ASkog::Folgknapp() const { return {Panelsted + FVector2D(Panelmaal().X - 58.0, 17.0), FVector2D(50.0, 18.0)}; }
+ASkog::FBoks ASkog::Folgknapp() const { return {Panelsted + FVector2D(Panelmaal().X - 82.0, 7.0), FVector2D(50.0, 18.0)}; } // til høyre for den er det plass til knappen for statistikken
 bool ASkog::FolgUnder(FVector2D Skjerm) const { return Valgt && Flere.Num() < 2 && Folgknapp().Har(TilFlate(Skjerm)); }
 void ASkog::Folg(int32 Id) { Folges = Id; Valgt = 0; Flere.Reset(); Apent = EPanel::Ingen; bFraListe = false; Lyd->Spill(ELyd::Klikk); }
 void ASkog::StellPeking(double Dt)
