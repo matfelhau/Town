@@ -13,15 +13,15 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **P1** | Klikk på folk og større lager | `klikk-paa-folk` | slått sammen 23. desember | utvikler på PC-en |
 | **O1** | Lagerstrek og ingen svart kartkant | `smaa-forbedringer` | ingenting | utvikler på PC-en |
 | **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
-| **F2** | Vinterbilder: snø og ikoner, tørr jord og omriss | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
+| **F2** | Vinterbilder: snø og ikoner, tørr jord og omriss | `vinterbilder` | slått sammen; omrissene venter på F1 | Claude i skyen |
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
-| **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | ingenting | Claude i skyen |
+| **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | slått sammen 23. desember | Claude i skyen |
 | **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
 | **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | **Codex** |
 | **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | R1 og R2 | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | ingenting | Claude i skyen |
 | **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | B1 og R3 | Claude i skyen |
-| **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | ingenting | Claude i skyen |
+| **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
 | **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | O1, F2 og R1 | utvikler på PC-en |
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2, B2 og B3 | utvikler på PC-en |
@@ -132,6 +132,9 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 
 ### R3: par og barn i bygda
 - Koble `Familie` inn i `Bygd`. Voksne som prater ofte, blir par og sover i samme hus. Barn blir født om morgenen, og teller med i senger og mat.
+- Behold `mor` og `far` når en forelder drar, ellers glemmes det hvem som er søsken. Sett `partner` til -1 hos den som blir igjen.
+- Øk `alder` hver morgen, også for voksne, før `FaarBarn` spørres. Legg barnet i listen før neste par spørres, bytt på hvilket par som er først, og bruk et nytt `Slump`-tall til hvert kall.
+- `Tester/bygg.bat` må også bygge `Familie.cpp`.
 - Barn leker, spiser og sover, men tar ikke jobber: `GiJobb` og `GiOppgave` gir `false`. Når de er gamle nok, blir de voksne og kan få jobb.
 - Drar en forelder, blir barnet hvis den andre er igjen. Ellers drar barnet sammen med forelderen. Et barn blir aldri alene.
 - Nye folk som kommer til bygda, velges blant alle 24.
@@ -140,7 +143,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 
 ### S1: vinteren på skjermen
 - Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer, og ett konkret råd. Skisse: [skisse-vinterpanel.jpg](../Skjermbilder/skisse-vinterpanel.jpg). Tallene i den er eksempler.
-- Bytt til vinterbilder, la det snø, og vis kulde over folk som fryser.
+- Bytt til `_v` for alt som har en vinterutgave, la det snø med `snofnugg`, og vis kulde over folk som fryser.
 - Gjør bakken hvit ved å blande inn snøfarge over `bakke.png`. Ikke lag en ny stor bakke, for B4 bytter ut hele bakken.
 - `torr-jord`: vis den nye tørre jorden og en dråpe ved planter som mangler vann.
 - Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
@@ -192,6 +195,7 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 - **Ferdig når:** pull requesten viser hvert bilde gjentatt 3 x 3, og et eksempel på overgangen mellom to biomer.
 
 ### B4: det store kartet på skjermen
+- Bakkebildene fra B3 må ha `TA_Wrap` i `Pensel.cpp` for å kunne gjentas. Oppskriften på strand og overganger står nederst i `Verktoy/bakke.js`.
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
