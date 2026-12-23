@@ -23,7 +23,7 @@ struct FUtvikler
 
 private:
 	enum class EFane : uint8 { Folk, Behov, Varer, Tid, Bygg, Bygd, Prove, Antall };
-	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Jorde, Tre, Berg, Rydd };
+	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
 	struct FTittel { FString Tekst; double Y; };
@@ -47,6 +47,7 @@ private:
 	bool Mal(FIntPoint Rute, bool bBareSe); // det penselen gjør på en rute
 	FIntPoint Penselrute() const;
 	static gard::Slag Penselslag(EPensel E);
+	bool Bygning() const { return Pensel >= EPensel::Hus && Pensel < EPensel::Jorde; } // penselen setter en hel bygning om gangen
 
 	ASkog& S; FTestdata Data;
 	TArray<FValg> Valg; TArray<FKnapp> Knapper; TArray<FTittel> Titler; TArray<FString> Linjer; TArray<FString> Ko;

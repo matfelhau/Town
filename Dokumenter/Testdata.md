@@ -36,6 +36,6 @@ Hver start av spillet gir filer som begynner med dato og klokkeslett:
 
 ## Hendelser
 
-`start` (utgave, kart og tall), `job`, `build`, `goal`, `couple`, `born`, `grown_up`, `arrived`, `left`, `winter`, `spring`, `froze`, `starving`, `dev` (en knapp i verktøyet), `bug_report`, `error` og `end`. Grunnen ved `left` er lest av hvordan personen hadde det rett før, for reglene sier den ikke. `error` er feil fra motoren, som ikke finnes i den pakkede utgaven, og varer som ikke går opp.
+`start` (utgave, kart og tall), `job`, `build`, `goal`, `couple`, `born`, `grown_up`, `arrived`, `left`, `winter`, `spring`, `froze`, `starving`, `new_land`, `dev` (en knapp i verktøyet), `bug_report`, `error` og `end`. Grunnen ved `left` er lest av hvordan personen hadde det rett før, for reglene sier den ikke. `error` er feil fra motoren, som ikke finnes i den pakkede utgaven, og varer som ikke går opp.
 
 Fanger ikke: en krasj skriver ingen `end`, og det siste sekundet kan mangle.

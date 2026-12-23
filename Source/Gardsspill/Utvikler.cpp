@@ -18,7 +18,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 270.0, KANTEN = 8.0, RAD = 17.0; // panelet, i samme mål som resten av flaten
+constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 270.0, KANTEN = 8.0, RAD = 18.0; // panelet, i samme mål som resten av flaten
 const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("Town"), TEXT("Test")};
 // Navn på varene. En ny vare virker med en gang, men heter «Goods 5» til den får navn her
 FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables"), TEXT("Berries")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
@@ -67,6 +67,8 @@ void FUtvikler::LagValg()
 	const auto Behov1 = [=, this](const TCHAR* G, const TCHAR* T, B Hva) { Legg1(Be, G, T, Alle([this, Hva](int32 Id) { Juks::Sett(S.Bygd, Id, Hva); }, T)); };
 	Behov1(TEXT("Food"), TEXT("Full"), B::Mett); Behov1(TEXT("Food"), TEXT("Hungry"), B::Sulten); Behov1(TEXT("Food"), TEXT("Starved for days"), B::Utsultet);
 	Behov1(TEXT("Warmth"), TEXT("Warm"), B::Varm); Behov1(TEXT("Warmth"), TEXT("Cold"), B::Kald); Behov1(TEXT("Warmth"), TEXT("Frozen for nights"), B::Forfrossen);
+	Legg1(Be, TEXT("Knows the others"), TEXT("Not at all"), En([this](int32 Id) { Juks::Kjenn(S.Bygd, Id, 0); Si(S.Navn(Id) + TEXT(" knows nobody")); }));
+	Legg1(Be, TEXT("Knows the others"), TEXT("Almost a couple"), En([this](int32 Id) { const Folk* F = S.Bygd.Finn(Id); if (F->barn || F->partner >= 0) { Si(TEXT("Pick a single adult"), true); return; } Juks::Kjenn(S.Bygd, Id, familie::PAR_KJENT - 1); Si(S.Navn(Id) + TEXT(" is close to everyone")); }));
 	Bryter(Be, TEXT("All the time"), TEXT("Never hungry"), bAldriSulten); Bryter(Be, TEXT("All the time"), TEXT("Never cold"), bAldriKald);
 
 	const EFane Va = EFane::Varer;
@@ -87,6 +89,7 @@ void FUtvikler::LagValg()
 	const TCHAR* Tider[] = {TEXT("Morning"), TEXT("Noon"), TEXT("Evening"), TEXT("Night")}; const TCHAR* Aar[] = {TEXT("Spring"), TEXT("Summer"), TEXT("Autumn"), TEXT("Winter")};
 	for (int32 I = 0; I < 4; ++I) Legg1(Ti, TEXT("Skip to next"), Tider[I], [this, I, T = Tider[I]] { Juks::Til(S.Bygd, static_cast<Juks::Klokke>(I)); Si(FString::Printf(TEXT("%s, day %d"), T, S.Bygd.Dag())); });
 	for (int32 I = 0; I < 4; ++I) Legg1(Ti, TEXT("Skip to season"), Aar[I], [this, I, T = Aar[I]] { const bool bOk = Juks::Til(S.Bygd, static_cast<Aarstid>(I)); Si(bOk ? FString::Printf(TEXT("%s, day %d"), T, S.Bygd.Dag()) : FString(TEXT("It already is ")) + T, !bOk); });
+	for (const int32 D : {1, 5}) Legg1(Ti, TEXT("Skip days"), D > 1 ? FString::Printf(TEXT("%d days"), D) : FString(TEXT("1 day")), [this, D] { Juks::Fram(S.Bygd, D); Si(FString::Printf(TEXT("Day %d"), S.Bygd.Dag())); });
 	Legg1(Ti, TEXT("Play fast"), TEXT("1 day"), [this] { Spill(DOGN, TEXT("1 day")); }); Legg1(Ti, TEXT("Play fast"), TEXT("1 season"), [this] { Spill(DOGN * AARSDAGER, TEXT("1 season")); }); Legg1(Ti, TEXT("Play fast"), TEXT("1 year"), [this] { Spill(4 * DOGN * AARSDAGER, TEXT("1 year")); });
 	Legg1(Ti, TEXT("Play fast"), TEXT("Next event"), [this] { Spill(4 * DOGN * AARSDAGER, TEXT("to next event")); bTilHendelse = true; });
 	Legg1(Ti, TEXT("Play fast"), TEXT("Stop"), [this] { Fram = 0; Si(TEXT("Stopped")); }, nullptr, false);
@@ -94,9 +97,10 @@ void FUtvikler::LagValg()
 	Legg1(Pr, TEXT("Numbers on screen"), TEXT("Performance (F3)"), [this] { bTall = !bTall; Talltid = 0.0; Si(bTall ? TEXT("Showing performance") : TEXT("Performance is hidden")); }, [this] { return bTall; }, false);
 
 	const EFane By = EFane::Bygg;
-	Penselvalg(By, TEXT("Place for free"), TEXT("House"), EPensel::Hus); Penselvalg(By, TEXT("Place for free"), TEXT("Storage"), EPensel::Lager); Penselvalg(By, TEXT("Place for free"), TEXT("Field"), EPensel::Jorde);
-	Penselvalg(By, TEXT("Place for free"), TEXT("Tree"), EPensel::Tre); Penselvalg(By, TEXT("Place for free"), TEXT("Rock"), EPensel::Berg); Penselvalg(By, TEXT("Clear"), TEXT("Erase"), EPensel::Rydd);
+	Penselvalg(By, TEXT("No cost"), TEXT("House"), EPensel::Hus); Penselvalg(By, TEXT("No cost"), TEXT("Storage"), EPensel::Lager); Penselvalg(By, TEXT("No cost"), TEXT("Gatherer's hut"), EPensel::Sanker); Penselvalg(By, TEXT("No cost"), TEXT("Forester's hut"), EPensel::Skogvokter); Penselvalg(By, TEXT("No cost"), TEXT("Field"), EPensel::Jorde);
+	Penselvalg(By, TEXT("No cost"), TEXT("Tree"), EPensel::Tre); Penselvalg(By, TEXT("No cost"), TEXT("Rock"), EPensel::Berg); Penselvalg(By, TEXT("Clear"), TEXT("Erase"), EPensel::Rydd);
 	Legg1(By, TEXT("Building sites"), TEXT("Finish all"), [this] { const int32 N = Juks::Ferdigstill(S.Bygd); Si(FString::Printf(TEXT("Finished %d"), N), !N); }); Bryter(By, TEXT("Building sites"), TEXT("Finish at once"), bFerdigMedEnGang);
+	const auto Avdekk = [=, this](const TCHAR* T, int32 Langt) { Legg1(By, TEXT("Unknown land"), T, [=, this] { if (!S.Bygd.Vokser()) { Si(TEXT("Everything here is known"), true); return; } const FIntPoint M = Midten(); Juks::Avdekk(S.Bygd, M.X, M.Y, Langt); Si(TEXT("The land around here is known")); }); }; Avdekk(TEXT("Reveal here"), 40); Avdekk(TEXT("Reveal far"), 150);
 	Legg1(By, TEXT("Fields"), TEXT("Ready to harvest"), [this] { const int32 N = Juks::Modne(S.Bygd); Si(N ? FString::Printf(TEXT("%d fields are ripe"), N) : FString(TEXT("There are no fields")), !N); });
 
 	const EFane To = EFane::Bygd; using O = Juks::Oppsett;
@@ -110,6 +114,9 @@ void FUtvikler::LagValg()
 	for (int32 I = 0; I < 3; ++I) Legg1(To, TEXT("Save a copy"), FString::Printf(TEXT("Copy %d"), I + 1), [this, I] { const bool bOk = FFileHelper::SaveStringToFile(Ord(S.Bygd.Lagre().c_str()), *S.Fil(Plasser[I])); Si(bOk ? FString::Printf(TEXT("Saved copy %d"), I + 1) : FString(TEXT("Could not save")), !bOk); }, nullptr, false);
 	for (int32 I = 0; I < 3; ++I) Legg1(To, TEXT("Load a copy"), FString::Printf(TEXT("Copy %d"), I + 1), [this, I] { Hent(Plasser[I], *FString::Printf(TEXT("copy %d"), I + 1)); }, nullptr, false);
 	for (const int32 N : {30, 60, 100}) Legg1(To, TEXT("Fill the town"), FString::Printf(TEXT("%d people"), N), [=, this] { const FIntPoint M = Midten(); int32 K = 0; while (static_cast<int32>(S.Bygd.folk.size()) < N && Juks::NyVoksen(S.Bygd, K % 2 == 0, false, M.X, M.Y) >= 0) ++K; Si(FString::Printf(TEXT("Added %d adults"), K)); });
+	Legg1(Pr, TEXT("Make it happen"), TEXT("Birth"), [this] { const int32 Id = Juks::Fodsel(S.Bygd, S.Valgt ? S.Valgt : -1); Si(Id >= 0 ? S.Navn(Id) + TEXT(" was born") : FString(TEXT("Needs a couple")), Id < 0); });
+	Legg1(Pr, TEXT("Make it happen"), TEXT("Newcomer"), [this] { const int32 Id = Juks::Innflytter(S.Bygd); Si(Id >= 0 ? S.Navn(Id) + TEXT(" arrived") : FString(TEXT("No room for more people")), Id < 0); });
+	Legg1(Pr, TEXT("Make it happen"), TEXT("Someone leaves"), [this] { const int32 Id = S.Valgt ? S.Valgt : S.Bygd.folk.back().id; const FString N = S.Navn(Id); const bool bOk = Juks::Reis(S.Bygd, Id); Si(bOk ? N + TEXT(" left") : FString(TEXT("The last person has to stay")), !bOk); });
 	Legg1(Pr, TEXT("Something wrong?"), TEXT("Report bug (F2)"), [this] { Meldfeil(); }, nullptr, false);
 	Legg1(Pr, TEXT("Something wrong?"), TEXT("Check this town"), [this] { const bool bOk = Hel(); Si(bOk ? TEXT("Goods add up, and it saves and loads") : TEXT("Something is wrong with this town"), !bOk); }, nullptr, false);
 	Legg1(Pr, TEXT("Test data"), TEXT("Record"), [this] { Data.bPaa = !Data.bPaa; Si(Data.bPaa ? TEXT("Recording numbers on this computer") : TEXT("Recording is off")); }, [this] { return Data.bPaa; }, false);
@@ -161,8 +168,8 @@ void FUtvikler::Hold()
 
 void FUtvikler::Spill(int32 Tikk, const TCHAR* Navn) { bTilHendelse = false; Fram = Framalt = Tikk; Framnavn = Navn; Framtid = 0.0; Si(FString(TEXT("Playing ")) + Navn); }
 
-Slag FUtvikler::Penselslag(EPensel E) { return E == EPensel::Hus ? Slag::Hus : E == EPensel::Lager ? Slag::Lager : E == EPensel::Jorde ? Slag::Aaker : E == EPensel::Berg ? Slag::Berg : Slag::Tre; }
-FIntPoint FUtvikler::Penselrute() const { return Pensel == EPensel::Hus || Pensel == EPensel::Lager ? S.Byggested(Penselslag(Pensel), S.Mus) : S.Rute(S.TilVerden(S.Mus)); }
+Slag FUtvikler::Penselslag(EPensel E) { return E == EPensel::Hus ? Slag::Hus : E == EPensel::Lager ? Slag::Lager : E == EPensel::Sanker ? Slag::Sankerhytte : E == EPensel::Skogvokter ? Slag::Skogvokterhytte : E == EPensel::Jorde ? Slag::Aaker : E == EPensel::Berg ? Slag::Berg : Slag::Tre; }
+FIntPoint FUtvikler::Penselrute() const { return Bygning() ? S.Byggested(Penselslag(Pensel), S.Mus) : S.Rute(S.TilVerden(S.Mus)); }
 bool FUtvikler::Mal(FIntPoint Q, bool bBareSe)
 {
 	if (Q.X < 0 || Q.Y < 0 || Q.X >= S.Bygd.B || Q.Y >= S.Bygd.H) return false;
@@ -290,7 +297,7 @@ void FUtvikler::Tegn()
 	if (Pensel != EPensel::Ingen && !S.PaaFlate(S.Mus))
 	{
 		// ruten under musen: grønn når det går, rød når det ikke går
-		const FIntPoint Q = Penselrute(); int Nb = 1, Nh = 1; if (Pensel == EPensel::Hus || Pensel == EPensel::Lager) Bygd::Storrelse(Penselslag(Pensel), Nb, Nh);
+		const FIntPoint Q = Penselrute(); int Nb = 1, Nh = 1; if (Bygning()) Bygd::Storrelse(Penselslag(Pensel), Nb, Nh);
 		const auto Paa = [this](double X, double Y) { return ((FVector2D(X, Y) * S.R - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala(); }; const FVector2D H = Paa(Q.X, Q.Y), M = Paa(Q.X + Nb, Q.Y + Nh) - H; const uint32 C = Mal(Q, true) ? Gront : Rodt;
 		P.Flate(H, M, Farge(C, 0.28f)); P.Flate(H, FVector2D(M.X, 1.5), Farge(C)); P.Flate(H + FVector2D(0, M.Y - 1.5), FVector2D(M.X, 1.5), Farge(C)); P.Flate(H, FVector2D(1.5, M.Y), Farge(C)); P.Flate(H + FVector2D(M.X - 1.5, 0), FVector2D(1.5, M.Y), Farge(C));
 	}
@@ -300,7 +307,7 @@ void FUtvikler::Tegn()
 	for (const FKnapp& K : Knapper)
 	{
 		const bool bO = K.Valg == O, bFane = K.Valg < -1, bPaa = bFane ? static_cast<int32>(Fane) == -K.Valg - 2 : K.Valg >= 0 && Valg[K.Valg].Paa && Valg[K.Valg].Paa(); const FVector2D H = K.Sted - FVector2D(0, bO && !bNede ? 1 : 0);
-		P.Panel(H, K.Storrelse, bPaa ? Farge(bFane ? 0x7d4cc0 : 0x2f9a60) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 1.0); P.Tekst(K.Valg == -1 ? FString(TEXT("x")) : bFane ? FString(Fanenavn[-K.Valg - 2]) : Valg[K.Valg].Tekst, H + FVector2D(K.Storrelse.X * 0.5, 5), FLinearColor::White, 1.0, 0.5);
+		P.Panel(H, K.Storrelse, bPaa ? Farge(bFane ? Gull : 0x2f9a60) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 1.0); P.Tekst(K.Valg == -1 ? FString(TEXT("x")) : bFane ? FString(Fanenavn[-K.Valg - 2]) : Valg[K.Valg].Tekst, H + FVector2D(K.Storrelse.X * 0.5, 5), bFane && bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5);
 	}
 	P.Flate(FVector2D(X0 + KANTEN, Bunnlinje - 1), FVector2D(BREDDE - 2 * KANTEN, 1), Farge(0x3a4a78)); double Y = Bunnlinje + 4.0;
 	for (const FString& L : Linjer) { P.Tekst(L, FVector2D(X0 + KANTEN, Y), Farge(Krem)); Y += 12.0; }
@@ -333,7 +340,7 @@ void FUtvikler::TegnTall()
 		Ny(TEXT("Frames a second"), FString::Printf(TEXT("%.0f"), M.Snitt.Ms > 0.0f ? 1000.0 / M.Snitt.Ms : 0.0)); Ny(TEXT("Frame, average"), Ms(M.Snitt.Ms)); Ny(TEXT("Slowest 1%"), Ms(M.Tregeste)); Ny(TEXT("Slowest"), Ms(M.Verst.Ms));
 		Ny(TEXT(""), TEXT("average / slowest")); Del(TEXT("Rules"), EDel::Regler); Del(TEXT("Map changes"), EDel::Endringer); Del(TEXT("Draw world"), EDel::Verden); Del(TEXT("Draw buttons"), EDel::Flate); Del(TEXT("Dev tools"), EDel::Verktoy);
 		Ny(TEXT("Game thread"), Ms(M.Snitt.Spilltraad)); Ny(TEXT("Draw thread"), Ms(M.Snitt.Tegnetraad)); Ny(TEXT("Graphics card"), Ms(M.Snitt.Kort)); Ny(TEXT("Memory"), FString::Printf(TEXT("%.0f MB"), FMaaler::Minne()));
-		Ny(TEXT("People"), FString::Printf(TEXT("%d"), static_cast<int32>(S.Bygd.folk.size()))); Ny(TEXT("Map"), FString::Printf(TEXT("%d x %d, %d things"), S.Bygd.B, S.Bygd.H, static_cast<int32>(S.Bygd.ting.size())));
+		Ny(TEXT("People"), FString::Printf(TEXT("%d"), static_cast<int32>(S.Bygd.folk.size()))); Ny(TEXT("Map"), FString::Printf(TEXT("%d x %d"), S.Bygd.B, S.Bygd.H)); Ny(TEXT("Things on the map"), FString::Printf(TEXT("%d"), static_cast<int32>(S.Bygd.ting.size())));
 	}
 	constexpr double B = 158.0, GRAF = 30.0; constexpr int32 SOYLER = 142; const double H = Tall.Num() * 11.0 + GRAF + 14.0, X = S.Flatebredde() - S.MARG - B, Y = 540.0 - S.MARG - S.KH - 10.0 - H;
 	P.Panel(FVector2D(X, Y), FVector2D(B, H), Farge(Morkt, 0.9f), 0.0); double L = Y + 5.0;
@@ -363,11 +370,11 @@ void FUtvikler::LagTest()
 	Steg1([=, this] { S.Valgt = S.Bygd.folk[1].id; S.Panelsted = FVector2D(560, 330); Fane = EFane::Behov; }); Ta(TEXT("62_behov"));
 	Steg1([=, this] { Folk& F = S.Bygd.folk[1]; const int32 Id = F.id; Gjor(TEXT("Food"), TEXT("Hungry")); S.Sjekk(TEXT("bare den valgte ble sulten"), S.Valgt == Id && F.sult < tall::SULT_SPISER && S.Bygd.folk[0].sult >= tall::SULT_SPISER); S.Valgt = 0; Gjor(TEXT("Food"), TEXT("Full")); S.Sjekk(TEXT("alle ble mette"), F.sult == tall::METT); });
 	Steg1([=, this] { S.InputKey(FI::CreateSimulated(EKeys::F3, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F3 viser tallene"), bTall); S.Fart = 4; }); S.Steg.Add([this] { return S.Stegtid > 1.5; }); Ta(TEXT("69_tall"));
-	Steg1([=, this] { const FMaaler::FSum M = FMaaler::Regn(Maaler.Bilder); bool bAlle = M.Antall > 20 && M.Snitt.Ms > 0.0f && M.Tregeste >= M.Snitt.Ms && M.Verst.Ms >= M.Tregeste - 0.01 && FMaaler::Minne() > 50.0; for (const float D : M.Snitt.Del) bAlle &= D > 0.0f && D < M.Snitt.Ms; bool bSmal = Tall.Num() == 16; for (const auto& T : Tall) bSmal &= S.P->Bredde(T.Key) + S.P->Bredde(T.Value) < 138.0; S.Sjekk(TEXT("hver del av bildet er målt"), bAlle); S.Sjekk(TEXT("tallene får plass"), bSmal); S.InputKey(FI::CreateSimulated(EKeys::F3, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F3 skjuler tallene"), !bTall); S.Fart = 0; });
+	Steg1([=, this] { const FMaaler::FSum M = FMaaler::Regn(Maaler.Bilder); bool bAlle = M.Antall > 20 && M.Snitt.Ms > 0.0f && M.Tregeste >= M.Snitt.Ms && M.Verst.Ms >= M.Tregeste - 0.01 && FMaaler::Minne() > 50.0; for (const float D : M.Snitt.Del) bAlle &= D > 0.0f && D < M.Snitt.Ms; bool bSmal = Tall.Num() == 17; for (const auto& T : Tall) bSmal &= S.P->Bredde(T.Key) + S.P->Bredde(T.Value) < 138.0; S.Sjekk(TEXT("hver del av bildet er målt"), bAlle); S.Sjekk(TEXT("tallene får plass"), bSmal); S.InputKey(FI::CreateSimulated(EKeys::F3, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F3 skjuler tallene"), !bTall); S.Fart = 0; });
 	Steg1([=, this] { S.Bygd.Tikk(); Gjor(TEXT("Wood"), TEXT("Fill")); S.Sjekk(TEXT("lageret er fullt av ved"), S.Bygd.Antall(VED) == Bygd::Rom()); }); Ta(TEXT("63_varer"));
 	Steg1([=, this] { Gjor(TEXT("Skip to season"), TEXT("Winter")); S.Sjekk(TEXT("det ble vinter"), S.Bygd.Tid() == Aarstid::Vinter); S.Sno = 1.0; }); Ta(TEXT("64_tid"));
 	// penselen: et hus på nærmeste ledige sted, og så vekk igjen
-	Steg1([=, this] { S.Kamera = S.Kameramal = S.Hjem(); const FIntPoint C = S.Rute(S.Hjem()) - FIntPoint(21, 17); Gjor(TEXT("Place for free"), TEXT("House")); FIntPoint Best(-1, -1); for (int32 Y = C.Y + 8; Y < C.Y + 26; ++Y) for (int32 X = C.X + 18; X < C.X + 34; ++X) if (Best.X < 0 && S.Bygd.KanBygge(Slag::Hus, X, Y)) Best = FIntPoint(X, Y); Sistmalt = Best; S.Sjekk(TEXT("det er plass til et hus"), Best.X >= 0); S.Mus = Til(Best + FIntPoint(2, 1)); }); Ta(TEXT("65_pensel"));
+	Steg1([=, this] { S.Kamera = S.Kameramal = S.Hjem(); const FIntPoint C = S.Rute(S.Hjem()) - FIntPoint(21, 17); Gjor(TEXT("No cost"), TEXT("House")); FIntPoint Best(-1, -1); for (int32 Y = C.Y + 8; Y < C.Y + 26; ++Y) for (int32 X = C.X + 18; X < C.X + 34; ++X) if (Best.X < 0 && S.Bygd.KanBygge(Slag::Hus, X, Y)) Best = FIntPoint(X, Y); Sistmalt = Best; S.Sjekk(TEXT("det er plass til et hus"), Best.X >= 0); S.Mus = Til(Best + FIntPoint(2, 1)); }); Ta(TEXT("65_pensel"));
 	Steg1([=, this] { const FIntPoint Q = Sistmalt; Klikk(Til(Q + FIntPoint(2, 1)) - FVector2D(S.R * S.Zoom * 0.5, 0.0) + FVector2D(1, 1)); const Ting* T = S.Bygd.Paa(Q.X + 1, Q.Y + 1); S.Sjekk(TEXT("huset ble satt der musen pekte"), T && T->slag == Slag::Hus); Gjor(TEXT("Clear"), TEXT("Erase")); Klikk(Til(Q + FIntPoint(1, 1))); S.Sjekk(TEXT("huset ble fjernet"), !S.Bygd.Paa(Q.X + 1, Q.Y + 1)); S.InputKey(FI::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); S.Sjekk(TEXT("høyreklikk legger bort penselen"), Pensel == EPensel::Ingen); });
 	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Sjekk(TEXT("den store bygda har mange folk"), S.Bygd.folk.size() >= 24); }); S.Steg.Add([this] { S.Zoommal = 1.35; return S.Stegtid > 1.2; }); Ta(TEXT("66_stor_bygd"));
 	Steg1([=, this] { Gjor(TEXT("Play fast"), TEXT("1 day")); }); S.Steg.Add([this] { if (Fram > 0 && S.Stegtid < 60.0) return false; S.Sjekk(TEXT("et døgn ble spilt fort"), Fram == 0); UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s"), *Sagt); return true; });

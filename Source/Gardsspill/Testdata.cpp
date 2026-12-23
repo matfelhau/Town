@@ -58,7 +58,7 @@ FTestdata::FTestdata(const FString& InMappe) : Mappe(InMappe), Feil(MakeUnique<F
 {
 	Filstart = Mappe / FDateTime::Now().ToString(TEXT("%Y-%m-%d_%H%M%S")); Maalfil = Filstart + TEXT("_samples.csv"); Hendelsesfil = Filstart + TEXT("_events.csv"); Dagfil = Filstart + TEXT("_days.csv");
 	Maal = TEXT("seconds,mode,town,step,day,year,season,day_percent,speed,people,children,couples,houses,beds,storages,fields,sites,hungry,starving,cold,food_avg,food_min,map_width,map_height,things,memory_mb,frames,frame_ms_avg,frame_ms_slowest_1pct,frame_ms_worst,rules_ms_avg,rules_ms_worst,changes_ms_avg,changes_ms_worst,draw_world_ms_avg,draw_world_ms_worst,draw_ui_ms_avg,draw_ui_ms_worst,dev_tool_ms_avg,game_thread_ms_avg,draw_thread_ms_avg,gpu_ms_avg");
-	static const TCHAR* V[] = {TEXT("wood"), TEXT("stone"), TEXT("fish"), TEXT("vegetables")}; const auto Vn = [](int32 I) { return I < static_cast<int32>(UE_ARRAY_COUNT(V)) ? FString(V[I]) : FString::Printf(TEXT("goods%d"), I + 1); };
+	static const TCHAR* V[] = {TEXT("wood"), TEXT("stone"), TEXT("fish"), TEXT("vegetables"), TEXT("berries")}; const auto Vn = [](int32 I) { return I < static_cast<int32>(UE_ARRAY_COUNT(V)) ? FString(V[I]) : FString::Printf(TEXT("goods%d"), I + 1); };
 	for (int32 I = 0; I < VARER; ++I) Maal += FString::Printf(TEXT(",%s_stored,%s_made,%s_used"), *Vn(I), *Vn(I), *Vn(I));
 	for (int32 J = 1; J < ANDRE; ++J) { const FString N = Ord(Bygd::Tekst(static_cast<Jobb>(J))).ToLower(); Maal += FString::Printf(TEXT(",has_job_%s,time_%s"), *N, *N); }
 	Maal += TEXT(",time_moving_goods_or_walking,time_sleep,time_eat,time_idle,time_play\n"); Hendelser = TEXT("seconds,mode,town,step,day,season,event,who,details\n");
@@ -109,7 +109,7 @@ void FTestdata::Bilde(const Bygd& G, const FMaaler::FBilde& B, const TCHAR* InMo
 	for (; Sistmaal < G.maalnr; ++Sistmaal) Skriv(G, TEXT("goal"), FString(), FString::Printf(TEXT("goal %d reached"), Sistmaal + 1)); Sistmaal = G.maalnr;
 	if (const int32 N = G.tikk - Sisttikk; Sisttikk >= 0 && N > 0 && N <= 400) Tell(G, N); // et hopp i tid er ikke spilt
 	Sisttikk = G.tikk; if (Bilder.Num() < 20000) Bilder.Add(B); // står spillet på pause lenge, holder de første
-	static const TCHAR* Navn[] = {TEXT("couple"), TEXT("born"), TEXT("grown_up"), TEXT("arrived"), TEXT("left"), TEXT("winter"), TEXT("spring"), TEXT("froze"), TEXT("starving")};
+	static const TCHAR* Navn[] = {TEXT("couple"), TEXT("born"), TEXT("grown_up"), TEXT("arrived"), TEXT("left"), TEXT("winter"), TEXT("spring"), TEXT("froze"), TEXT("starving"), TEXT("new_land")};
 	for (const Hendelse& H : G.hendelser)
 	{
 		const int32 I = static_cast<int32>(H.slag); FString Mer;

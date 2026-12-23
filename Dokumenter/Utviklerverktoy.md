@@ -4,6 +4,8 @@ Trykk **F1** i spillet. Panelet har sju faner: People, Needs, Goods, Time, Build
 
 - **Den vanlige bygda er trygg.** Første endring lagrer bygda, leser filen tilbake og går over i en prøvebygd. Et lilla merke øverst viser det. Prøvebygda bruker `test_skogen.txt` og `test_skogen_forrige.txt`, og kopiene heter `test_slot_1.txt` til `3`. «Back to my town» åpner den vanlige bygda slik den var. Starter man spillet på nytt, kommer man også dit.
 - **Hvem det gjelder:** er en person valgt, gjelder People og Needs bare den. Ellers gjelder de alle.
+- **Ready-made** og **New forest** lager samme slags store, ukjente verden som et nytt spill. Landet rundt en ferdig bygd er avdekket. «Unknown land» under Build avdekker mer rundt midten av skjermen.
+- **Make it happen** under Test starter ting som ellers skjer av seg selv, med samme beskjed som i spillet: fødsel, innflytter og noen som reiser. Mord, brann og angrep får knapper når reglene for dem er koblet inn i bygda.
 - **Skip** hopper i tid uten å spille dagene imellom. **Play fast** spiller dem med alle reglene.
 - **F3** viser bildetid, hvor tiden går, minne, folk og kartstørrelse. Tallene er fra de siste 600 bildene, og streken i søylene er 60 bilder i sekundet.
 - **F2** lager en feilrapport i `BugReports` ved siden av lagringene: bygda, skjermbilde, utgave, hva alle gjør, og testdataene.
