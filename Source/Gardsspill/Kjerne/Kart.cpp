@@ -255,12 +255,11 @@ struct Kartlager : Grunnlag
 			const auto lomme = Flom(r, her);
 			if (lomme.size() < 14)
 			{
-				// en liten lomme fylles med det som stenger den inne
+				// en liten lomme i vannet blir vann. Ligger den inne i berget, åpnes den som en stor
 				int vaatt = 0; for (int n : lomme) for (int j = 0; j < 4; ++j) { const int x = n % B + KDX[j], y = n / B + KDY[j]; if (Inne(x, y)) vaatt += k.vann[y * B + x] ? 1 : stein[y * B + x] ? -1 : 0; }
-				for (int n : lomme) { tre[n] = 0; if (vaatt > 0 || k.vad[n]) { k.vann[n] = 1; k.vad[n] = 0; } else stein[n] = 1; her[n] = 0; }
-				continue;
+				if (vaatt > 0) { for (int n : lomme) { tre[n] = 0; k.vann[n] = 1; k.vad[n] = 0; her[n] = 0; } continue; }
 			}
-			// en stor får en overgang der det er kortest: vadested gjennom vann, åpning gjennom berg
+			// får en overgang der det er kortest: vadested gjennom vann, åpning gjennom berg
 			std::vector<int> fra(size_t(B) * H, -1); std::vector<int> ko = lomme; int slutt = -1;
 			for (size_t i = 0; i < ko.size() && slutt < 0; ++i) for (int j = 0; j < 4; ++j)
 			{
@@ -289,7 +288,7 @@ struct Kartlager : Grunnlag
 			if (lykke < pb) stein[r] = 1; else if (lykke < pb + pt) tre[r] = 1;
 		}
 		// stein ved start: de tre bergene ved lysningen, og en større knaus like utenfor
-		for (const Punkt& p : {Punkt{6, -3}, Punkt{7, -3}, Punkt{6, -4}}) Berg(k.sx + p.x, k.sy + p.y);
+		for (const Punkt& p : {Punkt{6, -3}, Punkt{8, -3}, Punkt{7, -5}}) Berg(k.sx + p.x, k.sy + p.y);
 		int bx = 0, by = 0, best = -1;
 		for (int i = 0; i < 12; ++i) // der det er mest tørt land
 		{
@@ -298,6 +297,22 @@ struct Kartlager : Grunnlag
 			if (n > best) { best = n; bx = x; by = y; }
 		}
 		for (int b = -2; b <= 2; ++b) for (int a = -3; a <= 3; ++a) if (Slump(100) < 85 - 9 * (a * a + 2 * b * b)) Berg(bx + a, by + b);
+		Luft();
+	}
+	void Luft() // tar bort berg som ligger inntil hverandre, i tilfeldig rekkefølge, men aldri de tre ved bålet. Så ryddes trærne rundt dem som er igjen
+	{
+		std::vector<std::pair<uint32_t, int>> berg; for (int r = 0; r < B * H; ++r) if (stein[r]) berg.push_back({k.Lysning(r % B, r / B) ? 0 : 1 + (Hakk(r % B, r / B, 260) >> 4) % 1000, r});
+		std::sort(berg.begin(), berg.end()); std::fill(stein.begin(), stein.end(), uint8_t(0));
+		for (auto [kast, r] : berg) { bool ved = false; for (int j = 0; j < 4; ++j) { const int x = r % B + KDX[j], y = r / B + KDY[j]; ved |= Inne(x, y) && stein[y * B + x]; } stein[r] = !ved; }
+		// lufta skal ikke tømme fjellet: er det igjen lite stein, vokser knausene på skrå til det holder
+		int fjell = 0, antall = 0; for (int r = 0; r < B * H; ++r) if (k.biom[r] == uint8_t(Biom::Fjell)) { ++fjell; antall += stein[r]; }
+		for (int runde = 0; runde < 30 && antall * 100 < fjell * 16; ++runde) for (int r = 0; r < B * H && antall * 100 < fjell * 16; ++r)
+		{
+			const int x = r % B, y = r / B; if (k.biom[r] != uint8_t(Biom::Fjell) || stein[r] || k.vann[r] || k.vad[r] || k.Lysning(x, y) || Hakk(x, y, 261 + uint32_t(runde)) % 5) continue;
+			int ved = 0, skraa = 0; for (int b = -1; b < 2; ++b) for (int a = -1; a < 2; ++a) if (Inne(x + a, y + b) && stein[r + b * B + a]) ++(a && b ? skraa : ved);
+			if (!ved && skraa) { stein[r] = 1; ++antall; }
+		}
+		for (int r = 0; r < B * H; ++r) if (stein[r]) for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (Inne(r % B + a, r / B + b) && ForNaer(a, b)) tre[r + b * B + a] = 0;
 	}
 	void Berg(int x, int y) { const size_t r = size_t(y) * B + x; if (k.vann[r] || k.vad[r]) return; stein[r] = 1; tre[r] = 0; }
 
@@ -387,11 +402,11 @@ struct Feltlager : Grunnlag
 {
 	static constexpr int CB = 72, CH = 51;  // utenfor start er det ett biomsted i hver celle på 72 x 51 ruter
 	static constexpr int LUFT = 24;         // så mye rundt feltet ser man på når små flekker ryddes
-	static constexpr int UB = FELTB + 2, UH = FELTH + 2; // feltet og én rute til på hver side
+	static constexpr int RM = 3, UB = FELTB + 2 * RM, UH = FELTH + 2 * RM; // feltet og noen ruter til på hver side, så naboer er enige om hvilke berg som får stå
 	const Kart& start; Felt f; int x0, y0;
 	std::vector<Sted> ute;                  // biomstedene i nærheten
 	Punkt lund{LANGT, LANGT};               // cellen der den første blomsterlunden ligger
-	std::vector<uint8_t> vann, vad;         // UB x UH ruter
+	std::vector<uint8_t> vann, vad, bergher, treher; // UB x UH ruter
 	std::vector<uint8_t> tre, stein; std::vector<int> port; // rutene i feltet der portene er, to for hver
 	std::vector<bool> aapen;                // om det går sti gjennom porten
 
@@ -399,7 +414,7 @@ struct Feltlager : Grunnlag
 	{
 		k.fro = s.fro; k.sx = s.sx; k.sy = s.sy; f.fx = fx; f.fy = fy;
 		for (auto* v : {&f.biom, &f.vann, &f.vad, &f.sti, &tre, &stein}) v->assign(size_t(FELTB) * FELTH, 0);
-		vann.assign(size_t(UB) * UH, 0); vad = vann;
+		vann.assign(size_t(UB) * UH, 0); vad = bergher = treher = vann;
 	}
 
 	static int Ned(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); } // deling som runder nedover, også under null
@@ -496,27 +511,41 @@ struct Feltlager : Grunnlag
 	void Vann()
 	{
 		k.elver = start.elver; k.sjoer = start.sjoer; for (const Elv& e : start.elver) { Fortsett(e, true); Fortsett(e, false); }
-		for (const Elv& e : k.elver) Grav(e, x0 - 1, y0 - 1, UB, UH, vann, vad);
+		for (const Elv& e : k.elver) Grav(e, x0 - RM, y0 - RM, UB, UH, vann, vad);
 		for (const Sted& s : ute)
 		{
 			const int kast = Terning(s.x, s.y, 203, 100), lag = 35;
 			if (s.biom == int(Biom::Myr)) k.sjoer.push_back({s.x, s.y, 6 + kast % 7, 5 + kast % 4, uint32_t(lag)});
 			else if ((s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30) || (s.biom == int(Biom::Blomst) && kast < 40) || (s.biom == int(Biom::Aske) && kast < 50) || (s.biom == int(Biom::Kjempe) && kast < 35)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
 		}
-		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - 1, y0 - 1, UB, UH, vann, vad);
+		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - RM, y0 - RM, UB, UH, vann, vad);
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
 		{
-			const int u = x0 - 1 + x, v = y0 - 1 + y; const size_t r = size_t(y) * UB + x;
+			const int u = x0 - RM + x, v = y0 - RM + y; const size_t r = size_t(y) * UB + x;
 			if (Istart(u, v)) { vann[r] = start.vann[size_t(v) * start.B + u]; vad[r] = start.vad[size_t(v) * start.B + u]; continue; }
 			int d[ALLE_BIOMER], w[ALLE_BIOMER]; Avstander(u, v, d); const int best = Best(d); Vekter(d, best, w);
 			if (best == int(Biom::Kyst) && Havet(d, u, v)) { vann[r] = 1; vad[r] = 0; }
 			else if (!vann[r] && !vad[r]) { if (Elven(u, v)) (Grunt(u, v) ? vad : vann)[r] = 1; else vann[r] = Pytt(u, v, w[int(Biom::Myr)]); }
-			if (x && y && x < UB - 1 && y < UH - 1) // og hva som vokser her
-			{
-				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); const int lykke = Terning(u, v, 204, 10000); const size_t n = size_t(y - 1) * FELTB + x - 1;
+			{ // og hva som vokser her
+				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); const int lykke = Terning(u, v, 204, 10000);
 				if (vann[r] || vad[r]) continue;
-				if (lykke < pb) stein[n] = 1; else if (lykke < pb + pt) tre[n] = 1;
+				if (lykke < pb) bergher[r] = Ut(u, v) > 3; else if (lykke < pb + pt) treher[r] = 1;
 			}
+		}
+		// luft: av berg som ligger inntil hverandre, blir det som vinner over alle naboene. Bergene i startområdet ligger fast
+		for (const Punkt& p : start.berg) if (const int x = p.x - x0 + RM, y = p.y - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) bergher[size_t(y) * UB + x] = 1;
+		const auto kast = [&](int x, int y) { const int u = x0 - RM + x, v = y0 - RM + y; return Terning(u, v, 260, 1 << 20); };
+		const auto staar = [&](int x, int y)
+		{
+			if (!bergher[size_t(y) * UB + x]) return false;
+			const int her = kast(x, y); for (int j = 0; j < 4; ++j) { const int a = x + KDX[j], b = y + KDY[j]; if (!bergher[size_t(b) * UB + a]) continue; const int der = kast(a, b); if (der > her || (der == her && j % 2)) return false; }
+			return true;
+		};
+		std::vector<uint8_t> igjen(size_t(UB) * UH, 0); for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) igjen[size_t(y) * UB + x] = Istart(x0 - RM + x, y0 - RM + y) ? bergher[size_t(y) * UB + x] : staar(x, y);
+		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x)
+		{
+			const size_t r = size_t(y + RM) * UB + x + RM, n = size_t(y) * FELTB + x; stein[n] = igjen[r]; if (!treher[r]) continue;
+			tre[n] = 1; for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (ForNaer(a, b) && igjen[r - size_t(b * UB + a)]) tre[n] = 0;
 		}
 	}
 
@@ -544,7 +573,7 @@ struct Feltlager : Grunnlag
 			const int i = 3 + (kast + j) % (n - 7); int p = 0;
 			for (int a : {i, i + 1})
 			{
-				const Punkt q = inn(a); const int u = x0 + q.x + dx, v = y0 + q.y + dy; const size_t her = size_t(q.y + 1) * UB + q.x + 1, der = size_t(q.y + dy + 1) * UB + q.x + dx + 1;
+				const Punkt q = inn(a); const int u = x0 + q.x + dx, v = y0 + q.y + dy; const size_t her = size_t(q.y + RM) * UB + q.x + RM, der = size_t(q.y + dy + RM) * UB + q.x + dx + RM;
 				if (Istart(u, v)) { const size_t t = size_t(v) * start.B + u; p += start.sti[t] ? 40 : start.vann[t] || std::any_of(start.berg.begin(), start.berg.end(), [&](const Punkt& b) { return b.x == u && b.y == v; }) ? -20 : 0; }
 				p += (vann[her] ? 0 : vad[her] ? 3 : 4) + (vann[der] ? 0 : vad[der] ? 3 : 4);
 			}
@@ -615,14 +644,14 @@ struct Feltlager : Grunnlag
 			if (kyst * 2 > int(lomme.size()) && lomme.size() >= 14) continue; // en øy i havet får være en øy
 			if (lomme.size() >= 14) { Bryt(naermest, fra, false); continue; }
 			if (kant) continue; // henger trolig sammen med land i nabofeltet
-			for (int n : lomme) { tre[n] = 0; if (vaatt > 0 || f.vad[n]) { f.vann[n] = 1; f.vad[n] = 0; } else stein[n] = 1; }
+			if (vaatt > 0) for (int n : lomme) { tre[n] = 0; f.vann[n] = 1; f.vad[n] = 0; } else Bryt(naermest, fra, false); // inne i berget hugges den fri
 		}
 	}
 
 	Felt Lag()
 	{
 		Biomer(); Vann();
-		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = size_t(y) * FELTB + x, u = size_t(y + 1) * UB + x + 1; f.vann[r] = vann[u]; f.vad[r] = vad[u]; }
+		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = size_t(y) * FELTB + x, u = size_t(y + RM) * UB + x + RM; f.vann[r] = vann[u]; f.vad[r] = vad[u]; }
 		for (int side = 0; side < 4; ++side) Port(side);
 		Forbind();
 		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r]) f.traer.push_back({r % FELTB, r / FELTB}); }

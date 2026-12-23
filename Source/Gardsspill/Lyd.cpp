@@ -77,13 +77,21 @@ void ULyd::Start()
 	Bakgrunn = MakeShared<FLydbilde>();
 }
 
-void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny)
+void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid)
 {
 	if (!Bakgrunn) return;
 	FLydbilde& L = *Bakgrunn;
 	L.Hendelser.clear();
-	L.Lytter.Folg(Bygd, Kamera.X, Kamera.Y, Dt, L.Hendelser);
+	L.Lytter.Folg(Bygd, Kamera.X, Kamera.Y, Dt, Tid, L.Hendelser);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
+	if (!bStille && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
+	{
+		int32 Opptatt = 0; const int32 Valgt = LedigStemme(AntallStemmer, Opptatt);
+		if (Valgt == INDEX_NONE) break;
+		TArray<int16> Prover;
+		for (const float V : klang::Snakk(Q.stemme, Q.sliten, Q.fro)) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
+		Legg(Valgt, MoveTemp(Prover), Q.styrke);
+	}
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
 	L.Bilde.Sett(L.Lytter.Rundt(), bMeny ? 0.35f : 0.85f, bMeny ? 0.35f : 0.65f, Fart <= 1 && Bygd.Natt());
 	Fyll();
@@ -121,21 +129,34 @@ void ULyd::Spill(ELyd Lyd, float Styrke)
 
 	// Lydene som kommer ofte, får ikke bruke de siste stemmene, og blir svakere jo flere som alt spiller
 	const int32 Antall = bOfte ? Smaastemmer : AntallStemmer;
-	int32 Valgt = INDEX_NONE, Opptatt = 0;
-	for (int32 S = 0; S < Antall; ++S)
+	int32 Opptatt = 0; const int32 Valgt = LedigStemme(Antall, Opptatt);
+	if (Valgt == INDEX_NONE) return;
+	if (bOfte) Styrke *= 1.0f - 0.07f * Opptatt;
+
+	Legg(Valgt, Ferdige[Nr][Utgave], Styrke);
+	SistSpilt[Nr] = Naa;
+	Sistutgave[Nr] = Utgave;
+}
+
+int32 ULyd::LedigStemme(int32 Antall, int32& Opptatt) const
+{
+	const double Naa = FPlatformTime::Seconds();
+	int32 Valgt = INDEX_NONE;
+	Opptatt = 0;
+	for (int32 S = 0; S < FMath::Min(Antall, Stemmer.Num()); ++S)
 	{
 		if (Ledig[S] > Naa) ++Opptatt;
 		else if (Valgt == INDEX_NONE && Stemmer[S] && Bolger[S]) Valgt = S;
 	}
-	if (Valgt == INDEX_NONE) return;
-	if (bOfte) Styrke *= 1.0f - 0.07f * Opptatt;
+	return Valgt;
+}
 
-	TArray<int16> Prover = Ferdige[Nr][Utgave];
+void ULyd::Legg(int32 Stemme, TArray<int16> Prover, float Styrke)
+{
+	if (Prover.IsEmpty()) return;
 	const float Ganger = FMath::Min(Styrke, 1.5f) * Volum;
 	for (int16& P : Prover) P = static_cast<int16>(FMath::Clamp(P * Ganger, -32767.0f, 32767.0f));
-	if (!Stemmer[Valgt]->IsPlaying()) Stemmer[Valgt]->Play();
-	Bolger[Valgt]->QueueAudio(reinterpret_cast<const uint8*>(Prover.GetData()), Prover.Num() * static_cast<int32>(sizeof(int16)));
-	Ledig[Valgt] = Naa + static_cast<double>(Prover.Num()) / klang::TAKT + 0.05;
-	SistSpilt[Nr] = Naa;
-	Sistutgave[Nr] = Utgave;
+	if (!Stemmer[Stemme]->IsPlaying()) Stemmer[Stemme]->Play();
+	Bolger[Stemme]->QueueAudio(reinterpret_cast<const uint8*>(Prover.GetData()), Prover.Num() * static_cast<int32>(sizeof(int16)));
+	Ledig[Stemme] = FPlatformTime::Seconds() + static_cast<double>(Prover.Num()) / klang::TAKT + 0.05;
 }
