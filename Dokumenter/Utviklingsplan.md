@@ -1,0 +1,126 @@
+# Utviklingsplan
+
+Plan for det Mathias har bestilt: vinter og mat, par og barn, og flere karakterer. Navn på felter, funksjoner og figurer står i [Kontrakt.md](Kontrakt.md). Nye idéer kommer inn her når Mathias har godkjent dem i idékontrollpanelet. Mens Mathias er borte, kan små forbedringer innenfor det bestilte tas inn uten godkjenning. Større ting venter.
+
+## Oversikt
+
+| Oppgave | Hva | Gren | Venter på | Hvem |
+| --- | --- | --- | --- | --- |
+| **P1** | Klikk på folk og større lager | `klikk-paa-folk` | i arbeid | utvikler på PC-en |
+| **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
+| **F2** | Vinterbilder: snø, bakke og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
+| **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
+| **R2** | Regler for par, arv og oppvekst i egen modul | `familieregler` | ingenting | Claude i skyen |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `regelproever` | ingenting | **Codex** |
+| **C2** | Replikker for alle 24 voksne og barna | `replikker` | ingenting | **Codex** |
+| **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | R1 og R2 | Claude i skyen |
+| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | P1, F2 og R1 | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
+
+Den lengste kjeden er R1, S1, S2. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
+
+S1 og S2 bør gå til samme utvikler som P1, fordi de endrer de samme filene og må bygges på PC-en.
+
+## Hvem eier hvilke filer
+
+Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull requesten din.
+
+| Filer | Eier |
+| --- | --- |
+| `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | P1, så S1, så S2 |
+| `Kjerne/Bygd.*` | R1, så R3. P1 holder seg unna, for `GiJobb` og 150 plasser ligger alt på `main` |
+| `Tester/folk_test.cpp` | P1. R1 og R3 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
+| `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
+| `Kjerne/Tall.h` (ny) | R1 lager den, deretter eier balanseteamet tallene |
+| `Tester/vinter_test.cpp` (ny) | R1 |
+| `Verktoy/innbyggere.js`, `kunst.js`, `skog.js`, `Content/Bilder/ark.*` | F1, så F2 |
+| `Verktoy/vinter.js`, `Content/Bilder/bakke_vinter.png` (nye) | F2 |
+| `Tester/bygg.sh`, `.github/workflows/regler.yml` (nye) | C1 |
+| `Source/Gardsspill/Replikker.h` (ny) | C2 |
+| `Lyd.*` | lydteamet |
+
+`ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
+
+## Felles krav
+
+- **Samlegrenen er `claude/project-thread-fu2nlc`.** Start fra den, og send pull requesten dit, ikke til `main`. En gren og en pull request per oppgave.
+- Utvikleren slår sammen sin egen pull request til samlegrenen når prøvene er kjørt uten nye feil. `main` står urørt til Mathias har sett på arbeidet.
+- Kommentarer og navn på norsk, i samme stil som koden rundt. Tekst spilleren ser, er på engelsk.
+- Regelkoden i `Kjerne` bruker ikke noe fra Unreal. Den bygges og prøves på Linux:
+  `g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk`
+- Prøvd 23. desember på koden i `main`: den bygger, og 1 prøve feiler. «Fullt lager» venter fortsatt 40 plasser, men lageret tar nå 150. P1 retter den.
+- Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
+- Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
+
+## Oppgavene
+
+### F1: 24 voksne og 8 barn
+- Tegn de 12 nye voksne: mira, freya, noor, signe, yara, astrid, leo, erik, kai, omar, nils og mateo. Tegn `barn0` til `barn7` som egne barnefigurer; `barn()` og fire barn finnes i `innbyggere.js`.
+- Gjør de 12 gamle penere. Kvinner og menn skal være attraktive: tydelige ansikter, flott hår, god holdning og klær som skiller dem. Alle er påkledd. Barna er vanlige barn i lek.
+- Hver voksen har de samme ni bildene som i dag: ``, `_b`, `_m`, `_1`, `_2`, `_f`, `_o`, `_s`, `_t`. Barna har de samme, unntatt at `_f` kan utelates.
+- Liv bærer en baby i dag. Fjern den, for nå blir barn egne personer.
+- Arket har god plass: figurer og ting bruker 479 av 1848 piksler i høyden.
+- **Ferdig når:** `skog.js` går uten feil, alle navn finnes i `ark.txt`, og pull requesten har et før- og etterbilde.
+
+### F2: vinterbilder
+- Lag `Verktoy/vinter.js` med snø på gran og løvtrær, stubbe, berg, hus og lager, og ikoner for vår, sommer, høst, vinter og kulde. Lag også `bakke_vinter.png` med samme elv og mål som `bakke.png`.
+- Bruk samme størrelse og fotpunkt som originalen, og navn med `_v` til slutt, for eksempel `hus_v`. Ikonene heter `t_vaar`, `t_sommer`, `t_host`, `t_vinter` og `t_kald`.
+- Koble modulen inn i `skog.js` og lag arket på nytt etter at F1 er slått sammen.
+- **Ferdig når:** alle navn finnes i `ark.txt`, og pull requesten viser en vinterscene satt sammen av bildene.
+
+### R1: årstider, mat, ved og kulde
+- Lag årstidene, `DagerTilVinter`, `MatPerDag`, `VedPerNatt`, `kulde`, `sultet` og `hendelser` fra kontrakten. Legg alle tall som styrer vanskeligheten i `Kjerne/Tall.h`.
+- **Vinter:** ingenting vokser, sås eller vannes. Umodne planter dør når vinteren kommer, modne kan fortsatt høstes. Folk på jordet sier «Too cold to grow».
+- **Ved:** bålet og hvert hus der noen sover, brenner ved fra lageret hver vinternatt. Er det tomt, fryser de som sover der.
+- **Følger:** kalde og sultne folk jobber saktere. Varer det for lenge, drar de fra bygda. Ingen dør. Høyst én voksen drar per morgen, og det blir alltid minst to voksne igjen.
+- **Varsel:** `Kaldt` og `Sulten` kommer minst én dag før noen kan dra.
+- Lagringen får merket `GARD3`. `GARD2` skal fortsatt kunne lastes, så Mathias beholder bygda si.
+- Ved som brennes, må telles i `brukt`, ellers feiler regnskapet i prøvene.
+- **Ferdig når:** `vinter_test.cpp` viser at en forberedt bygd klarer vinteren, at en uforberedt får varsel før noen drar, og at gammel lagring kan lastes. `folk_test.cpp` går uten feil.
+
+### R2: familieregler i egen modul
+- Lag `Kjerne/Familie.h` og `.cpp` uten å ta med `Bygd.h`. Modulen tar inn enkle verdier og et tilfeldig tall, og gir svar. Da kan den bygges nå og kobles inn i R3.
+- Innhold: listen over de 24 voksne (navn, figur, kvinne, gammel), hvem som kan bli par, om et par får barn, hva barnet arver, valg av navn og barnefigur, og valg av voksen figur når barnet blir stort.
+- **Par:** bare to voksne uten partner, og aldri foreldre, barn eller søsken. Et barn kan aldri være del av et par.
+- **Barn:** paret må ha en ledig seng og bygda nok mat. Barnet arver evner fra begge, med litt tilfeldig variasjon.
+- **Voksen:** barnet får en voksen figur som ikke er i bruk. Er alle i bruk, kan en figur brukes på nytt med et annet navn. Navn i bygda er alltid unike og uten mellomrom.
+- **Ferdig når:** `familie_test.cpp` prøver hver regel, også mange tilfeldige slekter over flere generasjoner.
+
+### C1: regelprøver på GitHub (Codex)
+- Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
+- Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
+- **Ferdig når:** en pull request viser grønt eller rødt av seg selv. Den er rød til P1 har rettet «fullt lager».
+
+### C2: replikker (Codex)
+- Lag `Replikker.h` med tre til fem korte replikker på engelsk for hver av de 24 voksne, og fem felles for barn. Høyst 22 tegn hver. Behold replikkene som finnes i `Tegning.cpp`.
+- **Ferdig når:** alle figurnavnene i kontrakten er med. S2 kobler filen inn.
+
+### R3: par og barn i bygda
+- Koble `Familie` inn i `Bygd`. Voksne som prater ofte, blir par og sover i samme hus. Barn blir født om morgenen, og teller med i senger og mat.
+- Barn leker, spiser og sover, men tar ikke jobber: `GiJobb` og `GiOppgave` gir `false`. Når de er gamle nok, blir de voksne og kan få jobb.
+- Drar en forelder, blir barnet hvis den andre er igjen. Ellers drar barnet sammen med forelderen. Et barn blir aldri alene.
+- Nye folk som kommer til bygda, velges blant alle 24.
+- `figur` må aldri lagres som tom tekst, for lagringen deles ved mellomrom.
+- **Ferdig når:** regelprøvene kjører flere år med familier uten feil, og lagring midt i et barns oppvekst går likt videre.
+
+### S1: vinteren på skjermen
+- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer.
+- Bytt til vinterbilder og snøbakke, la det snø, og vis kulde over folk som fryser.
+- Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
+- **Ferdig når:** spillet er bygd på PC-en, og selvtesten går gjennom en vinter uten feil og tar bilder.
+
+### S2: familier og nye figurer på skjermen
+- Tegn folk etter `figur` i stedet for navn, og ta inn `Replikker.h`. `Skulder` i `Tegning.cpp` trenger mål for nye figurer.
+- Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
+- Portrettene nederst får bare plass til omtrent 18 personer i et vanlig bredskjermvindu. Lag en løsning for flere.
+- **Ferdig når:** selvtesten viser et par, et barn og et barn som blir voksent, og hele spillet er pakket og prøvd.
+
+## Valg som er tatt i planen
+
+Mathias kan endre alle disse senere:
+
+- Året er 12 dager, og vinteren er 3 av dem. Det kommer fra den tidligere planen.
+- Folk som sulter eller fryser lenge, drar. De dør ikke.
+- To voksne kan bli par uansett kjønn, og alle par kan få barn.
+- Et barn blir voksent etter 12 dager, altså ett år. Balanseteamet kan justere det.
+- Ingen dør av alder. Det er ikke bestilt.
