@@ -62,7 +62,7 @@ void ASkog::TegnFlate()
 	{
 		const double Mx = bTett ? 0.0 : KB - 13.0; const Folk& A = Bygd.folk[I]; const FVis* V = Vis.Find(A.id); if (!V) continue;
 		const bool bValgt = Valgt == A.id; const FVector2D H = Kortsted(I) - FVector2D(0, Over == A.id || bValgt ? 3 : 0); const uint32 C = Jobbfarge[static_cast<int32>(A.jobb)]; const float De = 1.0f;
-		if (bValgt) P->Panel(H - FVector2D(2, 2), FVector2D(KB + 4, KH + 4), Farge(Gull), 0.0); else if (A.sult < 2500) P->Panel(H - FVector2D(1.5, 1.5), FVector2D(KB + 3, KH + 3), Farge(Rodt, De * (0.7f + 0.3f * static_cast<float>(FMath::Sin(Tid * 5.0)))), 0.0); P->Panel(H, FVector2D(KB, KH), Over == A.id ? Farge(0x3a4f86, De) : Farge(Panelfarge, De * 0.95f), 2.0);
+		if (bValgt) P->Panel(H - FVector2D(2, 2), FVector2D(KB + 4, KH + 4), Farge(Gull), 0.0); else if (A.sult < tall::METT / 4) P->Panel(H - FVector2D(1.5, 1.5), FVector2D(KB + 3, KH + 3), Farge(Rodt, De * (0.7f + 0.3f * static_cast<float>(FMath::Sin(Tid * 5.0)))), 0.0); P->Panel(H, FVector2D(KB, KH), Over == A.id ? Farge(0x3a4f86, De) : Farge(Panelfarge, De * 0.95f), 2.0);
 		FFigur Fi = P->Finn(TEXT("f_") + V->Figur); Fi.Hjorne.X += Fi.Fot.X - 27.0f; Fi.Fot.X = 27.0f; Fi.Storrelse.X = 54.0f; FStil S; S.Skala = FVector2D(0.7, 0.7); S.Bunn = 0.62f; S.Tone.A = De; P->Figur(Fi, H + FVector2D(KB * 0.5, KH - 5.0 + (Fi.Fot.Y - Fi.Storrelse.Y * 0.62) * 0.7), S);
 		if (A.kald()) { FStil K; K.Skala = FVector2D(0.6, 0.6); P->Figur(TEXT("t_kald"), H + FVector2D(7, bTett ? 24 : 8), K); }
 		P->Flate(H + FVector2D(4, KH - 5), FVector2D(KB - 8, 2), Farge(A.jobb == Jobb::Ingen ? 0x4a5c90 : C, De));

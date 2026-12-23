@@ -338,12 +338,8 @@ void Lytter::Se(const gard::Bygd& b, double kx, double ky)
 {
 	const auto naer = [](double avstand, double nok, double langt) { return Klem(float((langt - avstand) / (langt - nok)), 0.0f, 1.0f); };
 	double baal = 1e9; int traerNaer = 0;
-	for (const auto& [id, t] : b.ting)
-	{
-		const double d = std::hypot(t.x + t.b * 0.5 - kx, t.y + t.h * 0.5 - ky);
-		if (t.slag == gard::Slag::Baal) baal = std::min(baal, d);
-		if (t.slag == gard::Slag::Tre && d < 11.0) ++traerNaer;
-	}
+	for (const int id : b.Alle(gard::Slag::Baal)) { const auto& t = b.ting.at(id); baal = std::min(baal, std::hypot(t.x + t.b * 0.5 - kx, t.y + t.h * 0.5 - ky)); }
+	for (int y = int(ky) - 12; y <= int(ky) + 12; ++y) for (int x = int(kx) - 12; x <= int(kx) + 12; ++x) if (std::hypot(x + 0.5 - kx, y + 0.5 - ky) < 11.0) if (const auto* t = b.Paa(x, y); t && t->slag == gard::Slag::Tre) ++traerNaer;
 	double vann = 1e9;
 	if (!b.vann.empty()) for (int y = std::max(0, int(ky) - 14); y <= std::min(b.H - 1, int(ky) + 14); ++y) for (int x = std::max(0, int(kx) - 14); x <= std::min(b.B - 1, int(kx) + 14); ++x)
 		if (b.vann[size_t(y * b.B + x)]) vann = std::min(vann, std::hypot(x + 0.5 - kx, y + 0.5 - ky));
@@ -355,7 +351,7 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 {
 	using namespace gard;
 	tid += dt; const bool ny = sistTikk < 0 || b.tikk < sistTikk; // ny skog eller lastet bygd: se deg rundt først, uten å lage lyd
-	if (ny) { folk.clear(); traer.clear(); varNatt = b.Natt(); nesteSe = 0.0; }
+	if (ny) { folk.clear(); varNatt = b.Natt(); nesteSe = 0.0; }
 	const bool skritt = b.tikk != sistTikk; sistTikk = b.tikk;
 	if (tid >= nesteSe || ny) { Se(b, kx, ky); nesteSe = tid + 0.25; }
 	rundt.natt = Klem(float(b.tikk % DOGN - NATT + 120) / 120.0f, 0.0f, 1.0f); // mørkner litt før natten, og lysner straks dagen gryr
@@ -372,11 +368,7 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 		if (spiser && (!s.spiser || tid >= s.neste)) { s.neste = tid + 0.42 + 0.03 * (f.id % 5); if (n > 0.0f) hendelser.push_back({Effekt::Spis, n}); }
 		s.spiser = spiser;
 	}
-	for (const auto& [id, t] : b.ting)
-	{
-		if (t.slag == Slag::Tre) { traer.emplace(id, 1); continue; }
-		if (t.slag == Slag::Spire && traer.erase(id) && !ny) if (const float n = naer(t.x, t.y); n > 0.0f) hendelser.push_back({Effekt::Knak, n});
-	}
+	b.Endret(sett, [&](const Endring& e) { if (e.fra == int(Slag::Tre) && e.til == int(Slag::Spire) && !ny) if (const float n = naer(e.x, e.y); n > 0.0f) hendelser.push_back({Effekt::Knak, n}); });
 	if (b.Natt() && !varNatt) hendelser.push_back({Effekt::Kveld, 0.8f});
 	varNatt = b.Natt();
 }

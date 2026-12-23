@@ -22,7 +22,7 @@ FLinearColor ASkog::Lys(double X, double Y) const
 {
 	// døgnet: rosa morgen, varm dag, oransje kveld og blå natt
 	static const struct { double T; FLinearColor F; } D[] = {{0, {0.62f, 0.56f, 0.78f}}, {130, {1.0f, 0.86f, 0.80f}}, {330, {1.0f, 0.99f, 0.93f}}, {1000, {1.0f, 0.97f, 0.86f}}, {1230, {1.0f, 0.74f, 0.56f}}, {1400, {0.50f, 0.42f, 0.74f}}, {1480, {0.27f, 0.33f, 0.62f}}, {1720, {0.27f, 0.33f, 0.62f}}, {1800, {0.62f, 0.56f, 0.78f}}};
-	const double T = Start > 0.0 ? FMath::Lerp(130.0, -0.0, FMath::Clamp(Start / Startlengde, 0.0, 1.0)) : FMath::Min(1800.0, Bygd.tikk % DOGN + (Bygd.tikk < DOGN ? 130.0 * FMath::Max(0.0, 1.0 - Bygd.tikk / 400.0) : 0.0) + Rest); FLinearColor L = D[0].F;
+	const double T = Start > 0.0 ? FMath::Lerp(130.0, -0.0, FMath::Clamp(Start / Startlengde, 0.0, 1.0)) : FMath::Min(1800.0, Klokke(Bygd.tikk + FMath::Min(Rest, 0.999)) + (Bygd.tikk < DOGN ? 130.0 * FMath::Max(0.0, 1.0 - Klokke(Bygd.tikk) / 400.0) : 0.0)); FLinearColor L = D[0].F;
 	for (int32 I = 0; I + 1 < static_cast<int32>(UE_ARRAY_COUNT(D)); ++I) if (T >= D[I].T && T <= D[I + 1].T) L = FMath::Lerp(D[I].F, D[I + 1].F, static_cast<float>((T - D[I].T) / (D[I + 1].T - D[I].T)));
 	L = FMath::Lerp(L, Gang(L, FLinearColor(0.88f, 0.96f, 1.08f)), static_cast<float>(Sno)); // kaldere lys om vinteren
 	const float S = static_cast<float>(Skygge(X, Y)); L = Gang(L, FMath::Lerp(FLinearColor(1, 1, 1), FLinearColor(0.60f, 0.70f, 0.82f), FMath::Clamp(S * 1.15f, 0.0f, 1.0f)));
@@ -189,7 +189,7 @@ void ASkog::TegnVerden()
 	}, true);
 	// flate ting på bakken: jorder, solflekker som driver, og glitter i elven
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Aaker) { FStil S; S.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); P->Figur(T.vaat ? TEXT("jordvaat") : TEXT("jordtorr"), Sno > 0.5, FVector2D(T.x + 0.5, T.y + 0.5) * R, S); }
-	const double Dagslys = FMath::Clamp(1.0 - (Bygd.tikk % DOGN - 1150) / 200.0, 0.0, 1.0);
+	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	for (int32 I = 0; I < 46; ++I) { const FVector2D S(Slump(I, 1) * Bygd.B * R + FMath::Sin(Tid * 0.13 + I) * 40.0, Slump(I, 2) * Bygd.H * R + FMath::Cos(Tid * 0.11 + I * 2) * 26.0); FStil K; K.Skala = FVector2D(0.8 + Slump(I, 3), 0.45 + Slump(I, 3) * 0.4); K.Tone = Farge(0xffe98a, static_cast<float>((1.0 - Sno) * Dagslys * (0.13 + 0.10 * FMath::Sin(Tid * 0.6 + I * 1.7)))); P->Figur(TEXT("glod"), S, K); }
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) if (Vann(X, Y)) for (int32 K = 0; K < 2; ++K) { const double F = FMath::Fmod(Tid * 0.35 + Slump(X * 3 + K, Y), 1.0), B = 6.0 + Slump(X, Y * 5 + K) * 14.0; const FLinearColor L = Lys(X * R, Y * R); P->Flate(FVector2D(X * R + Slump(X + K * 7, Y + 3) * 22.0, (Y + F) * R), FVector2D(B, 1.5), Gang(Farge(0xb8f2f4, static_cast<float>(FMath::Sin(F * UE_DOUBLE_PI) * 0.6)), L)); }
 
@@ -220,7 +220,7 @@ void ASkog::TegnVerden()
 
 	// luften: lysstråler om dagen, tåke mellom trærne og ildfluer om natten
 	for (int32 I = 0; I < 16; ++I) { const FVector2D S(Slump(I, 21) * Bygd.B * R, Slump(I, 22) * Bygd.H * R + 80.0); const double Sk = Skygge(S.X, S.Y); FStil K; K.Vinkel = 24.0; K.Skala = FVector2D(0.7 + Slump(I, 23) * 0.9, 1.5); K.Tone = Farge(0xfff0a8, static_cast<float>(Dagslys * Sk * (0.17 + 0.09 * FMath::Sin(Tid * 0.4 + I * 2.3)))); P->Figur(TEXT("straale"), S, K); }
-	const double Tk = FMath::Clamp(1.0 - (Bygd.tikk % DOGN) / 500.0, 0.0, 1.0) * 0.26 + 0.10; for (int32 I = 0; I < 34; ++I) { const double B = (Bygd.B + 16) * R; const FVector2D S(FMath::Fmod(Slump(I, 31) * B + Tid * (5.0 + 6.0 * Slump(I, 32)), B) - 8 * R, Slump(I, 33) * (Bygd.H + 8) * R - 4 * R); FStil K; K.Skala = FVector2D(2.2, 1.4) * (0.8 + Slump(I, 34) * 0.7); K.Tone = Gang(Farge(0xbfe6ee, static_cast<float>((Tk + (Start > 0.0 ? 0.3 : 0.0)) * (0.25 + Skygge(S.X, S.Y)))), Lys(S.X, S.Y)); P->Figur(TEXT("taake"), S, K); }
+	const double Tk = FMath::Clamp(1.0 - Klokke(Bygd.tikk) / 500.0, 0.0, 1.0) * 0.26 + 0.10; for (int32 I = 0; I < 34; ++I) { const double B = (Bygd.B + 16) * R; const FVector2D S(FMath::Fmod(Slump(I, 31) * B + Tid * (5.0 + 6.0 * Slump(I, 32)), B) - 8 * R, Slump(I, 33) * (Bygd.H + 8) * R - 4 * R); FStil K; K.Skala = FVector2D(2.2, 1.4) * (0.8 + Slump(I, 34) * 0.7); K.Tone = Gang(Farge(0xbfe6ee, static_cast<float>((Tk + (Start > 0.0 ? 0.3 : 0.0)) * (0.25 + Skygge(S.X, S.Y)))), Lys(S.X, S.Y)); P->Figur(TEXT("taake"), S, K); }
 	// snøfnuggene fyller utsnittet og følger bakken når kameraet flytter seg
 	if (Sno > 0.0) for (int32 I = 0; I < 320; ++I)
 	{

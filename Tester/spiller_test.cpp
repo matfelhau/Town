@@ -140,7 +140,7 @@ int main()
 	for (int i = 0; i < traader; ++i) t.emplace_back([&] { for (int k; (k = n++) < MAATER * DALER;) { auto& s = m[k % MAATER]; const int dal = k / MAATER; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
 	for (auto& q : t) q.join();
 
-	printf("%d daler i %d år. Vanlig fart er 180 sekunder per døgn\n", DALER, AARENE);
+	printf("%d daler i %d år. Vanlig fart er %d sekunder per døgn\n", DALER, AARENE, DOGN / TIKK);
 	for (auto& s : m)
 	{
 		printf("%s\n", s.navn);
