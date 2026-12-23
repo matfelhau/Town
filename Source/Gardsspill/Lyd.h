@@ -33,6 +33,7 @@ public:
 	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising og trær som faller. Kalles hvert bilde. Kamera er i ruter. */
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny);
 	bool bStille = false;
+	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 
 private:
 	void Fyll();

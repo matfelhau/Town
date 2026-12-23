@@ -3,6 +3,7 @@
 
 #include "HighResScreenshot.h"
 #include "InputKeyEventArgs.h"
+#include "Misc/FileHelper.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -51,7 +52,7 @@ void ASkog::LagTest()
 		if (Bildenavn) Ta(Bildenavn);
 		Steg.Add([=, this] { const size_t For = Bygd.ting.size(); Mus = Skjerm(Hus->X, Hus->Y); Slipp(); Sjekk(*FString::Printf(TEXT("byggverk %d kom på plass"), Nr), Bygd.ting.size() > For); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	};
-	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 12; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
+	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
 
 	if (FParse::Param(FCommandLine::Get(), TEXT("Ekstra")))
 	{
@@ -64,6 +65,13 @@ void ASkog::LagTest()
 		Steg.Add([=, this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(27.5, 14.5), 0.12); return Stegtid > 0.8; }); Ta(TEXT("24_drar_mens_menyen_er_oppe"));
 		Steg.Add([=, this] { Mus = Skjerm(27.5, 14.5); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });
 		Steg.Add([=, this] { const int32 Id = Bygd.Bygg(Slag::Aaker, 20, 20); Mus = Skjerm(20.5, 20.5); bMeny = true; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); Sjekk(TEXT("menyen stopper høyreklikk som fjerner jorder"), Id >= 0 && Bygd.ting.count(Id) > 0); bMeny = false; return true; });
+		// menyen: lydstyrken huskes, og «New forest» spør først og tar vare på bygda
+		const auto Meny = [=, this](int32 Nr) { Mus = (Nr >= 20 ? FVector2D(Flatebredde() * 0.5 - 36.0 + (Nr - 20) * 8.0, 351.0) : Nr == 13 ? FVector2D(Flatebredde() * 0.5 + 63.0, 351.0) : FVector2D(Flatebredde() * 0.5, 232.0 + (Nr - 10) * 40.0)) * Flateskala(); Klikk(); };
+		const auto Les = [this](const TCHAR* Navn) { FString T; FFileHelper::LoadFileToString(T, *Fil(Navn)); return T; };
+		Steg.Add([=, this] { bMeny = true; Meny(23); Sjekk(TEXT("lydstyrken kan endres"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && !Lyd->bStille); Meny(13); Sjekk(TEXT("lyden kan slås av"), Lyd->bStille); Lyd->Volum = 1.0f; Lyd->bStille = false; LesLyd(); Sjekk(TEXT("lydvalget huskes"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && Lyd->bStille); return true; }); Ta(TEXT("25_lyd_av"));
+		Steg.Add([=, this] { Meny(13); Meny(29); const std::string For = Bygd.Lagre(); Meny(11); Meny(11); Sjekk(TEXT("New forest spør først, også ved dobbeltklikk"), bSikker && Bygd.Lagre() == For); return true; }); Vent(0.6); Ta(TEXT("26_ny_skog_spor"));
+		Steg.Add([=, this] { const std::string For = Bygd.Lagre(); Meny(11); const FString Kopi = Les(TEXT("skogen_forrige.txt")); Sjekk(TEXT("ny skog, og den gamle bygda er tatt vare på"), !Verdt() && !bMeny && Kopi == UTF8_TO_TCHAR(For.c_str()));
+			TaVare(); Sjekk(TEXT("en tom ny skog skriver ikke over kopien"), Les(TEXT("skogen_forrige.txt")) == Kopi); return true; });
 		return;
 	}
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
@@ -86,7 +94,9 @@ void ASkog::LagTest()
 	TilDet(TEXT("ny dag"), 20, [this] { return Bygd.tikk % DOGN < 300 && Bygd.Dag() > 1; });
 	Sett(2, [=] { return Plass(Slag::Hus); }, nullptr); GiIkon("Ida", Jobb::Bygg, nullptr);
 	TilDet(TEXT("grønnsakene ble høstet"), 60, [this] { return Bygd.laget[KAAL] >= 16 + 18; }); TilDet(TEXT("hus nummer to"), 90, [this] { int32 N = 0; for (auto& [Id, T] : Bygd.ting) N += T.slag == Slag::Hus; return N > 1; });
-	GiIkon("Ada", Jobb::Hogg, nullptr); TilDet(TEXT("det kom en ny person"), 60, [this] { return Bygd.folk.size() > 4; });
+	GiIkon("Ada", Jobb::Hogg, nullptr);
+	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, KAAL, 40); break; } return true; }); // hvor lett det er å skaffe maten, prøves i vinter_test
+	TilDet(TEXT("det kom en ny person"), 60, [this] { return Bygd.folk.size() > 4; });
 	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([this] { Mus = (Verktoysted(2) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
 	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Steg.Add([this] { Zoommal = 1.0; Bildetid.Reset(); return true; }); Vent(2.5); Ta(TEXT("13_oversikt"));

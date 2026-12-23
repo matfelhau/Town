@@ -39,6 +39,10 @@ private:
 
 	void NyttSpill();
 	void Lagre();
+	FString Fil(const TCHAR* Navn) const; // i lagringsmappen. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
+	bool Verdt() const; // er det noe i denne bygda å ta vare på?
+	void TaVare();      // lagrer bygda som skogen_forrige.txt før en ny skog
+	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
 	void SeEtterEndringer();
 	void Trykk(); void Slipp(); void Knapp(int32 Nr);
@@ -92,7 +96,7 @@ private:
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0; int32 Fart = 1, Malnr = 0, Dagvist = 1;
-	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false;
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest» er trykket én gang
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;
