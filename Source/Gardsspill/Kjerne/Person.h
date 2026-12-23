@@ -10,9 +10,9 @@
 
 namespace gard::person
 {
-// Arbeid man kan bli god i. De sju første har samme tall som Jobb i Bygd.h. Nye legges alltid til sist, for tallene lagres
+// Arbeid man kan bli god i. De ti første har samme tall som Jobb i Bygd.h. Nye legges alltid til sist, for tallene lagres
 enum class Fag : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skogvokt, Utforsk, Smi, Kokk, Jakt, Vakt, Gjet, Antall };
-constexpr int FAG = int(Fag::Antall), FAG_NAA = 7; // de som er mindre enn FAG_NAA, finnes i spillet i dag
+constexpr int FAG = int(Fag::Antall), FAG_START = 7, FAG_NAA = 10; // de som er mindre enn FAG_NAA, finnes i spillet i dag. De under FAG_START trenger ingen hytte og ikke nytt land, så de første folkene kan slike
 
 // Hvert trekk er en side av en motsetning: +1, -1, eller 0 når det ikke er noe å merke
 enum class Akse : int { Flid, Mot, Selskap, Ute, Laere, Kropp, Antall };

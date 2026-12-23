@@ -99,7 +99,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	const klang::Stykke Stykke = bSlag && L.Slaglytter.Fare() ? klang::Stykke::Fare : Sorgtid > 0.0f ? klang::Stykke::Sorg : Festtid > 0.0f ? klang::Stykke::Fest : Fart <= 1 && Bygd.Natt() ? klang::Stykke::Natt : klang::Stykke::Dag;
 	bSlag = false;
 	const float Vik = L.Miks.Bakgrunn(FPlatformTime::Seconds()); // naturen og musikken viker for varsler
-	L.Bilde.Sett(Rundt, (bMeny ? 0.35f : 0.85f) * Vik, (bMeny ? 0.35f : 0.65f) * Vik, Stykke);
+	L.Bilde.Sett(Rundt, (bMeny ? 0.35f : 0.85f) * Vik * Effekter.Styrke(), (bMeny ? 0.35f : 0.65f) * Vik * Musikk.Styrke(), Stykke);
 	Fyll();
 }
 
@@ -130,12 +130,12 @@ void ULyd::Svar(const gard::Folk& Hvem, bool bJa)
 
 bool ULyd::Si(const std::vector<float>& Replikk, float Styrke)
 {
-	if (bStille || !Bakgrunn) return false;
+	if (bStille || !Bakgrunn || !(Tale.Styrke() > 0.0f)) return false;
 	const klang::Miks::Valg Valgt = Bakgrunn->Miks.Prat(static_cast<float>(Replikk.size()) / klang::TAKT, Styrke, FPlatformTime::Seconds());
 	if (Valgt.stemme < 0) return false;
 	TArray<int16> Prover;
 	for (const float V : Replikk) Prover.Add(static_cast<int16>(FMath::Clamp(V, -1.0f, 1.0f) * 32000.0f));
-	Legg(Valgt.stemme, MoveTemp(Prover), Valgt.styrke);
+	Legg(Valgt.stemme, MoveTemp(Prover), Valgt.styrke * Tale.Styrke());
 	return true;
 }
 
@@ -161,7 +161,7 @@ void ULyd::Forside()
 	klang::Omgivelser Skogen;
 	Skogen.skog = 0.8f;
 	Skogen.baal = 0.35f;
-	Bakgrunn->Bilde.Sett(Skogen, 0.45f, 0.8f, klang::Stykke::Forside);
+	Bakgrunn->Bilde.Sett(Skogen, 0.45f * Effekter.Styrke(), 0.8f * Musikk.Styrke(), klang::Stykke::Forside);
 	Fyll();
 }
 
@@ -197,9 +197,9 @@ void ULyd::Fyll()
 void ULyd::Spill(ELyd Lyd, float Styrke)
 {
 	const int32 Nr = static_cast<int32>(Lyd);
-	if (bStille || !Bakgrunn || !Ferdige.IsValidIndex(Nr)) return;
+	if (bStille || !Bakgrunn || !Ferdige.IsValidIndex(Nr) || !(Effekter.Styrke() > 0.0f)) return;
 	const klang::Miks::Valg Valgt = Bakgrunn->Miks.Spill(static_cast<klang::Effekt>(Nr), Styrke, FPlatformTime::Seconds());
-	if (Valgt.stemme >= 0) Legg(Valgt.stemme, Ferdige[Nr][Valgt.utgave], Valgt.styrke);
+	if (Valgt.stemme >= 0) Legg(Valgt.stemme, Ferdige[Nr][Valgt.utgave], Valgt.styrke * Effekter.Styrke());
 }
 
 void ULyd::Legg(int32 Stemme, TArray<int16> Prover, float Styrke)

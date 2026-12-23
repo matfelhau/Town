@@ -293,6 +293,7 @@ void UGameUserSettings::SetScreenResolution(FIntPoint) {}
 FIntPoint UGameUserSettings::GetDesktopResolution() const { return {1920, 1080}; }
 void UGameUserSettings::ApplyResolutionSettings(bool) {}
 void UGameUserSettings::SaveSettings() {}
+void UGameUserSettings::ConfirmVideoMode() {}
 // Lyden spilles ikke, men køene tømmes i takt med tiden. Med -Lydfil=<fil.wav> skrives alt som ville vært hørt, i to kanaler
 namespace { FString Lydfil; std::vector<float> Opptak; double Lydstart = 0.0; constexpr int32 OPPTAK = 24000; }
 void UAudioComponent::SetSound(USoundBase*) {}

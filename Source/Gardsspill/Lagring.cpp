@@ -55,12 +55,12 @@ Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)
 		// er spillet kommet lenger enn denne lagringen, skal den automatiske lagringen få ligge. Da fortsetter vi på en egen linje
 		arkiv::Fil A; const Svar Q = arkiv::Hent(*D, "auto-" + Linje, A); if (Linje.empty() || (Q != Svar::Mangler && !((Q == Svar::Hel || Q == Svar::Reserve) && (A.hode.naar < F.hode.naar || A.deler["bygd"] == T)))) Linje = Nummer();
 	}
-	Naa = F.hode; Naa.linje = Linje; Sist = T; Ut = MoveTemp(N); return S;
+	Naa = F.hode; Naa.linje = Linje; Sist = T; Sisttall = F.deler["tall"]; Ut = MoveTemp(N); return S;
 }
 
 bool FLagring::Skriv(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B, const std::string& S)
 {
-	arkiv::Fil F; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); F.deler["bygd"] = S;
+	arkiv::Fil F; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); F.deler["bygd"] = S; if (Tall) F.deler["tall"] = Tall();
 	if (!arkiv::Lagre(*D, Fil, F)) return false;
 	Sist = S; Fillagret = Fil; return true;
 }
