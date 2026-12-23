@@ -4,4 +4,5 @@
 *.uasset binary
 *.umap binary
 *.dal binary
+*.bin binary
 *.png binary
