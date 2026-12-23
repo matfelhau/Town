@@ -44,6 +44,10 @@ private:
 	FString Fil(const TCHAR* Navn) const; // i lagringsmappen. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
 	bool Verdt() const; // er det noe i denne bygda å ta vare på?
 	void TaVare();      // lagrer bygda som skogen_forrige.txt før en ny skog
+	void TaVareUlest(); // en lagring som ikke kan leses, får et nytt navn hver gang
+	bool Forrige() const; // finnes det en forrige bygd å hente?
+	void ByttBygd();      // henter forrige bygd. Den som er åpen nå, blir den forrige
+	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
 	void SeEtterEndringer();
@@ -54,6 +58,7 @@ private:
 	FIntPoint Rute(FVector2D Verden) const { return FIntPoint(FMath::FloorToInt(Verden.X / R), FMath::FloorToInt(Verden.Y / R)); }
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
 	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
+	static constexpr int32 MENY[4] = {10, 11, 14, 12}; // knappene i menyen, ovenfra
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// er det flere folk enn det er plass til før byggeknappene, legges kortene oppå hverandre som en korthånd
 	double Kortsteg() const { return FMath::Min(KB + MELLOM, (Verktoysted(0).X - 10.0 - KB - MARG) / FMath::Max(1, static_cast<int32>(Bygd.folk.size()) - 1)); }
@@ -85,7 +90,7 @@ private:
 	void TegnTre(FVector2D Fot, int32 Fro, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	void TegnTing(const gard::Ting& T);
-	bool Slukket(const gard::Ting& T) const; // bålet om vinteren når det er tomt for ved
+	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);

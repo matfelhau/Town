@@ -48,11 +48,10 @@ void ASkog::BeginPlay()
 	FString Tekst; Start = Startlengde;
 	if (bTest || !FFileHelper::LoadFileToString(Tekst, *Fil(TEXT("skogen.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent) || !Bygd.Last(TCHAR_TO_UTF8(*Tekst)))
 	{
-		// en lagring som ikke kan leses, blir snart skrevet over. Den får sitt eget navn, så den heller ikke tar plassen til forrige bygd
-		if (!bTest && IFileManager::Get().FileExists(*Fil(TEXT("skogen.txt")))) IFileManager::Get().Copy(*Fil(TEXT("skogen_ulest.txt")), *Fil(TEXT("skogen.txt")));
+		if (!bTest) TaVareUlest();
 		NyttSpill();
 	}
-	else { SeEtterEndringer(); Start = 0.0; Sno = Bygd.Tid() == Aarstid::Vinter; for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.5) * R; }
+	else Nullstill(false);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { LagTest(); Sjekk(TEXT("alle bilder finnes"), bBilder); }
@@ -75,6 +74,23 @@ bool ASkog::Verdt() const
 	return false;
 }
 void ASkog::TaVare() { if (Verdt()) FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(TEXT("skogen_forrige.txt"))); }
+void ASkog::TaVareUlest()
+{
+	// den blir snart skrevet over. Den får sitt eget navn, så den verken tar plassen til forrige bygd eller til en eldre ødelagt lagring
+	if (!IFileManager::Get().FileExists(*Fil(TEXT("skogen.txt")))) return;
+	FString Navn = Fil(TEXT("skogen_ulest.txt")); for (int32 I = 2; IFileManager::Get().FileExists(*Navn); ++I) Navn = Fil(*FString::Printf(TEXT("skogen_ulest_%d.txt"), I));
+	IFileManager::Get().Copy(*Navn, *Fil(TEXT("skogen.txt")));
+}
+bool ASkog::Forrige() const { return IFileManager::Get().FileExists(*Fil(TEXT("skogen_forrige.txt"))); }
+void ASkog::ByttBygd()
+{
+	FString Tekst; gard::Bygd Ny; const FString Naa = Fil(TEXT("skogen.txt")), For = Fil(TEXT("skogen_forrige.txt")), Bytte = Fil(TEXT("skogen_bytte.txt")); IFileManager& M = IFileManager::Get();
+	if (!FFileHelper::LoadFileToString(Tekst, *For, FFileHelper::EHashOptions::None, FILEREAD_Silent) || !Ny.Last(TCHAR_TO_UTF8(*Tekst)) || !FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Naa)) { Lyd->Spill(ELyd::Feil); return; }
+	// filene bytter navn, så begge bygdene ligger på disken hele veien
+	if (!M.Move(*Bytte, *Naa)) { Lyd->Spill(ELyd::Feil); return; }
+	if (!M.Move(*Naa, *For)) { M.Move(*Naa, *Bytte); Lyd->Spill(ELyd::Feil); return; }
+	M.Move(*For, *Bytte); Bygd = MoveTemp(Ny); Nullstill(false);
+}
 void ASkog::LagreLyd() { FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d %d"), FMath::RoundToInt(Lyd->Volum * 10.0f), Lyd->bStille ? 1 : 0), *Fil(TEXT("lyd.txt"))); }
 void ASkog::LesLyd()
 {
@@ -84,10 +100,14 @@ void ASkog::LesLyd()
 
 void ASkog::NyttSpill()
 {
-	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = 0.0; Skyggekart.Reset(); Skyggemal.Reset();
-	Start = Startlengde; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = 1; bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
+	Bygd.NyDal(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000)); Nullstill(true);
+}
+void ASkog::Nullstill(bool bAapning)
+{
+	Vis.Reset(); Sist.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skyggekart.Reset(); Skyggemal.Reset();
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Malnr = 0; Dagvist = Bygd.Dag(); bMeny = bSikker = false; Dra = EDra::Ingen; Valgt = 0;
 	for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Baal) Kamera = Kameramal = FVector2D(T.x + 0.5, T.y + 0.8) * R;
-	Zoom = 4.0; Zoommal = UTSIKT; SeEtterEndringer();
+	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
 
 // ------------------------------------------------ hvert bilde
@@ -187,7 +207,7 @@ void ASkog::Oppdater(double Dt)
 	{
 		if (T.slag == Slag::Baal && Slukket(T)) { if (FMath::FRand() < Dt * 2.0) Stov(FVector2D(T.x + 0.5, T.y + 0.4) * R, TEXT("poff"), 1, Farge(0xaab4cc, 0.45f), 10, -40); }
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
-		if (T.slag == Slag::Hus) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
+		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Malnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
@@ -275,19 +295,19 @@ int32 ASkog::VerktoyUnder(FVector2D Skjerm) const
 	const FVector2D F = TilFlate(Skjerm); for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Verktoysted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < KB + MELLOM && D.Y < KH + MARG) return I; }
 	return -1;
 }
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. I menyen: 10 fortsett, 11 ny skog, 12 avslutt, 13 lyd av og på, 20 til 29 lydstyrke
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. I menyen: 10 fortsett, 11 ny skog, 12 avslutt, 13 lyd av og på, 14 forrige bygd, 20 til 29 lydstyrke
 {
 	const FVector2D F = TilFlate(Skjerm); const double B = Vindu.X / Flateskala();
-	if (bMeny) { for (int32 I = 0; I < 3; ++I) if (FMath::Abs(F.X - B * 0.5) < 80.0 && FMath::Abs(F.Y - (232.0 + I * 40.0)) < 16.0) return 10 + I; if (FMath::Abs(F.Y - 351.0) < 12.0) { const double X = F.X - B * 0.5; if (X >= 44.0 && X < 82.0) return 13; if (X >= -40.0 && X < 40.0) return 20 + FMath::FloorToInt((X + 40.0) / 8.0); } return -1; }
+	if (bMeny) { for (int32 I = 0; I < 4; ++I) if (FMath::Abs(F.X - B * 0.5) < 80.0 && FMath::Abs(F.Y - (232.0 + I * 40.0)) < 16.0) return MENY[I]; if (FMath::Abs(F.Y - 391.0) < 12.0) { const double X = F.X - B * 0.5; if (X >= 44.0 && X < 82.0) return 13; if (X >= -40.0 && X < 40.0) return 20 + FMath::FloorToInt((X + 40.0) / 8.0); } return -1; }
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	return -1;
 }
 void ASkog::Knapp(int32 Nr)
 {
-	if (Nr == 13) Lyd->bStille = !Lyd->bStille; else if (Nr >= 20) { Lyd->Volum = (Nr - 19) / 10.0f; Lyd->bStille = false; } if (Nr >= 13) LagreLyd();
+	if (Nr == 13) Lyd->bStille = !Lyd->bStille; else if (Nr >= 20) { Lyd->Volum = (Nr - 19) / 10.0f; Lyd->bStille = false; } if (Nr == 13 || Nr >= 20) LagreLyd();
 	Lyd->Spill(ELyd::Klikk); if (Nr != 11) bSikker = false;
 	if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4;
-	else if (Nr == 10) bMeny = false; else if (Nr == 11) { if (!bSikker) { bSikker = true; Sikkertid = Tid; } else if (Tid - Sikkertid > 0.5) { TaVare(); NyttSpill(); } } /* et dobbeltklikk er ikke et ja */ else if (Nr == 12) UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
+	else if (Nr == 10) bMeny = false; else if (Nr == 11) { if (!bSikker) { bSikker = true; Sikkertid = Tid; } else if (Tid - Sikkertid > 0.5) { TaVare(); NyttSpill(); } } /* et dobbeltklikk er ikke et ja */ else if (Nr == 14) { if (Forrige()) ByttBygd(); } else if (Nr == 12) UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
 }
 FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const
 {

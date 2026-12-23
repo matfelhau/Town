@@ -1,5 +1,6 @@
 // Alt som tegnes i ASkog: lys, trær, folk, bygninger og flaten øverst
 #include "Spill.h"
+#include "Replikker.h"
 
 using namespace gard;
 
@@ -17,17 +18,7 @@ constexpr int32 KALDT = 4, FROST = 5; // ikoner i boblene ved siden av varene
 [[maybe_unused]] const uint32 Jobbfarge[] = {0x6b7a9e, 0xd8762c, 0x7d8ca8, 0x3f9be8, 0x3fbf7a, 0xe0a92c, 0xb04cae};
 constexpr double Startlengde = 15.0;
 // hvor høyre skulder er på hver figur, regnet fra føttene. Hånden følger armen i bildene _f og _o fra skog.js
-FVector2D Skulder(const FString& N) { return N == TEXT("ida") ? FVector2D(8, -34) : N == TEXT("bo") ? FVector2D(15, -35) : N == TEXT("ned") ? FVector2D(7, -33) : N == TEXT("ada") ? FVector2D(4, -33) : FVector2D(8, -31); }
-// det de sier til hverandre når de har fri
-const TCHAR* Replikk(const FString& N, int32 Nr)
-{
-	static const TMap<FString, TArray<const TCHAR*>> Alle = {
-		{TEXT("ida"), {TEXT("Two trips? Never!"), TEXT("Race you!"), TEXT("I can lift that."), TEXT("Need a hand?")}}, {TEXT("bo"), {TEXT("Sorry, tree."), TEXT("Birdie says hi."), TEXT("Nice woods."), TEXT("Hug?")}},
-		{TEXT("ned"), {TEXT("Was that a bear?"), TEXT("It hates me!"), TEXT("Did you hear that?"), TEXT("I found a bug!")}}, {TEXT("ada"), {TEXT("Shh. Fish."), TEXT("Hmph."), TEXT("Too loud."), TEXT("Rain tomorrow.")}},
-		{TEXT("rosa"), {TEXT("Soup later?"), TEXT("Eat more!")}}, {TEXT("tor"), {TEXT("Hm."), TEXT("Good nails.")}}, {TEXT("edda"), {TEXT("In my day..."), TEXT("Sit, dear.")}}, {TEXT("finn"), {TEXT("Smell that hay!"), TEXT("Howdy!")}},
-		{TEXT("liv"), {TEXT("Shh, she sleeps."), TEXT("So peaceful.")}}, {TEXT("sam"), {TEXT("Guess what I found!"), TEXT("Trade you?")}}, {TEXT("una"), {TEXT("Yes! Yes!"), TEXT("Let's dance!")}}, {TEXT("jo"), {TEXT("Almost done."), TEXT("Measure twice.")}}};
-	const TArray<const TCHAR*>* L = Alle.Find(N); return L ? (*L)[Nr % L->Num()] : TEXT("Hi!");
-}
+FVector2D Skulder(const FString& N) { return N == TEXT("ida") ? FVector2D(8, -34) : N == TEXT("bo") ? FVector2D(15, -35) : N == TEXT("ned") ? FVector2D(7, -33) : N == TEXT("ada") ? FVector2D(4, -33) : N.StartsWith(TEXT("barn")) ? FVector2D(4, -25) : FVector2D(8, -31); }
 }
 
 int32 ASkog::Tegn(const FGeometry& Plass, FSlateWindowElementList& Ut, int32 Lag)
@@ -252,7 +243,7 @@ void ASkog::TegnVerden()
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); TegnTre(F.Sted, F.Fro, 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
 	// den som står bak et hus eller et lager, vises med omrisset sitt. Den som er valgt, får det i gull
-	Bakhus = 0; if (Start <= 0.0) for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && !V->Bilde.IsEmpty() && Skjult(V->Sted)) { FStil K = V->Stil; K.Tone = Valgt == F.id ? Farge(Gull) : Farge(Krem, 0.85f); P->Figur(P->Finn(V->Bilde + TEXT("_k")), V->Bildested, K); ++Bakhus; }
+	Bakhus = 0; if (Start <= 0.0) for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && !V->Bilde.IsEmpty() && Skjult(V->Sted)) { FStil K = V->Stil; K.Tone = Valgt == F.id ? Farge(Gull) : Farge(Krem); const FFigur& O = P->Finn(V->Bilde + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) P->Figur(O, V->Bildested + D, K); ++Bakhus; }
 	for (const FFnugg& F : Fnugg) { FStil K; const double A = F.Liv / F.Alt; K.Tone = Gang(F.Tone, F.Alt > 5.0 ? Lys(F.Sted.X, F.Sted.Y) : FLinearColor::White); K.Tone.A *= static_cast<float>(FMath::Min(1.0, A * 2.5)); K.Vinkel = F.Vri * F.Liv; K.Skala = FVector2D(F.Storrelse, F.Storrelse) * (FCString::Strcmp(F.Figur, TEXT("poff")) == 0 ? 0.6 + A * 0.7 : 1.0); P->Figur(F.Figur, F.Sted + FVector2D(F.Alt > 5.0 ? FMath::Sin(F.Liv * 2.0) * 10.0 : 0.0, 0.0), K); }
 
 	// luften: lysstråler om dagen, tåke mellom trærne og ildfluer om natten
@@ -403,11 +394,11 @@ void ASkog::TegnFlate()
 		}
 		P->Tekst(TEXT("Or click a tree, a rock, a field..."), H + FVector2D(PB * 0.5, PH - 17.0), Svak, 1.0, 0.5);
 	}
-	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 208), Farge(Morkt), 5.0); P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? This town is lost") : TEXT("New forest"), TEXT("Save and quit")}; for (int32 I = 0; I < 3; ++I) { const bool bO = KnappUnder(Mus) == 10 + I; P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), FLinearColor::White, 1.0, 0.5); }
+	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 248), Farge(Morkt), 5.0); P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const bool bForrige = Forrige(); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? Click once more") : TEXT("New forest"), TEXT("Previous town"), TEXT("Save and quit")}; for (int32 I = 0; I < 4; ++I) { const bool bO = KnappUnder(Mus) == MENY[I] && (I != 2 || bForrige); P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), I == 2 && !bForrige ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); }
 		// lydstyrken: ti streker å klikke på, og en knapp som slår lyden av
-		const int32 O = KnappUnder(Mus), Na = FMath::RoundToInt(Lyd->Volum * 10.0f); const double M = B * 0.5; P->Tekst(TEXT("Sound"), FVector2D(M - 80, 346), Farge(Krem));
-		for (int32 I = 0; I < 10; ++I) { const double H = 5.0 + I; P->Flate(FVector2D(M - 39 + I * 8, 358 - H), FVector2D(6, H), I < Na && !Lyd->bStille ? Farge(Gull) : O >= 20 && I <= O - 20 ? Farge(0x8f9cc4) : Farge(0x3a4a78)); }
-		P->Panel(FVector2D(M + 46, 341), FVector2D(34, 20), O == 13 ? Farge(0x3a4f86) : Farge(Panelfarge), 2.0); P->Tekst(Lyd->bStille ? TEXT("Off") : TEXT("On"), FVector2D(M + 63, 346), Lyd->bStille ? Farge(0xff8a7c) : FLinearColor::White, 1.0, 0.5); }
+		const int32 O = KnappUnder(Mus), Na = FMath::RoundToInt(Lyd->Volum * 10.0f); const double M = B * 0.5; P->Tekst(TEXT("Sound"), FVector2D(M - 80, 386), Farge(Krem));
+		for (int32 I = 0; I < 10; ++I) { const double H = 5.0 + I; P->Flate(FVector2D(M - 39 + I * 8, 398 - H), FVector2D(6, H), I < Na && !Lyd->bStille ? Farge(Gull) : O >= 20 && I <= O - 20 ? Farge(0x8f9cc4) : Farge(0x3a4a78)); }
+		P->Panel(FVector2D(M + 46, 381), FVector2D(34, 20), O == 13 ? Farge(0x3a4f86) : Farge(Panelfarge), 2.0); P->Tekst(Lyd->bStille ? TEXT("Off") : TEXT("On"), FVector2D(M + 63, 386), Lyd->bStille ? Farge(0xff8a7c) : FLinearColor::White, 1.0, 0.5); }
 }
 
 void ASkog::TegnStart()

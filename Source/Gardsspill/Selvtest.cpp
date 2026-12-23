@@ -1,6 +1,7 @@
 // Spiller åpningen med en liksommus: klikker på folk og drar bygninger slik en spiller gjør, og tar bilder. Kjøres med -Selvtest
 #include "Spill.h"
 
+#include "HAL/FileManager.h"
 #include "HighResScreenshot.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
@@ -96,12 +97,19 @@ void ASkog::LagTest()
 		Steg.Add([=, this] { Mus = Skjerm(27.5, 14.5); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });
 		Steg.Add([=, this] { const int32 Id = Bygd.Bygg(Slag::Aaker, 20, 20); Mus = Skjerm(20.5, 20.5); bMeny = true; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); Sjekk(TEXT("menyen stopper høyreklikk som fjerner jorder"), Id >= 0 && Bygd.ting.count(Id) > 0); bMeny = false; return true; });
 		// menyen: lydstyrken huskes, og «New forest» spør først og tar vare på bygda
-		const auto Meny = [=, this](int32 Nr) { Mus = (Nr >= 20 ? FVector2D(Flatebredde() * 0.5 - 36.0 + (Nr - 20) * 8.0, 351.0) : Nr == 13 ? FVector2D(Flatebredde() * 0.5 + 63.0, 351.0) : FVector2D(Flatebredde() * 0.5, 232.0 + (Nr - 10) * 40.0)) * Flateskala(); Klikk(); };
+		const auto Meny = [=, this](int32 Nr) { Mus = (Nr >= 20 ? FVector2D(Flatebredde() * 0.5 - 36.0 + (Nr - 20) * 8.0, 391.0) : Nr == 13 ? FVector2D(Flatebredde() * 0.5 + 63.0, 391.0) : FVector2D(Flatebredde() * 0.5, 232.0 + (Nr == 14 ? 2 : Nr == 12 ? 3 : Nr - 10) * 40.0)) * Flateskala(); Klikk(); };
 		const auto Les = [this](const TCHAR* Navn) { FString T; FFileHelper::LoadFileToString(T, *Fil(Navn)); return T; };
 		Steg.Add([=, this] { bMeny = true; Meny(23); Sjekk(TEXT("lydstyrken kan endres"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && !Lyd->bStille); Meny(13); Sjekk(TEXT("lyden kan slås av"), Lyd->bStille); Lyd->Volum = 1.0f; Lyd->bStille = false; LesLyd(); Sjekk(TEXT("lydvalget huskes"), FMath::IsNearlyEqual(Lyd->Volum, 0.4f) && Lyd->bStille); return true; }); Ta(TEXT("25_lyd_av"));
 		Steg.Add([=, this] { Meny(13); Meny(29); const std::string For = Bygd.Lagre(); Meny(11); Meny(11); Sjekk(TEXT("New forest spør først, også ved dobbeltklikk"), bSikker && Bygd.Lagre() == For); return true; }); Vent(0.6); Ta(TEXT("26_ny_skog_spor"));
 		Steg.Add([=, this] { const std::string For = Bygd.Lagre(); Meny(11); const FString Kopi = Les(TEXT("skogen_forrige.txt")); Sjekk(TEXT("ny skog, og den gamle bygda er tatt vare på"), !Verdt() && !bMeny && Kopi == UTF8_TO_TCHAR(For.c_str()));
 			TaVare(); Sjekk(TEXT("en tom ny skog skriver ikke over kopien"), Les(TEXT("skogen_forrige.txt")) == Kopi); return true; });
+		Steg.Add([=, this] { const FString Gammel = Les(TEXT("skogen_forrige.txt")), Ny = UTF8_TO_TCHAR(Bygd.Lagre().c_str()); const auto Naa = [this] { return FString(UTF8_TO_TCHAR(Bygd.Lagre().c_str())); };
+			Start = 0.0; bMeny = true; Meny(14); Sjekk(TEXT("forrige bygd kan hentes tilbake, og de to bytter plass"), !bMeny && Naa() == Gammel && Les(TEXT("skogen_forrige.txt")) == Ny && Les(TEXT("skogen.txt")) == Gammel);
+			bMeny = true; Meny(14); Sjekk(TEXT("et nytt bytte gir den nye skogen tilbake"), Naa() == Ny && Les(TEXT("skogen_forrige.txt")) == Gammel);
+			FFileHelper::SaveStringToFile(TEXT("tull"), *Fil(TEXT("skogen_forrige.txt"))); bMeny = true; Meny(14); Sjekk(TEXT("en ødelagt forrige bygd endrer ingenting"), Naa() == Ny && Les(TEXT("skogen_forrige.txt")) == TEXT("tull")); bMeny = false;
+			// to ødelagte lagringer på rad skal begge bli liggende. Filene er testens egne, i bildemappen
+			for (const TCHAR* N : {TEXT("skogen_ulest.txt"), TEXT("skogen_ulest_2.txt")}) IFileManager::Get().Delete(*Fil(N)); for (const TCHAR* T : {TEXT("en"), TEXT("to")}) { FFileHelper::SaveStringToFile(T, *Fil(TEXT("skogen.txt"))); TaVareUlest(); }
+			Sjekk(TEXT("hver ødelagt lagring får sitt eget navn"), Les(TEXT("skogen_ulest.txt")) == TEXT("en") && Les(TEXT("skogen_ulest_2.txt")) == TEXT("to")); return true; });
 		return;
 	}
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
