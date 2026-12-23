@@ -1,7 +1,7 @@
 // Tegner alt i spillet på ett ark: Content/Bilder/ark.png med ark.txt (navn x y b h fotx foty), og bakken i bakke.png. Kjør: node Verktoy/skog.js
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js');
+const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js'), { husdeler, tak } = require('./husdeler.js'), { bygninger } = require('./bygninger.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -47,7 +47,6 @@ legg('i_1', ny(20, 17, u => { form(u, P([[2, 13], [4, 5], [10, 2], [17, 6], [18,
 legg('i_2', ny(24, 15, u => { form(u, [K([[2, 8], [8, 3], [16, 6], [16, 9], [8, 12]]), P([[15, 7], [22, 3], [21, 12]])], F.bla, { rund: 5, lys: 0.12 }); u.flate(5, 6, 2, 2, W); u.p(6, 7, INK); u.strek([[10, 5], [9, 10]], F.bla[1]); u.kontur('#0a0a1e'); }), 12, 13);
 legg('i_3', ny(20, 18, u => { form(u, E(10, 9, 7.4, 7), LILLA, { rund: 7, lys: 0.04, tekst: (x, y) => Math.sin(Math.hypot(x - 7, y - 6) * 1.7) > 0.7 ? -0.2 : 0 }); form(u, [K([[1, 10], [6, 11], [9, 17], [3, 16]]), K([[19, 10], [14, 11], [11, 17], [17, 16]])], F.kal, { rund: 3 }); u.kontur('#0a0a1e'); }), 10, 16);
 // hus med steinfot, tømmervegger, spontak, pipe og mose
-const tak = (u, m, r, fro) => { for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (m[y * u.b + x]) { const rad = Math.floor(y / 6), i = y % 6, X = x + (rad % 2) * 5, k = Math.floor(X / 10), j = X % 10; u.p(x, y, tone(r, 0.6 - (y % 6) * 0.03 + (stoy(k, rad, fro) - 0.5) * 0.36 + (i === 5 ? -0.42 : i === 0 ? 0.12 : 0) + (j === 0 ? -0.3 : j === 1 ? 0.08 : 0), x, y)); } };
 legg('hus', ny(156, 152, u => { const G = 146;
   form(u, P([[104, 10], [122, 10], [122, 50], [104, 50]]), STEIN, { rund: 4, tekst: (x, y) => (y % 7 === 0 || (x + (Math.floor(y / 7) % 2) * 5) % 10 === 0 ? -0.3 : 0) }); planke(u, 101, 7, 24, 5, STEIN, 2);
   u.flate(16, 78, 124, G - 78, INK); for (let i = 0; i < 6; i++) planke(u, 17, 80 + i * 9, 122, 9, BARK, i + 2, { lys: 0.02 }); [14, 134].forEach(x => { for (let i = 0; i < 6; i++) { form(u, E(x + 4, 84 + i * 9, 5, 4.6), F.tre, { rund: 3, lys: 0.1, tekst: (a, b) => Math.floor(Math.hypot(a - x - 4, b - 84 - i * 9)) % 2 ? -0.2 : 0 }); } });
@@ -71,6 +70,8 @@ legg('panel', ny(24, 24, u => { for (let y = 0; y < 24; y++) for (let x = 0; x <
 hytter(legg);
 vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på arket først
 biomtraer(ark, legg, klase); // løvskog, kyst og snøvidde
+husdeler(legg); // delene har egne snølag
+bygninger(legg); // graver, smie og gruveinngang, med snøutgaver
 
 // omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
 for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

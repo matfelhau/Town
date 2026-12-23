@@ -1,0 +1,19 @@
+// Farger og småting som Spill.cpp, Flate.cpp og Verden.cpp deler
+#pragma once
+
+#include "Spill.h"
+
+namespace tegning
+{
+inline double Slump(int32 A, int32 B) { const double N = FMath::Sin(A * 127.1 + B * 311.7) * 43758.5453; return N - FMath::FloorToDouble(N); }
+inline FLinearColor Farge(uint32 F, float A = 1.0f) { return UPensel::Farge(F, A); }
+inline FLinearColor Gang(const FLinearColor& A, const FLinearColor& B) { return FLinearColor(A.R * B.R, A.G * B.G, A.B * B.B, A.A * B.A); }
+inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
+constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
+inline const gard::Slag Verktoy[] = {gard::Slag::Aaker, gard::Slag::Lager, gard::Slag::Hus}; // knappene nederst til høyre
+inline const TCHAR* const Verktoynavn[] = {TEXT("Field"), TEXT("Storage"), TEXT("House")};
+inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3")};
+inline const uint32 Jobbfarge[] = {0x6b7a9e, 0xd8762c, 0x7d8ca8, 0x3f9be8, 0x3fbf7a, 0xe0a92c, 0xb04cae};
+constexpr int32 KALDT = 4, FROST = 5, HJERTE = 6; // ikoner i boblene ved siden av varene
+constexpr double Startlengde = 15.0;
+}
