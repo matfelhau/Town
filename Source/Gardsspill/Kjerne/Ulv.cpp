@@ -204,7 +204,7 @@ std::string Tekst(const Hendelse& h, const std::string& navn)
 {
 	switch (h.slag)
 	{
-	case Hendelse::Varsel: return navn + " has seen wolves!";
+	case Hendelse::Varsel: return navn + " has seen wolves";
 	case Hendelse::Hyl: return "Wolves are howling nearby";
 	case Hendelse::Tok: return "Wolves took " + std::to_string(h.tall) + " food";
 	case Hendelse::Skremt: return navn + " was scared by wolves";
@@ -219,6 +219,6 @@ std::string Tekst(const Hendelse& h, const std::string& navn)
 std::string Tekst(const Rapport& r, const std::string& drept)
 {
 	std::string s = std::to_string(r.kom) + (r.kom == 1 ? " wolf" : " wolves") + " came in the night"; if (!drept.empty()) s += " and killed " + drept;
-	s += r.tatt ? ". They took " + std::to_string(r.tatt) + " food from the dark" : ". They got no food"; return s;
+	s += r.tatt ? ". They took " + std::to_string(r.tatt) + " food" : ". They got no food"; return s;
 }
 }
