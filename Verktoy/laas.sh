@@ -2,8 +2,9 @@
 # Mathias bruker PC-en samtidig. Derfor går testspillene uten synlig vindu og uten lyd, og høyst tre om gangen, på tvers av alle trådene og kopiene.
 # source Verktoy/laas.sh; TaLaas "trådnavn"; ... $STILLE ...; SlippLaas. Plassen slippes av seg selv når skriptet, eller delen i ( ), er ferdig
 # Tidsmålinger trenger maskinen for seg selv: TaAlle "trådnavn" venter på alle tre
+# -Multiprocess: uten den starter hvert spill Build.bat for å sjekke byggeverktøyene, og står i kø bak alle trådene som bygger, ofte i flere minutter
 PLASSER="${PLASSER:-C:/Users/mathi/Desktop/Beta/spill-plass-1.lock C:/Users/mathi/Desktop/Beta/spill-plass-2.lock C:/Users/mathi/Desktop/Beta/spill-plass-3.lock}"
-MINNE=${MINNE:-5000}; STILLE="-RenderOffscreen -nosound -unattended"; LAASPID=$(cat /proc/$$/winpid); MINE= # MINNE: så mange MB må være ledig før enda et spill starter
+MINNE=${MINNE:-5000}; STILLE="-RenderOffscreen -nosound -unattended -Multiprocess"; LAASPID=$(cat /proc/$$/winpid); MINE= # MINNE: så mange MB må være ledig før enda et spill starter
 SlippLaas() { local L; for L in $MINE; do [ "$(sed -n 2p "$L" 2>/dev/null | tr -d '\r')" = "$LAASPID" ] && rm -f "$L"; done; MINE=; return 0; }
 Ledig() { awk '/MemFree/ { print int($2 / 1024) }' /proc/meminfo; }
 # $1: plassen, $2: navnet. noclobber: bare én kan lage filen. Er eieren borte, tas plassen over, og mv sørger for at bare én får gjort det
