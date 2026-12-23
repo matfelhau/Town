@@ -1,24 +1,32 @@
 #pragma once
 // Lager det store kartet: biomer, elver, innsjøer, trær, berg og startstedet. Uten noe fra Unreal og uten Bygd.h.
+// Utenfor startområdet lages landet i felt, ett om gangen og i hvilken rekkefølge som helst.
 // Samme tall og størrelse gir alltid nøyaktig samme kart, også på en annen maskin: alt regnes med heltall.
 #include <cstdint>
 #include <vector>
 
 namespace gard
 {
-enum class Biom : int { Skog, Eng, Fjell, Myr };
-constexpr int BIOMER = 4, KARTB = 144, KARTH = 102; // størrelsen på det første store kartet
+enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra }; // nye legges alltid til sist
+constexpr int BIOMER = 4;                    // de fire i startområdet. GARD5 lagrer biom og vadested med dette tallet, så det må aldri endres
+constexpr int ALLE_BIOMER = 7;
+constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
+constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
 struct Kart
 {
 	struct Punkt { int x = 0, y = 0; };
+	struct Sted { int x = 0, y = 0, biom = 0; };                             // midten av et område med ett biom
+	struct Elv { std::vector<Punkt> punkter; int bred = 0, forste = 0; };    // forste: hvor på elven det første vadestedet ligger
+	struct Sjo { int x = 0, y = 0, rx = 0, ry = 0; uint32_t lag = 0; };
 	int B = 0, H = 0; uint32_t fro = 0;
 	std::vector<uint8_t> biom;       // Biom per rute, også under vann
 	std::vector<uint8_t> vann;       // 1 der ingen kan gå. Passer rett inn i Bygd::vann
 	std::vector<uint8_t> vad;        // 1 på vadesteder: grunt vann man går over, så vann er 0 her
-	std::vector<uint8_t> sti;        // 1 på dyretråkk fra start til hvert biom og til vannet. Aldri trær eller berg
+	std::vector<uint8_t> sti;        // 1 på dyretråkk fra start til hvert biom, til vannet og til alle fire kantene. Aldri trær eller berg
 	std::vector<Punkt> traer, berg;  // én rute hver, aldri i vann, på vadested eller på hverandre
 	int sx = 0, sy = 0;              // midten av lysningen, der bålet skal stå. Ellipsen i Lysning er alltid tom, unntatt de tre bergene øst for bålet
+	std::vector<Sted> steder; std::vector<Elv> elver; std::vector<Sjo> sjoer; int loft = 0; // det feltene utenfor trenger for å passe til dette kartet
 
 	Biom Paa(int x, int y) const { return Biom(biom[size_t(y) * B + x]); }
 	bool Lysning(int x, int y) const { const int a = x - sx, b = y - sy; return a * a + 2 * b * b < 118; } // samme lysning som i NyDal
@@ -26,4 +34,18 @@ struct Kart
 
 // Minste størrelse er 120 x 85. Mindre tall rundes opp dit
 Kart LagKart(uint32_t fro, int b = KARTB, int h = KARTH);
+
+// Ett felt på FELTB x FELTH ruter, med det samme innholdet som Kart. Trær og berg har plass regnet fra feltets hjørne
+struct Felt
+{
+	int fx = 0, fy = 0;
+	std::vector<uint8_t> biom, vann, vad, sti;
+	std::vector<Kart::Punkt> traer, berg;
+	Biom Paa(int x, int y) const { return Biom(biom[size_t(y) * FELTB + x]); }
+};
+
+// Felt 0, 0 er midt i startområdet, som går fra -1 til 1 begge veier. Feltets hjørne ligger på rute (fx + 1) * FELTB, (fy + 1) * FELTH
+// i startområdets egne tall. start er LagKart(fro) i vanlig størrelse; ta vare på den når det skal lages flere felt.
+Felt LagFelt(const Kart& start, int fx, int fy);
+Felt LagFelt(uint32_t fro, int fx, int fy);
 }
