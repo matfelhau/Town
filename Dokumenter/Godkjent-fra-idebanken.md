@@ -1,6 +1,6 @@
 # Godkjente idéer fra idébanken
 
-Mathias godkjente disse i idébanken 23. desember, i hele grupper. Teksten er den han svarte på. Les `idesvar` i idékontrollpanelet på nytt rett før bygging, for han kan ombestemme seg. Hver gruppe er én oppgave i [Utviklingsplan.md](Utviklingsplan.md), og kan deles i flere pull requester.
+Mathias godkjente disse 320 idéene i idébanken 23. desember, i hele grupper. De ni under «Store idéer» svarte han på én og én. Teksten er den han svarte på. Les `idesvar` i idékontrollpanelet på nytt rett før bygging, for han kan ombestemme seg. Hver gruppe er én oppgave i [Utviklingsplan.md](Utviklingsplan.md), og kan deles i flere pull requester.
 
 **Felles regler:**
 
@@ -159,3 +159,288 @@ Mathias godkjente disse i idébanken 23. desember, i hele grupper. Teksten er de
 | `r2-137` | Stjernehimmel med stjerneskudd | På klare netter kan et stjerneskudd falle, og barna peker. |
 | `r2-138` | Gårdsplassen fylles | Redskap, leker og klesvask utenfor huset viser hvem som bor der. |
 | `r4-057` | Folk går i takt med været | I regn trekker folk skuldrene opp og løper, og i sol går de sakte. |
+
+## K10: Barndom og oppvekst
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-010` | Barnas hemmelige hule | Barna bygger en hule i skogen. Blir et barn borte, er det der du leter først. Like idéer som følger med: Barnas trebyer (`r4-031`). |
+| `r1-019` | Vuggesang | Nyfødte gråter om natten og holder huset våkent, helt til noen lærer den rette sangen. |
+| `r1-056` | Lekeplass | Huske og klatrestativ gir gladere barn og holder dem unna farlige steder. |
+| `r1-148` | Bygdas første barn | Det første barnet som blir født i bygda, får en egen plass i historien og en gave av alle. |
+| `r1-173` | Barnevakt | En person passer flere barn samtidig, så foreldrene kan jobbe hele dagen. |
+| `r2-003` | Tenåringsopprøret | En ungdom nekter å gjøre det foreldrene gjør, og vil velge sin egen vei. Tvang gir en dårlig arbeider. |
+| `r2-011` | Ammer og bestemødre | Får en mor hjelp av en eldre kvinne den første tiden, kommer både mor og barn seg raskere. |
+| `r2-025` | Barn stiller spørsmål | Barn følger etter voksne og spør. Tålmodige voksne gir kloke barn. |
+| `r2-127` | Leketøymaker | Dukker og trehester gjør barna glade og kan selges langt unna. |
+| `r3-003` | Første dag i jobb | Når et barn blir voksent, får det sitt eget redskap av familien og er stolt hele uken. |
+| `r3-009` | Høytlesning | En som kan lese, samler barna om kvelden. Barna får nye drømmer av historiene. |
+| `r3-011` | Hjemmelaget teater | Barna spiller av noe som virkelig har hendt i bygda, og de voksne ser seg selv. |
+| `r3-018` | Ungdom drar ut | Noen unge vil se verden før de slår seg til ro. Slipper du dem, kan de komme tilbake klokere. |
+| `r4-005` | Selvvalgt forbilde | Et barn velger en voksen det vil ligne på, og etterligner klær, gange og jobb. |
+| `r4-016` | Barna lager regler | Barna har sitt eget lille samfunn med leder, regler og en hemmelig håndhilsen. |
+| `r5-011` | Første skritt og første ord | Et lite barn lærer å gå og snakke. Foreldrene stopper opp og ser på, og dagen står i bygdeboka. |
+| `r5-012` | Bestevenner fra barndommen | To barn som leker mye sammen, er bestevenner også som voksne og vil bo nær hverandre. |
+| `r5-014` | Drager i vinden | Barna lager drager av stoffrester når det blåser. Voksne som går forbi, stopper og smiler. |
+
+## E5: Åker og jord
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-022` | Vekstskifte | Den samme planten på samme jord hvert år gir mindre. Bytter du, blir jorda bedre. Like idéer som følger med: Åkerstriper (`r2-041`). |
+| `r1-023` | Kompost | Matrester og løv blir til gjødsel som gir større avling neste vår. Like idéer som følger med: Åker på bålplassen (`r2-036`), Tang på åkeren (`r3-025`). |
+| `r1-028` | Såkorn må spares | Spiser bygda alt kornet om vinteren, har du ingenting å så til våren. |
+| `r1-032` | Drivhus av glass | Med glass kan du dyrke grønt til langt ut på høsten. |
+| `r1-033` | Nattefrost | En kald natt om våren kan ta spirene. Du kan dekke dem med strå hvis du rekker det. |
+| `r1-034` | Gresshopper | En sverm lander på åkeren. Alle må ut og jage dem, ellers er avlingen borte på en dag. |
+| `r1-035` | Urtehage | Urter vokser nær huset og gir både medisin og smak til gryta. |
+| `r1-038` | Frø fra andre land | Speiderne finner ukjente frø. Du vet ikke hva de blir til før du har plantet dem. |
+| `r1-060` | Terrasser i bakken | I bratt terreng kan du bygge trinn av stein og dyrke der ingen trodde det gikk. |
+| `r1-098` | Villsvin i åkeren | En flokk roter opp åkeren om natten. Gjerde, hund eller en modig bonde stopper dem. |
+| `r1-176` | Vinterkål under snøen | Noen planter tåler snø og kan graves fram midt på vinteren hvis du husker hvor de står. |
+| `r1-178` | Humler i åkeren | Lar du en stripe blomster stå ved åkeren, kommer humlene, og avlingen blir større. |
+| `r2-035` | Plantesykdom | Flekker på bladene sprer seg fra plante til plante. Du må ofre noen for å redde resten. |
+| `r3-021` | Skogshage | Du planter spiselige busker og trær inne i skogen, og den ser vill ut mens den mater dere. |
+| `r4-023` | Frø på vandring | Frø spres av fugler, og nye planter dukker opp der ingen har sådd dem. |
+| `r5-040` | Tidlig eller sen såing | Sår du tidlig, får du mat før de andre, men frosten kan ta alt. Sår du sent, er det trygt, men høsten blir kort. Like idéer som følger med: Bonden kjenner jorda (`r4-022`). |
+| `r5-041` | Hekk rundt åkeren | En tett hekk tar noen ruter, men stopper vind og hare og gir bær om høsten. |
+| `r5-042` | Den beste rekken blir til frø | Bonden setter av de største plantene til frø. Etter mange år gir akkurat din bygd litt større avlinger. |
+
+## E6: Fiske, jakt og sanking
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-025` | Fisketeiner | Du setter teiner i elva og tømmer dem neste dag. For mange teiner gjør at fisken blir borte. |
+| `r1-031` | Giftig sopp | Uerfarne sankere kan ta med feil sopp. En erfaren sanker lærer dem forskjellen. |
+| `r1-039` | Matpakke til arbeiderne | Folk som jobber langt unna, tar med mat og slipper å gå hjem midt på dagen. |
+| `r1-040` | Overfiske og jaktpress | Tar du for mye fisk og vilt fra samme sted, blir det tomt i flere år. |
+| `r1-041` | Sirup om våren | Når snøen smelter, kan du tappe saft av trærne og koke den til sirup. |
+| `r1-175` | Blåskjellbanker | Skjell på tau i sjøen vokser av seg selv, men må beskyttes mot storm. |
+| `r2-030` | Nøttehøst | Hasselnøtter må plukkes før ekornene tar dem. |
+| `r2-037` | Fiskedam | Du kan sette fisk i en dam, mate dem og høste når det trengs. |
+| `r2-038` | Vill honningjakt | Noen klatrer etter ville kuber. Røyk roer biene, men ikke alltid nok. |
+| `r2-039` | Tyttebær holder seg | Noen bær tåler hele vinteren av seg selv og er verdt en lang tur. |
+| `r3-022` | Fuglefjellet | Egg fra klippene gir mye mat, men klatreren trenger tau og en venn som holder. |
+| `r5-046` | Fisk til ulike tider | Noen fisker biter ved daggry, andre om natten eller i regn. En erfaren fisker sier hva som lønner seg i dag. Like idéer som følger med: Fisker med faste steder (`r4-024`). |
+| `r5-047` | Snarer i skogen | Snarer gir litt mat hver dag uten at noen står der, men de må sjekkes før reven kommer. |
+
+## D4: Dyrehold
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-042` | Beitemark | Dyr som flyttes mellom beiter, blir sunnere, og jorda der de sto, blir bedre å dyrke. |
+| `r1-108` | Ørnen tar lam | En ørn sirkler over beitet. En gjeter eller et tak over innhegningen hjelper. |
+| `r1-136` | Bikuber i bygda | Tar du en dronning med hjem fra Blomsterlunden, kan du ha egne kuber og selge honning. |
+| `r1-157` | Bygdas kjæledyr | En katt velger selv hvilket hus den vil bo i, og de som bor der, blir gladere. |
+| `r2-032` | Geiter på taket | Geiter spiser ugress og ødelegger klesvasken, men gir melk selv der gresset er dårlig. |
+| `r2-094` | Kveget løper løpsk | Et brak skremmer dyrene, og de løper gjennom gjerde og åker. |
+| `r3-023` | Slakting er vanskelig | En bonde som har stelt et dyr lenge, vil ikke selv ta livet av det. |
+| `r5-043` | Dyr får navn og alder | Barna gir hvert dyr et navn. Gamle dyr gir lite, og familien vil ofte beholde dem likevel. |
+| `r5-044` | Lam om våren | Dyrene får unger hvis de har det varmt og nok fôr gjennom vinteren. Et svakt lam må varmes inne. |
+| `r5-045` | Høy til vinteren | Gresset må slås og tørkes i godt vær om sommeren. Regn på høyet halverer fôret. |
+
+## H4: Nye steder å bo
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-049` | Langhuset | Mange familier under samme tak sparer ved. Krangler og sykdom sprer seg også lettere. |
+
+## Store idéer: hver for seg
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-092` | Røvere på veien | Bud med full kjerre kan bli stoppet. Følge av en vakt eller en omvei gjør turen tryggere. |
+| `r1-103` | Skogbrann | I en tørr sommer kan bålet spre seg. Du må velge hvor dere hugger en branngate. |
+| `r2-068` | Regnskogen | Et varmt, grønt land der alt vokser fort, også det som gjør deg syk. |
+| `r2-123` | Felleslager eller privat | Du bestemmer om alt deles likt, eller om folk får eie og bytte selv. |
+| `r4-003` | Bygda straffer selv | Folk holder avstand til den som har løyet eller vært grusom, helt til vedkommende gjør det godt igjen. |
+| `r4-050` | Hevneren | Dreper ulven et kjært dyr, kan eieren gå alene inn i skogen for å finne den. |
+| `r5-069` | Egen datterbygd | Når bygda blir stor, kan en gruppe dra ut og starte en ny bygd som styrer seg selv og handler med dere. |
+| `r5-071` | Den lange vinteren | Én gang på hundre år varer vinteren dobbelt så lenge. Tegnene kommer to år før, så bygda kan forberede seg. |
+| `r5-072` | Leve videre som neste generasjon | Etter mange år ser du bygda gjennom en ny familie. Valgene til de gamle lever videre i skikker, bygg og vennskap. |
+
+## W10: Farlige og plagsomme dyr
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-094` | Bjørnen som våkner | En bjørn har hi nær skogshytta. Lar du den være i fred, er den ikke farlig. |
+| `r1-096` | Mark i treverket | Skadedyr spiser trevegger. Oppdager du det sent, må hele veggen byttes. Like idéer som følger med: Jordrotter under huset (`r2-105`). |
+| `r1-104` | Ulvehvalpen | Vakten finner en forlatt valp. Du kan la den gå eller oppdra den, og begge valg får følger. |
+| `r1-163` | Den grå reven | Samme rev stjeler fra bygda i flere år. Fanger du den, eller blir den en venn? |
+| `r1-191` | Møll i klærne | Vinterklær som ligger lenge, blir spist av møll. Urter i kista holder dem borte. |
+| `r2-093` | Sultne gauper | I tunge vintre våger gaupene seg helt inn til sauene. |
+| `r2-098` | Slange i høyet | Et bitt må behandles raskt, og bare noen kjenner planten som hjelper. |
+| `r2-102` | Bever bygger demning | Beverne stopper vannet til jordene. Du kan rive, flytte dem eller lære av dem. |
+| `r3-066` | Vepsebol under taket | Ingen vil gå inn i huset før noen modige har fjernet det. |
+| `r3-071` | Villhunder | Hunder som er forlatt av andre bygder, slår seg sammen i flokk. |
+| `r5-057` | Grevling i kjelleren | En grevling flytter inn under huset. Den gjør ingen skade, men spiser rotfrukter til noen lokker den ut. |
+
+## F5: Sykdom og ulykker
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-101` | Forgiftet brønn | Folk blir syke uten feber. Du må finne ut hvilken brønn det kommer fra. |
+| `r1-110` | Skadet i arbeidet | Trøtte tømmerhoggere kan skade seg. Hvile og godt redskap gjør det tryggere. |
+| `r2-092` | Mygg og myrfeber | Bor dere for nær stillestående vann, kommer feberen hver sommer. Grøfter og røyk hjelper. |
+| `r2-096` | Treet som falt feil | En uerfaren hogger kan felle et tre over en kollega eller et hus. |
+| `r2-097` | Drukning | Barn og ikke-svømmere må holdes unna elva når vannet er høyt. Noen kan lære dem å svømme. |
+| `r2-099` | Lus i sengene | Alle klør og sover dårlig til klær og senger er kokt eller frosset. |
+| `r2-101` | Dårlig vane | Noen begynner å drikke for mye når livet er tungt. Venner kan hjelpe, men ikke tvinge. |
+| `r3-004` | Sykebesøk | Venner kommer med suppe til den som ligger. Den syke blir fortere frisk, men gjesten kan bli smittet. Like idéer som følger med: En venn i feber (`r4-049`). |
+| `r3-013` | Skadet for livet | En ulykke kan gi en person en varig skade. De må finne en ny plass i bygda. |
+| `r3-059` | Feil medisin | En uerfaren lege kan gjøre vondt verre. Du må velge om dere skal vente på hjelp. |
+| `r3-067` | Mørketid i sinnet | Lange, mørke uker gjør noen tunge til sinns. Lys, venner og musikk hjelper. |
+| `r4-043` | Panikk smitter | I en krise løper noen i feil retning, og andre følger etter. Rolige folk stopper dem. |
+| `r4-046` | Hjemme alene | Et barn må klare seg når foreldrene ikke kommer hjem i tide, og finner sin egen løsning. |
+| `r4-048` | Ryktet om sykdom | Noen tror en nykommer er smittet. Folk holder avstand, selv om det kanskje ikke stemmer. |
+| `r5-058` | Hvile etter sykdom | Den som har vært syk, er svak noen dager. Går de rett på jobb igjen, kan de bli syke på nytt. |
+| `r5-059` | Rent vann og vask | Bygda blir sjeldnere syk når folk vasker seg og henter vann ovenfor dyrene. |
+
+## W11: Håndverk
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r1-116` | Glassblåser | Sand fra kysten blir til vinduer og krukker. Vinduer gjør huset lysere og folk gladere. |
+| `r1-117` | Pottemaker | Leire blir til krukker som holder korn tørt. Hver pottemaker har sitt eget mønster. |
+| `r1-121` | Lysstøper | Bivoks og fett blir til lys, så folk kan jobbe inne om kvelden. |
+| `r1-122` | Kunstner i bygda | En person maler bilder av ting som har skjedd. Bildene henger i husene og kan selges. Like idéer som følger med: Bestilt kunstverk (`r3-080`). |
+| `r1-125` | Garver og skomaker | Skinn blir til sko. Folk med gode sko går lenger og fryser mindre. |
+| `r1-126` | Papir og bøker | Fiber fra planter blir til papir. Bøker lar kunnskap overleve den som kunne den. |
+| `r1-127` | Farger av planter | Blomster og bær gir farger til klær, flagg og hus. Sjeldne farger finnes bare i andre land. |
+| `r1-133` | Reparere i stedet for å lage nytt | Slitt redskap kan lappes billig, men holder kortere for hver gang. Like idéer som følger med: Skrapsmed (`r3-076`). |
+| `r1-134` | Tauverk og seil | Hamp blir til tau. Uten tau kan du ikke bygge bruer, båter eller heis i gruven. Like idéer som følger med: Repslagerbane (`r2-121`), Seilmaker (`r2-128`). |
+| `r1-135` | Instrumentmaker | En trefele eller fløyte får sin egen lyd. Den som eier den, spiller om kvelden. |
+| `r1-196` | Såpekoker | Aske og fett blir til såpe. Rene hus gir færre syke når feberen kommer. |
+| `r1-197` | Kurvfletter | Siv fra elva blir til større kurver, så folk bærer mer hver tur. |
+| `r2-115` | Skredder | Stoff blir til klær etter mål. Fine klær gir mot til å fri. |
+| `r2-120` | Mestermerket | En håndverker setter sitt eget merke på det de lager. Folk spør etter ting fra den beste. Like idéer som følger med: Mester med lange køer (`r4-052`). |
+| `r2-122` | Saltkoking | Ved kysten koker folk sjøvann til salt. Det krever mye ved, men alle vil ha det. |
+| `r3-081` | Mønster fra bygda | Vevere finner på et mønster som bare finnes her, og andre begynner å kopiere det. |
+| `r5-051` | Lærling hos mesteren | En mester velger selv en lærling. Tar det for mange år før noen lærer faget, dør kunnskapen med mesteren. |
+| `r5-052` | Mislykket arbeid | Uerfarne lager av og til ting som sprekker. Restene kan brukes om igjen, og feilen gir mer læring. |
+
+## W12: Vakt og forsvar
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r2-033` | Gås som vaktdyr | Gjess gir egg og skriker når noen kommer nær gården. |
+| `r2-048` | Tårn som brannvakt | Høyt oppe ser en vakt røyk lenge før flammene kommer. |
+| `r2-104` | Vakten ingen hører på | Hører ingen på vakten tre ganger, slutter de å varsle. Like idéer som følger med: Falsk alarm (`r4-045`). |
+| `r2-108` | Den som lukker porten | Noen må avgjøre når det er for sent å vente på de siste som er ute. |
+| `r2-112` | Høyt gress skjuler alt | Lar dere gresset vokse rundt husene, kommer rovdyr nærmere uten å bli sett. |
+| `r2-113` | Varselbål på høyden | Et bål på toppen varsler utposter og naboer. Tenner du det uten grunn, tror ingen på det neste gang. |
+| `r3-040` | Skyttergang langs muren | Vaktene kan gå tørt og trygt oppe på muren og se begge veier. |
+| `r4-044` | Den som sovnet på vakt | En utslitt vakt sovner. Bygda tar det opp seg imellom neste dag. |
+| `r5-038` | Runden om natten | Vakten går en fast runde som du tegner. Steder uten runde er mørke, og dyr kommer oftere inn der. |
+| `r5-039` | Øvelse før det gjelder | Bygda øver en gang i året på å slukke brann og komme seg inn. Da går det raskere når det skjer. |
+
+## N6: Mer handel og samarbeid med andre byer
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r2-114` | Bytte arbeidskraft | Nabobygda låner deg to byggere om sommeren mot at du sender to bønder om høsten. |
+| `r2-119` | Rykter om knapphet | En reisende forteller hva andre mangler, så du kan lage det før båten kommer. |
+| `r3-065` | Hjelp eller hjemme | Nabobygda brenner. Sender du folk, står din egen bygd ubevoktet. |
+| `r5-053` | Fast handel med nabobygda | Avtal å sende noe hver årstid mot noe dere mangler. Bryter du avtalen, blir naboene mistenksomme lenge. |
+
+## H5: Når bygda blir by
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r6-025` | Strøk med egen karakter | Pottemakere samler seg i én gate og fiskere i en annen. Strøket får navn, lukt og stil etter dem som bor der. |
+| `r6-026` | Lyktetenneren | En person går samme runde hver kveld og tenner lyktene. Folk stiller klokka etter runden. |
+| `r6-027` | Avfall og rotter | Mange folk gir mye avfall. Noen må kjøre det bort, ellers kommer det rotter og sykdom. |
+| `r6-028` | Folk du ikke kjenner | I en liten bygd kjenner alle alle. I en stor by blir noen fremmede for hverandre, og færre hjelper uoppfordret. |
+| `r6-029` | Mat på gaten | En bod selger varm mat midt på dagen, så folk slipper å gå hjem og spise. |
+| `r6-030` | Rekkehus med felles vegg | Når tomtene tar slutt, bygger folk vegg i vegg. Det sparer ved, men naboens krangler høres. |
+| `r6-031` | Trange gater | Kjerrer og folk står i veien for hverandre. Bredere gater eller en egen vei for varer hjelper. |
+| `r6-032` | Portvakten kjenner fremmede | Vakten spør nye folk hvem de er og hva de vil. En våken vakt oppdager bråkmakere. |
+| `r6-033` | Brønnkø om morgenen | For få brønner gir kø. Der får du høre dagens rykter, men folk kommer sent på jobb. |
+| `r6-034` | Rike og fattige strøk | Noen gater blir finere enn andre. Blir forskjellen for stor, blir folk misfornøyde. |
+| `r6-035` | Gamlebyen | De første husene blir stående midt i byen. Folk er stolte av dem og liker ikke at de rives. |
+| `r6-036` | Skilt over døren | Hvert verksted henger ut et skilt med et bilde av det de lager, så du finner fram uten tekst. |
+
+## U10: Livet på sjøen
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r6-037` | Mannskapet deler fangsten | En god tur gir fisk til hele gaten. En dårlig tur gir suppe på hoder og haler. |
+| `r6-038` | Båtbyggeriet | Båter bygges på land, får navn og lappes når de blir gamle. En ny båt settes ut mens alle ser på. |
+| `r6-039` | Vente på bryggen | Er en båt sen, setter noen et lys ytterst på bryggen og venter der til den kommer. |
+| `r6-040` | Dykke etter perler | Flinke dykkere holder pusten og finner skjell. Den som blir for ivrig, må hjelpes opp. |
+| `r6-041` | Hvalen | En hval følger båten. Mannskapet velger selv om de følger etter, jager den eller lar den være. |
+| `r6-042` | Drivgods etter uvær | Planker, tønner og ukjente ting ligger på stranden etter storm. Den som er tidligst ute, finner mest. |
+| `r6-043` | Tang til åkeren | Tang fra stranden gjør jorda bedre og er gratis for den som orker å bære den. |
+| `r6-044` | Sjøsyk | Noen tåler ikke bølger. De blir fisker på bryggen i stedet, eller lærer seg det etter mange turer. |
+| `r6-045` | Garn som må bøtes | Garn rives på steiner. Gamle fiskere sitter i sola og reparerer dem mens de forteller. |
+| `r6-046` | Tidevann og farvann | Ved lavvann kan du gå ut og sanke, men store båter står fast til vannet kommer tilbake. |
+| `r6-047` | Selene på skjæret | Sel samler seg der det er mye fisk. De viser hvor du bør fiske, men tar også fra garnene. |
+| `r6-048` | Sjøkart | Hver tur tegner mannskapet inn grunner og strømmer. Senere turer går raskere og tryggere. |
+
+## K11: Oppdagelser og kunnskap
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r6-049` | Idéer kommer fra arbeidet | Den som har bakt i mange år, kan finne på en bedre ovn. Du får vite om idéen og ser om den virker. |
+| `r6-050` | Forstørrelsesglasset | En klar krystall slipes til glass. Gamle folk kan lese og sy igjen, og smeden kan lage finere ting. |
+| `r6-051` | Skrevet ned eller glemt | Dør den eneste som kan noe, er kunnskapen borte hvis ingen har lært det eller skrevet det ned. |
+| `r6-052` | Flygeprøven | Noen bygger vinger og hopper fra låven. Det går ikke bra, men folk snakker om det i årevis. |
+| `r6-053` | Redd for det nye | Noen vil gjøre alt som før. De godtar en ny ting først når de ser at naboen har nytte av den. |
+| `r6-054` | Bygdas almanakk | Noen skriver opp vær og avling hvert år. Etter ti år kan boken varsle om en dårlig sommer. |
+| `r6-055` | Prøvefeltet | En bonde sår tre slags korn på en liten flekk og finner ut hva som vokser best akkurat her. |
+| `r6-056` | Vannur | En krukke med hull måler tiden også når det er overskyet. Da kan folk bytte vakt til rett tid. |
+| `r6-057` | Lære av feil | Raser en bro, bygger de neste bro sterkere. Bygda husker hva som gikk galt. |
+| `r6-058` | Kunnskap fra fremmede | En nybygger kan noe ingen andre kan. Blir hen godt mottatt, lærer hen det bort. |
+| `r6-059` | To som tenker likt | To personer får samme idé samtidig. De kan samarbeide og bli raskere ferdig, eller krangle om æren. |
+| `r6-060` | Boken om dyr og planter | Utforskere tegner alt de ser. Når en side er full, vet bygda hva som er trygt å spise i det landet. |
+
+## F6: Mord og etterforskning
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r7-001` | Spor i snøen | Fotspor viser hvor noen gikk, men de forsvinner når det snør igjen. Den som leter raskt, finner mer. |
+| `r7-002` | Et vitne som tier | Noen så det som skjedde, men er redd eller glad i den skyldige. Kanskje forteller vitnet det til en venn flere dager senere. |
+| `r7-003` | Øksen som mangler | Hvert redskap har en eier. Et som er borte, eller et som er vasket for godt, kan avsløre noen. |
+| `r7-004` | Feil mann | Bygda kan bli sikker på feil person. Finner de sannheten senere, må de leve med det de gjorde. |
+| `r7-005` | Skyldfølelse | Den skyldige sover dårlig, spiser lite og unngår folk. Noen klarer det ikke til slutt og tilstår. |
+| `r7-006` | Grunnen til mordet | Et mord kommer aldri ut av ingenting. Gammelt hat, sjalusi, gjeld eller sult bygger seg opp, og du kan se det i forkant. |
+| `r7-007` | Krangel som går for langt | Noen drap er ikke planlagt. Et slag i sinne kan ta livet av noen, og folk dømmer det mildere. |
+| `r7-008` | Noen har et alibi | Folk husker hvem de var sammen med. Venner kan lyve for hverandre, og løgnen kan sprekke. |
+| `r7-009` | Funnet for sent | Forsvinner noen alene i skogen, tar det tid før noen vet at det var et mord. |
+| `r7-010` | Dører som låses | Etter et drap låser folk dørene, går sammen om kvelden og stoler mindre på hverandre en stund. |
+| `r7-011` | Rømmer i natten | Den skyldige kan stikke av før bygda finner det ut. Hen kan dukke opp i en annen by mange år senere. |
+| `r7-012` | Historien som aldri tar slutt | Et uløst mord blir til en historie barna forteller. Et gammelt spor kan gi svaret tiår etterpå. |
+
+## N7: Folk i krig
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r7-013` | Brev fra fronten | De som er ute, sender brev hjem. Noen leser dem høyt for alle, andre gjemmer de dårlige nyhetene. |
+| `r7-014` | En som nekter | Noen vil ikke slåss. Venner kan skjule dem, mens andre kaller dem feige. |
+| `r7-015` | Legen hjelper begge sider | En såret fiende kommer til legen. Legen velger selv, og ikke alle liker svaret. |
+| `r7-016` | Folk på flukt | En ødelagt by sender folk på veien. Slipper bygda dem inn, får den flere hender og flere munner. |
+| `r7-017` | Den stille freden | Noen må si unnskyld først. Et vennskap på tvers av byene kan få krigen til å stoppe. |
+| `r7-018` | Hjemme uten dem | Er mange ute i krig, må barn og gamle gjøre jobbene. Åkeren rekker kanskje ikke å bli høstet. |
+| `r7-019` | Krigsminner | De som har vært med, kan våkne om natten eller skvette av høye lyder. Det blir bedre med tid og gode venner. |
+| `r7-020` | Smeden lager våpen | Jern som går til spyd, går ikke til hakker og spader. Bygda merker det på arbeidet. |
+| `r7-021` | Helt eller ikke | Den som redder andre, blir feiret. Noen helter liker det ikke og vil bare være i fred. |
+| `r7-022` | Gjemmesteder til barna | Når alarmen går, vet barna hvor de skal gjemme seg. Øver de sammen, går det raskere. |
+| `r7-023` | Fanger som blir | En fange som blir behandlet godt, kan ville bli boende når krigen er over. |
+| `r7-024` | Navn på en stein | Etter krigen reiser folk en stein med navnene på dem som ikke kom hjem. |
+
+## D5: Arbeidsdyr
+
+| Id | Idé | Tekst |
+| --- | --- | --- |
+| `r7-037` | Hest foran plogen | En hest med plog gjør ferdig åkeren like fort som fem bønder, men trenger mye høy. |
+| `r7-038` | Gjeterhunden | Hunden henter sauene hjem om kvelden på egen hånd og merker om én mangler. |
+| `r7-039` | Brevduer | Duer flyr hjem med korte beskjeder fra speidere og andre byer, mye raskere enn et bud. |
+| `r7-040` | Dyret velger et menneske | En hest kan nekte alle andre enn én person. Blir den personen syk, vil dyret heller ikke jobbe. |
+| `r7-041` | Gamle dyr får hvile | Et dyr som har jobbet lenge, blir trøtt. Noen vil la det leve godt, andre synes det koster for mye mat. |
+| `r7-042` | Eselet er sta | Et esel går trygt i bratte fjell, men stopper når det selv vil. En rolig eier får det i gang. |
+| `r7-043` | Okser til tungt arbeid | To okser drar stokker og store steiner som ingen kjerre tåler. De går sakte, men stopper aldri. |
+| `r7-044` | Hundespann om vinteren | Fire hunder drar en slede over snøen, så speidere kan dra langt også om vinteren. |
+| `r7-045` | Trene et ungt dyr | Et ungt dyr må lære jobben. En tålmodig person bruker en årstid, en utålmodig får et vilt dyr. |
+| `r7-046` | Hovslageren | Hester på steinveier trenger sko. Uten smed blir de halte og må stå. |
+| `r7-047` | Snusehunden finner folk | En hund kan følge lukten til den som er borte, hvis noen har et plagg å gi den. |
+| `r7-048` | Dyr som sørger | Dør eieren, kan hunden ligge ved graven i mange dager til noen tar den med hjem. |
