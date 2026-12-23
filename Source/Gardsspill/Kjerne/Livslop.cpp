@@ -113,8 +113,8 @@ std::string Tekst(const std::string& navn, const Varsel& v)
 {
 	if (v.av == Dodsfall::Alder) return navn + " is growing frail with age";
 	if (!v.trinn) return navn + (v.av == Dodsfall::Sult ? " is no longer starving" : " is warm again");
-	if (v.av == Dodsfall::Sult) return navn + (v.trinn == KRITISK ? " is dying of hunger. Get food to the storage today!" : " is weak from hunger. A meal will help");
-	return navn + (v.trinn == KRITISK ? " is freezing to death. Store firewood before tonight!" : " is weak from the cold. Firewood will help");
+	if (v.av == Dodsfall::Sult) return navn + (v.trinn == KRITISK ? " is dying of hunger. Get food to the storage today" : " is weak from hunger. A meal will help");
+	return navn + (v.trinn == KRITISK ? " is freezing to death. Store firewood before tonight" : " is weak from the cold. Firewood will help");
 }
 
 std::string Tekst(const Grav& g)
