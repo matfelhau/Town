@@ -1,0 +1,26 @@
+# Unreal: genereres på nytt ved bygging
+/Binaries/
+/Build/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+
+# Ferdigpakket spill
+/Ferdig/
+
+# Visual Studio / Rider
+.vs/
+.idea/
+*.sln
+*.slnx
+
+# Python
+__pycache__/
+*.pyc
+
+# Kompilerte tester
+/Tester/*.exe
+/Tester/*.obj
+
+# Lokale hemmeligheter
+.env*
