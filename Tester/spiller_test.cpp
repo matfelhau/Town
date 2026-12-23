@@ -14,7 +14,7 @@ using namespace gard;
 static std::atomic<int> feil{0}; static std::atomic<long long> sjekker{0}; static std::mutex laas;
 static void Krev(bool b, const std::string& s) { ++sjekker; if (!b && feil++ < 12) { std::lock_guard l(laas); printf("  FEIL: %s\n", s.c_str()); } }
 
-static constexpr int AAR = 4 * AARSDAGER, AARENE = 3, DALER = 24;
+static constexpr int AAR = 4 * AARSDAGER, AARENE = 3, DALER = 24, VERDENER = 8; // på det store kartet spilles det bare ett år, så prøven kan kjøres ofte
 
 // Målene er de samme som i ASkog::Mal i Flate.cpp. Endres de der, må de endres her
 struct Spiller
@@ -49,8 +49,8 @@ struct Spiller
 	}
 	static bool Sett(Bygd& g, Slag s)
 	{
-		int b, h, bx = -1, by = -1; Bygd::Storrelse(s, b, h); double best = 1e9; const double hx = s == Slag::Aaker ? 19 : 25, hy = s == Slag::Aaker ? 21 : 13;
-		for (int y = 1; y < g.H - h; ++y) for (int x = 1; x < g.B - b; ++x) { const double mx = x + b * 0.5, my = y + h * 0.5, a = std::hypot(mx - hx, my - hy) + (std::abs(mx - 21.5) < 3.6 && std::abs(my - 17.5) < 2.6 ? 20 : 0); if (a < best && g.KanBygge(s, x, y)) { best = a; bx = x; by = y; } }
+		int b, h, bx = -1, by = -1; Bygd::Storrelse(s, b, h); double best = 1e9; const Ting* l = Naer(g, Slag::Baal, 21, 17); const double hx = l->x + (s == Slag::Aaker ? -2 : 4), hy = l->y + (s == Slag::Aaker ? 4 : -4); // jordene sør for bålet, og husene nordøst
+		for (int y = 1; y < g.H - h; ++y) for (int x = 1; x < g.B - b; ++x) { const double mx = x + b * 0.5, my = y + h * 0.5, a = std::hypot(mx - hx, my - hy) + (std::abs(mx - l->x - 0.5) < 3.6 && std::abs(my - l->y - 0.5) < 2.6 ? 20 : 0); if (a < best && g.KanBygge(s, x, y)) { best = a; bx = x; by = y; } }
 		return bx >= 0 && g.Bygg(s, bx, by) >= 0;
 	}
 	static bool Til(Bygd& g, Folk& f, Slag s) { const Ting* t = Naer(g, s, f.x, f.y); return t && g.GiOppgave(f.id, t->x, t->y); }
@@ -118,10 +118,10 @@ struct Spiller
 struct Aarstall { int sult = 0, frost = 0, dro = 0, fodt = 0, kom = 0, folk = 0, barn = 0, mat = 0, ved = 0; };
 struct Resultat { Aarstall aar[AARENE]; int naadd[11] = {}; };
 
-static Resultat Spill(uint32_t fro, int hver, const std::string& hvor)
+static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verden = false)
 {
-	Bygd g; g.NyDal(fro * 7919u); Spiller p; Resultat r;
-	for (int t = 0; t < AARENE * AAR * DOGN; ++t)
+	Bygd g; if (verden) g.NyVerden(fro * 7919u); else g.NyDal(fro * 7919u); Spiller p; Resultat r;
+	for (int t = 0; t < (verden ? 1 : AARENE) * AAR * DOGN; ++t)
 	{
 		const int a = g.Aar() - 1; if (hver) p.Tikk(g, hver); g.Tikk(); Aarstall& q = r.aar[a];
 		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
@@ -135,9 +135,11 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor)
 int main()
 {
 	struct { const char* navn; int hver; std::vector<Resultat> r; } m[] = {{"ser til bygda hvert 10. sekund", 100, {}}, {"hvert 30. sekund", 300, {}}, {"hvert 60. sekund", 600, {}}, {"en gang i døgnet", DOGN, {}}, {"gjør ingenting", 0, {}}};
-	constexpr int MAATER = 5; for (auto& s : m) s.r.resize(DALER);
+	constexpr int MAATER = 5; for (auto& s : m) s.r.resize(DALER); constexpr int STORE[] = {0, 2}; std::vector<Resultat> stor(2 * VERDENER);
 	std::vector<std::thread> t; std::atomic<int> n{0}; const int traader = std::max(2, int(std::thread::hardware_concurrency()) / 2);
-	for (int i = 0; i < traader; ++i) t.emplace_back([&] { for (int k; (k = n++) < MAATER * DALER;) { auto& s = m[k % MAATER]; const int dal = k / MAATER; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
+	for (int i = 0; i < traader; ++i) t.emplace_back([&] { for (int k; (k = n++) < MAATER * DALER + 2 * VERDENER;) {
+		if (const int v = k - MAATER * DALER; v >= 0) { auto& s = m[STORE[v % 2]]; stor[v] = Spill(uint32_t(v / 2 + 1), s.hver, std::string(s.navn) + ", verden " + std::to_string(v / 2 + 1), true); continue; }
+		 auto& s = m[k % MAATER]; const int dal = k / MAATER; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
 	for (auto& q : t) q.join();
 
 	printf("%d daler i %d år. Vanlig fart er %d sekunder per døgn\n", DALER, AARENE, DOGN / TIKK);
@@ -158,6 +160,13 @@ int main()
 		for (int i = 0; i < 6; ++i) Krev(r.naadd[i] && r.naadd[i] <= 3 * AARSDAGER, hvor + ": mål " + std::to_string(i) + " ble ikke nådd før vinteren");
 		Krev(r.aar[1].folk >= 6, hvor + ": bygda vokste ikke det andre året"); Krev(r.aar[2].folk > r.aar[1].folk, hvor + ": bygda vokste ikke det tredje året");
 	} Krev(fodt >= DALER, std::string(m[k].navn) + ": nesten ingen barn ble født"); }
+	for (int v = 0; v < 2 * VERDENER; ++v)
+	{
+		const Aarstall& q = stor[v].aar[0]; const std::string hvor = std::string(m[STORE[v % 2]].navn) + ", verden " + std::to_string(v / 2 + 1);
+		Krev(!q.dro, hvor + ": noen dro"); Krev(!q.sult, hvor + ": noen sultet"); Krev(!q.frost, hvor + ": noen frøs"); Krev(q.mat >= 3 * AARSDAGER * 4, hvor + ": for lite mat til vinteren");
+		for (int i = 0; i < 6; ++i) Krev(stor[v].naadd[i] && stor[v].naadd[i] <= 3 * AARSDAGER, hvor + ": mål " + std::to_string(i) + " ble ikke nådd før vinteren");
+	}
+	for (int k = 0; k < 2; ++k) { int mat = 0, ved = 0, minst = 1 << 30; for (int v = k; v < 2 * VERDENER; v += 2) { const Aarstall& q = stor[v].aar[0]; mat += q.mat; ved += q.ved; minst = std::min(minst, q.mat); } printf("det store kartet, %s: ved vinterstart mat %d (minst %d), ved %d\n", m[STORE[k]].navn, mat / VERDENER, minst, ved / VERDENER); }
 	for (auto& r : m[4].r) Krev(r.aar[0].dro > 0 && r.aar[0].sult > 0 && r.aar[0].frost > 0, "gjør ingenting: vinteren skal merkes for den som ikke gjør noe");
 	printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0;
 }

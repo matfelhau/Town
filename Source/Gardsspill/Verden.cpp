@@ -244,15 +244,15 @@ bool ASkog::Skjult(FVector2D Fot) const
 
 void ASkog::TegnTaake(double Dt)
 {
-	if (!bUkjent && !bProvesikt) return;
+	if (!bUkjent) return;
 	// to lag: et mørkt slør over land som er sett før, og tett tåke over det ingen har sett. Begge kommer og går over et par sekunder
 	FIntRect S = P->Synlig(); S.InflateRect(3); const float Steg1 = static_cast<float>(Dt * 0.9);
 	const auto Er = [this](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; };
 	const auto Mot = [Steg1](FVindu& V, int32 I, int32 N, float M) { if (V.Rute[I] != N) { V.Rute[I] = N; V.Naa[I] = M; } else V.Naa[I] += FMath::Clamp(M - V.Naa[I], -Steg1, Steg1); };
 	for (int32 Y = S.Min.Y; Y < S.Max.Y; ++Y) for (int32 X = S.Min.X; X < S.Max.X; ++X) if (Er(X, Y)) { const int32 I = FVindu::Plass(X, Y), N = Y * Bygd.B + X; const ESikt Q = Sikt(X, Y); Mot(Taaken, I, N, Q == ESikt::Ukjent ? 1.0f : 0.0f); Mot(Sloret, I, N, Q == ESikt::Synlig ? 0.0f : 1.0f); }
-	const auto Tett = [&](const FVindu& V, int32 X, int32 Y) { float T = 0.0f; for (int32 J = -2; J < 2; ++J) for (int32 I = -2; I < 2; ++I) T += Er(X + I, Y + J) ? V.Naa[FVindu::Plass(X + I, Y + J)] : bUkjent ? 1.0f : V.Naa[FVindu::Plass(FMath::Clamp(X + I, 0, Bygd.B - 1), FMath::Clamp(Y + J, 0, Bygd.H - 1))]; return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((T / 16.0f - 0.04f) / 0.42f, 0.0f, 1.0f)); };
+	const auto Tett = [&](const FVindu& V, int32 X, int32 Y) { float T = 0.0f; for (int32 J = -2; J < 2; ++J) for (int32 I = -2; I < 2; ++I) T += Er(X + I, Y + J) ? V.Naa[FVindu::Plass(X + I, Y + J)] : 1.0f; return FMath::SmoothStep(0.0f, 1.0f, FMath::Clamp((T / 16.0f - 0.04f) / 0.42f, 0.0f, 1.0f)); };
 	FLinearColor L = FMath::Lerp(Daglys, FLinearColor::White, 0.25f); P->Taake([&](int32 X, int32 Y) { return Tett(Sloret, X, Y) * 0.55f; }, FLinearColor(L.R * 0.45f, L.G * 0.45f, L.B * 0.5f));
-	if (bUkjent) P->Taake([&](int32 X, int32 Y) { return Tett(Taaken, X, Y); }, L);
+	P->Taake([&](int32 X, int32 Y) { return Tett(Taaken, X, Y); }, L);
 }
 
 void ASkog::TegnVerden()

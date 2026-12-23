@@ -24,7 +24,7 @@ int Bygd::Gir(Jobb j, int& v) { v = j == Jobb::Hogg ? VED : j == Jobb::Gruve ? S
 void Bygd::Start(int b, int h)
 {
 	const long long nr = endretNr + (long long)(endret.size()) + 1; *this = Bygd(); endretNr = nr; B = b; H = h; for (auto* v : {&vann, &biom, &vad}) v->assign(size_t(b) * h, 0);
-	kjent.assign(size_t(b) * h, 1); rad1 = h;
+	kjent.assign(size_t(b) * h, 1);
 	Oppdater();
 }
 
@@ -89,8 +89,8 @@ void Bygd::NyVerden(uint32_t fro, int felt)
 	int cx, cy;
 	if (felt > 3)
 	{
-		NyttLand(fro, felt); rng = fro * 7919u + 17u; const int m = ramme / 2; cx = startkart->sx + (m - 1) * FELTB; cy = startkart->sy + (m - 1) * FELTH;
-		for (int y = m - 1; y <= m + 1; ++y) for (int x = m - 1; x <= m + 1; ++x) LagLand(x, y);
+		NyttLand(fro, felt); rng = fro * 7919u + 17u; const int m = ramme / 2, mh = rammeH / 2; cx = startkart->sx + (m - 1) * FELTB; cy = startkart->sy + (mh - 1) * FELTH;
+		for (int y = mh - 1; y <= mh + 1; ++y) for (int x = m - 1; x <= m + 1; ++x) LagLand(x, y);
 	}
 	else
 	{
@@ -100,7 +100,7 @@ void Bygd::NyVerden(uint32_t fro, int felt)
 		legg(Slag::Berg, k.berg, 40); legg(Slag::Tre, k.traer, 0); // rett inn, for NyTing går over hele kartet hver gang
 	}
 	NyTing(Slag::Baal, cx, cy); { const int l = NyTing(Slag::Lager, cx - 5, cy - 2, 3, 2); GiVarer(l, VED, tall::START_VED); GiVarer(l, KAAL, tall::START_KAAL); }
-	if (Vokser()) Avdekk(cx, cy, 24, nullptr);
+	if (Vokser()) Avdekk(cx, cy, tall::SYN_BAAL, nullptr);
 	NyFolk("Ida", cx - 2, cy + 2); NyFolk("Bo", cx + 2, cy); NyFolk("Ned", cx + 1, cy + 2); NyFolk("Ada", cx - 1, cy - 2);
 }
 
@@ -134,11 +134,11 @@ void Bygd::Meld(Hendelse::Slag s, const Folk* f)
 // Hvilke av rutene i maal henger sammen med start? Bare svaret for dem er sikkert.
 // Det letes ett steg om gangen fra start og fra hvert mål, og de som møtes, slår seg sammen. Er noen stengt inne, går den lille siden tom først.
 // Derfor koster det etter hvor stor bygda eller lommen er, ikke etter hvor mye land som finnes. Ingen sniker gjennom hjørner, så det holder å gå rett fram
-std::vector<uint8_t> Bygd::Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const
+Flis<uint8_t> Bygd::Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const
 {
-	std::vector<uint8_t> ut(vegg.size(), 0); if (vegg[start]) return ut;
+	Flis<uint8_t> ut(vegg.size(), 0); if (vegg[start]) return ut;
 	struct Let { int far; size_t neste; std::vector<int> ko; }; std::vector<Let> let; std::vector<int> besokt;
-	static thread_local std::vector<int> hos; if (hos.size() < vegg.size()) hos.assign(vegg.size(), -1); // hvem som har vært på ruten. Tømmes etterpå, så ingen må gå over hele kartet
+	static thread_local Flis<int> hos; if (hos.size() < vegg.size()) hos.assign(vegg.size(), -1); // hvem som har vært på ruten. Tømmes etterpå, så ingen må gå over hele kartet
 	const int her = Omraade(start); const auto fra = [&](int r) { if (vegg[r] || hos[r] >= 0 || Omraade(r) != her) return; hos[r] = int(let.size()); let.push_back({hos[r], 0, {r}}); besokt.push_back(r); };
 	const auto finn = [&](int n) { while (let[n].far != n) n = let[n].far = let[let[n].far].far; return n; };
 	const auto steg = [&](int n) // n er alltid den første i sin gruppe, så start er 0 hele veien
@@ -176,13 +176,13 @@ template <class F> static void Rundt(const Ting& t, int B, int H, F f) // rutene
 	for (int y = t.y; y < t.y + t.h; ++y) { if (t.x) f(y * B + t.x - 1); if (t.x + t.b < B) f(y * B + t.x + t.b); }
 }
 static bool Dekker(const Ting& t, int x, int y) { return x >= t.x && y >= t.y && x < t.x + t.b && y < t.y + t.h; }
-static bool Naabar(const std::vector<uint8_t>& n, const Ting& t, int B, int H)
+static bool Naabar(const Flis<uint8_t>& n, const Ting& t, int B, int H)
 {
 	bool ut = false; if (!Bygd::Vegger(t.slag) && !Bygd::Vegger(t.blir)) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) ut |= n[y * B + x] != 0;
 	Rundt(t, B, H, [&](int r) { ut |= n[r] != 0; }); return ut;
 }
 
-std::vector<int> Bygd::VedBaalet(const std::vector<uint8_t>& vegg) const
+std::vector<int> Bygd::VedBaalet(const Flis<uint8_t>& vegg) const
 {
 	std::vector<int> ut; for (int id : Alle(Slag::Baal)) for (int i = 0; i < 4; ++i) { const Ting& t = ting.at(id); const int x = t.x + DX[i], y = t.y + DY[i]; if (x >= 0 && y >= 0 && x < B && y < H && !vegg[y * B + x]) ut.push_back(y * B + x); }
 	// en lomme mellom bålet og husene er ikke ute: bare sidene som når et lager teller, hvis det finnes noen
@@ -195,7 +195,7 @@ std::vector<int> Bygd::VedBaalet(const std::vector<uint8_t>& vegg) const
 bool Bygd::Stenger(Slag s, int x, int y) const
 {
 	Ting ny; const bool vegg = Vegger(s) || s == Slag::Plante; ny.slag = vegg ? Slag::Hus : Slag::Aaker; ny.blir = ny.slag; ny.x = x; ny.y = y; Storrelse(s, ny.b, ny.h);
-	std::vector<const Ting*> mitt; std::vector<uint8_t> naa = sperret; bool planer = false, inntil = false; // det spilleren har satt opp
+	std::vector<const Ting*> mitt; Flis<uint8_t> naa = sperret; bool planer = false, inntil = false; // det spilleren har satt opp
 	for (Slag hva : {Slag::Lager, Slag::Hus, Slag::Tomt, Slag::Aaker, Slag::Haug, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (int id : Alle(hva))
 	{
 		const Ting& t = ting.at(id); mitt.push_back(&t); inntil |= vegg && t.x <= x + ny.b && t.x + t.b >= x && t.y <= y + ny.h && t.y + t.h >= y; // bygget kan ta den siste ruten ved naboen
@@ -213,7 +213,7 @@ bool Bygd::Stenger(Slag s, int x, int y) const
 		int biter = 0; bool foer = Fri(ring.back().first, ring.back().second); for (auto [i, j] : ring) { const bool f = Fri(i, j); biter += f && !foer; foer = f; }
 		if (biter <= 1 && !inntil) return false;
 	}
-	std::vector<uint8_t> da = naa; if (vegg) for (int j = y; j < y + ny.h; ++j) for (int i = x; i < x + ny.b; ++i) da[j * B + i] = 1;
+	Flis<uint8_t> da = naa; if (vegg) for (int j = y; j < y + ny.h; ++j) for (int i = x; i < x + ny.b; ++i) da[j * B + i] = 1;
 	std::vector<int> maal; const auto med = [&](const Ting& t) { Rundt(t, B, H, [&](int r) { maal.push_back(r); }); for (int j = t.y; j < t.y + t.h; ++j) for (int i = t.x; i < t.x + t.b; ++i) maal.push_back(j * B + i); };
 	med(ny); for (const Ting* t : mitt) med(*t); for (const Folk& f : folk) maal.push_back(f.ty * B + f.tx);
 	bool baal = false;
@@ -232,10 +232,10 @@ bool Bygd::Stenger(Slag s, int x, int y) const
 bool Bygd::Ferdig(Folk& f, const Ting& t)
 {
 	if (!Vegger(t.blir)) return true;
-	std::vector<uint8_t> da = sperret; for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) da[y * B + x] = 1;
+	Flis<uint8_t> da = sperret; for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) da[y * B + x] = 1;
 	const auto start = VedBaalet(da); if (start.empty()) return true;
 	std::vector<int> maal; Rundt(t, B, H, [&](int r) { maal.push_back(r); }); for (const Folk& a : folk) maal.push_back(a.ty * B + a.tx);
-	std::vector<uint8_t> siden(da.size(), 0); for (int s : start) if (!siden[s]) { const auto n = Herfra(da, s, maal); for (int r : maal) siden[r] |= n[r]; siden[s] = 1; }
+	Flis<uint8_t> siden(da.size(), 0); for (int s : start) if (!siden[s]) { const auto n = Herfra(da, s, maal); for (int r : maal) siden[r] |= n[r]; siden[s] = 1; }
 	const auto inne = [&](const Folk& a) { const int r = a.ty * B + a.tx; return !siden[r] && !Dekker(t, a.tx, a.ty) && VedVei(start, r); };
 	if (inne(f))
 	{
@@ -1009,7 +1009,7 @@ std::string Bygd::Lagre() const
 	else
 	{
 		o << int(std::count(laget_.begin(), laget_.end(), uint8_t(1))) << ' ';
-		for (int f = 0; f < ramme * ramme; ++f) if (laget_[f]) { o << f << ' '; for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) ta(rute(size_t(f / ramme * FELTH + y) * B + f % ramme * FELTB + x)); slutt(); }
+		for (int f = 0; f < ramme * rammeH; ++f) if (laget_[f]) { o << f << ' '; for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) ta(rute(size_t(f / ramme * FELTH + y) * B + f % ramme * FELTB + x)); slutt(); }
 	}
 	o << ting.size() << ' '; for (auto [id, t] : ting) Alt(a, t, VERSJON);
 	o << folk.size() << ' ';
@@ -1039,7 +1039,7 @@ bool Bygd::Last(const std::string& s)
 {
 	std::istringstream i(s); auto a = [&](auto& v) { i >> v; }; Bygd n; std::string m; size_t k = 0;
 	i >> m >> n.B >> n.H; int versjon = 0; if (m.size() > 4 && m.size() < 8 && m.compare(0, 4, "GARD") == 0) std::from_chars(m.data() + 4, m.data() + m.size(), versjon);
-	const int MAKS = versjon >= 9 ? 4096 : 512; if (versjon < 2 || versjon > VERSJON || !i || n.B < 1 || n.H < 1 || n.B > MAKS || n.H > MAKS) return false;
+	const int MAKS = versjon >= 9 ? 4096 : 512; const bool stor = versjon >= 9 && n.B == n.H && n.B >= 8192 && n.B <= 32768 && Flis<int>::Skift(size_t(n.B) * n.H); if (versjon < 2 || versjon > VERSJON || !i || n.B < 1 || n.H < 1 || (!stor && (n.B > MAKS || n.H > MAKS))) return false;
 	int dogn = 1800, natt = 1400, aarsdager = 3; if (versjon >= 7) i >> dogn >> natt >> aarsdager; // slik var dagen til og med versjon 6
 	i >> n.tikk >> n.nesteId >> n.rng; if (!i || n.tikk < 0 || dogn < 2 || natt < 1 || natt >= dogn || aarsdager < 1 || aarsdager > 1000) return false;
 	// samme dag og samme tid på dagen som før, også når dagen har fått en annen lengde
@@ -1049,7 +1049,7 @@ bool Bygd::Last(const std::string& s)
 	// gamle bygder kjente ingen vinter: året begynner om våren den dagen de lastes
 	if (versjon >= 3) i >> n.nullDag >> n.sistKom; else n.nullDag = n.Dag() - 1;
 	if (versjon >= 4) i >> n.maalnr;
-	if (versjon >= 9) { i >> n.ramme >> n.landfro >> n.settBiom; if (!i || n.ramme < 0 || (n.ramme && (n.ramme < 3 || n.ramme % 2 == 0 || n.ramme * FELTB != n.B || n.ramme * FELTH != n.H))) return false; }
+	if (versjon >= 9) { i >> n.ramme >> n.landfro >> n.settBiom; if (!i || n.ramme < 0 || (!n.ramme && stor) || (n.ramme && (n.ramme < 3 || n.ramme % 2 == 0 || (stor && n.ramme != n.B / FELTB - 1 + n.B / FELTB % 2) || (!stor && (n.ramme * FELTB != n.B || n.ramme * FELTH != n.H))))) return false; }
 	if (n.maalnr < 0 || n.nullDag < 0 || n.nullDag >= n.Dag()) return false;
 	// samme år og årstid når årstidene har fått en annen lengde
 	const int gaatt = n.Dag() - 1 - n.nullDag, flytt = om(gaatt, AARSDAGER, aarsdager) - gaatt; if (n.Dag() + flytt >= INT32_MAX / 2 / DOGN) return false;
@@ -1057,19 +1057,19 @@ bool Bygd::Last(const std::string& s)
 	for (int v = 0; v < Varer(versjon); ++v) i >> n.laget[v] >> n.brukt[v];
 	const auto inne = [&](int r) { return r >= 0 && r < n.B * n.H; }; const auto vare = [](int v) { return v >= -1 && v < VARER; };
 	for (auto* v : {&n.vann, &n.biom, &n.vad}) v->assign(size_t(n.B) * n.H, 0); // gamle bygder ligger i ren skog
-	n.kjent.assign(n.vann.size(), n.ramme ? 0 : 1); n.rad1 = n.H;
+	n.kjent.assign(n.vann.size(), n.ramme ? 0 : 1);
 	if (versjon >= 9)
 	{
-		n.ukjente = n.B * n.H;
+		n.Ramme(n.ramme);
 		int v = 0, like = 0; const auto les = [&](size_t r) { if (!like) { i >> like >> v; if (!i || like < 1 || v < 0 || v >= 128 || v % 16 >= ALLE_BIOMER) return false; } --like; n.biom[r] = uint8_t(v % 16); n.vann[r] = uint8_t(v >> 4 & 1); n.vad[r] = uint8_t(v >> 5 & 1); n.kjent[r] = uint8_t(v >> 6); n.ukjente -= v >> 6; return true; };
 		if (!n.ramme) { for (size_t r = 0; r < n.vann.size(); ++r) if (!les(r)) return false; }
 		else
 		{
-			n.laget_.assign(size_t(n.ramme) * n.ramme, 0); n.rad0 = n.H; n.rad1 = 0; int antall = 0; i >> antall; if (!i || antall < 1 || antall > n.ramme * n.ramme) return false;
+			int antall = 0; i >> antall; if (!i || antall < 1 || antall > n.ramme * n.rammeH) return false;
 			while (antall--)
 			{
-				int f = -1; i >> f; if (!i || f < 0 || f >= n.ramme * n.ramme || n.laget_[f]) return false;
-				n.laget_[f] = 1; const int y0 = f / n.ramme * FELTH; n.rad0 = std::min(n.rad0, y0); n.rad1 = std::max(n.rad1, y0 + FELTH);
+				int f = -1; i >> f; if (!i || f < 0 || f >= n.ramme * n.rammeH || n.laget_[f]) return false;
+				n.laget_[f] = 1; n.felt_.push_back(f); const int y0 = f / n.ramme * FELTH;
 				for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) if (!les(size_t(y0 + y) * n.B + f % n.ramme * FELTB + x)) return false;
 				if (like) return false;
 			}

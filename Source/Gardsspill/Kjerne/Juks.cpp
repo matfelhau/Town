@@ -10,7 +10,7 @@ static const Ting* Baalet(const Bygd& g) { for (auto& [id, t] : g.ting) if (t.sl
 int Juks::Sted(const Bygd& g, int x, int y)
 {
 	const Ting* b = Baalet(g); if (!b) return g.NaermesteFri(x, y, true);
-	std::vector<uint8_t> sett(size_t(g.B) * g.H, 0); std::vector<int> ko; int best = -1; long long bd = 1LL << 60;
+	Flis<uint8_t> sett(size_t(g.B) * g.H, 0); std::vector<int> ko; int best = -1; long long bd = 1LL << 60;
 	const auto til = [&](int a, int c) { if (g.Fri(a, c) && !sett[size_t(c) * g.B + a]) { sett[size_t(c) * g.B + a] = 1; ko.push_back(c * g.B + a); } };
 	til(b->x + 1, b->y); til(b->x - 1, b->y); til(b->x, b->y + 1); til(b->x, b->y - 1);
 	for (size_t i = 0; i < ko.size(); ++i)

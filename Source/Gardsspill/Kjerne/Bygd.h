@@ -3,6 +3,7 @@
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
 #include "Familie.h"
 #include "Kart.h"
+#include "Flis.h"
 #include "Tall.h"
 #include <algorithm>
 #include <cstdint>
@@ -91,8 +92,8 @@ class Bygd
 {
 public:
 	int B = 0, H = 0, tikk = 0;
-	std::vector<uint8_t> vann;
-	std::vector<uint8_t> biom, vad;           // Biom per rute, og 1 på vadesteder. Bare skog og ingen vadesteder i dalen og i gamle lagringer
+	Flis<uint8_t> vann;
+	Flis<uint8_t> biom, vad;           // Biom per rute, og 1 på vadesteder. Bare skog og ingen vadesteder i dalen og i gamle lagringer
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
 	std::vector<Hendelse> hendelser;
@@ -101,6 +102,9 @@ public:
 
 	void Start(int b, int h);                 // tomt land
 	void NyDal(uint32_t fro);                 // dag 1: fire folk, bål, et lite lager
+	// Størrelsen på den store verdenen er dette ene tallet: ruter til hver kant, 8192, 16384 eller 32768. Med 16384 tar det over fem minutter å dra kartet fra start til kanten.
+	// Den kan økes uten annet arbeid, for ukjent land koster nesten ikke noe. Lagrede verdener beholder størrelsen de ble laget med
+	static constexpr int STORB = 16384, STOR = STORB / FELTB - 1 + STORB / FELTB % 2;
 	void NyVerden(uint32_t fro, int felt = 3); // dag 1 på det store kartet med biomer. Med mer enn 3 felt til hver kant er landet ukjent, og lages når noen kommer dit
 	int NyTing(Slag s, int x, int y, int b = 1, int h = 1); // går over hele kartet, så bruk den bare til å sette opp en bygd
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
@@ -138,11 +142,15 @@ public:
 	Folk* Finn(int id);
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
+	bool Synlig(int x, int y) const;           // om noen av våre folk eller bygninger ser ruten akkurat nå, se Syn.cpp. Alltid sant der alt er kjent fra starten
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
 	// Går gjennom det som er endret siden sist. sett er hvor langt man har lest, -1 første gang. Gir false når noe er mistet, og da må man se på alt på nytt
 	template <class F> bool Endret(long long& sett, F gjor) const { const long long fra = sett; sett = endretNr + (long long)(endret.size()); if (fra < endretNr || fra > sett) return false; for (size_t i = size_t(fra - endretNr); i < endret.size(); ++i) gjor(endret[i]); return true; }
 	const std::vector<int>& Alle(Slag s) const { return etter[int(s)]; } // id-ene til alt av et slag, uten å gå over hele kartet. Tom for trær og berg, for dem er det for mange av
+	// Oppslag til skjermen, så den ikke trenger å vite hvordan rutene er lagret. Usant utenfor kartet
+	bool Vann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x]; }
+	bool Vad(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vad[size_t(y) * B + x]; }
 	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
 	std::string Lagre() const;
 	bool Last(const std::string& s);
@@ -159,12 +167,12 @@ public:
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
-	std::vector<uint8_t> sperret; std::vector<int> oppslag; int nesteId = 1; uint32_t rng = 1;
-	std::vector<uint8_t> dekket;               // hvor mange ting som ligger på ruten
+	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
+	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
 	// Leten etter vei, se Vei.cpp. Den går bare så langt ut som den som spør, trenger
-	mutable std::vector<int> avst, rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
+	mutable Flis<int> avst; mutable std::vector<int> rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
-	mutable std::vector<int> omr, omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
+	mutable Flis<int> omr; mutable std::vector<int> omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
 	std::vector<int> etter[int(Slag::Plante) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
@@ -172,12 +180,20 @@ private:
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	// Landet som vokser, se Land.cpp
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
-	std::vector<uint8_t> kjent, laget_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
-	int rad0 = 0, rad1 = 0;                    // radene der det finnes land. Alt utenfor er ukjent
+	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
+	int rammeH = 0;                            // felt fra nord til sør. ramme er fra vest til øst
+	void Ramme(int felt);                      // setter størrelsen på et land som vokser
+	template <class F> void HverRute(F f) const // hver rute det finnes land på. felt_ er numrene til feltene som er laget
+	{
+		if (!ramme) { if (!Flis<int>::Skift(size_t(B) * H)) for (int r = 0; r < B * H; ++r) f(r); return; }
+		for (const int k : felt_) for (int y = 0; y < FELTH; ++y) { const int r = (k / ramme * FELTH + y) * B + k % ramme * FELTB; for (int x = 0; x < FELTB; ++x) f(r + x); }
+	}
 	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || Vegger(s); }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); void Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
 	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
+	// Det som synes nå, i grove ruter. Regnes ut når noen spør, og høyst én gang for hvert tikk. Lagres ikke
+	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
@@ -190,9 +206,9 @@ private:
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
 	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
-	std::vector<uint8_t> Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
+	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
-	std::vector<int> VedBaalet(const std::vector<uint8_t>& vegg) const;
+	std::vector<int> VedBaalet(const Flis<uint8_t>& vegg) const;
 	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);
