@@ -12,7 +12,7 @@
 
 class SWidget;
 
-/** Skogen: viser bygda, og lar spilleren dra folk til oppgaver og bygninger ut på bakken. */
+/** Skogen: viser bygda, og lar spilleren klikke på folk for å gi dem en jobb, og dra bygninger ut på bakken. */
 UCLASS()
 class ASkog : public APlayerController
 {
@@ -34,7 +34,7 @@ private:
 	struct FFnugg { FVector2D Sted, Fart; double Liv, Alt, Vri, Tyngde, Storrelse; FLinearColor Tone; const TCHAR* Figur; };
 	struct FFall { FVector2D Sted; int32 Fro; double Tid, Vei; };
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
-	enum class EDra : uint8 { Ingen, Folk, Bygg, Kart };
+	enum class EDra : uint8 { Ingen, Bygg, Kart };
 
 	void NyttSpill();
 	void Lagre();
@@ -51,6 +51,18 @@ private:
 	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	FVector2D Verktoysted(int32 I) const { return FVector2D(Flatebredde() - MARG - 3 * KB - 2 * MELLOM + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
+	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
+	static constexpr gard::Jobb JOBBVALG[7] = {gard::Jobb::Hogg, gard::Jobb::Gruve, gard::Jobb::Fiske, gard::Jobb::Dyrk, gard::Jobb::Bygg, gard::Jobb::Baer, gard::Jobb::Ingen};
+	static constexpr double JB = 38.0, JH = 42.0, PB = 7 * JB + 12.0, PH = 86.0;
+	FVector2D Jobbsted(int32 I) const { return Panelsted + FVector2D(6.0 + I * JB, 23.0); }
+	void Velg(int32 Id, bool bFraKort); // åpner panelet
+	void Kvitter(int32 Id, FVector2D Sted); // viser at noen fikk en jobb, og lukker panelet
+	bool PanelUnder(FVector2D Skjerm) const;
+	int32 JobbUnder(FVector2D Skjerm) const;
+	bool PaaFlate(FVector2D Skjerm) const; // over kort, knapper eller paneler, så klikket ikke gjelder verden
+	int32 Pekt() const; // den man peker på, i verden eller på kortet
+	FIntPoint Maalrute(FVector2D Skjerm) const; // ruten til det man ser under musen: hele kronen på et tre teller, ikke bare foten
+	static FVector2D Trefot(const gard::Ting& T);
 	int32 FolkUnder(FVector2D Skjerm) const;
 	int32 KortUnder(FVector2D Skjerm) const;
 	int32 VerktoyUnder(FVector2D Skjerm) const;
@@ -77,9 +89,9 @@ private:
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett;
 	TArray<float> Skyggekart, Skyggemal;
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
-	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Dragfart = FVector2D::ZeroVector;
-	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0; int32 Fart = 1, Malnr = 0, Dagvist = 1;
-	EDra Dra = EDra::Ingen; int32 DraFolk = 0; gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false;
+	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
+	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0; int32 Fart = 1, Malnr = 0, Dagvist = 1;
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false;
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;

@@ -10,7 +10,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 | Oppgave | Hva | Gren | Venter på | Hvem |
 | --- | --- | --- | --- | --- |
-| **P1** | Klikk på folk og større lager | `klikk-paa-folk` | i arbeid | utvikler på PC-en |
+| **P1** | Klikk på folk og større lager | `klikk-paa-folk` | slått sammen 23. desember | utvikler på PC-en |
 | **F1** | 24 voksne og 8 barn som bilder | `figurer` | ingenting | Claude i skyen |
 | **F2** | Vinterbilder: snø og ikoner | `vinterbilder` | ingenting, men slås sammen etter F1 | Claude i skyen |
 | **R1** | Regler for årstider, mat, ved og kulde | `vinterregler` | ingenting | Claude i skyen |
@@ -24,6 +24,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | P1, F2 og R1 | utvikler på PC-en |
 | **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1, F1, R3 og C2 | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2, B2 og B3 | utvikler på PC-en |
+| **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
 Den lengste kjeden er R1, R3, S2, B4. Codex har bare oppgaver som ingen andre må vente lenge på, i tilfelle Codex ikke er koblet til ennå. Er ikke C2 klar når S2 starter, lager S2 replikkene selv.
 
@@ -58,9 +59,22 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - Kommentarer og navn på norsk, i samme stil som koden rundt. Tekst spilleren ser, er på engelsk.
 - Regelkoden i `Kjerne` bruker ikke noe fra Unreal. Den bygges og prøves på Linux:
   `g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/folk && /tmp/folk`
-- Prøvd 23. desember på koden i `main`: den bygger, og 1 prøve feiler. «Fullt lager» venter fortsatt 40 plasser, men lageret tar nå 150. P1 retter den.
+- Prøvd 23. desember på koden i `main`: den bygger med 1 feil, «fullt lager». P1 rettet den, så alle prøver skal være grønne på samlegrenen.
 - Bildene tegnes med `node Verktoy/skog.js`, som også er prøvd på Linux.
 - Bare PC-en kan bygge Unreal. Skriv i pull requesten hva som ikke er prøvd i selve spillet.
+
+## Tall å begynne med
+
+Fra balanseteamet, 23. desember. Vintertallene er delvis anslag og må prøves på nytt når vinteren kan spilles.
+
+| Hva | Tall |
+| --- | --- |
+| Ved per vinternatt | 6 for bålet, 8 for hvert hus i bruk |
+| Sult | halv fart under 800, drar etter ett døgn (1800 tikk) med sult 0 |
+| Kulde | halv fart og dobbel sult dagen etter en kald natt, drar etter tre kalde netter på rad |
+| Fødsler | høyst ett barn per par per år og én fødsel i bygda annenhver dag, ikke om vinteren |
+| Krav for barn | ledig seng og 6 mat per person på lager |
+| Barn | spiser halvparten av en voksen, blir voksne etter 12 dager |
 
 ## Oppgavene
 
@@ -86,6 +100,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - **Varsel:** `Kaldt` og `Sulten` kommer minst én dag før noen kan dra.
 - La `Last` ta hensyn til versjonsnummeret felt for felt, for B2 legger til mer senere. Lagringen får merket `GARD3`. `GARD2` skal fortsatt kunne lastes, så Mathias beholder bygda si.
 - Ved som brennes, må telles i `brukt`, ellers feiler regnskapet i prøvene.
+- Fiskere som er stengt ute av skog, sier i dag «No water I can reach». La teksten si at det må ryddes en vei til vannet.
 - **Ferdig når:** `vinter_test.cpp` viser at en forberedt bygd klarer vinteren, at en uforberedt får varsel før noen drar, og at gammel lagring kan lastes. `folk_test.cpp` går uten feil.
 
 ### R2: familieregler i egen modul
@@ -99,7 +114,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 ### C1: regelprøver på GitHub (Codex)
 - Lag `Tester/bygg.sh`, som bygger og kjører alle `Tester/*_test.cpp` på Linux, og en arbeidsflyt som kjører den på hver pull request.
 - Kjør også med `-DGARD_FEIL=1` og `2`. Da skal `folk_test` feile, ellers er prøven ødelagt.
-- **Ferdig når:** en pull request viser grønt eller rødt av seg selv. Den er rød til P1 har rettet «fullt lager».
+- **Ferdig når:** en pull request viser grønt eller rødt av seg selv.
 
 ### C2: replikker (Codex)
 - Lag `Replikker.h` med tre til fem korte replikker på engelsk for hver av de 24 voksne, og fem felles for barn. Høyst 22 tegn hver. Behold replikkene som finnes i `Tegning.cpp`.
@@ -114,7 +129,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - **Ferdig når:** regelprøvene kjører flere år med familier uten feil, og lagring midt i et barns oppvekst går likt videre.
 
 ### S1: vinteren på skjermen
-- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer.
+- Vis årstid og dager til vinter ved siden av dagen. Vis hvor mange dager maten og hvor mange netter veden varer, og ett konkret råd. Skisse: [skisse-vinterpanel.jpg](../Skjermbilder/skisse-vinterpanel.jpg). Tallene i den er eksempler.
 - Bytt til vinterbilder, la det snø, og vis kulde over folk som fryser.
 - Gjør bakken hvit ved å blande inn snøfarge over `bakke.png`. Ikke lag en ny stor bakke, for B4 bytter ut hele bakken.
 - Vis hendelsene som korte beskjeder. Legg til et mål om å lagre mat og ved før vinteren.
@@ -160,12 +175,24 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 ### B3: bakkebilder
 - Lag `Verktoy/bakke.js`, som tegner `bakke_skog.png`, `bakke_eng.png`, `bakke_fjell.png`, `bakke_myr.png` og `bakke_vann.png`, hver på 512 x 512 piksler, altså 16 ruter. De skal kunne gjentas uten synlige skjøter. Lag også en vinterutgave av hver, med `_v` til slutt.
 - Samme penselstrøk og farger som `bakke.png` i dag. Ikke endre `bakke.png` eller `skog.js`.
+- Hvert biom skal ha sin egen palett, så man ser forskjell fra langt unna. Fjellet er grå stein uten snø om sommeren, ellers ser det ut som vinter hele året.
 - **Ferdig når:** pull requesten viser hvert bilde gjentatt 3 x 3, og et eksempel på overgangen mellom to biomer.
 
 ### B4: det store kartet på skjermen
 - Tegn bakken etter biom med myke overganger, og bytt til vinterbildene om vinteren. Bytt til `NyVerden` i nytt spill.
 - Lag oversiktskartet og hjemtasten. Selvtesten har faste steder på det gamle kartet og må finne startstedet selv.
 - **Ferdig når:** selvtesten går uten feil på det store kartet og holder kravet om 17 ms per bilde, med bilde av hvert biom.
+
+## Venter på Mathias
+
+- Tørkestativ for mat. Forslaget er lite å se til, men gir en ny bygning, en ny vare og mat som blir dårlig. Det gjør vinteren vanskeligere, så Mathias bør velge det i panelet.
+- De ni store forslagene i panelet.
+- Skogen vokser ikke tilbake når den er hogd. Balanseteamet foreslår planting av trær før bygda blir stor. Det haster ikke, for det er omtrent 3400 ved i dalen, og det store kartet får mer.
+
+### E1: barna plukker bær og sopp
+- Lite forslag fra idéteamet, innenfor par og barn. Barn som leker, finner av og til litt mat og tar den med hjem. Det er ikke en jobb, og barna kan fortsatt ikke få oppgaver.
+- Maten telles i `laget` og er så liten at vinteren ikke blir lettere. Balanseteamet setter tallet. Ingen bær om vinteren.
+- **Ferdig når:** regelprøvene går uten feil, og selvtesten viser et barn som plukker.
 
 ## Valg som er tatt i planen
 
