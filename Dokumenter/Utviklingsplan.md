@@ -86,7 +86,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K9** | Alderdom, sorg og minner | `minner` | F2 og K3 | bestemmes senere |
 | **E4** | Kjøkken og matlagring | `kjokken` | E1 | bestemmes senere |
 | **V2** | Levende natur | `levende-natur` | R8 og B4 | Claude i skyen (figurer) |
-| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | ingenting | **Codex** |
+| **C1** | Regelprøver som kjører av seg selv på GitHub | `codex/regelproever` | i arbeid | **Codex** |
 | **C3** | Prøve som finner norsk i spillteksten | `codex/spilltekst` | ingenting | **Codex** |
 | **C4** | Prøve som laster gamle lagringer | `codex/gamle-lagringer` | ingenting | **Codex** |
 | **C5** | Sjekk av at alle bilder koden bruker, finnes | `codex/bildenavn` | ingenting | **Codex** |
