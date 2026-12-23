@@ -86,6 +86,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | Mellomrom | Pause |
 | M | Kart |
 | P | Statistikk |
+| T | Andre byer |
 | H, Home | Hjem til bygda |
 | Shift | Sett ned flere på rad |
 | Esc | Ett steg tilbake, se under |

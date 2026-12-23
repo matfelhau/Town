@@ -1,0 +1,69 @@
+// Prøver panelene for andre byer: at all tekst får plass, at ingenting vises som spilleren ikke vet, og at vilkårlig klikking aldri lager eller mister varer. Kjør fra roten av repoet, for den leser breddene på bokstavene i Content/Bilder/ark.txt
+#include "../Source/Gardsspill/Kjerne/Byskjerm.h"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <map>
+#include <set>
+#include <sstream>
+using namespace gard; using namespace gard::byskjerm;
+static long long sjekker = 0; static int feil = 0;
+#define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 15) printf("  FEIL: %s (linje %d)\n", std::string(s).c_str(), __LINE__); } while (0)
+static int Slump(uint32_t& r, int n) { r ^= r << 13; r ^= r >> 17; r ^= r << 5; return int(r % uint32_t(n)); }
+static int BOKSTAV[256] = {};
+static double Bredde(const std::string& t) { double b = 0; for (unsigned char c : t) b += (c == ' ' ? 3 : BOKSTAV[c]) + 1; return std::max(0.0, b - 1); }
+static std::string Navn(const Innbygger& q) { static const char* N[] = {"Bartholomew", "Ada", "Wilhelmina", "Theodora", "Bo"}; return N[(q.nr + q.fro) % 5]; }
+
+static void Plass(const Skjerm& s, const Omgivelser& o, const std::string& hvor)
+{
+	if (s.deler.empty()) return; KREV(s.x >= 0 && s.y >= 0 && s.x + s.b <= o.bredde && s.y + s.h <= 540, hvor + ": panelet er utenfor flaten");
+	struct Boks { double x, y, b, h; const std::string* t; }; std::vector<Boks> ord;
+	for (size_t i = 0; i < s.deler.size(); ++i)
+	{
+		const Del& d = s.deler[i]; double x = d.x, y = d.y, b = d.b, h = d.h; if (d.slag == Del::Tekst) { b = Bredde(d.ord) * d.str; h = 9 * d.str; x -= b * d.just; for (unsigned char c : d.ord) KREV(c == ' ' || BOKSTAV[c], hvor + ": bokstaven finnes ikke: " + d.ord); } if (d.slag == Del::Ikon) continue;
+		KREV(x >= s.x - 2 && x + b <= s.x + s.b + 2 && y >= s.y - 2 && y + h <= s.y + s.h + 2, hvor + ": utenfor panelet: " + d.ord); if (d.slag == Del::Tekst) ord.push_back({x, y, b, h, &d.ord});
+	}
+	for (size_t i = 0; i < ord.size(); ++i) for (size_t j = 0; j < i; ++j) { const Boks &a = ord[i], &c = ord[j]; KREV(a.x + a.b <= c.x || c.x + c.b <= a.x || a.y + a.h <= c.y || c.y + c.h <= a.y, hvor + ": to tekster oppå hverandre: «" + *a.t + "» og «" + *c.t + "»"); }
+	for (const Knapp& k : s.knapper) { KREV(k.x >= s.x && k.x + k.b <= s.x + s.b && k.y >= s.y && k.y + k.h <= s.y + s.h, hvor + ": en knapp er utenfor panelet"); for (const Knapp& m : s.knapper) if (&m < &k) KREV(k.x + k.b <= m.x || m.x + m.b <= k.x || k.y + k.h <= m.y || m.y + m.h <= k.y, hvor + ": to knapper oppå hverandre"); }
+}
+
+int main()
+{
+	{ std::ifstream f("Content/Bilder/ark.txt"); std::string l; while (std::getline(f, l)) if (l[0] == '#' && l.size() > 2 && l[1] >= '0' && l[1] <= '9') { int c, x, y, b; char k; std::istringstream i(l); i >> k >> c >> x >> y >> b; if (c > 0 && c < 256) BOKSTAV[c] = b; } if (!BOKSTAV['a']) { printf("FEIL: fant ikke bokstavene\n"); return 1; } }
+	std::map<int, int> gjort; std::set<int> sider; long long klikk = 0;
+	for (uint32_t fro = 1; fro <= 24; ++fro)
+	{
+		uint32_t rng = fro * 7919; const Kart k = LagKart(fro); Bygda vi; vi.dag = 1; vi.x = k.B / 2; vi.y = k.H / 2; vi.folk = 12 + Slump(rng, 30); vi.voksne = vi.folk * 2 / 3; vi.vakter = Slump(rng, 6); for (int& g : vi.lager) g = 60 + Slump(rng, 400);
+		Verden v = NyeByer(k, fro, vi); Dagbok dagbok; Valg q; Omgivelser o; o.maal = Bredde; o.navn = Navn; long long laget[GODS] = {}, brukt[GODS] = {}; int foer[GODS]; std::copy_n(vi.lager, int(GODS), foer);
+		Plass(Lag(v, vi, dagbok, Valg{Ark::Byer}, o), o, "ingen kjente"); Plass(Lag(v, vi, dagbok, Valg{Ark::Nytt}, o), o, "ingen nyheter");
+		if (fro % 3) for (size_t i = 0; i < v.byer.size(); ++i) if (Slump(rng, 3)) Se(v, int(i), 1);
+		if (fro % 4 == 1) for (By& b : v.byer) { b.tillit = Slump(rng, 160) - 110; b.hat = b.tillit < -50 ? 40 : 0; } if (fro % 4 == 2) for (const By& b : v.byer) if (b.folk.size() > 3) for (int j = 0; j < 2; ++j) v.rivaler.push_back({Rival::Grunn(j), b.folk[size_t(j)], int(&b - v.byer.data()), 1, 2 - j, 1, j + 2});
+		for (int dag = 1; dag < 100; ++dag)
+		{
+			vi.dag = dag; vi.tid = dag / tall::AARSDAGER % 4;
+			for (const Flokk& f : v.flokker) { int x, y; double a, b; Hvor(v, f, vi, 500, x, y); Hvor(v, f, vi, 0.5, a, b); KREV(std::abs(a - x) <= 1.0 && std::abs(b - y) <= 1.0, "skjermen og reglene er enige om hvor flokken er"); }
+			for (const Nyhet& n : NyMorgen(v, vi))
+			{
+				dagbok.Legg(v, n, dag); if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) for (int g = 0; g < GODS; ++g) { vi.lager[g] += n.gods[g]; (n.gods[g] > 0 ? laget : brukt)[g] += std::abs(n.gods[g]); } if (n.slag == Nyhet::Hjem) vi.voksne += n.tall;
+				if (n.slag == Nyhet::Handler) Apne(v, vi, q, Ark::Besok); else if (n.slag == Nyhet::Krever) Apne(v, vi, q, Ark::Krav); else if (q.side == Ark::Lukket) Apne(v, vi, q, Slump(rng, 3) ? Ark::Byer : Ark::Nytt);
+			}
+			if (q.side == Ark::Lukket) Apne(v, vi, q, Ark::Byer); if (Slump(rng, 4) == 0 && !Kjente(v, vi).empty()) Apne(v, vi, q, Ark(3 + Slump(rng, 4)));
+			o.bredde = Slump(rng, 3) ? 960 : 720 + Slump(rng, 500); o.utstyr = Slump(rng, 60);
+			for (int i = 0; i < 12; ++i)
+			{
+				const Skjerm s = Lag(v, vi, dagbok, q, o); if (s.deler.empty()) break; sider.insert(int(q.side)); Plass(s, o, "side " + std::to_string(int(q.side)));
+				for (const Del& d : s.deler) if (d.slag == Del::Tekst) for (size_t b = 0; b < v.byer.size(); ++b) if (v.vet[b].dag < 0) KREV(d.ord.find(v.byer[b].navn) == std::string::npos, "viser en by ingen har hørt om: " + d.ord);
+				const Knapp& kn = s.knapper[size_t(Slump(rng, int(s.knapper.size())))]; o.musx = kn.x + kn.b / 2; o.musy = kn.y + kn.h / 2; if (Slump(rng, 9) == 0) o.musx = Slump(rng, 960); Plass(Lag(v, vi, dagbok, q, o), o, "med musa over, side " + std::to_string(int(q.side)));
+				const bool kan = kn.kan; const std::string hvorfor = kn.hvorfor; Bygda da = vi; const Svar u = Klikk(v, vi, dagbok, q, o); ++klikk; ++gjort[u.hva]; if (u.hva == Svar::Ingen && o.musx == kn.x + kn.b / 2) KREV(!kan, "en knapp som kan brukes, gjorde ingenting"); 
+				for (int g = 0; g < GODS; ++g) { KREV(u.tar[g] >= 0 && u.faar[g] >= 0 && u.tar[g] <= da.lager[g], "tar mer enn det finnes"); vi.lager[g] += u.faar[g] - u.tar[g]; laget[g] += u.faar[g]; brukt[g] += u.tar[g]; }
+				if (u.hva == Svar::Sendt) { bool finnes = false; for (const Flokk& f : v.flokker) finnes |= f.id == u.flokk && f.folk == u.folk && f.fra == VI; KREV(finnes, "flokken finnes ikke"); vi.voksne -= u.folk; KREV(vi.voksne > 0, "alle dro"); vi.vakter = std::min(vi.vakter, vi.voksne); }
+				if (Slump(rng, 5) == 0) Rull(v, vi, dagbok, q, Slump(rng, 7) - 3); KREV(q.rull >= 0, "rullet for langt opp"); if (q.side == Ark::Lukket) break;
+			}
+			for (int g = 0; g < GODS; ++g) { KREV(vi.lager[g] == foer[g] + laget[g] - brukt[g] && vi.lager[g] >= 0, "varer ble borte eller doblet i bygda"); KREV(v.inn[g] == brukt[g] && v.ut[g] == laget[g], "Verden og bygda er ikke enige om varene"); }
+		}
+		std::stringstream f; dagbok.Skriv(f); Dagbok inn; KREV(inn.Les(f) && inn.linjer == dagbok.linjer, "nyhetene ble ikke like etter lasting"); std::istringstream galt("3\n1 1 0 2 x\n"); KREV(!inn.Les(galt) && inn.linjer == dagbok.linjer, "tok imot en ødelagt liste");
+	}
+	KREV(sider.size() == 8, "ikke alle sidene ble prøvd"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));
+	printf("byskjerm: %lld sjekker, %d feil. %lld klikk, %d flokker sendt, %d bytter, %d krav betalt og %d avslått\n", sjekker, feil, klikk, gjort[Svar::Sendt], gjort[Svar::Byttet], gjort[Svar::Betalt], gjort[Svar::Nektet]); return feil ? 1 : 0;
+}
