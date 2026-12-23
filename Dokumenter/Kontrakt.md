@@ -221,6 +221,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
+## Husutbygging slik reglene er laget (H1, modulen)
+- `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
+- **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
+- **Å bygge ut:** `Hindring` sier om det går an, `Koster` hva det koster, og `Plass` hvilke ruter et rom trenger. Ta plassen på kartet med en gang, og sjekk at ingen blir stengt inne. Så kalles `Start`. Når varene er på plass, kalles `Bygg` for hvert tikk hver byggmester arbeider, med farten ganget med `Fart` for hvor mange de er. Gir den true, føres varene i `brukt`. `Stans` avbryter, og da må bygda gi tilbake plassen og varene.
+- **Senger og ved:** bruk `Senger` og `VedPerNatt` for hvert hus. `Hjemmene`, `VedPerNatt`, `Varm` og `NyMorgen` i `Bygd` går i dag ut fra at alle hus er like.
+- **Hver morgen:** `NyDag` for hvert hus. Gir den true, er huset blitt slitt eller lekk, og spilleren bør få vite det. Det varsles alltid to ganger, og et hus faller aldri sammen eller mister senger.
+- **Trivsel og råd:** `Trivsel` legges til grunnene i `person`. `Raad` sier hva huset trenger mest. Tak, dør, pynt og speilvending er bare utseende, koster ingenting og kan endres når som helst.
+- **Ikke med:** møbler, gulv, pipe som må feies, gjenbruk når et hus rives, og de andre idéene i H6.
+
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.
 - **Hver kveld:** `Kommer` sier om det blir ulver, og da kaller bygda `Start`. Lyset regnes ut med `Lyskart` fra bål, fakler, hus og tårn, og på nytt når noe tennes eller slukker. En fakkel koster `FAKKEL_VED` hver natt.
