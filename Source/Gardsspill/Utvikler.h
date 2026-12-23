@@ -43,6 +43,7 @@ private:
 	FIntPoint Penselrute() const;
 	static gard::Slag Penselslag(EPensel E);
 
+	friend struct FMeny; // selvtesten av menyen lager en prøvebygd
 	ASkog& S;
 	TArray<FValg> Valg; TArray<FKnapp> Knapper; TArray<FTittel> Titler; TArray<FString> Linjer; TArray<FString> Ko;
 	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;

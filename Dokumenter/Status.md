@@ -15,15 +15,16 @@ Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Ko
 
 - **Regler:** hogge, gruve, fiske, dyrke, bygge og bære, sult, søvn, hus, lager, jorder og nye innbyggere.
 - **Kunst:** trær i lag som svaier, tolv figurer, hus, lager, redskap og bakke.
-- **Spillet i Unreal:** åpning, kamera, jobbpanel, folkekort og byggekort, snakkebobler, mål, dag og natt, pause og fart, meny og lagring.
+- **Spillet i Unreal:** åpning, kamera, jobbpanel, folkekort og byggekort, snakkebobler, mål, dag og natt, pause og fart.
+- **Forside og lagring (S4):** «Continue», «New game», «Load game», «Settings» og «Quit». Flere lagrede bygder med navn, bilde, dag og folk, i tillegg til en automatisk lagring for hvert spill.
 
 ## Prøvd
 
 - Reglene: 0 feil i 48 tilfeldige daler à 10 dager. Prøven finner også to feil som er lagt inn med vilje.
 - Selvtesten spiller tre dager med en liksommus uten feil: våkne, sitte, prate, hogge, dyrke, gruve, bygge to hus, sove, høste, og en ny innbygger kommer. Omtrent 5 ms per bilde med hele skogen synlig.
-- Lagring og lasting gir samme bygd.
+- Lagring og lasting gir samme bygd. `Tester/arkiv_test.cpp` stopper lagringen på hvert steg og ødelegger filen på hver plass, og det finnes alltid en hel bygd å åpne.
 
-- **Pakket utgave** (`Ferdig/Windows/Gardsspill.exe`): selvtesten gikk uten feil i den, og spillet ble startet, lukket og startet igjen uten å miste bygda. Lagringen ligger i `%LOCALAPPDATA%/Gardsspill/Saved/skogen.txt`. Testen skriver ikke lenger over spillerens lagring.
+- **Pakket utgave** (`Ferdig/Windows/Gardsspill.exe`): selvtesten gikk uten feil i den, og spillet ble startet, lukket og startet igjen uten å miste bygda. Lagringene ligger i `%LOCALAPPDATA%/Gardsspill/Saved/Saves/`. Testen skriver ikke lenger over spillerens lagring.
 
 ## Ikke prøvd
 

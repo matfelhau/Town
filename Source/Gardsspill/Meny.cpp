@@ -200,7 +200,7 @@ void FMeny::Ta(const std::string& Fil) { if (IFileManager::Get().FileExists(*(S.
 void FMeny::TaBilde()
 {
 	const FString Ut = S.Lagring->Bildefil(Foto); Foto.clear(); if (!S.Lerret || !FSlateApplication::IsInitialized()) return;
-	bFoto = true; const FVector2D K = S.Kamera; const double Z = S.Zoom; for (const int Id : S.Bygd.Alle(Slag::Baal)) { const Ting& T = S.Bygd.ting.at(Id); S.Kamera = FVector2D(T.x + 0.5, T.y - 0.5) * S.R; } S.Zoom = 1.5 * S.Vindu.Y / 1080.0; // bygda midt i bildet, uansett hvor spilleren ser
+	bFoto = true; const FVector2D K = S.Kamera; const double Z = S.Zoom; for (const int Id : S.Bygd.Alle(Slag::Baal)) { const Ting& T = S.Bygd.ting.at(Id); S.Kamera = FVector2D(T.x + 0.5, T.y - 0.5) * S.R; } S.Zoom = 2.6 * S.Vindu.Y / 1080.0; // bygda midt i bildet, uansett hvor spilleren ser
 	TArray<FColor> F; FIntVector M; const bool bOk = FSlateApplication::Get().TakeScreenshot(S.Lerret.ToSharedRef(), F, M); bFoto = false; S.Kamera = K; S.Zoom = Z;
 	if (!bOk || M.X < 16 || M.Y < 16 || F.Num() < M.X * M.Y) return;
 	for (FColor& C : F) C.A = 255; const int32 B = FMath::Min(M.X, M.Y * 16 / 9), H = FMath::Min(M.Y, M.X * 9 / 16), X0 = (M.X - B) / 2, Y0 = (M.Y - H) / 2;
@@ -229,7 +229,7 @@ void FMeny::Tegn()
 	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag()), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
 	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept."), H + FVector2D(20, 116), Svak); }
 	if (Side == ESide::Valg) { P->Tekst(TEXT("Sound"), H + FVector2D(24, 60), Farge(Krem)); P->Tekst(TEXT("Screen"), H + FVector2D(24, 98), Farge(Krem)); const int32 Na = FMath::RoundToInt(S.Lyd->Volum * 10.0f); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.6; P->Flate(H + FVector2D(121 + I * 11, 76 - Hy), FVector2D(8, Hy), I < Na && !S.Lyd->bStille ? Farge(Gull) : O >= STYRKE && O < STYRKE + 10 && I <= O - STYRKE ? Svak : Farge(0x3a4a78)); } }
-	if (Side == ESide::Lagre) P->Tekst(TEXT("New save"), H + FVector2D(16, 48), Farge(Krem));
+	if (Side == ESide::Lagre) P->Tekst(TEXT("New save"), H + FVector2D(16, 48), Farge(Krem)); if (Side == ESide::Lagre && !Liste.IsEmpty()) P->Tekst(TEXT("Or click a save to replace it"), H + FVector2D(16, 101), Svak);
 	if (FBoks F; Skrivefelt(F))
 	{
 		P->Panel(F.Sted - 1.0, F.Str + 2.0, Farge(0x4a5c90), 0.0); P->Panel(F.Sted, F.Str, Farge(0x0c1226), 0.0); const double L = P->Bredde(Navn);
@@ -249,7 +249,7 @@ void FMeny::Tegn()
 			if (L.Hode.selv) P->Tekst(TEXT("Autosave"), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + 7), Farge(Gull), 1.0, 1.0);
 			const FString By = L.Hode.by == L.Hode.navn || L.Hode.by.empty() ? FString() : Ord8(L.Hode.by) + TEXT(", ");
 			if (L.Svar == Svar::Nyere) P->Tekst(TEXT("Made by a newer version of the game"), T + FVector2D(0, 23), Ille); else if (L.Svar == Svar::Odelagt) P->Tekst(TEXT("Damaged. This file can't be opened"), T + FVector2D(0, 23), Ille);
-			else P->Tekst(By + FString::Printf(TEXT("day %d, %s of year %d, %s"), L.Hode.dag, Aarstider[FMath::Clamp(L.Hode.tid, 0, 3)], L.Hode.aar, *Folketall(L.Hode.folk)), T + FVector2D(0, 23), Farge(Krem));
+			else P->Tekst((By.IsEmpty() ? FString(TEXT("D")) : By + TEXT("d")) + FString::Printf(TEXT("ay %d, %s of year %d, %s"), L.Hode.dag, Aarstider[FMath::Clamp(L.Hode.tid, 0, 3)], L.Hode.aar, *Folketall(L.Hode.folk)), T + FVector2D(0, 23), Farge(Krem));
 			P->Tekst(FLagring::Naar(L.Hode.naar) + (L.Svar == Svar::Reserve ? TEXT(". Newest copy damaged, this is the one before") : TEXT("")), T + FVector2D(0, 40), L.Svar == Svar::Reserve ? Farge(Gull) : Svak);
 		}
 		if (const int32 N = Synlige(); Liste.Num() > N) { const double Hy = N * RADL - 4.0, L = Hy * N / Liste.Num(); const FVector2D Q(H.X + R.Str.X - 16, Rad(Rull).Sted.Y); P->Flate(Q, FVector2D(4, Hy), Farge(0x0c1226)); P->Flate(Q + FVector2D(0, (Hy - L) * Rull / (Liste.Num() - N)), FVector2D(4, L), Farge(0x4a5c90)); }

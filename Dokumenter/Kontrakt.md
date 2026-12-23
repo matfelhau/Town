@@ -98,6 +98,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Varsel:** ingen krever noe det første året. Et angrep kommer alltid etter et krav, minst `FRIST` + 1 dager senere. Betaling gir ett år uten nye krav fra den byen.
 - `x` og `y` regnes fra hjørnet av startområdet, som i `LagFelt`, og kan være negative. Den som setter byen på kartet, må hoppe over trær og berg der.
 
+## Forsiden og lagringene slik de er laget (S4)
+- **Hvem gjør hva:** `Kjerne/Arkiv.*` (`gard::arkiv`) vet hva som står i en fil og hvordan den skrives trygt. `Lagring.*` (`FLagring`) kjenner mappen, listen, navnene på filene og hvilket spill som er i gang. `Meny.*` (`FMeny`) er sidene spilleren ser. `ASkog::Lagre()` er den automatiske lagringen.
+- **Filene** ligger i `Saved/Saves/`: `auto-<linje>.town` er den automatiske, én for hvert spill, og `save-<nummer>.town` er de spilleren lager. Bildet ligger ved siden av som `.png`. `.town.old` er forrige utgave av samme fil, og `.town.new` er en som ble avbrutt.
+- **I en fil:** `TOWNSAVE 1 <lengde> <sum>`, så linjer med `navn=verdi` (navn, by, linje, dag, år, årstid, folk og tid), så delene. Hver del har navn, lengde og sum. Ukjente linjer og deler hoppes over. `FORMAT` økes bare når en eldre utgave ikke lenger kan lese filen riktig.
+- **Bygda** ligger i delen `bygd`, og den lagres og lastes som hele teksten, også det som står etter `SLUTT`. Hele teksten fra lagringen som sist ble åpnet, ligger i `Lagring->Sist`. Noe som ikke hører til `Bygd`, kan få sin egen del i `F.deler` i `FLagring::Skriv`.
+- En fil skrives ferdig ved siden av og leses tilbake før den tar plassen til den gamle. Er den nyeste ødelagt, åpnes `.town.old`. En fil fra en nyere utgave skrives aldri over.
+- **Gamle lagringer** (`skogen.txt`, `skogen_bytte.txt` og `skogen_forrige*.txt`) kopieres inn første gang spillet starter. Originalene røres ikke.
+- Åpnes en egen lagring som er eldre enn den automatiske, får spillet en ny linje, så den automatiske blir liggende.
+- **Ny side eller knapp:** ett valg i `ESide` eller `EKnapp`, plassen i `Legg()` og det den gjør i `Trykk()`. Prøven ligger i `Menytest.cpp` og kjøres med `-Selvtest -Forside`.
+- Navnet «Clockwork Acres» på skiltet er tegnet av `Verktoy/forside.js`. Byttes navnet, endres teksten der og bildet lages på nytt.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo

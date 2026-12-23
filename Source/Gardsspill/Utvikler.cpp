@@ -300,11 +300,11 @@ void FUtvikler::LagTest()
 	const auto Gjor = [=, this](const TCHAR* G, const TCHAR* T) { const bool bOk = Paa(Finn(G, T)); S.Sjekk(*FString::Printf(TEXT("%s: %s finnes og kan trykkes"), G, T), bOk); };
 	const auto Steg1 = [this](TFunction<void()> F) { S.Steg.Add([F] { F(); return true; }); }; const auto Ta = [this](const TCHAR* N) { S.Steg.Add([this] { return S.Stegtid > 0.35; }); S.Steg.Add([this, N] { S.Bilde(N); return true; }); };
 	const auto Til = [this](FIntPoint Q) { return (FVector2D(Q.X + 0.5, Q.Y + 0.5) * S.R - S.Kamera) * S.Zoom + S.Vindu * 0.5; };
-	TSharedRef<FString> Egen = MakeShared<FString>();
+	TSharedRef<FString> Vanlig = MakeShared<FString>();
 
-	Steg1([=, this] { S.Start = 0.0; S.Fart = 0; S.Zoom = S.Zoommal = S.UTSIKT; S.Lagring->Selv(S.Bygd); *Egen = Les(TEXT("skogen.txt")); S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 åpner verktøyet"), bAapen); });
+	Steg1([=, this] { S.Start = 0.0; S.Fart = 0; S.Zoom = S.Zoommal = S.UTSIKT; S.Lagring->Selv(S.Bygd); *Vanlig = Les(TEXT("skogen.txt")); S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 åpner verktøyet"), bAapen); });
 	Ta(TEXT("60_folk"));
-	Steg1([=, this] { for (int32 I = 0; I < 6; ++I) S.Sjekk(*FString::Printf(TEXT("fanen %s åpnes"), Fanenavn[I]), Paa(-2 - I) && static_cast<int32>(Fane) == I); S.Sjekk(TEXT("å se seg rundt lager ingen prøvebygd"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Egen); });
+	Steg1([=, this] { for (int32 I = 0; I < 6; ++I) S.Sjekk(*FString::Printf(TEXT("fanen %s åpnes"), Fanenavn[I]), Paa(-2 - I) && static_cast<int32>(Fane) == I); S.Sjekk(TEXT("å se seg rundt lager ingen prøvebygd"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Vanlig); });
 	Steg1([=, this] { const size_t For = S.Bygd.folk.size(); Gjor(TEXT("Add"), TEXT("Woman")); S.Sjekk(TEXT("en ny person kom, i en prøvebygd"), S.Bygd.folk.size() == For + 1 && bProve); });
 	Ta(TEXT("61_ny_person"));
 	Steg1([=, this] { S.Valgt = S.Bygd.folk[1].id; S.Panelsted = FVector2D(560, 330); Fane = EFane::Behov; }); Ta(TEXT("62_behov"));
@@ -319,10 +319,10 @@ void FUtvikler::LagTest()
 	// så alle knappene, først uten og så med en valgt person. Bygda skal kunne lagres og lastes etter hver
 	for (int32 Runde = 0; Runde < 2; ++Runde) for (int32 I = 0; I < Valg.Num(); ++I)
 	{
-		S.Steg.Add([=, this] { if (Valg[I].Tekst == TEXT("Back to my town")) return true; if (Runde) S.Valgt = S.Bygd.folk[S.Bygd.folk.size() / 2].id; else S.Valgt = 0; S.Panelsted = FVector2D(560, 330); const bool bOk = Paa(I); S.Sjekk(*FString::Printf(TEXT("%s: %s, %s"), *Valg[I].Gruppe, *Valg[I].Tekst, Runde ? TEXT("en valgt") : TEXT("alle")), bOk && Hel() && bProve && S.Bygd.folk.size() > 0 && Les(TEXT("skogen.txt")) == *Egen); return true; });
+		S.Steg.Add([=, this] { if (Valg[I].Tekst == TEXT("Back to my town")) return true; if (Runde) S.Valgt = S.Bygd.folk[S.Bygd.folk.size() / 2].id; else S.Valgt = 0; S.Panelsted = FVector2D(560, 330); const bool bOk = Paa(I); S.Sjekk(*FString::Printf(TEXT("%s: %s, %s"), *Valg[I].Gruppe, *Valg[I].Tekst, Runde ? TEXT("en valgt") : TEXT("alle")), bOk && Hel() && bProve && S.Bygd.folk.size() > 0 && Les(TEXT("skogen.txt")) == *Vanlig); return true; });
 		S.Steg.Add([this] { Fram = FMath::Min(Fram, 200); return Fram == 0; });
 	}
 	Steg1([=, this] { for (int32 V = 0; V < 2; ++V) for (int32 I = 0; I < 6; ++I) { S.Valgt = V ? 0 : S.Bygd.folk[0].id; Fane = static_cast<EFane>(I); Legg(); bool bSmal = true; for (const FString& L : Linjer) bSmal &= S.P->Bredde(L) <= BREDDE - 2 * KANTEN; for (const FTittel& T : Titler) bSmal &= S.P->Bredde(T.Tekst) <= BREDDE - 2 * KANTEN; S.Sjekk(*FString::Printf(TEXT("fanen %s får plass"), Fanenavn[I]), bSmal && Y0 + Hoyde < 540.0 - S.MARG - S.KH - 3.0); } Fane = EFane::Bygd; }); Ta(TEXT("67_bygd"));
-	Steg1([=, this] { Gjor(TEXT("Leave the test"), TEXT("Back to my town")); S.Sjekk(TEXT("den vanlige bygda er tilbake, helt lik"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Egen && Les(TEXT("skogen.txt")) == *Egen); S.Sjekk(TEXT("prøvebygda er tatt vare på"), !Les(TEXT("test_skogen.txt")).IsEmpty()); S.Fart = 0; }); Ta(TEXT("68_tilbake"));
+	Steg1([=, this] { Gjor(TEXT("Leave the test"), TEXT("Back to my town")); S.Sjekk(TEXT("den vanlige bygda er tilbake, helt lik"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Vanlig && Les(TEXT("skogen.txt")) == *Vanlig); S.Sjekk(TEXT("prøvebygda er tatt vare på"), !Les(TEXT("test_skogen.txt")).IsEmpty()); S.Fart = 0; }); Ta(TEXT("68_tilbake"));
 	Steg1([=, this] { S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 lukker verktøyet"), !bAapen && !Over(FVector2D(100, 200))); });
 }
