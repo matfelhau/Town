@@ -19,7 +19,7 @@ constexpr int SULT_SVAK = 800;         // jobber i halv fart under dette
 constexpr int SULT_DRAR = 1800;        // tikk helt uten metthet før noen kan dra. Går like sakte tilbake når de får mat. Varselet kommer ved det første
 
 // Ved og kulde
-constexpr int VED_BAAL = 6, VED_HUS = 8; // ved per vinternatt for bålet, og for hvert hus der noen sover
+constexpr int VED_BAAL = 12, VED_HUS = 16; // ved per vinternatt for bålet, og for hvert hus der noen sover
 constexpr int KALD_NATT = 200;         // tikk uten varme som gjør natten til en kald natt
 constexpr int KULDE_DRAR = 2;          // kalde netter på rad før noen kan dra. Varselet kommer etter den første
 constexpr int KULDE_SULT = 2;          // den som er kald, blir sulten så mange ganger fortere
