@@ -4,6 +4,7 @@
 // Kjenner ikke bygda: tar inn enkle verdier og et tilfeldig tall, og gir svar. Samme verdier og samme tall gir alltid samme svar.
 #include "Drakt.h"
 #include "Katalog.h"
+#include <functional>
 #include <cstdint>
 #include <iosfwd>
 #include <string>
@@ -57,6 +58,9 @@ int Del(const Utseende& u, Ansikt a, const Katalog& k); // hvilken nese, og så 
 // Klærne. Arbeidstøyet tas utenpå personens egne klær, og alle får varme klær når det er kaldt
 struct Kledning { bool kvinne = false, barn = false, gammel = false; int fag = 0; /* person::Fag, som Jobb */ bool vinter = false; std::string rolle; /* navn på en rolle i folk.txt, som doktor eller kriger. Går foran faget */ int merke = -1; /* Toy, fargen til bygda eller byen. -1: personens egen */ };
 drakt::Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q);
+int Likhet(const drakt::Drakt& a, const drakt::Drakt& b); // hvor like to ser ut. Høyere er likere
+// Folk fra gamle lagringer: utkast(n) er ulike mulige utgaver av personen, og den som ligner mest på det gamle bildet, vinner. Uendret når figuren er ukjent
+void Gjenkjenn(const Katalog& k, Utseende& u, const std::string& figur, const Kledning& q, const std::function<Utseende(uint32_t)>& utkast);
 
 // tekst spilleren ser
 const char* Haarnavn(const Gener& g, bool gammel); // "Red hair"

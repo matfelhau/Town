@@ -141,7 +141,7 @@ void ASkog::Oppdater(double Dt)
 		if (V.Figur.IsEmpty()) V.Sted = Ny; if (!Bygd::Deler) V.Figur = UTF8_TO_TCHAR(F.figur.c_str()); else if (V.Figur.IsEmpty() || (Bildenr + F.id) % 16 == 0) V.Figur = P->Person(Bygd.Klaer(F)); // klærne følger jobben, alderen og årstiden. Barn får en ny figur når de blir voksne
 		const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0; if (V.bSov && !bSover) V.Vaakn = 1.3 + 0.5 * Slump(F.id, 4); V.bSov = bSover; if (F.steg == 0) V.Vaakn = FMath::Max(0.0, V.Vaakn - Dt); else V.Vaakn = 0.0;
 		V.Sted = Ny; V.Hopp += Dt * Fart * (F.steg > 0 ? 44.0 / FMath::Max(1, F.stegAlt) : 0.0);
-		if (F.plan.gjor == Gjor::Ingenting && F.steg == 0 && F.bane.empty())
+		if ((F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && F.steg == 0 && F.bane.empty())
 		{
 			// ser på den man prater med, mot bålet, eller litt rundt seg
 			if (F.fritid == Fritid::Prat) { if (const FVis* M = Vis.Find(F.med)) V.bSpeil = M->Sted.X < Ny.X; }
