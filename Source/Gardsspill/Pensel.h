@@ -44,6 +44,12 @@ public:
 	void Panel(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone, double Lofting = 3.0);
 	void Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Storrelse = 1.0, double Justering = 0.0, bool bSkygge = true);
 	double Bredde(const FString& Ord, double Storrelse = 1.0) const;
+	bool Har(TCHAR C) const { return C == ' ' || (C < 256 && Bokstaver[C].Storrelse.X > 0.0f); } // finnes tegnet i skriften?
+	/** Bilder som ikke ligger på arket, for eksempel skiltet på forsiden og bildene av lagringene. De tegnes oppå alt annet. */
+	bool Les(const FString& Nokkel, const FString& Sti, int32 Ganger = 1);
+	void Glem(const FString& Nokkel) { Lose.Remove(Nokkel); Penslene.Remove(Nokkel); }
+	FVector2D Maal(const FString& Nokkel) const { const TSharedPtr<FSlateBrush>* F = Penslene.Find(Nokkel); return F ? FVector2D((*F)->ImageSize) : FVector2D::ZeroVector; }
+	void Bilde(const FString& Nokkel, FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone = FLinearColor::White, float Topp = 0.0f, float Bunn = 1.0f);
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
 	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
@@ -61,6 +67,8 @@ private:
 	FSlateBrush Ark, Grunn;
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
+	UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> Lose;
+	TMap<FString, TSharedPtr<FSlateBrush>> Penslene; struct FLost { FBunke B; TSharedPtr<FSlateBrush> P; }; TArray<FLost> Losebunker;
 	FBunke Oppe, Nede;
 	FSlateRenderTransform Flytting;
 	FVector2D Midt = FVector2D::ZeroVector;

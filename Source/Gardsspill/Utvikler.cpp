@@ -1,4 +1,5 @@
 #include "Utvikler.h"
+#include "Lagring.h"
 
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -109,18 +110,21 @@ void FUtvikler::LagValg()
 bool FUtvikler::TilProve()
 {
 	if (bProve) return true;
-	const FString Naa = Ord(S.Bygd.Lagre().c_str()), Sti = S.Fil(TEXT("skogen.txt")); FString Lest;
-	if (!FFileHelper::SaveStringToFile(Naa, *Sti) || !FFileHelper::LoadFileToString(Lest, *Sti) || Lest != Naa) { Si(TEXT("Could not save your town, so nothing was changed"), true); return false; }
-	bProve = true; return true;
+	const std::string Naa = S.Bygd.Lagre(); Bygd N; if (!S.Lagre() || !N.Last(Naa)) { Si(TEXT("Could not save your town, so nothing was changed"), true); return false; } // lagringen leses alltid tilbake, se Arkiv.h
+	Egen = Naa; bProve = true; return true;
 }
 
 void FUtvikler::Hjem()
 {
 	if (!bProve) { Si(TEXT("This is your own town"), true); return; }
-	S.Lagre(); bProve = false; FString T; Bygd N; // prøvebygda legges igjen i test_skogen.txt
-	if (!FFileHelper::LoadFileToString(T, *S.Fil(TEXT("skogen.txt"))) || !N.Last(TCHAR_TO_UTF8(*T))) { bProve = true; Si(TEXT("Could not open your town. The file is untouched"), true); return; }
-	bAldriSulten = bAldriKald = bFulltLager = bFerdigMedEnGang = false; Fram = 0; Pensel = EPensel::Ingen;
+	Bygd N; if (!N.Last(Egen)) { Si(TEXT("Could not open your town. The file is untouched"), true); return; }
+	Forlat();
 	S.Bygd = MoveTemp(N); S.Nullstill(false); Si(TEXT("Back in your own town"));
+}
+
+void FUtvikler::Forlat()
+{
+	if (bProve) S.Lagre(); bProve = false; Egen.clear(); bAldriSulten = bAldriKald = bFulltLager = bFerdigMedEnGang = false; Fram = 0; Pensel = EPensel::Ingen;
 }
 
 void FUtvikler::Hent(const TCHAR* Fil, const TCHAR* Navn)
@@ -288,7 +292,8 @@ void FUtvikler::LagTest()
 {
 	using FI = FInputKeyEventArgs; const auto Klikk = [this](FVector2D M) { S.Mus = M; S.InputKey(FI::CreateSimulated(EKeys::LeftMouseButton, IE_Pressed, 1.0f)); S.InputKey(FI::CreateSimulated(EKeys::LeftMouseButton, IE_Released, 0.0f)); };
 	const auto Hel = [this] { const std::string L = S.Bygd.Lagre(); Bygd N; return N.Last(L) && N.Lagre() == L; };
-	const auto Les = [this](const TCHAR* N) { FString T; FFileHelper::LoadFileToString(T, *(S.Bildemappe / N)); return T; };
+	const auto Les = [this](const TCHAR* N) { FString T; if (!FCString::Strcmp(N, TEXT("skogen.txt"))) return Ord(S.Lagring->Lesauto().c_str()); // den vanlige bygda, slik den ligger på disken
+		FFileHelper::LoadFileToString(T, *(S.Bildemappe / N)); return T; };
 	const auto Finn = [this](const TCHAR* G, const TCHAR* T) { for (int32 I = 0; I < Valg.Num(); ++I) if (Valg[I].Gruppe == G && Valg[I].Tekst == T) return I; return -99; };
 	// klikker midt på en knapp. Panelet må ha den på skjermen, og den må være inne i vinduet
 	const auto Paa = [=, this](int32 Nr) { if (Nr >= 0) Fane = Valg[Nr].Fane; Legg(); for (const FKnapp& K : Knapper) if (K.Valg == Nr) { const FVector2D M = K.Sted + K.Storrelse * 0.5; if (!Over(M * S.Flateskala()) || M.Y > 528.0 || K.Sted.X + K.Storrelse.X > X0 + BREDDE) return false; Klikk(M * S.Flateskala()); return true; } return false; };
@@ -297,7 +302,7 @@ void FUtvikler::LagTest()
 	const auto Til = [this](FIntPoint Q) { return (FVector2D(Q.X + 0.5, Q.Y + 0.5) * S.R - S.Kamera) * S.Zoom + S.Vindu * 0.5; };
 	TSharedRef<FString> Egen = MakeShared<FString>();
 
-	Steg1([=, this] { S.Start = 0.0; S.Fart = 0; S.Zoom = S.Zoommal = S.UTSIKT; S.Lagre(); *Egen = Les(TEXT("skogen.txt")); S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 åpner verktøyet"), bAapen); });
+	Steg1([=, this] { S.Start = 0.0; S.Fart = 0; S.Zoom = S.Zoommal = S.UTSIKT; S.Lagring->Selv(S.Bygd); *Egen = Les(TEXT("skogen.txt")); S.InputKey(FI::CreateSimulated(EKeys::F1, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F1 åpner verktøyet"), bAapen); });
 	Ta(TEXT("60_folk"));
 	Steg1([=, this] { for (int32 I = 0; I < 6; ++I) S.Sjekk(*FString::Printf(TEXT("fanen %s åpnes"), Fanenavn[I]), Paa(-2 - I) && static_cast<int32>(Fane) == I); S.Sjekk(TEXT("å se seg rundt lager ingen prøvebygd"), !bProve && Ord(S.Bygd.Lagre().c_str()) == *Egen); });
 	Steg1([=, this] { const size_t For = S.Bygd.folk.size(); Gjor(TEXT("Add"), TEXT("Woman")); S.Sjekk(TEXT("en ny person kom, i en prøvebygd"), S.Bygd.folk.size() == For + 1 && bProve); });

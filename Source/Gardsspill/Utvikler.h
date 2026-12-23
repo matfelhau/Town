@@ -13,6 +13,8 @@ struct FUtvikler
 	bool Tast(const FInputKeyEventArgs& A); // sann når verktøyet tok imot tasten eller klikket
 	void Steg(double Dt);                   // hvert bilde, etter at bygda har gått
 	void Tegn();
+	bool Prove() const { return bProve; }   // bygda er en prøvebygd, som lagres for seg selv
+	void Forlat();                          // spilleren går til en annen bygd eller forsiden. Prøvebygda legges igjen i test_skogen.txt
 	bool Over(FVector2D Skjerm) const;      // over panelet, så klikket ikke gjelder verden
 	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
 	void LagTest();                         // -Selvtest -Utvikler
@@ -48,5 +50,6 @@ private:
 	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
+	std::string Egen; // den vanlige bygda, mens en prøvebygd er åpen
 	FString Sagt, Framnavn; FIntPoint Sistmalt = FIntPoint(-1, -1);
 };
