@@ -185,7 +185,8 @@ void ASkog::Oppdater(double Dt)
 	Lamper.Reset(); const double Nattgrad = FMath::Clamp((Bygd.tikk % DOGN - NATT + 200) / 200.0, 0.0, 1.0);
 	for (auto& [Id, T] : Bygd.ting)
 	{
-		if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
+		if (T.slag == Slag::Baal && Slukket(T)) { if (FMath::FRand() < Dt * 2.0) Stov(FVector2D(T.x + 0.5, T.y + 0.4) * R, TEXT("poff"), 1, Farge(0xaab4cc, 0.45f), 10, -40); }
+		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B) { ++Malnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
@@ -266,7 +267,7 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 }
 int32 ASkog::KortUnder(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) { const FVector2D D = F - Kortsted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < KB + MELLOM && D.Y < KH + MARG) return Bygd.folk[I].id; }
+	const FVector2D F = TilFlate(Skjerm); const int32 N = static_cast<int32>(Bygd.folk.size()); for (int32 I = 0; I < N; ++I) { const FVector2D D = F - Kortsted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < (I == N - 1 ? KB + MELLOM : Kortsteg()) && D.Y < KH + MARG) return Bygd.folk[I].id; }
 	return 0;
 }
 int32 ASkog::VerktoyUnder(FVector2D Skjerm) const
@@ -380,6 +381,7 @@ ASkog::FForraad ASkog::Forraad()
 	const double D = F.Dager - (F.bVinter ? static_cast<double>(T) / DOGN : 0.0), N = F.Dager - (F.bVinter ? FMath::Max(0.0, static_cast<double>(T - NATT) / (DOGN - NATT)) : 0.0);
 	F.ManglerMat = FMath::Max(0, FMath::CeilToInt(D * F.MatPerDag) - F.Mat); F.ManglerVed = FMath::Max(0, FMath::CeilToInt(N * F.VedPerNatt) - F.Ved); return F;
 }
+bool ASkog::Slukket(const Ting& T) const { return Bygd.Tid() == Aarstid::Vinter && T.varme <= 0 && Bygd.Antall(VED) == 0; }
 FString ASkog::Raad(const FForraad& F)
 {
 	if (!F.bVinter && F.Mat < F.MatPerDag) return FString::Printf(TEXT("Fish or harvest %d food today"), F.MatPerDag - F.Mat);

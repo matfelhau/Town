@@ -30,7 +30,7 @@ private:
 	static constexpr double R = 32.0; // piksler per rute
 	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
-	struct FVis { FVector2D Sted; bool bSpeil = false; double Hopp = 0.0, Sprett = 0.0; int32 Antall = 0; FString Figur; double Vaakn = 0.0; bool bSov = false; };
+	struct FVis { FVector2D Sted; bool bSpeil = false; double Hopp = 0.0, Sprett = 0.0; int32 Antall = 0; FString Figur; double Vaakn = 0.0; bool bSov = false; FString Bilde; FVector2D Bildested; FStil Stil; }; // Bilde: det som ble tegnet sist, så omrisset står likt. Tomt når personen er inne
 	struct FBoble { FString Ord; FVector2D Over; FLinearColor Tone; int32 Ikon = -1; };
 	struct FFnugg { FVector2D Sted, Fart; double Liv, Alt, Vri, Tyngde, Storrelse; FLinearColor Tone; const TCHAR* Figur; };
 	struct FFall { FVector2D Sted; int32 Fro; double Tid, Vei; };
@@ -55,7 +55,9 @@ private:
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
 	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
-	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
+	// er det flere folk enn det er plass til før byggeknappene, legges kortene oppå hverandre som en korthånd
+	double Kortsteg() const { return FMath::Min(KB + MELLOM, (Verktoysted(0).X - 10.0 - KB - MARG) / FMath::Max(1, static_cast<int32>(Bygd.folk.size()) - 1)); }
+	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * Kortsteg(), 540.0 - MARG - KH); }
 	FVector2D Verktoysted(int32 I) const { return FVector2D(Flatebredde() - MARG - 3 * KB - 2 * MELLOM + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	static constexpr double VB = 196.0, VH = 98.0; // vinterpanelet
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + TOPP + 8.0); }
@@ -83,6 +85,8 @@ private:
 	void TegnTre(FVector2D Fot, int32 Fro, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	void TegnTing(const gard::Ting& T);
+	bool Slukket(const gard::Ting& T) const; // bålet om vinteren når det er tomt for ved
+	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs);
@@ -105,7 +109,7 @@ private:
 	TArray<float> Skyggekart, Skyggemal;
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
-	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Fart = 1, Malnr = 0, Dagvist = 1;
+	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Malnr = 0, Dagvist = 1;
 	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest» er trykket én gang
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
