@@ -3,8 +3,10 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <set>
 #include <sstream>
+#include <tuple>
 using namespace gard; using namespace gard::nabo;
 static int feil = 0; static long long sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s\n", std::string(s).c_str()); } while (0)
@@ -17,7 +19,8 @@ static void Regnskap(const Verden& v, const std::string& hvor)
 {
 	for (int g = 0; g < GODS; ++g) { long long n = 0; for (const By& b : v.byer) { KREV(b.lager[g] >= 0, hvor + ": lager under 0"); n += b.lager[g]; } for (const Flokk& f : v.flokker) { KREV(f.gods[g] >= 0, hvor + ": flokk med mindre enn ingenting"); n += f.gods[g]; } KREV(n == v.laget[g] - v.brukt[g] + v.inn[g] - v.ut[g], hvor + ": " + Tekst(Gods(g)) + " stemmer ikke"); }
 	long long folk = 0; for (const By& b : v.byer) { folk += b.Folk(); if (!b.lever) KREV(b.Folk() == 0 && b.lager[Mat] + b.lager[Ved] + b.lager[Stein] == 0, hvor + ": en forlatt by skal være tom"); }
-	for (const Flokk& f : v.flokker) { KREV(f.folk >= 0, hvor + ": flokk uten folk"); if (f.fra != VI) folk += f.folk; }
+	for (const Flokk& f : v.flokker) { KREV(f.folk >= 0, hvor + ": flokk uten folk"); if (f.fra != VI) { folk += f.folk; KREV(int(f.hvem.size()) == f.folk, hvor + ": noen mangler i flokken"); } }
+	static int runde = 0; if (++runde % 20 == 0) { std::set<std::pair<uint32_t, int>> alle; size_t n = 0; const auto med = [&](const Folkeflokk& f) { for (const Innbygger& p : f) { alle.insert({p.fro, p.nr}); ++n; } }; for (const By& b : v.byer) med(b.folk); for (const Flokk& f : v.flokker) med(f.hvem); KREV(alle.size() == n, hvor + ": samme person finnes to steder"); }
 	KREV(folk == v.fodt - v.doede + v.kom - v.dro, hvor + ": folk stemmer ikke, " + std::to_string(folk) + " mot " + std::to_string(v.fodt - v.doede + v.kom - v.dro));
 }
 
@@ -27,10 +30,10 @@ static void EgetLiv()
 	int vokste = 0, krympet = 0, forlatt = 0, nye = 0, kriger = 0, angrep = 0, vunnet = 0, krav = 0, bygder = 0, kjent5 = 0; double ms = 0, verst = 0; long long dager = 0;
 	for (uint32_t fro = 1; fro <= 24; ++fro)
 	{
-		const std::string hvor = "frø " + std::to_string(fro); const Kart k = LagKart(fro); Verden v = NyeByer(k, fro); Bygda vi = Vi(k); ++bygder;
-		KREV(int(v.byer.size()) == STEDER, hvor + ": for få steder"); KREV(Tatt(v) == Tatt(NyeByer(k, fro)), hvor + ": samme frø skal gi samme byer");
-		std::set<std::string> navn; int naer = 99; for (const By& b : v.byer) { navn.insert(b.navn); if (b.lever) naer = std::min(naer, Reise(v, VI, int(&b - v.byer.data()), vi)); } KREV(navn.size() == v.byer.size(), hvor + ": to byer heter det samme"); KREV(naer == 1, hvor + ": ingen by i nærheten");
-		std::vector<int> foer(STEDER), foerLever(STEDER); int sistKrav = -100, fraKrav = -1;
+		const std::string hvor = "frø " + std::to_string(fro); const Kart k = LagKart(fro); Verden v = NyeByer(k, fro, Vi(k)); Bygda vi = Vi(k); ++bygder;
+		const int STEDER = int(v.byer.size()); KREV(STEDER > 10 && STEDER < 40, hvor + ": for få eller for mange steder"); KREV(Tatt(v) == Tatt(NyeByer(k, fro, Vi(k))), hvor + ": samme frø skal gi samme byer");
+		std::set<std::string> navn; int naer = 99; for (const By& b : v.byer) { navn.insert(b.navn); if (b.lever) naer = std::min(naer, Reise(v, VI, int(&b - v.byer.data()), vi)); } KREV(navn.size() == v.byer.size(), hvor + ": to byer heter det samme"); const int langt = std::max(std::abs(v.byer[0].x - vi.x), std::abs(v.byer[0].y - vi.y)); KREV(naer == 1 && v.byer[0].lever && langt >= NAERMEST && langt <= NAERMEST_MAKS, hvor + ": den første byen skal ligge en dagstur unna");
+		std::vector<int> foer(v.byer.size()), foerLever(v.byer.size()); int sistKrav = -100, fraKrav = -1;
 		for (int d = 0; d < 60 * AAR; ++d)
 		{
 			for (int i = 0; i < STEDER; ++i) foerLever[size_t(i)] = v.byer[size_t(i)].lever;
@@ -54,9 +57,38 @@ static void EgetLiv()
 	printf("  %d land i 60 år: vokste %d, krympet %d, forlatt %d, nye %d, kriger kjent %d, krav %d, angrep %d, slått tilbake %d. Kjente byer etter 3 år: %.1f. %.4f ms i snitt, %.2f verst\n", bygder, vokste, krympet, forlatt, nye, kriger, krav, angrep, vunnet, double(kjent5) / bygder, ms / double(dager), verst);
 }
 
+// Fem minutter med musa rett nordover, og helt ut til hjørnet
+// Så langt ut prøves det. Verden skal være 8000, men Avstand i Kart.cpp regner i 32 bit og sprekker nesten 5800 ruter ute, så hjørnene må holde seg innenfor.
+// Når det er rettet, settes begge til KANT. Prøv med -DGARD_KANT=8000
+#ifdef GARD_KANT
+constexpr int NORD = GARD_KANT, RUNDT = GARD_KANT;
+#else
+constexpr int NORD = 4800, RUNDT = 3500;
+#endif
+static void Langt()
+{
+	int tomt = 0, byer = 0, bebodd = 0; double verst = 0; std::set<std::string> navn;
+	for (uint32_t fro = 1; fro <= 4; ++fro)
+	{
+		const Kart k = LagKart(fro); Bygda vi = Vi(k); Verden v = NyeByer(k, fro, vi, NORD, NORD), w = v; navn.clear();
+		const auto tur = [&](Verden& u, int fra, int til, int steg) { for (int d = fra; d != til; d += steg) for (int n = 1; n;) { const auto t = std::chrono::steady_clock::now(); n = Vekk(u, k, vi, vi.x, vi.y - d); verst = std::max(verst, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count()); } };
+		tur(v, 0, NORD / 250 * 250, 250); int sist = 0; std::vector<int> rad; for (const By& b : v.byer) { navn.insert(b.navn); if (b.y < vi.y && std::abs(b.x - vi.x) < 600) { rad.push_back(vi.y - b.y); ++byer; bebodd += b.lever; } KREV(b.y >= vi.y - NORD, "utenfor verden"); }
+		std::sort(rad.begin(), rad.end()); for (int r : rad) { tomt = std::max(tomt, r - sist); sist = r; } KREV(sist > NORD - 1500, "det skal være byer nesten helt ut til kanten"); KREV(navn.size() == v.byer.size(), "to byer heter det samme"); Regnskap(v, "langt");
+		// samme byer uansett hvilken vei man kommer fra
+		tur(w, NORD / 250 * 250 - 250, -250, -250); const auto alle = [](const Verden& u) { std::set<std::tuple<int, int, int, int>> a; for (const By& b : u.byer) a.insert({b.x, b.y, b.Folk(), b.hus}); return a; }; KREV(alle(v) == alle(w), "byene skal være de samme i hvilken rekkefølge de enn blir til");
+		KREV(!Vekk(v, k, vi, vi.x, vi.y - 4000), "ingen by lages to ganger"); std::istringstream i(Tatt(v)); Verden x; KREV(Les(i, x) && !Vekk(x, k, vi, vi.x, vi.y - 4000), "heller ikke etter lasting");
+	}
+	KREV(byer >= 60 * NORD / 8000 && bebodd * 2 > byer, "for få byer nordover"); KREV(tomt < 3500, "for langt mellom byene"); printf("  nordover i %d ruter: %.1f steder i snitt, %.1f bebodd, lengste tomme strekning %d ruter. Verste byggetid %.1f ms\n", NORD, byer / 4.0, bebodd / 4.0, tomt, verst);
+	// hele verden på en gang
+	const Kart k = LagKart(9); Bygda vi = Vi(k); Verden v = NyeByer(k, 9, vi, RUNDT, RUNDT); for (int y = -RUNDT; y <= RUNDT; y += RUNDT / 4) for (int x = -RUNDT; x <= RUNDT; x += RUNDT / 4) while (Vekk(v, k, vi, vi.x + x, vi.y + y, 100)) {}
+	double sum = 0, topp = 0; for (int d = 0; d < 120; ++d) { Sett(vi, d); const auto t = std::chrono::steady_clock::now(); NyMorgen(v, vi); const double n = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count(); sum += n; topp = std::max(topp, n); } Regnskap(v, "hele verden"); int lever = 0; for (const By& b : v.byer) lever += b.lever;
+	const auto t = std::chrono::steady_clock::now(); const std::string fil = Tatt(v); const double lagre = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t).count();
+	printf("  hele verden: %d steder, %d bebodd. En morgen tar %.2f ms i snitt og %.2f på det verste. Lagret er den %d kB og tar %.1f ms\n", int(v.byer.size()), lever, sum / 120, topp, int(fil.size() / 1024), lagre); KREV(topp < 8 && int(v.byer.size()) > 400 * (RUNDT / 100) / 80 * (RUNDT / 100) / 80, "hele verden skal gå fort nok");
+}
+
 static void Lagring()
 {
-	const Kart k = LagKart(3); Verden v = NyeByer(k, 3); Bygda vi = Vi(k);
+	const Kart k = LagKart(3); Verden v = NyeByer(k, 3, Vi(k)); Bygda vi = Vi(k);
 	for (int d = 0; d < 300; ++d)
 	{
 		Sett(vi, d); NyMorgen(v, vi); if (d % 7) continue;
@@ -66,7 +98,7 @@ static void Lagring()
 }
 
 // En by for seg selv, langt unna alt
-static Verden En(const Kart& k, Biom biom, int folk) { Verden v; v.rng = 5; By b; b.navn = "Test"; b.x = k.sx + 200; b.y = k.sy; b.biom = biom; b.lever = b.kjenner = true; b.hus = (folk + 3) / 4; b.fred = 1 << 20; b.handel = 0; b.stridslyst = 0; for (int i = 0; i < folk; ++i) ++b.alder[i % 3 ? 14 + i % 40 : i % 12]; v.kom = folk; b.lager[Mat] = v.laget[Mat] = 300; b.lager[Ved] = v.laget[Ved] = 300; b.lager[Stein] = v.laget[Stein] = 30; v.byer = {b}; v.vet.resize(1); v.vennskap = {0}; return v; }
+static Verden En(const Kart& k, Biom biom, int folk) { Verden v; v.rng = 5; By b; b.navn = "Test"; b.fro = 7; b.nesteNr = folk; b.x = k.sx + 200; b.y = k.sy; b.biom = biom; b.lever = b.kjenner = true; b.hus = (folk + 3) / 4; b.fred = 1 << 20; b.handel = 0; b.stridslyst = 0; for (int i = 0; i < folk; ++i) b.folk.push_back({7, i, i % 3 ? 14 + i % 40 : i % 12, biom}); v.kom = folk; b.lager[Mat] = v.laget[Mat] = 300; b.lager[Ved] = v.laget[Ved] = 300; b.lager[Stein] = v.laget[Stein] = 30; v.byer = {b}; v.vet.resize(1); return v; }
 
 static void Taake()
 {
@@ -96,4 +128,5 @@ static void Slag()
 	KREV(Vinn({3, 0, 0}, {3, 0, 0, 1}) >= 0 && Vinn({20, 20, 50}, {3, 0, 0, 1}) > 90, "de mange vinner"); KREV(Slaass({0, 0, 0}, {3, 0, 0}, 1).vant == false && Slaass({3, 0, 0}, {0, 0, 0}, 1).vant, "tomme sider");
 }
 
-int main() { EgetLiv(); Lagring(); Taake(); Handling(); Slag(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+// Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 6; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
