@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Statistikk.h"
 #include "Lyd.h"
 #include "Pensel.h"
 
@@ -48,7 +49,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Tall }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
@@ -58,6 +59,7 @@ private:
 	void NyttSpill();
 	bool Lagre(); // den automatiske lagringen, se Lagring.h. En prøvebygd fra utviklerverktøyet lagres for seg selv
 	FString Fil(const TCHAR* Navn) const; // lydvalget og prøvebygdene. Lagringene ligger i Saves. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
+	void LesTall(); // statistikken til bygda som nettopp ble åpnet, rett etter Nullstill
 	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreLyd(); void LesLyd();
@@ -144,6 +146,19 @@ private:
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs);
+	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
+	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
+	struct FTallsted { int32 Nr; FBoks Boks; };
+	struct FTallrute { gard::stat::Kort Kort; FBoks Boks, Graf; TArray<FTallsted> Rader, Titler; }; // Nr er rekken i Rader, og gruppen i Titler
+	struct FTallrad { FString Navn; int32 Folk = 0; const TCHAR* Ikon = nullptr; TArray<double> Tall; }; // under 0 er tomt
+	FBoks Tallikon() const { return {FVector2D(MARG + Venstre.X + MELLOM, MARG), FVector2D(TOPP + 2.0, TOPP)}; } // knappen ved siden av varene
+	FBoks Tallboks() const; TArray<FTallsted> Tallknapper() const; TArray<FTallrute> Tallruter() const; TArray<FTallrad> Tallrader() const; double Tallmaks() const;
+	int32 TallUnder(FVector2D Skjerm) const; // -1 utenfor knappene
+	void Tallknapp(int32 Nr); bool Tallhjul(int32 Vei); bool Vises(int32 Rekke) const;
+	void TegnTall(); void TegnRute(const FTallrute& T, int32 Over); void TegnTabell(int32 Over); void TegnRekorder(); void TegnPerson(int32 Over);
+	const gard::stat::Ferd* Personen() const; // den som har siden sin åpen under Everyone, ellers tomt
+	FBoks Tallsnarvei() const { return {Panelsted + FVector2D(Panelmaal().X - 26.0, 6.0), FVector2D(20.0, 20.0)}; } // knappen i jobbpanelet som åpner siden til den valgte
+	void Sylen(const FBoks& K, FLinearColor C);
 	// Vinteren
 	int32 VinterIgjen();   // dager igjen av vinteren, med dagen i dag. 0 når det ikke er vinter
 	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren
@@ -165,6 +180,7 @@ private:
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 
 	gard::Bygd Bygd;
+	gard::stat::Statistikk Tall; int32 Tallfane = 0, Tallrom = 0, Tallsorter = 0, Tallperson = 0, Tallvalg = 0; TSet<int32> Snudd; // Snudd: rekkene spilleren har slått av eller på
 	TMap<int32, FVis> Vis;
 	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
 	TArray<FVector2D> Synlige; TSet<int32> Arbeid; // regnes ut i hvert bilde: folk nær utsnittet, og tingene det arbeides på

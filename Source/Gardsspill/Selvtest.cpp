@@ -256,6 +256,30 @@ void ASkog::LagTest()
 	Steg.Add([=, this] { FVector2D H, S; Kartflate(H, S); Mus = (H + S * FVector2D(0.7, 0.3)) * Flateskala(); Klikk(); const FVector2D V = FVector2D(Kjentland.Min) * R + FVector2D(Kjentland.Size()) * R * FVector2D(0.7, 0.3); Sjekk(TEXT("et klikk på kartet flytter kameraet dit og lukker kartet"), !bKart && !Valgt && FVector2D::Distance(Kameramal, V) < R); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Vent(1.0); Ta(TEXT("18_fra_kartet")); Steg.Add([=, this] { Tast(EKeys::H); return true; }); Steg.Add([=, this] { if (Stegtid < 1.0) return false; Sjekk(TEXT("H går hjem"), FVector2D::Distance(Kamera, Hjem()) < R); return true; });
 	Steg.Add([this] { bProvesikt = true; return Stegtid > 2.0; }); Ta(TEXT("18b_husket_land")); Steg.Add([this] { bProvesikt = false; return true; });
+	// statistikken: alle fanene, en linje som skjules, folk i tabellen, og at den følger med i lagringen
+	Steg.Add([=, this]
+	{
+		const std::string For = Bygd.Lagre(); const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr && PaaFlate(Mus); } return false; };
+		Tast(EKeys::P); const bool bP = Apent == EPanel::Tall; Tast(EKeys::P); const bool bIgjen = Apent == EPanel::Ingen; Mus = (Tallikon().Sted + Tallikon().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("P og knappen åpner statistikken"), bP && bIgjen && Apent == EPanel::Tall);
+		bool bAlle = true; for (int32 I = 9; I >= 0; --I) { bAlle &= Pa(FANEN + I); Klikk(); bAlle &= Tallfane == I && Apent == EPanel::Tall; } Sjekk(TEXT("alle fanene i statistikken kan åpnes"), bAlle);
+		const FTallsted Rad = Tallruter()[0].Rader[0]; const bool bVist = Vises(Rad.Nr); Mus = (Rad.Boks.Sted + Rad.Boks.Str * 0.5) * Flateskala(); Klikk(); const bool bSkjult = Vises(Rad.Nr) != bVist; Klikk(); Sjekk(TEXT("en linje kan skjules og vises igjen"), bSkjult && Vises(Rad.Nr) == bVist);
+		const std::string T = Tall.Lagre(); Tall.Start(Bygd); Tall.Last(T, Bygd); Sjekk(TEXT("statistikken er lik etter lagring og lasting"), Tall.Lagre() == T && T.size() > 1000); Sjekk(TEXT("statistikken endrer ikke bygda"), Bygd.Lagre() == For);
+		Pa(ROMMET + 1); Klikk(); return true;
+	});
+	Vent(0.3); Ta(TEXT("19s_statistikk"));
+	for (int32 I = 1; I < 10; ++I) { Steg.Add([this, I] { Tallknapp(FANEN + I); return true; }); Vent(0.2); Ta(*FString::Printf(TEXT("19s_statistikk_%d"), I)); }
+	// siden til en person, fra tabellen og fra jobbpanelet
+	Steg.Add([=, this]
+	{
+		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
+		Tallknapp(FANEN + 7); Mus = (Tallboks().Sted + FVector2D(60, 72)) * Flateskala(); Klikk(); const int32 En = Tallperson; Sjekk(TEXT("et klikk i tabellen åpner siden til personen"), En == Bygd.folk[0].id && Personen()); const bool bNeste = Pa(NESTE); Klikk(); const bool bByttet = Tallperson != En; Pa(FORRIGE); Klikk(); Sjekk(TEXT("man kan bla mellom personene"), bNeste && bByttet && Tallperson == En); const bool bSteg = Pa(DAGTALLET + 1); Klikk(); Sjekk(TEXT("dagboken kan vise noe annet"), bSteg && Tallvalg == 1); return true;
+	});
+	Vent(0.3); Ta(TEXT("19s_statistikk_person"));
+	Steg.Add([=, this]
+	{
+		const int32 En = Tallperson; Tallknapp(VISDEM); const bool bPanel = Valgt == En && Apent == EPanel::Ingen; Mus = (Tallsnarvei().Sted + Tallsnarvei().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("jobbpanelet og statistikken åpner hverandre"), bPanel && !Valgt && Apent == EPanel::Tall && Tallperson == En); Tallknapp(TILBAKE); Sjekk(TEXT("tilbake til alle"), !Tallperson && Apent == EPanel::Tall); return true;
+	});
+	Steg.Add([=, this] { Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker statistikken"), Apent == EPanel::Ingen && !bMeny); Tallfane = Tallrom = 0; return true; });
 	Biomer(TEXT("19"));
 	Steg.Add([this] { Bildetid.Sort(); const double M = Bildetid[Bildetid.Num() / 2]; UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %.1f ms per bilde med hele skogen, dag %d, ved %lld, stein %lld, mat %lld, folk %d"), M * 1000.0, Bygd.Dag(), Bygd.laget[VED], Bygd.laget[STEIN], Bygd.laget[KAAL], static_cast<int32>(Bygd.folk.size())); Sjekk(TEXT("under 17 ms per bilde"), M < 0.017);
 		TSet<FString> Slag1; for (const FString& B : Brukt) Slag1.Add(B.Right(2)); Sjekk(*FString::Printf(TEXT("animasjoner i bruk: %d bilder"), Brukt.Num()), Slag1.Contains(TEXT("_1")) && Slag1.Contains(TEXT("_2")) && Slag1.Contains(TEXT("_b")) && Slag1.Contains(TEXT("_m")) && Slag1.Contains(TEXT("_f")) && Slag1.Contains(TEXT("_o")) && Slag1.Contains(TEXT("_s")));

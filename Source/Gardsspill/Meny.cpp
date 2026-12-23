@@ -206,7 +206,7 @@ void FMeny::Hent(const FLagret& L)
 {
 	Bygd B; const Svar Q = S.Lagring->Hent(L.Fil, B);
 	if (Q != Svar::Hel && Q != Svar::Reserve) { Les(); Si(Q == Svar::Nyere ? TEXT("This save is from a newer version of the game") : TEXT("This save is damaged and can't be opened"), true); return; }
-	S.Utvikler->Forlat(); S.Bygd = MoveTemp(B); S.Nullstill(false); S.bSpiller = true; Lukk();
+	S.Utvikler->Forlat(); S.Bygd = MoveTemp(B); S.Nullstill(false); S.LesTall(); S.bSpiller = true; Lukk();
 	if (Q == Svar::Reserve) S.Meld({TEXT("The newest copy was damaged. This is the one before it"), nullptr, Farge(Gull), 0.0, true});
 }
 

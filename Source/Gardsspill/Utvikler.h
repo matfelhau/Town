@@ -60,6 +60,6 @@ private:
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
-	std::string Egen; // den vanlige bygda, mens en prøvebygd er åpen
+	std::string Egen, Egentall; // den vanlige bygda og statistikken dens, mens en prøvebygd er åpen
 	FString Sagt, Framnavn, Feilmappe; FIntPoint Sistmalt = FIntPoint(-1, -1);
 };
