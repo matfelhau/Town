@@ -14,10 +14,11 @@ static void Feil(const std::string& s) { if (feil++ < 12) { std::lock_guard l(la
 #define KREV(b, s) do { ++sjekker; if (!(b)) Feil(s); } while (0)
 
 // Egen utregning av hvor noen kan gå. Deler ingen kode med reglene
-static std::vector<char> Naabart(const Bygd& g, int x, int y)
+// Med planlagt regnes hus som ennå ikke er bygd, som ferdige
+static std::vector<char> Naabart(const Bygd& g, int x, int y, bool planlagt = false)
 {
 	std::vector<char> s(size_t(g.B) * g.H, 0); std::queue<std::pair<int, int>> q; q.push({x, y}); s[size_t(y) * g.B + x] = 1;
-	while (!q.empty()) { const auto [a, b] = q.front(); q.pop(); const int n[4][2] = {{a + 1, b}, {a - 1, b}, {a, b + 1}, {a, b - 1}}; for (auto& p : n) if (g.Fri(p[0], p[1]) && !s[size_t(p[1]) * g.B + p[0]]) { s[size_t(p[1]) * g.B + p[0]] = 1; q.push({p[0], p[1]}); } }
+	while (!q.empty()) { const auto [a, b] = q.front(); q.pop(); const int n[4][2] = {{a + 1, b}, {a - 1, b}, {a, b + 1}, {a, b - 1}}; for (auto& p : n) if (g.Fri(p[0], p[1]) && !(planlagt && g.Paa(p[0], p[1]) && g.Paa(p[0], p[1])->slag == Slag::Tomt && g.Paa(p[0], p[1])->blir == Slag::Hus) && !s[size_t(p[1]) * g.B + p[0]]) { s[size_t(p[1]) * g.B + p[0]] = 1; q.push({p[0], p[1]}); } }
 	return s;
 }
 static bool Ved(const Bygd& g, const std::vector<char>& s, const Ting& t) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if ((ix || iy) && x >= 0 && y >= 0 && x < g.B && y < g.H && s[size_t(y) * g.B + x]) return true; } return false; }
@@ -79,8 +80,8 @@ static void Tett(uint32_t fro)
 		if (t % 400 == 0) for (auto& f : g.folk) if (!f.barn && slump(3) == 0) g.GiJobb(f.id, slump(2) ? Jobb::Bygg : Jobb(slump(int(Jobb::Antall))));
 		if (t % 700 == 0 && slump(2)) { auto& f = g.folk[size_t(slump(int(g.folk.size())))]; g.GiOppgave(f.id, 12 + slump(22), 8 + slump(18)); }
 		g.Tikk(); if (t % 25) continue;
-		const auto s = Naabart(g, g.ting[l].x, g.ting[l].y); for (auto& f : g.folk) { KREV(s[size_t(f.ty) * g.B + f.tx], hvor + ": " + f.navn + " er stengt inne dag " + std::to_string(g.Dag())); KREV(f.sult > 0, hvor + ": " + f.navn + " sulter"); }
-		for (auto& [id, q] : g.ting) if (q.slag == Slag::Hus || q.slag == Slag::Lager || q.slag == Slag::Aaker || q.slag == Slag::Tomt) { if (Ved(g, s, q)) naadd.insert(id); else KREV(!naadd.count(id), hvor + ": noe bygd kan ikke nås lenger"); } // en glenne i skogen kan ha vært stengt hele tiden
+		const auto s = Naabart(g, g.ting[l].x, g.ting[l].y), p = Naabart(g, g.ting[l].x, g.ting[l].y, true); for (auto& f : g.folk) { KREV(s[size_t(f.ty) * g.B + f.tx], hvor + ": " + f.navn + " er stengt inne dag " + std::to_string(g.Dag())); KREV(f.sult > 0, hvor + ": " + f.navn + " sulter"); }
+		for (auto& [id, q] : g.ting) if (q.slag == Slag::Hus || q.slag == Slag::Lager || q.slag == Slag::Aaker || q.slag == Slag::Tomt) { if (Ved(g, p, q)) naadd.insert(id); KREV(!naadd.count(id) || Ved(g, s, q), hvor + ": noe bygd kan ikke nås lenger"); } // en glenne i skogen kan ha vært stengt hele tiden, eller åpnet seg bare over en tomt
 	}
 	husTall += Tell(g, Slag::Hus); nektetTall += nektet;
 }
