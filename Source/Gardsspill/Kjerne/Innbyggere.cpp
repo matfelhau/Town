@@ -1,0 +1,68 @@
+#include "Bygd.h"
+#include <numeric>
+
+// Hvem folkene i bygda er: de første, de som flytter hit, og hva barna arver. Selve reglene står i Folkelag, Utseende og Person.
+namespace gard
+{
+using person::Fag;
+std::shared_ptr<const katalog::Katalog> Bygd::Deler;
+constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
+
+folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); return l; }
+
+static void FraFerdighet(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[j] / 100); }
+static void TilFerdighet(Folk& f) { person::SettEvner(f.person, std::vector<int>(f.evne, f.evne + int(Jobb::Antall))); }
+
+int Bygd::NyttMenneske(const folkelag::Menneske& m, int x, int y)
+{
+	Folk f; f.id = nesteId++; f.navn = m.navn; f.x = f.tx = f.ox = x; f.y = f.ty = f.oy = y; f.kvinne = m.kvinne; f.gammel = m.Gammel(); f.alder = m.alder;
+	f.figur = familie::VoksenFigur(Liste(), f.kvinne, Kast()); // brukes av skjermen til den setter sammen figurene selv
+	f.utseende = m.utseende; f.person = m.person; f.hjem = int(m.hjem.biom); f.yrke = m.yrke; FraFerdighet(f); folk.push_back(f); return f.id;
+}
+
+void Bygd::Startfolk(int cx, int cy)
+{
+	static constexpr int STED[4][2] = {{-2, 2}, {2, 0}, {1, 2}, {-1, -2}};
+	if (!Deler) { static const char* NAVN[4] = {"Ida", "Bo", "Ned", "Ada"}; for (int i = 0; i < 4; ++i) NyFolk(NAVN[i], cx + STED[i][0], cy + STED[i][1]); return; }
+	const auto l = folkelag::Startfolk(*Deler, Kast(), 4); int sterk = 0; for (int i = 1; i < 4; ++i) { const auto kropp = [&](int n) { return l[size_t(n)].person.trekk[int(person::Akse::Kropp)]; }; if (kropp(i) > kropp(sterk)) sterk = i; }
+	for (int i = 0; i < 4; ++i)
+	{
+		Folk& f = *Finn(NyttMenneske(l[size_t(i)], cx + STED[i][0], cy + STED[i][1])); int& e = f.evne[int(f.yrke)]; e = std::max(e, START_FLINK); if (i == sterk) f.plass = START_BAERER; TilFerdighet(f);
+	}
+}
+
+// En ny fra et av stedene rundt. De som kommer fra samme sted, ligner litt på hverandre
+int Bygd::Innflytter(int x, int y)
+{
+	const uint32_t sted = katalog::Bland(landfro, uint32_t(Slump(NABOSTEDER))); const folkelag::Hjem hjem{sted, Biom(katalog::Bland(sted, 1) % uint32_t(ALLE_BIOMER))};
+	return NyttMenneske(folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, Navnene()), x, y);
+}
+
+// Et barn født i bygda. Har den ene forelderen dratt, kommer den andre halvdelen fra en vi ikke vet hvem var. navn er om barnet også skal få et navn
+void Bygd::Arv(Folk& k, uint32_t slump, bool navn)
+{
+	const katalog::Katalog& d = *Deler; const Folk *m = Finn(k.mor), *q = Finn(k.far); const Biom her = BiomPaa(k.x, k.y); const auto Tall = [&](uint32_t n) { return katalog::Bland(slump, n); };
+	const utseende::Utseende ukjent = utseende::Fremmed(d, Tall(1)); const person::Person fremmed = person::FraFigur("", std::to_string(Tall(2)));
+	if (navn) k.navn = folkelag::LedigNavn(d, k.kvinne, {landfro, her}, Tall(3), Navnene());
+	k.utseende = utseende::NyttBarn(d, m ? m->utseende : ukjent, q ? q->utseende : ukjent, Tall(4)); k.person = person::NyttBarn(m ? m->person : fremmed, q ? q->person : fremmed, k.navn, Tall(5));
+	k.utseende.stil = folkelag::Stilen(d, k.person, her, Tall(6)); k.hjem = folkelag::HER; TilFerdighet(k);
+}
+
+// Gir utseende og personlighet til dem som mangler det: alle i gamle lagringer. De 24 faste ser ut som før, og barn med kjente foreldre arver
+void Bygd::Kjennetegn()
+{
+	if (!Deler) return;
+	std::vector<size_t> l(folk.size()); std::iota(l.begin(), l.end(), size_t(0)); std::sort(l.begin(), l.end(), [&](size_t a, size_t b) { return folk[a].id < folk[b].id; }); // foreldrene er alltid eldre enn barna
+	for (size_t i : l)
+	{
+		Folk& f = folk[i]; if (f.hjem != Folk::UKJENT) continue;
+		if (Finn(f.mor) || Finn(f.far)) { Arv(f, katalog::Bland(uint32_t(f.id), 0x4132u), false); continue; } // tallet er fast, så barnet blir likt hver gang lagringen åpnes
+		f.utseende = utseende::FraFigur(*Deler, f.figur, f.navn); f.person = person::FraFigur(f.figur, f.navn); f.hjem = f.mor >= 0 || f.far >= 0 ? folkelag::HER : int(katalog::Tall(f.navn) % uint32_t(ALLE_BIOMER));
+		f.utseende.stil = folkelag::Stilen(*Deler, f.person, f.hjem < 0 ? BiomPaa(f.x, f.y) : Biom(f.hjem), f.utseende.fro); TilFerdighet(f);
+		if (!f.barn && f.hjem >= 0) { int best = f.person.liker[0]; for (int j = 1; j < int(Jobb::Antall); ++j) if (f.evne[j] > f.evne[best]) best = j; f.yrke = Fag(best); }
+	}
+}
+
+std::string Bygd::Bakgrunn(const Folk& f) const { return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro) : ""; }
+drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, int(f.jobb), Tid() == Aarstid::Vinter}); }
+}
