@@ -58,6 +58,7 @@ private:
 	void LagreLyd(); void LesLyd();
 	void Oppdater(double Dt);
 	void SeEtterEndringer();
+	float Trekrone(int32 X, int32 Y) const; // hvor tett trærne står rundt en rute
 	void Trykk(); void Slipp(); void Knapp(int32 Nr);
 	FVector2D TilVerden(FVector2D Skjerm) const { return (Skjerm - Vindu * 0.5) / Zoom + Kamera; }
 	FVector2D TilFlate(FVector2D Skjerm) const { return Skjerm / Flateskala(); }
@@ -124,7 +125,8 @@ private:
 
 	gard::Bygd Bygd;
 	TMap<int32, FVis> Vis;
-	TMap<int32, int32> Sist; // hva hver ting var i forrige bilde
+	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
+	TSet<int32> Lysner; // rutene der skyggen ennå ikke er kommet dit den skal
 	TArray<FBoble> Bobler; TSet<FString> Brukt; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten
 	TArray<float> Skyggekart, Skyggemal;
