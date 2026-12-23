@@ -90,6 +90,7 @@ private:
 	mutable TArray<FKlipp> Klipp;
 	mutable TMap<FString, int32> Klippnr;
 	int64 Runde = 0; // hvor mange bilder som er tegnet
+	mutable int32 Nye = 0; // hvor mange folk som er satt sammen i dette bildet
 	int32 Arkbunn = 0; // der de ferdige bildene slutter
 
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;

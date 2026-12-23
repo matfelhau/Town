@@ -12,7 +12,7 @@
 
 namespace
 {
-constexpr int32 Arkskala = 3, FOLKEPLASS = 640; // rader nederst på arket til folk som settes sammen underveis
+constexpr int32 Arkskala = 3, FOLKEPLASS = 1600; // rader nederst på arket til folk som settes sammen underveis. Hele arket ganger Arkskala må holde seg under 16384, som er det største skjermkortet tar
 
 UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0)
 {
@@ -68,7 +68,7 @@ const FFigur& UPensel::Finn(const FString& Navn) const
 
 void UPensel::Ny(const FGeometry& Plass)
 {
-	Brukt = 0; ++Runde;
+	Brukt = 0; ++Runde; Nye = 0;
 	Vindu = FVector2D(Plass.GetLocalSize()); Flytting = Plass.GetAccumulatedRenderTransform();
 }
 
@@ -195,13 +195,13 @@ double UPensel::Bredde(const FString& Ord, double Storrelse) const
 
 void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Str, double Justering, bool bSkygge)
 {
-	for (int32 Runde = bSkygge ? 0 : 1; Runde < 2; ++Runde)
+	for (int32 Lag = bSkygge ? 0 : 1; Lag < 2; ++Lag)
 	{
-		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); S.Tone = Runde ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
+		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
 		for (const TCHAR C : Ord)
 		{
 			if (C == ' ') { X += 4.0 * Str; continue; }
-			const FFigur& F = Bokstaver[C < 256 ? C : '?']; Figur(F, FVector2D(X, Sted.Y + (Runde ? 0.0 : Str)), S); X += (F.Storrelse.X + 1.0) * Str;
+			const FFigur& F = Bokstaver[C < 256 ? C : '?']; Figur(F, FVector2D(X, Sted.Y + (Lag ? 0.0 : Str)), S); X += (F.Storrelse.X + 1.0) * Str;
 		}
 	}
 }
