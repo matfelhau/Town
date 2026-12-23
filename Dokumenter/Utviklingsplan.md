@@ -178,7 +178,8 @@ Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn �
 3. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
 4. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
 5. **U6 og U8, tåke og stor verden** (PR 93). Vanskelighet tok `GARD11`, og `Bygd` må flettes. Endres lagringen, er neste ledige merke `GARD12`, og de etter flyttes ett hakk.
-6. **W8, årstider og soveplasser**, i `Aarstider.*`, og M2.
+6. **M2 og M1**, jobber, byggeplasser, mus og oversikt. Grenene `jobber-og-bygg` og `mus-og-oversikt` er åpne som pull requester. M2 går først, og de kan gå rett etter hyttene hvis de er flettet på nytt før de andre er klare.
+7. **W8, årstider og soveplasser**, i `Aarstider.*`.
 
 **Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
