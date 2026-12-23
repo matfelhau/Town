@@ -41,6 +41,16 @@ static void Byer()
 		std::set<std::string> likt; for (const Menneske& m : l) likt.insert(utseende::Kle(K, m.utseende, Klaer(m, Fag::Ingen, false)).Nokkel()); KREV(likt.size() >= 59, "by: noen er helt like");
 	}
 	KREV(inne * 1.25 < ute, "by: folk fra samme sted ligner ikke mer på hverandre"); std::cout << "Forskjell i hudtone: " << inne / par << " i samme by, " << ute / par << " mellom byer\n";
+	// bakgrunnen: sted, fag og grunn. Grunnen strider aldri mot personligheten, og teksten er den samme hele livet
+	{
+		std::set<std::string> alle; size_t lengst = 0; for (int i = 0; i < 2000; ++i)
+		{
+			const Hjem h{uint32_t(i / 50), Biom(i % ALLE_BIOMER)}; const Menneske a = Innbygger(K, h, i % 50, 30), b = Innbygger(K, h, i % 50, 70); KREV(a.bakgrunn == b.bakgrunn, "bakgrunn: endrer seg med alderen"); KREV(std::count(a.bakgrunn.begin(), a.bakgrunn.end(), '.') == 3, "bakgrunn: skal ha tre setninger: " + a.bakgrunn); alle.insert(a.bakgrunn); lengst = std::max(lengst, a.bakgrunn.size());
+			for (const auto& t : K.tekster) if (t.slag == "kom" && a.bakgrunn.find(t.tekst) != std::string::npos) for (const auto& x : t.trekk) KREV(a.person.trekk[int(x.akse)] == x.side, "bakgrunn: grunnen passer ikke");
+			const std::string s = Bakgrunn(K, a.person, a.yrke, int(h.biom), false, a.utseende.fro, "Northwick"); KREV(s.find("Northwick") != std::string::npos && s.find('*') == std::string::npos, "bakgrunn: mangler byen");
+		}
+		std::cout << alle.size() << " ulike bakgrunner av 2000, den lengste er " << lengst << " tegn\n"; KREV(alle.size() > 1500 && lengst < 165, "bakgrunn: for like eller for lange");
+	}
 	std::set<std::string> sted; for (int b = 0; b < ALLE_BIOMER; ++b) for (int nr = 0; nr < 30; ++nr) { const Menneske m = Innbygger(K, {9, Biom(b)}, nr, 30); sted.insert(m.bakgrunn.substr(0, m.bakgrunn.find('.'))); } KREV(sted.size() >= 25, "bakgrunn: for like fra ulike landskap");
 }
 

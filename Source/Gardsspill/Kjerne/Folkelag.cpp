@@ -53,13 +53,15 @@ static void Laer(Menneske& m, const Preg& s, uint32_t fro)
 	for (int f : {p.liker[0], p.liker[1], ande}) if (f != p.misliker) Kan(f, n / 3);
 }
 
-std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool barn, uint32_t fro)
+std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by)
 {
-	std::string ut; const auto Med = [&](const char* slag, auto&& ok) { std::vector<const Tekst*> l; for (const Tekst& t : k.tekster) if (t.slag == slag && ok(t)) l.push_back(&t); if (!l.empty()) ut += (ut.empty() ? "" : " ") + l[Terning{Bland(fro, Tall(slag))}.Neste() % l.size()]->tekst; };
-	const auto Har = [](const auto& l, auto v) { return std::find(l.begin(), l.end(), v) != l.end(); };
-	if (barn) Med("barn", [](const Tekst&) { return true; });
-	else { if (biom == HER) Med("fodt", [](const Tekst&) { return true; }); else Med("hjem", [&](const Tekst& t) { return Har(t.biom, Biom(biom)); }); if (yrke != Fag::Ingen) Med("laert", [&](const Tekst& t) { return Har(t.fag, yrke); }); }
-	Med("saer", [&](const Tekst& t) { for (const Trekk& x : t.trekk) if (p.trekk[int(x.akse)] != x.side) return false; return true; }); return ut;
+	std::string ut; const auto Med = [&](const char* slag, auto&& ok) { std::vector<const Tekst*> l; for (const Tekst& t : k.tekster) if (t.slag == slag && ok(t)) l.insert(l.end(), t.trekk.empty() ? 1 : 3, &t); if (!l.empty()) ut += (ut.empty() ? "" : " ") + l[Terning{Bland(fro, Tall(slag))}.Neste() % l.size()]->tekst; };
+	const auto Har = [](const auto& l, auto v) { return std::find(l.begin(), l.end(), v) != l.end(); }; const auto Alle = [](const Tekst&) { return true; };
+	const auto Passer = [&](const Tekst& t) { for (const Trekk& x : t.trekk) if (p.trekk[int(x.akse)] != x.side) return false; return true; };
+	if (barn) { Med("barn", Alle); Med("saer", Passer); return ut; }
+	if (biom == HER) Med("fodt", Alle); else if (!by.empty()) { Med("by", Alle); if (const size_t n = ut.find('*'); n != std::string::npos) ut.replace(n, 1, by); } else Med("hjem", [&](const Tekst& t) { return Har(t.biom, Biom(biom)); });
+	if (yrke != Fag::Ingen && biom != HER) Med("laert", [&](const Tekst& t) { return Har(t.fag, yrke); });
+	if (biom == HER) Med("saer", Passer); else Med("kom", Passer); return ut;
 }
 
 static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5), s.stil); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), m.Barn(), m.utseende.fro); return m; }

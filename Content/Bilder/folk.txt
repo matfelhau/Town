@@ -342,6 +342,59 @@ tekst laert fag=Kokk : Cooked for a whole inn at a young age.
 tekst laert fag=Jakt : Can follow a trail that is three days old.
 tekst laert fag=Vakt : Stood watch on a town wall for years.
 tekst laert fag=Gjet : Looked after sheep through many cold nights.
+tekst laert fag=Hogg : Felled timber for a shipyard.
+tekst laert fag=Hogg : Kept a whole village warm through the winters.
+tekst laert fag=Gruve : Spent years digging for ore.
+tekst laert fag=Gruve : Can hear in the rock where it will split.
+tekst laert fag=Fiske : Mended nets before learning to sail.
+tekst laert fag=Fiske : Sold fish at a busy market.
+tekst laert fag=Dyrk : Worked the fields on a big farm.
+tekst laert fag=Dyrk : Once grew a cabbage as big as a wheel.
+tekst laert fag=Bygg : Built bridges with a travelling crew.
+tekst laert fag=Bygg : Learned carpentry from an old master.
+tekst laert fag=Baer : Drove a cart between the markets.
+tekst laert fag=Baer : Never once lost a parcel.
+tekst laert fag=Sank : Picked herbs for the village healer.
+tekst laert fag=Sank : Learned about mushrooms from a grandparent.
+tekst laert fag=Skogvokt : Looked after a forest that belonged to nobody.
+tekst laert fag=Skogvokt : Raises saplings like children.
+tekst laert fag=Utforsk : Drew maps for travellers.
+tekst laert fag=Utforsk : Guided merchants over the hills.
+tekst laert fag=Smi : Made nails by the thousand.
+tekst laert fag=Smi : Shod every horse in three villages.
+tekst laert fag=Kokk : Ran the kitchen at a roadside inn.
+tekst laert fag=Kokk : Can make soup out of nearly anything.
+tekst laert fag=Jakt : Hunted with an uncle every autumn.
+tekst laert fag=Jakt : Learned to wait very quietly.
+tekst laert fag=Vakt : Kept the gate in a small fort.
+tekst laert fag=Vakt : Walked the night round for many years.
+tekst laert fag=Gjet : Knew every goat in the herd by name.
+tekst laert fag=Gjet : Slept in the hills with the flock every summer.
+# hvorfor de kom. De som passer til et trekk, velges oftest
+tekst kom : Came here for a fresh start.
+tekst kom : Heard about this place from a traveller.
+tekst kom : Followed the smoke from the campfire.
+tekst kom : Left after a bad harvest and never looked back.
+tekst kom : Meant to stay for one night only.
+tekst kom : Lost a home to a flood and set out on foot.
+tekst kom : Took the wrong road and liked what was at the end of it.
+tekst kom trekk=Flid+ : Came because there was real work to do.
+tekst kom trekk=Flid- : Came for the quiet mornings.
+tekst kom trekk=Mot+ : Left home to see what was behind the hills.
+tekst kom trekk=Mot+ : Came here looking for an adventure.
+tekst kom trekk=Mot- : Came to find a place that felt safe.
+tekst kom trekk=Selskap+ : Came looking for good neighbours.
+tekst kom trekk=Selskap- : Moved here to get away from the crowds.
+tekst kom trekk=Ute+ : Came for the fresh air and the open land.
+tekst kom trekk=Ute- : Came for the promise of a warm house.
+tekst kom trekk=Laere+ : Came to learn something new.
+tekst kom trekk=Laere- : Came to live the way people used to.
+tekst kom trekk=Kropp+ : Came to help with the heavy lifting.
+tekst kom trekk=Kropp- : Ran most of the way here.
+# navnet på byen står i stedet for *
+tekst by : Comes from the town of *.
+tekst by : Grew up in *.
+tekst by : Used to live in *.
 tekst saer trekk=Flid+ : Gets up before the sun.
 tekst saer trekk=Flid- : Never says no to a nap in the shade.
 tekst saer trekk=Mot+ : Once chased a wolf away with a broom.
