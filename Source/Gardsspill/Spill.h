@@ -41,6 +41,12 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
+	enum class EPanel : uint8 { Ingen, Folk }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
+	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
+	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
+	struct FListerad { FString Navn; const TCHAR* Ikon = nullptr; double Skala = 1.0; uint32 Farge = 0; bool bTittel = false, bBred = false; TArray<int32> Hvem; FBoks Boks; };
+	struct FListe { TArray<FListerad> Rader; FBoks Boks; double Maks = 0.0, Synlig = 1.0; }; // Maks: hvor langt den kan rulles
 
 	void NyttSpill();
 	void Lagre();
@@ -72,17 +78,31 @@ private:
 	static constexpr int32 MENY[4] = {10, 11, 14, 12}; // knappene i menyen, ovenfra
 	static double Radhoyde(int32 I) { return 232.0 + I * 33.0; } // midten av linjene med forrige bygder
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
-	// er det flere folk enn det er plass til før byggeknappene, legges kortene oppå hverandre som en korthånd
-	double Kortsteg() const { return FMath::Min(KB + MELLOM, (Verktoysted(0).X - 10.0 - KB - MARG) / FMath::Max(1, static_cast<int32>(Bygd.folk.size()) - 1)); }
-	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * Kortsteg(), 540.0 - MARG - KH); }
+	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
+	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
+	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald(); }
+	bool Kortrad() const;
+	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
+	TArray<FFelt> Folkefelt() const;
+	FListe Folkeliste() const;
+	FVector2D Ansiktsted(const FListerad& R, int32 I) const;
+	static FBoks Fane(FVector2D Liste, int32 I);
+	bool Portrett(int32 Id, FVector2D& Midt) const; // hvor portrettet til en person står nå
+	int32 FolkeknappUnder(FVector2D Skjerm) const;
+	bool ListeUnder(FVector2D Skjerm) const;
+	void Folkeknapp(int32 Nr); void Apne(EPanel Nytt);
+	void TegnFolkeflate(); void TegnJobbpanel();
+	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
+	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
+	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
 	FVector2D Verktoysted(int32 I) const { return FVector2D(Flatebredde() - MARG - 3 * KB - 2 * MELLOM + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	static constexpr double VB = 196.0, VH = 98.0; // vinterpanelet
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + TOPP + 8.0); }
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
-	static constexpr gard::Jobb JOBBVALG[7] = {gard::Jobb::Hogg, gard::Jobb::Gruve, gard::Jobb::Fiske, gard::Jobb::Dyrk, gard::Jobb::Bygg, gard::Jobb::Baer, gard::Jobb::Ingen};
-	static constexpr double JB = 38.0, JH = 42.0, PB = 7 * JB + 12.0, PH = 86.0;
-	FVector2D Jobbsted(int32 I) const { return Panelsted + FVector2D(6.0 + I * JB, 23.0); }
+	FVector2D Panelmaal() const;
+	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
+	static gard::Jobb Jobbvalg(int32 I);
 	void Velg(int32 Id, bool bFraKort); // åpner panelet
 	void Kvitter(int32 Id, FVector2D Sted); // viser at noen fikk en jobb, og lukker panelet
 	bool PanelUnder(FVector2D Skjerm) const;
@@ -92,7 +112,7 @@ private:
 	FIntPoint Maalrute(FVector2D Skjerm) const; // ruten til det man ser under musen: hele kronen på et tre teller, ikke bare foten
 	static FVector2D Trefot(const gard::Ting& T);
 	int32 FolkUnder(FVector2D Skjerm) const;
-	int32 KortUnder(FVector2D Skjerm) const;
+	int32 KortUnder(FVector2D Skjerm) const; // portrettet nederst, eller ansiktet i folkelisten
 	int32 VerktoyUnder(FVector2D Skjerm) const;
 	int32 KnappUnder(FVector2D Skjerm) const;
 	FIntPoint Byggested(gard::Slag S, FVector2D Skjerm) const;
@@ -137,6 +157,7 @@ private:
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
+	EPanel Apent = EPanel::Ingen; bool bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
 	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false, bSikker = false; double Sikkertid = 0.0; // bSikker: «New forest», eller bygda i Sikkerrad, er trykket én gang
 	int32 Menyside = 0, Sikkerrad = -1; TArray<FForrige> Gamle; // Menyside: 0 menyen, 1 velg en bygd å hente, 2 velg en å slette når det er fullt
 	TSharedPtr<SWidget> Lerret;

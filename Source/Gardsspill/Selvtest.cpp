@@ -13,6 +13,7 @@
 #include "UnrealClient.h"
 
 using namespace gard;
+using namespace tegning;
 
 void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { if (!bOk) ++Feil; UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
 void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bildemappe / Navn + TEXT(".png"), true, false); Testpause = 0.35; }
@@ -28,7 +29,9 @@ void ASkog::LagTest()
 	const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N] { Bilde(N); return true; }); };
 	// klikker på kortet til en person, og så rett på en ting i verden
 	const auto Klikk = [this] { Trykk(); Slipp(); };
-	const auto Kort = [=, this](const char* N) { Steg.Add([=, this] { const int32 K = static_cast<int32>(Finn(N) - Bygd.folk.data()); Mus = (Kortsted(K) + FVector2D(KB, KH) * 0.5) * Flateskala(); Klikk(); Sjekk(*FString::Printf(TEXT("panelet til %s er åpent"), UTF8_TO_TCHAR(N)), Valgt == Finn(N)->id); return true; }); };
+	// portrettet nederst, eller ansiktet i folkelisten når bygda er stor
+	const auto TilPortrett = [this](int32 Id) { if (!Kortrad() && Apent != EPanel::Folk) Folkeknapp(FOLK); FVector2D M(-1, -1); const bool bFant = Portrett(Id, M); Mus = M * Flateskala(); return bFant; };
+	const auto Kort = [=, this](const char* N) { Steg.Add([=, this] { TilPortrett(Finn(N)->id); Klikk(); Sjekk(*FString::Printf(TEXT("panelet til %s er åpent"), UTF8_TO_TCHAR(N)), Valgt == Finn(N)->id); return true; }); };
 	const auto Gi = [=, this](const char* N, TFunction<FVector2D()> Hvor, Jobb J, const TCHAR* Bildenavn)
 	{
 		Kort(N);
@@ -40,7 +43,7 @@ void ASkog::LagTest()
 	const auto GiIkon = [=, this](const char* N, Jobb J, const TCHAR* Bildenavn)
 	{
 		Kort(N);
-		Steg.Add([=, this] { int32 I = 0; while (JOBBVALG[I] != J) ++I; Mus = FMath::Lerp(Mus, (Jobbsted(I) + FVector2D(JB, JH) * 0.5) * Flateskala(), 0.12); return Stegtid > 0.8; });
+		Steg.Add([=, this] { int32 I = 0; while (Jobbvalg(I) != J) ++I; const FBoks K = Jobbknapper()[I]; Mus = FMath::Lerp(Mus, (K.Sted + K.Str * 0.5) * Flateskala(), 0.12); return Stegtid > 0.8; });
 		if (Bildenavn) Ta(Bildenavn);
 		Steg.Add([=, this] { Klikk(); Sjekk(*FString::Printf(TEXT("%s fikk oppgaven %s fra panelet"), UTF8_TO_TCHAR(N), UTF8_TO_TCHAR(Bygd::Tekst(J))), Finn(N)->jobb == J && !Valgt); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	};
@@ -75,8 +78,8 @@ void ASkog::LagTest()
 		TilDet(TEXT("et barn ble født"), 130, [=, this] { Fyll(); return Skjedd.Contains(Hendelse::Fodt); }); Vent(0.4); Ta(TEXT("42_fodt"));
 		Steg.Add([=, this] { for (const Folk& F : Bygd.folk) if (F.barn) *Barnet = F.id; const FVis* V = Vis.Find(*Barnet); Sjekk(TEXT("barnet har barnefigur, og foreldrene meldes"), V && V->Figur.StartsWith(TEXT("barn")) && Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" had a child: ")); })); return true; });
 		TilDet(TEXT("barnet leker om dagen"), 20, [this] { const int32 T = Bygd.tikk % DOGN; return T > 300 && T < 900; });
-		Steg.Add([=, this] { for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == *Barnet) { Mus = (Kortsted(I) + FVector2D(Kortsteg() * 0.5, KH * 0.5)) * Flateskala(); Klikk(); } Sjekk(TEXT("klikk på barnet åpner panelet"), Valgt == *Barnet); return true; }); Vent(0.5); Ta(TEXT("43_barn_panel"));
-		Steg.Add([=, this] { Mus = (Jobbsted(0) + FVector2D(JB, JH) * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("et barn kan ikke få en jobb"), Valgt == *Barnet && Bygd.Finn(*Barnet)->jobb == Jobb::Ingen); Valgt = 0; Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
+		Steg.Add([=, this] { TilPortrett(*Barnet); Klikk(); Sjekk(TEXT("klikk på barnet åpner panelet"), Valgt == *Barnet); return true; }); Vent(0.5); Ta(TEXT("43_barn_panel"));
+		Steg.Add([=, this] { const FBoks K = Jobbknapper()[0]; Mus = (K.Sted + K.Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("et barn kan ikke få en jobb"), Valgt == *Barnet && Bygd.Finn(*Barnet)->jobb == Jobb::Ingen); Valgt = 0; Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 		Naermere([](const Folk& F) { return F.barn; }); Ta(TEXT("44_barn_naer")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(21.5, 17.8) * R; return Stegtid > 0.8; });
 		Steg.Add([=, this] { Bygd.Finn(*Barnet)->alder = familie::VOKSEN_ALDER - 1; return true; }); // hopper over oppveksten
 		TilDet(TEXT("barnet ble voksent"), 30, [=, this] { Fyll(); return Skjedd.Contains(Hendelse::Voksen); }); Vent(0.5); Ta(TEXT("45_voksen"));
@@ -128,15 +131,34 @@ void ASkog::LagTest()
 		Gi("Ada", [] { return FVector2D(37.5, 17.5); }, Jobb::Fiske, TEXT("20_dra_ada_til_elven"));
 		TilDet(TEXT("Ada begynte å fiske"), 30, [Finn] { const Folk* F = Finn("Ada"); return F->plan.jobb == Jobb::Fiske && F->plan.begynt; }); Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (F.navn == "Ada") Kameramal = FVector2D(F.x + 0.5, F.y - 0.3) * R; return Stegtid > 1.0; }); Ta(TEXT("21_fisker"));
 		Steg.Add([this] { Zoommal = UTSIKT; Kameramal = FVector2D(27, 17) * R; return true; }); TilDet(TEXT("fisken kom på lager"), 100, [this] { return Bygd.Antall(FISK) >= 6; }); Ta(TEXT("22_fisk_paa_lager"));
-		// den som står bak huset, vises med omriss, og 30 folk får plass på rekken nederst
+		// den som står bak huset, vises med omriss, og 40 folk får plass i folkelisten
 		Steg.Add([=, this] { int B, H; Bygd::Storrelse(Slag::Hus, B, H); const FVector2D M = Plass(Slag::Hus); const int32 X = FMath::RoundToInt(M.X - B * 0.5), Y = FMath::RoundToInt(M.Y - H * 0.5); Bygd.NyTing(Slag::Hus, X, Y, B, H); Sjekk(TEXT("huset ble satt opp"), Bygd.Last(Bygd.Lagre()));
 			Folk& F = *Finn("Bo"); F.x = F.tx = X + 1; F.y = F.ty = Y - 1; F.steg = 0; F.bane.clear(); F.plan = Plan(); F.fritid = Fritid::Staa; Fart = 0; Kameramal = M * R; return true; }); Vent(1.0);
 		Steg.Add([=, this] { Sjekk(TEXT("den bak huset vises med omriss"), Skjult(Vis.Find(Finn("Bo")->id)->Sted) && Bakhus > 0); return true; }); Ta(TEXT("22b_bak_huset"));
+		Steg.Add([=, this] { bool bAlle = true; for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) bAlle &= Yrke(static_cast<Jobb>(J)) != nullptr; Sjekk(TEXT("alle jobbene i reglene står i jobbpanelet"), bAlle); bAlle = Kortrad() && Folkefelt().IsEmpty(); for (const Folk& F : Bygd.folk) { TilPortrett(F.id); bAlle &= KortUnder(Mus) == F.id; } Sjekk(TEXT("fire folk har hvert sitt portrett"), bAlle); return true; });
 		Steg.Add([=, this] { static const char* N[] = {"Rosa", "Tor", "Edda", "Finn", "Liv", "Sam", "Una", "Jo", "Leo", "Kai", "Nils", "Mira", "Freya", "Noor", "Signe", "Yara", "Astrid", "Erik", "Omar", "Mateo"}; int32 Nr = 0;
-			for (int32 Y = 12; Y < 24; ++Y) for (int32 X = 14; X < 30; ++X) if (Bygd.folk.size() < 30 && (X + Y) % 3 == 0 && Bygd.Fri(X, Y) && !Bygd.Paa(X, Y)) { const int32 Id = Bygd.NyFolk(N[Nr % 20], X, Y); if (Nr % 3) Bygd.Finn(Id)->jobb = JOBBVALG[Nr % 6]; ++Nr; }
-			bool bAlle = Bygd.folk.size() == 30 && Kortsted(29).X + KB < Verktoysted(0).X; for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) bAlle &= KortUnder((Kortsted(I) + FVector2D(Kortsteg() * 0.5, KH * 0.5)) * Flateskala()) == Bygd.folk[I].id; Sjekk(TEXT("30 portretter får plass, og alle kan klikkes på"), bAlle);
-			Mus = (Kortsted(12) + FVector2D(Kortsteg() * 0.5, KH * 0.5)) * Flateskala(); return true; }); Vent(0.5); Ta(TEXT("22c_mange_folk"));
-		Steg.Add([this] { Bygd.folk.resize(4); Fart = 1; Mus = FVector2D(Vindu.X * 0.5, 4); Kameramal = FVector2D(27, 17) * R; return Stegtid > 1.0; });
+			for (int32 Y = 12; Y < 24; ++Y) for (int32 X = 14; X < 30; ++X) if (Bygd.folk.size() < 40 && (X + Y) % 3 == 0 && Bygd.Fri(X, Y) && !Bygd.Paa(X, Y)) { const int32 Id = Bygd.NyFolk(N[Nr % 20], X, Y); if (Nr % 7) Bygd.Finn(Id)->jobb = Jobbvalg(Nr % UE_ARRAY_COUNT(Yrker)); ++Nr; }
+			// tre familier med barn, og en som sulter
+			for (int32 K = 0; K < 3; ++K) { Folk &A = Bygd.folk[4 + K * 4], &C = Bygd.folk[5 + K * 4]; A.partner = C.id; C.partner = A.id; for (int32 I = 0; I <= K && I < 2; ++I) { Folk& Q = Bygd.folk[6 + K * 4 + I]; Q.barn = true; Q.jobb = Jobb::Ingen; Q.alder = 3; Q.mor = A.id; Q.far = C.id; Q.figur = "barn" + std::to_string(K + I); } }
+			Bygd.folk[1].sult = 800; Sjekk(TEXT("40 folk er på plass"), Bygd.folk.size() == 40 && !Kortrad()); return true; }); Vent(0.4); Ta(TEXT("22c_mange_folk"));
+		const auto Midt = [this](const FBoks& K) { Mus = (K.Sted + K.Str * 0.5) * Flateskala(); };
+		const auto Felt = [=, this](int32 S) { for (const FFelt& F : Folkefelt()) if (F.Slag == S) { Midt(F.Boks); Klikk(); return true; } return false; };
+		const auto AlleSynes = [=, this] { int32 Feilet = 0; for (const Folk& F : Bygd.folk) { FVector2D M; if (!Portrett(F.id, M) || KortUnder(M * Flateskala()) != F.id) ++Feilet; } return Feilet == 0; };
+		Steg.Add([=, this] { Sjekk(TEXT("People åpner folkelisten"), Felt(FOLK) && Apent == EPanel::Folk); Sjekk(TEXT("hvert av de 40 ansiktene kan klikkes på"), AlleSynes()); TilPortrett(Bygd.folk[20].id); return true; }); Vent(0.4); Ta(TEXT("22d_folkeliste"));
+		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 1)); Klikk(); Sjekk(TEXT("Families viser de samme folkene"), bFamilier && AlleSynes()); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.4); Ta(TEXT("22e_familier"));
+		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 0)); Klikk(); const auto Bygdnaa = [this] { return Bygd.Lagre(); }; const std::string For = Bygdnaa(); const FListe L = Folkeliste(); for (double Y = 2; Y < L.Boks.Str.Y; Y += 9) for (double X = 2; X < 100; X += 14) { Mus = (L.Boks.Sted + FVector2D(X, Y)) * Flateskala(); if (FolkeknappUnder(Mus) < 0 && !KortUnder(Mus)) Klikk(); } Sjekk(TEXT("klikk i listen gjør ingenting i bygda"), Apent == EPanel::Folk && !Valgt && Bygdnaa() == For);
+			const auto Tast = [this](const FKey& K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); }; Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker listen før menyen åpnes"), Apent == EPanel::Ingen && !bMeny); Tast(EKeys::Escape); Sjekk(TEXT("Esc en gang til åpner menyen"), bMeny); Tast(EKeys::Escape); return !bMeny; });
+		// hver jobb kan gis fra listen, og listen kommer tilbake etterpå
+		Steg.Add([=, this] { bool bAlle = true; const int32 Id = Bygd.folk[20].id; for (int32 I = 0; I <= UE_ARRAY_COUNT(Yrker); ++I) { TilPortrett(Id); Klikk(); bAlle &= Valgt == Id && Apent == EPanel::Ingen; Midt(Jobbknapper()[I]); Klikk(); bAlle &= !Valgt && Apent == EPanel::Folk && Bygd.Finn(Id)->jobb == Jobbvalg(I); } Sjekk(TEXT("hver jobb kan gis fra panelet"), bAlle);
+			Felt(FOLK); Sjekk(TEXT("People lukker listen igjen"), Apent == EPanel::Ingen); return true; });
+		Steg.Add([=, this] { const bool bA = Felt(LEDIGE); const int32 En = Valgt; Valgt = 0; const bool bB = Felt(LEDIGE); Sjekk(TEXT("Free viser en ny ledig for hvert klikk"), bA && bB && En && Valgt && En != Valgt && Bygd.Finn(En)->jobb == Jobb::Ingen && Bygd.Finn(Valgt)->jobb == Jobb::Ingen); Valgt = 0; Sjekk(TEXT("det røde feltet går til den som sulter"), Felt(NOD) && Valgt == Bygd.folk[1].id); return Stegtid > 0.0; }); Vent(0.9); Ta(TEXT("22f_sulten"));
+		Steg.Add([=, this] { Valgt = 0; for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Gruve) { if (const FVis* V = Vis.Find(F.id)) Kameramal = V->Sted; Sistvist = F.id; break; } return Stegtid > 0.9; }); Steg.Add([this] { Velg(Sistvist, false); return true; }); Vent(0.4); Ta(TEXT("22g_jobbpanel"));
+		// ingen paneler dekker hverandre i de to vanligste størrelsene
+		Steg.Add([=, this] { const FVector2D For = Vindu; const int32 Hvem = Valgt; Valgt = 0; Apent = EPanel::Folk; for (const FVector2D& V : {FVector2D(1280, 720), FVector2D(1920, 1080)}) { Vindu = V; for (const bool bFam : {false, true}) { bFamilier = bFam; TArray<FBoks> A = {{FVector2D(MARG, MARG), Venstre}, {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, TOPP)}, {Vintersted(), FVector2D(VB, VH)}, {Verktoysted(0), FVector2D(3 * KB + 2 * MELLOM, KH)}, Folkeliste().Boks}; for (const FFelt& F : Folkefelt()) A.Add(F.Boks); bool bFritt = true; for (int32 I = 0; I < A.Num(); ++I) for (int32 K = 0; K < I; ++K) bFritt &= !A[I].Treffer(A[K]); Sjekk(*FString::Printf(TEXT("panelene står fritt i %.0f x %.0f, %s"), V.X, V.Y, bFam ? TEXT("familier") : TEXT("jobber")), bFritt); } }
+			Vindu = For; bFamilier = false; Apent = EPanel::Ingen; Valgt = Hvem; Valgt = 0; return true; });
+		// blir listen for høy, rulles den, og alle kan fortsatt nås
+		Steg.Add([=, this] { Bygd.folk[0].kulde = 0; const size_t Antall = Bygd.folk.size(); for (int32 I = 0; I < 160; ++I) { Folk F = Bygd.folk[20]; F.id = 100000 + I; F.partner = 100000 + (I ^ 1); F.barn = false; Bygd.folk.push_back(F); } Apent = EPanel::Folk; bFamilier = true; Rull = 0; TSet<int32> Sett; const double Maks = Folkeliste().Maks; for (;;) { for (const FListerad& Q : Folkeliste().Rader) Sett.Append(Q.Hvem); if (Rull >= Maks) break; Mus = (Folkeliste().Boks.Sted + FVector2D(20, 60)) * Flateskala(); const double Z = Zoommal, Foer = Rull; InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::MouseScrollDown, IE_Pressed, 1.0f)); if (Rull <= Foer || Z != Zoommal) break; } Sjekk(TEXT("en lang liste kan rulles til alle er vist"), Maks > 0 && Sett.Num() == 200); Bygd.folk.resize(Antall); Apent = EPanel::Ingen; bFamilier = false; Rull = 0; return true; });
+		Steg.Add([this] { Bygd.folk.resize(4); Valgt = 0; Fart = 1; Mus = FVector2D(Vindu.X * 0.5, 4); Kameramal = FVector2D(27, 17) * R; return Stegtid > 1.0; });
 		Steg.Add([this] { bMeny = true; return Stegtid > 0.3; }); Ta(TEXT("23_meny"));
 		Steg.Add([=, this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Skjerm(27.5, 14.5), 0.12); return Stegtid > 0.8; }); Ta(TEXT("24_drar_mens_menyen_er_oppe"));
 		Steg.Add([=, this] { Mus = Skjerm(27.5, 14.5); Slipp(); Sjekk(TEXT("menyen stopper at folk får oppgaver"), Finn("Bo")->jobb == Jobb::Ingen); bMeny = false; return true; });
