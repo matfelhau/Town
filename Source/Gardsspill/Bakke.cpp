@@ -39,11 +39,12 @@ bool FBakke::Start(const FString& Mappe)
 const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter, bool bVent)
 {
 	// utsnittet av reglene under biten. Utenfor kartet fortsetter det som ligger ytterst
-	FUtsnitt U; for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X)
+	FUtsnitt U; bool bKjent = false; for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X)
 	{
-		const int32 Rute = FMath::Clamp(By * RUTER - RAND + Y, 0, L.H - 1) * L.B + FMath::Clamp(Bx * RUTER - RAND + X, 0, L.B - 1), I = Y * SIDE + X;
-		U.Vad[I] = L.Vad[Rute] != 0; U.Vann[I] = L.Vann[Rute] != 0 || U.Vad[I]; U.Biom[I] = FMath::Min<uint8>(L.Biom[Rute], VANNART - 1);
+		const uint8 Q = L.Paa(Bx * RUTER - RAND + X, By * RUTER - RAND + Y); const int32 I = Y * SIDE + X; bKjent |= !(Q & FLand::UKJENT);
+		U.Vad[I] = (Q & FLand::VAD) != 0; U.Vann[I] = (Q & (FLand::VANN | FLand::VAD)) != 0; U.Biom[I] = FMath::Min<uint8>(Q & FLand::BIOM, VANNART - 1);
 	}
+	if (!bKjent) return nullptr;
 	// merket sier om landet er det samme som sist, så nytt land og en ny bygd alltid gir ny bakke
 	const uint64 Merke = CityHash64(reinterpret_cast<const char*>(&U), sizeof(U)); const FIntVector Plass(Bx, By, bVinter); TUniquePtr<FBit>* Fant = Biter.Find(Plass);
 	if (Fant && (*Fant)->Merke == Merke) { (*Fant)->Brukt = Bildenr; return &(*Fant)->Pensel; }

@@ -54,6 +54,15 @@ struct FYtelse
 					return true; });
 				if (W.Folk == 30 && U.Klokke == 500) S.Steg.Add([&S, U] { S.Bilde(*FString::Printf(TEXT("ytelse_%.0f_%d"), U.Zoom * 100.0, U.Sno > 0.0)); return true; });
 			}
+			// en lang, jevn tur med kameraet, like fort som med piltastene: fram og tilbake over hele landet
+			if (W.Folk == 30) for (const double Z : {ASkog::UTSIKT, 1.0})
+			{
+				S.Steg.Add([&S, Z] { S.Sno = 0.0; S.Zoommal = Z; S.Kameramal = FVector2D(0.0, S.Hjem().Y); return S.Stegtid > 1.5; });
+				TSharedRef<FTall> Tur = MakeShared<FTall>(); S.Steg.Add([=, &S] {
+					if (!S.Bildetid.IsEmpty()) Tur->Add(S.Bildetid.Last() * 1000.0); const double Vei = S.Stegtid * 1350.0 / Z, Hele = S.Bygd.B * ASkog::R, F = FMath::Fmod(Vei, 2.0 * Hele); S.Kameramal = S.Kamera = FVector2D(F < Hele ? F : 2.0 * Hele - F, S.Hjem().Y); if (S.Stegtid < 20.0) return false;
+					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, kjører kameraet, zoom %.2f: bilde %.1f ms (99%% %.1f, verst %.1f)"), W.Navn, W.Folk, Z, Tur->Snitt(), Tur->Del(0.99), Tur->Del(1.0));
+					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) S.Sjekk(*FString::Printf(TEXT("kameraet går jevnt, zoom %.2f: 99%% under 16.7 ms"), Z), Tur->Del(0.99) < 16.7); return true; });
+			}
 		}
 	}
 

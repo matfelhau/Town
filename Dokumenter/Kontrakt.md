@@ -61,6 +61,11 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Når noen dør:** `person::Avslutt` for den døde, lag graven, `person::Dode` for alle som er igjen, og `Verge` for barna. Bygda legger ned det personen bar, og rydder jobb, partner, seng og planer.
 - `NyInnflytter` her erstatter den i `Familie` når det finnes graver. `NyeOmVaaren` spørres den første vårdagen.
 
+## Folk og jobber på skjermen slik det er laget (L2)
+- **En ny jobb er én linje i `Yrker` i `Tegnehjelp.h`:** jobben i reglene, gruppen, navnet, ikonet og størrelsen på ikonet. Da kommer den i jobbpanelet, i folkelisten og på portrettene. En gruppe uten jobber vises ikke. Selvtesten feiler hvis en jobb i reglene mangler her.
+- Åtte folk eller færre har portretter nederst. Blir de flere, står People, Free og Hungry der, og `Kortrad()` er falsk. Alt dette ligger i `Folkeflate.cpp`.
+- Bare ett panel er åpent om gangen. Legg nye paneler i `EPanel`, og åpne dem med `Apne`. `Portrett(id, midt)` sier hvor ansiktet til en person står nå, for selvtesten.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo

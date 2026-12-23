@@ -9,7 +9,8 @@
 class UTexture2D;
 
 /** Landet slik reglene har det: ett tall per rute, B i bredden. */
-struct FLand { int32 B = 0, H = 0; const uint8 *Vann = nullptr, *Vad = nullptr, *Biom = nullptr; };
+/** Landet slik skjermen leser det. Paa svarer biomet, og så VANN, VAD og UKJENT, også utenfor kartet. */
+struct FLand { static constexpr uint8 BIOM = 15, VANN = 16, VAD = 32, UKJENT = 64; TFunctionRef<uint8(int32, int32)> Paa; };
 
 class FBakke
 {
@@ -18,7 +19,7 @@ public:
 	bool Start(const FString& Mappe);
 	/** Kalles før bitene i et bilde hentes. */
 	void Ny() { ++Bildenr; Laget = 0; }
-	/** Biten med hjørnet i rute Bx * 16, By * 16. bVent: bare hvis det ikke er laget en bit på forhånd i dette bildet alt. */
+	/** Biten med hjørnet i rute Bx * 16, By * 16, eller ingenting når alt er ukjent, for da dekker tåken. bVent: bare hvis det ikke er laget en bit på forhånd i dette bildet alt. */
 	const FSlateBrush* Bit(const FLand& L, int32 Bx, int32 By, bool bVinter, bool bVent = false);
 	/** Middelfargen til et biom, eller til vannet når Art er ARTER - 1. Til oversiktskartet. */
 	FColor Farge(int32 Art, bool bVinter) const { return Middel[bVinter][FMath::Clamp(Art, 0, ARTER - 1)]; }

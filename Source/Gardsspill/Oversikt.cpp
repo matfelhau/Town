@@ -19,13 +19,13 @@ void ASkog::LagKartbilde()
 	const auto Blandet = [](FColor C, FColor D, double V) { return FColor(static_cast<uint8>(C.R + (D.R - C.R) * V), static_cast<uint8>(C.G + (D.G - C.G) * V), static_cast<uint8>(C.B + (D.B - C.B) * V)); };
 	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
 	{
-		const int32 A = FMath::Min(K.Min.X + X * Grov + Grov / 2, K.Max.X - 1), C = FMath::Min(K.Min.Y + Y * Grov + Grov / 2, K.Max.Y - 1), I = C * Bygd.B + A; FColor Q;
-		if (!Bygd.Kjent(A, C)) Q = FColor(0x22, 0x2e, 0x50);
-		else if (Bygd.vann[I]) Q = G.Farge(FBakke::ARTER - 1, bV);
-		else if (Bygd.vad[I]) Q = FColor(0x7f, 0xb4, 0xb8);
+		const int32 A = FMath::Min(K.Min.X + X * Grov + Grov / 2, K.Max.X - 1), C = FMath::Min(K.Min.Y + Y * Grov + Grov / 2, K.Max.Y - 1); const uint8 N = Landet(A, C); FColor Q;
+		if (N & FLand::UKJENT) Q = FColor(0x22, 0x2e, 0x50);
+		else if (N & FLand::VANN) Q = G.Farge(FBakke::ARTER - 1, bV);
+		else if (N & FLand::VAD) Q = FColor(0x7f, 0xb4, 0xb8);
 		else
 		{
-			Q = G.Farge(Bygd.biom[I], bV); const Ting* T = Bygd.Paa(A, C);
+			Q = G.Farge(N & FLand::BIOM, bV); const Ting* T = Bygd.Paa(A, C);
 			if (T) Q = T->slag == Slag::Tre || T->slag == Slag::Spire ? Morkere(Q, bV ? 0.82 : 0.66) : T->slag == Slag::Berg ? Blandet(Q, FColor(0xb4, 0xbc, 0xc8), 0.45) : T->slag == Slag::Aaker ? FColor(0x7a, 0x50, 0x3c) : Q;
 		}
 		F[Y * B + X] = Q; F[Y * B + X].A = 255;

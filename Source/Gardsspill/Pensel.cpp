@@ -83,7 +83,7 @@ FIntRect UPensel::Synlig() const
 
 void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno)
 {
-	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty() || L.B < 1) return;
+	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty()) return;
 	// lyset regnes ut én gang i hvert rutehjørne
 	const int32 Nx = S.Width() + 1, Ny = S.Height() + 1; Lysnett.SetNumUninitialized(Nx * Ny); for (int32 Y = 0; Y < Ny; ++Y) for (int32 X = 0; X < Nx; ++X) Lysnett[Y * Nx + X] = Lys((S.Min.X + X) * R, (S.Min.Y + Y) * R);
 	const auto Ned = [](int32 V) { return FMath::FloorToInt32(static_cast<double>(V) / N); }; const int32 X0 = Ned(S.Min.X), X1 = Ned(S.Max.X - 1), Y0 = Ned(S.Min.Y), Y1 = Ned(S.Max.Y - 1); Biter.Ny();
