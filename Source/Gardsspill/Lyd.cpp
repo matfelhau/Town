@@ -100,7 +100,7 @@ void ULyd::Fyll()
 	for (int32 Igjen = Klart - Bakgrunnbolge->GetAvailableAudioByteCount() / static_cast<int32>(2 * sizeof(int16)); Igjen > 0; Igjen -= Bit)
 	{
 		Bakgrunn->Bilde.Fyll(Lyden, Bit);
-		for (int32 N = 0; N < Bit * 2; ++N) Prover[N] = static_cast<int16>(FMath::Clamp(Lyden[N], -1.0f, 1.0f) * 32000.0f);
+		for (int32 N = 0; N < Bit * 2; ++N) Prover[N] = static_cast<int16>(FMath::Clamp(Lyden[N], -1.0f, 1.0f) * 32000.0f * Volum);
 		Bakgrunnbolge->QueueAudio(reinterpret_cast<const uint8*>(Prover), sizeof(Prover));
 	}
 }
@@ -131,8 +131,8 @@ void ULyd::Spill(ELyd Lyd, float Styrke)
 	if (bOfte) Styrke *= 1.0f - 0.07f * Opptatt;
 
 	TArray<int16> Prover = Ferdige[Nr][Utgave];
-	const float Volum = FMath::Min(Styrke, 1.5f);
-	for (int16& P : Prover) P = static_cast<int16>(FMath::Clamp(P * Volum, -32767.0f, 32767.0f));
+	const float Ganger = FMath::Min(Styrke, 1.5f) * Volum;
+	for (int16& P : Prover) P = static_cast<int16>(FMath::Clamp(P * Ganger, -32767.0f, 32767.0f));
 	if (!Stemmer[Valgt]->IsPlaying()) Stemmer[Valgt]->Play();
 	Bolger[Valgt]->QueueAudio(reinterpret_cast<const uint8*>(Prover.GetData()), Prover.Num() * static_cast<int32>(sizeof(int16)));
 	Ledig[Valgt] = Naa + static_cast<double>(Prover.Num()) / klang::TAKT + 0.05;

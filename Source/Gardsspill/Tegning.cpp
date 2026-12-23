@@ -345,7 +345,11 @@ void ASkog::TegnFlate()
 		}
 		P->Tekst(TEXT("Or click a tree, a rock, a field..."), H + FVector2D(PB * 0.5, PH - 17.0), Svak, 1.0, 0.5);
 	}
-	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 168), Farge(Morkt), 5.0); P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const TCHAR* K[] = {TEXT("Continue"), TEXT("New forest"), TEXT("Save and quit")}; for (int32 I = 0; I < 3; ++I) { const bool bO = KnappUnder(Mus) == 10 + I; P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), FLinearColor::White, 1.0, 0.5); } }
+	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 208), Farge(Morkt), 5.0); P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? This town is lost") : TEXT("New forest"), TEXT("Save and quit")}; for (int32 I = 0; I < 3; ++I) { const bool bO = KnappUnder(Mus) == 10 + I; P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), FLinearColor::White, 1.0, 0.5); }
+		// lydstyrken: ti streker å klikke på, og en knapp som slår lyden av
+		const int32 O = KnappUnder(Mus), Na = FMath::RoundToInt(Lyd->Volum * 10.0f); const double M = B * 0.5; P->Tekst(TEXT("Sound"), FVector2D(M - 80, 346), Farge(Krem));
+		for (int32 I = 0; I < 10; ++I) { const double H = 5.0 + I; P->Flate(FVector2D(M - 39 + I * 8, 358 - H), FVector2D(6, H), I < Na && !Lyd->bStille ? Farge(Gull) : O >= 20 && I <= O - 20 ? Farge(0x8f9cc4) : Farge(0x3a4a78)); }
+		P->Panel(FVector2D(M + 46, 341), FVector2D(34, 20), O == 13 ? Farge(0x3a4f86) : Farge(Panelfarge), 2.0); P->Tekst(Lyd->bStille ? TEXT("Off") : TEXT("On"), FVector2D(M + 63, 346), Lyd->bStille ? Farge(0xff8a7c) : FLinearColor::White, 1.0, 0.5); }
 }
 
 void ASkog::TegnStart()
