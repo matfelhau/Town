@@ -8,6 +8,7 @@
 namespace gard::person
 {
 static_assert(KRANGEL_BUNN > FARE_TALL && KRANGEL_BUNN <= -NAER, "krangler kan gi fiender, men aldri fare");
+static_assert(NATT + TIME <= DOGN, "den som er sein, må rekke å legge seg");
 static_assert(FARE_DAGER >= HAT_DAGER + 2 && HAT_DAGER >= 2, "spilleren skal ha tid til å gripe inn");
 static_assert(HVILE > tall::AARSDAGER, "ingen skal glemme jorda om vinteren");
 
@@ -32,35 +33,35 @@ static const int PASSER[AKSER][FAG] = {
 };
 
 // ------------------------------------------------ hvem noen er
-struct Fast { const char* figur; int trekk[AKSER]; Fag liker, ogsaa, misliker, kan; int ferdighet; };
+struct Fast { const char* figur; int trekk[AKSER]; Fag liker, ogsaa, misliker, kan; int ferdighet; Saer saer; int rytme; };
 static const std::vector<Fast>& Faste()
 {
 	// flid, mot, selskap, ute, lære, kropp. De fire første kan det samme som før
 	static const std::vector<Fast> V = {
-		{"ida", {1, 0, 0, 0, 0, 1}, Fag::Bygg, Fag::Baer, Fag::Fiske, Fag::Bygg, 3000},
-		{"ada", {0, 0, -1, 1, -1, 0}, Fag::Fiske, Fag::Ingen, Fag::Baer, Fag::Fiske, 6000},
-		{"rosa", {0, 0, 1, -1, 0, 0}, Fag::Dyrk, Fag::Kokk, Fag::Gruve, Fag::Dyrk, 2500},
-		{"edda", {-1, 0, 0, -1, -1, 0}, Fag::Dyrk, Fag::Kokk, Fag::Hogg, Fag::Dyrk, 3000},
-		{"liv", {0, -1, -1, 1, 0, 0}, Fag::Dyrk, Fag::Sank, Fag::Gruve, Fag::Dyrk, 2000},
-		{"una", {-1, 0, 1, 0, 0, -1}, Fag::Baer, Fag::Gjet, Fag::Fiske, Fag::Baer, 2500},
-		{"mira", {1, 1, 0, 0, 1, 0}, Fag::Gruve, Fag::Smi, Fag::Dyrk, Fag::Gruve, 3000},
-		{"freya", {0, 1, 1, 0, 0, 1}, Fag::Hogg, Fag::Vakt, Fag::Dyrk, Fag::Hogg, 2500},
-		{"noor", {0, 0, -1, 0, 1, 0}, Fag::Fiske, Fag::Utforsk, Fag::Hogg, Fag::Fiske, 2000},
-		{"signe", {0, 0, -1, 1, 0, -1}, Fag::Fiske, Fag::Jakt, Fag::Bygg, Fag::Fiske, 2500},
-		{"yara", {0, -1, 0, 1, 0, 0}, Fag::Dyrk, Fag::Sank, Fag::Gruve, Fag::Dyrk, 3000},
-		{"astrid", {1, -1, 0, -1, 0, 0}, Fag::Bygg, Fag::Kokk, Fag::Fiske, Fag::Bygg, 2500},
-		{"bo", {0, 0, 1, 1, 0, 1}, Fag::Hogg, Fag::Skogvokt, Fag::Gruve, Fag::Hogg, 6000},
-		{"ned", {0, -1, 0, 0, 1, 0}, Fag::Dyrk, Fag::Gjet, Fag::Gruve, Fag::Dyrk, 5000},
-		{"tor", {0, 0, -1, 0, -1, 1}, Fag::Bygg, Fag::Smi, Fag::Dyrk, Fag::Bygg, 3000},
-		{"finn", {1, 0, 1, 0, 0, 0}, Fag::Dyrk, Fag::Gjet, Fag::Fiske, Fag::Dyrk, 3000},
-		{"sam", {0, 0, 1, 0, 0, -1}, Fag::Baer, Fag::Utforsk, Fag::Dyrk, Fag::Baer, 2500},
-		{"jo", {0, -1, 0, 0, -1, 0}, Fag::Bygg, Fag::Smi, Fag::Hogg, Fag::Bygg, 3000},
-		{"leo", {0, 1, 0, 0, 0, -1}, Fag::Gruve, Fag::Jakt, Fag::Fiske, Fag::Gruve, 2000},
-		{"erik", {0, 1, 0, 1, 0, 1}, Fag::Gruve, Fag::Jakt, Fag::Bygg, Fag::Gruve, 2500},
-		{"kai", {-1, 0, -1, 0, 0, 0}, Fag::Fiske, Fag::Skogvokt, Fag::Baer, Fag::Fiske, 2500},
-		{"omar", {0, -1, 1, -1, 0, 0}, Fag::Baer, Fag::Kokk, Fag::Hogg, Fag::Baer, 2000},
-		{"nils", {-1, 0, 1, 1, 0, 0}, Fag::Hogg, Fag::Gjet, Fag::Bygg, Fag::Hogg, 2000},
-		{"mateo", {0, 0, 0, -1, 1, 0}, Fag::Bygg, Fag::Smi, Fag::Gruve, Fag::Bygg, 2000}};
+		{"ida", {1, 0, 0, 0, 0, 1}, Fag::Bygg, Fag::Baer, Fag::Fiske, Fag::Bygg, 3000, Saer::Ingen, 1},
+		{"ada", {0, 0, -1, 1, -1, 0}, Fag::Fiske, Fag::Ingen, Fag::Baer, Fag::Fiske, 6000, Saer::Ingen, 1},
+		{"rosa", {0, 0, 1, -1, 0, 0}, Fag::Dyrk, Fag::Kokk, Fag::Gruve, Fag::Dyrk, 2500, Saer::Gavmild, 1},
+		{"edda", {-1, 0, 0, -1, -1, 0}, Fag::Dyrk, Fag::Kokk, Fag::Hogg, Fag::Dyrk, 3000, Saer::Ryddig, 1},
+		{"liv", {0, -1, -1, 1, 0, 0}, Fag::Dyrk, Fag::Sank, Fag::Gruve, Fag::Dyrk, 2000, Saer::StilleHelt, -1},
+		{"una", {-1, 0, 1, 0, 0, -1}, Fag::Baer, Fag::Gjet, Fag::Fiske, Fag::Baer, 2500, Saer::Ingen, -1},
+		{"mira", {1, 1, 0, 0, 1, 0}, Fag::Gruve, Fag::Smi, Fag::Dyrk, Fag::Gruve, 3000, Saer::Rotete, -1},
+		{"freya", {0, 1, 1, 0, 0, 1}, Fag::Hogg, Fag::Vakt, Fag::Dyrk, Fag::Hogg, 2500, Saer::Sein, 1},
+		{"noor", {0, 0, -1, 0, 1, 0}, Fag::Fiske, Fag::Utforsk, Fag::Hogg, Fag::Fiske, 2000, Saer::Ingen, -1},
+		{"signe", {0, 0, -1, 1, 0, -1}, Fag::Fiske, Fag::Jakt, Fag::Bygg, Fag::Fiske, 2500, Saer::StilleHelt, 1},
+		{"yara", {0, -1, 0, 1, 0, 0}, Fag::Dyrk, Fag::Sank, Fag::Gruve, Fag::Dyrk, 3000, Saer::Gavmild, 1},
+		{"astrid", {1, -1, 0, -1, 0, 0}, Fag::Bygg, Fag::Kokk, Fag::Fiske, Fag::Bygg, 2500, Saer::Ryddig, 1},
+		{"bo", {0, 0, 1, 1, 0, 1}, Fag::Hogg, Fag::Skogvokt, Fag::Gruve, Fag::Hogg, 6000, Saer::Gavmild, 1},
+		{"ned", {0, -1, 0, 0, 1, 0}, Fag::Dyrk, Fag::Gjet, Fag::Gruve, Fag::Dyrk, 5000, Saer::Morkredd, 1},
+		{"tor", {0, 0, -1, 0, -1, 1}, Fag::Bygg, Fag::Smi, Fag::Dyrk, Fag::Bygg, 3000, Saer::StilleHelt, 1},
+		{"finn", {1, 0, 1, 0, 0, 0}, Fag::Dyrk, Fag::Gjet, Fag::Fiske, Fag::Dyrk, 3000, Saer::Ingen, 1},
+		{"sam", {0, 0, 1, 0, 0, -1}, Fag::Baer, Fag::Utforsk, Fag::Dyrk, Fag::Baer, 2500, Saer::Rotete, -1},
+		{"jo", {0, -1, 0, 0, -1, 0}, Fag::Bygg, Fag::Smi, Fag::Hogg, Fag::Bygg, 3000, Saer::Rotete, 1},
+		{"leo", {0, 1, 0, 0, 0, -1}, Fag::Gruve, Fag::Jakt, Fag::Fiske, Fag::Gruve, 2000, Saer::Ingen, -1},
+		{"erik", {0, 1, 0, 1, 0, 1}, Fag::Gruve, Fag::Jakt, Fag::Bygg, Fag::Gruve, 2500, Saer::Ingen, -1},
+		{"kai", {-1, 0, -1, 0, 0, 0}, Fag::Fiske, Fag::Skogvokt, Fag::Baer, Fag::Fiske, 2500, Saer::Sein, -1},
+		{"omar", {0, -1, 1, -1, 0, 0}, Fag::Baer, Fag::Kokk, Fag::Hogg, Fag::Baer, 2000, Saer::Gavmild, -1},
+		{"nils", {-1, 0, 1, 1, 0, 0}, Fag::Hogg, Fag::Gjet, Fag::Bygg, Fag::Hogg, 2000, Saer::Morkredd, -1},
+		{"mateo", {0, 0, 0, -1, 1, 0}, Fag::Bygg, Fag::Smi, Fag::Gruve, Fag::Bygg, 2000, Saer::Sein, -1}};
 	return V;
 }
 
@@ -82,15 +83,22 @@ static void Smak(Person& p, Terning& t)
 	poeng[p.misliker] = -(1 << 20); p.liker[1] = best(FAG, 1);
 }
 
+// Halvparten er flinke til noe de aldri har prøvd
+static void Skjult(Person& p, Terning& t)
+{
+	if (t.Kast(2)) return;
+	int n = 0; for (int f = 1; f < FAG_NAA; ++f) if (f != p.liker[0] && t.Kast(++n) == 0) p.talent = f;
+}
+
 Person FraFigur(const std::string& figur, const std::string& navn)
 {
 	Person p; p.saer = Tall(navn);
 	for (const Fast& f : Faste()) if (figur == f.figur)
 	{
-		std::copy(f.trekk, f.trekk + AKSER, p.trekk); p.liker[0] = int(f.liker); p.liker[1] = int(f.ogsaa); p.misliker = int(f.misliker); LaerAlt(p, f.kan, f.ferdighet); return p;
+		std::copy(f.trekk, f.trekk + AKSER, p.trekk); p.liker[0] = int(f.liker); p.liker[1] = int(f.ogsaa); p.misliker = int(f.misliker); LaerAlt(p, f.kan, f.ferdighet); p.saertrekk = f.saer; p.rytme = f.rytme; Terning t{Tall(figur)}; Skjult(p, t); return p;
 	}
 	Terning t{p.saer}; const int n = TREKK_MIN + t.Kast(TREKK_MAKS - TREKK_MIN + 1); for (int i = 0; i < n; ++i) EgetTrekk(p, t);
-	Smak(p, t); return p;
+	Smak(p, t); p.rytme = t.Kast(2) ? 1 : -1; if (t.Kast(2)) p.saertrekk = Saer(1 + t.Kast(int(Saer::Antall) - 1)); Skjult(p, t); return p;
 }
 
 Person NyttBarn(const Person& a, const Person& b, const std::string& navn, uint32_t slump)
@@ -106,6 +114,9 @@ Person NyttBarn(const Person& a, const Person& b, const std::string& navn, uint3
 	// samme arv som evnene hadde: mellom foreldrene, og halvparten av øvelsen
 	std::vector<int> x, y; for (int f = 0; f < FAG; ++f) { x.push_back(100 + a.ferdighet[f] / 100); y.push_back(100 + b.ferdighet[f] / 100); }
 	const std::vector<int> e = familie::ArvEvner(x, y, uint32_t(t.Kast(1 << 30))); for (int f = 1; f < FAG; ++f) LaerAlt(p, Fag(f), FraEvne(e[size_t(f)]));
+	p.rytme = t.Kast(100) < 80 ? (t.Kast(2) ? a : b).rytme : t.Kast(2) ? 1 : -1;
+	const int k = t.Kast(100); p.saertrekk = k < 45 ? (t.Kast(2) ? a : b).saertrekk : k < 70 ? Saer(1 + t.Kast(int(Saer::Antall) - 1)) : Saer::Ingen;
+	Skjult(p, t); if (const int arvet = (t.Kast(2) ? a : b).talent; arvet && arvet != p.liker[0] && t.Kast(3) == 0) p.talent = arvet;
 	return p;
 }
 
@@ -115,38 +126,66 @@ void SettEvner(Person& p, const std::vector<int>& evne) { for (int f = 1; f < FA
 // ------------------------------------------------ arbeid
 static int Smaker(const Person& p, Fag f) { return f == Fag::Ingen ? 0 : p.liker[0] == int(f) || p.liker[1] == int(f) ? 1 : p.misliker == int(f) ? -1 : 0; }
 
-int Fart(const Person& p, Fag f, const Sted& s, int humor)
+static int FartMed(const Person& p, Fag f, const Sted& s, int humor, bool skjult)
 {
 	int pst = Smaker(p, f) * LIKER_FART + (std::clamp(humor, 0, 100) - 50) * HUMOR_FART / 50;
 	for (int a = 0; a < AKSER; ++a) pst += p.trekk[a] * PASSER[a][int(f)];
-	pst += T(p, Akse::Selskap) * (s.folk <= 0 ? -5 : s.folk >= 2 ? 5 : 0);     // noen vil ha folk rundt seg, andre ha fred
+	if (s.folk > 0) pst -= T(p, Akse::Selskap) * 4;                           // den pratsomme prater når det er noen der, og den stille lar seg ikke forstyrre
+	pst += p.rytme * (s.klokke < 35 ? RYTME_FART : s.klokke > 100 ? -VAAKEN_FART : s.klokke > 65 ? -RYTME_FART : 0);
+	if (p.saertrekk == Saer::StilleHelt) pst += p.overset ? -8 : 4;
+	if (p.talent == int(f) && f != Fag::Ingen && (skjult || p.talentKjent)) pst += TALENT_FART;
 	pst += T(p, Akse::Ute) * (s.langtUnna ? 5 : 0);
 	if (T(p, Akse::Laere) < 0 && p.ferdighet[int(f)] >= 4000) pst += 4;       // den stødige er jevn når arbeidet er lært
 	pst += 3 * (std::min(s.venner, 2) - std::min(s.uvenner, 2));
 	return (100 + p.ferdighet[int(f)] / 100) * (100 + std::clamp(pst, FART_MIN, FART_MAKS)) / 100;
 }
 
-int Egnet(const Person& p, Fag f) { return Fart(p, f, Sted(), 50); }
-int Gangfart(const Person& p, Fag f) { return 100 + (T(p, Akse::Kropp) < 0 ? 12 : 0) + (f == Fag::Baer ? p.ferdighet[int(f)] * 15 / TAK + Smaker(p, f) * 3 : 0); }
+int Fart(const Person& p, Fag f, const Sted& s, int humor) { return FartMed(p, f, s, humor, true); }
+int Egnet(const Person& p, Fag f) { return FartMed(p, f, Sted(), 50, false); }
+int Gangfart(const Person& p, Fag f) { return 100 + (T(p, Akse::Kropp) < 0 ? 12 : 0) + (f == Fag::Baer ? p.ferdighet[int(f)] * 15 / TAK + Smaker(p, f) * 3 + (p.saertrekk == Saer::Rotete ? 6 : p.saertrekk == Saer::Ryddig ? -3 : 0) : 0); }
 int Baerer(const Person& p, int plass) { return T(p, Akse::Kropp) > 0 ? std::max(plass, BAERER_STERK) : plass; }
-int Matlyst(const Person& p) { return 100 + 6 * T(p, Akse::Flid) + (T(p, Akse::Kropp) > 0 ? 6 : 0); }
+int Matlyst(const Person& p) { return 100 + 6 * T(p, Akse::Flid) + (T(p, Akse::Kropp) > 0 ? 6 : 0) - (p.sultetBarn >= SULTET_BARN ? SPARER : 0); }
 int Rekkevidde(const Person& p) { return 100 + 20 * T(p, Akse::Mot) + 10 * T(p, Akse::Ute); }
 int Pratelyst(const Person& p) { return 100 + 50 * T(p, Akse::Selskap); }
 
 int Laerefart(const Person& p, Fag f)
 {
 	const int s = Smaker(p, f), l = T(p, Akse::Laere);
-	return (100 + s * 20) * (l > 0 ? 140 : l < 0 ? 85 : 100) / 100;
+	return (100 + s * 20) * (l > 0 ? 140 : l < 0 ? 85 : 100) / 100 * (p.talent == int(f) && f != Fag::Ingen ? 3 : 2) / 2;
 }
 
-bool Ov(Person& p, Fag f, int dag)
+Nytt Ov(Person& p, Fag f, int dag)
 {
-	if (f <= Fag::Ingen || f >= Fag::Antall) return false;
+	if (f <= Fag::Ingen || f >= Fag::Antall) return Nytt::Ingen;
 	int &n = p.ferdighet[int(f)], &t = p.topp[int(f)]; const bool var = t >= MESTER; p.hvile[int(f)] = 0;
 	// det man har kunnet før, kommer dobbelt så fort tilbake
 	n = std::min(TAK, n + std::max(1, OVELSE * (TAK * 5 / 4 - n) / (TAK * 5 / 4) * Laerefart(p, f) * (n < t ? 2 : 1) / 100)); t = std::max(t, n);
-	if (var || t < MESTER) return false;
-	Husk(p, Minne::Mester, dag, "", int(f)); return true;
+	if (!var && t >= MESTER) { Husk(p, Minne::Mester, dag, "", int(f)); return Nytt::Mester; }
+	if (p.talent != int(f) || p.talentKjent || t < TALENT_VISES) return Nytt::Ingen;
+	p.talentKjent = true; Husk(p, Minne::Talent, dag, "", int(f)); return Nytt::Talent;
+}
+
+// ------------------------------------------------ vaner
+Tid Arbeidstid(const Person& p) { const int n = p.saertrekk == Saer::Sein ? TIME : 0; return {n, NATT + n}; }
+bool Tor(const Person& p, const Sted& s) { return p.saertrekk != Saer::Morkredd || !s.ute || s.klokke < 100 || s.venner > 0; }
+bool Sovner(const Person& p, const Sted& s, uint32_t slump) { return p.rytme > 0 && s.klokke > 100 && Terning{slump}.Kast(100) < (s.folk > 0 ? 15 : 35); }
+bool PaaPlass(const Person& p, uint32_t slump) { return p.saertrekk != Saer::Rotete || Terning{slump}.Kast(100) >= 30; }
+bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre) { return (p.saertrekk == Saer::Gavmild || p.deler) && mett >= tall::SULT_SPISER && mettAndre < tall::SULT_SVAK && til > Forhold::Uvenn; }
+
+void Delte(Person& giver, int idG, const std::string& navnG, Person& faar, int idF, const std::string& navnF, int dag)
+{
+	if (idG == idF) return;
+	Endre(faar, idG, navnG, 20, Aarsak::Hjelp, dag); Endre(giver, idF, navnF, 6, Aarsak::Hjelp, dag); Takk(giver, dag);
+}
+bool SaaDeling(Person& venn, int idGiver) { if (venn.deler || venn.saertrekk == Saer::Gavmild || Til(venn, idGiver) < Forhold::Venn) return false; venn.deler = true; return true; }
+void Takk(Person& p, int dag) { p.takk = dag; p.overset = false; }
+
+bool StorHendelse(Person& p, int dag, uint32_t slump)
+{
+	int& flid = p.trekk[int(Akse::Flid)]; if (flid >= 0 || p.motlosFra) return false;
+	const int k = Terning{slump}.Kast(100); if (k >= 50) return false;
+	if (k < 35) flid = 1; else p.motlosFra = std::max(1, dag);
+	Husk(p, Minne::Vendte, dag, "", k < 35 ? 1 : -1); return true;
 }
 
 void NyDag(Person& p, int dag)
@@ -157,6 +196,8 @@ void NyDag(Person& p, int dag)
 		if (++p.hvile[f] <= HVILE) continue;
 		p.hvile[f] = HVILE + 1; const int bunn = p.topp[f] * HUSKER / 100; if (l >= 0 && p.ferdighet[f] > bunn) p.ferdighet[f] = std::max(bunn, p.ferdighet[f] - GLEMMER * (l > 0 ? 2 : 1)); // den stødige glemmer ingenting
 	}
+	if (!p.takk) p.takk = dag;
+	p.overset = p.saertrekk == Saer::StilleHelt && dag - p.takk > TAKK_DAGER;
 	for (auto& [id, k] : p.kjente)
 	{
 		k.hat = k.nivaa == Forhold::Fiende ? k.hat + 1 : std::max(0, k.hat - 2);
@@ -178,11 +219,15 @@ std::vector<Grunn> Grunner(const Person& p, const Tilstand& t)
 	if (const int v = Venner(p)) legg(std::min(v, 2) * (sosial > 0 ? 6 : 4), v > 1 ? "Has good friends" : "Has a good friend"); else if (sosial > 0) legg(-6, "Longs for a friend");
 	if (const int u = Uvenner(p)) legg(-4 * std::min(u, 2), u > 1 ? "Has rivals here" : "Has a rival here");
 	for (const auto& [id, k] : p.kjente) if (k.nivaa == Forhold::Fiende && k.hat >= HAT_DAGER) { legg(-12, "Consumed by hatred"); break; }
+	if (p.overset) legg(-8, "Feels unnoticed");
+	if (p.motlosFra && t.dag - p.motlosFra < MOTLOS) legg(-8, "Has lost heart");
 	if (t.fag == Fag::Ingen) legg(flid * -6, flid > 0 ? "Nothing useful to do" : "Enjoys the free time");
 	else
 	{
 		const int s = Smaker(p, t.fag); legg(s * 10, s > 0 ? "Likes the work" : "Dislikes the work");
 		if (p.ferdighet[int(t.fag)] >= MESTER) legg(5, "Proud of the craft");
+		if (t.pratsomme > 0) legg(4, "Good company at work");
+		if (sosial > 0 && !t.kolleger) legg(-4, "Lonely at work");
 	}
 	if (const int igjen = SORG - (t.dag - p.tapDag); p.tap > 0 && igjen > 0) legg(-((p.tap * std::min(igjen, SORG) + SORG - 1) / SORG), (p.tapDod ? "Mourns " : "Misses ") + p.tapNavn);
 	std::stable_sort(g.begin(), g.end(), [](const Grunn& a, const Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); });
@@ -253,7 +298,9 @@ bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, i
 		const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall, igjen = maal - naa;
 		const int n = igjen > 0 ? std::min(igjen, 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
 	};
-	en(a, idB, navnB); en(b, idA, navnA); return false;
+	en(a, idB, navnB); en(b, idA, navnA); if (Til(b, idA) >= Forhold::Venn) Takk(a, dag);
+	if (Til(a, idB) >= Forhold::Venn) Takk(b, dag);
+	return false;
 }
 
 bool KanForelske(const Person& a, int idA, const Person& b, int idB, int dag) { return idA != idB && Til(a, idB) >= Forhold::Venn && Til(b, idA) >= Forhold::Venn && !Sorger(a, dag) && !Sorger(b, dag); }
@@ -274,7 +321,7 @@ Livsfase Fase(const Person& p, int alder) { return alder < familie::VOKSEN_ALDER
 
 void NyHelse(Person& p, const Tilstand& t, int alder)
 {
-	const Livsfase f = Fase(p, alder); int n = 0;
+	const Livsfase f = Fase(p, alder); int n = 0; if (f == Livsfase::Barn && t.mett < tall::SULT_SVAK) ++p.sultetBarn; // harde år setter spor
 	if (t.mett < tall::SULT_SVAK) n -= 12; else if (t.mett < tall::SULT_SPISER) n -= 3;
 	if (t.kald) n -= T(p, Akse::Ute) > 0 ? 7 : 10;
 	if (!n) n = t.seng ? 10 : 6; else if (f >= Livsfase::Gammel) n = n * 5 / 4;
@@ -287,8 +334,8 @@ int Kraft(const Person& p, int alder) { return std::max(50, (p.helse >= FRISK ? 
 // ------------------------------------------------ livshistorie
 void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
 {
-	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom
-	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
+	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom Talent Vendte
+	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9, 5, 5}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
 	Minne m; m.slag = slag; m.dag = dag; m.tall = tall; m.navn = navn; p.historie.push_back(m);
 	if (int(p.historie.size()) > MINNER) p.historie.erase(std::min_element(p.historie.begin(), p.historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
 }
@@ -325,12 +372,27 @@ const char* Trekkhjelp(Akse a, int side)
 	static const char* const N[AKSER][2] = {
 		{"Works a little slower, but eats less and takes troubles lightly", "Works faster, but eats more and hates being idle"},
 		{"Good with crops and crafts, slower in the mine", "Good in the mine and on the hunt, slower with crops"},
-		{"Works best alone", "Works best with others around and makes friends easily"},
+		{"Is not distracted by others, but keeps to themselves", "Cheers up the others and makes friends easily, but works less in company"},
 		{"Good at building and cooking, and loves having a home", "Good in the woods and by the water, and bears the cold better"},
 		{"Learns slower, but never forgets", "Learns fast, but forgets fast too"},
 		{"Walks faster, and good at fishing and foraging", "Carries more, and good at heavy work, but eats more"}};
 	return a < Akse::Flid || a >= Akse::Antall || !side ? "" : N[int(a)][side > 0];
 }
+
+const char* Saernavn(Saer s)
+{
+	static const char* const N[] = {"", "Afraid of the dark", "Tidy", "Messy", "Quiet hero", "Generous", "Always late"}; static_assert(sizeof N / sizeof *N == size_t(Saer::Antall));
+	return s < Saer::Ingen || s >= Saer::Antall ? "" : N[int(s)];
+}
+
+const char* Saerhjelp(Saer s)
+{
+	static const char* const N[] = {"", "Will not work outside after sunset without a friend", "Always puts goods in their place, but takes a little longer", "Hauls faster, but sometimes drops goods at the door", "Works hard without a word, but gives up if nobody says thanks", "Gives food to those who are starving", "Starts an hour late and stays an hour longer"}; static_assert(sizeof N / sizeof *N == size_t(Saer::Antall));
+	return s < Saer::Ingen || s >= Saer::Antall ? "" : N[int(s)];
+}
+
+const char* Rytmenavn(int r) { return r > 0 ? "Early bird" : r < 0 ? "Night owl" : ""; }
+const char* Rytmehjelp(int r) { return r > 0 ? "Works best in the morning, and may doze off on night watch" : r < 0 ? "Works best late in the day, and stays awake at night" : ""; }
 
 const char* Fagnavn(Fag f)
 {
@@ -374,6 +436,8 @@ std::string Tekst(const Minne& m)
 	case Minne::Dode: return "Lost " + m.navn + Dodstekst(m.tall);
 	case Minne::Dod: return m.tall == int(Dodsfall::Alder) ? "Died of old age" : "Died" + Dodstekst(m.tall);
 	case Minne::Drepte: return "Took the life of " + m.navn;
+	case Minne::Talent: return std::string("Discovered a gift for ") + Fagnavn(Fag(m.tall));
+	case Minne::Vendte: return m.tall > 0 ? "Turned over a new leaf" : "Lost heart";
 	case Minne::Meglet: return "Made peace between others";
 	case Minne::Dom: return m.tall == 0 ? "Was forgiven by the village" : m.tall == 1 ? "Had to make amends for " + m.navn : "Was sent away";
 	case Minne::Vinter: return "Got through the first winter";
@@ -389,6 +453,7 @@ void Skriv(std::ostream& o, const Person& p)
 	const auto ord = [](const std::string& s) { return s.empty() ? std::string("-") : s; };
 	o << AKSER << ' '; for (int t : p.trekk) o << t << ' ';
 	o << p.liker[0] << ' ' << p.liker[1] << ' ' << p.misliker << ' ' << FAG << ' '; for (int f = 0; f < FAG; ++f) o << p.ferdighet[f] << ' ' << p.topp[f] << ' ' << p.hvile[f] << ' ';
+	o << int(p.saertrekk) << ' ' << p.rytme << ' ' << p.talent << ' ' << p.talentKjent << ' ' << p.takk << ' ' << p.overset << ' ' << p.sultetBarn << ' ' << p.deler << ' ' << p.motlosFra << ' ';
 	o << p.saer << ' ' << p.helse << ' ' << p.tap << ' ' << p.tapDag << ' ' << p.tapDod << ' ' << ord(p.tapNavn) << ' ' << p.vintre << ' ';
 	o << p.kjente.size() << ' '; for (const auto& [id, k] : p.kjente) o << id << ' ' << k.tall << ' ' << int(k.nivaa) << ' ' << ord(k.navn) << ' ' << int(k.aarsak) << ' ' << k.vekt << ' ' << k.sist << ' ' << k.hat << ' ' << k.venn << ' ';
 	o << p.historie.size() << ' '; for (const Minne& m : p.historie) o << int(m.slag) << ' ' << m.dag << ' ' << m.tall << ' ' << ord(m.navn) << ' ';
@@ -401,6 +466,8 @@ bool Les(std::istream& i, Person& ut)
 	for (int a = 0; a < n; ++a) { i >> p.trekk[a]; if (!i || std::abs(p.trekk[a]) > 1) return false; }
 	i >> p.liker[0] >> p.liker[1] >> p.misliker >> n; if (!i || !fag(p.liker[0]) || !fag(p.liker[1]) || !fag(p.misliker) || n < 1 || n > FAG) return false;
 	for (int f = 0; f < n; ++f) { i >> p.ferdighet[f] >> p.topp[f] >> p.hvile[f]; if (!i || p.ferdighet[f] < 0 || p.topp[f] > TAK || p.ferdighet[f] > p.topp[f] || p.hvile[f] < 0) return false; }
+	i >> n >> p.rytme >> p.talent >> p.talentKjent >> p.takk >> p.overset >> p.sultetBarn >> p.deler >> p.motlosFra; if (!i || n < 0 || n >= int(Saer::Antall) || std::abs(p.rytme) != 1 || !fag(p.talent)) return false;
+	p.saertrekk = Saer(n);
 	i >> p.saer >> p.helse >> p.tap >> p.tapDag >> p.tapDod; ord(p.tapNavn); i >> p.vintre >> n; if (!i || p.helse < 0 || p.helse > 100 || p.tap < 0 || n < 0 || n > 10000) return false;
 	while (n--)
 	{
@@ -408,7 +475,7 @@ bool Les(std::istream& i, Person& ut)
 		k.nivaa = Forhold(v); k.aarsak = Aarsak(a); p.kjente[id] = k;
 	}
 	i >> n; if (!i || n < 0 || n > MINNER) return false;
-	while (n--) { Minne m; int s = 0; i >> s >> m.dag >> m.tall; ord(m.navn); if (!i || s < 0 || s >= Minne::Antall || (s == Minne::Mester && !fag(m.tall))) return false; m.slag = Minne::Slag(s); p.historie.push_back(m); }
+	while (n--) { Minne m; int s = 0; i >> s >> m.dag >> m.tall; ord(m.navn); if (!i || s < 0 || s >= Minne::Antall || ((s == Minne::Mester || s == Minne::Talent) && !fag(m.tall))) return false; m.slag = Minne::Slag(s); p.historie.push_back(m); }
 	ut = std::move(p); return true;
 }
 }
