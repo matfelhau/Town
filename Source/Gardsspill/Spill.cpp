@@ -224,7 +224,7 @@ void ASkog::Oppdater(double Dt)
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
-	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny);
+	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 
 float ASkog::Trekrone(int32 X, int32 Y) const
