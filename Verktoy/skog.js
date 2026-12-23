@@ -1,7 +1,7 @@
 // Tegner alt i spillet på ett ark: Content/Bilder/ark.png med ark.txt (navn x y b h fotx foty), og bakken i bakke.png. Kjør: node Verktoy/skog.js
 'use strict';
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
-const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, FOLK, tilfeldig, UTT } = require('./kunst.js'), { NYE } = require('./innbyggere.js'), { VEKST, siv } = require('./ting.js');
+const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, FOLK, tilfeldig, UTT } = require('./kunst.js'), { NYE } = require('./innbyggere.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -77,6 +77,8 @@ for (const [n, f] of Object.entries(FOLKENE)) {
 const redskap = { oks: u => { form(u, S([[4, 34, 1.6], [16, 8, 1.6]]), F.tre, { rund: 2 }); form(u, K([[12, 3], [19, 5], [28, 1], [29, 10], [26, 18], [17, 13], [11, 10]]), F.jern, { rund: 4 }); }, hakke: u => { form(u, S([[6, 36, 1.7], [17, 8, 1.7]]), F.tre, { rund: 2 }); form(u, K([[2, 14], [12, 4], [22, 4], [31, 15], [21, 9], [12, 9]]), F.jern, { rund: 3 }); }, hammer: u => { form(u, S([[8, 34, 1.7], [16, 12, 1.7]]), F.tre, { rund: 2 }); form(u, P([[8, 4], [24, 8], [22, 16], [7, 12]]), F.jern, { rund: 4 }); }, kanne: u => { form(u, S([[20, 22, 2.4], [29, 12, 2]]), F.irr, { rund: 3 }); form(u, K([[5, 14], [21, 14], [22, 31], [4, 31]]), F.irr, { rund: 7 }); form(u, S([[7, 15, 1.4], [13, 6, 1.4], [19, 15, 1.4]]), F.messing, { rund: 2 }); }, stang: u => { form(u, S([[3, 36, 1.4], [30, 3, 0.8]]), F.tre, { rund: 2 }); form(u, E(8, 31, 3), F.messing, { rund: 3 }); } }; for (const [n, f] of Object.entries(redskap)) legg('r_' + n, ny(34, 40, u => { f(u); u.kontur('#0a0a1e'); }), 6, 34);
 // grensesnitt: runde flater som farges i spillet
 legg('panel', ny(24, 24, u => { for (let y = 0; y < 24; y++) for (let x = 0; x < 24; x++) { const a = Math.min(x, 23 - x), b = Math.min(y, 23 - y); if (a + b >= 4 && !(a === 0 && b < 5) && !(b === 0 && a < 5)) u.p(x, y, W); } }), 0, 0);
+
+vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på arket først
 
 // pakk arket
 ark.sort((a, b) => b.u.h - a.u.h); { let x = 0, y = 0, rad = 0; for (const s of ark) { if (x + s.u.b + 2 > 2048) { x = 0; y += rad + 2; rad = 0; } s.x = x; s.y = y; x += s.u.b + 2; rad = Math.max(rad, s.u.h); } if (y + rad > 2048 - 200) throw Error('arket er fullt: ' + (y + rad)); }
