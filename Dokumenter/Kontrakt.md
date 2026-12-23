@@ -139,6 +139,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
 
+## Gruve og smie slik reglene er laget (W4 og W13, modulen)
+- `Kjerne/Smie.*` (`gard::smie`) kjenner ikke `Bygd`. Bygda lagrer én `Gruve` per gruve og én `Smie` for hele bygda med `Skriv` og `Les`. Tallene står øverst i `Smie.h`.
+- **Gruven:** seks nivåer med `Stein`, `Jern`, `Kull` fra det andre og `Krystall` fra det fjerde. `Nest` sier hva som skal gjøres, hvor mye arbeid det er, og veden til bjelker og fakler som må være der først. `Ferdig` gir varene, som føres i `laget`. `onske` er det spilleren helst vil ha. Når alle nivåene er tomme, er gruven brukt opp.
+- **Smien:** `Bestill` legger i køen, `Velg` finner den første det er råd til, `Arbeid` sier hvor lenge den tar, og `Smi` gjør den. Trekk `brukt` fra det som ligger i smien, og før det i `brukt`. `Forslag` sier hva bygda trenger. Alt jern som er tatt inn, er lik jernet i verktøy, skrap og `tapt`.
+- **Verktøy:** øks, hakke, hammer, ljå, spyd og skjold. Spilleren gir det bort med `Gi`. Gang farten med `Fart`, og kall `Bruk` for hver øvelse, altså sammen med `person::Ov`. Kall `Borte` når noen dør, drar eller slutter, så verktøyet går i arv.
+- **Kamp:** `Styrke` er `herjing::Kar::styrke`, og `Kjempet` kalles for hvert slag. `Utstyr` er prosenten `Nabo` bruker.
+- **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
+- **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
