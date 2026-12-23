@@ -41,7 +41,7 @@ int main()
 	// felt 15 er vinteren. Eldre merker har det ikke
 	{
 		const std::string s = Ny(2).Lagre(); Bygd k; for (const char* q : {"-1", "3", "99", "x"}) KREV(!k.Last(Bytt(s, 15, q)), "en vinter som ikke finnes, skal avvises");
-		KREV(k.Last(Bytt(Bytt(s, 15, ""), 0, "GARD9")) && k.vanskelighet == Vanskelighet::Vanlig && k.folk.size() == 2, "eldre bygder skal ha vanlig vinter");
+		KREV(k.Last(Bytt(Bytt(s, 15, ""), 0, "GARD10")) && k.vanskelighet == Vanskelighet::Vanlig && k.folk.size() == 2, "eldre bygder skal ha vanlig vinter");
 	}
 	{ Bygd g = Ny(2); g.NyVerden(3); KREV(g.vanskelighet == Vanskelighet::Vanlig, "en ny bygd skal ikke arve vinteren fra den forrige"); }
 	printf("%d sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
