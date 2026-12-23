@@ -35,8 +35,16 @@ Forsidemeny, statistikk, mat og ved, og lyd. Ingenting legges i Ferdig før alle
 - [ ] Jobbpanelet for én, for flere valgte og for et barn.
 - [ ] Panelene i små vinduer og med lange navn: ingen tekst utenfor eller oppå noe.
 
+## Folkene
+
+- [ ] Folkene i en gammel bygd kan kjennes igjen når de tegnes på den nye måten. Sammenlign bilder fra utgave 1 og 2.
+- [ ] Det første bildet når en bygd med 100 folk åpnes, tar ikke merkbart lang tid.
+- [ ] Med flere valgte: ansikt, faner og ordrer på personkortet gjelder dem man tror.
+
 ## Lyd
 
+- [ ] Spillet kaller de nye lydene (`Dyr`, `Vaer`, `Hverdag`, `Svar`, `Fest`, `Sorg`, `Forside`, `Angrep`). Først da kan «What's new» nevne dem.
+- [ ] Fest, sorg, vær og folkeliv nullstilles når en annen bygd åpnes.
 - [ ] Antall samtidige lyder og bildetiden med 100 folk.
 - [ ] Hver lyd stopper når spillet pauses, når man går til forsiden og når man åpner en annen bygd.
 - [ ] Hvordan det høres ut, må et menneske høre på.
@@ -54,6 +62,5 @@ new: See how many days your food and firewood will last.
 new: A much bigger map with new lands to explore.
 new: Huts for gatherers and foresters.
 new: Longer days, and a new job panel and build menu.
-new: Many new sounds.
 fix: Trees no longer stand on top of rocks.
 ```
