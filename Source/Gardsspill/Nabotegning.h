@@ -1,0 +1,69 @@
+// Andre byer på skjermen: husene og folkene når man kommer fram, flokker på veien, handelsfolk på besøk, og panelet på T.
+// Hvor alt står, regnes ut i Kjerne/Byplan.* og Kjerne/Byskjerm.*. Her tegnes det bare, og tast og mus sendes videre.
+// Kobles inn med ett kall hvert sted, se Dokumenter/Kontrakt.md. Kjenner ikke Bygd: den som kobler inn, fyller ut FNabosyn hvert bilde.
+#pragma once
+
+#include "CoreMinimal.h"
+#include "InputCoreTypes.h"
+
+#include "Kjerne/Byplan.h"
+#include "Kjerne/Byskjerm.h"
+
+class UPensel;
+
+enum class ENabosikt : uint8 { Ukjent, Husket, Synlig }; // som ASkog::ESikt
+
+/** Det tegningen trenger å vite om spillet akkurat nå. */
+struct FNabosyn
+{
+	UPensel* P = nullptr;
+	gard::nabo::Verden* Verden = nullptr;
+	const gard::nabo::Bygda* Vi = nullptr;
+	const gard::byskjerm::Dagbok* Dagbok = nullptr;
+	FIntPoint Hjorne = FIntPoint(0, 0);   // ruten på skjermens kart der rute 0, 0 i Verden er
+	FIntPoint Leirplass = FIntPoint(0, 0); // et åpent sted i bygda der besøkende kan stå, i ruter på skjermens kart
+	int32 Tikk = 0;                       // av døgnet
+	double Tid = 0.0;                     // sekunder, til bevegelsene
+	double Bredde = 960.0;                // Flatebredde()
+	FVector2D Mus = FVector2D(-1.0, -1.0); // på flaten, TilFlate(Mus)
+	int32 Utstyr = 0;                     // våpen og klær bygda kan gi med, i prosent ekstra styrke
+	bool bVinter = false, bLys = false;   // snø, og lys i vinduene
+	TFunction<FLinearColor(double, double)> Lys; // ASkog::Lys
+	TFunction<ENabosikt(int32, int32)> Sikt;     // ASkog::Sikt, i ruter på skjermens kart
+	TFunction<bool(int32, int32)> Fri;           // tørt land, i ruter på skjermens kart. Ikke trær
+	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
+	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene
+};
+
+class FNabotegning
+{
+public:
+	// verdenen. Bakke tegner tråkk og jorder, rett etter bakken i spillet. Samle legger det som står, i den samme sorterte listen som trærne, og Tegn tegner nummer Nr
+	void Bakke(const FNabosyn& S);
+	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
+	void Tegn(const FNabosyn& S, int32 Nr);
+	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Til gjør ruter på skjermens kart om til et punkt på flaten
+	bool Ryddet(int32 X, int32 Y) const;  // i ruter på skjermens kart, for byene i bildet. Her tegnes verken trær eller småplanter
+
+	// flaten
+	void Flate(const FNabosyn& S);
+	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
+	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
+	gard::byskjerm::Svar Klikk(const FNabosyn& S);
+	bool Tast(const FNabosyn& S, const FKey& Knapp); // T, Esc og hjulet. Sann når panelet tok imot den
+	void Apne(const FNabosyn& S, gard::byskjerm::Ark Side_, int32 By = -1);
+	void Lukk() { Valg.side = gard::byskjerm::Ark::Lukket; }
+	int32 Uro(const FNabosyn& S) const;   // tallet på knappen: krav og tilbud som venter på svar
+
+private:
+	struct FSynligby { int32 By = -1; bool bSer = false; gard::byplan::Plan Plan; };
+	struct FTing { enum ESlag : uint8 { Sted, Person, Vogn } Slag = Sted; int32 A = 0, B = 0; gard::byplan::Figur Hvem; FVector2D Fot = FVector2D::ZeroVector; bool bFull = false; };
+	void FinnByer(const FNabosyn& S);
+	gard::byskjerm::Omgivelser Om(const FNabosyn& S) const;
+	void Hus(const FNabosyn& S, const FSynligby& B, const gard::byplan::Sted& T, FVector2D Fot);
+	void Person(const FNabosyn& S, const gard::byplan::Figur& F, FVector2D Fot);
+	FString Bilde(const FNabosyn& S, const gard::nabo::Innbygger& Q, const TCHAR* Endelse) const;
+
+	TArray<FSynligby> Byer; TArray<FTing> Ting; FIntPoint Flyttet = FIntPoint(0, 0); // det siste er FNabosyn::Hjorne fra dette bildet
+	gard::byskjerm::Valg Valg;
+};

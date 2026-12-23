@@ -28,7 +28,7 @@ bool Bygd::Ulvenatt(Ulvesyn& s) const
 {
 	if (Alle(Slag::Baal).empty()) return false;
 	const Ting& b = ting.at(Alle(Slag::Baal)[0]); ulv::Land& l = s.land; l.x = std::max(0, b.x - BREDT); l.y = std::max(0, b.y - HOYT); l.B = std::min(B, b.x + BREDT + 1) - l.x; l.H = std::min(H, b.y + HOYT + 1) - l.y;
-	l.stengt.resize(size_t(l.B) * size_t(l.H)); for (int y = 0; y < l.H; ++y) std::copy_n(sperret.begin() + std::ptrdiff_t(size_t(l.y + y) * size_t(B) + size_t(l.x)), l.B, l.stengt.begin() + std::ptrdiff_t(y) * l.B);
+	l.stengt.resize(size_t(l.B) * size_t(l.H)); for (int y = 0; y < l.H; ++y) for (int x = 0; x < l.B; ++x) l.stengt[size_t(y) * size_t(l.B) + size_t(x)] = std::as_const(sperret)[size_t(l.y + y) * size_t(B) + size_t(l.x + x)];
 	std::vector<ulv::Lys> lys; const auto tenn = [&](Slag hva, int langt) { for (int id : Alle(hva)) if (const Ting& t = ting.at(id); Lyser(t)) lys.push_back({t.x + t.b / 2, t.y + t.h / 2, langt + std::max(t.b, t.h) / 2}); };
 	tenn(Slag::Baal, ulv::BAAL_LYS); tenn(Slag::Fakkel, ulv::FAKKEL_LYS); tenn(Slag::Hus, ulv::HUS_LYS); tenn(Slag::Vakttaarn, ulv::TAARN_LYS); s.lys = ulv::Lyskart(l, lys);
 	ulv::Naa& n = s.naa; n = {}; n.land = &s.land; n.lys = &s.lys; n.natt = Natt(); int voksne = 0;

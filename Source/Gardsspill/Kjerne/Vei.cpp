@@ -17,9 +17,9 @@ void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { 
 
 void Bygd::Oppdater()
 {
-	// utenfor radene med land er alt stengt og tomt fra før
+	// der det ikke er laget land, er alt stengt og tomt fra før
 	const size_t n = size_t(B) * H; if (sperret.size() != n) { sperret.assign(n, 1); oppslag.assign(n, 0); dekket.assign(n, 0); avst.assign(n, UENDELIG); rort.clear(); }
-	for (size_t r = size_t(rad0) * B; r < size_t(rad1) * B; ++r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = dekket[r] = 0; }
+	HverRute([&](int r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = 0; dekket[r] = 0; });
 	for (auto& l : etter) l.clear();
 	for (const int r : rort) avst[r] = UENDELIG;
 	rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true;
@@ -73,10 +73,10 @@ int Bygd::Omraade(int r) const
 	if (sperret[r]) return -1;
 	if (omrFeil)
 	{
-		omrFeil = false; omr.resize(size_t(B) * H, -1); std::fill(omr.begin() + size_t(rad0) * B, omr.begin() + size_t(rad1) * B, -1); omrFar.clear(); std::vector<int> ko;
-		for (int s = rad0 * B; s < rad1 * B; ++s)
+		omrFeil = false; if (omr.size() != size_t(B) * H) omr.assign(size_t(B) * H, -1); else HverRute([&](int r) { omr[r] = -1; }); omrFar.clear(); std::vector<int> ko;
+		HverRute([&](int s)
 		{
-			if (sperret[s] || omr[s] >= 0) continue;
+			if (sperret[s] || omr[s] >= 0) return;
 			const int nr = int(omrFar.size()); omrFar.push_back(nr); omr[s] = nr; ko.assign(1, s);
 			while (!ko.empty())
 			{
@@ -87,7 +87,7 @@ int Bygd::Omraade(int r) const
 				if (y > 0) til(q - B);
 				if (y + 1 < H) til(q + B);
 			}
-		}
+		});
 	}
 	int n = omr[r]; while (omrFar[n] != n) n = omrFar[n] = omrFar[omrFar[n]];
 	return n;

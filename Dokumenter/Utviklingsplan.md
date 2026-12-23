@@ -79,10 +79,10 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
 | **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53. Byer i alle retninger, PR 58 | Claude i skyen (andre byer) |
 | **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | W4 i `Bygd.*`, og U8 | Claude i skyen (andre byer) |
-| **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | PR 94, i egne filer. Koblingen venter på N3 og U6 | Claude i skyen (andre byer) |
+| **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | ferdig i egne filer, PR 94. Koblingen venter på N3 | Claude i skyen (andre byer) |
 | **N5** | Angrep og krig på kartet, med brann og plyndring | `krig` | modulen er ferdig, PR 63 og 69. Koblingen venter på N4 og W5, ikke på W9 | Claude i skyen (andre byer) |
-| **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | PR 93, må flettes med `GARD11` | Claude i skyen (kart) |
-| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | PR 93, må flettes med `GARD11` | Claude i skyen (kart) |
+| **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
+| **U8** | Verden så stor at man kan dra kameraet i fem minutter én vei | `stor-verden` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
 | **U9** | Biomer som følger klimaet, laget prosedyremessig | `klimabiomer` | under arbeid | Claude i skyen (kart) |
 | **B7** | Trær og malm skal ikke stå oppå hverandre, meldt av Mathias | patch fra karttråden | ferdig på samlegrenen. Må prøves i Unreal | Claude i skyen (kart), og optimaliseringsteamet |
 | **U7** | Båt og seilas til øyer | `oyer` | U3 og U4 | bestemmes senere |
@@ -156,7 +156,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Testpanelet på PC-en | bygge og prøve PR 88, 96 og 92 | T3 | verktøy for behov og andre byer |
 | Forsiden på PC-en | M4, vanskelighet og innstillinger | S5, statistikken på skjermen, sammen med statistikkteamet | T3 |
 | Test på PC-en | utgave 1 | utgave 2 | utgave 3 |
-| Kart | flette PR 93 med `GARD11` | sjeldne steder og funn (U4), i `Kjerne/Steder` | U9 |
+| Kart | pull request med U9 (klima), og så U4 (`Kjerne/Steder`) | øyer og regler for båt (U7) | kobling av U4 når det er tur i `Bygd.*` |
 | Utseende | tegningen av A2 | flere klær og frisyrer | klær til vakter og krig |
 | Behov | K12 og K2 | behovene på personkortet, i egen flatefil | utedo, brønn og badehus |
 | Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
@@ -164,7 +164,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Andre byer | N7 som egen modul, `Krigsfolk` | N6 som egen modul | N3, når det er tur i `Bygd.*` |
 | Balanse | gjennomgang av samlingen | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
 | Statistikk | S5 på skjermen, som pull request nå | bygdeboka (P1) som egen modul | grafer for behov og humør |
-| Figurer | W8 på skjermen, i `Aarstider.*` | bilder til V2, så E1 til E4 | bilder til W10 |
+| Figurer | W8 på skjermen (ferdig, venter på PR 92) | bilder til V2, så E1 til E4 | bilder til W10 |
 | Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
 | Codex | C6 | C8 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
 | Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
@@ -177,9 +177,9 @@ Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn �
 2. **S5, statistikken** (PR 96).
 3. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
 4. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
-5. **U6 og U8, tåke og stor verden** (PR 93). Vanskelighet tok `GARD11`, og `Bygd` må flettes. Endres lagringen, er neste ledige merke `GARD12`, og de etter flyttes ett hakk.
+5. **U6 og U8 på skjermen.** Reglene er inne (PR 93), og lagringsmerket er fortsatt `GARD11`. Optimaliseringsteamet tegner land man ikke ser nå dempet med `Synlig`, og starter spillet med `NyVerden(fro, Bygd::STOR)` når skjermen tåler det.
 6. **M2 og M1**, jobber, byggeplasser, mus og oversikt. Grenene `jobber-og-bygg` og `mus-og-oversikt` er åpne som pull requester. M2 går først, og de kan gå rett etter hyttene hvis de er flettet på nytt før de andre er klare.
-7. **W8, årstider og soveplasser**, i `Aarstider.*`.
+7. **W8, årstider og soveplasser**, i `Verden.cpp`. Endringen er ferdig og åpnes som pull request når PR 92 er inne.
 
 **Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
@@ -203,7 +203,7 @@ Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn �
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** A2 med A3 `GARD10` og vanskelighet (M4) `GARD11` er inne. Så K12 med K2 `GARD12`, F1 med matrasjoner `GARD13`, F4 med hevn `GARD14`, W4 `GARD15`, W5 `GARD16`, N3 `GARD17`. U8 er unntaket: den øker bare grensen for kartet, og tas så snart den er grønn. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** A2 med A3 `GARD10` og vanskelighet (M4) `GARD11` er inne. Så K12 med K2 `GARD12`, F1 med matrasjoner `GARD13`, F4 med hevn `GARD14`, W4 `GARD15`, W5 `GARD16`, N3 `GARD17`. U8 er inne uten nytt merke. K12 er PR 103. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
@@ -240,7 +240,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Krigsfolk.*`, `Tester/krigsfolk_test.cpp` (nye) | N7 |
 | `Kjerne/Steder.*` (ny) | U4 |
 | `Kjerne/Veiledning.*`, `Tester/veiledning_test.cpp`, `Sprak.md` | lydteamet |
-| `Aarstider.*` (ny) | W8, figurteamet |
+| W8 i `Verden.cpp`, etter PR 92 | W8, figurteamet |
 | `Testdata.*` | T2 |
 | `Hytteflate.cpp` (ny) | W3 |
 | `Pekeflate.cpp` (ny) | M1 |
