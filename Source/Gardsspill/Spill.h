@@ -60,7 +60,8 @@ private:
 	FString Fil(const TCHAR* Navn) const; // lydvalget og prøvebygdene. Lagringene ligger i Saves. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
 	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
-	void LagreLyd(); void LesLyd();
+	void LagreValg(); void LesValg(); // innstillingene fra menyen: lyd, autolagring og størrelsen på vinduet
+	int32 Autodager = 1 /* dager mellom hver automatiske lagring, 0 er bare når spilleren går ut */, Lagretdag = 1; FIntPoint Vindusvalg = FIntPoint(1280, 720);
 	void Oppdater(double Dt);
 	void SeEtterEndringer();
 	float Trekrone(int32 X, int32 Y) const; // hvor tett trærne står rundt en rute

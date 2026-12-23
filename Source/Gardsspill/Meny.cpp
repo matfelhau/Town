@@ -9,7 +9,9 @@
 #include "ImageUtils.h"
 #include "InputKeyEventArgs.h"
 #include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Widgets/SWidget.h"
 
@@ -21,6 +23,7 @@ namespace
 {
 constexpr int32 LENGST = 22; // bokstaver i et navn
 constexpr double RADH = 62.0, RADL = 66.0, NYTTB = 440.0, NYTTL = 17.0; // NYTT: bredden på teksten og høyden på en linje i versjonshistorikken
+constexpr double VALGY = 48.0, VALGH = 32.0; // den første raden i innstillingene, og avstanden til den neste
 const TCHAR* Bynavn[] = {TEXT("Mossford"), TEXT("Fernhollow"), TEXT("Alderwick"), TEXT("Pinewater"), TEXT("Emberfield"), TEXT("Brackenholt"), TEXT("Thistledown"), TEXT("Owlbridge"), TEXT("Hearthglen"), TEXT("Birchmere"), TEXT("Lanternwood"), TEXT("Foxhollow"), TEXT("Stonebrook"), TEXT("Willowend"), TEXT("Cinderbrook"), TEXT("Larkspur")};
 const TCHAR* Aarstider[] = {TEXT("spring"), TEXT("summer"), TEXT("autumn"), TEXT("winter")};
 FString Folketall(int32 N) { return N == 1 ? FString(TEXT("1 person")) : FString::Printf(TEXT("%d people"), N); }
@@ -81,7 +84,7 @@ void FMeny::TilForsiden()
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks FMeny::Ramme() const
 {
-	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(320, 190) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
+	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, 322) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
 int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
@@ -105,9 +108,11 @@ void FMeny::Legg()
 		for (int32 I = 0; I < 6; ++I) { FKnapp& Kn = Ny1(K[I].Key, Midt - 90, Y + 60 + I * 36, 180, 30, K[I].Value); if (K[I].Key == LAGRE && S.Utvikler->Prove()) { Kn.bAv = true; Kn.Tekst = TEXT("Test town, can't be saved"); } } break;
 	}
 	case ESide::Valg:
-		for (int32 I = 0; I < 10; ++I) Ny1(STYRKE + I, X + 120 + I * 11, Y + 52, 11, 26, FString()); Ny1(LYD, X + 242, Y + 54, 54, 24, S.Lyd->bStille ? TEXT("Off") : TEXT("On"));
-		{ const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); Ny1(SKJERM, X + 120, Y + 92, 176, 24, G && G->GetFullscreenMode() == EWindowMode::Windowed ? TEXT("In a window") : TEXT("Full screen")); }
-		Ny1(TILBAKE, Midt - 60, Y + 146, 120, 28, TEXT("Back")); break;
+		for (int32 J = 0; J < 4; ++J) { for (int32 I = 0; I < 10; ++I) Ny1(STYRKE + J * 10 + I, X + 150 + I * 11, Y + VALGY + J * VALGH, 11, 24, FString()); Ny1(J ? DEMP + J - 1 : LYD, X + 280, Y + VALGY + J * VALGH, 56, 24, (J ? Lyddel(J - 1).bAv : S.Lyd->bStille) ? TEXT("Off") : TEXT("On")); }
+		Ny1(SKJERM, X + 150, Y + VALGY + 4 * VALGH, 186, 24, Vindu() ? TEXT("In a window") : TEXT("Full screen"));
+		{ FKnapp& K = Ny1(STORRELSE, X + 150, Y + VALGY + 5 * VALGH, 186, 24, FString::Printf(TEXT("%d x %d"), FMath::RoundToInt(S.Vindu.X), FMath::RoundToInt(S.Vindu.Y))); K.bAv = !Vindu(); }
+		Ny1(AUTO, X + 150, Y + VALGY + 6 * VALGH, 186, 24, S.Autodager == 1 ? FString(TEXT("Every day")) : S.Autodager ? FString::Printf(TEXT("Every %d days"), S.Autodager) : FString(TEXT("Only when you leave")));
+		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
 	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); Ny1(TILBAKE, X + 20, Y + 150, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 150, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
 	case ESide::Hent: case ESide::Lagre:
 		if (Side == ESide::Lagre) { FKnapp& K = Ny1(NYLAGRING, X + 326, Y + 66, 120, 28, TEXT("Save")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); }
@@ -122,6 +127,7 @@ void FMeny::Legg()
 	default: break;
 	}
 }
+ULyd::FDel& FMeny::Lyddel(int32 I) const { return I == 0 ? S.Lyd->Musikk : I == 1 ? S.Lyd->Tale : S.Lyd->Effekter; }
 int32 FMeny::Under(FVector2D Skjerm) const { const FVector2D F = S.TilFlate(Skjerm); for (const FKnapp& K : Knapper) if (K.B.Har(F)) return K.bAv ? -1 : K.Id; return -1; }
 
 // ------------------------------------------------ taster og klikk
@@ -153,7 +159,8 @@ void FMeny::Tegnet(TCHAR C)
 void FMeny::Trykk(int32 Id)
 {
 	S.Lyd->Spill(ELyd::Klikk); if (Id != HJEM && Id != AVSLUTT) bLikevel = false;
-	if (Id >= STYRKE && Id < STYRKE + 10) { S.Lyd->Volum = (Id - STYRKE + 1) / 10.0f; S.Lyd->bStille = false; S.LagreLyd(); return; }
+	if (Id >= STYRKE && Id < STYRKE + 40) { const int32 J = (Id - STYRKE) / 10; const float V = ((Id - STYRKE) % 10 + 1) / 10.0f; if (J) { Lyddel(J - 1).Volum = V; Lyddel(J - 1).bAv = false; } else { S.Lyd->Volum = V; S.Lyd->bStille = false; } S.LagreValg(); return; }
+	if (Id >= DEMP && Id < DEMP + 3) { bool& B = Lyddel(Id - DEMP).bAv; B = !B; S.LagreValg(); return; }
 	if (Id >= NEI) { Spor = ESpor::Ingen; return; }
 	if (Id >= JA)
 	{
@@ -186,10 +193,24 @@ void FMeny::Trykk(int32 Id)
 	case ANNETNAVN: { const FString For = Navn; while (Navn == For) Navn = Bynavn[FMath::RandRange(0, UE_ARRAY_COUNT(Bynavn) - 1)]; bHelNavn = true; break; }
 	case START: S.Lagring->NyttSpill(Navn.TrimStartAndEnd()); S.NyttSpill(); Lukk(); break;
 	case NYLAGRING: Lagre(std::string()); break;
-	case LYD: S.Lyd->bStille = !S.Lyd->bStille; S.LagreLyd(); break;
-	case SKJERM: if (UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); G && !S.bTest) { const bool bVindu = G->GetFullscreenMode() != EWindowMode::Windowed; G->SetFullscreenMode(bVindu ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen); G->SetScreenResolution(bVindu ? FIntPoint(1280, 720) : G->GetDesktopResolution()); G->ApplyResolutionSettings(false); G->SaveSettings(); } break;
+	case LYD: S.Lyd->bStille = !S.Lyd->bStille; S.LagreValg(); break;
+	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
+	case STORRELSE: // den neste som er større enn vinduet nå, og ellers den minste. Alle er mindre enn skjermen, så kanten av vinduet alltid kan nås
+	{
+		const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); if (!G || !Vindu()) break; const FIntPoint Hele = G->GetDesktopResolution(); FIntPoint N(960, 540);
+		for (const FIntPoint& Q : {FIntPoint(1280, 720), FIntPoint(1600, 900), FIntPoint(1920, 1080), FIntPoint(2560, 1440), FIntPoint(3200, 1800), FIntPoint(3840, 2160)}) if (Q.X > S.Vindu.X + 8 && Q.X < Hele.X && Q.Y < Hele.Y) { N = Q; break; }
+		S.Vindusvalg = N; S.LagreValg(); Skjerm(true, N); break;
+	}
+	case AUTO: S.Autodager = S.Autodager == 1 ? 3 : S.Autodager ? 0 : 1; S.LagreValg(); break;
 	default: break;
 	}
+}
+
+bool FMeny::Vindu() { const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); return G && G->GetFullscreenMode() == EWindowMode::Windowed; }
+void FMeny::Skjerm(bool bVindu, FIntPoint Str)
+{
+	UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); static const bool bProv = FParse::Param(FCommandLine::Get(), TEXT("Skjermbytte")); if (!G || (S.bTest && !bProv)) return;
+	G->SetFullscreenMode(bVindu ? EWindowMode::Windowed : EWindowMode::WindowedFullscreen); G->SetScreenResolution(bVindu ? Str : G->GetDesktopResolution()); G->ApplyResolutionSettings(false); G->ConfirmVideoMode(); if (!S.bTest) G->SaveSettings();
 }
 
 // ------------------------------------------------ lagre og hente
@@ -250,7 +271,11 @@ void FMeny::Tegn()
 	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused"), TEXT("What's new")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
 	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag()), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
 	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept."), H + FVector2D(20, 116), Svak); }
-	if (Side == ESide::Valg) { P->Tekst(TEXT("Sound"), H + FVector2D(24, 60), Farge(Krem)); P->Tekst(TEXT("Screen"), H + FVector2D(24, 98), Farge(Krem)); const int32 Na = FMath::RoundToInt(S.Lyd->Volum * 10.0f); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.6; P->Flate(H + FVector2D(121 + I * 11, 76 - Hy), FVector2D(8, Hy), I < Na && !S.Lyd->bStille ? Farge(Gull) : O >= STYRKE && O < STYRKE + 10 && I <= O - STYRKE ? Svak : Farge(0x3a4a78)); } }
+	if (Side == ESide::Valg) { 
+		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself")}; for (int32 J = 0; J < 7; ++J) P->Tekst(Navnene[J], H + FVector2D(24, VALGY + 7 + J * VALGH), Farge(Krem));
+		for (int32 J = 0; J < 4; ++J) { const int32 Na = FMath::RoundToInt((J ? Lyddel(J - 1).Volum : S.Lyd->Volum) * 10.0f), Forst = STYRKE + J * 10; const bool bPaa = !S.Lyd->bStille && !(J && Lyddel(J - 1).bAv); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.5; P->Flate(H + FVector2D(151 + I * 11, VALGY + 22 + J * VALGH - Hy), FVector2D(8, Hy), I < Na && bPaa ? Farge(Gull) : O >= Forst && O < Forst + 10 && I <= O - Forst ? Svak : Farge(0x3a4a78)); } }
+		P->Tekst(TEXT("Your town is always saved when you leave it."), FVector2D(Midt, H.Y + VALGY + 7 * VALGH + 3), Svak, 1.0, 0.5);
+	}
 	if (Side == ESide::Lagre) P->Tekst(TEXT("New save"), H + FVector2D(16, 48), Farge(Krem)); if (Side == ESide::Lagre && !Liste.IsEmpty()) P->Tekst(TEXT("Or click a save to replace it"), H + FVector2D(16, 101), Svak);
 	if (FBoks F; Skrivefelt(F))
 	{
@@ -296,6 +321,6 @@ void FMeny::Tegn()
 		P->Tekst(K.Tekst, FVector2D(M.X, M.Y - (K.Under.IsEmpty() ? 6 : 13)), C, 1.0, 0.5, bSk); if (!K.Under.IsEmpty()) P->Tekst(K.Under, FVector2D(M.X, M.Y + 1), Farge(0x6d4632), 1.0, 0.5, false);
 	}
 	// en knapp som er av, sier hvorfor
-	FString Melding = Sagttid < 6.0 ? Sagt : FString(); bool bIlle = bSagtFeil; for (const FKnapp& K : Knapper) if (K.bAv && !K.Tekst.IsEmpty() && K.B.Har(S.TilFlate(S.Mus))) { Melding = K.Id == HENT ? TEXT("There are no saved games yet") : K.Id == LAGRE ? TEXT("Go back to your own town to save") : TEXT("Type a name first"); bIlle = false; }
+	FString Melding = Sagttid < 6.0 ? Sagt : FString(); bool bIlle = bSagtFeil; for (const FKnapp& K : Knapper) if (K.bAv && !K.Tekst.IsEmpty() && K.B.Har(S.TilFlate(S.Mus))) { Melding = K.Id == HENT ? TEXT("There are no saved games yet") : K.Id == STORRELSE ? TEXT("Full screen always uses the whole screen") : K.Id == LAGRE ? TEXT("Go back to your own town to save") : TEXT("Type a name first"); bIlle = false; }
 	if (!Melding.IsEmpty()) { const double L = P->Bredde(Melding) + 20.0, X = Side == ESide::Hjem ? 186.0 : Midt, Y = Side == ESide::Hjem ? 480.0 : FMath::Min(512.0, H.Y + R.Str.Y + 10.0); P->Panel(FVector2D(FMath::Max(8.0, X - L * 0.5), Y), FVector2D(L, 22), Farge(Morkt, 0.95f), 2.0); P->Tekst(Melding, FVector2D(FMath::Max(8.0, X - L * 0.5) + 10, Y + 6), bIlle ? Ille : Sagttid < 6.0 ? Farge(0x8ff0b4) : Farge(Krem)); }
 }

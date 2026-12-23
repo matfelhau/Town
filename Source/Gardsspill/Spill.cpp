@@ -39,7 +39,7 @@ void ASkog::BeginPlay()
 {
 	Super::BeginPlay();
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest")); if (bTest && !FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
-	P = NewObject<UPensel>(this); const bool bBilder = P->Start(); Lyd->Start(); if (!bTest) LesLyd();
+	P = NewObject<UPensel>(this); const bool bBilder = P->Start(); Lyd->Start(); if (!bTest) LesValg();
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); IFileManager::Get().Delete(*Fil(TEXT("whatsnew_seen.txt")), false, false, true); } // testens egne, fra forrige kjøring
@@ -69,11 +69,18 @@ bool ASkog::Lagre()
 	if (Utvikler && Utvikler->Prove()) return FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(TEXT("skogen.txt")));
 	return !bSpiller || !Bygd.tikk || Lagring->Selv(Bygd); // før første tikk er det ingenting å ta vare på
 }
-void ASkog::LagreLyd() { FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d %d"), FMath::RoundToInt(Lyd->Volum * 10.0f), Lyd->bStille ? 1 : 0), *Fil(TEXT("lyd.txt"))); }
-void ASkog::LesLyd()
+// Alt på én linje: hovedstyrke og stille, så styrke og av for musikk, stemmer og lyder, så autolagring og vinduet. En gammel fil har bare de to første tallene
+void ASkog::LagreValg()
 {
-	FString T, V, S; if (!FFileHelper::LoadFileToString(T, *Fil(TEXT("lyd.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent) || !T.Split(TEXT(" "), &V, &S) || !V.IsNumeric()) return;
-	Lyd->Volum = FMath::Clamp(FCString::Atoi(*V), 1, 10) / 10.0f; Lyd->bStille = FCString::Atoi(*S) != 0;
+	FString T = FString::Printf(TEXT("%d %d"), FMath::RoundToInt(Lyd->Volum * 10.0f), Lyd->bStille ? 1 : 0); for (const ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) T += FString::Printf(TEXT(" %d %d"), FMath::RoundToInt(D->Volum * 10.0f), D->bAv ? 1 : 0);
+	FFileHelper::SaveStringToFile(T + FString::Printf(TEXT(" %d %d %d"), Autodager, Vindusvalg.X, Vindusvalg.Y), *Fil(TEXT("lyd.txt")));
+}
+void ASkog::LesValg()
+{
+	FString T; TArray<FString> O; if (!FFileHelper::LoadFileToString(T, *Fil(TEXT("lyd.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent)) return; T.ParseIntoArrayWS(O);
+	const auto Tall = [&O](int32 I, int32 Ellers) { return O.IsValidIndex(I) && O[I].IsNumeric() ? FCString::Atoi(*O[I]) : Ellers; }; const auto Styrke = [&](int32 I) { return FMath::Clamp(Tall(I, 10), 1, 10) / 10.0f; };
+	Lyd->Volum = Styrke(0); Lyd->bStille = Tall(1, 0) != 0; int32 I = 2; for (ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) { D->Volum = Styrke(I); D->bAv = Tall(I + 1, 0) != 0; I += 2; }
+	Autodager = FMath::Clamp(Tall(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Tall(9, 1280), 960, 7680), FMath::Clamp(Tall(10, 720), 540, 4320));
 }
 
 void ASkog::NyttSpill()
@@ -83,7 +90,7 @@ void ASkog::NyttSpill()
 void ASkog::Nullstill(bool bAapning)
 {
 	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -109,7 +116,7 @@ void ASkog::Oppdater(double Dt)
 	if (Utvikler) Utvikler->Steg(Dt);
 	SeEtterEndringer(); LesHendelser(); StellMeldinger(Dt);
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
-	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); if (!Lagre()) Meld({TEXT("Could not save the town. Is the disk full?"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
+	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); const bool bTid = Dagvist < Lagretdag || (Autodager && Dagvist - Lagretdag >= Autodager); if (bTid) Lagretdag = Dagvist; if (bTid && !Lagre()) Meld({TEXT("Could not save the town. Is the disk full?"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
 	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
