@@ -21,14 +21,15 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R3** | Par og barn koblet inn i bygda | `familie-i-bygda` | slått sammen 23. desember | Claude i skyen |
 | **B1** | Kartet lages: størrelse, elver og biomer i egen modul | `kart` | slått sammen 23. desember | Claude i skyen |
 | **B2** | Det store kartet koblet inn i reglene | `kart-i-bygda` | ingenting | Claude i skyen |
+| **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | B2 | Claude i skyen |
 | **B3** | Bakkebilder for hvert biom, også om vinteren | `bakkebilder` | slått sammen 23. desember | Claude i skyen |
 | **O2** | Tryggere meny, lydstyrke og feilretting | `meny` | slått sammen 23. desember | utvikler på PC-en |
-| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | ferdig, testes i Unreal | utvikler på PC-en |
-| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | S1 | utvikler på PC-en |
+| **S1** | Vinteren på skjermen | `vinter-paa-skjermen` | slått sammen 23. desember | utvikler på PC-en |
+| **S2** | Familier og nye figurer på skjermen | `familie-paa-skjermen` | ingenting | utvikler på PC-en |
 | **B4** | Det store kartet på skjermen | `kart-paa-skjermen` | S2 og B2 | utvikler på PC-en |
 | **E1** | Barna plukker bær og sopp | `barna-plukker` | B4 | utvikler på PC-en |
 
-Den lengste kjeden er S1, S2, B4. **Ikke pakk en utgave til Mathias før S2 er inne**, for barn født i bygda blir ikke tegnet riktig før det. C1 er lagt til Codex og holder ingen andre igjen, i tilfelle Codex ikke er koblet til ennå.
+Den lengste kjeden er S2, B4. **Ikke pakk en utgave til Mathias før S2 er inne**, for barn født i bygda blir ikke tegnet riktig før det. C1 er lagt til Codex og holder ingen andre igjen, i tilfelle Codex ikke er koblet til ennå.
 
 S1, S2 og B4 bør gå til samme utvikler som P1, fordi de endrer de samme filene og må bygges på PC-en.
 
@@ -39,7 +40,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | Filer | Eier |
 | --- | --- |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | O2, så S1, så S2, så B4 |
-| `Kjerne/Bygd.*` | B2 |
+| `Kjerne/Bygd.*` | B2, så R4 |
 | `Tester/folk_test.cpp` | P1. R1, R3 og B2 endrer bare det de nye reglene krever, etter at P1 er slått sammen. Codex rører den ikke |
 | `Kjerne/Familie.*`, `Tester/familie_test.cpp` (nye) | R2 |
 | `Kjerne/Tall.h` | balanseteamet, som også får rette `vinter_test.cpp` når et tall endres |
@@ -167,6 +168,7 @@ De små forslagene fra forbedringsteamet er tatt inn der de passer. Før- og ett
 - La bålet slukke på skjermen når det er tomt for ved om vinteren (`Ting::varme` om natten, ved på lager om dagen).
 - Portrettene og `folk-bak-hus` trenger ikke R3 og kan lages først.
 - Menyen: en knapp som henter tilbake forrige bygd fra `skogen_forrige.txt`, og som bytter plass på de to bygdene så ingen går tapt. La `skogen_ulest.txt` få et nytt navn når filen finnes fra før.
+- Røde beskjeder skal ikke forsvinne når det kommer mange på én gang. Hvert par får sin egen beskjed med begge navnene.
 - Klikk på et barn viser navn, alder og foreldre, men ingen jobber. Vis hvem som er par, og feir fødsler og barn som blir voksne.
 - `folk-bak-hus`: huset beholder fargene, og personen bak vises med omrisset fra F2.
 - Portrettene nederst går inn under byggeknappene fra omtrent person nummer 19 i et vanlig bredskjermvindu. Lag en løsning for flere.
@@ -203,6 +205,11 @@ De fire første biomene kan bruke mye av det som alt er tegnet:
 - `LagKart(fro)` fra B1 gir alt som trengs. Bålet står på `sx, sy`, og lageret kan stå på `sx - 5, sy - 2`. Vadesteder har `vann` 0 og `vad` 1. Legg trær og berg rett inn i `ting`, for `NyTing` kaller `Oppdater` hver gang.
 - Fjern dobbel utregning av veier, og sørg for at `Oppdater` ikke går over hele kartet når bare én ting endres.
 - **Ferdig når:** regelprøvene også går uten feil på det store kartet, og tiden per tikk er målt før og etter.
+
+### R4: spis først
+- Folk avbryter ikke et arbeid for å spise. Et fiskekast om vinteren tar 440 tikk, og den som er kald, jobber i halv fart og blir sulten dobbelt så fort. Da kan noen bli helt sultne med mat på lageret. Balanseteamet har regnet det ut, men ikke gjenskapt det.
+- Lag først en prøve som viser det. La så den som er under `SULT_SPISER`, avbryte og spise når det finnes mat å nå. Arbeid som er gjort på en ting, skal ikke gå tapt hvis det kan unngås, og ingen skal bli gående fram og tilbake.
+- **Ferdig når:** den nye prøven og alle de gamle går uten feil.
 
 ### B3: bakkebilder
 - Lag `Verktoy/bakke.js`, som tegner `bakke_skog.png`, `bakke_eng.png`, `bakke_fjell.png`, `bakke_myr.png` og `bakke_vann.png`, hver på 512 x 512 piksler, altså 16 ruter. De skal kunne gjentas uten synlige skjøter. Lag også en vinterutgave av hver, med `_v` til slutt.
