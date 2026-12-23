@@ -23,7 +23,7 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verd
 	{
 		const int a = g.Aar() - 1; if (hver) p.Tikk(g, hver); g.Tikk(); Aarstall& q = r.aar[a];
 		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
-		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == 3 * AARSDAGER * DOGN) { q.mat = g.Mat(); q.ved = g.Antall(VED); }
+		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == (AAR - g.Vinterdager()) * DOGN) { q.mat = g.Mat(); q.ved = g.Antall(VED); }
 		if (iaar == AAR * DOGN) { q.folk = int(g.folk.size()); for (auto& f : g.folk) q.barn += f.barn; }
 		if (g.tikk % (5 * DOGN) == 700) { Bygd k; const std::string s = g.Lagre(); const bool ok = k.Last(s) && k.Lagre() == s; Krev(ok, hvor + ": lagringen ble endret dag " + std::to_string(g.Dag())); if (ok) g = k; } // spilles videre fra lagringen
 	}

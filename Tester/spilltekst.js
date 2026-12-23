@@ -15,8 +15,8 @@ const hopp = new Set(['static_assert', 'UE_LOG', 'UE_LOGFMT', 'Logg', 'Sjekk', '
 
 function les(fil) {
     const navn = sti.basename(fil);
-    // Ytelse skriver målelogger. Bakke har filnavn for biomene.
-    if (['Selvtest.cpp', 'Ytelse.cpp', 'Bakke.cpp'].includes(navn)) return;
+    // Ytelse skriver målelogger. Bakke har filnavn for biomene. Nyheter har feilmeldinger til pakkingen.
+    if (['Selvtest.cpp', 'Ytelse.cpp', 'Bakke.cpp', 'Nyheter.cpp', 'Menytest.cpp', 'Testdata.cpp'].includes(navn)) return;
     const kode = fs.readFileSync(sti.join(rot, 'Source', fil), 'utf8');
     // Hold rede på nøstede kall, også over linjeskift. Ikke tell parenteser i kommentarer eller strenger.
     const deler = /^\s*#\s*include[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\])*"|\w+|[^\s]/gm;
@@ -37,6 +37,7 @@ function les(fil) {
         if (/^(?:GARD\d*|SLUTT|HERJING|TALL\d+)$/.test(s.replace(/\\n/g, '').trim())) continue;
         if (navn === 'Dal.cpp' && /^(Nett|Dal|aar3|quit|.*=|\.dal|\/Game\/.*)$/.test(s)) continue;
         if (navn === 'Pensel.cpp' && s === 'Bilder') continue;
+        if (navn === 'Lagring.cpp' && s === 'bygd') continue; // navnet på delen i filen
         if (navn === 'Statistikk.cpp' && /^(jobb|laget|brukt)$/.test(s)) continue;
         if (!ord || sett.has(s) || bilder.has(s) || /\.(txt|png|bin|wav|h|ini)$/i.test(s)) continue;
         if (/^[\w%]*_[\w%]*$|^\w+%d$/.test(s)) continue;

@@ -69,7 +69,7 @@ struct Provespiller
 	// Etter de første målene: ledige folk får det rådet sier, og bygda får hus og jorder til de nye
 	void Styr(Bygd& g, Folk& ida)
 	{
-		const int folk = int(g.folk.size()), M = AARSDAGER * g.MatPerDag(), V = AARSDAGER * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
+		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
 		const bool vokse = folk >= Tell(g, Slag::Hus) * Bygd::Senger();
 		if (vokse && !Tell(g, Slag::Tomt)) Sett(g, Slag::Hus);
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
@@ -95,7 +95,7 @@ struct Provespiller
 	}
 	bool Naadd(const Bygd& g) const
 	{
-		const int M = AARSDAGER * g.MatPerDag(), V = AARSDAGER * g.VedPerNatt(); int saadd = 0; for (auto& [i, t] : g.ting) saadd += t.slag == Slag::Aaker && t.saadd;
+		const int M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); int saadd = 0; for (auto& [i, t] : g.ting) saadd += t.slag == Slag::Aaker && t.saadd;
 		switch (mal)
 		{
 		case 0: return g.laget[VED] >= tall::START_VED + 12;

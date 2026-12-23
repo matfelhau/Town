@@ -1,0 +1,26 @@
+# Versjonshistorikken spilleren ser på forsiden under «What's new». Nyeste utgave øverst, og det øverste tallet er versjonen spillet viser.
+# Før hver pakking: legg en ny utgave øverst, med tall, dato (år-måned-dag) og linjene under. Ta bare med det som faktisk er med i pakken.
+#   0.4 2026-12-24
+#   new: noe spilleren kan se eller gjøre, på engelsk og med vanlige ord
+#   fix: en feil som er rettet, slik spilleren merket den
+# Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
+
+0.3 2026-12-23
+new: The game keeps your five previous towns, and asks before one is replaced.
+new: Hungry people put down their work and go to eat.
+new: Houses can no longer be built where they would lock someone in.
+new: Winter needs about twice as much firewood.
+
+0.2 2026-12-23
+new: Seasons. Winter brings snow and cold, so you need food and firewood ready.
+new: Couples, families and children who grow up.
+new: 24 different grown-ups and 8 children, with many more things to say.
+new: New music, and sounds for nature, day and night, and work.
+new: You can set how loud the sound is in the menu.
+new: You can get your previous town back after starting a new forest.
+fix: The edge of the map is no longer black.
+
+0.1 2026-12-23
+new: The first version. Wake up in a deep forest with four people and build a town.
+new: Click a person to give them a job.
+new: Storage holds 150 of each thing.

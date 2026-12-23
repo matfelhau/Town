@@ -146,8 +146,8 @@ void Juks::Fram(Bygd& g, int dager) { if (dager < 1) return; g.tikk = (g.Dag() -
 bool Juks::Til(Bygd& g, Aarstid a)
 {
 	if (g.Tid() == a) return false;
-	int d = (g.Dag() - 1 - g.nullDag) / AARSDAGER + 1; while (d % 4 != int(a)) ++d;
-	g.tikk = (g.nullDag + d * AARSDAGER) * DOGN - 1; g.Tikk(); return true;
+	int d = g.tikk / DOGN; do g.tikk = ++d * DOGN; while (g.Tid() != a);
+	--g.tikk; g.Tikk(); return true;
 }
 
 // ------------------------------------------------ bygninger og land

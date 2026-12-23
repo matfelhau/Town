@@ -16,7 +16,7 @@ Trykk **F1** i spillet. Panelet har sju faner: People, Needs, Goods, Time, Build
 
 ## Fra kommandolinjen
 
-`-Dev` åpner panelet ved start, og `-Perf` viser ytelsen. `-DevRun` trykker på knappene i tur og orden, skrevet som `gruppe: knapp`, og `@Navn` velger en person. Hvert trykk gir `DEVRUN OK` eller `DEVRUN FEIL` i loggen. Bruk `-saveddirsuffix=navn` ved siden av, så brukes ikke de vanlige lagringene.
+Spillet starter på forsiden. `-Play` går rett inn i den siste bygda, og det gjør `-Dev` og `-DevRun` også. `-Dev` åpner panelet ved start, og `-Perf` viser ytelsen. `-DevRun` trykker på knappene i tur og orden, skrevet som `gruppe: knapp`, og `@Navn` velger en person. Hvert trykk gir `DEVRUN OK` eller `DEVRUN FEIL` i loggen. Bruk `-saveddirsuffix=navn` ved siden av, så brukes ikke de vanlige lagringene.
 
 `-DevRun="Ready-made: Big town;Skip to season: Winter;@Bo;Food: Hungry;Play fast: 1 day"`
 
