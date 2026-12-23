@@ -34,7 +34,7 @@ int main(int antall, char** arg)
 {
 	const std::string mappe = antall > 1 ? std::string(arg[1]) + "/" : "";
 	const auto start = std::chrono::steady_clock::now();
-	std::vector<std::vector<std::vector<float>>> lyder(size_t(Effekt::Antall));
+	std::vector<std::vector<std::vector<float>>> lyder(static_cast<size_t>(Effekt::Antall));
 	for (int e = 0; e < int(Effekt::Antall); ++e) for (int u = 0; u < Utgaver(Effekt(e)); ++u) lyder[size_t(e)].push_back(Lydeffekt(Effekt(e), u));
 	const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 	for (int e = 0; e < int(Effekt::Antall); ++e)
