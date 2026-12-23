@@ -34,7 +34,7 @@ TArray<ASkog::FFelt> ASkog::Folkefelt() const
 	FFelt Alle{FOLK, TEXT("People"), {}, {}}, Ledige{LEDIGE, TEXT("Free"), {}, {}}, Nod{NOD, nullptr, {}, {}}; bool bSulten = false, bKald = false;
 	for (const Folk& F : Bygd.folk) { Alle.Hvem.Add(F.id); if (!F.barn && F.jobb == Jobb::Ingen) Ledige.Hvem.Add(F.id); if (Trenger(F)) { Nod.Hvem.Add(F.id); bSulten |= F.sult < SULTEN; bKald |= F.kald(); } }
 	Nod.Navn = bSulten && bKald ? TEXT("In need") : bKald ? TEXT("Cold") : TEXT("Hungry");
-	Legg(Alle, 58.0); if (Ledige.Hvem.Num()) Legg(Ledige, 50.0); if (Nod.Hvem.Num()) Legg(Nod, 62.0); // de to siste finnes bare når de gjelder noen
+	Legg(Alle, 58.0); if (Ledige.Hvem.Num()) Legg(Ledige, 50.0); if (Nod.Hvem.Num()) Legg(Nod, 62.0); if (Fast.Hvem.Num()) Legg(Fast, 50.0); // de tre siste finnes bare når de gjelder noen
 	return Ut;
 }
 
