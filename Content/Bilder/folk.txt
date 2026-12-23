@@ -206,6 +206,10 @@ tekst hjem biom=Blomst : Grew up with bees in the garden and honey on the table.
 tekst hjem biom=Kloft : Comes from a village carved into the rock.
 tekst hjem biom=Aske : Grew up next to hot springs and black sand.
 tekst hjem biom=Kjempe : Comes from a village built around one giant tree.
+tekst fodt : Was born right here in the village.
+tekst fodt : Took the first steps next to the campfire here.
+tekst fodt : Has never lived anywhere else.
+tekst fodt : Grew up here and knows every path.
 tekst laert fag=Hogg : Learned to swing an axe from an older cousin.
 tekst laert fag=Gruve : Started carrying stone at a quarry.
 tekst laert fag=Fiske : Caught the first fish with a bent nail.

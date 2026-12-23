@@ -2,6 +2,7 @@
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
 #include "Familie.h"
+#include "Folkelag.h"
 #include "Kart.h"
 #include "Tall.h"
 #include <algorithm>
@@ -62,6 +63,9 @@ struct Folk
 	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
 	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
+	// Hvem personen er, se Innbyggere.cpp. evne bestemmer farten til personligheten kobles inn. hjem er biomet man kommer fra, HER for dem som er født her, og UKJENT til utseendet er laget
+	static constexpr int UKJENT = -2;
+	utseende::Utseende utseende; person::Person person; int hjem = UKJENT; person::Fag yrke = person::Fag::Ingen;
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
@@ -104,6 +108,10 @@ public:
 	void NyVerden(uint32_t fro, int felt = 3); // dag 1 på det store kartet med biomer. Med mer enn 3 felt til hver kant er landet ukjent, og lages når noen kommer dit
 	int NyTing(Slag s, int x, int y, int b = 1, int h = 1); // går over hele kartet, så bruk den bare til å sette opp en bygd
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
+	// Delene folk lages av, fra folk.txt. Settes én gang, før en ny bygd startes eller lastes. Uten dem er alle blant de 24 faste
+	static std::shared_ptr<const katalog::Katalog> Deler;
+	std::string Bakgrunn(const Folk& f) const;  // engelsk, tom uten Deler
+	drakt::Drakt Klaer(const Folk& f) const;    // det personen har på seg nå. Bare når Deler er satt
 	void GiVarer(int id, Vare v, int n);
 
 	// Det spilleren kan gjøre
@@ -184,6 +192,8 @@ private:
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
+	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
+	folkelag::Navneliste Navnene() const;
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
