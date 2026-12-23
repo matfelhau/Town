@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <random>
 #include <set>
+#include <sstream>
 using namespace gard; using namespace gard::stat;
 static int feil = 0; static long long sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s (linje %d)\n", std::string(s).c_str(), __LINE__); } while (0)
@@ -73,6 +74,30 @@ static void Landet(long long* sett)
 	KREV(s.Alt(R_NYTTLAND) > 500 && s.rekorder[REK_LAND].tall > 0 && s.rekorder[REK_LENGST].tall >= lengst - 1 && s.rekorder[REK_LENGST].tall <= lengst + 1 && s.Verdi(R_BIOMER, DOGNET) >= 1, "utforsking: lengst " + std::to_string(lengst) + ", rekorden " + std::to_string(s.rekorder[REK_LENGST].tall)); Husk(s, sett);
 }
 
+// Det reglene forteller gjennom Tellere: dødsfall, handel, krig og vær. Her er det prøven som gjør det reglene skal gjøre
+static void Fortalt(long long* sett)
+{
+	Bygd g; g.NyDal(4); Tellere t; Statistikk s; s.Start(g, t); const int L = Lager(g); long long start[VARER]; for (int v = 0; v < VARER; ++v) start[v] = g.laget[v]; for (int v = 0; v < VARER; ++v) g.GiVarer(L, Vare(v), 60);
+	const auto ut = [&](int v, int n) { g.ting.at(L).varer[v] -= n; g.brukt[v] += n; }; const auto foer = s; int dode = 0;
+	for (const Rekke& r : Rekker()) { const int nr = int(&r - Rekker().data()); KREV(s.Hendt(nr) == !r.sent, "det som ikke har hendt, skal ikke vises: " + r.navn); }
+	for (int i = 0; i < 3 * DOGN; ++i)
+	{
+		g.Tikk(); g.hendelser.clear(); t.vaer = i < DOGN ? Vaer::Klart : Vaer(i / 100 % 4);
+		if (i % 500 == 300) { for (int v = 0; v < VARER; ++v) { g.GiVarer(L, Vare(v), 9); t.kjopt[v] += 9; if (g.ting.at(L).varer[v] > 12) { ut(v, 5); t.solgt[v] += 5; ut(v, 2); t.tapt[v] += 2; } } ++t.handler; }
+		if (i % DOGN == 700) { ++t.venner; ++t.uvenner; ++t.forsont; ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; ++t.husbrent; ++t.lyn; }
+		if (i % DOGN == 900 && dode < DODSFALL) for (int k = 0; k < 2; ++k) { const int id = g.NyFolk("Test", 20, 20); s.Folg(g, t); std::erase_if(g.folk, [&](const Folk& f) { return f.id == id; }); ++t.dode[dode++]; } // kommer, og er borte ved neste tikk
+		s.Folg(g, t);
+	}
+	KREV(dode == DODSFALL && s.Alt(R_KOM) >= DODSFALL && int(g.folk.size()) == int(foer.folk.size()) + s.Alt(R_KOM) + s.Alt(R_FODT) - s.Alt(R_DRO) - DODSFALL, "de døde er ikke de som dro"); for (int d = 0; d < DODSFALL; ++d) KREV(s.Alt(R_DODE + d) == 1, "dødsårsaken");
+	for (int v = 0; v < VARER; ++v) { KREV(s.Alt(R_KJOPT + v) == t.kjopt[v] && s.Alt(R_SOLGT + v) == t.solgt[v] && s.Alt(R_TAPT + v) == t.tapt[v], "handel og tap"); KREV(s.Alt(R_BRUKT + v) == g.brukt[v] - t.solgt[v] - t.tapt[v], "det som er solgt, er ikke brukt her"); KREV(s.Alt(R_LAGET + v) == g.laget[v] - start[v] - t.kjopt[v], "det som er kjøpt, er ikke laget her"); }
+	KREV(s.Alt(R_HANDLER) == t.handler && s.Alt(R_FIENDER) == 6 && s.Alt(R_ANGREP) == 3 && s.Alt(R_LYN) == 3 && s.Alt(R_VENNER) == 3, "krig og vennskap"); double vaer = 0; for (int w = 0; w < int(Vaer::Antall); ++w) vaer += s.Verdi(R_VAER + w, DOGNET); KREV(std::abs(vaer - 100) < 0.5, "været skal bli hundre prosent: " + std::to_string(vaer));
+	const std::string A = g.Lagre() + s.Lagre(); Statistikk q; KREV(q.Last(A, g, t) && q.Lagre() == s.Lagre(), "etter lasting med tellere"); g.Tikk(); ++t.angrep; s.Folg(g, t); q.Folg(g, t); KREV(q.Lagre() == s.Lagre() && q.Alt(R_ANGREP) == 4, "går annerledes etter lasting med tellere");
+	std::ostringstream o; t.Skriv(o); o << "neste"; { std::istringstream i(o.str()); Tellere u; std::string n; KREV(u.Les(i) && (i >> n) && n == "neste", "tellerne kan ikke leses"); std::ostringstream p; u.Skriv(p); KREV(p.str() + "neste" == o.str(), "tellerne er ikke like etter lesing"); }
+	{ std::istringstream i("5 4 18 1 1 2 3 4 5 11 12 13 14 21 22 23 24 31 32 33 34 99 neste"); Tellere u; std::string n; KREV(u.Les(i) && (i >> n) && n == "neste" && u.dode[4] == 5 && u.dode[5] == 0 && u.kjopt[3] == 14 && u.kjopt[4] == 0 && u.solgt[0] == 21 && u.tapt[3] == 34 && u.venner == 99 && u.uvenner == 0 && u.vaer == Vaer::Regn, "en eldre fil med færre tall"); }
+	for (const char* X : {"", "6", "6 5 99 0 1", "6 5 33 0 1 2 3", "9 5 36 0", "6 5 33 7", "6 5 3 0"}) { std::istringstream i(X); Tellere u; u.lyn = 7; KREV(!u.Les(i) && u.lyn == 7, "ødelagte tellere skal ikke leses"); }
+	Husk(s, sett);
+}
+
 int main()
 {
 	// rekkene har hver sin nøkkel, og alle har navn
@@ -114,7 +139,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Landet(sett);
+	Skogen(sett); Landet(sett); Fortalt(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
