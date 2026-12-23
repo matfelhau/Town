@@ -122,14 +122,14 @@ bool Juks::Til(Bygd& g, Aarstid a)
 // ------------------------------------------------ bygninger og land
 bool Juks::KanSette(const Bygd& g, Slag s, int x, int y)
 {
-	if (s == Slag::Hus || s == Slag::Lager || s == Slag::Aaker) return g.KanBygge(s, x, y);
-	return (s == Slag::Tre || s == Slag::Berg) && g.Fri(x, y) && !g.vad[size_t(y) * g.B + x] && (!g.Paa(x, y) || g.Paa(x, y)->slag == Slag::Spire);
+	if (Bygd::Vegger(s) || s == Slag::Lager || s == Slag::Aaker) return g.KanBygge(s, x, y);
+	return (s == Slag::Tre || s == Slag::Berg || s == Slag::Plante) && g.Fri(x, y) && !g.vad[size_t(y) * g.B + x] && (!g.Paa(x, y) || g.Paa(x, y)->slag == Slag::Spire);
 }
 
 int Juks::Sett(Bygd& g, Slag s, int x, int y)
 {
 	if (!KanSette(g, s, x, y)) return -1;
-	if (s == Slag::Tre || s == Slag::Berg)
+	if (s == Slag::Tre || s == Slag::Berg || s == Slag::Plante)
 	{
 		if (const Ting* t = g.Paa(x, y)) g.TaBort(t->id);
 		Ting t; t.slag = s; t.x = x; t.y = y; t.mengde = s == Slag::Berg ? 40 : 0; return g.SettInn(t);
@@ -146,6 +146,8 @@ bool Juks::Rydd(Bygd& g, int x, int y)
 	for (int v = 0; v < VARER; ++v) g.Dropp(t.x, t.y, v, t.varer[v]);
 	return true;
 }
+
+void Juks::Avdekk(Bygd& g, int x, int y, int langt) { if (g.Vokser()) g.Avdekk(x, y, langt, nullptr); }
 
 int Juks::Ferdigstill(Bygd& g)
 {

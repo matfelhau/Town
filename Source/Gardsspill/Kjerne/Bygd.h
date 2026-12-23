@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -14,20 +15,20 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum Vare : int { VED, STEIN, FISK, KAAL, VARER };
-enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal };
+enum Vare : int { VED, STEIN, FISK, KAAL, BAER, VARER };
+enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */ };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
-enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Antall };
+enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent };
 enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
 
 struct Ting
 {
 	int id = 0; Slag slag = Slag::Tre; int x = 0, y = 0, b = 1, h = 1;
 	int varer[VARER] = {};
-	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante har vokst
+	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante eller et plantet tre har vokst
 	int arbeid = 0;      // arbeid igjen på en tomt, eller på noe som ble forlatt halvferdig (0: ikke påbegynt)
 	int saadd = 0, vaat = 0;
 	int varme = 0;       // tikk til veden som brenner her, er brent ned
@@ -39,6 +40,7 @@ struct Plan
 {
 	Gjor gjor = Gjor::Ingenting; Jobb jobb = Jobb::Ingen;
 	int maal = -1, rute = -1; // tingen det gjelder, og ruten man står på
+	int sted = -1;             // ruten et tre skal plantes på
 	int vare = -1, antall = 0; // det man henter, eller det arbeidet kommer til å gi
 	int igjen = 0; bool begynt = false;
 };
@@ -50,19 +52,29 @@ struct Folk
 	Jobb jobb = Jobb::Ingen; int ox = 0, oy = 0; bool gaaDit = false;
 	int vare = -1, antall = 0, tilTomt = -1;
 	int sult = tall::START_METT, plass = 5, neste = 0;
-	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
+	int evne[int(Jobb::Antall)] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100}; // prosent fart, øker med øvelse
 	int sultet = 0;                 // tikk helt uten metthet, går ett ned for hvert tikk med mat i magen
 	int frost = 0, kulde = 0;       // tikk uten varme i natt, og kalde netter på rad
 	bool kald() const { return kulde > 0 || frost > 0; }
 	std::string figur; bool kvinne = false, gammel = false, barn = false; // figur er navnet på bildet, og aldri tom
 	int kast = 0;                   // arbeid igjen på et fiskekast som ble avbrutt
+	int hytte = -1, kurv = 0;       // arbeidsplassen, og arbeid igjen på en kurv med bær som ble avbrutt
 	int alder = 0, partner = -1, mor = -1, far = -1; // dager, og id eller -1. mor og far huskes også når de har dratt
 	std::map<int, std::pair<int, int>> kjent; // hvor godt man kjenner andre med høyere id, og dagen de sist pratet
 	Plan plan; Grunn grunn = Grunn::TrengerOppgave;
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
+	int saaFra = -1;                // ruten der man sist så seg om. Lagres ikke
 };
+
+// En bygning folk har arbeidet sitt i. Alle slag står i én tabell i Arbeidsplass.cpp, så en ny er én linje der og en gren i VelgHytte
+struct Arbeidsplass
+{
+	Slag slag; Jobb jobb; Vare vare; const char* navn;
+	int folk, sirkel, rom, gir; // plass til så mange, så mange ruter den rekker, varer den har plass til, og varer for hvert arbeid
+};
+struct Skogtall { int gamle = 0, unge = 0; }; // trær som kan hogges, og plantede som vokser
 
 // En ting som er ny (fra er -1), borte (til er -1) eller blitt noe annet. Den som følger med, husker hvor langt i loggen den har lest, se Bygd::Endret
 struct Endring { int id, fra, til, x, y; };
@@ -70,8 +82,9 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
+	int biom = -1; // bare for Land
 };
 
 class Bygd
@@ -88,19 +101,28 @@ public:
 
 	void Start(int b, int h);                 // tomt land
 	void NyDal(uint32_t fro);                 // dag 1: fire folk, bål, et lite lager
-	void NyVerden(uint32_t fro);              // dag 1 på det store kartet med biomer
+	void NyVerden(uint32_t fro, int felt = 3); // dag 1 på det store kartet med biomer. Med mer enn 3 felt til hver kant er landet ukjent, og lages når noen kommer dit
 	int NyTing(Slag s, int x, int y, int b = 1, int h = 1); // går over hele kartet, så bruk den bare til å sette opp en bygd
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
 	void GiVarer(int id, Vare v, int n);
 
 	// Det spilleren kan gjøre
 	Jobb JobbPaa(int x, int y) const;          // hva det betyr å slippe noen her
-	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber
-	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten
+	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber, og for en hytte som har folk nok
+	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten, eller den nærmeste hytta med plass
 	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
-	int Bygg(Slag s, int x, int y);            // Lager, Hus eller Aaker
+	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass
 	bool Fjern(int id);                       // tomt eller åker
+
+	// Arbeidsplassene
+	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
+	static const Arbeidsplass* Plassen(Jobb j);
+	static bool Vegger(Slag s) { return s == Slag::Hus || Plassen(s); } // bygninger ingen går gjennom
+	static bool Rekker(Slag s, int x, int y, int a, int b); // er ruten a,b i sirkelen til en hytte på x,y?
+	Skogtall Skogen(Slag s, int x, int y) const; // trærne i sirkelen, også før hytta er bygget
+	std::vector<int> Arbeidere(int id) const;  // hvem som jobber i hytta
+	bool VenterBud(int id) const;              // hytta er full, og arbeidet står til et bud har hentet
 
 	void Tikk();
 	bool Natt() const { return tikk % DOGN >= NATT; }
@@ -112,8 +134,10 @@ public:
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt
 	int Hjem(const Folk& f) const;             // huset familien sover i, eller -1 for dem som tar en ledig seng
 	int Antall(Vare v) const;                  // det som ligger på lager
+	int Mat() const { return Antall(KAAL) + Antall(FISK) + Antall(BAER); }
 	Folk* Finn(int id);
-	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H; } // om noen har sett ruten. Hele kartet til U2 er inne
+	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
+	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
 	bool Fri(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !sperret[y * B + x]; }
 	const Ting* Paa(int x, int y) const;
 	// Går gjennom det som er endret siden sist. sett er hvor langt man har lest, -1 første gang. Gir false når noe er mistet, og da må man se på alt på nytt
@@ -141,11 +165,19 @@ private:
 	mutable std::vector<int> avst, rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
 	mutable std::vector<int> omr, omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
-	std::vector<int> etter[int(Slag::Baal) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
+	std::vector<int> etter[int(Slag::Plante) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
 	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
+	// Landet som vokser, se Land.cpp
+	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
+	std::vector<uint8_t> kjent, laget_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
+	int rad0 = 0, rad1 = 0;                    // radene der det finnes land. Alt utenfor er ukjent
+	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
+	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || Vegger(s); }
+	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); void Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
+	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
@@ -160,7 +192,7 @@ private:
 	std::vector<uint8_t> Herfra(const std::vector<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
 	std::vector<int> VedBaalet(const std::vector<uint8_t>& vegg) const;
-	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y) const;
+	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);
 	bool Unngaas(const Folk& f, int id) const;
@@ -168,6 +200,9 @@ private:
 	int Ledig(const Ting& lager, int vare, const Folk& f) const;
 	int Plass(const Folk& f, int vare) const;  // plass til varen i lagre f kan nå, etter det andre allerede har planlagt
 	int Mangler(const Ting& tomt, int vare, const Folk& f) const;
+	int IHytta(const Ting& h, const Folk& f) const; // plass igjen i hytta, etter det arbeiderne der har planlagt
+	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
+	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);

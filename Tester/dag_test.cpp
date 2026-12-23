@@ -16,6 +16,12 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
 	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
+	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
+	{
+		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; const bool baer = versjon >= 8;
+		tall(1); tall(3, false); tall(2 * BAER); tall(2 * (VARER - BAER), baer); std::string vann, land; for (int n = 0, like = 0, v = 0; n < B * H && r >> like >> v; n += like) for (int q = 0; q < like; ++q) { vann += v & 16 ? " 1" : " 0"; land += ' ' + std::to_string(v % 16 + (v & 32 ? BIOMER : 0)); }
+		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + BAER); tall(VARER - BAER, baer); tall(6); } tall(-1); rest = u.str();
+	}
 	std::ostringstream o; o << "GARD" << versjon << ' ' << B << ' ' << H << ' '; if (versjon >= 7) o << dogn << ' ' << natt << ' ' << aarsdager << ' ';
 	o << tikk << ' ' << id << ' ' << rng << ' ' << nullDag << ' ' << sistKom << rest; return o.str();
 }
@@ -24,7 +30,7 @@ int main()
 {
 	Bygd tom; tom.Start(12, 8);
 	// klokka, for alle dager i to år og hele døgnet
-	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}};
+	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}, {8, DOGN, NATT, tall::AARSDAGER}, {8, 1800, 1400, 3}, {9, DOGN, NATT, tall::AARSDAGER}, {9, 1800, 1400, 3}};
 	for (auto& q : M) for (int nullDag : {0, 7}) for (int dag = nullDag; dag < nullDag + 8 * q.aarsdager; ++dag) for (int t = 0; t < q.dogn; t += q.dogn / 50 + 1)
 	{
 		const std::string hvor = "klokka, døgn " + std::to_string(q.dogn) + ", årstid " + std::to_string(q.aarsdager) + ", dag " + std::to_string(dag) + ", tikk " + std::to_string(t); const int gaatt = dag - nullDag, siden = 3;

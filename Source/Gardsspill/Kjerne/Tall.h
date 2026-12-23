@@ -31,6 +31,8 @@ constexpr int MINST_FOLK = 2;
 constexpr int MODEN = 4000;            // tikk på vannet jord før en plante kan høstes
 constexpr int ARBEID_JORD = 10000;     // å så, vanne eller høste én rute
 constexpr int ARBEID_FISK = 60000, ARBEID_FISK_VINTER = 88000; // må bli ferdig, med veien fram og tilbake, før en som er mett nok til å begynne, går tom
+constexpr int ARBEID_SE = 1500;         // å se seg om på et nytt sted
+constexpr int UTFORSK_LUFT = 60;       // tikk til gode når den som utforsker, må snu for å være hjemme før natten
 constexpr int ARBEID_TRE = 14000, ARBEID_BERG = 14000;
 constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 2;
 
@@ -40,6 +42,15 @@ constexpr int ARBEID_HUS = 80000, ARBEID_LAGER = 24000;
 constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider, blir litt flinkere
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
 constexpr int START_VED = 10, START_KAAL = 16;
+
+// Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
+constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;
+constexpr int HYTTE_FOLK = 2, HYTTE_SIRKEL = 8, HYTTE_ROM = 40; // arbeidere, ruter den rekker, og varer den har plass til
+constexpr int ARBEID_BAER = 45000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
+constexpr int SANK_SKOG = 80, SANK_MINST = 15;   // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
+constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vokser ikke om vinteren
+constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
+constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
 
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
