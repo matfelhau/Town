@@ -19,6 +19,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **R4** | Sultne folk kan avbryte arbeidet for å spise | `spis-foerst` | R5 | samme som R5 |
 | **T1** | Lengre dager og år | `lengre-dager` | S2 og tall fra balanseteamet | balanseteamet |
 | **O3** | Nye mål før vinteren, og selvtesten tåler lengre dager | `maal` | S2 og T1 | utvikler på PC-en |
+| **T2** | Utviklerverktøy for enklere testing, **høy prioritet** | `utviklerverktoy` | bygger på S2 | utvikler på PC-en |
 | **L1** | Del skjermkoden i to filer | `del-skjermen` | S2 | utvikler på PC-en |
 | **L2** | Ryddig UI i kategorier | `ryddig-ui` | L1 | utvikler på PC-en |
 | **U1** | Land som lages felt for felt, med nye biomer | `land-i-felt` | ingenting | Claude i skyen (kart) |
@@ -58,7 +59,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 | Runde | Hva Mathias får | Oppgaver |
 | --- | --- | --- |
-| 1 | Familier på skjermen, lengre dager, ingen stengt inne | S2, R5, R4, T1, O3 |
+| 1 | Utviklerverktøy, familier på skjermen, lengre dager, ingen stengt inne | T2, S2, R5, R4, T1, O3 |
 | 2 | Arbeidsplasser og frakt, ryddig UI | L1, L2, W1, W2, W3 |
 | 3 | Utforsking av ukjent land, blomsterlund, kyst og isvidde, roligere gress | U1, U2, B5, B4 |
 | 4 | Dype karakterer, folk som kan dø, og matrasjoner | K1, F1, K2, K3, F2, R6 |
@@ -68,7 +69,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | 8 | Skole, bygdebok, høner og sauer | K4, P1, D1 |
 | 9 | Uvær og brann, stier, kokk, jeger, bær til barna, og uvennskap som kan ende i drap | V1, G1, E1, F4 |
 
-Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, R5, U1, B5, H2, K1, C1 og C2. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne og optimaliseringsteamet har meldt hva som passer best.
+Rundene er rekkefølgen ting blir ferdige i, ikke starten. **Kan bygges samtidig nå:** S2, T2, R5, U1, B5, H2, K1, C1 og C2. Rett etter S2: L1 og T1. Rett etter L1: L2 og B4 samtidig. Rett etter R4: W1, og U2 når U1 er inne og optimaliseringsteamet har meldt hva som passer best.
 
 **Pakk først en utgave til Mathias når S2 er inne.**
 
@@ -83,6 +84,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 | `Kjerne/Land.cpp` (ny) | U2 |
 | `Kjerne/Arbeidsplass.cpp` (ny) | W1 |
 | `Kjerne/Livslop.cpp` (ny) | F1 |
+| `Utvikler.*` (nye) | T2. Får også korte kall i `Spill.*` og `Tegn()` i `Tegning.cpp` |
 | `Kjerne/Person.*`, `Tester/person_test.cpp` (nye) | K1 |
 | `Kjerne/Tall.h`, tallene øverst i `Kjerne/Familie.h`, `Tester/spiller_test.cpp` | balanseteamet. Andre får legge til egne nye tall |
 | `Spill.*`, `Tegning.cpp`, `Pensel.*`, `Selvtest.cpp` | S2, så L1. Etter L1: L2 eier `Flate.cpp`, B4 eier `Verden.cpp` og `Pensel.*` |
@@ -130,6 +132,14 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 - `Bygd.cpp` eies av R5 og R4 nå. T1 endrer bare `Lagre` og `Last` der.
 - Tre hastigheter finnes alt. Er det for lite å gjøre om natten med vanlig fart, foreslå at natten går fortere.
 - **Ferdig når:** alle regelprøvene er grønne, også lasting av en bygd fra hvert eldre merke. Slås sammen rett etter S2.
+
+### T2: utviklerverktøy
+Mathias vil ha et verktøy som gjør det enklere å teste: sette inn folk, endre ting og så videre.
+- All koden ligger i `Utvikler.h` og `Utvikler.cpp`. Andre steder får det bare korte kall: tast og klikk i `Spill.cpp`, og tegning i `Tegn()` i `Tegning.cpp`, ikke i `TegnFlate` eller `TegnVerden`. Da kolliderer det ikke med L1.
+- Endre bygda gjennom offentlige funksjoner i `Bygd`, som `NyFolk`, `GiVarer` og `NyTing`, så regnskapet for varer stemmer. Trengs det en ny funksjon i `Bygd`, si fra først, for R5 og R4 eier filene.
+- Er av til vanlig, også i den pakkede utgaven, og slås på med en tast eller et startvalg. Teksten er på engelsk.
+- Lag knappene fra en liste, så hver ny oppgave kan legge til sine egne: hopp til årstid, utløs hendelse, avdekk kart, gi sykdom.
+- **Ferdig når:** selvtesten prøver hver knapp, og bygda kan lagres og lastes etter hver av dem.
 
 ### O3: mål før vinteren, og selvtesten
 - Vinduet skal hete «Clockwork Acres», ikke `Gardsspill`. Sett `ProjectDisplayedTitle` i `Config/DefaultGame.ini`.
