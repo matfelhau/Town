@@ -11,26 +11,31 @@ void ASkog::TegnFlate()
 	const double B = P->Vindu.X / (P->Vindu.Y / 540.0); const FLinearColor Bunn = Farge(Morkt, 0.88f), Svak = Farge(0x8f9cc4);
 	for (int32 I = 0; I < 6; ++I) { const FLinearColor V(0.02f, 0.03f, 0.10f, 0.018f); const double D = 10.0 * (6 - I); P->Flate(FVector2D(0, 0), FVector2D(D, 540), V); P->Flate(FVector2D(B - D, 0), FVector2D(D, 540), V); P->Flate(FVector2D(0, 0), FVector2D(B, D * 0.7), V); P->Flate(FVector2D(0, 540 - D), FVector2D(B, D), V); }
 
+	const auto Rekker = [](int32 Har, int32 Mangler) { return !Mangler ? Farge(0x8ff0b4) : Har >= Mangler ? Farge(Gull) : Farge(0xff8a7c); }; // grønt når det rekker vinteren ut, gult når minst halvparten er på plass
+
 	// øverst til venstre: varene og målet i samme panel
 	int32 F = 0, T = 1; const FString Ml = Mal(F, T); TegnVarer(Ml, FString::Printf(TEXT("%d/%d"), FMath::Max(0, F), T), static_cast<double>(F) / FMath::Max(1, T));
 
-	// øverst til høyre: dagen, døgnet og farten i ett panel
+	// øverst til høyre: dagen, døgnet og farten, og på linjen under hvor lenge maten og veden varer
 	{
 		static const TCHAR* Tegn[] = {TEXT("t_vaar"), TEXT("t_sommer"), TEXT("t_host"), TEXT("t_vinter")}; const FForraad Fo = Forraad(); const auto Dager = [](int32 N, const TCHAR* En, const TCHAR* Flere) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? En : Flere); };
 		const FString Dag = FString::Printf(TEXT("Day %d"), Bygd.Dag()), Aarstekst = Fo.bVinter ? TEXT("Winter: ") + Dager(Fo.Dager, TEXT("day left"), TEXT("days left")) : TEXT("Winter in ") + Dager(Bygd.DagerTilVinter(), TEXT("day"), TEXT("days"));
-		const double Ab = P->Bredde(Aarstekst), Db = P->Bredde(Dag) + Ab + 32.0, Alt = Db + 40.0 + 3 * KNAPP + 32.0, X = B - MARG - Alt, Dg = static_cast<double>(Bygd.tikk % DOGN) / DOGN; Hoyre = Alt; P->Panel(FVector2D(X, MARG), FVector2D(Alt, TOPP), Bunn, 2.0); P->Tekst(Dag, FVector2D(X + 10, MARG + 7), FLinearColor::White);
+		const auto Varer1 = [&](const TCHAR* Hva, int32 N, const TCHAR* En, const TCHAR* Flere) { return FString(Hva) + (N ? Dager(N, En, Flere) : FString(TEXT("under 1 ")) + En); }; const FString Mt = Varer1(TEXT("Food: "), Fo.Mat / Fo.MatPerDag, TEXT("day"), TEXT("days")), Vt = Varer1(TEXT("Firewood: "), Fo.Ved / Fo.VedPerNatt, TEXT("night"), TEXT("nights"));
+		const double Ab = P->Bredde(Aarstekst), Db = P->Bredde(Dag) + Ab + 32.0, Smaa = P->Bredde(Mt) + P->Bredde(Vt) + 78.0, Alt = FMath::Max(Smaa, Db + 40.0 + 3 * KNAPP + 32.0), X = B - MARG - Alt, Dg = static_cast<double>(Bygd.tikk % DOGN) / DOGN; Hoyre = Alt; P->Panel(FVector2D(X, MARG), FVector2D(Alt, DAGH), Bunn, 2.0); P->Tekst(Dag, FVector2D(X + 10, MARG + 7), FLinearColor::White);
 		{ FStil S; S.Skala = FVector2D(0.7, 0.7); P->Figur(Tegn[static_cast<int32>(Bygd.Tid())], FVector2D(X + Db - Ab - 1.0, MARG + 12), S); P->Tekst(Aarstekst, FVector2D(X + 10 + Db - Ab, MARG + 7), Fo.bVinter || Bygd.DagerTilVinter() <= AARSDAGER ? Farge(0xcfe6ff) : Svak); }
 		const double Bx = X + Db + 19.0; P->Flate(FVector2D(Bx, MARG + 11), FVector2D(40, 2), Farge(0x4a5c90)); P->Flate(FVector2D(Bx + 40.0 * NATT / DOGN, MARG + 11), FVector2D(40.0 * (DOGN - NATT) / DOGN, 2), Farge(0x7d4cc0)); P->Flate(FVector2D(Bx - 2.5 + 40 * Dg, MARG + 9.5), FVector2D(5, 5), Bygd.Natt() ? Farge(0xdfe8ff) : Farge(Gull));
 		for (int32 I = 0; I < 3; ++I) { const bool bPaa = (I == 0 && Fart == 0) || (I == 1 && Fart == 1) || (I == 2 && Fart > 1); const FVector2D H = Fartsted(I) + FVector2D(0, 7); const FLinearColor C = bPaa ? Farge(Gull) : KnappUnder(Mus) == I ? FLinearColor::White : Svak; if (I == 0) { P->Flate(H + FVector2D(6, 0), FVector2D(3, 10), C); P->Flate(H + FVector2D(11, 0), FVector2D(3, 10), C); } else for (int32 K = 0; K < I; ++K) for (int32 J = 0; J < 5; ++J) P->Flate(H + FVector2D((I == 1 ? 7 : 4) + K * 6 + J, J), FVector2D(1, 10 - J * 2), C); }
+		const double Y = MARG + TOPP, Vx = X + 38.0 + P->Bredde(Mt); const bool bApen = Vinterpanel(); P->Flate(FVector2D(X + 10, Y), FVector2D(Alt - 20, 1), Farge(0x3a4a78, 0.7f)); Ikon(TEXT("r_kurv"), FVector2D(X + 17, Y + 10), 0.45); P->Tekst(Mt, FVector2D(X + 28, Y + 6), Rekker(Fo.Mat, Fo.ManglerMat)); Ikon(TEXT("i_0"), FVector2D(Vx + 8, Y + 10), 0.7); P->Tekst(Vt, FVector2D(Vx + 20, Y + 6), Rekker(Fo.Ved, Fo.ManglerVed));
+		for (int32 I = 0; I < 4; ++I) P->Flate(FVector2D(X + Alt - 18.0 + I, Y + (bApen ? 12.0 - I : 9.0 + I)), FVector2D(8.0 - 2 * I, 1), Dra == EDra::Ingen && DagUnder(Mus) ? FLinearColor::White : Svak);
 	}
 
-	// under dagen: hvor lenge maten og veden varer, og det viktigste å gjøre nå. Streken er full når det rekker vinteren ut
+	// hele forrådet: hvor lenge maten og veden varer, og det viktigste å gjøre nå. Streken er full når det rekker vinteren ut
 	if (Vinterpanel())
 	{
 		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH), Bunn, 2.0);
 		const auto Rad = [&](double Y, const TCHAR* Bilde, const TCHAR* Navn, int32 Har, int32 Per, int32 Mangler, const TCHAR* En, const TCHAR* Flere)
 		{
-			const int32 N = Har / Per; const double Q = static_cast<double>(Har) / FMath::Max(1, Har + Mangler); const FLinearColor C = !Mangler ? Farge(0x8ff0b4) : Q >= 0.5 ? Farge(Gull) : Farge(0xff8a7c); FStil S; S.Skala = FVector2D(0.8, 0.8);
+			const int32 N = Har / Per; const double Q = static_cast<double>(Har) / FMath::Max(1, Har + Mangler); const FLinearColor C = Rekker(Har, Mangler); FStil S; S.Skala = FVector2D(0.8, 0.8);
 			P->Figur(Bilde, H + FVector2D(20, Y + 13), S); P->Tekst(Navn, H + FVector2D(38, Y), FLinearColor::White); P->Tekst(N ? FString::Printf(TEXT("%d %s"), N, N == 1 ? En : Flere) : FString(TEXT("Less than 1 ")) + En, H + FVector2D(VB - 10, Y), C, 1.0, 1.0);
 			P->Flate(H + FVector2D(38, Y + 14), FVector2D(VB - 48, 2), Farge(0x3a4a78)); P->Flate(H + FVector2D(38, Y + 14), FVector2D((VB - 48) * Q, 2), C);
 		};
@@ -101,7 +106,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
-	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + TOPP) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
+	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 
 int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. I menyen: 10 fortsett, 11 ny skog, 12 avslutt, 13 lyd av og på, 14 forrige bygder, 15 tilbake, 20 til 29 lydstyrke, 40 og opp bygdene i Gamle
@@ -157,8 +162,8 @@ FString ASkog::Raad(const FForraad& F)
 
 bool ASkog::Vinterpanel() const
 {
-	const FVector2D F = TilFlate(Mus); if (F.Y >= 0.0 && F.Y < MARG + TOPP && F.X > Flatebredde() - MARG - Hoyre && F.X < Flatebredde()) return true;
-	return Bygd.DagerTilVinter() <= AARSDAGER || Bygd.Antall(FISK) + Bygd.Antall(KAAL) < Bygd.MatPerDag();
+	if (Apent == EPanel::Forraad || Bygd.Antall(FISK) + Bygd.Antall(KAAL) < Bygd.MatPerDag()) return true;
+	return Bygd.DagerTilVinter() <= AARSDAGER && Bygd.Antall(VED) < Bygd.VedPerNatt(); // veden haster først når vinteren er nær
 }
 
 void ASkog::LesHendelser()

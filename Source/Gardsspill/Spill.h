@@ -41,7 +41,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
@@ -106,8 +106,10 @@ private:
 	bool ByggmenyUnder(FVector2D Skjerm) const;
 	int32 ByggUnder(FVector2D Skjerm) const; // -1 når det ikke er noe der
 	void Byggvalg(int32 Nr); void Loft(int32 Nr); void TegnByggflate();
-	static constexpr double VB = 196.0, VH = 98.0; // vinterpanelet
-	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + TOPP + 8.0); }
+	static constexpr double VB = 196.0, VH = 98.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
+	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
+	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }
+	bool DagUnder(FVector2D Skjerm) const { return Dagsted().Har(TilFlate(Skjerm)) && KnappUnder(Skjerm) < 0; }
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
@@ -146,7 +148,7 @@ private:
 	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
 	void Hjerte(FVector2D Midt, double S);
-	bool Vinterpanel() const; // vises om høsten og vinteren, når maten er nesten slutt, og når man peker på dagen
+	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først
 	static constexpr int32 SYNLIG = 4;
