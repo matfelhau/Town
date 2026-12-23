@@ -32,6 +32,8 @@ enum class Effekt : int
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
 	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, // behovene: søvn, trøtt, suppe, vann, døra på utedoen, brønnen, og den som ikke rakk det
 	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
+	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
+	Handel, Vogn, Reisende,                     // varer bytter eier, en kjerre som ruller, og bjella til noen som kommer
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -43,9 +45,9 @@ std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
 constexpr int BIOMSLAG = 11; // som gard::Biom
-struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f; /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
+struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
 
-enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Antall };
+enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Fest, Antall };
 
 struct Tilfeldig
 {
@@ -76,7 +78,7 @@ private:
 	void Musikken(float& v, float& h);
 	void Naturen(float& v, float& h);
 
-	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, REGN, STORM, LAGENE };
+	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, REGN, STORM, FOLKELIV, LAGENE };
 	float maal[LAGENE] = {}, naa[LAGENE] = {};
 	float maalNatur = 0.0f, maalMusikk = 0.0f, natur = 0.0f, musikk = 0.0f;
 	Stykke maalStykke = Stykke::Dag, stykke = Stykke::Dag;
@@ -92,6 +94,7 @@ private:
 	float hulLav[2] = {}, hulBaand[2] = {}, hulHz = 420.0f, hulMaal = 420.0f; double bolgeTid = 0.0; float bolgeV = 0.0f, bolgeH = 0.0f, bolgeMyk = 0.0f;
 	double froskTid[2] = {}, froskFase[2] = {}, bieFase = 0.0; float bieTid = 0.0f, bieSide = 0.0f, rumle = 0.0f, rumle2 = 0.0f, ild = 0.0f, ild2 = 0.0f;
 	float regnV = 0.0f, regnH = 0.0f, regnBunn = 0.0f, stormLav[2] = {}, stormBaand[2] = {}; struct Draape { float styrke = 0.0f, skritt = 0.0f, fase = 0.0f, side = 0.0f; } draaper[6];
+	struct Sorl { float hz = 0.0f, maalHz = 140.0f, fase = 0.0f, styrke = 0.0f, maal = 0.0f, lav[2] = {}, baand[2] = {}, a = 500.0f, b = 1300.0f; int igjen = 0; } sorl[5]; float dunk = 0.0f, dunkFase = 0.0f, dunkHz = 300.0f, dunkSide = 0.0f; int dunkVent = 0, dunkIgjen = 0;
 };
 
 /** Følger bygda fra bilde til bilde. Leser bare, og endrer aldri noe i reglene. */

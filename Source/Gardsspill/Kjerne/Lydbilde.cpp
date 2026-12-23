@@ -41,13 +41,19 @@ constexpr Takten SORG[12] = {
 constexpr Takten FARE[8] = {
 	{{64, 0, 0, 67, 0, 0, 71, 0}, Em}, {{70, 0, 0, 0, 69, 0, 67, 0}, Em}, {{64, 0, 0, 67, 0, 0, 72, 0}, C}, {{71, 0, 0, 0, 0, 0, 0, 0}, Em}, {{76, 0, 0, 74, 0, 0, 72, 0}, Am}, {{71, 0, 0, 69, 0, 0, 67, 0}, Em}, {{66, 0, 0, 69, 0, 0, 72, 0}, B7}, {{71, 0, 0, 0, 66, 0, 0, 0}, B7}};
 
+// En dans i tre og tre. Hver halvdel spilles to ganger
+constexpr Takten FEST[16] = {
+	{{74, 71, 67, 71, 74, 79}, G}, {{76, 72, 67, 72, 76, 79}, C}, {{78, 74, 69, 74, 78, 81}, D}, {{79, 0, 74, 71, 0, 67}, G}, {{74, 71, 67, 71, 74, 79}, G}, {{76, 0, 79, 76, 72, 69}, Am}, {{74, 78, 76, 74, 72, 69}, D}, {{67, 0, 71, 67, 0, 0}, G},
+	{{79, 0, 83, 81, 79, 76}, Em}, {{78, 0, 74, 71, 0, 74}, Bm}, {{76, 79, 76, 72, 76, 79}, C}, {{78, 76, 74, 69, 0, 0}, D}, {{79, 0, 83, 81, 79, 76}, Em}, {{74, 71, 67, 71, 74, 76}, G}, {{72, 76, 74, 72, 71, 69}, D}, {{67, 0, 67, 67, 0, 0}, G}};
+
 struct Notene { const Takten* takter; int steg /* i takten */, slag /* i minuttet */, deler; int form[6]; /* hvor hver del på åtte takter begynner */ int antall; float pauseMin, pauseMaks, ut; /* sekunder å tone ut på når noe annet skal spilles */ };
 constexpr Notene NOTER[int(Stykke::Antall)] = {
 	{DAG, 6, 92, 4, {0, 8, 16, 8}, 32, 18.0f, 32.0f, 2.5f},
 	{NATT, 6, 66, 2, {0, 8}, 16, 6.0f, 10.0f, 2.5f},
 	{FORSIDE, 6, 84, 4, {0, 8, 16, 8}, 32, 0, 0, 1.6f}, // se Takt: formen er 4, 8, 8, 8 og 4 takter
 	{SORG, 6, 54, 2, {0, 8}, 12, 5.0f, 8.0f, 3.0f},
-	{FARE, 8, 126, 2, {0, 0}, 16, 0, 0, 2.0f}};
+	{FARE, 8, 126, 2, {0, 0}, 16, 0, 0, 2.0f},
+	{FEST, 6, 168, 4, {0, 0, 8, 8}, 32, 2.0f, 4.0f, 1.8f}};
 constexpr int EKKO = TAKT / 3;
 constexpr Stykke STARTEN[2] = {Stykke::Forside, Stykke::Fare}; // disse skal høres med en gang
 
@@ -95,6 +101,7 @@ void Lydbilde::Sett(const Omgivelser& o, float nyNatur, float nyMusikk, Stykke n
 	maal[SIRISS] = her(siriss) * sommer * o.natt;
 	maal[UGLE] = her(ugle) * o.natt * o.skog * (1.0f - o.brann);
 	// uvær: dyrene tier, og vinden tar i
+	maal[FOLKELIV] = Klem(o.folkeliv, 0.0f, 1.0f) * (1.0f - 0.75f * o.natt);
 	maal[REGN] = Klem(o.regn, 0.0f, 1.0f); maal[STORM] = Klem(o.storm, 0.0f, 1.0f); const float uvaer = std::max(maal[REGN], maal[STORM]);
 	for (int i : {FUGLER, INSEKT, SIRISS, UGLE}) maal[i] *= 1.0f - std::min(1.0f, uvaer * 1.25f);
 	maal[MAAKER] *= 1.0f - 0.6f * uvaer; maal[FROSK] *= 1.0f - maal[STORM]; maal[VIND] += 1.3f * maal[STORM] + 0.2f * maal[REGN]; maal[HUL] = std::min(1.2f, maal[HUL] + 0.55f * maal[STORM]); maal[BOLGER] *= 1.0f + 0.7f * maal[STORM]; maal[BEKK] *= 1.0f + 0.4f * maal[REGN];
@@ -147,6 +154,12 @@ void Lydbilde::Steget()
 		else Slaa(48, 0.055f * roing, 0.035f, 4, s % 2 ? 0.4f : -0.4f);
 		if (s % 2 == 1) Slaa(bass + 12, 0.045f, 0.14f, 0, 0.3f);
 		if (m) { Slaa(m, 0.080f, sek, 5, -0.15f); if (del == 1) Slaa(m - 12, 0.060f, sek, 5, 0.3f); }
+		break;
+	case Stykke::Fest: // fela leder, fløyta blir med andre gang, og folk klapper på toeren
+		if (m) { Slaa(m, 0.085f * roing, std::min(sek, steget * 1.7f), 5, -0.2f); if (del % 2) Slaa(m + 12, 0.040f, std::min(sek, steget * 1.5f), 1, 0.35f); else Slaa(m, 0.075f * roing, 0.18f, 0, 0.3f); }
+		if (s == 0) { Slaa(bass, 0.22f, 0.24f, 3, 0.0f); Slaa(40, 0.26f, 0.09f, 4, 0.0f); }
+		if (s == 3) { Slaa(bass + 7, 0.16f, 0.20f, 3, 0.0f); Slaa(60, 0.10f * roing, 0.030f, 4, 0.25f); }
+		if (s == 2 || s == 5) { Slaa(a.a, 0.060f * roing, 0.14f, 0, -0.4f); Slaa(a.b, 0.055f * roing, 0.14f, 0, -0.3f); }
 		break;
 	default: // dagen
 		if (m)
@@ -245,6 +258,20 @@ void Lydbilde::Naturen(float& v, float& h)
 			for (Knitter& k : knitter) if (k.styrke < 0.002f) { const float x = r.Null1(); k.styrke = 0.10f + 0.9f * x * x * x; k.fall = std::exp(-1.0f / (r.Mellom(0.0008f, 0.005f) * T)); k.side = r.Mellom(-0.4f, 0.4f); k.a = r.Mellom(0.12f, 0.5f); break; }
 		for (Knitter& k : knitter) if (k.styrke >= 0.002f) { k.styrke *= k.fall; k.b1 += (r.Stoy() - k.b1) * k.a; k.b2 += (k.b1 - k.b2) * 0.05f; legg((k.b1 - k.b2) * k.styrke * varme * 0.42f, k.side); }
 		if (naa[BRANN] > 0.002f) { ild += (sv - ild) * 0.075f; ild2 += (ild - ild2) * 0.012f; legg((ild - ild2) * naa[BRANN] * 0.34f * (0.75f + 0.25f * std::sin(float(bolgeTid) + kast * 9.0f)), 0.0f); }
+	}
+	// en annen by like ved: et sorl av stemmer uten ord, og noen som hamrer et sted
+	if (naa[FOLKELIV] > 0.002f)
+	{
+		const float g = naa[FOLKELIV]; int nr = 0;
+		for (Sorl& s : sorl)
+		{
+			if (--s.igjen <= 0) { s.igjen = int(T * r.Mellom(0.10f, 0.26f)); const bool sier = r.Null1() < 0.62f; s.maal = sier ? r.Mellom(0.4f, 1.0f) : 0.0f; if (!sier) s.igjen *= 3; s.maalHz = (nr % 2 ? 205.0f : 122.0f) * (1.0f + 0.07f * float(nr)) * r.Mellom(0.86f, 1.20f); s.a = r.Mellom(350.0f, 760.0f); s.b = r.Mellom(900.0f, 1900.0f); }
+			s.styrke += (s.maal - s.styrke) * 0.0009f; s.hz += (s.maalHz - s.hz) * 0.0006f; s.fase += s.hz / T; if (s.fase >= 1.0f) s.fase -= 1.0f; const float inn = 1.0f - 2.0f * s.fase; float x = 0.0f;
+			for (int k = 0; k < 2; ++k) { const float f = RUNDTF * (k ? s.b : s.a) / T; s.lav[k] += f * s.baand[k]; s.baand[k] += f * (inn - s.lav[k] - 0.25f * s.baand[k]); x += s.baand[k] * (k ? 0.10f : 0.20f); }
+			legg(x * s.styrke * g * 0.130f, -0.8f + 0.4f * float(nr++));
+		}
+		if (--dunkVent <= 0) { if (dunkIgjen <= 0) { dunkIgjen = 3 + int(r.Null1() * 5.0f); dunkHz = r.Mellom(240.0f, 420.0f); dunkSide = r.Mellom(-0.7f, 0.7f); dunkVent = int(T * r.Mellom(1.5f, 5.0f)); } else { --dunkIgjen; dunk = 1.0f; dunkFase = 0.0f; dunkVent = int(T * r.Mellom(0.36f, 0.42f)); } }
+		if (dunk > 0.001f) { dunkFase += dunkHz / T; if (dunkFase >= 1.0f) dunkFase -= 1.0f; dunk *= 0.9991f; legg((std::sin(dunkFase * RUNDTF) + 0.3f * r.Stoy() * dunk) * dunk * g * 0.050f, dunkSide); }
 	}
 	// regn: et tett sus, og dråper som treffer blader og tak
 	if (naa[REGN] > 0.002f)

@@ -100,9 +100,9 @@ int Utgaver(Effekt e)
 	{
 	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Skje: case Effekt::Vask: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: return 5;
 	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: return 4;
-	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: return 3;
+	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: return 3;
 	case Effekt::Sau: return 4;
-	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: return 2;
+	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: case Effekt::Jubel: case Effekt::Spedbarn: case Effekt::Handel: return 2;
 	case Effekt::Plukk: return PLUKKTRINN;
 	default: return 1;
 	}
@@ -259,6 +259,21 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	{ Lerret l(0.90f, fro); l.Rop(0, 0.24f, 330, 330, 290, 0.35f, 0.7f, 0.0f); l.Rop(0.28f, 0.50f, 262, 255, 196, 0.35f, 0.8f, 0.02f); return l.Ferdig(0.17f); }
 	case Effekt::Venner: { Lerret l(1.60f, fro); const int n[3] = {67, 71, 74}; for (int i = 0; i < 3; ++i) l.Streng(0.13f * float(i), n[i], 0.7f, 0.40f); l.Streng(0.42f, 79, 0.6f, 0.55f); l.Streng(0.42f, 71, 0.4f, 0.55f); return l.Ferdig(0.34f); }
 	case Effekt::Uvenner: { Lerret l(1.40f, fro); l.Streng(0, 62, 0.8f, 0.35f); l.Streng(0.02f, 63, 0.6f, 0.30f); l.Streng(0.26f, 56, 0.9f, 0.50f); return l.Ferdig(0.34f); }
+
+	case Effekt::Klokker: // tre små klokker som ringer i hver sin takt
+	{ Lerret l(5.60f, fro); const int n[3] = {79, 74, 71}; const float takt[3] = {0.52f, 0.61f, 0.73f}; for (int k = 0; k < 3; ++k) for (int i = 0; float(i) * takt[k] < 3.4f; ++i) { const float t = 0.10f * float(k) + float(i) * takt[k], h = Hz(n[k]), s = v.Mellom(0.75f, 1.0f); l.Klokke(t, h, 0.70f, 0.55f * s, 1.0f, 0.01f, 0.002f); l.Klokke(t, h * 2.0f, 0.42f, 0.30f * s); l.Klokke(t, h * 2.76f, 0.24f, 0.20f * s); l.Klokke(t, h * 5.4f, 0.06f, 0.10f * s); } return l.Ferdig(0.34f); }
+	case Effekt::Jubel: // mange stemmer oppover, og klapping som tar seg opp og dør ut
+	{ Lerret l(3.00f, fro); for (int i = 0; i < 11; ++i) { const float h = i % 4 == 0 ? v.Mellom(330, 430) : i % 2 ? v.Mellom(200, 290) : v.Mellom(120, 180); l.Strupe(v.Mellom(0, 0.35f), v.Mellom(0.7f, 1.3f), h, h * v.Mellom(1.35f, 1.7f), h * 1.1f, {480, 1100, 780, 1500}, {5.5f, 0.10f}, 0.18f, v.Mellom(0.5f, 1.0f)); }
+		for (int i = 0; i < 70; ++i) { const float t = 0.3f + 2.4f * v.Null1() * v.Mellom(0.6f, 1.0f); l.Sus(t, 0.05f, v.Mellom(1100, 2200), 900, 0.7f, v.Mellom(0.35f, 0.9f) * (1.0f - t / 3.0f), 0.0006f, 0.010f); } return l.Ferdig(0.42f); }
+	case Effekt::Frieri: { Lerret l(2.60f, fro); const int n[6] = {62, 67, 71, 74, 79, 83}; for (int i = 0; i < 6; ++i) l.Streng(0.15f * float(i) + (i == 5 ? 0.12f : 0.0f), n[i], i == 5 ? 0.9f : 0.6f, 0.55f); l.Streng(1.02f, 67, 0.4f, 0.8f); return l.Ferdig(0.34f); }
+	case Effekt::Spedbarn: // en liten gråt i tre pust
+	{ Lerret l(2.30f, fro); for (int i = 0; i < 3; ++i) l.Strupe(0.72f * float(i), v.Mellom(0.48f, 0.60f), 390 * p, 510 * p, 400 * p, {800, 1500, 1100, 2700}, {9.0f, 0.18f}, 0.08f, 1.0f - 0.15f * float(i)); return l.Ferdig(0.20f); }
+	case Effekt::Handel: // en sekk settes ned, en kasse skyves over, og et håndslag
+	{ Lerret l(1.50f, fro); l.Klokke(0, 105 * p, 0.060f, 1.0f, 1.5f); l.Sus(0, 0.22f, 900, 400, 0.9f, 0.8f, 0.002f, 0.05f); l.Sus(0.32f, 0.32f, 650 * p, 900 * p, 0.6f, 0.45f, 0.06f, 0.20f); l.Klokke(0.64f, 210 * p, 0.030f, 0.7f, 1.4f); l.Sus(0.86f, 0.06f, 1500, 800, 0.8f, 1.1f, 0.0006f, 0.014f); l.Streng(0.92f, 74, 0.30f, 0.22f); l.Streng(1.00f, 79, 0.32f, 0.26f); return l.Ferdig(0.38f); }
+	case Effekt::Vogn: // hjul over stein, og en aksling som piper
+	{ Lerret l(1.70f, fro); l.Sus(0, 1.55f, 240 * p, 200 * p, 0.9f, 0.50f, 0.25f, 1.4f); for (int i = 0; i < 7; ++i) { const float t = 0.10f + 0.20f * float(i) + v.Mellom(-0.03f, 0.03f), s = v.Mellom(0.3f, 0.8f); l.Klokke(t, v.Mellom(120, 190), 0.028f, s, 1.4f); l.Sus(t, 0.05f, 1100, 600, 0.9f, 0.6f * s, 0.001f, 0.012f); } l.Strupe(0.35f, 0.32f, 560 * p, 640 * p, 590 * p, {1100, 2200, 1300, 2500}, {27, 0.5f}, 0.10f, 0.16f); l.Strupe(1.05f, 0.30f, 540 * p, 620 * p, 580 * p, {1100, 2200, 1300, 2500}, {27, 0.5f}, 0.10f, 0.13f); return l.Ferdig(0.26f); }
+	case Effekt::Reisende: // en håndbjelle, to ganger
+	{ Lerret l(1.90f, fro); for (int i = 0; i < 5; ++i) { const float t = i < 3 ? 0.13f * float(i) : 0.62f + 0.13f * float(i - 3), s = i == 2 || i == 4 ? 1.0f : 0.7f; l.Klokke(t, Hz(86), 0.26f, 0.6f * s, 1.0f, 0.01f, 0.001f); l.Klokke(t, Hz(86) * 2.42f, 0.10f, 0.25f * s); l.Klokke(t, Hz(86) * 0.5f, 0.12f, 0.20f * s); } return l.Ferdig(0.24f); }
 	default: return {};
 	}
 }

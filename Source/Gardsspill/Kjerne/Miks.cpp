@@ -12,7 +12,7 @@ Vekt Vekten(Effekt e)
 	case Effekt::Feil: case Effekt::Horn: case Effekt::Gjennom: case Effekt::Trygt: case Effekt::Tent: case Effekt::Farvel: case Effekt::Sorgklokke: case Effekt::Ulvehyl: case Effekt::Lynnedslag: return Vekt::Varsel;
 	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Kurv: case Effekt::Planting: case Effekt::Gruvehakke: case Effekt::Ambolt: case Effekt::Blasebelg:
 	case Effekt::Klinge: case Effekt::Stoet: case Effekt::Falt: case Effekt::Ramme: case Effekt::Boette: case Effekt::Hov: case Effekt::Fottrinn: case Effekt::Spis: case Effekt::Slipp: case Effekt::Plukk:
-	case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Skje: case Effekt::Vask: case Effekt::Doer: case Effekt::Vinsj: return Vekt::Smaa;
+	case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Skje: case Effekt::Vask: case Effekt::Doer: case Effekt::Vinsj: case Effekt::Spedbarn: case Effekt::Handel: case Effekt::Vogn: return Vekt::Smaa;
 	default: return Vekt::Vanlig;
 	}
 }
@@ -30,7 +30,8 @@ double Avstand(Effekt e)
 	case Effekt::Ramme: case Effekt::Boette: case Effekt::Doer: case Effekt::Skje: case Effekt::Vask: return 0.30;
 	case Effekt::Feil: case Effekt::Knak: case Effekt::Trefall: case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: return 0.25;
 	case Effekt::Velkommen: case Effekt::Maal: case Effekt::Ferdig: case Effekt::Tent: case Effekt::Raser: case Effekt::Uhell: case Effekt::Venner: case Effekt::Uvenner: return 0.60;
-	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: return 0.80;
+	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: case Effekt::Vogn: case Effekt::Handel: return 0.80;
+	case Effekt::Jubel: case Effekt::Klokker: case Effekt::Spedbarn: case Effekt::Reisende: return 2.00;
 	default: return Vekten(e) == Vekt::Smaa ? 0.10 : 0.03;
 	}
 }
