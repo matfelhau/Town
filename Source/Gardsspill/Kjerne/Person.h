@@ -49,7 +49,7 @@ constexpr int MINNER = 20;                      // linjer i livshistorien
 
 struct Minne
 {
-	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Talent, Vendte, Antall } slag = Kom;
+	enum Slag : int { Kom, Fodt, Voksen, Venn, Uvenn, Fiende, Forsont, Par, Barn, Mistet /* dro */, Dode /* en annen */, Vinter, HardVinter, Mester, Dod /* personen selv */, Drepte, Meglet, Dom, Talent, Vendte, Skam /* drepte noen forsvarsløse i krig */, Sverget, Hevnet, Angret /* dømte feil person */, Antall } slag = Kom;
 	int dag = 0, tall = -1; std::string navn;    // tall er faget for Mester og Talent, 1 eller -1 for Vendte, Aarsak for Uvenn og Fiende, Dodsfall for Dode og Dod, og feide::Dom for Dom. navn er den andre, som kan være borte siden
 	bool operator==(const Minne&) const = default;
 };
@@ -57,7 +57,7 @@ enum class Dodsfall : int { Alder, Sult, Kulde, Sykdom, Angrep, Drap, Antall };
 
 // Det en person føler for en annen. Den andre har sitt eget tall, for sjalusi går bare én vei
 enum class Forhold : int { Fiende = -2, Uvenn, Bekjent, Venn, NaerVenn };
-enum class Aarsak : int { Ingen, Ulike /* passer ikke sammen */, Krangel, Sjalusi, Mat /* sult */, Svik, Hjelp, Arbeid /* jobbet sammen */, Antall };
+enum class Aarsak : int { Ingen, Ulike /* passer ikke sammen */, Krangel, Sjalusi, Mat /* sult */, Svik, Hjelp, Arbeid /* jobbet sammen */, Krig /* det den andre gjorde i krig */, Antall };
 struct Bekjent
 {
 	int tall = 0; Forhold nivaa = Forhold::Bekjent; std::string navn;
