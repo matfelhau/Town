@@ -79,9 +79,9 @@ void ASkog::LagreValg()
 void ASkog::LesValg()
 {
 	FString T; TArray<FString> O; if (!FFileHelper::LoadFileToString(T, *Fil(TEXT("lyd.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent)) return; T.ParseIntoArrayWS(O);
-	const auto Tall = [&O](int32 I, int32 Ellers) { return O.IsValidIndex(I) && O[I].IsNumeric() ? FCString::Atoi(*O[I]) : Ellers; }; const auto Styrke = [&](int32 I) { return FMath::Clamp(Tall(I, 10), 1, 10) / 10.0f; };
-	Lyd->Volum = Styrke(0); Lyd->bStille = Tall(1, 0) != 0; int32 I = 2; for (ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) { D->Volum = Styrke(I); D->bAv = Tall(I + 1, 0) != 0; I += 2; }
-	Autodager = FMath::Clamp(Tall(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Tall(9, 1280), 960, 7680), FMath::Clamp(Tall(10, 720), 540, 4320));
+	const auto Verdi = [&O](int32 I, int32 Ellers) { return O.IsValidIndex(I) && O[I].IsNumeric() ? FCString::Atoi(*O[I]) : Ellers; }; const auto Styrke = [&](int32 I) { return FMath::Clamp(Verdi(I, 10), 1, 10) / 10.0f; };
+	Lyd->Volum = Styrke(0); Lyd->bStille = Verdi(1, 0) != 0; int32 I = 2; for (ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) { D->Volum = Styrke(I); D->bAv = Verdi(I + 1, 0) != 0; I += 2; }
+	Autodager = FMath::Clamp(Verdi(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Verdi(9, 1280), 960, 7680), FMath::Clamp(Verdi(10, 720), 540, 4320));
 }
 
 void ASkog::NyttSpill()
