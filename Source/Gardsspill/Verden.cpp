@@ -201,7 +201,7 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	else if (V.Vaakn > 0.0) { const double Q = FMath::Sin(FMath::Min(1.0, V.Vaakn) * UE_DOUBLE_PI); Bilde = V.Vaakn > 0.5 ? TEXT("_o") : TEXT("_b"); Sk = FVector2D(1.0 - Q * 0.05, 1.0 + Q * 0.09); Vinkel = Q * (bMot ? 5.0 : -5.0); } // strekker seg om morgenen
 	else if (F.plan.gjor == Gjor::Arbeid && bStille)
 	{
-		const TCHAR* N[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr}; Redskap = N[static_cast<int32>(F.plan.jobb)]; const double Vei = bMot ? -1.0 : 1.0;
+		const TCHAR* N[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr}; const int32 Nr = static_cast<int32>(F.plan.jobb); Redskap = Nr < static_cast<int32>(UE_ARRAY_COUNT(N)) ? N[Nr] : nullptr; const double Vei = bMot ? -1.0 : 1.0;
 		if (F.plan.jobb == Jobb::Fiske) { const double Napp = FMath::Fmod(Puls, 5.0); Sving = FMath::Sin(Tid * 1.5) * 4.0 + 12.0 - (Napp < 0.5 ? FMath::Sin(Napp * 2.0 * UE_DOUBLE_PI) * 26.0 : 0.0); Bilde = TEXT("_f"); }
 		else if (F.plan.jobb == Jobb::Dyrk) { Sving = 26.0 + FMath::Sin(Tid * 5.0) * 16.0; Vinkel = Vei * (7.0 + FMath::Sin(Tid * 2.5) * 3.0); Bilde = TEXT("_f"); if (F.plan.antall > 0) { Redskap = nullptr; Y = FMath::Abs(FMath::Sin(Tid * 6.0)) * 3.0; } }
 		else { Sving = St < 0.65 ? FMath::Lerp(30.0, -48.0, FMath::SmoothStep(0.0, 0.65, St)) : St < 0.78 ? FMath::Lerp(-48.0, 66.0, (St - 0.65) / 0.13) : FMath::Lerp(66.0, 30.0, (St - 0.78) / 0.22); Vinkel = Vei * Sving * 0.13; Bilde = Sving < -4.0 ? TEXT("_o") : TEXT("_f"); const double Slag1 = St > 0.75 ? FMath::Exp(-(St - 0.75) * 14.0) : 0.0; Sk = FVector2D(1.0 + Slag1 * 0.06, 1.0 - Slag1 * 0.08); }
