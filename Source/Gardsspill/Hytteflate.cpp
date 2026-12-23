@@ -45,14 +45,14 @@ FString ASkog::Hyttestatus(const Ting& T, FLinearColor& Tone)
 	if (Bygd.VenterBud(T.id)) { bool bBud = false; for (const Folk& F : Bygd.folk) bBud |= F.jobb == Jobb::Baer; return bBud ? TEXT("Full. Waiting for a courier") : TEXT("Full. Give someone the job Courier"); }
 	Tone = Farge(Gull); if (Hvem.empty()) return TEXT("Click someone, then click the hut");
 	// står alle, er grunnen den samme som arbeiderne selv sier
-	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x7fe0a4); return static_cast<int32>(Hvem.size()) < A.folk ? TEXT("Working. Room for one more") : TEXT("Working"); }
+	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < A.folk ? TEXT("Working. Room for one more") : TEXT("Working"); }
 	const Folk* F = Bygd.Finn(Hvem[0]); return F && F->grunn != Grunn::Ingen ? Ord(Bygd::Tekst(F->grunn)) : FString(TEXT("Taking a break"));
 }
 FString ASkog::Skogtekst(Slag S, int32 X, int32 Y, FLinearColor& Tone) const
 {
 	const Skogtall N = Bygd.Skogen(S, X, Y); const Arbeidsplass* A = Bygd::Plassen(S); FString Ut = FString::Printf(TEXT("%d %s"), N.gamle, N.gamle == 1 ? TEXT("tree") : TEXT("trees")); if (N.unge) Ut += FString::Printf(TEXT(", %d young"), N.unge);
-	Tone = FLinearColor::White; if (!A || A->jobb != Jobb::Sank) return Ut; // bare sankeren lever av at skogen er tett
-	Tone = N.gamle < tall::SANK_MINST ? Daarlig : N.gamle < tall::SANK_SKOG / 2 ? Farge(Gull) : Farge(0x7fe0a4); return Ut + (N.gamle < tall::SANK_MINST ? TEXT(": too few for berries") : N.gamle < tall::SANK_SKOG / 2 ? TEXT(": slow gathering") : N.gamle < tall::SANK_SKOG ? TEXT(": good gathering") : TEXT(": best gathering"));
+	Tone = Farge(Krem); if (!A || A->jobb != Jobb::Sank) return Ut; // bare sankeren lever av at skogen er tett
+	Tone = N.gamle < tall::SANK_MINST ? Daarlig : N.gamle < tall::SANK_SKOG / 2 ? Farge(Gull) : Farge(0x8ff0b4); return Ut + (N.gamle < tall::SANK_MINST ? TEXT(": too few for berries") : N.gamle < tall::SANK_SKOG / 2 ? TEXT(": slow gathering") : N.gamle < tall::SANK_SKOG ? TEXT(": good gathering") : TEXT(": best gathering"));
 }
 
 // ------------------------------------------------ tegningen i verden
@@ -83,10 +83,10 @@ void ASkog::TegnHyttepanel()
 	for (int32 I = 0; I < A.folk; ++I)
 	{
 		const FBoks K = Arbeiderboks(I); const Folk* F = I < static_cast<int32>(Hvem.size()) ? Bygd.Finn(Hvem[I]) : nullptr; const bool bO = F && K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge, F ? 1.0f : 0.5f), 0.0);
-		if (F) { Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn.c_str()), K.Sted + FVector2D(29, 8), FLinearColor::White); }
-		else { if (Y) Ikon(Y->Ikon, K.Sted + FVector2D(13, 13), Y->Skala * 0.8, 0.5f); P->Tekst(TEXT("Free place"), K.Sted + FVector2D(29, 8), Svak); }
+		if (F) { Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn.c_str()), K.Sted + FVector2D(29, 8), Farge(Krem)); }
+		else { if (Y) Ikon(Y->Ikon, K.Sted + FVector2D(13, 13), Y->Skala * 0.8, 0.5f); P->Tekst(TEXT("Open place"), K.Sted + FVector2D(29, 8), Svak); }
 	}
-	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 79), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, A.rom), H + FVector2D(32, 70), bFull ? Daarlig : FLinearColor::White);
-	P->Flate(H + FVector2D(32, 83), FVector2D(BR - 42, 3), Farge(0x3a4f86)); P->Flate(H + FVector2D(32, 83), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / A.rom, 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
-	P->Flate(H + FVector2D(10, 98), FVector2D(BR - 20, 1), Farge(0x3a4f86)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, 107), Tone);
+	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 79), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, A.rom), H + FVector2D(32, 70), bFull ? Daarlig : Farge(Krem));
+	P->Flate(H + FVector2D(32, 83), FVector2D(BR - 42, 3), Farge(0x3a4a78)); P->Flate(H + FVector2D(32, 83), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / A.rom, 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
+	P->Flate(H + FVector2D(10, 98), FVector2D(BR - 20, 1), Farge(0x3a4a78)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, 107), Tone);
 }
