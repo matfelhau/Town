@@ -49,7 +49,9 @@ static void Barna()
 {
 	std::vector<Spiser> l; Spis(Porsjon::BarnaForst, 6, 4, 400, 10, &l); std::vector<Spiser> f; Spis(Porsjon::Full, 6, 4, 400, 10, &f); int b = 0, bf = 0, v = 0, vf = 0; for (size_t i = 0; i < l.size(); ++i) { (l[i].barn ? b : v) += l[i].totalt; (f[i].barn ? bf : vf) += f[i].totalt; } KREV(b == bf && v * 3 < vf * 2, "barna først: barna spiser som før, og de voksne mindre");
 	const Rasjon r{Porsjon::BarnaForst, 1}; const Bygda lite{6, 4, 6, 2, 3}; KREV(FaarSpise(r, lite, true, 1, 0, false) && !FaarSpise(r, lite, false, 1, 0, false) && FaarSpise(r, lite, false, 1, 0, true) && !FaarSpise(r, lite, false, 1, 1, true) && FaarSpise(r, {6, 4, 7, 2, 3}, false, 1, 0, false), "barna først: det barna trenger, blir liggende, men ingen skal dø av det");
-	const Vinter x = Spis(Porsjon::BarnaForst, 6, 4, 60, 8), y = Spis(Porsjon::Full, 6, 4, 60, 8); KREV(x.doedeV + x.doedeB < y.doedeV + y.doedeB && x.doedeB <= y.doedeB, "knapp vinter: å spare skal redde liv, " + std::to_string(x.doedeV + x.doedeB) + " mot " + std::to_string(y.doedeV + y.doedeB));
+	// Sparing kjøper tid, den lager ikke mat: færre er døde underveis, men kommer det aldri ny mat, dør like mange til slutt
+	const auto dode = [](Porsjon p, int mat, int tak) { const Vinter v = Spis(p, 6, 4, mat, tak); return v.doedeV + v.doedeB; };
+	for (int mat : {40, 60, 90, 120}) for (Porsjon p : {Porsjon::Halv, Porsjon::BarnaForst}) { bool faerre = false; for (int tak = 1; tak <= 20; ++tak) { const int a = dode(p, mat, tak), b = dode(Porsjon::Full, mat, tak); KREV(a <= b, "knapp vinter: flere døde av å spare"); faerre |= a < b; } KREV(faerre, "knapp vinter: å spare skal utsette dødsfall"); KREV(dode(p, mat, 20) == dode(Porsjon::Full, mat, 20), "knapp vinter: uten ny mat skal det ende likt"); }
 	for (Porsjon p : ALLE) for (bool barn : {false, true}) { int sum = 0; for (int d = 1; d <= 20; ++d) { const int n = Maaltider(p, barn, 3, d); KREV(n >= 1, "måltider: minst ett om dagen"); sum += n; } if (p == Porsjon::Halv) KREV(sum == 10 * Behov(p, barn), "måltider: feil i snitt"); } KREV(!FaarSpise({}, {6, 4, 0, 1, 0}, true, 1, 0, true), "ingen mat, ikke noe måltid");
 }
 
