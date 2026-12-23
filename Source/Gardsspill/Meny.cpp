@@ -110,7 +110,7 @@ void FMeny::Legg()
 	case ESide::Valg:
 		for (int32 J = 0; J < 4; ++J) { for (int32 I = 0; I < 10; ++I) Ny1(STYRKE + J * 10 + I, X + 150 + I * 11, Y + VALGY + J * VALGH, 11, 24, FString()); Ny1(J ? DEMP + J - 1 : LYD, X + 280, Y + VALGY + J * VALGH, 56, 24, (J ? Lyddel(J - 1).bAv : S.Lyd->bStille) ? TEXT("Off") : TEXT("On")); }
 		Ny1(SKJERM, X + 150, Y + VALGY + 4 * VALGH, 186, 24, Vindu() ? TEXT("In a window") : TEXT("Full screen"));
-		{ FKnapp& K = Ny1(STORRELSE, X + 150, Y + VALGY + 5 * VALGH, 186, 24, FString::Printf(TEXT("%d x %d"), FMath::RoundToInt(S.Vindu.X), FMath::RoundToInt(S.Vindu.Y))); K.bAv = !Vindu(); }
+		{ FKnapp& K = Ny1(STORRELSE, X + 150, Y + VALGY + 5 * VALGH, 186, 24, FString::Printf(TEXT("%d x %d"), FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y))); K.bAv = !Vindu(); }
 		Ny1(AUTO, X + 150, Y + VALGY + 6 * VALGH, 186, 24, S.Autodager == 1 ? FString(TEXT("Every day")) : S.Autodager ? FString::Printf(TEXT("Every %d days"), S.Autodager) : FString(TEXT("Only when you leave")));
 		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
 	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); Ny1(TILBAKE, X + 20, Y + 150, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 150, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;

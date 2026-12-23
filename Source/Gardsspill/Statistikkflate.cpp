@@ -302,7 +302,7 @@ void ASkog::TegnPerson(int32 Over)
 	}
 	{
 		FVector2D S = Rute(2, TEXT("Goods")); P->Tekst(TEXT("Made"), S + FVector2D(Kb - 60, -17), Svak, 1.0, 1.0); P->Tekst(TEXT("Eaten"), S + FVector2D(Kb - 16, -17), Svak, 1.0, 1.0);
-		const double Radh = FMath::Min(20.0, (Hn - 26.0) / VARER); for (int32 I = 0; I < VARER; ++I) { if (I < static_cast<int32>(UE_ARRAY_COUNT(Varefigur))) Ikon(Varefigur[I], S + FVector2D(8, 9), 0.6); P->Tekst(Ord(Varenavn(I)), S + FVector2D(20, 3), FLinearColor::White); P->Tekst(Tekst(static_cast<double>(A.laget[I])), S + FVector2D(Kb - 60, 3), A.laget[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); if (Mat(I)) P->Tekst(Tekst(static_cast<double>(A.spist[I])), S + FVector2D(Kb - 16, 3), A.spist[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); S.Y += Radh; }
+		const double Radh = FMath::Min(20.0, (Hn - 26.0) / static_cast<double>(VARER)); for (int32 I = 0; I < VARER; ++I) { if (I < static_cast<int32>(UE_ARRAY_COUNT(Varefigur))) Ikon(Varefigur[I], S + FVector2D(8, 9), 0.6); P->Tekst(Ord(Varenavn(I)), S + FVector2D(20, 3), FLinearColor::White); P->Tekst(Tekst(static_cast<double>(A.laget[I])), S + FVector2D(Kb - 60, 3), A.laget[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); if (Mat(I)) P->Tekst(Tekst(static_cast<double>(A.spist[I])), S + FVector2D(Kb - 16, 3), A.spist[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); S.Y += Radh; }
 	}
 
 	// til høyre: alle tallene, og hvor man ligger blant de andre

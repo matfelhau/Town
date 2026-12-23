@@ -234,7 +234,7 @@ class APawn; class AGameModeBase : public AActor { public: TSubclassOf<APawn> De
 //@ GameFramework/GameUserSettings.h
 #include "UObject/Object.h"
 namespace EWindowMode { enum Type : int { Fullscreen, WindowedFullscreen, Windowed }; }
-class UGameUserSettings : public UObject { public: static UGameUserSettings* GetGameUserSettings(); EWindowMode::Type GetFullscreenMode() const; void SetFullscreenMode(EWindowMode::Type M); void SetScreenResolution(FIntPoint P); FIntPoint GetScreenResolution() const; FIntPoint GetDesktopResolution() const; void ApplyResolutionSettings(bool b); virtual void SaveSettings(); void SetVSyncEnabled(bool b); static UClass* StaticClass(); };
+class UGameUserSettings : public UObject { public: static UGameUserSettings* GetGameUserSettings(); EWindowMode::Type GetFullscreenMode() const; void SetFullscreenMode(EWindowMode::Type M); void SetScreenResolution(FIntPoint P); void ConfirmVideoMode(); FIntPoint GetScreenResolution() const; FIntPoint GetDesktopResolution() const; void ApplyResolutionSettings(bool b); virtual void SaveSettings(); void SetVSyncEnabled(bool b); static UClass* StaticClass(); };
 //@ Engine/GameViewportClient.h
 #include "UObject/Object.h"
 #include "UnrealClient.h"
