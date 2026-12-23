@@ -12,7 +12,8 @@ new: This page, so you can see what changed.
 new: Statistics with graphs, and a page for every person.
 new: See how many days your food and firewood will last.
 new: Goods are sorted into groups you can open.
-new: Sound settings for music, voices, and nature and work. You can also choose the window size.
+new: Sound settings for music, and for nature and work. You can also choose the window size.
+fix: The voices are turned off until better ones are ready.
 
 0.4 2026-12-23
 new: Longer days. A day now takes nine minutes instead of three.

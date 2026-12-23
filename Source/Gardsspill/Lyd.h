@@ -66,6 +66,7 @@ public:
 	void Svar(const gard::Folk& Hvem, bool bJa);
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Gir tonen når de prater. Settes én gang. */
 	TFunction<float(int32, int32)> Forhold;
+	bool bSnakk = false; // stemmene er slått av til Mathias har valgt nye: verken prat, svar på ordre eller tonen fra Forhold høres, uansett styrken i menyen
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
 	/** Styrken til hver del, 0 til 1, og ganges med hovedstyrken. En del som er av, husker styrken sin. */
