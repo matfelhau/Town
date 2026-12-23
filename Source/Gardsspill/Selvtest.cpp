@@ -53,7 +53,8 @@ void ASkog::LagTest()
 		if (Bildenavn) Ta(Bildenavn);
 		Steg.Add([=, this] { const size_t For = Bygd.ting.size(); Mus = Skjerm(Hus->X, Hus->Y); Slipp(); Sjekk(*FString::Printf(TEXT("byggverk %d kom på plass"), Nr), Bygd.ting.size() > For); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	};
-	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
+	// et døgn går på sju og et halvt sekund, uansett hvor langt det er i spillet
+	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24 * DOGN / 1800; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
 
 	const auto Naermere = [this](TFunction<bool(const Folk&)> Hvem) { Steg.Add([this, Hvem] { for (const Folk& F : Bygd.folk) if (Hvem(F)) if (const FVis* V = Vis.Find(F.id)) { Kameramal = V->Sted - FVector2D(0, 20); break; } Zoommal = 4.0; return Stegtid > 0.9; }); };
 

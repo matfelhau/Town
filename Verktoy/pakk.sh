@@ -9,4 +9,4 @@ for B in Content/Bilder/*; do cmp -s "$B" "$Ut/Windows/Gardsspill/Content/Bilder
 echo "Pakket, alle bildefilene er med: $(du -sh "$Ut/Windows" | cut -f1)"
 # Den ferdige utgaven skriver ingen logg, så svaret er avslutningskoden (0 = ingen feil) og bildene
 Spill() { timeout 280 "$Ut/Windows/Gardsspill.exe" -windowed -ResX=1920 -ResY=1080 -ForceRes -Selvtest -Bildemappe="$P/Saved/$1" $STILLE $2; local K=$?; echo "Selvtest i pakken $2: exit $K, $(ls Saved/$1/*.png | wc -l) bilder"; return $K; }
-TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilder; K=$?; Spill PakkeBilderFamilie -Familie || K=1; exit $K
+TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilder; K=$?; SlippLaas; sleep 4; TaLaas "${TRAAD:-$(basename "$P")}"; Spill PakkeBilderFamilie -Familie || K=1; exit $K

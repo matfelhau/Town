@@ -8,6 +8,6 @@ P=$(pwd -W); UE="C:/Users/mathi/Epic Games/UE_5.9/Engine"; mkdir -p Saved/Bilder
 grep -q "Result: Succeeded" Saved/bygg.log || { grep -E "error|Result" Saved/bygg.log | sort -u | cut -c1-260 | head -30; wait; exit 1; }
 # $1: navn på loggen, $2: bildemappe, $3: ekstra valg
 Spill() { timeout 280 "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproject" -game -windowed -ResX=1920 -ResY=1080 -ForceRes -Selvtest -Bildemappe="$P/Saved/$2" -abslog="$P/Saved/$1.log" $STILLE -nosplash $3; local K=$?; echo "$1: exit $K"; grep -aE "SELVTEST|MANGLER|Fatal|Assert" "Saved/$1.log" | sed 's/.*Display: //' | cut -c1-200; }
-TaLaas "${TRAAD:-$(basename "$P")}"
-Spill selvtest Bilder; Spill ekstra BilderEkstra -Ekstra; Spill vinter BilderVinter -Vinter; Spill familie BilderFamilie -Familie
-SlippLaas; wait
+# låsen slippes mellom hver, så andre tråder slipper til
+Tur() { TaLaas "${TRAAD:-$(basename "$P")}"; Spill "$@"; SlippLaas; sleep 4; }
+Tur selvtest Bilder; Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter -Vinter; Tur familie BilderFamilie -Familie; wait
