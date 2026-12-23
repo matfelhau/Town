@@ -190,15 +190,16 @@ void ASkog::StellMeldinger(double Dt)
 FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 {
 	const int32 Aakre = static_cast<int32>(Bygd.Alle(Slag::Aaker).size()), Hus = static_cast<int32>(Bygd.Alle(Slag::Hus).size()); int32 Saadd = 0; for (const int Id : Bygd.Alle(Slag::Aaker)) Saadd += Bygd.ting.at(Id).saadd;
-	const auto Gi = [&](int64 A, int32 B, const TCHAR* S) { Ferdig = static_cast<int32>(FMath::Min<int64>(A, B)); Trengs = B; return FString(S); };
+	const auto Gi = [&](int64 A, int32 B, const FString& S) { Ferdig = static_cast<int32>(FMath::Min<int64>(A, B)); Trengs = B; return S; };
+	const auto Best = [this](Jobb J) { const Folk* B = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && (!B || F.evne[static_cast<int32>(J)] > B->evne[static_cast<int32>(J)])) B = &F; return B ? FString(UTF8_TO_TCHAR(B->navn.c_str())) : FString(TEXT("someone")); }; // den flinkeste nevnes med navn
 	switch (Bygd.maalnr)
 	{
-	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click Bo, then click a tree"));
+	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click ") + Best(Jobb::Hogg) + TEXT(", then click a tree"));
 	case 1: return Gi(Aakre, 6, TEXT("Build a Field on open ground"));
-	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click Ned, then the field"));
+	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click ") + Best(Jobb::Dyrk) + TEXT(", then the field"));
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
-	case 4: return Gi(Hus, 1, TEXT("Place a House, then click Ida and the site"));
-	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let Ada fish"));
+	case 4: return Gi(Hus, 1, TEXT("Place a House, then click ") + Best(Jobb::Bygg) + TEXT(" and the site"));
+	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let ") + Best(Jobb::Fiske) + TEXT(" fish"));
 	case 6: return Gi(Bygd.Tid() >= Aarstid::Host || Bygd.Aar() > 1 ? 6 : static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people")); // om høsten er det vinteren som gjelder
 	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
 	case 8: return Gi(Bygd.Aar() > 1 ? Bygd.Vinterdager() : Bygd.Tid() == Aarstid::Vinter ? Bygd.Vinterdager() - VinterIgjen() : 0, Bygd.Vinterdager(), TEXT("Survive the winter"));

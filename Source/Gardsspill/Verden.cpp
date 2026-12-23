@@ -8,7 +8,7 @@ using namespace tegning;
 namespace
 {
 // hvor høyre skulder er på hver figur, regnet fra føttene. Hånden følger armen i bildene _f og _o fra skog.js
-FVector2D Skulder(const FString& N) { return N == TEXT("ida") ? FVector2D(8, -34) : N == TEXT("bo") ? FVector2D(15, -35) : N == TEXT("ned") ? FVector2D(7, -33) : N == TEXT("ada") ? FVector2D(4, -33) : N.StartsWith(TEXT("barn")) ? FVector2D(4, -25) : FVector2D(8, -31); }
+FVector2D Skulder(const FString& N) { return N.StartsWith(TEXT("@")) ? (N.EndsWith(TEXT("c")) ? FVector2D(2, -23) : FVector2D(7, -31)) : N == TEXT("ida") ? FVector2D(8, -34) : N == TEXT("bo") ? FVector2D(15, -35) : N == TEXT("ned") ? FVector2D(7, -33) : N == TEXT("ada") ? FVector2D(4, -33) : N.StartsWith(TEXT("barn")) ? FVector2D(4, -25) : FVector2D(8, -31); }
 
 // Hvilke trær, steiner og småting som hører til hvert biom. Bildene kommer fra skog.js og biomtraer.js
 enum class EForm : uint8 { Gran, Lauv, Hel }; // fire lag oppå hverandre, sju klaser på en stamme, eller ett helt bilde
@@ -177,6 +177,7 @@ void ASkog::TegnTing(const Ting& T)
 
 void ASkog::TegnFolk(const Folk& F, FVis& V)
 {
+	const FString Vesen = UTF8_TO_TCHAR(F.figur.c_str()); // måten å gå, prate og bruke fritiden på
 	V.Bilde.Reset(); const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0, bGaar = F.steg > 0 && Fart > 0;
 	if (bSover && Bygd.ting.count(F.plan.maal) && Bygd.ting[F.plan.maal].slag == Slag::Hus) return; // ligger inne i huset
 	const FVector2D Fot = V.Sted; FLinearColor L = Lys(Fot.X, Fot.Y); L = FMath::Lerp(L, FLinearColor::White, 0.18f); L.A = 1.0f; FStil S; S.Tone = L; S.bSpeil = V.bSpeil;
@@ -198,7 +199,7 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	{
 		// fire takter: høyt på beinet, ned, andre beinet, ned
 		const int32 Takt = static_cast<int32>(V.Hopp / (UE_DOUBLE_PI * 0.5)) % 4; Bilde = Takt == 0 ? TEXT("_1") : Takt == 2 ? TEXT("_2") : TEXT(""); const double H = FMath::Abs(FMath::Cos(V.Hopp - UE_DOUBLE_PI * 0.25)); Y = -H * 2.5; Vinkel = FMath::Sin(V.Hopp) * 2.4 + (bMot ? -2.0 : 2.0) * (F.stegAlt < 6 ? 1.0 : 0.3); Sk = FVector2D(1.0, 1.0 + H * 0.02);
-		if (V.Figur == TEXT("ned")) Vinkel *= 1.7; if (V.Figur == TEXT("ada")) Y *= 0.4; if (V.Figur == TEXT("bo")) Vinkel += FMath::Sin(V.Hopp) * 2.5; // hver sin måte å gå på
+		if (Vesen == TEXT("ned")) Vinkel *= 1.7; if (Vesen == TEXT("ada")) Y *= 0.4; if (Vesen == TEXT("bo")) Vinkel += FMath::Sin(V.Hopp) * 2.5; // hver sin måte å gå på
 	}
 	else if (V.Vaakn > 0.0) { const double Q = FMath::Sin(FMath::Min(1.0, V.Vaakn) * UE_DOUBLE_PI); Bilde = V.Vaakn > 0.5 ? TEXT("_o") : TEXT("_b"); Sk = FVector2D(1.0 - Q * 0.05, 1.0 + Q * 0.09); Vinkel = Q * (bMot ? 5.0 : -5.0); } // strekker seg om morgenen
 	else if (F.plan.gjor == Gjor::Arbeid && bStille)
@@ -213,15 +214,15 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	else if (bFri && F.fritid == Fritid::Prat)
 	{
 		const bool bSnakker = (static_cast<int32>(Tid / 2.4) + (F.id < F.med ? 1 : 0)) % 2 == 0;
-		if (bSnakker) { Bilde = FMath::Fmod(Puls, 1.9) > 1.3 ? TEXT("_f") : FMath::Fmod(Tid * 6.0, 2.0) < 1.0 ? TEXT("_m") : TEXT(""); Y = -FMath::Abs(FMath::Sin(Tid * 6.0)) * 1.5; if (!Bobler.ContainsByPredicate([](const FBoble& O) { return O.Ord.Len() > 4; })) Bobler.Add({Replikk(V.Figur, static_cast<int32>(Tid / 4.8) + F.id), Fot - FVector2D(0, F.barn ? 44 : 53), Farge(Krem), F.partner >= 0 && F.partner == F.med ? HJERTE : -1}); }
+		if (bSnakker) { Bilde = FMath::Fmod(Puls, 1.9) > 1.3 ? TEXT("_f") : FMath::Fmod(Tid * 6.0, 2.0) < 1.0 ? TEXT("_m") : TEXT(""); Y = -FMath::Abs(FMath::Sin(Tid * 6.0)) * 1.5; if (!Bobler.ContainsByPredicate([](const FBoble& O) { return O.Ord.Len() > 4; })) Bobler.Add({Replikk(Vesen, static_cast<int32>(Tid / 4.8) + F.id), Fot - FVector2D(0, F.barn ? 44 : 53), Farge(Krem), F.partner >= 0 && F.partner == F.med ? HJERTE : -1}); }
 		else Vinkel = FMath::Sin(Tid * 4.0) * FMath::Max(0.0, FMath::Sin(Tid * 0.8 + F.id)) * 4.0; // nikker
 	}
 	else if (bFri && F.fritid == Fritid::Egen)
 	{
-		if (V.Figur == TEXT("ned")) { Bilde = TEXT("_x"); Vinkel = FMath::Sin(Tid * 34.0) * 1.6; Y = -FMath::Abs(FMath::Sin(Tid * 9.0)) * 3.0; } // skvetter
-		else if (V.Figur == TEXT("ida")) { const double Q = FMath::Sin(Tid * 5.0); Bilde = Q > 0.0 ? TEXT("_o") : TEXT("_f"); Sk = FVector2D(1.0 + Q * 0.04, 1.0 - Q * 0.05); } // trener
-		else if (V.Figur == TEXT("bo")) { Bilde = FMath::Fmod(Tid, 1.6) < 0.8 ? TEXT("_m") : TEXT("_b"); Vinkel = (bMot ? 1.0 : -1.0) * (5.0 + FMath::Sin(Tid * 2.0) * 2.0); } // koser med fuglen
-		else if (V.Figur == TEXT("ada")) { Bilde = TEXT("_b"); Vinkel = FMath::Sin(Tid * 7.0) * 3.0 * FMath::Max(0.0, FMath::Sin(Tid * 1.3)); } // rister på hodet
+		if (Vesen == TEXT("ned")) { Bilde = TEXT("_x"); Vinkel = FMath::Sin(Tid * 34.0) * 1.6; Y = -FMath::Abs(FMath::Sin(Tid * 9.0)) * 3.0; } // skvetter
+		else if (Vesen == TEXT("ida")) { const double Q = FMath::Sin(Tid * 5.0); Bilde = Q > 0.0 ? TEXT("_o") : TEXT("_f"); Sk = FVector2D(1.0 + Q * 0.04, 1.0 - Q * 0.05); } // trener
+		else if (Vesen == TEXT("bo")) { Bilde = FMath::Fmod(Tid, 1.6) < 0.8 ? TEXT("_m") : TEXT("_b"); Vinkel = (bMot ? 1.0 : -1.0) * (5.0 + FMath::Sin(Tid * 2.0) * 2.0); } // koser med fuglen
+		else if (Vesen == TEXT("ada")) { Bilde = TEXT("_b"); Vinkel = FMath::Sin(Tid * 7.0) * 3.0 * FMath::Max(0.0, FMath::Sin(Tid * 1.3)); } // rister på hodet
 		else { Bilde = FMath::Fmod(Tid * 3.0, 2.0) < 1.0 ? TEXT("_o") : TEXT("_f"); Y = -FMath::Abs(FMath::Sin(Tid * 4.7)) * 3.0; } // vinker
 	}
 	else if (F.antall > 0) Bilde = TEXT("_f");
