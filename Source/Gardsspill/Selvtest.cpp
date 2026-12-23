@@ -73,8 +73,8 @@ void ASkog::LagTest()
 	// alle biomene på det samme stedet: bakken byttes ut under trærne, og så tilbake
 	const auto Biomer = [=, this](const TCHAR* Fornavn)
 	{
-		TSharedRef<std::vector<uint8_t>> Spart = MakeShared<std::vector<uint8_t>>(); Steg.Add([=, this] { *Spart = Bygd.biom; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
-		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([this, I] { std::fill(Bygd.biom.begin(), Bygd.biom.end(), static_cast<uint8_t>(I)); return Stegtid > 0.6; }); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
+		TSharedRef<Flis<uint8_t>> Spart = MakeShared<Flis<uint8_t>>(); Steg.Add([=, this] { *Spart = Bygd.biom; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
+		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([this, I] { for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) Bygd.biom[static_cast<size_t>(Y) * Bygd.B + X] = static_cast<uint8_t>(I); return Stegtid > 0.6; }); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
 		Steg.Add([=, this] { Bygd.biom = *Spart; Kameramal = Hjem(); return Stegtid > 0.6; });
 	};
 	if (FParse::Param(FCommandLine::Get(), TEXT("Familie")))
