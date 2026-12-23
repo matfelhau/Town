@@ -1,7 +1,6 @@
 // Alt som ligger oppå verdenen: knapper, paneler, beskjeder, mål og åpningen, både hvordan det tegnes og hva musa treffer
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
-#include "Kismet/KismetSystemLibrary.h"
 
 using namespace gard;
 using namespace tegning;
@@ -54,26 +53,6 @@ void ASkog::TegnFlate()
 
 	TegnByggflate();
 	TegnPlass(); TegnJobbpanel(); TegnPeking();
-	if (bMeny) { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(FVector2D(B * 0.5 - 100, 170), FVector2D(200, 248), Farge(Morkt), 5.0); if (Menyside) { TegnForrige(); return; }
-		P->Tekst(TEXT("Paused"), FVector2D(B * 0.5, 184), Farge(Gull), 2.0, 0.5); const bool bForrige = Forrige(); const TCHAR* K[] = {TEXT("Continue"), bSikker ? TEXT("Sure? Click once more") : TEXT("New forest"), TEXT("Previous towns"), TEXT("Save and quit")}; for (int32 I = 0; I < 4; ++I) { const bool bO = KnappUnder(Mus) == MENY[I] && (I != 2 || bForrige); P->Panel(FVector2D(B * 0.5 - 80, 216 + I * 40 - (bO ? 2 : 0)), FVector2D(160, 30), I == 1 && bSikker ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(K[I], FVector2D(B * 0.5, 225 + I * 40 - (bO ? 2 : 0)), I == 2 && !bForrige ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); }
-		// lydstyrken: ti streker å klikke på, og en knapp som slår lyden av
-		const int32 O = KnappUnder(Mus), Na = FMath::RoundToInt(Lyd->Volum * 10.0f); const double M = B * 0.5; P->Tekst(TEXT("Sound"), FVector2D(M - 80, 386), Farge(Krem));
-		for (int32 I = 0; I < 10; ++I) { const double H = 5.0 + I; P->Flate(FVector2D(M - 39 + I * 8, 398 - H), FVector2D(6, H), I < Na && !Lyd->bStille ? Farge(Gull) : O >= 20 && I <= O - 20 ? Farge(0x8f9cc4) : Farge(0x3a4a78)); }
-		P->Panel(FVector2D(M + 46, 381), FVector2D(34, 20), O == 13 ? Farge(0x3a4f86) : Farge(Panelfarge), 2.0); P->Tekst(Lyd->bStille ? TEXT("Off") : TEXT("On"), FVector2D(M + 63, 386), Lyd->bStille ? Farge(0xff8a7c) : FLinearColor::White, 1.0, 0.5); }
-}
-
-// sidene i menyen med de forrige bygdene: én å hente, eller én å slette når det ikke er plass til flere
-void ASkog::TegnForrige()
-{
-	const double M = Flatebredde() * 0.5; const int32 O = KnappUnder(Mus); const bool bSlett = Menyside == 2;
-	P->Tekst(bSlett ? TEXT("No room left") : TEXT("Previous towns"), FVector2D(M, 175), Farge(Gull), 2.0, 0.5); P->Tekst(bSlett ? TEXT("Pick a town to delete") : TEXT("The current town is kept"), FVector2D(M, 200), bSlett ? Farge(0xff8a7c) : Farge(0x8f9cc4), 1.0, 0.5);
-	const auto Linje = [&](int32 Nr, double Y, const FString& T, bool bRod, bool bSvak) { const bool bO = O == Nr && !bSvak; const double L = bO ? 1.0 : 0.0; P->Panel(FVector2D(M - 80, Y - 13 - L), FVector2D(160, 26), bRod ? Farge(bO ? 0xd84a40 : 0xb23a34) : bO ? Farge(0x3a4f86) : Farge(Panelfarge)); P->Tekst(T, FVector2D(M, Y - 6 - L), bSvak ? Farge(0x5f6e9a) : FLinearColor::White, 1.0, 0.5); };
-	for (int32 I = 0; I < Gamle.Num(); ++I)
-	{
-		const FForrige& G = Gamle[I]; const bool bSpor = bSlett && bSikker && Sikkerrad == 40 + I;
-		Linje(40 + I, Radhoyde(I), bSpor && G.bLest ? FString::Printf(TEXT("Delete day %d? Click again"), G.Dag) : bSpor ? FString(TEXT("Delete? Click once more")) : !G.bLest ? FString(TEXT("Can't be opened")) : FString::Printf(TEXT("Day %d, "), G.Dag) + (G.Folk == 1 ? FString(TEXT("1 person")) : FString::Printf(TEXT("%d people"), G.Folk)), bSpor, !G.bLest && !bSlett);
-	}
-	Linje(15, 398, TEXT("Back"), false, false);
 }
 
 void ASkog::TegnStart()
@@ -109,29 +88,16 @@ bool ASkog::PaaFlate(FVector2D Skjerm) const
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. I menyen: 10 fortsett, 11 ny skog, 12 avslutt, 13 lyd av og på, 14 forrige bygder, 15 tilbake, 20 til 29 lydstyrke, 40 og opp bygdene i Gamle
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. Knappene i menyen ligger i Meny.cpp
 {
-	const FVector2D F = TilFlate(Skjerm); const double B = Vindu.X / Flateskala();
-	if (bMeny && Menyside) { if (FMath::Abs(F.X - B * 0.5) < 80.0) { for (int32 I = 0; I < Gamle.Num(); ++I) if (FMath::Abs(F.Y - Radhoyde(I)) < 14.0) return 40 + I; if (FMath::Abs(F.Y - 398.0) < 14.0) return 15; } return -1; }
-	if (bMeny) { for (int32 I = 0; I < 4; ++I) if (FMath::Abs(F.X - B * 0.5) < 80.0 && FMath::Abs(F.Y - (232.0 + I * 40.0)) < 16.0) return MENY[I]; if (FMath::Abs(F.Y - 391.0) < 12.0) { const double X = F.X - B * 0.5; if (X >= 44.0 && X < 82.0) return 13; if (X >= -40.0 && X < 40.0) return 20 + FMath::FloorToInt((X + 40.0) / 8.0); } return -1; }
+	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	return -1;
 }
 
 void ASkog::Knapp(int32 Nr)
 {
-	if (Nr == 13) Lyd->bStille = !Lyd->bStille; else if (Nr >= 20 && Nr < 30) { Lyd->Volum = (Nr - 19) / 10.0f; Lyd->bStille = false; } if (Nr == 13 || (Nr >= 20 && Nr < 30)) LagreLyd();
-	Lyd->Spill(ELyd::Klikk); if (Nr != 11 && Nr < 40) bSikker = false;
-	if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4;
-	else if (Nr == 10) bMeny = false; else if (Nr == 11 && Verdt() && !LedigPlass()) { LesForrige(); Menyside = 2; bSikker = false; } else if (Nr == 11) { if (!bSikker) { bSikker = true; Sikkertid = Tid; } else if (Tid - Sikkertid > 0.5) { if (TaVare()) NyttSpill(); else Lyd->Spill(ELyd::Feil); } } /* et dobbeltklikk er ikke et ja */ else if (Nr == 14) { LesForrige(); if (Gamle.Num()) Menyside = 1; } else if (Nr == 15) Menyside = 0;
-	else if (Nr >= 40 && Gamle.IsValidIndex(Nr - 40))
-	{
-		const FForrige G = Gamle[Nr - 40];
-		if (Menyside == 1) { if (G.bLest) ByttBygd(G.Plass); else Lyd->Spill(ELyd::Feil); }
-		else if (!bSikker || Sikkerrad != Nr) { bSikker = true; Sikkerrad = Nr; Sikkertid = Tid; }
-		else if (Tid - Sikkertid > 0.5) { if (TaVare(G.Plass)) NyttSpill(); else Lyd->Spill(ELyd::Feil); }
-	}
-	 else if (Nr == 12) UKismetSystemLibrary::QuitGame(this, this, EQuitPreference::Quit, false);
+	Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4;
 }
 
 int32 ASkog::VinterIgjen()

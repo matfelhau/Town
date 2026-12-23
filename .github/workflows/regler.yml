@@ -12,3 +12,12 @@ jobs:
         with:
           persist-credentials: false
       - run: Tester/bygg.sh
+  # Unreal bygger med MSVC og gjør advarsler til feil. Denne finner det samme uten Unreal
+  msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/unreal.ps1
+        shell: pwsh
