@@ -31,7 +31,7 @@ void ASkog::TegnFlate()
 	// hele forrådet: hvor lenge maten og veden varer, og det viktigste å gjøre nå. Streken er full når det rekker vinteren ut
 	if (Vinterpanel())
 	{
-		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH), Farge(Morkt, 0.94f), 2.0);
+		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH + Rasjonh), Farge(Morkt, 0.94f), 2.0);
 		const auto Rad = [&](double Y, const TCHAR* Bilde, const TCHAR* Navn, int32 Har, int32 Per, int32 Mangler, const TCHAR* En, const TCHAR* Flere)
 		{
 			const int32 N = Har / Per; const double Q = static_cast<double>(Har) / FMath::Max(1, Har + Mangler); const FLinearColor C = Rekker(Har, Mangler); FStil S; S.Skala = FVector2D(0.8, 0.8);
@@ -39,7 +39,7 @@ void ASkog::TegnFlate()
 			P->Flate(H + FVector2D(38, Y + 14), FVector2D(VB - 48, 2), Farge(0x3a4a78)); P->Flate(H + FVector2D(38, Y + 14), FVector2D((VB - 48) * Q, 2), C);
 		};
 		Rad(10, TEXT("i_3"), TEXT("Food"), Fo.Mat, Fo.MatPerDag, Fo.ManglerMat, TEXT("day"), TEXT("days")); Rad(40, TEXT("i_0"), TEXT("Firewood"), Fo.Ved, Fo.VedPerNatt, Fo.ManglerVed, TEXT("night"), TEXT("nights"));
-		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem));
+		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem)); TegnRasjoner();
 	}
 
 	TegnFolkeflate();
@@ -85,7 +85,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || (Utvikler && Utvikler->Over(Skjerm))) return true;
-	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
+	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
 int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort. Knappene i menyen ligger i Meny.cpp
@@ -102,13 +102,13 @@ void ASkog::Knapp(int32 Nr)
 
 int32 ASkog::VinterIgjen()
 {
-	const int32 For = Bygd.tikk; int32 N = 0; for (; N < AARSDAGER && Bygd.Tid() == Aarstid::Vinter; ++N) Bygd.tikk += DOGN; // spør reglene om dagene framover
+	const int32 For = Bygd.tikk; int32 N = 0; for (; N < Bygd.Vinterdager() && Bygd.Tid() == Aarstid::Vinter; ++N) Bygd.tikk += DOGN; // spør reglene om dagene framover
 	Bygd.tikk = For; return N;
 }
 
 ASkog::FForraad ASkog::Forraad()
 {
-	const int32 Igjen = VinterIgjen(), T = Bygd.tikk % DOGN; FForraad F; F.bVinter = Igjen > 0; F.Dager = F.bVinter ? Igjen : AARSDAGER;
+	const int32 Igjen = VinterIgjen(), T = Bygd.tikk % DOGN; FForraad F; F.bVinter = Igjen > 0; F.Dager = F.bVinter ? Igjen : Bygd.Vinterdager();
 	F.Mat = Bygd.Mat(); F.Ved = Bygd.Antall(VED); F.MatPerDag = FMath::Max(1, Bygd.MatPerDag()); F.VedPerNatt = FMath::Max(1, Bygd.VedPerNatt());
 	// det som alt er gått av dagen og natten, trengs det ikke noe til
 	const double D = F.Dager - (F.bVinter ? static_cast<double>(T) / DOGN : 0.0), N = F.Dager - (F.bVinter ? FMath::Max(0.0, static_cast<double>(T - NATT) / (DOGN - NATT)) : 0.0);
@@ -195,7 +195,7 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let Ada fish"));
 	case 6: return Gi(Bygd.Tid() >= Aarstid::Host || Bygd.Aar() > 1 ? 6 : static_cast<int32>(Bygd.folk.size()), 6, TEXT("Spare beds and food bring new people")); // om høsten er det vinteren som gjelder
 	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
-	case 8: return Gi(Bygd.Aar() > 1 ? AARSDAGER : Bygd.Tid() == Aarstid::Vinter ? AARSDAGER - VinterIgjen() : 0, AARSDAGER, TEXT("Survive the winter"));
+	case 8: return Gi(Bygd.Aar() > 1 ? Bygd.Vinterdager() : Bygd.Tid() == Aarstid::Vinter ? Bygd.Vinterdager() - VinterIgjen() : 0, Bygd.Vinterdager(), TEXT("Survive the winter"));
 	case 9: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
 	default: Ferdig = 0; Trengs = 1; return FString();
 	}
