@@ -119,9 +119,9 @@ int Bygd::MatPerDag() const
 
 int Bygd::VedPerNatt() const
 {
-	std::vector<int> v; for (int id : Alle(Slag::Hus)) v.push_back(husbygg::VedPerNatt(Huset(id)));
+	std::vector<int> v; for (int id : Alle(Slag::Hus)) v.push_back(Vinterved(husbygg::VedPerNatt(Huset(id))));
 	const size_t n = folk.size(); if (v.size() > n) { std::sort(v.rbegin(), v.rend()); v.resize(n); } // flere hus enn folk: de som bruker mest
-	int sum = int(n) > Sengene() ? tall::VED_BAAL : 0; for (int k : v) sum += k; return sum;
+	int sum = int(n) > Sengene() ? Vinterved(tall::VED_BAAL) : 0; for (int k : v) sum += k; return sum;
 }
 
 void Bygd::Meld(Hendelse::Slag s, const Folk* f)
@@ -507,7 +507,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
-				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
+				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, Tid() == Aarstid::Vinter ? Vinterfisk() : gir); fullt |= !rom; }
 				return;
 			}
 			for (int i = 0; i < 4; ++i)
@@ -912,7 +912,7 @@ void Bygd::Varm()
 		{
 			if (t.varme <= 0) for (int id : Alle(Slag::Lager)) if (Ting& l = ting.at(id); l.varer[VED] > 0)
 			{
-				const int n = t.slag == Slag::Hus ? husbygg::VedPerNatt(Huset(t.id)) : tall::VED_BAAL; // så mange skal vare hele natten
+				const int n = Vinterved(t.slag == Slag::Hus ? husbygg::VedPerNatt(Huset(t.id)) : tall::VED_BAAL); // så mange skal vare hele natten
 				--l.varer[VED]; ++brukt[VED]; t.varme = (DOGN - NATT + n - 1) / n; break;
 			}
 			if (t.varme > 0) { --t.varme; sted->second = true; }
