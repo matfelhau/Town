@@ -169,6 +169,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `8011d8a` | PR 560: vintermeldingen om mat kommer når maten ikke rekker, og bare da. Koblet i Rasjonflate | 0.10 |
 | `4b69c47` | PR 562: skoleavslutningen blir med når jobben velges etter lasting | 0.10 |
 | `17b1e37` | Siste del av PR 483: halve bruer kan bestilles på nytt, angring tar bare den ene brua, og en stanset bru stenger ikke for annet veiarbeid | 0.10 |
+| `d09b805` | PR 563: byoversikten sier hvor mange som er på reise | 0.10 |
 
 ## Slik låses en utgave
 

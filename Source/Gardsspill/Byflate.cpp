@@ -134,7 +134,7 @@ void ASkog::TegnByen()
 	}
 	Paneltopp(U.Boks, TEXT("Overview"), Farge(Gull), FString(), TEXT("O"), 0.0); TegnByfaner(Over);
 	P->Tekst(Navnet, Bh + FVector2D(12, 7), Farge(Gull), 2.0); P->Tekst(Ord8(O.tid), Bh + FVector2D(12, 30), Farge(Krem));
-	P->Tekst(FString::Printf(TEXT("%d %s, %d %s, %d %s"), O.folk, O.folk == 1 ? TEXT("person") : TEXT("people"), O.hus, O.hus == 1 ? TEXT("house") : TEXT("houses"), O.senger, O.senger == 1 ? TEXT("bed") : TEXT("beds")), Bh + FVector2D(12, 44), Farge(BLEK));
+	const FString Reiser = O.paaReise ? FString::Printf(TEXT(" and %d away"), O.paaReise) : FString(); /* bytrinnet teller dem med */ P->Tekst(FString::Printf(TEXT("%d %s%s, %d %s, %d %s"), O.folk, O.folk == 1 ? TEXT("person") : TEXT("people"), *Reiser, O.hus, O.hus == 1 ? TEXT("house") : TEXT("houses"), O.senger, O.senger == 1 ? TEXT("bed") : TEXT("beds")), Bh + FVector2D(12, 44), Farge(BLEK));
 
 	// sakene
 	const int32 N = U.Kort.Num(); const FVector2D V(U.Boks.Sted.X + 12.0, U.Valg); P->Tekst(TEXT("Your choice"), V, Farge(Gull)); P->Tekst(N == 0 ? FString(TEXT("Nothing is waiting for you")) : N == 1 ? FString(TEXT("1 thing is waiting for you")) : FString::Printf(TEXT("%d things are waiting for you"), N), V + FVector2D(P->Bredde(TEXT("Your choice")) + 12.0, 0), Svak);
