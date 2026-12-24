@@ -62,7 +62,7 @@ void ASkog::TegnSirkel(Slag S, int32 X, int32 Y)
 	int B, H; Bygd::Storrelse(S, B, H); const FVector2D M(FVector2D(X + B * 0.5, Y + H * 0.5) * R); const double Ra = A->sirkel * R;
 	for (double D = -Ra; D < Ra; D += 8.0) { const double Br = FMath::Sqrt(FMath::Max(0.0, Ra * Ra - (D + 4.0) * (D + 4.0))); P->Flate(M + FVector2D(-Br, D), FVector2D(2.0 * Br, 8.0), Farge(Krem, 0.10f)); }
 	const int32 N = 72; for (int32 I = 0; I < N; ++I) { const double V = (I + Tid * 0.6) * 2.0 * UE_DOUBLE_PI / N; P->Flate(M + FVector2D(FMath::Cos(V), FMath::Sin(V)) * Ra - 2.0, FVector2D(4, 4), Farge(I % 2 ? Gull : Krem, 0.9f)); }
-	if (Dra != EDra::Bygg) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Boble(T, FVector2D(M.X, (Y + H) * R + 26.0), Farge(Morkt), -1); // under hytta, for over står det som er galt med stedet
+	if (Dra != EDra::Bygg) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Skilt(T, FVector2D(M.X, (Y + H) * R + 8.0 + 18.0 * Skiltskala()), Farge(Morkt)); // under hytta, for over står det som er galt med stedet
 }
 void ASkog::TegnHyttevarer(const Ting& T, FVector2D Fot, const FStil& S)
 {
