@@ -67,10 +67,11 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
 	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
 	if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
-	else if (!bOver)
+	else if (Apent != EPanel::Tall && !Nabotegning.Midt() && !bLavt)
 	{
 		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
 		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
+		if (bOver && !Fritt(Midt - Storst * 0.5, Topp)) { Midt = B * 0.5; Topp = LISTETOPP; } // stabelen når ned i et panel, så alle flyttes ut av raden øverst og ved siden av det
 		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
 		{
 			TArray<double> Steder; for (const FBoks& Q : Paneler) { Steder.Add(Q.Sted.X + Q.Str.X + 6.0); Steder.Add(Q.Sted.X - 6.0 - Storst); }
