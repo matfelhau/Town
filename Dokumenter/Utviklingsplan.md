@@ -232,6 +232,9 @@ Grafene blir i Statistics.
 
 - **Drap (F4) og feber (F3):** ingen av dem trenger et eget GARD-nummer. Vent til O4 er inne, og lagre som egne navngitte deler, `DRAP` og `FEBER`. Da spiller rekkefølgen ingen rolle, og begge kan gå inn i 0.8, drap først. Bytt grunnlag fra PR 163 til samlegrenen, der 163 er med fra 0.7. PC-tråden bygger dem i Unreal før de slås sammen.
 - **Åkeren (0.8):** Mathias valgte A, «Rolig åker»: én sammenhengende åker med plogfurer og myk gresskant, og rosa hode bare på moden kål. Forbedringstråden bygger den i egne filer (`Verktoy/aker.js` og `Aakertegn.*`) med små endringer i `Verden.cpp`. Ingen andre endrer tegningen av jorda og planten så lenge. Den må virke om vinteren, og våt og tørr jord må være lett å skille.
+- **Andre byer (PR 162), neste inn:** flett samlegrenen inn i grenen. Konfliktene er i `Flate`, `Bygd`, `Menytest`, `Spill`, `Tegning`, `Verden` og tre prøver. Ta ut `dece754` (oppveksten på to år), for den venter på balansetråden. `KnappUnder` 6 og T er holdt av til byene. Slagene (N5) kommer som egen pull request etterpå, så 162 ikke vokser.
+- **Ryddingen O4** starter når 162 er inne. **O5** og **O6** kan starte nå, for beskjedene som kan klikkes på, er flettet.
+- **Regelmodulene til Codex (C68 til C81):** ingen av dem er gitt til andre. De kobles inn når utgaven deres kommer.
 - **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
 
 ### Rydding rett etter 0.7, før de store tingene i 0.8
