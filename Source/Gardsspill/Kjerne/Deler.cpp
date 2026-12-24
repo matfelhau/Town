@@ -29,7 +29,7 @@ const std::vector<Del>& Deler::Alle()
 		{"FEBER", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivFeber(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesFeber(i, v); }},
 		{"VEIER", 1, [](const Bygd& g) { return !g.veier.Tom(); }, [](const Bygd& g, std::ostream& o) { g.SkrivVeier(o); }, [](Bygd& g, std::istream& i, int) { return g.LesVeier(i); }},
 		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
-		{"MUR", 1, [](const Bygd& g) { return !g.rives.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.rives.size(); for (const int id : g.rives) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { size_t n = 0; if (!(i >> n) || n > g.ting.size()) return false; while (n--) { int id = 0; i >> id; const auto t = g.ting.find(id); if (!i || t == g.ting.end() || !Bygd::ErMur(t->second.slag) || !g.rives.insert(id).second) return false; } return true; }},
+		{"MUR", 1, [](const Bygd& g) { return !g.rives.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.rives.size(); for (const int id : g.rives) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { size_t n = 0; if (!(i >> n) || n > g.ting.size()) return false; while (n--) { int id = 0; i >> id; const auto t = g.ting.find(id); if (!i || t == g.ting.end() || !(Bygd::ErMur(t->second.slag) || t->second.slag == Slag::Brygge) || !g.rives.insert(id).second) return false; } return true; }},
 		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivBiom(o, int(Biom::Orken)); }, [](Bygd& g, std::istream& i, int) { return g.LesBiom(i, int(Biom::Orken)); }},
 		{"NIVAA", 1, [](const Bygd& g) { return !g.trinn.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivTrinn(o); }, [](Bygd& g, std::istream& i, int) { return g.LesTrinn(i); }},
 		{"AAND", 1, [](const Bygd& g) { return g.aand != aand::Aand(); }, [](const Bygd& g, std::ostream& o) { aand::Skriv(o, g.aand); }, [](Bygd& g, std::istream& i, int) { return aand::Les(i, g.aand, g.Dag()); }},
@@ -48,6 +48,7 @@ const std::vector<Del>& Deler::Alle()
 		{"TEGN", 1, [](const Bygd& g) { return !g.tegnbok.l.empty(); }, [](const Bygd& g, std::ostream& o) { tegn::Skriv(o, g.tegnbok); }, [](Bygd& g, std::istream& i, int) { return tegn::Les(i, g.tegnbok); }},
 		{"BYHANDEL", 1, [](const Bygd& g) { return !g.byhandel.Tom(); }, [](const Bygd& g, std::ostream& o) { byhandel::Skriv(o, g.byhandel); }, [](Bygd& g, std::istream& i, int) { return byhandel::Les(i, g.byhandel, int(g.utland.byer.size())); }},
 		{"KRO", 1, [](const Bygd& g) { return !g.kroer.Tom(); }, [](const Bygd& g, std::ostream& o) { vertshus::Skriv(o, g.kroer); }, [](Bygd& g, std::istream& i, int) { return vertshus::Les(i, g.kroer); }},
+		{"BAAT", 1, [](const Bygd& g) { return g.baat.dager > 0; }, [](const Bygd& g, std::ostream& o) { handelsbaat::Skriv(o, g.baat); }, [](Bygd& g, std::istream& i, int) { return g.LesBaat(i); }},
 		{"KUNNEN", 1, [](const Bygd& g) { return !g.fordeler.folk.empty(); }, [](const Bygd& g, std::ostream& o) { kunnenkobling::Skriv(o, g.fordeler); }, [](Bygd& g, std::istream& i, int) { return kunnenkobling::Les(i, g.fordeler); }},
 	};
 	return D;

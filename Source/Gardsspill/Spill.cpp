@@ -225,7 +225,7 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Kro)) if (const FHusliv* L = Husliv.Find(Id); L && L->Ild * Nattgrad > 0.0) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.3) * R, 118.0 + 4.0 * FMath::Sin(Tid * 5.1 + Id), static_cast<float>(0.55 * Nattgrad * L->Ild)}); } // ildskjær fra vinduene når noen sitter der
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
-	Brygga.Stell(Bygd, bMeny ? 0.0 : Dt * Fart); if (Brygga.Finnes() && Nattgrad > 0.0) Lamper.Add({Brygga.Lykt(), 150.0 + 4.0 * FMath::Sin(Tid * 5.7), static_cast<float>(0.95 * Nattgrad)});
+	Brygga.Stell(Bygd, bMeny ? 0.0 : Dt * Fart); if (Nattgrad > 0.0) for (const FVector2D& L : Brygga.Lykter()) Lamper.Add({L, 150.0 + 4.0 * FMath::Sin(Tid * 5.7), static_cast<float>(0.95 * Nattgrad)});
 	Lagerbrann.Stell(Bygd); float Lagerild = 0.0f; if (const double Q = Lagerbrann.Ild(); Q > 0.0) { const Ting& T = Bygd.ting.at(Lagerbrann.Id()); const FVector2D Hvor = FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.5) * R; Lamper.Add({Hvor, 90.0 + 300.0 * Q, 1.0f}); Lagerild = static_cast<float>(Q * FMath::Clamp(1.2 - FVector2D::Distance(Kamera, Hvor) / (16.0 * R), 0.0, 1.0)); }
 	Lyd->Brann(bMeny ? 0.0f : Lagerild);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
@@ -248,7 +248,7 @@ void ASkog::SeEtterEndringer()
 		{
 			const Ting& T = I->second; const FVector2D Midt((T.x + T.b * 0.5) * R, (T.y + T.h) * R);
 			if (T.slag == Slag::Spire) { double Vei = 1.0; for (const Folk& F : Bygd.folk) if (FMath::Abs(F.x - T.x) < 2 && FMath::Abs(F.y - T.y) < 2) Vei = F.x > T.x ? -1.0 : 1.0; Fall.Add({FVector2D(T.x + 0.5, T.y + 0.85) * R, T.x * 131 + T.y * 17, 0.0, Vei}); }
-			else if (E.fra >= 0 && (T.slag == Slag::Hus || T.slag == Slag::Lager || T.slag == Slag::Skole || T.slag == Slag::Kro || T.slag == Slag::Gruvehus || T.slag == Slag::Smie || T.slag == Slag::Vakttaarn || T.slag == Slag::Legehytte)) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
+			else if (E.fra >= 0 && (T.slag == Slag::Hus || T.slag == Slag::Lager || T.slag == Slag::Skole || T.slag == Slag::Kro || T.slag == Slag::Gruvehus || T.slag == Slag::Smie || T.slag == Slag::Vakttaarn || T.slag == Slag::Legehytte || T.slag == Slag::Brygge)) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
 			else if (E.fra < 0 && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
 		}
 		if (E.fra == static_cast<int32>(Slag::Tre) || E.til == static_cast<int32>(Slag::Tre))
@@ -349,7 +349,8 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const
 {
 	int B, H; Bygd::Storrelse(S, B, H); if (S == Slag::Aaker) { B = 3; H = 2; }
-	const FVector2D V = TilVerden(Skjerm) / R; return FIntPoint(FMath::RoundToInt(V.X - B * 0.5), FMath::RoundToInt(V.Y - H * 0.5));
+	const FVector2D V = TilVerden(Skjerm) / R; const FIntPoint Ut(FMath::RoundToInt(V.X - B * 0.5), FMath::RoundToInt(V.Y - H * 0.5)); if (S != Slag::Brygge) return Ut;
+	FIntPoint Best = Ut; int32 D = 99; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) if (const int32 N = I * I + J * J; N < D && Bygd.Bryggeside(Ut.X + I, Ut.Y + J)) { D = N; Best = Ut + FIntPoint(I, J); } return Best; // en brygge må ligge på ruten nøyaktig, så den finner stranda selv når musa er i nærheten
 }
 void ASkog::Trykk()
 {

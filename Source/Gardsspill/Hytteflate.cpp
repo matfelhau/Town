@@ -54,7 +54,7 @@ FString ASkog::Hyttestatus(const Ting& T, FLinearColor& Tone)
 {
 	const Arbeidsplass& A = *Bygd::Plassen(T.slag); const std::vector<int> Hvem = Bygd.Arbeidere(T.id); Tone = Daarlig;
 	if (Bygd.VenterBud(T.id)) { bool bBud = false; for (const Folk& F : Bygd.folk) bBud |= F.jobb == Jobb::Baer; return bBud ? TEXT("Full. Waiting for a courier") : TEXT("Full. Give someone the job Courier"); }
-	Tone = Farge(Gull); if (Hvem.empty()) return T.slag == Slag::Gruvehus ? TEXT("Click someone, then click the mine") : T.slag == Slag::Smie ? TEXT("Click someone, then click the smithy") : T.slag == Slag::Vakttaarn ? TEXT("Click someone, then the tower") : TEXT("Click someone, then click the hut");
+	Tone = Farge(Gull); if (Hvem.empty()) return T.slag == Slag::Gruvehus ? TEXT("Click someone, then click the mine") : T.slag == Slag::Smie ? TEXT("Click someone, then click the smithy") : T.slag == Slag::Vakttaarn ? TEXT("Click someone, then the tower") : T.slag == Slag::Brygge ? TEXT("Click someone, then click the dock") : TEXT("Click someone, then click the hut");
 	// står alle, er grunnen den samme som arbeiderne selv sier
 	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? (T.slag == Slag::Legehytte ? TEXT("Working. Room for one more healer") : TEXT("Working. Room for more")) : TEXT("Working"); }
 	const Folk* F = Bygd.Finn(Hvem[0]); return F && F->grunn != Grunn::Ingen ? Ord(Bygd::Tekst(F->grunn)) : FString(TEXT("Taking a break"));
@@ -104,7 +104,7 @@ void ASkog::TegnHyttepanel()
 	}
 	if (!Bygd::Tallene(T->slag, 1)) // disse har én utgave, og sitt eget innhold under plassene
 	{
-		const double Br = Boks.Str.X, Ho = Boks.Str.Y; if (T->slag == Slag::Gruvehus) TegnGruvepanel(*T, H); else if (T->slag == Slag::Smie) TegnSmiepanel(*T, H); else if (T->slag == Slag::Legehytte) TegnLegepanel(*T, H);
+		const double Br = Boks.Str.X, Ho = Boks.Str.Y; if (T->slag == Slag::Gruvehus) TegnGruvepanel(*T, H); else if (T->slag == Slag::Smie) TegnSmiepanel(*T, H); else if (T->slag == Slag::Legehytte) TegnLegepanel(*T, H); else if (T->slag == Slag::Brygge) TegnBryggepanel(*T, H);
 		else if (T->slag == Slag::Vakttaarn) { Ikon(TEXT("fakkel"), H + FVector2D(18, 85), 0.45); P->Tekst(TEXT("Guards watch at night. Torches"), H + FVector2D(32, 75), Svak); P->Tekst(TEXT("keep wolves away from the food"), H + FVector2D(32, 86), Svak); }
 		P->Flate(H + FVector2D(10, Ho - 28), FVector2D(Br - 20, 1), Farge(0x3a4a78)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, Ho - 19), Tone); return;
 	}

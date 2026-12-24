@@ -8,7 +8,7 @@ namespace gard
 static_assert(int(Jobb::Gruve) == int(person::Fag::Gruve) && int(Jobb::Skog) == int(person::Fag::Skogvokt) && int(Jobb::Smi) == int(person::Fag::Smi) && int(Jobb::Antall) == int(Jobb::Smi) + 3, "Faget må kjenne jobben");
 static constexpr Vare VARENE[smie::STOFFER] = {STEIN, JERN, KULL, KRYSTALL};
 
-bool Bygd::IHytte(const Folk& f) const { if (f.jobb == Jobb::Gruve || f.jobb == Jobb::Vakt) { const auto i = ting.find(f.hytte); return i != ting.end() && i->second.slag == Plassen(f.jobb)->slag; } /* begge kan også gjøres ute */ return Plassen(f.jobb) != nullptr; }
+bool Bygd::IHytte(const Folk& f) const { if (f.jobb == Jobb::Gruve || f.jobb == Jobb::Vakt || f.jobb == Jobb::Fiske) { const auto i = ting.find(f.hytte); return i != ting.end() && i->second.slag == Plassen(f.jobb)->slag; } /* disse kan også gjøres ute */ return Plassen(f.jobb) != nullptr; }
 smie::Gruve& Bygd::Gruven(int id) { auto i = gruver.find(id); if (i == gruver.end()) i = gruver.emplace(id, smie::NyGruve(Kast())).first; return i->second; }
 
 int Bygd::Onsker(const Ting& h, int v) const

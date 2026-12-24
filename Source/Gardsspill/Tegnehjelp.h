@@ -56,6 +56,7 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Kro, BOLIGER, TEXT("Inn"), TEXT("kro"), TEXT("Food, company and travellers' tales")},
 	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
 	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
+	{gard::Slag::Brygge, MATBYGG, TEXT("Dock"), TEXT("fiskekasse"), TEXT("Fishing and trading boats. At the shore")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
 	{gard::Slag::Skogvokterhytte, LAGRE, TEXT("Forester's Hut"), TEXT("skogvokterhytte"), TEXT("Fells old trees and plants new ones")},
 	{gard::Slag::Gruvehus, VERKSTEDER, TEXT("Mine"), TEXT("gruveinngang"), TEXT("Stone, iron, coal and crystals. Near rocks")},
@@ -66,7 +67,7 @@ inline const FByggverk Byggverk[] =
 };
 inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }
 inline const TCHAR* Byggbilde(gard::Slag S) { const FByggverk* B = Verket(S); return B && B->Ikon ? B->Ikon : TEXT("lager"); }
-inline FVector2D Byggmaal(gard::Slag S) { return S == gard::Slag::Smie ? FVector2D(80, 142) : S == gard::Slag::Vakttaarn ? FVector2D(46, 166) : S == gard::Slag::Skole || S == gard::Slag::Kro ? FVector2D(90, 160) : FVector2D(52, 100); } // hvor langt en arbeidsplass rekker til hver side og opp fra foten
+inline FVector2D Byggmaal(gard::Slag S) { return S == gard::Slag::Smie ? FVector2D(80, 142) : S == gard::Slag::Brygge ? FVector2D(48, 96) : S == gard::Slag::Vakttaarn ? FVector2D(46, 166) : S == gard::Slag::Skole || S == gard::Slag::Kro ? FVector2D(90, 160) : FVector2D(52, 100); } // hvor langt en arbeidsplass rekker til hver side og opp fra foten
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest"), TEXT("a wide desert"), TEXT("a tropical rainforest"), TEXT("the hot springs"), TEXT("the salt flats")}; // samme rekkefølge som Biom
 static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);

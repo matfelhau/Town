@@ -77,6 +77,7 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Mur: case Slag::Port: TegnMur(T, 1, S); break;
 	case Slag::Tomt:
 	{
+		if (T.blir == Slag::Brygge) { const FVector2D H(T.x * R, T.y * R), B(T.b * R, T.h * R); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X - 4 : 4, I / 2 ? B.Y : 8), S); const auto [X, Y] = Bygd::Bryggefot(T); for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), FVector2D((X + 0.5) * R - 30.0 + (I % 4) * 9.0, (Y + 0.9) * R - (I / 4) * 6.0), S); break; } // plankene tegnes av Bryggeflate, og veden venter på land
 		if (Bygd::ErMur(T.blir)) { TegnMur(T, 1, S); if (T.arbeid == Bygd::Arbeid(T.blir)) for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), Fot + FVector2D((I % 2) * 10.0 - 5.0, -2.0 - (I / 2) * 5.0), S); break; }
 		const double Gjort = 1.0 - T.arbeid / static_cast<double>(FMath::Max(1, Bygd.Trengs(T).arbeid));
 		const FVector2D H(T.x * R + 3, T.y * R + 3), B(T.b * R - 6, T.h * R - 6); P->Flate(H, B, Gang(Farge(0x5a3a2c, 0.75f), L)); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X : 0, I / 2 ? B.Y : 6), S); P->Flate(H - FVector2D(0, 6), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L)); P->Flate(H + FVector2D(0, B.Y - 12), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L));

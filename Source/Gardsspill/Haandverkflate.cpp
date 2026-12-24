@@ -98,13 +98,14 @@ const TArray<int32>& ASkog::Morkmaten() const // maten ulvene kan nå. Det er my
 }
 
 // ------------------------------------------------ panelet
-FVector2D ASkog::Hyttemaal(const Ting& T) const { return Bygd::Tallene(T.slag, 1) ? Oppmaal(T) : T.slag == Slag::Legehytte ? Legemaal() : T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
+FVector2D ASkog::Hyttemaal(const Ting& T) const { return Bygd::Tallene(T.slag, 1) ? Oppmaal(T) : T.slag == Slag::Brygge ? Bryggemaal() : T.slag == Slag::Legehytte ? Legemaal() : T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
 FString ASkog::Hyttelinje(const Ting& T, FLinearColor& Tone) const // linjen under navnet
 {
 	Tone = Farge(Krem);
 	if (T.slag == Slag::Gruvehus) { const auto G = Bygd.gruver.find(T.id); if (G == Bygd.gruver.end() || !G->second.dybde) return TEXT("Not dug yet"); return FString::Printf(TEXT("%d of %d levels deep. %s"), G->second.dybde, smie::DYPEST, *Ord(smie::Jernnavn(G->second.jern))); }
 	if (T.slag == Slag::Smie) { int32 N = 0; for (const smie::Redskap& V : Bygd.verksted.ting) N += V.eier >= 0; return N ? FString::Printf(TEXT("%d %s in use. People share them out"), N, N == 1 ? TEXT("tool") : TEXT("tools")) : FString(TEXT("Good tools make work go faster")); }
 	if (T.slag == Slag::Legehytte) return Legelinje(T, Tone);
+	if (T.slag == Slag::Brygge) { if (Bygd.Rives(T.id)) { Tone = Farge(0xff8a7c); return TEXT("Waiting for a builder to remove it"); } return TEXT("Fish bite better out here"); }
 	if (T.slag == Slag::Vakttaarn) { const int32 N = Morkmaten().Num(); Tone = N ? Farge(Gull) : Bra; return !N ? FString(TEXT("Wolves can't reach the food")) : N == 1 ? FString(TEXT("Food lies dark in 1 place")) : FString::Printf(TEXT("Food lies dark in %d places"), N); }
 	return Skogtekst(T.slag, T.x, T.y, Tone);
 }
@@ -113,6 +114,7 @@ TArray<ASkog::FTallsted> ASkog::Hytteknapper() const
 {
 	TArray<FTallsted> Ut; const Ting* T = Hytta(); if (!T) return Ut; const FBoks Alt = Hytteboks(); const FVector2D H = Alt.Sted; Ut.Add({HYTTELUKK, Kryss(Alt)});
 	if (T->slag == Slag::Gruvehus) for (int32 I = 0; I < smie::STOFFER; ++I) Ut.Add({ONSKET + I, {H + FVector2D(9.0 + I * 71.0, 112.0), FVector2D(69.0, 26.0)}});
+	if (T->slag == Slag::Brygge) Ut.Append(Bryggeknapper(*T));
 	if (T->slag != Slag::Smie) return Ut;
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Lages); ++I) Ut.Add({SMIDD + I, {H + FVector2D(9.0 + I % 3 * 96.0, 106.0 + I / 3 * (RUTEH + 3.0)), FVector2D(94.0, RUTEH)}});
 	const int32 Forst = FMath::Clamp(FMath::FloorToInt32(Korull), 0, static_cast<int32>(Komaks())); for (int32 I = 0; I < FMath::Min(SYNLIGE, static_cast<int32>(Bygd.verksted.ko.size())); ++I) Ut.Add({KOEN + Forst + I, {H + FVector2D(Alt.Str.X - 34.0, KOE + I * KORAD), FVector2D(18.0, 18.0)}});
@@ -124,6 +126,7 @@ void ASkog::Hytteknapp(int32 Nr)
 	bool bGikk = true; if (Nr == HYTTELUKK) { VelgHytte(0); return; }
 	if (Nr >= KOEN) { bGikk = Bygd.Avbestill(Nr - KOEN); Korull = FMath::Min(Korull, Komaks()); }
 	else if (Nr >= SMIDD) { bGikk = Bygd.verksted.ko.size() < static_cast<size_t>(FLESTE) && Bygd.Bestill({smie::Bestilling::Smi, Lages[Nr - SMIDD].Slag, -1, -1}); if (bGikk) Korull = Komaks(); }
+	else if (Nr < ONSKET) { if (Bryggeknapp(Nr)) { if (Nr != BAATBYTT) Lyd->Spill(ELyd::Klikk); } else Lyd->Spill(ELyd::Feil); return; }
 	else { const auto G = Bygd.gruver.find(Hytte); const int32 Ny = Nr - ONSKET; bGikk = Bygd.OnskeGruve(Hytte, G != Bygd.gruver.end() && G->second.onske == Ny ? -1 : Ny); } // et klikk til tar ønsket bort
 	Lyd->Spill(bGikk ? ELyd::Klikk : ELyd::Feil);
 }
