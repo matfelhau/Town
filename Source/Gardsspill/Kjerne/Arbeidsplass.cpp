@@ -84,7 +84,7 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 // Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, og ikke tett på et berg eller vannet
 bool Bygd::KanPlante(int r) const
 {
-	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
+	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || Veien(x, y) || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
 	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
 	const Biom land = BiomPaa(x, y); const int luft = land == Biom::Orken ? ORKENLUFT : land == Biom::Kloft || land == Biom::Aske;

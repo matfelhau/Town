@@ -464,7 +464,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 		}
 		if (bd < UENDELIG) return Sett(f, p);
 		if (tomt) f.grunn = Grunn::Opptatt;
-		return tomt && Forsyn(f, -1);
+		return (tomt && Forsyn(f, -1)) || VelgVei(f);
 	}
 	// er noe merket, tar de det først, også når lageret er fullt: da legges det på bakken. Den som har noe i hendene, går hjem med det før hen tar det neste langt unna
 	const bool bare = MerketTil(f, j);
@@ -605,7 +605,7 @@ void Bygd::Velg(Folk& f)
 			if (r >= 0 && !Unngaas(f, t.id)) { p.gjor = Gjor::Lever; p.jobb = Jobb::Bygg; p.maal = t.id; p.rute = r; if (Sett(f, p)) return; }
 			f.tilTomt = -1;
 		}
-		if (TilHytta(f)) return;
+		if (TilHytta(f) || (f.jobb == Jobb::Bygg && VelgVei(f))) return;
 		int v = -1; if (f.jobb >= Jobb::Hogg && f.jobb <= Jobb::Dyrk) Gir(f.jobb, v);
 		if (v == f.vare && VelgJobb(f, f.jobb, true)) return;
 		int bd = UENDELIG;
@@ -712,6 +712,7 @@ void Bygd::Utfor(Folk& f)
 	if (p.jobb == Jobb::Smi && !p.begynt) { if (t->mengde == p.antall && t->arbeid > 0) t->arbeid = t->mengde = 0; else p.igjen = p.antall; } // tar opp igjen det som lå halvferdig på ambolten
 	p.begynt = true; p.igjen -= fart; int& e = f.evne[int(p.jobb)]; if (e < 200 && tikk % tall::OVELSE == f.id % tall::OVELSE) ++e;
 	if (!verksted.ting.empty() && tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) if (const smie::Redskap* r = smie::Med(verksted, f.id, Faget(p.jobb))) { const int id = r->id; if (smie::Bruk(verksted, f.id, Faget(p.jobb), Kast())) Verkstedet({smie::Hendelse::Brakk, f.id, -1, id}); }
+	if (Legger(f)) { Veiarbeid(f, fart); return; }
 	if (p.jobb == Jobb::Vakt) { if (p.igjen <= 0 || !Natt()) Avbryt(f, false); return; }
 	if (p.jobb == Jobb::Lege) { Stell(f, *t); return; }
 	if (t && Plassen(t->slag)) { Haandverk(f, *t, fart); return; }
@@ -759,7 +760,7 @@ void Bygd::Faa(Folk& f, int x, int y, int v, int n)
 bool Bygd::Skritt(Folk& f, int rett, int skraa)
 {
 	const int r = f.bane.back(), x = r % B, y = r / B; if (!Fri(x, y) || !Fri(x, f.y) || !Fri(f.x, y)) return false;
-	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (x != f.x && y != f.y) ? skraa : rett; return true;
+	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = ((x != f.x && y != f.y) ? skraa : rett) - (harVei && dekke[size_t(f.y) * B + f.x] && dekke[size_t(r)] ? veinett::SPARER : 0); return true;
 }
 
 // En soveplass ved bålet: hver for seg, og med plass til en som ligger
@@ -1090,6 +1091,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	}
 	if (f.plan.jobb == Jobb::Dyrk) { if (f.plan.antall) return "Harvesting"; auto i = ting.find(f.plan.maal); return i != ting.end() && i->second.saadd ? "Watering" : "Sowing"; }
 	if (f.plan.jobb == Jobb::Utforsk) return f.plan.maal >= 0 ? f.plan.begynt ? "Looking for treasure" : "Going to a rare place" : "Exploring";
+	if (Legger(f)) return f.vare == VED ? "Building a bridge" : "Laying a road";
 	if (f.plan.jobb == Jobb::Smi) return "Forging";
 	if (f.plan.jobb == Jobb::Vakt) return "Keeping watch";
 	if (f.plan.jobb == Jobb::Lege) { for (const Folk& a : folk) if (a.id == f.plan.hvor) return "Caring for " + a.navn; return "Healing"; }

@@ -62,7 +62,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
 | **E1** | Barna plukker bær og sopp, kokk og jeger | `barna-plukker` | W3 | bestemmes senere |
 | **R6** | Matrasjoner når det er lite igjen | `matrasjoner` | modulen er ferdig, PR 82. Kobles sammen med F1 | bestemmes senere |
-| **W6** | Steinveier og bruer | `veier` | W3 og B4 | bestemmes senere |
+| **W6** | Steinveier og bruer | `veier-og-bruer` | reglene er laget oppå PR 136. Skjermen gjenstår | «Lag gruve, smie og håndverk» |
 | **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
 | **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
@@ -591,7 +591,7 @@ Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jo
 - **Ferdig når:** prøver viser at varene stemmer i regnskapet, at skogen holder seg i fem år rundt en skogvokter, og at arbeidet stopper når hytta er full, og starter igjen når et bud har hentet.
 
 ### W6: steinveier og bruer
-- Vei legges rute for rute og koster stein. Folk går raskere der, så budene rekker flere turer. Bru gir vei over elven. Veifinningen må ta hensyn til farten. De nedslitte stiene i G1 er fortsatt bare pynt.
+- Vei legges rute for rute og koster stein. Folk går raskere der, så budene rekker flere turer. Bru gir vei over elven. Veifinningen må ta hensyn til farten. De nedslitte stiene i G1 er fortsatt bare pynt. Reglene er laget, se Kontrakt.md.
 
 ### W2: bilder til hytter og jobber (ferdig)
 - Navnene, og hvor varene skal ligge på benken, står i pull request 27. Tegnene er `r_kurv`, `r_plante`, `r_kikkert`, `r_ambolt`, `r_gryte`, `r_bue` og `r_skjold`.
