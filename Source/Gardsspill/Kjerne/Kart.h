@@ -8,17 +8,19 @@
 
 namespace gard
 {
-enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe }; // nye legges alltid til sist
+enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe, Orken }; // nye legges alltid til sist
 constexpr int BIOMER = 4;                    // de fire i startområdet. GARD5 lagrer biom og vadested med dette tallet, så det må aldri endres
-constexpr int ALLE_BIOMER = 11;
+constexpr int ALLE_BIOMER = 12;
 constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
 constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
 // Trær og berg tegnes større enn ruten sin: et berg er halvannen rute bredt, og en trekrone dekker flere rader bak treet. Derfor trenger de luft.
-// To berg ligger aldri side ved side eller rett foran hverandre, og et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
+// Berg ligger samlet i knauser med åpent land mellom, og aldri inntil vann. Et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
 // dx, dy: hvor treet står, regnet fra berget. Sør er foran
 constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2; }
 // Røttene og skyggen til et tre går ut over ruten det står i, så et tre står aldri inntil vann eller et vadested, heller ikke på skrå.
+// I ørkenen er sanden det meste. Det som er stort der, kaktuser, palmer og steiner, har alltid så mange ruter mellom seg, og palmene ved vannet litt færre. Tallene er lengste vei bort
+constexpr int ORKENLUFT = 3, PALMELUFT = 2, OASE = 3; // OASE er hvor nær vannet det må være for at det skal stå palmer
 // Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
 template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
@@ -39,6 +41,8 @@ struct Kart
 	std::vector<Punkt> traer, berg;  // én rute hver, aldri i vann, på vadested eller på hverandre
 	int sx = 0, sy = 0;              // midten av lysningen, der bålet skal stå. Ellipsen i Lysning er alltid tom, unntatt de tre bergene øst for bålet
 	std::vector<Sted> steder; std::vector<Elv> elver; std::vector<Sjo> sjoer; int loft = 0; // det feltene utenfor trenger for å passe til dette kartet
+
+	int orkenfra = 0;                // så mange felt ut det tidligst er ørken. Bygder fra før ørkenen kom, får den bare i land som er langt fra det som alt er laget
 
 	Biom Paa(int x, int y) const { return Biom(biom[size_t(y) * B + x]); }
 	bool Lysning(int x, int y) const { const int a = x - sx, b = y - sy; return a * a + 2 * b * b < 118; } // samme lysning som i NyDal

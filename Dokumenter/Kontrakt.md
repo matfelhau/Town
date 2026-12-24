@@ -40,8 +40,10 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
-- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
-- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og berg ligger samlet i knauser (`Knauser` i `Kart.cpp`) med åpent land mellom, aldri inntil vann. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Bergene der ligger enkeltvis og er egne figurer, ikke knauser. Trær og berg har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
+- **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -160,8 +162,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
 - **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
-- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` én gang om dagen, og står i vinterpanelet.
+- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` hver morgen, og midt på den første dagen, og står i vinterpanelet.
 - **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
+
+## Uvennskap, mord og hevn i bygda (F4)
+- **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
+- `Livsgang.cpp` kaller `feide::NyMorgen` hver morgen. Feidene ligger i `Bygd::uvenner`. Hevnen mot andre byer tar `Slagene.cpp` seg av.
+- Alt spilleren får vite, kommer som `Hendelse::Nytt` med ferdig tekst i `tekst`. `Hendelse::alvor` er 0 for en vanlig nyhet, 1 for et varsel, og 2 for det som haster og blir stående.
+- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
+- `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
+- `Hendelse::Slagsmaal`: høyst ett om dagen, og ingen dør av det.
+- **Skjermen skal aldri vise** `Sak::skyldig` før `avslort`, eller `vitne`, `redskap`, `logner`, `domt` og `Bygd::savnede`. Bruk `feide::Mistenkte` og `feide::Soner`.
 
 ## Folk og jobber på skjermen slik det er laget (L2)
 - **En ny jobb er én linje i `Yrker` i `Tegnehjelp.h`:** jobben i reglene, gruppen, navnet, ikonet og størrelsen på ikonet. Da kommer den i jobbpanelet, i folkelisten og på portrettene. En gruppe uten jobber vises ikke. Selvtesten feiler hvis en jobb i reglene mangler her.
@@ -205,6 +216,26 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
 - **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
 
+## Minner og avgjørelser (modulene, ikke koblet til ennå)
+
+- **`Kjerne/Minner.*` (`gard::minner`) er det eneste stedet som vet hvem som så eller hørte noe.** Bygda melder med `Skjedde` og vitnene, og kaller `NyMorgen` én gang i døgnet. Åpne hendelser når alle voksne neste morgen, skjulte bare med `Fortell`.
+- **Sannheten og det folk tror, er skilt.** `Hendelse::av` er sannheten, og `Minne::tror` er det personen tror. Skjermen skal bruke `Vet`, `HvemVet` og `Hva`, aldri `Sannhet`.
+- **`Mener(b, id, hvem, dag)`** er det alle skal spørre om når de lurer på hva noen mener om en by eller en fremmed: -100 til 100, med hendelsen som veide tyngst. For folk som bor her, er svaret `person::kjente`.
+- Et nytt slag hendelse er én linje i `Slag` (sist) og én i tabellen i `Minner.cpp`. Et drap på en i familien blekner aldri.
+- Gamle lagringer: `FraHevn` gjør sinnet i `hevn::Hevner` om til minner. Løftene til barna og erkefienden blir i `Hevn`.
+- **`Kjerne/Avgjorelse.*` (`gard::avgjorelse`)** er måten folk sier ja eller nei på. Et nytt spørsmål er én linje i tabellen og én funksjon som gir poeng. `Mener` er én persons svar med grunn, `Avgjor` teller. Hvem som bestemmer, er `Bestemmer`, og rådet fra spilleren er `Raad`.
+- Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
+- Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
+
+## Byens ånd: innflytelse og tegn i bygda (0.9)
+
+- **`Bygd::aand` (`Kjerne/Aand.*`)** har kontoen (`aand.konto.poeng`, 0 til 30) og tegnene fra de siste fire dagene. Bygda gjør den opp én gang hver morgen: ett poeng for hver tredel av de voksne som er «Happy», og ingen etter sult eller dødsfall. En by som går godt, får rundt to om dagen.
+- **`Bygd::SendTegn(tegn, sak, hvem)`** trekker prisen og gir `Svar`: vekten uten retning, og id-ene til de voksne som så tegnet. Går det ikke, sier `nei` hvorfor, og ingenting er trukket. `aand::Tekst(nei)` er teksten til skjermen.
+- **Tolkningen er ikke her.** Den som lager den, tar `vekt` og `saa` rett etter `SendTegn`, lagrer hva hver person mener, og gir det til `Avgjorelse` som `Raad`.
+- **Til skjermen:** `aand::Hindring` sier om knappen skal være grå og hvorfor, `aand::Pris` hva tegnet koster, og `aand::Mulige` hvem som kan få se det. Ingen av dem endrer noe.
+- Fuglen ses av omtrent en tredel av de våkne, og aldri om natten. Drømmen går til én som sover, og bålet til alle våkne innen fem ruter. Barn ser ikke tegn.
+- Egen del `AAND` i lagringen. Gamle lagringer begynner på 0.
+
 ## Andre byer slik reglene er laget (N2)
 - `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
@@ -224,7 +255,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tåken:** er byen synlig, brukes `Fra(By, dag)`. Er den bare husket, brukes `Fra(By, Vet, dag)`, og da tegnes ingen folk. En by spilleren bare har hørt om, tegnes ikke på bakken.
 - **`Kjerne/Byskjerm.*`** (`gard::byskjerm`) lager panelene som en liste med flater, tekst og ikoner, og tar imot klikk. `Lag` tegner, `Klikk` gir et `Svar`, `Rull` ruller. `Dagbok` husker de 60 siste nyhetene, lagres med `Skriv` og `Les`, og får hver nyhet fra `NyMorgen` med `Legg`.
 - **`Svar` skal gjennomføres av bygda:** `Sendt`: flokken `flokk` er alt på vei i `Verden`; velg `folk` voksne og `vakter` vakter, og før `tar` som `brukt`. `Byttet` og `Betalt`: `tar` som `brukt` og `faar` som `laget`. `Vis`: flytt kameraet til `x`, `y`, som regnes fra hjørnet av startområdet, så legg til `Hjorne`. `Nektet` og `Lukket` flytter ingen varer.
-- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker = [..] { return saker::Venter(Verden, Vi); }` og `Apnesak = [..](const saker::Sak& S) { Nabotegning.Apne(Syn, S.ark, S.by); }`. Uten dem vises ingen lapper.
+- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker` og `Apnesak`. Det gjør `SettNabosyn` i `Nabolag.cpp`. Uten dem vises ingen lapper, og de er skjult mens et panel for andre byer står midt på skjermen.
 - **Beskjeder** (`Meldingsflate.cpp`): `Meld(FMelding)` legger en beskjed i køen. Sett `Slag`, og `Folk` eller `Sted` (i verden, ikke rute) når det finnes, så et klikk kan gå dit. Med `Navn`, `Hale` og `FlereHale` slås like beskjeder sammen. `bIlle` går foran i køen. Kan saken ta slutt, som et tilbud eller fremmede på vei, settes `Gjelder` til en funksjon som svarer nei når den er over. Da tas beskjeden bort, men den står igjen i What happened. Et klikk på et sted åpner hytta eller byggeplassen der, og panelet for hus kobles inn i `Gaatil`.
 - **`Nabotegning.*`** (`FNabotegning`) tegner dette i Unreal. Den kjenner verken `Bygd` eller `ASkog`: den som kobler inn, fyller ut `FNabosyn`. Hele koblingen er ett kall for hvert av disse stedene:
 
@@ -246,6 +277,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Utland()` kjøres hver morgen, og `SeByer()` hvert tjuende tikk. En by er funnet når noen herfra ser torget eller nabotomtene. Byene kommer i alle verdener som er store nok, også i gamle lagringer når de åpnes. Dalen og små land har ingen.
 - **Varer** går bare gjennom `Betal` og `Motta`, som fører `brukt` og `laget` og teller `solgt` og `kjopt`. Fullt lager: resten legges ved bålet.
 - **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av. Død, sorg og verger gjelder dem også: bruk `AlleFolk()` når noe skal gjelde begge.
+- **Reisende i statistikken:** `slekt::Bosatte(bygd)` er de hjemme og de som er ute. De telles som folk her, verken som flyttet ut eller inn, og beholder tallene og livshistorien sin. Behov, humør og jobber gjelder bare dem som er hjemme.
 - **Landet:** der en by står, ryddes trær og stein, og `Hindring` svarer `Opptatt`. Husene deres stenger ikke for folk som går.
 - **Slag** er `Kjerne/Slagene.cpp`. En flokk som kommer fram for å angripe, gir et utsnitt av landet rundt husene i `strid` (`herjing::Slag`, tomt i fred), og `Tikk` kaller `Strid()`. Folk inne i utsnittet står stille i `folk` og styres av slaget. `Hindring` svarer `Angrep` så lenge det varer.
 - **Varer i slag:** godset er delt mellom lageret og slaget hvert tikk, og `ISlaget(v)` er det som ligger på bakken eller bæres. Regn med det når du teller varer: det som finnes, og `ISlaget`, er `laget` minus `brukt`.
@@ -256,11 +288,23 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
 
+### Allianser, første trinn (0.9)
+- **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
+- **Det som skal til:** byen kjenner oss, tilliten er minst `TILLIT`, og en herfra har en venn der (`krigsfolk::Venn` på minst `VENNSKAP`). Folk blir venner når handelsfolk kommer hit, og når noen herfra kommer hjem (`Bygd::Moter`).
+- **De voksne avgjør** med `avgjorelse::Slag::Allianse`. `Bygd::Stemmer(by)` gir alle svarene. Den lager minnene av `hevner` til `minner::Minnebok` ligger i `Bygd`; da byttes bare den ene linjen.
+- **Svaret kommer med budet.** `nabo::Bud` sender én person uten varer (`Aerend::Bud`), og `allianse::Svaret` leser hva byen syntes den dagen budet var der. En by som er redd for en nabo, kan også spørre selv (`Spurt`), og da står det en lapp under dagen.
+- **Den gir** bedre priser begge veier, flere besøk, nytt om alle byene rundt dem hver gang noen reiser, og varsel når de ser noen på vei hit.
+- **Den tar slutt** når tilliten er for lav i `LAVT` dager, etter `BYTTER` bytter med en fiende av dem, når vi angriper dem eller en venn av dem, eller når byen dør ut. De to midterste er brutte løfter, som byene rundt husker i `HUSKES` dager.
+- **Sant og kjent er to ting:** `By::alliert` og `allianse::Gjelder` er slik det er, `Vet::alliert` og `allianse::Tror` er det bygda vet. Skjermen bruker bare de siste. Et brudd meldes først når noen har vært der etterpå. Begge feltene settes av `allianse::Merk` og lagres ikke i `Nabo`.
+- **Lagring:** delen `ALLIANSE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/allianse_test.cpp` og `-Selvtest -Allianse`. `Juks::Byvenn(g, by, tillit)` gir en venn og tillit i en by.
+- **Ikke laget:** hjelp i slag, og å si opp en allianse selv.
+
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
 - **Når en flokk skal av sted:** kall `Kalt` først. De som er i `nekter`, blir hjemme. Kall `Dro` med resten, `Falt` for hver som dør, og `KomHjem` når flokken er tilbake. Når bygda selv blir angrepet, er de som er i `nekter`, `Kar::nekter` i slaget.
 - **Dårlig nytt:** ute er en død ikke kjent hjemme før et brev er lest høyt eller flokken er tilbake. Kall `person::Dode` først når `Kjent` er sann. Blir et brev gjemt, er teksten tom, og spilleren ser det bare på humøret til den som gjemmer det.
 - **Etter et slag:** `EtterSlag` med det hver enkelt opplevde gir krigsminner og helter. `Vaakner` spørres én gang om natten, og `Skvetter` når det er torden, et tre faller eller alarmen går.
+- **Fangene på skjermen:** `Fangeleir.*` gir hvor de sitter eller ligger, og teksten i boksen. `Fangeflate.cpp` finner et åpent sted ved bålet og gir dem til `Nabotegning`. Spilleren styrer dem ikke. Selvtesten er `-Fanger`.
 - **Fanger:** `NyFange` for hver fra `Utfall::fanger`, `Lege` når en lege får spørsmålet, og `Behandle` én gang om dagen. `Blir` betyr at bygda får en ny innbygger, og `Rommer`, `Dode` og `Hjem` at fangen er borte. `tall` er nummeret til fangen.
 - **Flukt:** folk stemmer selv med `Flukt` når `nabo` melder `Flyktninger`. Nybyggerne tas bare inn når `Slippes` er sann.
 - **Stille fred:** `Mottok` ved hvert besøk gir vennskap på tvers. `Unnskyld` fra `NyMorgen` betyr at noen gikk til vennen sin. Kall da `nabo::Unnskyld`, og `Fred` når svaret er ja. `Fred` kalles også når freden er kjøpt.
@@ -303,6 +347,11 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Analyse.*` (`gard::stat`) har `Sinke` (hvor arbeidstiden blir av, de siste tre dagene og i dag) og `Aarbok` (18 tall for hver dag, 20 år tilbake). Statistikken eier dem (`Tall.sinke` og `Tall.aarbok`), så `Start`, `Folg` og lagring går av seg selv. Lagringsnummeret endres ikke, og gamle filer begynner tomme.
 - `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
 - **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
+- **Dødsfall:** `Doedsfallene(bygd, bok)` teller årsaker, alder, årstid og år på nytt fra slektsboken, så ingenting lagres to steder. En ny `person::Dodsfall` må ha en rad i `Dodene` i `Analyseflate.cpp`; bygget stopper hvis den mangler.
+- **Byene:** `Kjerne/Bybok.*` husker nyhetene om de andre byene over tid (`Tall.bybok`, høyst 60 for hver, delen `BYBOK1`). Den leser bare `utland.vet`, aldri det som er sant nå. Town → Other towns kommer når bygda har hørt om en by.
+- **Handel, angrep og hjelpere:** Town → Trade and raids viser `Kort::Handel` (handler fra `Tellere.h`, reiser fra `ferder`) og `Kort::Krig`. En hjelper er en voksen som jobber med noe annet enn sin egen jobb, se `Hjelper()` i `Kjerne/Analyse.h`. De har sin egen linje i Work → Jobs, og står som «Helping out» i Bottlenecks. Jobber ingen har hatt i tidsrommet, vises ikke.
+- **Rekordene:** `Rekord::hvem` er nummeret i slektsboken, lagret i delen `REKHVEM1`. Mangler delen, finnes personen på navnet når bare én har hatt det, ellers er den 0. Et klikk på rekorden åpner livshistorien. En ny rekord trenger ett bilde i `Rekordbilder`. Rekorder, grafer og kolonner for en vare etter `BAER` vises først når bygda har hatt den, se `Vistvare()`.
+- **Hvem som er noe for hverandre:** `nett::Nettverket(b, plass)` i `Kjerne/Nettverk.*` samler vennskap, uvennskap, par og familie fra `Folk`. Den husker og lagrer ingenting. Reglene er som i statistikken: begge må kalle det et vennskap, men det holder at én er uvenn. People → Relationships (`Nettflate.cpp`) viser høyst 18 i rutenettet, og de sterkeste båndene i hele bygda ved siden av.
 - **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)
@@ -326,6 +375,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hvem gjorde det:** `Utfall::drap` har offeret, den som gjorde det, og om offeret var barn eller gammel. Bygda gir det videre til `hevn` (våre følelser) og til `nabo::Avgjort` (`gjort`).
 - **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
+
+## Mur og port i bygda slik reglene er laget (W9)
+- `Kjerne/Mur.cpp`. Hver rute mur er en `Ting` med `Slag::Mur`, og en port er én `Ting` med `Slag::Port` på to ruter. `mengde` er skaden, fra 0 til `tall::MUR_HEL`. På en tomt som blir mur eller port, betyr `mengde` 1 at det ligger en ødelagt mur der. Det som skal rives, ligger i delen `MUR` i lagringen.
+- **Bygge:** `HindringMur(ruter)` gir svaret for hver rute når alle settes ned sammen, og `ByggMur(ruter)` setter ned dem som går. Verktøyet samler rutene musa går over, og kaller dem med hele rekken. Spør bare når rekken har endret seg, ikke i hvert bilde: 150 ruter i tett skog tar rundt 90 ms.
+- **Port:** `HindringPort(x, y, opp)` og `ByggPort(x, y, opp)`. `opp` er sann når muren går nord og sør. Porten kan settes rett i en mur, og stokkene derfra brukes i den. En rute som får `Byggfeil::Stenger`, er stedet å foreslå en port.
+- **Ingen stenges inne:** den ruten som ville lukket ringen uten port, blir nektet. Det samme gjelder hus, hytter og trær foran den siste utgangen. Høyst 200 ruter kan gjerdes bort uten port, så en liten lomme ved et hus er lov.
+- **Rive:** `RivMur(ruter)`, og `RivMur(ruter, false)` for å la den stå likevel. `Rives(id)` sier hva som er merket. Halve veden kommer tilbake og føres i `laget`.
+- **Arbeidet:** jobben Bygg bygger, lapper og river, med én på hver rute. Muren tar ikke av veden som trengs til vinternettene.
+- **Angrep:** `Slagstart` legger muren inn i slaget, og `Slagslutt` fører skaden tilbake. Porten er stengt for fienden når bygda var varslet, eller når en våken voksen er nærmere enn `tall::PORTVAKT` ruter. Ellers er den åpen.
+- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`. Koblingen mellom dem og reglene kommer i en egen pull request.
+- **Ikke med:** vakter som har porten som jobb, skyttergang, ulver, og `nabo::Bygda::vern`, som fortsatt er 0. Andre byer vet altså ikke at bygda har mur når de velger hvem de angriper.
 
 ## Gruve og smie slik reglene er laget (W4 og W13, modulen)
 - `Kjerne/Smie.*` (`gard::smie`) kjenner ikke `Bygd`. Bygda lagrer én `Gruve` per gruve og én `Smie` for hele bygda med `Skriv` og `Les`. Tallene står øverst i `Smie.h`.
@@ -353,6 +413,22 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Ved til vinteren:** fra høsten av blir det liggende så mye ved på lageret som nettene fram til våren krever (`Vedreserve`). Den som ikke får hente, har `Grunn::SparerVed`. Tomter til lager og hytter er ikke med.
 - **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
 - **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
+
+### Mur og port på skjermen
+
+- `Murbilde.*` tegner stokkmuren og porten. Den kjenner ingen regler: `Maske(x, y, paa)` regner ut hvilke naboruter som er mur eller port, og `Mur`, `Bygges` og `Port` tegner én rute. Sorter etter `Midt(x, y).Y`.
+- Regn ikke en mur som er revet ned (liv 0), som nabo for dem som står. Da får enden en stolpe. Porten regnes alltid med.
+- `Hel` er livet delt på livet fra ny. Under 0,7 er det hakk i muren, under 0,35 også sot, og på 0 ligger den nede.
+- Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
+- Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. Ingenting er koblet til `Bygd` ennå.
+
+### Tegnene fra byens ånd på skjermen
+
+- `Aandbilde.*` tegner fuglen, drømmen og varselet i bålet. Den som kaller, gir stedet, `Alder` i sekunder og hvor lenge det varer. Alt regnes ut av `Alder`, så ingenting lagres.
+- `Fugl`: hvit eller svart. Den flyr inn på 2,4 sekunder, sitter, og drar de siste 2. `Sitter` sier når folk kan se på den.
+- `Drom`: byen som brenner, et tomt lager, en gammel venn eller et langt bord. `Figur` og `Annen` er de samme navnene som `FVis::Figur`. Tegnes etter alt som står, så den ligger over husene.
+- `Varsel`: ulv, sverd eller tre. Tegnes rett etter `baal` i stedet for de vanlige flammene, og `Lyser` gir styrken til `ASkog::Lys`.
+- Reglene bestemmer hva tegnene betyr. Tegningen sier det aldri selv.
 
 ### Husene og lagrene på skjermen
 - **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
@@ -401,7 +477,17 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
 
+## Bergknauser på skjermen
+
+- `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.
+- `rest` går fra 1 til `FULL` (4) og kommer av `mengde`, så knausen krymper der det hugges. Et nytt bilde lages bare når en rute går ned et trinn eller forsvinner, årstiden skifter eller knausen endrer form.
+- Fargen følger biomet: rød i kløften, svart i asken, is på tundraen og ellers grå med mose. Om vinteren ligger det snø oppå.
+- Malmen er klar til å tegnes, men er 0 til rutene i reglene har den: `Malm` er jern, kull, krystall og gull. Lambdaen i kallet til `Berget.Samle` i `Verden.cpp` er stedet å koble den til.
+- Klikk på berg går gjennom `Berget.Treff`, som treffer det man ser og ikke ruten bak. Prøvetegningen er `node Verktoy/berg.js`, som også tegner klipper.
+
 ## Nytt i lagringen: navngitte deler (O4)
+
+`GARD`-nummeret går opp én gang for hver utgave av spillet, og planteamet gjør det når samlegrenen åpner (0.8 er `GARD16`, 0.9 er `GARD17`). Da sier en eldre utgave at lagringen er laget av en nyere, og ikke at den er ødelagt. Teamene rører det ikke.
 
 Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
 
@@ -411,3 +497,12 @@ Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik
 4. Endrer du innholdet senere, øker du versjonen til delen, og leser den gamle måten når `versjon` er lavere.
 
 I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og foran `SUM`. Ukjente deler, en nyere versjon, to like navn og feil lengde avvises. Tider i tikk regnes ikke om hvis lengden på dagen endres, så lagre helst dager. `Tester/deler_test.cpp` prøver reglene.
+
+## Merking og verktøylinjen slik det er laget (M3)
+- **Reglene** står i `Kjerne/Merker.cpp`. `IFirkant(slag, x0, y0, x1, y1)` gir det folk har sett i en firkant, `Marker(id-er, paa)` setter eller tar bort merker, `Markert(id)` og `Markerte()` leser dem, og `Gevinst(id-er)` er veden eller steinen de gir. Bare trær og berg kan merkes.
+- **Hvem som tar dem:** merket gjelder jobben, aldri en bestemt person. `VelgJobb` lar tømmerhoggere og gruvearbeidere ta et merket sted som er ledig og kan nås, før de velger selv. Skogvoktere bryr seg ikke om merker. Er alt merket tatt, eller står det inne i tett skog, velger folk som før. Uten merker er alt som før.
+- **Fullt lager:** det som er merket, tas likevel. Varene legges på bakken og er med i regnskapet.
+- **Merket forsvinner** når treet blir en stubbe eller berget er tomt (`Byttet` og `TaBort`).
+- **Lagring:** delen `MERKET` i `Kjerne/Deler.cpp`, og bare når noe er merket. Eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
+- **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
+- **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.

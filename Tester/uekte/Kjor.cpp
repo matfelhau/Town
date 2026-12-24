@@ -134,7 +134,7 @@ double FPlatformTime::Seconds() { return Klokka += 2e-5; }
 uint32 FPlatformTime::Cycles() { return uint32(Seconds() * 1e6); }
 float FPlatformTime::ToMilliseconds(uint32 C) { return float(C) / 1000.0f; }
 double FApp::GetDeltaTime() { return STEG; }
-uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; uint32 RHIGetGPUFrameCycles(uint32) { return 0; }
+uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; int32 GMaxTextureDimensions = 16384; uint32 RHIGetGPUFrameCycles(uint32) { return 0; }
 FPlatformMemoryStats FPlatformMemory::GetStats() { FPlatformMemoryStats M{}; M.UsedPhysical = 500u << 20; return M; } // ikke målt
 void FPlatformMisc::RequestExitWithStatus(bool, uint8 Kode) { bSlutt = true; Svar = Kode; }
 void FPlatformProcess::ExploreFolder(const TCHAR*) {}

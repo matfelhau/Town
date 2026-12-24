@@ -139,6 +139,7 @@ int main(int n, char** arg)
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre
 		{
+			if (g.folk.empty()) KREV(Juks::Innflytter(g) >= 0, "ingen kunne komme til en tom bygd"); // alle kan sulte eller dra mens bygda går
 			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(38);
 			switch (hva)
 			{
@@ -180,7 +181,7 @@ int main(int n, char** arg)
 			case 36: Juks::Graver(g, 1 + T(5), person::Dodsfall(T(int(person::Dodsfall::Antall)))); break;
 			case 37: if (T(2)) Juks::Avslutt(g); else Juks::Tillit(g, T(201) - 100); break;
 			}
-			Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
+			KREV(!g.folk.empty(), "kart " + std::to_string(fro) + ", valg " + std::to_string(hva) + ": knappen tømte bygda"); Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
 		}
 	}
 	printf("juks_test %d av %d: %lld sjekker, %d feil\n", del + 1, av, sjekker, feil); return feil ? 1 : 0;

@@ -13,6 +13,13 @@ const std::vector<Del>& Deler::Alle()
 {
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
+		{"ALLIANSE", 1, [](const Bygd& g) { return !g.allianser.Tom(); }, [](const Bygd& g, std::ostream& o) { g.SkrivAllianser(o); }, [](Bygd& g, std::istream& i, int) { return g.LesAllianser(i); }},
+		{"STIER", 1, [](const Bygd& g) { return g.stier.Antall() > 0; }, [](const Bygd& g, std::ostream& o) { sti::Skriv(o, g.stier); }, [](Bygd& g, std::istream& i, int) { return sti::Les(i, g.stier); }},
+		{"DRAP", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivDrap(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesDrap(i, v); }},
+		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
+		{"MUR", 1, [](const Bygd& g) { return !g.rives.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.rives.size(); for (const int id : g.rives) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { size_t n = 0; if (!(i >> n) || n > g.ting.size()) return false; while (n--) { int id = 0; i >> id; const auto t = g.ting.find(id); if (!i || t == g.ting.end() || !Bygd::ErMur(t->second.slag) || !g.rives.insert(id).second) return false; } return true; }},
+		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
+		{"AAND", 1, [](const Bygd& g) { return g.aand != aand::Aand(); }, [](const Bygd& g, std::ostream& o) { aand::Skriv(o, g.aand); }, [](Bygd& g, std::istream& i, int) { return aand::Les(i, g.aand, g.Dag()); }},
 	};
 	return D;
 }

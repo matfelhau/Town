@@ -12,12 +12,14 @@ int Bygd::Sengene() const { int n = 0; for (int id : Alle(Slag::Hus)) n += husby
 int Bygd::Bor(int id) const { int n = 0; for (const auto& [f, h] : Hjemmene()) n += h == id; return n; }
 
 // ------------------------------------------------ byggeplassene
-bool Bygd::Bygges(const Ting& t) const { return t.slag == Slag::Tomt || (t.slag == Slag::Hus && Huset(t.id).bygger != Del::Ingen); }
+bool Bygd::Bygges(const Ting& t) const { return t.slag == Slag::Tomt || (t.slag == Slag::Hus && Huset(t.id).bygger != Del::Ingen) || Murarbeid(t); }
 bool Bygd::Boligarbeid(const Ting& t) const { return t.slag == Slag::Hus || (t.slag == Slag::Tomt && t.blir == Slag::Hus); }
 std::vector<int> Bygd::Byggeplasser() const
 {
 	std::vector<int> u = Alle(Slag::Tomt); const size_t n = u.size(); for (int id : Alle(Slag::Hus)) if (Huset(id).bygger != Del::Ingen) u.push_back(id);
-	std::inplace_merge(u.begin(), u.begin() + std::ptrdiff_t(n), u.end()); return u;
+	std::inplace_merge(u.begin(), u.begin() + std::ptrdiff_t(n), u.end()); const size_t m = u.size(); for (Slag s : {Slag::Mur, Slag::Port}) for (int id : Alle(s)) if (Murarbeid(ting.at(id))) u.push_back(id);
+	if (u.size() > m) std::sort(u.begin(), u.end());
+	return u;
 }
 
 husbygg::Kost Bygd::Trengs(const Ting& t) const
@@ -41,9 +43,9 @@ void Bygd::Slepp(int id)
 // Den som reparerer, regner med det huset sparer når det er helt, så et lekt tak kan komme foran et nytt rom
 int Bygd::Vedreserve(const Ting& t) const
 {
-	if (!Boligarbeid(t)) return 0; const int til = DagerTilVinter(); if (til > AARSDAGER) return 0;
+	if (!Boligarbeid(t) && !ErMur(t.blir)) return 0; const int til = DagerTilVinter(); if (til > AARSDAGER) return 0;
 	const int netter = til ? Vinterdager() : 4 * AARSDAGER - (Dag() - 1 - nullDag) % (4 * AARSDAGER); // med den som kommer
-	int sum = netter * ((int(folk.size()) > Sengene() ? tall::VED_BAAL : 0) + (t.slag == Slag::Tomt ? husbygg::VED : 0));
+	int sum = netter * ((int(folk.size()) > Sengene() ? tall::VED_BAAL : 0) + (t.slag == Slag::Tomt && t.blir == Slag::Hus ? husbygg::VED : 0));
 	for (int id : Alle(Slag::Hus)) // et større hus brenner mer når det er ferdig, også de andre som er i gang, og alle slites utover vinteren
 	{
 		husbygg::Hus naa = Huset(id), siden = naa; const bool rep = id == t.id && naa.bygger == Del::Reparasjon; husbygg::Bygg(siden, siden.igjen, Dag());

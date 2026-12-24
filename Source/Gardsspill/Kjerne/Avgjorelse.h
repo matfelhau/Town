@@ -1,0 +1,39 @@
+#pragma once
+// Hvordan folk blir enige: et spørsmål med to eller flere valg, og hver voksen gir valgene poeng med en grunn. Så telles det, eller hver gjør som han vil.
+// Hva folk mener, er skilt fra hvem som bestemmer. Kjenner ikke Bygd. Ingenting er tilfeldig: samme spørsmål samme dag gir samme svar, så skjermen kan vise hvem som er for og imot på forhånd.
+#include "Minner.h"
+
+namespace gard::avgjorelse
+{
+using minner::Hvem;
+
+// Et nytt slag er én linje i tabellen i Avgjorelse.cpp, med valgene og funksjonen som gir poeng. Det første valget er det som skjer når ingen vinner
+enum class Slag : int { Krig /* gå til krig mot en by */, Fred /* slutte fred med den */, Flyktninger /* la folk derfra flytte inn */, Allianse /* bli alliert med den, se Allianse.h */, Antall };
+enum class Bestemmer : int { Alle /* flertallet av de voksne */, Antall }; // eldste, leder og konge kommer med styreformene, som nye linjer her
+constexpr int VALG = 4;                         // det meste ett spørsmål kan ha
+constexpr int LITEN_MAT = 4, SULT = 2;          // dager med mat som gjør folk forsiktige, og redde
+
+struct Spm { Slag slag = Slag::Krig; Hvem gjelder; std::string navn; int dag = 1; };
+struct Byen { int matdager = 0, senger = 0 /* ledige */, styrke = 0 /* -100 til 100, vi mot dem */, uvenner = 0 /* byer de ligger i strid med */; }; // slik byen har det, regnet ut av den som spør
+struct Velger { int id = -1; const person::Person* hvem = nullptr; bool barn = false /* har egne barn her */, gammel = false, venn = false /* har en venn der spørsmålet gjelder */; }; // bare voksne
+struct Raad { int valg = -1, poeng = 0; };      // det spilleren rår til. Folk har det siste ordet
+
+enum class Grunn : int { Magefolelse, Hevn, Takk, Modig, Redd, Barna, Sterke, Svake, Sult, Rikelig, Gavmild, Senger, Fullt, Selskap, Rolig, Slitne, Raad, Handel, Venn, Uvenner, Antall };
+struct Svar { int id = -1, valg = 0, poeng = 0 /* så mye mer enn det nest beste */; Grunn grunn = Grunn::Magefolelse; int minne = 0; /* nummeret på hendelsen som veide tyngst, eller 0 */ };
+struct Utfall { int valg = 0; int stemmer[VALG] = {}; std::vector<Svar> svar; };
+
+Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}); // hva én svarer. Brukes alene når hver bestemmer for seg selv
+Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}, Bestemmer hvem = Bestemmer::Alle);
+
+int Valgene(Slag s); const char* Valget(Slag s, int valg); // engelsk
+std::string Sporsmaal(const Spm& s); const char* Hvorfor(Grunn g); // engelsk
+
+// ------------------------------------------------ det byen har bestemt
+// Alle som trenger en regel, leser den her. Tallet lagres, så nye legges til sist
+enum class Regel : int { Porsjon /* rasjon::Porsjon */, Antall };
+struct Vedtak { int valg = 0, dag = 0, mot = 0, med = 0; bool operator==(const Vedtak&) const = default; }; // mot og med er 0 når spilleren bestemte
+struct Vedtakene { std::map<int, Vedtak> regler; bool operator==(const Vedtakene&) const = default; };
+int Gjelder(const Vedtakene& v, Regel r);       // 0 når det aldri er bestemt noe
+void Vedta(Vedtakene& v, Regel r, int valg, int dag, const Utfall* u = nullptr);
+void Skriv(std::ostream& o, const Vedtakene& v); bool Les(std::istream& i, Vedtakene& v); // egen del med eget versjonstall
+}

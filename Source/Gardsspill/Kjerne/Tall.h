@@ -43,11 +43,15 @@ constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og seng
 constexpr int ARBEID_HUS = 80000, ARBEID_LAGER = 24000;
 constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider, blir litt flinkere
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
-constexpr int START_VED = 10, START_KAAL = 16;
+constexpr int START_VED = 24, START_KAAL = 28; // mat til litt over to dager for fire, og nesten nok ved til det første huset. Med mindre gikk mange flere bygder tomme før huset sto
 
 // Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
 constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;
 constexpr int HYTTE_FOLK = 2, HYTTE_SIRKEL = 8, HYTTE_ROM = 40; // arbeidere, ruter den rekker, og varer den har plass til
+// En rute mur er noen få stokker, og en port er to ruter bred. Rives den, kan halvparten av veden brukes igjen
+constexpr int MUR_VED = 2, PORT_VED = 6, ARBEID_MUR = 12000, ARBEID_PORT = 24000, ARBEID_RIV = 3000;
+constexpr int MUR_HEL = 300, MUR_LAPP = 40; // så mye tåler en rute, og arbeidet det tar å lappe ett poeng av den
+constexpr int MUR_LAG = 8, PORTVAKT = 10;   // så mange ruter mur er arbeid nok til én hjelper, og så nær må en våken voksen være for å rekke å lukke porten
 constexpr int ARBEID_BAER = 45000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
 constexpr int SANK_SKOG = 80, SANK_MINST = 15;   // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
 constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vokser ikke om vinteren

@@ -48,7 +48,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 - Tekst om det musa peker på, skal ikke dekke raden ved siden av. Legg den i toppen, eller i et fast felt i panelet.
 - Tomme grupper og låste ting vises ikke, eller vises svakt med én setning om hva som mangler.
 
-**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Statistics, Map, What happened) står ved siden av varene. En ny får neste plass med `Radknapp`, og viser navn og tast under musa.
+**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, verktøyene og bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Statistics, Map, What happened) står ved siden av varene. En ny får neste plass med `Radknapp`, og viser navn og tast under musa.
 
 ## Avstander og skrift
 
@@ -68,6 +68,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 ## Musepekeren
 
 - Ni figurer i `Verktoy/pekere.js`, valgt i `FPeker::Velg()` (`Peker.cpp`): pil til vanlig, hånd over folk og alt som kan klikkes, øks over trær, hakke over berg, fiskestang over vann, kikkert i tåken, hammer og rødt kryss når noe bygges, og gripende hånd når kartet dras.
+- Øks, hakke, fiskestang og kikkert vises bare når en voksen er valgt og et klikk gir jobben. Ellers er pekeren en pil.
 - Størrelsen er som den vanlige pekeren i Windows, 19 til 23 piksler, og følger aldri vinduet eller grensesnittet. Bare skaleringen Windows oppgir, teller (`FPeker::Storrelse`), i hele tall. «Mouse pointer» under Settings gir Normal eller Large, og valget ligger i `pointer.txt`.
 - Nye knapper og paneler må med i `FPeker::Knapp()`, ellers blir pekeren en pil der. Menyen og testpanelet svarer selv, med `Pekes()`.
 - Windows tegner pekeren, så den er aldri med på skjermbilder. `-Peker` til `Tester/uekte/Kjor.cpp` tegner den på bildene uten Unreal.
@@ -101,6 +102,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | Esc | Ett steg tilbake, se under |
 | F1, F2, F3 | Utviklerverktøy, feilrapport, målinger. Ikke bruk dem til noe annet |
 | Alt | Navn og jobb over alle, så lenge den holdes |
+| 1 til 5 | Verktøyene: Select, Cut, Mine, Field, Cancel. Samme tast legger verktøyet bort |
 | F | Følg den valgte personen, eller slutt å følge |
 | J, B | Folkelisten og byggemenyen. J virker når bygda er stor nok til å ha en liste |
 
@@ -108,7 +110,7 @@ Trenger en ny skjerm en tast, legg den inn i tabellen i samme pull request. En t
 
 ## Hva som lukker et panel
 
-- **Esc** går ett steg tilbake: først kartet, så det du holder på å bygge, så valgt person, så åpent panel. Er ingenting åpent, kommer pausemenyen.
+- **Esc** går ett steg tilbake: først kartet, så det du holder på å bygge eller dra, så verktøyet, så valgt person, så åpent panel. Er ingenting åpent, kommer pausemenyen.
 - **Høyreklikk** avbryter eller lukker, og er «Back» i menyer.
 - **Et klikk utenfor** lukker panelet.
 - **Samme tast eller knapp** som åpnet det, lukker det.

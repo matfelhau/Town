@@ -1,71 +1,58 @@
-# Status 23. desember 2026
+# Status 24. desember 2026
 
-Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Konsept.md).
+Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Konsept.md), rekkefølgen i [Utgaver.md](Utgaver.md) og oppgavene i [Utviklingsplan.md](Utviklingsplan.md).
 
-## Retningen
+## Målet
 
-- Fire folk blir satt av og våkner i en tykk skog. De rydder plass og bygger en by.
-- Håndtegnet pikselkunst i 2D med dype farger og glød («balatro grafikk»). Ingen gammel skjerm-effekt.
-- Alt fokus er på folk man kan gi oppgaver til. **Automatisering venter** til brukeren ber om det.
-- Ikke 3D-figurer og ikke Meshy.
-- Spilltekst på engelsk, få knapper. **Folk klikkes på, de dras ikke.** Bygninger dras fortsatt ut på bakken.
-- Brukeren sier at dette spillet ser best ut, men at det trenger forbedringer. Vi tar én ting om gangen.
+Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever dynamiske liv. Spilleren er byens ånd: innbyggerne har det endelige valget, og jobben er det eneste spilleren kan overstyre.
 
-## Laget
+- Håndtegnet pikselkunst i 2D med dype farger og glød. Ikke 3D-figurer.
+- Spilltekst på engelsk. Folk klikkes på, de dras ikke.
+- Stemmene er av til Mathias sier noe annet.
 
-- **Regler:** hogge, gruve, fiske, dyrke, bygge og bære, sult, søvn, hus, lager, jorder og nye innbyggere.
-- **Kunst:** trær i lag som svaier, tolv figurer, hus, lager, redskap og bakke.
-- **Spillet i Unreal:** åpning, kamera, jobbpanel, folkekort og byggekort, snakkebobler, mål, dag og natt, pause og fart.
-- **Forside og lagring (S4):** «Continue», «New game», «Load game», «Settings» og «Quit». Flere lagrede bygder med navn, bilde, dag og folk, i tillegg til en automatisk lagring for hvert spill.
+## Utgavene
 
-## Prøvd
+| Utgave | Hva | Stand |
+| --- | --- | --- |
+| **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
+| **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | låst til `08c3362`. Grønn uten Unreal, bygges på PC-en |
+| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | låst til `eaff649`. Alle fem jobbene er grønne, bygges på PC-en |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
 
-- Reglene: 0 feil i 48 tilfeldige daler à 10 dager. Prøven finner også to feil som er lagt inn med vilje.
-- Selvtesten spiller tre dager med en liksommus uten feil: våkne, sitte, prate, hogge, dyrke, gruve, bygge to hus, sove, høste, og en ny innbygger kommer. Omtrent 5 ms per bilde med hele skogen synlig.
-- Lagring og lasting gir samme bygd. `Tester/arkiv_test.cpp` stopper lagringen på hvert steg og ødelegger filen på hver plass, og det finnes alltid en hel bygd å åpne.
+## Logg over sammenslåinger fra 24. desember kl. 07
 
-- **Pakket utgave** (`Ferdig/Windows/Gardsspill.exe`): selvtesten gikk uten feil i den, og spillet ble startet, lukket og startet igjen uten å miste bygda. Lagringene ligger i `%LOCALAPPDATA%/Gardsspill/Saved/Saves/`. Testen skriver ikke lenger over spillerens lagring.
+Én del om gangen, så en feil er lett å spore. Ingenting her er bygget i Unreal før det står.
 
-## Ikke prøvd
+| Commit | Hva | Utgave |
+| --- | --- | --- |
+| `c385fc8` | PR 256 og 253: ørken, isflak og bredere bildeark (4096). Det brede arket er **ikke sett i Unreal** | 0.8 |
+| `4aeeb29` | PR 273, 257 og 278: forbedringsrunde 1, lyd for andre byer, lydmiks | 0.8 |
+| `eaff649` | PR 281 og 280: steinknauser og verktøylinje, og raskere `bygg.sh`. **0.8 er låst her** | 0.8 |
+| `3c252cf` | PR 279: tolv regelmoduler fra Codex, uten kobling til spillet | 0.9 |
+| `e4cd9e0` | PR 282: innflytelsen til byens ånd (delen `AAND`), uten skjerm | 0.9 |
+| `ef407e6` | PR 274: bilder av mur, port, fugl, drøm og bål | 0.9 |
+| `25dd74f` | PR 275: lydene til tegnene | 0.9 |
+| `4dd9d27` | PR 272: bakgrunnslyd for de nye biomene | 0.9 |
+| `007affc` | PR 277: allianser med andre byer, trinn 1 (delen `ALLIANSE`) | 0.9 |
+| `a2096f8` | PR 284: stier og tun (delen `STIER`), vinterlys og detaljert kart | 0.9 |
+| `4d21fd8` | PR 276: statistikk med forklaringer, dødsårsaker, byer og handel | 0.9 |
+| `c60ac9e` | PR 251: drap med synlig forhistorie (delen `DRAP`) | 0.9 |
+| `f53bd13` | `GARD17` for hele 0.9 | 0.9 |
+| `c058bf6` | PR 288: reglene for mur og port (delen `MUR`) | 0.9 |
+| `413b492` | PR 290: lyder til allianser, port, mur og legehytte | 0.9 |
+| `8944c6c` | PR 292: fangene synes på skjermen | 0.9 |
+| `d7688e1` | Raskere jobbvalg (744e257). Fem bygder gikk helt likt med og uten, og snittet med 100 folk gikk ned rundt 5 %. **Må måles på nytt på PC-en.** cf2b4f4 fra samme gren er tatt ut igjen, for den er halvferdig og var litt tregere | 0.9 |
 
-- Fiske i selve spillet (bare i regelprøven), lyden og ekte mus.
-- Soving rundt bålet er prøvd i reglene, men ikke sett på bilde.
+## Slik låses en utgave
 
-## Neste steg
+Når alt er grønt, låses utgaven til én commit på samlegrenen. PC-en lager grenen `utgave-<tall>` derfra. Rettelser etter prøven i Unreal legges der, og flettes tilbake til samlegrenen, som alt er åpen for neste utgave.
 
-1. Brukeren prøver den pakkede utgaven.
-2. Neste ting på ønskelisten: fiender.
+## Slik prøves en utgave
 
-Senere: barn og familier, matlaging, reparasjon og flere mål.
-
-## Ønskelisten
-
-Ønsket av brukeren. Brukeren vil ta én ting om gangen. Rekkefølgen er mitt forslag:
-
-1. **Mer liv i folkene:** laget, venter på hva brukeren synes.
-2. **Størrelser og luft:** laget, venter på hva brukeren synes.
-   - folk er 70 % av før, og trærne er mer enn dobbelt så høye som folk; huset er forstørret så døra er omtrent like høy som en person (`FS`, `HS` og `UTSIKT` i `Spill.h`)
-   - brukeren syntes bildet var klaustrofobisk: lysningen er nesten dobbelt så stor, skogen er lysere med små glenner, kameraet står lenger unna, og de mørke skjermkantene er dempet
-   - hus blir gjennomsiktige når noen står bak dem
-3. **Ryddigere grensesnitt:** laget, venter på hva brukeren synes. Ett panel for varer og mål, ett for dag og fart, små portretter med jobbmerke og små byggeikoner. Navn, pris og forklaring kommer når man peker. Alle mål står samlet i `Spill.h` (`MARG`, `KB`, `KH`).
-4. **Fiender.**
-5. **Større kart med flere biomer.**
-6. **Dyr.**
-
-### Slik virker livet i folkene
-
-- **På egen hånd:** ledige folk rusler, sitter ved bålet, går bort til noen og prater, eller gjør noe bare de gjør (Ned skvetter, Ida trener, Bo koser med fuglen, Ada rister på hodet). Det er aldri en plan, så de slipper alt straks det finnes arbeid (`HaFri` i `Bygd.cpp`).
-- **Animasjoner:** gå, blunke, snakke, arm fram, arm opp og sitte for alle tolv, tegnet av `Verktoy/skog.js`. Når de våkner, strekker de seg, og redskapen følger hånden.
-- **Gi jobb:** klikk på en person i verden eller på kortet, og velg jobben fra ikonene (`GiJobb`). Mens panelet er åpent, kan man klikke rett på et tre, en stein, et jorde, vannet, en tomt eller et lager (`GiOppgave`). Klikk på bar bakke, høyreklikk eller Esc lukker panelet. Klikk på kortet en gang til flytter kameraet til personen.
-- **Lager:** 150 plasser til hver vare, så ved og stein aldri stenger maten ute.
-
-### Mine forslag
-
-Ikke godkjent av brukeren.
-
-- Natten er farlig: fiender skyr lys, så bål og fakler betyr noe.
-- Vennskap og krangler påvirker hvem som jobber godt sammen.
-- Send folk på utforsking for å finne ruiner, dyr og nye innbyggere.
+1. Alle regelprøvene, `Tester/uekte.sh` og `Tester/skjerm.sh` på det som er samlet.
+2. Bygg i Unreal på PC-en, og kjør alle selvtestene der. Les linjene `SELVTEST FEIL` i loggen. Et pakket spill svarer 0 også når noe feiler.
+3. Åpne lagringer fra eldre utgaver.
+4. Skriv «What's new», og pakk.
 
 ## Filer
 

@@ -42,6 +42,8 @@ struct Juks
 	static int Fodsel(Bygd& g, int id);                       // barnet til id, eller til det første paret når id er -1
 	static int Innflytter(Bygd& g);
 	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
+	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
+	static bool Fange(Bygd& g, int by, int helse, int trives, bool hjulpet); // en voksen fra byen er fange her
 
 	// Andre byer, slag og brann, se Jukshendelser.cpp. Et slag peker på folk og hus, så det som tar bort noen av dem, spiller slaget ferdig først
 	static int NaermesteBy(const Bygd& g);                    // en som lever, eller -1
@@ -54,6 +56,7 @@ struct Juks
 	static bool Brenn(Bygd& g, int hus);                      // brent ned nå, som etter et angrep. Ingen blir skadet
 	static bool Slit(Bygd& g, int hus, int prosent);          // 0 er som nytt, og 100 er helt utslitt
 	static int Graver(Bygd& g, int antall, person::Dodsfall av); // folk som kommer til og dør med en gang, så ingen i bygda blir borte. Gir hvor mange det ble
+	static bool KanDra(const Bygd& g, int id);               // false når bygda ville blitt tom
 	static bool Reis(Bygd& g, int id);
 
 	// Varer
