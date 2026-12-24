@@ -193,6 +193,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `ab87433` | PR 600: drap og angrep mellom innbyggere rundt hvert 4,6. år på vanlig og hvert 3,6. på hard, målt på det store kartet | 0.10 |
 | `37d5ac7` | PR 594: ulvene sier fra én gang, de som ligger med feber, spiser i tide, og frost på vanlig måles over flere bygder | 0.10 |
 | `da3249c` | Gulrot, potet og rug i åkeren: folk velger, og spilleren kan velge for et jorde | 0.10 |
+| `baa0920` | PR 605: ulvene hyler før de biter, ulvedød er en egen dødsårsak, smia sier hva som mangler, og fem andre småfeil fra prøvespillene (C297 til C304) | 0.10 |
 
 ## Slik låses en utgave
 
