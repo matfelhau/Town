@@ -5,6 +5,35 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
+0.9 2026-12-24
+new: Build a wall with gates around the town. Raiders have to cut their way through.
+new: Build a mine and a smithy. The smith turns iron into tools that make people work faster.
+new: Wolves come for your food at night. Keep them away with torches, a watchtower and guards.
+new: Wounds need rest and care. Build a healer's hut, so a healer can look after the wounded.
+new: Build a school. Children choose between learning there and helping out with light work.
+new: Overview shows how the town is doing and what is waiting for you. Press O to open it.
+new: Make an alliance with a friendly town. Allies give better prices and warn you about raids.
+new: Click storage or a hut to upgrade it. Storage holds more, and huts take more workers.
+new: People can catch a fever and pass it on. Rest, warmth and food help them get better.
+new: Rivals can become enemies, and it can end in murder. You see the warnings first.
+new: People remember what happens in town and tell each other about it.
+new: People get better at a job by doing it, and their personality shows in how they work.
+new: Children take two years to grow up.
+new: Hard winters are harder. People burn more firewood and catch fewer fish.
+new: Rainforest, hot springs and salt flats, far from home.
+new: People wear paths into the ground where they walk most. Unused paths grow back.
+new: The map shows trees, rock, houses, paths and names, and you can zoom in on it.
+new: See a picture of the towns you have visited under Other towns.
+new: Prisoners taken in an attack can be seen in town. Point at one to see who it is.
+new: Statistics show what people die of, who likes whom, trade, raids and other towns.
+new: See all the keys under Settings, in Controls.
+fix: People no longer walk through the houses in other towns.
+fix: The help text no longer shows over every tree you point at.
+fix: The mouse pointer is larger and yellow, so it is easier to see.
+fix: The map stays still while it is open.
+fix: Travellers go around deep water or cross at a ford.
+fix: Children can be born and people can move in on a day someone dies.
+
 0.8 2026-12-24
 new: Other towns live their own lives. Find them, trade with them, make friends or enemies.
 new: Raiders can attack, steal and set fire to houses. Your people fight back.

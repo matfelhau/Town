@@ -15,12 +15,12 @@ static int Naermest(const Bygd& g, int folk) // byen må ha flere voksne enn fol
 }
 int Juks::NaermesteBy(const Bygd& g) { return Naermest(g, 0); }
 
-int Juks::Besok(Bygd& g, Aerend a, int antall)
+int Juks::Besok(Bygd& g, Aerend a, int antall, bool underveis)
 {
 	if (g.strid.flokk || (a != Aerend::Angrep && a != Aerend::Handel && a != Aerend::Hjelp)) return -1;
 	const int by = Naermest(g, antall); if (by < 0) return -1;
 	int& tillit = g.utland.byer[size_t(by)].tillit; const int foer = tillit; tillit = a == Aerend::Angrep ? std::min(tillit, -60) : std::max(tillit, 0); // bare fiender angriper, og de kommer ikke med varer
-	std::vector<Nyhet> nytt; if (!nabo::Besok(g.utland, g.Vi(), by, a, antall, nytt)) { tillit = foer; return -1; }
+	std::vector<Nyhet> nytt; if (!nabo::Besok(g.utland, g.Vi(), by, a, antall, nytt, underveis)) { tillit = foer; return -1; }
 	for (const Nyhet& n : nytt) { if (n.slag == Nyhet::Hjelper) g.Motta(n.gods); g.Fortell(n); if (n.slag == Nyhet::Handler || n.slag == Nyhet::Besok) g.Moter(n.by, n.hvem, {}); }
 	g.Slagstart({}); return by;
 }
