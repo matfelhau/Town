@@ -160,15 +160,14 @@ void KallHjem(Verden& v, const Bygda& vi, int by); // handelsfolk og hjelp fra b
 bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
 
 // Bare for testpanelet: folk fra byen er framme i bygda akkurat nå, uten å ha gått hele veien. false når byen ikke har nok folk, eller når noen alt er her for å handle
-bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut);
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut, bool underveis = false); // underveis: de går hjemmefra nå, og må gå hele veien
 
 const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
 int Verdi(const By& b, Gods g, int vinter = tall::AARSDAGER);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig
 int Vanlig(Gods g);                              // det samme når byen har passe mye. Spilleren kan regne med dette uten å vite hva de har
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y); // hvor flokken er nå. promille av døgnet
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y); // det samme for skjermen, uten å runde av til hele ruter. dogn er fra 0 til 1
+double Gaatt(const Flokk& f, const Bygda& vi, double dogn); // hvor stor del av veien flokken har gått, fra 0 til 1. Hvor det er, står i Bygd::Underveis, for bare bygda kjenner landet
 
 // Et slag. Den som angriper, snur når en tredel er ute av kampen. Den som forsvarer seg, gir opp etter halvparten
 struct Side { int folk = 0, vakter = 0, vern = 0 /* mur, tårn eller utstyr, i prosent */, tapbare = 1 << 20; }; // aldri flere døde enn tapbare
