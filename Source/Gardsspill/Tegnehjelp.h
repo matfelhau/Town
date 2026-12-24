@@ -31,6 +31,7 @@ inline const FYrke Yrker[] =
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
 	{gard::Jobb::Smi, HANDVERK, TEXT("Smith"), TEXT("r_hammer_jern"), 0.55},
 	{gard::Jobb::Vakt, TRYGGHET, TEXT("Guard"), TEXT("r_spyd"), 0.55},
+	{gard::Jobb::Lege, TRYGGHET, TEXT("Healer"), TEXT("u_krukker"), 0.6},
 	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
@@ -55,6 +56,7 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Gruvehus, VERKSTEDER, TEXT("Mine"), TEXT("gruveinngang"), TEXT("Stone, iron, coal and crystals. Near rocks")},
 	{gard::Slag::Smie, VERKSTEDER, TEXT("Smithy"), TEXT("smie"), TEXT("Turns iron and wood into good tools")},
 	{gard::Slag::Vakttaarn, VAKTBYGG, TEXT("Watchtower"), TEXT("taarn"), TEXT("A guard up here sees wolves in time")},
+	{gard::Slag::Legehytte, VAKTBYGG, TEXT("Healer's Hut"), TEXT("legehytte"), TEXT("Four beds where wounds heal faster")},
 	{gard::Slag::Fakkel, VAKTBYGG, TEXT("Torch"), TEXT("fakkel"), TEXT("Wolves shun light. Burns 1 wood a night")},
 };
 inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }

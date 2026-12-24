@@ -36,6 +36,7 @@ void ASkog::VelgHytte(int32 Id) { Hytte = Id; Valgt = 0; Apent = EPanel::Ingen; 
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
 {
 	if (const int32 K = HytteknappUnder(Mus); K >= 0) { if (HytteknappUnder(Trykket) == K) Hytteknapp(K); return; }
+	if (Sengeklikk()) return;
 	const std::vector<int> Hvem = Bygd.Arbeidere(Hytte); for (int32 I = 0; I < static_cast<int32>(Hvem.size()); ++I) if (Arbeiderboks(I).Har(TilFlate(Mus))) { Hytte = 0; Velg(Hvem[I], false); return; }
 }
 
@@ -88,7 +89,7 @@ void ASkog::TegnHyttepanel()
 		if (F) { Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn.c_str()), K.Sted + FVector2D(29, 8), Farge(Krem)); }
 		else { if (Y) Ikon(Y->Ikon, K.Sted + FVector2D(13, 13), Y->Skala * 0.8, 0.5f); P->Tekst(TEXT("Open place"), K.Sted + FVector2D(29, 8), Svak); }
 	}
-	if (T->slag == Slag::Gruvehus) TegnGruvepanel(*T, H); else if (T->slag == Slag::Smie) TegnSmiepanel(*T, H);
+	if (T->slag == Slag::Gruvehus) TegnGruvepanel(*T, H); else if (T->slag == Slag::Smie) TegnSmiepanel(*T, H); else if (T->slag == Slag::Legehytte) TegnLegepanel(*T, H);
 	else if (T->slag == Slag::Vakttaarn) { Ikon(TEXT("fakkel"), H + FVector2D(18, 85), 0.45); P->Tekst(TEXT("Guards watch at night. Torches"), H + FVector2D(32, 75), Svak); P->Tekst(TEXT("keep wolves away from the food"), H + FVector2D(32, 86), Svak); }
 	else
 	{

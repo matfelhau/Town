@@ -58,6 +58,7 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Gruvehus: Skyg(2.5, 1.3, 0.4f); TegnVerksted(T, bV, Fot, S); break;
 	case Slag::Smie: Skyg(3.6, 1.8, 0.45f); TegnVerksted(T, bV, Fot, S); break;
 	case Slag::Vakttaarn: Skyg(2.0, 1.2, 0.4f); TegnVerksted(T, bV, Fot, S); break;
+	case Slag::Legehytte: Skyg(2.5, 1.3, 0.4f); P->Figur(Byggbilde(T.slag), bV, Fot, S); break;
 	case Slag::Fakkel: Skyg(0.4, 0.4, 0.3f); TegnVerksted(T, bV, Fot, S); break;
 	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
 	case Slag::Hus: Skyg(0.9 * T.b, 1.9, 0.45f); Tegnhus(T, L); break;

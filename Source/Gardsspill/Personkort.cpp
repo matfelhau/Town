@@ -88,6 +88,7 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 {
 	const FVector2D H = Panelsted + Inn, I0 = H + FVector2D(KANTEN, INNHOLD); const double Bredde = Panelmaal().X, Indre = Bredde - 2 * KANTEN; const EKortfane Side = Kortside(); const int32 Over = Dra == EDra::Ingen ? KortknappUnder(Mus) : -1;
 	bool bHaster = false; for (int32 I = 0; I < behov::SLAG; ++I) bHaster |= behov::Nivaaet(A.behov, static_cast<behov::Slag>(I), A.sult) <= behov::Nivaa::Kritisk;
+	bHaster |= lege::Trinnet(A.saar) >= lege::Trinn::Dypt;
 
 	if (Side == KORT_BEHOV)
 	{
@@ -101,7 +102,8 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		}
 		// nederst: hjelp til raden under musa, eller humøret og de tre viktigste grunnene
 		const FVector2D Q = I0 + FVector2D(0, FELT);
-		if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
+		const FString Saaret = Pekt1 >= 0 ? FString() : Ord(Bygd.Saartekst(A)); if (!Saaret.IsEmpty()) P->Tekst(Saaret, Q, Saarfarge(A)); // et sår går foran humøret
+		else if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
 		else
 		{
 			const std::vector<person::Grunn> G = Bygd.Grunner(A); const int32 Hu = person::Humor(G); const FString T = Ord(person::Humornavn(Hu)); P->Tekst(T, Q, Hu < 40 ? Farge(Ille) : Farge(Gull));

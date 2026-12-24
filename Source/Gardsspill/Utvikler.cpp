@@ -71,6 +71,7 @@ void FUtvikler::LagValg()
 	for (int32 I = static_cast<int32>(behov::Slag::Sovn); I < behov::SLAG; ++I) Legg1(Be, TEXT("Other needs"), Ord(behov::Navn(static_cast<behov::Slag>(I))), [this, I] { Behovvalg = static_cast<behov::Slag>(I); }, [this, I] { return Behovvalg == static_cast<behov::Slag>(I); }, false);
 	for (const int32 N : {100, 50, 25, 5, 0}) Legg1(Be, TEXT("Set it to"), FString::Printf(TEXT("%d%%"), N), [this, N] { for (const int32 Id : Hvem()) Juks::Behovet(S.Bygd, Id, Behovvalg, N); Si(FString::Printf(TEXT("%s: %s %d%%"), *HvemTekst(), *Ord(behov::Navn(Behovvalg)), N)); });
 	const auto Helse1 = [=, this](const TCHAR* T, int32 N) { Legg1(Be, TEXT("Health and age"), T, Alle([this, N](int32 Id) { Juks::Helse(S.Bygd, Id, N); }, T)); }; Helse1(TEXT("Healthy"), 100); Helse1(TEXT("Weak"), person::SVAK - 5); Helse1(TEXT("Very ill"), person::KRITISK - 5);
+	const auto Saar1 = [=, this](const TCHAR* T, int32 N) { Legg1(EFane::Liv, TEXT("Wounds"), T, Alle([this, N](int32 Id) { Juks::Saar(S.Bygd, Id, N); }, T)); }; Saar1(TEXT("No wound"), 0); Saar1(TEXT("Light wound"), 20); Saar1(TEXT("Deep wound"), 45); Saar1(TEXT("Badly wounded"), 80);
 	Legg1(Be, TEXT("Health and age"), TEXT("Nearly next age"), En([this](int32 Id) { const int32 N = Juks::Nesten(S.Bygd, Id); Si(N < 0 ? FString(TEXT("Already as old as it gets")) : FString::Printf(TEXT("%s is %d days old"), *S.Navn(Id), N), N < 0); }));
 	Bryter(Be, TEXT("All the time"), TEXT("Never hungry"), bAldriSulten); Bryter(Be, TEXT("All the time"), TEXT("Never cold"), bAldriKald);
 
@@ -128,7 +129,7 @@ void FUtvikler::LagValg()
 	Selv(TEXT("Every 10 s"), 10 * TIKK); Selv(TEXT("Every minute"), 60 * TIKK); Selv(TEXT("Once a day"), DOGN);
 
 	const EFane By = EFane::Bygg;
-	Penselvalg(By, TEXT("No cost"), TEXT("House"), EPensel::Hus); Penselvalg(By, TEXT("No cost"), TEXT("Storage"), EPensel::Lager); Penselvalg(By, TEXT("No cost"), TEXT("Gatherer's hut"), EPensel::Sanker); Penselvalg(By, TEXT("No cost"), TEXT("Forester's hut"), EPensel::Skogvokter); Penselvalg(By, TEXT("No cost"), TEXT("Mine"), EPensel::Gruve); Penselvalg(By, TEXT("No cost"), TEXT("Smithy"), EPensel::Smie); Penselvalg(By, TEXT("No cost"), TEXT("Watchtower"), EPensel::Taarn); Penselvalg(By, TEXT("No cost"), TEXT("Torch"), EPensel::Fakkel); Penselvalg(By, TEXT("No cost"), TEXT("Field"), EPensel::Jorde);
+	Penselvalg(By, TEXT("No cost"), TEXT("House"), EPensel::Hus); Penselvalg(By, TEXT("No cost"), TEXT("Storage"), EPensel::Lager); Penselvalg(By, TEXT("No cost"), TEXT("Gatherer's hut"), EPensel::Sanker); Penselvalg(By, TEXT("No cost"), TEXT("Forester's hut"), EPensel::Skogvokter); Penselvalg(By, TEXT("No cost"), TEXT("Mine"), EPensel::Gruve); Penselvalg(By, TEXT("No cost"), TEXT("Smithy"), EPensel::Smie); Penselvalg(By, TEXT("No cost"), TEXT("Watchtower"), EPensel::Taarn); Penselvalg(By, TEXT("No cost"), TEXT("Healer's hut"), EPensel::Lege); Penselvalg(By, TEXT("No cost"), TEXT("Torch"), EPensel::Fakkel); Penselvalg(By, TEXT("No cost"), TEXT("Field"), EPensel::Jorde);
 	Penselvalg(By, TEXT("No cost"), TEXT("Tree"), EPensel::Tre); Penselvalg(By, TEXT("No cost"), TEXT("Rock"), EPensel::Berg); Penselvalg(By, TEXT("Clear"), TEXT("Erase"), EPensel::Rydd);
 	Legg1(By, TEXT("Building sites"), TEXT("Finish all"), [this] { const int32 N = Juks::Ferdigstill(S.Bygd); Si(FString::Printf(TEXT("Finished %d"), N), !N); }); Bryter(By, TEXT("Building sites"), TEXT("Finish at once"), bFerdigMedEnGang);
 	Legg1(By, TEXT("Fields"), TEXT("Ready to harvest"), [this] { const int32 N = Juks::Modne(S.Bygd); Si(N ? FString::Printf(TEXT("%d fields are ripe"), N) : FString(TEXT("There are no fields")), !N); });
@@ -276,7 +277,7 @@ void FUtvikler::Hold()
 
 void FUtvikler::Spill(int32 Tikk, const TCHAR* Navn) { bTilHendelse = false; Fram = Framalt = Tikk; Framnavn = Navn; Framtid = 0.0; Si(FString(TEXT("Playing ")) + Navn); }
 
-Slag FUtvikler::Penselslag(EPensel E) { return E == EPensel::Hus ? Slag::Hus : E == EPensel::Lager ? Slag::Lager : E == EPensel::Sanker ? Slag::Sankerhytte : E == EPensel::Skogvokter ? Slag::Skogvokterhytte : E == EPensel::Gruve ? Slag::Gruvehus : E == EPensel::Smie ? Slag::Smie : E == EPensel::Taarn ? Slag::Vakttaarn : E == EPensel::Fakkel ? Slag::Fakkel : E == EPensel::Jorde ? Slag::Aaker : E == EPensel::Berg ? Slag::Berg : Slag::Tre; }
+Slag FUtvikler::Penselslag(EPensel E) { return E == EPensel::Hus ? Slag::Hus : E == EPensel::Lager ? Slag::Lager : E == EPensel::Sanker ? Slag::Sankerhytte : E == EPensel::Skogvokter ? Slag::Skogvokterhytte : E == EPensel::Gruve ? Slag::Gruvehus : E == EPensel::Smie ? Slag::Smie : E == EPensel::Taarn ? Slag::Vakttaarn : E == EPensel::Lege ? Slag::Legehytte : E == EPensel::Fakkel ? Slag::Fakkel : E == EPensel::Jorde ? Slag::Aaker : E == EPensel::Berg ? Slag::Berg : Slag::Tre; }
 FIntPoint FUtvikler::Penselrute() const { return Bygning() ? S.Byggested(Penselslag(Pensel), S.Mus) : S.Rute(S.TilVerden(S.Mus)); }
 bool FUtvikler::Mal(FIntPoint Q, bool bBareSe)
 {
@@ -391,7 +392,7 @@ void FUtvikler::Legg()
 	FString G; for (int32 I = 0; I < Valg.Num(); ++I)
 	{
 		const FValg& V = Valg[I]; if (V.Fane != Fane) continue;
-		const double B = S.P->Bredde(V.Tekst) + 14.0;
+		const double B = S.P->Bredde(V.Tekst) + 12.0;
 		if (V.Gruppe != G)
 		{
 			if (!G.IsEmpty()) Y += RAD + 4.0; G = V.Gruppe; X = X0 + KANTEN; FString T = G;

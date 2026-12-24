@@ -95,12 +95,13 @@ const TArray<int32>& ASkog::Morkmaten() const // maten ulvene kan nå. Det er my
 }
 
 // ------------------------------------------------ panelet
-FVector2D ASkog::Hyttemaal(const Ting& T) const { return T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
+FVector2D ASkog::Hyttemaal(const Ting& T) const { return T.slag == Slag::Legehytte ? Legemaal() : T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
 FString ASkog::Hyttelinje(const Ting& T, FLinearColor& Tone) const // linjen under navnet
 {
 	Tone = Farge(Krem);
 	if (T.slag == Slag::Gruvehus) { const auto G = Bygd.gruver.find(T.id); if (G == Bygd.gruver.end() || !G->second.dybde) return TEXT("Not dug yet"); return FString::Printf(TEXT("%d of %d levels deep. %s"), G->second.dybde, smie::DYPEST, *Ord(smie::Jernnavn(G->second.jern))); }
 	if (T.slag == Slag::Smie) { int32 N = 0; for (const smie::Redskap& V : Bygd.verksted.ting) N += V.eier >= 0; return N ? FString::Printf(TEXT("%d %s in use. People share them out"), N, N == 1 ? TEXT("tool") : TEXT("tools")) : FString(TEXT("Good tools make work go faster")); }
+	if (T.slag == Slag::Legehytte) return Legelinje(T, Tone);
 	if (T.slag == Slag::Vakttaarn) { const int32 N = Morkmaten().Num(); Tone = N ? Farge(Gull) : Bra; return !N ? FString(TEXT("Wolves can't reach the food")) : N == 1 ? FString(TEXT("Food lies dark in 1 place")) : FString::Printf(TEXT("Food lies dark in %d places"), N); }
 	return Skogtekst(T.slag, T.x, T.y, Tone);
 }
