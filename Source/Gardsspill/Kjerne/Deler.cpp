@@ -2,7 +2,9 @@
 
 #include "Bygd.h"
 
+#include <algorithm>
 #include <istream>
+#include <iterator>
 #include <map>
 #include <sstream>
 
@@ -20,9 +22,12 @@ const std::vector<Del>& Deler::Alle()
 		{"FEBER", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivFeber(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesFeber(i, v); }},
 		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
 		{"MUR", 1, [](const Bygd& g) { return !g.rives.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.rives.size(); for (const int id : g.rives) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { size_t n = 0; if (!(i >> n) || n > g.ting.size()) return false; while (n--) { int id = 0; i >> id; const auto t = g.ting.find(id); if (!i || t == g.ting.end() || !Bygd::ErMur(t->second.slag) || !g.rives.insert(id).second) return false; } return true; }},
-		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
+		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivBiom(o, int(Biom::Orken)); }, [](Bygd& g, std::istream& i, int) { return g.LesBiom(i, int(Biom::Orken)); }},
 		{"NIVAA", 1, [](const Bygd& g) { return !g.trinn.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivTrinn(o); }, [](Bygd& g, std::istream& i, int) { return g.LesTrinn(i); }},
 		{"AAND", 1, [](const Bygd& g) { return g.aand != aand::Aand(); }, [](const Bygd& g, std::ostream& o) { aand::Skriv(o, g.aand); }, [](Bygd& g, std::istream& i, int) { return aand::Les(i, g.aand, g.Dag()); }},
+		{"NYLAND", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivNyland(o); }, [](Bygd& g, std::istream& i, int) { return g.LesNyland(i); }},
+		{"DODE", 1, [](const Bygd& g) { return std::any_of(std::begin(g.dode) + person::FORSTE_DODSFALL, std::end(g.dode), [](long long n) { return n > 0; }); }, [](const Bygd& g, std::ostream& o) { g.SkrivDode(o); }, [](Bygd& g, std::istream& i, int) { return g.LesDode(i); }},
+		{"VILLMARK", 1, [](const Bygd& g) { return !g.villmark.Tom(); }, [](const Bygd& g, std::ostream& o) { villmark::Skriv(o, g.villmark); }, [](Bygd& g, std::istream& i, int) { return villmark::Les(i, g.villmark); }},
 	};
 	return D;
 }

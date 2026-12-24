@@ -504,7 +504,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 			if (j == Jobb::Fiske)
 			{
 				if (oppslag[r]) return;
-				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; if (a >= 0 && b >= 0 && a < B && b < H && vann[b * B + a]) strand = true; }
+				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
 				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
@@ -963,7 +963,7 @@ Jobb Bygd::JobbPaa(int x, int y) const
 {
 	if (x < 0 || y < 0 || x >= B || y >= H) return Jobb::Ingen;
 	if (!Kjent(x, y)) return Jobb::Utforsk;
-	if (vann[y * B + x]) return Jobb::Fiske;
+	if (vann[y * B + x]) return Fiskevann(x, y) ? Jobb::Fiske : Jobb::Ingen;
 	const Ting* t = Paa(x, y); if (!t) return Jobb::Ingen;
 	switch (t->slag)
 	{
@@ -1152,20 +1152,21 @@ void Bygd::Luft()
 bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
 
 // Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
-int Bygd::Orkenfra() const
+int Bygd::Nyttfra() const
 {
 	int langt = 0; for (int f = 0; f < ramme * rammeH; ++f) if (laget_[size_t(f)]) langt = std::max({langt, std::abs(f % ramme - ramme / 2), std::abs(f / ramme - rammeH / 2)});
 	for (const auto& [nr, p] : steder.poster) langt = std::max({langt, std::abs(p.sted.x) / FELTB, std::abs(p.sted.y) / FELTH}); return std::min(langt + 6, int(STOR));
 }
-void Bygd::SettOrkenfra(int felt) { if (felt == startkart->orkenfra) return; Kart land = *startkart; land.orkenfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
-// Delen ORKEN i lagringen: hvor langt ute ørkenen kan ligge, og boken om dyr og planter i biomene som kom etter de elleve første
-void Bygd::SkrivOrken(std::ostream& o) const { o << startkart->orkenfra; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) o << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
-bool Bygd::LesOrken(std::istream& i)
+void Bygd::SettLandfra(const std::array<int, ALLE_BIOMER>& felt) { if (felt == startkart->landfra) return; Kart land = *startkart; land.landfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
+// Biomene som kom etter de elleve første, har hvert sitt sted i lagringen: hvor langt ute det tidligst ligger, og boken om dyr og planter der. Ørkenen er alene i delen ORKEN, og resten ligger i NYLAND, som tåler at det kommer flere
+void Bygd::SkrivBiom(std::ostream& o, int b) const { o << startkart->landfra[size_t(b)] << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
+bool Bygd::LesBiom(std::istream& i, int b)
 {
-	int felt = 0; if (!ramme || !(i >> felt) || felt < 0 || felt > STOR) return false; SettOrkenfra(felt);
-	for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> steder.bok[b] >> steder.tegnet[b]; if (!i || steder.bok[b] >= 1u << steder::SIDER) return false; }
-	return true;
+	auto felt = startkart->landfra; int& her = felt[size_t(b)]; i >> her >> steder.bok[b] >> steder.tegnet[b]; if (!i || !ramme || her < 0 || her > STOR || steder.bok[b] >= 1u << steder::SIDER) return false;
+	SettLandfra(felt); return true;
 }
+void Bygd::SkrivNyland(std::ostream& o) const { constexpr int fra = int(Biom::Orken) + 1; o << ALLE_BIOMER - fra; for (int b = fra; b < ALLE_BIOMER; ++b) { o << ' '; SkrivBiom(o, b); } }
+bool Bygd::LesNyland(std::istream& i) { constexpr int fra = int(Biom::Orken) + 1; int n = 0; if (!(i >> n) || n < 0 || n > ALLE_BIOMER - fra) return false; for (int b = fra; b < fra + n; ++b) if (!LesBiom(i, b)) return false; return true; }
 void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
 
 // Før lå bergene jevnt strødd. I hver celle på 13 x 10 ruter står bergene rundt det midterste igjen, og får all steinen fra de andre.
@@ -1173,7 +1174,7 @@ void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.
 void Bygd::Samle()
 {
 	const auto vaat = [&](const Ting& t) { return VedVann(Biom::Skog, [&](int a, int b) { const int u = t.x + a, v = t.y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); };
-	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && BiomPaa(t.x, t.y) != Biom::Orken) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
+	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && !Enkeltberg(BiomPaa(t.x, t.y))) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
 	for (auto& [c, alle] : celler)
 	{
 		std::vector<Ting*> kan; for (Ting* t : alle) if (!vaat(*t)) kan.push_back(t);
@@ -1287,7 +1288,7 @@ bool Bygd::Last(const std::string& s)
 	for (Folk* f : n.AlleFolk()) f->saaNoen = n.tikk; // ingen er alene, når delen DRAP ikke sier noe annet
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
-	if (n.ramme) n.SettOrkenfra(n.Orkenfra()); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg. Delen ORKEN overstyrer dette
+	if (n.ramme) { std::array<int, ALLE_BIOMER> felt{}; std::fill(felt.begin() + int(Biom::Orken), felt.end(), n.Nyttfra()); n.SettLandfra(felt); } // landet som alt er laget, og stedene folk har hørt om, skal ikke få et nytt biom inntil seg. Delene ORKEN og NYLAND overstyrer dette
 	for (Folk* f : n.AlleFolk()) f->fart = 0; // til delen VANER er lest. Mangler den, er lagringen fra før farten kom fra ferdighetene
 	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
