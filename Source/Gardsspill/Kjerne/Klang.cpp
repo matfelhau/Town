@@ -9,7 +9,6 @@
 
 namespace klang
 {
-static_assert(BIOMSLAG == gard::ALLE_BIOMER, "et nytt biom trenger sin egen stemning i Lydbilde.cpp");
 namespace
 {
 constexpr double RUNDT = 6.283185307179586;

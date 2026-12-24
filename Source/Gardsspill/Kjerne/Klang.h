@@ -1,6 +1,7 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
 // Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter, Slaglytter og Flokk ser på bygda, et angrep og dyrene og sier hva som skal høres.
+#include "Kart.h"
 #include "Landskap.h"
 #include "Stemme.h"
 
@@ -47,7 +48,7 @@ int Utgaver(Effekt e);
 std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
-constexpr int BIOMSLAG = 12; // som gard::Biom
+constexpr int BIOMSLAG = gard::ALLE_BIOMER;
 struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ Omland land; /* se Landskap.h */ };
 
 enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Fest, Antall };
