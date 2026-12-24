@@ -28,11 +28,13 @@ public:
 	FColor Farge(int32 Art, bool bVinter) const { return Middel[bVinter][FMath::Clamp(Art, 0, ARTER - 1)]; }
 	/** Hvor vått det er i et punkt målt i ruter: 0 er land, bredden går ved 0.5, og 1 er ute i vannet. Samme regnestykke som bildet av bakken, så planter kan holde seg på riktig side. */
 	static double Vaat(const FLand& L, double X, double Y);
+	/** Myk støy fra 0 til 1 i et punkt målt i ruter, til klynger av planter. */
+	static double Stoy(double X, double Y, uint32 Fro);
 	int32 Antall() const { return Biter.Num(); }
 	int32 Nye() const { return Laget; } // laget i dette bildet
 
 private:
-	static constexpr int32 RAND = 4, SIDE = RUTER + 2 * RAND, LANGT = 9, VIDT = 12, MAKS = 160; // så langt utenfor biten naboene kan synes, så langt innsjøer merkes, og så mange biter som tas vare på
+	static constexpr int32 RAND = 6, SIDE = RUTER + 2 * RAND, LANGT = 9, VIDT = 12, MAKS = 160; // så langt utenfor biten naboene kan synes, så langt innsjøer merkes, og så mange biter som tas vare på
 	struct FUtsnitt { uint8 Vann[SIDE * SIDE], Vad[SIDE * SIDE], Biom[SIDE * SIDE], Rundt[VIDT * VIDT]; };
 	static constexpr double BILDER = 12.0;
 	struct FBit { TStrongObjectPtr<UTexture2D> Bilde, Vannbilde; FSlateBrush Pensel, Vannpensel; uint64 Merke = 0; uint32 Brukt = 0; TArray<FVannpiksel> Vann; int64 Vanntid = -1, Nestetid = -1; TArray<FColor> Neste; }; // Neste er vannet slik det blir ved Nestetid

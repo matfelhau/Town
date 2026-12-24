@@ -292,7 +292,7 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 	{
 		const Ting& T = *Tp; if (T.slag == Slag::Tre)
 		{
-			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Bygd.BiomPaa(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
+			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Planteart(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
 			if (D.Y < 4.0 && D.Y > -112.0 * S * M.Y && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S * M.X && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
 		}
 		else if (T.slag == Slag::Berg)

@@ -152,6 +152,7 @@ private:
 	FLinearColor Lys(double X, double Y) const; // dagslys, skygge under trærne og skinn fra bål og vinduer
 	double Skygge(double X, double Y) const;
 	void Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fart, double Tyngde);
+	gard::Biom Planteart(int32 X, int32 Y) const; // biomet en plante eller stein ser ut som. Nær en grense blandes de
 	void TegnTre(FVector2D Fot, int32 Fro, gard::Biom Biom, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	static FVector2D Tremaal(gard::Biom Biom, int32 Fro); // hvor bredt og høyt treet er, regnet i vanlige trær
 	// Kartet kan være stort og ukjent, så skjermen spør bare om rutene den viser

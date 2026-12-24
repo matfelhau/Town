@@ -38,6 +38,8 @@ bool FBakke::Start(const FString& Mappe)
 	return bAlle;
 }
 
+double FBakke::Stoy(double X, double Y, uint32 Fro) { return Mykstoy(X, Y, Fro); }
+
 double FBakke::Vaat(const FLand& L, double X, double Y)
 {
 	const int32 I = FMath::FloorToInt32(X - 0.5), J = FMath::FloorToInt32(Y - 0.5); const double A = X - 0.5 - I, B = Y - 0.5 - J; const auto En = [&](int32 P, int32 Q) { return (L.Paa(P, Q) & (FLand::VANN | FLand::VAD)) != 0 ? 1.0 : 0.0; };
@@ -139,13 +141,21 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 	static const FColor Strand[] = {FColor(0x7f, 0x57, 0x3a), FColor(0x9a, 0x6f, 0x4a), FColor(0xb4, 0x87, 0x5a), FColor(0xca, 0xa2, 0x70)}, Snostrand[] = {FColor(0xa1, 0xbe, 0xdf), FColor(0xb2, 0xcc, 0xe6), FColor(0xc4, 0xda, 0xee)}, Stein[] = {FColor(0x4b, 0x51, 0x60), FColor(0x80, 0x88, 0x93), FColor(0xa3, 0xab, 0xae)};
 	// mellom midten av fire ruter, fra 0 til 1. A og B er ruter regnet fra hjørnet av utsnittet
 	const auto Myk = [](const uint8* F, double A, double B) { A = FMath::Clamp(A - 0.5, 0.0, SIDE - 1.001); B = FMath::Clamp(B - 0.5, 0.0, SIDE - 1.001); const int32 I = static_cast<int32>(A), J = static_cast<int32>(B); const double X = A - I, Y = B - J; const uint8* Q = F + J * SIDE + I; return (Q[0] * (1 - X) + Q[1] * X) * (1 - Y) + (Q[SIDE] * (1 - X) + Q[SIDE + 1] * X) * Y; };
+	// hvor mye det er av hvert landskap rundt hver rute, 0 til 255. Nærmest teller mest
+	int32 Antall = 0; uint8 Arter[ARTER]; TArray<uint8> Deler; if (!bEtt) { bool bFins[ARTER] = {}; for (const uint8 Q : U.Biom) bFins[Q] = true; for (int32 I = 0; I < ARTER; ++I) if (bFins[I]) Arter[Antall++] = static_cast<uint8>(I); }
+	Deler.SetNumZeroed(Antall * SIDE * SIDE); const uint8* Del[ARTER] = {}; for (int32 N = 0; N < Antall; ++N)
+	{
+		constexpr int32 V = 5; int32 Rad[SIDE * SIDE]; const auto Kant = [](int32 I) { return FMath::Clamp(I, 0, SIDE - 1); }; uint8* D = Deler.GetData() + N * SIDE * SIDE; Del[N] = D;
+		for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X) { int32 Sum = 0; for (int32 Q = -V; Q <= V; ++Q) Sum += U.Biom[Y * SIDE + Kant(X + Q)] == Arter[N] ? V + 1 - FMath::Abs(Q) : 0; Rad[Y * SIDE + X] = Sum; }
+		for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X) { int32 Sum = 0; for (int32 Q = -V; Q <= V; ++Q) Sum += Rad[Kant(Y + Q) * SIDE + X] * (V + 1 - FMath::Abs(Q)); D[Y * SIDE + X] = static_cast<uint8>(Sum * 255 / 1296); }
+	}
 	TArray<FVannpiksel> Alle; if (bVaat) Alle.SetNumZeroed(FVannbilde::SIDE * FVannbilde::SIDE); static_assert(FVannbilde::SIDE == SIDEN / 2);
 	ParallelFor(SIDEN / 2, [&](int32 J)
 	{
 		for (int32 I = 0; I < SIDEN / 2; ++I)
 		{
 			const double A = (I + 0.5) * 2 / RUTE, B = (J + 0.5) * 2 / RUTE, X = Bx * RUTER + A, Y = By * RUTER + B; const int32 Px = Bx * (SIDEN / 2) + I, Py = By * (SIDEN / 2) + J; const double Dryss = Rutetall(Px, Py, 9);
-			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = Bredde(W, X, Y); int32 Art = VANNART; bool bFast = false; FColor F;
+			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = Bredde(W, X, Y); int32 Art = VANNART, Til = -1; bool bFast = false; FColor F;
 			if (V < 0.5)
 			{
 				if (V > 0.46) { bFast = true; F = bVinter ? FColor(0xd4, 0xeb, 0xf2) : FColor(0x5f, 0xb3, 0xc4); } // skum langs bredden
@@ -153,9 +163,9 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 				else if (bEtt) Art = U.Biom[0];
 				else
 				{
-					// grensen bølger, og de siste pikslene drysses
-					const double D = (Dryss - 0.5) * 0.7, Bx1 = (Fbm(X, Y, 201, 0.4) - 0.5) * 4.0 + (Fbm(X, Y, 205, 1.5) - 0.5) * 1.6 + D, By1 = (Fbm(X, Y, 221, 0.4) - 0.5) * 4.0 + (Fbm(X, Y, 225, 1.5) - 0.5) * 1.6 - D;
-					Art = U.Biom[FMath::Clamp(FMath::FloorToInt32(B + By1) + RAND, 0, SIDE - 1) * SIDE + FMath::Clamp(FMath::FloorToInt32(A + Bx1) + RAND, 0, SIDE - 1)];
+					// landskapene går over i hverandre over ti ruter: først flekker av det neste, så like mye av hvert, og til slutt flekker av det forrige. Rundt flekkene er fargen midt imellom
+					double Best = -9.0, Nest = -9.0; int32 Andre = 0; for (int32 N = 0; N < Antall; ++N) { const double Mye = Myk(Del[N], A + RAND, B + RAND) / 255.0; if (Mye <= 0.0) continue; const int32 C = Arter[N]; const double T = Mye + ((Fbm(X, Y, 201 + C * 7, 0.42) - 0.5) * 2.3 + (Fbm(X, Y, 301 + C * 7, 1.7) - 0.5) * 0.9) * FMath::Min(1.0, 5.0 * Mye * (1.0 - Mye)) + (Rutetall(Px, Py, 61 + C) - 0.5) * 0.08; if (T > Best) { Nest = Best; Andre = Art; Best = T; Art = C; } else if (T > Nest) { Nest = T; Andre = C; } }
+					if (Best - Nest < 0.2) Til = Andre;
 				}
 			}
 			// vadested: klart, grunt vann over grus, med store steiner å gå på. På land fører en opptråkket sti ned til det
@@ -174,7 +184,7 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 			{
 				FVannpiksel& P = Alle[J * (SIDEN / 2) + I]; P.Plass = static_cast<uint16>(J * 256 + I); P.Kant = static_cast<uint8>(V >= 1.0 ? 255 : FMath::Clamp((V - 0.46) * 64.0, 0.0, 254.0)); P.Lys = static_cast<uint8>(84.0 + FMath::Max(0.0, 0.95 - V) * 120.0); P.Slag = 1; P.Klart = static_cast<uint8>(Grunt * 255.0);
 			}
-			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], Bunn, Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : K[Art][P]; Ut[P].A = 255; }
+			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], Bunn, Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : Til >= 0 ? Blandet(K[Art][P], K[Til][P], 0.5) : K[Art][P]; Ut[P].A = 255; }
 		}
 	});
 	if (bVaat) { int32 Antall = 0; for (const FVannpiksel& P : Alle) Antall += P.Slag; Vann.Reserve(Antall); for (const FVannpiksel& P : Alle) if (P.Slag) Vann.Add(P); }
