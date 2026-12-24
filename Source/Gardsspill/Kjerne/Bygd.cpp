@@ -561,7 +561,7 @@ void Bygd::Velg(Folk& f)
 	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
-	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn && !f.antall; if (!venter) return; }
+	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)

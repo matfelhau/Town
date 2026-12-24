@@ -172,7 +172,7 @@ bool FPaths::FileExists(const FString& P) { std::error_code E; return fs::is_reg
 IFileManager& IFileManager::Get() { static IFileManager M; return M; }
 bool IFileManager::FileExists(const TCHAR* F) { return FPaths::FileExists(F); }
 int64 IFileManager::FileSize(const TCHAR* F) { std::error_code E; const auto N = fs::file_size(Sti(F), E); return E ? -1 : int64(N); }
-FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const auto T = fs::last_write_time(Sti(F), E); return E ? FDateTime() : FDateTime::FromUnixTimestamp(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::file_clock::to_sys(T).time_since_epoch()).count()); }
+FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const auto T = fs::last_write_time(Sti(F), E); return E ? FDateTime() : FDateTime(UNIX * SEKUND + std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::file_clock::to_sys(T).time_since_epoch()).count() / 100); }
 bool IFileManager::Delete(const TCHAR* F, bool bMaaFinnes, bool, bool) { std::error_code E; return fs::remove(Sti(F), E) || (!bMaaFinnes && !E); }
 bool IFileManager::DeleteDirectory(const TCHAR* F, bool bMaaFinnes, bool bHele) { std::error_code E; const bool b = bHele ? fs::remove_all(Sti(F), E) > 0 : fs::remove(Sti(F), E); return b || (!bMaaFinnes && !E); }
 bool IFileManager::MakeDirectory(const TCHAR* F, bool bHele) { std::error_code E; if (bHele) fs::create_directories(Sti(F), E); else fs::create_directory(Sti(F), E); return !E; }
