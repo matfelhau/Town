@@ -10,6 +10,7 @@ Rekkefølgen for det Mathias har godkjent, bestilt 24. desember: «slik at versj
 4. **Systemene vokser fram i spillet også.** De dukker opp etter størrelse og hendelser, ikke ferdig fra start.
 5. **Spilleren er byens ånd.** Innbyggerne har det endelige valget. Spilleren gir jobber, bygger og gir råd.
 6. **De korte idéene er et lager.** En utgave tar noen få som passer temaet, ikke alle.
+7. **Grunnsystemene på plass langs hele linja** (Mathias, 24. desember). En enkel utgave av hvert grunnsystem kommer før noe bygges dypt.
 
 Utgave 6 til 10 er en fast rekkefølge. Fra 11 og utover er det et utkast som ses på igjen når Mathias har spilt mer.
 
@@ -18,11 +19,11 @@ Utgave 6 til 10 er en fast rekkefølge. Fra 11 og utover er det et utkast som se
 | Utgave | Det spilleren merker | Bygger på |
 | --- | --- | --- |
 | **4 og 5** | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
-| **6. Krig og allianser** | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke | andre byer, våpen fra smia og vakt fra utgave 5 |
-| **7. Fra leir til by** | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Flere avlinger og ferdigheter i jobbene, veier, bruer, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
-| **8. En leder styrer byen** | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør | byen har trinn og er stor nok, og krigen gir høvdingen en grunn |
-| **9. Forbrytelser** | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | folk som eier og handler (7), en leder å bestikke (8), og drap (5) |
-| **10. Politi, dommer og fengsel** | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (9), og lovene til lederen (8) |
+| **6. Krig og allianser** | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig | andre byer, våpen fra smia og vakt fra utgave 5 |
+| **7. Fra leir til by** | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
+| **8. En leder styrer byen** | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør | avgjørelser (6), bytrinn og meninger om byen (7), og krigen gir høvdingen en grunn |
+| **9. Forbrytelser** | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | minner (6), folk som eier og handler (7), en leder å bestikke (8), og drap (5) |
+| **10. Politi, dommer og fengsel** | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (9), og lovene fra utgave 8 |
 | **11. Minner, slekter og skikker** | Byens historie, livsdrømmer, familier med makt og egne skikker | flere generasjoner og hendelser å huske, og en leder å få makt over |
 | **12. Ta over verden** | Beleiring, spioner, svik og erkefiender. Styre en by dere har tatt, eller leve under en mektig herre | krig (6), leder (8), rykter (9) og minner (11) |
 | **13. Sykdom og gjenreising** | Smitte som sprer seg i trange byer, sykehus, tunge tider, og bygder som krymper og reiser seg | legehytta (6) og bytrinnene (7) |
@@ -32,23 +33,62 @@ Utgave 6 til 10 er en fast rekkefølge. Fra 11 og utover er det et utkast som se
 | **17. Håndverk og arbeidsliv** | Nye fag, lærlinger, mesterstykker, rivaler og oppfinnelser | smia (5), og råvarer fra andre land (16) |
 | **18. Familie og hverdagsliv** | Bryllup, søsken, skolehverdag, barnestreker, naboer og gjester | skolen (5) og slektene (11) |
 
+## Grunnsystemene
+
+Sett i koden på samlegrenen (`c0a50ec`) og i de åpne pull requestene 24. desember. Det er lest, ikke spilt.
+
+- **Synes** betyr at det er på samlegrenen og vises i spillet.
+- **I reglene** betyr at koden er skrevet, men at spillet ikke bruker den ennå.
+- **Mangler** betyr at ingen har skrevet det.
+
+| Grunnsystem | Hvor det står | Hva som mangler | Trengs av |
+| --- | --- | --- | --- |
+| Mat og lager | **Synes** | Bare én avling, og ingen mat blir dårlig. Matrasjoner ligger i PR 163 | 7, 9, 14 |
+| Arbeid og ferdigheter | **Synes**, delvis **i reglene** | Det finnes to sett ferdigheter: `Folk::evne` styrer farten, mens `Person::ferdighet` ikke påvirker arbeidet. De må bli ett (K2, utgave 5) | 7, 17 |
+| Behov og helse | **Synes**, delvis **i reglene** | Helse regnes ut, men virker ikke på arbeidet. Personkort og død er i PR 108, 115 og 163. `Sykdom` er ikke koblet til | 6, 13 |
+| Familie og arv | **Synes** | Slekt som huskes, er i PR 155 og 161. Bare verktøy kan arves (PR 136) | 9, 11, 18 |
+| Minner og meninger | **Synes** for eget liv og vennskap | Hvem som så eller hørte hva, og hva folk mener om lederen, lovene og byen. Drap, hevn og nabobyer har hver sin egen løsning | 6, 8, 9, 10, 11, 12 |
+| Eierskap og verdier | **Mangler** | Ingen eier hus, mat eller penger. Bare byer regner verdi, og bare for mat, ved og stein (`nabo::Verdi`) | 7, 8, 9, 11, 12 |
+| Bygging og oppgradering | **Synes**, utbygging i PR 145 | Et felles nivå for bygninger som ikke er hus (H7, lageret først) | 7 |
+| Kart og utforsking | **Synes** | Høydeforskjeller, og veier | 6, 7, 16 |
+| Andre byer og handel | **I reglene**, kobling i PR 162 | Forbund. I dag finnes bare tillit, fred og skatt | 6, 7, 12 |
+| Kamp | **I reglene** | `Herjing`, `Krigsfolk` og `Hevn` er ikke koblet til (N5) | 6, 12 |
+| Lover og styre | **Mangler** | Leder, lover, bytrinn og en felles måte å avgjøre noe på. Drap og flyktninger har hver sin avstemning | 6, 7, 8, 10 |
+| Lagring | **Synes** | Lagring hver dag tar 0,1 til 0,2 sekund, og opptil 1 sekund i en stor verden, ifølge [Ytelse.md](Ytelse.md) | alle |
+| Ytelse | **Synes** | Målt med 100 folk. Krone kommer ved 50, men en storby er ikke målt | 7, 12 |
+
+### Enkle første versjoner som kommer tidligere
+
+Hver får sin egen fil, sin egen del i lagringen og sin egen prøve, så den kan bygges ut uten at resten må skrives om. Bare det som står her, er med i første versjon.
+
+| Grunnsystem | Første versjon | Utgave | Bygges dypt i |
+| --- | --- | --- | --- |
+| **Minner og kunnskap** | Én felles liste over viktige hendelser: hva, hvem, hvor og når. Hver person husker om hen så det selv eller hørte det, og av hvem. Drap og angrep skriver til listen | først i **6** (før: 9) | 9 og 11 |
+| **Avgjørelser** | Én felles måte folk sier ja eller nei på, med en grunn hver. Brukes til hvem som går til krig, fred og flyktninger. Hva byen har bestemt, lagres på ett sted, med matrasjonene som første regel | **6** (før: 8) | 8 og 10 |
+| **Bytrinn** | Hvilket trinn byen er på, og hva det åpner | først i **7** (som før) | 8 |
+| **Eierskap og verdi** | En husstand eier huset sitt og det som er i det. Lageret er felles. Hver vare har én verdi, bygget på `nabo::Verdi`. Ingen mynter eller gjeld ennå. Huset går i arv | **7**, før kro og marked (nytt) | 9 og 11 |
+| **Meninger om byen** | Ett tall per voksen for hvor fornøyd hen er med måten byen styres på, med grunnene | **7** (nytt) | 8 og 11 |
+| **Stor by** | Mål reglene, skjermen og lagringen med 200 folk, og rett det som er for tregt | **7**, før innflytterne (nytt) | 12 |
+
+Gjeld kommer i utgave 9, sammen med svindel. Skatt kommer i utgave 8.
+
 ## Innenfor utgavene
 
-- **6:** Høydeforskjellene legges først, for murer og angrep må følge klippene. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Feberen er i arbeid og kan komme før hvis den er klar.
-- **7:** Trinnene først, siden alt annet får et trinn.
+- **6:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Feberen er i arbeid og kan komme før hvis den er klar.
+- **7:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere.
 - **8:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd.
   - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
-  - Matrasjonene fra utgave 4 blir en lov her. Til da virker de som før.
+  - Matrasjonene er byens første regel fra utgave 6. Her blir de en lov som lederen eller avstemningen kan endre.
   - Til byen har en lov om ekteskap, kan par gifte seg uansett kjønn, som i dag.
   - Straffelover, også dødsstraff, kommer til avstemning først i utgave 10, når det finnes politi, dommer og fengsel.
-- **9:** Minner og rykter starter her, som en enkel del: hvem så hva, og hvem fortalte det videre. Uten det har ikke politiet noe å undersøke. Resten av de fem nye idéene kommer i utgave 11. Før politiet finnes, reagerer folk selv med avstand, sinne eller tilgivelse.
+- **9:** Bygger på minnene fra utgave 6. Nytt her er rykter som sprer seg og kan bli feil, vitner som tier eller lyver, og gjeld. Resten av de fem nye idéene kommer i utgave 11. Før politiet finnes, reagerer folk selv med avstand, sinne eller tilgivelse.
 - **10:** Drap og tyveri først, så de andre forbrytelsene. Straffelovene legges til blant lovene fra utgave 8.
 
 ## De fem nye idéene og det som alt var godkjent
 
 | Ny idé | Bygges sammen med | Utgave |
 | --- | --- | --- |
-| Minner og rykter | gruppen «Rykter, løgner og spioner» | 9, spionene i 12 |
+| Minner og rykter | gruppen «Rykter, løgner og spioner» | minnene i 6, ryktene i 9, spionene i 12 |
 | Byens historie | `bygdebok`, og Town story i statistikken. Én bok, ikke tre | 11 |
 | Livsdrømmer | `livsonsker` og gruppen «Livsdrømmer» | 11 |
 | Familier med makt | gruppen «Slekter og ry» | 11 |
