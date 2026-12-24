@@ -762,8 +762,9 @@ void Bygd::Utfor(Folk& f)
 	if (const int v = Villfart(f); v < 100) fart = std::max(1, fart * v / 100);
 	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * sykdom::Fart(f.syk) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
 	if (!verksted.ting.empty()) fart = fart * smie::Fart(verksted, f.id, Faget(p.jobb)) / 100;
+	if (const int mer = Fartsbonus(f, t)) fart = fart * (100 + mer) / 100;
 	p.igjen -= fart; if (tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) Ov(f, p.jobb);
-	if (!verksted.ting.empty() && tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) if (const smie::Redskap* r = smie::Med(verksted, f.id, Faget(p.jobb))) { const int id = r->id; if (smie::Bruk(verksted, f.id, Faget(p.jobb), Kast())) Verkstedet({smie::Hendelse::Brakk, f.id, -1, id}); }
+	if (!verksted.ting.empty() && tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) if (const smie::Redskap* r = smie::Med(verksted, f.id, Faget(p.jobb))) { const int id = r->id; if (!Sparer(f, p.jobb == Jobb::Hogg ? kunnen::Slag::SparOks : p.jobb == Jobb::Gruve ? kunnen::Slag::SparHakke : kunnen::Slag::Ingen) && smie::Bruk(verksted, f.id, Faget(p.jobb), Kast())) Verkstedet({smie::Hendelse::Brakk, f.id, -1, id}); }
 	if (Legger(f)) { Veiarbeid(f, fart); return; }
 	if (p.jobb == Jobb::Vakt) { if (p.igjen <= 0 || !Natt()) Avbryt(f, false); return; }
 	if (p.jobb == Jobb::Lege) { Stell(f, *t); return; }
@@ -775,21 +776,21 @@ void Bygd::Utfor(Folk& f)
 		if (t->slag == Slag::Hus)
 		{
 			husbygg::Hus& h = hus.at(t->id); const bool rep = h.bygger == husbygg::Del::Reparasjon;
-			if (husbygg::Bygg(h, fart, Dag())) { Brukt(*t); const int id = t->id; if (!rep) MeldHus(Hendelse::Utbygd, *t); Slepp(id); return; }
+			if (husbygg::Bygg(h, fart, Dag())) { Spar(f, *t); Brukt(*t); const int id = t->id; if (!rep) MeldHus(Hendelse::Utbygd, *t); Slepp(id); return; }
 			if (p.igjen <= 0) Avbryt(f, false);
 			return;
 		}
 		if (ErMur(t->slag)) { ArbeidMur(f, *t, fart); return; }
 		const bool klar = t->arbeid == 1; t->arbeid -= fart; // et hus som venter på at noen skal gå ut, ses på nå og da. Det er dyrt på et stort kart, og mange kan stå og vente
 		if (t->arbeid <= 0 && ((klar && (tikk + f.id) % 20) || !Ferdig(f, *t))) t->arbeid = 1;
-		else if (t->arbeid <= 0) { Brukt(*t); t->slag = t->blir; t->mengde = 0; Byttet(*t, Slag::Tomt); Avbryt(f, false); }
+		else if (t->arbeid <= 0) { Spar(f, *t); Brukt(*t); t->slag = t->blir; t->mengde = 0; Byttet(*t, Slag::Tomt); Avbryt(f, false); }
 		if (f.plan.gjor == Gjor::Arbeid && f.plan.igjen <= 0) Avbryt(f, false);
 		return;
 	}
 	if (p.igjen > 0) return;
 	if (t && t->slag == Slag::Sted) { const int nr = t->mengde; Avbryt(f, false); Undersok(f, nr); return; }
 	if (p.sted >= 0 && p.jobb == Jobb::Utforsk) { const int r = p.sted; Avbryt(f, false); PlukkVilt(f, r); return; }
-	if (p.sted >= 0) { const int r = p.sted; Avbryt(f, false); if (KanPlante(r) && Tid() != Aarstid::Vinter && !Stenger(Slag::Plante, r % B, r / B, 1, 1)) Plant(r); return; }
+	if (p.sted >= 0) { const int r = p.sted; Avbryt(f, false); if (KanPlante(r) && Tid() != Aarstid::Vinter && !Stenger(Slag::Plante, r % B, r / B, 1, 1)) { Plant(r); if (Sparer(f, kunnen::Slag::FlereSpirer)) for (const int q : {r - 1, r + 1, r - B, r + B}) if (q >= 0 && q < B * H && std::abs(q % B - r % B) < 2 && KanPlante(q) && !Stenger(Slag::Plante, q % B, q / B, 1, 1)) { Plant(q); break; } } return; }
 	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; if (p.jobb == Jobb::Sank) f.kurv = 0; else if (t) t->arbeid = 0; else if (p.jobb == Jobb::Fiske) f.kast = 0;
 	if (p.jobb == Jobb::Hogg || p.jobb == Jobb::Skog) { t->slag = Slag::Spire; t->mengde = 0; Byttet(*t, Slag::Tre); }
 	else if (p.jobb == Jobb::Gruve) { n = std::min(n, t->mengde); t->mengde -= n; if (t->mengde <= 0) TaBort(t->id); }
@@ -799,7 +800,7 @@ void Bygd::Utfor(Folk& f)
 		else if (!t->saadd) { t->saadd = 1; t->mengde = 0; }
 		else t->vaat = 1;
 	}
-	if (n > 0) Faa(f, tx, ty, v, n);
+	if (n > 0) Faa(f, tx, ty, v, Mer(f, p.jobb == Jobb::Hogg ? kunnen::Slag::MerVed : p.jobb == Jobb::Gruve ? kunnen::Slag::MerMalm : p.jobb == Jobb::Fiske ? kunnen::Slag::MerFisk : p.jobb == Jobb::Dyrk ? kunnen::Slag::StorreHost : p.jobb == Jobb::Sank ? kunnen::Slag::MerBaer : kunnen::Slag::Ingen, n));
 	Avbryt(f, false);
 }
 
@@ -815,7 +816,7 @@ bool Bygd::Skritt(Folk& f, int rett, int skraa)
 {
 	const int r = f.bane.back(), x = r % B, y = r / B; if (!Fri(x, y) || !Fri(x, f.y) || !Fri(f.x, y)) return false;
 	if (VedGeysir(x, y) != villfare::Geysir::Rolig && VedGeysir(f.x, f.y) == villfare::Geysir::Rolig && !Uvoren(f)) { f.tx = f.x; f.ty = f.y; f.stegAlt = f.steg = 8; return true; } // venter til geysiren er rolig
-	const int g = std::max(1, (f.barn ? 100 : person::Gangfart(f.person, person::Fag(int(f.jobb)))) * Villfart(f) / 100), n = ((x != f.x && y != f.y) ? skraa : rett) - (harVei && dekke[size_t(f.y) * B + f.x] && dekke[size_t(r)] ? veinett::SPARER : 0);
+	const int g = std::max(1, (f.barn ? 100 : person::Gangfart(f.person, person::Fag(int(f.jobb))) * (100 + Bonus(f, f.jobb == Jobb::Baer ? kunnen::Slag::BaerFort : f.jobb == Jobb::Utforsk ? kunnen::Slag::ReisFort : f.jobb == Jobb::Vakt ? kunnen::Slag::PatruljeFort : kunnen::Slag::Ingen)) / 100) * Villfart(f) / 100), n = ((x != f.x && y != f.y) ? skraa : rett) - (harVei && dekke[size_t(f.y) * B + f.x] && dekke[size_t(r)] ? veinett::SPARER : 0);
 	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (100 * n + (tikk * 37 + f.id) % g) / g; return true; // rundes av opp og ned, så det blir riktig i snitt
 }
 
@@ -1041,6 +1042,7 @@ void Bygd::Tikk()
 		// veien er stengt: finn en ny, eller gi opp dette målet en stund
 		if (!Bane(f, f.plan.rute)) Avbryt(f, true); else if (!f.bane.empty()) Skritt(f, 4, 5);
 	}
+	if (tikk % person::OVE_TIKK == 0) NyeFordeler();
 	if (ulver.ute && !strid.flokk) Ulvetikk(); // ulvene holder seg unna så lenge det er slag
 }
 

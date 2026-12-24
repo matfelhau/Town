@@ -156,6 +156,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `db927ad` | PR 476: kortere koblingsprøver | 0.10 |
 | `5795bc2` | PR 483: steinveier og bruer, med smalere stier (og PR 331) | 0.10 |
 | `c2d4fda` | PR 524: kroa, der folk møtes om kvelden | 0.10 |
+| `8430ef5` | Ferdigheter med bonuser: folk velger selv en fordel i faget de blir flinke i | 0.10 |
+| `8d8c8d7` | Siste del av PR 506: beskjeder dekker ikke bynavnet i Overview | 0.10 |
 
 ## Slik låses en utgave
 
