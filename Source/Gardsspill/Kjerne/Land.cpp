@@ -154,16 +154,12 @@ bool Bygd::VelgUtforsk(Folk& f)
 			const bool rekkes = 5 * std::max(std::abs(r % B - f.x), std::abs(r / B - f.y)) <= tid; finnes = finnes || rekkes;
 			if (rekkes && !opptatt(r) && !Stormer(r % B, r / B, Dag())) { ledige.push_back({r, mot(r)}); naer = r; }
 		}
-		// Avstandene fra bålet sier hvor langt det minst er å gå. De som sikkert er for langt unna, er ikke med. Er den beste likevel for langt unna, prøves den nest beste
-		kanter.resize(n); const int nok = std::min(tid, mat), hs = fraRot[vandretFra]; int r = -1, verdi = 0;
+		// Avstandene fra bålet sier hvor langt det minst er å gå. De som sikkert er for langt unna, er ikke med
+		kanter.resize(n); const int nok = std::min(tid, mat), hs = fraRot[vandretFra];
 		ledige.erase(std::remove_if(ledige.begin(), ledige.end(), [&](const auto& k) { const int u = std::abs(k.first % B - f.x), v = std::abs(k.first / B - f.y); return std::abs(fraRot[k.first] - hs) > nok || 4 * std::max(u, v) + 2 * std::min(u, v) > nok; }), ledige.end());
-		for (int i = 0; i < 4; ++i)
-		{
-			verdi = f.gaaDit ? bd : nok; r = Innover(ledige, verdi); if (r < 0 || verdi - mot(r) <= nok) break;
-			ledige.erase(std::find_if(ledige.begin(), ledige.end(), [&](const auto& k) { return k.first == r; }));
-		}
+		int verdi = f.gaaDit ? bd : nok; const int r = Innover(ledige, verdi);
 		if (r >= 0 && verdi - mot(r) <= nok) { if (verdi < bd || (verdi == bd && r < best)) { bd = verdi; best = r; } }
-		else if (r >= 0) // fortsatt for langt. Se på alle de andre
+		else if (r >= 0) // den som ligger best til, er likevel for langt unna. Se på alle de andre
 		{
 			int stopp = bd, lav = UENDELIG; for (const auto& [k, tillegg] : ledige) lav = std::min(lav, fraRot[k] + tillegg);
 			Langs(nok, stopp, [&](int k) { return std::max(0, lav - fraRot[k]); }, [&](int k, int g)
