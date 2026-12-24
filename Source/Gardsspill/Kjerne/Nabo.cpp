@@ -478,7 +478,7 @@ bool Gave(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk) { 
 bool Handle(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk, Gods vil) { return vil >= 0 && vil < GODS && !gods[vil] && Baer(v, vi, by, gods, folk, Aerend::Handel, vil); }
 bool Angrip(Verden& v, const Bygda& vi, int by, int folk, int vakter, int utstyr, bool skaan)
 {
-	if (!Kan(v, vi, by, folk) || vakter < 0 || vakter > std::min(folk, vi.vakter) || utstyr < 0 || utstyr > 200 || !vi.krig) return false;
+	if (!Kan(v, vi, by, folk) || vakter < 0 || vakter > std::min(folk, vi.vakter) || utstyr < 0 || utstyr > 200 || !vi.krig || !vi.angrep) return false;
 	Flokk& f = Send(v, vi, Aerend::Angrep, VI, by, folk); f.vakter = vakter; f.utstyr = utstyr; f.skaan = skaan; return true;
 }
 bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk) { return Baer(v, vi, by, gods, folk, Aerend::Fred, Mat); }

@@ -121,7 +121,7 @@ bool Juks::Reis(Bygd& g, int id) { if (!g.Finn(id) || g.folk.size() < 2) return 
 long long Juks::Avvik(const Bygd& g, Vare v)
 {
 	long long n = 0; for (const auto& [id, t] : g.ting) n += t.varer[v]; for (const Folk& f : g.folk) if (f.antall && f.vare == v) n += f.antall;
-	return n - (g.laget[v] - g.brukt[v]);
+	n += g.ISlaget(v); return n - (g.laget[v] - g.brukt[v]);
 }
 int Juks::Gi(Bygd& g, Vare v, int n)
 {

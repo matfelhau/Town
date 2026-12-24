@@ -6,7 +6,10 @@
 #include "Byskjerm.h"
 #include "Familie.h"
 #include "Folkelag.h"
+#include "Herjing.h"
+#include "Hevn.h"
 #include "Husbygg.h"
+#include "Krigsfolk.h"
 #include "Steder.h"
 #include "Flis.h"
 #include "Kart.h"
@@ -34,7 +37,7 @@ enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog,
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, Angrep /* ingen bygger mens fienden er her */ };
 
 struct Ting
 {
@@ -217,6 +220,11 @@ public:
 	// Andre byer, se Naboskap.cpp. Skjermen leser dette, og sender klikkene i byskjerm gjennom Gjennomfor
 	nabo::Verden utland; byskjerm::Dagbok dagbok; std::vector<byskjerm::Linje> bynytt; // bynytt er det som er nytt siden skjermen tømte listen. Lagres ikke
 	struct Ferd { int flokk = 0; std::vector<Folk> folk; }; std::vector<Ferd> ferder; // de herfra som er ute og reiser. De er ikke med i folk så lenge
+	// Angrep på bygda, se Slagene.cpp. flokk er 0 i fred. x, y er hjørnet av utsnittet, regnet fra HjorneX og HjorneY
+	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
+	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
+	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
+	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
@@ -274,7 +282,10 @@ private:
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
 	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
-	void TaVare(int v, int n); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem); 
+	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
+	// Slagene.cpp
+	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
+	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); void Varm();

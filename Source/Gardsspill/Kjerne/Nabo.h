@@ -101,7 +101,7 @@ struct Nyhet
 };
 
 // Det byene trenger å vite om bygda denne morgenen. vern er mur, tårn og lys i prosent ekstra styrke, og varslet er om noen holdt utkikk
-struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; int vinter = tall::AARSDAGER /* dager vinteren varer, Bygd::Vinterdager */; bool krig = true /* false: ingen krever noe eller går til angrep på bygda, og den kan ikke angripe */; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
+struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; int vinter = tall::AARSDAGER /* dager vinteren varer, Bygd::Vinterdager */; bool krig = true /* false: ingen krever noe eller går til angrep på bygda, og den kan ikke angripe */; bool angrep = true /* bygda kan selv gå til angrep */; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
 
 struct Verden
 {
