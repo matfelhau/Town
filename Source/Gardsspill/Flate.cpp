@@ -82,19 +82,21 @@ bool ASkog::PaaFlate(FVector2D Skjerm) const
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 6 de andre byene, 10 til 14 det folk blir bedt om når noen angriper. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 6 de andre byene, 10 til 14 det folk blir bedt om når noen angriper, 15 merket som viser hvor de er. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	if (Tallikon().Har(F)) return 5;
 	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6;
 	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if (Ordreknapp(I).Har(F)) return 10 + I;
+	if (Slaget) { FBoks M; FVector2D V; int32 N = 0; if (Fiendene(M, V, N) && M.Har(F)) return 15; }
 	return -1;
 }
 
 void ASkog::Knapp(int32 Nr)
 {
 	if (Nr == 6) { Byknapp(); return; }
+	if (Nr == 15) { FBoks M; int32 N = 0; Lyd->Spill(ELyd::Klikk); FVector2D V; if (Fiendene(M, V, N)) Kameramal = V; return; }
 	if (Nr >= 10) { Lyd->Spill(ELyd::Klikk); Bygd.GiOrdre(static_cast<herjing::Ordre>(Nr - 10)); return; }
 	Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall);
 }

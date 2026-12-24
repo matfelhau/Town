@@ -371,7 +371,7 @@ bool Avgjort(Verden& v, const Bygda& vi, int id, const Utfall& u)
 	std::erase_if(v.rivaler, [&](const Rival& r) { return Med(borte, r.hvem); }); // falt eller tatt til fange. Det er over
 	for (const Gjerning& g : u.gjort) if (!Med(borte, g.hvem)) { Rival r; r.hvem = g.hvem; r.by = oss ? f.fra : f.til; r.siden = vi.dag; r.drap = g.drap; r.uskyldige = g.uskyldige; NyRival(v, r); }
 	 v.dro += (long long)(u.fanger.size()); f.vant = u.vant; f.slaass = false;
-	if (oss) { f.folk -= int(borte.size()); f.doede += int(borte.size()); for (int g = 0; g < GODS; ++g) { f.gods[g] += u.gods[g]; v.inn[g] += u.gods[g]; } Forsynt(b, vi, u.vant); Mener(v, f.fra); }
+	if (oss) { f.folk -= int(borte.size()); f.doede += int(borte.size()); for (int g = 0; g < GODS; ++g) { f.gods[g] += u.gods[g]; v.inn[g] += u.gods[g]; } Forsynt(b, vi, u.vant); if (v.vet[size_t(f.fra)].dag < 0) Laer(v, f.fra, Bilde(b, vi.dag, false)); /* nå vet alle hvem de er */ Mener(v, f.fra); }
 	else
 	{
 		f.folk -= u.vaare; f.doede += u.vaare; f.skadde = u.saarede; f.brent = u.brent; b.hus -= u.brent; f.uskyldige = Uskyldige(u.doede); Uvenner(v, f.til, f.uskyldige); if (!u.doede.empty()) Etterlatte(v, f.til, 1 + (f.uskyldige > 0), vi.dag); if (u.vant) Underkastet(b, vi);

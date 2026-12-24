@@ -155,7 +155,7 @@ static std::vector<std::pair<std::string, uint32_t>> Fakta(const Verden& v, cons
 
 static void Byen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 {
-	const double x = t.s.x + LISTE + 14, br = t.s.b - LISTE - 28, bunn = t.s.y + t.s.h - 34; double y = t.s.y + 38; if (q.by < 0) { t.Avsnitt("No one here has heard of any other town yet. Send explorers out, or wait for travellers to come by.", x, y + 6, br, SVAK); return; }
+	const double x = t.s.x + LISTE + 14, br = t.s.b - LISTE - 28, bunn = t.s.y + t.s.h - 34; double y = t.s.y + 38; if (q.by < 0) { t.Avsnitt("No one here has heard of any other town yet. Send explorers out, or wait for travellers to come by.", t.s.x + 14, y + 6, t.s.b - 28, SVAK); return; }
 	const By& b = v.byer[size_t(q.by)]; const Vet& k = v.vet[size_t(q.by)]; const Forhold f = Forholdet(v, q.by); const int reise = Reise(v, VI, q.by, vi);
 	t.Ord(b.navn, x, y, GULL); t.Ord(Dager(reise) + " away", x + br, y, SVAK, 1); y += 16; y = t.Avsnitt(Tekst(v, q.by, vi.dag), x, y, br, KREM) + 3; if (!k.sett) { t.Ord("We have only heard of it. No one from here has been there", x, y, SVAK); y += 15; }
 	if (k.lever) { t.Ord(f.navn, x, y + 1, f.farge); if (k.kjenner) { const double mx = x + br - 200; t.Flate(mx, y + 4, 200, 3, STREK); t.Flate(mx + 99, y + 2, 1.5, 7, SVAK); const double p = std::clamp(k.tillit, -100, 100); t.Flate(p < 0 ? mx + 100 + p : mx + 100, y + 4, std::abs(p), 3, f.farge); t.Flate(mx + 98 + p, y + 1.5, 4, 8, f.farge); } y += 18; }
