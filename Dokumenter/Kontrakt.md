@@ -185,7 +185,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Den som ikke skal arbeide, legger fra seg det hen bærer, og holder sengen (`plan.igjen == SYKESENG`). Hen står opp for å spise og for andre behov. `Gjoremaal` svarer «Sick in bed».
 - Smitten går i huset man sover i, og mellom dem som er lenge ved siden av hverandre (`naer`). Renslighet og rasjoner endrer faren.
 - Høyst én dør av sult, kulde eller feber om dagen. Den som dør av feber, var kritisk morgenen før.
-- `Bygd::Feber(f)` er linjen på personkortet. Lege og urter er ikke koblet inn, så gamle som er skrøpelige, blir ikke friske.
+- `Bygd::Feber(f)` er linjen på personkortet. Gamle som er skrøpelige, blir bare friske med stell i legehytta. Urter er ikke laget.
 
 ## Uvennskap, mord og hevn i bygda (F4)
 - **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
@@ -546,12 +546,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
 - Bildene av ulvene er i `Verktoy/farlig.js`: `ulv_j` jakter, `ulv_f` flykter, `ulv_b` flykter med mat, `ulv_bit`, `ulv_r` viker for lyset, `ulv_e` spiser og `ulv_d` er død.
 
-## Sår og legehytta i bygda (F3, uten feber)
+## Sår, feber og legehytta i bygda (F3)
 - **Reglene:** `Kjerne/Lege.*` (`gard::lege`) kjenner ikke `Bygd`. Koblingen er `Kjerne/Legevakt.cpp`. `Bygd::Saare(f, skade)` kalles ved ulvebitt og etter slag, og gir et sår like dypt som helsen det tok. Andre som skader folk, bruker den samme.
 - **Forløpet:** alt avgjøres om morgenen i `Saarene`. Et lett sår gror alltid. Et dypt kan bli betent når ingen steller det. Da kan man dø, men aldri uten et varsel dagen før, og aldri de to siste voksne. Den som blir stelt, blir alltid bedre: et sår på 80 tar omtrent 3 dager, mot 10 med bare hvile.
 - **Folk velger selv:** `Holdersengen(f)` sier om noen er for såret til å arbeide. De flittige holder ut lenger. Er det en lege i hytta, legger de seg der, ellers hjemme. `Pasienter(hytte)` er de som ligger der, det verste først.
 - **Legen:** `Slag::Legehytte` har fire senger og plass til to med `Jobb::Lege` («Healer»). En lege rekker fire om dagen, og `Folk::stelt` er sann til neste morgen. `Ting::mengde` på hytta teller dagens stell. Det koster ingen varer.
-- **Når feberen kobles på:** legg tyngden av feberen inn i `Pleiebehov`, og `!sykdom::Arbeider(...)` i `Holdersengen`. Sett `Dogn::lege = f.stelt`, og kall `Feberen` før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
+- **Feber:** de syke bruker samme senger og samme lege som de sårede. `Sengeliggende` er begge, `Holdersengen` bare de sårede, og `Pleiebehov` er det tyngste av såret og feberen. `Dogn::lege` er `f.stelt`, så `Feberen` må kalles før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
 - **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
 - **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
 
