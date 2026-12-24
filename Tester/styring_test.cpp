@@ -45,8 +45,9 @@ static void Misnoye()
 static void Valgene()
 {
 	// En halv dag, for om morgenen velger lederen selv på nytt
-	const auto ute = [](bool folkene, int valg) { Bygd g = By(7919u, 6); g.selvstyre[size_t(selvstyre::Omraade::Utforsking)] = folkene; int n = 0; for (int i = 0; i < DOGN / 2; ++i) { if (i % 400 == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(g, v, 100); g.styret.valg[size_t(styre::Omraade::Utforsking)] = valg; g.Tikk(); for (const Folk& f : g.folk) n += f.jobb == Jobb::Utforsk; } return n; };
+	const auto ute = [](bool folkene, int valg) { Bygd g = By(7919u, 6); while (g.styret.ledere.empty()) Dager(g, 1); g.selvstyre[size_t(selvstyre::Omraade::Utforsking)] = folkene; int n = 0; for (int i = 0; i < DOGN / 2; ++i) { if (i % 400 == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(g, v, 100); g.styret.valg[size_t(styre::Omraade::Utforsking)] = valg; g.Tikk(); for (const Folk& f : g.folk) n += f.jobb == Jobb::Utforsk; } return n; };
 	KREV(ute(true, 1) > 0, "lederen ville sende noen ut, men ingen dro"); KREV(!ute(true, 0), "lederen ville holde folk hjemme, men noen dro ut"); KREV(!ute(false, 1), "noen dro ut uten at spilleren ba om det");
+	{ Bygd g = By(7919u, 6); g.selvstyre[size_t(selvstyre::Omraade::Utforsking)] = true; int n = 0; for (int i = 0; i < DOGN / 2; ++i) { if (i % 400 == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(g, v, 100); g.styret.ledere.clear(); g.Tikk(); for (const Folk& f : g.folk) n += f.jobb == Jobb::Utforsk; } KREV(n > 0, "uten leder skal folkene utforske som før"); }
 	Bygd g = By(7919u, 6); KREV((g.Styrebyen().folkene == decltype(g.Styrebyen().folkene){false, false, false, false, true, false}), "lederen skal vite hva folkene bestemmer"); g.selvstyre = selvstyre::Oppsett(selvstyre::Nivaa::Film); for (const bool b : g.Styrebyen().folkene) KREV(b, "i Film bestemmer folkene alt");
 }
 
