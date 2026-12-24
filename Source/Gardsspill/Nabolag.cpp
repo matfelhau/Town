@@ -32,12 +32,14 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
 void ASkog::SettNabosyn()
 {
 	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Finnleir(Bygd); }
-	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt();
+	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Spor = Bygd.allianser.tilbud;
+	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); }; } // lappene under dagen
 	if (!S.Lys)
 	{
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
 		S.Sikt = [this](int32 X, int32 Y) { const ESikt V = Sikt(X, Y); return V == ESikt::Ukjent ? ENabosikt::Ukjent : V == ESikt::Husket ? ENabosikt::Husket : ENabosikt::Synlig; };
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
+		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
 	}
@@ -57,7 +59,7 @@ void ASkog::Byklikk()
 	SettNabosyn(); const byskjerm::Svar V = Nabotegning.Klikk(Nabosyn); using byskjerm::Svar;
 	if (V.hva == Svar::Ingen) return;
 	if (V.hva == Svar::Vis) { Nabotegning.Lukk(); Kameramal = (FVector2D(V.x + Bygd.HjorneX(), V.y + Bygd.HjorneY()) + 0.5) * R; }
-	else if (V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
+	else if (V.hva == Svar::Enig || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
 	Lyd->Spill(V.hva == Svar::Lukket ? ELyd::Slipp : ELyd::Klikk);
 }
 

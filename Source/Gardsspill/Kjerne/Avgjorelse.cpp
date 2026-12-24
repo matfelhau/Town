@@ -12,6 +12,7 @@ namespace
 {
 constexpr int MOT = 20, FORELDER = 25, GAMMEL = 10, SULTEN = 40, KNAPT = 20, MAGE = 8; // hvor mye hver grunn teller. Et minne teller med styrken sin
 constexpr int FRED = 20, GIVER = 30, DELTE = 15, TRANGT = 30, TAR_IMOT = 10;
+constexpr int NYTTIG = 20, KJENT = 30, UVENN = 8, UVENNER = 3, TAPT = 2; // allianser. TAPT ganger sinnet, så den som har mistet noen til dem, sier nei
 
 // Poengene én person gir, med grunnen til hvert av dem
 struct Tavle
@@ -54,18 +55,28 @@ void Flyktninger(const Alt& a, Tavle& t)
 	else t.Gi(NEI, TRANGT, Grunn::Fullt);
 }
 
+void Allianse(const Alt& a, Tavle& t)
+{
+	t.Gi(NEI, -a.om.tall * TAPT, Grunn::Hevn, a.om.nr); t.Gi(JA, a.om.tall, Grunn::Takk, a.om.nr); t.Gi(JA, NYTTIG, Grunn::Handel);
+	if (a.v.venn) t.Gi(JA, KJENT, Grunn::Venn);
+	t.Gi(JA, -a.byen.styrke / 4, Grunn::Svake); if (a.byen.matdager < SULT) t.Gi(JA, KNAPT, Grunn::Sult);
+	t.Gi(JA, a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Selskap); t.Gi(NEI, -a.Trekk(Akse::Selskap) * MOT, Grunn::Rolig);
+	if (a.byen.uvenner) { t.Gi(NEI, std::min(a.byen.uvenner, UVENNER) * UVENN, Grunn::Uvenner); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT / 2, Grunn::Redd); }
+}
+
 struct Rad { const char* sporsmaal; int antall; const char* valg[VALG]; void (*poeng)(const Alt&, Tavle&); };
 constexpr Rad T[] =
 {
 	{"Go to war with %?", 2, {"Stay home", "Go to war"}, Krig},
 	{"Make peace with %?", 2, {"Keep fighting", "Make peace"}, Fred},
 	{"Take in people from %?", 2, {"Turn them away", "Let them stay"}, Flyktninger},
+	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
 };
 static_assert(std::size(T) == size_t(Slag::Antall));
 constexpr const char* HVORFOR[] =
 {
 	"Just a feeling", "Remembers what they did", "Remembers their kindness", "Is not afraid", "Is afraid", "Thinks of the children", "We are stronger", "They are stronger", "We are hungry", "We have plenty of food",
-	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice",
+	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice", "Trade will be better", "Has a friend there", "They have enemies",
 };
 static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));
 

@@ -224,7 +224,7 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
-	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; return O;
+	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; return O;
 }
 
 void FNabotegning::Flate(const FNabosyn& S)
@@ -267,4 +267,4 @@ bool FNabotegning::Tast(const FNabosyn& S, const FKey& Knapp)
 	if ((Knapp == EKeys::MouseScrollUp || Knapp == EKeys::MouseScrollDown) && Over(S)) { byskjerm::Rull(*S.Verden, *S.Vi, *S.Dagbok, Valg, Knapp == EKeys::MouseScrollUp ? -1 : 1); return true; }
 	return false;
 }
-int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) : 0; }
+int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) + (S.Spor >= 0) : 0; }
