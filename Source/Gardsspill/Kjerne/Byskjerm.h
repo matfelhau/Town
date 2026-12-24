@@ -55,7 +55,7 @@ struct Forhold { const char* navn; uint32_t farge; };
 Forhold Forholdet(const Verden& v, int by);      // hva de synes om bygda
 std::vector<int> Kjente(const Verden& v, const Bygda& vi); // byene spilleren har hørt om, den nærmeste først
 
-// Radene i listen til venstre: de som venter på svar, så fiender, venner, forsiktige og dem som ikke kjenner oss. Tomme steder ligger i én linje nederst som kan åpnes. Den nærmeste først i hver gruppe
+// Radene i listen til venstre: de som venter på svar, så fiender, allierte (også når handelsfolkene deres er her), venner, forsiktige og dem som ikke kjenner oss. Tomme steder ligger i én linje nederst som kan åpnes. Den nærmeste først i hver gruppe
 struct Listerad { enum Slag : int { Tittel, By, Tomme } slag = By; int by = -1, antall = 0; const char* navn = ""; uint32_t farge = 0; double Hoyde() const { return slag == Tittel ? 18 : 24; } };
 std::vector<Listerad> Byliste(const Verden& v, const Bygda& vi, const Valg& q);
 

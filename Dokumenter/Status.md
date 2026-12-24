@@ -48,6 +48,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `7f98a27` | PR 299: regnskog, kildeland og saltslette (delene `NYLAND` og `DODE`). Reglene for varer og farer langt ute (`VILLMARK`) er med, men ikke koblet til spillet | 0.9 |
 | `181f20c` | PR 296: muren og porten på skjermen, med selvtesten `-Mur` | 0.9 |
 | `742a6cc` | Rettelse: PR 296 og 299 brukte de samme tallene i tegnekøen, så spillet krasjet når begge var inne. Tallene har fått navn | 0.9 |
+| `ff90c91` | PR 295: tegne mur og port med verktøylinjen, med selvtesten `-Tegnmur` | 0.9 |
+| `1a2eac6` | PR 300: husene i de andre byene stenger for den som går | 0.9 |
+| `309d5ab` | Rettelse fra testpanelet (2da8ea2): etter et slag blir ikke lageret fullere enn det er plass til | 0.9 |
 
 ## Slik låses en utgave
 

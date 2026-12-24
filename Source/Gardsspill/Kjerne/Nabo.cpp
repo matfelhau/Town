@@ -410,10 +410,19 @@ static void Mellom(Verden& v, int nr, const Bygda& vi)
 }
 
 // ------------------------------------------------ byene mot bygda
+void KallHjem(Verden& v, const Bygda& vi, int by)
+{
+	if (v.tilbud.by == by) v.tilbud = {};
+	for (Flokk& f : v.flokker) if (f.fra == by && f.til == VI && !f.hjem && f.aerend != Aerend::Angrep)
+	{
+		if (f.vist || f.gikk + Reise(v, by, VI, vi) <= vi.dag) { Snu(v, f, vi); continue; }
+		const int gaatt = vi.dag - f.gikk, igjen = f.framme - vi.dag; f.hjem = true; f.gikk = vi.dag - igjen; f.framme = vi.dag + gaatt; // midt på veien. De er like langt hjemmefra som de har gått
+	}
+}
 static void Drar(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut, bool varsel)
 {
 	By& a = v.byer[size_t(nr)]; const int n = std::min(a.Krigere(), std::max(3, vi.voksne * 2 / 3)); // aldri så mange at bygda ikke har en sjanse
-	if (n >= 3) { Flokk& f = Send(v, vi, Aerend::Angrep, nr, VI, n); f.vakter = n * (50 + a.stridslyst / 2) / 100; if (varsel) { Nyhet t = Nytt(Nyhet::Truer, nr, vi.dag); t.tall = f.framme - vi.dag; ut.push_back(t); } TaMed(v, f, vi, ut, varsel); }
+	if (n >= 3) { KallHjem(v, vi, nr); Flokk& f = Send(v, vi, Aerend::Angrep, nr, VI, n); f.vakter = n * (50 + a.stridslyst / 2) / 100; if (varsel) { Nyhet t = Nytt(Nyhet::Truer, nr, vi.dag); t.tall = f.framme - vi.dag; ut.push_back(t); } TaMed(v, f, vi, ut, varsel); }
 	a.tillit = Klem(a.tillit - 10); a.fred = std::max(a.fred, vi.dag + AAR / 2); if (varsel) Mener(v, nr);
 }
 static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
@@ -432,7 +441,7 @@ static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
 	bool ute = a.ute > 0 || a.syk > 0 || a.Voksne() < 6; for (const Flokk& f : v.flokker) ute |= f.til == VI && f.fra == nr; if (ute) return;
 	const bool nod = vi.lager[Mat] < vi.folk * MAT_VOKSEN;
 	if (nod && a.tillit >= VENN && Forraad(a) == 2) { const int n = std::min(6, a.Voksne() / 3); Flokk& f = Send(v, vi, Aerend::Hjelp, nr, VI, n); Last(a, f, Mat, std::min(n * BAERER, a.lager[Mat] / 3)); return; }
-	if (vi.tid != 3 && a.tillit > UVENN && v.tilbud.by < 0 && Slump(v.rng, 300) < a.handel + a.tillit / 2 + (a.alliert ? OFTERE : 0))
+	if (vi.tid != 3 && a.tillit > UVENN && v.tilbud.by < 0 && v.krav.by != nr && Slump(v.rng, 300) < a.handel + a.tillit / 2 + (a.alliert ? OFTERE : 0))
 	{
 		int har = 0; for (int g = 1; g < GODS; ++g) if (Verdi(a, Gods(g), vi.vinter) * 100 / VERDI[g] < Verdi(a, Gods(har), vi.vinter) * 100 / VERDI[har]) har = g;
 		const int n = std::min(4, a.Voksne() / 5); if (n > 0 && a.lager[har] > 30) { Flokk& f = Send(v, vi, Aerend::Handel, nr, VI, n); Last(a, f, Gods(har), std::min(n * BAERER, a.lager[har] / 3)); return; }
