@@ -235,6 +235,8 @@ Grafene blir i Statistics.
 - **Andre byer (PR 162), neste inn:** flett samlegrenen inn i grenen. Konfliktene er i `Flate`, `Bygd`, `Menytest`, `Spill`, `Tegning`, `Verden` og tre prøver. Ta ut `dece754` (oppveksten på to år), for den venter på balansetråden. `KnappUnder` 6 og T er holdt av til byene. Slagene (N5) kommer som egen pull request etterpå, så 162 ikke vokser.
 - **Ryddingen O4** starter når 162 er inne. **O5** og **O6** kan starte nå, for beskjedene som kan klikkes på, er flettet.
 - **Regelmodulene til Codex (C68 til C81):** ingen av dem er gitt til andre. De kobles inn når utgaven deres kommer.
+- **Graver på skjermen (0.8):** gravene ligger i `Bygd::graver`, men ingenting tegner dem. Figurtråden tegner graven (vanlig, med snø, og med blomster fra familien). «Liv og død» kobler den inn i `Verden.cpp`, med et klikk som viser hvem som ligger der.
+- **Oppgradering av lager og hytter (`oppgrader-lager-og-hytter`, 3eaef04):** skjermen er ferdig, og bildene (PR 208) er inne. Den har PR 145 i seg, og venter derfor på balansetråden.
 - **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
 
 ### Rydding rett etter 0.7, før de store tingene i 0.8
