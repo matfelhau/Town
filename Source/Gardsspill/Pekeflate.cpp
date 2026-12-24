@@ -34,7 +34,7 @@ void ASkog::StellPeking(double Dt)
 // ------------------------------------------------ det man peker på
 const Ting* ASkog::Pekeling() const
 {
-	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Mus.X < 0.0 || Fjerntid > 0.0 || Apent == EPanel::Tall || Nabotegning.Midt() || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
+	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Verktoy > EVerktoy::Velg || Mus.X < 0.0 || Fjerntid > 0.0 || Apent == EPanel::Tall || Nabotegning.Midt() || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
 	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && (Hytte == T->id || (Apent == EPanel::Hus && Husid == T->id))) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
 	return T;

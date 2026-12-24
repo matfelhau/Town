@@ -166,6 +166,13 @@ public:
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass
 	bool Fjern(int id);                       // tomt eller åker
+	// Trær og berg spilleren har merket, se Merker.cpp. De som har jobben, tar dem før de velger selv. Merket gjelder jobben, aldri én bestemt person
+	std::vector<int> IFirkant(Slag s, int x0, int y0, int x1, int y1) const; // id-ene til det av dette slaget folk har sett i firkanten, begge hjørnene med
+	int Marker(const std::vector<int>& hvem, bool paa); // hvor mange som ble endret. Tar bare trær og berg
+	bool Markert(int id) const { return merket.count(id) != 0; }
+	const std::set<int>& Markerte() const { return merket; }
+	void SkrivMerker(std::ostream& o) const; bool LesMerker(std::istream& i); // delen MERKET, se Deler.cpp
+	int Gevinst(const std::vector<int>& hvem) const; // veden eller steinen de gir til sammen
 
 	// Mur og port, se Mur.cpp. Spilleren drar en rekke ruter, og de som bygger, tar dem én for én
 	static bool ErMur(Slag s) { return s == Slag::Mur || s == Slag::Port; }
@@ -285,6 +292,7 @@ private:
 	mutable Flis<int> avst; mutable std::vector<int> rort, siste; int vandretFra = -1; // avst gjelder fra denne ruten, eller er foreldet når den er -1. rort er rutene som har en avstand
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
 	mutable Flis<int> omr; mutable std::vector<int> omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
+	std::set<int> merket; bool MerketTil(const Folk& f, Jobb j) const; // det spilleren har merket, og om noe av det er ledig for f
 	std::vector<int> etter[int(Slag::Port) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
@@ -334,6 +342,7 @@ private:
 	void SettOrkenfra(int felt); void SkrivOrken(std::ostream& o) const; bool LesOrken(std::istream& i);
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
+	void Samle();                              // og berg som ligger strødd, blir til noen få i hver knaus
 	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
 	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
