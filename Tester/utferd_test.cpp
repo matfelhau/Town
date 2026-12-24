@@ -41,7 +41,7 @@ int main()
 		}
 		Krev(harTo && to.Lagre() == g.Lagre(), hvor + ": en lastet bygd spiller annerledes"); for (const int n : g.funnet) funnet += n;
 		// en lagring fra før stedene kom: samme bygd uten dem
-		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD SLUTT"); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
+		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("KNAUS SLUTT"); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
 		if (g.Alle(Slag::Sted).empty()) { s.erase(fra, til - fra); Bygd c; Krev(c.Last(s) && c.steder.fro == g.steder.fro, hvor + ": en eldre lagring lar seg ikke laste"); }
 		else { s.erase(fra, til - fra); Bygd c; Krev(!c.Last(s), hvor + ": et sted uten nummer ble godtatt"); }
 	}

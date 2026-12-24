@@ -139,8 +139,13 @@ void ASkog::TegnTing(const Ting& T)
 		TegnTre(F, Fro, Bygd.BiomPaa(T.x, T.y), Rist + (bMaal ? FMath::Sin(Tid * 22.0) * 1.5 : 0.0), 0.0, static_cast<float>(0.28 + 0.72 * D), true); break;
 	}
 	case Slag::Spire: Skyg(0.6, 0.6, 0.3f); P->Figur(TEXT("stubbe"), bV, Fot, S); break;
-	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så en fjellside ikke ser ut som ruter
+	case Slag::Berg:
+	{
+		// en knaus er høyest på midten og lav i kanten, så den ser ut som ett berg og ikke som mange like steiner
+		int32 Ved = 0; for (int32 Y = -1; Y <= 1; ++Y) for (int32 X = -1; X <= 1; ++X) if (const Ting* Q = X || Y ? Bygd.Paa(T.x + X, T.y + Y) : nullptr) Ved += Q->slag == Slag::Berg;
+		const double Stor = 0.72 + 0.34 * Slump(Fro, 5) + 0.085 * Ved; Skyg(1.1 * Stor, Stor, 0.4f); S.Skala = FVector2D(0.92, 0.84 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * Stor;
 	 S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Bergfigur(Bygd.BiomPaa(T.x, T.y), Fro), bV, Fot + FVector2D(Rist * 0.4 + (Slump(Fro, 6) - 0.5) * 14.0, -6.0 * Slump(Fro, 7)), S); break;
+	}
 	case Slag::Haug: { int32 N = 0; Skyg(0.7, 0.7, 0.3f); for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(5, (T.varer[V] + 1) / 2); ++I, ++N) P->Figur(Varefigur[V], Fot + FVector2D((N % 3 - 1) * 9.0 + (N / 3 % 2) * 4.0, -(N / 3) * 6.0), S); break; }
 	case Slag::Lager:
 	{

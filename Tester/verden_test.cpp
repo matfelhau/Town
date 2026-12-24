@@ -99,7 +99,7 @@ static void Lagring()
 static int Tett(const Bygd& g)
 {
 	const auto er = [&](int x, int y, Slag s) { const Ting* t = g.Paa(x, y); return t && t->slag == s; }; int n = 0;
-	for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) { n += er(t.x + 1, t.y, Slag::Berg) + er(t.x, t.y + 1, Slag::Berg); for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) n += er(t.x + a, t.y + b, Slag::Tre) + er(t.x + a, t.y + b, Slag::Spire); }
+	for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) { for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) n += er(t.x + a, t.y + b, Slag::Tre) + er(t.x + a, t.y + b, Slag::Spire); }
 	return n;
 }
 
@@ -126,9 +126,9 @@ static void Luft()
 		for (int i = 0; i < 400; ++i) { const int x = slump(g.B), y = slump(g.H); bool folk = false; for (auto& f : g.folk) folk |= (f.x == x && f.y == y) || (f.tx == x && f.ty == y); if (g.Fri(x, y) && !g.Paa(x, y) && !folk) g.NyTing(i % 3 ? Slag::Berg : Slag::Tre, x, y); }
 		for (auto& f : g.folk) { f.plan = Plan(); f.bane.clear(); } for (int i = 0; i < 300; ++i) g.Tikk();
 		std::string gammel = g.Lagre(); { Bygd k; KREV(k.Last(gammel) && k.Lagre() == gammel, hvor + ": en ny lagring skal lastes urørt"); }
-		const size_t merke = gammel.rfind("BREDD "); KREV(merke != std::string::npos, hvor + ": lagringen mangler merke"); if (merke != std::string::npos) gammel.erase(merke, 6); // slik så lagringene ut før
+		const size_t merke = gammel.rfind("KNAUS "); KREV(merke != std::string::npos, hvor + ": lagringen mangler merke"); if (merke != std::string::npos) gammel.erase(merke, 6); // slik så lagringene ut før
 		Bygd n; KREV(Tett(g) > 0 && n.Last(gammel), hvor + ": kunne ikke lastes"); KREV(Tett(n) == 0, hvor + ": " + std::to_string(Tett(n)) + " står fortsatt for tett"); KREV(Vaate(g) > 0 && Vaate(n) == 0, hvor + ": trær står fortsatt i vannkanten");
-		{ std::string midt = gammel; midt.insert(merke, "LUFT "); Bygd q; KREV(q.Last(midt) && Vaate(q) == 0 && Tett(q) >= Tett(n), hvor + ": lagringen fra før trærne gikk bort fra vannet"); size_t berg = 0, igjen = 0; for (auto& [id, t] : g.ting) berg += t.slag == Slag::Berg; for (auto& [id, t] : q.ting) igjen += t.slag == Slag::Berg; KREV(berg == igjen, hvor + ": da skal bergene stå"); }
+		{ std::string midt = gammel; midt.insert(merke, "LUFT "); Bygd q; KREV(q.Last(midt) && Vaate(q) == 0 && Tett(q) >= Tett(n), hvor + ": lagringen fra før trærne gikk bort fra vannet"); size_t berg = 0, igjen = 0; long long stein = 0, stein2 = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) { ++berg; stein += t.mengde; } for (auto& [id, t] : q.ting) if (t.slag == Slag::Berg) { ++igjen; stein2 += t.mengde; const auto f = g.ting.find(id); KREV(f != g.ting.end() && f->second.x == t.x && f->second.y == t.y, hvor + ": et berg flyttet seg"); } KREV(igjen > 0 && igjen < berg && stein == stein2, hvor + ": bergene samles, og all steinen skal være med"); }
 		long long foer = 0, etter = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) foer += t.mengde; for (auto& [id, t] : n.ting) if (t.slag == Slag::Berg) etter += t.mengde; KREV(foer == etter, hvor + ": stein i bergene ble borte");
 		bool likt = n.folk.size() == g.folk.size(); for (auto& [id, t] : g.ting) if (t.slag != Slag::Berg && t.slag != Slag::Tre && t.slag != Slag::Spire) { const auto i = n.ting.find(id); likt &= i != n.ting.end() && i->second.slag == t.slag && i->second.x == t.x && i->second.y == t.y && std::equal(t.varer, t.varer + VARER, i->second.varer); }
 		KREV(likt, hvor + ": noe spilleren har, ble endret"); for (int v = 0; v < VARER; ++v) KREV(n.Antall(Vare(v)) == g.Antall(Vare(v)) && n.laget[v] == g.laget[v] && n.brukt[v] == g.brukt[v], hvor + ": varer ble borte");
