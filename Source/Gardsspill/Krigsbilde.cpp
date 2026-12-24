@@ -22,6 +22,14 @@ int32 FKrigsbilde::Brann(const Hus& H) { return !H.brenner ? 0 : H.brann < 200 ?
 // inne i et hus, ute av kartet, eller et barn eller en gammel som er rammet
 bool FKrigsbilde::Skjult(const Kar& K) { return K.stand == Stand::Ute || K.inne >= 0 || (!Voksen(K) && K.stand != Stand::Oppe); }
 
+// en vakt om det finnes, ellers en voksen som ikke har begynt å slåss
+int32 FKrigsbilde::Hornblaaser(const Slag& S)
+{
+	if (S.tikk > 45) return -1;
+	int32 Best = -1; for (const Kar& K : S.folk) if (!K.angriper && Voksen(K) && !Skjult(K) && K.stand == Stand::Oppe && K.gjor != Gjor::Slaass) { if (K.rolle == Rolle::Vakt) return K.id; if (Best < 0) Best = K.id; }
+	return Best;
+}
+
 // ------------------------------------------------ bevegelsene
 void FKrigsbilde::Steg(const FNaa& N)
 {
@@ -136,7 +144,8 @@ void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 	case Gjor::Flykter: E = FMath::Frac(T * 0.9) < 0.5 ? TEXT("_m") : TEXT("_b"); Vinkel = FMath::Sin(N.Tid * 32.0 + K.id) * 1.2; break;
 	default: if (Redskap || V.bFane) E = TEXT("_f"); break; // holder det foran seg
 	}
-	const bool bBotte = !K.angriper && Voksen(K) && (K.gjor == Gjor::Slukker || (K.gjor == Gjor::Gaar && !Redskap && bIld)); double Botte = 0.0; if (bBotte) { Redskap = nullptr; bSkjold = false; Botte = K.gjor == Gjor::Slukker ? FMath::Frac(N.Tid * 0.62 + Slump(K.id, 5)) : 0.5; E = K.gjor == Gjor::Slukker ? Botte < 0.16 || Botte > 0.85 ? TEXT("_o") : TEXT("_f") : E; }
+	const bool bHorn = !K.angriper && Hornblaaser(*N.Slag) == K.id; if (bHorn) { Redskap = nullptr; bSkjold = false; if (!V.bGaar) { E = TEXT("_o"); Vinkel = Vei * -4.0; Y = 0.0; } }
+	const bool bBotte = !K.angriper && Voksen(K) && !bHorn && (K.gjor == Gjor::Slukker || (K.gjor == Gjor::Gaar && !Redskap && bIld)); double Botte = 0.0; if (bBotte) { Redskap = nullptr; bSkjold = false; Botte = K.gjor == Gjor::Slukker ? FMath::Frac(N.Tid * 0.62 + Slump(K.id, 5)) : 0.5; E = K.gjor == Gjor::Slukker ? Botte < 0.16 || Botte > 0.85 ? TEXT("_o") : TEXT("_f") : E; }
 	if (const double Q = (N.Tid - V.Rist) / 0.25; Q >= 0.0 && Q < 1.0) { X -= Vei * 6.0 * FMath::Sin(Q * UE_DOUBLE_PI); Vinkel -= Vei * 9.0 * (1.0 - Q); L = FMath::Lerp(L, FLinearColor::White, static_cast<float>(0.6 * (1.0 - Q))); }
 	const FVector2D Her = Fot + FVector2D(X, Y * FOLK); const auto Ting = [&](const TCHAR* Navn, FVector2D D, double Skala, double Vri = 0.0, const FLinearColor* Tone = nullptr) { FStil S; S.Tone = Tone ? *Tone : L; S.Skala = FVector2D(Skala, Skala); S.bSpeil = V.bSpeil; S.Vinkel = Vei * Vri; N.P->Figur(Navn, Her + FVector2D(Vei * D.X, D.Y) * FOLK, S); };
 
@@ -152,6 +161,11 @@ void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 	{
 		const FVector2D Haand = bHoyt ? FVector2D(16, -47) : V.bGaar ? FVector2D(15, -23) : FVector2D(20, -28); const bool bFakkel = K.angriper && K.vil == 1; const FLinearColor Lyst = Klar(1.0f);
 		Ting(Redskap, Haand, FOLK * 1.05, Sving, bFakkel ? &Lyst : nullptr);
+	}
+	if (bHorn) // hornet mot munnen, og tonen som brer seg ut
+	{
+		Ting(TEXT("r_horn"), FVector2D(9, -41), FOLK * 0.95, -14.0);
+		if (!N.bGrovt) for (int32 I = 0; I < 3; ++I) { const double A = FMath::Frac(N.Tid * 1.1 + I / 3.0); FStil S; S.Skala = FVector2D(0.1 + 0.3 * A, 0.16 + 0.5 * A); S.Tone = FLinearColor(1.0f, 0.93f, 0.7f, static_cast<float>(0.75 * (1.0 - A))); N.P->Figur(TEXT("ring"), Her + FVector2D(Vei * (24.0 + 30.0 * A), -50.0 - 8.0 * A) * FOLK, S); }
 	}
 	if (Last > 0 && !bSekk) Ting(Slump(K.id, 4) < 0.85 ? TEXT("bytte_kiste") : TEXT("bytte_tonne"), FVector2D(9, -13 + Y), FOLK * 0.9);
 	if (bBotte) { const bool bKast = K.gjor == Gjor::Slukker && Botte < 0.35; Ting(bKast ? TEXT("botte") : TEXT("botte_full"), bKast ? FVector2D(20, -34) : FVector2D(19, -16), FOLK, bKast ? 70.0 : 0.0); if (bKast) { const FLinearColor Vann = Gang(L, Klar(static_cast<float>(1.0 - Botte / 0.35))); Ting(Botte < 0.14 ? TEXT("skvett0") : TEXT("skvett1"), FVector2D(28.0 + Botte * 60.0, -42.0), FOLK * 1.2, 0.0, &Vann); } }
