@@ -31,13 +31,13 @@ static bool Bytt(Bygd& g) { const nabo::Tilbud t = g.utland.tilbud; if (t.by < 0
 static void Uker()
 {
 	int kom = 0, sendt = 0, hjemme = 0, byttet = 0, tidlig = 0, sett = 0;
-	for (uint32_t fro = 1; fro <= 6; ++fro)
+	for (uint32_t fro = 1; fro <= 24; ++fro) // etter de seks første er det bare det første besøket som telles
 	{
 		const std::string hvor = "bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, fro % 3 ? 41 : int(Bygd::STOR)); terning = fro; KREV(g.utland.byer.size() > 1, hvor + ": ingen byer"); int forst = 0;
 		for (int i = 0; i < 6; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0); { const Ting& b = g.ting.at(g.Alle(Slag::Baal)[0]); for (int r = 3, n = 0; r < 12 && n < 3; ++r) for (int x = -r; x <= r && n < 3; x += 5) if (Juks::Sett(g, Slag::Hus, b.x + x, b.y + r) >= 0) ++n; }
 		for (Folk& f : g.folk) g.GiJobb(f.id, f.id % 3 == 0 ? Jobb::Hogg : f.id % 3 == 1 ? Jobb::Fiske : Jobb::Dyrk);
 		Bygd to; bool har = false; std::string for1;
-		for (int dag = 0; dag < 30; ++dag)
+		for (int dag = 0; dag < (fro > 6 ? 5 : 30); ++dag)
 		{
 			for (const Vare v : {VED, KAAL, FISK, STEIN}) Juks::Gi(g, v, 20); if (Kast(3)) if (Bytt(g)) ++byttet;
 			std::vector<int> kjente = byskjerm::Kjente(g.utland, g.Vi()); if (!kjente.empty() && Kast(2)) { const nabo::Bygda vi = g.Vi(); int gods[nabo::GODS] = {}; const int gir = Kast(nabo::GODS); gods[gir] = std::min(vi.lager[gir], 1 + Kast(16)); const int folk = 1 + Kast(3); const int foer = g.Ute(), hjem = int(g.folk.size()); if (Send(g, kjente[size_t(Kast(int(kjente.size())))], Kast(3), gods, folk, nabo::Gods((gir + 1) % nabo::GODS))) { ++sendt; KREV(g.Ute() == foer + folk && int(g.folk.size()) == hjem - folk, hvor + ": feil antall dro"); } }
@@ -49,14 +49,14 @@ static void Uker()
 		}
 		tidlig += forst > 0 && forst <= 5; KREV(!nabo::Angrip(g.utland, g.Vi(), byskjerm::Kjente(g.utland, g.Vi()).empty() ? 0 : byskjerm::Kjente(g.utland, g.Vi())[0], 1, 0, 0), hvor + ": bygda kan ikke angripe ennå");
 	}
-	printf("  %d besøk (først innen dag 5 i %d av 6 bygder), %d flokker sett på veien, %d bytter, %d reiser ut og %d hjem\n", kom, tidlig, sett, byttet, sendt, hjemme);
-	KREV(tidlig >= 5, "handelsfolk skal komme de første dagene"); KREV(kom > 20 && byttet > 10 && sendt > 30 && hjemme > 20 && sett > 15, "for lite skjedde");
+	printf("  %d besøk (først innen dag 5 i %d av 24 bygder), %d flokker sett på veien, %d bytter, %d reiser ut og %d hjem\n", kom, tidlig, sett, byttet, sendt, hjemme);
+	KREV(tidlig >= 20, "handelsfolk skal komme de første dagene"); KREV(kom > 20 && byttet > 10 && sendt > 30 && hjemme > 20 && sett > 15, "for lite skjedde");
 }
 
 // Landet under byene er ryddet, ingen kan bygge der, og byen er funnet når noen kommer fram
 static void Stedet()
 {
-	int funnet = 0, ruter = 0;
+	int funnet = 0, ruter = 0, vegger = 0, dorer = 0;
 	for (uint32_t fro = 1; fro <= 12; ++fro)
 	{
 		const std::string hvor = "land " + std::to_string(fro); Bygd g; g.NyVerden(fro, fro % 2 ? 41 : int(Bygd::STOR)); const nabo::By by = g.utland.byer[0]; const int x = by.x + g.HjorneX(), y = by.y + g.HjorneY();
@@ -70,8 +70,13 @@ static void Stedet()
 		KREV(g.utland.vet[0].sett, hvor + ": byen ble ikke funnet"); for (const auto& l : g.bynytt) funnet += l.slag == Nyhet::Funnet;
 		// byen vokser: neste morgen er det ryddet der det er bygd
 		g.utland.byer[0].hus += 6; g.utland.byer[0].lever = true; while (g.tikk % DOGN) g.Tikk(); KREV(ryddet(g) == 0, hvor + ": trær står igjen der byen har vokst"); Regnskap(g, hvor);
+		// husene stenger for den som går, men torget og dørene kan alltid nås. Den som sto der huset kom, er flyttet ut
+		const auto husene = [&](const Bygd& q, bool vis) { const byplan::Plan p = plan(q); int galt = 0; for (const byplan::Sted& s : p.steder) if (s.slag == byplan::Slag::Hus) { for (int b = 0; b < s.h; ++b) for (int a = 0; a < s.b; ++a) { const int X = s.x + a + q.HjorneX(), Y = s.y + b + q.HjorneY(); if (!q.Kjent(X, Y) || q.Paa(X, Y)) continue; vegger += vis; galt += q.Fri(X, Y) == vis; } if (vis && q.Kjent(s.dor + q.HjorneX(), s.gate + q.HjorneY())) { ++dorer; galt += !Juks::Henger(q, by.x + q.HjorneX(), s.gate + q.HjorneY(), s.dor + q.HjorneX(), s.gate + q.HjorneY()); } } return galt; };
+		KREV(husene(g, true) == 0, hvor + ": man kan gå gjennom et hus, eller ikke komme til en dør"); const byplan::Plan p = plan(g); for (const byplan::Sted& s : p.steder) if (s.slag == byplan::Slag::Hus && g.Kjent(s.x + g.HjorneX(), s.y + g.HjorneY())) { Folk& q = g.folk[0]; q.plan = {}; q.bane.clear(); q.x = q.tx = s.x + g.HjorneX(); q.y = q.ty = s.y + g.HjorneY(); q.steg = 0; g.Tikk(); KREV(g.Fri(g.folk[0].tx, g.folk[0].ty), hvor + ": en person står fast i et hus"); break; }
+		{ const std::string L = g.Lagre(); Bygd til; KREV(til.Last(L) && husene(til, true) == 0, hvor + ": husene stenger ikke etter lasting"); }
+		g.utland.byer[0].lever = false; for (int i = 0; i < DOGN; ++i) g.Tikk(); if (!g.utland.byer[0].lever) KREV(husene(g, false) == 0, hvor + ": husene stenger der ingen bor lenger");
 	}
-	KREV(funnet == 12, "hver by skal meldes én gang når den blir funnet"); KREV(ruter > 3000, "for få ruter i byene");
+	KREV(funnet == 12, "hver by skal meldes én gang når den blir funnet"); KREV(ruter > 3000, "for få ruter i byene"); KREV(vegger > 1000 && dorer > 50, "for få hus: " + std::to_string(vegger) + " og " + std::to_string(dorer));
 }
 
 // Sulter en by, kommer noen hit. De får bli når det er senger, og barna har en voksen
