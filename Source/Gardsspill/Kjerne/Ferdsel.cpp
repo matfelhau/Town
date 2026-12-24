@@ -116,17 +116,17 @@ using P2 = std::pair<int, int>;
 const ferdsel::Vei& Bygd::Flokkvei(const nabo::Flokk& f, const nabo::Bygda& vi) const
 {
 	using namespace ferdsel; const int hx = HjorneX(), hy = HjorneY();
-	if (veier.felt > felt_.size() || veier.land != startkart) { veier = {}; veier.land = startkart; }
-	for (; veier.felt < felt_.size(); ++veier.felt)
+	if (flokkveier.felt > felt_.size() || flokkveier.land != startkart) { flokkveier = {}; flokkveier.land = startkart; }
+	for (; flokkveier.felt < felt_.size(); ++flokkveier.felt)
 	{
-		const int x = felt_[veier.felt] % ramme * FELTB - hx, y = felt_[veier.felt] / ramme * FELTH - hy; const Boks b{x, y, x + FELTB - 1, y + FELTH - 1};
-		for (auto i = veier.vei.begin(); i != veier.vei.end();) if (std::any_of(i->second.lest.begin(), i->second.lest.end(), [&](const Boks& q) { return q.Rorer(b); })) i = veier.vei.erase(i); else ++i;
+		const int x = felt_[flokkveier.felt] % ramme * FELTB - hx, y = felt_[flokkveier.felt] / ramme * FELTH - hy; const Boks b{x, y, x + FELTB - 1, y + FELTH - 1};
+		for (auto i = flokkveier.vei.begin(); i != flokkveier.vei.end();) if (std::any_of(i->second.lest.begin(), i->second.lest.end(), [&](const Boks& q) { return q.Rorer(b); })) i = flokkveier.vei.erase(i); else ++i;
 	}
 	const int a = std::min(f.fra, f.til), b = std::max(f.fra, f.til);
-	auto i = veier.vei.find({a, b}); if (i == veier.vei.end())
+	auto i = flokkveier.vei.find({a, b}); if (i == flokkveier.vei.end())
 	{
 		const auto sted = [&](int by) { return by == nabo::VI ? P2{vi.x, vi.y} : P2{utland.byer[size_t(by)].x, utland.byer[size_t(by)].y}; }; const P2 fra = sted(a), til = sted(b);
-		i = veier.vei.emplace(std::pair{a, b}, ferdsel::Finn(fra.first, fra.second, til.first, til.second, [&](int x, int y) { return Vann(x + hx, y + hy); })).first;
+		i = flokkveier.vei.emplace(std::pair{a, b}, ferdsel::Finn(fra.first, fra.second, til.first, til.second, [&](int x, int y) { return Vann(x + hx, y + hy); })).first;
 	}
 	return i->second;
 }

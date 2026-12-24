@@ -452,10 +452,10 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 	return false;
 }
 
-// Gjelder det ledig sier, også for f? Da ville f ha funnet det, eller noe nærmere, ved å gå utover
+// Gjelder det fulltved sier, også for f? Da ville f ha funnet det, eller noe nærmere, ved å gå utover
 bool Bygd::FortsattLedig(const Folk& f, Jobb j, bool bare) const
 {
-	const int her = vandretFra, l = ledig[int(j)]; if (!huskLedig || l < 0 || her < 0 || sperret[her]) return false;
+	const int her = vandretFra, l = fulltved[int(j)]; if (!huskLedig || l < 0 || her < 0 || sperret[her]) return false;
 	if (j == Jobb::Fiske)
 	{
 		if (sperret[l] || oppslag[l] || !KanNaa(l)) return false;
@@ -537,7 +537,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
-				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gis); fullt |= !rom; if (!rom) ledig[int(j)] = r; }
+				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gis); fullt |= !rom; if (!rom) fulltved[int(j)] = r; }
 				return;
 			}
 			for (int i = 0; i < 4; ++i)
@@ -547,11 +547,11 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool annen = false; for (int k = 0; k < 4; ++k) { const int c = a + DX[k], e = b + DY[k]; if (c < 0 || e < 0 || c >= B || e >= H) continue; const int q = e * B + c; annen |= avst[q] < avst[r] && !sperret[q]; } if (annen) continue;
 				const Ting& t = ting.at(oppslag[b * B + a]); if (t.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || (bare && !merket.count(t.id)) || Naa(t) != r) continue;
 				finnes = true; if (Opptatt(t.id) || Unngaas(f, t.id)) { opptatt = true; continue; }
-				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom; if (!rom) ledig[int(j)] = t.id;
+				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom; if (!rom) fulltved[int(j)] = t.id;
 			}
 		};
 		// Er det ikke rom for mer, blir det ikke noe arbeid uansett. Letingen skal bare si om det var lageret det sto på, og det spør mange om hele tiden når lageret er fullt og skogen langt unna
-		if (!rom && !mer && gis > 0 && !Opptatt(ledig[int(j)]) && FortsattLedig(f, j, bare)) fullt = true;
+		if (!rom && !mer && gis > 0 && !Opptatt(fulltved[int(j)]) && FortsattLedig(f, j, bare)) fullt = true;
 		else
 		{
 			for (const int r : rort) if (avst[r] <= ferdig) se(r);
@@ -994,7 +994,7 @@ void Bygd::Tikk()
 	for (int id : Alle(Slag::Spire)) if (++ting.at(id).mengde > DOGN) borte.push_back(id);
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
-	if (tikk % DOGN == 0) { Skolekveld(); stier.Morgen(); NyMorgen(); Utland(); Skolemorgen(); }
+	if (tikk % DOGN == 0) { Skolekveld(); stier.Rydd([&](int x, int y) { return !Sporbart(x + HjorneX(), y + HjorneY()); }); stier.Morgen(Tid() == Aarstid::Vinter); NyMorgen(); Utland(); Skolemorgen(); }
 	if (tikk % DOGN == NATT) Skumring();
 	Byvegger();
 	SeHverandre(); if (tikk % DOGN == MINNETID) Minnemorgen();
@@ -1011,7 +1011,7 @@ void Bygd::Tikk()
 		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else { ++f.doegn.sulten; if (++f.sultet == 1) Meld(Hendelse::Sulten, &f); }
 		f.doegn.lavest = std::min(f.doegn.lavest, f.sult);
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
-		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
+		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; if (Sporbart(f.x, f.y)) stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
 		if (Vokser()) Se(f);
 		if (Leggetid(f) && (Natt() || f.plan.gjor != Gjor::Spis) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		const auto opptatt = [&] { return f.plan.gjor == Gjor::Arbeid || f.plan.gjor == Gjor::Skole; };
