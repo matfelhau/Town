@@ -226,11 +226,18 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
 - **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
 
-## Minner og avgjørelser (modulene, ikke koblet til ennå)
+## Minner og avgjørelser
 
 - **`Kjerne/Minner.*` (`gard::minner`) er det eneste stedet som vet hvem som så eller hørte noe.** Bygda melder med `Skjedde` og vitnene, og kaller `NyMorgen` én gang i døgnet. Åpne hendelser når alle voksne neste morgen, skjulte bare med `Fortell`.
 - **Sannheten og det folk tror, er skilt.** `Hendelse::av` er sannheten, og `Minne::tror` er det personen tror. Skjermen skal bruke `Vet`, `HvemVet` og `Hva`, aldri `Sannhet`.
 - **`Mener(b, id, hvem, dag)`** er det alle skal spørre om når de lurer på hva noen mener om en by eller en fremmed: -100 til 100, med hendelsen som veide tyngst. For folk som bor her, er svaret `person::kjente`.
+- **I bygda:** `Bygd::minnebok`, og alt som melder til den, står i `Kjerne/Husker.cpp`. Noe nytt meldes med `Bygd::Husk(slag, av, navn, mot, navn, vitner)`. Uten vitner vet alle voksne det neste morgen. `Bygd::Naerheten` finner hvor nær noen sto den det gikk ut over, også når den er død.
+- **Et drap røper ingen.** Drapet kommer i boken når bygda vet om det (`Mord` eller `Funnet`), og den skyldige husker det samme som alle andre til `Avslort`. Hemmelige vitner og den skyldige står bare i `feide::Sak`.
+- **Praten:** i `Samtale` sier hver av dem det sterkeste den andre ikke vet (`Bygd::Fortell`). Det som er eldre enn ett år, går ikke rundt lenger. Det hver morgen regner ut om folk som var nær hverandre, er ikke en prat.
+- **Skjermen:** `Bygd::Husker(f, antall)` gir ferdig tekst, slik personen tror det var. `Minnemorgen` går 40 tikk ut i døgnet (`MINNETID`), så det tyngste tikket ikke blir tyngre.
+- **To tall om andre byer:** `Mener` er det folk vet og stemmer etter. `Hevn` er følelsen, og styrer humør og mot i kamp. De skal ikke legges sammen.
+- `Hendelse::x` og `y` fylles ikke ut ennå.
+- **Lagringen:** delen `MINNER`: boken, og de som har sultet denne vinteren. Mangler den, lager `LesKrig` boken av sinnet i `hevner`.
 - Et nytt slag hendelse er én linje i `Slag` (sist) og én i tabellen i `Minner.cpp`. Et drap på en i familien blekner aldri.
 - Gamle lagringer: `FraHevn` gjør sinnet i `hevn::Hevner` om til minner. Løftene til barna og erkefienden blir i `Hevn`.
 - **`Kjerne/Avgjorelse.*` (`gard::avgjorelse`)** er måten folk sier ja eller nei på. Et nytt spørsmål er én linje i tabellen og én funksjon som gir poeng. `Mener` er én persons svar med grunn, `Avgjor` teller. Hvem som bestemmer, er `Bestemmer`, og rådet fra spilleren er `Raad`.

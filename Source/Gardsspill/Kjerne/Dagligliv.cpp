@@ -230,6 +230,7 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 	const auto endte = [&](Hendelse::Slag s) { MeldTo(s, a, b); Endte(s, a, b); };
 	if (begge(Forhold::Venn, true)) endte(Hendelse::Venner); else if (begge(Forhold::Uvenn, false)) endte(Hendelse::Uvenner);
 	else if (na > Forhold::Uvenn && nb > Forhold::Uvenn && (fa <= Forhold::Uvenn || fb <= Forhold::Uvenn)) endte(Hendelse::Forsonet); else if (krangel) endte(Hendelse::Krangel);
+	if (!krangel && tikk % DOGN) { Fortell(a, b); Fortell(b, a); } // det som regnes om morgenen, er at de har vært i nærheten av hverandre, ikke en ordentlig prat
 	return krangel;
 }
 
