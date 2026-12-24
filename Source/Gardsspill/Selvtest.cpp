@@ -304,14 +304,14 @@ void ASkog::LagTest()
 	Gi("Bo", [=] { const Ting* T = Naer(Slag::Tre, Sted(27, 18)); return FVector2D(T->x + 0.5, T->y + 0.5); }, Jobb::Hogg, TEXT("04_klikk_tre"));
 	Sett(Slag::Aaker, [=] { return Sted(17.5, 21); }, TEXT("05_dra_jorde")); Gi("Ned", [=] { return Sted(17.5, 20.5); }, Jobb::Dyrk, nullptr); GiIkon("Ada", Jobb::Gruve, TEXT("05b_jobbpanel"));
 	Vent(5.0); Naermere([](const Folk& F) { return F.navn == "Bo"; }); Ta(TEXT("06_arbeid")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return true; }); Steg.Add([this] { Fart = 1; return !Fall.IsEmpty() && Fall[0].Tid > 0.55; }); Ta(TEXT("07_treet_faller"));
-	TilDet(TEXT("Bo skaffet ved"), 20, [this] { return Bygd.laget[VED] >= 22; });
+	TilDet(TEXT("Bo skaffet ved"), 20, [this] { return Bygd.laget[VED] >= tall::START_VED + 12; });
 	Sett(Slag::Hus, [=] { return Plass(Slag::Hus); }, TEXT("08_dra_hus")); Gi("Ida", [Hus] { return *Hus; }, Jobb::Bygg, nullptr);
 	TilDet(TEXT("byggingen kom i gang"), 40, [this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Tomt && T.arbeid < 24000) return true; return false; }); Ta(TEXT("09_bygger"));
 	TilDet(TEXT("huset ble ferdig"), 30, [this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Hus) return true; return false; }); Vent(0.5); Ta(TEXT("10_huset_ferdig"));
 	TilDet(TEXT("det ble natt"), 30, [this] { return Bygd.tikk % DOGN > NATT + 170; }); Vent(1.0); Ta(TEXT("11_natt"));
 	TilDet(TEXT("ny dag"), 20, [this] { return Bygd.tikk % DOGN < 300 && Bygd.Dag() > 1; });
 	Sett(Slag::Hus, [=] { return Plass(Slag::Hus); }, nullptr); GiIkon("Ida", Jobb::Bygg, nullptr);
-	TilDet(TEXT("grønnsakene ble høstet"), 60, [this] { return Bygd.laget[KAAL] >= 16 + 18; }); TilDet(TEXT("hus nummer to"), 90, [this] { int32 N = 0; for (auto& [Id, T] : Bygd.ting) N += T.slag == Slag::Hus; return N > 1; });
+	TilDet(TEXT("grønnsakene ble høstet"), 60, [this] { return Bygd.laget[KAAL] >= tall::START_KAAL + 18; }); TilDet(TEXT("hus nummer to"), 90, [this] { int32 N = 0; for (auto& [Id, T] : Bygd.ting) N += T.slag == Slag::Hus; return N > 1; });
 	GiIkon("Ada", Jobb::Hogg, nullptr);
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, KAAL, 40); break; } return true; }); // hvor lett det er å skaffe maten, prøves i vinter_test
 	// to små hus har bare senger til de fire, så det trengs en etasje før noen flytter inn

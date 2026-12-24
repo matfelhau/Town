@@ -282,7 +282,7 @@ bool Bygd::Ut(Folk& f)
 	const Ting* t = Paa(vei[i] % B, vei[i] / B); Plan p; p.rute = vei[i - 1];
 	if (!f.barn && (t->slag == Slag::Tre || t->slag == Slag::Berg))
 	{
-		f.grunn = Grunn::Innestengt; if (Tatt(t->id, f)) return true; // noen er alt i gang med det
+		f.grunn = Grunn::Innestengt; if (Tatt(t->id, f)) { if (f.antall && f.jobb != Jobb::Ingen) { f.tilTomt = -1; LeggNed(f); Vandre(f); } if (f.jobb == Jobb::Ingen || !VelgJobb(f, f.jobb, false)) f.grunn = Grunn::Innestengt; return true; } // noen er alt i gang med det. Imens kan man gjøre jobben sin her inne
 		p.gjor = Gjor::Arbeid; p.jobb = t->slag == Slag::Tre ? Jobb::Hogg : Jobb::Gruve; p.maal = t->id; p.antall = Gir(p.jobb, p.vare); p.igjen = t->arbeid ? t->arbeid : t->slag == Slag::Tre ? tall::ARBEID_TRE : tall::ARBEID_BERG; return Sett(f, p);
 	}
 	if (p.rute != s) { p.gjor = Gjor::Gaa; return Sett(f, p); }
