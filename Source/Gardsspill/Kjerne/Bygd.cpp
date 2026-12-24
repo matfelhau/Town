@@ -1015,7 +1015,7 @@ void Bygd::Tikk()
 	SeHverandre(); if (tikk % DOGN == MINNETID) Minnemorgen();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (tikk % 20 == 0 && !utland.byer.empty()) SeByer();
-	if (Vokser()) Stedene(Voks());
+	if (Vokser()) { const bool nytt = Voks(), leter = !steder.ko.empty(); Stedene(nytt); if (!nytt && !leter) GjorKlart(); }
 	Villmarken();
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
 	if (strid.flokk) Strid();

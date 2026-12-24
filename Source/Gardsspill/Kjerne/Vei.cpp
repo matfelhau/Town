@@ -269,7 +269,7 @@ int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
 		}
 		na.clear();
 	}
-	return langs[s] <= verdi ? langsFra[s] : -1;
+	return langs[s] < UENDELIG && langs[s] <= verdi ? langsFra[s] : -1;
 }
 
 int Bygd::Til(int r) const { if (avst[r] <= ferdig) return avst[r]; const auto i = fjern.find(r); return i == fjern.end() ? avst[r] : i->second; }
