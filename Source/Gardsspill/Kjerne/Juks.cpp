@@ -155,7 +155,7 @@ bool Juks::Til(Bygd& g, Aarstid a)
 // ------------------------------------------------ bygninger og land
 bool Juks::KanSette(const Bygd& g, Slag s, int x, int y)
 {
-	if (Bygd::Vegger(s) || s == Slag::Lager || s == Slag::Aaker) return g.KanBygge(s, x, y);
+	if (Bygd::Vegger(s) || s == Slag::Lager || s == Slag::Aaker || s == Slag::Fakkel) return g.KanBygge(s, x, y);
 	return (s == Slag::Tre || s == Slag::Berg || s == Slag::Plante) && g.Fri(x, y) && !g.vad[size_t(y) * g.B + x] && (!g.Paa(x, y) || g.Paa(x, y)->slag == Slag::Spire);
 }
 

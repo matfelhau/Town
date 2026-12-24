@@ -46,6 +46,11 @@ int main(int n, char** arg)
 			const int nytt = Juks::Fodsel(k, -1); KREV(par && nytt >= 0 && k.Finn(nytt)->barn && Siste(Hendelse::Fodt), "barnet ble ikke født"); Hel(k, "fødsel");
 			const int d = k.Dag(); Juks::Fram(k, 5); KREV(k.Dag() == d + 5 && k.tikk % DOGN == 0, "hoppet feil antall dager"); Hel(k, "fem dager fram"); k.hendelser.clear(); KREV(Juks::Reis(k, k.folk[0].id) && k.hendelser[0].slag == Hendelse::Dro, "reiste uten beskjed"); Hel(k, "reise");
 		}
+		for (Slag s : {Slag::Tre, Slag::Plante, Slag::Berg, Slag::Aaker, Slag::Lager, Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Fakkel}) // hver pensel må få satt det den viser
+		{
+			Bygd k; k.NyVerden(4, 41); const Ting ild = k.ting.at(k.Alle(Slag::Baal)[0]); int id = -1; for (int y = ild.y - 30; y < ild.y + 30 && id < 0; ++y) for (int x = ild.x - 30; x < ild.x + 30 && id < 0; ++x) if (Juks::KanSette(k, s, x, y)) id = Juks::Sett(k, s, x, y);
+			KREV(id >= 0 && k.ting.at(id).slag == s, "penselen satte ikke slag " + std::to_string(int(s))); Hel(k, "penselen");
+		}
 		{
 			Bygd k; k.NyVerden(4, 41); const Ting& t = k.ting.at(k.Alle(Slag::Baal)[0]); const int x = t.x + 90, y = t.y; KREV(!k.Kjent(x, y), "alt er kjent fra før"); Juks::Avdekk(k, t.x, t.y, 100); KREV(k.Kjent(x, y), "landet ble ikke kjent"); Hel(k, "avdekket");
 		}
