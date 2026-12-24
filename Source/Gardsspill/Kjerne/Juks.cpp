@@ -97,6 +97,56 @@ void Juks::Sett(Bygd& g, int id, Behov b)
 	}
 }
 
+void Juks::Behovet(Bygd& g, int id, behov::Slag s, int prosent)
+{
+	Folk* f = g.Finn(id); if (!f || s < behov::Slag::Mat || s >= behov::Slag::Antall) return;
+	prosent = std::clamp(prosent, 0, 100); f->behovVent = 0; // ser etter et sted med en gang
+	if (s == behov::Slag::Mat) { f->sult = tall::METT / 100 * prosent; f->sultet = 0; } else f->behov.tall[int(s)] = behov::Prosent(prosent);
+}
+
+int Juks::Humor(Bygd& g, int id, int maal)
+{
+	Folk* f = g.Finn(id); if (!f) return -1;
+	person::Person& p = f->person; f->sult = tall::METT; f->sultet = f->kulde = f->frost = 0; for (int& n : f->behov.tall) n = behov::FULLT;
+	p.helse = 100; p.overset = false; p.takk = g.Dag(); p.motlosFra = 0; p.tap = 0; p.tapDod = false; p.tapNavn.clear();
+	int naa = 50; for (const person::Grunn& x : g.Grunner(*f)) naa += x.poeng;
+	if (const int ned = naa - std::clamp(maal, 0, 100); ned > 0) { p.tap = p.trekk[int(person::Akse::Flid)] < 0 ? (ned * 4 + 2) / 3 : ned; /* den bedagelige tar det med ro */ p.tapDag = g.Dag(); p.tapNavn = "an old friend"; }
+	return g.Humor(*f);
+}
+
+int Juks::Foler(Bygd& g, int id, int med, Kjensle k)
+{
+	static constexpr int TALL[] = {0, 90, 55, -55, -90, -100}; // godt inne på hvert trinn, så det ikke skifter av den første praten
+	Folk* a = g.Finn(id); int n = 0; if (!a || k < Kjensle::Fremmed || k > Kjensle::Dodsfiende) return 0;
+	for (Folk& b : g.folk) if (b.id != id && (med < 0 || b.id == med) && !g.Familie(*a, b))
+	{
+		const auto ny = [&](Folk& x, const Folk& y)
+		{
+			x.person.kjente.erase(y.id); if (k == Kjensle::Fremmed) return;
+			person::Endre(x.person, y.id, y.navn, TALL[int(k)], TALL[int(k)] < 0 ? person::Aarsak::Krangel : person::Aarsak::Arbeid, g.Dag()); if (k == Kjensle::Dodsfiende) x.person.kjente[y.id].hat = person::FARE_DAGER * 2 + person::FARE_GAMMEL;
+		};
+		ny(*a, b); ny(b, *a); if (k == Kjensle::Fremmed) (a->id < b.id ? *a : b).kjent.erase(std::max(a->id, b.id)); ++n;
+	}
+	return n;
+}
+
+void Juks::Helse(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) f->person.helse = std::clamp(prosent, 0, 100); }
+
+int Juks::Nesten(Bygd& g, int id)
+{
+	Folk* f = g.Finn(id); if (!f) return -1;
+	for (const int grense : {familie::VOKSEN_ALDER, familie::ALDER_GAMMEL, person::Skropelig(f->person)}) if (f->alder < grense && (f->barn || grense > familie::VOKSEN_ALDER)) return f->alder = grense - 1;
+	return -1;
+}
+
+int Juks::Mat(Bygd& g, int dager)
+{
+	int n = std::max(0, dager) * g.MatPerDag(); for (const Vare v : {KAAL, FISK, BAER}) Ta(g, v, 1 << 20);
+	for (const Vare v : {KAAL, FISK, BAER}) n -= Gi(g, v, n); return g.Mat();
+}
+
+int Juks::Ved(Bygd& g, int netter) { Ta(g, VED, 1 << 20); Gi(g, VED, std::max(0, netter) * g.VedPerNatt()); return g.Antall(VED); }
+
 void Juks::Kjenn(Bygd& g, int id, int grad)
 {
 	const Folk* a = g.Finn(id); if (!a || a->barn || a->partner >= 0) return;

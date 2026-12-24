@@ -10,6 +10,7 @@ struct Juks
 	enum class Behov : int { Mett, Sulten, Utsultet, Varm, Kald, Forfrossen };
 	enum class Klokke : int { Morgen, Middag, Kveld, Natt };
 	enum class Oppsett : int { Liten, Stor, HardVinter };
+	enum class Kjensle : int { Fremmed, NaerVenn, Venn, Uvenn, Fiende, Dodsfiende /* har hatet så lenge at det er farlig */ };
 	static constexpr int FLEST = 200; // så mange folk kan verktøyet lage
 
 	// Folk. Nye folk havner på nærmeste rute det er mulig å gå til fra bålet. -1 betyr at det ikke gikk
@@ -21,6 +22,15 @@ struct Juks
 	static void Eldre(Bygd& g, int id, int dager);            // barn som er gamle nok, blir voksne med en gang
 	static void Evner(Bygd& g, int id, int prosent);
 	static void Sett(Bygd& g, int id, Behov b);
+
+	// For å komme rett til en tilstand det ellers tar lang tid å spille seg fram til
+	static void Behovet(Bygd& g, int id, behov::Slag s, int prosent);
+	static int Humor(Bygd& g, int id, int maal);              // alt som plager personen selv, blir borte, og savnet etter en gammel venn drar humøret ned til maal. Gir det humøret ble, for høyere enn det livet tilsier, går ikke
+	static int Foler(Bygd& g, int id, int med, Kjensle k);    // begge veier. med er -1 for alle. Foreldre og barn er ikke med. Gir hvor mange det gjaldt
+	static void Helse(Bygd& g, int id, int prosent);
+	static int Nesten(Bygd& g, int id);                       // dagen før personen blir voksen, gammel eller skrøpelig. Gir alderen, eller -1 for den som alt er skrøpelig
+	static int Mat(Bygd& g, int dager);                       // akkurat nok på lager til så mange dager. Gir det som ligger der etterpå
+	static int Ved(Bygd& g, int netter);                      // akkurat nok til så mange vinternetter
 
 	static void Kjenn(Bygd& g, int id, int grad);             // hvor godt den kjenner alle andre voksne uten partner. 0 er fremmede, og PAR_KJENT - 1 er nesten et par
 

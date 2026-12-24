@@ -13,6 +13,7 @@ struct FUtvikler
 {
 	explicit FUtvikler(ASkog& InSkog);
 	bool Tast(const FInputKeyEventArgs& A); // sann når verktøyet tok imot tasten eller klikket
+	bool Tegnet(TCHAR C);                   // en bokstav til navnefeltet. Sann når feltet tok den
 	void Steg(double Dt);                   // hvert bilde, etter at bygda har gått
 	void Tegn();
 	bool Prove() const { return bProve; }   // bygda er en prøvebygd, som lagres for seg selv
@@ -25,10 +26,12 @@ struct FUtvikler
 	void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Varer, Tid, Bygg, Bygd, Prove, Antall };
+	enum class EFane : uint8 { Folk, Behov, Sinn, Varer, Tid, Bygg, Bygd, Prove, Lagret, Antall };
 	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
+	struct FSituasjon { FString Navn, Fil; FDateTime Naar; bool bFeil = false; }; // bFeil: bygda fra en feilrapport
+	static constexpr int32 FELT = 100000, NYERE = 100001, ELDRE = 100002, APNE = 110000, SLETT = 120000, RADER = 8; // det i fanen Saved som ikke er vanlige knapper
 	struct FTittel { FString Tekst; double Y; };
 
 	void LagValg();
@@ -40,6 +43,15 @@ private:
 	void TegnRekker();                      // rutene folk kan gå til
 	void TegnGjor();                        // hva alle holder på med, over hodene
 	FString Hvorfor(const gard::Folk& F) const;
+	std::string Situasjon() const;          // bygda, statistikken, hvem som er valgt og hvor kameraet er
+	bool Apne(const std::string& Tekst);    // går over i en prøvebygd, og setter spillet på pause
+	void FinnSituasjoner();
+	void LagreSituasjon(FString Navn);
+	bool ApneSituasjon(int32 Nr);
+	static bool Tillatt(TCHAR C);           // tegn som kan stå i navnet på en fil
+	void Angre();
+	int32 Mot() const { return Andre != S.Valgt && S.Bygd.Finn(Andre) ? Andre : -1; } // den følelsene gjelder, eller -1 for alle
+	void TegnRad(const FKnapp& K, bool bO); // navnefeltet og radene i fanen Saved
 	void TegnTall();                        // feltet med bildetid, slås av og på med F3
 	bool TilProve();                        // sann når det er trygt å endre bygda
 	void Hjem();                            // tilbake til den vanlige bygda
@@ -61,6 +73,8 @@ private:
 	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;
 	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
 	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false, bTilHendelse = false;
+	TArray<FSituasjon> Situasjoner; FString Skrevet, Angretekst; std::string Angret; bool bSkriver = false, bFeilene = false; int32 Side = 0, Slettes = -1; // Angret: bygda før siste endring
+	gard::behov::Slag Behovvalg = gard::behov::Slag::Sovn; int32 Andre = 0;
 	bool bRekker = false, bGjor = false; gard::Provespiller Spiller; int32 Spillerhver = 0; // tikk mellom hver gang den tenkte spilleren ser til bygda, 0 når den er av
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
