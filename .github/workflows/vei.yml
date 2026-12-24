@@ -1,0 +1,40 @@
+name: Morgentikket
+on:
+  push:
+    branches: [maal-gry]
+permissions:
+  contents: read
+jobs:
+  regler:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tilbake: [2, 1]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 4
+      - run: git checkout -q HEAD~${{ matrix.tilbake }}; Tester/bygg.sh
+  lang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        fro: [1, 2, 4]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 5
+      - run: |
+          cp Tester/lang_test.cpp /tmp/lang_test.cpp
+          for v in 3 2 1; do
+            git checkout -q -f HEAD@{0} 2>/dev/null; git checkout -q -f $GITHUB_SHA~$v; cp /tmp/lang_test.cpp Tester/lang_test.cpp; mkdir -p b$v
+            printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/lang_test.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o b'$v'/$(basename {} .cpp).o'; g++ b$v/*.o -o lang$v -pthread; git checkout -q -f -- Tester
+          done
+          for v in 3 2 1; do ./lang$v ny 13 spill 0 ${{ matrix.fro }} > ut$v.txt || true; grep HASH ut$v.txt > h$v.txt; mv gry.txt gry$v.txt; done
+          cmp h3.txt h2.txt && echo "RASKERE LETING: LIKT alle aar, $(wc -l < h3.txt)"
+          for v in 3 2 1; do echo "== variant $v"; grep -E '^[0-9]+;' ut$v.txt | awk -F';' '{print "AAR " $1 " folk " $2 " us/tikk " $(NF-2) " verst " $(NF-1)}'; grep DUT ut$v.txt || true; ./lang$v gry$v.txt 1 gry | grep GRYTIKK; done
