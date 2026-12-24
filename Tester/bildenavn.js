@@ -46,6 +46,22 @@ for (const [fil, tekst] of kode) {
     }
 }
 
+// Husene settes sammen av tabellene i Husbilde.cpp, på samme måte som i Hent() der.
+const husbilde = hent('Husbilde.cpp');
+const tabell = navn => { const m = husbilde.match(new RegExp('char\\* const ' + navn + '\\[\\] = \\{([^}]+)\\}')); if (!m) throw Error('Fant ikke ' + navn + ' i Husbilde.cpp'); return [...m[1].matchAll(/"(\w+)"/g)].map(q => q[1]); };
+{
+    const hus = navn => krev(navn, 'Husbilde.cpp'), gamle = ['tommer', 'puss', 'stein'];
+    for (const k of tabell('Kledninger')) { for (const d of gamle.includes(k) ? ['h_vegg_', 'h_etasje_', 'h_rom_'] : ['v_', 'v_etasje_', 'v_rom_']) hus(d + k); for (const d of ['gavl', 'vinkel', 'romgavl']) hus(`v_${d}_${k}`); }
+    for (const k of ['stein', 'tegl', 'k']) hus('v_taarn_' + k);
+    for (const k of [...tabell('Tekker'), 'k']) for (const f of [...tabell('Former'), 'romgavl', 'spir', 'sval']) hus(`t_${f}_${k}`);
+    for (const k of tabell('Tekker')) hus(`t_vinkel_${k}_f`);
+    for (const k of tabell('Dorfarger')) hus('d_bue_' + k);
+    for (const k of tabell('Pipene')) { hus('p_' + k); hus(`p_${k}_k`); }
+    for (const k of tabell('Skoddene')) hus('d_skodder_' + k);
+    for (const k of tabell('Tingene')) hus('u_' + k);
+    for (const k of ['h', 'd', 's']) for (const l of ['ild', 'stearin']) for (const n of [0, 1]) hus(`d_${l}_${k}${n}`);
+}
+
 // Voksne og barn bruker de samme stillingene. Bare Ned skvetter (_x).
 const folk = [...familie.matchAll(/\{"[^"]+",\s*"(\w+)",\s*(?:true|false),/g)].map(m => m[1]);
 if (!folk.length) throw Error('Fant ingen voksne i Familie.cpp');

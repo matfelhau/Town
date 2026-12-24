@@ -66,6 +66,11 @@ constexpr int TAARN_FOLK = 2, TAARN_VED = 14, TAARN_STEIN = 6, ARBEID_TAARN = 50
 constexpr int FAKKEL_VEDEN = 2, ARBEID_FAKKEL = 3000; // å sette den opp. Den brenner Ulv.h sin FAKKEL_VED hver natt
 constexpr int VAKT_SOVER = 1500;       // tikk en vakt sover om morgenen, etter å ha vært våken hele natten
 
+// Ledige som hjelper til av seg selv, se Paafunn.cpp. De skal hindre at bygda går tom, ikke samle vinterlageret for spilleren
+constexpr int HJELP_FART = 50;         // prosent av vanlig fart
+constexpr int HJELP_MATDAGER = 1;      // de begynner når det er mat til færre dager enn dette. Ved hogger de aldri, så kulden merkes for den som ikke tenker på den
+constexpr int HJELP_MER = 1;           // er noen alt i gang, fortsetter de til det er så mange dager til
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

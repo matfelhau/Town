@@ -7,6 +7,7 @@ const { steder } = require('./steder.js');
 const { sivet, skummet } = require('./siv.js'), { blomster } = require('./blomster.js');
 const { slitasje } = require('./slitasje.js');
 const { lager } = require('./lager.js');
+const { husformer, brukte } = require('./husformer.js'), { lagerformer } = require('./lagerformer.js');
 const { hyttetrinn } = require('./hyttetrinn.js');
 const { farlig } = require('./farlig.js');
 const { aker } = require('./aker.js');
@@ -86,6 +87,7 @@ blomster(legg); sivet(legg); skummet(legg); // siv i klynger ute i vannet og på
 natur(legg); // livet i og ved elva, ville dyr, løv, snømenn og himmelen
 slitasje(legg); // mose, hull, lapper og sprekker på slitte hus
 lager(legg); // lageret i tre nivåer
+husformer(legg, brukte); lagerformer(legg); // flere utseender på hus og lager, og røyken fra pipa
 hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
 farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
 

@@ -11,9 +11,9 @@ namespace
 constexpr double HUSB = 212.0, HUSTOPP = 42.0, HUSRADH = 44.0, HUSFELT = 3 * HUSRADH + 8.0, FANEH = 36.0, LINJEH = 24.0, KNAPPH = 20.0; // bredden, overskriften, en rad, plass til tre av dem, fanene, linjen under og knappene
 constexpr double HUSH = HUSTOPP + HUSFELT + 6.0 + FANEH + LINJEH + KNAPPH + 8.0;
 constexpr int32 EN_DAG = 450000; // arbeidet en vanlig person gjør på en hel dag, se Husbygg.h
-constexpr uint32 Takene[] = {0xc8452f, 0x4f7fb8, 0x4f9a55, 0xe0b040, 0x8f62b8, 0xe08aa8}, Dorene[] = {0x3f8f7a, 0xb8402f, 0xe0b040, 0x8f62b8};
-const TCHAR* const Taknavn[] = {TEXT("Red roof"), TEXT("Blue roof"), TEXT("Green roof"), TEXT("Yellow roof"), TEXT("Purple roof"), TEXT("Pink roof")};
-const TCHAR* const Dornavn[] = {TEXT("Green door"), TEXT("Red door"), TEXT("Yellow door"), TEXT("Purple door")};
+constexpr uint32 Takene[] = {0xc8452f, 0x4f7fb8, 0x4f9a55, 0xe0b040, 0x8f62b8, 0xe08aa8, 0x96603a}, Dorene[] = {0x3f8f7a, 0xb8402f, 0xe0b040, 0x8f62b8, 0x4a78b8, 0xe8e8e0, 0x7a4c34};
+const TCHAR* const Taknavn[] = {TEXT("Red roof"), TEXT("Blue roof"), TEXT("Green roof"), TEXT("Yellow roof"), TEXT("Purple roof"), TEXT("Pink roof"), TEXT("Brown roof")};
+const TCHAR* const Dornavn[] = {TEXT("Green door"), TEXT("Red door"), TEXT("Yellow door"), TEXT("Purple door"), TEXT("Blue door"), TEXT("White door"), TEXT("Brown door")};
 const TCHAR* const Pyntnavn[] = {TEXT("Flowers"), TEXT("Pennants"), TEXT("Lantern"), TEXT("Mirror the house")};
 static_assert(UE_ARRAY_COUNT(Takene) == static_cast<int32>(husbygg::Tak::Antall) && UE_ARRAY_COUNT(Dorene) == static_cast<int32>(husbygg::Dor::Antall), "en farge mangler");
 bool Rommet(Del D) { return D == Del::RomHoyre || D == Del::RomVenstre; }
@@ -35,20 +35,33 @@ FVector2D ASkog::Husfot(const Ting& T) const { const husbygg::Hus& H = Bygd.Huse
 bool ASkog::Ihus(const Ting& T, FVector2D Sted) const
 {
 	const husbygg::Hus& H = Bygd.Huset(T.id); const FVector2D D = Sted - Husfot(T); if (D.Y > 4.0) return false;
-	return (FMath::Abs(D.X) < 73.0 && D.Y > -(H.etasje ? 184.0 : 138.0) * HS) || ((D.X > 0.0 ? H.hoyre || H.bygger == Del::RomHoyre : H.venstre || H.bygger == Del::RomVenstre) && FMath::Abs(D.X) < 144.0 && D.Y > -96.0 * HS);
+	return (FMath::Abs(D.X) < 73.0 && D.Y > -FHusbilde::Hoyde(Husvalg::Valget(H), T.id) * HS) || ((D.X > 0.0 ? H.hoyre || H.bygger == Del::RomHoyre : H.venstre || H.bygger == Del::RomVenstre) && FMath::Abs(D.X) < 144.0 && D.Y > -96.0 * HS);
 }
 int32 ASkog::BoligUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0, Fremst = -1; for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); T.y + T.h > Fremst && Ihus(T, V)) { Fremst = T.y + T.h; Best = Id; } return Best;
 }
+// Hva som skjer inne i husene: om det brenner i ovnen, og om noen nettopp har kommet inn og har et lys tent. Begge deler kommer og går gradvis
+void ASkog::Folgehus(double Dt)
+{
+	TMap<int32, int32> Inne; for (const Folk& F : Bygd.folk) if (F.plan.gjor == Gjor::Sov && F.bane.empty() && !F.steg) ++Inne.FindOrAdd(F.plan.maal);
+	for (auto It = Husliv.CreateIterator(); It; ++It) if (!Bygd.ting.count(It.Key())) It.RemoveCurrent();
+	for (const int Id : Bygd.Alle(Slag::Hus))
+	{
+		const int32* Q = Inne.Find(Id); const int32 N = Q ? *Q : 0; const bool bIld = Bygd.ting.at(Id).varme > 0, bNy = !Husliv.Contains(Id); FHusliv& L = Husliv.FindOrAdd(Id);
+		if (N > L.Inne || Bygd.tikk < L.Kom) L.Kom = Bygd.tikk; L.Inne = N; const bool bVaken = N > 0 && Bygd.tikk - L.Kom < 90 + static_cast<int32>(240.0 * Slump(Id, 266)); // et par timer på klokka, og så slukkes lyset
+		if (bNy) { L.Ild = bIld; L.Vaken = bVaken; } else { L.Ild = FMath::Clamp(L.Ild + (bIld ? Dt * 0.5 : -Dt * 0.2), 0.0, 1.0); L.Vaken = FMath::Clamp(L.Vaken + (bVaken ? Dt * 2.0 : -Dt * 3.0), 0.0, 1.0); }
+	}
+}
 void ASkog::Tegnhus(const Ting& T, const FLinearColor& Lyset)
 {
 	if (const FIntVector Teller(Bygd.Dag(), static_cast<int32>(Bygd.folk.size()), static_cast<int32>(Bygd.Alle(Slag::Hus).size())); Teller != Beboddnaa)
 	{
-		// de som ikke har familie, tar en ledig seng hvor som helst. Finnes det noen av dem, lyser det i alle husene
+		// de som ikke har familie, tar en ledig seng hvor som helst. Finnes det noen av dem, brenner lykta ved alle husene
 		Beboddnaa = Teller; Bebodd.Reset(); bool bLose = false; for (const Folk& F : Bygd.folk) { const int32 Hj = Bygd.Hjem(F); if (Hj < 0) bLose = true; else Bebodd.Add(Hj); } if (bLose) for (const int Id : Bygd.Alle(Slag::Hus)) Bebodd.Add(Id);
 	}
-	const husbygg::Hus& H = Bygd.Huset(T.id); FHusbilde::FNaa N; N.Fot = Husfot(T) + FVector2D(0, 2); N.Id = T.id; N.Lys = Lyset; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bVarmt = Bebodd.Contains(T.id) && !Slukket(T); N.bGrovt = Zoom < 0.8;
+	const husbygg::Hus& H = Bygd.Huset(T.id); FHusbilde::FNaa N; N.Fot = Husfot(T) + FVector2D(0, 2); N.Id = T.id; N.Lys = Lyset; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bBebodd = Bebodd.Contains(T.id); N.bGrovt = Zoom < 0.8;
+	if (const FHusliv* L = Husliv.Find(T.id)) { N.Ild = L->Ild; N.Vaken = L->Vaken; }
 	if (Slaget) for (const herjing::Hus& A : Slaget->hus) if (A.id == T.id) { if (A.nede) { FStil K; K.Tone = Lyset; P->Figur(TEXT("branntomt"), Sno > 0.5, Husfot(T), K); return; } N.Brann = FKrigsbilde::Brann(A); N.bBrutt = A.brutt; }
 	N.bValgt = (Apent == EPanel::Hus && Husid == T.id) || (Peketing == T.id && Peketing); Husvalg::Arbeidet(H, N); Husene.Tegn(*P, Husvalg::Valget(H), N);
 }
@@ -85,7 +98,7 @@ TArray<ASkog::FHusknapp> ASkog::Husknapper(const FHusdata& D) const
 {
 	TArray<FHusknapp> Ut; const FVector2D H = Husboks().Sted + FVector2D(8.0, HUSTOPP); const double Br = HUSB - 16.0;
 	const TArray<FHusrad> Rd = Husrader(D); for (int32 I = 0; I < Rd.Num(); ++I) if (Rd[I].bKan) Ut.Add({HUSRAD + I, {H + FVector2D(0, I * (HUSRADH + 4.0)), FVector2D(Br, HUSRADH)}});
-	if (Husfane == HUSTAK) { for (int32 I = 0; I < 6; ++I) Ut.Add({HUSTAKET + I, {H + FVector2D(I * 33.0, 16.0), FVector2D(30.0, 30.0)}}); for (int32 I = 0; I < 4; ++I) Ut.Add({HUSDOREN + I, {H + FVector2D(I * 33.0, 74.0), FVector2D(30.0, 30.0)}}); }
+	if (Husfane == HUSTAK) { for (int32 I = 0; I < FHusbilde::TAK; ++I) Ut.Add({HUSTAKET + I, {H + FVector2D(I * 28.0, 16.0), FVector2D(26.0, 30.0)}}); for (int32 I = 0; I < FHusbilde::DORER; ++I) Ut.Add({HUSDOREN + I, {H + FVector2D(I * 28.0, 74.0), FVector2D(26.0, 30.0)}}); }
 	if (Husfane == HUSPYNT) for (int32 I = 0; I < 4; ++I) Ut.Add({HUSPYNTEN + I, {H + FVector2D(0, I * 26.0), FVector2D(Br, 22.0)}});
 	for (int32 I = 0; I < 3; ++I) Ut.Add({HUSFANEN + HUSVEGGER + I, {H + FVector2D(I * (Br + 4.0) / 3.0, HUSFELT + 6.0), FVector2D((Br - 8.0) / 3.0, FANEH)}});
 	const double Y = HUSFELT + 6.0 + FANEH + LINJEH; Ut.Add({HUSLUKK, Kryss(Husboks())}); if (D.Hus.bygger != Del::Ingen || Husvalgt(D) != Del::Ingen) Ut.Add({HUSBYGG, {H + FVector2D(0, Y), FVector2D(Br, KNAPPH)}});
