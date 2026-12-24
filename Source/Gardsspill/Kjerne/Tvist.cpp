@@ -8,9 +8,9 @@
 namespace gard::tvist
 {
 using person::Aarsak; using person::Akse; using person::Forhold;
-constexpr int NOK = 15, RIKELIG = 30;        // dager med mat. Under NOK krangler ingen om eiendom, og fra RIKELIG er det så vanlig som det blir
-constexpr int ARVESTRID = 60, LURT = 8;      // prosent for at arvinger ryker sammen, og for at den ene i et bytte føler seg lurt, når det er rikelig
-constexpr int ORDNER = 14, OMGANG = 6, BLUSSER = 35; // prosent om dagen når de er sammen: at de ordner opp, mer for den som er selskapelig, og at det blusser opp igjen
+constexpr int NOK = 10, RIKELIG = 20;        // dager med mat. Under NOK krangler ingen om eiendom, og fra RIKELIG er det så vanlig som det blir
+constexpr int ARVESTRID = 60, LURT = 16;      // prosent for at arvinger ryker sammen, og for at den ene i et bytte føler seg lurt, når det er rikelig
+constexpr int ORDNER = 20, OMGANG = 6, BLUSSER = 25; // prosent om dagen når de er sammen: at de ordner opp, mer for den som er selskapelig, og at det blusser opp igjen
 constexpr int GLEMMER = 12, LENGST = 2 * person::AAR; // prosent om dagen når de ikke ser hverandre, og så mange dager går det før det uansett er glemt
 constexpr int AAPNE = 3;                     // flere enn dette på en gang blir støy
 
