@@ -377,6 +377,22 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
 - **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
+### Mur og port på skjermen
+
+- `Murbilde.*` tegner stokkmuren og porten. Den kjenner ingen regler: `Maske(x, y, paa)` regner ut hvilke naboruter som er mur eller port, og `Mur`, `Bygges` og `Port` tegner én rute. Sorter etter `Midt(x, y).Y`.
+- Regn ikke en mur som er revet ned (liv 0), som nabo for dem som står. Da får enden en stolpe. Porten regnes alltid med.
+- `Hel` er livet delt på livet fra ny. Under 0,7 er det hakk i muren, under 0,35 også sot, og på 0 ligger den nede.
+- Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
+- Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. Ingenting er koblet til `Bygd` ennå.
+
+### Tegnene fra byens ånd på skjermen
+
+- `Aandbilde.*` tegner fuglen, drømmen og varselet i bålet. Den som kaller, gir stedet, `Alder` i sekunder og hvor lenge det varer. Alt regnes ut av `Alder`, så ingenting lagres.
+- `Fugl`: hvit eller svart. Den flyr inn på 2,4 sekunder, sitter, og drar de siste 2. `Sitter` sier når folk kan se på den.
+- `Drom`: byen som brenner, et tomt lager, en gammel venn eller et langt bord. `Figur` og `Annen` er de samme navnene som `FVis::Figur`. Tegnes etter alt som står, så den ligger over husene.
+- `Varsel`: ulv, sverd eller tre. Tegnes rett etter `baal` i stedet for de vanlige flammene, og `Lyser` gir styrken til `ASkog::Lys`.
+- Reglene bestemmer hva tegnene betyr. Tegningen sier det aldri selv.
+
 ### Husene og lagrene på skjermen
 - **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
 - **Ny variant:** tegn delen i `Verktoy/husformer.js`, og legg navnet i tabellen øverst i `Husbilde.cpp`. `Tester/bildenavn.js` sjekker alle kombinasjonene. Snøen er egne bilder (`_sno`) som legges oppå, og er lik for alle slags tak.
