@@ -141,9 +141,10 @@ static void Borte()
 		Bygd g = Grend(3, 3); const int mor = g.folk[0].id, far = g.folk[1].id, ny = g.folk[2].id; Gift(g, mor, far); const auto voksen = [&](int id) { Folk& f = *g.Finn(id); f.barn = false; f.alder = 40; f.figur = "ida"; };
 		const int barn = Juks::NyttBarn(g, mor, 14, 12); voksen(barn); Gift(g, barn, ny); const int barnebarn = Juks::NyttBarn(g, barn, 14, 12); voksen(barnebarn); KREV(barn >= 0 && barnebarn >= 0 && g.Finn(barnebarn)->mor == barn && g.Finn(barn)->far == far, "borte: familien ble ikke som den skulle");
 		if (dod) { Folk& f = *g.Finn(barn); f.sult = 0; f.doegn.sulten = DOGN; f.doegn.maaltider = 0; f.liv.sult = livslop::KRITISK; g.tikk = DOGN - 1; g.Tikk(); KREV(!g.Finn(barn), "borte: forelderen skal dø"); } else KREV(Juks::Reis(g, barn), "borte: forelderen skal dra");
+		size_t foedt = dod ? 0 : 1; for (const Folk& f : g.folk) foedt += f.id != barnebarn && f.mor >= 0; // den samme morgenen som noen dør, kan det også bli født et barn her
 		for (const Folk& f : std::vector<Folk>(g.folk)) if (f.id != mor && f.id != barnebarn && g.Finn(f.id)) Juks::Reis(g, f.id);
 		KREV(g.folk.size() == 2 && g.Finn(mor) && g.Finn(barnebarn), "borte: bare besteforelder og barnebarn skal være igjen");
-		KREV(dod ? g.graver.size() == 1 && g.dratt.empty() : g.graver.empty() && g.dratt.size() == 1, "borte: bare den som er født her, skal huskes");
+		KREV(g.graver.size() == size_t(dod) && g.dratt.size() == foedt, "borte: bare den som er født her, skal huskes");
 		const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s && k.dratt == g.dratt, "borte: slekten skal være med i lagringen");
 		KREV(Juks::FinnPartner(k, mor) < 0 && Juks::FinnPartner(k, barnebarn) < 0, "borte: besteforelder og barnebarn ble et par");
 		const int fremmed = k.NyFolk("Bo", 15, 12); KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
