@@ -61,8 +61,30 @@ static void RivalerIFaget()
 	Last(b);
 }
 
+static void Grenser()
+{
+	Bok b;
+	Krev(!Lag(b, {0, Fag::Smi, SMED.ferdighet}, 1, 0) && !Lag(b, SMED, 0, 0), "mangler person eller dag");
+	for (Fag fag : {Fag::Ingen, Fag::Antall})
+		Krev(!Lag(b, {1, fag, SMED.ferdighet}, 1, 0), "utenfor faglista");
+	const int nr = Lag(b, {1, Fag::Smi, gard::person::TAK}, 1, 0);
+	Krev(nr && Overta(b, nr, 1, 2, 1), "gave samme dag");
+	Last(b);
+	const Utoever ny{3, Fag::Smi, 0};
+	Krev(Maal(b, SMED, ny, 0, 0) == Dyst{}, "dyst før første dag");
+	Krev(Maal(b, SMED, ny, 1, RIVAL_PROSENT) == Dyst{}, "akkurat utenfor rivalsjansen");
+	Krev(Maal(b, SMED, ny, 1, BITTER_PROSENT * 100) == Dyst{OEVING, OEVING, false}, "nedre grense for vennlig dyst");
+	const auto foer = b;
+	for (const auto& feil : {std::string("1 0 1 0 1 1 1 0"), std::string("1 0 1 1 2 1 0 0"), std::string("1 1 1 0 0 1 1 0 1 0"),
+		"1 1 1 1 " + std::to_string(std::size(NAVN)) + " 1 1 1 1 0"})
+	{
+		std::istringstream i(feil); Krev(!Les(i, b) && b == foer, "ugyldig grenseverdi i boka");
+	}
+}
+
 int main()
 {
+	Grenser();
 	Sjelden(); Arv(); RivalerIFaget();
 	Bok b; Lag(b, SMED, 1, 0); const Bok foer = b;
 	for (const char* feil : {"2 0 0", "1 -1 0", "1 1 1 1 0 1 0 0", "1 1 1 1 0 1 1 1 2 0", "1 1 1 1 0 1 2 1 1 2 0 0",
