@@ -28,6 +28,7 @@ enum class ELyd : uint8
 	TegnFugl, TegnDrom, TegnIld, Tolket,
 	Allianse, Brutt, Sendebud, PortOpp, PortIgjen, Murbrudd, Morter, Frisk,
 	Skaal, Krus, Benk, SkrittStein, SkrittPlanke, Brostein,
+	Gnag, Hjelpere,
 	Antall
 };
 
