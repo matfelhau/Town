@@ -583,6 +583,14 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Lagringen:** delen `VEIER`, bare når det finnes veier. Prøven er `Tester/veinett_test.cpp`, og `Juks::Veiene` gjør alt som er bestilt, ferdig.
 - **Mangler:** skjermen, og en beskjed når folk ønsker seg en vei. `Hendelse` får den når det finnes en knapp å svare med.
 
+## Stier som slites og gror igjen
+- **Reglene:** `Kjerne/Sti.*` husker omtrent hvor mange som går på hver rute om dagen (`Slitt`, i `SKRITT`). Hver morgen går tallet en femdel mot det som ble gått dagen før, så bare de faste rutene blir stier, uansett hvor gammel bygda er. Fire skritt om dagen gir tråkk, ti gir sti og 24 gir bar jord (`grenser`).
+- **Gror igjen:** en helt slitt sti som ingen bruker, er borte etter omtrent et år. Om vinteren gror ingenting.
+- **Bygg:** `Sporbart(x, y)` sier hvor folk setter spor: ikke på åker. Når noe bygges, eller dyrkes, forsvinner stien under med en gang (`Sporvekk`).
+- **Målt:** 24 bygder med 10, 40 og 100 folk i 16 dager. Med 100 folk er rundt 230 ruter helt slitt etter ti dager og 270 etter 24. Før ble det over 600 på 16 dager, og det fortsatte å vokse.
+- **Lagringen:** delen `STIER`. Tallene inni er versjon 2, og versjon 1 leses og regnes om (`GAMMEL`).
+- **Skjermen:** `FTun` gjør slitasjen om til en jevn overgang, så gresset kommer tilbake litt for hver dag. Farten til folk er ikke endret av stier. Prøvene er `sti_test` og `stier_test`, og selvtesten heter `-Stier`.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo

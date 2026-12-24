@@ -147,6 +147,14 @@ int main(int n, char** arg)
 			k.aand.konto.poeng = innflytelse::TAK; const auto svar = k.SendTegn(aand::Tegn::Fugl, innflytelse::Sak::Allianse); KREV(svar.nei == aand::Nei::Ingen && !svar.saa.empty(), h + ": ingen så fuglen"); Hel(k, h + ", tegn");
 		}
 		{ Bygd k; Juks::Lag(k, O::Liten, 6, 0); KREV(Juks::NaermesteBy(k) < 0 && Juks::Besok(k, nabo::Aerend::Handel, 1) < 0 && Juks::FinnBy(k) < 0 && Juks::Tillit(k, 0) < 0, "fant en by i den lille dalen"); }
+		// folk settes der det pekes, også der ingen herfra kan gå, og også når ingen har sett stedet. Før havnet de ved bålet eller i skogen på veien dit
+		for (const uint32_t fro : {7u, 3131835183u}) for (const bool sett : {true, false})
+		{
+			Bygd k; k.NyVerden(fro, Bygd::STOR); const nabo::By& b = k.utland.byer[size_t(Juks::NaermesteBy(k))]; const int x = b.x + k.HjorneX(), y = b.y + k.HjorneY(); if (sett) Juks::Avdekk(k, x, y, 30);
+			for (int i = 0; i < 4; ++i) { const int id = i < 3 ? Juks::NyVoksen(k, i % 2 == 0, false, x, y) : Juks::NyttBarn(k, -1, x, y); const Folk* f = k.Finn(id); KREV(f && std::max(std::abs(f->x - x), std::abs(f->y - y)) <= 12 && k.Fri(f->x, f->y), "noen ble ikke satt der det ble pekt"); }
+			for (int i = 0; i < 41; ++i) k.Tikk(); KREV(k.utland.vet[size_t(Juks::NaermesteBy(k))].sett, "de som ble satt ut i en by, ser den ikke");
+			const int id = Juks::NyVoksen(k, true, false, 0, 0); const Ting& baal = k.ting.at(k.Alle(Slag::Baal)[0]); KREV(std::abs(k.Finn(id)->x - baal.x) < 60 && std::abs(k.Finn(id)->y - baal.y) < 60, "0, 0 er hjemme");
+		}
 		while (g.folk.size() > 1) KREV(Juks::Fjern(g, g.folk[0].id), "kunne ikke fjerne"); KREV(!Juks::Fjern(g, g.folk[0].id), "den siste ble fjernet"); Hel(g, "nesten tom");
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");
 	}

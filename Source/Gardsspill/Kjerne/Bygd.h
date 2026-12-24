@@ -358,6 +358,7 @@ public:
 	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
 	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
 	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
+	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker); } // folk setter ikke spor på åker
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
@@ -398,7 +399,7 @@ public:
 	friend struct Deler; // de navngitte delene i lagringen, se Deler.h
 public:
 	inline static bool gaaRett = true; // av bare i prøvene, som ser at letingen rett mot målet gir samme svar som letingen i alle retninger
-	inline static bool huskLedig = true; // det samme for ledig
+	inline static bool huskLedig = true; // det samme for fulltved
 private:
 	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
@@ -419,7 +420,7 @@ private:
 	mutable Flis<int> fraRot, langs, langsFra; mutable std::vector<int> langsRort, langsKoe[16], nyAapne, kanter; mutable std::unordered_map<int, int> fjern; mutable int rotVed = -1, iFjern = 0; // iFjern: hvor mange slike søk som er gjort for vandretFra. langs: avstandene i det siste slike søket. fjern: svarene som gjelder for vandretFra. kanter: ruter med noe ukjent like ved
 	bool Rot() const; bool Rotfeste() const; void FraRot(std::vector<std::pair<int, int>>& ko) const; bool Langt(int x0, int y0, int x1, int y1) const; void Fjern(const std::vector<int>& maal, bool alle) const; int Til(int r) const;
 	int Innover(std::vector<std::pair<int, int>> fra, int& verdi) const;
-	int ledig[int(Jobb::Fiske) + 1] = {-1, -1, -1, -1}; // det siste noen så som det gikk an å hogge, hakke eller fiske, men som det ikke var rom til. Treet, berget eller ruten. Lagres ikke, og endrer bare farten
+	int fulltved[int(Jobb::Fiske) + 1] = {-1, -1, -1, -1}; // det siste noen så som det gikk an å hogge, hakke eller fiske, men som det ikke var rom til. Treet, berget eller ruten. Lagres ikke, og endrer bare farten
 	bool FortsattLedig(const Folk& f, Jobb j, bool bare) const;
 	template <class M, class F> void Langs(int maks, int& stopp, M igjen, F ferdige) const;
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
@@ -469,7 +470,7 @@ private:
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
 	void Samle();                              // og berg som ligger strødd, blir til noen få i hver knaus
 	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
-	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
+	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); void Sporvekk(const Ting& t); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
 	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje

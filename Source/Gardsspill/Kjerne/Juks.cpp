@@ -7,6 +7,7 @@ namespace gard
 {
 static const Ting* Baalet(const Bygd& g) { const auto& b = g.Alle(Slag::Baal); return b.empty() ? nullptr : &g.ting.at(b[0]); }
 
+constexpr int NAER = 12; // så langt fra det spilleren pekte på noen kan bli satt
 // Nærmeste tomme rute til x, y som henger sammen med bålet, så ingen settes ut der de ikke kommer hjem fra
 int Juks::Sted(const Bygd& g, int x, int y)
 {
@@ -23,13 +24,18 @@ int Juks::Sted(const Bygd& g, int x, int y)
 		if (!g.Paa(a, c) && d < bd) { bd = d; best = ko[i]; }
 		til(a + 1, c); til(a - 1, c); til(a, c + 1); til(a, c - 1);
 	}
+	// er det langt fra det stedet noen kan gå til, som i en annen by, settes de ved siden av det det ble pekt på likevel
+	if (best < 0 || bd > NAER * NAER) for (int r = 0; r <= NAER; ++r) for (int b1 = -r; b1 <= r; ++b1) for (int a1 = -r; a1 <= r; ++a1) if (std::max(std::abs(a1), std::abs(b1)) == r && g.Fri(x + a1, y + b1) && !g.Vad(x + a1, y + b1) && !g.Paa(x + a1, y + b1) && std::none_of(g.folk.begin(), g.folk.end(), [&](const Folk& f) { return f.tx == x + a1 && f.ty == y + b1; })) return (y + b1) * g.B + x + a1;
 	return best >= 0 ? best : g.NaermesteFri(x, y, true);
 }
+
+// Det samme, og stedet blir kjent om ingen har sett det. 0, 0 er hvor som helst
+int Juks::Settes(Bygd& g, int x, int y) { if ((x || y) && x >= 0 && y >= 0 && x < g.B && y < g.H && !g.Kjent(x, y)) Avdekk(g, x, y, 2 * NAER); return Sted(g, x, y); }
 
 // ------------------------------------------------ folk
 int Juks::NyVoksen(Bygd& g, bool kvinne, bool gammel, int x, int y)
 {
-	const int r = int(g.folk.size()) < FLEST ? Sted(g, x, y) : -1; if (r < 0) return -1;
+	const int r = int(g.folk.size()) < FLEST ? Settes(g, x, y) : -1; if (r < 0) return -1;
 	if (Bygd::Deler) for (;;) { const folkelag::Menneske m = folkelag::Lag(*Bygd::Deler, g.Kast(), {g.Kast(), Biom(g.Slump(ALLE_BIOMER))}, gammel ? familie::ALDER_GAMMEL : familie::ALDER_VOKSEN, g.Opptattenavn()); if (m.kvinne == kvinne) return g.NyttMenneske(m, r % g.B, r / g.B); }
 	// først de som har sitt eget navn, og så Rosa2 når alle er her. Finnes det ingen gammel mann, får han figuren til en voksen
 	std::vector<const familie::Voksen*> v; for (int runde = 0; runde < 2 && v.empty(); ++runde) for (const auto& a : familie::Voksne()) if (a.kvinne == kvinne && (runde || a.gammel == gammel)) v.push_back(&a);
@@ -44,7 +50,7 @@ int Juks::NyttBarn(Bygd& g, int forelder, int x, int y)
 {
 	const Folk* a = g.Finn(forelder); if (int(g.folk.size()) >= FLEST || (forelder >= 0 && (!a || a->barn))) return -1;
 	const int far = a ? a->partner : -1; if (a) { x = a->tx; y = a->ty; }
-	const int r = Sted(g, x, y); if (r < 0) return -1;
+	const int r = Settes(g, x, y); if (r < 0) return -1;
 	const familie::Person p = familie::NyttBarn(g.Liste(), forelder, far, g.Kast());
 	Folk k = Folk(); k.id = g.nesteId++; k.navn = p.navn; k.figur = p.figur; k.kvinne = p.kvinne; k.barn = true; k.mor = p.mor; k.far = p.far; k.grunn = Grunn::Leker; k.x = k.tx = k.ox = r % g.B; k.y = k.ty = k.oy = r / g.B;
 	if (Bygd::Deler) g.Arv(k, g.Kast(), true);
