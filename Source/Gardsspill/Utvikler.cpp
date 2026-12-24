@@ -136,7 +136,7 @@ void FUtvikler::LagValg()
 
 	const EFane Ve = EFane::Verden;
 	const auto Avdekk = [=, this](const TCHAR* T, int32 Langt) { Legg1(Ve, TEXT("Unknown land"), T, [=, this] { if (!S.Bygd.Vokser()) { Si(TEXT("Everything here is known"), true); return; } const FIntPoint M = Midten(); Juks::Avdekk(S.Bygd, M.X, M.Y, Langt); Si(TEXT("The land around here is known")); }); }; Avdekk(TEXT("Reveal here"), 40); Avdekk(TEXT("Reveal far"), 150);
-	static const TCHAR* Biomene[] = {TEXT("Forest"), TEXT("Meadow"), TEXT("Mountains"), TEXT("Bog"), TEXT("Leafy wood"), TEXT("Coast"), TEXT("Tundra"), TEXT("Flower grove"), TEXT("Canyon"), TEXT("Ashlands"), TEXT("Giant forest"), TEXT("Desert")}; static_assert(UE_ARRAY_COUNT(Biomene) == ALLE_BIOMER);
+	static const TCHAR* Biomene[] = {TEXT("Forest"), TEXT("Meadow"), TEXT("Mountains"), TEXT("Bog"), TEXT("Leafy wood"), TEXT("Coast"), TEXT("Tundra"), TEXT("Flower grove"), TEXT("Canyon"), TEXT("Ashlands"), TEXT("Giant forest"), TEXT("Desert"), TEXT("Rainforest"), TEXT("Hot springs"), TEXT("Salt flats")}; static_assert(UE_ARRAY_COUNT(Biomene) == ALLE_BIOMER);
 	for (int32 I = 0; I < static_cast<int32>(steder::Slag::Drivgods); ++I) Legg1(Ve, TEXT("Find the nearest rare place"), Ord(steder::Navn(static_cast<steder::Slag>(I))), [this, I]
 	{
 		const FIntPoint M = S.Rute(S.Kamera); const int32 R = Juks::Finn(S.Bygd, static_cast<steder::Slag>(I), M.X, M.Y); if (R < 0) { Si(TEXT("There are no more of them"), true); return; }

@@ -6,23 +6,27 @@ namespace gard
 {
 using person::Fag;
 std::shared_ptr<const katalog::Katalog> Bygd::Deler;
+constexpr int REIST_SAMMEN = familie::PAR_KJENT * 7 / 10; // de første har reist hit sammen, så de har alt et forhold til hverandre
 constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
 
 folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.navn); return l; }
 
-static void FraFerdighet(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[int(Bygd::Faget(Jobb(j)))] / 100); }
 static void TilFerdighet(Folk& f) { std::vector<int> e(size_t(person::FAG), 100); for (int j = 1; j < int(Jobb::Antall); ++j) e[size_t(Bygd::Faget(Jobb(j)))] = f.evne[j]; person::SettEvner(f.person, e); }
+static_assert(int(Jobb::Sank) == int(Fag::Sank) && int(Jobb::Skog) == int(Fag::Skogvokt) && int(Jobb::Utforsk) == int(Fag::Utforsk) && int(Jobb::Baer) == int(Fag::Baer), "jobbene skal ha samme tall som fagene");
+void Bygd::Vis(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = 100 + f.person.ferdighet[int(Faget(Jobb(j)))] / 100; f.plass = f.barn ? f.plass : person::Baerer(f.person, f.plass); }
+void Bygd::Husker(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j))), n = person::FraEvne(f.evne[j]); fag && n > f.person.ferdighet[fag]) { f.person.ferdighet[fag] = n; f.person.topp[fag] = std::max(f.person.topp[fag], n); } }
 
 int Bygd::NyttMenneske(const folkelag::Menneske& m, int x, int y)
 {
 	Folk f; f.id = nesteId++; f.navn = m.navn; f.x = f.tx = f.ox = x; f.y = f.ty = f.oy = y; f.kvinne = m.kvinne; f.gammel = m.Gammel(); f.alder = m.alder;
 	f.figur = familie::VoksenFigur(Liste(), f.kvinne, Kast()); // brukes av skjermen til den setter sammen figurene selv
-	f.utseende = m.utseende; f.person = m.person; f.hjem = int(m.hjem.biom); f.yrke = m.yrke; FraFerdighet(f); f.behov = behov::Start(uint32_t(f.id)); person::Husk(f.person, person::Minne::Kom, Dag()); folk.push_back(f); return f.id;
+	f.utseende = m.utseende; f.person = m.person; f.hjem = int(m.hjem.biom); f.yrke = m.yrke; Vis(f); f.behov = behov::Start(uint32_t(f.id)); person::Husk(f.person, person::Minne::Kom, Dag()); folk.push_back(f); return f.id;
 }
 
 void Bygd::Startfolk(int cx, int cy)
 {
 	static constexpr int STED[4][2] = {{-2, 2}, {2, 0}, {1, 2}, {-1, -2}};
+	struct Reist { std::vector<Folk>& f; ~Reist() { for (size_t i = 0; i < f.size(); ++i) for (size_t k = 0; k < i; ++k) person::FraKjent(f[k].person, f[k].id, f[k].navn, f[i].person, f[i].id, f[i].navn, REIST_SAMMEN); } } reist{folk};
 	if (!Deler) { static const char* NAVN[4] = {"Ida", "Bo", "Ned", "Ada"}; for (int i = 0; i < 4; ++i) NyFolk(NAVN[i], cx + STED[i][0], cy + STED[i][1]); return; }
 	const auto l = folkelag::Startfolk(*Deler, Kast(), 4); int sterk = 0; for (int i = 1; i < 4; ++i) { const auto kropp = [&](int n) { return l[size_t(n)].person.trekk[int(person::Akse::Kropp)]; }; if (kropp(i) > kropp(sterk)) sterk = i; }
 	for (int i = 0; i < 4; ++i)

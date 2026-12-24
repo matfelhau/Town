@@ -1,6 +1,7 @@
 // Gruven og smien i en hel bygd: frakten, regnskapet, verktøyet og lagringen. Fjellet, verktøyet og smeden for seg prøves i smie_test.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include "../Source/Gardsspill/Kjerne/Deler.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <cstdio>
 #include <fstream>
 #include <functional>
@@ -86,7 +87,7 @@ static void Smien()
 		if (g.verksted.ting.size() == 2) { Krev(g.GiRedskap(2, b) && g.verksted.ting[1].eier == b && !g.GiRedskap(77, b) && !g.GiRedskap(1, 9999) && g.GiRedskap(1, -1) && g.verksted.ting[0].eier < 0, "gi: svar"); Krev(smie::Styrke(g.verksted, b) > 100, "gi: styrke"); }
 	}
 	{ // to smeder, avbrudd på ambolten, og ingen regner med det samme jernet
-		Bygd g = Land(); const int s = Smia(g); int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk(i ? "Ned" : "Bo", 14 + i, 12); g.GiOppgave(id[i], SX, SY); g.Finn(id[i])->evne[int(Jobb::Smi)] = 200; } Krev(!g.GiOppgave(g.NyFolk("Jo", 9, 9), SX, SY), "smien: plass til to");
+		Bygd g = Land(); const int s = Smia(g); int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk(i ? "Ned" : "Bo", 14 + i, 12); g.GiOppgave(id[i], SX, SY); Juks::Evner(g, id[i], 200); } Krev(!g.GiOppgave(g.NyFolk("Jo", 9, 9), SX, SY), "smien: plass til to");
 		g.GiVarer(s, JERN, 4); g.GiVarer(s, VED, 8); using B = smie::Bestilling; g.Bestill({B::Smi, smie::Slag::Oks, -1, -1}); g.Bestill({B::Smi, smie::Slag::Hakke, -1, -1}); const auto smir = [&] { int n = 0; for (int i : id) n += g.Finn(i)->plan.jobb == Jobb::Smi && g.Finn(i)->plan.gjor == Gjor::Arbeid; return n; };
 		Kjor(g, 100, "to smeder"); Krev(smir() == 1, "to smeder: jernet rekker bare til den ene"); g.GiVarer(s, JERN, 6); Kjor(g, 100, "to smeder"); Krev(smir() == 2, "to smeder: begge arbeider");
 		const int hvem = g.Finn(id[0])->plan.begynt ? 0 : 1; const int rest = g.Finn(id[hvem])->plan.igjen, alt = g.Finn(id[hvem])->plan.antall; g.GiOppgave(id[hvem], SX, SY); Krev(g.ting.at(s).arbeid == rest && g.ting.at(s).mengde == alt, "ambolten: resten skal huskes"); g.Tikk(); g.Tikk(); Krev(g.Finn(id[hvem])->plan.igjen < rest && !g.ting.at(s).arbeid, "ambolten: tas opp igjen"); Kjor(g, DOGN, "to smeder", [&] { return g.verksted.ko.empty(); }); Krev(g.verksted.ting.size() == 2 && g.brukt[JERN] == 8, "to smeder: to verktøy");
@@ -138,7 +139,7 @@ static void Lagringen()
 	const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = d.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { std::string q = d; q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!les(g, q), "lagring: en gruve som er et lager, skal avvises"); } Krev(!les(g, "-1" + d.substr(d.find(' '))), "lagring: negativt regnskap skal avvises");
 	// en bygd fra før gruven kom, har ingen av de nye varene, og alle kan lære å smi
 	std::ifstream fil("Tester/lagringer/GARD16.txt", std::ios::binary); const std::string gammel((std::istreambuf_iterator<char>(fil)), {}); Bygd n; Krev(n.Last(gammel) && !n.laget[JERN] && !n.laget[KULL] && !n.laget[KRYSTALL] && n.gruver.empty() && n.verksted == smie::Smie{}, "lagring: GARD16 skal ikke ha noe håndverk"); for (const Folk& q : n.folk) Krev(q.evne[int(Jobb::Smi)] >= 100, "lagring: evnen til å smi mangler");
-	const auto resten = [](const std::string& q) { const size_t liv = q.find("LIV "); return q.substr(q.find(' '), q.find("BYER ") - q.find(' ')) + q.substr(liv, std::min(q.find("DEL "), q.find("SUM ")) - liv); }; Krev(resten(gammel) == resten(n.Lagre()), "lagring: resten av filen skal være som før"); // merket er nyere, og tellerne i BYER er flere, for det er flere varer
+	const auto resten = [](const std::string& q) { const size_t liv = q.find("LIV "); return q.substr(q.find(' '), q.find("BYER ") - q.find(' ')) + q.substr(liv, std::min(q.find("DEL "), q.find("SUM ")) - liv); }; { std::istringstream i(resten(gammel)), j(resten(n.Lagre())); std::string x, y; int ulike = 0; while (i >> x) { ulike += !(j >> y) || x != y; } Krev(!(j >> y) && ulike <= int(n.folk.size()), "lagring: resten av filen skal være som før"); } // hvor mye hver kan bære, regnes ut på nytt når vanene mangler. // merket er nyere, og tellerne i BYER er flere, for det er flere varer
 }
 
 int main()

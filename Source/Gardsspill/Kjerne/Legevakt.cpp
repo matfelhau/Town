@@ -11,10 +11,11 @@ void Bygd::Saare(Folk& f, int skade)
 	if (var < lege::Trinn::Livsfarlig && lege::Trinnet(f.saar) == lege::Trinn::Livsfarlig) Si(Hendelse::Varsel, f.navn + " is badly wounded and needs care", &f);
 }
 bool Bygd::Holdersengen(const Folk& f) const { return lege::Ligger(f.saar, f.person.trekk[int(person::Akse::Flid)]); }
+bool Bygd::Sengeliggende(const Folk& f) const { return Holdersengen(f) || !sykdom::Arbeider(f.syk, sykvalg); }
 int Bygd::Pleiebehov(const Folk& f) const { return f.saar.betent ? std::max(f.saar.dybde, lege::LIVSFARLIG) : f.saar.dybde; }
 static lege::Pasient Pasienten(const Bygd& g, const Folk& f) { return {f.id, g.Pleiebehov(f), f.barn, person::Fase(f.person, f.alder) == person::Livsfase::Skropelig}; }
 
-std::vector<int> Bygd::Leger(int hytte) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == hytte && f.jobb == Jobb::Lege && !Holdersengen(f)) ut.push_back(f.id); return ut; }
+std::vector<int> Bygd::Leger(int hytte) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == hytte && f.jobb == Jobb::Lege && !Sengeliggende(f)) ut.push_back(f.id); return ut; }
 std::vector<int> Bygd::Pasienter(int hytte) const
 {
 	std::vector<lege::Pasient> l; for (const Folk& f : folk) if (f.plan.gjor == Gjor::Sov && f.plan.maal == hytte) l.push_back(Pasienten(*this, f));

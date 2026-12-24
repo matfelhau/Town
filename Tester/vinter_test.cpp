@@ -19,7 +19,7 @@ static int Antall(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g
 // Følger en bygd tikk for tikk og ser etter det som alltid skal gjelde, uansett hva spilleren gjør
 struct Vitne
 {
-	std::map<int, int> sulten, kald; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap, men ikke ulver */, brent = 0, mest = 0;
+	std::map<int, int> sulten, kald, feber /* tikket det ble sagt at personen kan dø av feber */; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap, men ikke ulver */, brent = 0, mest = 0;
 	void Tikk(Bygd& g, const std::string& hvor)
 	{
 		int voksne = 0;
@@ -32,6 +32,7 @@ struct Vitne
 			fodt += h.slag == Hendelse::Fodt; meldt += h.slag == Hendelse::Dod;
 			if (h.slag == Hendelse::Varsel) { const Folk* f = g.Finn(h.folk); KREV(!h.tekst.empty(), hvor + ": varsel uten tekst"); if (f && !std::max(f->liv.sult, f->liv.kulde)) varslet[h.folk].clear(); else varslet[h.folk].push_back(g.tikk); }
 			if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!g.graver.empty() && g.graver.back().hvem.id == h.folk && !g.graver.back().hvem.barn && voksne >= tall::MINST_FOLK, hvor + ": ulvene drepte feil"); }
+			if (h.slag == Hendelse::Nytt && h.tekst.find(" is dying of fever") != std::string::npos) feber[h.folk] = g.tikk;
 			if (h.slag == Hendelse::Dro) { ++fulgte; KREV(false, hvor + ": noen dro"); }
 		}
 		g.hendelser.clear(); const int nye = int(g.graver.size()) - graver, borte = nye; KREV(meldt == nye, hvor + ": en grav uten beskjed, eller omvendt");
@@ -40,6 +41,7 @@ struct Vitne
 			const auto& d = g.graver[i]; const int id = d.hvem.id; KREV(!g.Finn(id) && !d.historie.empty(), hvor + ": den døde er her ennå, eller graven er tom");
 			if (d.av == person::Dodsfall::Drap || d.av == person::Dodsfall::Angrep) continue; // kan bli funnet lenge etter
 			KREV(g.tikk % DOGN == 0 && d.dag == g.Dag(), hvor + ": noen døde utenom morgenen"); if (d.av == person::Dodsfall::Alder) continue;
+			if (d.av == person::Dodsfall::Sykdom) { KREV(feber.count(id) && g.tikk - feber[id] >= DOGN, hvor + ": " + d.hvem.navn + " døde av feber uten varsel morgenen før"); continue; }
 			++dode; const auto& l = varslet[id]; KREV(l.size() >= 2 && g.tikk - l.back() >= DOGN && l.back() - l[0] >= DOGN, hvor + ": " + d.hvem.navn + " døde uten to varsler hver sin morgen");
 			if (d.hvem.barn) for (const Folk& f : g.folk) KREV(f.barn || std::max(f.liv.sult, f.liv.kulde) < livslop::KRITISK, hvor + ": et barn døde før en voksen som hadde det like ille");
 		}

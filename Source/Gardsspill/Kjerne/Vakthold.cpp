@@ -9,6 +9,9 @@ static constexpr int BREDT = 44, HOYT = 34; // så langt fra bålet ulvene regne
 static_assert(HOYT > ulv::KOMMER_FRA && tall::VAKT_SOVER < NATT, "ulvene kommer fra et sted i utsnittet, og en vakt er våken før natten");
 
 bool Bygd::Sovetid(const Folk& f) const { return f.barn || f.jobb != Jobb::Vakt ? Natt() : tikk % DOGN < tall::VAKT_SOVER && tikk >= DOGN; }
+// Når noen legger seg, og når de er oppe igjen. En vakt sover om dagen, og de andre følger sin egen arbeidstid
+bool Bygd::Leggetid(const Folk& f) const { return f.barn || f.jobb != Jobb::Vakt ? Kveld(f) : Sovetid(f); }
+bool Bygd::Oppe(const Folk& f) const { return !Sovetid(f) && (f.barn || f.jobb == Jobb::Vakt || tikk % DOGN >= person::Arbeidstid(f.person).start); }
 
 bool Bygd::Lyser(const Ting& t) const
 {
@@ -73,7 +76,7 @@ void Bygd::Skumring()
 	{
 		int n = ulv::FAKKEL_VED; for (int l : Alle(Slag::Lager)) { int& v = ting.at(l).varer[VED]; const int tar = std::min(n, v); v -= tar; brukt[VED] += tar; n -= tar; } ting.at(id).varme = DOGN - NATT;
 	}
-	const ulv::Kveld k{Dag(), Tid() == Aarstid::Vinter, int(folk.size()), fare}; if (!ulv::Kommer(ulver, k, Kast())) return;
+	const ulv::Kveld k{Dag(), Tid() == Aarstid::Vinter, int(folk.size()), fare * tall::ULVEFARE[int(vanskelighet)] / 100}; if (!ulv::Kommer(ulver, k, Kast())) return;
 	Ulvesyn s; if (!Ulvenatt(s)) return;
 	const Ting& b = ting.at(Alle(Slag::Baal)[0]); std::vector<ulv::Hendelse> h; ulv::Start(ulver, k, s.naa, b.x, b.y, Kast(), h); Ulvene(h);
 }

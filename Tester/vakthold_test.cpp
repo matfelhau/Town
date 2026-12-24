@@ -32,6 +32,14 @@ static bool Natten(Bygd& g, Teller& t, const std::function<void()>& hver = nullp
 	for (int i = 0; i < DOGN && g.ulver.ute; ++i) { g.Tikk(); t.Les(g); if (hver) hver(); if (i % 11 == 0) Regnskap(g, "natten"); } Regnskap(g, "natten"); return !g.ulver.ute;
 }
 
+// Ulvene kommer oftere jo vanskeligere vinteren er, og aldri når de er slått av
+static void Fare()
+{
+	int netter[3] = {}; for (int v = 0; v < 3; ++v) { Bygd g = Land(8, true); g.fare = 100; g.vanskelighet = Vanskelighet(v); for (int i = 0; i < 400; ++i) { g.tikk = (3 * AARSDAGER + 1) * DOGN + NATT - 5; g.ulver = {}; g.ulver.netter = 1; for (int k = 0; k < 10; ++k) g.Tikk(); netter[v] += g.ulver.ute; } }
+	printf("  ulver av 400 netter: rolig %d, vanlig %d, hard %d\n", netter[0], netter[1], netter[2]); Krev(netter[0] > 40 && netter[0] < netter[1] && netter[1] < netter[2], "fare: følger ikke vanskeligheten");
+	Bygd g = Land(8, true); g.vanskelighet = Vanskelighet::Hard; g.fare = 0; for (int i = 0; i < 40; ++i) { g.tikk = g.tikk / DOGN * DOGN + NATT - 5; for (int k = 0; k < 10; ++k) g.Tikk(); Krev(!g.ulver.ute, "fare: kom selv om de er slått av"); }
+}
+
 static void Netter()
 {
 	{ // mat i mørket blir tatt, og det føres i regnskapet
@@ -84,4 +92,4 @@ static void Bygda(uint32_t fro)
 	Krev((mat > 0) == (t.n[U::Tok] > 0), hvor + ": maten ulvene tok, telles som tapt"); Krev(t.n[U::Kommer] > 2 && t.n[U::Kommer] == t.n[U::Slutt] + int(g.ulver.ute), hvor + ": ulvene kom " + std::to_string(t.n[U::Kommer]) + " ganger"); printf("%s: %d netter med ulver, %d varsler, %d ganger mat, %d bitt, %d drept, %d felt, %d jaget, %zu folk igjen\n", hvor.c_str(), t.n[U::Kommer], t.n[U::Varsel], t.n[U::Tok], t.n[U::Bitt], t.n[U::Drept], t.n[U::Felt], t.n[U::Jaget], g.folk.size());
 }
 
-int main() { Netter(); printf("Enkeltprøver ferdige\n"); for (uint32_t fro = 1; fro <= 8; ++fro) Bygda(fro); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main() { Fare(); Netter(); printf("Enkeltprøver ferdige\n"); for (uint32_t fro = 1; fro <= 8; ++fro) Bygda(fro); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

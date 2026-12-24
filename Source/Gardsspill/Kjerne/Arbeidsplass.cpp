@@ -35,12 +35,12 @@ Skogtall Bygd::Skogen(Slag s, int x, int y) const
 }
 
 std::vector<int> Bygd::Arbeidere(int id) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == id) ut.push_back(f.id); return ut; }
-bool Bygd::VenterBud(int id) const { const auto i = ting.find(id); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); return a && a->rom - Fylt(i->second) < a->gir; }
+bool Bygd::VenterBud(int id) const { const auto i = ting.find(id); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); return a && Rommer(i->second) - Fylt(i->second) < a->gir; }
 int Bygd::Fylt(const Ting& h) const { const Arbeidsplass* a = Plassen(h.slag); int n = 0; for (int v = 0; a && v < VARER; ++v) if (a->Gir(v)) n += h.varer[v]; return n; }
 
 int Bygd::IHytta(const Ting& h, const Folk& f) const
 {
-	const Arbeidsplass& a = *Plassen(h.slag); int n = a.rom - Fylt(h);
+	const Arbeidsplass& a = *Plassen(h.slag); int n = Rommer(h) - Fylt(h);
 	for (const Folk& q : folk) if (q.hytte == h.id) { if (a.Gir(q.vare) && q.tilTomt < 0) n -= q.antall; if (a.ut && q.id != f.id && q.plan.gjor == Gjor::Arbeid) n -= q.plan.antall; }
 	return n;
 }
@@ -49,7 +49,7 @@ int Bygd::IHytta(const Ting& h, const Folk& f) const
 int Bygd::FinnHytte(const Folk& f) const
 {
 	const Arbeidsplass* a = Plassen(f.jobb); int best = -1, bd = UENDELIG; if (!a) return best;
-	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && Til(r) < bd && !(gruver.count(id) && smie::Nest(gruver.at(id)).steg == smie::Steg::Tom) && int(Arbeidere(id).size()) < a->folk) { bd = Til(r); best = id; }
+	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && Til(r) < bd && !(gruver.count(id) && smie::Nest(gruver.at(id)).steg == smie::Steg::Tom) && int(Arbeidere(id).size()) < Folkeplass(id)) { bd = Til(r); best = id; }
 	return best;
 }
 
@@ -81,14 +81,27 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 	return Sett(f, p);
 }
 
-// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, og ikke tett på et berg eller vannet
+// Samme strender som når landet lages og når sanden tegnes: langs havet, og langs vann med en åpen flate på 9 x 9 ruter i nærheten. I skogen går trærne helt ned til vannet, og oasene i ørkenen skal ha palmer
+bool Bygd::PaaStranden(int x, int y) const
+{
+	const Biom her = BiomPaa(x, y); if (!Vokser() || !startkart || her == Biom::Skog || Enkeltberg(her)) return false;
+	const auto vaat = [&](int a, int b) { return a >= 0 && b >= 0 && a < B && b < H && vann[size_t(b) * B + a]; };
+	int d = 99; for (int b = -3; b <= 3; ++b) for (int a = -3; a <= 3; ++a) if (a * a + b * b < d && vaat(x + a, y + b)) d = a * a + b * b;
+	if (d > 9) return false; const Kart::Punkt h = Starthjorne(); const int n = std::min(3, (Strandbredde(startkart->fro, x - h.x, y - h.y, her) + 99) / 100); if (d > n * n) return false;
+	if (her == Biom::Kyst) return true;
+	for (int b = -9; b <= 9; b += 3) for (int a = -9; a <= 9; a += 3) if (a * a + b * b < 100) { bool stort = true; for (int q = 0; q < 9 && stort; ++q) stort = vaat(x + a + (q % 3 - 1) * 4, y + b + (q / 3 - 1) * 4); if (stort) return true; }
+	return false;
+}
+
+// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, ikke tett på et berg eller vannet, og ikke på en strand
 bool Bygd::KanPlante(int r) const
 {
 	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
 	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
-	const Biom land = BiomPaa(x, y); const int luft = land == Biom::Orken ? ORKENLUFT : land == Biom::Kloft || land == Biom::Aske;
+	const int luft = Treluft(BiomPaa(x, y));
 	for (int b = -luft; b <= luft; ++b) for (int a = -luft; a <= luft; ++a) if (const Ting* q = Paa(x + a, y + b); q && q != t && (q->slag == Slag::Tre || q->slag == Slag::Plante || q->slag == Slag::Berg)) return false; // se Kart.h
+	if (PaaStranden(x, y)) return false;
 	for (const Folk& f : folk) if ((f.x == x && f.y == y) || (f.tx == x && f.ty == y)) return false;
 	return true;
 }
@@ -136,7 +149,7 @@ bool Bygd::TilHytta(Folk& f)
 {
 	const auto i = ting.find(f.hytte); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); if (!a || a->jobb != f.jobb || !a->Gir(f.vare) || f.tilTomt >= 0) return false;
 	if (VelgHytte(f, true)) return true;
-	const Ting& h = i->second; const int r = Naa(h); if (r < 0 || Unngaas(f, h.id) || a->rom <= Fylt(h)) return false;
+	const Ting& h = i->second; const int r = Naa(h); if (r < 0 || Unngaas(f, h.id) || Rommer(h) <= Fylt(h)) return false;
 	Plan p; p.gjor = Gjor::Lever; p.jobb = f.jobb; p.maal = h.id; p.rute = r; return Sett(f, p);
 }
 
@@ -152,8 +165,8 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 		const Arbeidsplass* a = &p; const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
 		const int r = Naa(t); if (r < 0) continue;
 		const bool bemannet = !Arbeidere(id).empty(); int l[VARER] = {}, alt = 0; for (int v = 0; v < VARER; ++v) if (a->Gir(v) || !bemannet /* er alle borte, blir det de trengte, hentet tilbake */) { l[v] = std::max(0, Ledig(t, v, f)); alt += l[v]; }
-		if (!alt || (bareFulle && a->rom - alt >= a->gir)) continue;
-		const int full = alt * 100 / std::max(1, a->rom); if (full < fullest || (full == fullest && Til(r) >= bd)) continue;
+		if (!alt || (bareFulle && Rommer(t) - alt >= a->gir)) continue;
+		const int full = alt * 100 / std::max(1, Rommer(t)); if (full < fullest || (full == fullest && Til(r) >= bd)) continue;
 		for (int v = VARER - 1; v >= 0; --v) // malmen først, for den er det minst av
 		{
 			if (l[v] <= 0 || (l[v] < std::min(f.plass, tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
