@@ -195,6 +195,7 @@ void ASkog::TegnVerden()
 		}
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
+	for (const int Id : Bygd.Alle(Slag::Port)) if (const Ting& T = Bygd.ting.at(Id); T.h > 1 && T.x + 1 >= X0 && T.x <= X1 && T.y + 1 >= Y0 && T.y <= Y1 + 2 && !Ukjent(T.x, T.y)) Q.Add({(T.y + 0.1) * R, 11, Id, 0}); // den bakerste stolpen i en port som går oppover
 	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
 	const FKrigsbilde::FNaa Striden = Krigen(0.0); TSet<int32> Med; if (Slaget) { for (const herjing::Kar& K : Slaget->folk) if (!K.angriper) Med.Add(K.id); Krig.Samle([&](double Y, int32 Nr) { Q.Add({Y, 8, Nr, 0}); }); } // de som er med i slaget, tegnes av Krigsbilde
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Med.Contains(Bygd.folk[I].id) ? nullptr : Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
@@ -211,6 +212,7 @@ void ASkog::TegnVerden()
 	for (const FStaar& S : Q)
 	{
 		if (S.Slag == 0) TegnTing(Bygd.ting.at(S.A));
+		else if (S.Slag == 11) { FStil K; const Ting& T = Bygd.ting.at(S.A); K.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); TegnMur(T, 0, K); }
 		else if (S.Slag == 1) TegnTre(FVector2D((S.A + 0.5) * R + (Slump(S.A, S.B) - 0.5) * 14.0, S.Y), S.A * 131 + S.B * 17, Planteart(S.A, S.B), 0.0, 0.0, 1.0f, true);
 		else if (S.Slag == 2) { const FSmaa& G = Smaa[S.A]; FStil K; K.Tone = Lys(G.F.X, G.F.Y); K.Svai = FMath::Sin(Tid * 1.8 + G.F.X * 0.03) * 2.6; P->Figur(G.Navn, Sno > 0.15 + 0.7 * Slump(G.X, G.Y + 9), G.F, K); }
 		else if (S.Slag == 3)
