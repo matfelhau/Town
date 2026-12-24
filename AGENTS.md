@@ -103,6 +103,12 @@ Varer skal aldri forsvinne eller dobles. For hver vare skal det som finnes, vær
 
 Et felt som påvirker reglene, må være med i både `Lagre()` og `Last()`. Ellers går spillet annerledes etter lasting. Si også fra hvis gamle lagringer slutter å virke uten at pull requesten nevner det.
 
+Bygder fra eldre utgaver skal alltid kunne åpnes:
+
+- Senkes en grense som sjekkes når en bygd åpnes (arbeid, høyeste ferdighet, antall minner), settes verdien ned til grensen. Bygda avvises ikke.
+- Øker du versjonstallet til en del av lagringen, må det gamle tallet fortsatt kunne leses. `Nabo`, `Steder`, `Seilas`, `Herjing`, `Minner` og `Avgjorelse` leser i dag bare sitt eget nyeste tall.
+- `Tester/utgaver_test.cpp` åpner lagringer fra ferdige utgaver. Fra 0.8 legges to til for hver utgave: en vanlig, og en med bygging i gang.
+
 ### Samme resultat hver gang
 
 `Kjerne/` skal bare bruke `Slump()` til tilfeldighet, aldri klokka eller `rand()`. Prøvene er avhengige av at samme start gir samme dal.

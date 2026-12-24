@@ -238,11 +238,18 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
 - **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
 
-## Minner og avgjørelser (modulene, ikke koblet til ennå)
+## Minner og avgjørelser
 
 - **`Kjerne/Minner.*` (`gard::minner`) er det eneste stedet som vet hvem som så eller hørte noe.** Bygda melder med `Skjedde` og vitnene, og kaller `NyMorgen` én gang i døgnet. Åpne hendelser når alle voksne neste morgen, skjulte bare med `Fortell`.
 - **Sannheten og det folk tror, er skilt.** `Hendelse::av` er sannheten, og `Minne::tror` er det personen tror. Skjermen skal bruke `Vet`, `HvemVet` og `Hva`, aldri `Sannhet`.
 - **`Mener(b, id, hvem, dag)`** er det alle skal spørre om når de lurer på hva noen mener om en by eller en fremmed: -100 til 100, med hendelsen som veide tyngst. For folk som bor her, er svaret `person::kjente`.
+- **I bygda:** `Bygd::minnebok`, og alt som melder til den, står i `Kjerne/Husker.cpp`. Noe nytt meldes med `Bygd::Husk(slag, av, navn, mot, navn, vitner)`. Uten vitner vet alle voksne det neste morgen. `Bygd::Naerheten` finner hvor nær noen sto den det gikk ut over, også når den er død.
+- **Et drap røper ingen.** Drapet kommer i boken når bygda vet om det (`Mord` eller `Funnet`), og den skyldige husker det samme som alle andre til `Avslort`. Hemmelige vitner og den skyldige står bare i `feide::Sak`.
+- **Praten:** i `Samtale` sier hver av dem det sterkeste den andre ikke vet (`Bygd::Fortell`). Det som er eldre enn ett år, går ikke rundt lenger. Det hver morgen regner ut om folk som var nær hverandre, er ikke en prat.
+- **Skjermen:** `Bygd::Husker(f, antall)` gir ferdig tekst, slik personen tror det var. `Minnemorgen` går 40 tikk ut i døgnet (`MINNETID`), så det tyngste tikket ikke blir tyngre.
+- **To tall om andre byer:** `Mener` er det folk vet og stemmer etter. `Hevn` er følelsen, og styrer humør og mot i kamp. De skal ikke legges sammen.
+- `Hendelse::x` og `y` fylles ikke ut ennå.
+- **Lagringen:** delen `MINNER`: boken, og de som har sultet denne vinteren. Mangler den, lager `LesKrig` boken av sinnet i `hevner`.
 - Et nytt slag hendelse er én linje i `Slag` (sist) og én i tabellen i `Minner.cpp`. Et drap på en i familien blekner aldri.
 - Gamle lagringer: `FraHevn` gjør sinnet i `hevn::Hevner` om til minner. Løftene til barna og erkefienden blir i `Hevn`.
 - **`Kjerne/Avgjorelse.*` (`gard::avgjorelse`)** er måten folk sier ja eller nei på. Et nytt spørsmål er én linje i tabellen og én funksjon som gir poeng. `Mener` er én persons svar med grunn, `Avgjor` teller. Hvem som bestemmer, er `Bestemmer`, og rådet fra spilleren er `Raad`.
@@ -288,6 +295,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 | `TegnVerden`, rett før `Q.Sort` | `Nabotegning.Samle(S, [&](double Y, int32 Nr) { Q.Add({Y, 6, Nr, 0}); })` |
 | `TegnVerden`, i løkken over køen | `else if (S.Slag == 6) Nabotegning.Tegn(Syn, S.A);` før den siste `else` |
 | `TegnFlate`, sist | `Nabotegning.Flate(S)` |
+| rett etter `Nabotegning.Flate` | `TegnBybilde()` i `Bybilde.cpp`: et utsnitt av byen der panelet har plass. `UPensel::Kutt` skjærer alt som tegnes, langs en rute, til `Slutt()` |
 | `TegnKart`, før rammen | `Nabotegning.Kart(S, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); })` |
 | `InputKey`, etter `Utvikler->Tast` | `if (bNed && Start <= 0.0 && !bMeny && !bKart && Nabotegning.Tast(S, A.Key)) return true;` |
 | `Trykk`, først | er `Apent()` sann, går klikket til `Klikk(S)` og ikke til verden |
@@ -310,7 +318,9 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
 
-### Allianser, første trinn (0.9)
+#**Hus i andre byer** stenger for den som går, der noen bor. `Bygd::Byvegger` i `Naboskap.cpp` regner ut rutene når en by eller landet er endret, og ser på dem hver tikk, så også et hus noen nettopp har oppdaget, stenger. Det lagres ikke. Står det noe av bygda sitt på ruten, gjelder det i stedet.
+
+## Allianser, første trinn (0.9)
 - **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
 - **Det som skal til:** byen kjenner oss, tilliten er minst `TILLIT`, og en herfra har en venn der (`krigsfolk::Venn` på minst `VENNSKAP`). Folk blir venner når handelsfolk kommer hit, og når noen herfra kommer hjem (`Bygd::Moter`).
 - **De voksne avgjør** med `avgjorelse::Slag::Allianse`. `Bygd::Stemmer(by)` gir alle svarene. Den lager minnene av `hevner` til `minner::Minnebok` ligger i `Bygd`; da byttes bare den ene linjen.
@@ -406,6 +416,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Rive:** `RivMur(ruter)`, og `RivMur(ruter, false)` for å la den stå likevel. `Rives(id)` sier hva som er merket. Halve veden kommer tilbake og føres i `laget`.
 - **Arbeidet:** jobben Bygg bygger, lapper og river, med én på hver rute. Muren tar ikke av veden som trengs til vinternettene.
 - **Angrep:** `Slagstart` legger muren inn i slaget, og `Slagslutt` fører skaden tilbake. Porten er stengt for fienden når bygda var varslet, eller når en våken voksen er nærmere enn `tall::PORTVAKT` ruter. Ellers er den åpen.
+- **Verktøyene** Wall (5) og Gate (6) er i `Murverktoy.cpp`, og Remove (7) river. `Murrekke` lager rekken fra draget, en vinkel med den lengste veien først, høyst 60 ruter i ett drag. `SeMur` spør reglene bare når rekken er endret, og ruten som får `Stenger`, blinker i gult med en forklaring. `Portsted` velger hvilken vei porten skal stå etter muren rundt. Remove merker ferdig mur for riving, og et drag som begynner på en som skal rives, lar den stå likevel (`bMerkebort`). Selvtesten er `-Tegnmur`.
 - **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`, og `Murflate.cpp` kobler dem til reglene (`ASkog::TegnMur`). `Skade` tegnes en gang til av ruten sør for en skadet rute, som ellers ville dekket hoggene. En port som går oppover, tegnes i to deler, så folk kommer mellom stolpene. Selvtesten `-Mur` bygger en ring med to porter og angriper den.
 - **Ikke med:** vakter som har porten som jobb, skyttergang, ulver, og `nabo::Bygda::vern`, som fortsatt er 0. Andre byer vet altså ikke at bygda har mur når de velger hvem de angriper.
 
@@ -530,9 +541,10 @@ I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og for
 
 ## Varer og farer langt ute
 
-Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd`. **Ørkenen er koblet inn** i `Kjerne/Villmarken.cpp`; de andre landene kommer ett om gangen, og `Koblet(Biom)` sier hvilke. Slagene og tallene er kartrådens forslag, og Mathias har ikke svart ennå.
+Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd`. **Ørkenen og regnskogen er koblet inn** i `Kjerne/Villmarken.cpp`; de to andre landene kommer ett om gangen, og `Koblet(Biom)` sier hvilke. Slagene og tallene er kartrådens forslag, og Mathias har ikke svart ennå.
 
 - **Slik går det i bygda:** en utforsker plukker det som ligger ved veien (`VelgVilt`), og bærer det til hen er ved et lager, et hus eller et bål. `Kasse::hos` er den som bærer. Dør eller drar hen, føres det som råtnet. `VelgVann` går foran alt annet i `Velg`, også ordre, og `Stormer` holder utforskerne unna sandstormen. Om vinteren blåser det ingen sandstorm. `ASkog::Sandstorm` er hvor tett sanden driver på skjermen, bare der noen ser den nå, og styrer også vindlyden (`ULyd::Vaer`).
+- **Slangebitt:** `Villmarken` kaster om bitt for den som er i regnskogen om dagen. Den som er bitt (`Bitt`), går hjem og ligger til giften er borte, så lenge `sykvalg` er `Hjemme`. Legeplanter i boden brukes av seg selv om morgenen, først på bitt og så på den som er alvorlig syk av feber (`Feberen`). Når boken om regnskogen er full (`steder.Trygg`), blir en av tre bitt igjen. Mygg stikker bare den som er i regnskogen ved daggry.
 - **Maten langt fra** er ikke med i `Mat()`, for den kan ikke byttes bort eller telles i rasjonene. `VelgMat` tar den først, og et måltid av den har `plan.vare` lik -1 og metthetten i `plan.antall`.
 - **Varer:** dadler, kaktusfrukt, bananer, legeplanter, svovel og salt. `Stedene(fro, fx, fy, ruter)` sier hva som vokser i et felt. `Bod` har sitt eget regnskap, så `enum Vare` er urørt til det er bestemt hvor varene skal ligge. Salt holder mat frisk, og svovelrøyk holder myggen borte.
 - **Farer:** `Kropp` er vannet, giften og brannsårene til en person. `Gaa` kalles hver `DEL` tikk, og `NyMorgen` hver morgen etter `livslop` og `sykdom`, med `dodAlt` hvis noen alt er død. `Snu` sier når en person må gå hjem, og skal spørres før alt annet arbeid langt ute. Mygg gir feberen i `Sykdom.h`.
