@@ -224,6 +224,12 @@ Mathias: «Ja de ser greie ut, legg dem i utviklingskøen». Skissene ligger i `
 
 Grafene blir i Statistics.
 
+### Svar 24. desember, etter samlingen av 0.7
+
+- **Ledige finner på noe selv (`Kjerne/Paafunn.cpp`, 0.8):** beskrivelsen er grei. Bygg på samlegrenen når 0.7 ligger der, ikke på 539ee93, for `Velg` er endret siden: den som venter på at andre åpner veien ut, velger arbeid mens hen venter (`venter`). Kall `FinnPaa` før `f.grunn` settes til slutt. Legg også fram en prøve som viser at bygda ikke går tom oftere enn før.
+- **Like paneler:** `mat-og-ved-ett-sted` er i 0.7. Så følger `like-paneler` (abeb48f) og `like-paneler-2` (fe46013), i den rekkefølgen, i 0.8.
+- **PR 145:** oppveksten på to år og reglene for oppgradering av lager og hytter venter til balansetråden vet hvorfor bygda går tom oftere. Husutbyggingen til og med 6ccb419 er med i 0.7.
+
 ### Rydding rett etter 0.7, før de store tingene i 0.8
 
 Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave 5 er 0.8, utgave 6 er 0.9 og utgave 7 er 0.10.
