@@ -70,13 +70,13 @@ void Bygd::Betal(const int gods[GODS])
 	for (int n = std::min(gods[nabo::Mat], Mat()); n > 0; --n) { Vare v = KAAL; for (const Vare q : {FISK, BAER}) if (Antall(q) > Antall(v)) v = q; TaVare(v, 1); } // alltid av det bygda har mest av
 }
 static Vare Varen(const Bygd& b, nabo::Gods g) { return g == nabo::Ved ? VED : g == nabo::Stein ? STEIN : b.Antall(FISK) < b.Antall(KAAL) ? FISK : KAAL; }
-int Bygd::Romfor(nabo::Gods g) const { const Vare v = Varen(*this, g); int n = 0; for (const int id : Alle(Slag::Lager)) n += std::max(0, Rom() - ting.at(id).varer[v]); return n; }
+int Bygd::Romfor(nabo::Gods g) const { const Vare v = Varen(*this, g); int n = 0; for (const int id : Alle(Slag::Lager)) n += std::max(0, Rommer(ting.at(id)) - ting.at(id).varer[v]); return n; }
 void Bygd::Motta(const int gods[GODS])
 {
 	const auto faa = [&](int v, int n)
 	{
 		if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
-		for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rom() - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
+		for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
 		if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
 	};
 	for (int g = 0; g < GODS; ++g) faa(Varen(*this, nabo::Gods(g)), gods[g]);

@@ -32,6 +32,9 @@ const TArray<FSort>& Sorter(Biom B)
 		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}},
 		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}},
 		{{TEXT("saguaro0"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro1"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro2"), EForm::Hel, nullptr, 0.3, FVector2D(0.7, 0.8)}},
+		{{TEXT("jungel0"), EForm::Hel, nullptr, 0.36, FVector2D(1.7, 1.9)}, {TEXT("jungel1"), EForm::Hel, nullptr, 0.36, FVector2D(1.7, 1.9)}, {TEXT("banan0"), EForm::Hel, nullptr, 0.13, FVector2D(0.9, 0.9)}, {TEXT("banan1"), EForm::Hel, nullptr, 0.15, FVector2D(0.9, 0.9)}},
+		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}},
+		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}},
 		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(0.8, 0.9)}}};
 	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER)];
 }
