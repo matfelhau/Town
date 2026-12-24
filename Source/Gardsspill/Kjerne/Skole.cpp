@@ -69,12 +69,13 @@ static Fag VelgProve(const En& e, const En* mor, const En* far, const std::vecto
 {
 	const Skolegang& s = *e.skole; const auto Finnes = [&](Fag f) { return std::find(alt.begin(), alt.end(), f) != alt.end(); };
 	if (e.vil == Vil::Arbeid && KanProve(e.onske)) { h = Hvorfor::Spilleren; return e.onske; }
-	h = Hvorfor::Passer; if (Finnes(s.passer)) return s.passer;
+	const bool tomt = s.passer != Fag::Ingen && s.prover == Fag::Ingen; // det var ingenting å gjøre der i går, så i dag prøves noe annet
+	h = Hvorfor::Passer; if (Finnes(s.passer) && !tomt) return s.passer;
 	h = Hvorfor::Prover; if (Finnes(s.prover) && s.provdager < PROVE_DAGER) return s.prover;
 	Fag best = Fag::Ingen; int bp = 0;
 	for (Fag f : alt) if (const int n = int(f); KanProve(f))
 	{
-		Terning t{uint32_t(e.id) * 0x9E3779B1u ^ uint32_t(n) * 0x85EBCA6Bu}; const int poeng = t.Kast(4) + ((mor && mor->arbeid == f) || (far && far->arbeid == f) ? 2 : 0) + Passer(*e.hvem, f) - (s.provd >> n & 1) * 10 - (e.hvem->misliker == n) * 5;
+		Terning t{uint32_t(e.id) * 0x9E3779B1u ^ uint32_t(n) * 0x85EBCA6Bu}; const int poeng = t.Kast(4) + ((mor && mor->arbeid == f) || (far && far->arbeid == f) ? 2 : 0) + Passer(*e.hvem, f) - (s.provd >> n & 1) * 10 - (e.hvem->misliker == n) * 5 - (tomt && f == s.passer) * 40;
 		if (best == Fag::Ingen || poeng > bp) { best = f; bp = poeng; }
 	}
 	return best;

@@ -43,11 +43,12 @@ const royk = i => u => { const r = 9 + i * 5, c = r + 4; const q = Array.from({ 
 // ---------------------------------------------------------------- brannskader oppå huset (fotpunkt og lerret som hus) og lageret
 const flekk = (u, x, y, rx, ry, fro, styrke = 210) => { for (let j = Math.floor(y - ry); j <= y + ry; j++) for (let i = Math.floor(x - rx); i <= x + rx; i++) { const d = Math.hypot((i - x) / rx, (j - y) / ry) + (mykstoy(i / 4, j / 4, fro) - 0.5) * 0.6; if (d < 1) { const a = d < 0.5 ? styrke : d < 0.78 ? styrke * 0.66 : (i + j) % 2 ? styrke * 0.4 : 0; if (a) u.p(i, j, '#0e0a14', Math.round(a)); } } };
 const hull = (u, x, y, rx, ry, fro) => { const inne = (a, b) => Math.hypot((a - x) / rx, (b - y) / ry) + (mykstoy(a / 5, b / 5, fro) - 0.5) * 0.7; for (let j = Math.floor(y - ry * 1.4); j <= y + ry * 1.4; j++) for (let i = Math.floor(x - rx * 1.4); i <= x + rx * 1.4; i++) { const d = inne(i, j); if (d < 0.9) u.p(i, j, '#0a0812'); else if (d < 1.02) u.p(i, j, stoy(i >> 1, j >> 1, 5) > 0.55 ? '#c8461e' : KULL[2]); else if (d < 1.22) u.p(i, j, KULL[1 + (i + j) % 2]); } for (let k = -2; k <= 2; k++) { const X = Math.round(x + k * rx * 0.42), h = ry * 0.8 * Math.sqrt(Math.max(0, 1 - (k * 0.42) ** 2)); u.flate(X, Math.round(y - h), 2, Math.round(h * 2), KULL[3]); u.flate(X, Math.round(y - h), 1, Math.round(h * 2), KULL[5]); } };
+const sotsky = (u, bred, hoy, fro) => { for (let y = 0; y < 40; y++) for (let x = 0; x < 84; x++) { const o = (38 - y) / hoy, t = Math.abs(x - 42) / (bred * (1 - 0.35 * o)), d = Math.max(t, Math.hypot(t * 0.7, o)) + (mykstoy(x / 5, y / 9, fro) - 0.5) * 0.7; if (o < 0 || d >= 1) continue; const a = d < 0.42 ? 200 : d < 0.64 ? 150 : d < 0.84 ? 95 : (x + y) % 2 ? 80 : 0; if (a) u.p(x, y, '#0e0a14', a); } };
 const SOT = {
   hus_sot1: [156, 152, 78, 146, u => { flekk(u, 39, 91, 17, 13, 2); flekk(u, 118, 91, 17, 13, 4); flekk(u, 79, 84, 20, 9, 6, 160); }],
   hus_sot2: [156, 152, 78, 146, u => { SOT.hus_sot1[4](u); flekk(u, 60, 60, 42, 26, 3); flekk(u, 116, 50, 26, 20, 7); hull(u, 58, 56, 25, 15, 3); hull(u, 114, 46, 14, 10, 8); }],
-  lager_sot1: [112, 84, 56, 80, u => { flekk(u, 26, 46, 20, 16, 3); flekk(u, 82, 30, 22, 14, 5); }],
-  lager_sot2: [112, 84, 56, 80, u => { flekk(u, 30, 44, 26, 24, 3); flekk(u, 82, 34, 26, 22, 5); hull(u, 32, 16, 13, 7, 4); hull(u, 80, 52, 14, 9, 9); }],
+  // soten over åpningen i et lager. Foten er øverst i åpningen, og soten går oppover fra den, smalere og lysere
+  lager_sot1: [84, 40, 42, 36, u => sotsky(u, 24, 22, 2)], lager_sot2: [84, 40, 42, 36, u => sotsky(u, 37, 34, 3)],
   // døra er slått inn: mørkt rom, og plankene ligger foran
   hus_brutt: [156, 160, 78, 146, u => { u.flate(66, 96, 26, 43, '#0a0812'); for (let y = 100; y < 138; y++) for (let x = 68; x < 90; x++) if (stoy(x >> 1, y >> 1, 4) > 0.93) u.p(x, y, '#1c1830'); planke(u, 66, 96, 7, 20, F.gront, 3); u.mal(P([[66, 112], [73, 108], [73, 118], [66, 118]]), '#0a0812'); planke(u, 86, 96, 6, 12, F.gront, 5); u.mal(P([[86, 104], [92, 102], [92, 109], [86, 109]]), '#0a0812'); for (const [a, b, c, d] of [[56, 150, 84, 144], [72, 153, 100, 150], [84, 143, 104, 147]]) form(u, S([[a, b, 3], [c, d, 3]]), F.gront, { rund: 2, lys: 0.04, tekst: (x, y) => stoy(x >> 2, y, 3) > 0.8 ? -0.2 : 0 }); u.flate(74, 147, 3, 3, F.messing[5]); }],
 };
@@ -94,7 +95,7 @@ function ferdig(b, h, f) { return ny(b, h, u => { f(u); u.kontur(KANT); }); }
 // hvor ilden står på bygningen i tre trinn: [bilde, x, y] fra fotpunktet i bildepiksler, og soten under. Røyken stiger fra de samme stedene
 const BRANN = {
   hus: [{ sot: null, ild: [['s', -39, -24]] }, { sot: 'hus_sot1', ild: [['m', -39, -24], ['s', 40, -24], ['m', -14, -84]] }, { sot: 'hus_sot2', ild: [['l', -20, -76], ['m', 36, -86], ['m', -39, -22], ['m', 40, -22], ['s', 2, -8]] }],
-  lager: [{ sot: null, ild: [['s', -30, -28]] }, { sot: 'lager_sot1', ild: [['m', -30, -22], ['s', 26, -44]] }, { sot: 'lager_sot2', ild: [['l', -22, -24], ['l', 24, -20], ['m', 0, -54]] }],
+  // lageret har sin egen brann, se Source/Gardsspill/Lagerbrann.cpp
 };
 function krig(legg) {
   const ta = (n, u, fx, fy) => { legg(n, u, fx, fy); if (SNOE[n]) legg(n + '_v', SNOE[n](u), fx, fy); };
@@ -109,7 +110,7 @@ function krig(legg) {
 module.exports = { krig, BRANN };
 if (require.main === module) { // prøveark: node Verktoy/krig.js <fil>. Huset og lageret hentes fra arket
   const b = {}, c = new Bilde(700, 830), { ark } = require('./arkles.js'), s = (n, x, y, tone) => { const q = b[n] || ark(n); if (!q) throw Error(n); c.legg(q.u, Math.round(x - q.fx), Math.round(y - q.fy), { tone }); }; krig((n, u, fx, fy) => { b[n] = { u, fx, fy }; }); c.flate(0, 0, 700, 830, '#2f7d4c'); c.flate(0, 690, 700, 140, '#cfdef5');
-  for (const [j, n] of ['hus', 'lager'].entries()) [0, 1, 2].forEach(i => { const x = j ? 400 + (i > 1 ? 0 : i * 0) + i * 0 : 85 + i * 165, X = j ? 570 : x, Y = j ? 100 + i * 105 : 180, T = BRANN[n][i]; s(n, X, Y); if (T.sot) s(T.sot, X, Y); T.ild.forEach(([k, a, d], m) => { s('ild_' + k + (m + i) % 3, X + a, Y + d); }); if (!j) s('royk' + i, X - 30, Y - 150); });
+  for (const [j, n] of ['hus'].entries()) [0, 1, 2].forEach(i => { const x = j ? 400 + (i > 1 ? 0 : i * 0) + i * 0 : 85 + i * 165, X = j ? 570 : x, Y = j ? 100 + i * 105 : 180, T = BRANN[n][i]; s(n, X, Y); if (T.sot) s(T.sot, X, Y); T.ild.forEach(([k, a, d], m) => { s('ild_' + k + (m + i) % 3, X + a, Y + d); }); if (!j) s('royk' + i, X - 30, Y - 150); });
   s('hus', 85, 370); s('hus_brutt', 85, 370); s('branntomt', 250, 370); s('branntomt_liten', 400, 370); ['r_sverd', 'r_spyd', 'r_klubbe', 'r_stridsoks', 'r_jaktbue', 'r_horn', 'r_fakkel', 'r_fakkel_1', 'r_fakkel_2', 'pil', 'skjold'].forEach((n, i) => s(n, 25 + i * 46, 440)); [['#e05040'], ['#5a90e0'], ['#f0c040']].forEach(([t], i) => { s('skjold', 540 + i * 42, 436); s('skjold_farge', 540 + i * 42, 436, t); });
   ['bytte_sekk', 'bytte_kiste', 'bytte_tonne', 'haug0', 'haug1', 'botte', 'botte_full', 'skvett0', 'skvett1', 'baare'].forEach((n, i) => s(n, [25, 65, 105, 155, 235, 300, 330, 350, 385, 480][i], 500));
   s('port', 174, 600); s('port_aapen', 366, 600); s('port_brutt', 470, 600); ['', '_full'].forEach((e, i) => s('handkjerre' + e, 570 + i * 70, 560)); s('ryggsekk', 570, 610);
