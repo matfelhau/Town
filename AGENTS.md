@@ -14,6 +14,17 @@ Les først [Status.md](Dokumenter/Status.md) for hvor spillet står, [Utviklings
 - Er samlegrenen endret i mellomtiden, flett den inn i din gren og prøv på nytt. Ikke tving push.
 - Skriv i pull requesten hva som er endret, hvilke prøver du kjørte med resultat, og hva som ikke er prøvd.
 
+## Navn og e-post i commiter
+
+Repoet er offentlig, så ingen commit skal vise en privat e-postadresse. Codex kjører dette i repoet før den første commiten i hver økt:
+
+```bash
+git config user.name matfelhau
+git config user.email 111960714+matfelhau@users.noreply.github.com
+```
+
+Sjekk før hver push at `git log --format=%ae%n%ce origin/claude/project-thread-fu2nlc..HEAD | sort -u` bare viser adresser som slutter på `users.noreply.github.com` eller `noreply@anthropic.com`. Er en commit som ikke er pushet, laget med en annen adresse, sett innstillingen over og kjør `git commit --amend --reset-author --no-edit`. Ikke skriv om commiter som er pushet.
+
 ## Slik tas en oppgave
 
 1. Codex tar bare oppgaver som er merket med Codex i Utviklingsplan.md, og deretter dem i [Codexoppgaver.md](Dokumenter/Codexoppgaver.md), begge på samlegrenen. Ta den øverste ledige først. Når én er levert, hent samlegrenen på nytt og ta den neste med en gang, i samme økt. Ikke spør om du skal fortsette, og ikke vent på at den forrige slås sammen.

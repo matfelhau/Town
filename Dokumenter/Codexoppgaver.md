@@ -4,6 +4,15 @@ Køen for Codex. Alt Codex trenger, står her og i [AGENTS.md](../AGENTS.md). C1
 
 **Fortsett til køen er tom.** Når en oppgave er levert, tar du den neste med en gang, i samme økt. Ikke stopp for å fortelle hva du har gjort, ikke spør om du skal fortsette, og ikke vent på at noe slås sammen. Er tabellen tom, tar du [reserven](#reserven-som-aldri-blir-tom) nederst.
 
+**Før første commit i hver økt**, fordi repoet er offentlig og ingen privat e-post skal vises:
+
+```bash
+git config user.name matfelhau
+git config user.email 111960714+matfelhau@users.noreply.github.com
+```
+
+Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
+
 ## Slik går du fram
 
 Mathias skriver bare «ta neste oppgave». Da gjør du dette. C28 til C34 har ingen egen gren, se beskrivelsen deres:
