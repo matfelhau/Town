@@ -30,8 +30,11 @@ Skjedde Tikk(Behov& b, const Person& p, const Stund& s)
 	ta(Slag::Vask, (s.arbeider && s.skittent ? SKITTENT : 100) * (langt ? LANGT_VASK : 100) / 100);
 	ta(Slag::Prat, (sosial > 0 ? SOSIAL : sosial < 0 ? STILLE : 100) * (s.selskap ? SELSKAP : langt ? LANGT_PRAT : 100) / 100);
 	ta(Slag::Moro, !s.arbeider || !s.smak ? 100 : s.smak > 0 ? LIKER : MISLIKER);
-	if (!tiss) { tiss = FULLT; int& v = b.tall[int(Slag::Vask)]; v = Rest(v - Prosent(UHELL_VASK)); return Skjedde::Uhell; }
-	return vaaken && !sovn ? Skjedde::Sovnet : Skjedde::Ingenting;
+	// Ett flagg per hendelse. Begge behov kan nå null i samme tikk.
+	static_assert(int(Skjedde::Ingenting) == 0 && int(Skjedde::Uhell) == 1 && int(Skjedde::Sovnet) == 2);
+	int hendelser = vaaken && !sovn ? int(Skjedde::Sovnet) : 0;
+	if (!tiss) { tiss = FULLT; int& v = b.tall[int(Slag::Vask)]; v = Rest(v - Prosent(UHELL_VASK)); hendelser |= int(Skjedde::Uhell); }
+	return Skjedde(hendelser);
 }
 
 Dekning Dekker(Sted s, Slag b, bool vinter)
@@ -53,6 +56,7 @@ Dekning Dekker(Sted s, Slag b, bool vinter)
 		if (b == Slag::Vask) return {b, 150, 100, Slag::Moro, 40};
 		if (b == Slag::Moro) return {b, 150, 60, Slag::Vask, 60};
 		break;
+	case Sted::Vertshus: if (b == Slag::Moro) return {b, 300, 70, Slag::Prat, 60}; break; // et bord, et glass og noen å snakke med
 	default: break;
 	}
 	return {b, 0, 0};

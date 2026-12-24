@@ -34,7 +34,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool 
 void ASkog::SettNabosyn()
 {
 	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Aapenplass(FIntPoint(0, 0)); }
-	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.bFolkene = Bygd.Folkene(selvstyre::Omraade::Handel); S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Spor = Bygd.allianser.tilbud;
+	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.bFolkene = Bygd.Folkene(selvstyre::Omraade::Handel); S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Paakro.clear(); if (const auto& Kroer = Bygd.Alle(Slag::Kro); !Kroer.empty() && Bygd.Klokke() >= behov::KVELD) for (const gard::Bygd::Krogjest& Q : Bygd.Overnatter(Kroer[0])) S.Paakro.push_back(*Q.hvem); S.Spor = Bygd.allianser.tilbud;
 	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist, &Bygd.byhandel); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); }; } // lappene under dagen
 	if (!S.Lys)
 	{

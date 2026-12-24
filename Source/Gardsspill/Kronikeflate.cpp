@@ -10,7 +10,7 @@ using EHendt = byhistorie::Slag; // Slag er tingene i bygda
 
 namespace
 {
-constexpr double TOPPEN = 32.0, ROM = 7.0, HVEMH = 92.0, KJENTH = 82.0, HODEH = 26.0, FAMH = 40.0, FJESB = 32.0, BOKTITTEL = 40.0, AARH = 34.0, ENLINJE = 27.0, TOLINJER = 37.0, SMALT = 460.0; // høydene til venstre, ansiktene til slektene, og linjene i boken
+constexpr double TOPPEN = 32.0, ROM = 7.0, HVEMH = 118.0, KJENTH = 82.0, HODEH = 26.0, FAMH = 40.0, VEIH = 27.0, KRAVH = 20.0, TRINNY = 92.0, FJESB = 32.0, BOKTITTEL = 40.0, AARH = 34.0, ENLINJE = 27.0, TOLINJER = 37.0, SMALT = 460.0; // høydene til venstre, ansiktene til slektene, og linjene i boken
 constexpr double GAMMELT = 2.0; constexpr int32 FJESENE = 4, HAKK = 3; // sekunder før den lages på nytt, så mange ansikter på en linje, og så mange linjer hjulet går
 constexpr uint32 FELTET = 0x222d52, LYST = 0x33467a, PEKT = 0xb08a50;
 const FSmaamerke* Hendtmerke(EHendt S)
@@ -40,7 +40,8 @@ const byhistorie::Historie& ASkog::Kroniken() { if (Kronikesett < 0.0 || FMath::
 ASkog::FKronikeplass ASkog::Kronikeplass()
 {
 	FKronikeplass U; const FBoks M = Byplass().Boks; const double B = FMath::Min(322.0, FMath::FloorToDouble(M.Str.X * 0.36)), X = M.Sted.X + 8.0, Y = M.Sted.Y + TOPPEN, H = M.Str.Y - TOPPEN - 8.0;
-	U.Hvem = {FVector2D(X, Y), FVector2D(B, HVEMH)}; U.Kjent = {FVector2D(X, Y + HVEMH + ROM), FVector2D(B, KJENTH)}; const double Ys = HVEMH + KJENTH + 2.0 * ROM; U.Slekter = {FVector2D(X, Y + Ys), FVector2D(B, H - Ys)}; U.Bok = {FVector2D(X + B + ROM, Y), FVector2D(M.Str.X - 16.0 - B - ROM, H)};
+	U.Hvem = {FVector2D(X, Y), FVector2D(B, HVEMH)}; U.Kjent = {FVector2D(X, Y + HVEMH + ROM), FVector2D(B, KJENTH)}; const double Ys = HVEMH + KJENTH + 2.0 * ROM; const int32 Krav = static_cast<int32>(Kroniken().neste.size()); const double Vh = Krav ? VEIH + Krav * KRAVH : 0.0;
+	U.Slekter = {FVector2D(X, Y + Ys), FVector2D(B, H - Ys - (Krav ? Vh + ROM : 0.0))}; U.Vei = {FVector2D(X, Y + H - Vh), FVector2D(B, Vh)}; U.Bok = {FVector2D(X + B + ROM, Y), FVector2D(M.Str.X - 16.0 - B - ROM, H)};
 	const int32 N = FMath::Min(static_cast<int32>(Kroniken().familier.size()), FMath::FloorToInt((U.Slekter.Str.Y - HODEH - 4.0) / FAMH)); for (int32 I = 0; I < N; ++I) U.Familier.Add({U.Slekter.Sted + FVector2D(6.0, HODEH + I * FAMH), FVector2D(B - 12.0, FAMH - 3.0)});
 	return U;
 }
@@ -68,9 +69,9 @@ int32 ASkog::Kronikemaks() // der den siste linjen så vidt er med
 	int32 Lav = 0, Hoy = FMath::Max(0, Alle - 1); while (Lav < Hoy) { const int32 K = (Lav + Hoy) / 2; if (K + Kronikerader(K).Num() >= Alle) Hoy = K; else Lav = K + 1; } return Lav;
 }
 
-TArray<ASkog::FTallsted> ASkog::Byfaner()
+TArray<ASkog::FTallsted> ASkog::Byfaner() const
 {
-	TArray<FTallsted> Ut; const FBoks M = Byplass().Boks; double X = M.Sted.X + 12.0 + P->Bredde(TEXT("Overview")) + 14.0;
+	TArray<FTallsted> Ut; const FBoks M = Byboks(); double X = M.Sted.X + 12.0 + P->Bredde(TEXT("Overview")) + 14.0;
 	const auto Fane = [&](int32 Nr, const TCHAR* T) { const double B = P->Bredde(T) + 18.0; Ut.Add({Nr, {FVector2D(X, M.Sted.Y + 5.0), FVector2D(B, 20.0)}}); X += B + 4.0; }; Fane(BYNAA, TEXT("Now")); Fane(BYKRONIKE, TEXT("Chronicle")); return Ut;
 }
 void ASkog::Kronikefelter(TArray<FTallsted>& Ut)
@@ -114,6 +115,10 @@ void ASkog::TegnKroniken(int32 Over)
 	{
 		const double X = 82.0, Rom = U.Hvem.Str.X - X - 8.0; double St = 3.0; while (St > 1.0 && P->Bredde(Navnet, St) > Rom) St -= 1.0; const FVector2D S = U.Hvem.Sted + FVector2D(X, 0); P->Tekst(Navnet, S + FVector2D(0, 30.0 - 5.0 * St), Farge(Gull), St);
 		int32 Her = 0; for (const Folk* F : Bosatte(Bygd)) Her += F != nullptr; P->Tekst(Dager(H.dager) + TEXT(" old"), S + FVector2D(0, 52), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d %s"), Her, Her == 1 ? TEXT("person") : TEXT("people")), S + FVector2D(0, 66), Svak);
+		double Tx = U.Hvem.Sted.X + 10.0; for (int32 I = 0; I < static_cast<int32>(bytrinn::Trinn::Antall); ++I) // trinnene fra leir til storby
+		{
+			const FString T = Ord(bytrinn::Navn(static_cast<bytrinn::Trinn>(I))); const double B = P->Bredde(T) + 16.0; const FVector2D H1(Tx, U.Hvem.Sted.Y + TRINNY); P->Panel(H1, FVector2D(B, 18), Farge(I == H.trinn ? Gull : I < H.trinn ? 0x3a4f86 : 0x1a2342), 0.0); P->Tekst(T, H1 + FVector2D(B * 0.5, 4), I == H.trinn ? Farge(Morkt) : I < H.trinn ? Farge(Krem) : Farge(0x5a668c), 1.0, 0.5, I != H.trinn); Tx += B + 5.0;
+		}
 	}
 	Felt(U.Kjent, TEXT("Known for")); if (H.kjent.empty()) P->Tekst(TEXT("Nothing yet"), U.Kjent.Sted + FVector2D(30, 27), Svak);
 	for (int32 I = 0; I < static_cast<int32>(H.kjent.size()); ++I) { const auto& K = H.kjent[static_cast<size_t>(I)]; const FVector2D S = U.Kjent.Sted + FVector2D(17, 32.0 + I * 17.0); if (const FSmaamerke* Tegnet = Hendtmerke(K.slag)) Tegnmerke(*P, *Tegnet, S); P->Tekst(Ord(K.tekst), S + FVector2D(13, -5), K.slag == EHendt::Drept ? Farge(Ille) : Farge(Krem)); }
@@ -126,6 +131,17 @@ void ASkog::TegnKroniken(int32 Over)
 		const int32 N = static_cast<int32>(F.her.size()); P->Tekst(Ord(F.navn) + TEXT("'s family"), M.Sted + FVector2D(30, 7), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d people"), N), M.Sted + FVector2D(30, 20), Svak);
 	}
 	const TArray<FTallsted> Steder = Byfelter(); for (const auto& [Nr, K] : Steder) if (Nr >= BYPERSON && K.Sted.X < U.Bok.Sted.X) { if (Over == Nr && K.Har(Pek)) P->Flate(K.Sted - 1.0, K.Str + 2.0, Farge(Krem)); Slektsansikt(Nr - BYPERSON, K.Sted, FJESB); }
+
+	// veien til neste trinn
+	if (!H.neste.empty())
+	{
+		Felt(U.Vei, nullptr); const FString Nytt = Ord(bytrinn::Navn(static_cast<bytrinn::Trinn>(H.trinn + 1))); P->Tekst(TEXT("To become a ") + Nytt, U.Vei.Sted + FVector2D(10, 8), Farge(Gull)); if (H.morgener) P->Tekst(FString::Printf(TEXT("%d more %s"), H.morgener, H.morgener == 1 ? TEXT("morning") : TEXT("mornings")), U.Vei.Sted + FVector2D(U.Vei.Str.X - 10.0, 8), Farge(0x8ff0b4), 1.0, 1.0);
+		for (int32 I = 0; I < static_cast<int32>(H.neste.size()); ++I)
+		{
+			const auto& K = H.neste[static_cast<size_t>(I)]; const FVector2D S = U.Vei.Sted + FVector2D(10, VEIH - 3.0 + I * KRAVH); const double L = U.Vei.Str.X - 20.0; const bool bNok = K.har >= K.av; P->Tekst(Ord(K.navn), S, Farge(Krem));
+			P->Tekst(bNok ? FString(TEXT("Done")) : FString::Printf(TEXT("%d of %d"), K.har, K.av), S + FVector2D(L, 0), bNok ? Farge(0x8ff0b4) : Farge(Krem), 1.0, 1.0); P->Flate(S + FVector2D(0, 12), FVector2D(L, 4), Farge(0x10142c)); P->Flate(S + FVector2D(0, 12), FVector2D(L * K.har / K.av, 4), Farge(bNok ? Gront : Gull));
+		}
+	}
 
 	// historien
 	const FBoks& M = U.Bok; const double Inn = M.Str.X < SMALT ? 0.0 : 52.0; Pergament(*P, M.Sted, M.Str); { const FString T = TEXT("The story of ") + Navnet; P->Tekst(T, M.Sted + FVector2D(18, P->Bredde(T, 2.0) > M.Str.X - 36.0 ? 16 : 12), Farge(Blekk), P->Bredde(T, 2.0) > M.Str.X - 36.0 ? 1.0 : 2.0, 0.0, false); }

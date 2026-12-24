@@ -9,7 +9,7 @@ using namespace tegning;
 namespace
 {
 constexpr int32 KOLONNER = 4, REKKE = 12;                                    // jobber per linje i jobbpanelet, og ansikter per linje i folkelisten
-constexpr double YB = 69.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0, LAVTOPP = 34.0, RAADH = 28.0, RAADB = 92.0; constexpr int32 RAAD = 3;   // LAVTOPP: toppen når jobbene står i to lave rader. jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
+constexpr double YB = 69.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0, LAVTOPP = 34.0, RAADH = 28.0, RAADB = 92.0, FORDELH = 30.0; constexpr int32 RAAD = 3;   // LAVTOPP: toppen når jobbene står i to lave rader. jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
 constexpr double LB = 284.0, LH = 29.0, LINJE = 24.0, TITTEL = 15.0, LUFT = 5.0, LTOPP = 28.0, ANSIKT = 22.0; // folkelisten: en kolonne, en rad, hver ekstra linje med ansikter, overskriften, og toppen med fanene
 constexpr double LISTEBREDDE = 2 * LB + 22.0;
 constexpr double PB = 40.0, PH = 41.0, PANSIKT = 26.0, KORTLUFT = 6.0; constexpr int32 PERLINJE = 14; // familiene: plassen til en person med navnet under, ansiktet, luften mellom kortene, og så mange på en linje
@@ -25,7 +25,7 @@ constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADE
 }
 
 // ------------------------------------------------ hvor alt står
-bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE; }
+bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE && Kortsted(static_cast<int32>(Bygd.folk.size())).X <= Verktoyknapp(0).Sted.X; } // på en smal skjerm må det også være plass ved siden av verktøylinjen
 
 TArray<ASkog::FFelt> ASkog::Folkefelt() const
 {
@@ -105,7 +105,7 @@ FVector2D ASkog::Panelmaal() const
 {
 	if (Kompakt()) return FVector2D(12.0 + LAVE * YB, LAVTOPP + 2 * YH + 4.0);
 	int32 Linjer = 0, Flest = 1; for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G) { int32 N = 0; for (const FYrke& Y : Yrker) N += Y.Gruppe == G; Linjer += (N + KOLONNER - 1) / KOLONNER; Flest = FMath::Max(Flest, FMath::Min(N, KOLONNER)); }
-	return FVector2D(GB + Flest * YB + 4.0, HODE + (Mange() ? 0.0 : RAADH) + Linjer * YH + FOT);
+	return FVector2D(GB + Flest * YB + 4.0, HODE + (Mange() ? 0.0 : RAADH) + Linjer * YH + FOT + (Fordelfag() ? FORDELH : 0.0));
 }
 
 TArray<ASkog::FBoks> ASkog::Jobbknapper() const
@@ -135,6 +135,12 @@ TArray<int32> ASkog::Raad() const
 	TArray<int32> Ut; const Folk* F = nullptr; for (const Folk& Q : Bygd.folk) if (Q.id == Valgt && !Mange()) F = &Q; if (!F) return Ut;
 	for (const Jobb J : jobbvalg::Beste(Bygd, *F, RAAD)) for (int32 I = 0; I < UE_ARRAY_COUNT(Yrker); ++I) if (Yrker[I].Jobb == J) Ut.Add(I);
 	return Ut;
+}
+// Faget fordelene nederst på kortet gjelder: jobben under musa, ellers den personen har, ellers det beste faget. 0 når personen ikke har noen fordeler, og da er det ikke satt av plass
+int32 ASkog::Fordelfag(int32 Over) const
+{
+	const Folk* F = nullptr; for (const Folk& Q : Bygd.folk) if (Q.id == Valgt && !Mange()) F = &Q; const person::Fag Best = F && !F->barn ? Bygd.Bestefag(*F) : person::Fag::Ingen; if (Best == person::Fag::Ingen) return 0;
+	if (Over >= 0 && Over < UE_ARRAY_COUNT(Yrker)) return static_cast<int32>(gard::Bygd::Faget(Yrker[Over].Jobb)); const person::Fag Naa = gard::Bygd::Faget(F->jobb); return static_cast<int32>(Bygd.Bonusene(*F, Naa).empty() ? Best : Naa);
 }
 ASkog::FBoks ASkog::Raadboks(int32 I) const { return {Panelsted + FVector2D(GB + I * RAADB, HODE), FVector2D(RAADB - 4.0, 20.0)}; }
 
@@ -279,9 +285,13 @@ void ASkog::Ikon(const FString& Navn, FVector2D Midt, double Skala, float Deknin
 }
 void ASkog::Ansikt(const Folk& A, FVector2D H, double St, const FLinearColor& Bunn)
 {
-	const FVis* V = Vis.Find(A.id); P->Panel(H, FVector2D(St, St), Bunn, 1.0); if (!V || V->Figur.IsEmpty()) return;
-	FFigur F = P->Finn(TEXT("f_") + V->Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
-	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = A.barn && !Bygd::Ung(A) ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
+	const FVis* V = Vis.Find(A.id); Ansikt(V ? V->Figur : FString(), A.barn && !Bygd::Ung(A), H, St, Bunn);
+}
+void ASkog::Ansikt(const FString& Figur, bool bBarn, FVector2D H, double St, const FLinearColor& Bunn) // også for folk fra andre byer
+{
+	P->Panel(H, FVector2D(St, St), Bunn, 1.0); if (Figur.IsEmpty()) return;
+	FFigur F = P->Finn(TEXT("f_") + Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
+	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = bBarn ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
 }
 void ASkog::Tegnkryss(const FBoks& K)
 {
@@ -455,4 +465,10 @@ void ASkog::TegnJobbpanel()
 	if (!Bv.IsEmpty()) P->Tekst(FString(TEXT("Needs a ")) + Bv, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Gull), 1.0, 1.0);
 	else if (const FString Hvorfor = !bMange && Jo >= 0 && Jo < UE_ARRAY_COUNT(Yrker) ? FString(UTF8_TO_TCHAR(jobbvalg::Se(*A, Yrker[Jo].Jobb).grunn.c_str())) : FString(); !Hvorfor.IsEmpty()) P->Tekst(Hvorfor, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Krem), 1.0, 1.0); // hva personen mener om jobben under musa
 	else if (!bLavt) P->Tekst(bMange ? FString(TEXT("Give them all a job")) : Bygd::Ung(*A) ? TEXT("Almost grown. ") + FString(UTF8_TO_TCHAR(skole::Tekst(A->skoledag.hvorfor))) : FString(TEXT("Or click a tree, a rock, a field...")), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
+	if (!bLavt && Fordelfag()) // det personen har lært seg i faget, og som hen har valgt selv
+	{
+		const int32 Fag = Fordelfag(Jo); const FYrke* Y = nullptr; for (const FYrke& Q : Yrker) if (Fag && static_cast<int32>(gard::Bygd::Faget(Q.Jobb)) == Fag) Y = &Q;
+		const FVector2D Q(H.X + 10, H.Y + Str.Y - FORDELH); P->Flate(Q - FVector2D(0, 4), FVector2D(Str.X - 20, 1), Farge(0x3a4a78)); FString L; for (const std::string& T : Bygd.Bonusene(*A, static_cast<person::Fag>(Fag))) { const FString En(UTF8_TO_TCHAR(T.c_str())); L += L.IsEmpty() ? En : TEXT(", ") + En.ToLower(); }
+		P->Tekst(TEXT("Learned as"), Q, Svak); P->Tekst(Y ? Y->Navn : TEXT("This job"), Q + FVector2D(0, 11), Farge(Gull)); Avsnitt(L.IsEmpty() ? FString(TEXT("Nothing special yet")) : L, Q + FVector2D(GB - 2, L.IsEmpty() ? 5 : 0), Str.X - GB - 18, L.IsEmpty() ? Svak : Farge(Krem), 2);
+	}
 }

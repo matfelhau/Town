@@ -18,7 +18,7 @@ const Ting* ASkog::Hytta() const { const auto I = Bygd.ting.find(Hytte); return 
 int32 ASkog::HytteUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double Fremst = -1e9;
-	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole || Bygd::Plassen(B.Slag)) for (const int Id : Bygd.Alle(B.Slag))
+	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole || B.Slag == Slag::Kro || Bygd::Plassen(B.Slag)) for (const int Id : Bygd.Alle(B.Slag))
 	{
 		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; const FVector2D M = Bygd::Tallene(T.slag, 1) ? FVector2D(52.0, Bygghoyde(T) - 4.0) : Byggmaal(T.slag); if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < M.X && V.Y < Bunn && V.Y > Bunn - M.Y && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
 	}

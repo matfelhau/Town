@@ -1,3 +1,4 @@
+// Ett frø i ett år. Med argumentet full kjøres hele målingen på ti frø.
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include "../Source/Gardsspill/Kjerne/Verdikobling.h"
 #include <cstdio>
@@ -53,19 +54,21 @@ struct Spill
 	void Dogn() { for (int t = 0; t < DOGN; ++t) { p.Tikk(g, 100); g.Tikk(); g.hendelser.clear(); } }
 };
 
-int main()
+int main(int argc, char**)
 {
+	const bool full = argc > 1;
+	const int halvveis = full ? AAR : AAR / 2;
 	Maal aar[4];
-	for (unsigned i = 1; i <= 10; ++i)
+	for (unsigned i = 1; i <= (full ? 10u : 1u); ++i)
 	{
 		Spill med, uten, lastet;
 		med.g.NyDal(7919u * i); uten.g.NyDal(7919u * i);
 		Oversikt kopi;
-		for (int d = 0; d < 2 * AAR; ++d)
+		for (int d = 0; d < 2 * halvveis; ++d)
 		{
 			const auto v = Morgen(med.g);
 			aar[int(med.g.Tid())].Tell(med.g, v);
-			if (d == AAR)
+			if (d == halvveis)
 			{
 				Krev(lastet.g.Last(med.g.Lagre()), "last bygda"); lastet.p = med.p;
 				std::ostringstream o; Skriv(o, v);
@@ -73,16 +76,16 @@ int main()
 				std::istringstream kortDel(o.str().substr(0, o.str().size() / 2));
 				Krev(!Les(kortDel, kopi) && kopi == v, "avbrutt del endret verdiene");
 			}
-			if (d >= AAR)
+			if (d >= halvveis)
 			{
-				if (d > AAR) kopi = Morgen(lastet.g);
+				if (d > halvveis) kopi = Morgen(lastet.g);
 				Krev(kopi == v, "andre verdier etter lasting");
 				lastet.Dogn();
 			}
 			med.Dogn(); uten.Dogn();
 			const auto fasit = uten.g.Lagre();
 			Krev(med.g.Lagre() == fasit, "koblingen endret bygda");
-			if (d >= AAR) Krev(lastet.g.Lagre() == fasit, "annen fortsettelse etter lasting");
+			if (d >= halvveis) Krev(lastet.g.Lagre() == fasit, "annen fortsettelse etter lasting");
 		}
 	}
 	int hus = 0;
