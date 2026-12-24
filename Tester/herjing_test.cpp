@@ -10,7 +10,7 @@ using namespace gard::herjing;
 static int feil = 0; static long long sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s\n", std::string(s).c_str()); } while (0)
 
-struct Oppsett { int angripere = 8, vakter = 0, voksne = 12, hus = 5, utstyr = 100, slukk = 100, minst = 2; int grusom = 60; bool skaan = false; bool mur = false, varslet = false; Ordre ordre = Ordre::Selv; };
+struct Oppsett { int angripere = 8, vakter = 0, voksne = 12, hus = 5, utstyr = 100, slukk = 100, minst = 2, ovd = 0; int grusom = 60; bool skaan = false; bool mur = false, varslet = false; Ordre ordre = Ordre::Selv; };
 static uint32_t rng = 1; static int Slump(int n) { rng = rng * 1664525u + 1013904223u; return int((rng >> 8) % uint32_t(n)); }
 
 // En liten bygd midt på kartet, med åtte som ikke er voksne, og fienden i nordkanten
@@ -25,7 +25,7 @@ static Slag Bygda(uint32_t fro, const Oppsett& o)
 	for (int i = 0; i < o.voksne; ++i) ny(i < o.vakter ? Rolle::Vakt : Rolle::Voksen, false, 24 + i * 7 % 30, 33 + i % 5);
 	for (int i = 0; i < 8; ++i) ny(i < 6 ? Rolle::Barn : Rolle::Gammel, false, 26 + i * 3, 38);
 	for (int i = 0; i < o.angripere; ++i) ny(Rolle::Voksen, true, 36 + i % 10, i / 10);
-	s.slukk = o.slukk; s.minst = o.minst; s.ordre = o.ordre; s.skaan = o.skaan; Start(s, o.varslet); return s;
+	s.slukk = o.slukk; s.ovd = o.ovd; s.minst = o.minst; s.ordre = o.ordre; s.skaan = o.skaan; Start(s, o.varslet); return s;
 }
 static std::string Tatt(const Slag& s) { std::ostringstream o; Skriv(o, s); return o.str(); }
 static void Regnskap(const Slag& s, const int start[SLAG], const std::string& hvor)
@@ -56,6 +56,7 @@ int main()
 	KREV(gi.doedeB < 0.2 && gi.brent < 0.2 && gi.tatt > uten.tatt, "den som gir opp, mister maten, men ikke liv eller hus"); KREV(gjem.brent > slukk.brent, "hus brenner når ingen slukker"); KREV(ovd.brent <= varslet.brent, "øvelse og brønn skal hjelpe"); KREV(uten.doedeB > 0.3 && uten.brent > 0.1, "et angrep skal koste"); KREV(kjemp.doedeA > varslet.doedeA, "flere angripere skal falle når alle kjemper");
 	Mange({.angripere = 30, .voksne = 3, .hus = 1}, "nesten ingen igjen", 60); Mange({.angripere = 5, .hus = 0}, "ingen hus", 60); Mange({.angripere = 1, .vakter = 6}, "en alene", 60); Mange({.angripere = 30, .voksne = 2, .minst = 0}, "ingen vern", 60);
 	const Snitt spart = Mange({.angripere = 16, .skaan = true}, "16 som sparer de svake"), grusom = Mange({.angripere = 16, .grusom = 100}, "16 grusomme"); printf("  gikk hjem fordi de ikke ville være med: %.1f av 16\n", stor.hjem);
+	const Snitt lett = Mange({.angripere = 16, .ovd = 100, .grusom = 100, .varslet = true}, "barna har øvd", 600), tungt = Mange({.angripere = 16, .grusom = 100, .varslet = true}, "barna har ikke øvd", 600); KREV(lett.smaa <= tungt.smaa, "øvelse skal ikke gjøre det farligere for barna");
 	KREV(spart.smaa == 0 && stor.smaa > 0.05 && stor.smaa < 2 && grusom.smaa > stor.smaa, "barn og gamle kan rammes, men de fleste blir berget"); KREV(vakt.smaa < 0.15 && stor.hjem > 0.05, "vakter beskytter, og noen nekter");
 	// lagring midt i slaget, og samme slag hver gang
 	for (uint32_t f = 1; f <= 12; ++f)
