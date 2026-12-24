@@ -4,6 +4,7 @@
 #include "Aand.h"
 #include "Allianse.h"
 #include "Avgjorelse.h"
+#include "Avling.h"
 #include "Sti.h"
 #include "Behov.h"
 #include "Byplan.h"
@@ -74,7 +75,8 @@ struct Ting
 	int varer[VARER] = {};
 	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante eller et plantet tre har vokst
 	int arbeid = 0;      // arbeid igjen på en tomt, eller på noe som ble forlatt halvferdig (0: ikke påbegynt)
-	int saadd = 0, vaat = 0;
+	int saadd = 0, vaat = 0; // vaat er så mange dager jorda holder seg fuktig, i dag medregnet
+	int avling = 0, onske = -1; // på et jorde: nummeret i avling::SLAG på det som vokser eller sist vokste der, og det spilleren vil ha (-1: folk velger). Egen del AVLING i lagringen
 	int varme = 0;       // tikk til veden som brenner her, er brent ned
 	Slag blir = Slag::Hus;
 	int sum() const { int s = 0; for (int v : varer) s += v; return s; }
@@ -436,7 +438,13 @@ public:
 	static void Storrelse(Slag s, int& b, int& h);
 	static void Pris(Slag s, int& ved, int& stein);
 	static int Arbeid(Slag s);                 // arbeidet en ny tomt trenger
-	static int Moden() { return tall::MODEN; }
+	static int Moden() { return tall::MODEN; } // for kål
+	static int Moden(const Ting& jorde) { return avling::SLAG[jorde.avling].vekst; }
+	bool Rekker(int slag) const;               // om det kan sås nå og blir modent før vinteren
+	int Saavalg(const Ting& jorde) const;      // det som blir sådd der nå
+	std::vector<int> Jordet(int id) const;     // rutene som henger sammen med denne
+	int Velgavling(int id, int slag);          // for hele jordet. -1: folk velger. Det som alt vokser, får vokse ferdig. Gir antall ruter
+	bool HarAvlinger() const; void SkrivAvlinger(std::ostream& o) const; bool LesAvlinger(std::istream& i); // delen AVLING
 	static constexpr int STUBB = 1, VISNET = 2; // mengde på et jorde der ingenting er sådd: det ble høstet, eller frosten tok det. 0 er nypløyd
 	static const char* Tekst(Fritid t); static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);

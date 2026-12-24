@@ -41,7 +41,7 @@ inline int32 Dyktig(const gard::Folk& F, gard::Jobb J) { return J < gard::Jobb::
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
 // Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
 struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
-inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Cabbage")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};
+inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Crops")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};
 static_assert(UE_ARRAY_COUNT(Varer) == gard::VARER && UE_ARRAY_COUNT(Varefigur) == gard::VARER, "en vare mangler navn eller bilde");
 
 // Byggemenyen. En ny bygning er én linje i Byggverk, og en fane vises når den har minst én bygning. Prisen kommer fra Bygd::Pris
@@ -54,7 +54,7 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Hus, BOLIGER, TEXT("House"), TEXT("hus"), TEXT("Beds for a family, warm in winter")},
 	{gard::Slag::Skole, BOLIGER, TEXT("School"), TEXT("skole"), TEXT("Children learn here with a teacher")},
 	{gard::Slag::Kro, BOLIGER, TEXT("Inn"), TEXT("kro"), TEXT("Food, company and travellers' tales")},
-	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
+	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of crops. Needs a farmer")},
 	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
 	{gard::Slag::Skogvokterhytte, LAGRE, TEXT("Forester's Hut"), TEXT("skogvokterhytte"), TEXT("Fells old trees and plants new ones")},
