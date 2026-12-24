@@ -174,7 +174,7 @@ void ASkog::TegnVerden()
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
 	// flate ting på bakken: jorder, og solflekker som driver
 	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd || T->mengde) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
-	Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
+	TegnVeier(FIntRect(X0, Y0, X1, Y1)); Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
 	const FVector2D Luftrute(48 * R, 34 * R); const auto Overalt = [&](int32 Antall, TFunctionRef<void(int32, FVector2D)> F)
@@ -209,7 +209,7 @@ void ASkog::TegnVerden()
 	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32, 0.3, 0.22, 0.0, 0.0}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
-		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
+		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Ukjent(X, Y) || (bInne && ((Landet(X, Y) & FLand::VAD) || (!Bygd.veier.lagt.empty() && Bygd.Veien(X, Y))))) continue;
 		if (Vann(X, Y))
 		{
 			if (Biomet(X, Y) == Biom::Salt && FBakke::Stoy(X * 0.19, Y * 0.23, 441) > 0.42) // flamingoer i flokk ute i saltsjøen, aldri inntil land

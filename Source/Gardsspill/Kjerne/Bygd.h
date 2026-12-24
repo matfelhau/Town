@@ -38,6 +38,7 @@
 #include "Sykdom.h"
 #include "Tall.h"
 #include "Ulv.h"
+#include "Veinett.h"
 #include "Tellere.h"
 #include "Vare.h"
 #include <algorithm>
@@ -370,7 +371,17 @@ public:
 	byhandel::Byhandel byhandel; byskjerm::Handelsside Handelssiden(int by, const byhandel::Vilkaar& v, bool stemmer) const; // fast handel med andre byer, se Fasthandel.cpp
 	avgjorelse::Utfall Stemmer(int by) const { return Stemmer(avgjorelse::Slag::Allianse, by); } avgjorelse::Utfall Stemmer(avgjorelse::Slag sak, int by, bool maten = true /* om det gjelder maten i lageret */) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
 	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
-	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker); } // folk setter ikke spor på åker
+	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker) && !(harVei && dekke[size_t(y) * B + x]); } // folk setter ikke spor på åker, vei eller bru
+	// Steinveier og bruer, se Veiarbeid.cpp. Prisene står i Veinett.h
+	veinett::Nett veier;                       // det som er lagt og bestilt, regnet fra HjorneX og HjorneY. Endres bare med funksjonene under
+	Byggfeil HindringVei(int x, int y) const;  // hvorfor det ikke kan legges stein på ruten
+	int LeggVei(const std::vector<std::pair<int, int>>& ruter); // bestiller det som går. Gir antallet
+	Byggfeil HindringBru(int x0, int y0, int x1, int y1) const; // rett fra en rute på land til en annen, med bare vann mellom
+	bool LeggBru(int x0, int y0, int x1, int y1);
+	int AngreVei(int x, int y);                // bare det som ikke er lagt. For ei bru resten av den
+	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
+	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
+	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
@@ -432,6 +443,10 @@ private:
 	std::vector<int> etter[int(Slag::Legehytte) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
+	Flis<uint8_t> dekke; bool harVei = false; void Veikart(); // 1 der det er lagt vei eller bru. Tom når bygda ikke har noen, så den koster ingenting
+	int Skrittpris(int fra, int til, bool skraa) const { return (skraa ? veinett::SKRAA : veinett::RETT) - (harVei && dekke[size_t(fra)] && dekke[size_t(til)] ? veinett::SPARER : 0); } // lik begge veier
+	int Minst(int u, int v) const { return (veinett::RETT - (harVei ? veinett::SPARER : 0)) * std::max(u, v) + (veinett::SKRAA - veinett::RETT) * std::min(u, v); } // det det minst koster å gå så langt bort og ned
+	int Veirute(veinett::Rute r) const; veinett::Rute Veisted(int r) const; bool Veigrunn(int x, int y) const; bool FraBaalet(int r) const; static bool Legger(const Folk& f); bool VelgVei(Folk& f); void Veiarbeid(Folk& f, int fart); void Lagt(int r); void SkrivVeier(std::ostream& o) const; bool LesVeier(std::istream& i);
 	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
 	// Leten til noe langt borte går rett mot målet i stedet for ut i alle retninger. fraRot er avstandene fra bålet, og sier hvor langt det minst er igjen. De endrer bare farten, aldri svaret, og lagres ikke
 	mutable Flis<int> fraRot, langs, langsFra; mutable std::vector<int> langsRort, langsKoe[16], nyAapne, kanter; mutable std::unordered_map<int, int> fjern; mutable int rotVed = -1, iFjern = 0; // iFjern: hvor mange slike søk som er gjort for vandretFra. langs: avstandene i det siste slike søket. fjern: svarene som gjelder for vandretFra. kanter: ruter med noe ukjent like ved

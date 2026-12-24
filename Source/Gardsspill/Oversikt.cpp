@@ -36,7 +36,8 @@ void ASkog::LagKartbilde(bool bNaa)
 	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (const nabo::Vet& V = Bygd.utland.vet[I]; V.sett && V.lever) for (int32 K = 0; K < FMath::Clamp(V.folk / 3, 2, static_cast<int32>(UE_ARRAY_COUNT(Klynge))); ++K) Hus.Add({FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) + FVector2D(Klynge[K]) * Rute1 * (Rute1 > 0.125 ? 1.0 : 2.0), EKarttegn::Hus});
 	const auto Paa = [this](int32 X, int32 Y) { return bUkjent && Ukjent(X, Y) ? FLand::UKJENT : Landet(X, Y); }; const auto Slitt = [this](int32 X, int32 Y) { return Tun.Paa(X, Y); };
 	const auto Staar = [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return !T ? EKarttegn::Ingen : T->slag == Slag::Tre || T->slag == Slag::Spire ? EKarttegn::Tre : T->slag == Slag::Berg ? EKarttegn::Berg : EKarttegn::Ingen; };
-	const FKartland L{Paa, Staar, Slitt, P->Grunnen(), Hus, Aakre, Sno > 0.5}; if (bNaa) Kartbilde.Lag(*P, L, Syn, Str); else Kartbilde.Videre(*P, L, Syn, Str);
+	const auto Lagt = [this](int32 X, int32 Y) { const veinett::Slag* V = Bygd.Veien(X, Y); return !V ? EKartvei::Ingen : *V == veinett::Slag::Bru ? EKartvei::Bru : EKartvei::Vei; }; const auto Lagteruter = [this](TArray<FIntPoint>& A) { for (const auto& Lagtrute : Bygd.veier.lagt) A.Add(FIntPoint(Lagtrute.first.first + Bygd.HjorneX(), Lagtrute.first.second + Bygd.HjorneY())); };
+	const FKartland L{Paa, Staar, Slitt, Lagt, Lagteruter, P->Grunnen(), Hus, Aakre, Sno > 0.5}; if (bNaa) Kartbilde.Lag(*P, L, Syn, Str); else Kartbilde.Videre(*P, L, Syn, Str);
 }
 
 void ASkog::Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = FVector2D(60.0, 62.0); Storrelse = FVector2D(Flatebredde() - 120.0, 540.0 - 130.0 - BUNN); }
