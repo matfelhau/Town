@@ -34,7 +34,7 @@ void ASkog::LagSjeldentest()
 		Bygd.Last(*For); Meldinger.Reset(); Apne(EPanel::Ingen); Sno = 0.0; Hus(); for (int32 I = 0; I < 16; ++I) Juks::NyVoksen(Bygd, I % 2 != 0, false, 0, 0); for (const Vare V : {VED, KAAL, FISK, STEIN}) Juks::Gi(Bygd, V, 60); const std::string Klar = Bygd.Lagre(); FString Ord; bool bUtenDod = false;
 		for (int32 N = 0; N < FORSOK && !bUtenDod; ++N)
 		{
-			Bygd.Last(Klar); for (int32 I = 0; I < N * 7; ++I) Bygd.Tikk(); const size_t Antall = Bygd.folk.size(); if (Juks::Angrep(Bygd, 3, true) < 0 || !Frem(2 * DOGN, [this] { return Bygd.strid.flokk > 0; })) continue;
+			Bygd.Last(Klar); for (int32 I = 0; I < N * 7; ++I) Bygd.Tikk(); const size_t Antall = Bygd.folk.size(); if (Juks::Angrep(Bygd, 3 - N / 10 % 3, true) < 0 || !Frem(2 * DOGN, [this] { return Bygd.strid.flokk > 0; })) continue;
 			Bygd.strid.slag.ordre = herjing::Ordre::Kjemp; if (!Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })) continue;
 			for (const byskjerm::Linje& L : Bygd.dagbok.linjer) if (L.slag == nabo::Nyhet::Angrepet) Ord = UTF8_TO_TCHAR(L.ord.c_str()); bUtenDod = Bygd.folk.size() == Antall && Ord.StartsWith(TEXT("We drove off")) && !Ord.Contains(TEXT("died"));
 		}
