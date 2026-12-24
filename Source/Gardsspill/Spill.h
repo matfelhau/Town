@@ -22,6 +22,7 @@
 #include "Nabotegning.h"
 #include "Tun.h"
 #include "Lagerbrann.h"
+#include "Bryggeflate.h"
 #include "Pensel.h"
 #include "Bergbilde.h"
 #include "Dagligbilde.h"
@@ -335,6 +336,7 @@ private:
 	const FByfolk& Byfolket(const gard::nabo::Innbygger& Q, int32 Vil = -1, bool bForer = false) const; mutable TSharedPtr<gard::gjester::Gjestebok> Gjestene; mutable uint32 Gjestenaa = 0; void SettNabosyn(); void ApneByer(gard::byskjerm::Ark Side, int32 By = -1); void Byknapp(); void Byklikk(); bool ByUnder(FIntPoint Q, gard::byskjerm::Ark& Side, int32& By) const; bool KlikkBy(FIntPoint Q); void LesBynytt(); int32 Krigvarsel = 0; /* flokken som angriper, når skjermen har sagt fra om den */ void StellKrig(double Dt); void TegnKrig(); bool Fiendene(FBoks& Merke, FVector2D& Sted, int32& Antall) const; FBoks Krigsboks() const; FBoks Ordreknapp(int32 I) const; bool Krigsflate(FVector2D Skjerm) const { return Slaget && !bMeny && !bKart && Start <= 0.0 && Krigsboks().Har(TilFlate(Skjerm)); } void TegnByknapp(); void LagBytest(); void LagKrigstest(); void LagAlliansetest(); void LagFangetest(); void LagHandelstest(); void LagHjelptest(); void LagFerdselstest(); void LagBypiltest();
 	FTun Tun; // slitt bakke der folk går
 	FLagerbrann Lagerbrann; // ild, røyk og sot på lageret som brenner om vinteren
+	FBryggeflate Brygga; void LagBryggetest(); // brygga der folk fisker
 	FBoks Byikon() const { return Radknapp(4); } FBoks Aandikon() const { return Radknapp(5); } // begge kommer med den første byen
 	struct FBymaal { int32 Nr = -1, Tikk = -1; gard::bymaal::Naa Naa; } Bymaalet; FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
