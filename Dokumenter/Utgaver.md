@@ -105,7 +105,7 @@ Fra 0.16 bestemmes valgene når versjonen planlegges.
 
 ## Livet på sjøen
 
-Mathias ønsket 24. desember «sjø også med mulighet for båter, fisking, dykking osv». Det meste var alt godkjent. Nytt er brygga som eget bygg, handel med egne båter og krig til sjøs. Mathias har ikke sett inndelingen ennå.
+Mathias ønsket 24. desember «sjø også med mulighet for båter, fisking, dykking osv». Det meste var alt godkjent. Nytt er brygga som eget bygg, handel med egne båter og krig til sjøs. Mathias har ikke svart på inndelingen ennå.
 
 **Laget:** hav, kyst og øyer ligger i kartet. `Kjerne/Seilas.*` har reglene for fisketurer, seilas til øyene, mat og vann, sjøsyke, lekkasje, storm, sjøkart og hvalen. Folk kan alt fiske fra land.
 
@@ -118,6 +118,18 @@ Mathias ønsket 24. desember «sjø også med mulighet for båter, fisking, dykk
 | 5. Over havet | **0.19** | Seil til øyene (`seil-til-oyer`), handel med egne båter, Fyrtårn (`fyrtarn`), Sjøkart (`r6-048`), Hvalen (`r6-041`), Bygdas varehus i havnen (`r3-077`) | båter og vær |
 | 6. Dykking | **0.19** | Dykke etter perler (`r6-040`), fra en liten båt nær land. Drukning (`r2-097`) i 0.16 har alt gjort svømming til noe folk kan lære | båter og svømming |
 | 7. Krig til sjøs | **0.22** | Angrep fra havet, kamp mellom båter, og vern av havna | krig og reiser |
+
+**Bilder å bygge etter.** Mathias likte havna og åpent hav 24. desember. De ligger i `/mnt/project-files/ideer/sjoen/`. Et trinn tar bare sin del av bildet.
+
+| Bilde | Trinn | Det trinnet tar |
+| --- | --- | --- |
+| `1-havna.png` | 2 | brygga med stolper, fiskere med stang, handelsbåten ved brygga, garn på stativ, og panelet «Harbour» med det som er fanget fra brygga |
+| `1-havna.png` | 3 | båten som bygges på stranda og får navn, robåter, lyset ytterst på brygga for en båt som er sen, og båtene i panelet |
+| `2-aapent-hav.png` | 3 | seilbåten med garn, selene på skjæret, og panelet med skrog, fangst, mat og vann |
+| `2-aapent-hav.png` | 4 | bølger, uvær og lyn, og mannskapet som velger selv. Spilleren kan ringe i klokka eller tenne lys på brygga, og de kan la være å følge det |
+| `2-aapent-hav.png` | 5 | øya med kista, og hvalen |
+
+Tallene og navnene i bildene er eksempler. Dykkingen tegnes om og er ikke godkjent, så `3-dykking.png` skal ikke brukes.
 
 - `Seilas` har egne værtrinn. Fram til 0.18 er det bare stille eller vind, ikke storm.
 - Båtene i 0.17 bygges av ved. Tauverk (`r1-134`) og tjære (`r10-038`) i 0.20 gir bedre båter, og er ikke et krav for de første.
