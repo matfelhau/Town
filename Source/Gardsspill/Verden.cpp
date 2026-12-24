@@ -387,7 +387,7 @@ void ASkog::TegnVerden()
 		Skilt(UTF8_TO_TCHAR(Bygd::Tekst(J)), TilVerden(Mus) - FVector2D(0, 8) * Skiltskala(), Farge(Jobbfarge[static_cast<int32>(J)]));
 	}
 	else if (!Valgt && Dra == EDra::Ingen && !Pektnaa) if (const FIntPoint Q1 = Rute(TilVerden(Mus)); const Ting* T = Bygd.Paa(Q1.X, Q1.Y)) if (T->slag == Slag::Sted) if (const auto I = Bygd.steder.poster.find(T->mengde); I != Bygd.steder.poster.end()) Skilt(UTF8_TO_TCHAR(steder::Navn(I->second.sted.slag)), TilVerden(Mus) - FVector2D(0, 8) * Skiltskala(), Farge(Gull));
-	if (const Ting* H = Hytta()) TegnSirkel(H->slag, H->x, H->y);
+	TegnValgtjorde(); if (const Ting* H = Hytta()) TegnSirkel(H->slag, H->x, H->y);
 	TegnOmraade(); TegnAandtegn();
 	if (Dra == EDra::Bygg)
 	{

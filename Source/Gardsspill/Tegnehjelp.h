@@ -41,6 +41,10 @@ inline int32 Dyktig(const gard::Folk& F, gard::Jobb J) { return J < gard::Jobb::
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
 // Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
 struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
+// det som dyrkes, i rekkefølgen på panelet for jordet. Tallene står i Kjerne/Avling.h
+struct FAvling { int32 Nr; const TCHAR *Navn, *Ikon, *Naar, *Hva; };
+inline const FAvling Avlinger[] = {{gard::avling::KAAL, TEXT("Cabbage"), TEXT("v_kal"), TEXT("Spring to autumn"), TEXT("Ready in a day")}, {gard::avling::GULROT, TEXT("Carrots"), TEXT("v_gulrot"), TEXT("Spring, autumn"), TEXT("Ready very soon")}, {gard::avling::POTET, TEXT("Potatoes"), TEXT("v_potet"), TEXT("Spring, summer"), TEXT("Need little water")}, {gard::avling::RUG, TEXT("Rye"), TEXT("v_rug"), TEXT("Spring only"), TEXT("Slow, but a big harvest")}};
+inline const FAvling& Avlingen(int32 Nr) { for (const FAvling& A : Avlinger) if (A.Nr == Nr) return A; return Avlinger[0]; }
 inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Crops")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};
 static_assert(UE_ARRAY_COUNT(Varer) == gard::VARER && UE_ARRAY_COUNT(Varefigur) == gard::VARER, "en vare mangler navn eller bilde");
 
