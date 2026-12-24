@@ -726,6 +726,21 @@ std::vector<Oy> LagOyer(const Kart& start, int fx, int fy)
 	Feltlager l(start, fx, fy); l.Biomsteder(); l.Oyer(); for (const auto& o : l.oyer) if (o.x >= l.x0 && o.y >= l.y0 && o.x < l.x0 + FELTB && o.y < l.y0 + FELTH) ut.push_back({o.x, o.y, o.biom});
 	return ut;
 }
+Elvelop::Elvelop(std::shared_ptr<const Kart> s) : start(std::move(s)), elver(start->elver)
+{
+	const auto ny = std::make_shared<Feltlager>(*start, 0, 0); Feltlager& l = *ny; lag = ny; for (const Elv& e : start->elver) for (bool bak : {true, false}) { l.k.elver.clear(); l.Fortsett(e, bak); for (Elv& n : l.k.elver) { if (bak) std::reverse(n.punkter.begin(), n.punkter.end()); elver.push_back(std::move(n)); } } // den som går bakover fra kilden, renner hit
+}
+Kart::Punkt Elvelop::Ved(int x, int y) const
+{
+	// Nær en elv som er gravd langs punkter, følger vannet punktene. Ellers følger det høydelinjen, som alltid har samme side opp og derfor aldri snur
+	int best = 9 * 9; const Elv* naer = nullptr; size_t hvor = 0;
+	for (const Elv& e : elver) for (size_t i = 0; i < e.punkter.size(); ++i) { const int u = e.punkter[i].x - x, v = e.punkter[i].y - y, d = u * u + v * v; if (d < best) { best = d; naer = &e; hvor = i; } }
+	int dx = 0, dy = 0;
+	if (naer) { const Punkt a = naer->punkter[hvor > 5 ? hvor - 5 : 0], b = naer->punkter[std::min(naer->punkter.size() - 1, hvor + 5)]; dx = b.x - a.x; dy = b.y - a.y; }
+	else { const Feltlager& l = *static_cast<const Feltlager*>(lag.get()); dx = l.Linje(x, y - 5) - l.Linje(x, y + 5); dy = l.Linje(x + 5, y) - l.Linje(x - 5, y); if (std::abs(l.Linje(x, y)) * 100 > std::max(20, Feltlager::Rot(dx * dx + dy * dy)) * 60) return {}; }
+	const int n = Feltlager::Rot((dx * dx + dy * dy) * 100); return n ? Punkt{dx * 10000 / n, dy * 10000 / n} : Punkt{0, 1000};
+}
+
 Felt LagFelt(uint32_t fro, int fx, int fy) { return LagFelt(LagKart(fro), fx, fy); }
 
 bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut)
