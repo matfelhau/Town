@@ -4,9 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 rot=$(mktemp -d)
 trap 'rm -rf -- "$rot"' EXIT
-mkdir "$rot/Tester"
-cp -R Source "$rot/"
-cp -R Tester/{skjerm.sh,uekte,uekte.js} "$rot/Tester/"
+cp -R Source Tester "$rot/"
 ln -s "$PWD/Content" "$rot/Content"
 
 node - "$rot" <<'JS'
