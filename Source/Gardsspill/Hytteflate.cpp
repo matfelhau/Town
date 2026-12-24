@@ -18,9 +18,9 @@ const Ting* ASkog::Hytta() const { const auto I = Bygd.ting.find(Hytte); return 
 int32 ASkog::HytteUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double Fremst = -1e9;
-	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1)) for (const int Id : Bygd.Alle(B.Slag))
+	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole) for (const int Id : Bygd.Alle(B.Slag))
 	{
-		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < 52.0 && V.Y < Bunn && V.Y > Bunn - Bygghoyde(T) + 4.0 && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
+		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; const bool bSkole = T.slag == Slag::Skole; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < (bSkole ? 90.0 : 52.0) && V.Y < Bunn && V.Y > Bunn - (bSkole ? 140.0 : Bygghoyde(T) - 4.0) && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
 	}
 	return Best;
 }
@@ -40,7 +40,7 @@ ASkog::FBoks ASkog::Hytteboks() const
 }
 ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I % 2 * (PLASS + 2.0), 42.0 + I / 2 * RADH), FVector2D(PLASS, 26.0)}; }
 bool ASkog::HyttepanelUnder(FVector2D Skjerm) const { return Hytta() && Hytteboks().Har(TilFlate(Skjerm)); }
-void ASkog::VelgHytte(int32 Id) { Hytte = Id; Valgt = 0; Apent = EPanel::Ingen; Paneltid = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
+void ASkog::VelgHytte(int32 Id) { Hytte = Id; bVelgLaerer = false; Valgt = 0; Apent = EPanel::Ingen; Paneltid = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
 {
 	if (Oppknapp().Har(TilFlate(Mus))) { if (Oppknapp().Har(TilFlate(Trykket))) { const bool bStans = Bygd.Trinnet(Hytte).bygger, bOk = bStans ? Bygd.StansOpp(Hytte) : Bygd.Oppgrader(Hytte); Lyd->Spill(!bOk ? ELyd::Feil : bStans ? ELyd::Slipp : ELyd::Kort); } return; }

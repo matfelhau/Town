@@ -503,6 +503,27 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Vakter:** den i tårnet ser lengst, men jager dem ikke lenger unna enn en vakt på bakken. `vaaken` kommer fra `person::Sovner`, og `styrke` fra `smie::Styrke`. En hund hører dem også.
 - **Ikke med:** gauper, bjørn, rev og de andre dyrene i W10, og runder om natten og de andre idéene i W12.
 
+## Skolen slik reglene er laget (K4, modulen)
+- `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
+- **Barna:** fra tre dager leker de, og fra seks går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
+- **Hver morgen:** `Morgen` med lærerne og hvor mange dager maten rekker, og det lette arbeidet som finnes. Planen sier hvem som leker, går på skole eller arbeider, og hvorfor (`Hvorfor`, med `Tekst`). `TilSkolen` er det barnet velger selv, etter lærelyst, flid og hvor lenge maten rekker. `En::vil` er det spilleren har bestemt, og går foran. Hver lærer trenger sin egen skole og har plass til `PLASSER`. Er det lite mat, arbeider alle som ikke er bedt om noe annet. `Hjelp(alder)` er farten i prosent av en voksen.
+- **Når dagen er over:** `Kveld` med den samme planen. Elevene lærer det læreren kan, og velger etter talent, det de liker, og det foreldrene er flinke til.
+- **Når et barn blir voksent:** `BlirVoksen`, samtidig med `Minne::Voksen`.
+- **All øvelse:** kall `skole::Ov` i stedet for `person::Ov`. Full skolegang gir dobbel fart og ingen grense. Den som vokste opp her uten skole, stopper på `UTEN_TAK`. Folk som flyttet inn som voksne, er som før.
+- **Læreren** er ikke et fag i `person::Fag`. Spilleren velger, og `BesteLaerer` gir et forslag. Gamle og de som kan mange ting, passer best.
+- `SKOLE_VED`, `SKOLE_STEIN` og `ARBEID_SKOLE` er forslag til balanseteamet.
+
+### Skolen i bygda (delen `SKOLE` i lagringen, `Kjerne/Skoledag.cpp`)
+- **Bygningen** er `Slag::Skole`, 5 x 3 ruter. Den er ikke en `Arbeidsplass`, for den har ingen varer. `Laereren(id)` og `Elever(id)` sier hvem som er der i dag, og `IKlassen(f)` om noen er inne nå. Da tegnes de ikke.
+- **Læreren** har `Jobb::Laerer`, som er 100 og står utenfor `Antall`. Bruk `Gyldig(jobb)`, og slå aldri opp i `evne[int(jobb)]` uten å ha sett at jobben er under `Antall`. `Folk::hytte` er skolen.
+- **Hvem underviser:** spilleren velger med `VelgLaerer`, `GiOppgave` på skolen eller `GiJobb`. Mangler det en lærer, melder den ledige voksne som passer best, seg selv om morgenen (`skoledag.meldte`), og blir ledig igjen når det ikke er noen elever. Den som har en jobb, slutter aldri av seg selv.
+- **Dagen:** `Skolemorgen` legger planen etter `NyMorgen`, og `Skolekveld` gjør opp før den. Et barn må ha vært der en fjerdedel av skoledagen for at dagen teller. Etter skolen er alle fri. De som arbeider, holder på litt lenger.
+- **Lett arbeid:** barnet får `Folk::jobb` for dagen, og arbeider som en voksen, men saktere (`skole::Hjelp` ganges inn i `Folk::fart`) og med halvparten i hendene. Bruk `Baerer(f)`, ikke `f.plass`. `VelgDag` er spillerens valg, gjelder fra nå og til noe annet er valgt, og ligger i `skoledag.vil` og `skoledag.onske`. Tell derfor aldri `jobb` uten å se på `barn`.
+- **Øvelse:** `Bygd::Ov` går gjennom `skole::Ov`, som legger på `skole::Skolering` og `skole::Tak`. Barn øver ikke mens de arbeider. De får det de har lært i `Skolekveld`. Syke barn og lærere er hjemme (`sykdom::Arbeider`).
+- **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
+- **Lagring:** `SkrivSkole` og `LesSkole`, bare for dem som har noe å huske, også de som er ute og reiser. Et nytt felt i `Skolegang` eller `Skoledag` må med der, i `Husker`, og med ny versjon på delen.
+- **Skjermen:** `Skoleflate.cpp`. Valget for et barn er fanen Day på personkortet. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo

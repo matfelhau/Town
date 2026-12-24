@@ -29,7 +29,7 @@ void Bygd::SeRundt(Folk& f)
 		if (naa) f.naer[m.id] += SE_HVER;
 		++s.folk; s.venner += til >= Forhold::Venn; s.uvenner += til <= Forhold::Uvenn;
 	}
-	if (arbeider) f.fart = std::max(1, person::Fart(f.person, person::Fag(int(f.plan.jobb)), s, Humor(f)) * person::Kraft(f.person, f.alder) / 100);
+	if (arbeider) f.fart = std::max(1, person::Fart(f.person, person::Fag(int(f.plan.jobb)), s, Humor(f)) * person::Kraft(f.person, f.alder) / 100 * (f.barn ? skole::Hjelp(f.alder) : 100) / 100);
 }
 
 void Bygd::Lev(Folk& f)
@@ -179,7 +179,8 @@ void Bygd::Dekk(Folk& f)
 // ------------------------------------------------ ferdigheter og vaner
 void Bygd::Ov(Folk& f, Jobb j)
 {
-	const auto n = person::Ov(f.person, person::Fag(int(j)), Dag()); f.evne[int(j)] = 100 + f.person.ferdighet[int(j)] / 100;
+	if (f.barn) return; // barna får det de har lært når dagen er over, se Skolekveld
+	const auto n = skole::Ov(f.person, f.skolegang, person::Fag(int(j)), Dag()); f.evne[int(j)] = 100 + f.person.ferdighet[int(j)] / 100;
 	if (n != person::Nytt::Ingen) { Meld(n == person::Nytt::Talent ? Hendelse::Talent : Hendelse::Mester, &f); hendelser.back().fag = int(j); }
 }
 
@@ -266,10 +267,10 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 {
 	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
-	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : person::Fag(int(f.jobb)); t.dag = Dag();
+	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : f.jobb == Jobb::Laerer ? person::Fag::Ingen : person::Fag(int(f.jobb)); t.dag = Dag();
 	t.kolleger = 0; for (const auto& [id, n] : f.naer) if (n >= NAER_TID) for (const Folk& a : folk) if (a.id == id) { ++t.kolleger; t.pratsomme += a.person.trekk[int(person::Akse::Selskap)] > 0; }
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
-	auto g = person::Grunner(f.person, t); if (f.barn) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
+	auto g = person::Grunner(f.person, t); if (f.barn || f.jobb == Jobb::Laerer) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
 	if (t.eget) { int bor = 0; for (const auto& [id, h] : hjem) bor += h == mitt->second; for (auto& x : husbygg::Trivsel(Huset(mitt->second), bor, t.dag)) g.push_back(std::move(x)); }
 	for (auto& x : {hevn::Humor(hevner, f.id), krigsfolk::Humor(krigsfolk, f.id, Dag())}) if (x.poeng) g.push_back(x);

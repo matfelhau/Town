@@ -74,5 +74,5 @@ void Bygd::Kjennetegn()
 }
 
 std::string Bygd::Bakgrunn(const Folk& f) const { return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro) : ""; }
-drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, int(f.jobb), Tid() == Aarstid::Vinter, "", -1, f.alder}); }
+drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, f.jobb == Jobb::Laerer ? 0 : int(f.jobb), Tid() == Aarstid::Vinter, f.jobb == Jobb::Laerer ? "laerer" : "", -1, f.alder}); }
 }
