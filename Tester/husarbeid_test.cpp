@@ -92,7 +92,7 @@ static void Slitasje()
 		Kjor(g, 3000, hvor); KREV((husbygg::Standen(g.Huset(p.hus)) == husbygg::Stand::Helt) == bygger && Meldt(g, Hendelse::Utbygd) == 0, hvor + ": feil stand etterpå"); if (!bygger) { TilDag(g, 14); KREV(Meldt(g, Hendelse::Lekk) == 1 && g.Raad(p.hus) == Del::Reparasjon, hvor + ": skal bli lekk, og rådet skal være å reparere"); }
 	}
 	{ // reparasjonen går foran et nytt rom
-		Prove p = Lag(); Bygd& g = p.g; const int to = g.NyTing(Slag::Hus, 24, 14, 4, 3); g.hus[to].slitt = 500; g.ByggUt(p.hus, Del::Etasje); g.ByggUt(to, Del::Reparasjon); while (g.Bygges(g.ting[p.hus]) && g.Bygges(g.ting[to])) g.Tikk(); KREV(!g.Bygges(g.ting[to]), "rekkefølge: reparasjonen skulle vært ferdig først");
+		Prove p = Lag(); Bygd& g = p.g; const int to = g.NyTing(Slag::Hus, 30, 18, 4, 3); g.hus[to].slitt = husbygg::HELT; /* like mye arbeid som etasjen, og lenger unna */ g.ByggUt(p.hus, Del::Etasje); g.ByggUt(to, Del::Reparasjon); while (g.Bygges(g.ting[p.hus]) && g.Bygges(g.ting[to])) g.Tikk(); KREV(!g.Bygges(g.ting[to]), "rekkefølge: reparasjonen skulle vært ferdig først");
 	}
 	{ // et slitt hus bruker mer ved, og et lekt enda mer
 		Prove p = Lag(); Bygd& g = p.g; int foer = g.VedPerNatt(); for (int slitt : {husbygg::SLITT, husbygg::LEKK}) { g.hus[p.hus].slitt = slitt; const int n = g.VedPerNatt(); KREV(n > foer, "ved: et slitt hus skal bruke mer"); foer = n; }
@@ -115,7 +115,19 @@ static void Veden()
 		Prove q = dag(d, 3 * natt + 40, Del::Etasje); for (int i = 0; i < 1500; ++i) q.g.Tikk(); KREV(q.g.ting[q.hus].varer[VED] + q.g.brukt[VED] >= husbygg::ETASJE_VED, hvor + ": med nok ved skal det bygges");
 	}
 	{ Prove p = dag(1, 35, Del::Etasje); for (int i = 0; i < 1500; ++i) p.g.Tikk(); KREV(p.g.ting[p.hus].varer[VED] == husbygg::ETASJE_VED, "ved: om våren trenger ingen å spare"); }
-	{ Prove p = dag(9, 2 * natt + 20, Del::Reparasjon), q = dag(9, 2 * natt, Del::Etasje); for (int i = 0; i < 1500; ++i) { p.g.Tikk(); q.g.Tikk(); } KREV(p.g.ting[p.hus].varer[VED] + p.g.brukt[VED] > 0 && !q.g.ting[q.hus].varer[VED], "ved: å reparere skal gå foran å bygge ut"); }
+	{ // et lekt tak kan repareres med det som sparer inn igjen, der et nytt rom må vente
+		Prove p = dag(9, 3 * natt + 18, Del::Reparasjon), q = dag(9, 3 * natt + 14, Del::Etasje); q.g.hus[q.hus].slitt = 900; p.g.folk[0].evne[int(Jobb::Bygg)] = 200; for (int i = 0; i < 4000; ++i) { p.g.Tikk(); q.g.Tikk(); } KREV(husbygg::Standen(p.g.Huset(p.hus)) == husbygg::Stand::Helt && p.g.Antall(VED) >= 3 * natt, "ved: taket skulle vært reparert"); KREV(!q.g.ting[q.hus].varer[VED], "ved: å bygge ut skal vente når taket lekker og veden er knapp");
+	}
+	// en hel vinter med akkurat nok ved, der alle husene skal bygges ut og ingen hogger: ingen skal fryse
+	for (Vanskelighet v : {Vanskelighet::Rolig, Vanskelighet::Vanlig, Vanskelighet::Hard}) for (int slitt : {0, husbygg::SLITT, husbygg::LEKK}) for (int ekstra : {0, 10, 40})
+	{
+		Bygd g; g.Start(40, 24); g.vanskelighet = v; g.NyTing(Slag::Baal, 18, 14); const int l = g.NyTing(Slag::Lager, 20, 9, 3, 2), l2 = g.NyTing(Slag::Lager, 24, 9, 3, 2); g.GiVarer(l, KAAL, 150); g.GiVarer(l2, KAAL, 150); g.GiVarer(l, STEIN, 100); g.NyTing(Slag::Lager, 28, 9, 3, 2); // plass til all veden en hard vinter krever
+		for (int i = 0; i < 3; ++i) g.hus[g.NyTing(Slag::Hus, 4 + 8 * i, 4, 4, 3)].slitt = slitt; for (int i = 0; i < 12; ++i) { const int f = g.NyFolk("F" + std::string(1, char('a' + i)), 12 + i, 12); if (i < 3) g.GiJobb(f, Jobb::Bygg); }
+		g.tikk = (4 * AARSDAGER - g.Vinterdager() - 1) * DOGN; for (int id : g.Alle(Slag::Hus)) g.ByggUt(id, Del::Etasje);
+		const int ved = g.Vedreserve(g.ting[g.Alle(Slag::Hus)[0]]) + ekstra; KREV(ved >= g.VedPerNatt() * g.Vinterdager() + ekstra, "vinter: reserven dekker ikke nettene"); g.GiVarer(l, VED, std::min(ved, 150)); if (ved > 150) g.GiVarer(l2, VED, ved - 150);
+		while (g.Dag() <= 4 * AARSDAGER) { g.Tikk(); if (g.Alle(Slag::Tomt).empty() && g.tikk % 900 == 0) for (int id : g.Alle(Slag::Hus)) g.ByggUt(id, Del::Etasje); }
+		Hel(g, "vinter"); KREV(!Meldt(g, Hendelse::Kaldt), "vinter " + std::to_string(int(v)) + ", slitt " + std::to_string(slitt) + ", ekstra " + std::to_string(ekstra) + ": " + std::to_string(Meldt(g, Hendelse::Kaldt)) + " frøs fordi veden gikk til hus");
+	}
 }
 
 static void Gamle()

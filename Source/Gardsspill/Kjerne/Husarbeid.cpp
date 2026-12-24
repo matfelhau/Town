@@ -6,7 +6,6 @@
 namespace gard
 {
 using husbygg::Del;
-static constexpr int RESERVE = 3, RESERVE_REP = 1; // netter det skal ligge igjen ved til når noen bygger ut, og når noen reparerer
 
 const husbygg::Hus& Bygd::Huset(int id) const { static const husbygg::Hus gammelt = husbygg::Gammelt(); const auto i = hus.find(id); return i == hus.end() ? gammelt : i->second; }
 int Bygd::Sengene() const { int n = 0; for (int id : Alle(Slag::Hus)) n += husbygg::Senger(Huset(id)); return n; }
@@ -38,13 +37,20 @@ void Bygd::Slepp(int id)
 	for (Folk& f : folk) { const bool hit = f.tilTomt == id || (f.plan.jobb == Jobb::Bygg && f.plan.maal == id); if (f.tilTomt == id) f.tilTomt = -1; if (hit) Avbryt(f, false); }
 }
 
-// Et hus er ikke verdt at noen fryser. Om høsten og vinteren blir det liggende ved til de neste nettene, og den som reparerer, kan ta av mer enn den som bygger ut
+// Et hus er ikke verdt at noen fryser. Om høsten og vinteren blir det liggende ved til alle nettene fram til våren.
+// Den som reparerer, regner med det huset sparer når det er helt, så et lekt tak kan komme foran et nytt rom
 int Bygd::Vedreserve(const Ting& t) const
 {
 	if (!Boligarbeid(t)) return 0; const int til = DagerTilVinter(); if (til > AARSDAGER) return 0;
-	const int igjen = til ? Vinterdager() : 4 * AARSDAGER - (Dag() - 1 - nullDag) % (4 * AARSDAGER); // netter til våren, med den som kommer
-	const int netter = t.slag == Slag::Hus && Huset(t.id).bygger == Del::Reparasjon ? RESERVE_REP : RESERVE;
-	return std::min(VedPerNatt() * std::min(igjen, netter), int(Alle(Slag::Lager).size()) * Rom() * 2 / 3); // ellers kunne et lite lager stoppet arbeidet for alltid
+	const int netter = til ? Vinterdager() : 4 * AARSDAGER - (Dag() - 1 - nullDag) % (4 * AARSDAGER); // med den som kommer
+	int sum = netter * ((int(folk.size()) > Sengene() ? tall::VED_BAAL : 0) + (t.slag == Slag::Tomt ? husbygg::VED : 0));
+	for (int id : Alle(Slag::Hus)) // et større hus brenner mer når det er ferdig, også de andre som er i gang, og alle slites utover vinteren
+	{
+		husbygg::Hus naa = Huset(id), siden = naa; const bool rep = id == t.id && naa.bygger == Del::Reparasjon; husbygg::Bygg(siden, siden.igjen, Dag());
+		if (til) for (int d = 0; d < til; ++d) for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, d + 1 == til, false, true);
+		for (int n = 0; n < netter; ++n) { sum += rep ? husbygg::VedPerNatt(siden) : std::max(husbygg::VedPerNatt(naa), husbygg::VedPerNatt(siden)); for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, true, false, true); }
+	}
+	const int plass = int(Alle(Slag::Lager).size()) * Rom(); return til ? std::min(sum, plass * 9 / 10) : sum; // om høsten kan det hogges mer, og et fullt lager skal ikke stoppe arbeidet
 }
 
 // ------------------------------------------------ det spilleren gjør

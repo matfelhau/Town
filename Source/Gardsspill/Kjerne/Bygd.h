@@ -155,7 +155,7 @@ public:
 	int Sengene() const;                       // alle sengene i bygda
 	bool Bygges(const Ting& t) const;          // en tomt, eller et hus der noe er i gang
 	husbygg::Kost Trengs(const Ting& t) const; // alt arbeidet på en byggeplass koster. Det som er kommet, ligger i t.varer
-	int Vedreserve(const Ting& t) const;       // ved som må ligge igjen på lageret før noen henter til et hus, så ingen fryser. Ett tall for reparasjon og et større for resten
+	int Vedreserve(const Ting& t) const;       // ved som må ligge igjen på lageret før noen henter til et hus, så ingen fryser. 0 om våren og sommeren
 
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
