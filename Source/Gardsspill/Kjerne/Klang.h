@@ -44,6 +44,7 @@ enum class Effekt : int
 	Morter, Frisk,                              // legen knuser urter, og en som er frisk igjen
 	Skaal, Krus, Benk,                          // kroa: krus mot krus, ett som settes ned, og en benk som skraper mot gulvet
 	SkrittStein, SkrittPlanke, Brostein,        // skritt på steinvei og på bru, og en stein som legges og bankes fast
+	Gnag, Hjelpere,                             // rotter som gnager i lageret, og luren og skrittene til allierte som kommer
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
