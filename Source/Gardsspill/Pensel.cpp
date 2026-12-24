@@ -12,7 +12,7 @@
 
 namespace
 {
-constexpr int32 Arkskala = 3, FOLKEPLASS = 1600; // rader nederst på arket til folk som settes sammen underveis. Hele arket ganger Arkskala må holde seg under 16384, som er det største skjermkortet tar
+constexpr int32 Arkskala = 3, FOLKEPLASS = 800; // rader nederst på arket til folk som settes sammen underveis. Hele arket ganger Arkskala må holde seg under 16384, som er det største skjermkortet tar
 
 UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0)
 {
