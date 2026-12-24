@@ -330,6 +330,8 @@ private:
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
+	int Orkenfra() const;                      // hvor mange felt ute det tidligst kan være ørken i en bygd fra før den fantes
+	void SettOrkenfra(int felt); void SkrivOrken(std::ostream& o) const; bool LesOrken(std::istream& i);
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
 	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
