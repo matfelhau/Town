@@ -11,7 +11,7 @@ bygg bygge bygning huset hytte byen bygd bygda landsbyen gården skog skogen tre
 mat maten sult sulten sultne kald fryser vinteren dag dager natt tid jobb arbeid ledig plass
 lagre lagret lagring lastet spill spillet spiller startside meny tilbake fortsett avslutt trykk klikk
 velg valgt hjelp feil advarsel mistet vant funnet kunne fikk kom kommer flytter venter`.split(/\s+/));
-const hopp = new Set(['static_assert', 'UE_LOG', 'UE_LOGFMT', 'Logg', 'Sjekk', 'Param', 'CreateDefaultSubobject', 'Med', 'FName', 'Strncmp', 'SetTextureParameterValue', 'IMPLEMENT_PRIMARY_GAME_MODULE']);
+const hopp = new Set(['static_assert', 'UE_LOG', 'UE_LOGFMT', 'Logg', 'Sjekk', 'Arbeidssjekk', 'Param', 'CreateDefaultSubobject', 'Med', 'FName', 'Strncmp', 'SetTextureParameterValue', 'IMPLEMENT_PRIMARY_GAME_MODULE']);
 
 function les(fil) {
     const navn = sti.basename(fil);

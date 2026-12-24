@@ -137,15 +137,15 @@ void FPeker::LagTest()
 		S.Sjekk(TEXT("musepekeren er som den i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
 		int32 Voksen = 0, Barnet = 0; for (const Folk& F : S.Bygd.folk) (F.barn ? Barnet : Voksen) = F.id;
 		// arbeidet vises bare når en voksen er valgt, for ellers gjør klikket ingenting
-		const auto Arbeid = [&](const TCHAR* Navn, TFunctionRef<bool(int32, int32)> Hvor, EPeker Vil)
+		const auto Arbeidssjekk = [&](const TCHAR* Navn, TFunctionRef<bool(int32, int32)> Hvor, EPeker Vil)
 		{
 			const bool bFant = Paa(Hvor), bPil = Velg() == EPeker::Pil; S.Valgt = Voksen; const bool bFlate = S.PaaFlate(S.Mus); const EPeker Ble = Velg(); S.Apent = ASkog::EPanel::Varer; const bool bPanel = S.PaaFlate(S.Mus) || Velg() == EPeker::Pil; S.Apent = ASkog::EPanel::Ingen;
 			S.Valgt = Barnet; const bool bBarn = !Barnet || S.PaaFlate(S.Mus) || Velg() == EPeker::Pil; S.Valgt = 0;
 			S.Sjekk(*FString::Printf(TEXT("musepekeren er %s bare når en voksen er valgt"), Navn), bFant && bPil && Voksen && !bFlate && Ble == Vil && bPanel && bBarn);
 		};
-		Arbeid(TEXT("øks over et tre"), Er(Slag::Tre), EPeker::Oks); Arbeid(TEXT("hakke over berg"), Er(Slag::Berg), EPeker::Hakke);
-		Arbeid(TEXT("fiskestang over vann"), [this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.Vann(X, Y); }, EPeker::Stang);
-		if (S.Bygd.Vokser()) Arbeid(TEXT("kikkert i tåken"), [this](int32 X, int32 Y) { return !S.Bygd.Kjent(X, Y); }, EPeker::Kikkert);
+		Arbeidssjekk(TEXT("øks over et tre"), Er(Slag::Tre), EPeker::Oks); Arbeidssjekk(TEXT("hakke over berg"), Er(Slag::Berg), EPeker::Hakke);
+		Arbeidssjekk(TEXT("fiskestang over vann"), [this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.Vann(X, Y); }, EPeker::Stang);
+		if (S.Bygd.Vokser()) Arbeidssjekk(TEXT("kikkert i tåken"), [this](int32 X, int32 Y) { return !S.Bygd.Kjent(X, Y); }, EPeker::Kikkert);
 		Sjekk(TEXT("er pil over gress"), Paa([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.JobbPaa(X, Y) == Jobb::Ingen && !S.Bygd.Paa(X, Y); }), EPeker::Pil);
 		const auto Kan = [this](bool b) { return [this, b](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.KanBygge(Slag::Hus, X, Y) == b && (b || S.Bygd.Vann(X, Y)); }; };
 		for (const bool b : {true, false}) { const bool bFant = Paa(Kan(b)); S.DraSlag = Slag::Hus; int BB, HH; Bygd::Storrelse(Slag::Hus, BB, HH); S.Mus = S.Vindu * 0.5 + (FVector2D(BB, HH) * 0.5 - 0.5) * S.R * S.Zoom; S.Dra = ASkog::EDra::Bygg; Sjekk(b ? TEXT("er hammer der huset kan stå") : TEXT("er kryss i vannet"), bFant, b ? EPeker::Hammer : EPeker::Kryss); }
