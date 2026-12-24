@@ -20,6 +20,7 @@ bool Bygd::Grav(int x, int y, int b, int h) const { return std::any_of(graver.be
 bool Bygd::Gravrute(int x, int y, bool synlig) const
 {
 	const Ting* t = Paa(x, y); if ((t && t->slag != Slag::Spire) || !Fri(x, y) || Vad(x, y) || !Kjent(x, y)) return false;
+	if (const veinett::Rute r(x - HjorneX(), y - HjorneY()); veier.lagt.count(r) || veier.bestilt.count(r)) return false; // ingen skal gå på en vei over gravene
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false; // ikke inntil noe som er bygget
 	for (int b = 1; b <= (synlig ? TREHOYDE : 1); ++b) for (int a = -int(synlig); a <= int(synlig); ++a) if (const Ting* q = Paa(x + a, y + b); q && (q->slag == Slag::Tre || q->slag == Slag::Berg)) return false;
 	return true;

@@ -152,6 +152,20 @@ static void Oppaa()
 	Krev(g.HindringMur({{20, 15}})[0] == Byggfeil::Ingen && std::string(Bygd::Tekst(Byggfeil::Vei)) == "There is a road here", "oppå vei: mur og tekst");
 }
 
+// Ingen vei over en grav, og ingen grav der det er lagt eller bestilt vei
+static void Gravene()
+{
+	int plasser = 0; for (uint32_t fro = 1; fro <= 6; ++fro)
+	{
+		const std::string hvor = "graver " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 40; ++i) Juks::NyVoksen(g, i % 2, false, 0, 0); const auto dor = [&](int n) { while (n--) Juks::Do(g, g.folk.back().id, person::Dodsfall::Alder); };
+		dor(4); Krev(g.graver.size() == 4 && g.gravplasser.size() == 1, hvor + ": de første"); const auto p = g.gravplasser[0]; const auto& q = g.graver[0]; Krev(g.HindringVei(q.x, q.y) == Byggfeil::Grav && g.LeggVei({{q.x, q.y}}) == 0, hvor + ": vei over en grav");
+		std::vector<std::pair<int, int>> l; for (int y = p.y; y < p.y + p.h; ++y) for (int x = p.x; x < p.x + p.b; ++x) l.push_back({x, y}); // hele resten av plassen, først halvparten lagt, så resten bare bestilt
+		g.LeggVei({l.begin(), l.begin() + std::ptrdiff_t(l.size() / 2)}); Juks::Veiene(g); g.LeggVei(l); Krev(!g.veier.lagt.empty() && !g.veier.bestilt.empty(), hvor + ": veien"); dor(25); plasser += int(g.gravplasser.size());
+		for (const auto& a : g.graver) { const Rute r(a.x - g.HjorneX(), a.y - g.HjorneY()); Krev(!g.veier.lagt.count(r) && !g.veier.bestilt.count(r), hvor + ": en grav ligger på veien"); }
+	}
+	Krev(plasser > 6, "graver: ingen måtte finne en ny plass");
+}
+
 // Åtte ruter vei på feil side av ei bru som er avbestilt, skal ikke stoppe den ene som kan nås
 static void Feilside()
 {
@@ -196,6 +210,6 @@ int main()
 {
 	for (uint32_t f = 1; f <= 3; ++f) Kanten(f);
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
-	Nettet(); Halvbru(); Oppaa(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
+	Nettet(); Halvbru(); Oppaa(); Gravene(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
