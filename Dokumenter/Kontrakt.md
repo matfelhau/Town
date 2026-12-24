@@ -421,6 +421,14 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
 - Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. `Murflate.cpp` kobler dem til reglene.
 
+### Brygge og båter på skjermen
+
+- `Bryggebilde.*` tegner brygga og båtene. Den kjenner ingen regler, og ingenting er koblet til `Bygd` ennå. Bildene kommer fra `Verktoy/brygge.js`.
+- **Brygga** er ruter på 32. Tegn `Dekk` for alle rutene rett etter vannet, og så `Kant` for alle, siden pælene stikker ut i ruta foran. `Maske` sier hvor det er brygge ved siden av; la land i nord telle med, så kaien ligger inntil stranda. `bStaaende` er planker som ligger oppover, og passer for kai og bryggehode. Gangen ut fra land har liggende planker.
+- **En båt** er to bilder med folkene imellom: `RobaatBak`, folkene på `Plass`, så `RobaatFrem`, som også tegner årene. Handelsbåten har det på samme måte. `Kjolvann` tegnes på vannet før båten. Den som sitter i en robåt, bruker bildet for å sitte (`_s`).
+- `Vei` er grader der 0 er øst og 90 er sør. Robåten har egne bilder når den går opp eller ned; handelsbåten har bare bilder fra siden, og speiles mot vest. Den er omtrent fem ruter lang og trenger vann i to rader.
+- `brygge_paal`, `brygge_lykt`, `fiskekasse`, `tonne`, `garnstativ` og `fiskestativ` har fotpunkt og sorteres som andre ting. `boye` flyter. `Bygges` er båten som blir til på land.
+
 ### Tegnene fra byens ånd på skjermen
 
 - `Aandbilde.*` tegner fuglen, drømmen og varselet i bålet. Den som kaller, gir stedet, `Alder` i sekunder og hvor lenge det varer. Alt regnes ut av `Alder`, så ingenting lagres.

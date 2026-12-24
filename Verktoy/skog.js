@@ -11,6 +11,7 @@ const { husformer, brukte } = require('./husformer.js'), { lagerformer } = requi
 const { hyttetrinn } = require('./hyttetrinn.js');
 const { farlig } = require('./farlig.js');
 const { mur } = require('./mur.js'), { aand } = require('./aand.js');
+const { brygge } = require('./brygge.js'); // dekket ute i vannet, robåtene, handelsbåten og det som hører til
 const { aker } = require('./aker.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
@@ -91,7 +92,7 @@ lager(legg); // lageret i tre nivåer
 husformer(legg, brukte); lagerformer(legg); // flere utseender på hus og lager, og røyken fra pipa
 hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
 farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
-mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
+brygge(legg); mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
 
 // omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
 for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
