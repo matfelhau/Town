@@ -465,10 +465,20 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 		if (d < bd || (d == bd && best.rute >= 0 && (id != best.maal ? id < best.maal : r < best.rute))) { bd = d; best.maal = id; best.rute = r; best.igjen = arbeid; best.vare = antall ? v : -1; best.antall = antall; }
 	};
 	bool opptatt = false, fullt = false, kaldt = false;
+	// det de andre er i gang med, samlet én gang. Tatt leser alle folkene for hvert sted, og her kan det bli mange steder. Ingen planer endres før Sett
+	std::vector<int> tatt; tatt.reserve(folk.size());
+	for (const Folk& a : folk) if (a.id != f.id && a.plan.gjor == Gjor::Arbeid)
+	{
+		if (j == Jobb::Fiske) { if (a.plan.jobb == j) tatt.push_back(a.plan.rute); }
+#if GARD_FEIL != 1
+		else tatt.push_back(a.plan.maal);
+#endif
+	}
+	const auto Opptatt = [&tatt](int sted) { return std::find(tatt.begin(), tatt.end(), sted) != tatt.end(); };
 	if (j == Jobb::Dyrk) for (int id : Alle(Slag::Aaker))
 	{
 		const Ting& t = ting.at(id); const int r = Naa(t); if (r < 0) continue;
-		finnes = true; if (Tatt(id, f) || Unngaas(f, id)) { opptatt = true; continue; }
+		finnes = true; if (Opptatt(id) || Unngaas(f, id)) { opptatt = true; continue; }
 		if (t.saadd && t.mengde >= Moden()) { prov(id, r, tall::ARBEID_JORD, gir); fullt |= !rom; }
 		else if (Tid() == Aarstid::Vinter) kaldt = true;
 		else if (!mer && (!t.saadd || !t.vaat)) prov(id, r, tall::ARBEID_JORD, 0);
@@ -484,15 +494,17 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				if (oppslag[r]) return;
 				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; if (a >= 0 && b >= 0 && a < B && b < H && vann[b * B + a]) strand = true; }
 				if (!strand) return;
-				finnes = true; bool tatt = false; for (const Folk& a : folk) if (a.id != f.id && a.plan.gjor == Gjor::Arbeid && a.plan.jobb == j && a.plan.rute == r) tatt = true;
-				if (tatt) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
+				finnes = true;
+				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
 				return;
 			}
 			for (int i = 0; i < 4; ++i)
 			{
 				const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H || !sperret[b * B + a] || !oppslag[b * B + a] || !kjent[b * B + a]) continue;
+				// har noen av de andre rutene ved siden av kortere vei, hører treet til den. Det avgjør de fleste uten å slå opp treet
+				bool annen = false; for (int k = 0; k < 4; ++k) { const int c = a + DX[k], e = b + DY[k]; if (c < 0 || e < 0 || c >= B || e >= H) continue; const int q = e * B + c; annen |= avst[q] < avst[r] && !sperret[q]; } if (annen) continue;
 				const Ting& t = ting.at(oppslag[b * B + a]); if (t.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || Naa(t) != r) continue;
-				finnes = true; if (Tatt(t.id, f) || Unngaas(f, t.id)) { opptatt = true; continue; }
+				finnes = true; if (Opptatt(t.id) || Unngaas(f, t.id)) { opptatt = true; continue; }
 				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom;
 			}
 		};
