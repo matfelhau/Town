@@ -136,6 +136,11 @@ void FUtvikler::LagValg()
 	const EFane Ve = EFane::Verden;
 	const auto Avdekk = [=, this](const TCHAR* T, int32 Langt) { Legg1(Ve, TEXT("Unknown land"), T, [=, this] { if (!S.Bygd.Vokser()) { Si(TEXT("Everything here is known"), true); return; } const FIntPoint M = Midten(); Juks::Avdekk(S.Bygd, M.X, M.Y, Langt); Si(TEXT("The land around here is known")); }); }; Avdekk(TEXT("Reveal here"), 40); Avdekk(TEXT("Reveal far"), 150);
 	static const TCHAR* Biomene[] = {TEXT("Forest"), TEXT("Meadow"), TEXT("Mountains"), TEXT("Bog"), TEXT("Leafy wood"), TEXT("Coast"), TEXT("Tundra"), TEXT("Flower grove"), TEXT("Canyon"), TEXT("Ashlands"), TEXT("Giant forest")}; static_assert(UE_ARRAY_COUNT(Biomene) == ALLE_BIOMER);
+	for (int32 I = 0; I < static_cast<int32>(steder::Slag::Drivgods); ++I) Legg1(Ve, TEXT("Find the nearest rare place"), Ord(steder::Navn(static_cast<steder::Slag>(I))), [this, I]
+	{
+		const FIntPoint M = S.Rute(S.Kamera); const int32 R = Juks::Finn(S.Bygd, static_cast<steder::Slag>(I), M.X, M.Y); if (R < 0) { Si(TEXT("There are no more of them"), true); return; }
+		GaaTil(FIntPoint(R % S.Bygd.B, R / S.Bygd.B)); Si(TEXT("Found ") + Ord(steder::Funnet(static_cast<steder::Slag>(I))));
+	});
 	for (int32 I = 0; I < ALLE_BIOMER; ++I) Legg1(Ve, TEXT("Go to the nearest"), Biomene[I], [=, this, T = Biomene[I]]
 	{
 		if (!S.Bygd.Vokser()) { Si(TEXT("This land has an end. Make a new forest"), true); return; }
@@ -594,6 +599,7 @@ void FUtvikler::LagTest()
 	// den store verdenen: et sjeldent biom langt unna, med en person der
 	Steg1([=, this] { S.Valgt = 0; Fro = 4; Gjor(TEXT("New forest"), TEXT("Same again")); S.Fart = 0; const FIntPoint H = S.Rute(S.Hjem()); Gjor(TEXT("Go to the nearest"), TEXT("Giant forest")); const FIntPoint M = S.Rute(S.Kamera); S.Sjekk(TEXT("kameraet er ved kjempetrærne, langt fra bålet"), S.Bygd.BiomPaa(M.X, M.Y) == Biom::Kjempe && S.Bygd.Kjent(M.X, M.Y) && (FVector2D(M) - FVector2D(H)).Size() > 100.0);
 		S.Valgt = S.Bygd.folk[0].id; Gjor(TEXT("Bring to the middle of the screen"), TEXT("The selected person")); const Folk& F = S.Bygd.folk[0]; S.Sjekk(TEXT("personen er der"), FMath::Abs(F.x - M.X) + FMath::Abs(F.y - M.Y) < 30 && Hel()); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("75_verden"));
+	Steg1([=, this] { Gjor(TEXT("Find the nearest rare place"), *Ord(steder::Navn(steder::Slag::Krystaller))); const FIntPoint M = S.Rute(S.Kamera); bool bDer = false; for (int32 Y = M.Y - 3; Y <= M.Y + 1; ++Y) { const Ting* T = S.Bygd.Paa(M.X, Y); bDer |= T && T->slag == Slag::Sted; } S.Sjekk(TEXT("kameraet er ved et sjeldent sted"), bDer && Hel()); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("78_sted"));
 	Steg1([=, this] { Gjor(TEXT("Move the camera to"), TEXT("The campfire")); S.Sjekk(TEXT("kameraet er hjemme"), S.Rute(S.Kamera) == S.Rute(S.Hjem())); S.Valgt = 0; Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; });
 	// øyeblikk med navn: lagres, åpnes, spilles likt hver gang, og slettes. Så angre
 	Steg1([=, this] { S.Valgt = S.Bygd.folk[2].id; const int32 Id = S.Valgt; Gjor(TEXT("Mood"), TEXT("Terrible")); S.Sjekk(TEXT("humøret ble elendig"), S.Bygd.Humor(*S.Bygd.Finn(Id)) == 5); Gjor(TEXT("Feelings, both ways"), TEXT("Pick the other person")); S.Valgt = S.Bygd.folk[5].id; Gjor(TEXT("Feelings, both ways"), TEXT("Dangerous hatred")); S.Sjekk(TEXT("de to er farlige for hverandre, og ingen andre"), person::Til(S.Bygd.Finn(S.Valgt)->person, Id) == person::Forhold::Fiende && person::Uvenner(S.Bygd.Finn(S.Valgt)->person) == 1); Kortplass(); }); Ta(TEXT("72_sinn"));

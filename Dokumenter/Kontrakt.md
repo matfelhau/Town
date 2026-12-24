@@ -222,6 +222,8 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tåken:** er byen synlig, brukes `Fra(By, dag)`. Er den bare husket, brukes `Fra(By, Vet, dag)`, og da tegnes ingen folk. En by spilleren bare har hørt om, tegnes ikke på bakken.
 - **`Kjerne/Byskjerm.*`** (`gard::byskjerm`) lager panelene som en liste med flater, tekst og ikoner, og tar imot klikk. `Lag` tegner, `Klikk` gir et `Svar`, `Rull` ruller. `Dagbok` husker de 60 siste nyhetene, lagres med `Skriv` og `Les`, og får hver nyhet fra `NyMorgen` med `Legg`.
 - **`Svar` skal gjennomføres av bygda:** `Sendt`: flokken `flokk` er alt på vei i `Verden`; velg `folk` voksne og `vakter` vakter, og før `tar` som `brukt`. `Byttet` og `Betalt`: `tar` som `brukt` og `faar` som `laget`. `Vis`: flytt kameraet til `x`, `y`, som regnes fra hjørnet av startområdet, så legg til `Hjorne`. `Nektet` og `Lukket` flytter ingen varer.
+- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker = [..] { return saker::Venter(Verden, Vi); }` og `Apnesak = [..](const saker::Sak& S) { Nabotegning.Apne(Syn, S.ark, S.by); }`. Uten dem vises ingen lapper.
+- **Beskjeder** (`Meldingsflate.cpp`): `Meld(FMelding)` legger en beskjed i køen. Sett `Slag`, og `Folk` eller `Sted` (i verden, ikke rute) når det finnes, så et klikk kan gå dit. Med `Navn`, `Hale` og `FlereHale` slås like beskjeder sammen. `bIlle` går foran i køen. Kan saken ta slutt, som et tilbud eller fremmede på vei, settes `Gjelder` til en funksjon som svarer nei når den er over. Da tas beskjeden bort, men den står igjen i What happened. Et klikk på et sted åpner hytta eller byggeplassen der, og panelet for hus kobles inn i `Gaatil`.
 - **`Nabotegning.*`** (`FNabotegning`) tegner dette i Unreal. Den kjenner verken `Bygd` eller `ASkog`: den som kobler inn, fyller ut `FNabosyn`. Hele koblingen er ett kall for hvert av disse stedene:
 
 | Sted | Kall |
@@ -284,6 +286,10 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Slektsbok.*` (`gard::slekt`) husker alle som har bodd i bygda, også etter at de er døde eller har dratt. Statistikken eier den (`Tall.bok`), så `Start`, `Folg` og lagring går av seg selv. Den leser bygda og endrer den aldri. Lagringsnummeret endres ikke.
 - **Livshistorien** kopieres fra `person.historie` før reglene glemmer den. Skriv derfor nye hendelser med `person::Husk` som før, og gi dem en setning i `person::Tekst`. Boken legger selv til jobber og hvor lenge de varte, nytt land og store tall. Høyst 40 linjer for hver person, og det minst viktige glemmes først. Vekten står i `Vekt` i `Slektsbok.cpp`.
 - **Gravene:** finnes `Bygd::graver`, leser boken dødsårsaken og livshistorien der. Ellers regnes alle som er borte, som at de har dratt.
+- **Skjermen** er slekten som dynasti. `Stamfar(id)` er den eldste i den lengste linjen bakover, `Slekta(stamfar)` er alle etter den personen med partnere, én rad for hvert ledd og ferdig plassert, og `Vaapen(blad)` er skjoldet. Skjoldet regnes ut av navnet, fødselsdagen og kjønnet til stamfaren uten `Slump()`, så det er likt hver gang. Huset øverst i skjoldet er for dem som var her den første dagen.
+- **Merkene på ansiktene** er bare det boken vet: hus for grunnleggere, stjerne for `Minne::Mester`, kors for døde og pil for dem som har dratt. Et nytt merke er én `FSmaamerke` i `Slektflate.cpp` og én linje i `TegnLiv`. Helt og drapsmann kommer når reglene for dem er inne, og en drapsmann skal bare merkes når bygda vet det.
+- **Livshistorien** er siden `Livsflate.cpp`, som åpnes fra hvert ansikt. `Bragder(id)` er det man er kjent for, og `Siden(id)` er hva som skjedde med de andre etter at noen ble borte. Et drap (`Minne::Drepte`) vises ingen steder før den samme personen har fått `Minne::Dom`, se `slekt::Kjent`. Et nytt slag hendelse får tegnet sitt i `Merkefor` i `Slekttegn.h`.
+- `Stortre()` er sann når slekten dekker skjermen. Da tar den imot alle klikk, og `TegnFlate` tegner bare varslene over den.
 - **Spør med** `Slekten(id)` for treet, `Hva(a, b)` for hva b er for a, `Finn(id)` for én person og `Borte()` for alle som er borte. Skjermen er `Slektflate.cpp`, og `Tallknapp(PERSONEN + id)` med `bPersontall = false` åpner den for hvem som helst, også fra en grav.
 - En rekke som er merket `sent`, vises først når det har skjedd, se `Hendt`.
 - `Bygd::Sett()` er antall ruter noen har sett, og `Bygd::Biomer()` har én bit for hvert biom. Den som endrer hvordan landet lagres, beholder de to.
@@ -353,7 +359,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `TegnBygning` tegner en bygning som består av flere bilder. Vakten som står i tårnet, tegnes av `TegnVerksted` mellom de to bildene, og `Taarnet(F)` sier om noen står der.
 - Ulvene er bare øyne til noen har sett dem (`ulver.varslet`), og de vises aldri der ingen ser. `Morkmaten()` er `Utsatt()`, regnet ut to ganger i sekundet.
 - På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
-- Mangler: et eget bilde for kull (`i_kull`), som nå vises som stein, og bildene av ulver som jakter, flykter og ligger døde.
+- Bildene av ulvene er i `Verktoy/farlig.js`: `ulv_j` jakter, `ulv_f` flykter, `ulv_b` flykter med mat, `ulv_bit`, `ulv_r` viker for lyset, `ulv_e` spiser og `ulv_d` er død.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid

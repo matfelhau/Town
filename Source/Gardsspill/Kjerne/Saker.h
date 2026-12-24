@@ -1,0 +1,18 @@
+#pragma once
+// Sakene som venter på et svar fra spilleren: krav fra andre byer og handelsfolk som er på besøk.
+// Skjermen viser dem som lapper under dagen til de er besvart, eller fristen er ute. Regner bare ut hva som skal stå der, og endrer ingenting. All tekst er på engelsk.
+#include "Byskjerm.h"
+
+namespace gard::saker
+{
+struct Sak
+{
+	byskjerm::Ark ark = byskjerm::Ark::Lukket; int by = -1; // det et klikk skal åpne
+	bool fare = false; int dager = 0;            // fare vises i rødt og står først. dager er hele dager igjen, og 0 er i dag
+	std::string tittel, linje, frist, ikon;      // ikon er navnet på bildet av varen man får. Tomt når det er fare
+};
+constexpr int HOYST = 3;
+
+std::vector<Sak> Venter(const nabo::Verden& v, const nabo::Bygda& vi);
+void Ordne(std::vector<Sak>& s);                 // farene først, så de med kortest frist, og høyst HOYST
+}

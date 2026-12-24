@@ -48,7 +48,7 @@ int Bygd::IHytta(const Ting& h, const Folk& f) const
 int Bygd::FinnHytte(const Folk& f) const
 {
 	const Arbeidsplass* a = Plassen(f.jobb); int best = -1, bd = UENDELIG; if (!a) return best;
-	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && avst[r] < bd && !(gruver.count(id) && smie::Nest(gruver.at(id)).steg == smie::Steg::Tom) && int(Arbeidere(id).size()) < a->folk) { bd = avst[r]; best = id; }
+	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && Til(r) < bd && !(gruver.count(id) && smie::Nest(gruver.at(id)).steg == smie::Steg::Tom) && int(Arbeidere(id).size()) < a->folk) { bd = Til(r); best = id; }
 	return best;
 }
 
@@ -74,7 +74,7 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 	Sirkelen(*this, h.slag, h.x, h.y, [&](int x, int y) { const Ting* t = Paa(x, y); if (!t || t->slag != Slag::Tre) return; ++n; if (const int r = Naa(*t); r >= 0 && !Tatt(t->id, f) && !Unngaas(f, t->id)) kan.push_back({t->id, r}); });
 	if (n < tall::SANK_MINST) { f.grunn = Grunn::FaaTraer; return false; }
 	if (kan.empty()) { f.grunn = Grunn::Opptatt; return false; }
-	std::pair<int, int> best = kan[size_t(Slump(int(kan.size())))]; for (int i = 0; i < 2; ++i) if (const auto k = kan[size_t(Slump(int(kan.size())))]; avst[k.second] < avst[best.second]) best = k;
+	std::pair<int, int> best = kan[size_t(Slump(int(kan.size())))]; for (int i = 0; i < 2; ++i) if (const auto k = kan[size_t(Slump(int(kan.size())))]; Til(k.second) < Til(best.second)) best = k;
 	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Sank; p.maal = best.first; p.rute = best.second; p.vare = BAER; p.antall = tall::GIR_BAER; p.igjen = tall::ARBEID_BAER * tall::SANK_SKOG / std::min(n, tall::SANK_SKOG);
 	if (f.kurv) p.igjen = std::min(p.igjen, f.kurv);
 	return Sett(f, p);
@@ -103,7 +103,7 @@ bool Bygd::VelgSkog(Folk& f, const Ting& h, bool mer)
 		if (t && t->slag == Slag::Tre)
 		{
 			++iAlt; ++plass; ++gamle; const int r = Naa(*t); if (r < 0 || Tatt(t->id, f) || Unngaas(f, t->id)) return;
-			const int d = avst[r] - (t->arbeid ? 100 : 0); if (d < bd) { bd = d; hogg.maal = t->id; hogg.rute = r; hogg.igjen = t->arbeid ? t->arbeid : tall::ARBEID_TRE; }
+			const int d = Til(r) - (t->arbeid ? 100 : 0); if (d < bd) { bd = d; hogg.maal = t->id; hogg.rute = r; hogg.igjen = t->arbeid ? t->arbeid : tall::ARBEID_TRE; }
 			return;
 		}
 		if (!KanPlante(rute)) return;
@@ -150,12 +150,12 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 		const int r = Naa(t); if (r < 0) continue;
 		const bool bemannet = !Arbeidere(id).empty(); int l[VARER] = {}, alt = 0; for (int v = 0; v < VARER; ++v) if (a->Gir(v) || !bemannet /* er alle borte, blir det de trengte, hentet tilbake */) { l[v] = std::max(0, Ledig(t, v, f)); alt += l[v]; }
 		if (!alt || (bareFulle && a->rom - alt >= a->gir)) continue;
-		const int full = alt * 100 / std::max(1, a->rom); if (full < fullest || (full == fullest && avst[r] >= bd)) continue;
+		const int full = alt * 100 / std::max(1, a->rom); if (full < fullest || (full == fullest && Til(r) >= bd)) continue;
 		for (int v = VARER - 1; v >= 0; --v) // malmen først, for den er det minst av
 		{
 			if (l[v] <= 0 || (l[v] < std::min(f.plass, tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
 			const int n = std::min({l[v], f.plass, Plass(f, v)}); if (n <= 0) { noe = true; continue; }
-			fullest = full; bd = avst[r]; best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = v; best.antall = n; break;
+			fullest = full; bd = Til(r); best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = v; best.antall = n; break;
 		}
 	}
 	return fullest >= 0 && Sett(f, best);

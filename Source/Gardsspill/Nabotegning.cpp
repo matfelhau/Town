@@ -1,5 +1,6 @@
 #include "Nabotegning.h"
 
+#include "Aakertegn.h"
 #include "Kjerne/Tall.h"
 #include "Pensel.h"
 
@@ -47,11 +48,13 @@ void FNabotegning::Bakke(const FNabosyn& S)
 		{
 			const FLinearColor L = S.Lys((X + 0.5) * RUTEN, (Y + 0.5) * RUTEN); for (const byplan::Flekk& F : byplan::Sti(Pl, X - S.Hjorne.X, Y - S.Hjorne.Y)) S.P->Flate(FVector2D(X * RUTEN + F.x, Y * RUTEN + F.y), FVector2D(F.b, F.h), Ganget(UPensel::Farge(JORD[F.tone], S.bVinter ? 0.35f : 1.0f), L));
 		}
-		for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker) for (int32 J = 0; J < T.h; ++J) for (int32 I = 0; I < T.b; ++I)
+		// halvparten av radene på hvert jorde er vannet, to og to
+		const auto Paa = [&Pl, &S](int32 X, int32 Y) { const int32 A = X - S.Hjorne.X, B1 = Y - S.Hjorne.Y; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker && A >= T.x && B1 >= T.y && A < T.x + T.b && B1 < T.y + T.h) return Flis(T.nr, (B1 - T.y) / 2) < 0.5 ? aaker::EJord::Vaat : aaker::EJord::Torr; return aaker::EJord::Ingen; };
+		TArray<FIntPoint> Aakre; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker) for (int32 J = 0; J < T.h; ++J) for (int32 I = 0; I < T.b; ++I)
 		{
-			const int32 X = T.x + I + S.Hjorne.X, Y = T.y + J + S.Hjorne.Y; if (X < Rute.Min.X || X > Rute.Max.X || Y < Rute.Min.Y || Y > Rute.Max.Y || S.Sikt(X, Y) == ENabosikt::Ukjent) continue;
-			const FVector2D M(X * RUTEN + 16.0, Y * RUTEN + 16.0); FStil K; K.Tone = S.Lys(M.X, M.Y); S.P->Figur(Flis(X, Y) < 0.5 ? TEXT("jordvaat") : TEXT("jordtorr"), S.bVinter, M, K);
+			const int32 X = T.x + I + S.Hjorne.X, Y = T.y + J + S.Hjorne.Y; if (X >= Rute.Min.X && X <= Rute.Max.X && Y >= Rute.Min.Y && Y <= Rute.Max.Y && S.Sikt(X, Y) != ENabosikt::Ukjent) Aakre.Add(FIntPoint(X, Y));
 		}
+		aaker::Jord(*S.P, Aakre, S.bVinter, Paa, S.Lys);
 	}
 }
 
@@ -149,7 +152,7 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 	switch (Q.slag)
 	{
 	case byplan::Slag::Hus: case byplan::Slag::Ruin: Hus(S, B, Q, Fot); break;
-	case byplan::Slag::Aaker: { const int32 I = T.Hvem.hvem.nr; const double V = Flis(I, static_cast<int32>(Q.fro % 997)); K.Skala = FVector2D(1, 1) * 0.86 * (0.8 + 0.2 * Flis(I * 3, Q.nr)); K.Svai = FMath::Sin(S.Tid * 1.6 + I) * 1.6; S.P->Figur(V < 0.75 ? TEXT("v_kal") : TEXT("v_spire"), Fot, K); break; }
+	case byplan::Slag::Aaker: { const int32 I = T.Hvem.hvem.nr - 1, X = Q.x + I % Q.b, Y = Q.y + I / Q.b; const double V = Flis(Q.nr, static_cast<int32>(Q.fro % 997)) * 0.9 + 0.2 * Flis(I * 3, Q.nr); K.Svai = FMath::Sin(S.Tid * 1.6 + I); aaker::Plante(*S.P, X, Y, V > 0.6 ? 5 : aaker::Stadium(V * 1.6), S.bVinter, Fot + FVector2D(0, 5), K); break; } // ett jorde er kommet omtrent like langt overalt
 	case byplan::Slag::Lager:
 		Skyggen(S.P, Fot, 2.3, 1.2, 0.4f); S.P->Figur(TEXT("lager"), S.bVinter, Fot, K); K.Skala = FVector2D(0.92, 0.92);
 		{ static const TCHAR* const V[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_3")}; const int32 Fullt = S.Verden->vet[B.By].forraad; const int32 N[] = {8, 6, 2 + Fullt * 6}; for (int32 A = 0; A < 3; ++A) for (int32 I = 0; I < N[A]; ++I) S.P->Figur(V[A], Fot + FVector2D(-26.0 + A * 26.0 + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K); }

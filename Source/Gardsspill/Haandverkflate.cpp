@@ -65,19 +65,27 @@ void ASkog::FlyttUlver(double Dt)
 void ASkog::TegnUlv(const ulv::Ulv& U)
 {
 	const FUlv* V = Ulvesteder.Find(U.id); if (!V || U.gjor == ulv::Gjor::Borte) return;
-	const bool bDod = U.gjor == ulv::Gjor::Dod, bGaar = FVector2D::Distance(V->Sted, FVector2D((U.x + 0.5) * R, (U.y + 0.8) * R)) > 1.0, bEter = U.gjor == ulv::Gjor::Eter && !bGaar; const double Vei = V->bSpeil ? -1.0 : 1.0; constexpr double Str = 0.66; const FVector2D Fot = V->Sted;
-	FStil S; S.bSpeil = V->bSpeil; S.Skala = FVector2D(Str, bDod ? Str * 0.45 : Str); S.Tone = FMath::Lerp(Lys(Fot.X, Fot.Y), FLinearColor::White, 0.45f);
+	const FVector2D Fot = V->Sted; const bool bDod = U.gjor == ulv::Gjor::Dod, bGaar = FVector2D::Distance(Fot, FVector2D((U.x + 0.5) * R, (U.y + 0.8) * R)) > 1.0, bRedd = U.gjor == ulv::Gjor::Flykter; constexpr double Str = 0.66;
+	FStil S; S.bSpeil = V->bSpeil; S.Skala = FVector2D(Str, Str); S.Tone = FMath::Lerp(Lys(Fot.X, Fot.Y), FLinearColor::White, 0.45f);
 	if (!Bygd.ulver.varslet && !bDod) S.Tone = FLinearColor(S.Tone.R * 0.35f, S.Tone.G * 0.35f, S.Tone.B * 0.45f, 0.55f); // før noen har sett dem, er det nesten bare øyne i mørket
 	else { FStil K; K.Skala = FVector2D(0.8, 0.5); K.Tone = FLinearColor(1, 1, 1, 0.4f); P->Figur(TEXT("skygge"), Fot, K); }
-	const int32 Takt = static_cast<int32>(V->Skritt / 13.0) % 4; P->Figur(bDod || bEter ? TEXT("ulv_l") : bGaar ? (Takt == 0 ? TEXT("ulv_1") : Takt == 2 ? TEXT("ulv_2") : TEXT("ulv")) : TEXT("ulv"), Fot, S);
-	if (U.baerer > 0 && !bDod) { FStil K; K.Tone = S.Tone; K.Skala = FVector2D(0.6, 0.6); P->Figur(Varefigur[KAAL], Fot + FVector2D(Vei * 40.0 * Str, -22.0 * Str), K); }
+	const int32 Gang = static_cast<int32>(V->Skritt / 13.0) % 4, Sprang = static_cast<int32>(V->Skritt / 22.0) % 2; const TCHAR* Bilde = TEXT("ulv");
+	if (bDod) Bilde = TEXT("ulv_d");
+	else if (bGaar && U.baerer > 0) Bilde = Sprang ? TEXT("ulv_b1") : TEXT("ulv_b0"); // med mat i kjeften
+	else if (bGaar && bRedd) Bilde = Sprang ? TEXT("ulv_f1") : TEXT("ulv_f0");
+	else if (bGaar && U.gjor == ulv::Gjor::Jakter) Bilde = Sprang ? TEXT("ulv_j1") : TEXT("ulv_j0");
+	else if (bGaar) Bilde = Gang == 0 ? TEXT("ulv_1") : Gang == 2 ? TEXT("ulv_2") : TEXT("ulv");
+	else if (U.gjor == ulv::Gjor::Eter) Bilde = TEXT("ulv_e");
+	else if (U.gjor == ulv::Gjor::Jakter) Bilde = TEXT("ulv_bit");
+	else if (bRedd) Bilde = TEXT("ulv_r");
+	P->Figur(Bilde, Fot, S);
 }
 void ASkog::TegnUlveoyne() // de lyser mellom trærne til noen har sett dem
 {
 	if (!Bygd.ulver.ute || Bygd.ulver.varslet) return;
 	for (const ulv::Ulv& U : Bygd.ulver.ulver) if (const FUlv* V = Ulvesteder.Find(U.id); V && U.gjor != ulv::Gjor::Dod && U.gjor != ulv::Gjor::Borte && Sikt(U.x, U.y) == ESikt::Synlig && FMath::Fmod(Tid + U.id * 1.3, 4.1) > 0.15)
 	{
-		const FVector2D Oye = V->Sted + FVector2D(V->bSpeil ? -16.5 : 16.5, -24.0); FStil K; K.Skala = FVector2D(0.18, 0.18); K.Tone = Farge(0xffd84a, 0.5f); P->Figur(TEXT("glod"), Oye, K); P->Flate(Oye - FVector2D(3.0, 1.0), FVector2D(2, 2), Farge(0xffe98a)); P->Flate(Oye + FVector2D(1.5, -1.0), FVector2D(2, 2), Farge(0xffe98a));
+		const FVector2D Oye = V->Sted + FVector2D(V->bSpeil ? -16.5 : 16.5, -24.0); FStil K; K.Skala = FVector2D(0.18, 0.18); K.Tone = Farge(0xffd84a, 0.5f); P->Figur(TEXT("glod"), Oye, K); FStil O; O.bSpeil = V->bSpeil; P->Figur(TEXT("ulv_oyne"), Oye, O);
 	}
 }
 
@@ -87,7 +95,7 @@ const TArray<int32>& ASkog::Morkmaten() const // maten ulvene kan nå. Det er my
 }
 
 // ------------------------------------------------ panelet
-FVector2D ASkog::Hyttemaal(const Ting& T) const { return T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 126.0); }
+FVector2D ASkog::Hyttemaal(const Ting& T) const { return T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
 FString ASkog::Hyttelinje(const Ting& T, FLinearColor& Tone) const // linjen under navnet
 {
 	Tone = Farge(Krem);
@@ -99,7 +107,7 @@ FString ASkog::Hyttelinje(const Ting& T, FLinearColor& Tone) const // linjen und
 double ASkog::Komaks() const { return FMath::Max(0, static_cast<int32>(Bygd.verksted.ko.size()) - SYNLIGE); }
 TArray<ASkog::FTallsted> ASkog::Hytteknapper() const
 {
-	TArray<FTallsted> Ut; const Ting* T = Hytta(); if (!T) return Ut; const FBoks Alt = Hytteboks(); const FVector2D H = Alt.Sted; Ut.Add({HYTTELUKK, {H + FVector2D(Alt.Str.X - 26.0, 6.0), FVector2D(20.0, 20.0)}});
+	TArray<FTallsted> Ut; const Ting* T = Hytta(); if (!T) return Ut; const FBoks Alt = Hytteboks(); const FVector2D H = Alt.Sted; Ut.Add({HYTTELUKK, Kryss(Alt)});
 	if (T->slag == Slag::Gruvehus) for (int32 I = 0; I < smie::STOFFER; ++I) Ut.Add({ONSKET + I, {H + FVector2D(9.0 + I * 71.0, 112.0), FVector2D(69.0, 26.0)}});
 	if (T->slag != Slag::Smie) return Ut;
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Lages); ++I) Ut.Add({SMIDD + I, {H + FVector2D(9.0 + I % 3 * 96.0, 106.0 + I / 3 * (RUTEH + 3.0)), FVector2D(94.0, RUTEH)}});

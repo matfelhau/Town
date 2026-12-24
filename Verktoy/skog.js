@@ -4,8 +4,12 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js'), { husdeler, tak } = require('./husdeler.js'), { bygninger } = require('./bygninger.js'), { arbeidsdyr } = require('./arbeidsdyr.js'), { krig } = require('./krig.js'), { behov } = require('./behov.js'), { aarstider } = require('./aarstider.js'), { husdyr } = require('./husdyr.js');
 const { natur } = require('./natur.js');
 const { steder } = require('./steder.js');
-const { sivet } = require('./siv.js');
+const { sivet, skummet } = require('./siv.js');
 const { slitasje } = require('./slitasje.js');
+const { lager } = require('./lager.js');
+const { hyttetrinn } = require('./hyttetrinn.js');
+const { farlig } = require('./farlig.js');
+const { aker } = require('./aker.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
 // dype, mettede farger: blågrønn skygge, varmt lys
@@ -41,9 +45,7 @@ legg('straale', ny(64, 200, u => { for (let y = 0; y < 200; y++) for (let x = 0;
 legg('blad', ny(7, 5, u => { u.flate(1, 1, 5, 3, W); u.flate(0, 2, 7, 1, W); u.flate(1, 3, 5, 1, '#b8b8b8'); }), 3.5, 2.5); legg('prikk', ny(3, 3, u => u.flate(0, 0, 3, 3, W)), 1.5, 1.5); legg('poff', ny(20, 20, u => { u.mal([E(10, 10, 8), E(5, 12, 4), E(15, 12, 4)], W); u.mal(E(8, 7, 3), '#ffffff'); }), 10, 10); legg('hvit', ny(4, 4, u => u.flate(0, 0, 4, 4, W)), 0, 0);
 legg('ring', ny(40, 40, u => { for (let y = 0; y < 40; y++) for (let x = 0; x < 40; x++) { const h = (x < 11 || x > 28) && (y < 11 || y > 28), k = x < 3 || y < 3 || x > 36 || y > 36; if (h && k && !((x < 1 || x > 38) && (y < 1 || y > 38))) u.p(x, y, W); } }), 20, 20);
 // jorder og vekster
-// tørr jord er lys og sprukken, så den ikke forveksles med våt
-const sprukken = u => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (u.a(x, y)) { const k = (y * 32 + x) * 4; [1.5, 1.42, 1.28].forEach((f, e) => { u.d[k + e] = Math.min(255, u.d[k + e] * f + 10); }); } [[[4, 7], [9, 9], [13, 6], [18, 8], [21, 5]], [[13, 6], [14, 12], [11, 17], [14, 22], [12, 27]], [[14, 12], [20, 14], [27, 12]], [[14, 22], [20, 21], [24, 25], [28, 24]], [[11, 17], [4, 19]]].forEach(q => { u.strek(q.map(([x, y]) => [x, y + 1]), '#d9ac78'); u.strek(q, F.jord[1]); }); };
-for (const [n, l] of [['jordtorr', 0.14], ['jordvaat', -0.1]]) legg(n, ny(32, 32, u => { for (let y = 1; y < 31; y++) for (let x = 1; x < 31; x++) { if ((x < 3 || x > 28) && (y < 3 || y > 28)) continue; u.p(x, y, tone(F.jord, [0.5, 0.62, 0.68, 0.6, 0.5, 0.36, 0.24, 0.2, 0.32, 0.42][y % 10] + l + (stoy(x >> 1, y >> 1, 6) - 0.5) * 0.22, x, y)); } if (n === 'jordtorr') sprukken(u); u.kontur(F.jord[0]); }), 16, 16);
+aker(legg); // jord, kanter og kål i fem stadier. v_spire og v_kal er ikoner på skjermen
 for (const n of ['spire', 'kal']) { const u = VEKST[n](); u.kontur(INK); legg('v_' + n, u, 19, 42); }
 // varer
 legg('i_0', ny(24, 16, u => { form(u, S([[5, 8, 4.6], [18, 8, 4.6]]), BARK, { rund: 4, tekst: (x, y) => Math.sin(y * 2.2 + Math.sin(x * 0.5)) > 0.5 ? -0.15 : 0 }); form(u, E(5, 8, 3.6, 4.4), F.tre, { rund: 2, lys: 0.2 }); u.p(5, 8, F.tre[2]); u.kontur('#0a0a1e'); }), 12, 14);
@@ -80,9 +82,12 @@ arbeidsdyr(legg); krig(legg); behov(legg); // dyr og redskap, våpen og brann, o
 aarstider(legg, klase); // løvet om våren, sommeren og høsten, og soveplasser
 husdyr(legg); // husdyr, hønsehus, gjerde og fôr
 steder(legg); // sjeldne steder, båten og tingene derfra
-sivet(legg); // siv i klynger, ute i vannet og på land
+sivet(legg); skummet(legg); // siv i klynger ute i vannet og på land, og skum om steiner i elven
 natur(legg); // livet i og ved elva, ville dyr, løv, snømenn og himmelen
 slitasje(legg); // mose, hull, lapper og sprekker på slitte hus
+lager(legg); // lageret i tre nivåer
+hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
+farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
 
 // omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
 for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }

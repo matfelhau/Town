@@ -10,7 +10,7 @@ inline FLinearColor Farge(uint32 F, float A = 1.0f) { return UPensel::Farge(F, A
 inline FLinearColor Gang(const FLinearColor& A, const FLinearColor& B) { return FLinearColor(A.R * B.R, A.G * B.G, A.B * B.B, A.A * B.A); }
 inline FLinearColor Klar(FLinearColor F, float A) { F.A = A; return F; }
 constexpr uint32 Morkt = 0x18213f, Panelfarge = 0x2b3d68, Gull = 0xffc83d, Rodt = 0xf4554a, Gront = 0x3fbf7a, Blaatt = 0x3f9be8, Krem = 0xfff6dc;
-inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4"), TEXT("i_jern"), TEXT("i_1"), TEXT("i_krystall")}; // kull har ikke eget bilde ennå
+inline const TCHAR* const Varefigur[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_2"), TEXT("i_3"), TEXT("i_4"), TEXT("i_jern"), TEXT("i_kull"), TEXT("i_krystall")};
 
 // Gruppene har samme farge overalt. En gruppe uten jobber vises ikke
 struct FGruppe { const TCHAR* Navn; const TCHAR* Mer; uint32 Farge; };

@@ -189,9 +189,10 @@ struct FVector
 	static double Dist(const FVector& A, const FVector& B) { return (A - B).Size(); } static double DotProduct(const FVector& A, const FVector& B) { return A.X * B.X + A.Y * B.Y + A.Z * B.Z; } static FVector CrossProduct(const FVector& A, const FVector& B) { return {A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X}; }
 };
 struct FVector4 { double X, Y, Z, W; FVector4(double InX = 0, double InY = 0, double InZ = 0, double InW = 1) : X(InX), Y(InY), Z(InZ), W(InW) {} };
+enum EForceInit { ForceInit, ForceInitToZero };
 struct FColor
 {
-	uint8 B, G, R, A; FColor() {} constexpr FColor(uint8 InR, uint8 InG, uint8 InB, uint8 InA = 255) : B(InB), G(InG), R(InR), A(InA) {} constexpr explicit FColor(uint32 C) : B(uint8(C)), G(uint8(C >> 8)), R(uint8(C >> 16)), A(uint8(C >> 24)) {}
+	uint8 B, G, R, A; FColor() {} constexpr explicit FColor(EForceInit) : B(0), G(0), R(0), A(0) {} constexpr FColor(uint8 InR, uint8 InG, uint8 InB, uint8 InA = 255) : B(InB), G(InG), R(InR), A(InA) {} constexpr explicit FColor(uint32 C) : B(uint8(C)), G(uint8(C >> 8)), R(uint8(C >> 16)), A(uint8(C >> 24)) {}
 	bool operator==(const FColor& O) const { return R == O.R && G == O.G && B == O.B && A == O.A; } static const FColor White, Black, Red, Green, Transparent;
 };
 struct FLinearColor
