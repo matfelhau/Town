@@ -1,6 +1,7 @@
 // Prøver at den som ikke har noe å gjøre, finner på noe selv: nyttig arbeid når bygda mangler noe, ellers fritid. Jobben skal aldri endres.
 // g++ -std=c++20 -O2 -pthread Tester/paafunn_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/paafunn && /tmp/paafunn
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <cstdio>
 #include <set>
 using namespace gard;
@@ -50,6 +51,15 @@ static void Fart()
 	KREV(tid[0] * tall::HJELP_FART > tid[1] * 90 && tid[0] * tall::HJELP_FART < tid[1] * 110, "fart: en som hjelper til, brukte " + std::to_string(tid[0]) + " tikk, og byggmesteren " + std::to_string(tid[1]));
 }
 
+// Et barn med lett arbeid og ingenting å bære hjelper ikke til med det som er for voksne
+static void Barna()
+{
+	Bygd g = Tomt(150); const int mor = g.NyFolk("Tor", 14, 13), barn = Juks::NyttBarn(g, mor, 14, 14); Folk& b = *g.Finn(barn); b.alder = 9; g.VelgDag(barn, skole::Vil::Arbeid, Jobb::Baer);
+	for (int x : {15, 21}) { Ting& t = g.ting.at(g.Bygg(Slag::Hus, x, 8)); Bygd::Pris(Slag::Hus, t.varer[VED], t.varer[STEIN]); g.laget[VED] += t.varer[VED]; g.laget[STEIN] += t.varer[STEIN]; }
+	int voksen = 0, tungt = 0; for (int i = 0; i < DOGN; ++i) { g.Tikk(); const Folk &m = *g.Finn(mor), &q = *g.Finn(barn); voksen += Hjelper(m) && m.plan.jobb == Jobb::Bygg; tungt += q.plan.gjor == Gjor::Arbeid && !skole::Lett(person::Fag(int(q.plan.jobb))); }
+	KREV(g.Finn(barn)->jobb == Jobb::Baer && voksen > 0 && !tungt, "barna: barnet hjalp til med tungt arbeid i " + std::to_string(tungt) + " tikk, og den voksne i " + std::to_string(voksen));
+}
+
 static void Fritiden()
 {
 	Bygd g = Tomt(150); g.NyTing(Slag::Hus, 18, 8, 4, 3); for (int i = 0; i < 12; ++i) g.NyTing(Slag::Tre, 14 + i, 3); const int bo = g.NyFolk("Bo", 8, 8); std::vector<int> v; for (int i = 0; i < 4; ++i) v.push_back(g.NyFolk("F" + std::to_string(i), 9 + i, 9));
@@ -71,4 +81,4 @@ static void Fritiden()
 	const int etter = g.Finn(v[2])->person.ferdighet[int(Jobb::Hogg)] + g.Finn(v[3])->person.ferdighet[int(Jobb::Hogg)]; KREV(etter > foer, "fritid: ingen lærte noe av Bo"); KREV(g.Finn(v[2])->jobb == Jobb::Ingen, "fritid: jobben ble endret");
 }
 
-int main() { Mat(); Nok(); Stein(); Fart(); Fritiden(); printf("%d sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Mat(); Nok(); Stein(); Fart(); Barna(); Fritiden(); printf("%d sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
