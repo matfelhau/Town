@@ -54,7 +54,7 @@ static void Fart()
 // Et barn med lett arbeid og ingenting å bære hjelper ikke til med det som er for voksne
 static void Barna()
 {
-	Bygd g = Tomt(150); const int mor = g.NyFolk("Tor", 14, 13), barn = Juks::NyttBarn(g, mor, 14, 14); Folk& b = *g.Finn(barn); b.alder = 9; g.VelgDag(barn, skole::Vil::Arbeid, Jobb::Baer);
+	Bygd g = Tomt(150); const int mor = g.NyFolk("Tor", 14, 13), barn = Juks::NyttBarn(g, mor, 14, 14); Folk& b = *g.Finn(barn); b.alder = skole::SKOLE_FRA + 1; g.VelgDag(barn, skole::Vil::Arbeid, Jobb::Baer);
 	for (int x : {15, 21}) { Ting& t = g.ting.at(g.Bygg(Slag::Hus, x, 8)); Bygd::Pris(Slag::Hus, t.varer[VED], t.varer[STEIN]); g.laget[VED] += t.varer[VED]; g.laget[STEIN] += t.varer[STEIN]; }
 	int voksen = 0, tungt = 0; for (int i = 0; i < DOGN; ++i) { g.Tikk(); const Folk &m = *g.Finn(mor), &q = *g.Finn(barn); voksen += Hjelper(m) && m.plan.jobb == Jobb::Bygg; tungt += q.plan.gjor == Gjor::Arbeid && !skole::Lett(person::Fag(int(q.plan.jobb))); }
 	KREV(g.Finn(barn)->jobb == Jobb::Baer && voksen > 0 && !tungt, "barna: barnet hjalp til med tungt arbeid i " + std::to_string(tungt) + " tikk, og den voksne i " + std::to_string(voksen));

@@ -11,6 +11,7 @@
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Feide.h"
+#include "Ferdsel.h"
 #include "Herjing.h"
 #include "Hevn.h"
 #include "Husbygg.h"
@@ -346,6 +347,7 @@ public:
 	allianse::Allianser allianser;             // se Forbund.cpp
 	avgjorelse::Utfall Stemmer(int by) const { return Stemmer(avgjorelse::Slag::Allianse, by); } avgjorelse::Utfall Stemmer(avgjorelse::Slag sak, int by) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
 	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
+	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker); } // folk setter ikke spor på åker
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
@@ -356,8 +358,10 @@ public:
 	std::vector<avgjorelse::Spm> Tegnsaker() const; static innflytelse::Sak Saken(avgjorelse::Slag s); int Tegnraad(avgjorelse::Slag sak, int by, int id) const; // sakene et tegn kan gjelde nå, den som haster mest først, og det tegnene sier én person: under 0 er nei
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
+	ferdsel::Punkt Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak = 0) const; // hvor en flokk på vei er, utenom vannet, se Ferdsel.h
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
 	int Romfor(nabo::Gods g) const;            // ledig plass i lagrene til det Motta får av dette slaget
+	std::vector<int> Reisende() const;         // id-ene til alle som er ute og reiser
 	const Folk* Borte(int id) const;           // den som er ute og reiser. nullptr når personen er hjemme eller ikke finnes
 	std::vector<Folk*> AlleFolk();             // de hjemme og de som er ute og reiser
 	bool Tomtegrunn(int x, int y) const;       // om en by kan bygge der: tørt land, også når det står trær
@@ -384,6 +388,7 @@ public:
 	friend struct Deler; // de navngitte delene i lagringen, se Deler.h
 public:
 	inline static bool gaaRett = true; // av bare i prøvene, som ser at letingen rett mot målet gir samme svar som letingen i alle retninger
+	inline static bool huskLedig = true; // det samme for fulltved
 private:
 	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
@@ -400,11 +405,13 @@ private:
 	mutable Flis<int> fraRot, langs, langsFra; mutable std::vector<int> langsRort, langsKoe[16], nyAapne, kanter; mutable std::unordered_map<int, int> fjern; mutable int rotVed = -1, iFjern = 0; // iFjern: hvor mange slike søk som er gjort for vandretFra. langs: avstandene i det siste slike søket. fjern: svarene som gjelder for vandretFra. kanter: ruter med noe ukjent like ved
 	bool Rot() const; bool Rotfeste() const; void FraRot(std::vector<std::pair<int, int>>& ko) const; bool Langt(int x0, int y0, int x1, int y1) const; void Fjern(const std::vector<int>& maal, bool alle) const; int Til(int r) const;
 	int Innover(std::vector<std::pair<int, int>> fra, int& verdi) const;
+	int fulltved[int(Jobb::Fiske) + 1] = {-1, -1, -1, -1}; // det siste noen så som det gikk an å hogge, hakke eller fiske, men som det ikke var rom til. Treet, berget eller ruten. Lagres ikke, og endrer bare farten
+	bool FortsattLedig(const Folk& f, Jobb j, bool bare) const;
 	template <class M, class F> void Langs(int maks, int& stopp, M igjen, F ferdige) const;
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	// Landet som vokser, se Land.cpp
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
-	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
+	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; mutable ferdsel::Veier veier; // 1 for hver rute som er sett, og for hvert felt som er laget
 	int rammeH = 0;                            // felt fra nord til sør. ramme er fra vest til øst
 	void Ramme(int felt);                      // setter størrelsen på et land som vokser
 	template <class F> void HverRute(F f) const // hver rute det finnes land på. felt_ er numrene til feltene som er laget
@@ -435,9 +442,10 @@ private:
 	void HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>& tap); void SkrivMinner(std::ostream& o) const; bool LesMinner(std::istream& i); // Husker.cpp
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id); void Verktoyarv(const Folk& borte);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
-	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
+	const std::map<int, int>& Hjemmene() const; mutable std::vector<int> hjemNokkel, hjemNy; mutable std::map<int, int> hjemSvar; // svaret gjelder til noen i en familie eller et hus er endret
+	std::map<int, int> FinnHjemmene() const;       // huset til hver person som har en familie
 	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
-	folkelag::Navneliste Navnene() const;
+	folkelag::Navneliste Navnene() const, Opptattenavn() const; // Opptattenavn er for nye folk, og tar også med dem som er døde
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
@@ -447,7 +455,7 @@ private:
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
 	void Samle();                              // og berg som ligger strødd, blir til noen få i hver knaus
 	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
-	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
+	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); void Sporvekk(const Ting& t); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
 	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
