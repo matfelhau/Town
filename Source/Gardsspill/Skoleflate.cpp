@@ -90,7 +90,7 @@ void ASkog::TegnSkolepanel()
 {
 	const Ting* T = Skolen(); if (!T) return;
 	const FBoks Boks = Skoleboks(); const FVector2D H = Boks.Sted, M = TilFlate(Mus); P->Panel(H - FVector2D(1.5, 1.5), Boks.Str + FVector2D(3, 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, Boks.Str, Farge(Morkt), 0.0);
-	P->Tekst(TEXT("School"), H + FVector2D(10, 7), Farge(Gull)); const std::vector<int> E = Bygd.Elever(T->id); P->Tekst(FString::Printf(TEXT("%d of %d places"), static_cast<int32>(E.size()), skole::PLASSER), H + FVector2D(BR - 10, 7), Svak, 1.0, 1.0);
+	P->Tekst(TEXT("School"), H + FVector2D(10, 7), Farge(Gull)); const std::vector<int> E = Bygd.Elever(T->id); P->Tekst(FString::Printf(TEXT("%d of %d places"), static_cast<int32>(E.size()), skole::PLASSER), H + FVector2D(BR - 30, 7), Svak, 1.0, 1.0); Tegnkryss(Kryss(Boks));
 
 	// læreren. Et klikk viser hvem andre som kan ta jobben
 	const Folk* L = Bygd.Laereren(T->id); { const FBoks K = Laererboks(); const bool bO = K.Har(M); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0);

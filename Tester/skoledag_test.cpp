@@ -31,6 +31,7 @@ static void EnDag(uint32_t fro)
 	std::vector<int> b; for (int i = 0; i < 3; ++i) b.push_back(Barn(g, STOR + i)); const int liten = Barn(g, STOR - 3); Mett(g); for (int id : b) KREV(g.VelgDag(id, skole::Vil::Skole), "de sendes på skolen");
 	const int l = g.folk[1].id; KREV(g.VelgLaerer(skole, l) && g.Laereren(skole) && g.Laereren(skole)->id == l && g.Finn(l)->jobb == Jobb::Laerer, "spilleren velger læreren");
 	KREV(!g.VelgLaerer(skole, b[0]) && !g.GiJobb(b[0], Jobb::Laerer) && !g.VelgLaerer(g.Alle(Slag::Baal)[0], l), "et barn kan ikke undervise, og et bål er ingen skole");
+	{ Bygd u = g; Folk& f = *u.Finn(l); Juks::Mat(u, 40); if (!f.antall) { f.vare = STEIN; f.antall = 2; u.laget[STEIN] += 2; } f.tilTomt = -1; bool bar = false; for (int i = 0; i < DOGN && !bar; ++i) { u.Tikk(); const Folk& q = *u.Finn(l); bar = q.plan.gjor == Gjor::Lever && q.plan.jobb == Jobb::Laerer; } Bygd k; KREV(bar && k.Last(u.Lagre()) && k.Lagre() == u.Lagre(), "en lærer som bærer noe til lageret, blir med i lagringen"); }
 	KREV(g.Elever(skole).empty(), "skolen begynner neste morgen");
 	Morgen(g); KREV(g.Elever(skole) == b, "alle i skolealder er elever, og den lille er ikke det");
 	TilKlokka(g, NATT * 35 / 100); int inne = 0; for (int id : b) inne += Bygd::IKlassen(*g.Finn(id));
@@ -120,15 +121,38 @@ static void Ledig()
 // Et barn som bærer en haug inn, tar halvparten av det en voksen tar
 static void Baerer()
 {
-	Bygd g; g.NyVerden(9); for (Folk& f : g.folk) g.GiJobb(f.id, Jobb::Fiske); Mett(g); const int b = Barn(g, 9); g.Finn(b)->plass = 8; Juks::Ta(g, VED, 1000); g.VelgDag(b, skole::Vil::Arbeid, Jobb::Baer); Morgen(g); Mett(g); Juks::Ta(g, VED, 1000); Fram(g, NATT / 8);
+	Bygd g; g.NyVerden(9); for (Folk& f : g.folk) g.GiJobb(f.id, Jobb::Fiske); Mett(g); const int b = Barn(g, STOR + 3); g.Finn(b)->plass = 8; Juks::Ta(g, VED, 1000); g.VelgDag(b, skole::Vil::Arbeid, Jobb::Baer); Morgen(g); Mett(g); Juks::Ta(g, VED, 1000); Fram(g, NATT / 8);
 	const Ting q = g.ting.at(g.Alle(Slag::Baal)[0]); int lager = -1; for (int d = 3; d < 20 && lager < 0; ++d) for (int x = -d; x <= d && lager < 0; ++x) lager = g.Bygg(Slag::Lager, q.x + x, q.y + d); KREV(lager >= 0, "en tomt"); if (lager < 0) return; g.GiVarer(lager, VED, 30); KREV(g.Fjern(lager) && !g.Alle(Slag::Haug).empty(), "varene på en tomt som tas bort, ligger igjen i en haug");
 	int mest = 0; bool holder = true; for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); const Folk& f = *g.Finn(b); mest = std::max(mest, f.antall); holder &= f.plan.gjor != Gjor::Hent || f.plan.antall <= Bygd::Baerer(f); } KREV(holder, "holder av mer enn hen kan bære"); KREV(mest == Bygd::Baerer(*g.Finn(b)) && mest == 4, "bar " + std::to_string(mest)); Regnskap(g);
+}
+
+// En lærer som bytter skole, får aldri flere elever enn det er plass til, og de som gikk på skolen fra før, går foran
+static void Laererbytte()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), b = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; KREV(b >= 0 && a != b, "to skoler"); g.VelgLaerer(a, x); std::vector<int> l; for (int i = 0; i < skole::PLASSER; ++i) { l.push_back(Barn(g, STOR + 1)); KREV(g.VelgDag(l.back(), skole::Vil::Skole), "elev"); }
+	g.VelgLaerer(b, y); const int siste = Barn(g, STOR + 1); g.VelgDag(siste, skole::Vil::Skole); KREV(int(g.Elever(a).size()) == skole::PLASSER && g.Elever(b) == std::vector<int>{siste}, "åtte og én");
+	KREV(g.VelgLaerer(a, y) && g.Elever(a) == l && g.Elever(b).empty(), "den fulle klassen beholder plassene"); KREV(g.Finn(siste)->skoledag.gjor == skole::Gjor::Leker && g.Finn(siste)->skoledag.hos == -1 && g.Finn(siste)->skoledag.hvorfor == skole::Hvorfor::IkkePlass, "den niende får ikke plass");
+	Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt"); g.VelgLaerer(b, x); KREV(g.VelgDag(siste, skole::Vil::Skole) && g.Elever(b) == std::vector<int>{siste}, "og kan gå på den andre når den får en lærer");
+}
+
+// Dør læreren, kommer barnet til den nye når skolen velges igjen samme dag
+static void NyLaerer()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; g.VelgLaerer(a, x); const int b = Barn(g, STOR + 1); KREV(g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == x, "elev"); KREV(Juks::Do(g, x, person::Dodsfall::Sykdom), "læreren dør");
+	KREV(g.VelgDag(b, skole::Vil::Skole) && g.Elever(a).empty(), "uten lærer er det ingen klasse"); KREV(g.VelgLaerer(a, y) && g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == y && g.Elever(a) == std::vector<int>{b}, "barnet går hos den nye læreren"); Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt");
+}
+
+// En flink vakt og en flink lege blir ikke flinke til noe annet av at skolen teller opp hva folk kan
+static void Fagene()
+{
+	Bygd g; g.NyVerden(4); Mett(g); Skolen(g); Barn(g, STOR + 1); const Folk &v = g.folk[1], &l = g.folk[2]; Juks::Evner(g, v.id, 150); Juks::Evner(g, l.id, 150); const int kokk = v.person.ferdighet[int(person::Fag::Kokk)], jakt = l.person.ferdighet[int(person::Fag::Jakt)], a = v.id, b = l.id; Morgen(g);
+	KREV(g.Finn(a)->person.ferdighet[int(person::Fag::Kokk)] == kokk && g.Finn(b)->person.ferdighet[int(person::Fag::Jakt)] == jakt, "vakt og lege er ikke kokk og jeger"); KREV(g.Finn(a)->person.ferdighet[int(person::Fag::Vakt)] >= 4900, "vakten er flink som vakt");
 }
 
 // Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
 static void Syke()
 {
-	Bygd g; g.NyVerden(4); const int skole = Skolen(g), frisk = Barn(g, 7), syk = Barn(g, 8), l = g.folk[1].id; g.VelgLaerer(skole, l); for (int id : {frisk, syk}) g.VelgDag(id, skole::Vil::Skole); Mett(g);
+	Bygd g; g.NyVerden(4); const int skole = Skolen(g), frisk = Barn(g, STOR), syk = Barn(g, STOR + 1), l = g.folk[1].id; g.VelgLaerer(skole, l); for (int id : {frisk, syk}) g.VelgDag(id, skole::Vil::Skole); Mett(g);
 	g.Finn(syk)->syk = {60, 1, 0, 0, true}; Morgen(g); g.Finn(syk)->syk.ligger = true; KREV(!sykdom::Arbeider(g.Finn(syk)->syk, g.sykvalg) && g.Elever(skole) == std::vector<int>{frisk}, "den syke er ikke elev i dag");
 	for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); KREV(g.Finn(syk)->plan.gjor != Gjor::Skole, "et sykt barn går ikke på skolen"); } KREV(!g.VelgDag(syk, skole::Vil::Arbeid) || g.Finn(syk)->jobb == Jobb::Ingen, "og settes ikke i arbeid");
 	Mett(g); g.Finn(l)->syk = {60, 1, 0, 0, true}; Morgen(g); KREV(g.Elever(skole).empty(), "uten en frisk lærer er det ingen skole"); Regnskap(g);
@@ -145,6 +169,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Oppvekst(); Baerer(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }

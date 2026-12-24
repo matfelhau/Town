@@ -21,7 +21,7 @@ FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 }
 
 // et barn som er stort nok, har valget mellom skole og lett arbeid der de voksne har jobben. De minste viser hvem de er i stedet. Er flere valgt, er det bare jobben de har felles
-ASkog::EKortfane ASkog::Kortside() const { return Flere.Num() > 1 ? KORT_JOBB : Kortfane == KORT_JOBB && Barn(Valgt) && !Skolebarn(Valgt) ? KORT_OM : Kortfane; }
+ASkog::EKortfane ASkog::Kortside() const { return Mange() ? KORT_JOBB : Kortfane == KORT_JOBB && Barn(Valgt) && !Skolebarn(Valgt) ? KORT_OM : Kortfane; }
 
 // Det folk sier om personen nå. Den skyldige vises aldri før bygda selv har funnet det ut
 FString ASkog::Rykte(const Folk& A) const
@@ -61,7 +61,7 @@ double ASkog::Vennlinje(const FKjent& K, FString& Under, FString& Ved) const
 
 TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
 {
-	TArray<FKortknapp> Ut; if (Flere.Num() > 1) return Ut; const Folk* A = nullptr; for (const Folk& F : Bygd.folk) if (Valgt && F.id == Valgt) A = &F; if (!A) return Ut;
+	TArray<FKortknapp> Ut; if (Mange()) return Ut; const Folk* A = nullptr; for (const Folk& F : Bygd.folk) if (Valgt && F.id == Valgt) A = &F; if (!A) return Ut;
 	const FVector2D H = Panelsted; const double Bredde = Panelmaal().X; const EKortfane Side = Kortside();
 	const auto Legg = [&](EKortslag Slag, int32 Id, const TCHAR* Tekst, double X, double Y, double B, bool bPaa) { FKortknapp K; K.Slag = Slag; K.Id = Id; K.Tekst = Tekst; K.Boks = {H + FVector2D(X, Y), FVector2D(B, 18.0)}; K.bPaa = bPaa; Ut.Add(K); };
 	static const TCHAR* const Navn1[] = {TEXT("Job"), TEXT("Needs"), TEXT("Friends"), TEXT("About")}; static_assert(UE_ARRAY_COUNT(Navn1) == KORTFANER, "en fane mangler navn");

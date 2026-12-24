@@ -80,5 +80,14 @@ int main()
 	}
 	std::cout << fodt << " født, " << kom << " flyttet hit, " << voksne << " ble voksne\n"; KREV(fodt > 5 && kom > 10 && voksne > 0, "liv: det skjer for lite");
 	{ Bygd g; g.NyDal(1); for (int i = 0; i < 60; ++i) Juks::NyVoksen(g, i % 2 == 0, i % 5 == 0, 21, 17); for (int i = 0; i < 8; ++i) Juks::NyttBarn(g, i % 2 ? g.folk[size_t(i)].id : -1, 21, 17); KREV(g.folk.size() == 72, "juks: kom ikke alle"); Alle(g, "juks"); }
+	// den som er død, skal være alene om navnet sitt så lenge det finnes andre navn, både blant dem som flytter hit og dem som fødes
+	{
+		int like = 0, nye = 0, tall = 0; for (uint32_t fro = 1; fro <= 20; ++fro)
+		{
+			Bygd g; g.NyVerden(fro); std::set<std::string> doede; for (int i = 0; i < 30; ++i) { const int id = i % 3 ? Juks::Innflytter(g) : Juks::NyttBarn(g, -1, 21, 17); if (id < 0) continue; livslop::Grav q; q.hvem.id = id; q.hvem.navn = g.Finn(id)->navn; doede.insert(q.hvem.navn); (i % 5 ? g.graver : g.savnede).push_back(q); g.folk.pop_back(); }
+			for (int i = 0; i < 30; ++i) { const int id = i % 3 ? Juks::Innflytter(g) : Juks::NyttBarn(g, -1, 21, 17); if (id < 0) continue; const std::string& n = g.Finn(id)->navn; ++nye; like += doede.count(n) > 0; tall += n.back() >= '0' && n.back() <= '9'; }
+		}
+		std::cout << like << " av " << nye << " nye fikk navnet til en som er død\n"; KREV(nye > 400 && like == 0 && tall == 0, "navn: en ny fikk navnet til en som er død");
+	}
 	std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("INNBYGGERE OK")) << "\n"; return feil != 0;
 }
