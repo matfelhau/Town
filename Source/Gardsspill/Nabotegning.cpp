@@ -36,6 +36,13 @@ void FNabotegning::FinnByer(const FNabosyn& S)
 bool FNabotegning::Ryddet(int32 X, int32 Y) const { for (const FSynligby& B : Byer) if (B.Plan.Ryddet(X - Flyttet.X, Y - Flyttet.Y)) return true; return false; }
 
 // ------------------------------------------------ verdenen
+// Hvor gammelt det spilleren vet om byen, er. Etter en årstid blir det gult, og etter et halvt år rødt, så ingen tror at gammelt nytt er sant
+static FString Alder(const FNabosyn& S, int32 By, const TCHAR* Foran, uint32& Tone)
+{
+	const int32 Dager = FMath::Max(0, S.Vi->dag - S.Verden->vet[By].dag); Tone = Dager > 2 * tall::AARSDAGER ? 0xff8a7c : Dager > tall::AARSDAGER ? 0xffc83d : 0xb8c4e4;
+	return Foran + (Dager == 0 ? FString(TEXT("today")) : Dager == 1 ? FString(TEXT("yesterday")) : FString::Printf(TEXT("%d days ago"), Dager));
+}
+
 void FNabotegning::Bakke(const FNabosyn& S)
 {
 	Ting.Reset(); if (!S.P || !S.Verden || !S.Vi) { Byer.Reset(); return; }
@@ -160,7 +167,7 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 		break;
 	case byplan::Slag::Taarn: Skyggen(S.P, Fot, 2.0, 1.1, 0.45f); S.P->Figur(TEXT("taarn"), S.bVinter, Fot, K); break;
 	case byplan::Slag::Grav: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(*FString::Printf(TEXT("grav%u"), Q.fro % 3u), S.bVinter, Fot, K); break;
-	case byplan::Slag::Skilt: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(TEXT("veiskilt"), S.bVinter, Fot, K); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 6), UPensel::Farge(0xfff6dc), 1.0, 0.5); break;
+	case byplan::Slag::Skilt: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(TEXT("veiskilt"), S.bVinter, Fot, K); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 6), UPensel::Farge(0xfff6dc), 1.0, 0.5); if (!B.bSer) { uint32 Tone; const FString Naar = Alder(S, B.By, TEXT("Last seen "), Tone); S.P->Tekst(Naar, Fot + FVector2D(0, 18), UPensel::Farge(Tone), 1.0, 0.5); } break;
 	default: break;
 	}
 }
@@ -176,6 +183,7 @@ int32 FNabotegning::Kart(const FNabosyn& S, FVector2D H, FVector2D Str, TFunctio
 		if (bUte && I >= 6 && !bPekt) continue; // bare de nærmeste ved kanten, ellers blir det en vegg av prikker
 		const double D = bUte ? 5.0 : 8.0; S.P->Flate(M - FVector2D(D * 0.5 + 1.0, D * 0.5 + 1.0), FVector2D(D + 2.0, D + 2.0), UPensel::Farge(0x18213f)); S.P->Flate(M - FVector2D(D * 0.5, D * 0.5), FVector2D(D, D), UPensel::Farge(byskjerm::Forholdet(*S.Verden, K[I]).farge));
 		if (bPekt) Pekt = K[I]; if (!bUte || bPekt) S.P->Tekst(TilFString(B.navn), FVector2D(FMath::Clamp(M.X, H.X + 34.0, H.X + Str.X - 34.0), M.Y > H.Y + Str.Y - 20.0 ? M.Y - 18.0 : M.Y + 7.0), UPensel::Farge(bPekt ? 0xffc83d : 0xfff6dc), 1.0, 0.5);
+		if (bPekt) { uint32 Tone; const FString Naar = Alder(S, K[I], TEXT("Last news "), Tone); S.P->Tekst(Naar, FVector2D(FMath::Clamp(M.X, H.X + 60.0, H.X + Str.X - 60.0), M.Y > H.Y + Str.Y - 32.0 ? M.Y - 30.0 : M.Y + 19.0), UPensel::Farge(Tone), 1.0, 0.5); }
 	}
 	return Pekt;
 }

@@ -1015,6 +1015,7 @@ struct Skriver
 	Skriver& operator<<(const char* c) { s += c; return *this; }
 	Skriver& operator<<(const std::string& c) { s += c; return *this; }
 };
+static uint64_t Kontrollsum(std::string_view s) { uint64_t h = 1469598103934665603ull; for (const char c : s) { h ^= uint8_t(c); h *= 1099511628211ull; } return h; } // for å oppdage at en fil er skadet
 static int Varer(int versjon) { return versjon >= 8 ? int(VARER) : 4; } // så mange varer fantes da
 template <class A> static void Alt(A& a, Ting& t, int versjon) { int s = int(t.slag), b = int(t.blir); a(t.id); a(s); a(t.x); a(t.y); a(t.b); a(t.h); for (int v = 0; v < Varer(versjon); ++v) a(t.varer[v]); a(t.mengde); a(t.arbeid); a(t.saadd); a(t.vaat); a(b); if (versjon >= 3) a(t.varme); t.slag = Slag(s); t.blir = Slag(b); }
 template <class A> static void Alt(A& a, Folk& f, int versjon)
@@ -1050,7 +1051,7 @@ std::string Bygd::Lagre() const
 	folket(folk);
 	{ std::ostringstream p; p << "BYER "; nabo::Skriv(p, utland); p << ' '; dagbok.Skriv(p); teller.Skriv(p); o << p.str() << ' '; }
 	o << ferder.size() << ' '; for (const Ferd& f : ferder) { o << f.flokk << ' ' << f.folk.size() << ' '; folket(f.folk); }
-	o << "LUFT SLUTT"; return std::move(o.s);
+	const uint64_t sum = Kontrollsum(o.s); o << "SUM " << sum << " LUFT SLUTT"; return std::move(o.s);
 }
 
 // Før kunne trær og berg stå helt inntil hverandre. Berg side ved side blir ett, med all steinen fra begge, og trær og spirer tett på et berg blir borte.
@@ -1154,6 +1155,7 @@ bool Bygd::Last(const std::string& s)
 		if ((n.utland.byer.size() > 0 && !n.startkart) || !(i >> k) || k > 1000) return false;
 		while (k--) { Ferd f; i >> f.flokk; if (!folket(f.folk) || std::none_of(n.utland.flokker.begin(), n.utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == f.flokk && q.fra == nabo::VI; })) return false; n.ferder.push_back(std::move(f)); }
 	}
+	if (versjon >= 13) { i >> m; const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; }
 	i >> m; const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q) q = n.Borte(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
