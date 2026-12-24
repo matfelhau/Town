@@ -60,6 +60,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `20f1d2a` | PR 304: hard vinter, mer ved og færre fisk | 0.9 |
 | `4071090` | PR 309: folk tolker tegnene fra byens ånd (delen `TEGN`). Leser minnene i `minnebok` | 0.9 |
 | `30fb4f2` | Den ferdige 0.8 (7d9b8d3) flettet tilbake. Plassen til folk på bildearket er halvert | 0.9 |
+| `3184471` | Porten i siden av muren henger sammen med muren, og døde trær i fem former (figurer, de04e97) | 0.9 |
+| `97255b4` | PR 314: fire funn fra Unreal. Handelsfolk bytter ikke mens byen deres angriper | 0.9 |
+| `cc7d6f5` | PR 315: byoversikten «Now», med selvtesten `-Byen` | 0.9 |
 
 ## Slik låses en utgave
 
