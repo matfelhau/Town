@@ -973,7 +973,7 @@ bool Bygd::Fjern(int id)
 
 // ------------------------------------------------ tekst til spilleren
 const char* Bygd::Tekst(Jobb j) { static const char* T[] = {"Free", "Chop", "Mine", "Fish", "Farm", "Build", "Haul", "Gather", "Forest", "Explore"}; return T[int(j)]; }
-const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No way there. Cut some trees first"}; return T[int(b)]; }
+const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet"}; return T[int(b)]; }
 const char* Bygd::Tekst(Grunn g)
 {
 	static const char* T[] = {"", "What should I do?", "No trees I can reach", "No rocks I can reach", "Clear a path to water", "No field I can reach", "Waiting for it to grow", "Nothing to build", "We need more wood", "We need more stone", "Storage is full", "No storage I can reach", "Nothing to carry", "Others are on it", "Too cold to grow", "Playing", "I can't get out", "I need a hut with room", "The hut is full, waiting for a courier", "Too few trees here", "Nothing to gather in winter", "Letting the forest grow", "Nothing new I can reach", "Too far to be back by dark", "Too late to head out"};

@@ -50,6 +50,10 @@ static void Nekter()
 		Bygd g = Stripe(5); for (int y = 4; y < 9; ++y) g.NyTing(Slag::Tre, 14, y); KREV(g.Hindring(s, 20, 5) == Byggfeil::IngenVei && g.Bygg(s, 20, 5) < 0, "nekter: ingen kommer fram til glennen"); KREV(g.KanBygge(s, 9, 5), "nekter: foran trærne skal det gå");
 		const int bo = g.NyFolk("Bo", 10, 6); g.GiJobb(bo, Jobb::Hogg); for (int i = 0; i < DOGN && Tell(g, Slag::Tre) == 5; ++i) g.Tikk(); KREV(Tell(g, Slag::Tre) < 5 && g.KanBygge(s, 20, 5), "nekter: med et hogd tre er det vei");
 	}
+	{ // en lomme mellom vann og egne hus: et nytt hus der ville stått som tomt for alltid
+		Bygd g = Stripe(3); g.NyFolk("Bo", 2, 4); g.NyTing(Slag::Hus, 14, 4, 4, 3); for (Slag s : {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Sankerhytte}) KREV(g.Hindring(s, 21, 4) == Byggfeil::IngenVei && g.Bygg(s, 21, 4) < 0, "nekter: lommen er alt stengt av vann og et hus");
+		Bygd t = Stripe(3); t.NyFolk("Bo", 2, 4); KREV(t.Bygg(Slag::Hus, 14, 4) > 0 && t.Bygg(Slag::Hus, 21, 4) < 0, "nekter: lommen blir stengt når det første huset står ferdig");
+	}
 	{ Bygd g; g.Start(20, 12); g.NyFolk("Bo", 5, 5); KREV(g.KanBygge(Slag::Hus, 0, 0) && g.KanBygge(Slag::Hus, 16, 9), "nekter: uten bål og i hjørnene skal det gå"); }
 }
 
