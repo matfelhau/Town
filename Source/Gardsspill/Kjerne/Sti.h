@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <utility>
+#include <vector>
 
 namespace gard::sti
 {
@@ -38,6 +39,10 @@ public:
 	static Nivaa Nivaaet(int slitasje);
 };
 int Fart(Nivaa trinn);
+// Rutene en sti skal synes på: bare de mest brukte, én rute bredt, men uten brudd. Der mange går i en liten bygd, er nesten alt slitt, og uten dette blir det én stor jordflate.
+// Til skjermen. Reglene og farten bruker hele kartet. fast er ruter som alltid er bar jord, som foran ei dør: stiene får gå inn til dem
+struct Sted { Rute rute; int slitasje; };
+std::vector<Sted> Smale(const Kart& k, const std::set<Rute>& fast = {});
 void Skriv(std::ostream& ut, const Kart& k);
 bool Les(std::istream& inn, Kart& k);
 }

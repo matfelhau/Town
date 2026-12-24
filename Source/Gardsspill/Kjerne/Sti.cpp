@@ -40,6 +40,25 @@ Nivaa Kart::Nivaaet(int slitasje)
 }
 Nivaa Kart::Trinn(int x, int y) const { return Nivaaet(Slitt(x, y)); }
 int Fart(Nivaa trinn) { return grenser[size_t(trinn) < std::size(grenser) ? size_t(trinn) : 0].prosent; }
+// Tar bort den minst slitte ruten først, så lenge stien fortsatt henger sammen uten den. Da står ryggen igjen
+std::vector<Sted> Smale(const Kart& k, const std::set<Rute>& fast)
+{
+	static const int DX[8] = {0, 1, 1, 1, 0, -1, -1, -1}, DY[8] = {-1, -1, 0, 1, 1, 1, 0, -1}; // rundt ruten, med de fire rette på partallene
+	std::vector<Sted> alle; std::map<Rute, int> igjen; for (const Rute& r : fast) igjen[r] = MAKS_SLITASJE;
+	k.HverSlitt([&](int x, int y, int s) { if (s >= grenser[1].fra * SKRITT && !fast.count({x, y})) { alle.push_back({{x, y}, s}); igjen[{x, y}] = s; } });
+	std::stable_sort(alle.begin(), alle.end(), [](const Sted& a, const Sted& b) { return a.slitasje < b.slitasje; });
+	const auto kan = [&](const Sted& t)
+	{
+		int nabo[8], antall = 0, mest = 0; for (int i = 0; i < 8; ++i) { const auto j = igjen.find({t.rute.first + DX[i], t.rute.second + DY[i]}); nabo[i] = j == igjen.end() ? 0 : j->second; antall += nabo[i] > 0; mest = std::max(mest, nabo[i]); }
+		if (!antall) return false;
+		if (antall == 1) return t.slitasje * 2 < mest;                                   // en stubb ut fra en mye brukt sti, og ikke enden på en egen
+		if (nabo[0] && nabo[2] && nabo[4] && nabo[6]) return false;                      // midt inne i noe bredt: det ville blitt et hull
+		int deler = 0; for (int i = 0; i < 8; i += 2) if (!nabo[i] && (nabo[i + 1] || nabo[(i + 2) & 7])) ++deler; // hvor mange biter naboene er i
+		return deler == 1;
+	};
+	for (bool mer = true; mer;) { mer = false; std::erase_if(alle, [&](const Sted& t) { if (!kan(t)) return false; igjen.erase(t.rute); return mer = true; }); }
+	return alle;
+}
 void Skriv(std::ostream& ut, const Kart& k)
 {
 	ut << VERSJON << ' ' << k.Antall() << '\n';

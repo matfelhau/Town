@@ -56,7 +56,7 @@ FDagligbilde::FHvem FDagligbilde::Finn(const FNaa& N, const Folk& F, bool bSpeil
 	case Sted::Elv: H.Gjor = EGjor::VaskerElv; Ved([&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < B.B && Y < B.H && B.vann[Y * B.B + X] != 0; }); break;
 	case Sted::Baal: H.Gjor = F.plan.behov == static_cast<int32>(Trang::Vask) ? EGjor::VaskerBotte : EGjor::Varmer; break;
 	case Sted::Bronn: case Sted::Vaskeplass: H.Gjor = EGjor::VaskerBotte; break;
-	case Sted::Utedo: case Sted::Badehus: H.Gjor = EGjor::Inne; break;
+	case Sted::Utedo: case Sted::Badehus: case Sted::Vertshus: H.Gjor = EGjor::Inne; break;
 	case Sted::Benk: H.Gjor = EGjor::Benk; break;
 	case Sted::Langbord: H.Gjor = EGjor::Bord; break;
 	default: break;
