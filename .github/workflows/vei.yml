@@ -1,0 +1,24 @@
+name: Leting
+on:
+  push:
+    branches: [maal-leting2]
+permissions:
+  contents: read
+jobs:
+  leting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        fro: [7, 3, 11, 20]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 3
+      - run: |
+          bygg() { mkdir -p $1; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o '$1'/$(basename {} .cpp).o'; g++ $1/*.o -o maal_$1 -pthread; }
+          bygg etter; git checkout -q HEAD~2 -- Source; bygg foer
+          export FRO=${{ matrix.fro }}
+          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4"; do for v in foer etter; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>/dev/null | head -1)"; done; done
