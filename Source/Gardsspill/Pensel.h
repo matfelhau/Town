@@ -17,7 +17,8 @@ class FSlateWindowElementList;
 struct FGeometry;
 class UTexture2D;
 
-struct FFigur { FVector2f Hjorne, Storrelse, Fot; };
+// Storrelse og Fot er slik bildet ble tegnet. På arket er tomme kanter klippet bort: bare det mellom Fra og Til hører til bildet, og resten av ruten eies av andre
+struct FFigur { FVector2f Hjorne, Storrelse, Fot, Fra = FVector2f(-1.0e6f, -1.0e6f), Til = FVector2f(1.0e6f, 1.0e6f); };
 
 /** Hvordan en figur skal stå. Sted er føttene. */
 struct FStil
@@ -51,6 +52,9 @@ public:
 	void Kart(FVector2D Hjorne, FVector2D Storrelse);
 	/** En del av et eget bilde, med lyset i hvert hjørne: øverst til venstre og så med klokka. Bilde må leve til bildet er sendt. */
 	void Utsnitt(const FSlateBrush& Bilde, FVector2D Hjorne, FVector2D Storrelse, FVector2D Uv0, FVector2D Uv1, const FLinearColor (&Tone)[4]);
+	/** Alt som tegnes etterpå, kuttes ved kanten av denne ruten, og Synlig() svarer bare for den. Regnet som alt annet i utsnittet. Slutt() tar den bort. */
+	void Kutt(FVector2D Hjorne, FVector2D Storrelse) { Kutt0 = Pa(Hjorne); Kutt1 = Pa(Hjorne + Storrelse); bKutt = true; }
+	void Slutt() { bKutt = false; }
 	const FBakke& Grunnen() const { return Biter; }
 	void SettSlitt(TFunction<uint8(int32, int32)> F) { Biter.Slitt = MoveTemp(F); }
 	FIntRect Synlig() const; // rutehjørnene i utsnittet
@@ -69,6 +73,7 @@ public:
 	void Bilde(const FString& Nokkel, FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone = FLinearColor::White, float Topp = 0.0f, float Bunn = 1.0f);
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
+	bool Finnes(const FString& Navn) const { return Figurer.Contains(Navn); } // på arket
 	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
 	/** Leser delene folk settes sammen av. Tom når noe mangler, og da tegnes folk med de ferdige bildene. */
 	std::shared_ptr<const gard::katalog::Katalog> LesFolk();
@@ -82,6 +87,8 @@ private:
 	struct FBunke { const FSlateBrush* Bilde = nullptr; TArray<FSlateVertex> Punkter; TArray<SlateIndex> Tall; };
 	FBunke& Bunke(const FSlateBrush& Bilde); // alt med samme bilde etter hverandre går i samme kall
 	void Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4]);
+	void Kvadkutt(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4]);
+	FVector2f Kutt0, Kutt1; bool bKutt = false; // i piksler på skjermen
 	FVector2f Pa(FVector2D V) const { return FVector2f((V - Midt) * Skala + Vindu * 0.5); }
 
 	// Folk settes sammen når de trengs, og legges på ledige plasser nederst på arket. Er det fullt, må den som ikke er vist på lengst, vike

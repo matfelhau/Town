@@ -108,7 +108,7 @@ template <class T> static void Gravene(const T& g, const Bok& b, int dode, const
 // Hele bygder i flere år: boken stemmer med bygda, endrer den aldri, og er lik når den lagres underveis
 static void Bygder(uint32_t fro, int aar)
 {
-	const std::string hvor = "bygd " + std::to_string(fro); Bygd g, uten; Juks::Lag(g, Juks::Oppsett::Stor, fro, 0); for (size_t i = 0; i < 4; ++i) { g.folk[i].alder = 170; g.folk[i].gammel = true; } uten.Last(g.Lagre()); g.Last(g.Lagre()); stat::Statistikk s; s.Start(g); std::mt19937 r(fro); std::set<int> alle; std::map<int, std::pair<int, int>> opp; size_t storst = 0; const int til = g.Dag() + aar * 4 * AARSDAGER;
+	const std::string hvor = "bygd " + std::to_string(fro); Bygd g, uten; Juks::Lag(g, Juks::Oppsett::Stor, fro, 0); for (size_t i = 0; i < 4; ++i) { g.folk[i].alder = 170; g.folk[i].gammel = true; } uten.Last(g.Lagre()); g.Last(g.Lagre()); gard::stat::Statistikk s; s.Start(g); std::mt19937 r(fro); std::set<int> alle; std::map<int, std::pair<int, int>> opp; size_t storst = 0; const int til = g.Dag() + aar * 4 * AARSDAGER;
 	while (g.Dag() < til)
 	{
 		if (r() % 9000 == 0 && g.folk.size() > 6) { const int id = g.folk[r() % g.folk.size()].id; Juks::Reis(g, id); Juks::Reis(uten, id); } g.Tikk(); uten.Tikk(); s.Folg(g); for (const Folk& f : g.folk) { alle.insert(f.id); opp[f.id] = {f.mor, f.far}; }
@@ -120,7 +120,7 @@ static void Bygder(uint32_t fro, int aar)
 			if (f) for (const Minne& m : f->person.historie) if (m.slag == Minne::Barn || m.slag == Minne::Par) KREV(std::any_of(a.liv.begin(), a.liv.end(), [&](const Linje& l) { return l.slag == int(m.slag) && l.dag == m.dag && l.navn == m.navn && l.hvem >= 0; }), hvor + ": et minne mangler");
 		}
 		if (g.tikk % 27000 == 0) Sjekkdynasti(s.bok, hvor);
-		if (g.tikk % 9000 == 0) { const std::string t = s.Lagre(); storst = std::max(storst, s.bok.Lagre().size()); stat::Statistikk q; KREV(q.Last(t, g) && q.Lagre() == t, hvor + ": lagring"); s = q; }
+		if (g.tikk % 9000 == 0) { const std::string t = s.Lagre(); storst = std::max(storst, s.bok.Lagre().size()); gard::stat::Statistikk q; KREV(q.Last(t, g) && q.Lagre() == t, hvor + ": lagring"); s = q; }
 	}
 	KREV(g.Lagre() == uten.Lagre(), hvor + ": boken endret bygda"); int dode = 0, dro = 0; for (const auto& [id, a] : s.bok.Alle()) { dode += a.skjebne == Skjebne::Dod; dro += a.skjebne == Skjebne::Dro; }
 	if constexpr (HarGraver<Bygd>) KREV(dode > 0, hvor + ": ingen døde, så gravene ble ikke prøvd");
