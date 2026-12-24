@@ -143,8 +143,10 @@ Mathias ønsket 24. desember «sjø også med mulighet for båter, fisking, dykk
 | `2-aapent-hav.png` | 3 | seilbåten med garn, selene på skjæret, og panelet med skrog, fangst, mat og vann |
 | `2-aapent-hav.png` | 4 | bølger, uvær og lyn, og mannskapet som velger selv. Spilleren kan ringe i klokka eller tenne lys på brygga, og de kan la være å følge det |
 | `2-aapent-hav.png` | 5 | øya med kista, og hvalen |
+| `dykking-1-ovenfra.png` | 6 | på kartet: klart vann nær land, dykkerne synes gjennom vannet, båt med tau, og panelet med luft og «Follow» |
+| `dykking-2-nede.png` | 6 | når spilleren følger en dykker ned: havbunnen i samme vinkel som på land, funn, og mørkt der ingen har sett |
 
-Tallene og navnene i bildene er eksempler. Dykkingen tegnes om og er ikke godkjent, så `3-dykking.png` skal ikke brukes.
+Tallene og navnene i bildene er eksempler. Mathias valgte de to dykkebildene sammen. De kan bygges hver for seg, og `dykking-1-ovenfra.png` kommer først. Vraket, ålen og manetene der er forslag som ikke er godkjent hver for seg. `3-dykking.png` og `dykking-3-vindu.png` ble ikke valgt og skal ikke brukes.
 
 - `Seilas` har egne værtrinn. Fram til 0.18 er det bare stille eller vind, ikke storm.
 - Båtene i 0.17 bygges av ved. Tauverk (`r1-134`) og tjære (`r10-038`) i 0.20 gir bedre båter, og er ikke et krav for de første.
