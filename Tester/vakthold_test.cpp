@@ -15,7 +15,7 @@ static void Regnskap(const Bygd& g, const std::string& hvor)
 	for (auto& f : g.folk) { if (f.antall) n[f.vare] += f.antall; Krev(f.person.helse > 0 && f.person.helse <= 100, hvor + ": feil helse"); }
 	for (int v = 0; v < VARER; ++v) Krev(n[v] == g.laget[v] - g.brukt[v], hvor + ": vare " + std::to_string(v) + " stemmer ikke");
 }
-struct Teller { int n[int(U::Antall)] = {}; std::vector<std::string> sagt; void Les(Bygd& g) { for (auto& h : g.hendelser) if (h.slag == Hendelse::Ulver) { ++n[h.hva]; if (!h.tekst.empty()) sagt.push_back(h.tekst); } g.hendelser.clear(); } };
+struct Teller { int n[int(U::Antall)] = {}; std::vector<std::string> sagt; bool hylBitt = true; /* hylet kom før hvert bitt */ void Les(Bygd& g) { for (auto& h : g.hendelser) if (h.slag == Hendelse::Ulver) { ++n[h.hva]; hylBitt &= h.hva != U::Bitt || n[U::Hyl]; if (!h.tekst.empty()) sagt.push_back(h.tekst); } g.hendelser.clear(); } };
 
 // Bålet midt på kartet, et lager til siden i mørket, og noen folk. Dagen er den før natten som prøves
 constexpr int LX = 30, LY = 16;
@@ -30,6 +30,7 @@ static bool Natten(Bygd& g, Teller& t, const std::function<void()>& hver = nullp
 {
 	for (int forsok = 0; forsok < 30; ++forsok) { for (int i = 0; i < 10; ++i) { g.Tikk(); t.Les(g); if (g.ulver.ute) break; } if (g.ulver.ute) break; g.tikk = g.tikk / DOGN * DOGN + NATT - 5; }
 	if (!g.ulver.ute) return false;
+	Krev(t.n[U::Hyl] == t.n[U::Kommer], "natten: hylet skal komme sammen med ulvene, før noen kan bli bitt");
 	for (int i = 0; i < DOGN && g.ulver.ute; ++i) { g.Tikk(); t.Les(g); if (hver) hver(); if (i % 11 == 0) Regnskap(g, "natten"); } Regnskap(g, "natten"); return !g.ulver.ute;
 }
 
@@ -77,7 +78,9 @@ static void Netter()
 	}
 	{ // den som sover langt fra bålet, kan bli bitt, og høyst én dør. Barn røres aldri
 		int bitt = 0, dode = 0; for (int faa = 0; faa < 2; ++faa) for (int fro = 0; fro < 25; ++fro) { Bygd g = Land(8); g.ting.at(Lager(g)).varer[KAAL] -= 140; g.brukt[KAAL] += 140; for (int i = 0; i < fro; ++i) g.NyTing(Slag::Tre, 2, 2 + i); for (int i = 0; i < 4; ++i) { Folk& f = g.folk[size_t(i)]; f.x = f.tx = f.ox = 40 + i * 4 - 8; f.y = f.ty = f.oy = 36; } { const int h = g.NyTing(Slag::Haug, 38, 38); g.GiVarer(h, KAAL, 30); } g.folk[3].barn = true; g.folk[3].jobb = Jobb::Ingen; const int barn = g.folk[3].id; for (auto& f : g.folk) f.person.helse = 30; if (faa) for (size_t i = 0; i < g.folk.size(); ++i) if (i != 1 && i != 2) { g.folk[i].barn = true; g.folk[i].jobb = Jobb::Ingen; } // da er det bare to voksne, og ingen av dem kan dø
-			Teller t; const auto antall = g.folk.size(); std::vector<std::pair<int, std::pair<int, int>>> fast; for (size_t i = 0; i < 4; ++i) fast.push_back({g.folk[i].id, {g.folk[i].x, 36}}); if (!Natten(g, t, [&] { if (g.ulver.ute && !g.ulver.rapport.bitt) for (auto& [id, p] : fast) if (Folk* f = g.Finn(id)) { f->x = f->tx = p.first; f->y = f->ty = p.second; f->steg = 0; f->bane.clear(); } })) continue; bitt += t.n[U::Bitt]; dode += t.n[U::Drept]; Krev(antall - g.folk.size() == size_t(t.n[U::Drept]) && t.n[U::Drept] <= !faa, "bitt: høyst én dør, og aldri de to siste voksne"); const Folk* b = g.Finn(barn); Krev(b && b->person.helse >= 30, "bitt: barnet er rørt"); }
+			Teller t; const auto antall = g.folk.size(); std::vector<std::pair<int, std::pair<int, int>>> fast; for (size_t i = 0; i < 4; ++i) fast.push_back({g.folk[i].id, {g.folk[i].x, 36}}); if (!Natten(g, t, [&] { if (g.ulver.ute && !g.ulver.rapport.bitt) for (auto& [id, p] : fast) if (Folk* f = g.Finn(id)) { f->x = f->tx = p.first; f->y = f->ty = p.second; f->steg = 0; f->bane.clear(); } })) continue; bitt += t.n[U::Bitt]; dode += t.n[U::Drept];
+			if (t.n[U::Drept]) { const livslop::Grav& q = g.graver.back(); Krev(q.av == person::Dodsfall::Ulver && livslop::Tekst(q).find(q.hvem.navn + " was killed by wolves in year") == 0, "drept: graven sier " + livslop::Tekst(q)); Krev(!t.sagt.empty() && t.sagt.back().find(" and killed " + q.hvem.navn + ". They ") != std::string::npos, "drept: rapporten om morgenen sier ikke hvem"); }
+			if (t.n[U::Bitt]) Krev(t.hylBitt, "bitt: noen ble bitt før ulvene hylte"); Krev(antall - g.folk.size() == size_t(t.n[U::Drept]) && t.n[U::Drept] <= !faa, "bitt: høyst én dør, og aldri de to siste voksne"); const Folk* b = g.Finn(barn); Krev(b && b->person.helse >= 30, "bitt: barnet er rørt"); }
 		Krev(bitt > 5 && dode > 0, "bitt: " + std::to_string(bitt) + " bitt og " + std::to_string(dode) + " døde");
 	}
 	{ Bygd g = Land(); g.fare = 0; g.folk[0].person.helse = 30; Teller t; for (int i = 0; i < 12 * DOGN; ++i) { if (i % DOGN == 0 && g.Mat() < 60) g.GiVarer(Lager(g), KAAL, 60); g.Tikk(); t.Les(g); } int n = 0; for (int k : t.n) n += k; Krev(!n, "fare 0: ingen ulver"); Krev(g.folk[0].person.helse > 90, "helse: kommer tilbake"); }

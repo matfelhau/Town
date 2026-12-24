@@ -292,6 +292,14 @@ std::string Om(const Redskap& r)
 	if (r.eiere.size() > 1) { s += ". Once used by "; for (size_t i = 0; i + 1 < r.eiere.size(); ++i) s += (i ? i + 2 == r.eiere.size() ? " and " : ", " : "") + r.eiere[i]; }
 	return s;
 }
+std::string Sprukket(const Smie& s, const Bestilling& b, const Raad& r, const std::string& a)
+{
+	const Kost k = Koster(s, b, r); if (k.nok) return "The iron cracked. " + a + " will try again";
+	std::string m; const auto legg = [&](int n, const char* hva) { if (n > 0) m += (m.empty() ? "" : " and ") + std::to_string(n) + " more " + hva; };
+	legg(k.jern - r.jern, "iron"); legg(k.ved - r.ved, "wood"); if (m.empty()) m = "coal"; // bare det som må ha kull, stopper uten at noe annet mangler
+	return "The iron cracked. " + a + " needs " + m + " to try again";
+}
+
 std::string Tekst(const Hendelse& h, const Smie& s, const std::string& a, const std::string& b)
 {
 	const Redskap* r = s.Finn(h.redskap); const std::string t = r ? Lages(r->slag).navn : "tool", en = (t[0] == 'a' ? "an " : "a ") + t;

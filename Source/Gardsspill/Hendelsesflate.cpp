@@ -43,7 +43,7 @@ void Verkstedlyd(ULyd& Lyd, int32 Hva)
 }
 void Ulvelyd(ULyd& Lyd, int32 Hva, double Naer)
 {
-	using U = ulv::Hendelse; if (Hva == U::Kommer || Hva == U::Hyl) Lyd.Spill(ELyd::Ulvehyl, 0.7f); else if (Hva == U::Varsel) Lyd.Spill(ELyd::Varsko, 0.9f); // de to høres over hele bygda
+	using U = ulv::Hendelse; if (Hva == U::Hyl) Lyd.Spill(ELyd::Ulvehyl, 0.7f); else if (Hva == U::Varsel) Lyd.Spill(ELyd::Varsko, 0.9f); // de to høres over hele bygda
 	else if (Hva == U::Skremt || Hva == U::Bitt || Hva == U::Drept || Hva == U::Tok) Lyd.Spill(ELyd::Knurr, 0.8f * Naer); else if (Hva == U::Jaget || Hva == U::Felt) Lyd.Spill(ELyd::Klynk, 0.8f * Naer);
 }
 }

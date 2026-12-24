@@ -129,5 +129,6 @@ void Skriv(std::ostream& o, const Smie& s); bool Les(std::istream& i, Smie& s);
 std::string Navn(const Redskap& r);              // «Fine axe»
 std::string Om(const Redskap& r);                // hvem som laget det, og hvem som har hatt det
 std::string Tekst(const Hendelse& h, const Smie& s, const std::string& a, const std::string& b = "");
+std::string Sprukket(const Smie& s, const Bestilling& b, const Raad& r, const std::string& a); // emnet til b sprakk. Sier også hva som mangler før a kan prøve igjen
 const char* Stoffnavn(Stoff s);
 }

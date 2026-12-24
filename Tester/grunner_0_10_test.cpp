@@ -34,7 +34,6 @@ static void Byvenn()
 	for (int fro = 1; fro <= 10; ++fro)
 	{
 		Bygd g; Juks::Lag(g,Juks::Oppsett::Liten,fro,41); KREV(Juks::Byvenn(g,0,80));
-		const auto venn = g.krigsfolk.venner.front().til;
 		g.tikk = DOGN-1; g.hendelser.clear(); g.Tikk();
 		for (const auto& [id,kom] : g.innflyttere.kom)
 		{
@@ -45,12 +44,9 @@ static void Byvenn()
 				return h.slag == Hendelse::Kom && h.folk == id && h.tekst.starts_with(tekst);
 			}));
 			KREV(g.Bakgrunn(f).find(innflytter::Setning(kom.grunn)) != std::string::npos);
-			if (f.fodeby != venn.fro || f.bynr != venn.nr)
-			{
-				const auto& der = g.utland.byer[0].folk;
-				KREV(std::any_of(der.begin(),der.end(),[&](const auto& a) { return a.fro == venn.fro && a.nr == venn.nr; }));
-				std::cout << "Kjent feil, frø " << fro << ". " << tekst << ". Nr " << f.bynr << " flyttet, den registrerte vennen nr " << venn.nr << " ble igjen.\n";
-			}
+			// Vennen blir boende i byen sin. Den som kommer, er venn med den samme av oss
+			const int her = g.krigsfolk.venner.front().hvem; KREV(g.Finn(her));
+			KREV(person::Til(g.Finn(her)->person,id) >= person::Forhold::Venn && person::Til(f.person,her) >= person::Forhold::Venn);
 			return;
 		}
 	}
@@ -94,8 +90,7 @@ static void Tvister()
 		KREV(t.front().mot == (ada ? 2 : 1) && t.front().hva == (ada ? bytter[0].faar : bytter[0].gir));
 		const auto tekst = Tekst(m.front());
 		KREV(tekst.starts_with(ada ? "Ada feels cheated by Bo" : "Bo feels cheated by Ada"));
-		if (tekst.ends_with(ada ? "The honey was mostly water" : "The jar was cracked"))
-			if (handel[ada] == 1) std::cout << "Kjent feil, frø " << fro << ". " << tekst << ". Byttet oppgir ingen feil ved varen.\n";
+		KREV(tekst.ends_with(ada ? "over a jar of honey" : "over a jar")); // byttet oppgir ingen feil ved varen
 	}
 	KREV(arv && handel[0] && handel[1]);
 	std::cout << "Tvister på 100 trekk: arv " << arv << ", handel fra Ada " << handel[1] << " og Bo " << handel[0] << "\n";

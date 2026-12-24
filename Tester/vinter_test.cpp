@@ -39,7 +39,7 @@ struct Vitne
 		for (size_t i = size_t(graver); i < g.graver.size(); ++i)
 		{
 			const auto& d = g.graver[i]; const int id = d.hvem.id; KREV(!g.Finn(id) && !d.historie.empty(), hvor + ": den døde er her ennå, eller graven er tom");
-			if (d.av == person::Dodsfall::Drap || d.av == person::Dodsfall::Angrep) continue; // kan bli funnet lenge etter
+			if (d.av == person::Dodsfall::Drap || d.av == person::Dodsfall::Angrep || d.av == person::Dodsfall::Ulver) continue; // kan bli funnet lenge etter
 			KREV(g.tikk % DOGN == 0 && d.dag == g.Dag(), hvor + ": noen døde utenom morgenen"); if (d.av == person::Dodsfall::Alder) continue;
 			if (d.av == person::Dodsfall::Sykdom) { KREV(feber.count(id) && g.tikk - feber[id] >= DOGN, hvor + ": " + d.hvem.navn + " døde av feber uten varsel morgenen før"); continue; }
 			++dode; const auto& l = varslet[id]; KREV(l.size() >= 2 && g.tikk - l.back() >= DOGN && l.back() - l[0] >= DOGN, hvor + ": " + d.hvem.navn + " døde uten to varsler hver sin morgen");
