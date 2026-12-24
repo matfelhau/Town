@@ -147,6 +147,13 @@ void ASkog::Tegnframdrift(const FString& Navnet, const husbygg::Kost& K, const i
 	for (int32 V = 0; V < 2; ++V) if (Trengs[V]) { const int32 Har = FMath::Min(Kommet[V], Trengs[V]); Rad(Varefigur[V], 0.8, V ? TEXT("Stone") : TEXT("Wood"), FString::Printf(TEXT("%d / %d"), Har, Trengs[V]), static_cast<double>(Har) / Trengs[V], Farge(Har == Trengs[V] ? 0x8ff0b4 : Gull)); }
 	const double Gjort = K.arbeid > 0 ? 1.0 - static_cast<double>(Igjen) / K.arbeid : 0.0; Rad(TEXT("r_hammer"), 0.55, TEXT("Work"), FString::Printf(TEXT("%d%%"), static_cast<int32>(Gjort * 100.0)), Gjort, Farge(Gull));
 }
+FString ASkog::Byggetid(int32 Igjen, FLinearColor& Tone) const
+{
+	TArray<FString> Byggerne; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Bygg) Byggerne.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 N = FMath::Min(Byggerne.Num(), husbygg::BYGGERE);
+	if (!N) { Tone = Farge(0xff8a7c); return TEXT("Nobody is a builder yet"); }
+	const double Dager = Igjen * 100.0 / (static_cast<double>(EN_DAG) * N * husbygg::Fart(N)); const int32 Hele = FMath::Max(1, FMath::RoundToInt(Dager));
+	return (N == 1 ? Byggerne[0] + TEXT(" builds it. ") : FString::Printf(TEXT("%d builders. "), N)) + (Dager < 0.75 ? FString(TEXT("Under a day")) : FString::Printf(TEXT("About %d %s"), Hele, Hele == 1 ? TEXT("day") : TEXT("days")));
+}
 void ASkog::TegnHuspanel()
 {
 	FHusdata D; if (!Huset(D)) return;
@@ -209,13 +216,7 @@ void ASkog::TegnHuspanel()
 	if (Hjelp.IsEmpty() && Husfane > HUSVEGGER) Hjelp = TEXT("Free. Change it any time");
 	else if (Hjelp.IsEmpty() && (bBygges || Valget != Del::Ingen))
 	{
-		TArray<FString> Byggerne; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Bygg) Byggerne.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 N = FMath::Min(Byggerne.Num(), husbygg::BYGGERE);
-		if (!N) { Hjelp = TEXT("Nobody is a builder yet"); Tone = Farge(0xff8a7c); }
-		else
-		{
-			const double Dager = (bBygges ? H.igjen : husbygg::Koster(H, Valget).arbeid) * 100.0 / (static_cast<double>(EN_DAG) * N * husbygg::Fart(N)); const int32 Hele = FMath::Max(1, FMath::RoundToInt(Dager));
-			Hjelp = (N == 1 ? Byggerne[0] + TEXT(" builds it. ") : FString::Printf(TEXT("%d builders. "), N)) + (Dager < 0.75 ? FString(TEXT("Under a day")) : FString::Printf(TEXT("About %d %s"), Hele, Hele == 1 ? TEXT("day") : TEXT("days")));
-		}
+		Hjelp = Byggetid(bBygges ? H.igjen : husbygg::Koster(H, Valget).arbeid, Tone);
 	}
 	P->Tekst(Hjelp, A + FVector2D(2, HUSFELT + 6.0 + FANEH + 9.0), Tone);
 }
