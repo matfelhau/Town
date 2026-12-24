@@ -126,8 +126,26 @@ static void Fart()
 	}
 }
 
+// ------------------------------------------------ helt ute ved kanten av landet
+static void Kanten(uint32_t fro)
+{
+	const std::string hvor = "kanten " + std::to_string(fro); Bygd g; g.NyVerden(fro, 5); const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); Juks::Avdekk(g, b.x, b.y, 1000); g.tikk = 100;
+	std::vector<std::pair<int, int>> l; for (int x = 0; x < g.B; ++x) { l.push_back({x, 0}); l.push_back({x, g.H - 1}); } for (int y = 1; y < g.H - 1; ++y) { l.push_back({0, y}); l.push_back({g.B - 1, y}); }
+	for (size_t i = 0; i < l.size(); i += 100) { g.LeggVei({l.begin() + i, l.begin() + std::min(l.size(), i + 100)}); Juks::Veiene(g); }
+	const std::string s = g.Lagre(); Bygd h; Krev(h.Last(s), hvor + ": lagringen"); int gikk = 0, ved = 0; const int id = h.folk[0].id; // etter lasting regnes alle avstandene på nytt, med veien på plass
+	std::vector<int> maal; for (const auto& [x, y] : l) if (h.Veien(x, y) && Juks::Henger(h, b.x, b.y + 1, x, y)) maal.push_back(y * h.B + x);
+	for (size_t i = 0; i < maal.size(); i += maal.size() / 12 + 1)
+	{
+		Folk& f = *h.Finn(id); const int m = maal[i]; if (!h.GiOrdre(id, behov::Ordre::Gaa, m) || f.bane.empty()) continue;
+		int sum = 0, px = f.tx, py = f.ty; for (size_t j = f.bane.size(); j--;) { const int r = f.bane[j]; sum += Skritt(h, px, py, r % h.B, r / h.B); px = r % h.B; py = r / h.B; ved += !px || !py || px == h.B - 1 || py == h.H - 1; }
+		Krev(sum == Kortest(h, f.ty * h.B + f.tx, m), hvor + ": det finnes en raskere vei"); ++gikk; h.GiOrdre(id, behov::Ordre::Ingen); f.x = f.tx = m % h.B; f.y = f.ty = m / h.B; f.steg = 0; f.bane.clear();
+	}
+	Krev(gikk > 5 && ved > 20, hvor + ": for lite ble prøvd: " + std::to_string(maal.size()) + " ruter vei, " + std::to_string(gikk) + " turer, " + std::to_string(ved) + " ruter ved kanten");
+}
+
 int main()
 {
+	for (uint32_t f = 1; f <= 3; ++f) Kanten(f);
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
 	Nettet(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
