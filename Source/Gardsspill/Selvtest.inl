@@ -13,10 +13,11 @@
 	[[maybe_unused]] const auto Kort = [=, this](const char* N) { Steg.Add([=, this] { TilPortrett(Finn(N)->id); Klikk(); Sjekk(*FString::Printf(TEXT("panelet til %s er åpent"), UTF8_TO_TCHAR(N)), Valgt == Finn(N)->id); return true; }); };
 	[[maybe_unused]] const auto Gi = [=, this](const char* N, TFunction<FVector2D()> Hvor, Jobb J, const TCHAR* Bildenavn)
 	{
-		Kort(N);
-		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = FMath::Lerp(Mus, Skjerm(M.X, M.Y), 0.12); return Stegtid > 0.8; });
+		TSharedRef<FVector2D> Foer = MakeShared<FVector2D>(-1, -1); Kort(N);
+		// i et lite vindu kan panelet ligge over det man skal klikke på. Da flyttes kartet litt, slik en spiller ville gjort, og tilbake etterpå
+		Steg.Add([=, this] { const FVector2D M = Hvor(); if (Foer->X < 0.0 && PaaFlate(Skjerm(M.X, M.Y))) { *Foer = Kameramal; Kameramal = M * R - FVector2D(Vindu.X * 0.25 / Zoom, 0.0); } Mus = FMath::Lerp(Mus, Skjerm(M.X, M.Y), 0.12); return Stegtid > (Foer->X < 0.0 ? 0.8 : 1.6); });
 		if (Bildenavn) Ta(Bildenavn);
-		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = Skjerm(M.X, M.Y); Klikk(); Sjekk(*FString::Printf(TEXT("%s fikk oppgaven %s ved klikk i verden"), UTF8_TO_TCHAR(N), UTF8_TO_TCHAR(Bygd::Tekst(J))), Finn(N)->jobb == J && !Valgt); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
+		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = Skjerm(M.X, M.Y); Klikk(); Sjekk(*FString::Printf(TEXT("%s fikk oppgaven %s ved klikk i verden"), UTF8_TO_TCHAR(N), UTF8_TO_TCHAR(Bygd::Tekst(J))), Finn(N)->jobb == J && !Valgt); Mus = FVector2D(Vindu.X * 0.5, 4); if (Foer->X >= 0.0) Kameramal = *Foer; return true; });
 	};
 	// velger jobben fra ikonene i panelet
 	[[maybe_unused]] const auto GiIkon = [=, this](const char* N, Jobb J, const TCHAR* Bildenavn)
