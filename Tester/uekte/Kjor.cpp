@@ -55,7 +55,15 @@ std::string Smal(const TCHAR* T) { std::string U; for (; *T; ++T) { const uint32
 std::wstring Bred(const char* T, size_t N) { std::wstring U; for (size_t I = 0; I < N;) { const uint8 C = uint8(T[I]); const int M = C < 0x80 ? 0 : C < 0xE0 ? 1 : C < 0xF0 ? 2 : 3; uint32 V = M == 0 ? C : C & (0x3F >> M); for (int K = 1; K <= M && I + size_t(K) < N; ++K) V = V << 6 | (uint8(T[I + size_t(K)]) & 63); U += TCHAR(V); I += size_t(M) + 1; } return U; }
 fs::path Sti(const TCHAR* F) { return fs::path(Smal(F)); }
 bool Lesfil(const TCHAR* F, std::string& Ut) { std::ifstream I(Sti(F), std::ios::binary); if (!I) return false; std::stringstream S; S << I.rdbuf(); Ut = S.str(); return true; }
-bool Skrivfil(const TCHAR* F, const char* D, size_t N, bool bLeggTil = false) { std::error_code E; fs::create_directories(Sti(F).parent_path(), E); std::ofstream O(Sti(F), std::ios::binary | (bLeggTil ? std::ios::app : std::ios::trunc)); O.write(D, std::streamsize(N)); return bool(O); }
+// Et ødelagt lagringshode får datoen fra filen. Bruk samme klokke som i et lesbart hode.
+bool SettFiltid(const TCHAR* F)
+{
+	const auto T = FDateTime::UtcNow().GetTicks() - FDateTime::FromUnixTimestamp(0).GetTicks();
+	using Tikk = std::chrono::duration<int64, std::ratio<1, 10000000>>;
+	const std::chrono::sys_time<Tikk> Tid{Tikk(T)};
+	std::error_code E; fs::last_write_time(Sti(F), std::chrono::time_point_cast<fs::file_time_type::duration>(std::chrono::file_clock::from_sys(Tid)), E); return !E;
+}
+bool Skrivfil(const TCHAR* F, const char* D, size_t N, bool bLeggTil = false) { std::error_code E; fs::create_directories(Sti(F).parent_path(), E); std::ofstream O(Sti(F), std::ios::binary | (bLeggTil ? std::ios::app : std::ios::trunc)); O.write(D, std::streamsize(N)); O.close(); return O && SettFiltid(F); }
 
 // ---- PNG, bare slik bildene i Content er lagret: 8 bit uten linjesprang, med eller uten palett
 uint32 Tall32(const uint8* P) { return uint32(P[0]) << 24 | uint32(P[1]) << 16 | uint32(P[2]) << 8 | P[3]; }
@@ -182,7 +190,7 @@ FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const 
 bool IFileManager::Delete(const TCHAR* F, bool bMaaFinnes, bool, bool) { std::error_code E; return fs::remove(Sti(F), E) || (!bMaaFinnes && !E); }
 bool IFileManager::DeleteDirectory(const TCHAR* F, bool bMaaFinnes, bool bHele) { std::error_code E; const bool b = bHele ? fs::remove_all(Sti(F), E) > 0 : fs::remove(Sti(F), E); return b || (!bMaaFinnes && !E); }
 bool IFileManager::MakeDirectory(const TCHAR* F, bool bHele) { std::error_code E; if (bHele) fs::create_directories(Sti(F), E); else fs::create_directory(Sti(F), E); return !E; }
-uint32 IFileManager::Copy(const TCHAR* Til, const TCHAR* Fra, bool, bool) { std::error_code E; fs::create_directories(Sti(Til).parent_path(), E); return fs::copy_file(Sti(Fra), Sti(Til), fs::copy_options::overwrite_existing, E) ? 0u : 1u; }
+uint32 IFileManager::Copy(const TCHAR* Til, const TCHAR* Fra, bool, bool) { std::error_code E; fs::create_directories(Sti(Til).parent_path(), E); return fs::copy_file(Sti(Fra), Sti(Til), fs::copy_options::overwrite_existing, E) && SettFiltid(Til) ? 0u : 1u; }
 void IFileManager::FindFiles(TArray<FString>& Ut, const TCHAR* S, bool bFiler, bool bMapper) { std::error_code E; const fs::path P = Sti(S); const std::string M = P.filename().string(), Type = M == "*.*" || M == "*" ? "" : M.substr(M.find('*') + 1); for (const auto& D : fs::directory_iterator(P.parent_path(), E)) { const std::string N = D.path().filename().string(); if ((D.is_directory() ? bMapper : bFiler) && N.size() >= Type.size() && N.compare(N.size() - Type.size(), Type.size(), Type) == 0) Ut.Add(UTF8_TO_TCHAR(N.c_str())); } }
 
 namespace
