@@ -13,6 +13,7 @@ const std::vector<Del>& Deler::Alle()
 {
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
+		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
 		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
 		{"NIVAA", 1, [](const Bygd& g) { return !g.trinn.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivTrinn(o); }, [](Bygd& g, std::istream& i, int) { return g.LesTrinn(i); }},
 	};
