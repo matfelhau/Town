@@ -675,16 +675,25 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Reglene:** `Kjerne/Veinett.*` (`gard::veinett`) har prisene, det som er lagt og bestilt, og `Forslag`. Den kjenner ikke `Bygd`. Koblingen er `Kjerne/Veiarbeid.cpp`. Rutene i `Bygd::veier` regnes fra `HjorneX` og `HjorneY`, som i `Sti.h`.
 - **Spilleren bestiller:** `HindringVei(x, y)` og `LeggVei(ruter)` for en vei, `HindringBru(x0, y0, x1, y1)` og `LeggBru(...)` for ei bru. Ei bru går rett fra land til land over høyst ni ruter vann eller vadested. `AngreVei(x, y)` tar bort det som ikke er lagt ennå. Det som er lagt, blir liggende.
 - **Folk legger:** de som har jobben Bygg, tar veiene når det ikke er noe annet å bygge. Bønder som venter, og andre som ikke har noe å gjøre, hjelper til når verken mat eller hus trenger dem, og henter stein når det mangler (`FinnPaa`). De henter på lageret og legger én rute om gangen: tre stein for vei, fire ved for bru. Varene føres som brukt når ruten er ferdig.
-- **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
+- **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Grus sparer et halvt tikk (`spart` i prislisten), og koster det samme i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
 - **Ei bru er et vadested i `vad`**, så ingen bygger på den. `Veien(x, y)` sier hva som ligger på ruten. På en steinvei svarer `Hindring` `Byggfeil::Vei` for hus, lager, åker og fakkel. Mur og port kan gå over den. `HindringVei` svarer `Byggfeil::Grav` på en grav, og ingen graver legges der det er lagt eller bestilt vei.
 - **Folk foreslår:** `Veiforslag()` gir rutene de går mest på, én rute bred. `Bruforslag()` gir stedet nær bålet der ei bru korter mest, og `spart` er 0 når ingen trengs. Ingenting bygges uten at noen bestiller det. Begge tar rundt et millisekund, så spør når panelet åpnes og ikke for hvert bilde.
 - **Lagringen:** delen `VEIER`, bare når det finnes veier. Prøven er `Tester/veinett_test.cpp`, og `Juks::Veiene` gjør alt som er bestilt, ferdig.
 - **Skjermen:** `Veiflate.cpp`, bildene fra `Verktoy/vei.js` og selvtesten `-Vei` (`Veitest.cpp`). Verktøyet heter Road (tast 7), og Remove er flyttet til 8. Draget er `Drarekke()`, det samme som muren bruker. Der det krysser vann fra strand til strand, blir det bru, så ett verktøy er nok. `Veiplan(rekke)` sier hva draget blir til, og hvorfor noe ikke går.
-- **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra når lageret har det som trengs, høyst hver sjette dag. Beskjeden lagres ikke.
+- **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra om ei bru når lageret har det som trengs, høyst hver sjette dag. Veiene legger folk selv, se under. Beskjeden lagres ikke.
 - **Veien på den andre siden** av ei bestilt bru kan bestilles med en gang, selv om ingen kommer dit ennå.
 - **Vannet under ei bru:** `ASkog::Landet` sier vann og ikke vadested der det ligger ei bru, så bakken tegnes som før. Reglene bruker `Vad`.
 - **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
 - **Mangler:** det som er lagt, kan ikke tas bort.
+
+## Folk oppgraderer veiene selv (0.11, første del)
+- **Reglene:** `Kjerne/Veivekst.*` (`gard::veivekst`). Tabellen `TRINN` har alt som kan stilles: hvor mange som må gå der, bytrinn, antall folk, og steinen som skal ligge igjen. Sti blir grus fra leiren av, og grus blir stein fra landsbyen av. En vei går aldri ned igjen. Brolagte gater og torg er ikke laget.
+- **Når:** `Bygd::Veimorgen` velger én strekning om gangen, ikke om vinteren, ikke i strid, og bare med mat for `MATDAGER` dager. `Steinrest` er lageret minus det byggeplassene mangler. Strekningen kommer fra `veinett::Forslag`, og hjørnene fylles ut så veien henger sammen. Så legges den som det spilleren bestiller.
+- **Trafikken:** `Bygd::veivekst.trafikk` teller skritt på lagte veier, på samme måte som `Bygd::stier`. Stien gir tallet videre til veien når den legges.
+- **Grus er `veinett::Slag::Grus`.** Den koster én stein per rute. Hus og åkrer kan bygges over den, som over en sti, og steinen er da borte. `Veifast(x, y)` sier om det ligger noe som ikke kan bygges over. Spilleren kan legge steinvei på den.
+- **Spilleren** får beskjed den første gangen, og kan angre med Remove. Da lar folk være i `NEI` dager.
+- **Lagringen:** delen `VEIVEKST`, bare når noe er telt eller valgt. Grusen ligger i `VEIER` som slag 2. Eldre bygder åpnes som før.
+- **Bildene** er `grus_<maske>` fra `Verktoy/vei.js`. Prøven er `Tester/veivekst_test.cpp`, og selvtesten er `-Veivekst`.
 
 ## Fødsler i store bygder
 

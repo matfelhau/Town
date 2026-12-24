@@ -19,7 +19,7 @@ static void Nettet()
 	veinett::Nett n; Krev(n.Tom() && n.Bestill({1, 1}, veinett::Slag::Vei) && !n.Bestill({1, 1}, veinett::Slag::Bru), "to ting på samme rute");
 	for (int x = 5; x < 9; ++x) n.Bestill({x, -3}, veinett::Slag::Bru); n.Ferdig({5, -3}); Krev(n.lagt.size() == 1 && n.bestilt.size() == 4, "det som er lagt, er ikke lenger bestilt");
 	std::ostringstream o; veinett::Skriv(o, n); std::istringstream i(o.str()); veinett::Nett m; Krev(veinett::Les(i, m) && m == n, "likt etter lagring");
-	for (const char* s : {"", "2 0 0", "1 1 0 3 3 2", "1 2 0 3 3 0 3 3 0", "1 1 1 3 3 0 3 3 0 5", "1 0 1 3 3 0 0", "1 0 1 3 3 0 24001", "1 -1 0", "1 0 401", "1 1 0 3"}) { std::istringstream q(s); veinett::Nett f = n; Krev(!veinett::Les(q, f) && f == n, std::string("ble lest: ") + s); }
+	for (const char* s : {"", "2 0 0", "1 1 0 3 3 3", "1 2 0 3 3 0 3 3 0", "1 1 1 3 3 0 3 3 0 5", "1 0 1 3 3 0 0", "1 0 1 3 3 0 24001", "1 -1 0", "1 0 401", "1 1 1 3 3 1 3 3 0 5", "1 1 1 3 3 2 3 3 2 5", "1 1 0 3"}) { std::istringstream q(s); veinett::Nett f = n; Krev(!veinett::Les(q, f) && f == n, std::string("ble lest: ") + s); }
 	Krev(m.Angre({7, -3}) == 3 && m.bestilt.size() == 1 && m.lagt.size() == 1 && m.Angre({5, -3}) == 0 && m.Angre({1, 1}) == 1, "bare resten av brua kan angres");
 	{ // to bruer ved siden av hverandre, en på tvers, og en der midten er lagt
 		veinett::Nett b; for (int y = 0; y < 2; ++y) for (int x = 1; x < 4; ++x) b.Bestill({x, y}, veinett::Slag::Bru); for (int x = 10; x < 12; ++x) for (int y = 1; y < 4; ++y) b.Bestill({x, y}, veinett::Slag::Bru, true);

@@ -1,6 +1,7 @@
 // Steinvei og bru, sett rett ovenfra, så de ligger på bakken under alt annet
 // vei_<maske>: hvilke naboruter som også er vei eller bru: nord 1, øst 2, sør 4, vest 8. vei_5, vei_10 og vei_15 finnes også som _1. Steinene fortsetter over kanten til naboen, så det ikke synes skjøter
 // bru0 går bortover og bru1 oppover. bru_ende<side> ligger på land og fører ned fra brua: 0 er nord for den, så øst, sør og vest
+// grus_<maske> er grusveien, med de samme maskene og _1. Kanten er jord, og hjulsporene synes bare der veien går rett fram
 // Fotpunktet er midt i ruten
 'use strict';
 const { E, P, K, S, F, INK, rampe, bland, stoy, mykstoy, ny, form, planke } = require('./kunst.js');
@@ -28,6 +29,26 @@ function vei(maske, fro, sno) {
     }
   });
 }
+// Grus: jevn bredde, småstein, to hjulspor og en rand av jord. Mønsteret gjentas for hver rute, så naboene passer sammen
+const GRUS = rampe('#4c4542', '#80766a', '#aea48e', '#e0d8bc'), BREDT = 13; // BREDT: hvor runde hjørnene er
+const jevnt = (x, y, c, f) => { const n = R / c, X = x / c, Y = y / c, i = Math.floor(X), j = Math.floor(Y), m = t => t * t * (3 - 2 * t), a = m(X - i), b = m(Y - j), q = (p, r) => stoy(((p % n) + n) % n, ((r % n) + n) % n, f); return (q(i, j) * (1 - a) + q(i + 1, j) * a) * (1 - b) + (q(i, j + 1) * (1 - a) + q(i + 1, j + 1) * a) * b; };
+function inn(x, y, maske) { // hvor langt det er inn fra nærmeste åpne kant
+  const n = maske & NORD ? 99 : y + 0.5, o = maske & OST ? 99 : R - x - 0.5, s = maske & SOR ? 99 : R - y - 0.5, v = maske & VEST ? 99 : x + 0.5; let d = Math.min(n, o, s, v);
+  for (const [a, b] of [[n, o], [o, s], [s, v], [v, n]]) if (a < BREDT && b < BREDT) d = Math.min(d, BREDT - Math.hypot(BREDT - a, BREDT - b)); return d;
+}
+function grus(maske, fro, sno) {
+  return ny(R, R, u => {
+    const f = v => Math.max(0, Math.min(6, Math.round(v * 6))), gaar = maske === 5 ? 1 : maske === 10 ? 2 : 0;
+    for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) {
+      const fl = jevnt(x, y, 8, 3) - 0.5, e = inn(x, y, maske) - 3 + fl * 5, h = stoy(x, y, 5 + fro * 40), h2 = stoy(x >> 1, y >> 1, 6 + fro * 40), g = stoy(x >> 1, y >> 1, 9 + fro * 40);
+      if (e < 0) { if (e > -3 && h2 > 0.62) u.p(x, y, sno ? SNO[4] : JORD[3]); continue; }
+      if (e < 2.4) { u.p(x, y, sno ? SNO[h2 > 0.5 ? 3 : 2] : JORD[h2 > 0.5 ? 3 : 2]); continue; }
+      const c = gaar === 1 ? x : y, spor = gaar && (Math.abs(c - 10 - fl * 2) < 1.8 || Math.abs(c - 22 - fl * 2) < 1.8); let l = 0.5 + fl * 0.2 - (spor ? 0.13 : 0) + (h - 0.5) * 0.12, r = GRUS;
+      if (g > 0.8) { l += y & 1 ? -0.14 : 0.26; if (g > 0.93) r = STEIN; } else if (g < 0.07) l -= 0.2;
+      u.p(x, y, sno && !spor && h2 * 0.5 + fl * 0.5 + Math.max(0, 6 - e) * 0.06 > 0.44 ? SNO[f(l + 0.2)] : r[f(l)]); // snøen ligger igjen utenom sporene
+    }
+  });
+}
 // ei rute bru: planker på tvers av gangen, og et lavt rekkverk på hver side. Skyggen på vannet ligger under
 function bru(opp, sno) {
   return ny(R, R + (opp ? 0 : 6), u => {
@@ -49,16 +70,16 @@ function ende(side, sno) {
 
 function veier(legg) {
   for (const [e, s] of [['', 0], ['_v', 1]]) {
-    for (let m = 0; m < 16; m++) for (let v = 0; v < (m === 5 || m === 10 || m === 15 ? 2 : 1); v++) legg('vei_' + m + (v ? '_1' : '') + e, vei(m, v, s), 16, 16);
+    for (let m = 0; m < 16; m++) for (let v = 0; v < (m === 5 || m === 10 || m === 15 ? 2 : 1); v++) { legg('vei_' + m + (v ? '_1' : '') + e, vei(m, v, s), 16, 16); legg('grus_' + m + (v ? '_1' : '') + e, grus(m, v, s), 16, 16); }
     for (const o of [0, 1]) legg('bru' + o + e, bru(o, s), 16, 16); for (let i = 0; i < 4; i++) legg('bru_ende' + i + e, ende(i, s), 16, 16);
   }
 }
 module.exports = { veier };
-if (require.main === module) { // prøveark: node Verktoy/vei.js <fil>
+if (require.main === module) { // prøveark: node Verktoy/vei.js <fil> [grus]
   const { Bilde } = require('./kunst.js'), b = {}, c = new Bilde(960, 400), s = (n, x, y) => { const q = b[n]; if (!q) throw Error(n); c.legg(q.u, x - q.fx, y - q.fy); }; veier((n, u, fx, fy) => { b[n] = { u, fx, fy }; });
   const KART = ['  #           ', '  #    #####  ', '  #    #   #  ', '  ######   #  ', '  # ## #  ### ', '  # ## #  ### ', '###    #  ### ', '  #    -   #  ', '  |    -   #  ', '  |    -      ', '  #    ## #   '].map(r => r.padEnd(14));
   for (const v of [0, 1]) { const e = v ? '_v' : ''; c.flate(v * 480, 0, 480, 400, v ? '#d5e2f0' : '#4f8440'); const er = (x, y) => (KART[y] || '')[x] || ' '; for (let y = 7; y < 10; y++) c.flate(v * 480 + 16, 16 + y * 32, 14 * 32, 32, '#2f78b0');
-    KART.forEach((r, y) => [...r].forEach((t, x) => { const X = v * 480 + 32 + x * 32, Y = 32 + y * 32, m = (er(x, y - 1) > ' ' ? 1 : 0) | (er(x + 1, y) > ' ' ? 2 : 0) | (er(x, y + 1) > ' ' ? 4 : 0) | (er(x - 1, y) > ' ' ? 8 : 0); if (t === '#') s('vei_' + m + (m % 5 === 0 && m && (x + y) % 2 ? '_1' : '') + e, X, Y); if (t === '|' || t === '-') s('bru1' + e, X, Y); }));
+    KART.forEach((r, y) => [...r].forEach((t, x) => { const X = v * 480 + 32 + x * 32, Y = 32 + y * 32, m = (er(x, y - 1) > ' ' ? 1 : 0) | (er(x + 1, y) > ' ' ? 2 : 0) | (er(x, y + 1) > ' ' ? 4 : 0) | (er(x - 1, y) > ' ' ? 8 : 0); if (t === '#') s((process.argv[3] || 'vei') + '_' + m + (m % 5 === 0 && m && (x + y) % 2 ? '_1' : '') + e, X, Y); if (t === '|' || t === '-') s('bru1' + e, X, Y); }));
     [0, 1, 2].forEach(i => s('bru0' + e, v * 480 + 120 + i * 32, 320)); s('bru_ende3' + e, v * 480 + 88, 320); s('bru_ende1' + e, v * 480 + 216, 320); }
   require('fs').writeFileSync(process.argv[2] || '/tmp/vei.png', c.skala(2).png());
 }

@@ -816,8 +816,8 @@ bool Bygd::Skritt(Folk& f, int rett, int skraa)
 {
 	const int r = f.bane.back(), x = r % B, y = r / B; if (!Fri(x, y) || !Fri(x, f.y) || !Fri(f.x, y)) return false;
 	if (VedGeysir(x, y) != villfare::Geysir::Rolig && VedGeysir(f.x, f.y) == villfare::Geysir::Rolig && !Uvoren(f)) { f.tx = f.x; f.ty = f.y; f.stegAlt = f.steg = 8; return true; } // venter til geysiren er rolig
-	const int g = std::max(1, (f.barn ? 100 : person::Gangfart(f.person, person::Fag(int(f.jobb))) * (100 + Bonus(f, f.jobb == Jobb::Baer ? kunnen::Slag::BaerFort : f.jobb == Jobb::Utforsk ? kunnen::Slag::ReisFort : f.jobb == Jobb::Vakt ? kunnen::Slag::PatruljeFort : kunnen::Slag::Ingen)) / 100) * Villfart(f) / 100), n = ((x != f.x && y != f.y) ? skraa : rett) - (harVei && dekke[size_t(f.y) * B + f.x] && dekke[size_t(r)] ? veinett::SPARER : 0);
-	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (100 * n + (tikk * 37 + f.id) % g) / g; return true; // rundes av opp og ned, så det blir riktig i snitt
+	const int g = std::max(1, (f.barn ? 100 : person::Gangfart(f.person, person::Fag(int(f.jobb))) * (100 + Bonus(f, f.jobb == Jobb::Baer ? kunnen::Slag::BaerFort : f.jobb == Jobb::Utforsk ? kunnen::Slag::ReisFort : f.jobb == Jobb::Vakt ? kunnen::Slag::PatruljeFort : kunnen::Slag::Ingen)) / 100) * Villfart(f) / 100), n = 100 * ((x != f.x && y != f.y) ? skraa : rett) - Veispart(f.y * B + f.x, r, int(f.bane.size()));
+	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (n + (tikk * 37 + f.id) % g) / g; return true; // rundes av opp og ned, så det blir riktig i snitt
 }
 
 // En soveplass ved bålet: hver for seg, og med plass til en som ligger
@@ -1009,7 +1009,7 @@ void Bygd::Tikk()
 	for (int id : Alle(Slag::Spire)) if (++ting.at(id).mengde > DOGN) borte.push_back(id);
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
-	if (tikk % DOGN == 0) { Skolekveld(); stier.Rydd([&](int x, int y) { return !Sporbart(x + HjorneX(), y + HjorneY()); }); stier.Morgen(Tid() == Aarstid::Vinter); NyMorgen(); Utland(); Skolemorgen(); }
+	if (tikk % DOGN == 0) { Skolekveld(); stier.Rydd([&](int x, int y) { return !Sporbart(x + HjorneX(), y + HjorneY()); }); stier.Morgen(Tid() == Aarstid::Vinter); NyMorgen(); Veimorgen(); Utland(); Skolemorgen(); }
 	if (tikk % DOGN == NATT) Skumring(); Laanetikk(); Faretikk();
 	Byvegger();
 	SeHverandre(); if (tikk % DOGN == MINNETID) Minnemorgen();
@@ -1027,7 +1027,7 @@ void Bygd::Tikk()
 		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else { ++f.doegn.sulten; if (++f.sultet == 1) Meld(Hendelse::Sulten, &f); }
 		f.doegn.lavest = std::min(f.doegn.lavest, f.sult);
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
-		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; if (Sporbart(f.x, f.y)) stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
+		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; if (Sporbart(f.x, f.y)) stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); else if (harVei && dekke[size_t(f.y) * B + f.x]) veivekst.trafikk.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
 		if (Vokser()) Se(f);
 		if (Leggetid(f) && (Natt() || f.plan.gjor != Gjor::Spis) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		const auto opptatt = [&] { return f.plan.gjor == Gjor::Arbeid || f.plan.gjor == Gjor::Skole; };
@@ -1102,7 +1102,7 @@ Byggfeil Bygd::Hindret(Slag s, int x, int y, int b, int h) const
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if ((!Fri(i, j) && !(Paa(i, j) && Paa(i, j)->slag == Slag::Plante)) || vad[j * B + i] /* ellers stenges veien over elven */ || (Paa(i, j) && Paa(i, j)->slag != Slag::Spire && Paa(i, j)->slag != Slag::Plante)) return Byggfeil::Opptatt;
 	if (!Vegger(s) && s != Slag::Lager && s != Slag::Aaker && s != Slag::Fakkel) return Byggfeil::Opptatt;
 	if (Grav(x, y, b, h)) return Byggfeil::Grav;
-	if (harVei) for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (Veien(i, j)) return Byggfeil::Vei;
+	if (harVei) for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (Veifast(i, j)) return Byggfeil::Vei;
 	if (s == Slag::Gruvehus) { bool berg = false; for (int j = y - tall::GRUVE_SIRKEL; j <= y + h + tall::GRUVE_SIRKEL; ++j) for (int i = x - tall::GRUVE_SIRKEL; i <= x + b + tall::GRUVE_SIRKEL; ++i) if (Kjent(i, j) && Rekker(s, x, y, i, j)) if (const Ting* t = Paa(i, j)) berg |= t->slag == Slag::Berg; if (!berg) return Byggfeil::IngenBerg; }
 	for (int by = Byen(x, y, b, h); by >= 0; by = Byen(x, y, b, h, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
 	return Stenger(s, x, y, b, h) ? Byggfeil::Stenger : Byggfeil::Ingen;
@@ -1165,7 +1165,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	if (f.plan.jobb == Jobb::Dyrk) { if (f.plan.antall) return "Harvesting"; auto i = ting.find(f.plan.maal); return i != ting.end() && i->second.saadd ? "Watering" : "Sowing"; }
 	if (f.plan.jobb == Jobb::Utforsk && f.plan.sted >= 0) return "Gathering fruit";
 	if (f.plan.jobb == Jobb::Utforsk) return f.plan.maal >= 0 ? f.plan.begynt ? "Looking for treasure" : "Going to a rare place" : "Exploring";
-	if (Legger(f)) return f.vare == VED ? "Building a bridge" : "Laying a road";
+	if (Legger(f)) return f.vare == VED ? "Building a bridge" : veier.bestilt.count(Veisted(f.plan.sted)) && veier.bestilt.at(Veisted(f.plan.sted)).slag == veinett::Slag::Grus ? "Laying gravel" : "Laying a road";
 	if (f.plan.jobb == Jobb::Smi) return "Forging";
 	if (f.plan.jobb == Jobb::Vakt) return "Keeping watch";
 	if (f.plan.jobb == Jobb::Lege) { for (const Folk& a : folk) if (a.id == f.plan.hvor) return "Caring for " + a.navn; return "Healing"; }

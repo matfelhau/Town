@@ -8,6 +8,7 @@
 #include "Behov.h"
 #include "Byplan.h"
 #include "Bytrinn.h"
+#include "Veivekst.h"
 #include "Eie.h"
 #include "Kallenavn.h"
 #include "Marked.h"
@@ -394,11 +395,13 @@ public:
 	// Steinveier og bruer, se Veiarbeid.cpp. Prisene står i Veinett.h
 	veinett::Nett veier;                       // det som er lagt og bestilt, regnet fra HjorneX og HjorneY. Endres bare med funksjonene under
 	Byggfeil HindringVei(int x, int y) const;  // hvorfor det ikke kan legges stein på ruten
-	int LeggVei(const std::vector<std::pair<int, int>>& ruter); // bestiller det som går. Gir antallet
+	int LeggVei(const std::vector<std::pair<int, int>>& ruter, veinett::Slag slag = veinett::Slag::Vei); // bestiller det som går. Gir antallet
 	Byggfeil HindringBru(int x0, int y0, int x1, int y1) const; // rett fra en rute på land til en annen, med bare vann mellom
 	bool LeggBru(int x0, int y0, int x1, int y1);
 	int AngreVei(int x, int y);                // bare det som ikke er lagt. For ei bru resten av den
 	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
+	bool Veifast(int x, int y) const { const veinett::Slag* s = harVei ? Veien(x, y) : nullptr; return s && *s != veinett::Slag::Grus; } // stein og bru. En grusvei viker for det som bygges, som en sti
+	veivekst::Tilstand veivekst; std::vector<std::pair<int, int>> Veiutvei(const veivekst::Trinn& t) const; int Steinrest() const; void Veimorgen(); // folk oppgraderer selv, se Veivekst.cpp
 	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
 	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
@@ -462,7 +465,9 @@ private:
 	std::vector<int> etter[int(Slag::Antall)]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
-	Flis<uint8_t> dekke; bool harVei = false; void Veikart(); // 1 der det er lagt vei eller bru. Tom når bygda ikke har noen, så den koster ingenting
+	Flis<uint8_t> dekke; bool harVei = false; void Veikart(); // 1 der det er lagt vei eller bru, og 2 for grus. Tom når bygda ikke har noen, så den koster ingenting
+	// Hundredels tikk et skritt går fortere. En halv tikk gis som en hel hvert andre skritt, talt etter hvor langt det er igjen, så det blir nøyaktig
+	int Veispart(int fra, int til, int igjen) const { if (!harVei || !dekke[size_t(fra)] || !dekke[size_t(til)]) return 0; const int s = veinett::Koster(dekke[size_t(fra)] > 1 || dekke[size_t(til)] > 1 ? veinett::Slag::Grus : veinett::Slag::Vei).spart; return ((igjen + 1) * s / 100 - igjen * s / 100) * 100; }
 	int Skrittpris(int fra, int til, bool skraa) const { return (skraa ? veinett::SKRAA : veinett::RETT) - (harVei && dekke[size_t(fra)] && dekke[size_t(til)] ? veinett::SPARER : 0); } // lik begge veier
 	int Minst(int u, int v) const { return (veinett::RETT - (harVei ? veinett::SPARER : 0)) * std::max(u, v) + (veinett::SKRAA - veinett::RETT) * std::min(u, v); } // det det minst koster å gå så langt bort og ned
 	int Veirute(veinett::Rute r) const; veinett::Rute Veisted(int r) const; bool Veigrunn(int x, int y) const; bool FraBaalet(int r) const; static bool Legger(const Folk& f); bool VelgVei(Folk& f); void Veiarbeid(Folk& f, int fart); void Lagt(int r); void SkrivVeier(std::ostream& o) const; bool LesVeier(std::istream& i);

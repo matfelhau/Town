@@ -20,10 +20,10 @@ constexpr double RUTEN = 32.0;         // piksler, som ASkog::R
 const FIntPoint MOT[4] = {FIntPoint(0, -1), FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(-1, 0)}; // nord, øst, sør, vest
 
 FVector2D Midt(int32 X, int32 Y) { return FVector2D(X + 0.5, Y + 0.5) * RUTEN; }
-const FString& Veibilde(int32 Maske, int32 X, int32 Y)
+const FString& Veibilde(bool bGrus, int32 Maske, int32 X, int32 Y)
 {
-	static const TArray<FString> Navn = [] { TArray<FString> Ut; for (int32 U = 0; U < 2; ++U) for (int32 M = 0; M < 16; ++M) Ut.Add(FString::Printf(TEXT("vei_%d%s"), M, U && (M == 5 || M == 10 || M == 15) ? TEXT("_1") : TEXT(""))); return Ut; }();
-	return Navn[Maske + 16 * ((X + Y) & 1)];
+	static const TArray<FString> Navn = [] { TArray<FString> Ut; for (const TCHAR* const Slag : {TEXT("vei"), TEXT("grus")}) for (int32 U = 0; U < 2; ++U) for (int32 M = 0; M < 16; ++M) Ut.Add(FString::Printf(TEXT("%s_%d%s"), Slag, M, U && (M == 5 || M == 10 || M == 15) ? TEXT("_1") : TEXT(""))); return Ut; }();
+	return Navn[Maske + 16 * ((X + Y) & 1) + (bGrus ? 32 : 0)];
 }
 const TCHAR* const BRUA[2] = {TEXT("bru0"), TEXT("bru1")};
 const TCHAR* const ENDEN[4] = {TEXT("bru_ende0"), TEXT("bru_ende1"), TEXT("bru_ende2"), TEXT("bru_ende3")};
@@ -38,8 +38,8 @@ FString Pris(int32 Vei, int32 Bru)
 // Det som ligger i ruten, eller skal ligge der når det bestilte er ferdig. Ingen er -1
 int32 ASkog::Veislag(int32 X, int32 Y, bool bBestilt) const
 {
-	if (const veinett::Slag* S = Bygd.Veien(X, Y)) return static_cast<int32>(*S); if (!bBestilt) return -1;
-	const auto I = Bygd.veier.bestilt.find({X - Bygd.HjorneX(), Y - Bygd.HjorneY()}); return I == Bygd.veier.bestilt.end() ? -1 : static_cast<int32>(I->second.slag);
+	if (bBestilt && !Bygd.veier.bestilt.empty()) if (const auto I = Bygd.veier.bestilt.find({X - Bygd.HjorneX(), Y - Bygd.HjorneY()}); I != Bygd.veier.bestilt.end()) return static_cast<int32>(I->second.slag); // stein som er bestilt over grus
+	const veinett::Slag* S = Bygd.Veien(X, Y); return S ? static_cast<int32>(*S) : -1;
 }
 
 // Går brua oppover? Den går den veien den når land i begge ender. Paa sier hva som ligger i en rute
@@ -50,11 +50,11 @@ bool ASkog::Bruopp(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa) cons
 	return Ender[1] != Ender[0] ? Ender[1] > Ender[0] : Lengde[1] > Lengde[0];
 }
 
-// Én rute, slik den ser ut sammen med det Paa sier ligger rundt
-void ASkog::TegnVeirute(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa, const FStil& Stil)
+// Én rute, slik den ser ut sammen med det Paa sier ligger rundt. Selv er det som ligger i den, når det er noe annet enn det Paa sier
+void ASkog::TegnVeirute(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa, const FStil& Stil, int32 Selv)
 {
-	const bool bV = Sno > 0.5; const int32 Her = Paa(X, Y); if (Her < 0) return; const FVector2D M = Midt(X, Y);
-	if (Her == static_cast<int32>(veinett::Slag::Vei)) { int32 Maske = 0; for (int32 I = 0; I < 4; ++I) Maske |= (Paa(X + MOT[I].X, Y + MOT[I].Y) >= 0) << I; P->Figur(*Veibilde(Maske, X, Y), bV, M, Stil); return; }
+	const bool bV = Sno > 0.5; const int32 Her = Selv >= 0 ? Selv : Paa(X, Y); if (Her < 0) return; const FVector2D M = Midt(X, Y);
+	if (Her != static_cast<int32>(veinett::Slag::Bru)) { int32 Maske = 0; for (int32 I = 0; I < 4; ++I) Maske |= (Paa(X + MOT[I].X, Y + MOT[I].Y) >= 0) << I; P->Figur(*Veibilde(Her == static_cast<int32>(veinett::Slag::Grus), Maske, X, Y), bV, M, Stil); return; }
 	const bool bOpp = Bruopp(X, Y, Paa); P->Figur(BRUA[bOpp], bV, M, Stil);
 }
 // Plankene på land, der ei bru i ruten slutter. Tegnes etter veien, så de ligger oppå den
@@ -72,7 +72,7 @@ void ASkog::TegnVeier(const FIntRect& O)
 	const auto Hver = [&](const auto& Kart, auto Gjor) { for (int32 X = O.Min.X; X <= O.Max.X; ++X) for (auto I = Kart.lower_bound({X - HX, O.Min.Y - HY}); I != Kart.end() && I->first.first == X - HX && I->first.second <= O.Max.Y - HY; ++I) Gjor(X, I->first.second + HY, I->second); }; // kartene er sortert etter kolonne
 	const auto Stil = [this](int32 X, int32 Y) { FStil S; const FVector2D M = Midt(X, Y); S.Tone = Lys(M.X, M.Y); return S; };
 	const auto Plan = [&](int32 X, int32 Y, const veinett::Post& Q) { FStil S = Stil(X, Y); S.Tone.A *= PLAN + 0.4f * (1.0f - static_cast<float>(Q.igjen) / veinett::Koster(Q.slag).arbeid); return S; };
-	Hver(Bygd.veier.lagt, [&](int32 X, int32 Y, veinett::Slag) { TegnVeirute(X, Y, Alle, Stil(X, Y)); });
+	Hver(Bygd.veier.lagt, [&](int32 X, int32 Y, veinett::Slag S) { TegnVeirute(X, Y, Alle, Stil(X, Y), static_cast<int32>(S)); });
 	Hver(Bygd.veier.bestilt, [&](int32 X, int32 Y, const veinett::Post& Q) { TegnVeirute(X, Y, Alle, Plan(X, Y, Q)); });
 	Hver(Bygd.veier.lagt, [&](int32 X, int32 Y, veinett::Slag) { TegnBruender(X, Y, Alle, Stil(X, Y)); });
 	Hver(Bygd.veier.bestilt, [&](int32 X, int32 Y, const veinett::Post& Q) { TegnBruender(X, Y, Alle, Plan(X, Y, Q)); });
@@ -84,7 +84,7 @@ EUnderlag ASkog::Underlaget(int32 X, int32 Y) const { const veinett::Slag* S = B
 bool ASkog::LeggerStein(const Folk& F) const
 {
 	if (F.plan.gjor != Gjor::Arbeid || F.plan.jobb != Jobb::Bygg || F.plan.sted < 0) return false;
-	const auto I = Bygd.veier.bestilt.find({F.plan.sted % Bygd.B - Bygd.HjorneX(), F.plan.sted / Bygd.B - Bygd.HjorneY()}); return I != Bygd.veier.bestilt.end() && I->second.slag == veinett::Slag::Vei;
+	const auto I = Bygd.veier.bestilt.find({F.plan.sted % Bygd.B - Bygd.HjorneX(), F.plan.sted / Bygd.B - Bygd.HjorneY()}); return I != Bygd.veier.bestilt.end() && I->second.slag != veinett::Slag::Bru;
 }
 
 int32 ASkog::FVeiplan::Bruruter() const { int32 N = 0; for (const Bygd::Brusted& B : Bruer) N += FMath::Abs(B.x1 - B.x0) + FMath::Abs(B.y1 - B.y0) - 1; return N; }
@@ -97,15 +97,15 @@ int32 ASkog::FVeiplan::Paa(int32 X, int32 Y) const
 
 void ASkog::SeVeionsker() { Onsketid = Tid + SER_ETTER; Vegonske = {Bygd.Veiforslag(), {}, {}, nullptr}; Bruonske = {}; if (const Bygd::Brusted B = Bygd.Bruforslag(); B.spart) Bruonske.Bruer.push_back(B); }
 
-// Kalles i hvert steg. Er verktøyet framme, holdes ønskene ferske. Ellers spørres det én gang om dagen, og sies fra når lageret har det som trengs
+// Kalles i hvert steg. Er verktøyet framme, holdes ønskene ferske. Ellers spørres det én gang om dagen, og sies fra om ei bru når lageret har det som trengs. Veiene legger de selv, se Kjerne/Veivekst.cpp
 void ASkog::StellVeionsker()
 {
 	if (Veiverktoy()) { if (Tid >= Onsketid || Onsketid - Tid > SER_ETTER) SeVeionsker(); return; }
 	const int32 Dag = Bygd.Dag(); if (Veidag < 0) Veidag = Dag + 1; if (Dag < Veidag || Bygd.strid.flokk || Start > 0.0) return;
 	Veidag = Dag + 1; if (!Bygd.veier.bestilt.empty()) return; SeVeionsker(); // de har nok å gjøre med det som alt er bestilt
-	const int32 Bru = Bruonske.Bruruter(), Vei = static_cast<int32>(Vegonske.Vei.size()); const bool bBru = Bru && Bygd.Antall(VED) >= Bru * veinett::Koster(veinett::Slag::Bru).antall + Bygd.VedPerNatt() * 2; if (!bBru && (!Vei || Bygd.Antall(STEIN) < Vei * veinett::Koster(veinett::Slag::Vei).antall)) return;
-	const Bygd::Brusted B = bBru ? Bruonske.Bruer[0] : Bygd::Brusted{}; const std::pair<int, int> V = bBru ? std::pair<int, int>((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2) : Vegonske.Vei[Vegonske.Vei.size() / 2];
-	FMelding M; M.Tekst = bBru ? VILBRU : VILVEI; M.Ikon = TEXT("r_hammer"); M.Tone = Farge(Gull); M.Sted = Midt(V.first, V.second); M.bPerson = false; M.Gjelder = [this] { return Bygd.veier.bestilt.empty(); }; Meld(MoveTemp(M)); Veidag = Dag + SPOR_HVER;
+	const int32 Bru = Bruonske.Bruruter(); if (!Bru || Bygd.Antall(VED) < Bru * veinett::Koster(veinett::Slag::Bru).antall + Bygd.VedPerNatt() * 2) return;
+	const Bygd::Brusted B = Bruonske.Bruer[0];
+	FMelding M; M.Tekst = VILBRU; M.Ikon = TEXT("r_hammer"); M.Tone = Farge(Gull); M.Sted = Midt((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2); M.bPerson = false; M.Gjelder = [this] { return Bygd.veier.bestilt.empty(); }; Meld(MoveTemp(M)); Veidag = Dag + SPOR_HVER;
 }
 // Ønsket i ruten, eller ingenting
 const ASkog::FVeiplan* ASkog::Onsket(int32 X, int32 Y) const { for (const FVeiplan* O : {&Bruonske, &Vegonske}) if (O->Paa(X, Y) >= 0) return O; return nullptr; }
@@ -119,7 +119,7 @@ ASkog::FVeiplan ASkog::Veiplan(const std::vector<std::pair<int, int>>& Rekke) co
 		FVeiplan Ut; Ut.bOnske = true; for (const auto& Q : O->Vei) if (Bygd.HindringVei(Q.first, Q.second) == Byggfeil::Ingen) Ut.Vei.push_back(Q);
 		for (const Bygd::Brusted& B : O->Bruer) if (Bygd.HindringBru(B.x0, B.y0, B.x1, B.y1) == Byggfeil::Ingen) Ut.Bruer.push_back(B); if (!Ut.Vei.empty() || !Ut.Bruer.empty()) return Ut;
 	}
-	FVeiplan Ut; const int32 N = static_cast<int32>(Rekke.size()); const auto Vaat = [&](int32 I) { return Bygd.Vann(Rekke[I].first, Rekke[I].second) || Bygd.Vad(Rekke[I].first, Rekke[I].second); }; const auto Er = [&](int32 I) { return Veislag(Rekke[I].first, Rekke[I].second, true) >= 0; };
+	FVeiplan Ut; const int32 N = static_cast<int32>(Rekke.size()); const auto Vaat = [&](int32 I) { return Bygd.Vann(Rekke[I].first, Rekke[I].second) || Bygd.Vad(Rekke[I].first, Rekke[I].second); }; const auto Er = [&](int32 I) { const int32 S = Veislag(Rekke[I].first, Rekke[I].second, true); return S >= 0 && (S != static_cast<int32>(veinett::Slag::Grus) || !Bygd.Veien(Rekke[I].first, Rekke[I].second)); }; // en grusvei kan få stein
 	const auto Galt = [&](int32 I, const TCHAR* Hvorfor) { Ut.Galt.push_back(Rekke[I]); if (!Ut.Feil) Ut.Feil = Hvorfor; }; std::vector<bool> Broet(static_cast<size_t>(N) + 1, false); // ruter på land som ei ny bru når
 	for (int32 I = 0; I < N; ++I)
 	{
