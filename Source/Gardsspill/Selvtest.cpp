@@ -18,12 +18,16 @@
 using namespace gard;
 using namespace tegning;
 
-void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { if (!bOk) ++Feil; UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
+// Den ferdige utgaven skriver ingen logg, og Unreal mister avslutningskoden når spillet går uten vindu. Derfor skrives svaret i selvtest.txt ved siden av bildene.
+// Første linje er antall feil og antall sjekker, og så kommer ett navn på hver linje. Mangler filen, ble ikke testen ferdig
+namespace { TArray<FString> Testfeil; int32 Testantall = 0; }
+void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { ++Testantall; if (!bOk) { ++Feil; Testfeil.Add(Navn); } UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
 void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bildemappe / Navn + TEXT(".png"), true, false); Testpause = 0.35; }
 
 void ASkog::LagTest()
 {
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
+	IFileManager::Get().Delete(*(Bildemappe / TEXT("selvtest.txt")), false, false, true); // fra forrige kjøring
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
 	// en ny selvtest er en egen fil og én linje her, og en linje i Tester/skjerm.sh
@@ -186,7 +190,8 @@ void ASkog::LagTest()
 		Valgt = *Dit; Mus = Skjerm(Q.X - 5.5, Q.Y + 0.5); return Stegtid > 1.4; }); Ta(TEXT("18d_klikk_i_taaken"));
 	Steg.Add([=, this] { const FIntPoint Q = Rute(TilVerden(Mus)); Klikk(); const Folk* F = Bygd.Finn(*Dit); Sjekk(TEXT("et klikk i tåken gir jobben som utforsker, og målet er der det ble klikket"), F && F->jobb == Jobb::Utforsk && F->gaaDit && F->ox == Q.X && F->oy == Q.Y); for (int32 I = 1; I < 3; ++I) Bygd.GiJobb(Bygd.folk[I].id, Jobb::Utforsk); return true; });
 	TilDet(TEXT("noen fant et nytt biom"), 400, [this] { return Skjedd.Contains(Hendelse::Land); });
-	Steg.Add([=, this] { Fart = 1; Sjekk(TEXT("det nye landet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); Sjekk(TEXT("det kjente landet har vokst"), Kjentland.Area() > *Stort); if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; return true; }); Vent(1.0); Ta(TEXT("18e_nytt_land"));
+	Steg.Add([=, this] { Fart = 1; Sjekk(TEXT("det nye landet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; return true; });
+	TilDet(TEXT("det kjente landet har vokst"), 400, [=, this] { return Kjentland.Area() > *Stort; }); Vent(1.0); Ta(TEXT("18e_nytt_land")); // biomet kan være sett før noen har gått et skritt
 	Steg.Add([=, this] { Aapnekart(true); return true; }); Vent(0.4); Ta(TEXT("18f_kart")); Steg.Add([=, this] { Aapnekart(false); Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; });
 	// land som er sett før: kjent, men uten noen i nærheten
 	Steg.Add([=, this] { FIntPoint Best(-1, -1); double Naer = 1e9; const FIntPoint B = Rute(Hjem()); for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) if (Sikt(X, Y) == ESikt::Husket) if (const double D = FVector2D::Distance(FVector2D(X, Y), FVector2D(B)); D < Naer) { Naer = D; Best = FIntPoint(X, Y); }
@@ -289,5 +294,6 @@ void ASkog::KjorTest(double Dt)
 {
 	Stegtid += Dt; if (Testpause > 0.0) { Testpause -= Dt; return; }
 	if (Stegnr < Steg.Num()) { if (Steg[Stegnr]()) { ++Stegnr; Stegtid = 0.0; } return; }
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d errors, %d checks\n"), Feil, Testantall) + FString::Join(Testfeil, TEXT("\n")), *(Bildemappe / TEXT("selvtest.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	UE_LOG(LogTemp, Display, TEXT("SELVTEST FERDIG %d feil"), Feil); FPlatformMisc::RequestExitWithStatus(false, Feil ? 1 : 0); bTest = Stegnr == 0; Steg.Reset(); Stegnr = 0;
 }
