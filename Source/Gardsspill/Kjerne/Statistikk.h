@@ -3,6 +3,7 @@
 // Hver rekke har fem historier med PUNKTER punkter: et døgn, en årstid, et år, ti år og alt. Verken minnet eller filen vokser med tiden.
 // En ny rekke er én linje i LagRekker og ett kall til Tell (noe skjedde) eller Sett (slik er det nå). Er rekken ny i en gammel fil, begynner den på null.
 #include "Analyse.h"
+#include "Bybok.h"
 #include "Bygd.h"
 #include "Slektsbok.h"
 #include "Tellere.h"
@@ -17,7 +18,7 @@ enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
 constexpr int JOBBER = int(Jobb::Antall), DODSFALL = int(person::Dodsfall::Antall);
 
 enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
-enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Antall }; // rutene på skjermen
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Antall }; // rutene på skjermen
 // Det en person bruker et tikk til. Hver voksen gjør én av dem hele tiden, så delene i Kort::Tiden blir til sammen 100 prosent av dagen
 enum Bruk : int { ARBEIDER, GAAR, FRAKTER, SPISER, STELLER /* vask, dobesøk og hvile */, PRATER, SOVER, LEDIG, BRUK };
 
@@ -34,7 +35,7 @@ enum : int
 	R_HYTTEBAER, R_HYTTEVED, R_HYTTEHENT, R_VENTBAER, R_VENTVED, R_FULLHYTTE, R_HYTTEFOLK, R_VENNEPAR, R_NAERPAR, R_UVENNPAR, R_FIENDEPAR,
 	// fra Tellere
 	R_DODE, R_KJOPT = R_DODE + DODSFALL, R_SOLGT = R_KJOPT + VARER, R_TAPT = R_SOLGT + VARER, R_VAER = R_TAPT + VARER, R_VENNER = R_VAER + int(Vaer::Antall), R_UVENNER, R_FORSONT, R_DRAPSFORSOK, R_OPPKLART, R_UOPPKLART,
-	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, REKKER
+	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, R_REISER, R_HJELPERE, REKKER
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; bool sent = false; /* vises først når det har skjedd */ bool dagen = false; /* en del av dagen: jevnes ut over et døgn, og Verdi er snittet i tidsrommet */ };
 const std::vector<Rekke>& Rekker();
@@ -64,8 +65,8 @@ struct Sted { long long inn = 0, ut = 0, netter = 0, hostet = 0; bool operator==
 
 // Rekordene blir stående også når den som satte dem, har dratt
 enum : int { REK_DAG = 0 /* mest laget på én dag, per vare */, REK_MEST = REK_DAG + VARER /* mest laget av én person */, REK_FOLK = REK_MEST + VARER, REK_MAT, REK_VED, REK_DAGSKRITT, REK_SKRITT, REK_LEVERT, REK_ARBEID, REK_MAALTID, REK_PRAT, REK_FELT, REK_KALDE, REK_PLANTET, REK_LENGST, REK_LAND /* mest nytt land på én dag */, REK_VENNER, REK_LEDIG, REKORDER };
-struct Rekord { long long tall = 0; int dag = 0; std::string navn; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas
-std::string Rekordnavn(int nr); const char* Rekordenhet(int nr); // enheten er tom for varer. REK_ARBEID og REK_LEDIG er i tikk
+struct Rekord { long long tall = 0; int dag = 0; std::string navn; int hvem = 0; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas. hvem er nummeret i slektsboken, 0 når det ikke er kjent
+std::string Rekordnavn(int nr); const char* Rekordenhet(int nr, long long tall = 2); // enheten er tom for varer. REK_ARBEID og REK_LEDIG er i tikk
 
 class Statistikk
 {
@@ -88,12 +89,13 @@ public:
 	std::map<int, Sted> steder;
 	slekt::Bok bok;                              // alle som har bodd her, også de som er borte. Følger med og lagres sammen med statistikken
 	std::array<Rekord, REKORDER> rekorder;
+	Bybok bybok;                                 // det bygda har hørt om de andre byene, se Bybok.h. Lagres også her
 	Sinke sinke; Aarbok aarbok;                  // hvor arbeidstiden blir av, og hvordan hver dag i årene var, se Analyse.h. Lagres også her
 
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
 	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; };
-	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = ""); void Personrekorder(const Ferd& f, int dag); static void Nydag(Ferd& f);
+	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = "", int hvem = 0); void Personrekorder(int id, const Ferd& f, int dag); static void Nydag(Ferd& f);
 	std::map<std::pair<int, int>, int> Parene(const Bygd& b) const; void Forhold(const Bygd& b); void Humoret(const Bygd& b, int fra, int antall);
 	void Tell(int r, long long n = 1) { naa[r] += n; totalt[r] += n; } void Sett(int r, long long tideler) { naa[r] = tideler; }
 	int32_t& P(Historie& h, int r, int i) { return h.p[size_t(r) * PUNKTER + i]; } int32_t P(const Historie& h, int r, int i) const { return h.p[size_t(r) * PUNKTER + (&h == &hist[ALT] || h.n < PUNKTER ? i : (h.n + i) % PUNKTER)]; }
@@ -104,6 +106,6 @@ private:
 	long long humor = 0, humorfolk = 0; std::array<long long, BRUK> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva de voksne har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
 	std::map<std::pair<int, int>, int> par; size_t pratet = 0; // de som er noe mer enn bekjente, og hvor mange som har pratet i dag. Leses av bygda, så det lagres ikke
-	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int flokk = 0; /* nummeret den neste flokken får */ int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }

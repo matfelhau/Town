@@ -165,6 +165,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` hver morgen, og midt på den første dagen, og står i vinterpanelet.
 - **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
 
+## Uvennskap, mord og hevn i bygda (F4)
+- **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
+- `Livsgang.cpp` kaller `feide::NyMorgen` hver morgen. Feidene ligger i `Bygd::uvenner`. Hevnen mot andre byer tar `Slagene.cpp` seg av.
+- Alt spilleren får vite, kommer som `Hendelse::Nytt` med ferdig tekst i `tekst`. `Hendelse::alvor` er 0 for en vanlig nyhet, 1 for et varsel, og 2 for det som haster og blir stående.
+- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
+- `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
+- `Hendelse::Slagsmaal`: høyst ett om dagen, og ingen dør av det.
+- **Skjermen skal aldri vise** `Sak::skyldig` før `avslort`, eller `vitne`, `redskap`, `logner`, `domt` og `Bygd::savnede`. Bruk `feide::Mistenkte` og `feide::Soner`.
+
 ## Folk og jobber på skjermen slik det er laget (L2)
 - **En ny jobb er én linje i `Yrker` i `Tegnehjelp.h`:** jobben i reglene, gruppen, navnet, ikonet og størrelsen på ikonet. Da kommer den i jobbpanelet, i folkelisten og på portrettene. En gruppe uten jobber vises ikke. Selvtesten feiler hvis en jobb i reglene mangler her.
 - Åtte folk eller færre har portretter nederst. Blir de flere, står People, Free og Hungry der, og `Kortrad()` er falsk. Alt dette ligger i `Folkeflate.cpp`.
@@ -338,6 +347,11 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Analyse.*` (`gard::stat`) har `Sinke` (hvor arbeidstiden blir av, de siste tre dagene og i dag) og `Aarbok` (18 tall for hver dag, 20 år tilbake). Statistikken eier dem (`Tall.sinke` og `Tall.aarbok`), så `Start`, `Folg` og lagring går av seg selv. Lagringsnummeret endres ikke, og gamle filer begynner tomme.
 - `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
 - **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
+- **Dødsfall:** `Doedsfallene(bygd, bok)` teller årsaker, alder, årstid og år på nytt fra slektsboken, så ingenting lagres to steder. En ny `person::Dodsfall` må ha en rad i `Dodene` i `Analyseflate.cpp`; bygget stopper hvis den mangler.
+- **Byene:** `Kjerne/Bybok.*` husker nyhetene om de andre byene over tid (`Tall.bybok`, høyst 60 for hver, delen `BYBOK1`). Den leser bare `utland.vet`, aldri det som er sant nå. Town → Other towns kommer når bygda har hørt om en by.
+- **Handel, angrep og hjelpere:** Town → Trade and raids viser `Kort::Handel` (handler fra `Tellere.h`, reiser fra `ferder`) og `Kort::Krig`. En hjelper er en voksen som jobber med noe annet enn sin egen jobb, se `Hjelper()` i `Kjerne/Analyse.h`. De har sin egen linje i Work → Jobs, og står som «Helping out» i Bottlenecks. Jobber ingen har hatt i tidsrommet, vises ikke.
+- **Rekordene:** `Rekord::hvem` er nummeret i slektsboken, lagret i delen `REKHVEM1`. Mangler delen, finnes personen på navnet når bare én har hatt det, ellers er den 0. Et klikk på rekorden åpner livshistorien. En ny rekord trenger ett bilde i `Rekordbilder`. Rekorder, grafer og kolonner for en vare etter `BAER` vises først når bygda har hatt den, se `Vistvare()`.
+- **Hvem som er noe for hverandre:** `nett::Nettverket(b, plass)` i `Kjerne/Nettverk.*` samler vennskap, uvennskap, par og familie fra `Folk`. Den husker og lagrer ingenting. Reglene er som i statistikken: begge må kalle det et vennskap, men det holder at én er uvenn. People → Relationships (`Nettflate.cpp`) viser høyst 18 i rutenettet, og de sterkeste båndene i hele bygda ved siden av.
 - **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)

@@ -44,7 +44,9 @@ void ASkog::StellMeldinger(double Dt)
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Gjelder && !M.Gjelder(); }); // saken er over
 	const int32 Maks = Maksmeldinger(); if (MeldingUnder(Mus)) return; // den man peker på, blir stående
 	for (int32 I = 0; I < FMath::Min(Maks, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
-	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE; });
+	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE && !M.bFast; });
+	// venter det noe mer som er like viktig, gir den som har stått lengst, fra seg plassen etter tjue sekunder. Ellers stopper køen når ingen klikker
+	if (Meldinger.Num() > Maks && Meldinger[Maks].bIlle) { int32 E = 0; for (int32 I = 1; I < Maks; ++I) if (Meldinger[I].Tid > Meldinger[E].Tid) E = I; if (Meldinger[E].Tid > 20.0) Meldinger.RemoveAt(E); }
 	// venter det en rød beskjed, gir en god nyhet som har stått en stund, fra seg plassen
 	if (Meldinger.Num() > Maks && Meldinger[Maks].bIlle) for (int32 I = 0; I < Maks; ++I) if (!Meldinger[I].bIlle && Meldinger[I].Tid > 2.0) { Meldinger.RemoveAt(I); break; }
 }
@@ -103,7 +105,7 @@ bool ASkog::Gaatil(FMelding& M)
 	if (M.Sted.X < 0.0 || M.bPerson) for (int32 K = 0; K < N; ++K) // gjelder den flere, går neste klikk til neste person
 	{
 		const int32 I = (M.Neste + K) % N, Id = M.Folk[I]; const FVis* V = Den(Id) ? Vis.Find(Id) : nullptr; if (!V) continue;
-		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); return true;
+		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); if (M.bFast) Kortfane = KORT_VENNER; return true;
 	}
 	M.Neste = N; if (M.Sted.X < 0.0) return false;
 	// ingen å vise fram: stedet, og det som står der. Huspanelet kobles inn her når det kommer
@@ -151,7 +153,7 @@ void ASkog::TegnMeldinger()
 	if (bMeny) return; const int32 Over = MeldingUnder(Mus);
 	for (const FMeldeboks& K : Meldebokser())
 	{
-		const FMelding& M = *Meldinger.FindByPredicate([&K](const FMelding& Q) { return Q.Nr == K.Nr; }); const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (LENGE - M.Tid) * 2.0), 0.0, 1.0));
+		const FMelding& M = *Meldinger.FindByPredicate([&K](const FMelding& Q) { return Q.Nr == K.Nr; }); const float A = static_cast<float>(FMath::Clamp(M.bFast ? M.Tid * 5.0 : FMath::Min(M.Tid * 5.0, (LENGE - M.Tid) * 2.0), 0.0, 1.0));
 		const bool bBilde = Portrettet(M) || M.Ikon; const FVector2D H = K.Boks.Sted - FVector2D(0, 6.0 * FMath::Exp(-M.Tid * 9.0)); if (M.bIlle) P->Panel(H - FVector2D(1.5, 1.5), K.Boks.Str + FVector2D(3, 3), Farge(Rodt, A), 2.0);
 		P->Panel(H, K.Boks.Str, Farge(Over == M.Nr ? Panelfarge : Morkt, (M.bIlle ? 1.0f : 0.92f) * A), M.bIlle ? 0.0 : 2.0); TegnMeldingsbilde(M, H + FVector2D(14, 11), A); P->Tekst(M.Tekst, H + FVector2D(10 + (bBilde ? IKONB - 2.0 : 0.0), 6), Klar(M.Tone, A));
 		if (Harmaal(M)) { const FVector2D S = H + FVector2D(K.Boks.Str.X - VIS - 3.0, 3.0); P->Panel(S, FVector2D(VIS, RADH - 6.0), Klar(Over == M.Nr ? Farge(Krem) : Farge(Gull), A), 0.0); P->Tekst(TEXT("Show"), S + FVector2D(VIS * 0.5, 3.0), Farge(Morkt, A), 1.0, 0.5, false); }
