@@ -315,7 +315,8 @@ int main(int n, char** a)
 	if (n == 4 && !strcmp(a[1], "--bilde")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)), 0);
 	if (n == 5 && !strcmp(a[1], "--land")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)), atoi(a[4]));
 	struct Oppgave { uint32_t fro; int b, h; }; std::vector<Oppgave> liste;
-	for (uint32_t i = 0; i < 600; ++i) liste.push_back({i, KARTB, KARTH});
+	const uint32_t vanlige = std::getenv("GARD_ALLE_FRO") ? 600 : 180;
+	for (uint32_t i = 0; i < vanlige; ++i) liste.push_back({i, KARTB, KARTH});
 	for (uint32_t i = 0; i < 100; ++i) { liste.push_back({i * 7919u + 4000000000u, KARTB, KARTH}); liste.push_back({i, 120, 85}); }
 	for (uint32_t i = 0; i < 20; ++i) liste.push_back({i, 220, 150});
 	std::atomic<size_t> neste{0}; std::vector<std::thread> traader;

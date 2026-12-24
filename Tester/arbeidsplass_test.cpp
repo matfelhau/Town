@@ -1,4 +1,5 @@
 // Prøver arbeidsplassene: hvem som jobber hvor, at arbeidet står når hytta er full, at bud henter, at skogen holder seg, og at ingen varer blir borte.
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <atomic>
@@ -199,7 +200,7 @@ static void Fiskevann()
 int main()
 {
 	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); Vinterhogst(); Strender(); Fiskevann(); printf("Enkeltprøver ferdige\n");
-	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 52;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
+	std::vector<std::thread> t; std::atomic<int> n{0}; const int antall = std::getenv("GARD_ALLE_FRO") ? 52 : 24; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < antall;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
 	{ // farten på det store kartet med to skogvokterhytter
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; int satt = 0; for (int d = 6; d < 30 && satt < 2; ++d) if (g.KanBygge(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9))) { const int h = g.NyTing(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9), 3, 2); (void)h; ++satt; }
 		for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[size_t(i)].id, Jobb::Skog); const auto foer = std::chrono::steady_clock::now(); for (int i = 0; i < 1000; ++i) g.Tikk(); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - foer).count() / 1000; Krev(satt == 2 && Tell(g, Slag::Plante) + Tell(g, Slag::Spire) > 0, "farten: ingen jobbet"); printf("  Fire skogvoktere på det store kartet: %.2f ms per tikk\n", ms); Krev(ms < 10, "farten: for tregt"); }

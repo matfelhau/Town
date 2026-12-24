@@ -24,6 +24,14 @@ static int Avst(int x, int y, int a, int b) { return std::max(std::abs(x - a), s
 villmark::Felt Bygd::Villfelt(int x, int y) const { return {x / FELTB - ramme / 2, y / FELTH - rammeH / 2}; }
 bool Bygd::Stormer(int x, int y, int dag) const { if (!Vokser() || BiomPaa(x, y) != Biom::Orken || Tid(dag) == Aarstid::Vinter) return false; /* om vinteren ligger sanden under snø */ const auto f = Villfelt(x, y); return vf::Storm(landfro, f.first, f.second, dag); }
 
+// Om noen har sett ørken i feltet. Bare der kan det storme
+bool Bygd::KjentOrken(villmark::Felt f) const
+{
+	const int x0 = (f.first + ramme / 2) * FELTB, y0 = (f.second + rammeH / 2) * FELTH;
+	for (int y = y0; y < y0 + FELTH; ++y) for (int x = x0; x < x0 + FELTB; ++x) if (Kjent(x, y) && BiomPaa(x, y) == Biom::Orken) return true;
+	return false;
+}
+
 // Om det ikke er noe å drikke der noen står
 bool Bygd::Toert(int x, int y) const
 {
@@ -130,7 +138,7 @@ bool Bygd::Villmorgen(bool dod)
 	int saltet = 0; for (const Vilt v : {Vilt::Banan, Vilt::Kaktusfrukt}) if (villmark.bod.Inne(Vilt::Salt)) saltet += villvarer::Salt(villmark.bod, v, villmark.bod.Inne(v)); // salt holder frukten frisk
 	if (saltet) Si(Hendelse::Nytt, std::to_string(saltet) + (saltet == 1 ? " piece" : " pieces") + " of fruit preserved with salt", nullptr);
 	if (const int n = villmark.NyMorgen(Tid() == Aarstid::Vinter)) Si(Hendelse::Nytt, std::to_string(n) + (n == 1 ? " piece" : " pieces") + " of fruit from far away went bad", nullptr);
-	if (Tid(Dag() + 1) != Aarstid::Vinter) for (const auto& [f, l] : villmark.felt) if (vf::Varsel(landfro, f.first, f.second, Dag())) { Si(Hendelse::Nytt, vf::Stormvarsel(), nullptr, 1); break; }
+	if (Tid(Dag() + 1) != Aarstid::Vinter) for (const auto& [f, l] : villmark.felt) if (vf::Varsel(landfro, f.first, f.second, Dag()) && KjentOrken(f)) { Si(Hendelse::Nytt, vf::Stormvarsel(), nullptr, 1); break; }
 	std::vector<vf::Kropp> k; k.reserve(folk.size()); std::vector<vf::En> l; if (villmark.kropper.empty()) return false;
 	std::vector<vf::Trinn> foer; for (const Folk& f : folk)
 	{

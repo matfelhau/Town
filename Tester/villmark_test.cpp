@@ -115,6 +115,14 @@ static void Settut(Bygd& g, int px, int py)
 	const auto& b0 = g.ting.at(g.Alle(gard::Slag::Baal)[0]); if (!g.Kjent(px, py)) for (int i = 0; i <= 40; ++i) Juks::Avdekk(g, b0.x + (px - b0.x) * i / 40, b0.y + (py - b0.y) * i / 40, 40); // hele veien er kjent, så de finner hjem
 	int n = 0; for (int d = 0; d < 30 && n < 2; ++d) for (int b = -d; b <= d && n < 2; ++b) for (int a = -d; a <= d && n < 2; ++a) if (std::max(std::abs(a), std::abs(b)) == d && g.BiomPaa(px + a, py + b) == Biom::Salt && g.Fri(px + a, py + b) && size_t(n) < g.folk.size()) { Folk& f = g.folk[size_t(n++)]; f.x = f.tx = px + a; f.y = f.ty = py + b; f.steg = 0; f.bane.clear(); }
 }
+// Den som bare har vært i regnskogen, varsles ikke om sandstorm
+static void Falskstorm()
+{
+	Bygd g; g.NyVerden(1, Bygd::STOR); const int x = 8013, y = 8514; Juks::Avdekk(g, x, y, 80); KREV(g.BiomPaa(x, y) == Biom::Regnskog, "stormvarsel: stedet er ikke regnskog"); Folk& f = g.folk[1]; f.x = f.tx = x; f.y = f.ty = y; f.steg = 0; f.bane.clear(); g.tikk = 31; g.Tikk();
+	KREV(!g.villmark.felt.empty(), "stormvarsel: feltet er ikke besøkt"); int falske = 0; for (const auto& [q, l] : g.villmark.felt) KREV(!g.KjentOrken(q), "stormvarsel: det er ingen kjent ørken der");
+	for (int dag = 1; dag < 90; ++dag) { g.tikk = dag * DOGN - 1; for (Folk& a : g.folk) a.sult = tall::METT; g.hendelser.clear(); g.Tikk(); for (const Hendelse& h : g.hendelser) falske += h.tekst == villfare::Stormvarsel(); }
+	KREV(!falske, "stormvarsel: varslet " + std::to_string(falske) + " ganger om storm ingen kan møte");
+}
 static void Ute(const Biom land)
 {
 	const bool orken = land == Biom::Orken, torr = orken || land == Biom::Salt, mat = orken || land == Biom::Regnskog; const char* const NAVN = orken ? "ørkenen" : land == Biom::Salt ? "saltsletta" : land == Biom::Kilder ? "kildelandet" : "regnskogen"; const int nok = land == Biom::Salt ? 5 : 10; int bitt = 0, feber = 0, brent = 0, saltet = 0; int turer = 0, plukket = 0, hjem = 0, storm = 0, verst = villfare::FULLT, spist = 0, doede = 0, bygder = 0;
@@ -211,5 +219,5 @@ static void Geysirene()
 
 int main()
 {
-	Stedene(); Boden(); Landet(); Tur(); Morgener(); Lagring(); Ute(Biom::Orken); Ute(Biom::Regnskog); Ute(Biom::Kilder); Ute(Biom::Salt); Fanget(); Bitt(); Geysirene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
+	Stedene(); Boden(); Landet(); Tur(); Morgener(); Falskstorm(); Lagring(); Ute(Biom::Orken); Ute(Biom::Regnskog); Ute(Biom::Kilder); Ute(Biom::Salt); Fanget(); Bitt(); Geysirene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

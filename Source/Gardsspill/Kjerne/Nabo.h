@@ -40,7 +40,9 @@ constexpr int PRIS = 115, VENNEPRIS = 100, PRIS_ALLIERT = 85; // hva handelsfolk
 constexpr int BYTTE = 90, BYTTE_ALLIERT = 110;  // og hva de gir for våre, når vi kommer til dem
 constexpr int VERNET = 15, FIENDENS = 15;        // tillit bygda får hos en alliert den har slåss for, og mister hos dem den slåss mot. Se Bistand.h
 constexpr int BLIR = 3;                         // så mange dager blir de som har gått for å hjelpe, når ingen angriper
-constexpr int OFTERE = 60;                      // så mye oftere kommer de allierte, i tillegg til handel og tillit. 300 er hver dag
+constexpr int BESOK = 150;                      // så sjelden kommer handelsfolk til bygda. Sjansen hver dag er handel og tillit delt på dette. Målt: med 300 gikk halve året med over 18 minutter mellom hvert valg
+constexpr int OFTERE = 60;                      // så mye oftere kommer de allierte, i tillegg til handel og tillit. BESOK er hver dag
+constexpr int HORER = 12;                       // en by som er nær nok, hører om bygda i snitt etter så mange dager, når det første halve året er over
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
 struct Innbygger { uint32_t fro = 0; int nr = 0, alder = 0; Biom biom = Biom::Skog; bool operator==(const Innbygger&) const = default; }; // alder i dager, biom er der personen er født

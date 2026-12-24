@@ -438,14 +438,14 @@ static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
 		const int n = std::clamp(a.Voksne() / 5, 1, 3); int har = 0; for (int g = 1; g < GODS; ++g) if (a.lager[g] > a.lager[har]) har = g;
 		if (a.Voksne() > 3 && a.lager[har] > 12) { a.kjenner = true; Flokk& f = Send(v, vi, Aerend::Handel, nr, VI, n); Last(a, f, Gods(har), std::min(n * BAERER, a.lager[har] / 3)); return; }
 	}
-	if (!a.kjenner) { if (vi.dag > AAR / 2 && Reise(v, nr, VI, vi) <= 2 && Slump(v.rng, 40) == 0) a.kjenner = true; return; } // før eller siden ser noen røyken fra bygda
+	if (!a.kjenner) { if (vi.dag > AAR / 2 && Reise(v, nr, VI, vi) <= 2 && Slump(v.rng, HORER) == 0) a.kjenner = true; return; } // før eller siden ser noen røyken fra bygda
 	if (a.hat && Slump(v.rng, AAR / 3) == 0) --a.hat; // omtrent tre i året
 	const int vanlig = 10 - a.stridslyst / 5 - a.hat; if (a.tillit != vanlig && Slump(v.rng, 4) == 0) a.tillit += a.tillit < vanlig ? 1 : -1; // gammelt nag og gammel takk blekner
 	if (a.skatt > vi.dag && vi.dag % tall::AARSDAGER == 0 && !a.sult) { Nyhet n = Nytt(Nyhet::Skatt, nr, vi.dag); for (int g = 0; g < GODS; ++g) { n.gods[g] = a.lager[g] / 12; a.lager[g] -= n.gods[g]; v.ut[g] += n.gods[g]; } a.tillit = Klem(a.tillit - 2); if (n.gods[Mat] + n.gods[Ved] + n.gods[Stein]) ut.push_back(n); }
 	bool ute = a.ute > 0 || a.syk > 0 || a.Voksne() < 6; for (const Flokk& f : v.flokker) ute |= f.til == VI && f.fra == nr; if (ute) return;
 	const bool nod = vi.lager[Mat] < vi.folk * MAT_VOKSEN;
 	if (nod && a.tillit >= VENN && Forraad(a) == 2) { const int n = std::min(6, a.Voksne() / 3); Flokk& f = Send(v, vi, Aerend::Hjelp, nr, VI, n); Last(a, f, Mat, std::min(n * BAERER, a.lager[Mat] / 3)); return; }
-	if (vi.tid != 3 && a.tillit > UVENN && !a.Angrepnylig(vi.dag) && v.tilbud.by < 0 && v.krav.by != nr && Slump(v.rng, 300) < a.handel + a.tillit / 2 + (a.alliert ? OFTERE : 0))
+	if (a.tillit > UVENN && !a.Angrepnylig(vi.dag) && v.tilbud.by < 0 && v.krav.by != nr /* også om vinteren, for da er det minst å velge */ && Slump(v.rng, BESOK) < a.handel + a.tillit / 2 + (a.alliert ? OFTERE : 0))
 	{
 		int har = 0; for (int g = 1; g < GODS; ++g) if (Verdi(a, Gods(g), vi.vinter) * 100 / VERDI[g] < Verdi(a, Gods(har), vi.vinter) * 100 / VERDI[har]) har = g;
 		const int n = std::min(4, a.Voksne() / 5); if (n > 0 && a.lager[har] > 30) { Flokk& f = Send(v, vi, Aerend::Handel, nr, VI, n); Last(a, f, Gods(har), std::min(n * BAERER, a.lager[har] / 3)); return; }
