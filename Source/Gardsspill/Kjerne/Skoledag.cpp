@@ -33,9 +33,15 @@ int Bygd::LedigSkole(const Folk& f) const
 // Spilleren velger. Den som hadde jobben, blir ledig, og klassen fortsetter med den nye samme dag
 bool Bygd::VelgLaerer(int id, int folkId)
 {
-	const auto i = ting.find(id); Folk* f = Finn(folkId); if (i == ting.end() || i->second.slag != Slag::Skole || !f || f->barn) return false;
-	if (const Folk* l = Laereren(id)) { if (l->id == folkId) { f->skoledag.meldte = false; return true; } const int gammel = l->id; GiJobb(gammel, Jobb::Ingen); for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == gammel) b.skoledag.hos = folkId; }
-	GiJobb(folkId, Jobb::Laerer); f->hytte = id; return true;
+	const auto i = ting.find(id); Folk* f = Finn(folkId); if (i == ting.end() || i->second.slag != Slag::Skole || !f || f->barn) return false; std::vector<int> flyttet; // klassen som var på denne skolen
+	if (const Folk* l = Laereren(id)) { if (l->id == folkId) { f->skoledag.meldte = false; return true; } const int gammel = l->id; GiJobb(gammel, Jobb::Ingen); for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == gammel) { b.skoledag.hos = folkId; flyttet.push_back(b.id); } }
+	GiJobb(folkId, Jobb::Laerer); f->hytte = id;
+	// kommer læreren fra en annen skole, blir elevene derfra med så langt det er plass. De som ikke får plass, leker i dag og prøver igjen i morgen
+	int n = 0; for (const bool her : {true, false}) for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == folkId && (std::find(flyttet.begin(), flyttet.end(), b.id) != flyttet.end()) == her && ++n > skole::PLASSER)
+	{
+		skole::Plan p; p.gjor = skole::Gjor::Leker; p.hvorfor = skole::Hvorfor::IkkePlass; b.skoledag.tid = 0; SettDag(b, p); if (b.plan.gjor == Gjor::Skole) Avbryt(b, false);
+	}
+	return true;
 }
 
 // Alle slik modulen vil ha dem. Øvelsen folk får på jobb, står i evne, så ferdighetene hentes derfra først

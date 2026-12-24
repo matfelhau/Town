@@ -109,6 +109,15 @@ static void Baerer()
 	int mest = 0; bool holder = true; for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); const Folk& f = *g.Finn(b); mest = std::max(mest, f.antall); holder &= f.plan.gjor != Gjor::Hent || f.plan.antall <= Bygd::Baerer(f); } KREV(holder, "holder av mer enn hen kan bære"); KREV(mest == Bygd::Baerer(*g.Finn(b)) && mest == 4, "bar " + std::to_string(mest)); Regnskap(g);
 }
 
+// En lærer som bytter skole, får aldri flere elever enn det er plass til, og de som gikk på skolen fra før, går foran
+static void Laererbytte()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), b = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; KREV(b >= 0 && a != b, "to skoler"); g.VelgLaerer(a, x); std::vector<int> l; for (int i = 0; i < skole::PLASSER; ++i) { l.push_back(Barn(g, STOR + 1)); KREV(g.VelgDag(l.back(), skole::Vil::Skole), "elev"); }
+	g.VelgLaerer(b, y); const int siste = Barn(g, STOR + 1); g.VelgDag(siste, skole::Vil::Skole); KREV(int(g.Elever(a).size()) == skole::PLASSER && g.Elever(b) == std::vector<int>{siste}, "åtte og én");
+	KREV(g.VelgLaerer(a, y) && g.Elever(a) == l && g.Elever(b).empty(), "den fulle klassen beholder plassene"); KREV(g.Finn(siste)->skoledag.gjor == skole::Gjor::Leker && g.Finn(siste)->skoledag.hos == -1 && g.Finn(siste)->skoledag.hvorfor == skole::Hvorfor::IkkePlass, "den niende får ikke plass");
+	Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt"); g.VelgLaerer(b, x); KREV(g.VelgDag(siste, skole::Vil::Skole) && g.Elever(b) == std::vector<int>{siste}, "og kan gå på den andre når den får en lærer");
+}
+
 // Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
 static void Syke()
 {
@@ -129,6 +138,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Laererbytte(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }
