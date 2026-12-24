@@ -262,7 +262,8 @@ public:
 	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
 	struct Branntomt { int x = 0, y = 0, b = 0, h = 0, dag = 0; }; std::vector<Branntomt> branntomter; // der et hus brant ned, regnet som strid. Bare å se på, og borte når noen bygger der eller det gror igjen
 	allianse::Allianser allianser;             // se Forbund.cpp
-	avgjorelse::Utfall Stemmer(int by) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
+	byhandel::Byhandel byhandel; byskjerm::Handelsside Handelssiden(int by, const byhandel::Vilkaar& v, bool stemmer) const; // fast handel med andre byer, se Fasthandel.cpp
+	avgjorelse::Utfall Stemmer(int by, avgjorelse::Slag om = avgjorelse::Slag::Allianse, bool maten = true) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
 	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
@@ -337,6 +338,7 @@ private:
 	// Slagene.cpp
 	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
 	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i);
+	void Fortell(const byhandel::Nytt& n); void Fastbytte(const std::vector<byhandel::Nytt>& l); void Handelsfrist(); void Handelsmorgen(); // Fasthandel.cpp
 	// Forbund.cpp
 	void Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& reist); void Fortell(const allianse::Nytt& n); void Alliansemorgen(const std::vector<nabo::Nyhet>& nytt, const std::map<int, nabo::Aerend>& reiser, const std::map<int, std::set<int>>& reist); void SkrivAllianser(std::ostream& o) const; bool LesAllianser(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes

@@ -14,6 +14,7 @@ const std::vector<Del>& Deler::Alle()
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
 		{"ALLIANSE", 1, [](const Bygd& g) { return !g.allianser.Tom(); }, [](const Bygd& g, std::ostream& o) { g.SkrivAllianser(o); }, [](Bygd& g, std::istream& i, int) { return g.LesAllianser(i); }},
+		{"BYHANDEL", 1, [](const Bygd& g) { return !g.byhandel.Tom(); }, [](const Bygd& g, std::ostream& o) { byhandel::Skriv(o, g.byhandel); }, [](Bygd& g, std::istream& i, int) { return byhandel::Les(i, g.byhandel, int(g.utland.byer.size())); }},
 		{"STIER", 1, [](const Bygd& g) { return g.stier.Antall() > 0; }, [](const Bygd& g, std::ostream& o) { sti::Skriv(o, g.stier); }, [](Bygd& g, std::istream& i, int) { return sti::Les(i, g.stier); }},
 		{"DRAP", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivDrap(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesDrap(i, v); }},
 		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},

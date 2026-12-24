@@ -301,6 +301,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Lagring:** delen `ALLIANSE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/allianse_test.cpp` og `-Selvtest -Allianse`. `Juks::Byvenn(g, by, tillit)` gir en venn og tillit i en by.
 - **Ikke laget:** hjelp i slag, og å si opp en allianse selv.
 
+## Fast handel med andre byer (N6)
+- **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.
+- **Avtalen:** bygda og en by bytter de samme varene hver `HVER` dag, altså hver årstid. En herfra går dit med forslaget (`Aerend::Bud`, som for en allianse; `byhandel::ErSpurt` skiller dem), og svaret kommer med hjem. De voksne avgjør med `avgjorelse::Slag::Handel`.
+- **Byttet:** byen sender flokken selv (`nabo::SendAvtalt`, `Aerend::Levering`), og `nabo::Lever` bytter varene. `Bygd::Fastbytte` fører dem gjennom `Betal` og `Motta`. Har bygda ikke det den lovet, venter de til neste morgen, og byttet skjer med en gang varene er der. Ingen gir bort maten de trenger samme dag.
+- **Brudd:** da er avtalen over, byen og vennene dens mister tillit, og `mistenksom` hindrer nye avtaler lenge. Kommer de ikke selv, får bygda bare vite at ingen kom, og etter `UTEBLIR` ganger er det slutt uten skyld.
+- **Hva de mangler:** `byhandel::Vet` er varen en by hadde for lite og for mye av sist noen fikk nytt derfra. Prisen i forslaget følger det, ikke det som er sant nå. Byen kan derfor si nei.
+- **Lagring:** delen `BYHANDEL`, som bare er med når det er noe i den. **Prøve og test:** `Tester/fasthandel_test.cpp` og `-Selvtest -Handel`.
+- **Ikke laget:** å bytte arbeidskraft (`r2-114`), og å hjelpe en naboby som brenner (`r3-065`).
+
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
 - **Når en flokk skal av sted:** kall `Kalt` først. De som er i `nekter`, blir hjemme. Kall `Dro` med resten, `Falt` for hver som dør, og `KomHjem` når flokken er tilbake. Når bygda selv blir angrepet, er de som er i `nekter`, `Kar::nekter` i slaget.

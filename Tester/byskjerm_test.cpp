@@ -22,6 +22,13 @@ static Paktside Paktprove(uint32_t r, int dag)
 	static const char* HVORFOR[] = {"Remembers their kindness", "Remembers what they did", "Has a friend there"}; p.nei = Slump(r, 14); p.ja = Slump(r, 60); if (!(p.ja + p.nei)) p.ja = 1; for (int i = 0; i < p.ja + p.nei; ++i) p.stemmer.push_back({i % 2 ? "Bartholomew" : "Wilhelmina", i >= p.nei, 10, HVORFOR[i % 3]}); if (!p.alliert && Slump(r, 2)) p.hvorfor = "No one here has a friend there yet"; return p;
 }
 
+// En fast handel med og uten avtale, med alle grunner til at det ikke går
+static Handelsside Fastprove(uint32_t r, int dag, const byhandel::Vilkaar& v)
+{
+	Handelsside p; const Paktside q = Paktprove(r, dag); p.stemmer = q.stemmer; p.ja = q.ja; p.nei = q.nei; p.v = v; p.v.faarAntall = 1 + Slump(r, 32); p.avtale = Slump(r, 2); p.kan = Slump(r, 2); p.siden = std::max(1, dag - 20); p.neste = dag + Slump(r, 4); if (p.avtale) { p.slutt = Slump(r, 2); p.venter = !p.kan && Slump(r, 2); p.handler = Slump(r, 30); p.uteblitt = Slump(r, 2); if (p.v.gir == p.v.faar) p.v.faar = Gods((p.v.gir + 1) % GODS); }
+	if (Slump(r, 4)) { p.vet.dag = std::max(0, dag - Slump(r, 6)); p.vet.mangler = Slump(r, GODS + 1) - 1; p.vet.mye = Slump(r, GODS + 1) - 1; if (p.vet.mye == p.vet.mangler) p.vet.mye = -1; } if (!p.avtale) p.hvorfor = byhandel::Tekst(byhandel::Hinder(Slump(r, int(byhandel::Hinder::Antall)))); return p;
+}
+
 static void Plass(const Skjerm& s, const Omgivelser& o, const std::string& hvor)
 {
 	if (s.deler.empty()) return; KREV(s.x >= 0 && s.y >= 0 && s.x + s.b <= o.bredde && s.y + s.h <= 540, hvor + ": panelet er utenfor flaten");
@@ -42,7 +49,7 @@ int main()
 	for (uint32_t fro = 1; fro <= 24; ++fro)
 	{
 		uint32_t rng = fro * 7919; const Kart k = LagKart(fro); Bygda vi; vi.dag = 1; vi.x = k.B / 2; vi.y = k.H / 2; vi.folk = 12 + Slump(rng, 30); vi.voksne = vi.folk * 2 / 3; vi.vakter = Slump(rng, 6); for (int& g : vi.lager) g = 60 + Slump(rng, 400);
-		Verden v = NyeByer(k, fro, vi); Dagbok dagbok; Valg q; Omgivelser o; o.maal = Bredde; o.navn = Navn; int naa = 1; o.pakt = [&](int by) { return Paktprove(uint32_t(by + 1) * 2654435761u + uint32_t(naa) * 40503u, naa); }; o.venner = [&](int by) { std::vector<Byvenn> l; for (const Innbygger& p : v.byer[size_t(by)].folk) if (int(l.size()) < (naa + by) % 4) l.push_back({p, "Bartholomew"}); return l; }; long long laget[GODS] = {}, brukt[GODS] = {}; int foer[GODS]; std::copy_n(vi.lager, int(GODS), foer);
+		Verden v = NyeByer(k, fro, vi); Dagbok dagbok; Valg q; Omgivelser o; o.maal = Bredde; o.navn = Navn; int naa = 1; o.pakt = [&](int by) { return Paktprove(uint32_t(by + 1) * 2654435761u + uint32_t(naa) * 40503u, naa); }; o.handel = [&](int by, const byhandel::Vilkaar& f, bool stemmer) { KREV(f.gir != f.faar && f.girAntall >= byhandel::MINST && f.girAntall <= byhandel::MEST, "et forslag som ikke går an"); Handelsside p = Fastprove(uint32_t(by + 1) * 2654435761u + uint32_t(naa) * 7919u, naa, f); if (!stemmer) p.stemmer.clear(); return p; }; o.venner = [&](int by) { std::vector<Byvenn> l; for (const Innbygger& p : v.byer[size_t(by)].folk) if (int(l.size()) < (naa + by) % 4) l.push_back({p, "Bartholomew"}); return l; }; long long laget[GODS] = {}, brukt[GODS] = {}; int foer[GODS]; std::copy_n(vi.lager, int(GODS), foer);
 		Plass(Lag(v, vi, dagbok, Valg{Ark::Byer}, o), o, "ingen kjente"); Plass(Lag(v, vi, dagbok, Valg{Ark::Nytt}, o), o, "ingen nyheter");
 		if (fro % 3) for (size_t i = 0; i < v.byer.size(); ++i) if (Slump(rng, 3)) Se(v, int(i), 1);
 		if (fro % 4 == 1) for (By& b : v.byer) { b.tillit = Slump(rng, 160) - 110; b.hat = b.tillit < -50 ? 40 : 0; } if (fro % 4 == 2) for (const By& b : v.byer) if (b.folk.size() > 3) for (int j = 0; j < 2; ++j) v.rivaler.push_back({Rival::Grunn(j), b.folk[size_t(j)], int(&b - v.byer.data()), 1, 2 - j, 1, j + 2});
@@ -55,7 +62,7 @@ int main()
 				dagbok.Legg(v, n, dag); if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) for (int g = 0; g < GODS; ++g) { vi.lager[g] += n.gods[g]; (n.gods[g] > 0 ? laget : brukt)[g] += std::abs(n.gods[g]); } if (n.slag == Nyhet::Hjem) vi.voksne += n.tall;
 				if (n.slag == Nyhet::Handler) Apne(v, vi, q, Ark::Besok); else if (n.slag == Nyhet::Krever) Apne(v, vi, q, Ark::Krav); else if (q.side == Ark::Lukket) Apne(v, vi, q, Slump(rng, 3) ? Ark::Byer : Ark::Nytt);
 			}
-			if (q.side == Ark::Lukket) Apne(v, vi, q, Ark::Byer); if (Slump(rng, 4) == 0 && !Kjente(v, vi).empty()) Apne(v, vi, q, Slump(rng, 5) ? Ark(3 + Slump(rng, 4)) : Ark::Allianse);
+			if (q.side == Ark::Lukket) Apne(v, vi, q, Ark::Byer); if (Slump(rng, 4) == 0 && !Kjente(v, vi).empty()) Apne(v, vi, q, Slump(rng, 5) ? Ark(3 + Slump(rng, 4)) : Slump(rng, 2) ? Ark::Allianse : Ark::Fast);
 			{
 				// hver by står ett sted i listen, i riktig gruppe, og alle kan nås ved å rulle
 				Valg l{Ark::Byer}; l.tomme = dag % 2; const std::vector<Listerad> k = Byliste(v, vi, l); std::set<int> sett; int tomme = 0, titler = 0, venter = -1; for (int by : Kjente(v, vi)) tomme += !v.vet[size_t(by)].lever; for (size_t i = 0; i < k.size(); ++i) { titler += k[i].slag == Listerad::Tittel; if (k[i].slag == Listerad::By) KREV(sett.insert(k[i].by).second, "en by står to ganger i listen"); if (k[i].slag == Listerad::By && v.krav.by == k[i].by && !v.krav.svart) venter = int(i); }
@@ -78,6 +85,6 @@ int main()
 		}
 		std::stringstream f; dagbok.Skriv(f); Dagbok inn; KREV(inn.Les(f) && inn.linjer == dagbok.linjer, "nyhetene ble ikke like etter lasting"); std::istringstream galt("3\n1 1 0 2 x\n"); KREV(!inn.Les(galt) && inn.linjer == dagbok.linjer, "tok imot en ødelagt liste");
 	}
-	KREV(flest > 8 && rullet > 0, "listen ble aldri lang nok til å rulle"); KREV(sider.size() == 9, "ikke alle sidene ble prøvd"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis, Svar::Enig}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));
+	KREV(flest > 8 && rullet > 0, "listen ble aldri lang nok til å rulle"); KREV(sider.size() == 10, "ikke alle sidene ble prøvd"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis, Svar::Enig, Svar::Avslutt}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));
 	printf("byskjerm: %lld sjekker, %d feil. %lld klikk, %d flokker sendt, %d bytter, %d krav betalt og %d avslått\n", sjekker, feil, klikk, gjort[Svar::Sendt], gjort[Svar::Byttet], gjort[Svar::Betalt], gjort[Svar::Nektet]); return feil ? 1 : 0;
 }
