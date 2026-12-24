@@ -792,3 +792,11 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.
+
+### Fanen «Council» (0.11)
+
+- `Kjerne/Raadsside.*` lager siden med `raadsside::Lag(Regler, Grunnlag)`. Den har ingen egne regler: alt spørres det om i `Lov.h`, `Styre.h` og `Holdning.h`, så siden viser det samme som når det stemmes. `Tester/raadsside_test.cpp` prøver det.
+- `Raadsflate.cpp` tegner den, og knappene kaller bare `lov::Foreslaa`, `lov::Hvisk` og `styre::Foresla`. Selvtesten er `-Raad`.
+- **Reglene er ikke koblet til bygda ennå, og derfor vises ikke fanen.** Den som kobler dem til, lar `ASkog::Raadsreglene()` peke på det bygda lagrer (`styre::Tilstand`, `lov::Lovbok` og `avgjorelse::Vedtakene`), og fjerner `Raadsregler` og `bRaadsregler`. Da kommer fanen av seg selv.
+- `raadsside::Les(Bygd)` fyller ut borgerne og byen til begge modulene. `urett`, `kamper`, `trussel`, `naerDrapsmann`, `dommer` og det som hendte i natt, må den som kobler til, fylle ut.
+- Å snakke med noen, foreslå en lov og foreslå en styreform koster ikke innflytelse, for reglene har ingen pris på det. Bestemmes det en pris, trekkes den i `Raadsvalg()`.

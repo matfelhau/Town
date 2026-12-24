@@ -72,7 +72,7 @@ int32 ASkog::Kronikemaks() // der den siste linjen så vidt er med
 TArray<ASkog::FTallsted> ASkog::Byfaner()
 {
 	TArray<FTallsted> Ut; const FBoks M = Byplass().Boks; double X = M.Sted.X + 12.0 + P->Bredde(TEXT("Overview")) + 14.0;
-	const auto Fane = [&](int32 Nr, const TCHAR* T) { const double B = P->Bredde(T) + 18.0; Ut.Add({Nr, {FVector2D(X, M.Sted.Y + 5.0), FVector2D(B, 20.0)}}); X += B + 4.0; }; Fane(BYNAA, TEXT("Now")); Fane(BYKRONIKE, TEXT("Chronicle")); return Ut;
+	const auto Fane = [&](int32 Nr, const TCHAR* T) { const double B = P->Bredde(T) + 18.0; Ut.Add({Nr, {FVector2D(X, M.Sted.Y + 5.0), FVector2D(B, 20.0)}}); X += B + 4.0; }; Fane(BYNAA, TEXT("Now")); if (Raadsreglene()) Fane(BYRAADET, TEXT("Council")); Fane(BYKRONIKE, TEXT("Chronicle")); return Ut;
 }
 void ASkog::Kronikefelter(TArray<FTallsted>& Ut)
 {
@@ -102,7 +102,7 @@ void ASkog::Kronikehjul(int32 Vei) { if (!bKronike) return; const int32 Mest = K
 // ------------------------------------------------ tegningen
 void ASkog::TegnByfaner(int32 Over)
 {
-	for (const auto& [Nr, K] : Byfaner()) { const bool bPaa = (Nr == BYKRONIKE) == bKronike, bO = Over == Nr; P->Panel(K.Sted, K.Str, Farge(bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(Nr == BYNAA ? TEXT("Now") : TEXT("Chronicle"), K.Sted + FVector2D(K.Str.X * 0.5, 5), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); }
+	for (const auto& [Nr, K] : Byfaner()) { const bool bPaa = Nr == (Raadet() ? BYRAADET : bKronike ? BYKRONIKE : BYNAA), bO = Over == Nr; P->Panel(K.Sted, K.Str, Farge(bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(Nr == BYNAA ? TEXT("Now") : Nr == BYRAADET ? TEXT("Council") : TEXT("Chronicle"), K.Sted + FVector2D(K.Str.X * 0.5, 5), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); }
 }
 
 void ASkog::TegnKroniken(int32 Over)

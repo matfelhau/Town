@@ -36,4 +36,7 @@ struct Akse { std::string venstre, hoyre, hvorfor; std::vector<int> felt[FELT]; 
 struct Side { std::vector<Sak> saker; std::vector<Lovkort> lover; std::vector<Formkort> former; Leder leder; std::vector<Paavirker> andre; Akse akser[holdning::SLAG]; int voksne = 0; };
 
 Side Lag(const Regler& r, const Grunnlag& g);
+
+struct Vekst { int inn = 0 /* poeng i morgen tidlig, hvis alt blir som nå */, voksne = 0, fornoyde = 0, sultne = 0, dode = 0; };
+Vekst Innflytelsen(const Bygd& b);
 }

@@ -21,7 +21,7 @@ constexpr Formord FORM[] =           // hvem som avgjør en sak, og styreformen 
 };
 static_assert(std::size(FORM) == size_t(styre::FORMER));
 struct Retning { const char* ned; const char* opp; };
-constexpr Retning FLYTTET[] = {{"More forgiving", "Stricter"}, {"More open", "More wary"}, {"Share more", "Share less"}, {"Open to new ways", "Back to the old ways"}}; // hva som er blitt annerledes, i samme rekkefølge som holdningene
+constexpr Retning FLYTTET[] = {{"More forgiving", "Stricter"}, {"More open", "More wary"}, {"Share more", "Share less"}, {"Want new ways", "Want old ways"}}; // hva som er blitt annerledes, i samme rekkefølge som holdningene
 static_assert(std::size(FLYTTET) == size_t(holdning::SLAG));
 constexpr const char* FAG[] = {"", "Woodcutter", "Miner", "Fisher", "Farmer", "Builder", "Courier", "Gatherer", "Forester", "Explorer", "Smith", "Cook", "Hunter", "Guard", "Herder"};
 static_assert(std::size(FAG) == size_t(person::FAG));
@@ -143,5 +143,11 @@ Side Lag(const Regler& r, const Grunnlag& g)
 	if (!r.bok.saker.empty()) s.saker.push_back(Lovsaken(r, g, styret)); if (r.styre.forslag.til != Form::Antall) s.saker.push_back(Styresaken(r, g));
 	for (int l = 0; l < lov::LOVER; ++l) s.lover.push_back(Lovkortet(r, g, lov::Lov(l))); for (int f = 0; f < styre::FORMER; ++f) s.former.push_back(Formkortet(r, g, Form(f)));
 	s.leder = Lederen(r, g); s.andre = Andre(r, g); Akser(s, r, g); return s;
+}
+
+Vekst Innflytelsen(const Bygd& b) // det samme som Bygd::Aandsmorgen regner med
+{
+	Vekst v; for (const Folk& f : b.folk) { v.sultne += f.doegn.sulten > 0; if (!f.barn) { ++v.voksne; v.fornoyde += b.Humor(f) >= aand::FORNOYD; } } v.dode = b.aand.graver >= 0 ? std::max(0, int(b.graver.size()) - b.aand.graver) : 0;
+	innflytelse::Konto k = b.aand.konto; innflytelse::Dag d; d.voksne = v.voksne; d.fornoyde = v.fornoyde; d.sultne = v.sultne; d.dode = v.dode; d.dag = k.dag + 1; v.inn = innflytelse::Morgen(k, d); return v;
 }
 }

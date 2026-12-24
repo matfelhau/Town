@@ -3,6 +3,7 @@
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Raadsside.h"
+#include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <chrono>
 #include <cstdio>
 #include <memory>
@@ -68,8 +69,19 @@ int main()
 
 	// en ekte bygd, også når ingen har tatt over ennå og når den er stor
 	Bygd b; b.NyVerden(6, 41); Regler r; KREV(raadsside::Lag(r, raadsside::Les(b)).leder.hvem.empty(), "ingen leder den første dagen"); Sjekk(r, raadsside::Les(b));
-	for (int i = 0; i < 8 * DOGN; ++i) { if (i == 2 * DOGN) for (int k = 0; k < 40; ++k) Juks::NyVoksen(b, k % 2 != 0, k % 5 == 0, 0, 0); if (i % DOGN == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(b, v, 100); b.Tikk(); if (i % DOGN == DOGN - 1) { Grunnlag g = raadsside::Les(b); Morgen(r, g, uint32_t(i)); Sjekk(r, g); } }
+	for (int i = 0; i < 8 * DOGN; ++i) { if (i == 2 * DOGN) for (int k = 0; k < 40; ++k) Juks::NyVoksen(b, k % 2 != 0, k % 5 == 0, 0, 0); if (i % (DOGN / 4) == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(b, v, 150); b.Tikk(); if (i % DOGN == DOGN - 1) { Grunnlag g = raadsside::Les(b); Morgen(r, g, uint32_t(i)); Sjekk(r, g); } }
 	const Grunnlag g = raadsside::Les(b); KREV(g.borgere.size() == g.velgere.size() && g.borgere.size() > 30 && g.byen.folk == int(g.navn.size()), "alle voksne er med"); for (const auto& v : g.borgere) KREV(v.hvem && g.navn.count(v.id), "en borger mangler"); KREV(raadsside::Lag(r, g).leder.hvem.empty() == (g.dag < r.styre.ledigTil), "en by har en leder, bortsett fra dagene etter et bytte"); // så mange folk vil bort fra de eldste
+
+	// innflytelsen i morgen er omtrent det bygda selv kommer fram til
+	int netter = 0, vekst = 0, like = 0; for (int fro = 1; fro <= 3; ++fro)
+	{
+		Bygd a; a.NyVerden(fro, 41); Provespiller spiller; int kveld = a.aand.konto.dag; for (int i = 0; i < 12 * DOGN; ++i)
+		{
+			spiller.Tikk(a, 100); const int foer = a.aand.konto.poeng; const raadsside::Vekst v = raadsside::Innflytelsen(a); a.Tikk(); a.hendelser.clear(); if (a.aand.konto.dag == kveld) continue;
+			kveld = a.aand.konto.dag; ++netter; vekst += v.inn; const int galt = std::abs(a.aand.konto.poeng - foer - v.inn); like += !galt; KREV(galt <= 1, "innflytelsen vokste med " + std::to_string(a.aand.konto.poeng - foer) + ", ikke " + std::to_string(v.inn)); // morgenen selv kan endre humøret til en eller to
+		}
+	}
+	KREV(netter >= 30 && vekst > 0 && like * 5 >= netter * 4, "innflytelsen ble ikke prøvd: " + std::to_string(netter) + " netter, " + std::to_string(vekst)); printf("  innflytelsen er sagt helt riktig %d av %d morgener\n", like, netter);
 	const auto t0 = std::chrono::steady_clock::now(); for (int i = 0; i < 20; ++i) raadsside::Lag(r, raadsside::Les(b)); printf("  siden tar %.2f ms med %d voksne\n", std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count() / 20, int(g.borgere.size()));
 	printf("raadsside_test: %d sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }
