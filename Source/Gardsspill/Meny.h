@@ -39,6 +39,8 @@ private:
 	void Si(const FString& T, bool bFeil = false);
 	FBoks Ramme() const; int32 Synlige() const; FBoks Rad(int32 I) const;
 	bool Skrivefelt(FBoks& B) const;
+	bool Skjult(int32 J) const;             // raden for stemmene vises ikke så lenge ULyd::bSnakk er av
+	double Valgrad(int32 J) const;          // hvor langt ned i innstillingene rad J står
 	ULyd::FDel& Lyddel(int32 I) const;      // 0 musikk, 1 stemmer, 2 lyder
 	void Skjerm(bool bVindu, FIntPoint Str); static bool Vindu(); static FIntPoint Storre(FIntPoint Naa, FIntPoint Hele); // bytter mellom vindu og full skjerm
 	int32 Lengde() const { return Side == ESide::Nytt ? Nyhetslinjer.Num() : Liste.Num(); } // hvor mye som kan rulles
