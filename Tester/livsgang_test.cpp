@@ -1,5 +1,5 @@
 // Prøver liv, død og uvennskap inne i bygda: varsler før døden, varene til den døde, barn som får en verge, mord fra forhistorie til dom, og lagring midt i alt.
-#include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <cstdio>
 using namespace gard; using namespace gard::stat;
@@ -142,4 +142,25 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Gammelgrav(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+// Den skyldige drar på handel rett etter drapet, og kommer hjem igjen
+static void Paareise()
+{
+	int proevd = 0; for (uint32_t fro = 1; fro <= 12; ++fro) for (const Juks::Drap slag : {Juks::Drap::Kjent, Juks::Drap::Ukjent})
+	{
+		Bygd g; Juks::Lag(g, Juks::Oppsett::Stor, fro); const int by = Juks::NaermesteBy(g); int id = -1, o = -1; for (const Folk& f : g.folk) if (!f.barn && !f.gammel && f.partner < 0 && id < 0 && (o = Juks::Offer(g, f.id)) >= 0) id = f.id;
+		if (id < 0 || by < 0 || !Juks::Allier(g, by) || !Juks::Drep(g, id, o, slag)) continue;
+		const auto i = std::find_if(g.folk.begin(), g.folk.end(), [&](const Folk& f) { return f.id == id; }); if (i == g.folk.end()) continue;
+		int fiende = -1; for (Folk& f : g.folk) if (!f.barn && f.id != id) { fiende = f.id; break; } g.uvenner.feider.push_back({fiende, id, person::Trussel::Hat, 4, {0, g.Dag(), g.Dag(), 0}}); { person::Bekjent& k = g.Finn(fiende)->person.kjente[id]; k.tall = -95; k.nivaa = person::Forhold::Fiende; k.navn = i->navn; k.hat = 5; k.aarsak = person::Aarsak::Sjalusi; }
+		// alle andre er opptatt, så det er den skyldige som går
+		int gods[nabo::GODS] = {}; gods[nabo::Ved] = 4; Juks::Ved(g, 5); byskjerm::Svar w; w.hva = byskjerm::Svar::Sendt; w.by = by; w.flokk = g.utland.nesteFlokk; w.folk = 1; std::copy_n(gods, int(nabo::GODS), w.tar); for (Folk& f : g.folk) if (f.id != id && !f.barn) f.jobb = Jobb::Fiske; g.Finn(id)->jobb = Jobb::Ingen;
+		if (!nabo::Handle(g.utland, g.Vi(), by, gods, 1, nabo::Mat)) continue; g.Gjennomfor(w); if (!g.Borte(id)) continue;
+		++proevd; const std::string hvor = "reise: land " + std::to_string(fro); bool hjem = false; for (int d = 0; d < 6 && !hjem; ++d)
+		{
+			const int dag = g.Dag(); while (g.Dag() == dag) g.Tikk(); hjem = !g.Borte(id); if (hjem) break;
+			KREV(g.uvenner.saker.size() == 1 && g.uvenner.gamle.empty(), hvor + ": saken ble lagt bort mens den skyldige var på reise"); KREV(std::any_of(g.uvenner.feider.begin(), g.uvenner.feider.end(), [&](const feide::Feiden& x) { return x.fra == fiende && x.mot == id; }) || !g.Finn(fiende), hvor + ": fiendskapet ble glemt"); Bygd k; const std::string l = g.Lagre(); KREV(k.Last(l) && k.Lagre() == l, hvor + ": lagringen");
+		}
+	}
+	KREV(proevd >= 8, "reise: for få bygder å prøve i, " + std::to_string(proevd));
+}
+
+int main() { Paareise(); Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Gammelgrav(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
