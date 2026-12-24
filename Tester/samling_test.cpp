@@ -15,7 +15,7 @@ static bool Likt(const Bygd& g) { Bygd k; const std::string s = g.Lagre(); retur
 static void Reglene()
 {
 	Tilstand t; t.sett = 2; t.liste = {{samling::Slag::Begravelse, 10, 12, {3}, {1, 5, 9}, true}, {samling::Slag::Marked, 20, 20, {}, {1, 2}, false}};
-	for (int k = 0; k <= 100; ++k) { int paa = 0; for (int s = 0; s < int(samling::Slag::Antall); ++s) paa += samling::Naa(samling::Slag(s), k); Krev(paa <= 1, "to samlinger på samme tid"); const Samling* a = samling::Finn(t, 1, k); Krev((a != nullptr) == (paa == 1) && !samling::Finn(t, 4, k), "feil person på samlingen"); }
+	for (int k = 0; k <= 100; ++k) { int paa = 0, alle = 0; for (int s = 0; s < int(samling::Slag::Antall); ++s) { const bool naa = samling::Naa(samling::Slag(s), k); alle += naa; paa += naa && std::any_of(t.liste.begin(), t.liste.end(), [&](const Samling& q) { return int(q.slag) == s; }); } Krev(alle <= 1, "to samlinger på samme tid"); const Samling* a = samling::Finn(t, 1, k); Krev((a != nullptr) == (paa == 1) && !samling::Finn(t, 4, k), "feil person på samlingen"); }
 	const Samling& s = t.liste[0]; Krev(!samling::Inne(s, 10, 12) && samling::Inne(s, 11, 12) && samling::Inne(s, 14, 8) && !samling::Inne(s, 15, 12), "hvor man står");
 	std::stringstream f; samling::Skriv(f, t); const std::string alt = f.str(); Tilstand n; Krev(samling::Les(f, n) && n == t, "lagringen");
 	{ std::istringstream i("1 2 1 0 1 1 0 1 3 2 5 6 1 0 "); Tilstand m; Krev(samling::Les(i, m) && m.liste.size() == 1, "en hel begravelse ble avvist"); }

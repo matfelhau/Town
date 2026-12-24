@@ -270,6 +270,8 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	case Effekt::Gnag: // små tenner mot tørt tre, i to eller tre rykk, og noe korn som drysser
 	{ Lerret l(1.30f, fro); float t = 0.0f; for (int i = 0; i < 2 + utgave % 2; ++i) { const int n = 4 + int(v.Mellom(0, 4)); for (int k = 0; k < n; ++k) { const float s = v.Mellom(0.5f, 1.0f); l.Sus(t, 0.028f, 1900 * p, 1300, 0.45f, 0.9f * s, 0.0015f, 0.007f); l.Klokke(t, v.Mellom(520, 640) * p, 0.007f, 0.22f * s, 1.2f); t += v.Mellom(0.050f, 0.072f); } t += v.Mellom(0.12f, 0.22f); }
 		for (int i = 0; i < 5; ++i) l.Sus(t + v.Mellom(0, 0.18f), 0.02f, v.Mellom(2400, 3600), 2000, 0.6f, v.Mellom(0.1f, 0.3f), 0.001f, 0.005f); return l.Ferdig(0.16f); }
+	case Effekt::Avmarsj: // trommen går i gangtakt og blir borte på veien, med en lav lur under
+	{ Lerret l(4.60f, fro); for (int i = 0; i < 7; ++i) { const float t = 0.58f * float(i), h = 1.0f - 0.12f * float(i); l.Klokke(t, i % 2 ? 78.0f : 92.0f, 0.16f, 0.95f * h, 1.7f, 0.03f); l.Klokke(t, 210, 0.04f, 0.30f * h, 1.4f); l.Sus(t, 0.06f, 900, 380, 0.8f, 0.7f * h, 0.001f, 0.02f); } l.Rop(0.30f, 1.50f, 131, 147, 147, 0.36f, 0.24f, 0.004f); l.Rop(1.90f, 1.90f, 147, 196, 192, 0.36f, 0.22f, 0.005f); l.Ekko(0.27f, 0.30f); return l.Ferdig(0.34f); }
 	case Effekt::Hjelpere: // en myk lur som stiger, to ganger, og skritt av en flokk som kommer. Lys der hornet er mørkt, så den ikke høres som et angrep
 	{ Lerret l(3.60f, fro); l.Rop(0, 0.55f, 292, 294, 294, 0.34f, 0.40f, 0.004f); l.Rop(0.55f, 0.95f, 385, 392, 391, 0.34f, 0.46f, 0.005f); l.Rop(1.62f, 0.40f, 392, 392, 392, 0.32f, 0.32f, 0.004f); l.Rop(2.02f, 1.05f, 486, 494, 492, 0.30f, 0.36f, 0.005f);
 		for (int i = 0; i < 7; ++i) { const float t = 0.20f + 0.44f * float(i), s = 0.35f + 0.08f * float(i); for (int k = 0; k < 3; ++k) { const float u = t + v.Mellom(0, 0.05f); l.Klokke(u, v.Mellom(95, 125), 0.030f, 0.40f * s, 1.5f); l.Sus(u, 0.05f, 900, 450, 0.8f, 0.45f * s, 0.002f, 0.014f); } } l.Ekko(0.23f, 0.22f); return l.Ferdig(0.30f); }
@@ -410,10 +412,15 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 		const bool prater = f.plan.gjor == Gjor::Ingenting && f.fritid == Fritid::Prat && f.steg == 0 && f.bane.empty() && (tur + (f.id < f.med ? 1 : 0)) % 2 == 0;
 		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur), forhold ? Klem(forhold(f.id, f.med), -1.0f, 1.0f) : 0.0f}); }
 	}
-	// folk som har samlet seg: klokken slår én gang ved graven, og på markedet bytter varer eier nå og da
-	float farvel = 0.0f, handel = 0.0f; if (!b.samlinger.liste.empty()) for (const Folk& f : b.folk) if (const auto* s = b.Samlingen(f)) { float& hvor = s->slag == samling::Slag::Begravelse ? farvel : handel; hvor = std::max(hvor, std::max(0.01f, naer(s->x, s->y))); }
+	// folk som har samlet seg: klokken slår én gang ved graven, og på markedet bytter varer eier nå og da. Den som drar i krig, får stille musikk, og trommen når følget går
+	float hvor[int(samling::Slag::Antall)] = {}; if (!b.samlinger.liste.empty()) for (const Folk& f : b.folk) if (const auto* s = b.Samlingen(f)) { float& h = hvor[int(s->slag)]; h = std::max(h, std::max(0.01f, naer(s->x, s->y))); }
+	const float farvel = hvor[int(samling::Slag::Begravelse)], handel = hvor[int(samling::Slag::Marked)], hjem = hvor[int(samling::Slag::Hjemkomst)];
 	if (farvel > 0.0f && !ringt && !ny) hendelser.push_back({Effekt::Sorgklokke, 0.25f + 0.35f * farvel}); // høres svakt også langt unna
-	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = farvel;
+	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = std::max(farvel, hvor[int(samling::Slag::Avreise)]);
+	if (hjem > 0.0f && !jublet && !ny) hendelser.push_back({Effekt::Jubel, 0.10f + 0.35f * hjem});
+	jublet = hjem > 0.0f || (jublet && samling::Naa(samling::Slag::Hjemkomst, b.Klokke()));
+	const bool venter = gard::avskjed::Venter(b.avskjeder); if (ventet && !venter && !ny && !b.strid.flokk) hendelser.push_back({Effekt::Avmarsj, 0.30f + 0.50f * rundt.baal}); // blir det kamp hjemme, er det alarmen som høres
+	ventet = venter;
 	if (handel > 0.05f && tid >= nesteBytte) { hendelser.push_back({Effekt::Handel, handel * 0.6f}); nesteBytte = tid + 2.5 + 0.7 * double(b.tikk % 5); }
 	// Rundt bålet kan mange prate samtidig. Da høres bare de to nærmeste
 	std::sort(replikker.begin(), replikker.end(), [](const Replikk& p, const Replikk& q) { return p.styrke != q.styrke ? p.styrke > q.styrke : p.folk < q.folk; });
