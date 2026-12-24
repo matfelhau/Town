@@ -42,6 +42,8 @@ enum class Effekt : int
 	Allianse, Brutt, Sendebud,                  // en by har sagt ja, løftet er brutt, og en som står og venter på svar
 	PortOpp, PortIgjen, Murbrudd,               // porten åpnes, stenges, og et stykke av muren som gir etter. Gjennom er når porten ryker
 	Morter, Frisk,                              // legen knuser urter, og en som er frisk igjen
+	Skaal, Krus, Benk,                          // kroa: krus mot krus, ett som settes ned, og en benk som skraper mot gulvet
+	SkrittStein, SkrittPlanke, Brostein,        // skritt på steinvei og på bru, og en stein som legges og bankes fast
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -119,15 +121,20 @@ public:
 	/** Sekunder hver får snakke før den andre svarer. Samme tall som i TegnFolk. */
 	static constexpr double TUR = 2.4;
 	const Omgivelser& Rundt() const { return rundt; }
+	/** Hvor nær kameraet er en begravelse som er i gang, fra 0 til 1. Da spilles den stille musikken. */
+	float Avskjed() const { return avskjed; }
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Bestemmer tonen når de prater. Uten den er alle nøytrale. */
 	std::function<float(int, int)> forhold;
+	/** Hva folk går på i en rute. Bestemmer lyden av skrittet. Uten den er alt mark. */
+	enum class Underlag : int { Mark, Stein, Planke };
+	std::function<Underlag(int, int)> underlag;
 
 private:
 	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0, arbeid = 0.0, pust = 0.0; long long tur = -1; };
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0, nesteSnork = 0.0;
-	Omgivelser rundt; std::vector<Replikk> replikker;
+	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false; float avskjed = 0.0f; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen
 };
 
 /** Følger et angrep fra tikk til tikk, på samme måte. Leser bare. */

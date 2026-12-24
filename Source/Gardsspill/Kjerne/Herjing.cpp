@@ -80,10 +80,10 @@ static bool Kant(const Slag& s, int x, int y) { return !x || !y || x == s.B - 1 
 
 // ------------------------------------------------ slag og sår
 static void Mist(Slag& s, Kar& k) { if (!k.Baerer()) return; Haug h; h.x = k.x; h.y = k.y; std::copy_n(k.gods, SLAG, h.gods); std::fill_n(k.gods, SLAG, 0); s.hauger.push_back(h); }
-static int VoksneIgjen(const Slag& s) { int n = 0; for (const Kar& k : s.folk) n += !k.angriper && Voksen(k) && k.stand != Stand::Dod; return n; }
+static int VoksneIgjen(const Slag& s) { int n = 0; for (const Kar& k : s.folk) n += !k.angriper && k.id < GJEST && Voksen(k) && k.stand != Stand::Dod; return n; }
 static void Doer(Slag& s, Kar& k)
 {
-	if (!k.angriper && VoksneIgjen(s) <= s.minst) { k.stand = Stand::Reddet; k.gjor = Gjor::Staar; k.liv = 1; Meld(s, Hendelse::Reddet, k.id, k.x, k.y); return; } // bygda dør ikke ut
+	if (!k.angriper && k.id < GJEST && VoksneIgjen(s) <= s.minst) { k.stand = Stand::Reddet; k.gjor = Gjor::Staar; k.liv = 1; Meld(s, Hendelse::Reddet, k.id, k.x, k.y); return; } // bygda dør ikke ut
 	k.stand = Stand::Dod; k.liv = 0; Meld(s, Hendelse::Dod, k.id, k.x, k.y);
 }
 static void Falle(Slag& s, Kar& k)
