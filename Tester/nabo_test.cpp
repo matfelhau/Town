@@ -125,6 +125,27 @@ static void Taake()
 	KREV(hjemme > 0 && v.vet[0].dag == hjemme - 1, "nytt fra dagen de var der"); Regnskap(v, "handel");
 }
 
+// Å ikke holde seg oppdatert er en risiko, men den som følger med, blir alltid varslet
+static void Gammelt()
+{
+	const Kart k = LagKart(1); const int gir[GODS] = {0, 30, 0};
+	{ // de var venner sist noen var der. Nå er de fiender, og det synes ikke før handelsfolkene er hjemme
+		Verden v = En(k, Biom::Eng, 24); Bygda vi = Vi(k); v.byer[0].tillit = 50; Se(v, 0, 0); v.byer[0].tillit = -80; v.byer[0].hat = 30; KREV(v.vet[0].tillit == 50 && !v.vet[0].hat, "spilleren vet ikke at de har snudd"); KREV(Handle(v, vi, 0, gir, 5, Mat), "handel"); bool ranet = false;
+		for (int d = 1; d < 6 && !ranet; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Hjem) { ranet = n.ranet; KREV(n.tall == 5 && !n.gods[Mat] && !n.gods[Ved] && !n.gods[Stein], "alle kommer hjem, men uten varer"); KREV(Tekst(v, n).find("took everything") != std::string::npos, "og de forteller hvorfor"); } if (!ranet) KREV(v.vet[0].tillit == 50, "nytt før noen er hjemme"); }
+		KREV(ranet && v.vet[0].tillit < 2 * UVENN + 5, "nå vet alle hva de mener"); Regnskap(v, "ranet"); const int f = v.byer[0].tillit; KREV(Gave(v, vi, 0, gir, 5), "gave"); for (int d = 1; d < 5; ++d) { Sett(vi, vi.dag + 1); for (const Nyhet& n : NyMorgen(v, vi)) KREV(!n.ranet, "en gave skal komme fram"); } KREV(v.byer[0].tillit > f, "og hjelpe");
+	}
+	{ // byen er tom når de kommer dit
+		Verden v = En(k, Biom::Eng, 24); Bygda vi = Vi(k); Se(v, 0, 0); By& b = v.byer[0]; v.dro += b.Folk(); b.folk.clear(); b.lever = false; b.forlatt = 0; KREV(v.vet[0].lever && Handle(v, vi, 0, gir, 5, Mat), "de går til en by som ikke finnes lenger"); int tom = 0;
+		for (int d = 1; d < 6 && !tom; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { if (n.slag == Nyhet::Hjem) KREV(n.gods[Ved] == 30, "varene kommer hjem igjen"); tom += n.slag == Nyhet::Forlatt; } } KREV(tom == 1 && !v.vet[0].lever, "nå vet alle at den er tom");
+	}
+	int uten[2] = {}, med[2] = {}; for (const int folger : {0, 1}) for (uint32_t s = 0; s < 40; ++s) // en fiende angriper uten varsel bare når ingen har hørt fra den på lenge
+	{
+		Verden v = En(k, Biom::Fjell, 24); v.rng = s * 31 + 1; Bygda vi = Vi(k); vi.kart = true; Se(v, 0, 0); v.byer[0].tillit = -80; v.byer[0].fred = 0; bool varslet = false, ferdig = false;
+		for (int d = 1; d < 30 * AAR && !ferdig; ++d) { Sett(vi, d); if (folger && d % 4 == 0) Se(v, 0, d); for (const Nyhet& n : NyMorgen(v, vi)) { varslet |= n.slag == Nyhet::Krever; if (n.slag == Nyhet::Angriper) { ++(varslet ? med : uten)[folger]; KREV(d >= RO_START, "ingen angriper det første året"); ferdig = true; } } }
+	}
+	printf("  angrep uten varsel: %d av %d når ingen følger med, %d av %d når noen gjør det\n", uten[0], uten[0] + med[0], uten[1], uten[1] + med[1]); KREV(uten[0] > 20 && uten[1] == 0 && med[1] > 20, "den som følger med, skal varsles, og bare den");
+}
+
 static void Handling()
 {
 	const Kart k = LagKart(1); Bygda vi = Vi(k); const int mat[GODS] = {60, 0, 0}, formye[GODS] = {401, 0, 0}, tung[GODS] = {90, 0, 0};
@@ -168,7 +189,7 @@ static void Hevn()
 		Verden v = En(k, Biom::Fjell, 40); v.rng = s * 17 + 3; v.byer[0].tillit = -80; v.byer[0].fred = 0; Bygda vi = Vi(k); vi.kart = true; Innbygger hvem; int ganger = 0; bool varslet = false;
 		for (int d = AAR; d < 14 * AAR && ganger < 3; ++d)
 		{
-			Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi))
+			Sett(vi, d); Se(v, 0, d); /* den som holder seg oppdatert, blir varslet */ for (const Nyhet& n : NyMorgen(v, vi))
 			{
 				if (n.slag == Nyhet::Hevner) { KREV(n.hvem.size() == 1 && ErRival(v, n.hvem[0]), "hvem hevneren er"); varslet = true; }
 				if (n.slag != Nyhet::Angriper) continue;
@@ -199,4 +220,4 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag, Selv, Hevn, Vinteren}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 9; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 10; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

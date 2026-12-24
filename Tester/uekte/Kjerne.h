@@ -177,7 +177,7 @@ template <class T> struct TVector2
 template <class T> inline const TVector2<T> TVector2<T>::ZeroVector{}; template <class T> inline const TVector2<T> TVector2<T>::UnitVector{1, 1};
 template <class T> TVector2<T> operator*(std::type_identity_t<T> K, const TVector2<T>& V) { return V * K; }
 using FVector2f = TVector2<float>; using FVector2D = TVector2<double>;
-struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} };
+struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} bool Intersect(const FBox2D& O) const { return !(Min.X > O.Max.X || O.Min.X > Max.X || Min.Y > O.Max.Y || O.Min.Y > Max.Y); } FVector2D GetSize() const { return Max - Min; } };
 struct FRotator { double Pitch, Yaw, Roll; FRotator() : Pitch(0), Yaw(0), Roll(0) {} FRotator(double P, double Y, double R) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; };
 struct FVector
 {

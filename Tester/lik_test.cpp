@@ -2,6 +2,7 @@
 #include <iostream>
 #include <random>
 #include <stdexcept>
+#include "provefro.h"
 using namespace gard;
 
 static void Start(Bygd& g, int fro)
@@ -12,10 +13,15 @@ static void Start(Bygd& g, int fro)
 	for (int i = 0; i < 4; ++i) g.GiJobb(g.folk.at(i).id, jobb[i]);
 }
 
-int main(int argc, char**)
+int main(int argc, char** argv)
 {
-	for (int fro : {11, 29, 47})
+	const bool skriv = argc == 2 && std::string_view(argv[1]) == "skriv";
+	Provefro valg;
+	if (!skriv && !valg.Les(argc, argv)) return 2;
+	constexpr int vanlig[] = {11, 29, 47};
+	for (int nr = 0; nr < (valg.antall ? valg.antall : 3); ++nr)
 	{
+		const int fro = valg.antall ? valg.forste + nr : vanlig[nr];
 		Bygd a, b;
 		try
 		{
@@ -38,7 +44,7 @@ int main(int argc, char**)
 				if (!last && i % DOGN) continue;
 				const auto s = a.Lagre();
 				if (s != b.Lagre()) throw std::runtime_error("ulik utvikling");
-				if (argc > 1) std::cout << s << '\n';
+				if (skriv) std::cout << s << '\n';
 				if (last)
 				{
 					Bygd ny;

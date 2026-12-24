@@ -34,10 +34,21 @@ void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
 // Setter inn ett felt. fx og fy regnes fra hjørnet av rammen
 void Bygd::LagLand(int fx, int fy)
 {
-	uint8_t& her = laget_[size_t(fy) * ramme + fx]; if (her) return;
-	her = 1; felt_.push_back(fy * ramme + fx); const Felt f = LagFelt(*startkart, fx - ramme / 2, fy - rammeH / 2); const int x0 = fx * FELTB, y0 = fy * FELTH;
-	for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) (*til)[size_t(y0 + y) * B + x0 + x] = (*fra)[size_t(y) * FELTB + x];
-	for (auto [slag, p, mengde] : {std::tuple{Slag::Berg, &f.berg, 40}, std::tuple{Slag::Tre, &f.traer, 0}}) for (auto [x, y] : *p) { Ting t; t.slag = slag; t.x = x0 + x; t.y = y0 + y; t.mengde = mengde; SettInn(t); }
+	if (laget_[size_t(fy) * ramme + fx]) return;
+	// står det en by her, lages alle feltene under den på én gang, så gatene alltid blir de samme. To byer er aldri så nær at de deler felt med en tredje
+	struct Nytt { int fx, fy; Felt f; }; std::vector<Nytt> nye; std::vector<int> byer;
+	const auto grunn = [&](int x, int y)
+	{
+		if (x < 0 || y < 0 || x >= ramme || y >= rammeH || laget_[size_t(y) * ramme + x]) return;
+		laget_[size_t(y) * ramme + x] = 1; felt_.push_back(y * ramme + x); nye.push_back({x, y, LagFelt(*startkart, x - ramme / 2, y - rammeH / 2)}); const Felt& f = nye.back().f; const int x0 = x * FELTB, y0 = y * FELTH;
+		for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int b = 0; b < FELTH; ++b) for (int a = 0; a < FELTB; ++a) (*til)[size_t(y0 + b) * B + x0 + a] = (*fra)[size_t(b) * FELTB + a];
+	};
+	grunn(fx, fy);
+	for (size_t i = 0; i < nye.size(); ++i) for (int by = Byen(nye[i].fx * FELTB, nye[i].fy * FELTH, FELTB, FELTH); by >= 0; by = Byen(nye[i].fx * FELTB, nye[i].fy * FELTH, FELTB, FELTH, by + 1))
+		if (std::find(byer.begin(), byer.end(), by) == byer.end()) { byer.push_back(by); int x0, y0, x1, y1; Byramme(by, x0, y0, x1, y1); for (int y = y0 / FELTH; y <= y1 / FELTH; ++y) for (int x = x0 / FELTB; x <= x1 / FELTB; ++x) grunn(x, y); }
+	std::vector<byplan::Plan> planer; for (const int by : byer) planer.push_back(Planen(by));
+	const int hx = HjorneX(), hy = HjorneY(); const auto ryddet = [&](int x, int y) { for (const byplan::Plan& p : planer) if (p.Ryddet(x - hx, y - hy)) return true; return false; };
+	for (const Nytt& n : nye) for (auto [slag, p, mengde] : {std::tuple{Slag::Berg, &n.f.berg, 40}, std::tuple{Slag::Tre, &n.f.traer, 0}}) for (auto [x, y] : *p) { Ting t; t.slag = slag; t.x = n.fx * FELTB + x; t.y = n.fy * FELTH + y; t.mengde = mengde; if (!ryddet(t.x, t.y)) SettInn(t); }
 }
 
 // Lager land foran dem som er på vei utover. Høyst ett felt i hvert tikk, for det tar et par millisekunder

@@ -132,7 +132,7 @@ static void Veden()
 
 static void Gamle()
 {
-	for (int v = 2; v <= 14; ++v)
+	for (int v = 2; v <= 15; ++v)
 	{
 		const std::string hvor = "GARD" + std::to_string(v); Bygd g; KREV(g.Last(Fil((hvor + ".txt").c_str())), hvor + ": kan ikke lastes"); if (g.Alle(Slag::Hus).size() != 1) { KREV(false, hvor + ": huset er borte"); continue; }
 		const int id = g.Alle(Slag::Hus)[0]; KREV(g.Huset(id) == husbygg::Gammelt() && g.Sengene() == 4 && husbygg::VedPerNatt(g.Huset(id)) == tall::VED_HUS && g.ting[id].b == 4, hvor + ": huset er ikke som før"); KREV(g.ByggUt(id, Del::Etasje) && Lik(g), hvor + ": gamle hus skal også kunne bygges ut");
