@@ -29,4 +29,8 @@ void ASkog::LagBypiltest()
 	Vent(1.6); Ta(TEXT("131_ved_prikken"));
 	Gjor([=, this] { const int32 N = Folk1(Midt()); Sjekk(TEXT("folk satt ut der byen er, ser husene"), N == 3 && Hus() > 0 && Bygd.utland.vet[By()].sett); Kameramal = Kamera = (FVector2D(Midt()) + 0.5) * R; Zoommal = 1.2; });
 	Vent(1.6); Ta(TEXT("132_i_byen")); Gjor([this] { Aapnekart(true); }); Vent(1.0); Ta(TEXT("133_kart_med_byen"));
+	// en kort beskjed står over kartet, og en som ikke får plass der, øverst på det. Topplinja er alltid fri
+	const auto Fri = [this] { FVector2D H, S; Kartflate(H, S); const TArray<FMeldeboks> B = Meldebokser(); return bKart && B.Num() == 1 && !B[0].Boks.Treffer({H - FVector2D(0, 22), FVector2D(S.X, 20)}); };
+	Gjor([=, this] { Meldinger.Reset(); Meld({TEXT("Ned died of old age"), nullptr, Farge(Krem)}); Meld({TEXT("Ada died of old age"), nullptr, Farge(Krem)}); Sjekk(TEXT("beskjeden dekker ikke topplinja på kartet"), Fri()); }); Vent(0.5); Ta(TEXT("134_beskjed_over_kartet"));
+	Gjor([=, this] { Meldinger.Reset(); Meld({TEXT("Ned, who built the first house here and never left it, died of old age in the night"), nullptr, Farge(Krem)}); Sjekk(TEXT("en lang beskjed dekker heller ikke topplinja"), Fri()); }); Vent(0.5); Ta(TEXT("135_lang_beskjed"));
 }
