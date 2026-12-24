@@ -7,7 +7,7 @@
 namespace gard::byskjerm
 {
 constexpr uint32_t MORKT = 0x18213f, FLATE = 0x2b3d68, LYS = 0x3a4f86, STREK = 0x3a4a78, GULL = 0xffc83d, ROD = 0xf4554a, ROSA = 0xff8a7c, GRONN = 0x3fbf7a, BRA = 0x8ff0b4, KREM = 0xfff6dc, SVAK = 0x8f9cc4, HVIT = 0xffffff, ORANSJE = 0xe0833a, REISE = 0x9fd4ff, KRIG = 0xb23a34, KRIG_LYS = 0xd84a40, JA_ = 0x3b8a5a, ALLIERT = 0x6fd8ff; // som i Tegnehjelp.h
-constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, LISTEH = 308; // panelet, og listen til venstre
+constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, LISTEH = 308, BILDEH = 64; // panelet, listen til venstre, og hvor lavt et bilde av byen kan være
 constexpr int VENLIG = 10; // fra så mye tillit er fred ikke noe å spørre om, og knappen gjelder en allianse
 static const char* const IKON[GODS] = {"i_3", "i_0", "i_1"};
 enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, ALLIANSE, BUD, ENIG, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
@@ -31,6 +31,7 @@ bool Gjelder(const Verden& v, const Linje& l)
 	case Nyhet::Krever: return v.krav.by == l.by && !v.krav.svart;
 	case Nyhet::Besok: return paa([](const Flokk& q) { return q.vist; });
 	case Nyhet::Paavei: return paa([&](const Flokk& q) { return !q.vist && !q.slaass && (q.aerend != Aerend::Handel || v.tilbud.by != l.by); });
+	case Nyhet::Angriper: return std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& q) { return q.slaass && (q.fra == l.by || q.til == l.by); }); // til slaget er avgjort
 	case Nyhet::Truer: case Nyhet::Hevner: return paa([](const Flokk& q) { return q.aerend == Aerend::Angrep; });
 	default: return true;
 	}
@@ -59,7 +60,7 @@ std::vector<int> Kjente(const Verden& v, const Bygda& vi)
 std::vector<Listerad> Byliste(const Verden& v, const Bygda& vi, const Valg& q)
 {
 	static constexpr struct { const char* navn; uint32_t farge; } GRUPPER[] = {{"Waiting for an answer", REISE}, {"Enemies", ROSA}, {"Allies", ALLIERT}, {"Friends", GRONN}, {"Careful", GULL}, {"Do not know us", SVAK}}; constexpr int TOM = 6; std::vector<int> i[TOM + 1];
-	for (const int by : Kjente(v, vi)) { const Vet& b = v.vet[size_t(by)]; i[!b.lever ? TOM : (v.krav.by == by && !v.krav.svart) || v.tilbud.by == by ? 0 : !b.kjenner ? 5 : b.alliert ? 2 : b.tillit <= UVENN ? 1 : b.tillit >= 10 ? 3 : 4].push_back(by); }
+	for (const int by : Kjente(v, vi)) { const Vet& b = v.vet[size_t(by)]; i[!b.lever ? TOM : v.krav.by == by && !v.krav.svart ? 0 : b.kjenner && b.alliert ? 2 : v.tilbud.by == by ? 0 : !b.kjenner ? 5 : b.tillit <= UVENN ? 1 : b.tillit >= 10 ? 3 : 4].push_back(by); }
 	std::vector<Listerad> ut; for (int g = 0; g < TOM; ++g) if (!i[g].empty()) { ut.push_back({Listerad::Tittel, -1, int(i[g].size()), GRUPPER[g].navn, GRUPPER[g].farge}); for (const int by : i[g]) ut.push_back({Listerad::By, by}); }
 	if (!i[TOM].empty()) { ut.push_back({Listerad::Tomme, -1, int(i[TOM].size()), "Empty places", SVAK}); if (q.tomme) for (const int by : i[TOM]) ut.push_back({Listerad::By, by}); } return ut;
 }
@@ -166,8 +167,9 @@ static void Byen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 	for (const auto& [ord, farge] : Fakta(v, vi, q.by)) { if (y + 13 > plass) break; t.Flate(x, y + 4, 3, 3, farge); y = t.Avsnitt(ord, x + 9, y, br - 9, farge) + 2; }
 	if (const std::vector<Byvenn> l = t.o.venner ? t.o.venner(q.by) : std::vector<Byvenn>(); !l.empty() && y + 54 <= plass) // de to som kjennes best
 	{
-		y += 6; t.Ord("Friends there", x, y, BRA); y += 16; for (size_t i = 0; i < std::min<size_t>(2, l.size()); ++i) { const double vx = x + double(i) * br / 2; t.Ansikt(l[i].hvem, vx, y, 26, 0x2f6b4c); t.Ord(t.Navn(l[i].hvem), vx + 33, y + 2, HVIT); t.Ord("Friend of " + l[i].vaar, vx + 33, y + 14, SVAK); }
+		y += 6; t.Ord("Friends there", x, y, BRA); y += 16; for (size_t i = 0; i < std::min<size_t>(2, l.size()); ++i) { const double vx = x + double(i) * br / 2; t.Ansikt(l[i].hvem, vx, y, 26, 0x2f6b4c); t.Ord(t.Navn(l[i].hvem), vx + 33, y + 2, HVIT); t.Ord("Friend of " + l[i].vaar, vx + 33, y + 14, SVAK); } y += 28;
 	}
+	if (k.sett && plass - y >= BILDEH) t.s.bilde = {q.by, x, y + 8, br, plass - y - 12}; // det som er igjen, fylles med et bilde av byen, men bare når noen har sett den
 	if (!rivaler.empty()) // de to verste. Resten kommer når de kommer
 	{
 		std::stable_sort(rivaler.begin(), rivaler.end(), [](const Rival* a, const Rival* c) { return a->drap * 2 + a->uskyldige * 3 + a->besok > c->drap * 2 + c->uskyldige * 3 + c->besok; }); y = plass; t.Ord("Old enemies", x, y + 2, ROSA); y += 16;

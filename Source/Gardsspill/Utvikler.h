@@ -27,8 +27,8 @@ struct FUtvikler
 	void Kortplass(); void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Sinn, Liv, Varer, Tid, Bygg, Verden, Bygd, Prove, Lagret, Antall };
-	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
+	enum class EFane : uint8 { Folk, Behov, Sinn, Liv, Varer, Tid, Bygg, Verden, Bygd, Prove, Hendelser, Saker, Lagret, Antall };
+	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Gruve, Smie, Taarn, Lege, Fakkel, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
 	struct FSituasjon { FString Navn, Fil; FDateTime Naar; bool bFeil = false; }; // bFeil: bygda fra en feilrapport
@@ -76,7 +76,7 @@ private:
 	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
 	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false, bTilHendelse = false;
 	TArray<FSituasjon> Situasjoner; FString Skrevet, Angretekst; std::string Angret; bool bRapport = false, bSkriver = false, bFeilene = false; int32 Side = 0, Slettes = -1; // Angret: bygda før siste endring
-	gard::behov::Slag Behovvalg = gard::behov::Slag::Sovn; int32 Andre = 0;
+	gard::behov::Slag Behovvalg = gard::behov::Slag::Sovn; int32 Andre = 0; gard::innflytelse::Sak Tegnsak = gard::innflytelse::Sak::Krig;
 	bool bRekker = false, bGjor = false; gard::Provespiller Spiller; int32 Spillerhver = 0; // tikk mellom hver gang den tenkte spilleren ser til bygda, 0 når den er av
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;

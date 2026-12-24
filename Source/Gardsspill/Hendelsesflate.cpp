@@ -64,12 +64,15 @@ void ASkog::LesHendelser()
 		{
 			// huset står på ruten rett over stedet i hendelsen
 			const Ting* T = Bygd.Paa(H.x, H.y - 1); const husbygg::Del D = T && T->slag == Slag::Hus ? Bygd.Huset(T->id).siste : husbygg::Del::Ingen; Feire(H.x, H.y, Farge(Gull)); Lyd->Spill(ELyd::Ferdig);
-			Meld(Om({D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)}, false));
+			const FString Navnet = T && T->slag != Slag::Hus ? FString(UTF8_TO_TCHAR(Bygd.Navnet(*T))) : FString(); Meld(Om({!Navnet.IsEmpty() ? T->slag == Slag::Lager ? TEXT("The storage is now a ") + Navnet : Navnet + TEXT(" upgraded") : D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)}, false));
 		}
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false)); }
+		else if (H.slag == Hendelse::Verksted) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_hammer_jern"), Farge(H.hva == gard::smie::Hendelse::Brakk || H.hva == gard::smie::Hendelse::Glemt ? 0xff8a7c : 0x8ff0b4)}));
+		else if (H.slag == Hendelse::Ulver) { using U = gard::ulv::Hendelse; const bool bIlle = H.hva == U::Tok || H.hva == U::Bitt || H.hva == U::Drept || H.hva == U::Varsel || (H.hva == U::Slutt && (Bygd.ulver.rapport.tatt || Bygd.ulver.rapport.bitt || Bygd.ulver.rapport.drept >= 0)); if (H.hva == U::Kommer || H.hva == U::Hyl) Lyd->Spill(ELyd::Ulvehyl, 0.7f); if (!H.tekst.empty()) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("ulv_u"), Farge(bIlle ? 0xff8a7c : H.hva == U::Hyl ? Gull : 0x8ff0b4), 0.0, bIlle})); }
 		else if (H.slag == Hendelse::Sted && H.sted >= 0) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))), TEXT("r_kikkert"), Farge(Gull)}, false)); }
 		else if (H.slag == Hendelse::Undersokt && H.sted >= 0) Meld(Om({H.funn.empty() ? N + TEXT(" had a warm bath and feels well again") : N + TEXT(" brought back ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(0x8ff0b4)}));
 		else if (H.slag == Hendelse::Kart && H.sted >= 0) Meld(Om({FString(TEXT("An old map shows ")) + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))) + TEXT(" to the ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(Gull)}, false));
+		else if (H.slag == Hendelse::Skole) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_bok"), Farge(Gull)}));
 		else if (H.slag == Hendelse::Bok) Meld(Om({FString(TEXT("The book is full: everything that lives in ")) + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false));
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())

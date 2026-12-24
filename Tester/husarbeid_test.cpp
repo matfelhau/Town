@@ -121,7 +121,7 @@ static void Veden()
 	// en hel vinter med akkurat nok ved, der alle husene skal bygges ut og ingen hogger: ingen skal fryse
 	for (Vanskelighet v : {Vanskelighet::Rolig, Vanskelighet::Vanlig, Vanskelighet::Hard}) for (int slitt : {0, husbygg::SLITT, husbygg::LEKK}) for (int ekstra : {0, 10, 40})
 	{
-		Bygd g; g.Start(40, 24); g.vanskelighet = v; g.NyTing(Slag::Baal, 18, 14); const int l = g.NyTing(Slag::Lager, 20, 9, 3, 2), l2 = g.NyTing(Slag::Lager, 24, 9, 3, 2); g.GiVarer(l, KAAL, 150); g.GiVarer(l2, KAAL, 150); g.GiVarer(l, STEIN, 100); g.NyTing(Slag::Lager, 28, 9, 3, 2); // plass til all veden en hard vinter krever
+		Bygd g; g.Start(40, 24); g.vanskelighet = v; g.NyTing(Slag::Baal, 18, 14); const int l = g.NyTing(Slag::Lager, 20, 9, 3, 2), l2 = g.NyTing(Slag::Lager, 24, 9, 3, 2); g.GiVarer(l, KAAL, 150); g.GiVarer(l2, KAAL, 150); g.GiVarer(l, STEIN, 100); for (int x : {28, 32}) g.NyTing(Slag::Lager, x, 9, 3, 2); // plass til all veden en hard vinter krever
 		for (int i = 0; i < 3; ++i) g.hus[g.NyTing(Slag::Hus, 4 + 8 * i, 4, 4, 3)].slitt = slitt; for (int i = 0; i < 12; ++i) { const int f = g.NyFolk("F" + std::string(1, char('a' + i)), 12 + i, 12); if (i < 3) g.GiJobb(f, Jobb::Bygg); }
 		g.tikk = (4 * AARSDAGER - g.Vinterdager() - 1) * DOGN; for (int id : g.Alle(Slag::Hus)) g.ByggUt(id, Del::Etasje);
 		const int ved = g.Vedreserve(g.ting[g.Alle(Slag::Hus)[0]]) + ekstra; KREV(ved >= g.VedPerNatt() * g.Vinterdager() + ekstra, "vinter: reserven dekker ikke nettene"); g.GiVarer(l, VED, std::min(ved, 150)); if (ved > 150) g.GiVarer(l2, VED, ved - 150);

@@ -13,6 +13,7 @@ enum Pynt : int { BLOMSTER = 1, VIMPLER = 2, LYKT = 4, ALL_PYNT = 7 };
 
 // ------------------------------------------------ tallene
 constexpr int HUS_VED = 30, HUS_STEIN = 10, ARBEID_HUS = 100000; // et nytt, lite hus. Arbeid telles som i Tall.h: 100 poeng i tikket for en vanlig person, altså 450000 på en hel dag
+constexpr int ARBEID_HUS_07 = 200000, ARBEID_ROM_07 = 400000, ARBEID_ETASJE_07 = 600000; // slik var de i 0.7. Er det mer arbeid igjen i en lagring enn det hele koster nå, settes det ned til det. 0.7 og 0.7.1 har samme merke, så det kan ikke regnes om etter utgaven
 constexpr int ROM_VED = 20, ROM_STEIN = 8, ARBEID_ROM = 160000;
 constexpr int ETASJE_VED = 30, ETASJE_STEIN = 12, ARBEID_ETASJE = 240000; // med mer enn dette rakk ikke bygda senger til nye folk, og den sto på fire til dag seks
 constexpr int VEGG_VED[] = {0, 8, 6}, VEGG_STEIN[] = {0, 10, 40}, ARBEID_VEGG[] = {0, 200000, 400000}; // andre vegger enn tømmer på et lite hus, også i det som bygges til senere. Et større hus trenger mer, se Storrelse
