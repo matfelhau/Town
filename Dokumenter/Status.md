@@ -72,6 +72,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `f8fae00` | Nye graver får egne plasser utenfor husene og åkrene. Gamle flyttes ikke | 0.9 |
 | `005cb17` | En side med alle tastene under Settings (taster, 35c424c) | 0.9 |
 | `44a635b` | Fanen Story i testpanelet får feber, drap, allianse, fanger, innflytelse og tegn (panel-nytt-09, 0e26218) | 0.9 |
+| `1836be1` | Bildearket er en tredel mindre, og prøven stopper over 2048 rader (tett-ark, figurer) | 0.9 |
 
 ## Slik låses en utgave
 

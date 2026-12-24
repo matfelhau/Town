@@ -485,6 +485,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
 - Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. `Murflate.cpp` kobler dem til reglene.
 
+### Bildearket
+
+- `Verktoy/pakking.js` legger bildene på `ark.png`, og `Verktoy/skog.js` skriver `ark.txt`. Tomme kanter klippes bort, helt like bilder deler rute, og hver rute får den ledige plassen der den passer best. En som tegner, trenger ikke å tenke på det: `legg(navn, bilde, fx, fy)` er som før.
+- En linje i `ark.txt` er `navn x y b h fx fy`, der foten er regnet fra ruten. Er bildet klippet, kommer `venstre over bredde høyde` etterpå: det som er klippet bort, og størrelsen bildet ble tegnet med. `FFigur::Storrelse` og `Fot` er alltid slik bildet ble tegnet, så koden i spillet merker ingenting. `Fra` og `Til` sier hvilken del av arket som hører til bildet.
+- `Tester/bildeark.js` stopper når arket blir høyere enn `HOYEST` rader. Hver rad koster 0,14 MB på skjermkortet.
+
 ### Tegnene fra byens ånd på skjermen
 
 - `Aandbilde.*` tegner fuglen, drømmen og varselet i bålet. Den som kaller, gir stedet, `Alder` i sekunder og hvor lenge det varer. Alt regnes ut av `Alder`, så ingenting lagres.
