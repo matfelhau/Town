@@ -2,6 +2,7 @@
 #include "Byplan.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <istream>
 #include <map>
@@ -181,7 +182,7 @@ void Bygd::Utland()
 	if (utland.byer.empty()) return;
 	for (Ferd& q : ferder) for (Folk& f : q.folk) ++f.alder;
 	std::set<int> varslet; for (const nabo::Flokk& f : utland.flokker) if (f.sett && f.til == nabo::VI) varslet.insert(f.id); // de som er sett på veien, kommer ikke uventet
-	Handelsfrist(); const nabo::Bygda vi = Vi(); for (const Folk& f : folk) if (nabo::Vekk(utland, *startkart, vi, f.x - HjorneX(), f.y - HjorneY())) break; // høyst én rute om dagen, for hver tar litt tid
+	const nabo::Bygda vi = Vi(); for (const Folk& f : folk) if (nabo::Vekk(utland, *startkart, vi, f.x - HjorneX(), f.y - HjorneY())) break; // høyst én rute om dagen, for hver tar litt tid
 	std::map<int, nabo::Aerend> reiser; for (const nabo::Flokk& f : utland.flokker) if (f.fra == nabo::VI) reiser[f.id] = f.aerend;
 	std::map<int, std::set<int>> reist; for (const Ferd& q : ferder) for (const Folk& f : q.folk) reist[q.flokk].insert(f.id);
 	const std::vector<Nyhet> nytt = nabo::NyMorgen(utland, vi); std::vector<int> forlikt; for (const Nyhet& n : nytt)
@@ -197,7 +198,7 @@ void Bygd::Utland()
 		}
 	}
 	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
-	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
+	Alliansemorgen(nytt, reiser, reist); Krigsmorgen(); Slagstart(varslet); RyddByer();
 }
 
 // Byer og flokker noen ser akkurat nå. En by er sett når noen ser torget eller nabotomtene
@@ -210,11 +211,10 @@ void Bygd::SeByer()
 		bool ser = false; for (int b = -1; b < 2; ++b) for (int a = -1; a < 2; ++a) ser = ser || Synlig(x + a * byplan::TOMT, y + b * byplan::GATE);
 		if (ser && nabo::Se(utland, i, Dag())) { Nyhet n; n.by = i; n.dag = Dag(); Fortell(n); }
 	}
-	Fastbytte(byhandel::Bytt(byhandel, utland, Vi())); // de som venter på det vi lovet, får det så snart vi har det
 	const nabo::Bygda vi = Vi(); std::vector<Nyhet> nytt;
 	for (const nabo::Flokk& f : utland.flokker)
 	{
-		if (f.sett || (f.aerend == nabo::Aerend::Angrep && Natt())) continue; /* om natten sover alle, og ingen ser dem som vil bygda vondt */ int x = 0, y = 0; nabo::Hvor(utland, f, vi, tikk % DOGN * 1000 / DOGN, x, y); if (!naer(x + hx, y + hy) || !Synlig(x + hx, y + hy)) continue;
+		if (f.sett || (f.aerend == nabo::Aerend::Angrep && Natt())) continue; /* om natten sover alle, og ingen ser dem som vil bygda vondt */ const ferdsel::Punkt p = Underveis(f, vi, double(tikk % DOGN) / DOGN); const int x = int(std::floor(p.x + 0.5)), y = int(std::floor(p.y + 0.5)); if (!naer(x + hx, y + hy) || !Synlig(x + hx, y + hy) || Vann(x + hx, y + hy)) continue;
 		Nyhet n; n.slag = Nyhet::Paavei; n.by = f.fra; n.dag = Dag(); n.tall = f.folk; n.flokk = f.id; n.annen = f.hjem ? f.fra : f.til; nytt.push_back(n);
 	}
 	for (const Nyhet& n : nytt) if (nabo::SeFlokk(utland, n.flokk) && n.annen == nabo::VI) Fortell(n); // andre på veien synes, men er ikke noen nyhet
@@ -223,11 +223,9 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
-	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }
 	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;
 	if (s.hva == Svar::Byttet) ++teller.handler;
 	Betal(s.tar); Motta(s.faar); if (s.hva != Svar::Sendt) return;
-	if (s.fast) byhandel::Spoer(byhandel, s.by, s.flokk, s.v);
 	int helst = -1; if (const krigsfolk::Venn* w = allianse::Vennene(krigsfolk, s.by)) for (const nabo::Flokk& f : utland.flokker) if (f.id == s.flokk && f.aerend == nabo::Aerend::Bud) helst = w->hvem; // den som har en venn der, går med budet
 	SendUt(s.flokk, s.folk, helst);
 }

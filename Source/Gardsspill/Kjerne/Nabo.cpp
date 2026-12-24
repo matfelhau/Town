@@ -42,17 +42,7 @@ int Reise(const Verden& v, int fra, int til, const Bygda& vi)
 	const int a = std::abs(ax - bx), b = std::abs(ay - by); return std::max(1, (std::max(a, b) + std::min(a, b) / 2 + DAGSREISE - 1) / DAGSREISE);
 }
 
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y)
-{
-	const int fra = f.hjem ? f.til : f.fra, til = f.hjem ? f.fra : f.til; const double del = std::clamp((vi.dag - f.gikk + dogn) / std::max(1, f.framme - f.gikk), 0.0, 1.0); const auto sted = [&](int b) { return b == VI ? std::pair{vi.x, vi.y} : std::pair{v.byer[size_t(b)].x, v.byer[size_t(b)].y}; };
-	const auto [ax, ay] = sted(fra); const auto [bx, by] = sted(til); x = ax + (bx - ax) * del; y = ay + (by - ay) * del;
-}
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y)
-{
-	const int fra = f.hjem ? f.til : f.fra, til = f.hjem ? f.fra : f.til; const long long hel = std::max(1, f.framme - f.gikk) * 1000LL, gaatt = std::clamp((vi.dag - f.gikk) * 1000LL + promille, 0LL, hel);
-	const auto mellom = [&](int a, int b) { return a + int((b - a) * gaatt / hel); };
-	x = mellom(fra == VI ? vi.x : v.byer[size_t(fra)].x, til == VI ? vi.x : v.byer[size_t(til)].x); y = mellom(fra == VI ? vi.y : v.byer[size_t(fra)].y, til == VI ? vi.y : v.byer[size_t(til)].y);
-}
+double Gaatt(const Flokk& f, const Bygda& vi, double dogn) { return std::clamp((vi.dag - f.gikk + dogn) / std::max(1, f.framme - f.gikk), 0.0, 1.0); }
 
 // ------------------------------------------------ folk og varer inn og ut
 static void Lag(Verden& v, By& b, Gods g, int n) { b.lager[g] += n; v.laget[g] += n; }
@@ -349,7 +339,6 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		if (v.tilbud.by == f.fra) v.tilbud = {};
 		else if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; Nyhet n = Nytt(Nyhet::Besok, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; ut.push_back(n); return true; }
 	}
-	else if (f.aerend == Aerend::Levering) { if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; return true; } } // Byhandel bytter varene. De venter til neste morgen
 	else if (vi.kart) { Angriper(f, vi, f.fra, ut); return true; }
 	else
 	{
@@ -507,22 +496,6 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 
 bool Bud(Verden& v, const Bygda& vi, int by) { if (!Kan(v, vi, by, 1)) return false; Send(v, vi, Aerend::Bud, VI, by, 1); return true; }
 
-int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall)
-{
-	if (!Finnes(v, by) || antall <= 0) return -1; By& b = v.byer[size_t(by)]; const int n = (antall + BAERER - 1) / BAERER;
-	if (!b.lever || b.syk || b.sult || b.tillit <= UVENN || b.Voksne() < n + 4 || b.lager[g] - antall < (g == Mat ? b.MatPerDag() * 3 : 0)) return -1;
-	Flokk& f = Send(v, vi, Aerend::Levering, by, VI, n); Last(b, f, g, antall); return f.id;
-}
-bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall)
-{
-	if (antall <= 0 || vi.lager[gir] < antall) return false;
-	for (Flokk& f : v.flokker) if (f.id == flokk && f.aerend == Aerend::Levering && f.til == VI && !f.hjem && f.vist)
-	{
-		for (int g = 0; g < GODS; ++g) { v.ut[g] += f.gods[g]; f.gods[g] = 0; } f.gods[gir] = antall; v.inn[gir] += antall; By& a = v.byer[size_t(f.fra)]; a.tillit = Klem(a.tillit + 3); Mener(v, f.fra); Snu(v, f, vi); return true;
-	}
-	return false;
-}
-void Mistet(Verden& v, int by, int tillit) { By& b = v.byer[size_t(by)]; b.tillit = Klem(b.tillit - tillit); Mener(v, by); }
 bool TaImot(Verden& v, const Bygda& vi)
 {
 	const Tilbud t = v.tilbud; if (t.by < 0 || vi.dag > t.frist || vi.lager[t.gir] < t.girAntall) return false;
@@ -534,14 +507,14 @@ bool Betal(Verden& v, const Bygda& vi)
 	const Krav k = v.krav; if (k.by < 0 || k.svart) return false; for (int g = 0; g < GODS; ++g) if (vi.lager[g] < k.gods[g]) return false;
 	By& a = v.byer[size_t(k.by)]; for (int g = 0; g < GODS; ++g) { a.lager[g] += k.gods[g]; v.inn[g] += k.gods[g]; } a.fred = vi.dag + FRED; a.tillit = Klem(a.tillit + 5); Mener(v, k.by); v.krav = {}; return true;
 }
-bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut)
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut, bool underveis)
 {
 	if (!Finnes(v, by) || folk < 1 || (a == Aerend::Handel && v.tilbud.by >= 0)) return false;
 	By& b = v.byer[size_t(by)]; if (!b.lever || b.Voksne() <= folk) return false;
-	if (a == Aerend::Angrep) KallHjem(v, vi, by); b.kjenner = true; Flokk f = Send(v, vi, a, by, VI, folk); f.framme = vi.dag;
+	if (a == Aerend::Angrep) KallHjem(v, vi, by); b.kjenner = true; Flokk f = Send(v, vi, a, by, VI, folk); if (!underveis) f.framme = vi.dag;
 	if (a == Aerend::Angrep) f.vakter = folk / 2;
 	else { int har = Mat; for (int g = 1; g < GODS; ++g) if (a == Aerend::Handel && b.lager[g] > b.lager[har]) har = g; Last(b, f, Gods(har), std::min(folk * BAERER, b.lager[har] / 3)); }
-	if (Framme(v, f, vi, ut)) v.flokker.back() = f; else v.flokker.pop_back();
+	if (underveis || Framme(v, f, vi, ut)) v.flokker.back() = f; else v.flokker.pop_back();
 	return true;
 }
 

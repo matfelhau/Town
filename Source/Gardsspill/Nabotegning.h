@@ -33,9 +33,10 @@ struct FNabosyn
 	TFunction<FLinearColor(double, double)> Lys; // ASkog::Lys
 	TFunction<ENabosikt(int32, int32)> Sikt;     // ASkog::Sikt, i ruter på skjermens kart
 	TFunction<bool(int32, int32)> Fri;           // tørt land, i ruter på skjermens kart. Ikke trær
+	TFunction<bool(int32, int32)> Vann;          // dypt vann, i ruter på skjermens kart
+	TFunction<gard::ferdsel::Punkt(const gard::nabo::Flokk&, double, double)> Underveis; // Bygd::Underveis
 	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
 	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
-	TFunction<gard::byskjerm::Handelsside(int32, const gard::byhandel::Vilkaar&, bool)> Handel; // Bygd::Handelssiden
 	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
 	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
 	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene

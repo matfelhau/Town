@@ -127,14 +127,14 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 	for (const nabo::Flokk& F : S.Verden->flokker)
 	{
 		if (!F.sett || F.hvem.empty() || F.slaass) continue; // bygdas egne folk tegner spillet selv, og et slag tegnes av Herjing
-		if ((F.aerend == nabo::Aerend::Handel || F.aerend == nabo::Aerend::Levering) && F.til == nabo::VI && !F.hjem && F.framme <= S.Vi->dag + 1 && (S.Verden->tilbud.by == F.fra || F.vist))
+		if (F.aerend == nabo::Aerend::Handel && F.til == nabo::VI && !F.hjem && F.framme <= S.Vi->dag + 1 && (S.Verden->tilbud.by == F.fra || F.vist))
 		{
 			const byplan::Leir L = byplan::Besok(F, S.Leirplass.X, S.Leirplass.Y, [&S](int X, int Y) { return S.Fri(X, Y); }); Alle(L.folk, FVector2D::ZeroVector);
 			if (Ser(L.x, L.y, 3)) { FTing V; V.Slag = FTing::Vogn; V.bFull = F.gods[nabo::Mat] + F.gods[nabo::Ved] + F.gods[nabo::Stein] > 0; V.Fot = FVector2D(L.x, L.y) * RUTEN; Inn(MoveTemp(V)); }
 			continue;
 		}
-		double X = 0.0, Y = 0.0, X2 = 0.0, Y2 = 0.0; nabo::Hvor(*S.Verden, F, *S.Vi, Dogn, X, Y); if (!Ser(X + Hjorne.X, Y + Hjorne.Y, 12)) continue;
-		nabo::Hvor(*S.Verden, F, *S.Vi, Dogn + 0.01, X2, Y2); Alle(byplan::Rekke(F, X + 0.5, Y + 0.5, X2 - X, Y2 - Y), Hjorne);
+		const auto Ved = [&S, &F, Dogn, Hjorne](double Bak) { ferdsel::Punkt Q = S.Underveis(F, Dogn, Bak); Q.x += Hjorne.X + 0.5; Q.y += Hjorne.Y + 0.5; return Q; };
+		if (const ferdsel::Punkt Q = Ved(0.0); Ser(Q.x, Q.y, 12)) Alle(byplan::Rekke(F, Ved, S.Vann), FVector2D::ZeroVector);
 	}
 }
 
@@ -258,7 +258,7 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
-	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; if (S.Handel) O.handel = [&S](int By, const byhandel::Vilkaar& V, bool bStemmer) { return S.Handel(By, V, bStemmer); }; return O;
+	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; return O;
 }
 
 void FNabotegning::Flate(const FNabosyn& S)
