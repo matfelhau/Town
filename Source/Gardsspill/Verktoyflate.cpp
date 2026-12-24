@@ -102,7 +102,7 @@ void ASkog::TegnOmraade() // i verden, over tingene
 		for (double Y = 0.0; Y < Str.Y; Y += 16.0) for (const double X : {0.0, Str.X - 2.0}) P->Flate(Fra + FVector2D(X, Y), FVector2D(2.0, FMath::Min(10.0, Str.Y - Y)), C);
 		if (Verktoy != EVerktoy::Jorde) P->Flate(Fra, Str, Farge(Gull, 0.08f));
 	}
-	Boble(Omraadetekst, FVector2D(Fra.X + Str.X * 0.5, Dra == EDra::Omraade || Verktoy == EVerktoy::Jorde ? Fra.Y - 4.0 : Fra.Y - 34.0), Omraadetone);
+	Skilt(Omraadetekst, FVector2D(Fra.X + Str.X * 0.5, Dra == EDra::Omraade || Verktoy == EVerktoy::Jorde ? Fra.Y - 4.0 : Fra.Y - 34.0), Omraadetone);
 }
 
 void ASkog::TegnVerktoyflate()
