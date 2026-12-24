@@ -119,7 +119,7 @@ void Skriv(std::ostream& o, const Hus& h)
 {
 	for (int v : {int(h.vegg), int(h.hoyre), int(h.venstre), int(h.etasje), int(h.gammelt), h.slitt, int(h.tak), int(h.dor), h.pynt, int(h.speilvendt), int(h.bygger), h.igjen, h.fra, h.nytt, int(h.siste)}) o << v << ' ';
 }
-bool Les(std::istream& i, Hus& ut)
+bool Les(std::istream& i, Hus& ut, bool fra07)
 {
 	int v[15]; for (int& n : v) if (!(i >> n)) return false;
 	const auto mellom = [&](int nr, int fra, int til) { return v[nr] >= fra && v[nr] <= til; }; for (int nr : {1, 2, 3, 4, 9}) if (!mellom(nr, 0, 1)) return false;
@@ -130,7 +130,9 @@ bool Les(std::istream& i, Hus& ut)
 	{
 		// det som er i gang, må gå an, og det kan ikke være mer igjen enn da det begynte
 		Hus foer = h; if (d == Del::Reparasjon) foer.slitt = v[12]; else if (v[12]) return false;
-		if (Hindring(foer, d) != Feil::Ingen || v[12] > h.slitt || v[11] < 1 || v[11] > Koster(foer, d).arbeid) return false;
+		if (Hindring(foer, d) != Feil::Ingen || v[12] > h.slitt || v[11] < 1) return false;
+		const int naa = Koster(foer, d).arbeid, da = naa + (!fra07 ? 0 : d == Del::RomHoyre || d == Del::RomVenstre ? ARBEID_ROM_07 - ARBEID_ROM : d == Del::Etasje ? ARBEID_ETASJE_07 - ARBEID_ETASJE : 0);
+		if (v[11] > da) return false; if (da != naa) v[11] = std::max(1, int((long long)(v[11]) * naa / da));
 		h.bygger = d; h.igjen = v[11]; h.fra = v[12];
 	}
 	ut = h; return true;
