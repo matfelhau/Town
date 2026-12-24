@@ -1,6 +1,7 @@
 // Prøver forsiden, menyen og lagringene med en liksommus, slik en spiller klikker. Kjøres med -Selvtest -Forside, og bruker bare filer i bildemappen sin
 // Med -Gammel=<mappe> hentes også gamle lagringer derfra, så en kopi av en ekte bygd kan prøves
 #include "Meny.h"
+#include "Peker.h"
 #include "Utvikler.h"
 
 #include "GameFramework/GameUserSettings.h"
@@ -55,6 +56,9 @@ void FMeny::LagTest()
 		Sjekk(TEXT("alle valgene huskes"), Lyddel(0).bAv && !Lyddel(1).bAv && Lyddel(2).bAv && FMath::IsNearlyEqual(Lyddel(0).Volum, 0.3f) && FMath::IsNearlyEqual(Lyddel(1).Volum, 0.4f) && FMath::IsNearlyEqual(Lyddel(2).Volum, 0.5f) && S.Autodager == 0 && S.Vindusvalg == FIntPoint(1600, 900)); }); Ta1(TEXT("89_flere_innstillinger"));
 	Steg1([=, this] { TArray<int32> B; FIntPoint N(960, 540); for (int32 I = 0; I < 5; ++I) { N = Storre(N, FIntPoint(2560, 1440)); B.Add(N.X); } Sjekk(TEXT("størrelsene på vinduet går i ring, og alle er mindre enn skjermen"), B == TArray<int32>({1280, 1600, 1920, 960, 1280}) && Storre(FIntPoint(1000, 600), FIntPoint(1366, 768)) == FIntPoint(1280, 720) && Storre(FIntPoint(1280, 720), FIntPoint(1366, 768)) == FIntPoint(960, 540)); });
 	Steg1([=, this] { FFileHelper::SaveStringToFile(TEXT("7 1"), *S.Fil(TEXT("lyd.txt"))); S.LesValg(); Sjekk(TEXT("lydvalget fra forrige utgave gjelder fortsatt"), FMath::IsNearlyEqual(S.Lyd->Volum, 0.7f) && S.Lyd->bStille && S.Autodager == 1 && !Lyddel(0).bAv && FMath::IsNearlyEqual(Lyddel(0).Volum, 1.0f)); FFileHelper::SaveStringToFile(TEXT("tull -5 x 99"), *S.Fil(TEXT("lyd.txt"))); S.LesValg(); Sjekk(TEXT("en ødelagt fil gir vanlige valg"), FMath::IsNearlyEqual(S.Lyd->Volum, 1.0f) && S.Autodager == 1 && S.Vindusvalg == FIntPoint(1280, 720)); S.Lyd->bStille = false; S.LagreValg(); Tast1(EKeys::Escape); });
+
+	Steg1([=, this] { Paa(VALG); const bool bFor = S.Musepeker->Stor(); const bool bByttet = Paa(PEKER) && S.Musepeker->Stor() != bFor; S.Musepeker->Hent(); Sjekk(TEXT("størrelsen på musepekeren kan endres, og huskes"), !bFor && bByttet && S.Musepeker->Stor()); }); Vent(0.2);
+	Steg1([=, this] { const int32 Stor1 = S.Musepeker->Skala(); Paa(PEKER); S.Musepeker->Steg(); Sjekk(TEXT("musepekeren blir større, og liten igjen"), Stor1 == S.Musepeker->Skala() + 1 && !S.Musepeker->Stor()); Tast1(EKeys::Escape); });
 
 	// versjonshistorikken. Den som aldri har spilt før, får ikke beskjed om noe nytt
 	Steg1([=, this] { Sjekk(TEXT("versjonshistorikken er lest, og alt i den kan vises"), !Utgaver.empty()); bool bTegn = true; for (const auto& U : Utgaver) for (const auto& L : U.linjer) for (const TCHAR C : Ord8(L.tekst)) bTegn &= C == ' ' || S.P->Har(C); Sjekk(TEXT("skriften har alle tegnene i den"), bTegn); Sjekk(TEXT("første gang er ingenting merket som nytt"), !Usett() && Finnes(NYTT, true)); Sett = "0.1"; Sjekk(TEXT("er det kommet en ny utgave, er knappen merket"), Usett()); }); Ta1(TEXT("87_noe_nytt"));

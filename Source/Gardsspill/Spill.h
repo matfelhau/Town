@@ -108,6 +108,7 @@ private:
 	int32 Mangler(gard::Jobb J) const; // hvor mange det er plass til eller bruk for nå, ut over dem som har jobben
 	bool Endre(gard::Jobb J, bool bPluss); // den ledige som er best, får jobben, eller den svakeste blir ledig
 	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; };
+	void MeldStille(); struct FStilletid { int32 Siden = 0, Dag = 0; }; TMap<int32, FStilletid> Stillemeldt; double Stillesett = 0.0; // hvor lenge hver grunn har vart, og dagen den sist ble meldt
 	TArray<FStille> Stillefolk() const; FBoks Stilleboks() const; FBoks Stilleknapp(int32 I) const;
 	void Hjelp(int32 I);
 	bool Skift() const; void Veksle(int32 Id, bool bFraKort); void VelgFlere(const TArray<int32>& Hvem, bool bFraKort); void VelgFirkant();
@@ -266,7 +267,7 @@ private:
 	FBoks Byikon() const { return Radknapp(3); }
 	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
-	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, SIDEN = 80, LIVET = 92, PERSONTALL = 93, HISTORIEN = 10, MIDTEN = 11, MINNET = 12, EGNE = 13, TILTREET = 14, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
+	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, SIDEN = 80, LIVET = 92, PERSONTALL = 93, HISTORIEN = 10, MIDTEN = 11, MINNET = 12, EGNE = 13, TILTREET = 14, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, AARSLINJEN = 9000, AARSTIDEN1 = 9100, PERSONEN = 10000 };
 	struct FTallsted { int32 Nr; FBoks Boks; };
 	struct FTallrute { gard::stat::Kort Kort; FBoks Boks, Graf; TArray<FTallsted> Rader, Titler; }; // Nr er rekken i Rader, og gruppen i Titler
 	struct FTallrad { FString Navn; int32 Folk = 0; const TCHAR* Ikon = nullptr; TArray<double> Tall; }; // under 0 er tomt
@@ -282,8 +283,10 @@ private:
 	const gard::stat::Ferd* Personen() const; // den som har siden sin åpen under Everyone, ellers tomt
 	FBoks Tallsnarvei() const { return {Panelsted + FVector2D(Panelmaal().X - 26.0, 6.0), FVector2D(20.0, 20.0)}; } // knappen i jobbpanelet som åpner siden til den valgte
 	void Sylen(const FBoks& K, FLinearColor C);
+	// Forecast, Bottlenecks og Compare years, se Analyseflate.cpp
+	void TegnPrognose(); void TegnFlaskehals(); void TegnAarene(int32 Over); void Analyseknapper(TArray<FTallsted>& Ut) const; void Analyseklikk(int32 Nr); bool Aarslinjevises(int32 I) const; bool Harfjoraar() const; int32 Aarsvalg = 0, Aarsrad = 5; // årstiden (0 er hele året), og linjen i grafen
 	// Slektstreet, livshistorien og de som er borte, se Slektflate.cpp
-	enum ETallslag : int32 { TALL_GRAFER, TALL_FOLK, TALL_BYGNINGER, TALL_REKORDER, TALL_MINNER }; // hva slags side som er åpen i statistikken
+	enum ETallslag : int32 { TALL_GRAFER, TALL_FOLK, TALL_BYGNINGER, TALL_REKORDER, TALL_MINNER, TALL_PROGNOSE, TALL_FLASKEHALS, TALL_AARENE }; // hva slags side som er åpen i statistikken
 	struct FSlektskort { int32 Id = 0, Ledd = 0, Gren = 0, Make = -1; FBoks Boks; bool bSynes = false; /* noe av det er innenfor flaten */ }; /* i samme rekkefølge som i Dynasti::folk */ struct FLivslinje { int32 Aar = 1, Tid = 0, Slag = 0, Hvem = 0; bool bEtter = false; /* skjedde med de andre etterpå */ FString Tekst; }; struct FLivsrad { int32 Nr = 0; bool bAar = false, bTid = false; /* om året og årstiden skal stå der */ FBoks Boks; }; struct FLivskort { int32 Id = 0; FBoks Boks; const TCHAR* Tittel = nullptr; int32 Flere = 0; };
 	int32 Tallslag() const; const gard::slekt::Blad* Bladet() const; bool Livssiden() const; TArray<FSlektskort> Slektskort() const; TArray<FLivslinje> Livslinjer() const; FBoks Livsboken() const; TArray<FLivsrad> Livsrader(const TArray<FLivslinje>& L, int32 Fra) const; int32 Livsmaks() const; TArray<FLivskort> Livskort() const; void Livssideknapper(TArray<FTallsted>& Ut) const; void TegnLivet(int32 Over); void TegnTre(int32 Over); void Synlig(); void Livsknapper(TArray<FTallsted>& Ut) const; void Livsklikk(int32 Nr); FBoks Treflate() const; bool Treet(FVector2D Skjerm) const; void Trehjul(int32 Vei); FVector2D Treselv() const; void Flytttre(FVector2D Vei); void Visperson(int32 Id);
 	bool Stortre() const; // slekten dekker hele skjermen, og tar imot alle klikk

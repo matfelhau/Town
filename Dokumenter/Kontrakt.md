@@ -127,7 +127,9 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
 
 ### Behovene i bygda (GARD12)
-- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid, det bygda mangler (`FinnPaa`). Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- **Den som ikke har noe å gjøre**, finner på noe selv (`Kjerne/Paafunn.cpp`). `Trengs(jobb, f)` sier i prosent hvor mye bygda mangler, og `FinnPaa` velger det som mangler mest, etter evne og smak. `plan.jobb` er da en annen enn `f.jobb`, som aldri endres. Hjelpere arbeider i `tall::HJELP_FART` prosent, skaffer mat bare vår og sommer, henter bare stein som en tomt venter på, og hogger aldri ved. Skal de hjelpe til med en ny jobb, er det én linje i `Trengs` og jobben i listen i `FinnPaa`.
+- Fritiden har fått `Fritid::Laer` (ser på en flinkere og lærer litt) og `Fritid::Stell` (steller ved huset sitt). `Tekst(Fritid)` er det kortet viser i stedet for et spørsmål. Skjermen viser ett tegn per grunn, og `MeldStille` gir én beskjed om dagen når to eller flere står stille av samme grunn.
 - **Spilleren styrer bare jobben.** Mathias bestemte 24. desember at folk lever livet sitt selv, så personkortet har ingen ordrer. `GiOrdre` og `HoldUnna` ligger igjen i reglene, men skjermen skal ikke bruke dem.
 - **Ordrer i reglene, ikke i bruk:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
 - **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
@@ -296,6 +298,12 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Vennskap, behov og humør** leser statistikken selv av `Folk`. Tallene `venner`, `uvenner` og `forsont` i `Tellere` brukes ikke.
 - **Hva dagen brukes til:** `Bruk` har åtte deler, og `Bruker()` i `Statistikk.cpp` bestemmer hvilken et tikk hører til. Kommer det et nytt gjøremål i `Gjor`, må det få sin plass der, ellers telles det som å gå. Grafen gjelder bare voksne.
 - **Sidene i fanene** på skjermen står i `Sider` i `Statistikkflate.cpp`. En ny side er én linje. En side med grafer vises når noe på den har skjedd, og tabellene vises alltid. Det skal ikke være flere enn fem faner.
+
+### Sidene som forklarer (Forecast, Bottlenecks og Compare years)
+- `Kjerne/Analyse.*` (`gard::stat`) har `Sinke` (hvor arbeidstiden blir av, de siste tre dagene og i dag) og `Aarbok` (18 tall for hver dag, 20 år tilbake). Statistikken eier dem (`Tall.sinke` og `Tall.aarbok`), så `Start`, `Folg` og lagring går av seg selv. Lagringsnummeret endres ikke, og gamle filer begynner tomme.
+- `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
+- **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
+- **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)
 - `Kjerne/Slektsbok.*` (`gard::slekt`) husker alle som har bodd i bygda, også etter at de er døde eller har dratt. Statistikken eier den (`Tall.bok`), så `Start`, `Folg` og lagring går av seg selv. Den leser bygda og endrer den aldri. Lagringsnummeret endres ikke.
