@@ -34,6 +34,8 @@ UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32
 UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0) { return LesFil(FPaths::ProjectContentDir() / TEXT("Bilder") / Navn, Pensel, Ganger, Ekstra); }
 }
 
+bool UPensel::FarPlass() const { return Arkbilde && FMath::Max(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) <= FMath::Min(16384, static_cast<int32>(GMaxTextureDimensions)); }
+
 bool UPensel::Start()
 {
 	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala, FOLKEPLASS); if (Arkbilde) { Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Arkbunn = Arkbilde->GetSizeY() / Arkskala - FOLKEPLASS; } Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2);
