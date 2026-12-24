@@ -21,5 +21,19 @@ void ASkog::LagFerdselstest()
 		const FIntPoint Q = Der(*Flokken()); Flokken()->sett = true; for (int32 L = 3; L < 12; ++L) if (const int32 X = Q.X - L; Bygd.Fri(X, Q.Y)) { Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = X; F.y = F.ty = Q.Y; break; } // noen herfra ser dem
 		Bygd.Tikk(); FinnKjentland(); Vis.Reset(); Meldinger.Reset(); SettNabosyn(); Kameramal = Kamera = (FVector2D(Q) + 0.5) * R; Zoommal = 1.6;
 	});
+	const auto Skjermsted = [this](const nabo::Flokk& F) { const ferdsel::Punkt Q = Bygd.Utenom(F, Bygd.Vi(), static_cast<double>(Bygd.tikk % DOGN) / DOGN); return FIntPoint(FMath::FloorToInt32(Q.x + 0.5) + Bygd.HjorneX(), FMath::FloorToInt32(Q.y + 0.5) + Bygd.HjorneY()); };
 	Vent(1.6); Ta(TEXT("120_over_vadestedet")); Gjor([this] { Zoommal = 1.0; }); Vent(1.2); Ta(TEXT("121_vadestedet_oversikt"));
+	Gjor([=, this]
+	{
+		if (!Flokken()) return; const FIntPoint B = Rute(Hjem()); int32 Skritt = 0, Rett = 0, Tre = 0, Vaate = 0, Paa = 0; bool bTatt = false; // Rett er den rette veien, som reglene bruker
+		for (int32 I = 0; I < DOGN / 3 && Flokken() && !bTatt; ++I)
+		{
+			Bygd.Tikk(); const FIntPoint U = Der(*Flokken()), Q = Skjermsted(*Flokken()); if (FMath::Max(FMath::Abs(Q.X - B.X), FMath::Abs(Q.Y - B.Y)) > 50) break; const bool bRett = Bygd.Grunnen(U.X, U.Y) == ferdsel::Grunn::Stengt;
+			++Skritt; Rett += bRett; Tre += Bygd.Grunnen(Q.X, Q.Y) == ferdsel::Grunn::Stengt; Vaate += Bygd.Vann(Q.X, Q.Y); Paa = bRett ? Paa + 1 : 0; bTatt = Skritt > 60 && Paa > 4;
+		}
+		Sjekk(TEXT("de går utenom trær og stein, og ikke uti for å komme dit"), Skritt > 60 && Rett > 4 && Tre * 20 < Skritt && !Vaate); if (!Flokken()) return;
+		const FIntPoint Q = Skjermsted(*Flokken()); for (int32 L = 3; L < 14; ++L) if (Bygd.Fri(Q.X - L, Q.Y)) { Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = Q.X - L; F.y = F.ty = Q.Y; break; }
+		Bygd.Tikk(); Vis.Reset(); SettNabosyn(); Kameramal = Kamera = (FVector2D(Q) + 0.5) * R; Zoommal = 1.6;
+	});
+	Vent(1.6); Ta(TEXT("122_utenom_traer"));
 }

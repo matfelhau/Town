@@ -128,6 +128,34 @@ void ASkog::Damp(FVector2D Fot, int32 Fro, int32 Antall, double Bredde, FLinearC
 	for (int32 K = 0; K < Antall; ++K) { const double Q = FMath::Fmod(Tid * 0.16 + static_cast<double>(K) / Antall + Slump(Fro, K + 5), 1.0); FStil G; G.Skala = FVector2D(0.14 + 0.3 * Q, 0.28 + 0.55 * Q); G.Tone = Gang(FLinearColor(1, 1, 1, static_cast<float>(0.42 * FMath::Sin(FMath::Sqrt(Q) * UE_DOUBLE_PI))), L); P->Figur(TEXT("taake"), Fot + FVector2D((Slump(Fro, K + 11) - 0.5) * 2.0 * Bredde + FMath::Sin(Tid * 0.6 + K * 2.1 + Fro) * 4.0 + Q * 9.0, 6.0 - Q * 62.0), G); }
 }
 
+// Stormen blåser opp om morgenen og legger seg før midnatt. Den dør ut mot kanten av ørkenen, og vises bare der noen ser den nå
+double ASkog::Sandstorm(double X, double Y) const
+{
+	const int32 T = Bygd.tikk % DOGN; const double Styrke = FMath::Clamp(FMath::Min(T, DOGN - T) / 700.0, 0.0, 1.0); double Sum = 0.0; if (Styrke <= 0.0) return 0.0;
+	for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) { const int32 U = FMath::FloorToInt32(X / R) + I * 3, V = FMath::FloorToInt32(Y / R) + J * 3; if (Bygd.Stormer(U, V, Bygd.Dag()) && Sikt(U, V) == ESikt::Synlig) Sum += 1.0 / 9.0; }
+	return Sum * Styrke;
+}
+
+void ASkog::TegnSandstorm(FVector2D Halv)
+{
+	bool bNoen = false; for (int32 J = -4; J <= 4 && !bNoen; ++J) for (int32 I = -6; I <= 6 && !bNoen; ++I) bNoen = Sandstorm(Kamera.X + Halv.X * I / 6.0, Kamera.Y + Halv.Y * J / 4.0) > 0.0;
+	if (!bNoen) return;
+	const FVector2D W(1600.0, 900.0), Fra = Kamera - Halv - FVector2D(200.0, 120.0), Til = Kamera + Halv + FVector2D(200.0, 120.0);
+	// samme mønster i hver rute, så sanden driver fra den ene til den neste uten skjøt
+	const auto Drift = [&](int32 Antall, int32 Fro, double Bort, double Nedover, TFunctionRef<void(int32, FVector2D, double)> F)
+	{
+		for (int32 I = 0; I < Antall; ++I)
+		{
+			const double Kast = 0.75 + 0.5 * Slump(I, Fro + 2); const auto Foerste = [](double V, double M, double L) { const double D = FMath::Fmod(V - M, L); return M + (D < 0.0 ? D + L : D); };
+			for (double Y = Foerste(Slump(I, Fro + 1) * W.Y + Tid * Nedover * Kast, Fra.Y, W.Y); Y < Til.Y; Y += W.Y) for (double X = Foerste(Slump(I, Fro) * W.X + Tid * Bort * Kast, Fra.X, W.X); X < Til.X; X += W.X) if (const double S = Sandstorm(X, Y); S > 0.0) F(I, FVector2D(X, Y), S);
+		}
+	};
+	const FFigur& Sky = P->Finn(TEXT("taake")); const FFigur& Korn = P->Finn(TEXT("prikk"));
+	Drift(120, 61, 110.0, 14.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Skala = FVector2D(2.8, 1.5) * (0.8 + 0.9 * Slump(I, 64)); K.Tone = Gang(Farge(I % 3 ? 0xeab868 : 0xa86c34, static_cast<float>(0.6 * T)), Lys(S.X, S.Y)); P->Figur(Sky, S, K); });
+	Drift(110, 71, 420.0, 40.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Vinkel = 5.0; K.Skala = FVector2D(1.2 + 1.2 * Slump(I, 74), 0.14 + 0.22 * Slump(I, 75)); K.Tone = Gang(Farge(0xffe2a4, static_cast<float>(0.6 * T)), Lys(S.X, S.Y)); P->Figur(Sky, S, K); });
+	Drift(420, 81, 620.0, 90.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Vinkel = 8.0; K.Skala = FVector2D(3.0 + 4.0 * Slump(I, 84), 0.7); K.Tone = Gang(Farge(I % 2 ? 0xfff0c8 : 0x8c5a2c, static_cast<float>(0.8 * T)), Lys(S.X, S.Y)); P->Figur(Korn, S + FVector2D(0.0, FMath::Sin(Tid * 3.0 + I) * 7.0), K); });
+}
+
 void ASkog::TegnVerden()
 {
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
@@ -291,6 +319,7 @@ void ASkog::TegnVerden()
 		FStil K; K.Skala = FVector2D(1, 1) * (0.35 + 0.5 * Dyp); K.Tone = Klar(FMath::Lerp(Lys(S.X, S.Y), FLinearColor::White, 0.5f), static_cast<float>(Sno * (0.45 + 0.45 * Dyp))); P->Figur(TEXT("snofnugg"), S, K);
 	}
 	if (Dagslys < 0.6 && Sno < 0.5) Overalt(90, [&](int32 I, FVector2D O) { const FVector2D S = O + FVector2D(Slump(I, 41) * Luftrute.X + FMath::Sin(Tid * 0.5 + I) * 30.0, Slump(I, 42) * Luftrute.Y + FMath::Cos(Tid * 0.4 + I * 3) * 22.0); if (!Ser(S)) return; const float A = static_cast<float>(FMath::Max(0.0, FMath::Sin(Tid * 1.4 + I * 2.7)) * (1.0 - Dagslys / 0.6)); FStil K; K.Skala = FVector2D(0.14, 0.14); K.Tone = Farge(0xd8ff7a, A * 0.8f); P->Figur(TEXT("glod"), S, K); K.Skala = FVector2D(0.6, 0.6); K.Tone = Farge(0xf6ffd0, A); P->Figur(TEXT("prikk"), S, K); });
+	TegnSandstorm(Halv);
 	TegnTaake(FMath::Clamp(Tid - Sisttegnet, 0.0, 0.1)); Sisttegnet = Tid;
 	if (Start > 0.0) { Bobler.Reset(); return; }
 
@@ -312,7 +341,7 @@ void ASkog::TegnVerden()
 		const bool bHover = Dra == EDra::Ingen && Pekt() == F.id, bVenter = F.plan.gjor == Gjor::Ingenting && F.grunn != Grunn::Ingen && F.fritid != Fritid::Prat; const FVector2D Over = V->Sted - FVector2D(0, (F.fritid == Fritid::Sitt && F.steg == 0 && F.plan.gjor == Gjor::Ingenting ? 47 : 53) - (F.barn ? 9 : 0) - FMath::Sin(Tid * 3.0 + F.id) * 1.5);
 		// til vanlig bare små tegn: ! mangler noe. Den som bare har fri, sier ingenting. Teksten kommer når man peker
 		if (FString Tanken; !bHover) if (FLinearColor Tone; Aandtanke(F.id, Tanken, Tone)) { Bobler.Add({Tanken, Over, Tone}); continue; } // de så et tegn fra ånden
-		if (Alt()) { const FYrke* Y = Yrke(F.jobb); Bobler.Add({FString(UTF8_TO_TCHAR(F.navn.c_str())) + TEXT(": ") + (F.barn ? TEXT("Child") : Y ? Y->Navn : TEXT("Free")), Over, F.barn ? Farge(0xff9ab8) : Y ? Farge(Grupper[Y->Gruppe].Farge) : Farge(Gull)}); continue; }
+		if (Alt()) { const FYrke* Y = Yrke(F.jobb); Bobler.Add({FString(UTF8_TO_TCHAR(F.navn.c_str())) + TEXT(": ") + (F.barn && !Bygd::Ung(F) ? TEXT("Child") : Y ? Y->Navn : TEXT("Free")), Over, F.barn && !Bygd::Ung(F) ? Farge(0xff9ab8) : Y ? Farge(Grupper[Y->Gruppe].Farge) : Farge(Gull)}); continue; }
 		if (bHover) { const FString Navn(UTF8_TO_TCHAR(F.navn.c_str())); Bobler.Add({KortUnder(Mus) == F.id ? Navn : Navn + TEXT(" - ") + UTF8_TO_TCHAR(Bygd.Gjoremaal(F).c_str()), Over, Farge(Morkt)}); continue; }
 		if (Fokus && Familie(*Fokus, F)) { Bobler.Add({UTF8_TO_TCHAR(F.navn.c_str()), Over, Farge(Krem), HJERTE}); continue; }
 		if (F.kald()) { Bobler.Add({TEXT(""), Over, Farge(0xcfe6ff), KALDT}); continue; }
@@ -348,7 +377,7 @@ void ASkog::TegnVerden()
 	{
 		const FIntPoint Q1 = Byggested(DraSlag, Mus); TegnSirkel(DraSlag, Q1.X, Q1.Y); int B, H; Bygd::Storrelse(DraSlag, B, H); const bool bAaker = DraSlag == Slag::Aaker; bool bNoe = false; Byggfeil Hvorfor = Byggfeil::Opptatt;
 		if (bAaker) { for (int32 I = 0; I < 6; ++I) { const int32 X = Q1.X + I % 3, Y = Q1.Y + I / 3; const Byggfeil Galt = Bygd.Hindring(DraSlag, X, Y); const bool bOk = Galt == Byggfeil::Ingen; bNoe |= bOk; if (Galt != Byggfeil::Opptatt) Hvorfor = Galt; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); aaker::Rute(*P, X, Y, aaker::EJord::Torr, Sno > 0.5, K); } B = 3; H = 2; }
-		else { Hvorfor = Bygd.Hindring(DraSlag, Q1.X, Q1.Y); bNoe = Hvorfor == Byggfeil::Ingen; for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X) { const bool bOk = Hvorfor != Byggfeil::Stenger && Hvorfor != Byggfeil::IngenVei && Bygd.Fri(Q1.X + X, Q1.Y + Y) && !(Landet(Q1.X + X, Q1.Y + Y) & FLand::VAD) && (!Bygd.Paa(Q1.X + X, Q1.Y + Y) || Bygd.Paa(Q1.X + X, Q1.Y + Y)->slag == Slag::Spire); P->Flate(FVector2D(Q1.X + X, Q1.Y + Y) * R + 1.0, FVector2D(R - 2, R - 2), bOk ? Farge(Gront, 0.5f) : Farge(Rodt, 0.6f)); } FStil K; if (DraSlag == Slag::Hus || DraSlag == Slag::Skole) K.Skala = FVector2D(HS, HS); K.Tone = bNoe ? FLinearColor(1, 1, 1, 0.8f) : FLinearColor(1.0f, 0.5f, 0.5f, 0.6f); TegnBygning(DraSlag, false, FVector2D(Q1.X + B * 0.5, Q1.Y + H) * R - FVector2D(0, 4), K); }
+		else { Hvorfor = Bygd.Hindring(DraSlag, Q1.X, Q1.Y); bNoe = Hvorfor == Byggfeil::Ingen; for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X) { const bool bOk = Hvorfor != Byggfeil::Stenger && Hvorfor != Byggfeil::IngenVei && !Bygd.Grav(Q1.X + X, Q1.Y + Y) && Bygd.Fri(Q1.X + X, Q1.Y + Y) && !(Landet(Q1.X + X, Q1.Y + Y) & FLand::VAD) && (!Bygd.Paa(Q1.X + X, Q1.Y + Y) || Bygd.Paa(Q1.X + X, Q1.Y + Y)->slag == Slag::Spire); P->Flate(FVector2D(Q1.X + X, Q1.Y + Y) * R + 1.0, FVector2D(R - 2, R - 2), bOk ? Farge(Gront, 0.5f) : Farge(Rodt, 0.6f)); } FStil K; if (DraSlag == Slag::Hus || DraSlag == Slag::Skole) K.Skala = FVector2D(HS, HS); K.Tone = bNoe ? FLinearColor(1, 1, 1, 0.8f) : FLinearColor(1.0f, 0.5f, 0.5f, 0.6f); TegnBygning(DraSlag, false, FVector2D(Q1.X + B * 0.5, Q1.Y + H) * R - FVector2D(0, 4), K); }
 		if (!bNoe) Skilt(Hvorfor != Byggfeil::Opptatt ? FString(UTF8_TO_TCHAR(Bygd::Tekst(Hvorfor))) : FString(TEXT("Needs open ground")), FVector2D(Q1.X + B * 0.5, Q1.Y) * R - FVector2D(0, bAaker ? 6 : 76), Farge(Rodt));
 	}
 }

@@ -73,6 +73,7 @@ static void Aarsakene()
 	}
 	KREV(sjalu > 1400 && sjalu < 1600, "sjalusi: feil sjanse, " + std::to_string(sjalu));
 	{ Gjeng g(3); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(1).familie = {2}; for (uint32_t i = 0; i < 50; ++i) NyttPar(g.alle, 2, 3, 1, i); KREV(!g.hvem[0].kjente.count(3), "sjalusi: ikke familie"); }
+	{ Gjeng g(3); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(1).aldri = {2}; for (uint32_t i = 0; i < 50; ++i) NyttPar(g.alle, 2, 3, 1, i); KREV(!g.hvem[0].kjente.count(3), "sjalusi: ikke på en hen aldri kunne blitt glad i"); }
 }
 
 static void SporOgOppgjor()

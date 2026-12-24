@@ -30,7 +30,7 @@ struct Drakt
 	std::string bak, foran, skjegg, hatt;            // hår bak og foran, skjegg og hatt
 	int ansikt = 0, oye = 0, bryn = 0, nese = 0, munn = 0; // utgavene i ansiktsdeler.js. Samme nummer er samme trekk hos kvinner, menn og barn
 	bool fregner = false, foflekk = false, smilehull = false, gammel = false, tenner = false;
-	int vekst = 1;                                   // barn: 0 liten, 1 vanlig, 2 stor. Kroppen blir lengre, og ansiktet er det samme
+	int vekst = 1;                                   // barn: 0 liten, 1 vanlig, 2 stor. Voksen: 0 er nesten voksen, og litt kortere. Kroppen blir lengre, og ansiktet er det samme
 	int graa = 0, rynker = 0;                        // voksne: hvor grått håret er i prosent, og 1 for de første rynkene. gammel har hvitt hår og alle rynkene
 	char erme = 'l'; std::string venstre = "ned", hoyre = "ned"; // l lang, k kort, t tykk. Hvor armene er når de hviler
 	std::vector<Plagg> liv;                          // over overkroppen, innerst først

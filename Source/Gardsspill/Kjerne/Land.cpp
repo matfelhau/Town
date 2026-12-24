@@ -80,7 +80,9 @@ void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
 	if (nytt) vandretFra = -1;
 }
 
-void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; Avdekk(f.x, f.y, SYN, &f); SeSteder(f); }
+void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; const Biom her = BiomPaa(f.x, f.y);
+	const int ser = Vokser() && (her == Biom::Orken || her == Biom::Salt) ? villfare::Syn(her, Stormer(f.x, f.y, Dag()), std::min(100, tikk % DOGN * 100 / NATT), Tid() == Aarstid::Vinter) : 100; // sanden og det hvite saltet gjør at de ser kortere
+	Avdekk(f.x, f.y, SYN * ser / 100, &f); SeSteder(f); }
 
 // Er det noe ukjent like ved?
 bool Bygd::VedKanten(int x, int y) const
@@ -103,12 +105,12 @@ bool Bygd::VelgUtforsk(Folk& f)
 	// Et skritt rett fram koster 5 og tar 4 tikk. Tur og retur er aldri lenger enn ut, samme vei tilbake og så hjem
 	const auto rekker = [&](int t) { return (t * 5 / 4 - langt) / 2; };
 	const int tid = rekker(NATT - tikk % DOGN - tall::UTFORSK_LUFT * (200 - person::Rekkevidde(f.person)) / 100 /* den modige kommer hjem i siste liten */), mat = rekker((f.sult - tall::SULT_SVAK) / (tall::SULT_DAG * (f.kulde ? tall::KULDE_SULT : 1)));
-	if (VelgSted(f, tid, mat)) return true;
+	if (VelgSted(f, tid, mat) || VelgVilt(f, tid, mat)) return true;
 	if (f.gaaDit && Kjent(f.ox, f.oy)) if (const Ting* t = Paa(f.ox, f.oy); !t || t->slag != Slag::Sted || KanNaa(*t) || !steder.Nytt(t->mengde, Dag(), f.id)) f.gaaDit = false; // målet er sett, gå videre på egen hånd. Et sted som er sett på langt hold, må de finne veien til
 	VelgRykte(f); int best = -1, bd = UENDELIG, sulten = -1; bool finnes = false;
 	const auto se = [&](int r)
 	{
-		const int x = r % B, y = r / B; if (avst[r] > tid || !VedKanten(x, y)) return;
+		const int x = r % B, y = r / B; if (avst[r] > tid || !VedKanten(x, y) || Stormer(x, y, Dag())) return;
 		finnes = true; for (const Folk& a : folk) if (a.id != f.id && a.plan.gjor == Gjor::Arbeid && a.plan.jobb == Jobb::Utforsk && std::max(std::abs(a.plan.rute % B - x), std::abs(a.plan.rute / B - y)) < SYN) return; // noen er alt på vei dit
 		if (avst[r] > mat) { sulten = r; return; }
 		const int u = std::abs(x - f.ox), v = std::abs(y - f.oy), d = avst[r] + (f.gaaDit ? 8 * std::max(u, v) + 4 * std::min(u, v) : 0); if (d < bd || (d == bd && r < best)) { bd = d; best = r; }
@@ -125,7 +127,7 @@ bool Bygd::VelgUtforsk(Folk& f)
 			if (!VedKanten(r % B, r / B)) continue;
 			kanter[n++] = r; if (sperret[r] || !KanNaa(r)) continue;
 			const bool rekkes = 5 * std::max(std::abs(r % B - f.x), std::abs(r / B - f.y)) <= tid; finnes = finnes || rekkes;
-			if (rekkes && !opptatt(r)) { ledige.push_back({r, mot(r)}); naer = r; }
+			if (rekkes && !opptatt(r) && !Stormer(r % B, r / B, Dag())) { ledige.push_back({r, mot(r)}); naer = r; }
 		}
 		kanter.resize(n); const int nok = std::min(tid, mat); int verdi = f.gaaDit ? bd : nok; const int r = Innover(ledige, verdi);
 		if (r >= 0 && verdi - mot(r) <= nok) { if (verdi < bd || (verdi == bd && r < best)) { bd = verdi; best = r; } }

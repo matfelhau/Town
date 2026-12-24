@@ -96,15 +96,15 @@ std::vector<std::string> Lager::Lag(const Drakt& d, Stilling s) const { std::vec
 
 // ------------------------------------------------ alder
 // Barn i ulik alder er det samme bildet med færre eller flere rader i kroppen og beina, så hodet, håret og pikslene er like store hele veien
-static constexpr int KORTERE[] = {38, 43, 50, 51}, LENGRE[] = {37, 40, 43, 48, 50, 51};
-int Lengde(const Drakt& d) { return d.kropp != 'c' ? 0 : d.vekst == 0 ? -int(std::size(KORTERE)) : d.vekst == 2 ? int(std::size(LENGRE)) : 0; }
-static Bilde Voks(const Bilde& b, int vekst)
+static constexpr int KORTERE[] = {38, 43, 50, 51}, LENGRE[] = {37, 40, 43, 48, 50, 51}, UNG[] = {40, 45, 56, 60, 64}; // de to første fra foten i 58, og den nesten voksne fra en voksen med foten i 71
+int Lengde(const Drakt& d) { return d.kropp != 'c' ? d.vekst ? 0 : -int(std::size(UNG)) : d.vekst == 0 ? -int(std::size(KORTERE)) : d.vekst == 2 ? int(std::size(LENGRE)) : 0; }
+static Bilde Voks(const Bilde& b, int vekst, bool barn)
 {
 	if (vekst == 1) return b;
 	Bilde u; u.b = b.b; u.fotx = b.fotx; u.foty = b.foty; const auto Er = [](const auto& l, int r) { return std::find(std::begin(l), std::end(l), r) != std::end(l); };
 	for (int y = 0; y < b.h; ++y)
 	{
-		const int rad = y + 58 - b.foty, n = vekst == 0 ? !Er(KORTERE, rad) : 1 + Er(LENGRE, rad); if (rad <= 58) u.foty += n - 1;
+		const int fot = barn ? 58 : 71, rad = y + fot - b.foty, n = !barn ? !Er(UNG, rad) : vekst == 0 ? !Er(KORTERE, rad) : 1 + Er(LENGRE, rad); if (rad <= fot) u.foty += n - 1;
 		for (int i = 0; i < n; ++i) { u.rgba.insert(u.rgba.end(), b.rgba.begin() + y * b.b * 4, b.rgba.begin() + (y + 1) * b.b * 4); ++u.h; }
 	}
 	return u;
@@ -161,7 +161,7 @@ Bilde Lager::Tegn(const Drakt& d, Stilling s) const
 	for (size_t n : kant) f[n] = blekk;
 	Bilde u; if (x1 < 0) return u; u.b = x1 - x0 + 1; u.h = y1 - y0 + 1; u.fotx = MIDT - x0; u.foty = (barn ? 58 : 71) - y0; u.rgba.resize(size_t(u.b * u.h * 4));
 	for (int y = 0; y < u.h; ++y) for (int x = 0; x < u.b; ++x) { const size_t n = size_t((y + y0) * LERRET + x + x0), m = size_t((y * u.b + x) * 4); if (a[n]) { u.rgba[m] = f[n].r; u.rgba[m + 1] = f[n].g; u.rgba[m + 2] = f[n].b; u.rgba[m + 3] = 255; } }
-	return barn ? Voks(u, d.vekst) : u;
+	return Voks(u, d.vekst, barn);
 }
 
 Bilde Lager::Omriss(const Bilde& b) const
