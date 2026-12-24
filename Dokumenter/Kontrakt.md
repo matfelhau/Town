@@ -281,6 +281,13 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
 - **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
+### Lager og hytter i større utgaver (GARD15)
+- `Kjerne/Oppgradering.cpp`. Lageret, sankerhytta og skogvokterhytta har tre nivåer (`Bygd::NIVAAER`). En ny arbeidsplass i tabellen i Arbeidsplass.cpp får nivåene til hyttene av seg selv.
+- **Skjermen bruker:** `Trinnet(id)` (nivået, om noe bygges, og det som er kommet), `Tallene(slag, nivaa)` (navn på lageret, plass, arbeidere og pris), `HindringOpp(id)` med `Tekst(Oppfeil)`, `Oppgrader(id)`, `StansOpp(id)` og `Navnet(ting)`. Framdriften er `1 - igjen / Trengs(ting).arbeid`, og `Trengs` gjelder bare mens noe bygges. Prisen på forhånd er `Tallene(slag, nivaa + 1)->kost`.
+- **Plassen:** bruk `Rommer(ting)` for én bygning, `Lagerplass()` for alle lagrene og `Folkeplass(id)` for arbeiderne. `Rom()`, `Arbeidsplass::rom` og `Arbeidsplass::folk` er bare tallene for nivå 1.
+- **Mens det bygges** virker bygningen som før. Materialene ligger ikke i `ting.varer`, men i `Kommet(ting, vare)`, og er ført som brukt. Angrer spilleren, føres de tilbake og legges på lageret eller bakken.
+- Grunnen på kartet er den samme på alle nivåer. Folk med jobben Bygg gjør arbeidet, høyst fire om gangen, og veden til vinternettene går foran. `Hendelse::Utbygd` kommer når det er ferdig.
+
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.
 - **Hver kveld:** `Kommer` sier om det blir ulver, og da kaller bygda `Start`. Lyset regnes ut med `Lyskart` fra bål, fakler, hus og tårn, og på nytt når noe tennes eller slukker. En fakkel koster `FAKKEL_VED` hver natt.

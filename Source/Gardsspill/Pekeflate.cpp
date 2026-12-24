@@ -59,7 +59,7 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Tre: Peketittel = TEXT("Tree"); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Gives %d wood"), tall::GIR_VED)); break;
 	case Slag::Plante: Peketittel = TEXT("Planted tree"); Si(Varefigur[VED], 0.6, TEXT("Gives wood when it has grown")); break;
 	case Slag::Berg: Peketittel = TEXT("Rock"); Si(Varefigur[STEIN], 0.6, FString::Printf(TEXT("%d stone left"), T.mengde)); break;
-	case Slag::Lager: Peketittel = TEXT("Storage"); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd::Rom()) + (T.varer[V.Vare] >= Bygd::Rom() ? TEXT(", full") : TEXT(""))); break;
+	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); break;
 	case Slag::Haug: Peketittel = TEXT("On the ground"); for (const FVareslag& V : Varer) if (T.varer[V.Vare]) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d"), V.Navn, T.varer[V.Vare])); break;
 	case Slag::Baal: Peketittel = TEXT("Campfire"); Si(Varefigur[VED], 0.6, TEXT("Warms people without a house in winter")); break;
 	case Slag::Tomt: Peketittel = TEXT("Building site"); Si(TEXT("r_hammer"), 0.45, TEXT("Click to see what is missing")); break;

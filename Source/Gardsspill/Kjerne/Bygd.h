@@ -95,6 +95,11 @@ struct Arbeidsplass
 	Slag slag; Jobb jobb; Vare vare; const char* navn;
 	int folk, sirkel, rom, gir; // plass til så mange, så mange ruter den rekker, varer den har plass til, og varer for hvert arbeid
 };
+// Lageret og hyttene finnes i flere nivåer, se Oppgradering.cpp. Nivå 1 er det man setter ned
+struct Nivaa { const char* navn; int rom, folk; husbygg::Kost kost; }; // varer den har plass til (av hver på et lager, i alt i en hytte), arbeidere, og det nivået koster
+struct Trinn { int nivaa = 1; bool bygger = false; int ved = 0, stein = 0, igjen = 0; bool operator==(const Trinn&) const = default; }; // det som er kommet til neste nivå, og arbeidet som er igjen
+enum class Oppfeil : int { Ingen, Finnes, Opptatt, Hoyest };
+
 struct Skogtall { int gamle = 0, unge = 0; }; // trær som kan hogges, og plantede som vokser
 
 // En ting som er ny (fra er -1), borte (til er -1) eller blitt noe annet. Den som følger med, husker hvor langt i loggen den har lest, se Bygd::Endret
@@ -103,7 +108,7 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, med folk = -1 og stedet i x og y */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, eller et lager eller en hytte som er oppgradert, med folk = -1 og stedet i x og y */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // bare for Land
 	int med = -1; std::string medNavn; // den andre, når det gjelder to
@@ -119,6 +124,7 @@ public:
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
 	std::map<int, husbygg::Hus> hus;          // hvert hus med id-en til tingen. En tomt står her bare når den er fra før husene kunne bygges ut, og blir da et hus som før
+	std::map<int, Trinn> trinn;               // lagrene og hyttene som er oppgradert eller holder på. Står en ikke her, er den på nivå 1
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
@@ -164,9 +170,22 @@ public:
 	husbygg::Del Raad(int id) const;           // det huset trenger mest akkurat nå, eller Ingen
 	int Bor(int id) const;                     // så mange som har huset som sitt hjem
 	int Sengene() const;                       // alle sengene i bygda
-	bool Bygges(const Ting& t) const;          // en tomt, eller et hus der noe er i gang
-	husbygg::Kost Trengs(const Ting& t) const; // alt arbeidet på en byggeplass koster. Det som er kommet, ligger i t.varer
-	int Vedreserve(const Ting& t) const;       // ved som må ligge igjen på lageret før noen henter til et hus, så ingen fryser. 0 om våren og sommeren
+	bool Bygges(const Ting& t) const;          // en tomt, eller en bygning der noe er i gang
+	husbygg::Kost Trengs(const Ting& t) const; // alt arbeidet på en byggeplass koster. Det som er kommet, står i Kommet
+	int Kommet(const Ting& t, int v) const;    // av ved eller stein til arbeidet
+	int Vedreserve(const Ting& t) const;       // ved som må ligge igjen på lageret før noen henter til et hus eller en oppgradering, så ingen fryser. 0 om våren og sommeren
+
+	// Lageret og hyttene. De virker som vanlig mens de oppgraderes, og tar ikke mer plass på bakken
+	static constexpr int NIVAAER = 3;
+	static const Nivaa* Tallene(Slag s, int nivaa); // nullptr når bygningen eller nivået ikke finnes
+	const Trinn& Trinnet(int id) const;
+	const char* Navnet(const Ting& t) const;   // «Warehouse»
+	Oppfeil HindringOpp(int id) const;         // hvorfor den ikke kan oppgraderes nå
+	bool Oppgrader(int id);                    // bestiller neste nivå
+	bool StansOpp(int id);                     // angrer. Materialene legges tilbake, og arbeidet som er gjort, er tapt
+	int Rommer(const Ting& t) const;           // av hver vare på et lager, og i alt i en hytte
+	int Lagerplass() const;                    // for hver vare, i alle lagrene til sammen
+	int Folkeplass(int id) const;              // så mange som kan jobbe i hytta
 
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
@@ -213,7 +232,7 @@ public:
 	std::string Lagre() const;
 	bool Last(const std::string& s);
 
-	static int Rom() { return tall::ROM; } // av hver vare, så ved og stein aldri kan stenge maten ute
+	static int Rom() { return tall::ROM; } // av hver vare på et nytt lager. Bruk Rommer og Lagerplass, for lageret kan være oppgradert. Hver for seg, så ved og stein aldri kan stenge maten ute
 	static int Senger() { return tall::SENGER; } // i et hus fra før husene kunne bygges ut. Bruk Sengene() for hele bygda
 	static void Storrelse(Slag s, int& b, int& h);
 	static void Pris(Slag s, int& ved, int& stein);
@@ -222,6 +241,7 @@ public:
 	static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
 	static const char* Tekst(Byggfeil b);
+	static const char* Tekst(Oppfeil f);
 	std::string Gjoremaal(const Folk& f) const; // hva noen gjør akkurat nå
 
 	long long byggved = 0;                      // ved som er bygget inn i noe siden bygda ble startet eller lastet. Bare for statistikken, og lagres ikke
@@ -295,6 +315,7 @@ private:
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
 	bool Skritt(Folk& f, int rett, int skraa); void HaFri(Folk& f); int Leie(const Ting& baal, const Folk& f) const;
 	std::vector<int> Byggeplasser() const; bool Boligarbeid(const Ting& t) const; int Byggere(int id, const Folk* uten) const; void Slepp(int id); void Husmorgen(); void MeldHus(Hendelse::Slag s, const Ting& t); void Brukt(Ting& t); // se Husarbeid.cpp
+	int TilOppgradering(int id, int v, int n); void ByggOpp(int id, int poeng); void SkrivTrinn(std::ostream& o) const; bool LesTrinn(std::istream& i); // se Oppgradering.cpp
 	void Utfor(Folk& f); void Avbryt(Folk& f, bool unngaa); void LeggNed(Folk& f);
 	void Dropp(int x, int y, int vare, int n); int NaermesteFri(int x, int y, bool utenTing) const;
 	static int Gir(Jobb j, int& vare);

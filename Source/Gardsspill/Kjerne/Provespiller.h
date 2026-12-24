@@ -72,12 +72,14 @@ struct Provespiller
 	void Styr(Bygd& g, Folk& ida)
 	{
 		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = g.Vinterdager() * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
-		int plasser = 0, stein = 0, ved = 0; for (Slag s : {Slag::Tomt, Slag::Hus}) for (int id : g.Alle(s)) if (const Ting& t = g.ting.at(id); g.Bygges(t)) { const auto k = g.Trengs(t); ++plasser; ved += k.ved - t.varer[VED]; stein += k.stein - t.varer[STEIN]; }
-		if (folk >= g.Sengene() && !plasser) // først rom og etasje, så et nytt hus
+		int plasser = 0, stein = 0, ved = 0; for (Slag s : {Slag::Tomt, Slag::Hus, Slag::Lager}) for (int id : g.Alle(s)) if (const Ting& t = g.ting.at(id); g.Bygges(t)) { const auto k = g.Trengs(t); ++plasser; ved += k.ved - g.Kommet(t, VED); stein += k.stein - g.Kommet(t, STEIN); }
+		if (folk + 1 >= g.Sengene() && !plasser) // én seng til overs, for et par uten barn holder av den siste. Først rom og etasje, så et nytt hus
 		{
 			bool ny = false; for (int id : std::vector<int>(g.Alle(Slag::Hus))) for (husbygg::Del d : {husbygg::Del::RomHoyre, husbygg::Del::RomVenstre, husbygg::Del::Etasje}) if (!ny && g.ByggUt(id, d)) { ny = true; siste = husbygg::Tekst(d); }
 			if (ny || Sett(g, Slag::Hus)) ++plasser;
 		}
+		bool fullt = false; for (const Folk& f : g.folk) fullt |= f.grunn == Grunn::FulltLager; // når alle har en seng, er det tid til større lager
+		if (fullt && !plasser) for (int id : g.Alle(Slag::Lager)) if (g.Oppgrader(id)) { ++plasser; siste = "Upgraded the storage"; break; }
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
 		const auto Trengs = [&](Jobb j)
 		{
