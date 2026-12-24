@@ -15,7 +15,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - Ryddigere skjerm med kategorier (`ui-i-kategorier`)
 - Slik utforsker du ukjent land (`utforsking-av-ukjent-land`)
 
-## Utgave 4 og 5: Det som er i gang
+## Versjon 0.7 og 0.8: Det som er i gang
 
 **Forslag med bilde:** Pluss og minus på hver jobb (`antall-i-hver-jobb`), Skogen skifter farge med årstidene (`arstider-i-skogen`), Nytt biom: Askelandet (`biom-askelandet`), Nytt biom: Blomsterlunden (`biom-blomsterlunden`), Nytt biom: Isvidda (`biom-isvidda`), Nytt biom: Kjempeskogen (`biom-kjempeskogen`), Nytt biom: Kysten (`biom-kysten`), Nytt biom: Den røde kløften (`biom-rode-kloften`), Stort: Slik bygger du ut et hus (`bygg-ut-huset`), Klikk på en byggeplass og se hva som mangler (`byggeplass-panel`), Fem faner i statistikken i stedet for ti (`faerre-faner-i-statistikken`), Følg en person gjennom dagen (`folg-person`), Stort: Gruve under bakken (`gruven`), Hold Alt for å se navn og jobb på alle (`hold-for-navn`), Karakterer med ferdigheter, forhold og livshistorie (`karakterark`), Liv i elva (`levende-elv`), Tegn opp så store jorder du vil (`mal-opp-jorder`), Målet viser hvor du skal klikke (`mal-peker`), Merk av skog som skal hogges (`marker-traer`), Del ut maten når det er lite igjen (`matrasjoner`), Morgenfugl eller nattugle (`morgenfugl-eller-nattugle`), Finn andre bygder der ute (`nabobygder`), Tolv jobber du kan gi folk (`nye-jobber`), Pek på noe og få vite hva det er (`pek-pa-ting`), Ikke slett avlingen ved et uhell (`sikker-fjerning`), Stort: Smie og bedre verktøy (`smie-og-verktoy`), Pute og teppe til dem som sover ute (`soveplasser`), Se hvorfor folk står stille, og rett det (`stille-folk`), Stort: Ulver om natten (`ulver-om-natten`), Gi flere folk samme jobb på én gang (`velg-flere-folk`), Velg hvor hard vinteren skal være (`velg-vanskelighet`), Zoom inn dit musa peker (`zoom-mot-musen`), Klikk på en beskjed og kom rett dit (`beskjeder-du-kan-klikke`), Varsler er synlige også når et panel er åpent (`beskjeder-synes-alltid`), Andre byer sortert i venner og fiender (`byer-i-grupper`), Hus som ikke er like (`hus-med-saerpreg`), Et detaljert kart over landet (`kart-med-forklaring`), Knapp til kartet, ved siden av statistikken (`knapp-til-kartet`), Alle paneler ser like ut og lukkes likt (`like-paneler`), Saker med frist står på skjermen til du svarer (`saker-som-venter`), Skole for barna (`skole-og-lare`).
 
@@ -26,7 +26,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Personlighet:** Hemmelige talenter (`r1-006`), Redd for mørket (`r1-007`), Sjenerte og pratsomme (`r1-021`), Den stille helten (`r2-009`), Bot og bedring (`r3-010`), Den som deler sin mat (`r4-013`), Harde år gir sparsomme folk (`r4-025`), Ryddig eller rotete (`r5-002`), Den som alltid kommer for sent (`r5-005`).
 - **Svik:** Mistanken mot feil person, slått sammen med «Feil mann» (`r17-057`).
 
-## Utgave 6: Krig og allianser
+## Versjon 0.9: Krig og allianser
 
 **Forslag med bilde:** Krig på liv og død, som vikinger (`krig-med-andre-byer`), Mur og port rundt bygda (`mur-og-port`), Sykdom og legehytte (`sykdom-og-lege`), Et nytt hjem til foreldreløse barn (`foreldrelose-barn`), Det en person etterlater seg (`det-en-person-etterlater`).
 
@@ -44,7 +44,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Vakt og forsvar:** Gås som vaktdyr (`r2-033`), Tårn som brannvakt (`r2-048`), Vakten ingen hører på (`r2-104`), Den som lukker porten (`r2-108`), Høyt gress skjuler alt (`r2-112`), Varselbål på høyden (`r2-113`), Skyttergang langs muren (`r3-040`), Den som sovnet på vakt (`r4-044`), Runden om natten (`r5-038`), Øvelse før det gjelder (`r5-039`).
 - **Vaktlaget:** Den lange natten (`r16-025`), Den gamle vakten (`r16-026`), Venn eller fiende? (`r16-027`), Varme boller klokken fire (`r16-028`), Det skjer aldri noe (`r16-029`), Ble på plassen sin (`r16-030`), Lyset som forsvant (`r16-031`), Vaktskifte (`r16-032`), Skiller ikke lenger dag og natt (`r16-033`), Første gang alarmen går (`r16-034`), Respekt eller frykt (`r16-035`), Vaktens hund (`r16-036`).
 
-## Utgave 7: Fra leir til by
+## Versjon 0.10: Fra leir til by
 
 **Forslag med bilde:** Fra leir til landsby til by (`fra-leir-til-by`), Kro for reisende (`kro-for-reisende`), Markedsdag på torget (`marked-pa-torget`), Stort: Handelsbåten (`handelsbaat`), Fremmede som vil flytte inn (`nybyggere`), Steinveier og bruer (`veier-og-bruer`), Stier der folk går mye (`trakkede-stier`), Bygge sammen (`bygge-sammen`), Natta går fort når alle sover (`rask-natt`), Folk kan sove i hyttene ute i skogen (`sove-i-hytta`).
 
@@ -59,7 +59,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Torg og møteplasser:** Felles tun (`r1-061`), Felles vaskeplass (`r2-050`), Uthus i enden (`r2-059`), Værhane (`r2-060`), Hellelagt torg (`r2-061`), Støp bygdas egen klokke (`r3-032`), Snarveier folk vil ha, slått sammen med «Steinveier og bruer» (`r4-028`), Benker der folk stopper (`r4-034`), Musikkpaviljong (`r5-032`), Skygge om sommeren (`r5-033`).
 - **Vennskap og uvennskap:** Den nye i bygda, slått sammen med «Mat på døren» (`r2-005`).
 
-## Utgave 8: En leder styrer byen
+## Versjon 0.11: En leder styrer byen
 
 **Forslag med bilde:** Se hvorfor folk gjør som de gjør (`hvorfor-gjorde-du-det`).
 
@@ -72,7 +72,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Store idéer med eget svar:** Egne mynter (`r1-119`), Valgets kveld (`r1-152`).
 - **Vennskap og uvennskap:** Tvil om lederen (`r2-027`), Stille protest (`r4-012`).
 
-## Utgave 9: Forbrytelser
+## Versjon 0.12: Forbrytelser
 
 **Forslag med bilde:** Når noen stjeler mat (`tyv-i-bygda`).
 
@@ -91,14 +91,14 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Vennskap og uvennskap:** Hemmeligheter mellom to, slått sammen med «Tillit som brister» (`r5-018`).
 - **Åker og jord:** Såkorn må spares, slått sammen med «Spise såkornet» (`r1-028`).
 
-## Utgave 10: Politi, dommer og fengsel
+## Versjon 0.13: Politi, dommer og fengsel
 
 - **Når noen angrer:** Legge det tilbake (`r15-001`), Sannheten ti år for sent (`r15-002`), Gjøre det godt igjen (`r15-003`), Vil ikke tilgi (`r15-004`), For sent å si det (`r15-005`), Tar på seg for mye (`r15-008`), Krigeren som legger ned våpenet (`r15-009`), Et uventet møte (`r15-010`), Lederen som tok feil (`r15-011`), Neste gang gjør hen det rette (`r15-012`).
 - **Rett og straff:** Høre begge sider (`r10-013`), Dagen i gapestokken (`r10-014`), Reparere det du ødela (`r10-015`), Det låste rommet (`r10-016`), Når unnskyld er nok (`r10-017`), Bygdas egne lover (`r10-018`), Straff som var for hard (`r10-019`), Samme regel for alle (`r10-020`), Bot i varer (`r10-021`), Kausjon fra en venn (`r10-022`), Gammel sak åpnes (`r10-023`), Den som slipper ut (`r10-024`).
 - **Store idéer med eget svar:** Bygdas dommer (`r2-012`).
 - **Vennskap og uvennskap:** Heksekunst eller uflaks (`r1-114`), Den som angrer (`r1-155`), Hvem stoler du på (`r3-017`).
 
-## Utgave 11: Minner, slekter og skikker
+## Versjon 0.14: Minner, slekter og skikker
 
 **Forslag med bilde:** Bygdeboka viser hvordan det går (`bygdebok`), Alle har et livsønske (`livsonsker`).
 
@@ -114,7 +114,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Tro og tvil:** Hun som ser tegn (`r15-013`), Han som teller (`r15-014`), Et sted for stillhet (`r15-015`), To måter å takke på (`r15-016`), Mister troen (`r15-017`), Finner den igjen (`r15-018`), Den som leder ordene (`r15-019`), Regndansen (`r15-020`), Det forbudte stedet (`r15-021`), Skikken ingen husker grunnen til (`r15-022`), Løfte i nød (`r15-023`), Ektepar med ulik tro (`r15-024`).
 - **Vennskap og uvennskap:** Veddekamp mellom venner (`r1-016`), Gave til en uvenn (`r1-020`), Arvede uvenner (`r1-150`), Spill ved bordet (`r3-002`), Tause avtaler (`r3-012`), Folk velger sine egne venner (`r4-001`), Forsoning ved dødsleiet (`r4-015`), Gjeld mellom venner (`r4-053`), Vennetjenester (`r4-054`), Hilsener på veien (`r4-058`), Naboer blir venner eller lei av hverandre (`r5-015`), Fast plass ved bålet, slått sammen med «Familiens faste plass» (`r5-016`).
 
-## Utgave 12: Ta over verden
+## Versjon 0.15: Ta over verden
 
 - **Bortført:** Tatt med fra bygda (`r12-013`), Spor å følge (`r12-014`), Kravet (`r12-015`), Nattlig redning (`r12-016`), Hard eller mild leir (`r12-017`), Vennen på den andre siden (`r12-018`), Flukten hjem (`r12-019`), Vil ikke hjem igjen (`r12-020`), Gutten som husket klokken (`r12-021`), Plassen ved bordet (`r12-022`), Fange mot fange (`r12-023`), Fremmed hjemme (`r12-024`).
 - **Erkefiender og hevn:** Ansiktet du husker (`r11-001`), Løftet ved graven (`r11-002`), Trent for én ting (`r11-003`), Det stopper her (`r11-005`), Fiendens side av saken (`r11-006`), Duellen (`r11-007`), Fienden ber om hjelp (`r11-008`), Byens store fiende (`r11-009`), Hevn som bommer (`r11-010`), Trofeet på veggen (`r11-011`), Tomheten etterpå (`r11-012`).
@@ -124,7 +124,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Under beleiring:** Leir utenfor muren (`r13-001`), Halv porsjon til alle (`r13-002`), Den hemmelige veien ut (`r13-003`), Sang på muren (`r13-004`), Handel over muren (`r13-005`), Hvem gir opp først? (`r13-006`), Kaste ut det siste brødet (`r13-007`), Folk vil åpne porten (`r13-008`), Brønnen innenfor (`r13-009`), Åkeren utenfor (`r13-010`), Hjelpen kommer (`r13-011`), Dagen de dro (`r13-012`).
 - **Under en mektig herre:** En av ti sekker (`r18-037`), Hvem sitt flagg? (`r18-038`), De vil ha soldater (`r18-039`), Den hemmelige tellingen (`r18-040`), Nok er nok (`r18-041`), Beskyttelse på ordentlig (`r18-042`), Oppsynsmannen (`r18-043`), Går til herren og ber (`r18-044`), Ny herre (`r18-045`), Flere bygder sammen (`r18-046`), Herrens sønn på besøk (`r18-047`), Bygda blir selv den store (`r18-048`).
 
-## Utgave 13: Sykdom og gjenreising
+## Versjon 0.16: Sykdom og gjenreising
 
 - **Farlige og plagsomme dyr:** Slange i høyet (`r2-098`).
 - **Legens arbeid:** Urt til riktig sykdom (`r9-025`), Et eget sykehus (`r9-026`), Holde syke for seg, slått sammen med «Det stengte huset» (`r9-027`), Når legen blir syk (`r9-028`), Notater om alle (`r9-029`), Sette et brukket bein (`r9-030`), Krykker og trebein (`r9-031`), Medisin i skapet (`r9-032`), Hvem får medisinen (`r9-033`), Hjemmebesøk (`r9-034`), Smertefri natt (`r9-036`).
@@ -134,7 +134,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Når smitten kommer:** Det første hostet (`r16-001`), Det stengte huset (`r16-002`), Hvem tar vare på dem? (`r16-003`), Stengte porter (`r16-004`), Dagen døren åpnes (`r16-005`), Hvor kom det fra? (`r16-006`), De som blir friske, kan hjelpe (`r16-007`), Tomme arbeidsplasser (`r16-008`), Vil ikke holde seg hjemme (`r16-009`), Stille torg (`r16-010`), Den andre bølgen (`r16-011`).
 - **Sykdom og ulykker:** Forgiftet brønn (`r1-101`), Skadet i arbeidet (`r1-110`), Mygg og myrfeber (`r2-092`), Treet som falt feil (`r2-096`), Drukning (`r2-097`), Lus i sengene (`r2-099`), Dårlig vane (`r2-101`), Sykebesøk (`r3-004`), Skadet for livet (`r3-013`), Feil medisin, slått sammen med «Urt til riktig sykdom» (`r3-059`), Mørketid i sinnet, slått sammen med «Mørke måneder» (`r3-067`), Panikk smitter (`r4-043`), Hjemme alene (`r4-046`), Ryktet om sykdom (`r4-048`), Hvile etter sykdom (`r5-058`), Rent vann og vask (`r5-059`).
 
-## Utgave 14: Åker, mat og dyr
+## Versjon 0.17: Åker, mat og dyr
 
 **Forslag med bilde:** Stort: Høner og sauer (`husdyr`), Plant en frukthage som varer i generasjoner (`frukthage`), Fisk gjennom isen (`isfiske`), Stort: Tørk mat til vinteren (`torkestativ`), Fugleskremsel i åkeren (`fugleskremsel`), Rotter i lageret, og en katt som hjelper (`rotter-og-katter`), Lite: Barna plukker bær og sopp (`barna-plukker-baer`), Tem ville hester og hunder (`hest-og-hund`).
 
@@ -150,7 +150,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Uvanlige yrker:** Rottefangeren, slått sammen med «Rotter i lageret, og en katt som hjelper» (`r8-054`).
 - **Åker og jord:** Vekstskifte (`r1-022`), Kompost (`r1-023`), Drivhus av glass (`r1-032`), Nattefrost (`r1-033`), Gresshopper (`r1-034`), Urtehage (`r1-035`), Terrasser i bakken (`r1-060`), Villsvin i åkeren (`r1-098`), Vinterkål under snøen (`r1-176`), Humler i åkeren (`r1-178`), Plantesykdom (`r2-035`), Skogshage (`r3-021`), Frø på vandring (`r4-023`), Tidlig eller sen såing (`r5-040`), Hekk rundt åkeren (`r5-041`), Den beste rekken blir til frø (`r5-042`).
 
-## Utgave 15: Vær og natur
+## Versjon 0.18: Vær og natur
 
 **Forslag med bilde:** Stort: Uvær og brann (`uvaer-og-brann`), Tørke og flom (`torke-og-flom`), Skygger som følger sola (`lange-skygger`).
 
@@ -160,7 +160,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Store idéer med eget svar:** Skogbrann (`r1-103`), Den lange vinteren (`r5-071`).
 - **Vær og naturkrefter:** Tåkedagen (`r1-095`), Isen brister (`r1-099`), Solformørkelsen (`r1-100`), Kaldeste natten (`r1-106`), Leirras ved elva (`r1-107`), Hevngjerrig vinterstorm (`r1-109`), Lynet i det gamle treet (`r1-113`), Hagl (`r1-190`), Elva skifter løp (`r1-193`), Støv i kornlageret (`r2-095`), Frostrøyk og blindhet (`r2-103`), Regn i en uke (`r2-107`), Høststorm river tak (`r3-058`), Det store hullet (`r3-063`), Vårknipa (`r3-068`), Kjerra velter (`r3-069`), Tegn på hva som kommer (`r5-055`), Hetebølge (`r5-056`).
 
-## Utgave 16: Ut i verden
+## Versjon 0.19: Ut i verden
 
 **Forslag med bilde:** Stort: Send folk på ekspedisjon (`ekspedisjoner`), Bygg en båt og seil til øyene (`seil-til-oyer`), Bygg en utpost i et nytt land (`utpost-i-nytt-land`), Fyrtårn ved kysten (`fyrtarn`).
 
@@ -175,7 +175,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Vær og naturkrefter:** Kvikksand (`r1-194`), Tordenvær på sjøen (`r2-091`).
 - **Åker og jord:** Frø fra andre land (`r1-038`).
 
-## Utgave 17: Håndverk og arbeidsliv
+## Versjon 0.20: Håndverk og arbeidsliv
 
 - **Arbeid i skogen:** Lese vinden (`r10-037`), Tjære og kvae (`r10-038`), To på langsaga (`r10-039`), Skogsleiren (`r10-040`), Trær som får stå (`r10-041`), Riktig tre til riktig ting (`r10-042`), Hogst om vinteren (`r10-043`), Hult tre med overraskelse (`r10-044`), Vindfall etter storm (`r10-045`), Skogvokterens runde (`r10-046`), Barkebrød og barkekurver (`r10-047`), Skogen blir stille (`r10-048`).
 - **Dumme idéer og store planer:** Tønnen ned bakken (`r15-037`), Sage av feil grein (`r15-038`), Skrellemaskinen (`r15-039`), Hønene som bærer post (`r15-040`), Planen som virket (`r15-041`), Verdens største kake (`r15-042`), Tårnet som ble skjevt (`r15-043`), Snarveien som tok lengre tid (`r15-044`), Kuren mot kjedsomhet (`r15-046`), Bestemt seg for å tie (`r15-047`), Halvferdig prosjekt (`r15-048`).
@@ -190,7 +190,7 @@ Teksten til hver korte idé står i [Godkjent-fra-idebanken.md](Godkjent-fra-ide
 - **Uvanlige yrker:** Feieren (`r8-049`), Graveren (`r8-050`), Jordmoren (`r8-051`), Kjeleflikkeren (`r8-052`), Barbereren (`r8-053`), Vannbæreren (`r8-055`), Skriveren (`r8-056`), Utroperen (`r8-057`), Hyrden i fjellet (`r8-058`), Lappedamen (`r8-059`), Vaktmesteren (`r8-060`).
 - **Vær og naturkrefter:** Gassen i gruven (`r1-097`), Vann i gruven (`r1-112`).
 
-## Utgave 18: Familie og hverdagsliv
+## Versjon 0.21: Familie og hverdagsliv
 
 **Forslag med bilde:** Bryllup på tunet (`bryllup-pa-tunet`), Forelsket på avstand (`forelsket-pa-avstand`), Tvillinger (`tvillinger`), En fridag (`fridag-for-familien`), Leteaksjon etter et barn (`forsvunnet-barn`), Badstue ved elva (`badstue`), Lek som blir ferdighet (`lek-som-blir-ferdighet`).
 
