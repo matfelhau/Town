@@ -16,6 +16,9 @@ constexpr int ARBEID_LETE = 4500;       // å gå over et sjeldent sted, tre gan
 
 static const char* Retning(int dx, int dy) { const int a = std::abs(dx), b = std::abs(dy); return 2 * a < b ? dy < 0 ? "north" : "south" : 2 * b < a ? dx < 0 ? "west" : "east" : dy < 0 ? dx < 0 ? "north-west" : "north-east" : dx < 0 ? "south-west" : "south-east"; }
 
+// Om stedet får plass i verden, med en rute rundt. Kanten av verden kan skjære gjennom et sted
+static bool Innenfor(const steder::Sted& s, int ramme, int rammeH) { int b, h; steder::Storrelse(s.slag, b, h); const int x = s.x + (ramme / 2 - 1) * FELTB, y = s.y + (rammeH / 2 - 1) * FELTH; return x > 0 && y > 0 && x + b < ramme * FELTB && y + h < rammeH * FELTH; }
+
 // travelt: det er alt laget land i dette tikket, så det tunge får vente til neste
 void Bygd::Stedene(bool travelt)
 {
@@ -29,6 +32,7 @@ void Bygd::Stedene(bool travelt)
 		Folk* f = Finn(n.folk); const auto p = steder.poster.find(n.sted);
 		if (n.slag == steder::Nyhet::FullBok) { Meld(Hendelse::Bok, f); hendelser.back().biom = int(n.biom); }
 		if (p == steder.poster.end() || (n.slag != steder::Nyhet::Sett && n.slag != steder::Nyhet::Rykte)) continue; // det som ble funnet, meldes av Undersok
+		if (n.slag == steder::Nyhet::Rykte && !Innenfor(p->second.sted, ramme, rammeH)) { steder.Finnes(n.sted, false); continue; } // utenfor verdens kant. Da vises et annet sted på kartet neste gang
 		const auto& s = p->second.sted; int x = 0, y = 0; if (!Alle(Slag::Baal).empty()) { const Ting& b = ting.at(Alle(Slag::Baal)[0]); x = b.x; y = b.y; }
 		Meld(n.slag == steder::Nyhet::Sett ? Hendelse::Sted : Hendelse::Kart, f); Hendelse& h = hendelser.back(); h.sted = int(s.slag); if (h.slag == Hendelse::Kart) h.funn = Retning(s.x + ox - x, s.y + oy - y); else { h.x = s.x + ox; h.y = s.y + oy; }
 	}
@@ -51,7 +55,7 @@ void Bygd::SeSteder(Folk& f)
 bool Bygd::SettSted(int nr)
 {
 	const auto& s = steder.poster.at(nr).sted; Ting t; t.slag = Slag::Sted; t.mengde = nr; steder::Storrelse(s.slag, t.b, t.h); t.x = s.x + (ramme / 2 - 1) * FELTB; t.y = s.y + (rammeH / 2 - 1) * FELTH;
-	if (t.x < 1 || t.y < 1 || t.x + t.b >= ramme * FELTB || t.y + t.h >= rammeH * FELTH) return false;
+	if (!Innenfor(s, ramme, rammeH)) return false;
 	LagLand(t.x / FELTB, t.y / FELTH); // hele stedet og ringen rundt ligger i ett felt
 	std::vector<int> bort, rundt; // ringen rundt, i rekkefølge
 	for (int x = t.x - 1; x < t.x + t.b; ++x) rundt.push_back((t.y - 1) * B + x);

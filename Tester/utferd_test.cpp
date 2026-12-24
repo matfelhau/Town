@@ -45,6 +45,13 @@ int main()
 		if (g.Alle(Slag::Sted).empty()) { s.erase(fra, til - fra); Bygd c; Krev(c.Last(s) && c.steder.fro == g.steder.fro, hvor + ": en eldre lagring lar seg ikke laste"); }
 		else { s.erase(fra, til - fra); Bygd c; Krev(!c.Last(s), hvor + ": et sted uten nummer ble godtatt"); }
 	}
+	// en liten verden, der mange av stedene rundt ligger utenfor kanten
+	int rykter = 0; for (uint32_t fro = 1; fro <= 8; ++fro)
+	{
+		const std::string hvor = "liten verden " + std::to_string(fro); Bygd g; g.NyVerden(fro, 9); for (Folk& f : g.folk) g.GiJobb(f.id, Jobb::Utforsk);
+		for (int t = 0; t < 2 * DOGN; ++t) { for (Folk& f : g.folk) f.sult = tall::METT; g.Tikk(); for (const Hendelse& h : g.hendelser) rykter += h.slag == Hendelse::Kart; g.hendelser.clear(); if (t % 200 == 0) { const std::string s = g.Lagre(); Bygd c; Krev(c.Last(s) && c.Lagre() == s, hvor + ": lar seg ikke laste"); for (const Folk& f : g.folk) Krev(f.ox >= 0 && f.oy >= 0 && f.ox < g.B && f.oy < g.H, hvor + ": noen er på vei ut av verden"); } }
+	}
+	Krev(rykter > 0, "ingen gamle kart i de små verdenene");
 	Bygd fast; fast.NyVerden(4); for (int t = 0; t < DOGN; ++t) fast.Tikk(); Krev(fast.steder.poster.empty() && fast.Lagre().find("LANGT") == std::string::npos, "det faste kartet skal ikke ha sjeldne steder");
 	printf("%d steder sett, %d undersøkt, %d gamle kart, %d sjeldne ting. Slag:", sett, undersokt, kart, funnet); for (const int n : slag) printf(" %d", n); printf("\n");
 	Krev(sett >= 5 && undersokt >= 3 && funnet > 0, "det er for lite å oppdage"); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
