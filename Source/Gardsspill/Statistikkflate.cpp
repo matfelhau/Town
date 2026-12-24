@@ -33,6 +33,7 @@ FString Ord(const std::string& S) { return UTF8_TO_TCHAR(S.c_str()); }
 const Rekke& Rk(int32 I) { return Rekker()[static_cast<size_t>(I)]; }
 bool ErJobb(int32 I) { return I >= R_JOBB && I < R_JOBB + JOBBER; }
 bool ErVare(int32 I) { return I < R_JOBB; }
+bool Vistvare(int32 V, const Bygd& By) { return V <= BAER || By.laget[V] > 0 || By.Antall(static_cast<Vare>(V)) > 0; } // de fem første er der fra begynnelsen. De andre vises når bygda har hatt dem
 // Samme farge for samme vare eller jobb overalt. Ellers følger fargen plassen i ruten, så den ikke endres når noe slås av
 uint32 Rekkefarge(int32 I)
 {
@@ -99,8 +100,8 @@ TArray<ASkog::FTallrute> ASkog::Tallruter() const
 	for (int32 K = 0; K < (bTo ? 2 : 1); ++K)
 	{
 		FTallrute T; T.Kort = K ? F.B : F.A; T.Boks = {M.Sted + FVector2D(8.0 + K * (L + 8.0), INNTOPP), FVector2D(L, M.Str.Y - INNTOPP - 8.0)};
-		// varer og jobber deles i de samme gruppene som i resten av spillet. En jobb ingen har hatt i tidsrommet, tar ikke plass
-		const auto Ubrukt = [this](int32 I) { if (!ErJobb(I) || I == R_JOBB) return false; const std::vector<double> V = Tall.Kurve(I, Tallrom); return std::none_of(V.begin(), V.end(), [](double Q) { return Q > 0.0; }); };
+		// varer og jobber deles i de samme gruppene som i resten av spillet. En jobb ingen har hatt i tidsrommet, og en vare bygda aldri har hatt, tar ikke plass
+		const auto Ubrukt = [this](int32 I) { if (ErVare(I)) return !Vistvare(I % VARER, Bygd); if (!ErJobb(I) || I == R_JOBB) return false; const std::vector<double> V = Tall.Kurve(I, Tallrom); return std::none_of(V.begin(), V.end(), [](double Q) { return Q > 0.0; }); };
 		struct FLinje { int32 Gruppe, Rekke; }; TArray<FLinje> Liste; for (int32 I = 0; I < REKKER; ++I) if (Rk(I).kort == T.Kort && Tall.Hendt(I) && !Ubrukt(I)) { int32 G = I == R_HJELPERE ? static_cast<int32>(UE_ARRAY_COUNT(Grupper)) : -1; if (ErVare(I)) G = Mat(I % VARER) ? MATEN : MATERIALER; else if (ErJobb(I)) { const FYrke* Y = Yrke(static_cast<Jobb>(I - R_JOBB)); G = Y ? Y->Gruppe : static_cast<int32>(UE_ARRAY_COUNT(Grupper)); } Liste.Add(FLinje{G, I}); }
 		Liste.StableSort([](const FLinje& A, const FLinje& B) { return A.Gruppe < B.Gruppe; });
 		int32 Linjer = Liste.Num(), For = -1; for (const auto& [G, I] : Liste) { Linjer += G >= 0 && G != For; For = G; }
@@ -122,15 +123,15 @@ TArray<ASkog::FTallrute> ASkog::Tallruter() const
 namespace
 {
 struct FKolonne { const TCHAR* Navn; int32 Vare = -1; bool bProsent = false; };
-TArray<FKolonne> Kolonner(bool bFolk)
+TArray<FKolonne> Kolonner(bool bFolk, const Bygd& By)
 {
 	TArray<FKolonne> K; if (!bFolk) { for (const TCHAR* N : {TEXT("Brought in"), TEXT("Taken out"), TEXT("Stored now"), TEXT("Nights slept"), TEXT("Harvested")}) K.Add({N}); K.Add({TEXT("Full"), -1, true}); return K; }
-	K.Add({TEXT("Steps")}); for (int32 V = 0; V < VARER; ++V) K.Add({nullptr, V}); for (const TCHAR* N : {TEXT("Carried"), TEXT("Trees"), TEXT("Meals"), TEXT("Chats"), TEXT("Cold")}) K.Add({N}); for (const TCHAR* N : {TEXT("Working"), TEXT("Walking"), TEXT("Free time")}) K.Add({N, -1, true}); return K;
+	K.Add({TEXT("Steps")}); for (int32 V = 0; V < VARER; ++V) if (Vistvare(V, By)) K.Add({nullptr, V}); for (const TCHAR* N : {TEXT("Carried"), TEXT("Trees"), TEXT("Meals"), TEXT("Chats"), TEXT("Cold")}) K.Add({N}); for (const TCHAR* N : {TEXT("Working"), TEXT("Walking"), TEXT("Free time")}) K.Add({N, -1, true}); return K;
 }
 // kantene mellom kolonnene. Varene har bare et bilde, så de er smalere, og et langt navn får mer plass
-TArray<double> Kanter(double Bredde, bool bFolk)
+TArray<double> Kanter(double Bredde, bool bFolk, const Bygd& By)
 {
-	const TArray<FKolonne> K = Kolonner(bFolk); const auto Vekt = [](const FKolonne& Q) { return Q.Vare >= 0 ? 0.85 : FCString::Strlen(Q.Navn) > 8 ? 1.35 : 1.0; }; double Sum = 0.0; for (const FKolonne& Q : K) Sum += Vekt(Q);
+	const TArray<FKolonne> K = Kolonner(bFolk, By); const auto Vekt = [](const FKolonne& Q) { return Q.Vare >= 0 ? 0.85 : FCString::Strlen(Q.Navn) > 8 ? 1.35 : 1.0; }; double Sum = 0.0; for (const FKolonne& Q : K) Sum += Vekt(Q);
 	TArray<double> Ut; double X = NAVNEB; Ut.Add(X); for (const FKolonne& Q : K) { X += (Bredde - 24.0 - NAVNEB) * Vekt(Q) / Sum; Ut.Add(X); } return Ut;
 }
 }
@@ -141,7 +142,7 @@ TArray<ASkog::FTallrad> ASkog::Tallrader() const
 	if (Slag1 == FOLKENE) for (const Folk& F : Bygd.folk)
 	{
 		const auto I = Tall.folk.find(F.id); if (I == Tall.folk.end()) continue;
-		const Ferd& A = I->second; FTallrad Rd; Rd.Navn = Ord(A.navn); Rd.Folk = F.id; Rd.Tall.Add(static_cast<double>(A.skritt)); for (int32 V = 0; V < VARER; ++V) Rd.Tall.Add(static_cast<double>(A.laget[V])); for (const long long N : {A.levert, A.felt, A.maaltid, A.prat, A.kalde}) Rd.Tall.Add(static_cast<double>(N));
+		const Ferd& A = I->second; FTallrad Rd; Rd.Navn = Ord(A.navn); Rd.Folk = F.id; Rd.Tall.Add(static_cast<double>(A.skritt)); for (int32 V = 0; V < VARER; ++V) if (Vistvare(V, Bygd)) Rd.Tall.Add(static_cast<double>(A.laget[V])); for (const long long N : {A.levert, A.felt, A.maaltid, A.prat, A.kalde}) Rd.Tall.Add(static_cast<double>(N));
 		const double Vaaken = FMath::Max(1.0, static_cast<double>(A.Tid() - A.sover)); for (const long long N : {A.arbeid, A.gaar, A.fri}) Rd.Tall.Add(100.0 * N / Vaaken); Ut.Add(Rd);
 	}
 	else if (Slag1 == MINNENE) { for (const int Id : Tall.bok.Borte()) { FTallrad Rd; Rd.Navn = Ord(Tall.bok.Finn(Id)->navn); Rd.Folk = Id; Ut.Add(Rd); } return Ut; }
@@ -164,7 +165,8 @@ namespace
 // bildet foran rekordene som ikke er en vare, i samme rekkefølge som REK_FOLK og videre
 const TCHAR* const Rekordbilder[] = {TEXT("hus"), TEXT("v_kal"), TEXT("i_0"), TEXT("r_stav"), TEXT("r_stav"), TEXT("r_kurv"), TEXT("r_hammer"), TEXT("behov_mat"), TEXT("behov_prat"), TEXT("r_oks"), TEXT("r_fakkel_1"), TEXT("r_plante"), TEXT("r_kikkert"), TEXT("r_kikkert"), TEXT("venn"), TEXT("behov_moro")}; static_assert(UE_ARRAY_COUNT(Rekordbilder) == REKORDER - REK_FOLK);
 constexpr double REKORDHVEM = 100.0; // plassen til høyre for hvem eller når
-template <class B> B Rekordboks(const B& M, int32 I) { const int32 Rader = (REKORDER + 1) / 2; const double L = (M.Str.X - 24.0) * 0.5, Rh = FMath::Min(38.0, (M.Str.Y - 44.0) / Rader); return {M.Sted + FVector2D(8.0 + I / Rader * (L + 8.0), 36.0 + I % Rader * Rh), FVector2D(L, Rh - 3)}; }
+TArray<int32> Rekordene(const Bygd& By) { TArray<int32> Ut; for (int32 I = 0; I < REKORDER; ++I) if (I >= REK_FOLK || Vistvare(I % VARER, By)) Ut.Add(I); return Ut; } // de som vises
+template <class B> B Rekordboks(const B& M, int32 I, int32 Antall) { const int32 Rader = (Antall + 1) / 2; const double L = (M.Str.X - 24.0) * 0.5, Rh = FMath::Min(38.0, (M.Str.Y - 44.0) / Rader); return {M.Sted + FVector2D(8.0 + I / Rader * (L + 8.0), 36.0 + I % Rader * Rh), FVector2D(L, Rh - 3)}; }
 }
 
 // ------------------------------------------------ musa
@@ -174,10 +176,10 @@ int32 ASkog::TallUnder(FVector2D Skjerm) const
 	const FVector2D F = TilFlate(Skjerm); const FBoks M = Tallboks(); if (!M.Har(F)) return -1;
 	for (const auto& [Nr, K] : Tallknapper()) if (K.Har(F)) return Nr;
 	for (const FTallrute& T : Tallruter()) for (const auto& [I, K] : T.Rader) if (K.Har(F)) return REKKEN + I;
-	const int32 S = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag; if (S == REKORDENE) for (int32 I = 0; I < REKORDER; ++I) if (Tall.rekorder[I].hvem && Rekordboks(M, I).Har(F)) return PERSONEN + Tall.rekorder[I].hvem; // den som satte rekorden
+	const int32 S = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag; if (S == REKORDENE) { const TArray<int32> L = Rekordene(Bygd); for (int32 N = 0; N < L.Num(); ++N) if (Tall.rekorder[L[N]].hvem && Rekordboks(M, N, L.Num()).Har(F)) return PERSONEN + Tall.rekorder[L[N]].hvem; } // den som satte rekorden
 	if ((S != FOLKENE && S != BYGNINGENE && S != MINNENE) || Bladet()) return -1;
 	const FVector2D D = F - M.Sted - FVector2D(8.0, INNTOPP);
-	if (S != MINNENE && D.Y >= 0.0 && D.Y < 22.0 && D.X >= 0.0) { const TArray<double> Ka = Kanter(M.Str.X, S == FOLKENE); int32 I = 0; while (I < Ka.Num() - 1 && D.X >= Ka[I]) ++I; return KOLONNEN + I; }
+	if (S != MINNENE && D.Y >= 0.0 && D.Y < 22.0 && D.X >= 0.0) { const TArray<double> Ka = Kanter(M.Str.X, S == FOLKENE, Bygd); int32 I = 0; while (I < Ka.Num() - 1 && D.X >= Ka[I]) ++I; return KOLONNEN + I; }
 	if (S != BYGNINGENE && D.Y >= 26.0 && F.Y < M.Sted.Y + M.Str.Y - 8.0) { const TArray<FTallrad> Rader = Tallrader(); const int32 I = FMath::FloorToInt((D.Y - 26.0) / TABELLH) + FMath::RoundToInt(FMath::Clamp(Rull, 0.0, Tallmaks()) / TABELLH); if (Rader.IsValidIndex(I)) return PERSONEN + Rader[I].Folk; }
 	return -1;
 }
@@ -309,7 +311,7 @@ void ASkog::TegnRute(const FTallrute& T, int32 Over)
 
 void ASkog::TegnTabell(int32 Over)
 {
-	const bool bFolk = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag == FOLKENE; const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, INNTOPP); const TArray<FKolonne> K = Kolonner(bFolk); const TArray<FTallrad> Rader = Tallrader(); const double L = M.Str.X - 16.0; const TArray<double> Ka = Kanter(M.Str.X, bFolk); const auto Hx = [&](int32 I) { return Ka[I + 1] - 8.0; };
+	const bool bFolk = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag == FOLKENE; const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, INNTOPP); const TArray<FKolonne> K = Kolonner(bFolk, Bygd); const TArray<FTallrad> Rader = Tallrader(); const double L = M.Str.X - 16.0; const TArray<double> Ka = Kanter(M.Str.X, bFolk, Bygd); const auto Hx = [&](int32 I) { return Ka[I + 1] - 8.0; };
 	P->Panel(H, FVector2D(L, 22), Farge(0x1f2a4e), 0.0); P->Tekst(bFolk ? TEXT("Name") : TEXT("Building"), H + FVector2D(8, 6), Tallsorter == 0 ? Farge(Gull) : Over == KOLONNEN ? FLinearColor::White : Svak);
 	TArray<double> Best; for (int32 I = 0; I < K.Num(); ++I)
 	{
@@ -375,7 +377,7 @@ void ASkog::TegnPerson(int32 Over)
 	}
 	{
 		FVector2D S = Rute(2, TEXT("Goods")); P->Tekst(TEXT("Made"), S + FVector2D(Kb - 60, -17), Svak, 1.0, 1.0); P->Tekst(TEXT("Eaten"), S + FVector2D(Kb - 16, -17), Svak, 1.0, 1.0);
-		const double Radh = FMath::Min(20.0, (Hn - 26.0) / static_cast<double>(VARER)); for (int32 I = 0; I < VARER; ++I) { if (I < static_cast<int32>(UE_ARRAY_COUNT(Varefigur))) Ikon(Varefigur[I], S + FVector2D(8, 9), 0.6); P->Tekst(Ord(Varenavn(I)), S + FVector2D(20, 3), FLinearColor::White); P->Tekst(Tekst(static_cast<double>(A.laget[I])), S + FVector2D(Kb - 60, 3), A.laget[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); if (Mat(I)) P->Tekst(Tekst(static_cast<double>(A.spist[I])), S + FVector2D(Kb - 16, 3), A.spist[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); S.Y += Radh; }
+		const double Radh = FMath::Min(20.0, (Hn - 26.0) / static_cast<double>(VARER)); for (int32 I = 0; I < VARER; ++I) if (Vistvare(I, Bygd)) { if (I < static_cast<int32>(UE_ARRAY_COUNT(Varefigur))) Ikon(Varefigur[I], S + FVector2D(8, 9), 0.6); P->Tekst(Ord(Varenavn(I)), S + FVector2D(20, 3), FLinearColor::White); P->Tekst(Tekst(static_cast<double>(A.laget[I])), S + FVector2D(Kb - 60, 3), A.laget[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); if (Mat(I)) P->Tekst(Tekst(static_cast<double>(A.spist[I])), S + FVector2D(Kb - 16, 3), A.spist[I] ? FLinearColor::White : Farge(0x5f6e9a), 1.0, 1.0); S.Y += Radh; }
 	}
 
 	// til høyre: alle tallene, og hvor man ligger blant de andre
@@ -399,10 +401,10 @@ void ASkog::Sylen(const FBoks& K, FLinearColor C) { for (int32 I = 0; I < 3; ++I
 
 void ASkog::TegnRekorder()
 {
-	const int32 Over = Dra == EDra::Ingen ? TallUnder(Mus) : -1; const FVector2D Pek = TilFlate(Mus); const uint32 Matt = 0x5f6e9a;
-	for (int32 I = 0; I < REKORDER; ++I)
+	const int32 Over = Dra == EDra::Ingen ? TallUnder(Mus) : -1; const FVector2D Pek = TilFlate(Mus); const uint32 Matt = 0x5f6e9a; const TArray<int32> Liste = Rekordene(Bygd);
+	for (int32 N = 0; N < Liste.Num(); ++N)
 	{
-		const Rekord& Rd = Tall.rekorder[I]; const FBoks K = Rekordboks(Tallboks(), I); const FVector2D S = K.Sted; const double L = K.Str.X, Y = K.Str.Y * 0.5 - 5.0, Hx = L - REKORDHVEM; const bool bO = Rd.hvem && Over == PERSONEN + Rd.hvem && K.Har(Pek);
+		const int32 I = Liste[N]; const Rekord& Rd = Tall.rekorder[I]; const FBoks K = Rekordboks(Tallboks(), N, Liste.Num()); const FVector2D S = K.Sted; const double L = K.Str.X, Y = K.Str.Y * 0.5 - 5.0, Hx = L - REKORDHVEM; const bool bO = Rd.hvem && Over == PERSONEN + Rd.hvem && K.Har(Pek);
 		P->Panel(S, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge, Rd.tall ? 0.7f : 0.35f), 0.0); const TCHAR* const Bilde = I >= REK_FOLK ? Rekordbilder[I - REK_FOLK] : I % VARER < static_cast<int32>(UE_ARRAY_COUNT(Varefigur)) ? Varefigur[I % VARER] : TEXT("i_0");
 		const FFigur& Fi = P->Finn(Bilde); Ikon(Bilde, S + FVector2D(14, Y + 5), FMath::Min(1.0, 17.0 / FMath::Max(Fi.Storrelse.X, Fi.Storrelse.Y)), Rd.tall ? 1.0f : 0.35f);
 		P->Tekst(Ord(Rekordnavn(I)), S + FVector2D(28, Y), Rd.tall ? Farge(Krem) : Farge(Matt)); if (!Rd.tall) { P->Tekst(TEXT("Not yet"), S + FVector2D(Hx + 22, Y), Farge(Matt)); continue; }
