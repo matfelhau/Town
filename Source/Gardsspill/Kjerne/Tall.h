@@ -54,6 +54,11 @@ constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vo
 constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
 constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
 
+// Ledige som hjelper til av seg selv, se Paafunn.cpp. De skal hindre at bygda går tom, ikke samle vinterlageret for spilleren
+constexpr int HJELP_FART = 50;         // prosent av vanlig fart
+constexpr int HJELP_MATDAGER = 1;      // de begynner når det er mat til færre dager enn dette. Ved hogger de aldri, så kulden merkes for den som ikke tenker på den
+constexpr int HJELP_MER = 1;           // er noen alt i gang, fortsetter de til det er så mange dager til
+
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver
 constexpr int NY_MAT = 4;              // mat på lager per person som alt bor her

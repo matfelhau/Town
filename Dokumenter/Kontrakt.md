@@ -127,7 +127,9 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Ordre** (`behov::Ordre`) går foran jobben til den er gjort. Jobben beholdes.
 
 ### Behovene i bygda (GARD12)
-- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid, det bygda mangler (`FinnPaa`). Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
+- **Den som ikke har noe å gjøre**, finner på noe selv (`Kjerne/Paafunn.cpp`). `Trengs(jobb, f)` sier i prosent hvor mye bygda mangler, og `FinnPaa` velger det som mangler mest, etter evne og smak. `plan.jobb` er da en annen enn `f.jobb`, som aldri endres. Hjelpere arbeider i `tall::HJELP_FART` prosent, skaffer mat bare vår og sommer, henter bare stein som en tomt venter på, og hogger aldri ved. Skal de hjelpe til med en ny jobb, er det én linje i `Trengs` og jobben i listen i `FinnPaa`.
+- Fritiden har fått `Fritid::Laer` (ser på en flinkere og lærer litt) og `Fritid::Stell` (steller ved huset sitt). `Tekst(Fritid)` er det kortet viser i stedet for et spørsmål. Skjermen viser ett tegn per grunn, og `MeldStille` gir én beskjed om dagen når to eller flere står stille av samme grunn.
 - **Spilleren styrer bare jobben.** Mathias bestemte 24. desember at folk lever livet sitt selv, så personkortet har ingen ordrer. `GiOrdre` og `HoldUnna` ligger igjen i reglene, men skjermen skal ikke bruke dem.
 - **Ordrer i reglene, ikke i bruk:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
 - **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
@@ -297,6 +299,12 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hva dagen brukes til:** `Bruk` har åtte deler, og `Bruker()` i `Statistikk.cpp` bestemmer hvilken et tikk hører til. Kommer det et nytt gjøremål i `Gjor`, må det få sin plass der, ellers telles det som å gå. Grafen gjelder bare voksne.
 - **Sidene i fanene** på skjermen står i `Sider` i `Statistikkflate.cpp`. En ny side er én linje. En side med grafer vises når noe på den har skjedd, og tabellene vises alltid. Det skal ikke være flere enn fem faner.
 
+### Sidene som forklarer (Forecast, Bottlenecks og Compare years)
+- `Kjerne/Analyse.*` (`gard::stat`) har `Sinke` (hvor arbeidstiden blir av, de siste tre dagene og i dag) og `Aarbok` (18 tall for hver dag, 20 år tilbake). Statistikken eier dem (`Tall.sinke` og `Tall.aarbok`), så `Start`, `Folg` og lagring går av seg selv. Lagringsnummeret endres ikke, og gamle filer begynner tomme.
+- `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
+- **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
+- **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
+
 ### Slektsboken (slektstre og livshistorie)
 - `Kjerne/Slektsbok.*` (`gard::slekt`) husker alle som har bodd i bygda, også etter at de er døde eller har dratt. Statistikken eier den (`Tall.bok`), så `Start`, `Folg` og lagring går av seg selv. Den leser bygda og endrer den aldri. Lagringsnummeret endres ikke.
 - **Livshistorien** kopieres fra `person.historie` før reglene glemmer den. Skriv derfor nye hendelser med `person::Husk` som før, og gi dem en setning i `person::Tekst`. Boken legger selv til jobber og hvor lenge de varte, nytt land og store tall. Høyst 40 linjer for hver person, og det minst viktige glemmes først. Vekten står i `Vekt` i `Slektsbok.cpp`.
@@ -346,12 +354,19 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
 - **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
-### Lager og hytter i større utgaver (GARD15)
+### Lager og hytter i større utgaver
 - `Kjerne/Oppgradering.cpp`. Lageret, sankerhytta og skogvokterhytta har tre nivåer (`Bygd::NIVAAER`). En ny arbeidsplass i tabellen i Arbeidsplass.cpp får nivåene til hyttene av seg selv.
 - **Skjermen bruker:** `Trinnet(id)` (nivået, om noe bygges, og det som er kommet), `Tallene(slag, nivaa)` (navn på lageret, plass, arbeidere og pris), `HindringOpp(id)` med `Tekst(Oppfeil)`, `Oppgrader(id)`, `StansOpp(id)` og `Navnet(ting)`. Framdriften er `1 - igjen / Trengs(ting).arbeid`, og `Trengs` gjelder bare mens noe bygges. Prisen på forhånd er `Tallene(slag, nivaa + 1)->kost`.
 - **Plassen:** bruk `Rommer(ting)` for én bygning, `Lagerplass()` for alle lagrene og `Folkeplass(id)` for arbeiderne. `Rom()`, `Arbeidsplass::rom` og `Arbeidsplass::folk` er bare tallene for nivå 1.
 - **Mens det bygges** virker bygningen som før. Materialene ligger ikke i `ting.varer`, men i `Kommet(ting, vare)`, og er ført som brukt. Angrer spilleren, føres de tilbake og legges på lageret eller bakken.
 - Grunnen på kartet er den samme på alle nivåer. Folk med jobben Bygg gjør arbeidet, høyst fire om gangen, og veden til vinternettene går foran. `Hendelse::Utbygd` kommer når det er ferdig.
+
+### Husene og lagrene på skjermen
+- **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
+- **Ny variant:** tegn delen i `Verktoy/husformer.js`, og legg navnet i tabellen øverst i `Husbilde.cpp`. `Tester/bildenavn.js` sjekker alle kombinasjonene. Snøen er egne bilder (`_sno`) som legges oppå, og er lik for alle slags tak.
+- **Røyk og lys:** husene har ikke strøm. `ASkog::Folgehus` følger `ting.varme`: brenner det ved, ryker det fra pipa, og det skinner fra rommet ved siden av den. Et stearinlys er tent en stund etter at noen har lagt seg inne. Alle andre vinduer er mørke.
+- **Lageret:** `FHusbilde::Lager(id, trinn)` gir ett av tre utseender på hvert trinn. Trinnet er `Trinnet(id).nivaa`.
+- `Tak::Brun` og dørene `Bla`, `Hvit` og `Brun` kom til etter `GARD15`, sist i listene, så gamle lagringer virker som før.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.

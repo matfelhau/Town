@@ -54,7 +54,7 @@ int main()
 		KREV(g.Dag() == 12 && g.Natt() && g.Tid() == Aarstid::Vinter && g.tikk % DOGN == NATT + 200 * (DOGN - NATT) / 400 && g.folk.size() == 2 && g.biom[5] == 1 && g.Antall(VED) == 4, "GARD5: bygda ble endret");
 		KREV(g.folk[0].sultet == 5778 * (tall::SULT_DRAR / 1800) && g.folk[0].neste - g.tikk == 21208 - 21400, "GARD5: tellerne ble ikke regnet om");
 		for (int i = 0; i < 2 * DOGN; ++i) g.Tikk();
-		KREV(g.Tid() == Aarstid::Vaar && g.Aar() == 2 && g.graver.empty() && int(g.folk.size()) == 2 + livslop::NyeOmVaaren(2), "GARD5: de to skal leve videre, og en så liten bygd får nye om våren"); for (int v = 0; v < VARER; ++v) KREV(g.Antall(Vare(v)) == g.laget[v] - g.brukt[v], "GARD5: varer er borte");
+		KREV(g.Tid() == Aarstid::Vaar && g.Aar() == 2 && g.graver.empty() && int(g.folk.size()) == 2 + livslop::NyeOmVaaren(2), "GARD5: de to skal leve videre, og en så liten bygd får nye om våren"); for (int v = 0; v < VARER; ++v) { long long n = 0; for (const auto& [id, t] : g.ting) n += t.varer[v]; for (const Folk& f : g.folk) n += f.vare == v ? f.antall : 0; /* de som hjelper til, har noe i hendene */ KREV(n == g.laget[v] - g.brukt[v], "GARD5: varer er borte"); };
 	}
 	{
 		Bygd g; KREV(g.Last(SEKS), "GARD6 skal kunne lastes"); if (feil) return 1;

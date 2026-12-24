@@ -68,6 +68,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 ## Musepekeren
 
 - Ni figurer i `Verktoy/pekere.js`, valgt i `FPeker::Velg()` (`Peker.cpp`): pil til vanlig, hånd over folk og alt som kan klikkes, øks over trær, hakke over berg, fiskestang over vann, kikkert i tåken, hammer og rødt kryss når noe bygges, og gripende hånd når kartet dras.
+- Størrelsen er som den vanlige pekeren i Windows, 19 til 23 piksler, og følger aldri vinduet eller grensesnittet. Bare skaleringen Windows oppgir, teller (`FPeker::Storrelse`), i hele tall. «Mouse pointer» under Settings gir Normal eller Large, og valget ligger i `pointer.txt`.
 - Nye knapper og paneler må med i `FPeker::Knapp()`, ellers blir pekeren en pil der. Menyen og testpanelet svarer selv, med `Pekes()`.
 - Windows tegner pekeren, så den er aldri med på skjermbilder. `-Peker` til `Tester/uekte/Kjor.cpp` tegner den på bildene uten Unreal.
 

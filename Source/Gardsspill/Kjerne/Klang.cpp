@@ -303,10 +303,7 @@ void Lytter::Se(const gard::Bygd& b, double kx, double ky)
 	for (int y = int(ky) - 12; y <= int(ky) + 12; y += 3) for (int x = int(kx) - 15; x <= int(kx) + 15; x += 3) if (b.Kjent(x, y)) { rundt.biom[size_t(b.BiomPaa(x, y))] += 1.0f; sum += 1.0f; }
 	if (sum > 0.0f) for (float& x : rundt.biom) x /= sum;
 	rundt.vinter = b.Tid() == gard::Aarstid::Vinter ? 1.0f : 0.0f;
-	double vann = 1e9;
-	if (!b.vann.empty()) for (int y = std::max(0, int(ky) - 14); y <= std::min(b.H - 1, int(ky) + 14); ++y) for (int x = std::max(0, int(kx) - 14); x <= std::min(b.B - 1, int(kx) + 14); ++x)
-		if (b.vann[size_t(y * b.B + x)]) vann = std::min(vann, std::hypot(x + 0.5 - kx, y + 0.5 - ky));
-	rundt.baal = naer(baal, 1.0, 13.0); rundt.baal *= rundt.baal; rundt.vann = naer(vann, 1.0, 14.0); rundt.vann *= rundt.vann;
+	rundt.baal = naer(baal, 1.0, 13.0); rundt.baal *= rundt.baal; rundt.land = SeOmland(b, kx, ky); rundt.vann = std::max({rundt.land.hav, rundt.land.elv, rundt.land.stryk * 0.5f});
 	rundt.skog = Klem(float(traerNaer) / 90.0f, 0.0f, 1.0f);
 }
 
