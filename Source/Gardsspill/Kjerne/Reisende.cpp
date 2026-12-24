@@ -10,6 +10,7 @@ static const char* const ORD[VARER] = {"wood", "stone", "fish", "cabbage", "berr
 static std::string Vare(int n, int v) { return std::to_string(n) + " " + (v == KRYSTALL && n == 1 ? "crystal" : ORD[v]); }
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static uint32_t Neste(uint32_t& s, uint32_t n) { const uint32_t r = s % n; s = (s / n) * 2654435761u + 0x9e3779b9u; s ^= s >> 15; return r; } // flere tall av ett kast
+static std::string Faget(int f) { std::string s = person::Fagnavn(person::Fag(f)); if (!s.empty()) s[0] = char(s[0] | 32); return s; } // med liten bokstav, for det står midt i en setning
 static bool Matvare(int v) { return v == FISK || v == KAAL || v == BAER; }
 static const Regel& R(Slag s) { return REGLER[int(s)]; }
 
@@ -124,7 +125,7 @@ bool Svar(Tilstand& t, const Bygda& b, int nr, int svar, Utfall& ut)
 	if (svar == Svarene(s) - 1) { if (s.gjor) { std::vector<Utfall> u; Borte(t, b, s, u); ut = u[0]; } return true; }
 	switch (s.slag)
 	{
-	case Slag::Mester: Ut(ut, b, s.vare, s.antall); ut.elev = s.elever[size_t(svar)].id; ut.fag = s.fag; ut.tekst = s.elever[size_t(svar)].navn + " has learned " + person::Fagnavn(person::Fag(s.fag)) + " from a master"; break;
+	case Slag::Mester: Ut(ut, b, s.vare, s.antall); ut.elev = s.elever[size_t(svar)].id; ut.fag = s.fag; ut.tekst = s.elever[size_t(svar)].navn + " has learned " + Faget(s.fag) + " from a master"; break;
 	case Slag::Bestilling: case Slag::Krita:
 		if (s.gjor) { Ut(ut, b, s.vare, s.antall); if (s.slag == Slag::Bestilling) ut.inn[s.faar] = s.faarAntall; ut.tekst = s.slag == Slag::Bestilling ? "The stranger paid with " + Vare(s.faarAntall, s.faar) : "The merchant is paid, and will come again"; break; }
 		{ if (s.slag == Slag::Krita) ut.inn[s.faar] = s.faarAntall; Sak a = s; a.frist = b.dag + b.tilVinter - 1; t.avtaler.push_back(a); } break; // den siste høstdagen
@@ -144,7 +145,7 @@ Side Vis(const Sak& s, const Bygda& b)
 	{
 	case Slag::Mester:
 	{
-		const std::string fag = person::Fagnavn(person::Fag(s.fag)); u.tittel = "A travelling master is here"; u.kort = "Can teach " + fag; u.linjer = {"The master can teach one of us " + fag + ". Nobody here knows it well.", "The master eats " + std::to_string(s.antall) + " food while teaching."};
+		const std::string fag = Faget(s.fag); u.tittel = "A travelling master is here"; u.kort = "Can teach " + fag; u.linjer = {"The master can teach one of us " + fag + ". Nobody here knows it well.", "The master eats " + std::to_string(s.antall) + " food while teaching."};
 		for (const Elev& e : s.elever) ja.push_back("Teach " + e.navn); break;
 	}
 	case Slag::Bestilling:
@@ -164,7 +165,7 @@ Side Vis(const Sak& s, const Bygda& b)
 		else { u.tittel = by + " offers builders"; u.kort = n + " builders for " + n + " workers later"; u.linjer = {n + " builders come here and work on everything that has its materials ready.", "In return, " + n + " of us go to help them before the winter."}; ja = {"Agree"}; }
 		break;
 	}
-	case Slag::Blir: u.tittel = "A traveller wants to stay"; u.kort = "Asks for a home here"; u.linjer = {"One of the travellers likes it here and asks for a home.", b.ledige > 0 ? "We have " + Tall(b.ledige, "free bed", "free beds") + "." : "We have no free beds."}; ja = {"Welcome"}; nei = "Say no"; break;
+	case Slag::Blir: u.tittel = "A traveller wants to stay"; u.kort = "Asks for a home here"; u.linjer = {"One of the travellers likes it here and asks for a home.", b.ledige > 0 ? "We have " + Tall(b.ledige, "free bed", "free beds") + "." : "Everyone who lives here needs the beds we have."}; ja = {"Welcome"}; nei = "Say no"; break;
 	default: break;
 	}
 	ja.push_back(nei); for (size_t i = 0; i < ja.size(); ++i) { const std::string h = Hindrer(s, b, int(i)); u.knapper.push_back({ja[i], h, h.empty()}); }
