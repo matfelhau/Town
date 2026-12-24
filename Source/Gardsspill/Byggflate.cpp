@@ -7,23 +7,24 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 PER_LINJE = 3;                                         // bygninger ved siden av hverandre
-constexpr double RUTE = 82.0, FANEH = 40.0, HODE = 54.0, FOT = 23.0;   // en bygning, høyden på fanene, toppen med fanene, og setningen nederst
+constexpr double RUTE = 82.0, FANEB = 56.0, FANER = 46.0, HODE = 30.0, FOT = 23.0; // en bygning, bredden på en fane, der fanene begynner, toppen med fanene, og setningen nederst
 int32 Antall(int32 Fane) { int32 N = 0; for (const FByggverk& B : Byggverk) N += B.Fane == Fane; return N; } // en fane uten bygninger vises ikke
+int32 Fanetall() { int32 N = 0; for (int32 I = 0; I < UE_ARRAY_COUNT(Byggfaner); ++I) N += Antall(I) > 0; return N; }
+int32 PerLinje() { return FMath::Max(3, static_cast<int32>((FANER + Fanetall() * FANEB + 48.0 - 12.0) / RUTE)); } // menyen er så bred som fanene trenger
 }
 
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks ASkog::Byggknapp() const { return {FVector2D(Flatebredde() - MARG - 58.0, 540.0 - MARG - KH), FVector2D(58.0, KH)}; }
 ASkog::FBoks ASkog::Byggmeny() const
 {
-	const int32 Linjer = FMath::Max(1, (Antall(Byggfane) + PER_LINJE - 1) / PER_LINJE); const FVector2D Str(PER_LINJE * RUTE + 12.0, HODE + Linjer * (RUTE + 4.0) + FOT);
+	const int32 Linjer = FMath::Max(1, (Antall(Byggfane) + PerLinje() - 1) / PerLinje()); const FVector2D Str(FMath::Max(PerLinje() * RUTE + 12.0, FANER + Fanetall() * FANEB + 48.0), HODE + Linjer * (RUTE + 4.0) + FOT);
 	return {FVector2D(Flatebredde() - MARG - Str.X, 540.0 - MARG - KH - 6.0 - Str.Y), Str};
 }
 ASkog::FBoks ASkog::Byggboks(int32 Nr) const
 {
 	const FBoks M = Byggmeny(); if (Nr == BYGGKNAPP) return Byggknapp();
-	if (Nr < BYGGVERK) { int32 N = 0, Foran = 0; for (int32 I = 0; I < UE_ARRAY_COUNT(Byggfaner); ++I) if (Antall(I)) { ++N; Foran += I < Nr - BYGGFANE; } const double Br = (M.Str.X - 12.0) / FMath::Max(1, N); return {M.Sted + FVector2D(8.0 + Foran * Br, 8.0), FVector2D(Br - 4.0, FANEH)}; }
-	int32 Foran = 0; for (int32 I = 0; I < Nr - BYGGVERK; ++I) Foran += Byggverk[I].Fane == Byggverk[Nr - BYGGVERK].Fane; return {M.Sted + FVector2D(8.0 + (Foran % PER_LINJE) * RUTE, HODE + (Foran / PER_LINJE) * (RUTE + 4.0)), FVector2D(RUTE - 4.0, RUTE)};
+	if (Nr < BYGGVERK) { int32 Foran = 0; for (int32 I = 0; I < Nr - BYGGFANE; ++I) Foran += Antall(I) > 0; return {M.Sted + FVector2D(FANER + Foran * FANEB, 5.0), FVector2D(FANEB - 4.0, 18.0)}; }
+	int32 Foran = 0; for (int32 I = 0; I < Nr - BYGGVERK; ++I) Foran += Byggverk[I].Fane == Byggverk[Nr - BYGGVERK].Fane; return {M.Sted + FVector2D(8.0 + (Foran % PerLinje()) * RUTE, HODE + (Foran / PerLinje()) * (RUTE + 4.0)), FVector2D(RUTE - 4.0, RUTE)};
 }
 
 // ------------------------------------------------ hva musa treffer
@@ -53,16 +54,12 @@ void ASkog::TegnByggflate()
 	if (!bApen) return;
 
 	const FBoks M = Byggmeny(); P->Panel(M.Sted, M.Str, Farge(Morkt, 0.94f), 2.0);
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Byggfaner); ++I) if (Antall(I))
-	{
-		const FByggfane& F = Byggfaner[I]; const FBoks K = Byggboks(BYGGFANE + I); const bool bPaa = I == Byggfane; const double Mi = K.Str.X * 0.5; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : Farge(O == BYGGFANE + I ? 0x3a4f86 : Panelfarge), 0.0);
-		Passe(F.Ikon, K.Sted + FVector2D(Mi, 14), 32, 22); P->Tekst(F.Navn, K.Sted + FVector2D(Mi, 26), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); P->Flate(K.Sted + FVector2D(6, 37), FVector2D(K.Str.X - 12, 2), Farge(F.Farge, bPaa ? 1.0f : 0.5f));
-	}
+	Paneltopp(M, TEXT("Build"), Farge(Gull), FString(), TEXT("B"), 0.0); for (int32 I = 0; I < UE_ARRAY_COUNT(Byggfaner); ++I) if (Antall(I)) Tegnfane(Byggboks(BYGGFANE + I), Byggfaner[I].Navn, I == Byggfane, O == BYGGFANE + I);
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Byggverk); ++I) if (Byggverk[I].Fane == Byggfane)
 	{
 		const FByggverk& V = Byggverk[I]; const FBoks K = Byggboks(BYGGVERK + I); const bool bO = O == BYGGVERK + I; const double Mi = K.Str.X * 0.5; if (bO) P->Panel(K.Sted - FVector2D(1.5, 1.5), K.Str + FVector2D(3, 3), Farge(Gull), 0.0); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0);
 		if (V.Ikon) Passe(V.Ikon, K.Sted + FVector2D(Mi, 26), 60, 42);
-		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(TEXT("jordvaat"), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
+		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(P->Finn(FString::Printf(TEXT("jord_n%d"), Q % 2 + Q / 2 * 4)), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
 		P->Tekst(V.Navn, K.Sted + FVector2D(Mi, 51), FLinearColor::White, 1.0, 0.5);
 		// prisen, rød for det bygda ikke har nok av
 		int32 Pris[2] = {}; Bygd::Pris(V.Slag, Pris[0], Pris[1]); const int32 N = (Pris[0] > 0) + (Pris[1] > 0); double X = K.Sted.X + Mi - N * 15.0; const double Y = K.Sted.Y + 65.0; if (!N) P->Tekst(TEXT("No cost"), FVector2D(K.Sted.X + Mi, Y), Farge(Gull), 1.0, 0.5);
@@ -91,7 +88,7 @@ ASkog::FPlassfolk ASkog::Paavei(const Ting& T) const
 }
 ASkog::FBoks ASkog::Plassboks() const
 {
-	const Ting* T = Plassen(); if (!T) return {}; int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]);
+	const Ting* T = Plassen(); if (!T) return {}; int32 Pris[2] = {}; { const husbygg::Kost K1 = Bygd.Trengs(*T); Pris[0] = K1.ved; Pris[1] = K1.stein; }
 	const FVector2D Str(PB, PTOPP + ((Pris[0] > 0) + (Pris[1] > 0)) * PRAD + FMath::Clamp(Paavei(*T).Num(), 1, PMAKS) * PFOLK + 27.0), Hjorne = FraVerden(FVector2D(T->x + T->b, T->y) * R), Motsatt = FraVerden(FVector2D(T->x, T->y) * R); double X = Hjorne.X + 8.0; if (X + Str.X > Flatebredde() - MARG) X = Motsatt.X - 8.0 - Str.X; // til venstre når det ikke er plass til høyre
 	return {FVector2D(FMath::Clamp(X, MARG, Flatebredde() - MARG - Str.X), FMath::Clamp(Hjorne.Y, TOPP + 30.0, 540.0 - MARG - KH - 8.0 - Str.Y)), Str};
 }
@@ -111,7 +108,7 @@ void ASkog::TegnPlass()
 		Hint(T.mengde >= Bygd::Moden() ? TEXT("Ready to harvest! Right click again to remove") : TEXT("Something grows here. Right click again to remove"), A.X + S.X * 0.5, 0.0, FMath::Min(A.Y + S.Y + 6.0, 540.0 - MARG - KH - 27.0));
 	}
 	const Ting* T = Plassen(); if (!T) return;
-	const FBoks B = Plassboks(); int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]); FString Navnet; for (const FByggverk& V : Byggverk) if (V.Slag == T->blir) Navnet = V.Navn; if (const Arbeidsplass* A = Bygd::Plassen(T->blir); A && Navnet.IsEmpty()) Navnet = UTF8_TO_TCHAR(A->navn);
+	const FBoks B = Plassboks(); int32 Pris[2] = {}; { const husbygg::Kost K1 = Bygd.Trengs(*T); Pris[0] = K1.ved; Pris[1] = K1.stein; } FString Navnet; for (const FByggverk& V : Byggverk) if (V.Slag == T->blir) Navnet = V.Navn; if (const Arbeidsplass* A = Bygd::Plassen(T->blir); A && Navnet.IsEmpty()) Navnet = UTF8_TO_TCHAR(A->navn);
 	const FPlassfolk Folk1 = Paavei(*T); const bool bVed = T->varer[VED] < Pris[0], bStein = T->varer[STEIN] < Pris[1]; bool bBygger = false; for (const Folk& F : Bygd.folk) bBygger |= !F.barn && F.jobb == Jobb::Bygg;
 	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Navnet + (bVed && bStein ? TEXT(", needs wood and stone") : bVed ? TEXT(", needs wood") : bStein ? TEXT(", needs stone") : TEXT(", ready to build")), B.Sted + FVector2D(10, 9), Farge(Gull)); double Y = PTOPP;
 	for (int32 V = 0; V < 2; ++V) if (Pris[V])

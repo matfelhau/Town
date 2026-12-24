@@ -1,8 +1,10 @@
 // Spiller åpningen med en liksommus: klikker på folk og drar bygninger slik en spiller gjør, og tar bilder. Kjøres med -Selvtest
 #include "Spill.h"
 #include "Tegnehjelp.h"
+#include "Kjerne/Juks.h"
 #include "Utvikler.h"
 #include "Meny.h"
+#include "Peker.h"
 
 #include "HAL/FileManager.h"
 #include "HighResScreenshot.h"
@@ -67,6 +69,16 @@ void ASkog::LagTest()
 	};
 	// et døgn går på sju og et halvt sekund, uansett hvor langt det er i spillet
 	const auto TilDet = [=, this](const TCHAR* Navn, double Maks, TFunction<bool()> Ferdig) { Steg.Add([=, this] { Fart = 24 * DOGN / 1800; if (Ferdig()) { Sjekk(Navn, true); Fart = 1; return true; } if (Stegtid > Maks) { Sjekk(Navn, false); Fart = 1; return true; } return false; }); };
+	// å dra med musa stopper der landet slutter, uansett hvor lenge man drar og hvor langt ute man er
+	const auto DraUt = [=, this](const TCHAR* Nr)
+	{
+		for (const double Z : {4.0, 1.0}) for (const FVector2D Vei : {FVector2D(1, 0), FVector2D(-1, 0), FVector2D(0, 1), FVector2D(0, -1)})
+		{
+			Steg.Add([this, Z] { Zoommal = Z; Kameramal = Hjem(); Dra = EDra::Ingen; return Stegtid > 1.0; });
+			Steg.Add([this, Z, Vei] { Dra = EDra::Kart; Dragsted = Mus + Vei * 400.0; if (Stegtid < 1.5) return false; Dra = EDra::Ingen; const FVector2D A = TilVerden(FVector2D::ZeroVector), C = TilVerden(Vindu); Sjekk(*FString::Printf(TEXT("man kan ikke dra ut av kartet, retning %.0f %.0f, zoom %.0f"), Vei.X, Vei.Y, Z), SerKjent(Kamera, Zoom * 0.95) && A.X >= -KANT * R - 0.01 && A.Y >= -KANT * R - 0.01 && C.X <= (Bygd.B + KANT) * R + 0.01 && C.Y <= (Bygd.H + KANT) * R + 0.01); return true; });
+			if (Vei.X > 0.0) Ta(*(FString(Nr) + (Z > 1.0 ? TEXT("b_dratt_naer") : TEXT("c_dratt_langt_ute"))));
+		}
+	};
 
 	const auto Naermere = [this](TFunction<bool(const Folk&)> Hvem) { Steg.Add([this, Hvem] { for (const Folk& F : Bygd.folk) if (Hvem(F)) if (const FVis* V = Vis.Find(F.id)) { Kameramal = V->Sted - FVector2D(0, 20); break; } Zoommal = 4.0; return Stegtid > 0.9; }); };
 
@@ -90,7 +102,7 @@ void ASkog::LagTest()
 			Steg.Add([=, this] { if (Stegtid < 0.1) Pek(); return Stegtid > 0.8; });
 			Steg.Add([=, this] { const Arbeidsplass* A = Bygd::Plassen(S); Sjekk(*(TEXT("boksen sier at ingen jobber i ") + N), Peketittel == UTF8_TO_TCHAR(A->navn) && Pekelinjer.Num() == 2 && Pekelinjer[0].Tekst == TEXT("Nobody works here yet") && Pekelinjer[1].Tekst == FString::Printf(TEXT("Room for %d more"), A->folk)); return true; }); Ta(bSank ? TEXT("p1_sanker_tom") : TEXT("p3_skogvokter_tom"));
 			Steg.Add([=, this] { const Ting T = Bygd.ting.at(*Hytta); const char* Hvem = bSank ? "Ida" : "Bo"; const bool bGitt = Bygd.GiOppgave(Finn(Hvem)->id, T.x, T.y); Peketing = 0; Peketid = 0.0; Mus = FVector2D(-1, -1); Sjekk(*(TEXT("det gikk an å gi jobb i ") + N), bGitt && Bygd.Arbeidere(*Hytta).size() == 1); return true; }); Vent(0.3);
-			Steg.Add([=, this] { if (Stegtid < 0.1) Pek(); return Stegtid > 0.8; });
+			Steg.Add([=, this] { if (Stegtid < 0.1 || Mus.X < 0.0) Pek(); return Stegtid > 0.8; }); // et tregt bilde kan hoppe over den første tidelen
 			Steg.Add([=, this] { Sjekk(*(TEXT("boksen sier hvem som jobber i ") + N), Pekelinjer.Num() >= 1 && Pekelinjer[0].Tekst == (bSank ? TEXT("Ida works here") : TEXT("Bo works here"))); return true; }); Ta(bSank ? TEXT("p2_sanker_folk") : TEXT("p4_skogvokter_folk"));
 		}
 		for (int32 M = 0; M < 6; ++M)
@@ -100,6 +112,36 @@ void ASkog::LagTest()
 			// byggemålene har ett merke for hvert steg: knappen, fanen og bygningen
 			if (M == 1 || M == 4) { Steg.Add([=, this] { Apne(EPanel::Bygg); Byggfane = Byggverk[0].Fane; for (const FByggverk& V : Byggverk) if (V.Slag == (M == 1 ? Slag::Aaker : Slag::Hus)) Byggfane = V.Fane; return Stegtid > 0.5; }); Steg.Add([=, this] { TArray<FMerke> Ut; Malmerker(Ut); Sjekk(*FString::Printf(TEXT("mål %d peker på bygningen i menyen"), M), Ut.Num() == 1 && Ut[0].Nr == 3); return true; }); Ta(*FString::Printf(TEXT("m%d_meny"), M)); }
 		}
+		return;
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Husbygg")))
+	{
+		// panelet for å bygge ut hus. Tiden står, og arbeidet gjøres ferdig med en gang av testen
+		using husbygg::Del; TSharedRef<int32> Husnr = MakeShared<int32>(-1); const auto H = [=, this]() -> husbygg::Hus& { return Bygd.hus.at(*Husnr); };
+		const auto Utvid = [=, this](Del D) { if (!Bygd.ByggUt(*Husnr, D)) return false; husbygg::Bygg(H(), H().igjen, Bygd.Dag()); return H().bygger == Del::Ingen; };
+		const auto Trykk1 = [=, this](int32 Nr) { FHusdata D; if (!Huset(D)) return false; for (const FHusknapp& K : Husknapper(D)) if (K.Nr == Nr) { Peker(K.Boks); const bool bTraff = HusUnder(Mus) == Nr; Klikk(); return bTraff; } return false; };
+		const auto Bort = [this] { Mus = FVector2D(Vindu.X * 0.3, Vindu.Y * 0.8); };
+		const auto Paahus = [=, this] { const Ting& T = Bygd.ting.at(*Husnr); for (int32 I = 0; I < T.b * T.h; ++I) { Mus = Skjerm(T.x + I % T.b + 0.5, T.y + I / T.b + 0.5); if (!FolkUnder(Mus) && !PaaFlate(Mus)) break; } };
+		const auto Ryddig = [this] { FHusdata D; if (!Huset(D)) return false; const TArray<FHusknapp> K = Husknapper(D); for (int32 I = 0; I < K.Num(); ++I) { if (!Husboks().Treffer(K[I].Boks) || K[I].Boks.Str.Y < 18.0) return false; for (int32 J = 0; J < I; ++J) if (K[I].Boks.Treffer(K[J].Boks)) return false; } return true; };
+		Steg.Add([=, this] { Start = 0.0; Fart = 0; int B, Y; Bygd::Storrelse(Slag::Hus, B, Y); const FVector2D M = Plass(Slag::Hus); *Husnr = Bygd.NyTing(Slag::Hus, FMath::RoundToInt(M.X - B * 0.5), FMath::RoundToInt(M.Y - Y * 0.5), B, Y); Kameramal = M * R; Bygd.GiJobb(Bygd.folk[0].id, Jobb::Bygg); Valgt = 0; Apent = EPanel::Ingen; Bort(); return true; }); Vent(1.5);
+		Steg.Add([=, this] { Paahus(); Klikk(); Sjekk(TEXT("et klikk på huset åpner panelet"), Apent == EPanel::Hus && Husid == *Husnr && Ryddig()); Bort(); return true; }); Vent(1.0); Ta(TEXT("h1_huset"));
+		Steg.Add([=, this] { FHusdata D; Huset(D); const FBoks F = Husfelt(D, D.bVenstre ? Del::RomVenstre : Del::Etasje); Peker(F); const Del Q = HusfeltUnder(Mus); Klikk(); FHusdata E; Sjekk(TEXT("plusset ved huset velger det samme som raden, og bygger ikke med en gang"), Q != Del::Ingen && Huset(E) && Husvalgt(E) == Q && E.Hus.bygger == Del::Ingen); return true; }); Vent(0.2); Ta(TEXT("h2_felt"));
+		Steg.Add([=, this] { const Del Q = Husdel; const bool bTraff = Trykk1(HUSBYGG); Sjekk(TEXT("den grønne knappen starter arbeidet"), bTraff && H().bygger == Q && Ryddig()); { Ting& T = Bygd.ting.at(*Husnr); T.varer[VED] = 20; T.varer[STEIN] = 3; } H().igjen = H().igjen * 6 / 10; Bort(); return true; }); Vent(0.2); Ta(TEXT("h3_bygges"));
+		Steg.Add([=, this] { Sjekk(TEXT("Stop work avbryter"), Trykk1(HUSBYGG) && H().bygger == Del::Ingen); H().slitt = 800; Bort(); return true; }); Vent(0.2);
+		Steg.Add([=, this] { FHusdata D; Huset(D); Sjekk(TEXT("er taket lekk, kommer reparasjon først"), Husrader(D).Num() == 3 && Husvalgt(D) == Del::Reparasjon && Ryddig()); return true; }); Ta(TEXT("h4_lekk"));
+		Steg.Add([=, this] { const bool bTraff = Trykk1(HUSFANEN + HUSVEGGER); FHusdata D; Huset(D); Sjekk(TEXT("veggene har sin egen fane"), bTraff && Husrader(D).Num() == 2 && Ryddig()); Bort(); return true; }); Vent(0.2); Ta(TEXT("h5_vegger"));
+		Steg.Add([=, this] { const bool bTraff = Trykk1(HUSFANEN + HUSTAK) && Trykk1(HUSTAKET + 4) && Trykk1(HUSDOREN + 1); Sjekk(TEXT("tak og dør får ny farge"), bTraff && H().tak == husbygg::Tak::Lilla && H().dor == husbygg::Dor::Rod && Ryddig()); return true; }); Vent(0.2); Ta(TEXT("h6_farger"));
+		Steg.Add([=, this] { const bool bTraff = Trykk1(HUSFANEN + HUSPYNT) && Trykk1(HUSPYNTEN) && Trykk1(HUSPYNTEN + 3); Sjekk(TEXT("pynt slås av og på"), bTraff && H().pynt == husbygg::BLOMSTER && H().speilvendt && Trykk1(HUSPYNTEN) && H().pynt == 0 && Ryddig()); Bort(); return true; }); Vent(0.2); Ta(TEXT("h7_pynt"));
+		// hver utbygging skal synes på huset, og alt av huset kan klikkes på
+		Steg.Add([=, this] { H().slitt = 0; H().pynt = 0; H().speilvendt = false; Apent = EPanel::Ingen; Bort(); return true; }); Vent(0.6); Ta(TEXT("h8a_lite_hus"));
+		for (const auto& [D, Bilde] : {TPair<Del, const TCHAR*>{Del::Etasje, TEXT("h8b_etasje")}, {Del::RomHoyre, TEXT("h8c_rom_hoyre")}, {Del::RomVenstre, TEXT("h8d_rom_venstre")}, {Del::Stein, TEXT("h8e_stein")}})
+		{
+			Steg.Add([=, this] { const FVector2D For = Husfot(Bygd.ting.at(*Husnr)); const bool bFerdig = Utvid(D); const FVector2D Fot = Husfot(Bygd.ting.at(*Husnr)); Sjekk(*FString::Printf(TEXT("%s: huset blir stående der det sto"), Bilde), bFerdig && Fot.Equals(For)); Kameramal = Fot - FVector2D(0, 60); Bort(); return true; }); Vent(0.9); Ta(Bilde);
+		}
+		Steg.Add([=, this] { const FVector2D F = Husfot(Bygd.ting.at(*Husnr)); bool bAlle = true; for (const FVector2D& V : {FVector2D(0, -190), FVector2D(-125, -30), FVector2D(125, -30), FVector2D(0, -20)}) bAlle &= BoligUnder(FraVerden(F + V) * Flateskala()) == *Husnr; Sjekk(TEXT("taket og begge rommene hører til huset"), bAlle && !BoligUnder(FraVerden(F + FVector2D(0, 20)) * Flateskala())); return true; });
+		Steg.Add([=, this] { Paahus(); Klikk(); Husfane = 0; FHusdata D; const bool bApen = Huset(D); Sjekk(TEXT("er alt bygget, er det ingen grønn knapp"), bApen && Husrader(D).IsEmpty() && Husvalgt(D) == Del::Ingen && Husknapper(D).Num() == 4); return true; }); Vent(0.2); Ta(TEXT("h8_ferdig"));
+		Steg.Add([=, this] { Sjekk(TEXT("krysset lukker huspanelet"), Trykk1(HUSLUKK) && Apent == EPanel::Ingen); return true; });
+		Steg.Add([this] { Meldinger.Reset(); Bygd.hendelser.clear(); const Ting& T = Bygd.ting.at(Bygd.Alle(Slag::Hus).front()); for (const Hendelse::Slag Hva : {Hendelse::Slitt, Hendelse::Lekk, Hendelse::Utbygd}) { Hendelse E; E.slag = Hva; E.x = T.x + T.b / 2; E.y = T.y + T.h; Bygd.hendelser.push_back(E); } LesHendelser(); Sjekk(TEXT("slitt, lekk og utbygd får hver sin beskjed"), Meldinger.Num() == 3); return true; }); Vent(0.4); Ta(TEXT("h9_beskjeder"));
 		return;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Rasjon")))
@@ -164,6 +206,12 @@ void ASkog::LagTest()
 			Bygd.GiVarer(Lagerting()->id, KAAL, 60); Sjekk(TEXT("høsten er stilt opp"), Bygd.Last(Bygd.Lagre()) && Bygd.DagerTilVinter() == 1); Kameramal = Hjem(); return true; }); Vent(1.0);
 		Steg.Add([=, this] { Mus = (Dagsted().Sted + FVector2D(60, TOPP + 10)) * Flateskala(); const bool bFor = Vinterpanel(); Klikk(); const bool bApnet = Apent == EPanel::Forraad && Vinterpanel(); Klikk(); const bool bLukket = Apent == EPanel::Ingen && Vinterpanel() == bFor; Klikk(); Mus = FVector2D(Vindu.X * 0.5, 4); Sjekk(TEXT("et klikk på mat og ved åpner forrådet, og et til lukker det"), bApnet && bLukket);
 			const Ting L = *Lagerting(); Apent = EPanel::Ingen; for (int32& V : Lagerting()->varer) V = 0; const bool bHaster = Vinterpanel(); *Lagerting() = L; Apent = EPanel::Forraad; Sjekk(TEXT("forrådet åpner seg selv når det er tomt"), bHaster); return true; });
+		Steg.Add([=, this]
+		{
+			const auto Lukk1 = [=, this](const FBoks& M) { Mus = (Kryss(M).Sted + Kryss(M).Str * 0.5) * Flateskala(); const bool bTraff = KryssUnder(Mus); Klikk(); return bTraff; }; const Ting L = *Lagerting(); Apent = EPanel::Varer; const bool bVarer = Lukk1(Varemeny()) && Apent == EPanel::Ingen;
+			Apent = EPanel::Forraad; for (int32& V : Lagerting()->varer) V = 0; const bool bBort = Lukk1(Vinterboks()) && Apent == EPanel::Ingen && !Vinterpanel(); *Lagerting() = L; StellRasjoner(); const bool bHusker = bForraadbort == Forraadhaster(); bForraadbort = false; Apent = EPanel::Forraad; Mus = FVector2D(Vindu.X * 0.5, 4);
+			Sjekk(TEXT("krysset lukker varene og forrådet, også når det haster"), bVarer && bBort && bHusker); return true;
+		});
 		Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("om høsten rådes det til å samle det som mangler"), Vinterpanel() && !F.bVinter && F.ManglerVed > 0 && Raad(F) == FString::Printf(TEXT("Store %d more wood by winter"), F.ManglerVed)); return true; }); Ta(TEXT("30_host"));
 		Steg.Add([=, this] { Bygd.GiVarer(Lagerting()->id, VED, 60); return true; });
 		TilDet(TEXT("vinteren kom"), 30, Til(Aarstid::Vinter, 500)); Vent(4.5); Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("vinteren sees og meldes"), Sno > 0.99 && Skjedd.Contains(Hendelse::Vinter) && F.bVinter && F.Dager == AARSDAGER && !F.ManglerVed); return true; }); Ta(TEXT("31_vinter"));
@@ -180,7 +228,21 @@ void ASkog::LagTest()
 		Kl(20, TEXT("38a_morgen")); Kl(700, TEXT("38b_dag")); Kl(1220, TEXT("38c_kveld")); Kl(1380, TEXT("38d_skumring")); Kl(1600, TEXT("38e_natt"));
 		// en gammel lagring kan åpnes: -Lagring=fil. Filen bare leses
 		if (FString F, T; FParse::Value(FCommandLine::Get(), TEXT("Lagring="), F)) { Steg.Add([this, F] { FString T; gard::Bygd N; const bool b = FFileHelper::LoadFileToString(T, *F) && N.Last(TCHAR_TO_UTF8(*T)); Sjekk(TEXT("den gamle lagringen kan åpnes"), b); if (b) { Bygd = MoveTemp(N); Nullstill(false); } return true; }); Vent(1.5); Ta(TEXT("39_gammel_lagring"));
+			DraUt(TEXT("g"));
 			Steg.Add([this] { Fart = 24 * DOGN / 1800; return Stegtid > 8.0; }); Steg.Add([this] { Fart = 1; Sjekk(TEXT("den gamle bygda lever videre et døgn"), Bygd.folk.size() >= 2); return true; }); Ta(TEXT("39b_gammel_neste_dag")); }
+		return;
+	}
+	if (FParse::Param(FCommandLine::Get(), TEXT("Steder")))
+	{
+		// i en ny verden skal den som utforsker, finne et sjeldent sted i løpet av de fire første dagene, og det skal meldes
+		Steg.Add([=, this]
+		{
+			gard::Bygd N; N.NyVerden(7, gard::Bygd::STOR); N.GiJobb(N.folk[0].id, Jobb::Utforsk); std::string For = N.Lagre(); bool bFant = false; int32 Dagen = 0;
+			for (int32 T = 0; T < 4 * DOGN && !bFant; ++T) { if (T % 20 == 0) For = N.Lagre(); N.Tikk(); for (const Hendelse& H : N.hendelser) if (H.slag == Hendelse::Sted) { bFant = true; Dagen = N.Dag(); } N.hendelser.clear(); }
+			Sjekk(*FString::Printf(TEXT("et sjeldent sted ble funnet innen dag fire, på dag %d"), Dagen), bFant); Sjekk(TEXT("bygda like før funnet kan åpnes"), Bygd.Last(For)); Nullstill(false); Start = 0.0; Fart = 1; Skjedd.Reset(); return true;
+		});
+		Steg.Add([=, this] { if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; Zoommal = UTSIKT; if (!Skjedd.Contains(Hendelse::Sted) && Stegtid < 15.0) return false; Sjekk(TEXT("funnet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); for (const FMelding& M : Meldinger) UE_LOG(LogTemp, Display, TEXT("SELVTEST melding: %s"), *M.Tekst); return true; });
+		Vent(1.0); Ta(TEXT("s1_funnet")); Vent(4.0); Ta(TEXT("s2_stedet"));
 		return;
 	}
 	if (FParse::Param(FCommandLine::Get(), TEXT("Hytter")))
@@ -204,6 +266,7 @@ void ASkog::LagTest()
 			InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Escape lukker panelet og ikke mer"), !Hytte && !bMeny); return true; });
 		Steg.Add([=, this] { const int32 A = Ansett(0, *Sanker), B = Ansett(1, *Sanker); Sjekk(TEXT("to fikk jobb i hytta ved klikk"), Bygd.Finn(A)->jobb == Jobb::Sank && Bygd.Finn(B)->jobb == Jobb::Sank && Bygd.Arbeidere(*Sanker).size() == 2);
 			const int32 C = Ansett(2, *Sanker); Sjekk(TEXT("den tredje får ikke plass, og panelet viser hvorfor"), Bygd.Finn(C)->jobb == Jobb::Ingen && Hytte == *Sanker && !Valgt); return true; });
+		Steg.Add([=, this] { if (Hytte != *Sanker) VelgHytte(*Sanker); Mus = (Kryss(Hytteboks()).Sted + FVector2D(9, 9)) * Flateskala(); const bool bTraff = KryssUnder(Mus); Klikk(); Sjekk(TEXT("krysset lukker hyttepanelet"), bTraff && !Hytte); return true; });
 		TilDet(TEXT("det kom bær i hytta"), 90, [=, this] { return Bygd.ting.at(*Sanker).varer[BAER] >= 4; }); Steg.Add([=, this] { Mus = FVector2D(Vindu.X * 0.5, 4); if (Hytte != *Sanker) VelgHytte(*Sanker); return Stegtid > 0.5; }); Ta(TEXT("74_sankere"));
 		Steg.Add([=, this] { Ting& T = Bygd.ting.at(*Sanker); Bygd.GiVarer(T.id, BAER, tall::HYTTE_ROM - T.varer[BAER]); for (Folk& F : Bygd.folk) if (F.jobb == Jobb::Baer) Bygd.GiJobb(F.id, Jobb::Ingen); Sjekk(TEXT("en full hytte ber om et bud"), Bygd.VenterBud(T.id) && Status() == TEXT("Full. Give someone the job Courier")); return Stegtid > 0.0; }); Vent(0.5); Ta(TEXT("75_full"));
 		Steg.Add([=, this] { Bygd.GiJobb(Bygd.folk[2].id, Jobb::Baer); Sjekk(TEXT("med et bud venter hytta bare"), Status() == TEXT("Full. Waiting for a courier")); return true; }); TilDet(TEXT("budet bar bær til lageret"), 60, [=, this] { return Lagerting()->varer[BAER] > 0 && !Bygd.VenterBud(*Sanker); });
@@ -230,7 +293,10 @@ void ASkog::LagTest()
 		// et hus som ville stengt veien: en stripe land med Ned på den andre siden. Rutene er røde, og boblen sier hvorfor
 		TSharedRef<std::string> Spart = MakeShared<std::string>(); Steg.Add([=, this] { *Spart = Bygd.Lagre(); Bygd.Start(60, 40); for (int32 I = 0; I < 60 * 40; ++I) Bygd.vann[I] = I / 60 < 18 || I / 60 > 20; Bygd.NyTing(Slag::Baal, 18, 19); Bygd.NyTing(Slag::Lager, 21, 18, 3, 2); Bygd.NyFolk("Bo", 20, 20); Bygd.NyFolk("Ned", 38, 19); Nullstill(false); Fart = 0; Kamera = Kameramal = FVector2D(30, 19) * R; Dra = EDra::Bygg; DraSlag = Slag::Hus; return true; });
 		Steg.Add([=, this] { Mus = Skjerm(30, 19.5); return Stegtid > 1.0; }); Ta(TEXT("22d_stenger_veien"));
-		Steg.Add([=, this] { const FIntPoint Q = Byggested(Slag::Hus, Mus); Sjekk(TEXT("huset ville stengt veien"), Bygd.Hindring(Slag::Hus, Q.X, Q.Y) == Byggfeil::Stenger); const size_t For = Bygd.ting.size(); Slipp(); Sjekk(TEXT("huset blir ikke satt opp"), Bygd.ting.size() == For); const bool bLastet = Bygd.Last(*Spart); Nullstill(false); Fart = 0; Sjekk(TEXT("bygda er tilbake"), bLastet); return true; });
+		Steg.Add([=, this] { const FIntPoint Q = Byggested(Slag::Hus, Mus); Sjekk(TEXT("huset ville stengt veien"), Bygd.Hindring(Slag::Hus, Q.X, Q.Y) == Byggfeil::Stenger); const size_t For = Bygd.ting.size(); Slipp(); Sjekk(TEXT("huset blir ikke satt opp"), Bygd.ting.size() == For);
+			for (int32 Y = 18; Y < 21; ++Y) Bygd.NyTing(Slag::Tre, 26, Y); Dra = EDra::Bygg; DraSlag = Slag::Lager; return true; }); // samme stripe med trær over: ingen kommer fram til den andre siden
+		Steg.Add([=, this] { Mus = Skjerm(32, 19.5); return Stegtid > 1.0; }); Ta(TEXT("22e_ingen_vei_dit"));
+		Steg.Add([=, this] { const FIntPoint Q = Byggested(Slag::Lager, Mus); const size_t For = Bygd.ting.size(); Slipp(); Sjekk(TEXT("det bygges ikke der ingen kommer fram"), Bygd.Hindring(Slag::Lager, Q.X, Q.Y) == Byggfeil::IngenVei && Bygd.ting.size() == For); const bool bLastet = Bygd.Last(*Spart); Nullstill(false); Fart = 0; Sjekk(TEXT("bygda er tilbake"), bLastet); return true; });
 		Steg.Add([=, this] { bool bAlle = true; for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) bAlle &= Yrke(static_cast<Jobb>(J)) != nullptr; Sjekk(TEXT("alle jobbene i reglene står i jobbpanelet"), bAlle); TSet<Jobb> Sette; for (const FYrke& Y : Yrker) Sette.Add(Y.Jobb); Sjekk(TEXT("ingen jobb har to knapper"), Sette.Num() == UE_ARRAY_COUNT(Yrker)); bAlle = Kortrad() && !Folkefelt().ContainsByPredicate([](const FFelt& F) { return F.Slag != STILLE; }); for (const Folk& F : Bygd.folk) { TilPortrett(F.id); bAlle &= KortUnder(Mus) == F.id; } Sjekk(TEXT("fire folk har hvert sitt portrett"), bAlle); return true; });
 		Steg.Add([=, this] { static const char* N[] = {"Rosa", "Tor", "Edda", "Finn", "Liv", "Sam", "Una", "Jo", "Leo", "Kai", "Nils", "Mira", "Freya", "Noor", "Signe", "Yara", "Astrid", "Erik", "Omar", "Mateo"}; int32 Nr = 0;
 			const FIntPoint Fra = Rute(Hjem()) - FIntPoint(21, 17); for (int32 Y = Fra.Y + 12; Y < Fra.Y + 24; ++Y) for (int32 X = Fra.X + 14; X < Fra.X + 30; ++X) if (Bygd.folk.size() < 40 && (X + Y) % 3 == 0 && Bygd.Fri(X, Y) && !Bygd.Paa(X, Y)) { const int32 Id = Bygd.NyFolk(N[Nr % 20], X, Y); if (Nr % 7) Bygd.Finn(Id)->jobb = Jobbvalg(Nr % UE_ARRAY_COUNT(Yrker)); ++Nr; }
@@ -241,6 +307,12 @@ void ASkog::LagTest()
 		const auto Felt = [=, this](int32 S) { for (const FFelt& F : Folkefelt()) if (F.Slag == S) { Midt(F.Boks); Klikk(); return true; } return false; };
 		const auto AlleSynes = [=, this] { int32 Feilet = 0; for (const Folk& F : Bygd.folk) { FVector2D M; if (!Portrett(F.id, M) || KortUnder(M * Flateskala()) != F.id) ++Feilet; } return Feilet == 0; };
 		Steg.Add([=, this] { Sjekk(TEXT("People åpner folkelisten"), Felt(FOLK) && Apent == EPanel::Folk); Sjekk(TEXT("hvert av de 40 ansiktene kan klikkes på"), AlleSynes()); TilPortrett(Bygd.folk[20].id); return true; }); Vent(0.4); Ta(TEXT("22d_folkeliste"));
+		Steg.Add([=, this]
+		{
+			const auto Tast = [this](const FKey& K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); }; const EPanel For = Apent; Apent = EPanel::Ingen; bool bAlle = true;
+			for (const auto& [K, Hva] : {TPair<FKey, EPanel>{EKeys::J, EPanel::Folk}, {EKeys::B, EPanel::Bygg}}) { Tast(K); bAlle &= Apent == Hva; Tast(K); bAlle &= Apent == EPanel::Ingen; Tast(K); Midt(Kryss(Hva == EPanel::Folk ? Folkeliste().Boks : Byggmeny())); const bool bTraff = KryssUnder(Mus); Klikk(); bAlle &= bTraff && Apent == EPanel::Ingen; }
+			Sjekk(TEXT("J og B åpner og lukker, og krysset lukker"), bAlle); Apent = For; return true;
+		});
 		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 1)); Klikk(); Sjekk(TEXT("Families viser de samme folkene"), bFamilier && AlleSynes()); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.4); Ta(TEXT("22e_familier"));
 		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 0)); Klikk(); const auto Bygdnaa = [this] { return Bygd.Lagre(); }; const std::string For = Bygdnaa(); const FListe L = Folkeliste(); for (double Y = 2; Y < L.Boks.Str.Y; Y += 9) for (double X = 2; X < 100; X += 14) { Mus = (L.Boks.Sted + FVector2D(X, Y)) * Flateskala(); if (FolkeknappUnder(Mus) < 0 && !KortUnder(Mus)) Klikk(); } Sjekk(TEXT("klikk i listen gjør ingenting i bygda"), Apent == EPanel::Folk && !Valgt && Bygdnaa() == For);
 			const auto Tast = [this](const FKey& K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); }; Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker listen før menyen åpnes"), Apent == EPanel::Ingen && !bMeny); Tast(EKeys::Escape); Sjekk(TEXT("Esc en gang til åpner menyen"), bMeny); Tast(EKeys::Escape); return !bMeny; });
@@ -248,8 +320,13 @@ void ASkog::LagTest()
 		Steg.Add([=, this] { bool bAlle = true; const int32 Id = Bygd.folk[20].id; for (int32 I = 0; I <= UE_ARRAY_COUNT(Yrker); ++I) { TilPortrett(Id); Klikk(); bAlle &= Valgt == Id && Apent == EPanel::Ingen; Midt(Jobbknapper()[I]); Klikk(); bAlle &= !Valgt && Apent == EPanel::Folk && Bygd.Finn(Id)->jobb == Jobbvalg(I); } Sjekk(TEXT("hver jobb kan gis fra panelet"), bAlle);
 			Felt(FOLK); Sjekk(TEXT("People lukker listen igjen"), Apent == EPanel::Ingen); return true; });
 		Steg.Add([=, this] { const bool bA = Felt(LEDIGE); const int32 En = Valgt; Valgt = 0; const bool bB = Felt(LEDIGE); Sjekk(TEXT("Free viser en ny ledig for hvert klikk"), bA && bB && En && Valgt && En != Valgt && Bygd.Finn(En)->jobb == Jobb::Ingen && Bygd.Finn(Valgt)->jobb == Jobb::Ingen); Valgt = 0; Sjekk(TEXT("det røde feltet går til den som sulter"), Felt(NOD) && Valgt == Bygd.folk[1].id); return Stegtid > 0.0; }); Vent(0.9); Ta(TEXT("22f_sulten"));
-		Steg.Add([=, this] { Valgt = 0; for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Gruve) { if (const FVis* V = Vis.Find(F.id)) Kameramal = V->Sted; Sistvist = F.id; break; } return Stegtid > 0.9; }); Steg.Add([this] { Velg(Sistvist, false); return true; }); Vent(0.4); Ta(TEXT("22g_jobbpanel"));
+		Steg.Add([=, this] { Valgt = 0; for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Gruve) { if (const FVis* V = Vis.Find(F.id)) Kameramal = V->Sted; Sistvist = F.id; break; } return Stegtid > 0.9; }); Steg.Add([this] { bool bFri = Vinterpanel() && Rasjonh > 0.0; const FBoks Vinteren{Vintersted(), FVector2D(VB, VH + Rasjonh)}; for (const Folk& F : Bygd.folk) { Velg(F.id, false); bFri &= !Vinteren.Treffer({Panelsted, Panelmaal()}); } Sjekk(TEXT("personkortet dekker aldri mat, ved og måltider"), bFri); Velg(Sistvist, false); return true; }); Vent(0.4); Ta(TEXT("22g_jobbpanel"));
 		// ingen paneler dekker hverandre i de to vanligste størrelsene
+		// personkortet: behov, venner og livshistorie
+		const auto Kortvalg = [=, this](EKortslag Hva, int32 Id) { const TArray<FKortknapp> K = Kortknapper(); for (const FKortknapp& Q : K) if (Q.Slag == Hva && (Id < 0 || Q.Id == Id)) { Mus = (Q.Boks.Sted + Q.Boks.Str * 0.5) * Flateskala(); Klikk(); return true; } return false; };
+		Steg.Add([=, this] { Folk& F = *Bygd.Finn(Valgt); F.behov.tall[static_cast<int32>(behov::Slag::Vask)] = behov::Prosent(20); const bool bA = Kortvalg(KORT_FANE, KORT_BEHOV) && Kortside() == KORT_BEHOV; Sjekk(TEXT("fanen Needs åpnes fra personkortet, og jobben beholdes"), bA && Bygd.Finn(Valgt)->jobb == Jobb::Gruve); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.4); Ta(TEXT("22o_behov"));
+		Steg.Add([=, this] { const int32 A = Valgt, B = Bygd.folk[Bygd.folk[0].id == A ? 1 : 0].id; Bygd.Finn(A)->person.kjente[B].tall = 60; Bygd.Finn(A)->person.kjente[B].nivaa = person::Forhold::Venn; Kortvalg(KORT_FANE, KORT_VENNER); const bool bTil = Kortvalg(KORT_ANSIKT, B) && Valgt == B; Valgt = A; Sjekk(TEXT("et klikk på en venn åpner kortet til vennen"), bTil); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.4); Ta(TEXT("22p_venner"));
+		Steg.Add([=, this] { Kortvalg(KORT_FANE, KORT_OM); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.3); Ta(TEXT("22q_om")); Steg.Add([this] { Kortfane = KORT_JOBB; return true; });
 		Steg.Add([=, this] { const FVector2D For = Vindu; const int32 Hvem = Valgt; Valgt = 0; Apent = EPanel::Folk; for (const FVector2D& V : {FVector2D(1280, 720), FVector2D(1920, 1080)}) { Vindu = V; for (int32 Hva = 0; Hva < 4; ++Hva) { bFamilier = Hva == 1; TArray<FBoks> A = {{FVector2D(MARG, MARG), Venstre}, Dagsted(), {Vintersted(), FVector2D(VB, VH)}, Byggknapp(), Folkeliste().Boks}; if (Hva >= 2) A.Last() = Hva == 2 ? Byggmeny() : Varemeny(); for (const FFelt& F : Folkefelt()) A.Add(F.Boks); bool bFritt = true; for (int32 I = 0; I < A.Num(); ++I) for (int32 K = 0; K < I; ++K) bFritt &= !A[I].Treffer(A[K]); Sjekk(*FString::Printf(TEXT("panelene står fritt i %.0f x %.0f, %s"), V.X, V.Y, Hva == 0 ? TEXT("jobber") : Hva == 1 ? TEXT("familier") : Hva == 2 ? TEXT("byggemenyen") : TEXT("varene")), bFritt); } }
 			Vindu = For; bFamilier = false; Apent = EPanel::Ingen; Valgt = Hvem; Valgt = 0; return true; });
 		// pluss gir jobben til den ledige som er best, og minus gjør den svakeste ledig
@@ -261,7 +338,7 @@ void ASkog::LagTest()
 			Trykkpaa(false); Sjekk(TEXT("minus gjør den svakeste ledig"), Med(Jobb::Gruve) == For && Med(Jobb::Ingen) == Ledige && Bygd.Finn(Best)->jobb == Jobb::Gruve); return true;
 		}); Vent(0.4); Ta(TEXT("22h_pluss_og_minus"));
 		// Shift og klikk i listen velger flere, og barn blir ikke med
-		Steg.Add([=, this] { bTestshift = true; TArray<int32> Hvem; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb != Jobb::Fiske && Hvem.Num() < 3) { TilPortrett(F.id); Klikk(); Hvem.Add(F.id); } for (const Folk& F : Bygd.folk) if (F.barn) { TilPortrett(F.id); Klikk(); break; } Sjekk(TEXT("Shift velger flere i listen"), Flere == Hvem && Hvem.Num() == 3 && Apent == EPanel::Folk); return true; }); Vent(0.4); Ta(TEXT("22i_flere_i_listen"));
+		Steg.Add([=, this] { bTestshift = true; TArray<int32> Hvem; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb != Jobb::Fiske && Hvem.Num() < 3) { TilPortrett(F.id); Klikk(); Hvem.Add(F.id); } for (const Folk& F : Bygd.folk) if (F.barn) { TilPortrett(F.id); Klikk(); break; } Sjekk(TEXT("Shift velger flere i listen"), Flere == Hvem && Hvem.Num() == 3 && Apent == EPanel::Folk); Kortfane = KORT_VENNER; Sjekk(TEXT("med flere valgt er fanene borte, og jobbene står der"), Kortknapper().IsEmpty() && Kortside() == KORT_JOBB); Kortfane = KORT_JOBB; return true; }); Vent(0.4); Ta(TEXT("22i_flere_i_listen"));
 		Steg.Add([=, this] { const TArray<int32> Hvem = Flere; bTestshift = false; int32 I = 0; while (Jobbvalg(I) != Jobb::Fiske) ++I; Midt(Jobbknapper()[I]); Klikk(); bool bAlle = Hvem.Num() == 3; for (const int32 Id : Hvem) bAlle &= Bygd.Finn(Id)->jobb == Jobb::Fiske; Sjekk(TEXT("alle de valgte får jobben"), bAlle && !Valgt && Flere.IsEmpty() && Apent == EPanel::Folk); Apent = EPanel::Ingen; Kameramal = Hjem(); return true; }); Vent(0.9);
 		// med Shift dras det en firkant rundt folk
 		Steg.Add([=, this] { bTestshift = true; Mus = Vindu * FVector2D(0.34, 0.36); Trykk(); return true; }); Steg.Add([=, this] { Mus = FMath::Lerp(Mus, Vindu * FVector2D(0.62, 0.66), 0.12); return Stegtid > 0.8; }); Ta(TEXT("22j_firkant"));
@@ -296,11 +373,15 @@ void ASkog::LagTest()
 	Steg.Add([=, this] { Mus = FVector2D(MARG + 20, MARG + TOPP + 8) * Flateskala(); Klikk(); TArray<FMerke> M; Malmerker(M); Sjekk(TEXT("det første målet viser Bo og et tre"), Visermal == 0 && M.Num() == 2 && M[0].Nr == 1 && M[1].Nr == 2); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.3); Ta(TEXT("03b_maalet_viser")); Steg.Add([this] { Visermal = -1; return true; });
 	const auto Gjor1 = [](Fritid S) { return [S](const Folk& F) { return (F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && F.fritid == S && F.steg == 0 && F.bane.empty(); }; };
 	const auto Fritid1 = [=, this](const TCHAR* Navn, Fritid S, const TCHAR* Bilde1) { Steg.Add([=, this] { Fart = 4; bool b = false; for (const Folk& F : Bygd.folk) b |= Gjor1(S)(F) && F.friTid > 40; if (b || Stegtid > 25) { Fart = 1; Sjekk(Navn, b); return true; } return false; }); Naermere(Gjor1(S)); Ta(Bilde1); };
-	Fritid1(TEXT("noen satte seg ved bålet"), Fritid::Sitt, TEXT("03b_sitter")); Fritid1(TEXT("to begynte å prate"), Fritid::Prat, TEXT("03c_prater")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 0.9; });
+	Fritid1(TEXT("noen satte seg ved bålet"), Fritid::Sitt, TEXT("03b_sitter")); Fritid1(TEXT("to begynte å prate"), Fritid::Prat, TEXT("03c_prater"));
+	// boblene sier hva samtalen endte med
+	const auto Endte = [=, this](const TCHAR* Navn, Hendelse::Slag S, const TCHAR* Bilde1) { Steg.Add([=, this] { Fart = 0; for (Folk& F : Bygd.folk) if (Gjor1(Fritid::Prat)(F) && F.med >= 0) F.utfall = {static_cast<int>(S), F.med, Bygd.tikk}; Praten.Nullstill(); return true; }); Vent(0.4); Steg.Add([=, this] { bool b = false; for (const Folk& F : Bygd.folk) if (const Folk* M = replikk::Snakker(Bygd, F)) for (const FBoble& O : Bobler) b |= replikk::Saker(Bygd, F, *M)[0].vekt == 100 && O.Ord.Len() > 4; Sjekk(Navn, b); return true; }); Ta(Bilde1); };
+	Endte(TEXT("krangelen høres i boblene"), Hendelse::Krangel, TEXT("03c_krangler")); Endte(TEXT("forsoningen høres i boblene"), Hendelse::Forsonet, TEXT("03c_forsones")); Steg.Add([this] { Fart = 1; return true; });
+	Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 0.9; });
 	// klikk på en person i verden åpner panelet, klikk på bar bakke lukker det uten å endre noe, og å dra i en person flytter bare kartet
 	Steg.Add([=, this] { Mus = Skjerm(0, 0) + (Vis.Find(Finn("Bo")->id)->Sted - FVector2D(0, 18)) * Zoom; Klikk(); Sjekk(TEXT("klikk på en person åpner panelet"), Valgt != 0); return true; }); Vent(0.4); Ta(TEXT("03d_panel_ved_person"));
 	Steg.Add([=, this] { const FIntPoint C = Rute(Hjem()) - FIntPoint(21, 17); for (int32 Y = C.Y + 12; Y < C.Y + 24; ++Y) for (int32 X = C.X + 14; X < C.X + 30; ++X) { Mus = Skjerm(X + 0.5, Y + 0.5); const FIntPoint Q = Maalrute(Mus); if (!PaaFlate(Mus) && !FolkUnder(Mus) && Bygd.JobbPaa(Q.X, Q.Y) == Jobb::Ingen) { Klikk(); bool bUendret = !Valgt; for (const Folk& F : Bygd.folk) bUendret &= F.jobb == Jobb::Ingen; Sjekk(TEXT("klikk på bar bakke lukker panelet"), bUendret); return true; } } Sjekk(TEXT("fant bar bakke"), false); return true; });
-	Steg.Add([=, this] { Mus = Skjerm(0, 0) + (Vis.Find(Finn("Bo")->id)->Sted - FVector2D(0, 18)) * Zoom; Trykk(); Mus += FVector2D(40, 0); return true; }); Vent(0.2); Steg.Add([=, this] { const bool bKart = Dra == EDra::Kart; Slipp(); Sjekk(TEXT("folk kan ikke dras"), bKart && !Valgt); Kameramal = Hjem(); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.9);
+	Steg.Add([=, this] { Mus = Skjerm(0, 0) + (Vis.Find(Finn("Bo")->id)->Sted - FVector2D(0, 18)) * Zoom; Trykk(); Mus += FVector2D(40, 0); return true; }); Vent(0.2); Steg.Add([=, this] { const bool bDrar = Dra == EDra::Kart; Slipp(); Sjekk(TEXT("folk kan ikke dras"), bDrar && !Valgt); Kameramal = Hjem(); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.9);
 	Gi("Bo", [=] { const Ting* T = Naer(Slag::Tre, Sted(27, 18)); return FVector2D(T->x + 0.5, T->y + 0.5); }, Jobb::Hogg, TEXT("04_klikk_tre"));
 	Sett(Slag::Aaker, [=] { return Sted(17.5, 21); }, TEXT("05_dra_jorde")); Gi("Ned", [=] { return Sted(17.5, 20.5); }, Jobb::Dyrk, nullptr); GiIkon("Ada", Jobb::Gruve, TEXT("05b_jobbpanel"));
 	Vent(5.0); Naermere([](const Folk& F) { return F.navn == "Bo"; }); Ta(TEXT("06_arbeid")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return true; }); Steg.Add([this] { Fart = 1; return !Fall.IsEmpty() && Fall[0].Tid > 0.55; }); Ta(TEXT("07_treet_faller"));
@@ -318,7 +399,7 @@ void ASkog::LagTest()
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, 40); Bygd.GiVarer(Id, STEIN, 20); break; } Sjekk(TEXT("et hus kan få en etasje"), Bygd.ByggUt(Bygd.Alle(Slag::Hus)[0], husbygg::Del::Etasje)); return true; });
 	TilDet(TEXT("etasjen ga to senger til"), 90, [this] { return Bygd.Sengene() == 6; });
 	TilDet(TEXT("det kom en ny person"), 60, [this] { return Bygd.folk.size() > 4; });
-	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
+	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Musepeker->LagTest(); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
 	// menyen: hver bygning ligger i en fane, klikk i den gjør ikke noe i bygda, og Esc lukker den før pausemenyen
 	Steg.Add([=, this]
 	{
@@ -349,7 +430,7 @@ void ASkog::LagTest()
 		Steg.Add([=, this] { Sjekk(TEXT("boksen forteller om lageret"), Peketittel == TEXT("Storage") && Pekelinjer.Num() >= 2 && Peketid > 0.3); return true; }); Ta(TEXT("12f_peker_paa_lager"));
 		Steg.Add([=, this] { for (const int Id : Bygd.Alle(Slag::Aaker)) if (Bygd.ting.at(Id).saadd) { const Ting& T = Bygd.ting.at(Id); Kameramal = FVector2D(T.x, T.y) * R; Mus = Skjerm(T.x + 0.5, T.y + 0.5); break; } return Stegtid > 1.8; }); Ta(TEXT("12g_peker_paa_jorde"));
 		Steg.Add([=, this] { Mus = FVector2D(Vindu.X * 0.5, 4); bTestalt = true; return Stegtid > 0.3; }); Ta(TEXT("12h_navn_med_alt"));
-		Steg.Add([=, this] { bTestalt = false; Velg(Finn("Bo")->id, true); { TArray<FBoks> K = Jobbknapper(); K.Add(Folgknapp()); K.Add(Tallsnarvei()); bool bFri = true; const auto Over = [](const FBoks& A, const FBoks& B) { return A.Sted.X < B.Sted.X + B.Str.X && B.Sted.X < A.Sted.X + A.Str.X && A.Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < A.Sted.Y + A.Str.Y; }; for (int32 I = 0; I < K.Num(); ++I) for (int32 J = I + 1; J < K.Num(); ++J) bFri &= !Over(K[I], K[J]); Sjekk(TEXT("ingen knapper i jobbpanelet ligger oppå hverandre"), bFri); } Peker(Folgknapp()); const int32 Bo = Finn("Bo")->id; Klikk(); Sjekk(TEXT("Follow følger personen"), Folges == Bo && !Valgt); return true; }); Vent(1.5);
+		Steg.Add([=, this] { bTestalt = false; Velg(Finn("Bo")->id, true); { TArray<FBoks> K = Jobbknapper(); K.Add(Folgknapp()); K.Add(Tallsnarvei()); K.Add(Slektsnarvei()); for (const FKortknapp& Q : Kortknapper()) K.Add(Q.Boks); bool bFri = true; const auto Over = [](const FBoks& A, const FBoks& B) { return A.Sted.X < B.Sted.X + B.Str.X && B.Sted.X < A.Sted.X + A.Str.X && A.Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < A.Sted.Y + A.Str.Y; }; for (int32 I = 0; I < K.Num(); ++I) for (int32 J = I + 1; J < K.Num(); ++J) bFri &= !Over(K[I], K[J]); Sjekk(TEXT("ingen knapper i jobbpanelet ligger oppå hverandre"), bFri); } Peker(Folgknapp()); const int32 Bo = Finn("Bo")->id; Klikk(); Sjekk(TEXT("Follow følger personen"), Folges == Bo && !Valgt); return true; }); Vent(1.5);
 		Steg.Add([=, this] { Sjekk(TEXT("bildet holder seg på den man følger"), Folges && FVector2D::Distance(Kamera, Vis.Find(Folges)->Sted - FVector2D(0, 20)) < 24.0); return true; }); Ta(TEXT("12i_folger_bo"));
 		Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Esc slutter å følge"), !Folges && !bMeny); return true; });
 		// målet: de seks første har merker, og et klikk på målet viser og skjuler dem
@@ -366,18 +447,73 @@ void ASkog::LagTest()
 	});
 	Vent(0.3); Ta(TEXT("12e_varer"));
 	Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); const bool bEsc = Apent == EPanel::Ingen && !bMeny; Peker(Vareknapp()); Klikk(); Klikk(); Sjekk(TEXT("Esc og et nytt klikk lukker varene"), bEsc && Apent == EPanel::Ingen); return true; });
-	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
+	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = (Fartsted(2) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); return true; }); Vent(0.3); Ta(TEXT("12j_fart_forklart"));
+	Steg.Add([this] { Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Steg.Add([this] { Zoommal = 1.0; Bildetid.Reset(); return true; }); Vent(2.5); Ta(TEXT("13_oversikt"));
 	// i alle fire hjørnene, langt ute og nær, skal utsnittet holde seg innenfor skogen
 	for (const double Z : {4.0, 1.0}) for (int32 I = 0; I < 4; ++I)
 	{
 		Steg.Add([this, Z, I] { Zoommal = Z; Kameramal = FVector2D(I % 2 ? 1e5 : -1e5, I / 2 ? 1e5 : -1e5); return Stegtid > 1.2; });
-		Steg.Add([this, Z, I] { const FVector2D A = TilVerden(FVector2D::ZeroVector), C = TilVerden(Vindu); Sjekk(*FString::Printf(TEXT("ingen svart kant i hjørne %d, zoom %.0f"), I, Z), A.X >= -KANT * R - 0.01 && A.Y >= -KANT * R - 0.01 && C.X <= (Bygd.B + KANT) * R + 0.01 && C.Y <= (Bygd.H + KANT) * R + 0.01); return true; });
+		Steg.Add([this, Z, I] { const FVector2D A = TilVerden(FVector2D::ZeroVector), C = TilVerden(Vindu); Sjekk(*FString::Printf(TEXT("ingen svart kant i hjørne %d, zoom %.0f"), I, Z), A.X >= -KANT * R - 0.01 && A.Y >= -KANT * R - 0.01 && C.X <= (Bygd.B + KANT) * R + 0.01 && C.Y <= (Bygd.H + KANT) * R + 0.01); Sjekk(*FString::Printf(TEXT("kjent land er fortsatt i bildet i hjørne %d, zoom %.0f"), I, Z), SerKjent(Kamera, Zoom * 0.95)); return true; });
 		if (Z == 1.0 && I % 3 == 0) Ta(I ? TEXT("15_hjorne_nede") : TEXT("14_hjorne_oppe"));
 	}
-	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, FMath::Max(0, 146 - T.varer[VED])); Bygd.GiVarer(Id, STEIN, FMath::Max(0, 100 - T.varer[STEIN])); break; } return true; }); Vent(0.3); Ta(TEXT("16_lagerstrek"));
+	DraUt(TEXT("15"));
+	Steg.Add([this] { Kameramal = Hjem(); for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, FMath::Max(0, 146 - T.varer[VED])); Bygd.GiVarer(Id, STEIN, FMath::Max(0, 100 - T.varer[STEIN])); break; } return true; }); Vent(0.3); Ta(TEXT("16_lagerstrek"));
 	// oversiktskartet: et klikk flytter kameraet, verden bak får det ikke, og H går hjem
 	const auto Tast = [this](FKey K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); };
+	// kartknappen, og lappene for saker som venter. Byene er ikke koblet inn her, så prøven lager to saker selv
+	const auto Midtpaa = [this](const FBoks& K) { Mus = (K.Sted + K.Str * 0.5) * Flateskala(); };
+	Steg.Add([=, this] { Midtpaa(Kartikon()); return Stegtid > 0.3; }); Ta(TEXT("16b_kartknapp"));
+	Steg.Add([=, this] { const bool bPaa = PaaFlate(Mus) && KnappUnder(Mus) == 7; Klikk(); const bool bAapen = bKart; Klikk(); Sjekk(TEXT("kartknappen åpner og lukker kartet"), bPaa && bAapen && !bKart); Sjekk(TEXT("knappene ved varene dekker ikke hverandre eller dagen"), !Kartikon().Treffer(Tallikon()) && !Kartikon().Treffer(Dagsted()) && !Kartikon().Treffer({FVector2D(MARG, MARG), Venstre})); return true; });
+	TSharedRef<nabo::Verden> Byer = MakeShared<nabo::Verden>(); TSharedRef<int32> Apnet = MakeShared<int32>(0);
+	Steg.Add([=, this]
+	{
+		Byer->byer.resize(2); Byer->vet.resize(2); Byer->byer[0].navn = "Oakrest"; Byer->byer[1].navn = "Bloomstead"; Byer->tilbud = {1, nabo::Stein, 18, nabo::Mat, 22, 21}; Byer->krav.by = 0; Byer->krav.frist = 22; Byer->krav.gods[nabo::Mat] = 40; Byer->krav.gods[nabo::Ved] = 28; Byer->krav.gods[nabo::Stein] = 9;
+		Sjekk(TEXT("ingen lapper når byene ikke er koblet inn"), Saker.IsEmpty()); Hentsaker = [Byer] { nabo::Bygda Vi; Vi.dag = 20; return saker::Venter(*Byer, Vi); }; Apnesak = [Byer, Apnet](const saker::Sak& S) { *Apnet = static_cast<int32>(S.ark); if (S.fare) nabo::Nekt(*Byer); }; Mus = FVector2D(Vindu.X * 0.5, 4); Zoommal = UTSIKT; Kameramal = Hjem(); return true;
+	});
+	Vent(1.0); Ta(TEXT("16c_saker"));
+	Steg.Add([=, this]
+	{
+		Sjekk(TEXT("to saker vises, og faren står først"), Saker.Num() == 2 && Saker[0].fare); const auto Fri = [this] { bool bFri = Saker.Num() == 2; for (int32 I = 0; I < Saker.Num(); ++I) { const FBoks K = Sakboks(I); bFri &= K.Sted.X >= MARG && K.Sted.Y + K.Str.Y <= 540.0 - MARG && !K.Treffer(Dagsted()) && !K.Treffer(Byggknapp()) && !K.Treffer(Kartikon()) && (Apent != EPanel::Bygg || !K.Treffer(Byggmeny())) && (!Vinterpanel() || !K.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) && (!I || !K.Treffer(Sakboks(I - 1))); } return bFri; };
+		bool bAlle = Fri(); const double For = Rasjonh; for (const EPanel E : {EPanel::Forraad, EPanel::Bygg}) for (const double H : {0.0, 136.0}) { Apent = E; Rasjonh = H; bAlle &= Fri(); } Rasjonh = For; Apent = EPanel::Ingen; Sjekk(TEXT("lappene dekker ikke dagen, forrådet eller byggemenyen"), bAlle);
+		Apent = EPanel::Forraad; return true;
+	});
+	Vent(0.3); Ta(TEXT("16d_saker_og_forraad"));
+	Steg.Add([=, this] { Apent = EPanel::Ingen; const size_t Ting = Bygd.ting.size(); Midtpaa(Sakboks(0)); const bool bPaa = PaaFlate(Mus); Klikk(); StellSaker(); Sjekk(TEXT("et klikk på lappen åpner saken, og den er borte etter svaret"), bPaa && *Apnet == static_cast<int32>(byskjerm::Ark::Krav) && Saker.Num() == 1 && !Saker[0].fare && Bygd.ting.size() == Ting); Midtpaa(Sakboks(0)); Klikk(); Sjekk(TEXT("lappen fra handelsfolkene åpner besøket"), *Apnet == static_cast<int32>(byskjerm::Ark::Besok)); Hentsaker = nullptr; Apnesak = nullptr; StellSaker(); return true; });
+	// beskjedene: like slås sammen, de ligger over panelene og kartet, og et klikk går dit det skjedde
+	const auto Hender = [this](Hendelse::Slag S, const Folk* F, const char* Tekst = "", FIntPoint Q = FIntPoint(0, 0)) { Hendelse H; H.slag = S; H.tekst = Tekst; H.x = Q.X; H.y = Q.Y; if (F) { H.folk = F->id; H.navn = F->navn; H.x = F->x; H.y = F->y; } Bygd.hendelser.push_back(H); LesHendelser(); };
+	const auto Paamelding = [=, this](int32 I) { const TArray<FMeldeboks> B = Meldebokser(); if (B.IsValidIndex(I)) Midtpaa(B[I].Boks); return B.IsValidIndex(I); };
+	Steg.Add([=, this]
+	{
+		Fart = 0; Meldinger.Reset(); Siste.Reset(); for (int32 I = 0; I < 3; ++I) Hender(Hendelse::Sulten, &Bygd.folk[I]); const FString Ventet = FString(UTF8_TO_TCHAR(Bygd.folk[0].navn.c_str())) + TEXT(" and 2 others are starving");
+		Hender(Hendelse::Sulten, &Bygd.folk[0]); Sjekk(TEXT("sulter flere etter hverandre, blir det én beskjed"), Meldinger.Num() == 1 && Meldinger[0].Tekst == Ventet && Meldinger[0].bIlle && Siste.Num() == 1);
+		Hender(Hendelse::Varsel, &Bygd.folk[0], (Bygd.folk[0].navn + " is starving and may die soon").c_str()); Hender(Hendelse::Varsel, &Bygd.folk[1], (Bygd.folk[1].navn + " is starving and may die soon").c_str()); Sjekk(TEXT("like varsler slås sammen med riktig tekst"), Meldinger.Num() == 2 && Meldinger[1].Tekst.EndsWith(TEXT(" are starving and may die soon")));
+		Hender(Hendelse::Dod, nullptr, "Ned died of old age", FIntPoint(5, 6)); Hender(Hendelse::Dod, nullptr, "Ada died of old age", FIntPoint(7, 6)); Sjekk(TEXT("hvert dødsfall får sin egen beskjed"), Meldinger.Num() == 4);
+		Hender(Hendelse::Vaar, nullptr); Hender(Hendelse::Kom, &Bygd.folk[3]); Hender(Hendelse::Dod, nullptr, "Bo died of old age", FIntPoint(8, 6)); Sjekk(TEXT("dødsfall går foran gode nyheter i køen"), Meldinger.Num() == 7 && Meldinger[4].Tekst.StartsWith(TEXT("Bo died")));
+		Apne(EPanel::Tall); Mus = FVector2D(4, Vindu.Y * 0.5); return true;
+	});
+	Vent(0.5); Ta(TEXT("16e_beskjed_over_statistikk"));
+	Steg.Add([=, this]
+	{
+		const TArray<FMeldeboks> B = Meldebokser(); bool bFri = B.Num() >= 1; for (const FMeldeboks& M : B) bFri &= !M.Boks.Treffer(Tallboks()) && !M.Boks.Treffer(Dagsted()) && !M.Boks.Treffer(Sisteknapp()); Sjekk(TEXT("beskjedene synes over statistikken, og dekker verken faner, dagen eller knappene"), bFri);
+		Apne(EPanel::Ingen); Aapnekart(true); Meldinger.SetNum(1); return true;
+	});
+	Vent(0.3); Ta(TEXT("16f_beskjed_over_kartet"));
+	Steg.Add([=, this]
+	{
+		TArray<int32> Sett; bool bDit = true; for (int32 I = 0; I < 3; ++I) { bDit &= Paamelding(0) && PaaFlate(Mus); Klikk(); const FVis* V = Vis.Find(Valgt); bDit &= !bKart && V && FVector2D::Distance(Kameramal, V->Sted - FVector2D(0, 20)) < 1.0; Sett.AddUnique(Valgt); }
+		Sjekk(TEXT("klikk på en beskjed går til hver av dem den gjelder, og åpner personkortet"), bDit && Sett.Num() == 3 && !Sett.Contains(0)); Sjekk(TEXT("beskjeden er borte når alle er sett, men står i listen"), Meldinger.IsEmpty() && Siste.Num() == 7); Valgt = 0; return true;
+	});
+	Steg.Add([=, this] { Meldinger.Reset(); Hender(Hendelse::Dod, nullptr, "Ned died of old age", Rute(Hjem()) + FIntPoint(4, 3)); Paamelding(0); Klikk(); Sjekk(TEXT("er personen borte, går klikket til stedet"), !Valgt && FVector2D::Distance(Kameramal, (FVector2D(Rute(Hjem()) + FIntPoint(4, 3)) + 0.5) * R) < 1.0); Hender(Hendelse::Sulten, &Bygd.folk[1]); Kameramal = Vis.FindChecked(Bygd.folk[1].id).Sted - FVector2D(1400, 60); Mus = FVector2D(4, Vindu.Y * 0.5); return true; }); Vent(1.5); Ta(TEXT("16g_pil_i_kanten"));
+	Steg.Add([=, this] { const TArray<FKantpil> K = Kantpiler(); const bool bEn = K.Num() == 1 && K[0].Folk == Bygd.folk[1].id && K[0].Retning == 1; if (bEn) { Midtpaa(K[0].Boks); Klikk(); } Sjekk(TEXT("den som trenger hjelp utenfor bildet, får et ansikt i kanten, og et klikk går dit"), bEn && Valgt == Bygd.folk[1].id && Kantpiler().IsEmpty()); Valgt = 0; Hender(Hendelse::Land, &Bygd.folk[2]); Meldinger.Reset(); Tast(EKeys::N); const bool bTast = Apent == EPanel::Nytt; Tast(EKeys::N); Midtpaa(Nyttikon()); Klikk(); Sjekk(TEXT("N og knappen åpner det som har skjedd"), bTast && Apent == EPanel::Nytt); Midtpaa(Nyttrad(1)); return true; });
+	Vent(0.3); Ta(TEXT("16h_det_som_har_skjedd"));
+	Steg.Add([=, this] { const size_t Ting = Bygd.ting.size(); Sjekk(TEXT("listen viser det siste, med det nyeste øverst"), Siste.Num() == 10 && Siste.Last().Slag == Hendelse::Land && NyttUnder(Mus) == 1 && !Nyttboks().Treffer(Dagsted())); Klikk(); Sjekk(TEXT("et klikk i listen går dit"), Valgt == Bygd.folk[1].id && Apent == EPanel::Ingen && Bygd.ting.size() == Ting); Valgt = 0; Meldinger.Reset(); Siste.Reset(); Skjedd.Remove(Hendelse::Land); return true; });
+	// sak 174: det folk sier, skal kunne leses under beskjedene. Og en beskjed om noe som er over, tas bort
+	Steg.Add([=, this] { Zoommal = 4.0; Hender(Hendelse::Kaldt, &Bygd.folk[1]); Hender(Hendelse::Sulten, &Bygd.folk[1]); Hender(Hendelse::Dod, nullptr, "Ned died of old age", FIntPoint(5, 6)); Bygd.folk[1].kulde = 2; return true; });
+	Steg.Add([=, this] { for (FMelding& M : Meldinger) M.Tid = 1.0; Kameramal = Vis.FindChecked(Bygd.folk[1].id).Sted + FVector2D(0, 60); return Stegtid > 1.5; }); Ta(TEXT("16i_boble_under_beskjed"));
+	Steg.Add([=, this] { bool bFri = Meldebokser().Num() == 3, bEn = false; for (const FBoble& O : Bobler) { const FVector2D A = FraVerden(O.Over - FVector2D(8, 18)), B = FraVerden(O.Over + FVector2D(8, 0)); bEn |= O.Ikon == KALDT; for (const FMeldeboks& M : Meldebokser()) bFri &= !M.Boks.Treffer({A, B - A}); } Sjekk(TEXT("det folk sier, dekkes ikke av beskjedene"), bFri && bEn);
+		Bygd.folk[1].kulde = 0; Meldinger.Reset(); TSharedRef<bool> Paa = MakeShared<bool>(true); FMelding M{TEXT("Strangers are on their way"), nullptr, Farge(Gull)}; M.Slag = 999; M.Gjelder = [Paa] { return *Paa; }; Meld(M); StellMeldinger(0.0); const bool bVar = Meldinger.Num() == 1; *Paa = false; StellMeldinger(0.0); Sjekk(TEXT("en beskjed om noe som er over, tas bort, men står i listen"), bVar && Meldinger.IsEmpty() && Siste.Last().Slag == 999);
+		Siste.Reset(); Zoommal = UTSIKT; Mus = FVector2D(Vindu.X * 0.5, 4); Fart = 1; return true; });
 	Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; }); Steg.Add([=, this] { Tast(EKeys::M); Sjekk(TEXT("M åpner kartet"), bKart); return true; }); Vent(0.3); Ta(TEXT("17_kart"));
 	Steg.Add([=, this] { FVector2D H, S; Kartflate(H, S); Mus = (H + S * FVector2D(0.7, 0.3)) * Flateskala(); Klikk(); const FVector2D V = FVector2D(Kjentland.Min) * R + FVector2D(Kjentland.Size()) * R * FVector2D(0.7, 0.3); Sjekk(TEXT("et klikk på kartet flytter kameraet dit og lukker kartet"), !bKart && !Valgt && FVector2D::Distance(Kameramal, V) < R); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Vent(1.0); Ta(TEXT("18_fra_kartet")); Steg.Add([=, this] { Tast(EKeys::H); return true; }); Steg.Add([=, this] { if (Stegtid < 1.0) return false; Sjekk(TEXT("H går hjem"), FVector2D::Distance(Kamera, Hjem()) < R); return true; });
@@ -418,6 +554,58 @@ void ASkog::LagTest()
 	{
 		const int32 En = Tallperson; Tallknapp(VISDEM); const bool bPanel = Valgt == En && Apent == EPanel::Ingen; Mus = (Tallsnarvei().Sted + Tallsnarvei().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("jobbpanelet og statistikken åpner hverandre"), bPanel && !Valgt && Apent == EPanel::Tall && Tallperson == En); Tallknapp(TILBAKE); Sjekk(TEXT("tilbake til alle"), !Tallperson && Apent == EPanel::Tall); return true;
 	});
+	// slektstreet: fire ledd, der én er død og én har dratt, og bygda settes tilbake etterpå
+	const TSharedRef<FString> Bygdafoer = MakeShared<FString>(), Boken = MakeShared<FString>();
+	Steg.Add([=, this]
+	{
+		*Bygdafoer = UTF8_TO_TCHAR(Bygd.Lagre().c_str()); *Boken = UTF8_TO_TCHAR(Tall.Lagre().c_str()); const auto Ny = [this](bool bKvinne, bool bGammel, int32 Alder) { const int Id = gard::Juks::NyVoksen(Bygd, bKvinne, bGammel, 12, 12); Bygd.Finn(Id)->alder = Alder; return Id; }; const auto Gift = [this](int A, int B) { for (const auto& [Q, W] : {std::pair(A, B), std::pair(B, A)}) { Folk& F = *Bygd.Finn(Q); F.partner = W; person::Husk(F.person, person::Minne::Par, Bygd.Dag(), Bygd.Finn(W)->navn); } Tall.Folg(Bygd); };
+		const auto Barnet = [this](int Mor, int32 Alder) { const int Id = gard::Juks::NyttBarn(Bygd, Mor, 12, 12); Folk& F = *Bygd.Finn(Id); for (const int V : {F.mor, F.far}) if (Folk* Q = Bygd.Finn(V)) person::Husk(Q->person, person::Minne::Barn, Bygd.Dag(), F.navn); F.alder = Alder; if (Alder >= familie::VOKSEN_ALDER) { F.barn = false; F.figur = F.kvinne ? "ida" : "tor"; } Tall.Folg(Bygd); return Id; };
+		const auto Fram = [this](int32 N) { gard::Juks::Fram(Bygd, N); Tall.Folg(Bygd); };
+		// døden finnes i reglene når gravene gjør det. Før det drar alle
+		const auto Dod = [](auto& G, int Id) { if constexpr (requires { G.graver; }) { Folk& F = *G.Finn(Id); person::Avslutt(F.person, person::Dodsfall::Alder, G.Dag()); typename decltype(G.graver)::value_type Gr; Gr.hvem.id = Id; Gr.hvem.navn = F.navn; Gr.dag = G.Dag(); Gr.aar = G.Aar(); Gr.historie = F.person.historie; const std::string Navn1 = F.navn; std::erase_if(G.folk, [Id](const Folk& Q) { return Q.id == Id; }); for (Folk& Q : G.folk) { if (Q.partner == Id || Q.far == Id) person::Dode(Q.person, Id, Navn1, Q.partner == Id ? person::Baand::Partner : person::Baand::Familie, person::Dodsfall::Alder, G.Dag()); if (Q.partner == Id) Q.partner = -1; } G.graver.push_back(Gr); } else gard::Juks::Reis(G, Id); };
+		const int M1 = Ny(true, true, 96), F1 = Ny(false, true, 101), M2 = Ny(true, true, 88), F2 = Ny(false, true, 92); Gift(M1, F1); Gift(M2, F2); const int A = Barnet(M1, 24), S1 = Barnet(M1, 18), S2 = Barnet(M1, 13), B = Barnet(M2, 21); Bygd.Finn(A)->jobb = Jobb::Hogg; Tall.Folg(Bygd); Fram(1); Tall.Folg(Bygd); Gift(A, B); Fram(8); Bygd.Finn(A)->jobb = Jobb::Dyrk; Tall.Folg(Bygd); Fram(1); const int C = Barnet(A, 14); Barnet(A, 9); Barnet(A, 3); const int D = Ny(true, false, 25); person::Husk(Bygd.Finn(A)->person, person::Minne::Mester, Bygd.Dag(), "", 4); Dod(Bygd, F1); Tall.Folg(Bygd); Fram(9); Gift(C, D); Barnet(C, 2); Barnet(C, 1);
+		person::Husk(Bygd.Finn(A)->person, person::Minne::Fiende, Bygd.Dag(), Bygd.folk[0].navn, 2); gard::Juks::Reis(Bygd, S2); Tall.Folg(Bygd); (void)S1;
+		Tallknapp(TILBAKE); bPersontall = false; Tallknapp(PERSONEN + A); const TArray<FSlektskort> K = Slektskort(); int32 Ledd[4] = {}; for (const FSlektskort& Q : K) if (Q.Ledd < 4) ++Ledd[Q.Ledd]; Sjekk(TEXT("slekten har én rad for hvert ledd, også med dem som er borte"), Slekta().ledd == 4 && Ledd[0] == 2 && Ledd[1] == 4 && Ledd[2] == 4 && Ledd[3] == 2 && Slektsrot() == M1);
+		const FBoks R1 = Treflate(); bool bFritt = !bHistorie; for (int32 I = 0; I < K.Num(); ++I) { bFritt &= K[I].Boks.Sted.X >= R1.Sted.X && K[I].Boks.Sted.Y >= R1.Sted.Y && K[I].Boks.Sted.X + K[I].Boks.Str.X <= R1.Sted.X + R1.Str.X && K[I].Boks.Sted.Y + K[I].Boks.Str.Y <= R1.Sted.Y + R1.Str.Y; for (int32 Q = 0; Q < I; ++Q) bFritt &= !K[I].Boks.Treffer(K[Q].Boks); } Sjekk(TEXT("ansiktene i slekten står fritt"), bFritt); Sjekk(TEXT("den som er mester, står øverst"), Kjente().Num() == 1 && Kjente()[0].Id == A); Mus = FVector2D(4, Vindu.Y - 4); return true;
+	});
+	Vent(0.5); Ta(TEXT("19t_slekt"));
+	Steg.Add([this] { Trezoom = 4; Mus = (Treflate().Sted + FVector2D(100, 200)) * Flateskala(); Trykk(); Mus -= FVector2D(80, 30) * Flateskala(); return true; }); Vent(0.2); Steg.Add([this] { const bool bDrar = Dra == EDra::Tre; const int32 Hvem = Tallperson; Slipp(); Sjekk(TEXT("treet kan dras uten at noe blir valgt"), bDrar && Tallperson == Hvem && Apent == EPanel::Tall && !bHistorie); Flytttre(FVector2D(-9000, -9000)); const FBoks Fl = Treflate(); bool bSer = false; for (const FSlektskort& K : Slektskort()) bSer |= K.bSynes; Sjekk(TEXT("treet kan ikke dras bort"), bSer); return Fl.Str.X > 100.0; });
+	Steg.Add([=, this]
+	{
+		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
+				const bool bMidt = Pa(MIDTEN); Klikk(); Sjekk(TEXT("treet kan settes midt på igjen"), bMidt && Trezoom < 4 && !bHistorie); const bool bHist = Pa(HISTORIEN); Klikk(); const TArray<FLivslinje> L = Livslinjer(); Livsrull = Livsmaks(); const TArray<FLivsrad> R1 = Livsrader(L, Livsrull); Sjekk(TEXT("livshistorien kan åpnes, og hele kan leses"), bHist && bHistorie && L.Num() > 8 && R1.Num() && R1.Last().Nr == L.Num() - 1); Livsrull = 0; bool bPlass = Livskort().Num() > 4; for (const FLivskort& K : Livskort()) for (const FLivskort& Q : Livskort()) bPlass &= K.Id == Q.Id || !K.Boks.Treffer(Q.Boks); Sjekk(TEXT("familien får plass ved siden av historien"), bPlass);
+		// knapper og folk som ligger bak, skal ikke få klikkene
+		const int32 Hvem = Tallperson; for (const FVector2D& Q : {FVector2D(40, 520), FVector2D(480, 534), FVector2D(6, 30), FVector2D(900, 532)}) { Mus = Q * Flateskala(); Klikk(); } Sjekk(TEXT("det som er bak slekten, får ingen klikk"), Apent == EPanel::Tall && Tallperson == Hvem && !Valgt && Dra == EDra::Ingen); Mus = FVector2D(4, Vindu.Y - 4); return true;
+	});
+	Vent(0.3); Ta(TEXT("19t_slekt_historie")); Steg.Add([this] { Tallknapp(MIDTEN); Trezoom = 0; return !bHistorie; }); Vent(0.3); Ta(TEXT("19t_slekt_langt")); Steg.Add([this] { Trezoom = 4; return true; }); Vent(0.3); Ta(TEXT("19t_slekt_naer")); Steg.Add([this] { Tallknapp(MIDTEN); return true; });
+	Steg.Add([=, this]
+	{
+		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
+		const int32 En = Tallperson, Rot = Slektsrot(); int32 Barn1 = 0, Borte1 = 0, Gift1 = 0; for (const FSlektskort& K : Slektskort()) { if (K.Ledd == 2 && !Barn1) Barn1 = K.Id; if (K.Ledd == 0 && !Bygd.Finn(K.Id)) Borte1 = K.Id; if (K.Ledd == 1 && K.Make >= 0) Gift1 = K.Id; }
+		const bool bTil = Pa(PERSONEN + Barn1); Klikk(); Sjekk(TEXT("et klikk på et ansikt åpner livshistorien, og slekten blir stående"), bTil && Barn1 && Tallperson == Barn1 && bHistorie && Slektsrot() == Rot && Treflate().Har(Treselv()));
+		bool bAlle = true; for (const FSlektskort& K : Slektskort()) { Tallknapp(MIDTEN); Tallknapp(PERSONEN + K.Id); bAlle &= Tallperson == K.Id && bHistorie && Bladet() && Treflate().Har(Treselv()); } Sjekk(TEXT("hvert ansikt har en livshistorie"), bAlle);
+		Tallknapp(PERSONEN + Borte1); Sjekk(TEXT("den som er borte, har fortsatt en slekt og en historie"), Borte1 && Livssiden() && !Personen() && Livslinjer().Num() > 0 && Livslinjer().Last().bEtter); const bool bTilbake = Pa(TILTREET); Klikk(); Sjekk(TEXT("knappen under fører tilbake til treet"), bTilbake && !bHistorie && Slektsrot() == Rot); Tallknapp(PERSONEN + Gift1); const bool bEgen = Pa(EGNE); Klikk(); Sjekk(TEXT("den som er giftet inn, har sin egen slekt"), bEgen && Tallperson == Gift1 && Slektsrot() != Rot && Slekta().Finn(Gift1) >= 0); const slekt::Skjold V1 = slekt::Vaapen(*Tall.bok.Finn(Rot)), V2 = slekt::Vaapen(*Tall.bok.Finn(Slektsrot())); Sjekk(TEXT("to slekter har hvert sitt skjold"), !(V1 == V2) && V1 == slekt::Vaapen(*Tall.bok.Finn(Rot)));
+		Tallknapp(PERSONEN + Borte1); Mus = FVector2D(4, Vindu.Y - 4); return En != 0;
+	});
+	Vent(0.4); Ta(TEXT("19t_slekt_borte")); Steg.Add([this] { Tallknapp(TILBAKE); return true; });
+	Steg.Add([this] // en stor slekt: seks ledd, der de fleste gifter seg og får flere barn
+	{
+		std::vector<int> Ledd1; Ledd1.push_back(gard::Juks::NyVoksen(Bygd, true, true, 12, 12)); Bygd.Finn(Ledd1[0])->alder = 400; const int32 Forst = Ledd1[0]; for (int32 L = 0; L < 5; ++L)
+		{
+			std::vector<int> Neste1; for (size_t I = 0; I < Ledd1.size() && Neste1.size() < 26; ++I)
+			{
+				if (L && I % 4 == 3) continue; const int En = Ledd1[I], To = gard::Juks::NyVoksen(Bygd, !Bygd.Finn(En)->kvinne, L < 2, 12, 12); Folk &A = *Bygd.Finn(En), &B = *Bygd.Finn(To); A.partner = To; B.partner = En; B.alder = A.alder; const int Mor = A.kvinne ? En : To;
+				for (size_t K = 0; K < 2 + (I + static_cast<size_t>(L)) % 2; ++K) { const int Id = gard::Juks::NyttBarn(Bygd, Mor, 12, 12); if (Id < 0) continue; Folk& F = *Bygd.Finn(Id); if (L < 4) { F.barn = false; F.figur = F.kvinne ? "ida" : "tor"; } F.alder = L < 4 ? 320 - 60 * L : 8 + static_cast<int>(K) * 6; Neste1.push_back(Id); }
+			}
+			Tall.Folg(Bygd); Ledd1 = Neste1;
+		}
+		for (size_t I = 0; I < Ledd1.size(); I += 9) gard::Juks::Reis(Bygd, Ledd1[I]); Tall.Folg(Bygd); bPersontall = false; bHistorie = false; Tallknapp(PERSONEN + Forst); bHistorie = false; Sentrer();
+		const slekt::Dynasti& D = Slekta(); int32 Feil1 = 0; for (const FSlektskort& K : Slektskort()) { Tallknapp(PERSONEN + K.Id); Feil1 += Tallperson != K.Id || !Treflate().Har(Treselv()) || Slektsrot() != Forst; } Sjekk(TEXT("en stor slekt får plass, og alle kan velges"), D.ledd == 6 && D.folk.size() > 60 && !Feil1);
+		Tallknapp(MIDTEN); const FBoks Fl = Treflate(); Treflytt = FVector2D(0.0, 3.0 * 79.0); Flytttre(FVector2D::ZeroVector); Mus = (Fl.Sted + Fl.Str * 0.5) * Flateskala(); const FVector2D For = Treutsnitt(); Tallhjul(-1); const bool bNaer = Trezoom == 3 && (Treutsnitt() - For).Size() < 1.0; Tallhjul(1); Sjekk(TEXT("hjulet zoomer der musa er"), bNaer && Trezoom == 2 && (Treutsnitt() - For).Size() < 1.0);
+		Tallknapp(PERSONEN + Ledd1.back()); Tallknapp(MIDTEN); Mus = FVector2D(4, Vindu.Y - 4); return true;
+	});
+	Vent(0.5); Ta(TEXT("19t_slekt_stor")); Steg.Add([this] { Trezoom = 0; Treflytt = FVector2D::ZeroVector; return true; }); Vent(0.4); Ta(TEXT("19t_slekt_stor_langt")); Steg.Add([this] { for (const FSlektskort& K : Slektskort()) if (K.Ledd == 1) { Tallknapp(PERSONEN + K.Id); break; } Folk& F = *Bygd.Finn(Tallperson); for (int32 I = 0; I < 30; ++I) { person::Husk(F.person, I % 3 ? person::Minne::Venn : person::Minne::Fiende, Bygd.Dag(), Bygd.folk[static_cast<size_t>(I)].navn, 2); Tall.Folg(Bygd); } Mus = (Livsboken().Sted + FVector2D(200, 200)) * Flateskala(); for (int32 I = 0; I < 40; ++I) Tallhjul(1); const int32 Nederst = Livsrull; Tallhjul(-1); Sjekk(TEXT("en lang livshistorie kan rulles"), Nederst > 5 && Nederst == Livsmaks() && Livsrull < Nederst); Mus = FVector2D(4, Vindu.Y - 4); return true; }); Vent(0.4); Ta(TEXT("19t_slekt_lang_historie")); Steg.Add([this] { Tallknapp(TILBAKE); Tallknapp(FANEN + 1); Tallknapp(SIDEN + 6); Sjekk(TEXT("de som er borte, har sin egen liste"), Tallslag() == TALL_MINNER && Tallrader().Num() >= 2); return true; }); Vent(0.3); Ta(TEXT("19t_borte"));
+	Steg.Add([=, this] { Tallknapp(FANEN); bPersontall = true; Bygd.Last(TCHAR_TO_UTF8(**Bygdafoer)); Tall.Last(TCHAR_TO_UTF8(**Boken), Bygd); Velg(Bygd.folk[0].id, true); const int32 Hvem = Valgt; Mus = (Slektsnarvei().Sted + Slektsnarvei().Str * 0.5) * Flateskala(); return Hvem != 0; }); Vent(0.3); Ta(TEXT("19t_knappen")); Steg.Add([=, this] { const int32 Hvem = Valgt; Klikk(); Sjekk(TEXT("knappen i jobbpanelet åpner familien"), Hvem && Tallperson == Hvem && Livssiden() && !bHistorie); Mus = FVector2D(4, Vindu.Y - 4); return true; }); Vent(0.3); Ta(TEXT("19t_slekt_liten")); Steg.Add([this] { Tallknapp(TILBAKE); bPersontall = true; return true; });
 	Steg.Add([=, this] { Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker statistikken"), Apent == EPanel::Ingen && !bMeny); Tallfane = Tallrom = 0; return true; });
 	Biomer(TEXT("19"));
 	Steg.Add([this] { Bildetid.Sort(); const double M = Bildetid[Bildetid.Num() / 2]; UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %.1f ms per bilde med hele skogen, dag %d, ved %lld, stein %lld, mat %lld, folk %d"), M * 1000.0, Bygd.Dag(), Bygd.laget[VED], Bygd.laget[STEIN], Bygd.laget[KAAL], static_cast<int32>(Bygd.folk.size())); Sjekk(TEXT("under 17 ms per bilde"), M < 0.017);

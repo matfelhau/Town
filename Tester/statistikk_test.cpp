@@ -126,6 +126,16 @@ static void Fortalt(long long* sett)
 	Husk(s, sett);
 }
 
+// To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
+static void Samtidig()
+{
+	for (int delt = 0; delt < 2; ++delt) for (int ida : {2, 3}) for (int vare : {int(VED), int(STEIN)})
+	{
+		Bygd g; g.Start(12, 12); g.NyTing(Slag::Lager, 2, 2, 3, 2); if (delt) g.NyTing(Slag::Lager, 7, 2, 3, 2); g.NyFolk("Bo", 2, 3); g.NyFolk("Ida", delt ? 7 : 3, 3); const int har[] = {3, ida}; for (size_t i = 0; i < 2; ++i) { Folk& f = g.folk[i]; f.vare = i ? vare : int(VED); f.antall = har[i]; g.laget[f.vare] += har[i]; }
+		Statistikk s; s.Start(g); g.Tikk(); s.Folg(g); KREV(g.Antall(VED) + g.Antall(STEIN) == 3 + ida && s.Alt(R_LEVERT) == 3 + ida, "to leverer samtidig: summen"); for (size_t i = 0; i < 2; ++i) KREV(s.folk.at(g.folk[i].id).levert == har[i], "to leverer samtidig: hver sin del"); long long inn = 0; for (const auto& [id, q] : s.steder) inn += q.inn; KREV(inn == 3 + ida, "to leverer samtidig: lagrene");
+	}
+}
+
 // Hva de voksne bruker dagen til, behovene, humøret og vennskapene, talt på nytt her
 static void Dagen(long long* sett)
 {
@@ -164,6 +174,7 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
+	Samtidig();
 	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{

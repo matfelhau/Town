@@ -88,14 +88,89 @@ void Juks::Sett(Bygd& g, int id, Behov b)
 	Folk* f = g.Finn(id); if (!f) return;
 	switch (b)
 	{
-	case Behov::Mett: f->sult = tall::METT; f->sultet = 0; break;
+	case Behov::Mett: f->sult = tall::METT; f->sultet = 0; Fare(g, id, person::Dodsfall::Sult, 0); break;
 	case Behov::Sulten: f->sult = tall::SULT_SPISER - 1; f->sultet = 0; break;
-	case Behov::Utsultet: f->sult = 0; f->sultet = tall::SULT_DRAR; break; // så lenge at noen kan dra neste morgen
-	case Behov::Varm: f->kulde = f->frost = 0; break;
+	case Behov::Utsultet: f->sult = 0; f->sultet = tall::SULT_DRAR; Fare(g, id, person::Dodsfall::Sult, livslop::KRITISK); break;
+	case Behov::Varm: f->kulde = f->frost = 0; Fare(g, id, person::Dodsfall::Kulde, 0); break;
 	case Behov::Kald: f->kulde = 1; break;
-	case Behov::Forfrossen: f->kulde = tall::KULDE_DRAR; f->frost = tall::KALD_NATT; break; // teller med også etter neste morgen
+	case Behov::Forfrossen: f->kulde = tall::KULDE_DRAR; f->frost = tall::KALD_NATT; Fare(g, id, person::Dodsfall::Kulde, livslop::KRITISK); break; // teller med også etter neste morgen
 	}
 }
+
+void Juks::Behovet(Bygd& g, int id, behov::Slag s, int prosent)
+{
+	Folk* f = g.Finn(id); if (!f || s < behov::Slag::Mat || s >= behov::Slag::Antall) return;
+	prosent = std::clamp(prosent, 0, 100); f->behovVent = 0; // ser etter et sted med en gang
+	if (s == behov::Slag::Mat) { f->sult = tall::METT / 100 * prosent; f->sultet = 0; } else f->behov.tall[int(s)] = behov::Prosent(prosent);
+}
+
+int Juks::Humor(Bygd& g, int id, int maal)
+{
+	Folk* f = g.Finn(id); if (!f) return -1;
+	person::Person& p = f->person; f->sult = tall::METT; f->sultet = f->kulde = f->frost = 0; for (int& n : f->behov.tall) n = behov::FULLT;
+	p.helse = 100; p.overset = false; p.takk = g.Dag(); p.motlosFra = 0; p.tap = 0; p.tapDod = false; p.tapNavn.clear();
+	int naa = 50; for (const person::Grunn& x : g.Grunner(*f)) naa += x.poeng;
+	if (const int ned = naa - std::clamp(maal, 0, 100); ned > 0) { p.tap = p.trekk[int(person::Akse::Flid)] < 0 ? (ned * 4 + 2) / 3 : ned; /* den bedagelige tar det med ro */ p.tapDag = g.Dag(); p.tapNavn = "an old friend"; }
+	return g.Humor(*f);
+}
+
+int Juks::Foler(Bygd& g, int id, int med, Kjensle k)
+{
+	static constexpr int TALL[] = {0, 90, 55, -55, -90, -100}; // godt inne på hvert trinn, så det ikke skifter av den første praten
+	Folk* a = g.Finn(id); int n = 0; if (!a || k < Kjensle::Fremmed || k > Kjensle::Dodsfiende) return 0;
+	for (Folk& b : g.folk) if (b.id != id && (med < 0 || b.id == med) && !g.Familie(*a, b))
+	{
+		const auto ny = [&](Folk& x, const Folk& y)
+		{
+			x.person.kjente.erase(y.id); if (k == Kjensle::Fremmed) return;
+			person::Endre(x.person, y.id, y.navn, TALL[int(k)], TALL[int(k)] < 0 ? person::Aarsak::Krangel : person::Aarsak::Arbeid, g.Dag()); if (k == Kjensle::Dodsfiende) x.person.kjente[y.id].hat = person::FARE_DAGER * 2 + person::FARE_GAMMEL;
+		};
+		ny(*a, b); ny(b, *a); if (k == Kjensle::Fremmed) (a->id < b.id ? *a : b).kjent.erase(std::max(a->id, b.id)); ++n;
+	}
+	return n;
+}
+
+void Juks::Helse(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) f->person.helse = std::clamp(prosent, 0, 100); }
+
+int Juks::Nesten(Bygd& g, int id)
+{
+	Folk* f = g.Finn(id); if (!f) return -1;
+	for (const int grense : {familie::VOKSEN_ALDER, familie::ALDER_GAMMEL, person::Skropelig(f->person)}) if (f->alder < grense && (f->barn || grense > familie::VOKSEN_ALDER)) return f->alder = grense - 1;
+	return -1;
+}
+
+bool Juks::Do(Bygd& g, int id, person::Dodsfall av)
+{
+	if (!g.Finn(id) || g.folk.size() < 2) return false;
+	g.Gravlegg(g.Bort(id, av)); g.Verger(); return true;
+}
+
+bool Juks::Fare(Bygd& g, int id, person::Dodsfall av, int trinn)
+{
+	using person::Dodsfall; Folk* f = g.Finn(id); if (!f || av > Dodsfall::Kulde) return false;
+	trinn = std::clamp(trinn, 0, livslop::KRITISK); const int var = livslop::Trinn(f->liv, av);
+	if (av == Dodsfall::Alder)
+	{
+		if (f->barn) return false;
+		if (trinn) f->alder = std::max(f->alder, person::Skropelig(f->person)); // resten av kroppen følger med neste morgen
+		f->liv.skropelig = trinn > livslop::VARSLET ? livslop::ALDER_FRED + 2 * livslop::ALDER_SNITT : trinn;
+	}
+	else if (av == Dodsfall::Sult) { f->liv.sult = trinn; if (trinn) { f->sult = 0; f->doegn.maaltider = 0; f->doegn.sulten = livslop::TOM_DAG; } }
+	else { f->liv.kulde = trinn; if (trinn) { f->kulde = std::max(f->kulde, 1); f->doegn.kald = std::max(f->doegn.kald, tall::KALD_NATT); } }
+	if (const int s = std::max(livslop::Trinn(f->liv, Dodsfall::Sult), livslop::Trinn(f->liv, Dodsfall::Kulde))) f->person.helse = std::min(f->person.helse, s == livslop::KRITISK ? livslop::HELSE_KRITISK : livslop::HELSE_VARSLET);
+	if (const int naa = livslop::Trinn(f->liv, av); naa > var) g.Si(Hendelse::Varsel, livslop::Tekst(f->navn, {id, av, naa}), f);
+	return true;
+}
+
+bool Juks::Porsjon(Bygd& g, rasjon::Porsjon p) { if (g.porsjon.valg == p) return false; g.porsjon = {p, g.Dag()}; return true; }
+
+int Juks::Mat(Bygd& g, int dager)
+{
+	int n = std::max(0, dager) * g.MatPerDag(); for (const Vare v : {KAAL, FISK, BAER}) Ta(g, v, 1 << 20);
+	for (const Vare v : {KAAL, FISK, BAER}) n -= Gi(g, v, n); return g.Mat();
+}
+
+int Juks::Ved(Bygd& g, int netter) { Ta(g, VED, 1 << 20); Gi(g, VED, std::max(0, netter) * g.VedPerNatt()); return g.Antall(VED); }
 
 void Juks::Kjenn(Bygd& g, int id, int grad)
 {
@@ -181,6 +256,45 @@ bool Juks::Rydd(Bygd& g, int x, int y)
 }
 
 void Juks::Avdekk(Bygd& g, int x, int y, int langt) { if (g.Vokser()) g.Avdekk(x, y, langt, nullptr); }
+
+int Juks::Finn(Bygd& g, Biom b, int x, int y, int saaLangt)
+{
+	if (!g.Vokser()) return -1;
+	const int ox = (g.ramme / 2 - 1) * FELTB, oy = (g.rammeH / 2 - 1) * FELTH; constexpr int LUFT = 60; Kart::Punkt p; // fra hjørnet av startområdet til hjørnet av verden
+	if (!FinnBiom(*g.startkart, b, x - ox, y - oy, saaLangt, {LUFT - ox, LUFT - oy}, {g.ramme * FELTB - LUFT - ox, g.rammeH * FELTH - LUFT - oy}, p)) return -1;
+	Avdekk(g, p.x + ox, p.y + oy, 40); return (p.y + oy) * g.B + p.x + ox;
+}
+
+int Juks::Finn(Bygd& g, steder::Slag s, int x, int y)
+{
+	if (!g.Vokser() || s < steder::Slag::Bier || s >= steder::Slag::Drivgods) return -1; // drivgods kommer med uvær, ikke med landet
+	const int ox = (g.ramme / 2 - 1) * FELTB, oy = (g.rammeH / 2 - 1) * FELTH; x -= ox; y -= oy; auto& alle = g.steder; // herfra i startkartets egne tall
+	const auto ned = [](int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }; const int cx = ned(ned(x, FELTB) - 1, steder::CELLE), cy = ned(ned(y, FELTH) - 1, steder::CELLE);
+	const auto ko = std::move(alle.ko); const int forsok = alle.forsok; alle.ko.clear(); alle.forsok = 0; int ut = -1;
+	// én ring med celler om gangen. Det som er funnet, er sikkert nærmest når alle celler så nær er sett etter
+	const int ringer = std::max(g.ramme, g.rammeH) / steder::CELLE + 1;
+	for (int ring = 0; ring <= ringer && ut < 0; ++ring)
+	{
+		for (int b = -ring; b <= ring; ++b) for (int a = -ring; a <= ring; a += std::abs(b) == ring || !ring ? 1 : 2 * ring) if (const steder::Celle c{cx + a, cy + b}; steder::Mulig(c.first, c.second) && !alle.celler.count(c)) alle.ko.push_back(c);
+		while (!alle.ko.empty()) alle.Steg(*g.startkart, g.Dag());
+		for (;;)
+		{
+			long long best = 1LL << 60; int nr = 0; for (const auto& [n, p] : alle.poster) if (p.sett < 0 && p.sted.slag == s) { const long long dx = p.sted.x - x, dy = p.sted.y - y; if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; nr = n; } }
+			const long long sikkert = 1LL * ring * steder::CELLE * std::min(FELTB, FELTH); if (!nr || (ring < ringer && best > sikkert * sikkert)) break;
+			if (!g.SettSted(nr)) { alle.Finnes(nr, false); continue; } // ikke plass her likevel, prøv det neste
+			alle.poster.at(nr).sett = g.Dag(); alle.nyheter.push_back({steder::Nyhet::Sett, nr, alle.poster.at(nr).sted.biom}); const Ting t = g.ting.at(g.nesteId - 1);
+			Avdekk(g, t.x + t.b / 2, t.y + t.h / 2, 20); ut = std::min(g.H - 1, t.y + t.h) * g.B + t.x; break;
+		}
+	}
+	alle.forsok = forsok; for (const auto& c : ko) if (!alle.celler.count(c)) alle.ko.push_back(c); else if (c == ko[0]) alle.forsok = 0; // det som ventet fra før
+	return ut;
+}
+
+bool Juks::Flytt(Bygd& g, int id, int x, int y)
+{
+	Folk* f = g.Finn(id); const int r = f ? g.NaermesteFri(x, y, true) : -1; if (r < 0) return false;
+	g.Avbryt(*f, false); g.LeggNed(*f); f->bane.clear(); f->x = f->tx = r % g.B; f->y = f->ty = r / g.B; f->steg = f->stegAlt = 0; f->saaFra = -1; f->behovVent = 0; return true;
+}
 
 int Juks::Ferdigstill(Bygd& g)
 {

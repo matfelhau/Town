@@ -7,7 +7,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr double BR = 204.0, HO = 126.0, PLASS = 92.0; // panelet, og bredden på plassen til én arbeider
+constexpr double BR = 204.0, HO = 130.0, PLASS = 92.0; // panelet, og bredden på plassen til én arbeider
 const FLinearColor Svak = UPensel::Farge(0x8f9cc4), Daarlig = UPensel::Farge(0xff8a7c);
 FString Ord(const char* S) { return FString(UTF8_TO_TCHAR(S)); }
 }
@@ -28,9 +28,9 @@ ASkog::FBoks ASkog::Hytteboks() const
 	// ved siden av hytta, på den siden det er plass, og aldri oppå det som alltid står på flaten
 	const Ting* T = Hytta(); if (!T) return {}; const double Z = Zoom / Flateskala(); const FVector2D M = ((FVector2D(T->x + T->b * 0.5, T->y + T->h * 0.5) * R - Kamera) * Zoom + Vindu * 0.5) / Flateskala();
 	double X = M.X + 60.0 * Z + 8.0; if (X + BR > Flatebredde() - MARG) X = M.X - 60.0 * Z - 8.0 - BR; X = FMath::Clamp(X, MARG, FMath::Max(MARG, Flatebredde() - MARG - BR));
-	const double Topp = Vinterpanel() && X + BR > Vintersted().X - 6.0 ? Vintersted().Y + VH + 8.0 : LISTETOPP; return {FVector2D(X, FMath::Clamp(M.Y - HO * 0.5, Topp, FMath::Max(Topp, 540.0 - MARG - KH - 8.0 - HO))), FVector2D(BR, HO)};
+	const double Topp = Vinterpanel() && X + BR > Vintersted().X - 6.0 ? Vintersted().Y + VH + Rasjonh + 8.0 : LISTETOPP; return {FVector2D(X, FMath::Clamp(M.Y - HO * 0.5, Topp, FMath::Max(Topp, 540.0 - MARG - KH - 8.0 - HO))), FVector2D(BR, HO)};
 }
-ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I * (PLASS + 2.0), 38.0), FVector2D(PLASS, 26.0)}; }
+ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I * (PLASS + 2.0), 42.0), FVector2D(PLASS, 26.0)}; }
 bool ASkog::HyttepanelUnder(FVector2D Skjerm) const { return Hytta() && Hytteboks().Har(TilFlate(Skjerm)); }
 void ASkog::VelgHytte(int32 Id) { Hytte = Id; Valgt = 0; Apent = EPanel::Ingen; Paneltid = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
@@ -76,7 +76,7 @@ void ASkog::TegnHyttepanel()
 {
 	const Ting* T = Hytta(); if (!T) return;
 	const Arbeidsplass& A = *Bygd::Plassen(T->slag); const FBoks Boks = Hytteboks(); const FVector2D H = Boks.Sted; P->Panel(H - FVector2D(1.5, 1.5), Boks.Str + FVector2D(3, 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, Boks.Str, Farge(Morkt), 0.0);
-	const FByggverk* V = Verket(T->slag); FLinearColor Tone; const FString Skog = Skogtekst(T->slag, T->x, T->y, Tone); P->Tekst(V ? FString(V->Navn) : Ord(A.navn), H + FVector2D(10, 7), Farge(Gull)); P->Tekst(Skog, H + FVector2D(10, 21), Tone);
+	const FByggverk* V = Verket(T->slag); FLinearColor Tone; const FString Skog = Skogtekst(T->slag, T->x, T->y, Tone); Paneltopp(Boks, V ? FString(V->Navn) : Ord(A.navn), Farge(Gull), FString(), nullptr, 0.0); P->Tekst(Skog, H + FVector2D(12, 25), Tone);
 
 	// én plass per arbeider. En tom plass sier hva slags folk som mangler
 	const std::vector<int> Hvem = Bygd.Arbeidere(T->id); const FYrke* Y = Yrke(A.jobb);
@@ -86,7 +86,7 @@ void ASkog::TegnHyttepanel()
 		if (F) { Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn.c_str()), K.Sted + FVector2D(29, 8), Farge(Krem)); }
 		else { if (Y) Ikon(Y->Ikon, K.Sted + FVector2D(13, 13), Y->Skala * 0.8, 0.5f); P->Tekst(TEXT("Open place"), K.Sted + FVector2D(29, 8), Svak); }
 	}
-	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 79), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, Bygd.Rommer(*T)), H + FVector2D(32, 70), bFull ? Daarlig : Farge(Krem));
-	P->Flate(H + FVector2D(32, 83), FVector2D(BR - 42, 3), Farge(0x3a4a78)); P->Flate(H + FVector2D(32, 83), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / Bygd.Rommer(*T), 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
-	P->Flate(H + FVector2D(10, 98), FVector2D(BR - 20, 1), Farge(0x3a4a78)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, 107), Tone);
+	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 83), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, Bygd.Rommer(*T)), H + FVector2D(32, 74), bFull ? Daarlig : Farge(Krem));
+	P->Flate(H + FVector2D(32, 87), FVector2D(BR - 42, 3), Farge(0x3a4a78)); P->Flate(H + FVector2D(32, 87), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / Bygd.Rommer(*T), 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
+	P->Flate(H + FVector2D(10, 102), FVector2D(BR - 20, 1), Farge(0x3a4a78)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, 111), Tone);
 }

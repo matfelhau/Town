@@ -41,6 +41,7 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
 - **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -69,6 +70,32 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Hvilket biom som ligger hvor, følger av varme, fukt, høyde og hav i `Celle` i `Kjerne/Kart.cpp`. Varmen veksler i belter mot nord og sør, så landet skifter hele veien, uansett hvor langt man går.
 - De sjeldne biomene finnes alltid et sted i nærheten: tundra 5 til 7 felt mot nord, og kløft, aske og kjempeskog 11 til 15 felt ut i andre retninger. Hvor de ligger, avhenger av startallet.
 - Hvor tett skog og stein er, varierer også fra sted til sted. Land som alt er lagret, endrer seg ikke.
+
+## Sjeldne steder langt ute (U4)
+- `Kjerne/Steder.*` (`gard::steder`) kjenner ikke `Bygd`. Bygda skal ha én `steder::Verden` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`. Stedene er blomsterlundens bier, vrak, frossen skute, knokler, varm kilde og krystaller, og drivgods etter uvær.
+- **Hvor:** høyst ett sted i hver celle på 4 x 4 felt, aldri nærmere enn tre felt utenfor startområdet. Det følger av landet, uansett hvilken vei noen går. `x, y` er i startkartets egne tall, som i `LagFelt`.
+- **Kall:** `Vekk(x, y)` når noen er et nytt sted, `Steg(start, dag)` høyst én gang i hvert tikk (den lager ett felt, noen få ms), `Se(x, y, syn, dag, hvem)` når noen ser nytt land, og `Morgen(dag)` hver morgen.
+- **Når noen undersøker et sted:** `Undersok(nr, dag, hvem)` gir `Funn`. Bygda fører `ved` og `stein` som `laget`. `sjeldne` er varer bygda ikke har ennå (honning, skjell, gammelt verktøy, bein og krystall). En ny vare skal ha minst én bruk når den kommer. `frisk` betyr at personen blir uthvilt. Den frosne skuta har et kart, som viser det nærmeste ukjente stedet som `rykte`.
+- `LagLand` må hoppe over trær og berg i rutene stedet dekker (`Storrelse`), så stedet må være funnet før feltet lages. `VEKKER` på 260 ruter gir god tid.
+- **Boken om dyr og planter:** `Tegn(biom, dag, kast, hvem)` når en utforsker har vært en dag i biomet. Etter fem sider er `Trygg(biom)` sann, og bygda vet hva som er trygt å spise der.
+- Skjermen viser steder med `Kjent()`, og bruker `Navn`, `Om` og `Tegning`, som er på engelsk.
+
+## Sjeldne steder i bygda og på skjermen
+- `Kjerne/Utferd.cpp` kobler `steder` til `Bygd`. Et sted blir en `Ting` med `Slag::Sted` når noen ser det. `mengde` er nummeret i `Bygd::steder.poster`. Ingen kan gå gjennom det, bygge der eller plante der.
+- Når bygda får sin første utforsker, viser et gammelt kart det nærmeste stedet. Store ting synes på langt hold, og landet rett rundt dem blir kjent. En utforsker uten eget mål går dit.
+- Den som undersøker et sted, bærer med seg så mye ved eller stein hen har plass til. Bare det føres som `laget`. De sjeldne tingene telles i `Bygd::funnet` og er ikke varer ennå.
+- Hendelsene er `Sted`, `Undersokt`, `Kart` og `Bok`. `sted` er `steder::Slag`, og `funn` er det hen fant, eller retningen på kartet.
+- I lagringen står det mellom folkene og merket `LUFT`, bak merket `LANGT`. Nummeret på lagringen er ikke endret. Lagringer uten merket lastes som før.
+- Bildene lages av `Verktoy/steder.js`: `sted_*` med `_v` for snø, `baat`, `baat_1` og `baat_2` med fotpunktet i vannlinja, og `i_*` for tingene fra stedene og øyene. Båten er tegnet, men ingen bruker den ennå.
+
+## Øyer og båter (U7)
+- Øyene ligger i havet der det er langt til land, og følger av landet. `LagOyer(start, fx, fy)` i `Kart.h` gir dem som har midten i feltet, i startkartets egne tall. De fleste kan ikke nås til fots.
+- `Kjerne/Seilas.*` (`gard::seilas`) kjenner ikke `Bygd`. Bygda skal ha én `Flaate` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`.
+- **Av gårde:** spør `Kan` og vis `Tekst(Nei)`. `Trengs(folk, Tar(...))` sier hvor mye mat og vann som må med. Bygda tar maten ut av lageret før `LaUt`. Den er fortsatt bygdas til den er spist: før det som mangler i `tur.mat` ved hjemkomst som `brukt`, og legg resten tilbake.
+- **Hver morgen:** `Morgen(dag, vaer, kast, vern)` gir turene som er ferdige. Før `tur.fisk` som `laget`. `baat` er usann når båten gikk tapt, og da er lasten borte. `skadd` er folk som må hvile, og `druknet` er den som døde. `vern` er de bygda ikke kan miste. Ingen dør uten at `Lekk` er meldt minst én morgen før.
+- Folk som er på tur (`Paa(id)`), er borte fra kartet. `Sent` betyr at båten er forsinket. Da skal noen vente på bryggen med lys.
+- `tur.skatt` er ting som bare finnes på øyene. De er varer bygda ikke har ennå, og hver øy gir dem én gang.
+- Mannskapet velger selv hva de gjør med hvalen, ut fra `mot`. Hver fjerde blir sjøsyk til hen har vært med på seks turer. Sjøkartet gjør turene kortere og tryggere.
 
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
@@ -101,12 +128,20 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 
 ### Behovene i bygda (GARD12)
 - Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
-- **Ikke i bruk på skjermen siden 24. desember:** spilleren kan bare overstyre jobben. `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
+- **Spilleren styrer bare jobben.** Mathias bestemte 24. desember at folk lever livet sitt selv, så personkortet har ingen ordrer. `GiOrdre` og `HoldUnna` ligger igjen i reglene, men skjermen skal ikke bruke dem.
+- **Ordrer i reglene, ikke i bruk:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
 - **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
 - **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
+- **Personkortet** ligger i `Personkort.cpp`, med fanene Job, Needs, Friends og About. Alle knappene lages i `Kortknapper()`, som både tegningen og musa bruker. Et nytt behov er én linje i `Rader`, og en ny linje om personen legges i `KORT_OM`. Nytt innhold om én person skal hit, ikke i et eget vindu.
 - **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
+
+### Snakkeboblene
+- `Kjerne/Replikk.*` velger alt folk sier. Den leser bare bygda, bruker ikke `Slump`, og ingenting lagres. Skjermen spør `Praten.Si(Bygd, F, Tur)` og viser den viktigste boblen i bildet.
+- **Alt som sies, skal være sant akkurat da.** Et nytt emne trenger tre ting: et vilkår i `Saker`, linjer i `SAGT` og et svar i `SVAR`. Hvert emne må ha en linje uten navn, for lange navn får ikke plass i 22 tegn.
+- **Rekkefølgen:** det samtalen endte med (krangel, forsoning, vennskap, kjærlighet), så det kroppen trenger, det som har hendt, det bygda mangler, jobben, og til slutt småprat. Under `VIKTIG` trekkes det, og det som nettopp ble sagt, må vente.
+- `Folk::utfall` er det siste samtalen endte med. Kall `Endte(slag, a, b)` når to opplever noe nytt sammen. `Tester/replikk_test.cpp` spiller hele bygder og sjekker at det som sies, stemmer.
 
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
@@ -187,6 +222,8 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tåken:** er byen synlig, brukes `Fra(By, dag)`. Er den bare husket, brukes `Fra(By, Vet, dag)`, og da tegnes ingen folk. En by spilleren bare har hørt om, tegnes ikke på bakken.
 - **`Kjerne/Byskjerm.*`** (`gard::byskjerm`) lager panelene som en liste med flater, tekst og ikoner, og tar imot klikk. `Lag` tegner, `Klikk` gir et `Svar`, `Rull` ruller. `Dagbok` husker de 60 siste nyhetene, lagres med `Skriv` og `Les`, og får hver nyhet fra `NyMorgen` med `Legg`.
 - **`Svar` skal gjennomføres av bygda:** `Sendt`: flokken `flokk` er alt på vei i `Verden`; velg `folk` voksne og `vakter` vakter, og før `tar` som `brukt`. `Byttet` og `Betalt`: `tar` som `brukt` og `faar` som `laget`. `Vis`: flytt kameraet til `x`, `y`, som regnes fra hjørnet av startområdet, så legg til `Hjorne`. `Nektet` og `Lukket` flytter ingen varer.
+- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker = [..] { return saker::Venter(Verden, Vi); }` og `Apnesak = [..](const saker::Sak& S) { Nabotegning.Apne(Syn, S.ark, S.by); }`. Uten dem vises ingen lapper.
+- **Beskjeder** (`Meldingsflate.cpp`): `Meld(FMelding)` legger en beskjed i køen. Sett `Slag`, og `Folk` eller `Sted` (i verden, ikke rute) når det finnes, så et klikk kan gå dit. Med `Navn`, `Hale` og `FlereHale` slås like beskjeder sammen. `bIlle` går foran i køen. Kan saken ta slutt, som et tilbud eller fremmede på vei, settes `Gjelder` til en funksjon som svarer nei når den er over. Da tas beskjeden bort, men den står igjen i What happened. Et klikk på et sted åpner hytta eller byggeplassen der, og panelet for hus kobles inn i `Gaatil`.
 - **`Nabotegning.*`** (`FNabotegning`) tegner dette i Unreal. Den kjenner verken `Bygd` eller `ASkog`: den som kobler inn, fyller ut `FNabosyn`. Hele koblingen er ett kall for hvert av disse stedene:
 
 | Sted | Kall |
@@ -217,8 +254,11 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hvem gjør hva:** `Kjerne/Arkiv.*` (`gard::arkiv`) vet hva som står i en fil og hvordan den skrives trygt. `Lagring.*` (`FLagring`) kjenner mappen, listen, navnene på filene og hvilket spill som er i gang. `Meny.*` (`FMeny`) er sidene spilleren ser. `ASkog::Lagre()` er den automatiske lagringen.
 - **Filene** ligger i `Saved/Saves/`: `auto-<linje>.town` er den automatiske, én for hvert spill, og `save-<nummer>.town` er de spilleren lager. Bildet ligger ved siden av som `.png`. `.town.old` er forrige utgave av samme fil, og `.town.new` er en som ble avbrutt.
 - **I en fil:** `TOWNSAVE 1 <lengde> <sum>`, så linjer med `navn=verdi` (navn, by, linje, dag, år, årstid, folk og tid), så delene. Hver del har navn, lengde og sum. Ukjente linjer og deler hoppes over. `FORMAT` økes bare når en eldre utgave ikke lenger kan lese filen riktig.
-- **Bygda** ligger i delen `bygd`, og den lagres og lastes som hele teksten, også det som står etter `SLUTT`. Hele teksten fra lagringen som sist ble åpnet, ligger i `Lagring->Sist`. Noe som ikke hører til `Bygd`, kan få sin egen del i `F.deler` i `FLagring::Skriv`.
+- **Bygda** ligger i delen `bygd`, og den lagres og lastes som hele teksten, også det som står etter `SLUTT`. Hele teksten fra lagringen som sist ble åpnet, ligger i `Lagring->Sist`. Noe som ikke hører til `Bygd`, kan få sin egen del i `F.deler` i `FLagring::Jobb`.
 - En fil skrives ferdig ved siden av og leses tilbake før den tar plassen til den gamle. Er den nyeste ødelagt, åpnes `.town.old`. En fil fra en nyere utgave skrives aldri over.
+- **Eldre kopier:** `back-<linje>-1` til `3` er den automatiske lagringen slik den var for noen dager siden, én for hver femte dag. De vises som «Backup» i listen, og åpnes på en ny linje, så ingenting skrives over.
+- **Ny dag:** `Lagring->Selvbak()` kopierer bygda og gjør resten på en annen tråd. Alt annet i `FLagring` venter til den er ferdig, og `Feilet()` sier fra én gang når det gikk galt. Går spilleren ut, lagres det mens spillet venter.
+- Før en fil skrives, åpnes bygda på prøve. Kan den ikke åpnes igjen, blir den forrige lagringen liggende, og spilleren får beskjed.
 - **Gamle lagringer** (`skogen.txt`, `skogen_bytte.txt` og `skogen_forrige*.txt`) kopieres inn første gang spillet starter. Originalene røres ikke.
 - Åpnes en egen lagring som er eldre enn den automatiske, får spillet en ny linje, så den automatiske blir liggende.
 - **Ny side eller knapp:** ett valg i `ESide` eller `EKnapp`, plassen i `Legg()` og det den gjør i `Trykk()`. Prøven ligger i `Menytest.cpp` og kjøres med `-Selvtest -Forside`.
@@ -241,6 +281,16 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Vennskap, behov og humør** leser statistikken selv av `Folk`. Tallene `venner`, `uvenner` og `forsont` i `Tellere` brukes ikke.
 - **Hva dagen brukes til:** `Bruk` har åtte deler, og `Bruker()` i `Statistikk.cpp` bestemmer hvilken et tikk hører til. Kommer det et nytt gjøremål i `Gjor`, må det få sin plass der, ellers telles det som å gå. Grafen gjelder bare voksne.
 - **Sidene i fanene** på skjermen står i `Sider` i `Statistikkflate.cpp`. En ny side er én linje. En side med grafer vises når noe på den har skjedd, og tabellene vises alltid. Det skal ikke være flere enn fem faner.
+
+### Slektsboken (slektstre og livshistorie)
+- `Kjerne/Slektsbok.*` (`gard::slekt`) husker alle som har bodd i bygda, også etter at de er døde eller har dratt. Statistikken eier den (`Tall.bok`), så `Start`, `Folg` og lagring går av seg selv. Den leser bygda og endrer den aldri. Lagringsnummeret endres ikke.
+- **Livshistorien** kopieres fra `person.historie` før reglene glemmer den. Skriv derfor nye hendelser med `person::Husk` som før, og gi dem en setning i `person::Tekst`. Boken legger selv til jobber og hvor lenge de varte, nytt land og store tall. Høyst 40 linjer for hver person, og det minst viktige glemmes først. Vekten står i `Vekt` i `Slektsbok.cpp`.
+- **Gravene:** finnes `Bygd::graver`, leser boken dødsårsaken og livshistorien der. Ellers regnes alle som er borte, som at de har dratt.
+- **Skjermen** er slekten som dynasti. `Stamfar(id)` er den eldste i den lengste linjen bakover, `Slekta(stamfar)` er alle etter den personen med partnere, én rad for hvert ledd og ferdig plassert, og `Vaapen(blad)` er skjoldet. Skjoldet regnes ut av navnet, fødselsdagen og kjønnet til stamfaren uten `Slump()`, så det er likt hver gang. Huset øverst i skjoldet er for dem som var her den første dagen.
+- **Merkene på ansiktene** er bare det boken vet: hus for grunnleggere, stjerne for `Minne::Mester`, kors for døde og pil for dem som har dratt. Et nytt merke er én `FSmaamerke` i `Slektflate.cpp` og én linje i `TegnLiv`. Helt og drapsmann kommer når reglene for dem er inne, og en drapsmann skal bare merkes når bygda vet det.
+- **Livshistorien** er siden `Livsflate.cpp`, som åpnes fra hvert ansikt. `Bragder(id)` er det man er kjent for, og `Siden(id)` er hva som skjedde med de andre etter at noen ble borte. Et drap (`Minne::Drepte`) vises ingen steder før den samme personen har fått `Minne::Dom`, se `slekt::Kjent`. Et nytt slag hendelse får tegnet sitt i `Merkefor` i `Slekttegn.h`.
+- `Stortre()` er sann når slekten dekker skjermen. Da tar den imot alle klikk, og `TegnFlate` tegner bare varslene over den.
+- **Spør med** `Slekten(id)` for treet, `Hva(a, b)` for hva b er for a, `Finn(id)` for én person og `Borte()` for alle som er borte. Skjermen er `Slektflate.cpp`, og `Tallknapp(PERSONEN + id)` med `bPersontall = false` åpner den for hvem som helst, også fra en grav.
 - En rekke som er merket `sent`, vises først når det har skjedd, se `Hendt`.
 - `Bygd::Sett()` er antall ruter noen har sett, og `Bygd::Biomer()` har én bit for hvert biom. Den som endrer hvordan landet lagres, beholder de to.
 
