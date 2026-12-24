@@ -101,7 +101,7 @@ bool ASkog::Skjult(FVector2D Fot) const
 	for (const Slag S : {Slag::Hus, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte}) for (const int Id : Bygd.Alle(S))
 	{
 		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
-		if (X < (S == Slag::Lager ? 48.0 : Byggmaal(S).X - 4.0) && Y > 4.0 && Y < (S == Slag::Lager ? 78.0 : Byggmaal(S).Y)) return true;
+		const bool bNiva = Bygd::Tallene(S, 1) != nullptr; if (X < (bNiva ? 48.0 : Byggmaal(S).X - 4.0) && Y > 4.0 && Y < (bNiva ? Bygghoyde(T) - 6.0 : Byggmaal(S).Y)) return true; // det som kan bygges ut, er så høyt som bildet av nivået
 	}
 	const FIntPoint Q = Rute(Fot); if (Q.X >= 0 && Q.Y >= 0 && Q.X < Bygd.B && Q.Y + 1 < Bygd.H && !Sandstein(Q.X, Q.Y + 1)) if (const Ting* T = Bygd.Paa(Q.X, Q.Y + 1); T && T->slag == Slag::Berg) return true; // rett bak en knaus
 	return false;

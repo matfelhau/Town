@@ -64,7 +64,7 @@ void ASkog::LesHendelser()
 		{
 			// huset står på ruten rett over stedet i hendelsen
 			const Ting* T = Bygd.Paa(H.x, H.y - 1); const husbygg::Del D = T && T->slag == Slag::Hus ? Bygd.Huset(T->id).siste : husbygg::Del::Ingen; Feire(H.x, H.y, Farge(Gull)); Lyd->Spill(ELyd::Ferdig);
-			Meld(Om({D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)}, false));
+			const FString Navnet = T && T->slag != Slag::Hus ? FString(UTF8_TO_TCHAR(Bygd.Navnet(*T))) : FString(); Meld(Om({!Navnet.IsEmpty() ? T->slag == Slag::Lager ? TEXT("The storage is now a ") + Navnet : Navnet + TEXT(" upgraded") : D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)}, false));
 		}
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false)); }
 		else if (H.slag == Hendelse::Verksted) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_hammer_jern"), Farge(H.hva == gard::smie::Hendelse::Brakk || H.hva == gard::smie::Hendelse::Glemt ? 0xff8a7c : 0x8ff0b4)}));

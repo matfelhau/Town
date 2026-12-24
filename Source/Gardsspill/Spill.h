@@ -212,13 +212,15 @@ private:
 	bool Murverktoy() const; std::vector<std::pair<int, int>> Murrekke() const; void SeMur(); FPortsted Portsted() const; int32 Portene() const; int32 BrukMur(); std::vector<int> Murene(const FIntRect& O, bool bMerket) const; int32 Riv(const std::vector<int>& Hvem, bool bPaa); void TegnMurverktoy();
 	std::vector<std::pair<int, int>> Murruter; std::vector<gard::Byggfeil> Murfeil; // rekken som vises, og svaret fra reglene for hver rute
 	// Arbeidshyttene, se Hytteflate.cpp. Hytte er den som er klikket på, og panelet står ved den
-	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
+	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; FBoks Oppknapp() const; double Hyttetopp(const gard::Ting& T) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
+	FString Byggbildet(gard::Slag S, int32 Nivaa, int32 Id) const; // bildet av nivået når det er på arket, ellers det vanlige. Lagrene har flere utseender, og Id velger ett
+	double Bygghoyde(const gard::Ting& T) const; void TegnBygning(const gard::Ting& T, FVector2D Fot, const FStil& S, bool bV, double Rist); void TegnOppgradering(const gard::Ting& T); FString Byggetid(int32 Igjen, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
 	// Gruven, smia, vakttårnet, faklene og ulvene, se Haandverkflate.cpp. Knappene er krysset, det gruven skal lete etter, verktøyet i smia, og krysset på hver bestilling
 	struct FTallsted { int32 Nr; FBoks Boks; }; // en knapp på et panel: nummeret og hvor den er
 	enum EHytteknapp : int32 { HYTTELUKK = 0, ONSKET = 10, SMIDD = 20, KOEN = 100 };
-	FVector2D Hyttemaal(const gard::Ting& T) const; FString Hyttelinje(const gard::Ting& T, FLinearColor& Tone) const; TArray<FTallsted> Hytteknapper() const; int32 HytteknappUnder(FVector2D Skjerm) const; void Hytteknapp(int32 Nr); bool Hyttehjul(int32 Vei); double Komaks() const;
+	FVector2D Hyttemaal(const gard::Ting& T) const; FVector2D Oppmaal(const gard::Ting& T) const; FString Hyttelinje(const gard::Ting& T, FLinearColor& Tone) const; TArray<FTallsted> Hytteknapper() const; int32 HytteknappUnder(FVector2D Skjerm) const; void Hytteknapp(int32 Nr); bool Hyttehjul(int32 Vei); double Komaks() const;
 	void TegnGruvepanel(const gard::Ting& T, FVector2D H); void TegnSmiepanel(const gard::Ting& T, FVector2D H); void TegnLegepanel(const gard::Ting& T, FVector2D H); FVector2D Legemaal() const; FBoks Sengeboks(int32 I) const; FLinearColor Saarfarge(const gard::Folk& F) const; FString Legelinje(const gard::Ting& T, FLinearColor& Tone) const; bool Sengeklikk(); bool IHuset(const gard::Folk& F) const; double Korull = 0.0; // så langt køen i smia er rullet, i rader
 	void TegnBygning(gard::Slag S, bool bVinter, FVector2D Fot, const FStil& K); void TegnVerksted(const gard::Ting& T, bool bVinter, FVector2D Fot, const FStil& S);
 	const gard::Ting* Taarnet(const gard::Folk& F) const; FVector2D Taarnplass(const gard::Ting& T, const gard::Folk& F) const; // tårnet en vakt står i nå
@@ -273,8 +275,9 @@ private:
 	uint8 Landet(int32 X, int32 Y) const; // se FLand. All tegning av land går gjennom denne, så reglene kan lagre det som de vil
 	FVector2D Hjem() const; // midten av bygda: bålet
 	void TegnTaake(double Dt);
+	void TegnBybilde(); FNabotegning Bybilde; // bildet av byen i «Other towns», se Bybilde.cpp
 	// Oversiktskartet, se Oversikt.cpp
-	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
+	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FBox2D Kartmal() const; void Karthjul(int32 Vei); double Kartzoom = 1.0; FVector2D Kartmidt = FVector2D::ZeroVector; FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	FBergbilde Berget; // bergknausene i utsnittet. Lagres ikke
 	FDagligbilde Daglig; // behov, prat og krangel. Lagres ikke

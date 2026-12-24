@@ -98,9 +98,9 @@ static void Avstemning()
 {
 	int snudd = 0; for (uint32_t fro = 1; fro <= 6; ++fro)
 	{
-		Bygd g; if (!Klar(g, fro)) continue; const auto foer = g.Stemmer(0); KREV(foer.svar[0].valg == 1, "den som har en venn der, sier ja"); const int id = g.folk[2].id; g.hevner.folk[id].by[0] = hevn::FAMILIE; const auto u = g.Stemmer(0);
+		Bygd g; if (!Klar(g, fro)) continue; const auto foer = g.Stemmer(0); const auto mistet = [&](std::vector<int> hvem) { minner::Hvem av, mot; av.by = 0; mot.id = 9999; std::vector<minner::Vitne> v; for (const int h : hvem) { minner::Vitne x; x.id = h; x.naer = minner::Naer::Familie; v.push_back(x); } g.Husk(minner::Slag::Drap, av, "Oakrest", mot, "Ada", v); }; KREV(foer.svar[0].valg == 1, "den som har en venn der, sier ja"); const int id = g.folk[2].id; mistet({id}); const auto u = g.Stemmer(0);
 		for (size_t i = 0; i < u.svar.size(); ++i) if (u.svar[i].id == id) { KREV(u.svar[i].valg == 0 && u.svar[i].grunn == avgjorelse::Grunn::Hevn, "den som har mistet noen, sier nei"); snudd += foer.svar[i].valg == 1; } else KREV(u.svar[i].valg == foer.svar[i].valg, "de andre mener det samme"); KREV(g.Stemmer(0).valg == u.valg, "samme dag, samme svar");
-		for (const Folk& f : g.folk) g.hevner.folk[f.id].by[0] = hevn::FAMILIE; KREV(g.Stemmer(0).valg == 0 && !g.Pakten(0).hvorfor.empty(), "da blir det ingen allianse"); g.allianser.tilbud = 0; g.allianser.frist = g.Dag() + 2; Svar s; s.hva = Svar::Enig; s.by = 0; g.Gjennomfor(s); KREV(!Tror(g.allianser, 0), "spilleren kan ikke overstyre de voksne"); g.hevner = {}; if (g.Stemmer(0).valg == 1) { g.Gjennomfor(s); KREV(Gjelder(g.allianser, 0) && g.allianser.tilbud < 0, "de sa ja til budet deres"); }
+		{ std::vector<int> alle; for (const Folk& f : g.folk) alle.push_back(f.id); mistet(alle); } KREV(g.Stemmer(0).valg == 0 && !g.Pakten(0).hvorfor.empty(), "da blir det ingen allianse"); g.allianser.tilbud = 0; g.allianser.frist = g.Dag() + 2; Svar s; s.hva = Svar::Enig; s.by = 0; g.Gjennomfor(s); KREV(!Tror(g.allianser, 0), "spilleren kan ikke overstyre de voksne"); g.minnebok = {}; if (g.Stemmer(0).valg == 1) { g.Gjennomfor(s); KREV(Gjelder(g.allianser, 0) && g.allianser.tilbud < 0, "de sa ja til budet deres"); }
 	}
 	KREV(snudd > 0, "ingen skiftet mening");
 }

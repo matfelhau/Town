@@ -95,7 +95,7 @@ const TArray<int32>& ASkog::Morkmaten() const // maten ulvene kan nå. Det er my
 }
 
 // ------------------------------------------------ panelet
-FVector2D ASkog::Hyttemaal(const Ting& T) const { return T.slag == Slag::Legehytte ? Legemaal() : T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
+FVector2D ASkog::Hyttemaal(const Ting& T) const { return Bygd::Tallene(T.slag, 1) ? Oppmaal(T) : T.slag == Slag::Legehytte ? Legemaal() : T.slag == Slag::Smie ? FVector2D(304.0, 326.0) : T.slag == Slag::Gruvehus ? FVector2D(300.0, 176.0) : FVector2D(204.0, 130.0); }
 FString ASkog::Hyttelinje(const Ting& T, FLinearColor& Tone) const // linjen under navnet
 {
 	Tone = Farge(Krem);

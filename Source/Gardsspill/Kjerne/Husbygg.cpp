@@ -130,7 +130,9 @@ bool Les(std::istream& i, Hus& ut)
 	{
 		// det som er i gang, må gå an, og det kan ikke være mer igjen enn da det begynte
 		Hus foer = h; if (d == Del::Reparasjon) foer.slitt = v[12]; else if (v[12]) return false;
-		if (Hindring(foer, d) != Feil::Ingen || v[12] > h.slitt || v[11] < 1 || v[11] > Koster(foer, d).arbeid) return false;
+		if (Hindring(foer, d) != Feil::Ingen || v[12] > h.slitt || v[11] < 1) return false;
+		const int naa = Koster(foer, d).arbeid, da = naa + (d == Del::RomHoyre || d == Del::RomVenstre ? ARBEID_ROM_07 - ARBEID_ROM : d == Del::Etasje ? ARBEID_ETASJE_07 - ARBEID_ETASJE : 0);
+		if (v[11] > da) return false; v[11] = std::min(v[11], naa); // lagret av 0.7, da det tok lengre tid
 		h.bygger = d; h.igjen = v[11]; h.fra = v[12];
 	}
 	ut = h; return true;
