@@ -8,6 +8,8 @@ namespace gard::veinett
 {
 static_assert(std::size(priser) == size_t(Slag::Antall));
 
+static constexpr int NED = 8; // legges til slaget i lagringen for ei bru som går nord og sør. Et fast tall, så nye slag vei ikke endrer hva gamle lagringer betyr
+
 bool Nett::Bestill(Rute r, Slag s, bool ned)
 {
 	if (lagt.count(r) || bestilt.count(r) || int(bestilt.size()) >= MAKS_BESTILT || int(lagt.size() + bestilt.size()) >= MAKS_RUTER) return false;
@@ -32,7 +34,7 @@ void Skriv(std::ostream& ut, const Nett& n)
 {
 	ut << VERSJON << ' ' << n.lagt.size() << ' ' << n.bestilt.size() << '\n';
 	for (const auto& [r, s] : n.lagt) ut << r.first << ' ' << r.second << ' ' << int(s) << '\n';
-	for (const auto& [r, p] : n.bestilt) ut << r.first << ' ' << r.second << ' ' << int(p.slag) + (p.ned ? int(Slag::Antall) : 0) << ' ' << p.igjen << '\n';
+	for (const auto& [r, p] : n.bestilt) ut << r.first << ' ' << r.second << ' ' << int(p.slag) + (p.ned ? NED : 0) << ' ' << p.igjen << '\n';
 }
 
 bool Les(std::istream& inn, Nett& n)
@@ -40,7 +42,7 @@ bool Les(std::istream& inn, Nett& n)
 	int v = 0, a = 0, b = 0; if (!(inn >> v >> a >> b) || v != VERSJON || a < 0 || b < 0 || b > MAKS_BESTILT || a > MAKS_RUTER || a + b > MAKS_RUTER) return false;
 	Nett ny; const auto slag = [](int s) { return s >= 0 && s < int(Slag::Antall); };
 	while (a--) { Rute r; int s = 0; if (!(inn >> r.first >> r.second >> s) || !slag(s) || !ny.lagt.emplace(r, Slag(s)).second) return false; }
-	while (b--) { Rute r; int s = 0, igjen = 0; if (!(inn >> r.first >> r.second >> s >> igjen)) return false; const bool ned = s == int(Slag::Bru) + int(Slag::Antall); if (ned) s = int(Slag::Bru); if (!slag(s) || igjen < 1 || igjen > Koster(Slag(s)).arbeid || ny.lagt.count(r) || !ny.bestilt.emplace(r, Post{Slag(s), igjen, ned}).second) return false; }
+	while (b--) { Rute r; int s = 0, igjen = 0; if (!(inn >> r.first >> r.second >> s >> igjen)) return false; const bool ned = s == int(Slag::Bru) + NED; if (ned) s = int(Slag::Bru); if (!slag(s) || igjen < 1 || igjen > Koster(Slag(s)).arbeid || ny.lagt.count(r) || !ny.bestilt.emplace(r, Post{Slag(s), igjen, ned}).second) return false; }
 	n = std::move(ny); return true;
 }
 
