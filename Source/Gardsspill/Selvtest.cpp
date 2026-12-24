@@ -3,6 +3,7 @@
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
 #include "Meny.h"
+#include "Peker.h"
 
 #include "HAL/FileManager.h"
 #include "HighResScreenshot.h"
@@ -351,7 +352,7 @@ void ASkog::LagTest()
 	GiIkon("Ada", Jobb::Hogg, nullptr);
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, KAAL, 40); break; } return true; }); // hvor lett det er å skaffe maten, prøves i vinter_test
 	TilDet(TEXT("det kom en ny person"), 60, [this] { return Bygd.folk.size() > 4; });
-	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
+	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Musepeker->LagTest(); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
 	// menyen: hver bygning ligger i en fane, klikk i den gjør ikke noe i bygda, og Esc lukker den før pausemenyen
 	Steg.Add([=, this]
 	{

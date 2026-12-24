@@ -245,6 +245,17 @@ void FSlateDrawElement::MakeCustomVerts(FSlateWindowElementList& Ut, uint32, con
 FSlateResourceHandle FSlateRenderer::GetResourceHandle(const FSlateBrush& B) { return {B.GetResourceObject()}; }
 bool FSlateApplication::IsInitialized() { return true; }
 FSlateApplication& FSlateApplication::Get() { static FSlateApplication A; return A; }
+// Pekeren tegnes av Windows og er aldri med på et skjermbilde. Med -Peker tegnes den på bildene likevel, der spillet mener musa er
+struct FPekerbilde { TArray<FColor> F; int32 B, H; FIntPoint Spiss; }; const FPekerbilde* Pekere[EMouseCursor::TotalCursorCount] = {};
+void ICursor::SetTypeShape(EMouseCursor::Type Slag, void* H) { Pekere[Slag] = static_cast<const FPekerbilde*>(H); }
+void* ICursor::CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D S) { return new FPekerbilde{TArray<FColor>(P, B * H), B, H, FIntPoint(FMath::RoundToInt(S.X * B), FMath::RoundToInt(S.Y * H))}; }
+TSharedPtr<ICursor> FSlateApplication::GetPlatformCursor() const { static const TSharedPtr<ICursor> C = MakeShared<ICursor>(); return C; }
+template <auto M> struct TNokkel { friend auto Musfelt() { return M; } }; auto Musfelt(); template struct TNokkel<&ASkog::Mus>; // feltet er privat i spillet
+void MedPeker(TArray<FColor>& Ut, FVector2D Mus, EMouseCursor::Type Slag)
+{
+	const FPekerbilde* Q = Pekere[Slag]; if (!Q) return; const FIntPoint A = FIntPoint(int32(Mus.X), int32(Mus.Y)) - Q->Spiss;
+	for (int32 Y = 0; Y < Q->H; ++Y) for (int32 X = 0; X < Q->B; ++X) if (const FColor C = Q->F[Y * Q->B + X]; C.A > 127 && A.X + X >= 0 && A.Y + Y >= 0 && A.X + X < int32(Vindu.X) && A.Y + Y < int32(Vindu.Y)) Ut[(A.Y + Y) * int32(Vindu.X) + A.X + X] = C;
+}
 FSlateRenderer* FSlateApplication::GetRenderer() const { static FSlateRenderer R; return &R; }
 bool FSlateApplication::TakeScreenshot(const TSharedRef<SWidget>& W, TArray<FColor>& Ut, FIntVector& Maal) { Ut = Fremkall(Mal(*W)); Maal = FIntVector(int32(Vindu.X), int32(Vindu.Y), 0); return true; }
 void FScreenshotRequest::RequestScreenshot(const FString& F, bool, bool, bool) { Foto = F; }
@@ -325,7 +336,7 @@ int main(int N, char** V)
 	if (N < 3) { std::fprintf(stderr, "Bruk: Kjor <rot> <mappe> [valg som i Unreal]\n"); return 2; }
 	Rot = UTF8_TO_TCHAR(V[1]); Lagret = UTF8_TO_TCHAR(V[2]); for (int I = 3; I < N; ++I) Linje += FString(TEXT(" ")) + UTF8_TO_TCHAR(V[I]);
 	FString T; if (FParse::Value(*Linje, TEXT("ResX="), T)) Vindu.X = FCString::Atoi(*T); if (FParse::Value(*Linje, TEXT("ResY="), T)) Vindu.Y = FCString::Atoi(*T);
-	Lydstart = Klokka; FParse::Value(*Linje, TEXT("Lydfil="), Lydfil); double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
+	const bool bPeker = FParse::Param(*Linje, TEXT("Peker")); Lydstart = Klokka; FParse::Value(*Linje, TEXT("Lydfil="), Lydfil); double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
 	Verden = new UWorld(); Utsikt = new USkogvindu(); ASkog* S = new ASkog(); Spiller = S; for (const TFunction<void()>& F : Ventende()) F();
 	S->BeginPlay();
 	for (int64 Bilde = 0; !bSlutt; ++Bilde)
@@ -333,7 +344,8 @@ int main(int N, char** V)
 		if (Bilde * STEG > Maks) { std::printf("Error: selvtesten ble ikke ferdig på %.0f sekunder i spillet\n", Maks); Svar = 3; break; }
 		Klokka += STEG; std::erase_if(Tikkere, [](const FTickerDelegate& D) { return !D.F(float(STEG)); }); S->PlayerTick(float(STEG)); if (!Flaten) continue;
 		const FSlateWindowElementList U = Mal(*Flaten.Get()); if (Foto.IsEmpty()) continue;
-		if (!SkrivPng(*Foto, Fremkall(U).GetData(), int32(Vindu.X), int32(Vindu.Y))) { UE_LOG(LogTemp, Error, TEXT("Fikk ikke skrevet bildet %s"), *Foto); Svar = 4; } Foto.Reset();
+		TArray<FColor> F = Fremkall(U); if (bPeker) MedPeker(F, S->*Musfelt(), S->CurrentMouseCursor);
+		if (!SkrivPng(*Foto, F.GetData(), int32(Vindu.X), int32(Vindu.Y))) { UE_LOG(LogTemp, Error, TEXT("Fikk ikke skrevet bildet %s"), *Foto); Svar = 4; } Foto.Reset();
 	}
 	S->EndPlay(EEndPlayReason::Quit); if (!Lydfil.IsEmpty()) SkrivWav(); std::fflush(stdout); std::_Exit(Svar);
 }

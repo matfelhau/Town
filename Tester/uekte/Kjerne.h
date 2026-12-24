@@ -293,6 +293,7 @@ public:
 	R operator()(A... V) const { return Kall(Hva, std::forward<A>(V)...); }
 };
 template <class T> class TSharedRef; template <class T> class TWeakPtr;
+template <class E> class TEnumAsByte { uint8 V = 0; public: TEnumAsByte() {} TEnumAsByte(E I) : V(static_cast<uint8>(I)) {} operator E() const { return static_cast<E>(V); } E GetValue() const { return static_cast<E>(V); } };
 template <class T> class TSharedPtr
 {
 	template <class U> friend class TSharedPtr; template <class U> friend class TSharedRef; template <class U> friend class TWeakPtr; std::shared_ptr<T> P;

@@ -18,6 +18,7 @@
 class SWidget;
 struct FUtvikler;
 struct FMeny;
+struct FPeker;
 class FLagring;
 
 /** Skogen: viser bygda, og lar spilleren klikke på folk for å gi dem en jobb, og dra bygninger ut på bakken. */
@@ -41,6 +42,8 @@ private:
 	TSharedPtr<FUtvikler> Utvikler;
 	friend FMeny; // forsiden og menyen, se Meny.h
 	TSharedPtr<FMeny> Meny; TSharedPtr<FLagring> Lagring;
+	friend FPeker; // musepekeren, se Peker.h
+	TSharedPtr<FPeker> Musepeker;
 	static constexpr double R = 32.0; // piksler per rute
 	static constexpr int32 KANT = 8; // så mange ruter skog tegnes utenfor kartet. Kameraet ser aldri lenger ut enn dit
 	static constexpr double FS = 0.7, HS = 1.12, UTSIKT = 1.75; // størrelsen på folk og hus, og hvor nært kameraet er til vanlig
