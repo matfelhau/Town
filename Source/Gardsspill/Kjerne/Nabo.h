@@ -129,6 +129,7 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
 bool Nekt(Verden& v);
+bool Unnskyld(Verden& v, const Bygda& vi, int by); // noen fra bygda har gått til en venn der og sagt unnskyld, se Krigsfolk.h. true når de godtar det: ett år uten krav og angrep, og et krav de har stilt, faller bort
 
 // Slag på kartet. Når Bygda::kart er sann, gjør modulen ikke opp slag der bygda er med. Den sender nyheten Angriper og venter til bygda har utkjempet slaget og melder fra her
 struct Gjerning { Innbygger hvem; int drap = 0, uskyldige = 0; };   // en fra den andre byen, og hvor mange i bygda personen drepte
@@ -146,7 +147,9 @@ const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
 int Verdi(const By& b, Gods g);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig
+int Vanlig(Gods g);                              // det samme når byen har passe mye. Spilleren kan regne med dette uten å vite hva de har
 void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y); // hvor flokken er nå. promille av døgnet
+void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y); // det samme for skjermen, uten å runde av til hele ruter. dogn er fra 0 til 1
 
 // Et slag. Den som angriper, snur når en tredel er ute av kampen. Den som forsvarer seg, gir opp etter halvparten
 struct Side { int folk = 0, vakter = 0, vern = 0 /* mur, tårn eller utstyr, i prosent */, tapbare = 1 << 20; }; // aldri flere døde enn tapbare

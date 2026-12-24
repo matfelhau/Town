@@ -12,6 +12,32 @@ jobs:
         with:
           persist-credentials: false
       - run: Tester/bygg.sh
+  # Skjermfilene mot en etterligning av Unreal. Se Dokumenter/Uekte-unreal.md
+  skjerm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/uekte.sh
+  # Spillets egne selvtester uten Unreal. Skjermbildene ligger nederst på siden til kjøringen
+  selvtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skjermbilder
+          path: |
+            ${{ runner.temp }}/bilder/*/*.png
+            ${{ runner.temp }}/bilder/*/logg.txt
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
   # Unreal bygger med MSVC og gjør advarsler til feil. Denne finner det samme uten Unreal
   msvc:
     runs-on: windows-latest

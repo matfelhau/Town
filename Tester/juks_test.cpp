@@ -1,5 +1,6 @@
 // Prøver utviklerverktøyets endringer: regnskapet for varer stemmer, og bygda kan lagres, lastes og spilles videre etter hver av dem
 #include "../Source/Gardsspill/Kjerne/Juks.h"
+#include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <cstdlib>
 #include <cstdio>
 #include <random>
@@ -47,6 +48,19 @@ int main(int n, char** arg)
 		}
 		{
 			Bygd k; k.NyVerden(4, 41); const Ting& t = k.ting.at(k.Alle(Slag::Baal)[0]); const int x = t.x + 90, y = t.y; KREV(!k.Kjent(x, y), "alt er kjent fra før"); Juks::Avdekk(k, t.x, t.y, 100); KREV(k.Kjent(x, y), "landet ble ikke kjent"); Hel(k, "avdekket");
+		}
+		for (uint32_t f = 1; f < 5; ++f)
+		{ // rutene som kan nås, mot en enkel leting fra bålet
+			Bygd k; k.NyVerden(f, f % 2 ? 41 : 3); const Ting ild = k.ting.at(k.Alle(Slag::Baal)[0]); const int rad = 40, w = 2 * rad + 1, X = ild.x - rad, Y = ild.y - rad; const auto r = Juks::Rekker(k, -1, X, Y, X + rad * 2, Y + rad * 2);
+			std::vector<uint8_t> s(size_t(k.B) * k.H, 0); std::vector<int> ko; for (int j = ild.y - 1; j <= ild.y + 1; ++j) for (int i = ild.x - 1; i <= ild.x + 1; ++i) if (ko.empty() && k.Fri(i, j)) { ko.push_back(j * k.B + i); s[size_t(ko[0])] = 1; }
+			for (size_t i = 0; i < ko.size(); ++i) for (const auto [dx, dy] : {std::pair{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) { const int x = ko[i] % k.B + dx, y = ko[i] / k.B + dy; if (k.Fri(x, y) && !s[size_t(y) * k.B + x]) { s[size_t(y) * k.B + x] = 1; ko.push_back(y * k.B + x); } }
+			int naar = 0, galt = 0; for (int j = 0; j < w; ++j) for (int i = 0; i < w; ++i) { const int x = X + i, y = Y + j, v = k.Kjent(x, y) && k.Fri(x, y) ? s[size_t(y) * k.B + x] ? 1 : 2 : 0; galt += v != r[size_t(j) * w + i]; naar += v == 1; }
+			KREV(!galt && naar > 100, "rutene som kan nås, stemmer ikke i skog " + std::to_string(f) + ": " + std::to_string(galt) + " feil av " + std::to_string(naar));
+		}
+		for (uint32_t f = 1; f < 4; ++f)
+		{ // den tenkte spilleren på det store kartet, der det meste av landet er ukjent
+			Bygd k; k.NyVerden(f, 41); Provespiller sp; int dro = 0; while (k.Dag() <= 3 * AARSDAGER) { sp.Tikk(k, 100); k.Tikk(); for (const Hendelse& e : k.hendelser) dro += e.slag == Hendelse::Dro || e.slag == Hendelse::Dod; k.hendelser.clear(); }
+			const std::string h = "spiller i skog " + std::to_string(f); KREV(sp.mal >= 6 && !dro && k.Mat() > 100, h + ": nådde bare mål " + std::to_string(sp.mal) + ", mat " + std::to_string(k.Mat()) + ", " + std::to_string(dro) + " dro"); Hel(k, h);
 		}
 		while (g.folk.size() > 1) KREV(Juks::Fjern(g, g.folk[0].id), "kunne ikke fjerne"); KREV(!Juks::Fjern(g, g.folk[0].id), "den siste ble fjernet"); Hel(g, "nesten tom");
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");

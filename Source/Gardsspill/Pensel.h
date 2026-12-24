@@ -6,6 +6,10 @@
 #include "UObject/Object.h"
 
 #include "Bakke.h"
+#include "Kjerne/Drakt.h"
+#include "Kjerne/Katalog.h"
+
+#include <memory>
 
 #include "Pensel.generated.h"
 
@@ -62,6 +66,10 @@ public:
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
 	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
+	/** Leser delene folk settes sammen av. Tom når noe mangler, og da tegnes folk med de ferdige bildene. */
+	std::shared_ptr<const gard::katalog::Katalog> LesFolk();
+	/** Navnet å tegne denne drakten med, etter "f_" og med de vanlige endelsene. Samme drakt gir alltid samme navn. */
+	FString Person(const gard::drakt::Drakt& Drakt);
 	static FLinearColor Farge(uint32 Rgb, float Dekning = 1.0f) { return FLinearColor(((Rgb >> 16) & 255) / 255.0f, ((Rgb >> 8) & 255) / 255.0f, (Rgb & 255) / 255.0f, Dekning); }
 
 	FVector2D Vindu = FVector2D(1280.0, 720.0);
@@ -71,6 +79,19 @@ private:
 	FBunke& Bunke(const FSlateBrush& Bilde); // alt med samme bilde etter hverandre går i samme kall
 	void Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4]);
 	FVector2f Pa(FVector2D V) const { return FVector2f((V - Midt) * Skala + Vindu * 0.5); }
+
+	// Folk settes sammen når de trengs, og legges på ledige plasser nederst på arket. Er det fullt, må den som ikke er vist på lengst, vike
+	struct FKlipp { FString Navn; FFigur Figur; int64 Vist = -1; };
+	const FFigur* SettSammen(const FString& Navn) const;
+	void LastOpp(FIntPoint Hjorne, FIntPoint Storrelse, const TArray<FColor>& Bilde) const; // hele plassen, i arkets egne piksler
+	gard::drakt::Lager Lager;
+	TArray<gard::drakt::Drakt> Drakter;
+	TMap<FString, int32> Draktnr;
+	mutable TArray<FKlipp> Klipp;
+	mutable TMap<FString, int32> Klippnr;
+	int64 Runde = 0; // hvor mange bilder som er tegnet
+	mutable int32 Nye = 0; // hvor mange folk som er satt sammen i dette bildet
+	int32 Arkbunn = 0; // der de ferdige bildene slutter
 
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Taakebilde;

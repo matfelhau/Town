@@ -72,7 +72,7 @@ static bool Skritt(Slag& s, Kar& k)
 	if (s.tatt[size_t(r)] && ++k.tid < 12) { k.vent = 1; return true; } // venter litt på den som står i veien, og går så forbi
 	k.tid = 0; --s.tatt[size_t(k.y) * s.B + k.x]; k.sistX = k.x; k.sistY = k.y; k.x = x; k.y = y; ++s.tatt[size_t(r)]; k.bane.pop_back();
 	k.vent = GANG * (k.liv < 50 || k.Baerer() > BAERER / 2 ? 2 : 1) - 1;
-	if (!Voksen(k) && !Verge(s, k, 2)) k.vent += GANG / 2; // barn og gamle er tregere når ingen hjelper dem
+	if (!Voksen(k) && !Verge(s, k, 2)) k.vent += k.rolle == Rolle::Barn ? GANG / 2 * (100 - s.ovd + 49) / 100 : GANG / 2; // barn og gamle er tregere når ingen hjelper dem
 	return true;
 }
 template <class F> static bool Gaa(Slag& s, Kar& k, F god, Gjor g = Gjor::Gaar) { k.gjor = g; if ((k.bane.empty() || s.tikk % 25 == k.id % 25) && !Vei(s, k, god)) { k.vent = 10; return false; } if (k.bane.empty()) return false; return Skritt(s, k); }
@@ -272,10 +272,10 @@ Utfall Resultat(const Slag& s)
 // ------------------------------------------------ lagring
 static void Tall(std::ostream& o, const int* t) { for (int g = 0; g < SLAG; ++g) o << t[g] << ' '; }
 static void Tall(std::istream& i, int* t) { for (int g = 0; g < SLAG; ++g) i >> t[g]; }
-constexpr int UTGAVE = 2;
+constexpr int UTGAVE = 3;
 void Skriv(std::ostream& o, const Slag& s)
 {
-	o << "HERJING " << UTGAVE << ' ' << s.rng << ' ' << s.B << ' ' << s.H << ' ' << s.tikk << ' ' << s.slukk << ' ' << s.minst << ' ' << s.faller << ' ' << int(s.ordre) << ' ' << s.skaan << ' ' << s.alarm << ' ' << s.snur << ' ' << s.ferdig << '\n';
+	o << "HERJING " << UTGAVE << ' ' << s.rng << ' ' << s.B << ' ' << s.H << ' ' << s.tikk << ' ' << s.slukk << ' ' << s.ovd << ' ' << s.minst << ' ' << s.faller << ' ' << int(s.ordre) << ' ' << s.skaan << ' ' << s.alarm << ' ' << s.snur << ' ' << s.ferdig << '\n';
 	for (size_t r = 0; r < s.flate.size();) { size_t e = r; while (e < s.flate.size() && s.flate[e] == s.flate[r] && s.mur[e] == s.mur[r]) ++e; o << e - r << ' ' << int(s.flate[r]) << ' ' << s.mur[r] << ' '; r = e; }
 	o << '\n' << s.folk.size() << '\n';
 	for (const Kar& k : s.folk) { o << k.id << ' ' << k.angriper << ' ' << int(k.rolle) << ' ' << k.x << ' ' << k.y << ' ' << k.styrke << ' ' << k.mot << ' ' << k.grusom << ' ' << k.av << ' ' << k.nekter << ' ' << k.hjem << ' ' << k.liv << ' ' << int(k.stand) << ' ' << int(k.gjor) << ' ' << k.vil << ' ' << k.mot2 << ' ' << k.vent << ' ' << k.tid << ' ' << k.nede << ' ' << k.inne << ' ' << k.sistX << ' ' << k.sistY << ' '; Tall(o, k.gods); o << k.bane.size(); for (int r : k.bane) o << ' ' << r; o << '\n'; }
@@ -286,7 +286,7 @@ void Skriv(std::ostream& o, const Slag& s)
 }
 bool Les(std::istream& i, Slag& ut)
 {
-	ut = {}; Slag s; std::string t; int u = 0, ordre = 0; i >> t >> u >> s.rng >> s.B >> s.H >> s.tikk >> s.slukk >> s.minst >> s.faller >> ordre >> s.skaan >> s.alarm >> s.snur >> s.ferdig;
+	ut = {}; Slag s; std::string t; int u = 0, ordre = 0; i >> t >> u >> s.rng >> s.B >> s.H >> s.tikk >> s.slukk >> s.ovd >> s.minst >> s.faller >> ordre >> s.skaan >> s.alarm >> s.snur >> s.ferdig;
 	if (!i || t != "HERJING" || u != UTGAVE || s.B < 1 || s.H < 1 || s.B > 4096 || s.H > 4096 || ordre < 0 || ordre > int(Ordre::GiOpp)) return false;
 	s.ordre = Ordre(ordre); const size_t N = size_t(s.B) * s.H; const auto antall = [&](int hoyst) { int n = -1; i >> n; return i && n >= 0 && n <= hoyst ? n : -1; };
 	while (s.flate.size() < N) { size_t n = 0; int f = 0, m = 0; i >> n >> f >> m; if (!i || !n || n > N - s.flate.size() || f < 0 || f > int(Flate::Port) || m < 0) return false; s.flate.insert(s.flate.end(), n, Flate(f)); s.mur.insert(s.mur.end(), n, m); }
@@ -308,6 +308,6 @@ bool Les(std::istream& i, Slag& ut)
 	Plasser(s); ut = std::move(s); return true;
 }
 
-const char* Tekst(Gjor g) { static const char* const t[] = {"Standing ready", "On the way", "Fighting", "Breaking the wall", "Breaking in", "Setting fire", "Plundering", "Putting out fire", "Helping the wounded", "Bringing them to safety", "Hiding", "Running", "Leaving"}; return t[int(g)]; }
+const char* Tekst(Gjor g) { static const char* const t[] = {"Standing ready", "On the way", "Fighting", "Breaking the wall", "Breaking in", "Setting fire", "Plundering", "Putting out fire", "Helping the wounded", "Bringing them to safety", "Hiding", "Running away", "Leaving"}; return t[int(g)]; }
 const char* Tekst(Ordre o) { static const char* const t[] = {"Decide for themselves", "Everyone fights", "Save the houses", "Hide", "Give up the food"}; return t[int(o)]; }
 }

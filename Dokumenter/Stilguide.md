@@ -2,7 +2,7 @@
 
 Alt spilleren ser av paneler, knapper og varsler, skal se ut og virke som ett spill. Les dette før du lager eller endrer en skjerm. Fargene, gruppene og jobbene står i `Source/Gardsspill/Tegnehjelp.h`. Bruk navnene derfra, og skriv ikke fargekoder inn på nytt.
 
-Det som er merket **(forslag)**, ligger i idékontrollpanelet og venter på svar fra Mathias. Ikke bygg om en ferdig skjerm for det før det er godkjent. En ny skjerm kan følge det med en gang.
+Navn i `kode` etter **godkjent** er forslag Mathias har godkjent i idékontrollpanelet. Der ligger det bilder av hvordan det skal se ut.
 
 Statistikken, forsidemenyen og F2 og F3 er laget, men ikke alle er på samlegrenen ennå. Guiden gjelder dem også.
 
@@ -43,12 +43,12 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 
 ## Oppbygning av et panel
 
-- Toppen er lik i alle paneler **(forslag `like-paneler`)**: navnet i gull til venstre, så fanene, så hjelpetekst, hurtigtast og × til høyre.
-- Høyst fem faner. Trengs det flere, legg valg under fanen **(forslag `faerre-faner-i-statistikken`)**.
+- Toppen er lik i alle paneler (**godkjent**, `like-paneler`): navnet i gull til venstre, så fanene, så hjelpetekst, hurtigtast og × til høyre.
+- Høyst fem faner. Trengs det flere, legg valg under fanen (**godkjent**, `faerre-faner-i-statistikken`).
 - Tekst om det musa peker på, skal ikke dekke raden ved siden av. Legg den i toppen, eller i et fast felt i panelet.
 - Tomme grupper og låste ting vises ikke, eller vises svakt med én setning om hva som mangler.
 
-**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Map, Statistics) står ved siden av varene **(forslag `knapp-til-kartet`)**.
+**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Map, Statistics) står ved siden av varene (**godkjent**, `knapp-til-kartet`).
 
 ## Avstander og skrift
 
@@ -73,7 +73,8 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 
 ## Tekst
 
-- Engelsk, enkle ord, korte setninger. Stor bokstav bare først: «Winter in 5 days».
+- Engelsk, enkle ord, korte setninger. Stor bokstav bare først: «Winter in 5 days». Ordliste og tone står i [Sprak.md](Sprak.md).
+- Ikke hold spilleren i hånda. Mathias svarte «Man trenger ikke støttehjul» på et forslag om tips, og nei til velkomstkort og årstidskort.
 - Si hva spilleren kan gjøre: «Fish or harvest 13 food today», ikke bare «Food low».
 - Ett ord betyr én ting. `Free` er en person uten jobb. Det som ikke koster noe, heter `No cost`.
 
@@ -86,6 +87,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | Mellomrom | Pause |
 | M | Kart |
 | P | Statistikk |
+| T | Andre byer |
 | H, Home | Hjem til bygda |
 | Shift | Sett ned flere på rad, eller velg flere folk (klikk, eller dra en firkant) |
 | Esc | Ett steg tilbake, se under |
@@ -102,7 +104,7 @@ Trenger en ny skjerm en tast, legg den inn i tabellen i samme pull request. En t
 - **Høyreklikk** avbryter eller lukker, og er «Back» i menyer.
 - **Et klikk utenfor** lukker panelet.
 - **Samme tast eller knapp** som åpnet det, lukker det.
-- **×** øverst til høyre **(forslag `like-paneler`)**.
+- **×** øverst til høyre (**godkjent**, `like-paneler`).
 
 Et klikk på et panel skal aldri gå gjennom til bygda bak.
 
@@ -110,13 +112,14 @@ Et klikk på et panel skal aldri gå gjennom til bygda bak.
 
 - Rødt er fare for liv. Gult er noe som bør gjøres. Vanlig kant er nyheter.
 - Et varsel sier hvem og hva: «Rosa is starving». Portrettet eller ikonet står først.
-- Varsler skal ligge over alle paneler, og like varsler slås sammen **(forslag `beskjeder-synes-alltid`)**. I dag ligger de under statistikken.
+- Varsler skal ligge over alle paneler, og like varsler slås sammen (**godkjent**, `beskjeder-synes-alltid`).
+- Saker med frist, som et krav fra en annen by, står som en lapp under dagen øverst til høyre til spilleren svarer (**godkjent**, `saker-som-venter`). Et klikk på en beskjed går dit den gjelder (**godkjent**, `beskjeder-du-kan-klikke`).
 - Det som varer, hører hjemme i panelet eller på personen. Varsler er for det som nettopp skjedde.
 - Høyst tre om gangen. Fare går foran nyheter.
 
 ## Én side om hver person
 
-Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Til kortet finnes, legges nytt innhold i jobbpanelet.
+Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Kortet ligger i `Personkort.cpp`.
 
 ## Før du leverer en ny skjerm
 

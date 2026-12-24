@@ -144,9 +144,9 @@ void ASkog::TegnHuspanel()
 	if (bBygges && Husfane <= HUSVEGGER)
 	{
 		// arbeidet som er i gang: varene som er kommet, og hvor langt de er
-		const husbygg::Kost K = husbygg::Koster(H, H.bygger); const int32 Tall[2] = {K.ved, K.stein}; P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(H.bygger)), A + FVector2D(2, 4), FLinearColor::White); double Y = 22.0;
+		const husbygg::Kost K = husbygg::Koster(H, H.bygger); const int32 Trengs1[2] = {K.ved, K.stein}; P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(H.bygger)), A + FVector2D(2, 4), FLinearColor::White); double Y = 22.0;
 		const auto Strek = [&](double Del1, const FLinearColor& C) { P->Flate(A + FVector2D(25, Y + 14), FVector2D(Br - 27, 2), Farge(0x3a4a78)); P->Flate(A + FVector2D(25, Y + 14), FVector2D((Br - 27) * FMath::Clamp(Del1, 0.0, 1.0), 2), C); Y += 24.0; };
-		for (int32 V = 0; V < 2; ++V) if (Tall[V]) { const int32 Har = FMath::Min(D.Varene[V], Tall[V]); const FLinearColor C = Farge(Har == Tall[V] ? 0x8ff0b4 : Gull); Ikon(Varefigur[V], A + FVector2D(10, Y + 8), 0.8); P->Tekst(V ? TEXT("Stone") : TEXT("Wood"), A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d / %d"), Har, Tall[V]), A + FVector2D(Br - 2, Y + 2), C, 1.0, 1.0); Strek(static_cast<double>(Har) / Tall[V], C); }
+		for (int32 V = 0; V < 2; ++V) if (Trengs1[V]) { const int32 Har = FMath::Min(D.Varene[V], Trengs1[V]); const FLinearColor C = Farge(Har == Trengs1[V] ? 0x8ff0b4 : Gull); Ikon(Varefigur[V], A + FVector2D(10, Y + 8), 0.8); P->Tekst(V ? TEXT("Stone") : TEXT("Wood"), A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d / %d"), Har, Trengs1[V]), A + FVector2D(Br - 2, Y + 2), C, 1.0, 1.0); Strek(static_cast<double>(Har) / Trengs1[V], C); }
 		const double Gjort = K.arbeid > 0 ? 1.0 - static_cast<double>(H.igjen) / K.arbeid : 0.0; Ikon(TEXT("r_hammer"), A + FVector2D(10, Y + 8), 0.55); P->Tekst(TEXT("Work"), A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d%%"), static_cast<int32>(Gjort * 100.0)), A + FVector2D(Br - 2, Y + 2), Farge(Gull), 1.0, 1.0); Strek(Gjort, Farge(Gull));
 	}
 	else if (Rd.IsEmpty() && Husfane <= HUSVEGGER) P->Tekst(Husfane ? TEXT("These are the best walls") : TEXT("This house is as big as it gets"), A + FVector2D(Br * 0.5, HUSFELT * 0.5 - 4), Svak, 1.0, 0.5);

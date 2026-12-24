@@ -27,11 +27,13 @@ static void Voksne()
 		++liker[p.liker[0]]; KREV(p.ferdighet[p.liker[0]] >= 2000 && std::accumulate(p.ferdighet, p.ferdighet + FAG, 0) == p.ferdighet[p.liker[0]], n + ": skal kunne litt av det første de liker, og bare det");
 		Person u = p; std::fill(u.ferdighet, u.ferdighet + FAG, 0);
 		for (int f = 1; f < FAG; ++f) for (int folk : {0, 1, 5}) for (bool langt : {false, true}) for (int h : {0, 50, 100}) { const int x = Fart(u, Fag(f), {folk, 0, 2, langt}, h); KREV(x >= 75 && x <= 130, n + ": ubrukelig eller overmenneskelig i " + Fagnavn(Fag(f))); }
-		for (int f = 1; f < FAG_NAA; ++f) snitt += Egnet(u, Fag(f));
+		for (int f = 1; f < FAG_START; ++f) snitt += Egnet(u, Fag(f));
 		Person k = FraFigur(v.figur, "Pip"); k.saer = p.saer; KREV(Ut(k) == Ut(p), n + ": trekkene skal følge figuren, ikke navnet");
 	}
 	for (int a = 0; a < AKSER; ++a) for (int s : {-1, 1}) KREV((sider[{a, s}] >= 4), std::string(Trekknavn(Akse(a), s)) + ": for få har dette trekket");
-	for (int f = 1; f < FAG_NAA; ++f) KREV(liker[f] >= 3, std::string(Fagnavn(Fag(f))) + ": for få liker dette");
+	for (int f = 1; f < FAG_START; ++f) KREV(liker[f] >= 3, std::string(Fagnavn(Fag(f))) + ": for få liker dette");
+	int godt[FAG] = {}, daarlig[FAG] = {}, talent[FAG] = {}; for (int i = 0; i < 3000; ++i) { const Person p = FraFigur("", "navn" + std::to_string(i)); KREV(Smaken(p), "rar smak"); ++godt[p.liker[0]]; ++daarlig[p.misliker]; ++talent[p.talent]; }
+	for (int f = 1; f < FAG_NAA; ++f) KREV(godt[f] >= 60 && daarlig[f] >= 60 && talent[f] >= 60, std::string(Fagnavn(Fag(f))) + ": alle jobbene i spillet skal ha noen som liker, misliker og har talent for dem");
 	snitt /= 24 * 6; KREV(snitt > 98 && snitt < 102, "fart: trekkene skal ikke gjøre spillet lettere eller vanskeligere, snittet er " + std::to_string(snitt));
 	const int start[][2] = {{0, 130}, {1, 160}, {2, 150}, {3, 160}}; const char* fire[] = {"ida", "bo", "ned", "ada"}; for (auto [i, e] : start) { const Person p = FraFigur(fire[i], fire[i]); KREV(p.ferdighet[p.liker[0]] == FraEvne(e), std::string(fire[i]) + ": skal kunne det samme som før"); }
 	KREV(Baerer(FraFigur("ida", "Ida"), 10) == 10 && Baerer(FraFigur("bo", "Bo"), 5) == 8 && Baerer(FraFigur("ned", "Ned"), 5) == 5, "bære: feil");
@@ -89,10 +91,10 @@ static void Humoret()
 	bedre("Well fed", true, [](Person&, Tilstand& u) { u.mett = tall::METT * 9 / 10; }); bedre("Hungry", false, [](Person&, Tilstand& u) { u.mett = tall::SULT_SPISER - 500; }); bedre("Starving", false, [](Person&, Tilstand& u) { u.mett = 0; });
 	bedre("Freezing at night", false, [](Person&, Tilstand& u) { u.kald = u.vinter = true; }); bedre("Warm in winter", true, [](Person&, Tilstand& u) { u.vinter = true; }); bedre("Has a home", true, [](Person&, Tilstand& u) { u.eget = true; }); bedre("Sleeps outside", false, [](Person&, Tilstand& u) { u.seng = false; });
 	bedre("In love", true, [](Person&, Tilstand& u) { u.partner = true; }); bedre("Proud parent", true, [](Person&, Tilstand& u) { u.barn = 2; }); bedre("Has a good friend", true, [](Person& q, Tilstand&) { Kjenner(q, 4, 50); }); bedre("Has good friends", true, [](Person& q, Tilstand&) { for (int i : {4, 5, 6}) Kjenner(q, i, 50); }); bedre("Has a rival here", false, [](Person& q, Tilstand&) { Kjenner(q, 4, -50); });
-	bedre("Likes the work", true, [](Person& q, Tilstand&) { q.liker[0] = 1; }); bedre("Dislikes the work", false, [](Person& q, Tilstand&) { q.misliker = 1; }); bedre("Proud of the craft", true, [](Person& q, Tilstand&) { q.ferdighet[1] = MESTER; }); bedre("Misses Bo", false, [](Person& q, Tilstand&) { Kjenner(q, 7, 50); Dro(q, 7, "Bo", Baand::Ingen, 1); });
+	bedre("Likes the work", true, [](Person& q, Tilstand&) { q.liker[0] = 1; }); bedre("Dislikes the work", false, [](Person& q, Tilstand&) { q.misliker = 1; }); bedre("Proud of their work", true, [](Person& q, Tilstand&) { q.ferdighet[1] = MESTER; }); bedre("Misses Bo", false, [](Person& q, Tilstand&) { Kjenner(q, 7, 50); Dro(q, 7, "Bo", Baand::Ingen, 1); });
 	bedre("Mourns Bo", false, [](Person& q, Tilstand&) { Dode(q, 7, "Bo", Baand::Familie, Dodsfall::Sult, 1); }); bedre("Feels weak", false, [](Person& q, Tilstand&) { q.helse = 30; }); bedre("Feels unwell", false, [](Person& q, Tilstand&) { q.helse = 60; });
 	bedre("Good company at work", true, [](Person&, Tilstand& u) { u.pratsomme = 1; }); bedre("Lonely at work", false, [](Person& q, Tilstand& u) { q.trekk[int(Akse::Selskap)] = 1; u.kolleger = 0; }); bedre("Feels unnoticed", false, [](Person& q, Tilstand&) { q.overset = true; }); bedre("Has lost heart", false, [](Person& q, Tilstand& u) { q.motlosFra = u.dag; });
-	bedre("Longs for a friend", false, [](Person& q, Tilstand&) { q.trekk[int(Akse::Selskap)] = 1; }); bedre("Nothing useful to do", false, [](Person& q, Tilstand& u) { q.trekk[0] = 1; u.fag = Fag::Ingen; }); bedre("Enjoys the free time", true, [](Person& q, Tilstand& u) { q.trekk[0] = -1; u.fag = Fag::Ingen; });
+	bedre("Longs for a friend", false, [](Person& q, Tilstand&) { q.trekk[int(Akse::Selskap)] = 1; }); bedre("Nothing useful to do", false, [](Person& q, Tilstand& u) { q.trekk[0] = 1; u.fag = Fag::Ingen; }); bedre("Enjoys free time", true, [](Person& q, Tilstand& u) { q.trekk[0] = -1; u.fag = Fag::Ingen; });
 	t.kald = true; Fins(Grunner(p, t), "Freezing at night", a); Fins(Grunner(Med(Akse::Ute, 1), t), "Freezing at night", b); KREV(b > a, "humør: friluftsfolk tåler kulde bedre"); Fins(Grunner(Med(Akse::Flid, -1), t), "Freezing at night", b); KREV(b > a, "humør: den bedagelige tar det med ro");
 	t.kald = false; t.eget = true; Fins(Grunner(p, t), "Has a home", a); Fins(Grunner(Med(Akse::Ute, -1), t), "Has a home", b); KREV(b > a, "humør: den hjemmekjære er gladest i huset");
 
@@ -266,6 +268,7 @@ static void Plassering()
 
 int main()
 {
+	{ Person p, q; p.tapNavn = "Ada Berg"; Husk(p, Minne::Venn, 3, "Bo av Nes"); std::istringstream i(Ut(p) + "7"); int n = 0; KREV(Les(i, q) && q == p && i >> n && n == 7, "lagring: navn med mellomrom"); }
 	Voksne(); Trekk(); Ferdighet(); Humoret(); Forholdene(); Trusler(); Helse(); Barna(); Vaner(); Historie(); Lagring(); Plassering();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
