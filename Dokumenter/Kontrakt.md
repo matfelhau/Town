@@ -759,3 +759,13 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Et nytt kort eller råd legges til i `Byoversikt.cpp`. Trengs det en ny handling, får den en verdi i `byoversikt::Trykk` og en gren i `Bytrykk()`.
 - «Send 4 to fish» gir jobb bare til voksne som ikke har noen.
 - Innflytelsen vises bare. Knappen som sender et tegn, kobles på sammen med skjermen for byens ånd.
+
+## Byoversikten, siden «Chronicle», slik den er laget (0.10)
+
+- `Kjerne/Byhistorie.*` lager krøniken med `byhistorie::Lag(Bygd, Statistikk)`, og `Tester/byhistorie_test.cpp` prøver den. **Ingenting nytt lagres.** Den leser slektsboken (født, flyttet inn, par, mestre, dødsfall, dommer, nye land), årboken (sult, kulde og det første bygget), `Bybok` (når vi først hørte om en by) og `Bygd::dagbok` (angrep, krav, fred og allianser).
+- Dagboken om andre byer husker 60 nyheter. Angrep som er eldre enn det, faller ut av krøniken, men dødsfallene i dem blir stående.
+- En ny slags hendelse er én verdi i `byhistorie::Slag`, ett tall i `Slagene` (hvor viktig den er) og linjene som finner den. Merket velges i `Hendtmerke()` i `Kronikeflate.cpp`.
+- Hendelser av samme slag i samme årstid blir én linje. Et år viser høyst ni linjer, og de viktigste blir med. Overskriften er den første i `Tittel()` som passer, og aldri den samme to år på rad.
+- Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
+- `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
+- `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.
