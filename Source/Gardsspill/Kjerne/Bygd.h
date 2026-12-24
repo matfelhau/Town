@@ -288,7 +288,10 @@ public:
 	// Skolen, se Skoledag.cpp
 	bool VelgLaerer(int skole, int folkId);     // spilleren velger. Den som hadde jobben, blir ledig
 	bool VelgDag(int barn, skole::Vil vil, Jobb j = Jobb::Ingen); // spilleren bestemmer skole, lett arbeid eller at barnet velger selv. false for de minste, og for arbeid som bare er for voksne
-	static int Baerer(const Folk& f);          // så mye kan hen bære. Barn bærer halvparten
+	static int Baerer(const Folk& f);          // så mye kan hen bære. Barn bærer halvparten, og nesten voksne litt mindre enn de voksne
+	static bool Kan(const Folk& f, Jobb j);    // om et barn i den alderen kan ha den jobben
+	static bool Ung(const Folk& f) { return f.barn && skole::Ung(f.alder); }              // nesten voksen: prøver jobber
+	static bool Skolebarn(const Folk& f) { return f.barn && skole::Skolealder(f.alder); } // velger mellom skole og lett arbeid
 	static bool IKlassen(const Folk& f);       // er inne på skolen nå
 
 	void Tikk();
@@ -493,7 +496,7 @@ private:
 	void Lev(Folk& f); void SeRundt(Folk& f); void Ov(Folk& f, Jobb j); bool GirBort(Folk& f); void Preges(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
 	bool Samtale(Folk& a, Folk& b); void Endte(Hendelse::Slag s, Folk& a, Folk& b); void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
 	// Skolen, se Skoledag.cpp
-	void Skolekveld(); void Skolemorgen(); void FerdigPaaSkolen(Folk& f); bool VelgSkole(Folk& f); bool Arbeidstid(const Folk& f) const; void VaerMed(Folk& f); std::vector<person::Fag> LettArbeid() const; bool HarSkolegang() const; void SkrivSkole(std::ostream& o) const; bool LesSkole(std::istream& i); void SettDag(Folk& f, const skole::Plan& p); static void Oppvokst(Folk& f);
+	void Skolekveld(); void Skolemorgen(); void FerdigPaaSkolen(Folk& f); bool VelgSkole(Folk& f); bool Arbeidstid(const Folk& f) const; void VaerMed(Folk& f); std::vector<person::Fag> Arbeidet(bool lett) const; bool HarSkolegang() const; void SkrivSkole(std::ostream& o) const; bool LesSkole(std::istream& i, int versjon); void SettDag(Folk& f, const skole::Plan& p); static void Oppvokst(Folk& f);
 	int LedigSkole(const Folk& f) const; std::vector<skole::En> Klassen(); void MeldSkole(const std::vector<skole::Hendelse>& nytt);
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);

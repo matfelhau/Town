@@ -7,7 +7,7 @@
 
 namespace gard::familie
 {
-constexpr int VOKSEN_ALDER = 24;     // dager fra fødsel til voksen, altså to år
+constexpr int SKOLE_ALDER = 8, NESTEN_VOKSEN = 18, VOKSEN_ALDER = 24; // dager fra fødselen. Først er man liten, så i skolealder, så nesten voksen, og etter to år voksen
 constexpr int BARN_MELLOMROM = 12;   // dager mellom hvert barn i samme par, altså høyst ett i året
 constexpr int FODSEL_MELLOMROM = 2;  // dager mellom hver fødsel i hele bygda
 constexpr int BARN_MAT = 6;          // så mye mat per person må ligge på lager

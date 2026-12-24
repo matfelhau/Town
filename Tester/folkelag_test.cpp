@@ -21,7 +21,7 @@ static void Hel(const Menneske& m, const std::string& hvor)
 	KREV(m.Barn() == (m.yrke == Fag::Ingen), h + "yrke og alder henger ikke sammen"); for (int f = 1; f < person::FAG; ++f) { KREV(p.ferdighet[f] >= 0 && p.ferdighet[f] <= FAGLART && p.topp[f] == p.ferdighet[f], h + "ferdighet utenfor grensene"); if (!m.Barn()) KREV(p.ferdighet[f] <= p.ferdighet[int(m.yrke)], h + "kan noe annet bedre enn yrket"); } if (!m.Barn()) KREV(int(m.yrke) != p.misliker, h + "misliker yrket sitt");
 	KREV(K.FinnStil(m.utseende.stil), h + "ukjent stil"); KREV(m.bakgrunn.size() > 15 && m.bakgrunn.size() < 200 && m.bakgrunn.back() == '.', h + "bakgrunnen er feil"); KREV(p.kjente.empty() && p.helse == 100, h + "er ikke ny");
 	std::stringstream s; person::Skriv(s, p); utseende::Skriv(s, m.utseende); person::Person q; utseende::Utseende u; KREV(person::Les(s, q) && utseende::Les(s, u) && q == p && u == m.utseende, h + "lagres ikke riktig");
-	const auto d = utseende::Kle(K, m.utseende, Klaer(m, m.yrke, false)); KREV((d.kropp == 'c') == m.Barn() && d.gammel == m.Gammel(), h + "kledd feil for alderen");
+	const auto d = utseende::Kle(K, m.utseende, Klaer(m, m.yrke, false)); KREV((d.kropp == 'c') == (m.alder < gard::familie::NESTEN_VOKSEN) && d.gammel == m.Gammel(), h + "kledd feil for alderen");
 }
 
 static void Byer()

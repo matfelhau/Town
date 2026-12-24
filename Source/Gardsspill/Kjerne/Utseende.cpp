@@ -85,7 +85,7 @@ static bool Dekker(const std::string& hatt) { for (const char* n : {"", "baand",
 static bool Bred(const std::string& hatt) { for (const char* n : {"straa", "filt", "sivhatt", "kronehatt", "sydvest", "papirhatt"}) if (hatt == n) return true; return false; } // hestehalen må sitte under bremmen
 static bool OverHijab(const std::string& hatt) { for (const char* n : {"hjelm", "straa", "sivhatt", "nesehjelm", "vingehjelm", "laerlue", "pannering"}) if (hatt == n) return true; return false; }
 
-// Barn vokser i tre trinn. Voksne får de første grå hårene til ulik tid, og er hvite når de er gamle
+// Barn vokser i tre trinn, og er så nesten voksne, se Kle. Voksne får de første grå hårene til ulik tid, og er hvite når de er gamle
 static void Alder(Drakt& d, const Utseende& u, const Kledning& q)
 {
 	if (q.alder < 0) return; if (q.barn) { d.vekst = q.alder < LITEN_TIL ? 0 : q.alder < STOR_FRA ? 1 : 2; return; }
@@ -94,6 +94,10 @@ static void Alder(Drakt& d, const Utseende& u, const Kledning& q)
 
 Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 {
+	if (q.barn && q.alder >= familie::NESTEN_VOKSEN) // nesten voksen: klærne og frisyren hen får som voksen, men kortere, slank og uten skjegg
+	{
+		Kledning v = q; v.barn = false; Drakt d = Kle(k, u, v); d.vekst = 0; d.kropp = q.kvinne ? 'l' : 't'; d.skjegg.clear(); return d;
+	}
 	Drakt d; const Fast* f = q.barn ? nullptr : k.FinnFast(u.fast); const std::string& stil = Stilen(k, u).navn; const unsigned hvem = q.barn ? q.kvinne ? Jente : Gutt : q.kvinne ? Kvinne : Mann;
 	// hvert valg har sitt eget frø, så klærne ellers er de samme når én ting endres
 	const auto Fro = [&](const char* hva) { return Bland(u.fro, Tall(hva)); }; const auto Kast = [&](const char* hva) { return Terning{Fro(hva)}; }; const auto Alt = [](const auto&) { return true; };
