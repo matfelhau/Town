@@ -62,13 +62,13 @@ void ASkog::FlyttUlver(double Dt)
 		V->Sted += D * (Gaar / Langt); V->Skritt += Gaar; if (FMath::Abs(D.X) > 1.0) V->bSpeil = D.X < 0.0;
 	}
 }
-void ASkog::TegnUlv(const ulv::Ulv& U)
+void ASkog::TegnUlv(const ulv::Ulv& U, bool bForan)
 {
 	const FUlv* V = Ulvesteder.Find(U.id); if (!V || U.gjor == ulv::Gjor::Borte) return;
 	const FVector2D Fot = V->Sted; const bool bDod = U.gjor == ulv::Gjor::Dod, bGaar = FVector2D::Distance(Fot, FVector2D((U.x + 0.5) * R, (U.y + 0.8) * R)) > 1.0, bRedd = U.gjor == ulv::Gjor::Flykter; constexpr double Str = 0.66;
 	FStil S; S.bSpeil = V->bSpeil; S.Skala = FVector2D(Str, Str); S.Tone = FMath::Lerp(Lys(Fot.X, Fot.Y), FLinearColor::White, 0.45f);
 	if (!Bygd.ulver.varslet && !bDod) S.Tone = FLinearColor(S.Tone.R * 0.35f, S.Tone.G * 0.35f, S.Tone.B * 0.45f, 0.55f); // før noen har sett dem, er det nesten bare øyne i mørket
-	else { FStil K; K.Skala = FVector2D(0.8, 0.5); K.Tone = FLinearColor(1, 1, 1, 0.4f); P->Figur(TEXT("skygge"), Fot, K); }
+	else if (!bForan) { FStil K; K.Skala = FVector2D(0.8, 0.5); K.Tone = FLinearColor(1, 1, 1, 0.4f); P->Figur(TEXT("skygge"), Fot, K); }
 	const int32 Gang = static_cast<int32>(V->Skritt / 13.0) % 4, Sprang = static_cast<int32>(V->Skritt / 22.0) % 2; const TCHAR* Bilde = TEXT("ulv");
 	if (bDod) Bilde = TEXT("ulv_d");
 	else if (bGaar && U.baerer > 0) Bilde = Sprang ? TEXT("ulv_b1") : TEXT("ulv_b0"); // med mat i kjeften
@@ -78,11 +78,14 @@ void ASkog::TegnUlv(const ulv::Ulv& U)
 	else if (U.gjor == ulv::Gjor::Eter) Bilde = TEXT("ulv_e");
 	else if (U.gjor == ulv::Gjor::Jakter) Bilde = TEXT("ulv_bit");
 	else if (bRedd) Bilde = TEXT("ulv_r");
-	P->Figur(Bilde, Fot, S);
+	if (!bForan) { P->Figur(Bilde, Fot, S); return; }
+	// oppå alt annet: svakt gjennom trærne og med et rødt omriss, som røverne. Ellers går de i ett med mørket
+	FStil I = S; I.Tone.A = 0.55f; P->Figur(Bilde, Fot, I); const FString Omriss = FString(Bilde) + TEXT("_k"); if (!P->Finnes(Omriss)) return;
+	S.Tone = Farge(0xff6a50); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) P->Figur(*Omriss, Fot + D, S);
 }
-void ASkog::TegnUlveoyne() // de lyser mellom trærne til noen har sett dem
+void ASkog::TegnUlveoyne() // de lyser mellom trærne til noen har sett dem. Etterpå synes ulvene gjennom trærne
 {
-	if (!Bygd.ulver.ute || Bygd.ulver.varslet) return;
+	if (!Bygd.ulver.ute) return; if (Bygd.ulver.varslet) { for (const ulv::Ulv& U : Bygd.ulver.ulver) if (U.gjor != ulv::Gjor::Dod && Sikt(U.x, U.y) == ESikt::Synlig) TegnUlv(U, true); return; }
 	for (const ulv::Ulv& U : Bygd.ulver.ulver) if (const FUlv* V = Ulvesteder.Find(U.id); V && U.gjor != ulv::Gjor::Dod && U.gjor != ulv::Gjor::Borte && Sikt(U.x, U.y) == ESikt::Synlig && FMath::Fmod(Tid + U.id * 1.3, 4.1) > 0.15)
 	{
 		const FVector2D Oye = V->Sted + FVector2D(V->bSpeil ? -16.5 : 16.5, -24.0); FStil K; K.Skala = FVector2D(0.18, 0.18); K.Tone = Farge(0xffd84a, 0.5f); P->Figur(TEXT("glod"), Oye, K); FStil O; O.bSpeil = V->bSpeil; P->Figur(TEXT("ulv_oyne"), Oye, O);
