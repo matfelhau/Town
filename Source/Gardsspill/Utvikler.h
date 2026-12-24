@@ -18,6 +18,7 @@ struct FUtvikler
 	bool Prove() const { return bProve; }   // bygda er en prøvebygd, som lagres for seg selv
 	void Forlat();                          // spilleren går til en annen bygd eller forsiden. Prøvebygda legges igjen i test_skogen.txt
 	FMaaler Maaler;                         // hvor tiden går, fylles av FTidtaker der det måles
+	bool Pekes() const { return KnappUnder(S.Mus) != MIN_int32; } // musa er over noe som kan trykkes på
 	bool Over(FVector2D Skjerm) const;      // over panelet, så klikket ikke gjelder verden
 	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
 	void Bygde(gard::Slag Hva);             // spilleren plasserte noe

@@ -2,6 +2,7 @@
 #include "Utvikler.h"
 #include "Lagring.h"
 #include "Meny.h"
+#include "Peker.h"
 #include "Tegnehjelp.h"
 
 #include "Engine/GameViewportClient.h"
@@ -45,7 +46,7 @@ void ASkog::BeginPlay()
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); IFileManager::Get().Delete(*Fil(TEXT("whatsnew_seen.txt")), false, false, true); } // testens egne, fra forrige kjøring
 	Lagring = MakeShared<FLagring>(Fil(TEXT("Saves"))); Lagring->Tall = [this] { return Tall.Lagre(); }; if (!bTest) Lagring->HentGamle(FPaths::ProjectSavedDir());
-	Utvikler = MakeShared<FUtvikler>(*this); Meny = MakeShared<FMeny>(*this);
+	Utvikler = MakeShared<FUtvikler>(*this); Meny = MakeShared<FMeny>(*this); Musepeker = MakeShared<FPeker>(*this);
 	// utviklerverktøyet, -Play og de fleste selvtestene går rett inn i en bygd
 	if (const TCHAR* L = FCommandLine::Get(); bTest ? !FParse::Param(L, TEXT("Forside")) : FParse::Param(L, TEXT("Dev")) || FCString::Stristr(L, TEXT("DevRun=")) || FParse::Param(L, TEXT("Play")))
 	{
@@ -60,6 +61,7 @@ void ASkog::BeginPlay()
 void ASkog::EndPlay(const EEndPlayReason::Type Grunn)
 {
 	if (Utvikler) Utvikler->Slutt();
+	Musepeker.Reset();
 	Lagre();
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && Lerret) V->RemoveViewportWidgetContent(Lerret.ToSharedRef());
 	Lerret.Reset(); Super::EndPlay(Grunn);
@@ -105,7 +107,7 @@ void ASkog::PlayerTick(float DeltaTime)
 	Super::PlayerTick(DeltaTime);
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->GetViewportSize(Vindu); FVector2D M; if (!bTest && V->GetMousePosition(M)) Mus = M; }
 	const double Dt = FMath::Min(DeltaTime, 0.1f); if (bTest) { Bildetid.Add(DeltaTime); KjorTest(Dt); }
-	Meny->Steg(DeltaTime); Oppdater(Dt);
+	Meny->Steg(DeltaTime); Oppdater(Dt); Musepeker->Steg();
 }
 
 void ASkog::Oppdater(double Dt)

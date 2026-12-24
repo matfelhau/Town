@@ -15,6 +15,7 @@ struct FMeny
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
+	bool Pekes() const { return Under(S.Mus) >= 0; } // musa er over noe som kan trykkes på
 	void TilForsiden();                     // viser den nyeste bygda bak, uten at den er i gang
 	void Apne(ESide Ny); void Lukk();
 	bool Tast(const FInputKeyEventArgs& A); // sann når menyen tok imot
