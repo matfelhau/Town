@@ -89,6 +89,7 @@ bool FPeker::Knapp() const
 	if (S.HytteknappUnder(M) >= 0) return true; // gruven, smia og krysset
 	if (const Ting* T = S.HyttepanelUnder(M) ? S.Hytta() : nullptr; T && T->slag == Slag::Legehytte) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Pasienter(T->id).size()); ++I) if (S.Sengeboks(I).Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
+	if (S.KropanelUnder(M)) for (int32 I = 0; I < S.Bygd.Kroa(S.Hytte); ++I) if (S.Krogjest(I) && S.Gjesteboks(I).Har(F)) return true;
 	if (S.SkolepanelUnder(M))
 	{
 		if (S.Laererboks().Har(F)) return true; const int32 N = S.bVelgLaerer ? S.Kandidater().Num() : static_cast<int32>(S.Bygd.Elever(S.Hytte).size());
@@ -105,7 +106,7 @@ EPeker FPeker::Velg()
 	if (S.bKart) { FVector2D H, B; S.Kartflate(H, B); return ASkog::FBoks{H, B}.Har(S.TilFlate(M)) ? EPeker::Haand : EPeker::Pil; }
 	if (S.Dra == ASkog::EDra::Kart || S.Dra == ASkog::EDra::Tre) return EPeker::Grep;
 	if (S.Dra == ASkog::EDra::Velg) return EPeker::Pil;
-	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Hammer, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
+	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Hammer, EPeker::Hammer, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
 	if (S.Dra == ASkog::EDra::Omraade) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Utvikler && S.Utvikler->Over(M) && !S.PanelUnder(M)) return S.Utvikler->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.PaaFlate(M)) return Knapp() ? EPeker::Haand : EPeker::Pil;

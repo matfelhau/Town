@@ -19,7 +19,7 @@ template <class M, class F> void Bygd::Langs(int maks, int& stopp, M igjen, F fe
 		{
 			const int r = na[i], g = langs[r]; --antall; if (g + igjen(r) != d) continue; // kom hit kortere en annen vei
 			ferdige(r, g); const int x = r % B, y = r / B; const bool v = x > 0, h = x + 1 < B, o = y > 0, n = y + 1 < H;
-			const auto til = [&](int k, int pris) { const int ny = g + pris, foer = langs[k]; if (ny < foer && ny <= maks) { if (foer == ALDRI) langsRort.push_back(k); langs[k] = ny; langsKoe[(ny + igjen(k)) & 15].push_back(k); ++antall; } };
+			const bool vei = harVei && dekke[size_t(r)]; const auto til = [&](int k, int pris) { if (vei && dekke[size_t(k)]) pris -= veinett::SPARER; const int ny = g + pris, foer = langs[k]; if (ny < foer && ny <= maks) { if (foer == ALDRI) langsRort.push_back(k); langs[k] = ny; langsKoe[(ny + igjen(k)) & 15].push_back(k); ++antall; } };
 			const bool fv = v && !sperret[r - 1], fh = h && !sperret[r + 1], fo = o && !sperret[r - B], fn = n && !sperret[r + B];
 			if (fh) til(r + 1, 5);
 			if (fv) til(r - 1, 5);

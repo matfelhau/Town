@@ -30,7 +30,7 @@ constexpr int KOMMER_FRA = 28;                  // skritt fra midten av bygda ti
 constexpr int GANG = 5, FLUKT = 3;              // tikk per rute
 constexpr int JAKT = 5;                         // de går mot folk som står mørkt og er så nær
 constexpr int ETE = 60, TAR = 8;                // tikk for å rive til seg mat, og hvor mye hver tar. Hver ulv tar bare én gang. Med 3 merket ingen at maten lå mørkt
-constexpr int BITT = 60, SKADE = 16;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt
+constexpr int BITT = 60, SKADE = 24;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt. Med 16 døde nesten ingen, heller ikke uten vern
 constexpr int LURER = 500;                      // tikk de venter på en vei inn i mørket før de gir opp
 constexpr int MOT_VAKT = 4, MOT_ANDRE = 1;      // mot en ulv mister hvert tikk nær en vakt, og nær en annen modig voksen
 constexpr int MODIG = 60;                       // så modig må man være for å jage dem uten å være vakt

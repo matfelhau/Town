@@ -35,12 +35,14 @@ static int Smia(Bygd& g) { return g.NyTing(Slag::Smie, SX, SY, 4, 3); }
 static void Kjor(Bygd& g, int tikk, const std::string& hvor, const std::function<bool()>& ferdig = nullptr) { for (int i = 0; i < tikk && !(ferdig && ferdig()); ++i) { g.Tikk(); g.hendelser.clear(); if (i % 13 == 0) Regnskap(g, hvor); } Regnskap(g, hvor); }
 static bool Sier(const Bygd& g, int id, Grunn hva) { for (auto& f : g.folk) if (f.id == id) return f.grunn == hva && std::string(Bygd::Tekst(hva)).size() > 3; return false; }
 
+static void Uovd(Bygd& g) { for (Folk& f : g.folk) { f.person.ferdighet[int(person::Fag::Bygg)] = 0; Bygd::Vis(f); } } // ingen kan bygge, så de rekker ikke å lære å spare materialer. Da kan prisen regnes ut. Sparingen prøves i bonus_test
+
 static void Plassering()
 {
 	{ Bygd g = Land(); Krev(g.Hindring(Slag::Gruvehus, GX, GY) == Byggfeil::IngenBerg && g.Bygg(Slag::Gruvehus, GX, GY) < 0, "plass: en gruve må ha et berg"); g.NyTing(Slag::Berg, GX + 5, GY); Krev(g.KanBygge(Slag::Gruvehus, GX, GY) && !g.KanBygge(Slag::Gruvehus, GX - 12, GY), "plass: nær et berg, ikke langt fra"); Krev(g.KanBygge(Slag::Smie, SX, SY), "plass: smien kan stå hvor som helst"); }
 	for (Slag s : {Slag::Gruvehus, Slag::Smie})
 	{
-		Bygd g = Land(); g.NyTing(Slag::Berg, GX + 5, GY); g.GiVarer(Lager(g), STEIN, 30); const int t = s == Slag::Smie ? g.Bygg(s, SX, SY) : g.Bygg(s, GX, GY), id = g.NyFolk("Ida", 10, 14); g.GiOppgave(id, g.ting[t].x, g.ting[t].y);
+		Bygd g = Land(); g.NyTing(Slag::Berg, GX + 5, GY); g.GiVarer(Lager(g), STEIN, 30); const int t = s == Slag::Smie ? g.Bygg(s, SX, SY) : g.Bygg(s, GX, GY), id = g.NyFolk("Ida", 10, 14); Uovd(g); g.GiOppgave(id, g.ting[t].x, g.ting[t].y);
 		Kjor(g, 2 * DOGN, "bygge", [&] { return g.ting[t].slag == s; }); int ved, stein; Bygd::Pris(s, ved, stein); Krev(g.ting[t].slag == s && g.brukt[STEIN] == stein && g.brukt[VED] == ved && !g.Fri(g.ting[t].x, g.ting[t].y), "bygge: ble ikke ferdig, eller feil pris");
 		Krev(g.GiOppgave(id, g.ting[t].x + 1, g.ting[t].y + 1) && g.Finn(id)->jobb == (s == Slag::Smie ? Jobb::Smi : Jobb::Gruve) && g.Finn(id)->hytte == t, "bygge: å klikke på den gir jobben der");
 	}
