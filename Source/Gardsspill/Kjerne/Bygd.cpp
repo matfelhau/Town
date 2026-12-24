@@ -452,6 +452,21 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 	return false;
 }
 
+// Gjelder det ledig sier, også for f? Da ville f ha funnet det, eller noe nærmere, ved å gå utover
+bool Bygd::FortsattLedig(const Folk& f, Jobb j, bool bare) const
+{
+	const int her = vandretFra, l = ledig[int(j)]; if (!huskLedig || l < 0 || her < 0 || sperret[her]) return false;
+	if (j == Jobb::Fiske)
+	{
+		if (sperret[l] || oppslag[l] || !KanNaa(l)) return false;
+		for (int i = 0; i < 4; ++i) if (Fiskevann(l % B + DX[i], l / B + DY[i])) return true;
+		return false;
+	}
+	const auto i = ting.find(l); if (i == ting.end() || i->second.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || (bare && !merket.count(l)) || Unngaas(f, l)) return false;
+	const Ting& t = i->second; for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) if (oppslag[y * B + x] != l || !kjent[y * B + x]) return false;
+	return KanNaa(t);
+}
+
 // mer: har allerede noe i hendene og ser etter mer av det samme like ved
 bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 {
@@ -512,6 +527,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	else
 	{
 		// trær, berg og strender finnes rute for rute utover. Ingen lenger unna enn bd kan være bedre, bortsett fra de halvferdige, som trekker 100 fra
+		const int gis = j == Jobb::Fiske && Tid() == Aarstid::Vinter ? Vinterfisk() : gir;
 		const auto se = [&](int r)
 		{
 			const int x = r % B, y = r / B;
@@ -521,7 +537,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
-				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, Tid() == Aarstid::Vinter ? Vinterfisk() : gir); fullt |= !rom; }
+				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gis); fullt |= !rom; if (!rom) ledig[int(j)] = r; }
 				return;
 			}
 			for (int i = 0; i < 4; ++i)
@@ -531,11 +547,16 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool annen = false; for (int k = 0; k < 4; ++k) { const int c = a + DX[k], e = b + DY[k]; if (c < 0 || e < 0 || c >= B || e >= H) continue; const int q = e * B + c; annen |= avst[q] < avst[r] && !sperret[q]; } if (annen) continue;
 				const Ting& t = ting.at(oppslag[b * B + a]); if (t.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || (bare && !merket.count(t.id)) || Naa(t) != r) continue;
 				finnes = true; if (Opptatt(t.id) || Unngaas(f, t.id)) { opptatt = true; continue; }
-				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom;
+				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom; if (!rom) ledig[int(j)] = t.id;
 			}
 		};
-		for (const int r : rort) if (avst[r] <= ferdig) se(r);
-		while (iKoe && ferdig - (j == Jobb::Fiske ? 0 : 100) < bd && !(fullt && !rom)) { Utover(); for (const int r : siste) se(r); }
+		// Er det ikke rom for mer, blir det ikke noe arbeid uansett. Letingen skal bare si om det var lageret det sto på, og det spør mange om hele tiden når lageret er fullt og skogen langt unna
+		if (!rom && !mer && gis > 0 && !Opptatt(ledig[int(j)]) && FortsattLedig(f, j, bare)) fullt = true;
+		else
+		{
+			for (const int r : rort) if (avst[r] <= ferdig) se(r);
+			while (iKoe && ferdig - (j == Jobb::Fiske ? 0 : 100) < bd && !(fullt && !rom)) { Utover(); for (const int r : siste) se(r); }
+		}
 	}
 	if (best.rute >= 0) return Sett(f, best);
 	f.grunn = fullt ? (lager ? Grunn::FulltLager : Grunn::IngenLager) : kaldt ? Grunn::ForKaldt : opptatt ? Grunn::Opptatt : j == Jobb::Hogg ? Grunn::IngenTraer : j == Jobb::Gruve ? Grunn::IngenStein : j == Jobb::Fiske ? Grunn::IngenVann : finnes ? Grunn::Vokser : Grunn::IngenAaker;
@@ -935,7 +956,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;

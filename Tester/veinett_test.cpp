@@ -120,9 +120,9 @@ static void Fart()
 		Bygd g; g.NyVerden(7, 41); const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); for (int y = -4; y <= 4; ++y) for (int x = -4; x <= 4; ++x) Juks::Avdekk(g, b.x + x * FELTB, b.y + y * FELTH, 30);
 		if (med) for (int k = -5; k <= 5; ++k) { std::vector<std::pair<int, int>> l; for (int i = -60; i <= 60; ++i) { l.push_back({b.x + i, b.y + 6 * k}); l.push_back({b.x + 11 * k, b.y + i}); } while (g.LeggVei(l)) Juks::Veiene(g); }
 		const Jobb J[] = {Jobb::Hogg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve, Jobb::Utforsk, Jobb::Baer}; for (int i = 0; int(g.folk.size()) < 30 && i < 90; ++i) Juks::NyVoksen(g, i % 2, false, b.x, b.y + 2); for (size_t i = 0; i < g.folk.size(); ++i) g.GiJobb(g.folk[i].id, J[i % 6]);
-		std::vector<double> t; double sum = 0; for (int i = 0; i < DOGN; ++i) { const double a = Naa(); g.Tikk(); t.push_back(Naa() - a); sum += t.back(); g.hendelser.clear(); } std::sort(t.begin(), t.end());
+		std::vector<double> t; double sum = 0; for (int i = 0; i < DOGN; ++i) { const double a = Naa(); g.Tikk(); t.push_back(Naa() - a); sum += t.back(); g.hendelser.clear(); } const double start = t[0]; t.erase(t.begin()); std::sort(t.begin(), t.end()); // i det første tikket finner alle tretti veien samtidig, i land som nettopp ble avdekket. Det tar fem ganger så lang tid som det nest verste, også uten veier, og har derfor sin egen grense
 		double a = Naa(); g.Veiforslag(); const double vei = Naa() - a; a = Naa(); g.Bruforslag(); const double bru = Naa() - a;
-		printf("%zu ruter vei: snitt %.3f ms, 99%% %.2f, verst %.2f ms per tikk. Forslag til vei %.2f ms, til bru %.2f ms\n", g.veier.lagt.size(), sum / DOGN, t[t.size() * 99 / 100], t.back(), vei, bru); Krev(sum / DOGN < 3.0 && t.back() < 40.0, "fart");
+		printf("%zu ruter vei: snitt %.3f ms, 99%% %.2f, verst %.2f ms per tikk, det første %.2f. Forslag til vei %.2f ms, til bru %.2f ms\n", g.veier.lagt.size(), sum / DOGN, t[t.size() * 99 / 100], t.back(), start, vei, bru); Krev(sum / DOGN < 3.0 && t.back() < 40.0 && start < 100.0, "fart");
 	}
 }
 

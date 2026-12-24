@@ -9,7 +9,7 @@ antall=$(nproc)
 # De tyngste først, så ingen av dem blir igjen til slutt. En ny prøve trenger ikke stå her
 tunge=(spiller statistikk herjing juks naboskap arbeidsplass utferd folk kart vinter)
 # Krav i millisekunder. De blir røde uten grunn når de deler maskinen med andre
-alene=(avgjorelse land landskap leting minner nabo stor syn utseende ytelse)
+alene=(avgjorelse land landskap leting minner nabo stor syn utseende veinett ytelse)
 
 en() {
     local s=$SECONDS arg=()

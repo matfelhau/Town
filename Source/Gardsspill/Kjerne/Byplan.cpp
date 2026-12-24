@@ -209,10 +209,15 @@ Leir Besok(const nabo::Flokk& f, int x, int y, const Fri& fri)
 	}
 	return l;
 }
-std::vector<Figur> Rekke(const nabo::Flokk& f, double x, double y, double dx, double dy)
+std::vector<Figur> Rekke(const nabo::Flokk& f, const std::function<ferdsel::Punkt(double)>& ved, const Fri& vann)
 {
-	const double l = std::sqrt(dx * dx + dy * dy); if (l < 1e-6) { dx = 1; dy = 0; } else { dx /= l; dy /= l; } std::vector<Figur> ut; ut.reserve(f.hvem.size());
-	for (size_t i = 0; i < f.hvem.size(); ++i) { const double bak = double((i + 1) / 2) * 1.1, tvers = i == 0 ? 0 : (i % 2 ? -0.45 : 0.45); ut.push_back({f.hvem[i], x - dx * bak - dy * tvers, y - dy * bak + dx * tvers * 0.8, Gjor::Gaar, dx < 0}); }
+	constexpr double SE = 0.25; std::vector<Figur> ut; ut.reserve(f.hvem.size()); const auto vaat = [&](double x, double y) { return vann(int(std::floor(x)), int(std::floor(y))); };
+	for (size_t i = 0; i < f.hvem.size(); ++i)
+	{
+		const double bak = double((i + 1) / 2) * 1.1; const ferdsel::Punkt p = ved(bak), q = ved(bak + SE); double dx = p.x - q.x, dy = p.y - q.y; const double l = std::hypot(dx, dy); if (l < 1e-6) { dx = 1; dy = 0; } else { dx /= l; dy /= l; }
+		double x = p.x, y = p.y; if (const double tvers = i == 0 ? 0 : (i % 2 ? -0.45 : 0.45); !vaat(x - dy * tvers, y + dx * tvers * 0.8)) { x -= dy * tvers; y += dx * tvers * 0.8; }
+		if (!vaat(x, y)) ut.push_back({f.hvem[i], x, y, Gjor::Gaar, dx < 0});
+	}
 	return ut;
 }
 }
