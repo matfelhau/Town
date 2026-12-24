@@ -4,8 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "Plassbilde.h"
+#include "Kjerne/Bygd.h"
 
-namespace gard { class Bygd; }
 
 class FBytrinnbilde
 {
@@ -24,7 +24,15 @@ public:
 	bool Dekker(FVector2D S) const { return bBunn && FPlassbilde::Dekker(Sted, S, Naa); }
 	/** Tingene det er plass til. De stenger ikke for noen, så de står bare der ingenting annet står, og der folk sjelden går. */
 	const TArray<const FPlassbilde::FTing*>& Tingene() const { return Staar; }
+	/** Bodene på markedsdagen, og hvor synlige de er fra 0 til 1. Tingene på plassen viker for dem. */
+	const TArray<gard::Bygd::Utsalg>& Boder() const { return Marked; }
+	float Oppe() const { return Synlig; }
+	/** Foten til bordet i en bod. Seilet står bak den som selger. */
+	static FVector2D Bordet(const gard::Bygd::Utsalg& U) { return FVector2D(U.x + 0.5, U.y + 0.86) * 32.0; }
+	static FVector2D Seilet(const gard::Bygd::Utsalg& U) { return Bordet(U) - FVector2D(0.0, 42.0); }
+	static void TegnSeil(UPensel& P, const gard::Bygd::Utsalg& U, const FStil& Stil);
+	static void TegnBord(UPensel& P, const gard::Bygd::Utsalg& U, const FStil& Stil);
 
 private:
-	int32 Naa = -1, Baal = -1, Skiftet = -1000, Antall = -1, Dag = -1; bool bBunn = false; double Neste = 0.0; FVector2D Sted = FVector2D::ZeroVector; TArray<const FPlassbilde::FTing*> Staar;
+	int32 Naa = -1, Baal = -1, Skiftet = -1000, Antall = -1, Dag = -1; bool bBunn = false; double Neste = 0.0; FVector2D Sted = FVector2D::ZeroVector; TArray<const FPlassbilde::FTing*> Staar; TArray<gard::Bygd::Utsalg> Marked; float Synlig = 0.0f;
 };
