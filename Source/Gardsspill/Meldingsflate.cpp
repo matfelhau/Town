@@ -12,7 +12,7 @@ constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Livssiden() ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Livssiden() || Apent == EPanel::Byen ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
@@ -73,7 +73,7 @@ const Folk* ASkog::Portrettet(const FMelding& M) const { return !M.Ikon && !M.Fo
 // Ansiktene i kanten: en for hver rød beskjed på skjermen der den det gjelder, er utenfor bildet
 TArray<ASkog::FKantpil> ASkog::Kantpiler() const
 {
-	TArray<FKantpil> Ut; if (bKart || Apent == EPanel::Tall || Dra == EDra::Bygg) return Ut;
+	TArray<FKantpil> Ut; if (bKart || Apent == EPanel::Tall || Apent == EPanel::Byen || Dra == EDra::Bygg) return Ut;
 	const double B = Flatebredde();
 	for (const FMeldeboks& Mb : Meldebokser()) if (const FMelding* M = Meldinger.FindByPredicate([&Mb](const FMelding& Q) { return Q.Nr == Mb.Nr; }); M && M->bIlle) for (int32 J = 0; J < M->Folk.Num(); ++J)
 	{

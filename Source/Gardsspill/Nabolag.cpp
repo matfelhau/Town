@@ -97,7 +97,7 @@ void ASkog::StellKrig(double Dt)
 {
 	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
 	Slaghjorne = FIntPoint(Bygd.StridX(), Bygd.StridY());
-	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall) Apent = EPanel::Ingen; Kameramal = Hjem(); }
+	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall || Apent == EPanel::Byen) Apent = EPanel::Ingen; Kameramal = Hjem(); }
 	Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt));
 	for (const herjing::Hendelse& H : Slaget->hendelser)
 		if (H.slag == herjing::Hendelse::Tent) { int32 Brenner = 0; for (const herjing::Hus& Q : Slaget->hus) Brenner += Q.brenner; for (TArray<FMelding>* A : {&Meldinger, &Siste}) A->RemoveAll([](const FMelding& M) { return M.Tekst.EndsWith(BRENNER); }); FMelding M{Brenner > 1 ? FString::Printf(TEXT("%d houses are "), Brenner) + BRENNER : FString(TEXT("A house is ")) + BRENNER, nullptr, Farge(0xff8a7c), 0.0, true}; M.Sted = (FVector2D(Slaghjorne.X + H.x, Slaghjorne.Y + H.y) + 0.5) * R; M.bPerson = false; M.Gjelder = [this] { if (Slaget) for (const herjing::Hus& Q : Slaget->hus) if (Q.brenner) return true; return false; }; Meld(M); } // én beskjed, ikke én for hvert hus
