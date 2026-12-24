@@ -195,9 +195,9 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 | Håndverk | W4 og W5 på skjermen, oppå PR 136 | rette det PC-en finner | ser over pull requester |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | N5: angrep og krig på kartet |
 | Kart | de sjeldne stedene (U4 og U7, `5d0eccd`), flettet med utgave 3 når PR 139 er inne, som én pull request | båten er på vent. Hjelper andre byer med veier og steder på kartet | U9 på skjermen |
-| Statistikk | fem faner i statistikken | Nabo får vinterlengden, så andre byer tåler hard vinter | ser over pull requester |
+| Statistikk | feilen Codex fant når to leverer på lager i samme tikk (PR 150). Så slektstreet og livshistorien for hver person, bestilt av Mathias: `Kjerne/Slektsbok.*` og `Slektflate.cpp`, og en liten knapp i `Folkeflate.cpp`, `Spill.h` og `Spill.cpp` | Nabo får vinterlengden, så andre byer tåler hard vinter | ser over pull requester |
 | Lyd | nye stemmeprøver som Mathias velger mellom | dyrelydene (PR 140) | lyd til det nye i utgave 4 |
-| Codex | C20 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 | nye oppgaver fra Codex-tråden |
+| Codex | prøver grenene som venter på å slås sammen, og skriver bare feil som er gjenskapt: PR 158, 155, 154, 145, 136, 156 og 108 | retter engelsk tekst etter PR 149 når skjermene til utgave 4 er inne | C7 |
 | Idéer og forbedringer | se over utgave 3 | se over utgave 4 | ingen nye idéer før listen er spillbar |
 
 ### Skjermen: hvem som fletter når
@@ -205,14 +205,15 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
 1. **Utgave 3** (PR 139): folk, dyr, den store verdenen, M2 og M1.
-2. **Klær og alder** (PR 92), så **behovene** (PR 138). Begge er prøvd flettet med utgave 3.
-3. **F1 og F2** (PR 115 og `matrasjoner-paa-skjermen`): dødsfall og matrasjoner, med varslene på skjermen.
-4. **M4**, valget av vanskelighet, og husene i `Verden.cpp`.
-5. **H1 og H3** (PR 145): husutbygging, med skjermen. Så **H7**, oppgradering av bygninger med lageret først.
-6. **Personkortet** (PR 108).
-7. **Gruve, smie og ulver** (PR 136), så andre byer (N3 og N4).
+2. **F1 og F2** (PR 158): dødsfall og matrasjoner, med varslene på skjermen. Så slekten som huskes (PR 155).
+3. **M4** (PR 156), valget av vanskelighet, og tryggere lagring.
+4. **Bygg bare der folk kan gå** (PR 154).
+5. **Lyd** (PR 140 og 148) og **sjeldne steder** (PR 152).
+6. **Personkortet** (PR 108), og husene i `Verden.cpp`.
+7. **H1 og H3** (PR 145): husutbygging, med skjermen. Så **H7**, oppgradering av bygninger med lageret først.
+8. **Gruve, smie og ulver** (PR 136), så andre byer (N3 og N4).
 
-Punkt 2 til 6 er utgave 4.
+Klærne, behovene og statistikken er inne. Punkt 2 til 6 er utgave 4, og husutbyggingen hvis den rekker det.
 
 Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder. `Tester/skjerm.sh <mappe>` kjører selvtestene uten Unreal og lagrer skjermbilder.
 
@@ -236,7 +237,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så kommer: F1 med matrasjoner (PR 115), slekten som huskes når noen drar, H1 (PR 145), K2 del 2, W4 og W5 (PR 136), N3, F4 med hevn, og K4 skolen. **Merket settes først når pull requesten er neste til å gå inn:** ta det første ledige, fra `GARD13`. Bruk et foreløpig merke til da. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 158, med PR 115 i seg), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), W4 `GARD16` og W5 `GARD17` (PR 136), K2 del 2 `GARD18`, N3 `GARD19`, F4 med hevn `GARD20` og K4 skolen `GARD21`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
