@@ -73,7 +73,7 @@ FVector2D ASkog::Merkested(const Ting& T) const { return T.slag == Slag::Tre ? T
 void ASkog::TegnOmraade() // i verden, over tingene
 {
 	for (const int Id : Merkene) if (const auto T = Bygd.ting.find(Id); T != Bygd.ting.end()) TegnMerke(Merkested(T->second), T->second.slag, 1.0f, false);
-	Merkene.clear(); if (Verktoy == EVerktoy::Ingen || Verktoy == EVerktoy::Velg || bMeny || (Dra != EDra::Omraade && (Dra != EDra::Ingen || PaaFlate(Mus) || Mus.X < 0.0))) return;
+	Merketegnet = static_cast<int32>(Merkene.size()); Merkene.clear(); if (Verktoy == EVerktoy::Ingen || Verktoy == EVerktoy::Velg || bMeny || (Dra != EDra::Omraade && (Dra != EDra::Ingen || PaaFlate(Mus) || Mus.X < 0.0))) return;
 	const FIntRect O = Omraade(); const double X0 = O.Min.X * R; int32 Er = 0;
 	if (Verktoy == EVerktoy::Jorde)
 	{

@@ -6,6 +6,7 @@ using namespace tegning;
 
 namespace
 {
+constexpr int32 GRAVENE = 1 << 30; // gravene har ikke noe nummer blant tingene, så de får sine egne
 constexpr double VENTER = 0.3, PLINJE = 15.0; // så lenge musa må ligge stille før boksen kommer, og høyden på en linje i den
 FString Prosent(int32 Del, int32 Av) { return FString::Printf(TEXT("%d%%"), FMath::Clamp(Del * 100 / FMath::Max(1, Av), 0, 100)); }
 }
@@ -26,8 +27,8 @@ void ASkog::StellPeking(double Dt)
 	if (const FVis* V = Folges && Bygd.Finn(Folges) ? Vis.Find(Folges) : nullptr) Kameramal = V->Sted - FVector2D(0, 20); else Folges = 0;
 	if (Bygd.maalnr != Visermal) Visermal = -1;
 	// boksen kommer når musa har ligget stille på det samme en stund, og regnes ut på nytt to ganger i sekundet
-	const Ting* T = Pekeling(); const int32 Id = T ? T->id : 0; if (Id != Peketing) { Peketing = Id; Peketid = 0.0; Pekelinjer.Reset(); return; }
-	if (!Id) return; const double Foer = Peketid; Peketid += Dt; if (Peketid >= VENTER && (Pekelinjer.IsEmpty() || FMath::FloorToInt(Foer * 2.0) != FMath::FloorToInt(Peketid * 2.0))) Beskriv(*T);
+	const Ting* T = Pekeling(); const int32 Grav = T ? -1 : GravUnder(Mus), Id = T ? T->id : Grav >= 0 ? GRAVENE + Grav : 0; if (Id != Peketing) { Peketing = Id; Peketid = 0.0; Pekelinjer.Reset(); return; }
+	if (!Id) return; const double Foer = Peketid; Peketid += Dt; if (Peketid >= VENTER && (Pekelinjer.IsEmpty() || FMath::FloorToInt(Foer * 2.0) != FMath::FloorToInt(Peketid * 2.0))) { if (T) Beskriv(*T); else Gravboks(Grav); }
 }
 
 // ------------------------------------------------ det man peker på
