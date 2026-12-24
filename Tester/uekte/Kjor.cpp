@@ -137,6 +137,7 @@ uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; uint32 RH
 FPlatformMemoryStats FPlatformMemory::GetStats() { FPlatformMemoryStats M{}; M.UsedPhysical = 500u << 20; return M; } // ikke målt
 void FPlatformMisc::RequestExitWithStatus(bool, uint8 Kode) { bSlutt = true; Svar = Kode; }
 void FPlatformProcess::ExploreFolder(const TCHAR*) {}
+void FPlatformProcess::Sleep(float S) { std::this_thread::sleep_for(std::chrono::duration<float>(S)); }
 void UKismetSystemLibrary::QuitGame(const UObject*, APlayerController*, EQuitPreference::Type, bool) { bSlutt = true; }
 
 namespace { constexpr int64 SEKUND = 10000000, UNIX = 62135596800; std::tm Deler(int64 T) { const std::time_t S = std::time_t(T / SEKUND - UNIX); std::tm R{}; gmtime_r(&S, &R); return R; } }

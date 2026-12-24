@@ -560,7 +560,8 @@ void Bygd::Velg(Folk& f)
 	if (Natt()) { VelgSeng(f, false); return; }
 	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
-	if (lager && !naar && Ut(f)) return;
+	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
+	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn && !f.antall; if (!venter) return; }
 	if (VelgBehov(f)) return;
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
@@ -592,7 +593,7 @@ void Bygd::Velg(Folk& f)
 	if (f.jobb != Jobb::Ingen) { if (VelgJobb(f, f.jobb, false)) return; g = f.grunn; }
 	// ingenting å gjøre i egen jobb: hjelp til med å rydde det som ligger på bakken
 	if (f.jobb != Jobb::Baer && VelgBaer(f, true)) return;
-	f.grunn = g;
+	f.grunn = venter ? Grunn::Innestengt : g;
 }
 
 // ------------------------------------------------ gjøre det
