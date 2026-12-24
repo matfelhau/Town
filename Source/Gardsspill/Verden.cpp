@@ -169,7 +169,8 @@ void ASkog::TegnVerden()
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
 	const auto Land = [this](int32 X, int32 Y) { return Landet(X, Y); }; const auto Strom = [this](int32 X, int32 Y) { return Stromen(X, Y); }; const auto Strand = [this](int32 X, int32 Y) { return Strandbredde(X, Y); }; const FLand Her{Land, Strom, Strand};
 	if (Tun.Stell(Bygd, Tid)) Nabotegning.Gater(Nabosyn, [this](int32 X, int32 Y, int32 Mye) { Tun.Gate(X, Y, Mye); }); P->SettSlitt([this](int32 X, int32 Y) { return Tun.Paa(X, Y); }); // stiene og tunet
-	P->Land(Her, Del, [this](double X, double Y) { return Lys(X, Y); }, Sno, Tid);
+	const bool bVinter = Bygd.Tid() == Aarstid::Vinter, bBytter = (Bygd.Tid((Bygd.tikk + DOGN / 9) / DOGN + 1) == Aarstid::Vinter) != bVinter; // et minutt før
+	P->Land(Her, Del, [this](double X, double Y) { return Lys(X, Y); }, Sno, Tid, bBytter);
 	const FVector2D Halv = P->Vindu * 0.5 / FMath::Max(0.2, Zoom * P->Vindu.Y / FMath::Max(1.0, Vindu.Y)); const int32 X0 = FMath::Max(Del.Min.X, FMath::FloorToInt((Kamera.X - Halv.X) / R) - 3), X1 = FMath::Min(Del.Max.X - 1, FMath::CeilToInt((Kamera.X + Halv.X) / R) + 3), Y0 = FMath::Max(Del.Min.Y, FMath::FloorToInt((Kamera.Y - Halv.Y) / R) - 2), Y1 = FMath::Min(Del.Max.Y - 1, FMath::CeilToInt((Kamera.Y + Halv.Y) / R) + 5);
 	// utenfor kartet fortsetter vannet og biomet som ligger ytterst, akkurat som bakken
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
