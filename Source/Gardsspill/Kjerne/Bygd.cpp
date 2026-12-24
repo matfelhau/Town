@@ -1033,7 +1033,7 @@ void Bygd::Tikk()
 		const auto opptatt = [&] { return f.plan.gjor == Gjor::Arbeid || f.plan.gjor == Gjor::Skole; };
 		if (f.barn && f.skoledag.gjor >= skole::Gjor::Hjelper && (f.plan.gjor == Gjor::Arbeid || f.plan.gjor == Gjor::Hent || f.plan.gjor == Gjor::Lever)) ++f.skoledag.tid;
 		if ((opptatt() || (f.plan.gjor == Gjor::Sov && !f.plan.igjen && Sovetid(f))) && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false);
-		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && (f.plan.igjen == 1 || f.plan.igjen == SYKESENG))) && !Natt() && f.sult < tall::SULT_SPISER / 2 && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil
+		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && (f.plan.igjen == 1 || f.plan.igjen == SYKESENG))) && !Natt() && f.sult < (f.plan.gjor == Gjor::Sov && f.plan.igjen == SYKESENG ? tall::SULT_SPISER : tall::SULT_SPISER / 2) && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil. Den som ligger syk hele dagen, spiser like tidlig som de andre
 		if (opptatt() && (tikk + f.id) % 10 == 0 && MaaPause(f)) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Ingenting && (tikk >= f.neste || !f.bane.empty())) Velg(f);
 		if (f.plan.gjor == Gjor::Ingenting) { HaFri(f); continue; }
