@@ -160,7 +160,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
 - **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
-- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` én gang om dagen, og står i vinterpanelet.
+- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` hver morgen, og midt på den første dagen, og står i vinterpanelet.
 - **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
 
 ## Uvennskap, mord og hevn i bygda (F4)
@@ -214,6 +214,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
 - **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
 
+## Minner og avgjørelser (modulene, ikke koblet til ennå)
+
+- **`Kjerne/Minner.*` (`gard::minner`) er det eneste stedet som vet hvem som så eller hørte noe.** Bygda melder med `Skjedde` og vitnene, og kaller `NyMorgen` én gang i døgnet. Åpne hendelser når alle voksne neste morgen, skjulte bare med `Fortell`.
+- **Sannheten og det folk tror, er skilt.** `Hendelse::av` er sannheten, og `Minne::tror` er det personen tror. Skjermen skal bruke `Vet`, `HvemVet` og `Hva`, aldri `Sannhet`.
+- **`Mener(b, id, hvem, dag)`** er det alle skal spørre om når de lurer på hva noen mener om en by eller en fremmed: -100 til 100, med hendelsen som veide tyngst. For folk som bor her, er svaret `person::kjente`.
+- Et nytt slag hendelse er én linje i `Slag` (sist) og én i tabellen i `Minner.cpp`. Et drap på en i familien blekner aldri.
+- Gamle lagringer: `FraHevn` gjør sinnet i `hevn::Hevner` om til minner. Løftene til barna og erkefienden blir i `Hevn`.
+- **`Kjerne/Avgjorelse.*` (`gard::avgjorelse`)** er måten folk sier ja eller nei på. Et nytt spørsmål er én linje i tabellen og én funksjon som gir poeng. `Mener` er én persons svar med grunn, `Avgjor` teller. Hvem som bestemmer, er `Bestemmer`, og rådet fra spilleren er `Raad`.
+- Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
+- Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
+
 ## Andre byer slik reglene er laget (N2)
 - `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
@@ -255,6 +266,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Utland()` kjøres hver morgen, og `SeByer()` hvert tjuende tikk. En by er funnet når noen herfra ser torget eller nabotomtene. Byene kommer i alle verdener som er store nok, også i gamle lagringer når de åpnes. Dalen og små land har ingen.
 - **Varer** går bare gjennom `Betal` og `Motta`, som fører `brukt` og `laget` og teller `solgt` og `kjopt`. Fullt lager: resten legges ved bålet.
 - **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av. Død, sorg og verger gjelder dem også: bruk `AlleFolk()` når noe skal gjelde begge.
+- **Reisende i statistikken:** `slekt::Bosatte(bygd)` er de hjemme og de som er ute. De telles som folk her, verken som flyttet ut eller inn, og beholder tallene og livshistorien sin. Behov, humør og jobber gjelder bare dem som er hjemme.
 - **Landet:** der en by står, ryddes trær og stein, og `Hindring` svarer `Opptatt`. Husene deres stenger ikke for folk som går.
 - **Slag** er `Kjerne/Slagene.cpp`. En flokk som kommer fram for å angripe, gir et utsnitt av landet rundt husene i `strid` (`herjing::Slag`, tomt i fred), og `Tikk` kaller `Strid()`. Folk inne i utsnittet står stille i `folk` og styres av slaget. `Hindring` svarer `Angrep` så lenge det varer.
 - **Varer i slag:** godset er delt mellom lageret og slaget hvert tikk, og `ISlaget(v)` er det som ligger på bakken eller bæres. Regn med det når du teller varer: det som finnes, og `ISlaget`, er `laget` minus `brukt`.

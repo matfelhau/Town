@@ -105,6 +105,7 @@ void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 	const feide::Morgen m = feide::NyMorgen(uvenner, l, Dag(), n, Kast());
 	const auto navn = [&](int id) { const Folk* f = Finn(id); return f ? f->navn : std::string(); };
 	for (const FH& h : m.hendelser) ++feider[h.slag], Si(Hendelse::Nytt, feide::Tekst(h, navn(h.a), navn(h.b), navn(h.c)), Finn(h.a >= 0 ? h.a : h.b), Alvor(h.slag));
+	for (const FH& h : m.hendelser) teller.drapsforsok += h.slag == FH::Angrep, teller.oppklart += h.slag == FH::Avslort, teller.uoppklart += h.slag == FH::Uoppklart; // det bygda vet. Et skjult drap telles når det er funnet
 	for (const FH& h : m.hendelser) if (h.slag == FH::Funnet) for (size_t i = 0; i < savnede.size(); ++i) if (savnede[i].hvem.id == h.b) { Gravlegg(std::move(savnede[i])); savnede.erase(savnede.begin() + long(i)); break; }
 	if (m.dod >= 0) { livslop::Grav g = Bort(m.dod, Dodsfall::Drap); if (m.savnet) savnede.push_back(std::move(g)); else Gravlegg(std::move(g)); }
 	if (m.forvist >= 0) Dra(m.forvist);
@@ -129,11 +130,11 @@ std::string Bygd::Matvarsel() const
 	if (rasjon::DagerMat(rasjon::Porsjon::Full, b) >= std::max(b.tilVaar, 2 * rasjon::LITE)) return "";
 	return n ? "Only one person is making food" : "Nobody is making food";
 }
-// Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen har spilleren ikke rukket å gi jobbene
+// Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen kommer den midt på dagen, så spilleren har rukket å gi jobber og kan rette det før maten er slutt
 void Bygd::Matvakt()
 {
 	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
-	if (tikk >= DOGN && tikk % DOGN == DOGN / rasjon::TRYGT) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
+	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
 }
 bool Bygd::FaarMat(const Folk& f) const
 {
