@@ -33,6 +33,13 @@ TArray<FString> Delt(const UPensel& P, const FString& S, double Rom) // høyst t
 }
 }
 
+// Navnet på byen så stort det får plass: på én linje, ellers på to som er så jevne som mulig
+FToppnavn slekttegn::Toppnavn(const UPensel& P, const FString& N, double Rom)
+{
+	for (const double St : {3.0, 2.0}) if (P.Bredde(N, St) <= Rom) return {{N}, St};
+	int32 Skille = 0; double Minst = P.Bredde(N); for (int32 I = 1; I < N.Len() - 1; ++I) if (N[I] == TCHAR(' ')) if (const double B = FMath::Max(P.Bredde(N.Left(I)), P.Bredde(N.Mid(I + 1))); B < Minst) { Minst = B; Skille = I; }
+	const double St = Minst * 2.0 <= Rom ? 2.0 : Minst * 1.5 <= Rom ? 1.5 : 1.0; if (Skille) return {{N.Left(Skille), N.Mid(Skille + 1)}, St}; return {{N}, St};
+}
 FString ASkog::Byens() const { const FString N = Bynavnet(); return N.IsEmpty() ? FString(TEXT("Our town")) : N; }
 const byhistorie::Historie& ASkog::Kroniken() { if (Kronikesett < 0.0 || FMath::Abs(Tid - Kronikesett) >= GAMMELT) { Kronikesett = Tid; Kronikebok = byhistorie::Lag(Bygd, Tall); } return Kronikebok; }
 
@@ -113,8 +120,8 @@ void ASkog::TegnKroniken(int32 Over)
 	// hvem bygda er
 	Felt(U.Hvem, nullptr); Skjoldet(H.vaapen, U.Hvem.Sted + FVector2D(40, 13));
 	{
-		const double X = 82.0, Rom = U.Hvem.Str.X - X - 8.0; double St = 3.0; while (St > 1.0 && P->Bredde(Navnet, St) > Rom) St -= 1.0; const FVector2D S = U.Hvem.Sted + FVector2D(X, 0); P->Tekst(Navnet, S + FVector2D(0, 30.0 - 5.0 * St), Farge(Gull), St);
-		int32 Her = 0; for (const Folk* F : Bosatte(Bygd)) Her += F != nullptr; P->Tekst(Dager(H.dager) + TEXT(" old"), S + FVector2D(0, 52), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d %s"), Her, Her == 1 ? TEXT("person") : TEXT("people")), S + FVector2D(0, 66), Svak);
+		const double X = 82.0, Rom = U.Hvem.Str.X - X - 8.0; const FToppnavn T1 = Toppnavn(*P, Navnet, Rom); const FVector2D S = U.Hvem.Sted + FVector2D(X, 0); const double Y1 = T1.Linjer.Num() > 1 ? 18.0 - 5.0 * T1.Str : 30.0 - 5.0 * T1.Str; for (int32 I = 0; I < T1.Linjer.Num(); ++I) P->Tekst(T1.Linjer[I], S + FVector2D(0, Y1 + I * 11.0 * T1.Str), Farge(Gull), T1.Str); const double Y2 = T1.Linjer.Num() > 1 ? 55.0 : 52.0;
+		int32 Her = 0; for (const Folk* F : Bosatte(Bygd)) Her += F != nullptr; P->Tekst(Dager(H.dager) + TEXT(" old"), S + FVector2D(0, Y2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d %s"), Her, Her == 1 ? TEXT("person") : TEXT("people")), S + FVector2D(0, Y2 + 14.0), Svak);
 		double Tx = U.Hvem.Sted.X + 10.0; for (int32 I = 0; I < static_cast<int32>(bytrinn::Trinn::Antall); ++I) // trinnene fra leir til storby
 		{
 			const FString T = Ord(bytrinn::Navn(static_cast<bytrinn::Trinn>(I))); const double B = P->Bredde(T) + 16.0; const FVector2D H1(Tx, U.Hvem.Sted.Y + TRINNY); P->Panel(H1, FVector2D(B, 18), Farge(I == H.trinn ? Gull : I < H.trinn ? 0x3a4f86 : 0x1a2342), 0.0); P->Tekst(T, H1 + FVector2D(B * 0.5, 4), I == H.trinn ? Farge(Morkt) : I < H.trinn ? Farge(Krem) : Farge(0x5a668c), 1.0, 0.5, I != H.trinn); Tx += B + 5.0;

@@ -64,7 +64,7 @@ static void Bygda()
 		long long etter = 0; for (const long long n : g.marked.borte) etter += n; brukt += etter > foer;
 		Bygd k; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s && k.marked == g.marked, hvor + ": lagringen"); if (dag % 5 == 0) g = k;
 	}
-	printf("  %d markeder med %d bytter, %d beskjeder, %d hus med ting\n", markeder, bytter, meldt, int(g.marked.skap.size())); Krev(markeder == 6 && bytter > 0 && meldt > 0 && brukt == 2 && byttet > 0, "markedet kom ikke i gang, eller tingene slites ikke");
+	printf("  %d markeder med %d bytter, %d beskjeder, %d hus med ting\n", markeder, bytter, meldt, int(g.marked.skap.size())); Krev(markeder == 6 && bytter > 0 && meldt >= 4 && brukt == 2 && byttet > 0, "markedet kom ikke i gang, eller tingene slites ikke");
 	const int hus = g.marked.skap.begin()->first; const auto t = g.ting.at(hus); Juks::Rydd(g, t.x, t.y); Krev(!g.marked.skap.count(hus) && Gyldig(g.marked), "et hus som er borte, har fortsatt ting");
 	std::string s = g.Lagre(); Krev(s.find("DEL MARKED ") != std::string::npos, "mangler delen"); Bygd ny; ny.NyVerden(7919u); Krev(ny.Lagre().find("DEL MARKED ") == std::string::npos, "en ny bygd har noe å lagre");
 }

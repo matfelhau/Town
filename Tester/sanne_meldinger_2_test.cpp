@@ -45,7 +45,9 @@ static void Marked(bool bytte)
 	Morgen(g);
 	Krev(g.Markedsdag() && g.marked.dag == g.Dag() && !marked::Avvik(g.marked, marked::Kram(0)) && !marked::Avvik(g.marked, marked::Kram(1)), "markedsdag og regnskap");
 	Krev(g.marked.sist.size() == (bytte ? 2u : 0u), "antall bytter i bygda");
-	Krev(Antall(g, "Market day") == int(bytte), "marked meldes én gang og bare ved bytte");
+	Krev(Antall(g, "households traded") == int(bytte), "bytte meldes én gang og bare når noen har byttet");
+	Krev(Antall(g, "Market day") == int(bytte || !g.Selgere().empty()), "marked meldes én gang, og bare når noen har noe å vise");
+	if (!bytte) Krev(Antall(g, "Market day: "+std::to_string(g.Selgere().size())+" households show what they made") == int(!g.Selgere().empty()), "meldingen teller dem som har bod");
 	if (bytte)
 	{
 		Krev(g.marked.skap.at(a)[1] >= 2 && g.marked.skap.at(b)[0] >= 2, "begge hus fikk varene");

@@ -152,8 +152,11 @@ static void Samlinger()
 			else
 			{
 				++markeder; KREV(g.marked.dag == g.Dag());
-				std::set<int> hus, selgere;
-				for (const auto& m : g.marked.sist) { hus.insert({m.hus,m.tilHus}); selgere.insert({m.hvem,m.tilHvem}); }
+				// Alle som har noe å vise fram, har en bod og inviteres, også når ingen får til et bytte.
+				std::set<int> hus, selgere, handlet;
+				for (const auto& u : g.Selgere()) { hus.insert(u.hus); selgere.insert(u.hvem); }
+				for (const auto& m : g.marked.sist) { handlet.insert({m.hus,m.tilHus}); selgere.insert({m.hvem,m.tilHvem}); }
+				for (int id : handlet) KREV(hus.count(id));
 				for (int id : s.kommer) gjester += !selgere.count(id);
 				std::vector<int> etter;
 				for (const auto& f : g.folk) if (hus.count(g.Hjem(f))) etter.push_back(f.id);
@@ -162,7 +165,7 @@ static void Samlinger()
 				for (const auto& [id,hjem] : foer) if (hus.count(hjem)) ventet.push_back(id);
 				if (etter == s.kommer) ventet = etter;
 				else std::cout << "Dag " << g.Dag() << ": " << s.kommer.size() << " inviterte, " << etter.size() << " i husstandene etter morgenens slutt.\n";
-				const auto tekst = "Market day: "+std::to_string(hus.size())+" households traded "+std::to_string(2*g.marked.sist.size())+" things";
+				const auto tekst = "Market day: "+(handlet.empty() ? std::to_string(hus.size())+" households show what they made" : std::to_string(handlet.size())+" households traded "+std::to_string(2*g.marked.sist.size())+" things");
 				KREV(std::any_of(g.hendelser.begin(),g.hendelser.end(),[&](const auto& h) { return h.tekst == tekst; }));
 			}
 			std::sort(ventet.begin(),ventet.end()); KREV(ventet == s.kommer);
