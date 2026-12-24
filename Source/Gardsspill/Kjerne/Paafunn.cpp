@@ -87,7 +87,7 @@ void Bygd::Laer(Folk& f)
 	if (!f.bane.empty() || f.steg) return;
 	const Folk* m = nullptr; for (const Folk& a : folk) if (a.id == f.med) m = &a;
 	if (!m || m->barn || std::abs(m->tx - f.tx) > 4 || std::abs(m->ty - f.ty) > 4) { f.friTid = 0; f.med = -1; return; } // gikk videre
-	const int j = int(m->plan.jobb); if (m->plan.gjor == Gjor::Arbeid && f.evne[j] < m->evne[j] && f.friTid % LAERER == 0) ++f.evne[j];
+	const int j = int(m->plan.jobb); if (m->plan.gjor == Gjor::Arbeid && f.evne[j] < m->evne[j] && f.friTid % LAERER == 0) Ov(f, m->plan.jobb);
 }
 
 const char* Bygd::Tekst(Fritid t)

@@ -81,7 +81,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
 }
 
-void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); }
+void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) f->person.ferdighet[j] = f->person.topp[j] = person::FraEvne(f->evne[j]); } }
 
 void Juks::Sett(Bygd& g, int id, Behov b)
 {

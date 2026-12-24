@@ -139,7 +139,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
 - **Personkortet** ligger i `Personkort.cpp`, med fanene Job, Needs, Friends og About. Alle knappene lages i `Kortknapper()`, som både tegningen og musa bruker. Et nytt behov er én linje i `Rader`, og en ny linje om personen legges i `KORT_OM`. Nytt innhold om én person skal hit, ikke i et eget vindu.
-- **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
+
+### Personligheten i arbeidet (K2 del 2)
+- **Farten** er `Folk::fart`: `person::Fart` ganger `Kraft`, regnet ut i `SeRundt` når arbeidet begynner og hvert 50. tikk. Så kommer sult, kulde og `behov::Fart` i `Utfor`.
+- **`person.ferdighet` er fasiten.** `Folk::evne` er bare det skjermen og statistikken viser. Endrer du ferdigheten, kall `Bygd::Vis(f)`. `Jobb` og `person::Fag` har samme tall for alle jobbene.
+- **Øvelse** skjer i `Ov(f, jobb)`. Den som bærer eller utforsker, øver mens de går.
+- **Vanene:** den seine står opp og legger seg senere (`Kveld(f)`), den rotete slipper av og til varer ved lageret, den gavmilde gir bort måltidet sitt, og en hard vinter eller et dødsfall kan gjøre den bedagelige flittig (`Preges`). `Tor` og `Sovner` venter på vaktene i W5.
+- **Forhold:** de fire første har reist sammen og kjenner hverandre litt. Uvenner kan gjøre opp når det har vært rolig noen dager (`person::Forsones`), men ikke etter svik eller krig.
+- **Hendelser:** `Talent` og `Mester` har `fag`. `Delte` gjelder to. `Vendte` gjelder én.
+- **Treet spilleren peker på,** hogges også når lageret er fullt, og veden blir liggende. Ellers kunne et fullt vedlager stenge veien til vannet.
+- **`Foran`** gir en plass å spise på der man ses. Bak lageret brukes bare når det ikke er annet.
+- **Lagring:** farten er delen `VANER` i `Deler.cpp`. Mangler den, blir øvelsen fra `evne` gjort om til ferdighet ved lasting.
 
 ### Snakkeboblene
 - `Kjerne/Replikk.*` velger alt folk sier. Den leser bare bygda, bruker ikke `Slump`, og ingenting lagres. Skjermen spør `Praten.Si(Bygd, F, Tur)` og viser den viktigste boblen i bildet.

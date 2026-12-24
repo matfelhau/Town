@@ -34,6 +34,7 @@ constexpr int BAERER_STERK = 8;                 // en sterk bærer minst så mye
 constexpr int VENN = 40, NAER = 75;             // forhold går fra -100 til 100. Uvenn og fiende er det samme med minus foran
 constexpr int SLINGRING = 15;                   // så mye må tallet tilbake før forholdet skifter igjen
 constexpr int KRANGEL = 15, KRANGEL_BUNN = -80; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt, eller at de går oppå hverandre lenge. Se Feide.h
+constexpr int GJOR_OPP = 60, KAN_GJORE_OPP = -60; // prosent sjanse når begge er klare, og så dårlig kan kjemien være
 constexpr int NAG_HVILE = 3;                    // dager uten noe nytt vondt før uvennskap begynner å gå over, ett poeng om dagen
 constexpr int HAT_DAGER = 4, FARE_DAGER = 8, FARE_TALL = -85, FARE_HUMOR = 45, FARE_GAMMEL = 30; // dager på rad som fiende. Et gammelt hat er farlig også i bedre humør, opptil så mye. Se Trusselen
 constexpr int SORG = AAR / 2;                   // dager til man er over at noen er borte
@@ -111,7 +112,7 @@ Tid Arbeidstid(const Person& p);                 // den som alltid kommer for se
 bool Tor(const Person& p, const Sted& s);        // false når det er for mørkt ute uten en venn like ved
 bool Sovner(const Person& p, const Sted& s, uint32_t slump); // spørres én gang i løpet av en nattevakt
 bool PaaPlass(const Person& p, uint32_t slump);  // false når varene blir sluppet ved døra til lageret, så noen må bære dem inn
-bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre); // om noen gir bort måltidet sitt til en som er sulten
+bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre); // om noen gir bort måltidet sitt til en som sulter. Den som selv er svak av sult, spiser
 void Delte(Person& giver, int idG, const std::string& navnG, Person& faar, int idF, const std::string& navnF, int dag);
 bool SaaDeling(Person& venn, int idGiver);       // en som så det. true når vennen begynner å dele selv
 void Takk(Person& p, int dag);                   // noen satte pris på det personen gjør. Prat med en venn gjør det av seg selv
@@ -148,6 +149,9 @@ void FraKjent(Person& a, int idA, const std::string& navnA, Person& b, int idB, 
 bool Endre(Person& p, int id, const std::string& navn, int poeng, Aarsak a, int dag);
 // Høyst én gang om dagen for to som prater. Forholdet nærmer seg det kjemien tilsier, men dårlig humør og gammelt nag kan gi krangel. true når de kranglet
 bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, int idB, const std::string& navnB, int humorB, int dag, uint32_t slump);
+// To uvenner som ikke er for ulike, kan gjøre opp når det har vært rolig en stund. Fiender må først bli mindre sinte. Kall Forsones før Prat
+bool KanForsones(const Person& p, int id, int dag); // om p er klar for det
+bool Forsones(Person& a, int idA, const std::string& navnA, Person& b, int idB, const std::string& navnB, int dag, uint32_t slump);
 bool KanForelske(const Person& a, int idA, const Person& b, int idB, int dag); // begge er glade i den andre, og ingen sørger. Slekt og alder sjekker Familie
 // Hvor farlig et fiendskap er blitt. Trinnene kommer alltid i rekkefølge og med dager imellom, så spilleren kan gripe inn. Fare er bare et grunnlag, reglene for drap avgjør resten
 enum class Trussel : int { Ingen, Nag, Hat, Fare };
