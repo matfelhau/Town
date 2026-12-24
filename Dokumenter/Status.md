@@ -122,6 +122,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `145e54e` | gravvern: ingen bygger på en grav | 0.10 |
 | `8f24738` | PR 302: varer og farer langt ute (delen VILLMARK) | 0.10 |
 | `9efd4fb` | vinterfare: rotter, storm og brann i lageret, med varsel (delen VINTERFARE). Brannen mangler flammer | 0.10 |
+| `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
+| `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
 
 ## Slik låses en utgave
 
