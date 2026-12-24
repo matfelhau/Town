@@ -82,6 +82,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `439abc5` | PR 321: folk fra andre byer beholder fødeby, navn og utseende når de flytter inn | 0.9 |
 | `52c9267` | PR 291: lyder og pekere til gruva, smia, legehytta og ulvene | 0.9 |
 | `834097a` | Alle tastene står på siden Controls, og `Tester/taster.js` passer på (taster-jn) | 0.9 |
+| `8e14eb1` | To krasj i lange bygder: mens en smed arbeider, og når noen bygger en lang mur (langtid, kart) | 0.9 |
 
 ## Slik låses en utgave
 
