@@ -285,7 +285,7 @@ public:
 	bool Kroaapen() const { return Klokke() >= behov::KVELD && !Natt(); } // for dem som kommer. De som sitter der, blir til de er ferdige
 	std::vector<int> Krogjester(int id) const; // de herfra som sitter der nå
 	int Kroa(int id) const;                    // alle som sitter der nå, også de reisende. 0 når den er tom eller stengt
-	struct Reisende { int by = -1; const nabo::Innbygger* hvem = nullptr; }; std::vector<Reisende> Overnatter(int id) const; // folk fra andre byer som sover der i natt
+	struct Krogjest { int by = -1; const nabo::Innbygger* hvem = nullptr; }; std::vector<Krogjest> Overnatter(int id) const; // folk fra andre byer som sover der i natt
 
 	// Gruven og smien, se Haandverk.cpp
 	bool OnskeGruve(int id, int stoff);        // smie::Stoff de skal lete mest etter, eller -1

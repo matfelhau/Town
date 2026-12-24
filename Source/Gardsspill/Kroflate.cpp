@@ -45,7 +45,7 @@ void ASkog::TegnKropanel()
 {
 	const Ting* T = Kroen(); if (!T) return;
 	const FBoks Boks = Kroboks(); const FVector2D H = Boks.Sted, M = TilFlate(Mus); P->Panel(H - FVector2D(1.5, 1.5), Boks.Str + FVector2D(3, 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, Boks.Str, Farge(Morkt), 0.0);
-	const std::vector<int> G = Bygd.Krogjester(T->id); const int32 Egne = static_cast<int32>(G.size()), Alle = Bygd.Kroa(T->id); std::vector<gard::Bygd::Reisende> Reisende; if (Alle > Egne) Reisende = Bygd.Overnatter(T->id);
+	const std::vector<int> G = Bygd.Krogjester(T->id); const int32 Egne = static_cast<int32>(G.size()), Alle = Bygd.Kroa(T->id); std::vector<gard::Bygd::Krogjest> Reisende; if (Alle > Egne) Reisende = Bygd.Overnatter(T->id);
 	P->Tekst(TEXT("Inn"), H + FVector2D(10, 7), Farge(Gull)); P->Tekst(FString::Printf(TEXT("%d of %d places"), Alle, vertshus::PLASSER), H + FVector2D(BR - 10, 7), Svak, 1.0, 1.0);
 
 	FLinearColor Tone; FString Nederst = Krostatus(*T, Tone);
@@ -53,7 +53,7 @@ void ASkog::TegnKropanel()
 	{
 		const FBoks K = Gjesteboks(I); const bool bSitter = I < Alle, bO = bSitter && K.Har(M); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge, bSitter ? 1.0f : 0.45f), 0.0); if (!bSitter) continue;
 		if (I < Egne) { const Folk* F = Bygd.Finn(G[I]); Ansikt(*F, K.Sted + FVector2D(2, 2), GJEST - 4, Farge(0x3a4f86)); if (bO) { Nederst = Ord(F->navn); Tone = Farge(Krem); } continue; }
-		const gard::Bygd::Reisende& Q = Reisende[I - Egne]; const FString By = Ord(Bygd.utland.byer[Q.by].navn); const FByfolk* B = Bygd::Deler ? &Byfolket(*Q.hvem) : nullptr; // gull rundt, så de skiller seg ut
+		const gard::Bygd::Krogjest& Q = Reisende[I - Egne]; const FString By = Ord(Bygd.utland.byer[Q.by].navn); const FByfolk* B = Bygd::Deler ? &Byfolket(*Q.hvem) : nullptr; // gull rundt, så de skiller seg ut
 		P->Panel(K.Sted + FVector2D(1, 1), K.Str - FVector2D(2, 2), Farge(Gull), 0.0); Ansikt(B ? B->Figur : FString(), false, K.Sted + FVector2D(2, 2), GJEST - 4, Farge(0x3a4f86)); if (bO) { Nederst = (B ? B->Navn : FString(TEXT("A stranger"))) + TEXT(" from ") + By; Tone = Farge(Krem); }
 	}
 
