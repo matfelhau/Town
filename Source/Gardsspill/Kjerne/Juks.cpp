@@ -78,7 +78,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 {
 	Folk* f = g.Finn(id); if (!f) return;
 	f->alder += dager; familie::Person p; p.barn = f->barn; p.alder = f->alder; if (!familie::BlirVoksen(p)) return;
-	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
+	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; g.Oppvokst(*f); g.Meld(Hendelse::Voksen, f);
 }
 
 void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); }

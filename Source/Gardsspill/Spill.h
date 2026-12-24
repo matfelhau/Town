@@ -136,6 +136,8 @@ private:
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
+	// Kortet til et barn: velger selv, skole eller lett arbeid, se Skoleflate.cpp
+	TArray<FBoks> Barneknapper() const; int32 BarneknappUnder(FVector2D Skjerm) const; void Barneknapp(int32 I); void TegnBarnevalg(const gard::Folk& F, FVector2D Inn);
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
 	void Velg(int32 Id, bool bFraKort); // åpner panelet

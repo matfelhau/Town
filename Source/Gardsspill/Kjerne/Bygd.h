@@ -26,7 +26,7 @@ enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall, Laerer = 100 /* har ingen evne og intet person::Fag, så den står utenfor tabellene. Se Gyldig */ };
 constexpr bool Gyldig(Jobb j) { return (j >= Jobb::Ingen && j < Jobb::Antall) || j == Jobb::Laerer; }
-enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */, Hjelp /* et barn hjelper en voksen, se Skoledag.cpp */ };
+enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, IngenSkole, IngenElever, SkolenUt };
 enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
@@ -83,7 +83,7 @@ struct Folk
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
-	skole::Skolegang skolegang; struct Skoledag { skole::Gjor gjor = skole::Gjor::Ingenting; int hos = -1 /* læreren eller den voksne, og for en voksen barnet som hjelper */, tid = 0 /* tikk barnet var der */; bool meldte = false /* ble lærer av seg selv */; } skoledag; // se Skoledag.cpp
+	skole::Skolegang skolegang; struct Skoledag { skole::Gjor gjor = skole::Gjor::Ingenting; int hos = -1 /* læreren */, tid = 0 /* tikk barnet var der */; bool meldte = false /* ble lærer av seg selv */; skole::Vil vil = skole::Vil::Selv; Jobb onske = Jobb::Ingen; /* det spilleren har bestemt for et barn */ skole::Hvorfor hvorfor = skole::Hvorfor::Ingen; } skoledag; // se Skoledag.cpp
 	int saaFra = -1;                // ruten der man sist så seg om. Lagres ikke
 };
 
@@ -155,6 +155,8 @@ public:
 	std::vector<int> Arbeidere(int id) const;  // hvem som jobber i hytta
 	const Folk* Laereren(int skole) const; std::vector<int> Elever(int skole) const; // elevene er de som skal dit i dag
 	bool VelgLaerer(int skole, int folkId);     // spilleren velger. Den som hadde jobben, blir ledig
+	bool VelgDag(int barn, skole::Vil vil, Jobb j = Jobb::Ingen); // spilleren bestemmer skole, lett arbeid eller at barnet velger selv. false for de minste, og for arbeid som bare er for voksne
+	static int Baerer(const Folk& f);          // så mye kan hen bære. Barn bærer halvparten
 	static bool IKlassen(const Folk& f);       // er inne på skolen nå
 	bool VenterBud(int id) const;              // hytta er full, og arbeidet står til et bud har hentet
 
@@ -260,7 +262,7 @@ private:
 	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
 	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
 	// Skolen, se Skoledag.cpp
-	void Skolekveld(); void Skolemorgen(); void FerdigPaaSkolen(Folk& f); bool VelgSkole(Folk& f); bool VelgBarnedag(Folk& f); void VaerMed(Folk& f); int Farten(const Folk& f) const; static void Oevelse(Folk& f, Jobb j);
+	void Skolekveld(); void Skolemorgen(); void FerdigPaaSkolen(Folk& f); bool VelgSkole(Folk& f); bool Arbeidstid(const Folk& f) const; void VaerMed(Folk& f); int Farten(const Folk& f) const; std::vector<person::Fag> LettArbeid() const; void SettDag(Folk& f, const skole::Plan& p); static void Oppvokst(Folk& f); static void Oevelse(Folk& f, Jobb j);
 	int LedigSkole(const Folk& f) const; std::vector<skole::En> Klassen(); void MeldSkole(const std::vector<skole::Hendelse>& nytt);
 	// Behov og forhold, se Dagligliv.cpp
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;

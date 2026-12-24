@@ -1,5 +1,5 @@
 // Skolen på skjermen: panelet som viser læreren og elevene, og der spilleren velger hvem som underviser.
-// Reglene står i Kjerne/Skoledag.cpp og Kjerne/Skole.cpp. Hvilke barn som går dit, bestemmer folk selv
+// Reglene står i Kjerne/Skoledag.cpp og Kjerne/Skole.cpp. Barna velger selv mellom skole og lett arbeid, og kortet til barnet har knappene som overstyrer det
 #include "Tegnehjelp.h"
 
 using namespace gard;
@@ -7,7 +7,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr double BR = 232.0, HO = 186.0, ELEVB = 53.0, ELEVH = 42.0, KANDB = 106.0, KANDH = 28.0; // panelet, en elev og en det går an å velge
+constexpr double BR = 232.0, HO = 186.0, ELEVB = 53.0, ELEVH = 42.0, KANDB = 106.0, KANDH = 28.0, KORTHODE = 34.0; // panelet, en elev, en det går an å velge, og HODE i Folkeflate.cpp
 constexpr int32 PER_LINJE = 4, KANDIDATER = 6;
 const FLinearColor Svak = UPensel::Farge(0x8f9cc4), Daarlig = UPensel::Farge(0xff8a7c), God = UPensel::Farge(0x8ff0b4);
 FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
@@ -47,10 +47,41 @@ FString ASkog::Skolestatus(const Ting& T, FLinearColor& Tone) const
 	const Folk* L = Bygd.Laereren(T.id); int32 Barn = 0; for (const Folk& F : Bygd.folk) Barn += F.barn && F.alder >= skole::SKOLE_FRA;
 	Tone = Farge(Gull); if (!L) return Barn ? TEXT("The children need a teacher") : TEXT("No teacher, and no children to teach");
 	if (!Barn) return FString::Printf(TEXT("Children start school when they are %d days old"), skole::SKOLE_FRA);
-	const std::vector<int> E = Bygd.Elever(T.id); if (E.empty()) { if (Bygd.Mat() < skole::NOD * Bygd.MatPerDag()) { Tone = Daarlig; return TEXT("Food is short, so the children help at home"); } return TEXT("Class starts tomorrow morning"); }
+	const std::vector<int> E = Bygd.Elever(T.id); if (E.empty()) { if (Bygd.Mat() < skole::NOD * Bygd.MatPerDag()) { Tone = Daarlig; return TEXT("Food is short, so the children help at home"); } for (const Folk& F : Bygd.folk) if (F.barn && F.skoledag.gjor == skole::Gjor::Hjelper) return TEXT("The children are working today"); return TEXT("Class starts tomorrow morning"); }
 	int32 Inne = 0; for (const Folk& F : Bygd.folk) Inne += F.barn && Bygd::IKlassen(F) && F.plan.maal == T.id;
 	if (Bygd::IKlassen(*L)) { Tone = God; return Inne ? FString::Printf(TEXT("In class: %d of %d"), Inne, static_cast<int32>(E.size())) : FString(TEXT("Waiting for the children")); }
 	Tone = Farge(Krem); return L->grunn == Grunn::SkolenUt ? Ord(Bygd::Tekst(Grunn::SkolenUt)) : FString(TEXT("The teacher is not here right now"));
+}
+
+// ------------------------------------------------ kortet til et barn: hva det gjør om dagen
+namespace
+{
+struct FBarnevalg { skole::Vil Vil; Jobb J; const TCHAR* Navn; const TCHAR* Bilde; double Skala; };
+constexpr FBarnevalg Barnevalg[] = {{skole::Vil::Selv, Jobb::Ingen, TEXT("Own choice"), TEXT("t_vaar"), 0.7}, {skole::Vil::Skole, Jobb::Ingen, TEXT("School"), TEXT("r_bok"), 0.5}, {skole::Vil::Arbeid, Jobb::Dyrk, TEXT("Farm"), TEXT("r_kanne"), 0.5}, {skole::Vil::Arbeid, Jobb::Sank, TEXT("Gather"), TEXT("r_kurv"), 0.5}, {skole::Vil::Arbeid, Jobb::Baer, TEXT("Carry"), TEXT("i_0"), 0.75}};
+bool Valgt1(const Folk& F, const FBarnevalg& V) { return F.skoledag.vil == V.Vil && F.skoledag.onske == V.J; }
+}
+TArray<ASkog::FBoks> ASkog::Barneknapper() const
+{
+	TArray<FBoks> Ut; const Folk* F = nullptr; for (const Folk& A : Bygd.folk) if (A.id == Valgt) F = &A; if (!F || !F->barn || F->alder < skole::SKOLE_FRA) return Ut;
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Barnevalg); ++I) Ut.Add({Panelsted + FVector2D(8.0 + I * 62.0, KORTHODE + 68.0), FVector2D(59.0, 34.0)}); return Ut;
+}
+int32 ASkog::BarneknappUnder(FVector2D Skjerm) const { if (!Valgt || Flere.Num() > 1) return -1; const TArray<FBoks> K = Barneknapper(); for (int32 I = 0; I < K.Num(); ++I) if (K[I].Har(TilFlate(Skjerm))) return I; return -1; }
+void ASkog::Barneknapp(int32 I)
+{
+	if (!Bygd.VelgDag(Valgt, Barnevalg[I].Vil, Barnevalg[I].J)) { Lyd->Spill(ELyd::Feil); return; }
+	Vis.FindOrAdd(Valgt).Sprett = 1.0; Lyd->Spill(ELyd::Kort); // kortet blir stående, så man ser hva som er valgt
+}
+void ASkog::TegnBarnevalg(const Folk& F, FVector2D Inn)
+{
+	const FVector2D H = Panelsted + Inn; const TArray<FBoks> K = Barneknapper();
+	if (K.IsEmpty()) { const int32 N = skole::SKOLE_FRA - F.alder; P->Tekst(FString::Printf(TEXT("Old enough for school or light work in %d %s"), N, N == 1 ? TEXT("day") : TEXT("days")), H + FVector2D(10, KORTHODE + 50), Svak); return; }
+	P->Tekst(UTF8_TO_TCHAR(skole::Tekst(F.skoledag.hvorfor)), H + FVector2D(10, KORTHODE + 50), Svak); const int32 Over = BarneknappUnder(Mus);
+	for (int32 I = 0; I < K.Num(); ++I)
+	{
+		const bool bNaa = Valgt1(F, Barnevalg[I]), bO = I == Over; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5;
+		P->Panel(Q, K[I].Str, bNaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0); Ikon(Barnevalg[I].Bilde, Q + FVector2D(M, 12), Barnevalg[I].Skala);
+		P->Tekst(Barnevalg[I].Navn, Q + FVector2D(M, 22), bNaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5, !bNaa);
+	}
 }
 
 // ------------------------------------------------ panelet

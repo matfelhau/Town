@@ -13,7 +13,7 @@ static uint32_t fro = 1; static uint32_t Slump() { fro = fro * 1664525u + 101390
 // En liten bygd som bare har det skolen trenger. id er plassen i listen
 struct Bygda
 {
-	std::vector<std::unique_ptr<Person>> p; std::vector<std::unique_ptr<Skolegang>> s; std::vector<En> alle; std::vector<Hendelse> nytt; int dag = 1;
+	std::vector<std::unique_ptr<Person>> p; std::vector<std::unique_ptr<Skolegang>> s; std::vector<En> alle; std::vector<Hendelse> nytt; std::vector<Fag> lett{Fag::Dyrk, Fag::Baer}; int dag = 1;
 	int Ny(Person q, int alder, int mor = -1, int far = -1)
 	{
 		p.push_back(std::make_unique<Person>(std::move(q))); s.push_back(std::make_unique<Skolegang>()); En e; e.id = int(alle.size()); e.navn = "Navn" + std::to_string(e.id); e.hvem = p.back().get(); e.skole = s.back().get();
@@ -21,7 +21,7 @@ struct Bygda
 	}
 	std::vector<Plan> Dag(const std::vector<int>& laerere, int mat = 20)
 	{
-		const std::vector<Plan> l = Morgen(alle, laerere, mat, nytt); Kveld(alle, l, dag++, Slump(), nytt);
+		const std::vector<Plan> l = Morgen(alle, laerere, mat, lett, nytt); Kveld(alle, l, dag++, Slump(), nytt);
 		for (En& e : alle) { person::NyDag(*e.hvem, dag); ++e.alder; if (e.barn && e.alder >= familie::VOKSEN_ALDER) { e.barn = false; En* t = nullptr; for (En& x : alle) if (x.id == e.skole->laerer) t = &x; nytt.push_back(BlirVoksen(e, t, dag)); } }
 		return l;
 	}
@@ -35,20 +35,24 @@ static int Sum(const Person& q) { int n = 0; for (int f = 1; f < FAG; ++f) n += 
 static void Hvem()
 {
 	Bygda b; const int l = b.Ny(Flink(1, 1, 8000), 40), mor = b.Ny(Flink(2, 4, 5000), 40), far = b.Ny(Vanlig(3), 40); b.alle[size_t(mor)].arbeid = Fag::Dyrk; b.alle[size_t(far)].arbeid = Fag::Hogg;
-	for (int i = 0; i < 12; ++i) b.Ny(Tom(10 + i), i, mor, far); // ett barn på hver alder fra 0 til 11
-	std::vector<Hendelse> n; auto plan = Morgen(b.alle, {l}, 20, n); const auto Hos = [&](int alder) { for (const Plan& d : plan) if (d.id == 3 + alder) return d; return Plan(); };
+	for (int i = 0; i < 12; ++i) b.Ny(Tom(10 + i), i, mor, far); for (auto& q : b.p) q->trekk[int(person::Akse::Laere)] = q->trekk[int(person::Akse::Flid)] = q->misliker = q->liker[0] = q->liker[1] = q->talent = 0; // ett barn på hver alder fra 0 til 11. Ingen av dem er spesielt lærelystne eller flittige
+	std::vector<Hendelse> n; auto plan = Morgen(b.alle, {l}, 20, b.lett, n); const auto Hos = [&](int alder) { for (const Plan& d : plan) if (d.id == 3 + alder) return d; return Plan(); };
 	for (int a = 0; a < 12; ++a) KREV(Hos(a).gjor == (a < LEKER_FRA ? Gjor::Ingenting : a < SKOLE_FRA ? Gjor::Leker : Gjor::Skole), "alderen avgjør hva et barn gjør, alder " + std::to_string(a));
-	n.clear(); plan = Morgen(b.alle, {}, 20, n); int hjelper = 0; std::set<int> hos; for (const Plan& d : plan) if (d.gjor == Gjor::Hjelper) { ++hjelper; hos.insert(d.hos); }
-	KREV(n.empty(), "ingen beskjeder i en bygd uten skole"); KREV(hjelper == 2 && hos == std::set<int>({mor, far}), "uten skole hjelper ett barn hver av de voksne som arbeider");
-	n.clear(); plan = Morgen(b.alle, {l}, NOD - 1, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Skole; }) && n.size() == 1 && n[0].slag == Hendelse::Hjemme && n[0].tall == 6, "er det lite mat, hjelper barna hjemme");
-	b.alle[size_t(l)].kan = false; n.clear(); plan = Morgen(b.alle, {l}, 20, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Skole; }), "ingen skole når læreren er syk"); b.alle[size_t(l)].kan = true;
-	b.alle[3 + 8].kan = false; plan = Morgen(b.alle, {l}, 20, n); KREV(Hos(8).gjor == Gjor::Ingenting, "et sykt barn blir hjemme");
+	n.clear(); plan = Morgen(b.alle, {}, 20, b.lett, n); KREV(n.empty(), "ingen beskjeder i en bygd uten skole"); for (int a = SKOLE_FRA; a < 12; ++a) KREV(Hos(a).gjor == Gjor::Hjelper && Hos(a).fag == Fag::Dyrk && Hos(a).hvorfor == Hvorfor::IkkePlass, "uten skole arbeider de store, helst med det foreldrene gjør"); KREV(Hos(SKOLE_FRA - 1).gjor == Gjor::Leker, "de små arbeider aldri");
+	plan = Morgen(b.alle, {}, 0, {}, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Hjelper; }), "uten lett arbeid leker de"); plan = Morgen(b.alle, {}, 20, {Fag::Gruve, Fag::Hogg, Fag::Jakt, Fag::Vakt}, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Hjelper; }), "gruve, hogst, jakt og vakt er bare for voksne");
+	n.clear(); plan = Morgen(b.alle, {l}, NOD - 1, b.lett, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Skole; }) && n.size() == 1 && n[0].slag == Hendelse::Hjemme && n[0].tall == 6, "er det lite mat, hjelper barna hjemme");
+	b.alle[size_t(l)].kan = false; n.clear(); plan = Morgen(b.alle, {l}, 20, b.lett, n); KREV(std::none_of(plan.begin(), plan.end(), [](const Plan& d) { return d.gjor == Gjor::Skole; }), "ingen skole når læreren er syk"); b.alle[size_t(l)].kan = true;
+	b.alle[3 + 8].kan = false; plan = Morgen(b.alle, {l}, 20, b.lett, n); KREV(Hos(8).gjor == Gjor::Ingenting, "et sykt barn blir hjemme"); b.alle[3 + 8].kan = true;
+	// barnet velger selv etter lynne og hvor mye mat det er, og spilleren går foran
+	{ En& e = b.alle[3 + 7]; person::Person& p = *e.hvem; const auto Valg = [&](int laere, int flid, int mat) { p.trekk[int(person::Akse::Laere)] = laere; p.trekk[int(person::Akse::Flid)] = flid; plan = Morgen(b.alle, {l}, mat, b.lett, n); return Hos(7); };
+	  KREV(Valg(1, 0, 20).hvorfor == Hvorfor::Laerelyst && Valg(0, 0, 20).gjor == Gjor::Skole, "når det er nok mat, går de fleste på skole"); KREV(Valg(-1, 1, 20).gjor == Gjor::Hjelper && Hos(7).hvorfor == Hvorfor::Virketrang, "den som er flittig og lite glad i å lære, vil heller arbeide"); KREV(Valg(-1, 0, 20).gjor == Gjor::Skole && Valg(-1, 0, 6).gjor == Gjor::Hjelper && Hos(7).hvorfor == Hvorfor::Mat && Valg(1, 0, 6).gjor == Gjor::Skole, "er det trangt, arbeider de minst lærelystne først");
+	  e.vil = Vil::Arbeid; e.onske = Fag::Sank; KREV(Valg(1, 0, 20).gjor == Gjor::Hjelper && Hos(7).fag == Fag::Sank && Hos(7).hvorfor == Hvorfor::Spilleren, "spilleren kan sende barnet i arbeid"); e.vil = Vil::Skole; e.onske = Fag::Ingen; KREV(Valg(-1, 1, 0).gjor == Gjor::Skole, "og på skole, også når det er lite mat"); e.vil = Vil::Selv; KREV(Valg(0, 0, 20).gjor == Gjor::Skole, "og la det velge selv igjen"); }
 	// ikke flere enn det er plass til, og de som har begynt, får gå ferdig
 	Bygda c; const int x = c.Ny(Flink(1, 1, 8000), 40), y = c.Ny(Flink(2, 4, 8000), 40); for (int i = 0; i < 20; ++i) c.Ny(Tom(50 + i), SKOLE_FRA + (i < 10 ? 0 : 3));
 	for (int i = 0; i < 10; ++i) { c.alle[size_t(2 + i)].skole->dager = 1; c.alle[size_t(2 + i)].skole->laerer = i < 5 ? x : y; }
-	n.clear(); plan = Morgen(c.alle, {x, y, y}, 20, n); int hver[2] = {}, gikk = 0; for (const Plan& d : plan) if (d.gjor == Gjor::Skole) { ++hver[d.hos]; gikk += d.id < 12; if (d.id < 12) KREV(d.hos == c.alle[size_t(d.id)].skole->laerer, "eleven beholder læreren sin"); }
+	n.clear(); plan = Morgen(c.alle, {x, y, y}, 20, c.lett, n); int hver[2] = {}, gikk = 0; for (const Plan& d : plan) if (d.gjor == Gjor::Skole) { ++hver[d.hos]; gikk += d.id < 12; if (d.id < 12) KREV(d.hos == c.alle[size_t(d.id)].skole->laerer, "eleven beholder læreren sin"); }
 	KREV(hver[0] == PLASSER && hver[1] == PLASSER && gikk == 10, "fulle klasser, og alle som hadde begynt, er med");
-	n.clear(); c.alle[2].alder = 40; c.alle[2].barn = false; Morgen(c.alle, {2, 99}, 20, n); KREV(true, "ukjente lærere tåles");
+	n.clear(); c.alle[2].alder = 40; c.alle[2].barn = false; Morgen(c.alle, {2, 99}, 20, c.lett, n); KREV(true, "ukjente lærere tåles");
 }
 
 static void Liv()
@@ -58,7 +62,7 @@ static void Liv()
 	for (int i = 0; i < N; ++i) for (int skole = 0; skole < 2; ++skole)
 	{
 		fro = uint32_t(1000 + i); Bygda b; const int l = b.Ny(Flink(5, 1 + i % 6, 7000), 60); for (int f = 1; f < 7; ++f) b.p[0]->ferdighet[f] = b.p[0]->topp[f] = std::max(b.p[0]->ferdighet[f], 3000);
-		const int mor = b.Ny(Flink(7000 + i, 1 + i % 5, 6000), 40), k = b.Ny(Tom(i), 0, mor); b.alle[size_t(mor)].arbeid = Fag(1 + i % 5); b.alle[size_t(k)].naer = {Fag::Hogg, Fag::Dyrk};
+		const int mor = b.Ny(Flink(7000 + i, 1 + i % 5, 6000), 40), k = b.Ny(Tom(i), 0, mor); b.alle[size_t(mor)].arbeid = Fag(1 + i % 5); b.alle[size_t(k)].naer = {Fag::Hogg, Fag::Dyrk}; b.alle[size_t(k)].vil = skole ? Vil::Skole : Vil::Arbeid;
 		for (int d = 0; d < familie::VOKSEN_ALDER; ++d) { const auto plan = b.Dag(skole ? std::vector<int>{l} : std::vector<int>{}); for (const Plan& q : plan) if (q.id == k && q.gjor == Gjor::Hjelper) hjelp += Hjelp(d) / 100.0; }
 		Person& p = *b.p[size_t(k)]; Skolegang& s = *b.s[size_t(k)]; KREV(s.her && s.dager == (skole ? SKOLETID : 0) && s.hjalp == (skole ? 0 : SKOLETID), "skolegangen telles"); KREV(b.Antall(Hendelse::Ferdig) == skole && b.Antall(Hendelse::Begynte) == skole, "beskjed når de begynner og er ferdige");
 		KREV(!skole || person::Til(p, l) >= person::Forhold::Bekjent, "eleven kjenner læreren"); int best = 1; for (int f = 1; f < 7; ++f) if (person::Egnet(p, Fag(f)) > person::Egnet(p, Fag(best))) best = f;
@@ -89,7 +93,7 @@ static void Regler()
 	{ Bygda b; Person a = god; for (int f = 1; f < 7; ++f) a.ferdighet[f] = a.topp[f] = 1000; b.Ny(Flink(2, 1, 9500), 30); const int gml = b.Ny(a, 90); b.Ny(Tom(9), 5); KREV(BesteLaerer(b.alle) == gml, "den gamle foreslås, ikke mesteren eller barnet"); KREV(BesteLaerer({}) == -1, "ingen å foreslå"); }
 	// de som kom utenfra og de i gamle lagringer er som før
 	{ Person a = Vanlig(8), c = a; Skolegang s; for (int d = 0; d < 400; ++d) { const auto x = person::Ov(a, Fag::Fiske, d), y = Ov(c, s, Fag::Fiske, d); KREV(x == y && a == c, "uten skolegang i lagringen er alt som før"); } KREV(s == Skolegang(), "og ingenting nytt lagres"); }
-	{ Bygda b; const int gml = b.Ny(Tom(1), SKOLE_FRA + 2), ung = b.Ny(Tom(2), SKOLE_FRA); std::vector<Hendelse> n; Morgen(b.alle, {}, 20, n); KREV(!b.s[size_t(gml)]->her && b.s[size_t(ung)]->her, "et barn som var for gammelt da skolen kom, taper ingenting"); }
+	{ Bygda b; const int gml = b.Ny(Tom(1), SKOLE_FRA + 2), ung = b.Ny(Tom(2), SKOLE_FRA); std::vector<Hendelse> n; Morgen(b.alle, {}, 20, b.lett, n); KREV(!b.s[size_t(gml)]->her && b.s[size_t(ung)]->her, "et barn som var for gammelt da skolen kom, taper ingenting"); }
 	{ Person a = Flink(8, 3, 9700); Skolegang s; s.her = true; const int n = a.ferdighet[3]; Ov(a, s, Fag::Fiske, 1); KREV(a.ferdighet[3] == n, "taket tar aldri noe fra noen"); }
 	KREV(Hjelp(SKOLE_FRA - 1) == 0 && Hjelp(SKOLE_FRA) == HAND_MIN && Hjelp(familie::VOKSEN_ALDER - 1) == HAND_MAKS, "hjelpen øker med alderen");
 	// lek
@@ -97,7 +101,7 @@ static void Regler()
 	// lagring
 	{ Skolegang a; a.her = true; a.dager = 4; a.hjalp = 2; a.undervist = 9; a.laerer = 7; a.rest = 66; std::stringstream o; Skriv(o, a); Skolegang c; KREV(Les(o, c) && c == a, "lagres og leses likt"); for (const char* t : {"", "1 2", "1 -1 0 0 -1 0", "1 0 0 0 -2 0", "1 0 0 0 -1 100", "x"}) { std::stringstream i(t); Skolegang d = a; KREV(!Les(i, d) && d == a, "ødelagt tekst avvises"); } }
 	// tekst
-	for (int g = 0; g < Hendelse::Antall; ++g) { const std::string t = Tekst(Hendelse{Hendelse::Slag(g), 0, 1, 2, Fag::Fiske}, "Ida", "Bo"); KREV(t.size() > 10 && t.size() < 90 && t.back() != '.', "teksten er feil: " + t); }
+	for (int h = 1; h < int(Hvorfor::Antall); ++h) KREV(std::string(Tekst(Hvorfor(h))).size() > 10 && std::string(Tekst(Hvorfor(h))).size() < 32, "grunnen mangler tekst"); for (int g = 0; g < Hendelse::Antall; ++g) { const std::string t = Tekst(Hendelse{Hendelse::Slag(g), 0, 1, 2, Fag::Fiske}, "Ida", "Bo"); KREV(t.size() > 10 && t.size() < 90 && t.back() != '.', "teksten er feil: " + t); }
 	Skolegang s; KREV(Tekst(s, false).empty() && Tekst(s, true).empty(), "ingen tekst uten noe å si"); s.her = true; s.dager = 1; KREV(Tekst(s, false) == "Went to school for 1 day", "én dag");
 }
 

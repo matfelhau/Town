@@ -35,28 +35,45 @@ int BesteLaerer(const std::vector<En>& alle)
 }
 
 // ------------------------------------------------ dagen
-std::vector<Plan> Morgen(std::vector<En>& alle, const std::vector<int>& laerere, int matdager, std::vector<Hendelse>& nytt)
+bool Lett(Fag f) { return f == Fag::Dyrk || f == Fag::Baer || f == Fag::Sank; }
+bool TilSkolen(const En& e, int matdager, Hvorfor& hvorfor)
+{
+	const int laere = e.hvem->trekk[int(Akse::Laere)], lyst = VIL_SKOLE + VIL_LAERE * laere + VIL_FLID * e.hvem->trekk[int(Akse::Flid)] + (e.skole->dager ? VIL_BEGYNT : 0);
+	if (matdager < NOD || lyst - VIL_TRANGT * std::max(0, TRANGT - matdager) <= 0) { hvorfor = matdager < NOD || lyst > 0 ? Hvorfor::Mat : Hvorfor::Virketrang; return false; }
+	hvorfor = laere > 0 ? Hvorfor::Laerelyst : Hvorfor::Vanlig; return true;
+}
+// Det barnet liker, har anlegg for eller ser hjemme. Å bære er for dem som ikke har noe de heller vil
+static Fag VelgArbeid(const En& e, const En* mor, const En* far, const std::vector<Fag>& lett)
+{
+	if (Lett(e.onske)) return e.onske;
+	const person::Person& p = *e.hvem; Fag best = Fag::Ingen; int bp = 0;
+	for (Fag f : lett) if (const int n = int(f); Lett(f))
+	{
+		const int poeng = (p.liker[0] == n || p.liker[1] == n ? 3 : 0) - (p.misliker == n ? 3 : 0) + (p.talent == n ? 2 : 0) + p.ferdighet[n] / 500 + ((mor && mor->arbeid == f) || (far && far->arbeid == f) ? 2 : 0) - (f == Fag::Baer);
+		if (best == Fag::Ingen || poeng > bp) { best = f; bp = poeng; }
+	}
+	return best;
+}
+std::vector<Plan> Morgen(std::vector<En>& alle, const std::vector<int>& laerere, int matdager, const std::vector<Fag>& lett, std::vector<Hendelse>& nytt)
 {
 	std::vector<En*> barn; for (En& e : alle) if (e.barn) { if (e.alder <= SKOLE_FRA) e.skole->her = true; barn.push_back(&e); }
-	// de som har gått lengst, får gå ferdig. Ellers går de eldste foran, for de har kortest tid igjen
-	std::sort(barn.begin(), barn.end(), [](const En* a, const En* b) { return a->skole->dager != b->skole->dager ? a->skole->dager > b->skole->dager : a->alder != b->alder ? a->alder > b->alder : a->id < b->id; });
+	// de spilleren har sendt på skolen, får plass først, og så de som har gått lengst. Ellers går de eldste foran, for de har kortest tid igjen
+	std::sort(barn.begin(), barn.end(), [](const En* a, const En* b) { const bool sa = a->vil == Vil::Skole, sb = b->vil == Vil::Skole; return sa != sb ? sa : a->skole->dager != b->skole->dager ? a->skole->dager > b->skole->dager : a->alder != b->alder ? a->alder > b->alder : a->id < b->id; });
 	std::vector<int> l; for (int id : laerere) if (const En* e = Finn(alle, id); e && !e->barn && e->kan && std::find(l.begin(), l.end(), id) == l.end()) l.push_back(id);
-	std::map<int, int> elever, hjelpere; std::vector<Plan> ut; int hjemme = 0; const bool nod = matdager < NOD;
+	std::map<int, int> elever; std::vector<Plan> ut; int hjemme = 0;
 	for (En* e : barn)
 	{
-		Plan p{e->id, e->alder >= LEKER_FRA && e->kan ? Gjor::Leker : Gjor::Ingenting, -1};
+		Plan p; p.id = e->id; p.gjor = e->alder >= LEKER_FRA && e->kan ? Gjor::Leker : Gjor::Ingenting;
 		if (Skolebarn(*e) && e->kan)
 		{
-			int hos = -1; if (!nod) { for (int id : l) if (elever[id] < PLASSER && (hos < 0 || id == e->skole->laerer || (hos != e->skole->laerer && elever[id] < elever[hos]))) hos = id; } // helst den samme læreren, ellers den med færrest
-			if (hos >= 0) { ++elever[hos]; p = {e->id, Gjor::Skole, hos}; if (!e->skole->dager) nytt.push_back({Hendelse::Begynte, e->id, hos, 0, Fag::Ingen}); }
+			Hvorfor h = Hvorfor::Spilleren; const bool vil = e->vil == Vil::Selv ? TilSkolen(*e, matdager, h) : e->vil == Vil::Skole;
+			int hos = -1; if (vil) for (int id : l) if (elever[id] < PLASSER && (hos < 0 || id == e->skole->laerer || (hos != e->skole->laerer && elever[id] < elever[hos]))) hos = id; // helst den samme læreren, ellers den med færrest
+			if (hos >= 0) { ++elever[hos]; p.gjor = Gjor::Skole; p.hos = hos; p.hvorfor = h; if (!e->skole->dager) nytt.push_back({Hendelse::Begynte, e->id, hos, 0, Fag::Ingen}); }
 			else
 			{
-				if (nod && !l.empty()) ++hjemme; else if (!l.empty() && e->alder == SKOLE_FRA) nytt.push_back({Hendelse::Fullt, e->id, -1, 0, Fag::Ingen});
-				// moren eller faren først, og ellers en voksen ingen hjelper
-				const auto Ledig = [&](const En* v) { return v && !v->barn && v->kan && v->arbeid != Fag::Ingen && std::find(l.begin(), l.end(), v->id) == l.end() && !hjelpere[v->id]; };
-				const En* v = Finn(alle, e->mor); if (!Ledig(v)) v = Finn(alle, e->far);
-				if (!Ledig(v)) { v = nullptr; for (const En& x : alle) if (Ledig(&x) && (!v || person::Til(*e->hvem, x.id) > person::Til(*e->hvem, v->id))) v = &x; }
-				if (v) { hjelpere[v->id] = 1; p = {e->id, Gjor::Hjelper, v->id}; }
+				if (!vil && h == Hvorfor::Mat && matdager < NOD && !l.empty()) ++hjemme;
+				if (vil) { h = Hvorfor::IkkePlass; if (!l.empty() && e->alder == SKOLE_FRA) nytt.push_back({Hendelse::Fullt, e->id, -1, 0, Fag::Ingen}); }
+				p.fag = VelgArbeid(*e, Finn(alle, e->mor), Finn(alle, e->far), lett); if (p.fag != Fag::Ingen) { p.gjor = Gjor::Hjelper; p.hvorfor = h; }
 			}
 		}
 		ut.push_back(p);
@@ -94,7 +111,7 @@ void Kveld(std::vector<En>& alle, const std::vector<Plan>& plan, int dag, uint32
 			++e->skole->dager; e->skole->laerer = hos->id; if (std::find(undervist.begin(), undervist.end(), hos->id) == undervist.end()) undervist.push_back(hos->id);
 			std::fill(vekt, vekt + FAG, 0);
 		}
-		else if (d.gjor == Gjor::Hjelper && hos) { ++e->skole->hjalp; if (hos->arbeid != Fag::Ingen) Laer(*e, hos->arbeid, HJELP, HJELP_TAK, dag, nytt); continue; } // sliten etterpå
+		else if (d.gjor == Gjor::Hjelper) { ++e->skole->hjalp; if (Lett(d.fag)) Laer(*e, d.fag, HJELP, HJELP_TAK, dag, nytt); continue; } // sliten etterpå
 		// leken kommer i tillegg til skolen
 		if (d.gjor == Gjor::Leker || d.gjor == Gjor::Skole) { for (Fag f : e->naer) if (f > Fag::Ingen && f < Fag::Antall) vekt[int(f)] = std::max(1, 2 + Lyst(int(f))); if (const int f = Velg(vekt, t)) Laer(*e, Fag(f), LEK, LEK_TAK, dag, nytt); }
 	}
@@ -136,10 +153,11 @@ std::string Tekst(const Hendelse& h, const std::string& a, const std::string& b)
 	default: return "";
 	}
 }
+const char* Tekst(Hvorfor h) { static const char* T[] = {"", "Goes along to school", "Loves to learn", "Helps because food is short", "Would rather work than study", "No place at a school", "You decided this"}; static_assert(sizeof(T) / sizeof(*T) == int(Hvorfor::Antall)); return T[int(h)]; }
 std::string Tekst(const Skolegang& s, bool barn)
 {
 	if (s.undervist) return "Has taught for " + Dager(s.undervist);
-	if (barn) return s.dager ? "At school for " + Dager(s.dager) : s.hjalp ? "Helps the adults at work" : "";
+	if (barn) return s.dager ? "At school for " + Dager(s.dager) : s.hjalp ? "Has worked for " + Dager(s.hjalp) : "";
 	return s.dager >= SKOLETID ? "Finished school and learns fast" : s.dager ? "Went to school for " + Dager(s.dager) : s.her ? "Never went to school" : "";
 }
 void Skriv(std::ostream& o, const Skolegang& s) { o << s.her << ' ' << s.dager << ' ' << s.hjalp << ' ' << s.undervist << ' ' << s.laerer << ' ' << s.rest << ' '; }

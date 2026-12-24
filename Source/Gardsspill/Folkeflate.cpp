@@ -91,7 +91,7 @@ FVector2D ASkog::Ansiktsted(const FListerad& Rd, int32 I) const
 FVector2D ASkog::Panelmaal() const
 {
 	int32 Linjer = 0, Flest = 1; for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G) { int32 N = 0; for (const FYrke& Y : Yrker) N += Y.Gruppe == G; Linjer += (N + KOLONNER - 1) / KOLONNER; Flest = FMath::Max(Flest, FMath::Min(N, KOLONNER)); }
-	return FVector2D(GB + Flest * YB + 4.0, Barn(Valgt) ? HODE + 54.0 : HODE + Linjer * YH + FOT);
+	return FVector2D(GB + Flest * YB + 4.0, Barn(Valgt) ? HODE + (Barneknapper().IsEmpty() ? 70.0 : 108.0) : HODE + Linjer * YH + FOT);
 }
 
 TArray<ASkog::FBoks> ASkog::Jobbknapper() const
@@ -213,7 +213,7 @@ void ASkog::VelgFlere(const TArray<int32>& Hvem, bool bFraKort)
 }
 void ASkog::Veksle(int32 Id, bool bFraKort)
 {
-	if (Barn(Id)) { Lyd->Spill(ELyd::Feil); return; } // barn har ingen jobb
+	if (Barn(Id)) { Lyd->Spill(ELyd::Feil); return; } // barn velges ett og ett
 	TArray<int32> Ny = Flere; if (Ny.IsEmpty() && Valgt && !Barn(Valgt)) Ny.Add(Valgt); if (!Ny.Remove(Id)) Ny.Add(Id); VelgFlere(Ny, bFraKort);
 }
 void ASkog::VelgFirkant()
@@ -330,11 +330,11 @@ void ASkog::TegnJobbpanel()
 	if (!bMange) { FBoks K = Tallsnarvei(); K.Sted += Inn; const bool bO = K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); Sylen(K, bO ? FLinearColor::White : Farge(Krem)); if (bO) Hint(TEXT("Statistics"), K.Sted.X + 10.0, 0.0, K.Sted.Y - 20.0); }
 	if (A->barn)
 	{
-		// et barn har ingen jobber: alder, foreldre, og når det blir voksent
+		// et barn: alder, foreldre, når det blir voksent, og hva det gjør om dagen
 		const auto Dager = [](int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("day") : TEXT("days")); }; const FString Mor = Navn(A->mor), Far = Navn(A->far);
 		P->Tekst(FString(A->kvinne ? TEXT("Girl, ") : TEXT("Boy, ")) + (A->alder ? Dager(A->alder) + TEXT(" old") : FString(TEXT("born today"))), H + FVector2D(10, HODE + 2), FLinearColor::White);
 		P->Tekst(Mor.IsEmpty() && Far.IsEmpty() ? FString(TEXT("The parents have left")) : TEXT("Child of ") + (Mor.IsEmpty() ? Far : Far.IsEmpty() ? Mor : Mor + TEXT(" and ") + Far), H + FVector2D(10, HODE + 18), Farge(0xff9ab8));
-		P->Tekst(TEXT("Grows up in ") + Dager(FMath::Max(1, familie::VOKSEN_ALDER - A->alder)), H + FVector2D(10, HODE + 34), Farge(Krem)); return;
+		P->Tekst(TEXT("Grows up in ") + Dager(FMath::Max(1, familie::VOKSEN_ALDER - A->alder)), H + FVector2D(10, HODE + 34), Farge(Krem)); TegnBarnevalg(*A, Inn); return;
 	}
 	const TArray<FBoks> K = Jobbknapper(); const int32 Jo = JobbUnder(Mus);
 	for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G)

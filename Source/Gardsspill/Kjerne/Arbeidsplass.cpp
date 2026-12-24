@@ -58,7 +58,7 @@ bool Bygd::VelgHytte(Folk& f, bool mer)
 	const Ting& h = i->second; const int r = Naa(h); if (r < 0) { f.grunn = Grunn::IngenHytte; return false; }
 	f.ox = r % B; f.oy = r / B; // holder seg ved hytta også når det ikke er noe å gjøre
 	if (IHytta(h, f) < a.gir) { f.grunn = Grunn::VenterBud; return false; }
-	if (f.antall + a.gir > f.plass) return false;
+	if (f.antall + a.gir > Baerer(f)) return false;
 	switch (f.jobb) { case Jobb::Sank: return VelgSank(f, h); case Jobb::Skog: return VelgSkog(f, h, mer); default: return false; }
 }
 
@@ -144,8 +144,8 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 	{
 		const Arbeidsplass* a = &p; const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
 		const int l = Ledig(t, a->vare, f), r = Naa(t); if (l <= 0 || r < 0 || (bareFulle && a->rom - l >= a->gir)) continue;
-		if (l < std::min(f.plass, tall::BUD_MINST) && !Arbeidere(id).empty() && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter)) continue; // vent til turen er verdt det
-		const int n = std::min({l, f.plass, Plass(f, a->vare)}); if (n <= 0) { noe = true; continue; }
+		if (l < std::min(Baerer(f), tall::BUD_MINST) && !Arbeidere(id).empty() && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter)) continue; // vent til turen er verdt det
+		const int n = std::min({l, Baerer(f), Plass(f, a->vare)}); if (n <= 0) { noe = true; continue; }
 		const int full = l * 100 / a->rom; if (full < fullest || (full == fullest && avst[r] >= bd)) continue;
 		fullest = full; bd = avst[r]; best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = a->vare; best.antall = n;
 	}
