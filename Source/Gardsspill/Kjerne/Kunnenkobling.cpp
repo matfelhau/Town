@@ -31,7 +31,7 @@ std::vector<Valg> Tikk(Tilstand& t, const Bygd& g)
 				// Fast lodd per person, fag og trinn. Rekkefølgen på folk påvirker ingen valg.
 				const uint32_t fro = katalog::Bland(g.Hjemsted().fro, uint32_t(f.id));
 				const uint32_t lodd = katalog::Bland(katalog::Bland(fro, uint32_t(j)), uint32_t(k));
-				const auto slag = kunnen::Velg(i->second, person::Fag(j), f.person, lodd);
+				const auto slag = kunnen::Velg(i->second, person::Fag(j), f.person, lodd, true);
 				if (slag == kunnen::Slag::Ingen) break;
 				nye.push_back({f.id, person::Fag(j), kunnen::GRENSER[k], slag});
 			}

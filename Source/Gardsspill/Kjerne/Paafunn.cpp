@@ -31,10 +31,11 @@ int Bygd::Savnes(Jobb j, const Folk& f) const
 	switch (j)
 	{
 	case Jobb::Bygg: return hjelpere >= HJELPERE * Byggverk() ? 0 : 100;
-	case Jobb::Gruve: // bare stein til en tomt som venter på det
+	case Jobb::Gruve: // bare stein til en tomt eller en vei som venter på det
 	{
 		int vil = 0;
 		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - Kommet(q, STEIN)); }
+		for (const auto& [r, q] : veier.bestilt) if (const auto& k = veinett::Koster(q.slag); k.vare == STEIN) vil += k.antall;
 		return del(Antall(STEIN) + gir[STEIN], vil);
 	}
 	case Jobb::Dyrk: case Jobb::Fiske: // bare vår og sommer. Å samle til vinteren er noe bygda må styres til, så den som ikke har tenkt på den, merker det
@@ -57,6 +58,7 @@ bool Bygd::FinnPaa(Folk& f)
 	std::stable_sort(l, l + n, [](const auto& a, const auto& b) { return a.first > b.first; });
 	const int ox = f.ox, oy = f.oy; f.ox = f.tx; f.oy = f.ty; // leter der man står, ikke der jobben er
 	bool ok = false; for (int i = 0; i < n && !ok; ++i) ok = VelgJobb(f, l[i].second, false);
+	if (!ok && !f.barn) ok = VelgVei(f); // veier og bruer kommer sist, så mat og hus går foran
 	f.ox = ox; f.oy = oy; return ok;
 }
 
