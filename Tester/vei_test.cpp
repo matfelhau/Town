@@ -2,6 +2,7 @@
 #include <iostream>
 #include <queue>
 #include <random>
+#include "provefro.h"
 using namespace gard;
 
 constexpr int B = 21, H = 15, N = B * H;
@@ -38,11 +39,14 @@ struct Kartprov
 	}
 };
 
-int main()
+int main(int argc, char** argv)
 {
-	int ja = 0, nei = 0;
-	for (int fro = 1; fro <= 200; ++fro)
+	Provefro valg{1,200};
+	if (!valg.Les(argc, argv)) return 2;
+	long long ja = 0, nei = 0;
+	for (int nr = 0; nr < valg.antall; ++nr)
 	{
+		const int fro = valg.forste + nr;
 		Bygd g; g.Start(B, H);
 		std::mt19937 rng(fro);
 		Kartprov kart;
