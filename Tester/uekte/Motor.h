@@ -73,8 +73,9 @@ uint32 CityHash32(const char* D, uint32 N); uint64 CityHash64(const char* D, uin
 //@ Async/Async.h
 #include "CoreMinimal.h"
 enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadIfForkSafe, ThreadPool };
-template <class T> class TFuture { public: TFuture() = default; TFuture(TFuture&&) = default; TFuture& operator=(TFuture&&) = default; TFuture(const TFuture&) = delete; bool IsReady() const; bool IsValid() const; void Wait() const; T Get() const; };
-template <class F> auto Async(EAsyncExecution E, F&& Fn, TFunction<void()> Etter = TFunction<void()>()) -> TFuture<decltype(Fn())>;
+// jobben gjøres med en gang, så prøvene går likt hver gang
+template <class T> class TFuture { public: TFuture() = default; TFuture(TFuture&&) = default; TFuture& operator=(TFuture&&) = default; TFuture(const TFuture&) = delete; bool IsReady() const { return true; } bool IsValid() const { return bGyldig; } void Wait() const {} T Get() const; bool bGyldig = false; };
+template <class F> auto Async(EAsyncExecution, F&& Fn, TFunction<void()> Etter = TFunction<void()>()) -> TFuture<decltype(Fn())> { static_assert(std::is_void_v<decltype(Fn())>); Fn(); if (Etter) Etter(); TFuture<decltype(Fn())> Ut; Ut.bGyldig = true; return Ut; }
 //@ Async/ParallelFor.h
 #include "CoreMinimal.h"
 enum class EParallelForFlags { None = 0, ForceSingleThread = 1, Unbalanced = 2 };

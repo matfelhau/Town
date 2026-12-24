@@ -34,7 +34,7 @@ function les(fil) {
         forrige = t;
         if (!t.startsWith('"') || kall.some(k => hopp.has(k))) continue;
         const s = t.slice(1, -1), ord = s.replace(/%[-+\d.]*[dfisu]/g, ' ').match(/\p{L}+/gu);
-        if (/^(?:GARD\d*|SLUTT|HERJING|TALL\d+)$/.test(s.replace(/\\n/g, '').trim())) continue;
+        if (/^(?:GARD\d*|SLUTT|FERDIG|HERJING|TALL\d+)$/.test(s.replace(/\\n/g, '').trim())) continue;
         if (navn === 'Dal.cpp' && /^(Nett|Dal|aar3|quit|.*=|\.dal|\/Game\/.*)$/.test(s)) continue;
         if (navn === 'Pensel.cpp' && s === 'Bilder') continue;
         if (navn === 'Lagring.cpp' && s === 'bygd') continue; // navnet på delen i filen
