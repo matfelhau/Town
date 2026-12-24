@@ -92,6 +92,10 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `497c0c6` | PR 323: egne navn på nye innbyggere, retninger for byen etter målene i starten, og familier som kort | 0.9 |
 | `03de87d` | Den nederste beskjeden viker for et panel som står høyt, for eksempel smia | 0.9 |
 | `b3e221d` | Lagringer der læreren er på vei til lageret, kan åpnes igjen (langtid, kart) | 0.9 |
+| `1f21f0d` | PR 333: en drapsmann på reise slipper ikke unna, og feider glemmes ikke mens den ene er borte | 0.9 |
+| `cd1b6de` | Prøvefilene med gamle lagringer beholder linjeskiftet på Windows (gamle-lagringer-linjeskift) | 0.9 |
+| `4b64d01` | Barn blir voksne etter to år, og skolen begynner ved 14 dager (toaar) | 0.9 |
+| `bce0ecf` | Barn hjelper ikke til med tungt byggearbeid (fra PR 330) | 0.9 |
 
 ## Slik låses en utgave
 
