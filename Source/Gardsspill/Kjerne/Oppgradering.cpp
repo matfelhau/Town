@@ -72,13 +72,12 @@ const char* Bygd::Tekst(Oppfeil f) { static const char* T[] = {"", "This can't b
 
 void Bygd::SkrivTrinn(std::ostream& o) const
 {
-	o << "NIVAA " << trinn.size() << ' '; for (const auto& [id, s] : trinn) o << id << ' ' << s.nivaa << ' ' << int(s.bygger) << ' ' << s.ved << ' ' << s.stein << ' ' << s.igjen << ' ';
+	o << trinn.size() << ' '; for (const auto& [id, s] : trinn) o << id << ' ' << s.nivaa << ' ' << int(s.bygger) << ' ' << s.ved << ' ' << s.stein << ' ' << s.igjen << ' ';
 }
 
-// De første bygdene med merke 15 har ikke denne delen. Da er alt på nivå 1
+// Delen NIVAA i Deler.cpp. Den er bare med når noe er oppgradert eller holder på, ellers er alt på nivå 1
 bool Bygd::LesTrinn(std::istream& i)
 {
-	i >> std::ws; if (i.peek() != 'N') return bool(i); std::string merke; i >> merke; if (merke != "NIVAA") return false;
 	size_t k = 0; i >> k; if (!i || k > ting.size()) return false;
 	while (k--)
 	{

@@ -41,6 +41,8 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
 - **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Trær og berg der har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
+- **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
 - **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
@@ -371,6 +373,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Skjermen bruker:** `Trinnet(id)` (nivået, om noe bygges, og det som er kommet), `Tallene(slag, nivaa)` (navn på lageret, plass, arbeidere og pris), `HindringOpp(id)` med `Tekst(Oppfeil)`, `Oppgrader(id)`, `StansOpp(id)` og `Navnet(ting)`. Framdriften er `1 - igjen / Trengs(ting).arbeid`, og `Trengs` gjelder bare mens noe bygges. Prisen på forhånd er `Tallene(slag, nivaa + 1)->kost`.
 - **Plassen:** bruk `Rommer(ting)` for én bygning, `Lagerplass()` for alle lagrene og `Folkeplass(id)` for arbeiderne. `Rom()`, `Arbeidsplass::rom` og `Arbeidsplass::folk` er bare tallene for nivå 1.
 - **Mens det bygges** virker bygningen som før. Materialene ligger ikke i `ting.varer`, men i `Kommet(ting, vare)`, og er ført som brukt. Angrer spilleren, føres de tilbake og legges på lageret eller bakken.
+- **Lagring:** nivåene står i delen `NIVAA` i `Deler.cpp`, som bare skrives når noe er oppgradert eller holder på.
 - Grunnen på kartet er den samme på alle nivåer. Folk med jobben Bygg gjør arbeidet, høyst fire om gangen, og veden til vinternettene går foran. `Hendelse::Utbygd` kommer når det er ferdig.
 
 ### Husene og lagrene på skjermen

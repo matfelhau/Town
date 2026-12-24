@@ -17,7 +17,6 @@ static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aa
 {
 	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest, '\0');
 	if (const size_t byer = rest.rfind("BYER "), liv = rest.rfind("LIV "), sum = rest.rfind("SUM "); versjon < 16) { rest.erase(sum, rest.rfind("BREDD") - sum); rest.erase(byer, liv - byer); } // før de andre byene fantes
-	if (versjon < 15) if (const size_t nivaa = rest.find("NIVAA 0 "); nivaa != std::string::npos) rest.erase(nivaa, 8); // før lager og hytter kunne oppgraderes
 	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("BREDD") - liv); // før liv og død var med
 	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
 	{
