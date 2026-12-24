@@ -145,7 +145,7 @@ void ASkog::LesHendelser()
 	// flere av samme slag på én gang blir til én beskjed
 	TMap<int32, TArray<FString>> Hvem; for (const Hendelse& H : Bygd.hendelser)
 	{
-		Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
+		Daglig.Hendt(H, Tid); Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
 		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
 		switch (H.slag)
 		{

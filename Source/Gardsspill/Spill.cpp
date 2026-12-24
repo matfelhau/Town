@@ -93,7 +93,7 @@ void ASkog::NyttSpill()
 void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd, Bygd.teller); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Kartby = -1; Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Kartby = -1; Vis.Reset(); Daglig = FDagligbilde(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();

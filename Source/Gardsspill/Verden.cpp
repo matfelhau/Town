@@ -176,6 +176,11 @@ void ASkog::TegnTing(const Ting& T)
 	}
 }
 
+FDagligbilde::FNaa ASkog::Dagligdag()
+{
+	return {P, &Bygd, Tid, Bygd.Tid() == Aarstid::Vinter, [this](double X, double Y) { return Lys(X, Y); }, [this](int32 Id) -> const FVector2D* { const FVis* O = Vis.Find(Id); return O ? &O->Sted : nullptr; }};
+}
+
 void ASkog::TegnFolk(const Folk& F, FVis& V)
 {
 	const FString Vesen = UTF8_TO_TCHAR(F.figur.c_str()); // måten å gå, prate og bruke fritiden på
@@ -184,6 +189,10 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	const FVector2D Fot = V.Sted; FLinearColor L = Lys(Fot.X, Fot.Y); L = FMath::Lerp(L, FLinearColor::White, 0.18f); L.A = 1.0f; FStil S; S.Tone = L; S.bSpeil = V.bSpeil;
 	if (F.kald()) S.Tone = L = Gang(L, FLinearColor(0.72f, 0.88f, 1.0f)); // blå av kulde
 	if (Valgt == F.id) { FStil K; const double Q = 1.0 + 0.05 * FMath::Sin(Tid * 6.0); K.Skala = FVector2D(1.05, 0.6) * Q; K.Tone = Farge(Gull); P->Figur(TEXT("ring"), Fot, K); }
+	if (!bSover && Start <= 0.0 && F.antall == 0 && V.Vaakn <= 0.0) if (FDagligbilde::FHvem H = Daglig.Finn(Dagligdag(), F, V.bSpeil); H.Gjor != FDagligbilde::EGjor::Ingen)
+	{
+		H.bPekt = Dra == EDra::Ingen && Pekt() == F.id; const FDagligbilde::FKropp K = FDagligbilde::Tegn(Dagligdag(), H, V.Figur); if (bTest && !K.Bilde.IsEmpty()) Brukt.Add(K.Bilde); V.Bilde = K.Bilde; V.Bildested = K.Sted; V.Stil = K.Stil; return;
+	}
 	{ FStil K; K.Skala = FVector2D(0.6, 0.5); K.Tone = FLinearColor(1, 1, 1, 0.4f); P->Figur(TEXT("skygge"), Fot, K); }
 	const bool bHover = Dra == EDra::Ingen && Start <= 0.0 && Pekt() == F.id, bStille = F.bane.empty() && F.steg == 0, bFri = (F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && bStille, bMot = V.bSpeil;
 	const double Puls = Tid + F.id * 1.7, Blunk = FMath::Fmod(Puls, 3.9); double Y = 0.0, Vinkel = 0.0; FVector2D Sk(1, 1); const TCHAR* Bilde = Blunk < 0.13 || (Blunk > 0.3 && Blunk < 0.4 && F.id % 2) ? TEXT("_b") : TEXT("");
@@ -314,6 +323,7 @@ void ASkog::TegnVerden()
 		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Biomet(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
+	Daglig.Over(Dagligdag());
 	// den som står bak et hus eller et lager, vises med omrisset sitt. Den som er valgt, får det i gull
 	Bakhus = 0; if (Start <= 0.0) for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && !V->Bilde.IsEmpty() && Sikt(F.x, F.y) == ESikt::Synlig && Skjult(V->Sted)) { FStil K = V->Stil; K.Tone = Valgt == F.id ? Farge(Gull) : Farge(Krem); const FFigur& O = P->Finn(V->Bilde + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) P->Figur(O, V->Bildested + D, K); ++Bakhus; }
 	for (const FFnugg& F : Fnugg) { FStil K; const double A = F.Liv / F.Alt; K.Tone = Gang(F.Tone, F.Alt > 5.0 ? Lys(F.Sted.X, F.Sted.Y) : FLinearColor::White); K.Tone.A *= static_cast<float>(FMath::Min(1.0, A * 2.5)); K.Vinkel = F.Vri * F.Liv; K.Skala = FVector2D(F.Storrelse, F.Storrelse) * (FCString::Strcmp(F.Figur, TEXT("poff")) == 0 ? 0.6 + A * 0.7 : 1.0); P->Figur(F.Figur, F.Sted + FVector2D(F.Alt > 5.0 ? FMath::Sin(F.Liv * 2.0) * 10.0 : 0.0, 0.0), K); }
@@ -348,7 +358,7 @@ void ASkog::TegnVerden()
 		const int32 Jobbvare = F.jobb == Jobb::Gruve ? STEIN : F.jobb == Jobb::Fiske ? FISK : F.jobb == Jobb::Dyrk ? KAAL : VED;
 		switch (F.grunn)
 		{
-		case Grunn::TrengerOppgave: if (Naa < 2.5) Bobler.Add({TEXT("?"), Over, Farge(Gull)}); break;
+		case Grunn::TrengerOppgave: if (Naa < 2.5 && !Daglig.Opptatt(F.id)) Bobler.Add({TEXT("?"), Over, Farge(Gull)}); break;
 		case Grunn::ForKaldt: if (Naa < 2.5) Bobler.Add({TEXT("?"), Over, Farge(Gull), FROST}); break; // jorden er frosset, vil ha noe annet å gjøre
 		case Grunn::ManglerVed: Bobler.Add({TEXT("!"), Over, Farge(Krem), VED}); break;
 		case Grunn::ManglerStein: Bobler.Add({TEXT("!"), Over, Farge(Krem), STEIN}); break;

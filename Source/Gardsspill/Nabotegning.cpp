@@ -162,12 +162,13 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 		{ static const TCHAR* const V[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_3")}; const int32 Fullt = S.Verden->vet[B.By].forraad; const int32 N[] = {8, 6, 2 + Fullt * 6}; for (int32 A = 0; A < 3; ++A) for (int32 I = 0; I < N[A]; ++I) S.P->Figur(V[A], Fot + FVector2D(-26.0 + A * 26.0 + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K); }
 		break;
 	case byplan::Slag::Baal:
-		if (B.bSer) K.Tone = FLinearColor::White; S.P->Figur(TEXT("baal"), S.bVinter, Fot, K); if (!B.bSer) break;
+		if (B.bSer) K.Tone = FLinearColor::White; S.P->Figur(TEXT("baal"), S.bVinter, Fot, K);
+		if (!B.bSer) { uint32 Tone; const FString Naar = Alder(S, B.By, TEXT("Last seen "), Tone); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 8), UPensel::Farge(0xfff6dc), 1.0, 0.5); S.P->Tekst(Naar, Fot + FVector2D(0, 20), UPensel::Farge(Tone), 1.0, 0.5); break; } // slik så den ut sist, og dette er hvor gammelt bildet er
 		{ FStil G; G.Skala = FVector2D(1.6, 1.2); G.Tone = UPensel::Farge(0xff9a3c, 0.32f); S.P->Figur(TEXT("glod"), Fot - FVector2D(0, 20), G); for (int32 I = 0; I < 3; ++I) for (int32 J = -1; J < 2; ++J) { FStil F; const double Fa = S.Tid * (9.0 + I * 2.0) + J * 2.1 + I; F.Skala = FVector2D(0.62 + 0.08 * FMath::Sin(Fa), (J ? 0.62 : 1.0) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))); F.Svai = FMath::Sin(Fa * 0.7) * 4.0; S.P->Figur(*FString::Printf(TEXT("flamme%d"), I), Fot + FVector2D(J * 9.0, -8.0 + I), F); } }
 		break;
 	case byplan::Slag::Taarn: Skyggen(S.P, Fot, 2.0, 1.1, 0.45f); S.P->Figur(TEXT("taarn"), S.bVinter, Fot, K); break;
 	case byplan::Slag::Grav: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(*FString::Printf(TEXT("grav%u"), Q.fro % 3u), S.bVinter, Fot, K); break;
-	case byplan::Slag::Skilt: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(TEXT("veiskilt"), S.bVinter, Fot, K); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 6), UPensel::Farge(0xfff6dc), 1.0, 0.5); if (!B.bSer) { uint32 Tone; const FString Naar = Alder(S, B.By, TEXT("Last seen "), Tone); S.P->Tekst(Naar, Fot + FVector2D(0, 18), UPensel::Farge(Tone), 1.0, 0.5); } break;
+	case byplan::Slag::Skilt: Skyggen(S.P, Fot, 0.6, 0.4, 0.4f); S.P->Figur(TEXT("veiskilt"), S.bVinter, Fot, K); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 6), UPensel::Farge(0xfff6dc), 1.0, 0.5); break;
 	default: break;
 	}
 }

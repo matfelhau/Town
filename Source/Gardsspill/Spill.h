@@ -10,6 +10,7 @@
 #include "Lyd.h"
 #include "Nabotegning.h"
 #include "Pensel.h"
+#include "Dagligbilde.h"
 
 #include "Spill.generated.h"
 
@@ -165,6 +166,8 @@ private:
 	// Oversiktskartet, se Oversikt.cpp
 	void Aapnekart(bool bAapen); void LagKartbilde(); void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
+	FDagligbilde Daglig; // behov, prat og krangel. Lagres ikke
+	FDagligbilde::FNaa Dagligdag();
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
