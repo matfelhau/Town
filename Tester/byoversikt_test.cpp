@@ -41,11 +41,11 @@ int main()
 				if (t % (2 * DOGN) == 0) for (int v = 0; v < VARER; ++v) Juks::Gi(s, Vare(v), 200);
 				Forraad q = Rolig(s); q.mat = s.Mat(); q.ved = s.Antall(VED); q.manglerMat = std::max(0, q.dager * q.matPerDag - q.mat); q.manglerVed = std::max(0, q.dager * q.vedPerNatt - q.ved);
 				const std::string for_ = s.Lagre(); const Oversikt a = Lag(s, q, true); KREV(s.Lagre() == for_, "oversikten endrer ingenting");
-				size_t n = 0; int hum[3] = {}; for (const Gruppe& g : a.grupper) { n += g.folk.size(); for (const Hode& h : g.folk) { ++hum[h.humor]; KREV(s.Finn(h.id) && Trinn(s.Humor(*s.Finn(h.id))) == h.humor, "humøret er som hos personen"); } }
+				size_t n = 0; int hum[3] = {}; for (const Gruppe& g : a.grupper) { n += g.folk.size(); for (const Hode& h : g.folk) { ++hum[h.humor]; KREV(s.Finn(h.id) && Humortrinn(s.Humor(*s.Finn(h.id))) == h.humor, "humøret er som hos personen"); } }
 				KREV(int(n) == a.folk && a.folk == int(s.folk.size()) && a.humor[0] == hum[0] && a.humor[1] == hum[1] && a.humor[2] == hum[2] && hum[0] + hum[1] + hum[2] == a.folk, "alle er med nøyaktig én gang");
 				KREV(int(a.kort.size()) <= KORT && int(a.raad.size()) <= RAAD, "aldri for mange"); KREV(std::is_sorted(a.kort.begin(), a.kort.end(), [](const Kort& x, const Kort& y) { return x.fare > y.fare; }), "farene først");
 				for (const Kort& k : a.kort) { KREV(Engelsk(k.tittel) && Engelsk(k.tekst) && Engelsk(k.frist), "teksten på sakene: " + k.tittel); KREV(k.knapp.empty() == (k.gjor == Trykk::Ingen), "en knapp gjør alltid noe"); if (k.gjor == Trykk::Svar) KREV(k.by >= 0 && k.ark != byskjerm::Ark::Lukket, "saken åpner noe hos byen"); }
-				for (const Raad& k : a.raad) { KREV(Engelsk(k.tittel) && Engelsk(k.linje), "teksten på rådene: " + k.tittel); if (k.gjor == Trykk::Person) KREV(s.Finn(k.folk) && !Trinn(s.Humor(*s.Finn(k.folk))), "den som vises, er misfornøyd"); }
+				for (const Raad& k : a.raad) { KREV(Engelsk(k.tittel) && Engelsk(k.linje), "teksten på rådene: " + k.tittel); if (k.gjor == Trykk::Person) KREV(s.Finn(k.folk) && !Humortrinn(s.Humor(*s.Finn(k.folk))), "den som vises, er misfornøyd"); }
 				KREV(!!Raadet(a, "unhappy") == (a.humor[0] > 0) || int(a.raad.size()) == RAAD, "de misfornøyde nevnes"); KREV(a.mat.klarer <= a.mat.av && a.ved.klarer <= a.ved.av && a.mat.klarer >= 0, "stolpene holder seg innenfor");
 				KREV(a.naboer.size() == byskjerm::Kjente(s.utland, s.Vi()).size(), "alle kjente byer er med"); for (const Naboby& y : a.naboer) KREV(Engelsk(y.navn) && Engelsk(y.sett) && Engelsk(y.forhold), "teksten på naboene");
 			}

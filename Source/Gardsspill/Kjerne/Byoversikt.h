@@ -26,6 +26,6 @@ struct Oversikt
 constexpr int KORT = 3, RAAD = 3;                // høyst så mange av hver
 constexpr int GLAD = 60, GREIT = 40;             // humøret som skal til, som i person::Humornavn
 
-int Trinn(int humor);                            // 0, 1 eller 2
+int Humortrinn(int humor);                            // 0, 1 eller 2
 Oversikt Lag(const Bygd& b, const Forraad& f, bool liste); // liste er om skjermen har en folkeliste å åpne. I en liten bygd står alle nederst
 }

@@ -9,7 +9,7 @@ static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "
 
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static int Ledige(const Bygd& b) { return int(std::count_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; })); }
-int Trinn(int humor) { return humor >= GLAD ? 2 : humor >= GREIT ? 1 : 0; }
+int Humortrinn(int humor) { return humor >= GLAD ? 2 : humor >= GREIT ? 1 : 0; }
 
 // ------------------------------------------------ sakene som venter på et valg
 static void FraByene(const Bygd& b, std::vector<Kort>& ut) // de samme som i Saker.cpp
@@ -44,7 +44,7 @@ static void Raadene(const Bygd& b, const Oversikt& o, bool liste, std::vector<Ra
 	std::map<std::string, int> grunner; int trist = -1, lavest = 101, antall = 0;
 	for (const Folk& f : b.folk)
 	{
-		const std::vector<person::Grunn> g = b.Grunner(f); const int h = person::Humor(g); if (Trinn(h)) continue;
+		const std::vector<person::Grunn> g = b.Grunner(f); const int h = person::Humor(g); if (Humortrinn(h)) continue;
 		++antall; if (h < lavest) { lavest = h; trist = f.id; }
 		const person::Grunn* verst = nullptr; for (const person::Grunn& q : g) if (q.poeng < 0 && (!verst || q.poeng < verst->poeng)) verst = &q; if (verst) ++grunner[verst->tekst];
 	}
@@ -76,7 +76,7 @@ Oversikt Lag(const Bygd& b, const Forraad& f, bool liste)
 	Oversikt o; o.folk = int(b.folk.size()); o.hus = int(b.Alle(Slag::Hus).size()); o.senger = b.Sengene(); o.byer = !b.utland.byer.empty(); o.forraad = f;
 	const int siden = b.Dag() - 1; o.tid = "Year " + std::to_string(b.Aar()) + ", " + AARSTIDER[int(b.Tid())] + ". " + (siden ? Tall(siden, "day", "days") + " since the first night." : "The first day.");
 	o.grupper[0].navn = "Children"; o.grupper[1].navn = "Adults"; o.grupper[2].navn = "Elders";
-	for (const Folk& p : b.folk) { const int h = Trinn(b.Humor(p)); ++o.humor[h]; o.grupper[p.barn ? 0 : p.gammel ? 2 : 1].folk.push_back({p.id, h}); }
+	for (const Folk& p : b.folk) { const int h = Humortrinn(b.Humor(p)); ++o.humor[h]; o.grupper[p.barn ? 0 : p.gammel ? 2 : 1].folk.push_back({p.id, h}); }
 	FraByene(b, o.kort); ForLite(b, f, liste, o.kort); std::stable_sort(o.kort.begin(), o.kort.end(), [](const Kort& a, const Kort& c) { return a.fare > c.fare; }); if (int(o.kort.size()) > KORT) o.kort.resize(size_t(KORT));
 	o.mat = Linje(f.mat, f.matPerDag, f.dager, f.manglerMat, "day", "days"); o.ved = Linje(f.ved, f.vedPerNatt, f.dager, f.manglerVed, "night", "nights");
 	Raadene(b, o, liste, o.raad); Naboene(b, o.naboer); return o;

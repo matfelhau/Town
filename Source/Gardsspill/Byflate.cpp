@@ -127,7 +127,7 @@ void ASkog::TegnByen()
 		const auto Sett = [&](const TCHAR* N, double X, double Sk) { FStil S; S.Skala = FVector2D(Sk, Sk); P->Figur(N, bV, FVector2D(Bh.X + X, Bunn - 5.0), S); };
 		for (double X = Bs.X - 24.0, I = 0; X > Bs.X * 0.42; X -= 37.0, ++I) Sett(static_cast<int32>(I) % 2 ? TEXT("furu0") : TEXT("furu1"), X, static_cast<int32>(I) % 3 ? 0.42 : 0.36);
 		P->Flate(Bh, Bs, Farge(bV ? 0x8fa6c8 : 0x1c3c40, 0.35f)); const int32 Hus = FMath::Min(4, O.hus); for (int32 I = 0; I < Hus; ++I) Sett(TEXT("hus"), Bs.X - 40.0 - I * 60.0, 0.4); Sett(TEXT("baal"), Bs.X - 40.0 - Hus * 60.0 + 8.0, 0.6);
-		const double Trinn = FMath::RoundToDouble(Bs.X * 0.62 / 48.0); for (int32 I = 0; I < 48; ++I) P->Flate(Bh + FVector2D(Trinn * I, 0), FVector2D(Trinn, Bs.Y), Farge(Morkt, I < 18 ? 1.0f : 1.0f - (I - 17.0f) / 31.0f)); // teksten står på mørk bunn
+		const double Stripe = FMath::RoundToDouble(Bs.X * 0.62 / 48.0); for (int32 I = 0; I < 48; ++I) P->Flate(Bh + FVector2D(Stripe * I, 0), FVector2D(Stripe, Bs.Y), Farge(Morkt, I < 18 ? 1.0f : 1.0f - (I - 17.0f) / 31.0f)); // teksten står på mørk bunn
 		P->Flate(FVector2D(U.Boks.Sted.X + 3.0, U.Boks.Sted.Y + 2.0), FVector2D(U.Boks.Str.X - 6.0, TOPPH - 2.0), Farge(Morkt)); // tretoppene stopper under toppen
 	}
 	Paneltopp(U.Boks, TEXT("Overview"), Farge(Gull), FString(), TEXT("O"), 0.0);
