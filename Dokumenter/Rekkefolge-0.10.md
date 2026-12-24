@@ -12,6 +12,7 @@
 | 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | **inne** |
 | 3b | PR 451, reisende går utenom trær, stein og hus | byertråden | **inne** |
 | 4 | **Turen er kommet.** Steinveier og bruer, med PR 331 | gruvetråden og balansetråden | Med ulvebitt på 24 fryser én av åtte bygder i `glemsk_test`. Tallet må ned, eller målingen gjøres om. Prøven skal ikke svekkes. `Bygd::veier` er alt i bruk i 0.9 for folk på reise (PR 412), så steinveiene trenger et annet navn. Slitasjen skal heller ikke telle på steinvei (`Sporbart`) |
+| 4b | Smale stier (`stier-smale`), så grusvei og at folk selv oppgraderer veiene | samme tråd som 4 | Rett etter 4. Smale stier er ferdig, resten er ikke bygget |
 | 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | Kroa (`kroa`) | behovstråden | Turen er kommet. Lydene til kro og veier (332) er inne. Flett mot samlegrenen: konfliktene er flest i Folkeflate, Spill.h, Kartbilde og arket |
 | 7 | PR 330, og jobbvalg (hvilke jobber folk liker) | behovstråden | **inne** |
