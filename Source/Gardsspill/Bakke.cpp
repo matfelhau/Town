@@ -19,6 +19,8 @@ double Mykstoy(double X, double Y, uint32 Fro)
 }
 // X og Y er i ruter på hele kartet, så mønsteret går i ett fra bit til bit
 double Fbm(double X, double Y, uint32 Fro, double Tett) { X *= Tett; Y *= Tett; return Mykstoy(X, Y, Fro) * 0.55 + Mykstoy(X * 2, Y * 2, Fro + 1) * 0.3 + Mykstoy(X * 4, Y * 4, Fro + 2) * 0.15; }
+// bredden bølger litt, men bare der det er vann ved siden av land
+double Bredde(double W, double X, double Y) { return W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; }
 FColor Blandet(FColor A, FColor B, double T) { const auto En = [T](uint8 P, uint8 Q) { return static_cast<uint8>(P + (Q - P) * T); }; return FColor(En(A.R, B.R), En(A.G, B.G), En(A.B, B.B)); }
 }
 
@@ -34,6 +36,12 @@ bool FBakke::Start(const FString& Mappe)
 		uint64 R = 0, G = 0, Bl = 0; for (const FColor& F : Kilde[V][I]) { R += F.R; G += F.G; Bl += F.B; } Middel[V][I] = FColor(static_cast<uint8>(R / (SIDEN * SIDEN)), static_cast<uint8>(G / (SIDEN * SIDEN)), static_cast<uint8>(Bl / (SIDEN * SIDEN)));
 	}
 	return bAlle;
+}
+
+double FBakke::Vaat(const FLand& L, double X, double Y)
+{
+	const int32 I = FMath::FloorToInt32(X - 0.5), J = FMath::FloorToInt32(Y - 0.5); const double A = X - 0.5 - I, B = Y - 0.5 - J; const auto En = [&](int32 P, int32 Q) { return (L.Paa(P, Q) & (FLand::VANN | FLand::VAD)) != 0 ? 1.0 : 0.0; };
+	return Bredde((En(I, J) * (1 - A) + En(I + 1, J) * A) * (1 - B) + (En(I, J + 1) * (1 - A) + En(I + 1, J + 1) * A) * B, X, Y);
 }
 
 const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter, bool bVent)
@@ -79,7 +87,7 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 		for (int32 I = 0; I < SIDEN / 2; ++I)
 		{
 			const double A = (I + 0.5) * 2 / RUTE, B = (J + 0.5) * 2 / RUTE, X = Bx * RUTER + A, Y = By * RUTER + B; const int32 Px = Bx * (SIDEN / 2) + I, Py = By * (SIDEN / 2) + J; const double Dryss = Rutetall(Px, Py, 9);
-			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; int32 Art = VANNART; bool bFast = false; FColor F;
+			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = Bredde(W, X, Y); int32 Art = VANNART; bool bFast = false; FColor F;
 			if (V < 0.5)
 			{
 				if (V > 0.46) { bFast = true; F = bVinter ? FColor(0xd4, 0xeb, 0xf2) : FColor(0x5f, 0xb3, 0xc4); } // skum langs bredden
