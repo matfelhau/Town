@@ -146,7 +146,7 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	const bool hijab = std::find(d.pynt.begin(), d.pynt.end(), "hijab") != d.pynt.end(); const auto UtenHaarpynt = [&] { std::erase_if(d.pynt, [](const std::string& p) { return p == "blomst" || p == "sloyfe"; }); };
 
 	// arbeidstøyet
-	const Yrke* a = q.rolle.empty() ? nullptr : k.FinnRolle(q.rolle, hvem, Fro("rolle")); const bool rolle = a; if (!a && !q.barn && q.fag > 0) a = k.FinnYrke(person::Fag(q.fag), q.kvinne);
+	const Yrke* a = q.rolle.empty() ? nullptr : k.FinnRolle(q.rolle, hvem, Fro("rolle")); const bool rolle = a != nullptr; if (!a && !q.barn && q.fag > 0) a = k.FinnYrke(person::Fag(q.fag), q.kvinne);
 	const auto Merke = [&](int c, int ellers) { return c == MERKE ? q.merke >= 0 ? q.merke : u.farge : c == UTEN ? ellers : c; }; Farge(Plass::Ekstra, a ? Merke(a->farge, Laer) : Laer);
 	if (rolle)
 	{
