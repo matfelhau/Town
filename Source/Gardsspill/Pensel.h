@@ -42,7 +42,7 @@ public:
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
 	/** Bakken i utsnittet, men aldri utenfor Del, som er i ruter. Sno er fra 0 til 1. Må tegnes før alt annet. */
-	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno);
+	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid);
 	/** Tåken over det ukjente. Tett gir hvor tett den er i hvert rutehjørne, fra 0 til 1. Det som tegnes etterpå, ligger over den. */
 	void Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys);
 	/** Et bilde laget i farten, for eksempel oversiktskartet. Tall skal ha B * H farger. */

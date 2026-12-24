@@ -1,6 +1,8 @@
 # Oppgaver til Codex
 
-Køen for Codex. Alt Codex trenger, står her og i [AGENTS.md](../AGENTS.md). C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md), resten her. Ta dem i rekkefølge, én gren og én pull request per oppgave. Grenen heter `codex/` og navnet i parentes. Ingen av oppgavene trenger Unreal, og de venter ikke på hverandre.
+Køen for Codex. Alt Codex trenger, står her og i [AGENTS.md](../AGENTS.md). C1 til C7 er beskrevet i [Utviklingsplan.md](Utviklingsplan.md), resten her. Ta dem i rekkefølge, én gren og én pull request per oppgave. Grenen heter `codex/` og navnet i parentes. Ingen av oppgavene trenger Unreal, og bare C73 venter på en annen (C72).
+
+**Ingen grafikk.** Codex lager regler, prøver og dokumenter. Bilder, tegneskript, ark og utseendet på skjermen lages av Claude. Trenger en oppgave et bilde, skriv det i pull requesten.
 
 **Fortsett til køen er tom.** Når en oppgave er levert, tar du den neste med en gang, i samme økt. Ikke stopp for å fortelle hva du har gjort, ikke spør om du skal fortsette, og ikke vent på at noe slås sammen. Er tabellen tom, tar du [reserven](#reserven-som-aldri-blir-tom) nederst.
 
@@ -15,13 +17,25 @@ Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
 
 ## Slik går du fram
 
-Mathias skriver bare «ta neste oppgave». Da gjør du dette. C28 til C34 har ingen egen gren, se beskrivelsen deres:
+Mathias skriver bare «ta neste oppgave». Da gjør du dette. Sier Mathias et nummer, starter du der:
 
 1. Hent siste `claude/project-thread-fu2nlc`, og les denne filen på nytt.
 2. Har du en åpen pull request med en ubesvart kommentar, gjør den ferdig først. Det gjelder ikke oppgaver som er merket «Claude tar den».
-3. Ta den øverste oppgaven som er **ledig**. Lag en ny gren fra samlegrenen, og åpne pull requesten som utkast mot samlegrenen.
-4. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
-5. Begynn på punkt 1 igjen med en gang, uten å vente på svar. Slås pull requestene dine sammen sakte, gjør ikke det noe. Start alltid neste gren fra samlegrenen, ikke fra den forrige oppgaven.
+3. Se etter åpne saker på GitHub med merkelappen `codex`, laget av `matfelhau`. Er noen av dem ikke tatt, ta en av dem først, slik [AGENTS.md](../AGENTS.md) sier under «Saker til Codex».
+4. Ellers ta den øverste oppgaven som er **ledig**. Lag en ny gren fra samlegrenen, og åpne pull requesten som utkast mot samlegrenen.
+5. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
+6. Begynn på punkt 1 igjen med en gang, uten å vente på svar. Slås pull requestene dine sammen sakte, gjør ikke det noe. Start alltid neste gren fra samlegrenen, ikke fra den forrige oppgaven.
+
+### Flere agenter samtidig
+
+Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
+
+- **Hovedagenten deler ut.** Den henter samlegrenen, ser på åpne og sammenslåtte pull requester, og gir hver agent ett nummer. Agentene velger aldri nummer selv. Når én er ferdig, deler hovedagenten ut neste ledige nummer, uten å vente på de andre. Saker med merkelappen `codex` og rundene i reserven deles ut på samme måte.
+- **Én oppgave, én agent, én gren og én egen kopi av repoet**, for eksempel med `git worktree add ../c69 -b codex/bytrinn origin/claude/project-thread-fu2nlc`. To agenter arbeider aldri i samme mappe. Midlertidige filer legges i en mappe fra `mktemp -d`.
+- **Ta oppgaven synlig:** åpne pull requesten som utkast med nummeret i tittelen før arbeidet begynner. Finnes grenen på GitHub fra før, er oppgaven tatt.
+- **Ingen agent endrer denne filen, `AGENTS.md`, `Utviklingsplan.md` eller `Kontrakt.md`.** Statuslisten holdes av Claude. Skriv resultatet i pull requesten.
+- **Bare egne filer.** C82 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
+- Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
 ### Velg selv, ikke spør
 
@@ -38,24 +52,31 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C27 er ferdige. De står i pull requestene sine.
+C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De står i pull requestene sine.
 
 **Ledig** kan tas. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C28 | Prøv PR 163: personkort, dødsfall og matrasjoner på skjermen | ingen, svar på PR 163 | ledig |
-| C29 | Prøv PR 145: H1, husutbygging | ingen, svar på PR 145 | ledig |
-| C30 | Prøv PR 155: slekten som huskes | ingen, svar på PR 155 | ledig |
-| C31 | Prøv PR 154: snu når målet er borte | ingen, svar på PR 154 | ledig |
-| C32 | Prøv PR 136: W4 og W5, gruve, smie og ulver | ingen, svar på PR 136 | ledig |
-| C33 | Prøv PR 156: M4, vanskelighet og lagring | ingen, svar på PR 156 | ledig |
-| C34 | Prøv PR 162: andre byer, handelsfolk og reisende | ingen, svar på PR 162 | ledig |
-| C35 | Prøv alt som venter, samlet | `codex/flett` | ledig |
-| C36 | Tekst som ikke får plass | `codex/tekstplass` | ledig |
-| C37 | Nye hull i prøvene | `codex/hull-3` | ledig |
-| C38 | Velg frø til prøvene | `codex/proev-froe` | ledig |
-| C39 | Leveringer i statistikken | `codex/leveringer` | ledig |
+| C82 | Hvorfor flere bygder går tomme | `codex/tomme-bygder` | ledig |
+| C68 | Bygg: innflytelse | `codex/innflytelse` | ledig |
+| C69 | Bygg: fra leir til by | `codex/bytrinn` | ledig |
+| C70 | Bygg: hvem som eier | `codex/eie` | ledig |
+| C71 | Bygg: flere avlinger | `codex/avling` | ledig |
+| C72 | Bygg: hva varer er verdt | `codex/verdi` | ledig |
+| C73 | Bygg: markedsdag, etter C72 | `codex/marked` | ledig |
+| C74 | Bygg: flinkere på jobben | `codex/kunnen` | ledig |
+| C75 | Bygg: hva folk synes om byen | `codex/mening` | ledig |
+| C76 | Bygg: stier | `codex/sti` | ledig |
+| C77 | Bygg: byens krønike | `codex/kronike` | ledig |
+| C78 | Bygg: mat som blir dårlig | `codex/holdbarhet` | ledig |
+| C79 | Bygg: høner og sauer | `codex/husdyr` | ledig |
+| C80 | Bygg: vær | `codex/vaer` | ledig |
+| C81 | Bygg: vertshuset | `codex/vertshus` | ledig |
+| C35 | Prøv alt som venter, samlet | `codex/flett` | levert, PR 214 |
+| C36 | Tekst som ikke får plass | `codex/tekstplass` | levert, PR 215 |
+| C37 | Nye hull i prøvene | `codex/hull-3` | levert, PR 217 |
+| C38 | Velg frø til prøvene | `codex/proev-froe` | tatt, PR 226 |
 | C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | ledig |
 | C41 | Startkartene | `codex/startkart` | ledig |
 | C42 | Andre byer gjennom femti år | `codex/byer-over-tid` | ledig |
@@ -71,7 +92,6 @@ C1 til C27 er ferdige. De står i pull requestene sine.
 | C52 | Husene som bygges ut | `codex/husdeler` | ledig |
 | C53 | Redskaper som ikke blir borte | `codex/redskaper` | ledig |
 | C54 | De som skal vernes | `codex/vern` | ledig |
-| C55 | En ny spiller følger rådene | `codex/ny-spiller` | ledig |
 | C56 | Regler på vanlig norsk | `codex/reglene-forklart` | ledig |
 | C57 | Kontrakten mot koden | `codex/kontrakten` | ledig |
 | C58 | Lenker og filer i dokumentene | `codex/lenker` | ledig |
@@ -100,25 +120,95 @@ C1 til C27 er ferdige. De står i pull requestene sine.
 
 Oppgaver som er ferdige, er tatt bort herfra. De står i pull requesten sin.
 
-### C28 til C34: prøv det som venter på å slås sammen
+### C68 til C81: nye regler som egne moduler
 
-Det som er laget, skal bli spillbart før noe nytt begynner. Disse oppgavene finner feilene før de når spillet. De har ingen egen gren, og svaret er én kommentar på pull requesten.
+Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Mathias eller hører til planen, men ligger i senere versjoner. Når modulen er ferdig, kobler planteamet hos Claude den inn i spillet.
 
-- **Ta oppgaven:** se etter en kommentar som begynner med oppgavens nummer, for eksempel «C28:». Finnes den, er oppgaven tatt eller ferdig. Er pull requesten slått sammen eller lukket, hopp over oppgaven, hvis den ikke er erstattet av en ny som står i den siste kommentaren.
-- **Gjør:** flett pull requesten med siste samlegren i en kopi. Kjør prøvene som finnes, også `tilfeldig_test`, `langtid_test` med 100 år, `lik_test` og `generasjon_test`. Les endringen, og prøv det nye på måter prøvene i pull requesten ikke gjør. Bruk punktene under Code Review Rules i AGENTS.md.
-- **Svar:** begynn med nummeret, hvilken commit du prøvde, og om den kan slås sammen. Ta bare med feil du har gjenskapt, viktigst først: hva spilleren merker, frø og handlinger, fil og linje, og et forslag. Fant du ingen, skriv det og hva du prøvde. Lar den seg ikke flette, skriv hvilke filer det gjelder, og prøv grenen alene.
-- **Ikke** push til grenen, og ikke slå den sammen. Eieren retter.
-- **Ferdig når:** kommentaren står der. Er den samme pull requesten endret mye siden, legger Claude en ny oppgave i køen.
+**Felles for alle:**
 
-Se særlig etter:
+- Lag bare `Source/Gardsspill/Kjerne/<Navn>.h`, `<Navn>.cpp` og `Tester/<navn>_test.cpp`. Ikke rør `Bygd`, `Spill`, `Verden`, `Flate`, `Tall.h` eller andre filer. Ingen grafikk, og ingen kobling til skjermen.
+- Eget navnerom, `gard::<navn>`. Modulen kjenner ikke `Bygd`: den tar inn enkle verdier i små `struct`-er, og et tall fra `Slump()` der noe er tilfeldig. Den bruker aldri klokka eller `rand()`. `Rasjon.h`, `Smie.h` og `Sykdom.h` viser stilen. Legg også hjelpefunksjoner i navnerommet, for Unreal slår `.cpp`-filer sammen.
+- Alle tall som kan endres, og all tekst spilleren ser, står i navngitte konstanter eller tabeller øverst. Tallene under er startverdier. Et nytt slag skal være én ny linje i en tabell, ikke en ny gren i koden.
+- Modulen har `Skriv(std::ostream&, …)` og `Les(std::istream&, …)` med eget versjonstall først. `Les` svarer nei på en versjon den ikke kjenner. Tall fra lagringen holdes innenfor lovlige grenser.
+- Norsk kode og kommentarer, engelsk tekst til spilleren, etter `Dokumenter/Sprak.md`.
+- Varer regnes i hele tall. Gir eller tar modulen varer, returnerer den nøyaktig hvor mange, så bygda kan føre dem som `laget` eller `brukt`.
+- Folkene velger selv. Spilleren kan gi råd og jobb, ikke styre livene deres.
+- **Ferdig når:** alt under «Prøv» er dekket av prøven, lagring midt i gir samme fortsettelse, samme frø gir samme svar, `Tester/uekte.sh` er grønn, og minst to innlagte feil i en kopi er oppdaget. Skriv øverst i pull requesten hvilke funksjoner bygda skal kalle, og når på dagen.
 
-- **C28, PR 163:** PR 115 er reglene til dødsfallene, så prøv dem sammen. Se også skjermbildene: lange navn, mange venner, og tekst som ikke får plass.
-- **C29, PR 145:** Bygg ut hus mens folk bor og bygger i dem, fjern dem midt i, og lagre og last underveis.
-- **C30, PR 155:** Prøv funnet fra C16, og at gamle lagringer gir samme slekt som før.
-- **C31, PR 154:** Prøv funnene fra C8 og C15. Når den er inne, skal den kjente feilen i `tilfeldig_test` bort. Sjekk at noen gjør det.
-- **C32, PR 136:** Følg regnskapet for malm, stein og redskaper, og se etter folk som dør eller drar med redskap i hendene.
-- **C33, PR 156:** Prøv at valget følger med når bygda lagres og lastes, og at vinteren blir like lang som valget sier, også etter lasting.
-- **C34, PR 162:** Følg regnskapet når varer byttes med andre byer, og når reisende kommer eller drar midt i en handel. Lagre og last mens de er på besøk.
+**Flere samtidig:** hver oppgave har egne filer, så alle kan gjøres samtidig, unntatt C73, som venter på at C72 er slått sammen. Blir du bedt om å starte på et bestemt nummer, ta det, og deretter neste ledige nedover.
+
+**C68: innflytelse** (`codex/innflytelse`, versjon 0.9). `Innflytelse.*`. Spilleren er byens ånd og får litt innflytelse hver dag folk har det bra.
+- `Konto { int poeng; int dag; }` og `Dag { int voksne, fornoyde, sultne, dode; }`. `Morgen(Konto&, const Dag&)` gir 0 til 3 poeng, aldri to ganger samme dag. Høyst 30 kan spares.
+- `enum class Sak { Krig, Fred, Allianse, Flyktninger, Antall }`, med pris i en tabell. `Kan` og `Gi(Konto&, Sak, int styrke)`, der styrke er 1 til 3. `Gi` trekker prisen og returnerer hvor mye rådet teller i folkets valg. Poengene er brukt også når folk sier nei.
+- **Prøv:** poeng går aldri under null eller over taket, sult gir ingen poeng, og et sterkere råd koster mer og teller mer, men avgjør aldri alene.
+
+**C69: fra leir til by** (`codex/bytrinn`, versjon 0.10). `Bytrinn.*`. Fire trinn: Camp, Village, Town og City.
+- `Krav { int folk, hus, matdager; }` per trinn i en tabell: Village 12 folk, Town 40, City 100. `By { int folk, senger, hus, matdager; }`.
+- `Neste(trinn, By)` gir hva som mangler, og `Morgen(Tilstand&, By, dag)` går opp ett trinn når alt har vært oppfylt tre dager på rad. Byen faller aldri tilbake, men `Truet` sier fra når folketallet er under halvparten av kravet. `Mangler` gir tekst som «8 more people».
+- **Prøv:** ingen trinn hoppes over, tre dager på rad nullstilles ved brudd, og trinnet består etter et stort tap.
+
+**C70: hvem som eier** (`codex/eie`, versjon 0.10). `Eie.*`. En husstand eier huset sitt. Lageret er felles.
+- `Hus { int id; std::vector<int> eiere; int siden; }` og `Slekt { int person; std::vector<int> partner, barn, foreldre, sosken; }`. `Flytt`, `Dod`, `Dro` og `EierAv`.
+- Når noen dør, går delen til partneren, så barna likt, så foreldre, så søsken. Finnes ingen, blir huset felles. Et barn kan eie, og hvem som bor der, avgjøres av bygda, ikke her. Den som drar, mister delen på samme måte.
+- **Prøv:** et hus står aldri med døde eiere, ingen arver to ganger, og et hus med ti dødsfall i tilfeldig rekkefølge ender riktig.
+
+**C71: flere avlinger** (`codex/avling`, versjon 0.10). `Avling.*`. Planter som data.
+- `Slag`-tabell med navn, årstider den kan sås i, voksetid, vannbehov, gir per høst, og om den gir flere høster. Start med kål, gulrot, potet, løk, erter, bønner, gresskar, bygg, rug og lin. Kål skal være som i dag: `tall::MODEN` og `tall::GIR_KAAL`.
+- `Plante { int slag, alder, vann, tort, hoster; }`. `Voks(Plante&, bool vannet, int aarstid, int tikk)`, `Moden`, `Host(Plante&, int kvalitet)` og `Visner`. Året har tolv dager, så ingen plante bruker mer enn åtte.
+- **Prøv:** hver plante kan bli moden i minst én årstid, ingenting vokser om vinteren, `Host` gir aldri varer to ganger fra samme høst, og kål gir samme antall som i dag.
+
+**C72: hva varer er verdt** (`codex/verdi`, versjon 0.10). `Verdi.*`. Ingen mynter og ingen gjeld, bare bytte.
+- `Vareinfo { grunnverdi, dagsbehov per person }` i en tabell, med vare som `int`, så nye varer kan legges til. `Lager { int antall, folk, dagerTilVaar; }`.
+- `Verdi(vare, Lager)` stiger når det er lite igjen og synker når det er mye, innenfor en firedel til fire ganger grunnverdien. `Rettferdig(gir, faar)` sier hvor godt et bytte er for hver side. Se på `nabo::Verdi`, og hold mat, ved og stein på samme nivå.
+- **Prøv:** mer på lager gir aldri høyere verdi, et bytte fram og tilbake gir aldri gevinst fra ingenting, og store tall går ikke over grensen for `int`.
+
+**C73: markedsdag** (`codex/marked`, versjon 0.10, etter C72). `Marked.*`. Husstander bytter det de har for mye av, og bruker `Verdi`.
+- `Bod { int husstand; std::vector<int> har, trenger; }`. `Bytt(boder, slump)` gir en liste med bytter begge vil ha. En handel skjer bare når begge kommer like godt eller bedre ut.
+- **Prøv:** summen av hver vare er lik før og etter, ingen får mindre enn null, og markedet blir alltid ferdig.
+
+**C74: flinkere på jobben** (`codex/kunnen`, versjon 0.10). `Kunnen.*`. Folk velger selv små bonuser når de blir flinke, etter `person::ferdighet`.
+- Tabell med bonuser per `person::Fag`: for eksempel raskere vanning, flere avlinger per høst, bedre kvalitet, mindre ved per bygg og tryggere hogst. Minst tre per fag. En person får velge én ved 3000, 6000 og 9000 poeng.
+- `Velg(person, fag, personlighet, slump)` velger etter trekkene, `Bonus(person, slag)` gir prosent. En bonus er aldri over 15 prosent alene eller 30 til sammen.
+- **Prøv:** ingen får mer enn tre per fag, bonusen blir aldri borte av seg selv, 1000 folk velger ikke alle det samme, og grensene holder.
+
+**C75: hva folk synes om byen** (`codex/mening`, versjon 0.10). `Mening.*`. Ett tall per voksen, med grunner.
+- `Forhold { matdager, seng, varme, venner, naboerDode, bosted, arbeidsvei, rettferdig; }`. `Mening(Forhold)` gir -100 til 100, og `Grunner` gir de tre viktigste med tekst på engelsk. Gårsdagens tall trekker med, så meningen endrer seg gradvis.
+- `Byen(liste)` gir snittet, hvor mange som er misfornøyde, og den vanligste grunnen. `VilDra` er sann bare etter fem dårlige dager på rad.
+- **Prøv:** bedre forhold gir aldri lavere mening, summen av grunnene forklarer tallet, og én dårlig dag får ingen til å dra.
+
+**C76: stier** (`codex/sti`, versjon 0.10). `Sti.*`. Der folk går mye, blir det sti, og etter hvert vei.
+- Slitasje lagres bare for ruter som er brukt. `Gikk(x, y)`, `Morgen()` og `Trinn(x, y)`: ingen, tråkk, sti og vei. Slitasjen går sakte tilbake når ingen går der. `Fart(trinn)` er 100, 105, 110 og 120 prosent.
+- **Prøv:** ruter ingen bruker, forsvinner fra lagringen, 200 folk i ti år gir høyst 20 000 ruter, og rekkefølgen folk går i, endrer ikke svaret.
+
+**C77: byens krønike** (`codex/kronike`, versjon 0.10). `Kronike.*`. Det viktigste som har skjedd i byen, som en fortelling.
+- `Hendelse { int slag, dag, viktighet; std::string hvem, hvor; }`. `Legg` tar vare på høyst 500, og de minst viktige går ut først. `Side(aar)` gir teksten for ett år: grunnlegging, fødsler, bryllup, dødsfall, harde vintrer, krig, nye bygninger og nye trinn. Mange like samles, som «Six children were born».
+- Gjør teksten variert med flere setninger per slag, valgt fast ut fra dag og slag.
+- **Prøv:** grunnlegging og krig går aldri ut før en fødsel, samme år gir samme tekst hver gang, og navn med mellomrom overlever lagringen.
+
+**C78: mat som blir dårlig** (`codex/holdbarhet`, versjon 0.17). `Holdbarhet.*`. Med tørkestativ, røyking og kjeller.
+- `Parti { int vare, antall, dag, behandling; }`. `Legg`, `Ta` med eldste først, og `Morgen(aarstid, lager)`, som returnerer nøyaktig hvor mange av hver vare som ble dårlige. Fersk fisk varer 3 dager, bær 4, kål 12, tørket og røykt mat 36, og det dobbelte om vinteren.
+- `Torkestativ { plass, partier }` gjør fersk om til tørket på to dager.
+- **Prøv:** lagt inn er lik tatt ut pluss dårlig pluss igjen, i 1000 tilfeldige dager, og like partier slås sammen så lagringen ikke vokser.
+
+**C79: høner og sauer** (`codex/husdyr`, versjon 0.17). `Husdyr.*`. Dyrene får navn, eldes, får unger og trenger fôr.
+- `Dyr { id, art, navn, alder, mett, frisk, stelt; }` og tabell per art: fôr per dag, egg eller ull, plass, voksentid og levealder. `Morgen(flokk, fôr, plass, slump)` returnerer brukt fôr, det dyrene ga, fødte og døde. Dyr som stelles, gir mer.
+- **Prøv:** flokken vokser aldri over plassen, ingenting lages uten fôr, og en flokk uten stell dør ikke uten to dagers varsel.
+
+**C80: vær** (`codex/vaer`, versjon 0.18). `Vaer.*`. Klart, regn, uvær og snø i samme rekkefølge som `Vaer` i `Tellere.h`, og i tillegg vind, tørke og flom.
+- `Morgen(Tilstand&, dag, aarstid, slump)` gir dagens vær, og `Varsel` sier hva folk kan se på himmelen dagen før, noen ganger feil. `Virkning` gir prosent for vekst, arbeid ute, gange, fiske og ved, og om lynet slår ned. `Himmel` gir navnet på engelsk.
+- **Prøv:** snø bare om vinteren, uvær aldri uten varsel, tørke og flom varer høyst tre dager, og fordelingen over 1000 år er nær tabellen.
+
+**C81: vertshuset** (`codex/vertshus`, versjon 0.10). `Vertshus.*`. Et sted folk møtes om kvelden, og der reisende sover.
+- `Gjest { id, reisende, humor; }`. `Kveld(gjester, mat, plasser, slump)` returnerer måltider brukt, hvem som ble bedre kjent, hvem som fikk bedre humør, og én historie de reisende forteller. Tekstene er en tabell på minst 30.
+- **Prøv:** aldri flere gjester enn plasser, aldri flere måltider enn mat, og ingen møter seg selv.
+
+### C82: hvorfor flere bygder går tomme (`codex/tomme-bygder`)
+
+På `539ee93` gikk 25 av 240 bygder tomme med tilfeldige valg, og på `dece754` 148, de fleste de første tolv dagene. Balanseteamet hos Claude ser på det samme, så les kommentarene på PR 145 først. Står svaret der, hopp over oppgaven.
+
+- Bygg `Kjerne/` på begge i hver sin mappe utenfor repoet, og spill de samme 240 frøene i tre år med like regler for tilfeldige valg. `dece754` ligger på grenen `claude/project-thread-m8f77i`. Halver så lista med commiter mellom dem, til du finner den eller de som øker tallet. Prøv husutbyggingen og oppveksten hver for seg.
+- Prøv også med en spiller som setter minst en firedel av de voksne på mat, så det synes om det er spillet eller valgene.
+- **Ferdig når:** `Dokumenter/Gjennomgang/tomme-bygder.md` har tabell per commit, årsaken med fil og linje, og et forslag. Endre ingen regler.
 
 ### C35: prøv alt som venter, samlet (`codex/flett`)
 - Lag `Tester/flett.sh`, som tar numre på pull requester i rekkefølge, fletter dem én etter én inn i samlegrenen i en midlertidig mappe, og kjører `Tester/bygg.sh`, `uekte.sh` og Node-sjekkene etter hver. Den skriver hvilke som går rett inn, hvilke filer som er i konflikt, og hvilken prøve som ble rød etter hvilken pull request. Hent dem med `git fetch origin pull/<nummer>/head`. Skriptet pusher aldri noe.
@@ -142,9 +232,7 @@ En «gjennomgang som C26» tar bare med feil du har gjenskapt, med den minste ko
 
 **C38: velg frø til prøvene** (`codex/proev-froe`). La `tilfeldig_test`, `lik_test`, `generasjon_test` og `vei_test` ta første frø og antall som argumenter. Uten argumenter skal de gjøre akkurat det samme som før. Reserven nederst bruker dette. **Ferdig når:** en runde med minst 1000 nye frø per prøve er kjørt, og funnene står i pull requesten.
 
-**C39: leveringer i statistikken** (`codex/leveringer`). Rett funnet fra PR 150 i `Kjerne/Statistikk.cpp`: to som leverer i samme tikk, skal få hver sin leveranse. Legg prøven i `Tester/levering_test.cpp`. Lagringen skal ikke endres. **Ferdig når:** programmet i `Gjennomgang/kart.md` skriver `6 6 3 3` to ganger, og `statistikk_test` er grønn.
-
-**C40: engelsken i reglene** (`codex/engelsk-i-reglene`). Rett forslagene fra PR 149 som gjelder filer i `Kjerne/`. La skjermfilene stå, for andre team bygger på dem nå. Hopp over et forslag når prøver eller lagringer bruker teksten som nøkkel, og skriv hvilke det gjaldt. **Ferdig når:** `spilltekst.js`, `replikker.js` og prøvene som leser tekstene, er grønne.
+**C40: engelsken i reglene** (`codex/engelsk-i-reglene`, en del av sak 199). Rett forslagene fra PR 149 som gjelder filer i `Kjerne/`. La skjermfilene stå, for andre team bygger på dem nå. Hopp over et forslag når prøver eller lagringer bruker teksten som nøkkel, og skriv hvilke det gjaldt. **Ferdig når:** `spilltekst.js`, `replikker.js` og prøvene som leser tekstene, er grønne.
 
 **C41: startkartene** (`codex/startkart`). Lag `Verktoy/startkart.cpp`, som lager minst 500 startkart og måler avstand til nærmeste vann, stein, bær og skog, og hvor mye plass det er til hus. Skriv de ti dårligste frøene og hva som er galt med dem. **Ferdig når:** fordelingen og de ti dårligste står i pull requesten.
 
@@ -173,8 +261,6 @@ En «gjennomgang som C26» tar bare med feil du har gjenskapt, med den minste ko
 **C53: redskaper som ikke blir borte** (`codex/redskaper`). Lag `Tester/redskap_test.cpp`, som gir, tar, sliter ut og reparerer redskaper i `Smie` i tilfeldig rekkefølge, mens folk drar. Hvert redskap skal ha høyst én eier, og ingen skal bli borte uten at det er utslitt. **Ferdig når:** prøven oppdager et redskap som dobles i en kopi.
 
 **C54: de som skal vernes** (`codex/vern`). Lag `Tester/vern_test.cpp`, som prøver reglene fra Mathias på tvers av `Livslop`, `Sykdom`, `Ulv`, `Feide` og `Familie`: barn er aldri del av et par, ingen barn dør i drap eller ulveangrep, og de to siste voksne dør ikke av sult eller kulde. Slå opp i Utviklingsplan.md hva som gjelder i krig. **Ferdig når:** hver regel har en innlagt feil i en kopi som prøven oppdager.
-
-**C55: en ny spiller følger rådene** (`codex/ny-spiller`). Lag `Tester/nyspiller_test.cpp`, der spilleren bare gjør det `Veiledning` foreslår, i ett år. Rådene skal komme i en rekkefølge som er mulig å følge, ikke gjentas når de er gjort, og bygda skal klare første vinter på de fleste frø. **Ferdig når:** pull requesten viser hvor mange av 50 frø som klarte vinteren, og hvilke råd som aldri kom.
 
 **C56: regler på vanlig norsk** (`codex/reglene-forklart`). Skriv `Dokumenter/Reglene.md` for Mathias: hvordan mat, ved, vinter, par, barn, sykdom, uvennskap, andre byer og angrep virker, med tallene fra koden og hvor de står. Korte avsnitt og ingen kode. Skill mellom det som er i spillet, og moduler som venter. **Ferdig når:** hvert tall er sjekket mot koden på samlegrenen.
 
@@ -205,7 +291,7 @@ En «gjennomgang som C26» tar bare med feil du har gjenskapt, med den minste ko
 Er det ingen ledige oppgaver over, gjør du én runde her, henter samlegrenen, ser etter nye oppgaver i tabellen, og gjør en ny runde hvis det fortsatt ikke er noen. Rundene nummereres R1, R2 og videre. Se på titlene til pull requestene for å finne neste nummer. Bytt mellom disse tre:
 
 1. **Nye frø.** Kjør prøvene fra C38 og verktøyene i `Verktoy/` med 1000 frø ingen har brukt. Runde n bruker frø fra n × 10 000. Følg opp det rareste tallet, ikke bare røde prøver.
-2. **Det siste som kom inn.** Ta den nyeste sammenslåtte pull requesten som endret `Kjerne/` og ikke er prøvd i en tidligere runde. Prøv den som i C28.
+2. **Det siste som kom inn.** Ta den nyeste sammenslåtte pull requesten som endret `Kjerne/` og ikke er prøvd i en tidligere runde. Hent den i en kopi, les endringen, kjør prøvene, også `tilfeldig_test`, `langtid_test` med 100 år, `lik_test` og `generasjon_test`, og prøv det nye på måter prøvene i pull requesten ikke gjør.
 3. **Innlagte feil.** Kjør `Tester/innlagte_feil.js` med et nytt tall (se C37), og lag en prøve for det viktigste hullet.
 
 Skriv resultatet i `Dokumenter/Gjennomgang/reserve-<nummer>.md`, høyst 20 linjer: hva du kjørte, frøene, og funnene med gjenskaping. Fant du ingenting, legg runden til i den forrige reserve-filen din hvis pull requesten fortsatt er åpen, så det ikke blir en ny pull request for hver tomme runde.

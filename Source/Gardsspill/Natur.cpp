@@ -5,12 +5,12 @@ using namespace gard; using namespace tegning;
 
 namespace natur
 {
-enum EBilde : int32 { AND, AND_1 = AND + 2, AND_B = AND + 4, UNGE = AND + 6, LILJE = UNGE + 2, ELVESTEIN = LILJE + 3, HOPP = ELVESTEIN + 3, PLASK = HOPP + 3, FROSK = PLASK + 3, OYE = FROSK + 2, SOMMERFUGL = OYE + 2, REV = SOMMERFUGL + 2, PINN = REV + 5, FUGL = PINN + 3, DEKKE = FUGL + 12, DUNGE = DEKKE + 2, SNOMANN = DUNGE + 2, SPOR = SNOMANN + 3, NORDLYS, SKUDD = NORDLYS + 2 };
+enum EBilde : int32 { AND, AND_1 = AND + 2, AND_B = AND + 4, UNGE = AND + 6, LILJE = UNGE + 2, ELVESTEIN = LILJE + 3, HOPP = ELVESTEIN + 3, PLASK = HOPP + 3, FROSK = PLASK + 3, OYE = FROSK + 2, SOMMERFUGL = OYE + 2, REV = SOMMERFUGL + 2, PINN = REV + 5, FUGL = PINN + 3, DEKKE = FUGL + 12, DUNGE = DEKKE + 2, SNOMANN = DUNGE + 2, SPOR = SNOMANN + 3, NORDLYS, SKUDD = NORDLYS + 2 , STRYK = SKUDD + 1};
 const TCHAR* const Navn[] = {TEXT("and_brun"), TEXT("and_gronn"), TEXT("and_brun_1"), TEXT("and_gronn_1"), TEXT("and_brun_b"), TEXT("and_gronn_b"), TEXT("andunge"), TEXT("andunge_1"), TEXT("vannlilje0"), TEXT("vannlilje1"), TEXT("vannlilje2"), TEXT("elvestein0"), TEXT("elvestein1"), TEXT("elvestein2"),
 	TEXT("fisk_hopp0"), TEXT("fisk_hopp1"), TEXT("fisk_hopp2"), TEXT("plask0"), TEXT("plask1"), TEXT("plask2"), TEXT("frosk"), TEXT("frosk_1"), TEXT("oyestikker0"), TEXT("oyestikker1"), TEXT("sommerfugl0"), TEXT("sommerfugl1"), TEXT("rev"), TEXT("rev_1"), TEXT("rev_2"), TEXT("rev_s"), TEXT("rev_n"), TEXT("pinnsvin"), TEXT("pinnsvin_1"), TEXT("pinnsvin_l"),
 	TEXT("fugl_spurv"), TEXT("fugl_spurv_b"), TEXT("fugl_spurv_f0"), TEXT("fugl_spurv_f1"), TEXT("fugl_meis"), TEXT("fugl_meis_b"), TEXT("fugl_meis_f0"), TEXT("fugl_meis_f1"), TEXT("fugl_dompap"), TEXT("fugl_dompap_b"), TEXT("fugl_dompap_f0"), TEXT("fugl_dompap_f1"),
-	TEXT("lovdekke0"), TEXT("lovdekke1"), TEXT("lovdunge0"), TEXT("lovdunge1"), TEXT("snomann0"), TEXT("snomann1"), TEXT("snomann2"), TEXT("fotspor"), TEXT("nordlys0"), TEXT("nordlys1"), TEXT("stjerneskudd")};
-static_assert(UE_ARRAY_COUNT(Navn) == SKUDD + 1);
+	TEXT("lovdekke0"), TEXT("lovdekke1"), TEXT("lovdunge0"), TEXT("lovdunge1"), TEXT("snomann0"), TEXT("snomann1"), TEXT("snomann2"), TEXT("fotspor"), TEXT("nordlys0"), TEXT("nordlys1"), TEXT("stjerneskudd"), TEXT("strykskum0"), TEXT("strykskum1"), TEXT("strykskum2"), TEXT("strykskum3")};
+static_assert(UE_ARRAY_COUNT(Navn) == STRYK + 4);
 constexpr double RUTE = 32.0, STR = 0.7; // dyrene er tegnet i samme mål som folk
 double Opp(double V, double Fra, double Til) { return FMath::Clamp((V - Fra) / (Til - Fra), 0.0, 1.0); }
 int32 K8(int32 K, int32 Slag) { return (K * 8 + Slag) | 1 << 30; } // id til et dyr når det lager lyd: aldri 0, og aldri den samme som en person
@@ -49,7 +49,14 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 	Deler(4, [&](int32 X, int32 Y, int32 Fro)
 	{
 		X += static_cast<int32>(Slump(Fro, 1) * 4); Y += static_cast<int32>(Slump(Fro, 2) * 4); if (!S.Ser(X, Y)) return; const int32 B = Biomet(X, Y); const double V = Slump(Fro, 3); const FVector2D F((X + 0.5) * RUTE, (Y + 0.6) * RUTE);
-		if (Vann(X, Y)) { if (V < 0.22) Vis(Flatt, ELVESTEIN + static_cast<int32>(Slump(Fro, 4) * 3), F, 1.0); else if (V > 1.0 - LILJER[B] && (!Er(X - 1, Y, FLand::VANN) || !Er(X + 1, Y, FLand::VANN))) Vis(Flatt, LILJE + (bSommer ? static_cast<int32>(Slump(Fro, 4) * 3) : 0), F + FVector2D(0, FMath::Sin(Tid * 1.1 + Fro) * 0.8), Bar, V > 0.8); return; }
+		if (Vann(X, Y)) { if (V < 0.22)
+			{
+				// elven bryter mot steinen, og skummet driver videre nedover
+				bool bInnsjo = true; for (const FIntPoint& D : {FIntPoint(4, 0), FIntPoint(3, 3), FIntPoint(0, 4), FIntPoint(-3, 3), FIntPoint(-4, 0), FIntPoint(-3, -3), FIntPoint(0, -4), FIntPoint(3, -3)}) bInnsjo &= Er(X + D.X, Y + D.Y, FLand::VANN | FLand::VAD);
+				if (const FVector2D S2 = S.Strom(X, Y); !bInnsjo && !S2.IsZero() && Bar > 0.0) Vis(Flatt, STRYK + (static_cast<int32>(Tid * 8.0 + Fro) & 3), F - FVector2D(0, 4), 0.9, false, 1.0, -1.0e9, FLinearColor::White, FMath::RadiansToDegrees(FMath::Atan2(S2.Y, S2.X)));
+				Vis(Flatt, ELVESTEIN + static_cast<int32>(Slump(Fro, 4) * 3), F, 1.0);
+			}
+			else if (V > 1.0 - LILJER[B] && (!Er(X - 1, Y, FLand::VANN) || !Er(X + 1, Y, FLand::VANN))) Vis(Flatt, LILJE + (bSommer ? static_cast<int32>(Slump(Fro, 4) * 3) : 0), F + FVector2D(0, FMath::Sin(Tid * 1.1 + Fro) * 0.8), Bar, V > 0.8); return; }
 		if (Lov <= 0.0 || Bar <= 0.0 || V > LOVET[B]) return;
 		for (int32 I = 0; I < 6; ++I) // det ligger bare tett ved et tre, så let etter en slik rute
 		{

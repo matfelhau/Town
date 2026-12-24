@@ -48,7 +48,7 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | Oppgave | Kall |
 | --- | --- |
 | N5, angrep | `Lyd->Angrep(Slaget, Hjorne, Kamera / R, Dt)` hvert bilde slaget varer, rett før `Lyd->Folg(...)`. Alarm, slag, port, brann og musikk kommer av seg selv. `herjing::Slag::hendelser` trengs ikke |
-| F2, død | I `LesHendelser`: `case Hendelse::Dod: Lyd->Sorg();` én gang, også når flere dør samtidig, siden den døde begraves i samme hendelse. Den spiller klokken og den stille melodien. `Lyd->Spill(ELyd::Farvel, 0.7f)` passer til `Hendelse::Varsel` |
+| F2, død | Koblet til i `LesHendelser`: `Lyd->Sorg()` én gang, også når flere dør samtidig, siden den døde begraves i samme hendelse. Den spiller klokken og den stille melodien. `ELyd::Farvel` høres ved `Hendelse::Varsel` |
 | W4, gruve og smie | `ELyd::Gruvehakke`, `Ambolt` og `Blasebelg` på hvert slag, ganget med `Naer` som de andre jobbene |
 | W5, ulver | `ELyd::Ulvehyl`, gjerne litt før de kommer. `Klinge`, `Stoet` og `Falt` passer også der |
 | V1 og V3, uvær | `Lyd->Vaer(Regn, Storm)` når været endrer seg, fra 0 til 1. Fuglene tier og vinden øker av seg selv. `ELyd::Lynnedslag` når lynet slår ned nær, og `Torden` et par sekunder etter et lyn langt borte |

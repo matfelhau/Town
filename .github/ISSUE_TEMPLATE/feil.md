@@ -12,7 +12,7 @@ labels: feil
 ## Slik gjenskapes det
 1.
 
-## Utgave
+## Versjon
 
 
 ## Bilde

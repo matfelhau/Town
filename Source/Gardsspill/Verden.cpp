@@ -1,5 +1,6 @@
 // Verdenen under flaten: bakken, lyset, trærne, bygningene og folkene
 #include "Tegnehjelp.h"
+#include "Aakertegn.h"
 #include "Natur.h"
 #include "Husbilde.h"
 
@@ -177,8 +178,7 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Aaker:
 	{
 		if (!T.saadd) break;
-		const bool bModen = T.mengde >= Bygd::Moden(); const double G = FMath::Clamp(static_cast<double>(T.mengde) / Bygd::Moden(), 0.0, 1.0); S.Svai = FMath::Sin(Tid * 1.6 + T.x) * 1.6; const double B = bModen ? 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2) : 0.55 + 0.45 * (G < 0.45 ? G / 0.45 : G); S.Skala = FVector2D(B, B) * 0.86; P->Figur(G < 0.45 ? TEXT("v_spire") : TEXT("v_kal"), bV, Fot - FVector2D(0, 3), S);
-		if (!T.vaat && !bModen && Bygd.Tid() != Aarstid::Vinter) P->Figur(TEXT("draape"), Fot + FVector2D(0, -30.0 * B + FMath::Sin(Tid * 3.0 + T.x) * 1.5)); // vil ha vann
+		const bool bModen = T.mengde >= Bygd::Moden(); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden()); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S);
 		if (bModen && Slump(T.x, static_cast<int32>(Tid * 2.0) + T.y) > 0.9) P->Figur(TEXT("prikk"), Fot + FVector2D(6, -26));
 		break;
 	}
@@ -293,12 +293,13 @@ void ASkog::TegnTaake(double Dt)
 void ASkog::TegnVerden()
 {
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
-	P->Land({[this](int32 X, int32 Y) { return Landet(X, Y); }}, Del, [this](double X, double Y) { return Lys(X, Y); }, Sno);
+	const auto Land = [this](int32 X, int32 Y) { return Landet(X, Y); }; const auto Strom = [this](int32 X, int32 Y) { return Stromen(X, Y); }; const FLand Her{Land, Strom};
+	P->Land(Her, Del, [this](double X, double Y) { return Lys(X, Y); }, Sno, Tid);
 	const FVector2D Halv = P->Vindu * 0.5 / FMath::Max(0.2, Zoom * P->Vindu.Y / FMath::Max(1.0, Vindu.Y)); const int32 X0 = FMath::Max(Del.Min.X, FMath::FloorToInt((Kamera.X - Halv.X) / R) - 3), X1 = FMath::Min(Del.Max.X - 1, FMath::CeilToInt((Kamera.X + Halv.X) / R) + 3), Y0 = FMath::Max(Del.Min.Y, FMath::FloorToInt((Kamera.Y - Halv.Y) / R) - 2), Y1 = FMath::Min(Del.Max.Y - 1, FMath::CeilToInt((Kamera.Y + Halv.Y) / R) + 5);
 	// utenfor kartet fortsetter vannet og biomet som ligger ytterst, akkurat som bakken
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
-	// flate ting på bakken: jorder, solflekker som driver, og glitter i elven
-	for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x < X0 || T.x > X1 || T.y < Y0 || T.y > Y1) continue; FStil S; S.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); P->Figur(T.vaat ? TEXT("jordvaat") : TEXT("jordtorr"), Sno > 0.5, FVector2D(T.x + 0.5, T.y + 0.5) * R, S); }
+	// flate ting på bakken: jorder, og solflekker som driver
+	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd != 0) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
 	Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
@@ -308,14 +309,13 @@ void ASkog::TegnVerden()
 	};
 	const auto Ser = [&](FVector2D S) { return FMath::Abs(S.X - Kamera.X) < Halv.X + 260.0 && FMath::Abs(S.Y - Kamera.Y) < Halv.Y + 260.0; };
 	if (Sno < 1.0 && Dagslys > 0.0) Overalt(46, [&](int32 I, FVector2D O) { const FVector2D S = O + FVector2D(Slump(I, 1) * Luftrute.X + FMath::Sin(Tid * 0.13 + I) * 40.0, Slump(I, 2) * Luftrute.Y + FMath::Cos(Tid * 0.11 + I * 2) * 26.0); if (!Ser(S)) return; FStil K; K.Skala = FVector2D(0.8 + Slump(I, 3), 0.45 + Slump(I, 3) * 0.4); K.Tone = Farge(0xffe98a, static_cast<float>((1.0 - Sno) * Dagslys * (0.13 + 0.10 * FMath::Sin(Tid * 0.6 + I * 1.7)))); P->Figur(TEXT("glod"), S, K); });
-	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) if (Vann(X, Y) && !Ukjent(X, Y)) for (int32 K = 0; K < 2; ++K) { const double F = FMath::Fmod(Tid * 0.35 + Slump(X * 3 + K, Y), 1.0), B = 6.0 + Slump(X, Y * 5 + K) * 14.0; const FLinearColor L = Lys(X * R, Y * R); P->Flate(FVector2D(X * R + Slump(X + K * 7, Y + 3) * 22.0, (Y + F) * R), FVector2D(B, 1.5), Gang(Farge(0xb8f2f4, static_cast<float>(FMath::Sin(F * UE_DOUBLE_PI) * 0.6)), L)); }
 
 	// dyr, løv og fotspor. Bare pynt, se Natur.h. De vises bare der noen ser, og aldri i åpningen
 	static FNatur Natur; TArray<FNatur::FNoen> Gaar, Hus; for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && Ser(V->Sted) && F.plan.gjor != Gjor::Sov) Gaar.Add({F.id, V->Sted});
 	// hvor barna bor, regnes bare ut når det er snø, og bare når noe kan være endret: det er mye arbeid i en stor bygd
 	static TSet<int32> Barnehus; static FIntVector Regnet(-1, 0, 0); const FIntVector Teller(Bygd.Dag(), static_cast<int32>(Bygd.folk.size()), static_cast<int32>(Bygd.Alle(Slag::Hus).size())); if (Sno > 0.5 && Teller != Regnet) { Regnet = Teller; Barnehus.Reset(); for (const Folk& F : Bygd.folk) if (F.barn) Barnehus.Add(Bygd.Hjem(F)); }
 	for (const int Id : Bygd.Alle(Slag::Hus)) { const FVector2D F = Husfot(Bygd.ting.at(Id)); if (Ser(F)) Hus.Add({Id, F, Barnehus.Contains(Id)}); }
-	Natur.Steg(*P, {Kamera, Halv, Tid, Klokke(Bygd.tikk), Sno, Bygd.Dag(), Bygd.Tid(), Gaar, Hus, [this](int32 X, int32 Y) { return Landet(X, Y); }, [this](int32 X, int32 Y) { return Start <= 0.0 && Sikt(X, Y) == ESikt::Synlig; }, [this](int32 X, int32 Y) { return Bygd.Fri(X, Y) && !Bygd.Paa(X, Y); }, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Tre; }, [this](double X, double Y) { return Lys(X, Y); }}); FNatur::Tegn(*P, Natur.Flatt);
+	Natur.Steg(*P, {Kamera, Halv, Tid, Klokke(Bygd.tikk), Sno, Bygd.Dag(), Bygd.Tid(), Gaar, Hus, Land, Strom, [this](int32 X, int32 Y) { return Start <= 0.0 && Sikt(X, Y) == ESikt::Synlig; }, [this](int32 X, int32 Y) { return Bygd.Fri(X, Y) && !Bygd.Paa(X, Y); }, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Tre; }, [this](double X, double Y) { return Lys(X, Y); }}); FNatur::Tegn(*P, Natur.Flatt);
 	if (!bMeny && Fart > 0) for (const FNatur::FLaat& L : Natur.Laater) if (L.Id) Lyd->Dyr(L.Id, L.Lyd, L.Sted / R); else Lyd->Spill(L.Lyd, 0.45f * static_cast<float>(FMath::Max(0.0, 1.0 - FVector2D::Distance(L.Sted, Kamera) / Halv.Size())));
 
 	// folk i nærheten av utsnittet, og tingene det arbeides på, så ikke hvert tre må gå gjennom alle
@@ -324,7 +324,7 @@ void ASkog::TegnVerden()
 	// alt som står, sortert etter hvor langt fram føttene er
 	struct FStaar { double Y; int32 Slag; int32 A, B; }; TArray<FStaar> Q; Q.Reserve(2600);
 	// Planter står enten på land eller ute i vannet, aldri over bredden. Det måles der foten av bildet er, HB piksler til hver side av F
-	const auto Land = [this](int32 X, int32 Y) { return Landet(X, Y); }; const FLand Her{Land}; const auto Vaatt = [&](double X, double Y) { return FBakke::Vaat(Her, X / R, Y / R); };
+	const auto Vaatt = [&](double X, double Y) { return FBakke::Vaat(Her, X / R, Y / R); };
 	const auto Toert = [&](FVector2D F, double HB) { return FMath::Max3(Vaatt(F.X, F.Y + 3.0), Vaatt(F.X - HB, F.Y), Vaatt(F.X + HB, F.Y)) < 0.32; };
 	const auto Uti = [&](FVector2D F, double HB) { return FMath::Min(FMath::Min3(Vaatt(F.X, F.Y - 7.0), Vaatt(F.X - HB, F.Y - 5.0), Vaatt(F.X + HB, F.Y - 5.0)), FMath::Min3(Vaatt(F.X, F.Y + 8.0), Vaatt(F.X - HB, F.Y + 5.0), Vaatt(F.X + HB, F.Y + 5.0))) > 0.58; };
 	struct FSiv { FVector2D F; int32 Bilde; double Skala; bool bSpeil; }; TArray<FSiv> Siv; struct FSmaa { FVector2D F; int32 X, Y; }; TArray<FSmaa> Smaa;
@@ -428,9 +428,10 @@ void ASkog::TegnVerden()
 		default: Bobler.Add({TEXT("!"), Over, Farge(Rodt)}); break;
 		}
 	}
-	// bobler som ville dekket hverandre, stables oppover
+	// bobler som ville dekket hverandre, stables oppover. Den som ville havnet bak en beskjed, står rett under beskjeden i stedet (sak 174)
 	Bobler.Sort([](const FBoble& A, const FBoble& B) { return A.Over.Y != B.Over.Y ? A.Over.Y > B.Over.Y : A.Over.X < B.Over.X; }); TArray<FBox2D> Opptatt;
-	for (const FBoble& O : Bobler) { const double H = P->Bredde(O.Ord) * 0.5 + 8.0; FVector2D Pl = O.Over; for (int32 I = 0; I < 12; ++I) { bool bDekker = false; for (const FBox2D& A : Opptatt) if (Pl.X + H > A.Min.X && Pl.X - H < A.Max.X && Pl.Y > A.Min.Y && Pl.Y - 22.0 < A.Max.Y) { Pl.Y = A.Min.Y - 1.0; bDekker = true; } if (!bDekker) break; } Opptatt.Add(FBox2D(Pl - FVector2D(H, 22.0), Pl + FVector2D(H, 0.0))); Boble(O.Ord, Pl, O.Tone, O.Ikon); }
+	for (const FMeldeboks& M : Meldebokser()) { const FBoks& B = M.Boks; Opptatt.Add(FBox2D(TilVerden((B.Sted - 3.0) * Flateskala()), TilVerden((B.Sted + B.Str + 3.0) * Flateskala()))); } const int32 Beskjeder = Opptatt.Num();
+	for (FBoble& O : Bobler) { const double H = P->Bredde(O.Ord) * 0.5 + (O.Ikon >= 0 ? 15.5 : 8.0); FVector2D Pl = O.Over; bool bNed = false; for (int32 I = 0; I < 12; ++I) { bool bDekker = false; for (int32 K = 0; K < Opptatt.Num(); ++K) if (const FBox2D& A = Opptatt[K]; Pl.X + H > A.Min.X && Pl.X - H < A.Max.X && Pl.Y > A.Min.Y && Pl.Y - 22.0 < A.Max.Y) { bNed |= K < Beskjeder; Pl.Y = bNed ? A.Max.Y + 23.0 : A.Min.Y - 1.0; bDekker = true; } if (!bDekker) break; } Opptatt.Add(FBox2D(Pl - FVector2D(H, 22.0), Pl + FVector2D(H, 0.0))); O.Over = Pl; Boble(O.Ord, Pl, O.Tone, O.Ikon); }
 	for (const FOppsprett& O : Oppsprett) { const double Y = -26.0 * (1.0 - FMath::Exp(-O.Tid * 4.0)), S = 1.0 + 0.5 * FMath::Exp(-O.Tid * 9.0); const float A = static_cast<float>(FMath::Clamp((1.3 - O.Tid) * 3.0, 0.0, 1.0)); FStil K; K.Tone.A = A; if (O.Vare >= 0) P->Figur(Varefigur[O.Vare], O.Sted + FVector2D(14, Y + 13), K); P->Tekst(O.Tekst, O.Sted + FVector2D(O.Vare >= 0 ? -8 : 0, Y), Farge(Gull, A), S, 0.5); }
 
 	// det man peker på mens noen er valgt: ring rundt, og hva et klikk vil bety
@@ -445,7 +446,7 @@ void ASkog::TegnVerden()
 	if (Dra == EDra::Bygg)
 	{
 		const FIntPoint Q1 = Byggested(DraSlag, Mus); TegnSirkel(DraSlag, Q1.X, Q1.Y); int B, H; Bygd::Storrelse(DraSlag, B, H); const bool bAaker = DraSlag == Slag::Aaker; bool bNoe = false; Byggfeil Hvorfor = Byggfeil::Opptatt;
-		if (bAaker) { for (int32 I = 0; I < 6; ++I) { const int32 X = Q1.X + I % 3, Y = Q1.Y + I / 3; const Byggfeil Galt = Bygd.Hindring(DraSlag, X, Y); const bool bOk = Galt == Byggfeil::Ingen; bNoe |= bOk; if (Galt != Byggfeil::Opptatt) Hvorfor = Galt; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); P->Figur(TEXT("jordtorr"), (FVector2D(X, Y) + 0.5) * R, K); } B = 3; H = 2; }
+		if (bAaker) { for (int32 I = 0; I < 6; ++I) { const int32 X = Q1.X + I % 3, Y = Q1.Y + I / 3; const Byggfeil Galt = Bygd.Hindring(DraSlag, X, Y); const bool bOk = Galt == Byggfeil::Ingen; bNoe |= bOk; if (Galt != Byggfeil::Opptatt) Hvorfor = Galt; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); aaker::Rute(*P, X, Y, aaker::EJord::Torr, Sno > 0.5, K); } B = 3; H = 2; }
 		else { Hvorfor = Bygd.Hindring(DraSlag, Q1.X, Q1.Y); bNoe = Hvorfor == Byggfeil::Ingen; for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X) { const bool bOk = Hvorfor != Byggfeil::Stenger && Hvorfor != Byggfeil::IngenVei && Bygd.Fri(Q1.X + X, Q1.Y + Y) && !(Landet(Q1.X + X, Q1.Y + Y) & FLand::VAD) && (!Bygd.Paa(Q1.X + X, Q1.Y + Y) || Bygd.Paa(Q1.X + X, Q1.Y + Y)->slag == Slag::Spire); P->Flate(FVector2D(Q1.X + X, Q1.Y + Y) * R + 1.0, FVector2D(R - 2, R - 2), bOk ? Farge(Gront, 0.5f) : Farge(Rodt, 0.6f)); } FStil K; if (DraSlag == Slag::Hus) K.Skala = FVector2D(HS, HS); K.Tone = bNoe ? FLinearColor(1, 1, 1, 0.8f) : FLinearColor(1.0f, 0.5f, 0.5f, 0.6f); P->Figur(Byggbilde(DraSlag), FVector2D(Q1.X + B * 0.5, Q1.Y + H) * R - FVector2D(0, 4), K); }
 		if (!bNoe) Boble(Hvorfor != Byggfeil::Opptatt ? FString(UTF8_TO_TCHAR(Bygd::Tekst(Hvorfor))) : FString(TEXT("Needs open ground")), FVector2D(Q1.X + B * 0.5, Q1.Y) * R - FVector2D(0, bAaker ? 6 : 76), Farge(Rodt));
 	}

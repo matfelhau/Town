@@ -69,8 +69,8 @@ bool FPeker::Gaar()
 bool FPeker::Knapp() const
 {
 	const FVector2D M = S.Mus, F = S.TilFlate(M);
-	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.FolgUnder(M) || (S.Flere.Num() < 2 && S.Tallsnarvei().Har(F));
-	if (S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
+	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
+	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
 	return false;
@@ -81,16 +81,17 @@ EPeker FPeker::Velg()
 	const FVector2D M = S.Mus; if (S.Start > 0.0 || M.X < 0.0) return EPeker::Pil;
 	if (S.bMeny) return S.Meny && S.Meny->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.bKart) { FVector2D H, B; S.Kartflate(H, B); return ASkog::FBoks{H, B}.Har(S.TilFlate(M)) ? EPeker::Haand : EPeker::Pil; }
-	if (S.Dra == ASkog::EDra::Kart) return EPeker::Grep;
+	if (S.Dra == ASkog::EDra::Kart || S.Dra == ASkog::EDra::Tre) return EPeker::Grep;
 	if (S.Dra == ASkog::EDra::Velg) return EPeker::Pil;
 	if (S.Utvikler && S.Utvikler->Over(M) && !S.PanelUnder(M)) return S.Utvikler->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.PaaFlate(M)) return Knapp() ? EPeker::Haand : EPeker::Pil;
 	if (S.Dra == ASkog::EDra::Bygg) return Gaar() ? EPeker::Hammer : EPeker::Kryss;
+	if (S.HusfeltUnder(M) != husbygg::Del::Ingen) return EPeker::Hammer; // et rom eller en etasje huset kan få
 	if (S.FolkUnder(M)) return EPeker::Haand;
 	const FIntPoint Her = S.Rute(S.TilVerden(M)); if (Her.X < 0 || Her.Y < 0 || Her.X >= S.Bygd.B || Her.Y >= S.Bygd.H) return EPeker::Pil;
 	if (!S.Bygd.Kjent(Her.X, Her.Y)) return EPeker::Kikkert; // før Maalrute, så et tre i tåken ikke røpes
 	if (S.HytteUnder(M)) return EPeker::Haand;
-	const FIntPoint Q = S.Maalrute(M);
+	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && T->slag == Slag::Hus) return S.Valgt ? EPeker::Pil : EPeker::Haand; // et klikk åpner huset når ingen er valgt
 	switch (S.Bygd.JobbPaa(Q.X, Q.Y))
 	{
 	case Jobb::Ingen: return EPeker::Pil;
@@ -128,6 +129,7 @@ void FPeker::LagTest()
 		Sjekk(TEXT("er pil over gress"), Paa([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.JobbPaa(X, Y) == Jobb::Ingen && !S.Bygd.Paa(X, Y); }), EPeker::Pil);
 		const auto Kan = [this](bool b) { return [this, b](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.KanBygge(Slag::Hus, X, Y) == b && (b || S.Bygd.Vann(X, Y)); }; };
 		for (const bool b : {true, false}) { const bool bFant = Paa(Kan(b)); S.DraSlag = Slag::Hus; int BB, HH; Bygd::Storrelse(Slag::Hus, BB, HH); S.Mus = S.Vindu * 0.5 + (FVector2D(BB, HH) * 0.5 - 0.5) * S.R * S.Zoom; S.Dra = ASkog::EDra::Bygg; Sjekk(b ? TEXT("er hammer der huset kan stå") : TEXT("er kryss i vannet"), bFant, b ? EPeker::Hammer : EPeker::Kryss); }
+		if (!S.Bygd.Alle(Slag::Hus).empty()) Sjekk(TEXT("er hånd over et hus"), Paa([this](int32 X, int32 Y) { const Ting* T = S.Bygd.Paa(X, Y); return T && T->slag == Slag::Hus && T->x == X && T->y == Y; }), EPeker::Haand);
 		S.Dra = ASkog::EDra::Kart; Sjekk(TEXT("griper når kartet dras"), true, EPeker::Grep); S.Dra = ASkog::EDra::Ingen;
 		S.Mus = (S.Fartsted(1) + 6.0) * S.Flateskala(); Sjekk(TEXT("er hånd over en knapp"), true, EPeker::Haand);
 		bool bFolk = false; for (const Folk& F : S.Bygd.folk) if (const ASkog::FVis* V = S.Vis.Find(F.id); V && !bFolk) { S.Kamera = S.Kameramal = V->Sted - FVector2D(0, 20); S.Mus = S.Vindu * 0.5; bFolk = !S.PaaFlate(S.Mus) && S.FolkUnder(S.Mus) != 0; } Sjekk(TEXT("er hånd over en person"), bFolk, EPeker::Haand);

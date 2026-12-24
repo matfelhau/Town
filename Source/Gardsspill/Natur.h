@@ -16,6 +16,7 @@ struct FNatur
 		double Tid, Klokke, Sno; int32 Dag; gard::Aarstid Aarstid;
 		const TArray<FNoen>& Folk; const TArray<FNoen>& Hus;
 		TFunctionRef<uint8(int32, int32)> Land;          // se FLand
+		TFunctionRef<FVector2D(int32, int32)> Strom;     // hvilken vei elven renner, eller 0
 		TFunctionRef<bool(int32, int32)> Ser;            // ser noen ruten akkurat nå?
 		TFunctionRef<bool(int32, int32)> Ledig;          // kan noen gå der?
 		TFunctionRef<bool(int32, int32)> Tre;            // står det et tre der?
