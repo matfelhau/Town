@@ -28,6 +28,7 @@ struct FKrigsbilde
 	void Tegn(const FNaa& N, int32 Nr);
 	void Over(const FNaa& N) const;                   // merker over hodet og støv, etter at alt som står, er tegnet
 	void Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const; // de som er bak et hus: rødt for fienden og kremgult for våre
+	static bool Tett(const TArray<FVector2D>& Andre, FVector2D Sted) { return Andre.ContainsByPredicate([Sted](const FVector2D& Q) { return FMath::Abs(Q.X - Sted.X) < 20.0 && FMath::Abs(Q.Y - Sted.Y) < 26.0; }); } // ville omrisset ligget oppå et annet?
 	void Lamper(TArray<FLampe>& Ut) const;
 	void Nullstill() { Folk.Reset(); Hauger.Reset(); Stov.Reset(); Ild.Reset(); Sistetikk = -1; }
 	static int32 Brann(const gard::herjing::Hus& H);  // 0 til 3, til FHusbilde::FNaa
