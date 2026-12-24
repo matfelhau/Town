@@ -9,12 +9,12 @@ namespace gard::innflytter
 constexpr int UTGAVE = 1, HVILE = person::AAR; // dager mellom hver fra samme by
 constexpr int MINST = 6, SUR = -20;            // så mange voksne må byen ha, og er tilliten så lav, blir folk der de er
 constexpr size_t FLEST = 1 << 16;
-static constexpr struct { int vekt; const char* foer; const char* etter; } GRUNNENE[] = { // teksten før og etter navnet på byen
-	{50, " moved here from ", " to be near a friend"},
-	{30, " moved here from ", ", trusting our alliance"},
-	{25, " moved here from ", ", where every bed was taken"},
-	{15, " moved here from ", " to find work in a bigger town"},
-	{ 8, " moved here from ", " to see something new"}
+static constexpr struct { int vekt; const char* foer; const char* etter; const char* kort; Bagasje med; } GRUNNENE[] = { // teksten før og etter navnet på byen, setningen på personkortet, og det de har med (0 mat, 1 ved, 2 stein)
+	{50, " moved here from ", " to be near a friend", "Came to be near a friend.", {0, 4}},
+	{30, " moved here from ", ", trusting our alliance", "Came because the towns are allies.", {0, 6}},
+	{25, " moved here from ", ", where every bed was taken", "Left because every bed was taken.", {0, 2}},
+	{15, " moved here from ", " to find work in a bigger town", "Came to find work in a bigger town.", {1, 4}},
+	{ 8, " moved here from ", " to see something new", "Came to see something new.", {0, 3}}
 };
 static_assert(sizeof(GRUNNENE) / sizeof(GRUNNENE[0]) == size_t(Hvorfor::Antall));
 
@@ -39,6 +39,9 @@ Valg Velg(const Tilstand& t, const std::vector<By>& byer, int vaare, int dag, ui
 }
 
 std::string Tekst(const std::string& navn, const std::string& by, Hvorfor g) { return navn + GRUNNENE[int(g)].foer + by + GRUNNENE[int(g)].etter; }
+
+std::string Setning(Hvorfor g) { return GRUNNENE[int(g)].kort; }
+Bagasje Med(Hvorfor g) { return GRUNNENE[int(g)].med; }
 
 void Skriv(std::ostream& o, const Tilstand& t)
 {

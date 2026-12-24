@@ -516,6 +516,7 @@ std::optional<Innbygger> Flytt(Verden& v, int by, uint32_t slump, const Folkeflo
 	if (kan.empty()) return {};
 	const size_t i = kan[slump % kan.size()]; const Innbygger ut = f[i]; f.erase(f.begin() + long(i)); ++v.dro; return ut;
 }
+int TaMed(Verden& v, int by, Gods g, int n) { int& l = v.byer[size_t(by)].lager[g]; n = std::clamp(n, 0, l / 10); l -= n; v.ut[g] += n; return n; }
 void FlyttTilbake(Verden& v, int by, const Innbygger& hvem) { v.byer[size_t(by)].folk.push_back(hvem); ++v.kom; }
 
 bool Unnskyld(Verden& v, const Bygda& vi, int by)

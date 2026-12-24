@@ -28,6 +28,9 @@ bool Kan(const Tilstand& t, const By& b, int dag); // en by gir høyst én i år
 std::vector<Hvorfor> Grunner(const By& b, int vaare); // vaare er hvor mange som bor her. Aldri tom
 Valg Velg(const Tilstand& t, const std::vector<By>& byer, int vaare, int dag, uint32_t slump); // by er -1 når ingen kan komme derfra
 std::string Tekst(const std::string& navn, const std::string& by, Hvorfor g);
+std::string Setning(Hvorfor g);           // grunnen slik den står på personkortet
+struct Bagasje { int gods = 0, antall = 0; }; // gods er som nabo::Gods
+Bagasje Med(Hvorfor g);                   // det en med denne grunnen helst har med seg hjemmefra
 
 void Skriv(std::ostream& o, const Tilstand& t);
 bool Les(std::istream& i, Tilstand& t);

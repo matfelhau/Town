@@ -73,6 +73,10 @@ void Bygd::Kjennetegn()
 	}
 }
 
-std::string Bygd::Bakgrunn(const Folk& f) const { return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro) : ""; }
+std::string Bygd::Bakgrunn(const Folk& f) const
+{
+	const auto i = innflyttere.kom.find(f.id); const bool vet = i != innflyttere.kom.end(); // da vet vi hvor hen kom fra, og hvorfor
+	return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, vet ? i->second.fra : "", vet ? innflytter::Setning(i->second.grunn) : "") : "";
+}
 drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, int(f.jobb), Tid() == Aarstid::Vinter, "", -1, f.alder}); }
 }

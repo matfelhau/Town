@@ -406,6 +406,8 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Hvilken by:** en som kjenner bygda, uten hat, krav, krig eller angrep, med minst seks voksne og tillit over -20. Hver by gir høyst én i året, og de nærmeste oftest.
 - **Hvorfor:** en venn i bygda, en allianse, flere folk enn senger, en større by, eller lysten på noe nytt. Vektene og teksten står i en tabell i `Innflytter.cpp`. En ny grunn legges sist.
 - **Personen:** `nabo::Flytt` tar en voksen ut av byen og fører det i `Verden::dro`. Hen kommer inn gjennom `Flyktninger`, med samme navn og utseende. Rivaler, og de som er venn med noen her, blir der de er.
+- **Bakgrunn og det de kan:** ferdighetene er de hen hadde hjemme. `Bygd::Bakgrunn` nevner byen med navn, og den siste setningen er den virkelige grunnen.
+- **Det de har med:** to til seks mat eller ved etter grunnen (samme tabell), høyst en tidel av byens lager. `nabo::TaMed` tar det ut av byen, og `Motta` legger det i lageret her.
 - **Skjermen:** `Hendelse::Kom` har da `tekst`, som «Ada moved here from Oakrest to be near a friend». Uten `tekst` står det «moved in» som før.
 - Egen del `INNFLYTTER` i lagringen: siste dag noen flyttet fra hver by, og by, dag og grunn for hver som bor her. Gamle lagringer begynner uten.
 

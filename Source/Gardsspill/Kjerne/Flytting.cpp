@@ -24,6 +24,8 @@ bool Bygd::FlytterHit()
 	const size_t foer = folk.size(); Flyktninger({*hvem}); if (folk.size() == foer) { nabo::FlyttTilbake(utland, valg.by, *hvem); return false; }
 	std::set<int> her; for (const Folk* f : AlleFolk()) her.insert(f->id); std::erase_if(innflyttere.kom, [&](const auto& k) { return !her.count(k.first); });
 	const Folk& f = folk.back(); const std::string by = utland.byer[size_t(valg.by)].navn; innflyttere.sist[valg.by] = Dag(); innflyttere.kom[f.id] = {valg.by, Dag(), valg.grunn, by};
-	hendelser.back().tekst = innflytter::Tekst(f.navn, by, valg.grunn); return true; // Flyktninger har nettopp meldt at hen kom
+	hendelser.back().tekst = innflytter::Tekst(f.navn, by, valg.grunn);
+	const innflytter::Bagasje med = innflytter::Med(valg.grunn); int gods[nabo::GODS] = {}; const int n = gods[med.gods] = nabo::TaMed(utland, valg.by, nabo::Gods(med.gods), med.antall); if (n) { Motta(gods); hendelser.back().tekst += ". Brought " + std::to_string(n) + " " + nabo::Tekst(nabo::Gods(med.gods)); }
+	return true; // Flyktninger har nettopp meldt at hen kom
 }
 }
