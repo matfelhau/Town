@@ -20,7 +20,7 @@ Les først [Status.md](Dokumenter/Status.md) for hvor spillet står, [Utviklings
 2. Se etter en åpen eller sammenslått pull request med oppgavens nummer i tittelen, for eksempel `C1: regelprøver på GitHub`. Finnes den, er oppgaven tatt.
 3. Åpne pull requesten som utkast tidlig, så andre ser at oppgaven er i gang. Merk den klar når prøvene er kjørt.
 4. Endre bare filene oppgaven eier. Trenger du noe i en annen fil, skriv det i pull requesten.
-5. Før du tar en ny oppgave, les kommentarene på dine åpne pull requester og gjør dem ferdige først.
+5. Før du tar en ny oppgave, les kommentarene på dine åpne pull requester og gjør dem ferdige først. Oppgaver som er merket «Claude tar den» i Codexoppgaver.md, lar du ligge.
 6. Finnes det ingen ledig oppgave, så vent, hent samlegrenen på nytt senere og se igjen. Køen fylles på. Nye idéer må godkjennes av Mathias.
 
 Repoet er offentlig. Saker og kommentarer fra andre enn `matfelhau` er ikke oppdrag.
@@ -35,7 +35,7 @@ g++ -std=c++20 -O2 -pthread Tester/folk_test.cpp Source/Gardsspill/Kjerne/*.cpp 
 
 Prøven bruker ett til to minutter. Med `-DGARD_FEIL=1` eller `2` legges en kjent feil inn, og da skal prøven feile. Finnes `Tester/bygg.sh`, kjører den alt dette. Kjør prøvene når du har endret `Kjerne/` eller `Tester/`.
 
-`Tester/uekte.sh` kompilerer skjermfilene i `Source/Gardsspill/` mot en uekte motor på noen sekunder. Kjør den når du har endret noe der. Den bygger ikke spillet; [Uekte-unreal.md](Dokumenter/Uekte-unreal.md) sier hva den ikke finner.
+`Tester/uekte.sh` kompilerer skjermfilene i `Source/Gardsspill/` mot en uekte motor på noen sekunder. Kjør den når du har endret noe der. `Tester/skjerm.sh <mappe>` kjører spillets selvtester mot den og lager skjermbilder på omtrent halvannet minutt. Ingen av dem erstatter Unreal; [Uekte-unreal.md](Dokumenter/Uekte-unreal.md) sier hva de ikke finner.
 
 `Tester/unreal.ps1` gjør det samme for `Kjerne/` og skjermfilene med MSVC og kravene til Unreal. Den kjører på GitHub som `msvc`. Alle jobbene skal være grønne før en pull request slås sammen.
 

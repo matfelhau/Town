@@ -111,7 +111,7 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall)
 		Menneske beste; int hoyest = -99; const bool kv = (i % 2 == 0) == forst;
 		for (int j = 0; j < 24 || (hoyest < 0 && j < 60); ++j)
 		{
-			const uint32_t f = t.Neste(); const Hjem hjem{t.Neste(), Biom(t.Kast(ALLE_BIOMER))}; const Menneske m = Ny(k, f, hjem, 20 + t.Kast(12), kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); const int n = (int(m.yrke) < person::FAG_NAA ? 20 : -20) - 6 * kan[int(m.yrke)] - kan[m.person.liker[0]] - (m.person.trekk[int(person::Akse::Flid)] < 0 ? 1 : 0);
+			const uint32_t f = t.Neste(); const Hjem hjem{t.Neste(), Biom(t.Kast(ALLE_BIOMER))}; const Menneske m = Ny(k, f, hjem, 20 + t.Kast(12), kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); const int n = (int(m.yrke) < person::FAG_START ? 20 : -20) - 6 * kan[int(m.yrke)] - kan[m.person.liker[0]] - (m.person.trekk[int(person::Akse::Flid)] < 0 ? 1 : 0);
 			if (n > hoyest) { hoyest = n; beste = m; }
 		}
 		++kan[int(beste.yrke)]; ++kan[beste.person.liker[0]]; l.push_back(beste.navn); ut.push_back(beste);

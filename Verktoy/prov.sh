@@ -11,4 +11,4 @@ Spill() { timeout 280 "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproj
 # hver tar en av de tre plassene, og slipper den når spillet er ferdig
 Tur() { ( TaLaas "${TRAAD:-$(basename "$P")}"; Spill "$@" ) & }
 if [ -n "$MAAL" ]; then ( TaAlle "${TRAAD:-$(basename "$P")} måler"; Spill selvtest Bilder ); else Tur selvtest Bilder; fi
-Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter "-Vinter${LAGRING:+ -Lagring=$LAGRING}"; Tur familie BilderFamilie -Familie; Tur hytter BilderHytter -Hytter; Tur utvikler BilderUtvikler -Utvikler; Tur forside BilderForside -Forside; wait
+Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter "-Vinter${LAGRING:+ -Lagring=$LAGRING}"; Tur familie BilderFamilie -Familie; Tur hytter BilderHytter -Hytter; Tur utvikler BilderUtvikler -Utvikler; Tur forside BilderForside "-Forside -Skjermbytte${GAMMEL:+ -Gammel=$GAMMEL}"; wait

@@ -2,7 +2,9 @@
 
 Unreal kan bare bygges på PC-en til Mathias, og det tar tid. Derfor finnes det en liten uekte motor i `Tester/uekte/`. Den har de samme navnene som Unreal, og nok innhold til at alle filene i `Source/Gardsspill/` lar seg kompilere uten Unreal. Slik finnes de vanligste byggefeilene på GitHub, før koden kommer til PC-en.
 
-**Den erstatter ikke en prøve i Unreal.** Ingenting er bygget eller vist på skjermen når denne er grønn. Skriv fortsatt «ikke bygget i Unreal» i pull requesten.
+I tillegg kan spillets egne selvtester kjøres mot den, med skjermbilder.
+
+**Den erstatter ikke en prøve i Unreal.** Skriv fortsatt «ikke bygget i Unreal» i pull requesten, også når alt her er grønt.
 
 ## Slik kjøres den
 
@@ -12,6 +14,17 @@ Unreal kan bare bygges på PC-en til Mathias, og det tar tid. Derfor finnes det 
 
 Begge prøver først `Tester/uekte/feil.cpp`, som har åtte innlagte feil. Slutter en av dem å bli oppdaget, blir jobben rød.
 
+## Selvtester og skjermbilder
+
+`Tester/skjerm.sh <mappe>` bygger spillet med g++, kjører selvtestene og legger skjermbildene i mappen. Det tar omtrent halvannet minutt og trenger også zlib (`zlib1g-dev`). Vil du bare ha noen, skriv navnene etterpå: `Vanlig`, `Ekstra`, `Vinter`, `Familie`, `Utvikler` eller `Forside`. På GitHub heter jobben `selvtest`, og bildene ligger som `skjermbilder` nederst på siden til kjøringen i sju dager.
+
+- Tiden går med faste steg, så samme kode gir nøyaktig de samme bildene. Er et bilde endret, er det koden som har endret det.
+- `RENS=1 Tester/skjerm.sh <mappe>` leter også etter lesing utenfor lister, bruk av slettede objekter og tall som sprekker. Slike feil kan ellers gå bra på én maskin og krasje på en annen. Det tar noen minutter.
+- Først kjøres en selvtest uten bilder, og den skal bli rød. Slik vet vi at prøven kan feile.
+- Prøven `Ytelse` er ikke med, for farten her sier ingenting om farten i Unreal.
+
+Innholdet ligger i `Tester/uekte/Kjor.cpp`. Sier lenkeren «undefined reference» om noe fra Unreal, er det der det mangler.
+
 ## Hva den finner
 
 - Skrivefeil, manglende `;`, ukjente navn, og kall med feil antall eller feil slags verdier.
@@ -20,15 +33,17 @@ Begge prøver først `Tester/uekte/feil.cpp`, som har åtte innlagte feil. Slutt
 - Funksjoner fra `std::vector` og `std::string` brukt på `TArray` og `FString`, og kopiering av `TUniquePtr`.
 - `override` på noe som ikke finnes i klassen over.
 - Manglende eller feilplassert `*.generated.h`.
+- Funksjoner i spillet som er deklarert, men aldri skrevet, og alt selvtestene selv ser etter (jobben `selvtest`).
 - Bare i `msvc`: navn som skjuler et annet (C4456, C4458, C4459), og peker eller tall som blir bool (C4800).
 
 ## Hva den ikke finner
 
 - Feil fra Unreals eget verktøy for `UCLASS` og `UPROPERTY`. Alt inni parentesene blir hoppet over.
-- Feil ved lenking, for eksempel en funksjon som er deklarert, men aldri skrevet, eller en modul som mangler i `Gardsspill.Build.cs`.
+- En modul som mangler i `Gardsspill.Build.cs`.
 - Noen manglende `#include`. Overskriftene drar ikke inn akkurat de samme andre filene som i Unreal.
 - Funksjoner som er endret eller fjernet i Unreal. Den uekte motoren er skrevet etter hvordan spillet bruker Unreal i dag, ikke etter motoren. Er den feil, er den feil på samme måte som koden.
-- Alt som skjer når spillet kjører: krasj, søppelrydding av objekter, bilder, lyd, mus, fart og hvordan det ser ut.
+- Det som avhenger av motoren selv: søppelrydding av objekter som mangler `UPROPERTY`, tegning på skjermkortet, lyd, ekte mus og tastatur, fullskjerm, vinduer i andre størrelser, fart og minne.
+- Små forskjeller i farger og kanter. Bildene er tegnet av en enkel etterligning av skjermkortet.
 
 ## Når noe mangler
 

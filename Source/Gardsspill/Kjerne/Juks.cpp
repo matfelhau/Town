@@ -217,6 +217,15 @@ bool Juks::Nabolag(Bygd& g, Slag s, int b, int h)
 	return true;
 }
 
+std::vector<uint8_t> Juks::Rekker(const Bygd& g, int id, int x0, int y0, int x1, int y1)
+{
+	const int b = std::max(0, x1 - x0 + 1), h = std::max(0, y1 - y0 + 1); std::vector<uint8_t> ut(size_t(b) * h, 0); const Ting* t = Baalet(g); if (!t) return ut;
+	int x = t->x, y = t->y; for (const Folk& f : g.folk) if (f.id == id) { x = f.x; y = f.y; }
+	int her = -1; for (int k = 0; k <= 4 && her < 0; ++k) for (int j = y - k; j <= y + k && her < 0; ++j) for (int i = x - k; i <= x + k && her < 0; ++i) if (g.Fri(i, j)) her = g.Omraade(j * g.B + i); // den som er inne, står på en opptatt rute
+	for (int j = 0; j < h; ++j) for (int i = 0; i < b; ++i) if (const int X = x0 + i, Y = y0 + j; g.Kjent(X, Y) && g.Fri(X, Y)) ut[size_t(j) * b + i] = g.Omraade(Y * g.B + X) == her ? 1 : 2;
+	return ut;
+}
+
 void Juks::Lag(Bygd& g, Oppsett o, uint32_t fro, int felt)
 {
 	if (felt) g.NyVerden(fro, felt); else g.NyDal(fro);
