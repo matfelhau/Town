@@ -451,10 +451,10 @@ std::string Tekst(const Minne& m)
 	}
 }
 
-// ------------------------------------------------ lagring. Alt er skilt med mellomrom, så et tomt navn skrives som en strek
+// ------------------------------------------------ lagring. Alt er skilt med mellomrom, så et tomt navn skrives som en strek, og mellomrom i navn som _
 void Skriv(std::ostream& o, const Person& p)
 {
-	const auto ord = [](const std::string& s) { return s.empty() ? std::string("-") : s; };
+	const auto ord = [](std::string s) { std::replace(s.begin(), s.end(), ' ', '_'); return s.empty() ? std::string("-") : s; };
 	o << AKSER << ' '; for (int t : p.trekk) o << t << ' ';
 	o << p.liker[0] << ' ' << p.liker[1] << ' ' << p.misliker << ' ' << FAG << ' '; for (int f = 0; f < FAG; ++f) o << p.ferdighet[f] << ' ' << p.topp[f] << ' ' << p.hvile[f] << ' ';
 	o << int(p.saertrekk) << ' ' << p.rytme << ' ' << p.talent << ' ' << p.talentKjent << ' ' << p.takk << ' ' << p.overset << ' ' << p.sultetBarn << ' ' << p.deler << ' ' << p.motlosFra << ' ';
@@ -465,7 +465,7 @@ void Skriv(std::ostream& o, const Person& p)
 
 bool Les(std::istream& i, Person& ut)
 {
-	Person p; int n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); }; const auto fag = [](int f) { return f >= 0 && f < FAG; };
+	Person p; int n = 0; const auto ord = [&](std::string& s) { i >> s; if (s == "-") s.clear(); std::replace(s.begin(), s.end(), '_', ' '); }; const auto fag = [](int f) { return f >= 0 && f < FAG; };
 	i >> n; if (!i || n < 0 || n > AKSER) return false;
 	for (int a = 0; a < n; ++a) { i >> p.trekk[a]; if (!i || std::abs(p.trekk[a]) > 1) return false; }
 	i >> p.liker[0] >> p.liker[1] >> p.misliker >> n; if (!i || !fag(p.liker[0]) || !fag(p.liker[1]) || !fag(p.misliker) || n < 1 || n > FAG) return false;
