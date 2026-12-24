@@ -274,9 +274,13 @@ void ASkog::Ikon(const FString& Navn, FVector2D Midt, double Skala, float Deknin
 }
 void ASkog::Ansikt(const Folk& A, FVector2D H, double St, const FLinearColor& Bunn)
 {
-	const FVis* V = Vis.Find(A.id); P->Panel(H, FVector2D(St, St), Bunn, 1.0); if (!V || V->Figur.IsEmpty()) return;
-	FFigur F = P->Finn(TEXT("f_") + V->Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
-	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = A.barn && !Bygd::Ung(A) ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
+	const FVis* V = Vis.Find(A.id); Ansikt(V ? V->Figur : FString(), A.barn && !Bygd::Ung(A), H, St, Bunn);
+}
+void ASkog::Ansikt(const FString& Figur, bool bBarn, FVector2D H, double St, const FLinearColor& Bunn) // også for folk fra andre byer
+{
+	P->Panel(H, FVector2D(St, St), Bunn, 1.0); if (Figur.IsEmpty()) return;
+	FFigur F = P->Finn(TEXT("f_") + Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
+	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = bBarn ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
 }
 void ASkog::Tegnkryss(const FBoks& K)
 {

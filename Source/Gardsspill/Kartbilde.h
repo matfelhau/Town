@@ -7,7 +7,7 @@
 
 class UPensel;
 
-enum class EKarttegn : uint8 { Ingen, Tre, Berg, Hus, Lager, Hytte, Baal, Skole };
+enum class EKarttegn : uint8 { Ingen, Tre, Berg, Hus, Lager, Hytte, Baal, Skole, Kro };
 enum class EKartvei : uint8 { Ingen, Vei, Bru };
 
 /** Et tegn som står alene, med foten i ruter. */

@@ -146,7 +146,7 @@ void ASkog::Oppdater(double Dt)
 		else if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
 		else if (!PaaFlate(Trykket)) Dra = Verktoy == EVerktoy::Velg || (Skift() && Verktoy == EVerktoy::Ingen) ? EDra::Velg : Verktoy != EVerktoy::Ingen ? EDra::Omraade : EDra::Kart;
 	}
-	Paneltid += Dt; if (Kompakt()) Panelsted = Kompaktplass(); Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen())) Hytte = 0;
+	Paneltid += Dt; if (Kompakt()) Panelsted = Kompaktplass(); Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen() && !Kroen())) Hytte = 0;
 	if (FHusdata D; Apent == EPanel::Hus && !Husdata(Husid, D)) Apent = EPanel::Ingen;
 	if ((Apent == EPanel::Plass && !Plassen()) || (Apent == EPanel::Stille && Stillefolk().IsEmpty())) Apent = EPanel::Ingen; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
@@ -222,13 +222,14 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Fakkel)) if (const Ting& T = Bygd.ting.at(Id); T.varme > 0) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 172.0 + 6.0 * FMath::Sin(Tid * 9.0 + Id), 0.9f});
 	for (const int Id : Bygd.Alle(Slag::Vakttaarn)) if (const Ting& T = Bygd.ting.at(Id); Nattgrad > 0.0 && Bygd.Lyser(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h) * R, 172.0, static_cast<float>(0.6 * Nattgrad)});
 	for (const int Id : Bygd.Alle(Slag::Legehytte)) if (Nattgrad > 0.0 && !Bygd.Pasienter(Id).empty()) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.3) * R, 105.0, static_cast<float>(0.5 * Nattgrad)}); } // lys i vinduet når noen ligger der
+	for (const int Id : Bygd.Alle(Slag::Kro)) if (const FHusliv* L = Husliv.Find(Id); L && L->Ild * Nattgrad > 0.0) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.3) * R, 118.0 + 4.0 * FMath::Sin(Tid * 5.1 + Id), static_cast<float>(0.55 * Nattgrad * L->Ild)}); } // ildskjær fra vinduene når noen sitter der
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
 	Lagerbrann.Stell(Bygd); float Lagerild = 0.0f; if (const double Q = Lagerbrann.Ild(); Q > 0.0) { const Ting& T = Bygd.ting.at(Lagerbrann.Id()); const FVector2D Hvor = FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.5) * R; Lamper.Add({Hvor, 90.0 + 300.0 * Q, 1.0f}); Lagerild = static_cast<float>(Q * FMath::Clamp(1.2 - FVector2D::Distance(Kamera, Hvor) / (16.0 * R), 0.0, 1.0)); }
 	Lyd->Brann(bMeny ? 0.0f : Lagerild);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; bool bNaadd = false; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { Bygd.maalnr = Bygd.maalnr + 1 < bymaal::FORST ? Bygd.maalnr + 1 : bymaal::FORST + bymaal::Neste(Bygd, Bygd.maalnr + 1 - bymaal::FORST); bNaadd = true; } if (bNaadd) { Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
-	Lyd->Vaer(0.0f, static_cast<float>(Meny->Framside() ? 0.0 : Sandstorm(Kamera.X, Kamera.Y))); if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
+	Lyd->Vaer(0.0f, static_cast<float>(Meny->Framside() ? 0.0 : Sandstorm(Kamera.X, Kamera.Y))); if (Meny->Framside()) Lyd->Forside(); else { for (const int Id : Bygd.Alle(Slag::Kro)) { const Ting& T = Bygd.ting.at(Id); Lyd->Kro(Id, Bygd.Kroa(Id), FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5)); } Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid); }
 }
 
 float ASkog::Trekrone(int32 X, int32 Y) const
@@ -246,7 +247,7 @@ void ASkog::SeEtterEndringer()
 		{
 			const Ting& T = I->second; const FVector2D Midt((T.x + T.b * 0.5) * R, (T.y + T.h) * R);
 			if (T.slag == Slag::Spire) { double Vei = 1.0; for (const Folk& F : Bygd.folk) if (FMath::Abs(F.x - T.x) < 2 && FMath::Abs(F.y - T.y) < 2) Vei = F.x > T.x ? -1.0 : 1.0; Fall.Add({FVector2D(T.x + 0.5, T.y + 0.85) * R, T.x * 131 + T.y * 17, 0.0, Vei}); }
-			else if (E.fra >= 0 && (T.slag == Slag::Hus || T.slag == Slag::Lager || T.slag == Slag::Skole || T.slag == Slag::Gruvehus || T.slag == Slag::Smie || T.slag == Slag::Vakttaarn || T.slag == Slag::Legehytte)) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
+			else if (E.fra >= 0 && (T.slag == Slag::Hus || T.slag == Slag::Lager || T.slag == Slag::Skole || T.slag == Slag::Kro || T.slag == Slag::Gruvehus || T.slag == Slag::Smie || T.slag == Slag::Vakttaarn || T.slag == Slag::Legehytte)) { Stov(Midt - FVector2D(0, 20), TEXT("poff"), 16, Farge(0xfff6dc, 0.8f), 110, -20); Stov(Midt - FVector2D(0, 60), TEXT("blad"), 24, Farge(Gull), 170, 170); Lyd->Spill(ELyd::Ferdig); }
 			else if (E.fra < 0 && T.slag != Slag::Haug) Stov(Midt - FVector2D(0, 8), TEXT("poff"), 3, Farge(0xc9a77a, 0.6f), 40, -10);
 		}
 		if (E.fra == static_cast<int32>(Slag::Tre) || E.til == static_cast<int32>(Slag::Tre))
@@ -322,7 +323,7 @@ void ASkog::Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor 
 int32 ASkog::FolkUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double D = -1e9;
-	for (const Folk& F : Bygd.folk) if (const FVis* S = Slaass(F.id) || Bygd::IKlassen(F) ? nullptr : Vis.Find(F.id)) if (FMath::Abs(V.X - S->Sted.X) < 17.0 && V.Y < S->Sted.Y + 6.0 && V.Y > S->Sted.Y - 52.0 && S->Sted.Y > D) { D = S->Sted.Y; Best = F.id; }
+	for (const Folk& F : Bygd.folk) if (const FVis* S = Slaass(F.id) || Bygd::IKlassen(F) || Bygd::PaaKroa(F) ? nullptr : Vis.Find(F.id)) if (FMath::Abs(V.X - S->Sted.X) < 17.0 && V.Y < S->Sted.Y + 6.0 && V.Y > S->Sted.Y - 52.0 && S->Sted.Y > D) { D = S->Sted.Y; Best = F.id; }
 	return Best;
 }
 int32 ASkog::Pekt() const { if (PanelUnder(Mus)) return 0; if (const int32 K = KortUnder(Mus)) return K; return PaaFlate(Mus) ? 0 : FolkUnder(Mus); }
@@ -416,6 +417,7 @@ void ASkog::Slipp()
 		if (Plassen() && Plassknapp().Har(TilFlate(Mus))) { if (Plassknapp().Har(TilFlate(Trykket)) && Bygd.Fjern(Plassvalgt)) { Apent = EPanel::Ingen; Lyd->Spill(ELyd::Slipp); } return; }
 		if (HyttepanelUnder(Mus)) { Hytteklikk(); return; }
 		if (SkolepanelUnder(Mus)) { Skoleklikk(); return; }
+		if (KropanelUnder(Mus)) { Kroklikk(); return; }
 		if (PaaFlate(Mus)) return;
 		if (Verktoy > EVerktoy::Velg) { if (!PaaFlate(Trykket)) BrukVerktoy(); return; }
 		if (const husbygg::Del Q = HusfeltUnder(Mus); Q != husbygg::Del::Ingen) { if (HusfeltUnder(Trykket) == Q) { Husdel = Q; Lyd->Spill(ELyd::Klikk); } return; }

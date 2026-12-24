@@ -20,7 +20,7 @@ constexpr double KARTSTEG = 1.6, NAERMEST = 16.0;             // hvor mye ett ha
 constexpr double BUNN = 24.0;                                 // raden med forklaring under kartet
 constexpr uint32 UTENJOBB = 0x9aa6cc;                         // prikken til den som ikke har noe å gjøre
 struct FTegnrad { EKarttegn Hva; const TCHAR* Bilde; const TCHAR* Navn; double Skala; };
-const FTegnrad Tegnrader[] = {{EKarttegn::Hus, TEXT("hus"), TEXT("Homes"), 0.12}, {EKarttegn::Lager, TEXT("lager"), TEXT("Storage"), 0.14}, {EKarttegn::Hytte, TEXT("sankerhytte"), TEXT("Huts"), 0.14}, {EKarttegn::Skole, TEXT("skole"), TEXT("School"), 0.1}};
+const FTegnrad Tegnrader[] = {{EKarttegn::Hus, TEXT("hus"), TEXT("Homes"), 0.12}, {EKarttegn::Lager, TEXT("lager"), TEXT("Storage"), 0.14}, {EKarttegn::Hytte, TEXT("sankerhytte"), TEXT("Huts"), 0.14}, {EKarttegn::Skole, TEXT("skole"), TEXT("School"), 0.1}, {EKarttegn::Kro, TEXT("kro"), TEXT("Inn"), 0.1}};
 const FIntPoint Klynge[] = {{-11, -3}, {12, -6}, {2, -13}, {-15, 10}, {14, 9}, {0, 15}}; // der husene i en annen by står, i punkter fra midten
 }
 
@@ -31,7 +31,7 @@ FBox2D ASkog::Kartramme() const { FVector2D H, S; Kartflate(H, S); return FKartb
 void ASkog::LagKartbilde(bool bNaa)
 {
 	FVector2D H, S; Kartflate(H, S); if (const FVector2D A = Kartalt.Max - Kartalt.Min; FMath::Abs(A.X * S.Y - A.Y * S.X) > 0.001 * A.X * S.Y) Kartalt = Kartramme(); /* vinduet har fått en annen form */ const FBox2D Syn = Kartmal(); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
-	for (const auto& Q : {TPair<Slag, EKarttegn>(Slag::Hus, EKarttegn::Hus), {Slag::Lager, EKarttegn::Lager}, {Slag::Sankerhytte, EKarttegn::Hytte}, {Slag::Skogvokterhytte, EKarttegn::Hytte}, {Slag::Skole, EKarttegn::Skole}, {Slag::Baal, EKarttegn::Baal}}) for (const int Id : Bygd.Alle(Q.Key)) { const Ting& T = Bygd.ting.at(Id); Hus.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h), Q.Value}); }
+	for (const auto& Q : {TPair<Slag, EKarttegn>(Slag::Hus, EKarttegn::Hus), {Slag::Lager, EKarttegn::Lager}, {Slag::Sankerhytte, EKarttegn::Hytte}, {Slag::Skogvokterhytte, EKarttegn::Hytte}, {Slag::Skole, EKarttegn::Skole}, {Slag::Kro, EKarttegn::Kro}, {Slag::Baal, EKarttegn::Baal}}) for (const int Id : Bygd.Alle(Q.Key)) { const Ting& T = Bygd.ting.at(Id); Hus.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h), Q.Value}); }
 	TArray<FIntRect> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); Aakre.Add(FIntRect(T.x, T.y, T.x + T.b, T.y + T.h)); }
 	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (const nabo::Vet& V = Bygd.utland.vet[I]; V.sett && V.lever) for (int32 K = 0; K < FMath::Clamp(V.folk / 3, 2, static_cast<int32>(UE_ARRAY_COUNT(Klynge))); ++K) Hus.Add({FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) + FVector2D(Klynge[K]) * Rute1 * (Rute1 > 0.125 ? 1.0 : 2.0), EKarttegn::Hus});
 	const auto Paa = [this](int32 X, int32 Y) { return bUkjent && Ukjent(X, Y) ? FLand::UKJENT : Landet(X, Y); }; const auto Slitt = [this](int32 X, int32 Y) { return Tun.Paa(X, Y); };
@@ -78,7 +78,7 @@ void ASkog::TegnKart()
 	P->Flate(A, FVector2D(B.X - A.X, 1.5), F); P->Flate(FVector2D(A.X, B.Y - 1.5), FVector2D(B.X - A.X, 1.5), F); P->Flate(A, FVector2D(1.5, B.Y - A.Y), F); P->Flate(FVector2D(B.X - 1.5, A.Y), FVector2D(1.5, B.Y - A.Y), F);
 	// forklaringen: bare det som finnes på kartet nå
 	FVector2D T = H + FVector2D(2, S.Y + 10); const auto Post = [&](const FString& Ord, uint32 Tone, const FTegnrad* Tegn) { if (Tegn) { Ikon(Tegn->Bilde, T + FVector2D(8, 7), Tegn->Skala); T.X += 20; } else { P->Flate(T + FVector2D(0, 4), FVector2D(6, 6), Farge(Tone)); T.X += 11; } P->Tekst(Ord, T, Farge(Krem)); T.X += P->Bredde(Ord) + 18.0; };
-	for (const FTegnrad& Q : Tegnrader) if (Q.Hva == EKarttegn::Hus ? !Bygd.Alle(Slag::Hus).empty() : Q.Hva == EKarttegn::Lager ? !Bygd.Alle(Slag::Lager).empty() : Q.Hva == EKarttegn::Skole ? !Bygd.Alle(Slag::Skole).empty() : !Bygd.Alle(Slag::Sankerhytte).empty() || !Bygd.Alle(Slag::Skogvokterhytte).empty()) Post(Q.Navn, 0, &Q);
+	for (const FTegnrad& Q : Tegnrader) if (Q.Hva == EKarttegn::Hus ? !Bygd.Alle(Slag::Hus).empty() : Q.Hva == EKarttegn::Lager ? !Bygd.Alle(Slag::Lager).empty() : Q.Hva == EKarttegn::Skole ? !Bygd.Alle(Slag::Skole).empty() : Q.Hva == EKarttegn::Kro ? !Bygd.Alle(Slag::Kro).empty() : !Bygd.Alle(Slag::Sankerhytte).empty() || !Bygd.Alle(Slag::Skogvokterhytte).empty()) Post(Q.Navn, 0, &Q);
 	for (int32 G = 0; G < static_cast<int32>(UE_ARRAY_COUNT(Grupper)); ++G) if (Bygd.folk.end() != std::find_if(Bygd.folk.begin(), Bygd.folk.end(), [G](const Folk& Q) { const FYrke* Y = Yrke(Q.jobb); return Y && Y->Gruppe == G; })) Post(Gruppenavn(G), Grupper[G].Farge, nullptr);
 	if (Bygd.folk.end() != std::find_if(Bygd.folk.begin(), Bygd.folk.end(), [](const Folk& Q) { return Q.jobb == Jobb::Ingen; })) Post(TEXT("Not working"), UTENJOBB, nullptr);
 }

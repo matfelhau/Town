@@ -154,6 +154,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `14ce19e` | PR 482: ugyldige ansiktsvekter og fargeramper avvises | 0.10 |
 | `0124a41` | PR 484: en avvist ordre fjerner ikke den forrige | 0.10 |
 | `db927ad` | PR 476: kortere koblingsprøver | 0.10 |
+| `5795bc2` | PR 483: steinveier og bruer, med smalere stier (og PR 331) | 0.10 |
+| `c2d4fda` | PR 524: kroa, der folk møtes om kvelden | 0.10 |
 
 ## Slik låses en utgave
 
