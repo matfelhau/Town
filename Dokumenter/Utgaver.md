@@ -22,13 +22,13 @@ Versjonene har samme tall som i spillet. Etter 0.9 kommer 0.10. Det gamle tallet
 | Versjon | Det spilleren merker | Bygger på |
 | --- | --- | --- |
 | **0.7 og 0.8** (før: utgave 4 og 5) | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
-| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og den første innflytelsen | andre byer, våpen fra smia og vakt fra versjon 0.8 |
+| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og allianser. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og den første innflytelsen | andre byer, våpen fra smia og vakt fra versjon 0.8 |
 | **0.10 Fra leir til by** (før: utgave 7) | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, brygge, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
-| **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør. Innflytelsen kan brukes på lover og ledere | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
+| **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør. Innflytelsen kan brukes på lover og ledere. Angrep på andre byer, og skatt som kan gi uro | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
 | **0.12 Forbrytelser** (før: utgave 9) | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | minner (0.9), folk som eier og handler (0.10), en leder å bestikke (0.11), og drap (0.8) |
 | **0.13 Politi, dommer og fengsel** (før: utgave 10) | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (0.12), og lovene fra versjon 0.11 |
 | **0.14 Minner, slekter og skikker** (før: utgave 11) | Byens historie, livsdrømmer, familier med makt og egne skikker | flere generasjoner og hendelser å huske, og en leder å få makt over |
-| **0.15 Ta over verden** (før: utgave 12) | Beleiring, spioner, svik og erkefiender. Styre en by dere har tatt, eller leve under en mektig herre | krig (0.9), leder (0.11), rykter (0.12) og minner (0.14) |
+| **0.15 Ta over verden** (før: utgave 12) | Beleiring, spioner, svik og erkefiender. Sette inn en leder i en by dere har tatt, eller leve under en mektig herre | krig (0.9), leder (0.11), rykter (0.12) og minner (0.14) |
 | **0.16 Sykdom og gjenreising** (før: utgave 13) | Smitte som sprer seg i trange byer, sykehus, tunge tider, og bygder som krymper og reiser seg | legehytta (0.9) og bytrinnene (0.10) |
 | **0.17 Åker, mat og dyr** (før: utgave 14) | Høner, sauer, hest og hund, frukthage, tørket mat, rotter og katt. Små båter og fiske til havs | flere avlinger og brygga (0.10) |
 | **0.18 Vær og natur** (før: utgave 15) | Uvær, lyn, tørke og flom, storm på sjøen, og dyr og skog i balanse | brann og bøttekjede (0.9), og åker, dyr og båter som kan rammes (0.17) |
@@ -56,7 +56,7 @@ Sett i koden på samlegrenen (`c0a50ec`) og i de åpne pull requestene 24. desem
 | Bygging og oppgradering | **Synes**, utbygging i PR 145 | Et felles nivå for bygninger som ikke er hus (H7, lageret først) | 0.10 |
 | Kart og utforsking | **Synes** | Høydeforskjeller, og veier | 0.9, 0.10, 0.19 |
 | Hav og båter | **Synes** for hav og kyst, **i reglene** for båtturer | Brygge, og båter som flytter seg på vannet. `Seilas` er ikke koblet til, og båten er tegnet, men ikke brukt | 0.10, 0.17, 0.19, 0.22 |
-| Andre byer og handel | **I reglene**, kobling i PR 162 | Forbund. I dag finnes bare tillit, fred og skatt | 0.9, 0.10, 0.15 |
+| Andre byer og handel | **I reglene**, kobling i PR 162 | Allianser. I dag finnes bare tillit, fred og skatt | 0.9, 0.10, 0.11, 0.15 |
 | Kamp | **I reglene** | `Herjing`, `Krigsfolk` og `Hevn` er ikke koblet til (N5) | 0.9, 0.15 |
 | Lover og styre | **Mangler** | Leder, lover, bytrinn og en felles måte å avgjøre noe på. Drap og flyktninger har hver sin avstemning | 0.9, 0.10, 0.11, 0.13 |
 | Lagring | **Synes** | Lagring hver dag tar 0,1 til 0,2 sekund, og opptil 1 sekund i en stor verden, ifølge [Ytelse.md](Ytelse.md) | alle |
@@ -69,7 +69,7 @@ Hver får sin egen fil, sin egen del i lagringen og sin egen prøve, så den kan
 | Grunnsystem | Første versjon | Versjon | Bygges dypt i |
 | --- | --- | --- | --- |
 | **Minner og kunnskap** | Én felles liste over viktige hendelser: hva, hvem, hvor og når. Hver person husker om hen så det selv eller hørte det, og av hvem. Drap og angrep skriver til listen | først i **0.9** (før: 0.12) | 0.12 og 0.14 |
-| **Avgjørelser** | Én felles måte folk sier ja eller nei på, med en grunn hver. Brukes til hvem som går til krig, fred og flyktninger. Hva byen har bestemt, lagres på ett sted, med matrasjonene som første regel | **0.9** (før: 0.11) | 0.11 og 0.13 |
+| **Avgjørelser** | Én felles måte folk sier ja eller nei på, med en grunn hver. Brukes til hvem som går til krig, fred, allianser og flyktninger. Hva byen har bestemt, lagres på ett sted, med matrasjonene som første regel | **0.9** (før: 0.11) | 0.11 og 0.13 |
 | **Bytrinn** | Hvilket trinn byen er på, og hva det åpner | først i **0.10** (som før) | 0.11 |
 | **Eierskap og verdi** | En husstand eier huset sitt og det som er i det. Lageret er felles. Hver vare har én verdi, bygget på `nabo::Verdi`. Ingen mynter eller gjeld ennå. Huset går i arv | **0.10**, før kro og marked (nytt) | 0.12 og 0.14 |
 | **Meninger om byen** | Ett tall per voksen for hvor fornøyd hen er med måten byen styres på, med grunnene | **0.10** (nytt) | 0.11 og 0.14 |
@@ -84,8 +84,8 @@ Mathias spurte 24. desember om det blir kjedelig når spilleren styrer mindre, o
 - **Får:** litt hver dag når folk har det bra. Når byen får meninger i 0.10, teller tilliten også.
 - **Bruker:** et råd til den eller dem som skal bestemme. Rådet gjør det mer sannsynlig at de følger det, men de kan si nei. Innflytelsen er brukt uansett.
 - **Grense:** det er aldri nok til alt, og det går ikke an å spare opp mye.
-- **0.9, enkel:** ett tall, og råd om krig, fred og flyktninger. Rådet virker gjennom de felles avgjørelsene.
-- **0.11, hel:** støtte en leder, tale for eller mot en lov, stoppe en krangel, overtale én person og be om et forbund.
+- **0.9, enkel:** ett tall, og råd om krig, fred, allianser og flyktninger. Rådet virker gjennom de felles avgjørelsene.
+- **0.11, hel:** støtte en leder, tale for eller mot en lov, stoppe en krangel, overtale én person og foreslå et angrep.
 
 **Byoversikten** kommer i enkel utgave i 0.9 og viser bare det spillet alt vet: folk, mat og ved, humør, hus, naboer og det som haster. Innflytelsen står der også. Bytrinn kommer til i 0.10, og leder og lover i 0.11. Utseendet er ikke valgt ennå. Er 0.8 ferdig før siden trengs der, kan den komme uten innflytelse.
 
@@ -102,6 +102,21 @@ Mathias spurte 24. desember om det blir kjedelig når spilleren styrer mindre, o
 | **0.15** | Styre en by dere har tatt, eller gi den fri og få en venn |
 
 Fra 0.16 bestemmes valgene når versjonen planlegges.
+
+## Allianser og erobrede byer
+
+Forslaget ligger i `/mnt/project-files/andre-byer/allianser-og-erobring.md`. Mathias har bedt om krig og allianser, men har ikke sagt ja til detaljene og tallene i forslaget.
+
+| Trinn | Versjon | Det som kommer | Bygger på |
+| --- | --- | --- | --- |
+| 1. Allianse | **0.9** | De voksne sier ja eller nei til en allianse. Den gir bedre handel og nytt om andre byer, og kan brytes med en grunn som kan leses | andre byer (0.8), felles avgjørelser og minner (0.9) |
+| 2. Hjelp i slag | **0.9**, ellers 0.10 | Navngitte folk fra en alliert by kommer og slåss i bygda, og de ber om det samme tilbake | trinn 1, og slag på kartet (0.9) |
+| 3. Angrep ute, og skatt med uro | **0.11** | Folkene eller lederen avgjør om dere angriper. Byer som betaler skatt, kan bli urolige | en leder, og uro og protester (0.11) |
+| 4. Leder herfra og opprør | **0.15** | En av våre flytter dit og styrer. Byen kan gjøre opprør, og etter en generasjon bli alliert | trinn 3, og minner over generasjoner (0.14) |
+
+- Trinn 2 skal ikke holde igjen 0.9. Rekker det ikke, kommer det i 0.10.
+- Uro i egen by og i byer dere har tatt, skal regnes ut på samme måte.
+- Prisene i trinn 1 bruker `nabo::Verdi`. Den samme verdien brukes av markedet i 0.10.
 
 ## Livet på sjøen
 
@@ -138,7 +153,7 @@ Tallene og navnene i bildene er eksempler. Dykkingen tegnes om og er ikke godkje
 
 ## Innenfor utgavene
 
-- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Innflytelsen kommer rett etter avgjørelsene, siden den bygger på dem. Feberen er i arbeid og kan komme før hvis den er klar.
+- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og allianser. Innflytelsen kommer rett etter avgjørelsene, siden den bygger på dem. Feberen er i arbeid og kan komme før hvis den er klar.
 - **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere.
 - **0.11:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd og bruker innflytelse.
   - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
