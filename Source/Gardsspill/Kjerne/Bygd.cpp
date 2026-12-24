@@ -361,7 +361,7 @@ void Bygd::Kjenner(Folk& a, Folk& b, int n, bool prat)
 }
 
 // Par og barna deres får et hus sammen så lenge det finnes et med plass til alle. De største familiene først
-std::map<int, int> Bygd::FinnHjemmene() const
+std::map<int, int> Bygd::Hjemmene() const
 {
 	const auto her = [&](int id) -> const Folk* { if (id >= 0) for (const Folk& f : folk) if (f.id == id) return &f; return nullptr; };
 	std::map<int, std::vector<int>> fam; std::map<int, int> ut, ledig;
@@ -379,16 +379,7 @@ std::map<int, int> Bygd::FinnHjemmene() const
 	return ut;
 }
 
-// Hver samtale spør om dette to ganger, og om morgenen er det mange samtaler. Alt svaret bygger på, sammenlignes hver gang, så ingen trenger å si fra om en endring
-const std::map<int, int>& Bygd::Hjemmene() const
-{
-	hjemNy.clear(); for (const Folk& f : folk) for (int n : {f.id, int(f.barn), f.mor, f.far, f.verge, f.partner}) hjemNy.push_back(n);
-	hjemNy.push_back(-2); for (int id : Alle(Slag::Hus)) { hjemNy.push_back(id); hjemNy.push_back(husbygg::Senger(Huset(id))); }
-	if (hjemNy != hjemNokkel) { hjemSvar = FinnHjemmene(); hjemNokkel.swap(hjemNy); }
-	return hjemSvar;
-}
-
-int Bygd::Hjem(const Folk& f) const { const auto& h = Hjemmene(); const auto i = h.find(f.id); return i == h.end() ? -1 : i->second; }
+int Bygd::Hjem(const Folk& f) const { const auto h = Hjemmene(); const auto i = h.find(f.id); return i == h.end() ? -1 : i->second; }
 
 // ------------------------------------------------ velge hva man skal gjøre
 bool Bygd::Sett(Folk& f, Plan p)
@@ -567,7 +558,7 @@ void Bygd::VelgSeng(Folk& f, bool hvil)
 {
 	Plan p;
 	// helst hjemme hos familien, så en seng ingen familie trenger, så en hvilken som helst seng, så bålet, ellers der man står
-	const auto& hjem = Hjemmene(); const auto bor = [&](int id) { const auto i = hjem.find(id); return i == hjem.end() ? -1 : i->second; }; const int mitt = bor(f.id);
+	const auto hjem = Hjemmene(); const auto bor = [&](int id) { const auto i = hjem.find(id); return i == hjem.end() ? -1 : i->second; }; const int mitt = bor(f.id);
 	int bd = UENDELIG; p.gjor = Gjor::Sov; p.igjen = hvil; p.rute = f.ty * B + f.tx;
 	const auto se = [&](int id)
 	{

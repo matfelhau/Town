@@ -235,7 +235,7 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 
 std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 {
-	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto& hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
+	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
 	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : person::Fag(int(f.jobb)); t.dag = Dag();
 	t.kolleger = 0; for (const auto& [id, n] : f.naer) if (n >= NAER_TID) for (const Folk& a : folk) if (a.id == id) { ++t.kolleger; t.pratsomme += a.person.trekk[int(person::Akse::Selskap)] > 0; }
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
