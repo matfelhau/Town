@@ -817,7 +817,7 @@ Mathias kan endre alle disse senere:
 
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
 - Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn.
-- To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
+- Hver person har en fast legning (`familie::Legningen`, regnet ut fra `Utseende::fro`, ikke lagret). De fleste blir glade i det andre kjønnet, og rundt ett av tjue par er av samme kjønn (ønsket av Mathias 24. desember). Flørt og sjalusi følger samme regel. Par som alt finnes, består, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
 - Startområdet ligger i tåke til noen har vært der. Bygder på det gamle, lille kartet får ikke tåke og vokser ikke.

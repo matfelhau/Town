@@ -47,26 +47,35 @@ void NyMorgen(Sted& s, bool vinter)
 }
 
 int Bod::Antall(Slag s) const { int n = 0; for (const Kasse& k : kasser) if (k.slag == s) n += k.antall; return n; }
+int Bod::Inne(Slag s) const { int n = 0; for (const Kasse& k : kasser) if (k.slag == s && k.hos < 0) n += k.antall; return n; }
+int Bod::Baerer(int id) const { int n = 0; for (const Kasse& k : kasser) if (k.hos == id) n += k.antall; return n; }
 int Bod::Alt() const { int n = 0; for (const Kasse& k : kasser) n += k.antall; return n; }
 bool Bod::Stemmer() const { for (int s = 0; s < SLAG; ++s) if (laget[s] != Antall(Slag(s)) + spist[s] + brukt[s] + raatnet[s]) return false; return true; }
 
 static void Legg(Bod& b, Kasse k)
 {
 	if (k.antall <= 0) return;
-	for (Kasse& q : b.kasser) if (q.slag == k.slag && q.igjen == k.igjen && q.saltet == k.saltet) { q.antall += k.antall; return; }
+	for (Kasse& q : b.kasser) if (q.slag == k.slag && q.igjen == k.igjen && q.saltet == k.saltet && q.hos == k.hos) { q.antall += k.antall; return; }
 	b.kasser.push_back(k);
 }
-int Plukk(Sted& s, Bod& b, int antall)
+std::string Bod::Lever(int id)
+{
+	std::string t; std::vector<Kasse> med; std::erase_if(kasser, [&](const Kasse& k) { if (k.hos == id) med.push_back(k); return k.hos == id; });
+	for (int s = 0; s < SLAG; ++s) { int n = 0; for (const Kasse& k : med) if (k.slag == Slag(s)) n += k.antall; if (!n) continue; std::string navn = Navn(Slag(s)); navn[0] = char(navn[0] - 'A' + 'a'); t += (t.empty() ? "" : " and ") + std::to_string(n) + " " + navn; }
+	for (Kasse k : med) { k.hos = -1; Legg(*this, k); } return t;
+}
+void Bod::Mist(int id) { std::erase_if(kasser, [&](const Kasse& k) { if (k.hos == id) raatnet[int(k.slag)] += k.antall; return k.hos == id; }); }
+int Plukk(Sted& s, Bod& b, int antall, int hos)
 {
 	const int n = std::clamp(antall, 0, s.igjen); if (!n) return 0;
-	s.igjen -= n; b.laget[int(s.slag)] += n; Legg(b, {s.slag, n, Om(s.slag).holder, false}); return n;
+	s.igjen -= n; b.laget[int(s.slag)] += n; Legg(b, {s.slag, n, Om(s.slag).holder, false, hos}); return n;
 }
 int Ta(Bod& b, Slag s, int antall, Til til)
 {
 	int tatt = 0;
 	while (tatt < antall)
 	{
-		Kasse* best = nullptr; for (Kasse& k : b.kasser) if (k.slag == s && k.antall && (!best || k.igjen < best->igjen)) best = &k;
+		Kasse* best = nullptr; for (Kasse& k : b.kasser) if (k.slag == s && k.hos < 0 && k.antall && (!best || k.igjen < best->igjen)) best = &k;
 		if (!best) break; const int n = std::min(antall - tatt, best->antall); best->antall -= n; tatt += n;
 	}
 	(til == Til::Spist ? b.spist : b.brukt)[int(s)] += tatt; std::erase_if(b.kasser, [](const Kasse& k) { return !k.antall; }); return tatt;
@@ -74,10 +83,10 @@ int Ta(Bod& b, Slag s, int antall, Til til)
 int Salt(Bod& b, Slag s, int antall)
 {
 	if (!Om(s).holder) return 0; // det holder seg av seg selv
-	int gjort = 0; const int rekker = std::min(antall, b.Antall(Slag::Salt) * SALTER);
+	int gjort = 0; const int rekker = std::min(antall, b.Inne(Slag::Salt) * SALTER);
 	while (gjort < rekker)
 	{
-		Kasse* best = nullptr; for (Kasse& k : b.kasser) if (k.slag == s && k.antall && !k.saltet && (!best || k.igjen > best->igjen)) best = &k;
+		Kasse* best = nullptr; for (Kasse& k : b.kasser) if (k.slag == s && k.hos < 0 && k.antall && !k.saltet && (!best || k.igjen > best->igjen)) best = &k;
 		if (!best) break; const int n = std::min(rekker - gjort, best->antall); best->antall -= n; gjort += n; Legg(b, {s, n, SALTET, true});
 	}
 	Ta(b, Slag::Salt, (gjort + SALTER - 1) / SALTER, Til::Brukt); return gjort; // rydder også de tomme kassene
@@ -98,14 +107,14 @@ bool Les(std::istream& i, Sted& ut)
 void Skriv(std::ostream& o, const Bod& b)
 {
 	o << SLAG << ' '; for (int s = 0; s < SLAG; ++s) o << b.laget[s] << ' ' << b.spist[s] << ' ' << b.brukt[s] << ' ' << b.raatnet[s] << ' ';
-	o << b.kasser.size() << ' '; for (const Kasse& k : b.kasser) o << int(k.slag) << ' ' << k.antall << ' ' << k.igjen << ' ' << k.saltet << ' ';
+	o << b.kasser.size() << ' '; for (const Kasse& k : b.kasser) o << int(k.slag) << ' ' << k.antall << ' ' << k.igjen << ' ' << k.saltet << ' ' << k.hos << ' ';
 }
 bool Les(std::istream& i, Bod& ut)
 {
 	Bod b; int slag = 0; size_t n = 0; i >> slag; if (!i || slag < 0 || slag > SLAG) return false;
 	for (int s = 0; s < slag; ++s) i >> b.laget[s] >> b.spist[s] >> b.brukt[s] >> b.raatnet[s];
-	i >> n; if (!i || n > size_t(SLAG) * (SALTET + 1) * 2) return false;
-	while (n--) { Kasse k; int s = -1; i >> s >> k.antall >> k.igjen >> k.saltet; if (!i || s < 0 || s >= slag || k.antall <= 0 || k.igjen < 0) return false; k.slag = Slag(s); b.kasser.push_back(k); }
+	i >> n; if (!i || n > 100000) return false;
+	while (n--) { Kasse k; int s = -1; i >> s >> k.antall >> k.igjen >> k.saltet >> k.hos; if (!i || s < 0 || s >= slag || k.antall <= 0 || k.igjen < 0 || k.hos < -1) return false; k.slag = Slag(s); b.kasser.push_back(k); }
 	if (!b.Stemmer()) return false; ut = b; return true;
 }
 }

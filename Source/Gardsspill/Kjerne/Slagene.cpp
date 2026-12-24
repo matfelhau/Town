@@ -32,7 +32,7 @@ std::vector<hevn::En> Bygd::Krigerne()
 	for (Folk* f : l)
 	{
 		hevn::En e; e.id = f->id; e.navn = f->navn; e.hvem = &f->person; e.voksen = !f->barn; e.partner = f->partner; for (const int p : {f->mor, f->far}) if (p >= 0) e.foreldre.push_back(p);
-		for (const Folk* q : l) if (q != f) { if (q->mor == f->id || q->far == f->id) e.barn.push_back(q->id); else if ((f->mor >= 0 && q->mor == f->mor) || (f->far >= 0 && q->far == f->far)) e.familie.push_back(q->id); }
+		for (const Folk* q : l) if (q != f) { if (q->mor == f->id || q->far == f->id) e.barn.push_back(q->id); else if (familie::Sosken(f->mor, f->far, q->mor, q->far)) e.familie.push_back(q->id); }
 		alle.push_back(std::move(e));
 	}
 	return alle;
