@@ -35,7 +35,7 @@ FVector2D ASkog::Husfot(const Ting& T) const { const husbygg::Hus& H = Bygd.Huse
 bool ASkog::Ihus(const Ting& T, FVector2D Sted) const
 {
 	const husbygg::Hus& H = Bygd.Huset(T.id); const FVector2D D = Sted - Husfot(T); if (D.Y > 4.0) return false;
-	return (FMath::Abs(D.X) < 73.0 && D.Y > -(H.etasje ? 184.0 : 138.0) * HS) || ((D.X > 0.0 ? H.hoyre : H.venstre) && FMath::Abs(D.X) < 144.0 && D.Y > -96.0 * HS);
+	return (FMath::Abs(D.X) < 73.0 && D.Y > -(H.etasje ? 184.0 : 138.0) * HS) || ((D.X > 0.0 ? H.hoyre || H.bygger == Del::RomHoyre : H.venstre || H.bygger == Del::RomVenstre) && FMath::Abs(D.X) < 144.0 && D.Y > -96.0 * HS);
 }
 int32 ASkog::BoligUnder(FVector2D Skjerm) const
 {
@@ -169,7 +169,7 @@ void ASkog::TegnHuspanel()
 	TArray<FString> Navnene; const int32 Bor = Husbor.Num(); for (const int32 Id : Husbor) if (const Folk* F = Bygd.Finn(Id); F && !F->barn) Navnene.Add(UTF8_TO_TCHAR(F->navn.c_str()));
 	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("House")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br) Tittel = Navnene[0] + TEXT("'s house");
 	P->Tekst(Tittel, B.Sted + FVector2D(10, 9), Farge(Gull)); const husbygg::Stand St = husbygg::Standen(H);
-	P->Tekst(FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)), B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), husbygg::VedPerNatt(H)), B.Sted + FVector2D(66, 25), Svak);
+	const FString Senger = FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)); P->Tekst(Senger, B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), husbygg::VedPerNatt(H)), B.Sted + FVector2D(22.0 + P->Bredde(Senger), 25), Svak);
 	if (St != husbygg::Stand::Helt) P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(St)), B.Sted + FVector2D(HUSB - 10, 25), St == husbygg::Stand::Lekk ? Farge(0xff8a7c) : Farge(Gull), 1.0, 1.0);
 
 	// det man kan bygge
