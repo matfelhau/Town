@@ -316,6 +316,8 @@ public:
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
 	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
+	static familie::Legning Legningen(const Folk& f) { return familie::Legningen(f.utseende.fro ? f.utseende.fro : uint32_t(f.id)); }
+	static bool Passer(const Folk& a, const Folk& b) { return familie::Passer(a.kvinne, Legningen(a), b.kvinne, Legningen(b)); } // om begge kan bli glade i den andre
 	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b); } // to voksne som ikke er i slekt, og som ikke har noen
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h

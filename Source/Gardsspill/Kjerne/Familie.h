@@ -19,6 +19,13 @@ constexpr int ALDER_VOKSEN = 36, ALDER_GAMMEL = 84; // dager, for dem som flytte
 constexpr int EVNE_VANLIG = 100, EVNE_MIN = 80, EVNE_MAKS = 200, EVNE_AVVIK = 10;
 constexpr int BARNEFIGURER = 8;      // barn0 til barn7: partall er jenter, oddetall er gutter
 
+// Hvem en person kan bli glad i. Følger av et tall som aldri endrer seg for personen, så den lagres ikke
+enum class Legning : int { Andre, Samme, Begge }; // det andre kjønnet, samme kjønn eller begge
+constexpr int LEGNING_SAMME = 4, LEGNING_BEGGE = 4; // prosent. Resten er glade i det andre kjønnet. Da er rundt ett av tjue par av samme kjønn
+Legning Legningen(uint32_t fro);
+bool Tiltrekkes(bool kvinne, Legning l, bool annenKvinne);
+inline bool Passer(bool a, Legning la, bool b, Legning lb) { return Tiltrekkes(a, la, b) && Tiltrekkes(b, lb, a); } // a og b er om de er kvinner
+
 // Det reglene trenger å vite om hver person i bygda. mor og far beholdes også når de har dratt, ellers glemmes det hvem som er søsken.
 struct Person
 {
@@ -26,6 +33,7 @@ struct Person
 	bool kvinne = false, gammel = false, barn = false;
 	int alder = 0;                       // dager. Øker hver morgen, også etter at man er voksen
 	int partner = -1, mor = -1, far = -1; // id eller -1
+	Legning legning = Legning::Begge;    // Bygd::Liste setter den
 };
 using Folkeliste = std::vector<Person>;
 
@@ -37,7 +45,7 @@ const Voksen* NyInnflytter(const Folkeliste& alle, uint32_t slump); // en som ik
 // Par
 // foer er de som bodde her før, døde eller dratt. De må være med, ellers glemmes leddene over dem
 bool Slekt(const Folkeliste& alle, int a, int b, const Folkeliste& foer = {}); // i rett linje, eller med felles forelder eller besteforelder
-bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer = {});
+bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer = {}); // to ledige voksne som ikke er i slekt, og som begge kan bli glade i den andre. Par som alt finnes, spørres det ikke om
 
 // Barn. Spørres om ett par om gangen, etter at alder har økt. Legg barnet til i listen før neste par, så teller det med. Bytt på hvilket par som spørres først
 bool KanFaaBarn(const Folkeliste& alle, int a, int b, int ledigeSenger, int mat, bool vinter);

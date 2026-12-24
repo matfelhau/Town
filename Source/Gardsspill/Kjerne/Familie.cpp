@@ -67,10 +67,17 @@ bool Slekt(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 	return false;
 }
 
+Legning Legningen(uint32_t fro)
+{
+	uint32_t x = fro ^ 0x4c65676eu; x = (x ^ (x >> 16)) * 0x45d9f3bu; x = (x ^ (x >> 16)) * 0x45d9f3bu; x ^= x >> 16; const int n = int(x % 100u);
+	return n < LEGNING_SAMME ? Legning::Samme : n < LEGNING_SAMME + LEGNING_BEGGE ? Legning::Begge : Legning::Andre;
+}
+bool Tiltrekkes(bool kvinne, Legning l, bool annenKvinne) { return l == Legning::Begge || (l == Legning::Samme) == (kvinne == annenKvinne); }
+
 bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 {
 	const Person *p = Finn(alle, a), *q = Finn(alle, b);
-	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && !Slekt(alle, a, b, foer);
+	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && Passer(p->kvinne, p->legning, q->kvinne, q->legning) && !Slekt(alle, a, b, foer);
 }
 
 // ------------------------------------------------ barn

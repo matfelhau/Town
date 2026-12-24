@@ -43,6 +43,7 @@ struct En
 	int id = 0; std::string navn; Person* hvem = nullptr; int humor = 50;
 	bool voksen = true, sulten = false, mett = false; // sulten: har et varsel om sult. mett: har spist godt i det siste
 	int partner = -1; std::vector<int> familie;  // foreldre, søsken og voksne barn
+	std::vector<int> aldri;                      // de hen aldri kunne blitt sammen med, og derfor ikke blir sjalu på. Bare NyttPar bruker den
 	std::vector<int> naer;                       // de som arbeidet ved siden av eller sov under samme tak det siste døgnet
 	bool fryser = false;                         // har et varsel om kulde
 	bool ute = false;                            // var langt fra folk. Da tar det tid før noen finner en
