@@ -37,6 +37,8 @@ void ASkog::LagOmraadertest()
 	// stein, med tasten
 	Steg.Add([=, this] { Tettest(Slag::Berg, 5, 4); Bort(); return Stegtid > 1.2; }); Steg.Add([=, this] { Trykk1(EKeys::Three); Sjekk(TEXT("3 tar hakka"), Verktoy == EVerktoy::Gruve); return true; }); Dra1(TEXT("63_merker_stein"));
 	Steg.Add([=, this] { Slipp(); Sjekk(TEXT("steinen er merket, og trærne er det fortsatt"), Merket(Slag::Berg) > 0 && Merket(Slag::Tre) == *Husk); Trykk1(EKeys::RightMouseButton); Sjekk(TEXT("høyreklikk legger bort verktøyet"), Verktoy == EVerktoy::Ingen); return true; });
+	TSharedRef<std::vector<int>> Trer = MakeShared<std::vector<int>>(); Steg.Add([=, this] { for (const int Id : Bygd.Markerte()) if (Bygd.ting.at(Id).slag == Slag::Tre) Trer->push_back(Id); Bygd.Marker(*Trer, false); Bort(); return true; }); Vent(0.3);
+	Steg.Add([=, this] { Sjekk(TEXT("merkene synes også på knausene"), Merketegnet > 0 && Merketegnet == Merket(Slag::Berg)); Bygd.Marker(*Trer, true); return true; });
 	// de som har jobben, tar det som er merket
 	Steg.Add([=, this] { Tettest(Slag::Tre, 7, 5); int32 I = 0; for (Folk& F : Bygd.folk) { Bygd.GiJobb(F.id, I++ % 2 ? Jobb::Gruve : Jobb::Hogg); F.sult = tall::METT; } return true; }); TilDet(TEXT("de merkede trærne blir hogd"), 30, [=, this] { return Merket(Slag::Tre) <= *Husk - 3; }); Vent(0.5); Ta(TEXT("64_hogger_de_merkede"));
 	// et jorde: rutene der det ikke går, er røde, og størrelsen står på skiltet

@@ -196,10 +196,11 @@ void ASkog::TegnVerden()
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Med.Contains(Bygd.folk[I].id) ? nullptr : Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
 	Berget.Samle(FIntRect(X0, Y0, X1 + 1, Y1 + 1), Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return T && T->slag == Slag::Berg && !Ukjent(X, Y) && !Sandstein(X, Y) ? FBergbilde::FRute{FMath::Clamp((T->mengde * bergform::FULL + 39) / 40, 1, bergform::FULL), 0} : FBergbilde::FRute(); },
 		[this](int32 X, int32 Y) { return Bergfarge(Bygd.BiomPaa(X, Y)); }, [&](double Y, int32 Nr) { Q.Add({Y, 10, Nr, 0}); }); // malmen er 0 til rutene i reglene har det
+	for (const int Id : Bygd.Markerte()) if (const Ting& T = Bygd.ting.at(Id); T.slag == Slag::Berg && !Sandstein(T.x, T.y) && !Ukjent(T.x, T.y) && Ser(Merkested(T))) Merkene.push_back(Id); // knausene tegnes samlet, og ikke én og én ting i Tingbilde.cpp
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
 	for (int32 I = 0; I < static_cast<int32>(Bygd.branntomter.size()); ++I) { const Bygd::Branntomt& T = Bygd.branntomter[I]; const int32 X = T.x + Bygd.HjorneX(), Y = T.y + Bygd.HjorneY(); if (X + T.b >= X0 && X <= X1 && Y + T.h >= Y0 && Y <= Y1 + 2) Q.Add({(Y + 0.2) * R, 9, I, 0}); } // folk går over dem
-	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, 10, I, 0});
+	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, 12, I, 0});
 	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)
@@ -218,7 +219,7 @@ void ASkog::TegnVerden()
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
 		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
 		else if (S.Slag == 8) Krig.Tegn(Striden, S.A);
-		else if (S.Slag == 10) TegnGrav(S.A);
+		else if (S.Slag == 12) TegnGrav(S.A);
 		else if (S.Slag == 9) { const Bygd::Branntomt& T = Bygd.branntomter[S.A]; const FVector2D Fot((T.x + Bygd.HjorneX() + T.b * 0.5) * R, (T.y + Bygd.HjorneY() + T.h) * R); FStil K; K.Tone = Lys(Fot.X, Fot.Y); P->Figur(TEXT("branntomt"), Fot, K); }
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Planteart(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
