@@ -155,6 +155,7 @@ Trussel Trusselen(const Person& p, int id, int humor);
 
 // ------------------------------------------------ livshistorie
 void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn = "", int tall = -1); // det minst viktige glemmes når listen er full
+void Forkort(std::vector<Minne>& historie, int antall); // til så mange linjer, det viktigste blir igjen
 void Vaar(Person& p, int dag, bool hard);        // etter en vinter. hard når noen i bygda frøs eller sultet
 enum class Baand : int { Ingen, Familie, Barn, Partner };
 void Dro(Person& p, int id, const std::string& navn, Baand b, int dag);             // en annen flyttet. Vennskap finner den selv

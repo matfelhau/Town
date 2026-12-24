@@ -8,6 +8,7 @@ namespace gard
 using person::Dodsfall; using FH = feide::Hendelse;
 constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom hver gang folk ser om noen er i nærheten, ruter, og så lenge to må ha arbeidet side om side
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
+constexpr int GRAVSKRIFT = 3, GAMMEL_GRAV = 2 * person::AAR; // så mange linjer av livet er igjen på graven etter så mange dager. Slektsboken har resten, og uten dette vokser lagringen for alltid
 constexpr int GRAVPLASS = 7, GRAVER_BRED = 6;   // så langt fra bålet ligger gravene, og så mange på rad
 
 static person::Baand Baandet(const familie::Person& den, const Folk& f) { return f.partner == den.id ? person::Baand::Partner : den.mor == f.id || den.far == f.id ? person::Baand::Barn : f.mor == den.id || f.far == den.id || (f.mor >= 0 && f.mor == den.mor) || (f.far >= 0 && f.far == den.far) ? person::Baand::Familie : person::Baand::Ingen; }
@@ -84,6 +85,7 @@ void Bygd::Verger()
 // Hver morgen etter NyttDoegn: varslene, og høyst én som døde i natt
 bool Bygd::LivOgDod(const Doegnet& natt)
 {
+	for (auto& g : graver) if (Dag() - g.dag > GAMMEL_GRAV && int(g.historie.size()) > GRAVSKRIFT) person::Forkort(g.historie, GRAVSKRIFT);
 	std::vector<livslop::En> l;
 	for (Folk& f : folk) { const Folk::Doegn& d = natt.at(f.id).d; l.push_back({f.id, &f.liv, &f.person, {f.barn, f.alder, d.maaltider, d.sulten, d.kald}}); }
 	const livslop::Morgen m = livslop::NyMorgen(l, Kast()); for (const auto& v : m.varsler) if (const Folk* f = Finn(v.id)) Si(Hendelse::Varsel, livslop::Tekst(f->navn, v), f, v.trinn);
