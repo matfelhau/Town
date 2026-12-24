@@ -281,7 +281,8 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 {
 	if (const int32 Hy = HytteUnder(Skjerm)) { const Ting& T = Bygd.ting.at(Hy); return FIntPoint(T.x, T.y); } // hele hytta teller, også taket
 	const FVector2D V = TilVerden(Skjerm); const FIntPoint Q = Rute(V); const Ting* Her = Bygd.Paa(Q.X, Q.Y); const Jobb J = Bygd.JobbPaa(Q.X, Q.Y);
-	if (J != Jobb::Ingen && J != Jobb::Hogg) return Q; // jorder, tomter, stein og vann er flate og går foran trærne
+	const int32 Bolig = BoligUnder(Skjerm); // et hus dekker det som er bak det, men ikke trærne foran
+	if (J != Jobb::Ingen && J != Jobb::Hogg && !Bolig) return Q; // jorder, tomter, stein og vann er flate og går foran trærne
 	FIntPoint Best = Q; double Fremst = Her && Her->slag == Slag::Tre ? -1e8 : -1e9;
 	for (int32 Y = Q.Y - 2; Y <= Q.Y + 6; ++Y) for (int32 X = Q.X - 3; X <= Q.X + 3; ++X) if (const Ting* Tp = Bygd.Paa(X, Y))
 	{
@@ -295,6 +296,7 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 			const FVector2D D = V - FVector2D(T.x + 0.5, T.y + 1.0) * R; if (D.Y < 0.0 && D.Y > -42.0 && FMath::Abs(D.X) < 20.0 && (T.y + 0.92) * R > Fremst) { Fremst = (T.y + 0.92) * R; Best = FIntPoint(T.x, T.y); }
 		}
 	}
+	if (Bolig) if (const Ting& T = Bygd.ting.at(Bolig); (T.y + T.h) * R > Fremst) return FIntPoint(T.x, T.y);
 	return Best;
 }
 FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const

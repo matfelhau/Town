@@ -166,6 +166,12 @@ void ASkog::LesHendelser()
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
 			Ny.bIlle = H.slag != Hendelse::Nytt; Meld(Ny); if (H.slag == Hendelse::Varsel) Lyd->Spill(ELyd::Feil, 0.5f);
 		}
+		else if (H.slag == Hendelse::Utbygd)
+		{
+			// huset står på ruten rett over stedet i hendelsen
+			const Ting* T = Bygd.Paa(H.x, H.y - 1); const husbygg::Del D = T && T->slag == Slag::Hus ? Bygd.Huset(T->id).siste : husbygg::Del::Ingen; Feire(H.x, H.y, Farge(Gull)); Lyd->Spill(ELyd::Ferdig);
+			Meld({D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)});
+		}
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}); }
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())
@@ -189,6 +195,8 @@ void ASkog::LesHendelser()
 		case Hendelse::Dro: M = {Navn + TEXT(" gave up and left"), nullptr, Ille}; break;
 		case Hendelse::Vinter: M = {TEXT("Winter is here. Nothing grows now"), TEXT("t_vinter"), Farge(0xcfe6ff)}; break;
 		case Hendelse::Vaar: M = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
+		case Hendelse::Slitt: M = {bFlere ? FString::Printf(TEXT("%d houses are worn"), N.Num()) : FString(TEXT("A house is worn")), TEXT("r_hammer"), Farge(0xffd9a0)}; break;
+		case Hendelse::Lekk: M = {bFlere ? FString::Printf(TEXT("%d roofs leak. Builders can repair them"), N.Num()) : FString(TEXT("A roof leaks. A builder can repair it")), TEXT("r_hammer"), Ille}; break;
 		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
 		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
 		case Hendelse::Uhell: M = {Navn + TEXT(" did not make it to the toilet"), TEXT("behov_do"), Farge(0xffd9a0)}; break;

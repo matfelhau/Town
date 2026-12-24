@@ -47,8 +47,9 @@ void ASkog::Beskriv(const Ting& T)
 	{
 	case Slag::Hus:
 	{
-		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 Fri = FMath::Max(0, Bygd::Senger() - Bor.Num()); Peketittel = TEXT("House");
-		Si(TEXT("hjerte"), 0.8, Bor.IsEmpty() ? FString(TEXT("No family lives here yet")) : Liste(Bor) + (Bor.Num() == 1 ? TEXT(" lives here") : TEXT(" live here"))); Si(TEXT("hus"), 0.08, Fri ? FString::Printf(TEXT("%d of %d beds are free"), Fri, Bygd::Senger()) : FString(TEXT("All beds are taken"))); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Burns up to %d wood on a winter night"), tall::VED_HUS)); break;
+		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const husbygg::Hus& Hu = Bygd.Huset(T.id); const int32 Senger = husbygg::Senger(Hu), Fri = FMath::Max(0, Senger - Bor.Num()); const husbygg::Stand St = husbygg::Standen(Hu); Peketittel = TEXT("House"); if (St != husbygg::Stand::Helt) { Peketittel += St == husbygg::Stand::Lekk ? TEXT(", the roof leaks") : TEXT(", worn"); Peketone = Farge(0xff8a7c); }
+		Si(TEXT("hjerte"), 0.8, Bor.IsEmpty() ? FString(TEXT("No family lives here yet")) : Liste(Bor) + (Bor.Num() == 1 ? TEXT(" lives here") : TEXT(" live here"))); Si(TEXT("hus"), 0.08, Fri ? FString::Printf(TEXT("%d of %d beds are free"), Fri, Senger) : FString(TEXT("All beds are taken"))); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Burns up to %d wood on a winter night"), husbygg::VedPerNatt(Hu)));
+		if (const int32 Alt = husbygg::Koster(Hu, Hu.bygger).arbeid; Alt > 0) Si(TEXT("r_hammer"), 0.45, FString(UTF8_TO_TCHAR(husbygg::Tekst(Hu.bygger))) + TEXT(": ") + Prosent(Alt - Hu.igjen, Alt) + TEXT(" done")); else Si(TEXT("r_hammer"), 0.45, TEXT("Click to upgrade it")); break;
 	}
 	case Slag::Aaker:
 	{

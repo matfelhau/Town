@@ -1,5 +1,6 @@
 // Et hus man har klikket på: stiplede felt rundt huset der det kan bygges ut, og et panel med det samme, vegger, farger og pynt. Reglene ligger i Kjerne/Husbygg.h
 #include "Tegnehjelp.h"
+#include "Husvalg.h"
 
 using namespace gard;
 using namespace tegning;
@@ -18,16 +19,38 @@ static_assert(UE_ARRAY_COUNT(Takene) == static_cast<int32>(husbygg::Tak::Antall)
 bool Rommet(Del D) { return D == Del::RomHoyre || D == Del::RomVenstre; }
 }
 
-// ------------------------------------------------ det eneste stedet skjermen henter og endrer huset. Bygd har det ikke ennå, så bare selvtesten ser panelet. Når H1 er koblet inn, svares det herfra med det bygda har
+// ------------------------------------------------ det eneste stedet panelet henter og endrer huset
 bool ASkog::Husdata(int32 Id, FHusdata& Ut) const
 {
-	const FHusdata* D = Provehus.Find(Id); const auto I = Bygd.ting.find(Id); if (!D || I == Bygd.ting.end()) return false;
-	Ut = *D; Ut.Grunn = husbygg::Grunn(D->Hus, I->second.x, I->second.y);
-	const auto Ledig = [&](Del Q) { const husbygg::Rute P1 = husbygg::Plass(Ut.Hus, Q, Ut.Grunn.x, Ut.Grunn.y); for (int32 Y = 0; Y < P1.h; ++Y) for (int32 X = 0; X < P1.b; ++X) if (!Bygd.Fri(P1.x + X, P1.y + Y) || Bygd.Paa(P1.x + X, P1.y + Y)) return false; return true; };
-	Ut.bHoyre = Ledig(Del::RomHoyre); Ut.bVenstre = Ledig(Del::RomVenstre); return true;
+	const auto I = Bygd.ting.find(Id); if (I == Bygd.ting.end() || I->second.slag != Slag::Hus) return false;
+	const Ting& T = I->second; Ut.Hus = Bygd.Huset(Id); Ut.Varene[0] = T.varer[VED]; Ut.Varene[1] = T.varer[STEIN]; Ut.Grunn = {T.x, T.y, T.b, T.h};
+	if (Husromid != Id || !(Husromhus == Ut.Hus) || FMath::Abs(Tid - Husromtid) > 0.3) { Husromid = Id; Husromhus = Ut.Hus; Husromtid = Tid; Husrommet[0] = Bygd.HindringUt(Id, Del::RomHoyre); Husrommet[1] = Bygd.HindringUt(Id, Del::RomVenstre); }
+	Ut.bHoyre = Husrommet[0] == husbygg::Feil::Ingen; Ut.bVenstre = Husrommet[1] == husbygg::Feil::Ingen; Ut.bStenger = Husrommet[0] == husbygg::Feil::Stenger || Husrommet[1] == husbygg::Feil::Stenger; return true;
 }
-bool ASkog::Husarbeid(int32 Id, Del D) { FHusdata* Q = Provehus.Find(Id); return Q && (D == Del::Ingen ? husbygg::Stans(Q->Hus) : husbygg::Start(Q->Hus, D)); } // Ingen avbryter det som er i gang
-void ASkog::Husutseende(int32 Id, const husbygg::Hus& H) { if (FHusdata* Q = Provehus.Find(Id)) { Q->Hus.tak = H.tak; Q->Hus.dor = H.dor; Q->Hus.pynt = H.pynt; Q->Hus.speilvendt = H.speilvendt; } }
+bool ASkog::Husarbeid(int32 Id, Del D) { return D == Del::Ingen ? Bygd.StansUt(Id) : Bygd.ByggUt(Id, D); } // Ingen avbryter det som er i gang
+void ASkog::Husutseende(int32 Id, const husbygg::Hus& H) { Bygd.Stell(Id, H.tak, H.dor, H.pynt, H.speilvendt); }
+
+// ------------------------------------------------ husene i verden
+FVector2D ASkog::Husfot(const Ting& T) const { const husbygg::Hus& H = Bygd.Huset(T.id); return FVector2D(T.x + (H.venstre || H.bygger == Del::RomVenstre ? husbygg::ROM_B : 0) + husbygg::HUS_B * 0.5, T.y + T.h) * R - FVector2D(0, 4); }
+bool ASkog::Ihus(const Ting& T, FVector2D Sted) const
+{
+	const husbygg::Hus& H = Bygd.Huset(T.id); const FVector2D D = Sted - Husfot(T); if (D.Y > 4.0) return false;
+	return (FMath::Abs(D.X) < 73.0 && D.Y > -(H.etasje ? 184.0 : 138.0) * HS) || ((D.X > 0.0 ? H.hoyre : H.venstre) && FMath::Abs(D.X) < 144.0 && D.Y > -96.0 * HS);
+}
+int32 ASkog::BoligUnder(FVector2D Skjerm) const
+{
+	const FVector2D V = TilVerden(Skjerm); int32 Best = 0, Fremst = -1; for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); T.y + T.h > Fremst && Ihus(T, V)) { Fremst = T.y + T.h; Best = Id; } return Best;
+}
+void ASkog::Tegnhus(const Ting& T, const FLinearColor& Lyset)
+{
+	if (const FIntVector Teller(Bygd.Dag(), static_cast<int32>(Bygd.folk.size()), static_cast<int32>(Bygd.Alle(Slag::Hus).size())); Teller != Beboddnaa)
+	{
+		// de som ikke har familie, tar en ledig seng hvor som helst. Finnes det noen av dem, lyser det i alle husene
+		Beboddnaa = Teller; Bebodd.Reset(); bool bLose = false; for (const Folk& F : Bygd.folk) { const int32 Hj = Bygd.Hjem(F); if (Hj < 0) bLose = true; else Bebodd.Add(Hj); } if (bLose) for (const int Id : Bygd.Alle(Slag::Hus)) Bebodd.Add(Id);
+	}
+	const husbygg::Hus& H = Bygd.Huset(T.id); FHusbilde::FNaa N; N.Fot = Husfot(T) + FVector2D(0, 2); N.Id = T.id; N.Lys = Lyset; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bVarmt = Bebodd.Contains(T.id) && !Slukket(T); N.bGrovt = Zoom < 0.8;
+	N.bValgt = (Apent == EPanel::Hus && Husid == T.id) || (Peketing == T.id && Peketing); Husvalg::Arbeidet(H, N); Husene.Tegn(*P, Husvalg::Valget(H), N);
+}
 
 // ------------------------------------------------ hva som vises, og hvor
 bool ASkog::Huset(FHusdata& Ut) const { return Apent == EPanel::Hus && Husdata(Husid, Ut); }
@@ -37,16 +60,17 @@ bool ASkog::HuspanelUnder(FVector2D Skjerm) const { FHusdata D; return Huset(D) 
 TArray<ASkog::FHusrad> ASkog::Husrader(const FHusdata& D) const
 {
 	TArray<FHusrad> Ut; const husbygg::Hus& H = D.Hus; if (H.bygger != Del::Ingen || Husfane > HUSVEGGER) return Ut;
+	const auto Rad = [&](Del Q, const FString& Gir, bool bKan) { FHusrad N{Q, FString(UTF8_TO_TCHAR(husbygg::Tekst(Q))), Gir, bKan, TEXT("hus"), 0.22, husbygg::Koster(H, Q), Farge(0x8ff0b4)}; if (Q == Del::Reparasjon) { N.Bilde = TEXT("r_hammer"); N.Skala = 0.9; N.Tone = Farge(Gull); } else if (Q == Del::Stein) { N.Bilde = TEXT("i_1"); N.Skala = 1.3; } return N; };
 	const auto Kan = [&](Del Q) { return husbygg::Hindring(H, Q) == husbygg::Feil::Ingen; };
 	if (Husfane == HUSVEGGER)
 	{
-		const auto Veg = [&](Del Q, husbygg::Vegg V, const TCHAR* Ord) { if (Kan(Q)) { husbygg::Hus Ny = H; Ny.vegg = V; const int32 Spart = husbygg::VedPerNatt(H) - husbygg::VedPerNatt(Ny); Ut.Add({Q, Spart > 0 ? FString::Printf(TEXT("Saves %d wood a night"), Spart) : FString(Ord), true}); } };
+		const auto Veg = [&](Del Q, husbygg::Vegg V, const TCHAR* Ord) { if (Kan(Q)) { husbygg::Hus Ny = H; Ny.vegg = V; const int32 Spart = husbygg::VedPerNatt(H) - husbygg::VedPerNatt(Ny); Ut.Add(Rad(Q, Spart > 0 ? FString::Printf(TEXT("Saves %d wood a night"), Spart) : FString(Ord), true)); } };
 		Veg(Del::Puss, husbygg::Vegg::Puss, TEXT("Wears more slowly")); Veg(Del::Stein, husbygg::Vegg::Stein, TEXT("Lasts the longest")); return Ut;
 	}
-	if (Kan(Del::Reparasjon)) Ut.Add({Del::Reparasjon, husbygg::Standen(H) == husbygg::Stand::Lekk ? TEXT("The roof leaks") : TEXT("The house is worn"), true});
+	if (Kan(Del::Reparasjon)) Ut.Add(Rad(Del::Reparasjon, husbygg::Standen(H) == husbygg::Stand::Lekk ? TEXT("The roof leaks") : TEXT("The house is worn"), true));
 	const bool bHoyre = Kan(Del::RomHoyre) && D.bHoyre, bVenstre = Kan(Del::RomVenstre) && D.bVenstre;
-	if (Kan(Del::RomHoyre) || Kan(Del::RomVenstre)) Ut.Add({bVenstre && (!bHoyre || Husdel == Del::RomVenstre) ? Del::RomVenstre : Del::RomHoyre, bHoyre || bVenstre ? FString::Printf(TEXT("+%d beds"), husbygg::SENGER_ROM) : FString(TEXT("No space beside it")), bHoyre || bVenstre});
-	if (Kan(Del::Etasje)) Ut.Add({Del::Etasje, FString::Printf(TEXT("+%d beds"), husbygg::SENGER_ETASJE), true});
+	if (Kan(Del::RomHoyre) || Kan(Del::RomVenstre)) Ut.Add(Rad(bVenstre && (!bHoyre || Husdel == Del::RomVenstre) ? Del::RomVenstre : Del::RomHoyre, bHoyre || bVenstre ? FString::Printf(TEXT("+%d beds"), husbygg::SENGER_ROM) : FString(D.bStenger ? TEXT("It would block the way") : TEXT("No space beside it")), bHoyre || bVenstre));
+	if (Kan(Del::Etasje)) Ut.Add(Rad(Del::Etasje, FString::Printf(TEXT("+%d beds"), husbygg::SENGER_ETASJE), true));
 	return Ut;
 }
 Del ASkog::Husvalgt(const FHusdata& D) const // det knappen nederst bygger: det man har valgt, eller det første som går an
@@ -106,12 +130,28 @@ void ASkog::Husklikk(int32 Nr)
 }
 
 // ------------------------------------------------ tegningen
+void ASkog::Tegnrad(const FHusrad& Q, const FBoks& B, bool bValgt, bool bLys)
+{
+	const FVector2D K = B.Sted; const FLinearColor Svak = Farge(0x8f9cc4); P->Panel(K, B.Str, Farge(bValgt || bLys ? 0x3a4f86 : Panelfarge, Q.bKan ? 1.0f : 0.45f), 0.0); if (bValgt) P->Flate(K, FVector2D(3, B.Str.Y), Farge(Gull));
+	Ikon(Q.Bilde, K + FVector2D(28, 22), Q.Skala); P->Tekst(Q.Navn, K + FVector2D(56, 5), Q.bKan ? FLinearColor::White : Svak); P->Tekst(Q.Gir, K + FVector2D(56, 17), Q.bKan ? Q.Tone : Svak); if (!Q.bKan) return;
+	// prisen, rød for det bygda ikke har nok av
+	const int32 Trengs[2] = {Q.Pris.ved, Q.Pris.stein}; double X = 0.0; for (int32 V = 0; V < 2; ++V) if (Trengs[V]) { const FString N = FString::FromInt(Trengs[V]); Ikon(Varefigur[V], K + FVector2D(64 + X, 34), 0.7); P->Tekst(N, K + FVector2D(75 + X, 30), Bygd.Antall(static_cast<Vare>(V)) < Trengs[V] ? Farge(0xff8a7c) : FLinearColor::White); X += 29.0 + P->Bredde(N); }
+}
+void ASkog::Tegnframdrift(const FString& Navnet, const husbygg::Kost& K, const int32 (&Kommet)[2], int32 Igjen, FVector2D A, double Br)
+{
+	const int32 Trengs[2] = {K.ved, K.stein}; P->Tekst(Navnet, A + FVector2D(2, 4), FLinearColor::White); double Y = 22.0;
+	const auto Rad = [&](const TCHAR* Bilde, double Skala, const TCHAR* Ord, const FString& Naa, double Andel, const FLinearColor& C)
+	{
+		Ikon(Bilde, A + FVector2D(10, Y + 8), Skala); P->Tekst(Ord, A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(Naa, A + FVector2D(Br - 2, Y + 2), C, 1.0, 1.0); P->Flate(A + FVector2D(25, Y + 14), FVector2D(Br - 27, 2), Farge(0x3a4a78)); P->Flate(A + FVector2D(25, Y + 14), FVector2D((Br - 27) * FMath::Clamp(Andel, 0.0, 1.0), 2), C); Y += 24.0;
+	};
+	for (int32 V = 0; V < 2; ++V) if (Trengs[V]) { const int32 Har = FMath::Min(Kommet[V], Trengs[V]); Rad(Varefigur[V], 0.8, V ? TEXT("Stone") : TEXT("Wood"), FString::Printf(TEXT("%d / %d"), Har, Trengs[V]), static_cast<double>(Har) / Trengs[V], Farge(Har == Trengs[V] ? 0x8ff0b4 : Gull)); }
+	const double Gjort = K.arbeid > 0 ? 1.0 - static_cast<double>(Igjen) / K.arbeid : 0.0; Rad(TEXT("r_hammer"), 0.55, TEXT("Work"), FString::Printf(TEXT("%d%%"), static_cast<int32>(Gjort * 100.0)), Gjort, Farge(Gull));
+}
 void ASkog::TegnHuspanel()
 {
 	FHusdata D; if (!Huset(D)) return;
 	const husbygg::Hus& H = D.Hus; const FBoks B = Husboks(); const FVector2D A = B.Sted + FVector2D(8.0, HUSTOPP); const double Br = HUSB - 16.0; const FLinearColor Svak = Farge(0x8f9cc4); const Del Valget = Husvalgt(D);
 	const int32 Over = Dra == EDra::Ingen ? HusUnder(Mus) : -1; const Del Feltet = Dra == EDra::Ingen ? HusfeltUnder(Mus) : Del::Ingen; const bool bBygges = H.bygger != Del::Ingen;
-	const auto Pris = [&](const husbygg::Kost& K, FVector2D Q) { const int32 Tall[2] = {K.ved, K.stein}; double X = 0.0; for (int32 V = 0; V < 2; ++V) if (Tall[V]) { const FString N = FString::FromInt(Tall[V]); Ikon(Varefigur[V], Q + FVector2D(X + 8, 4), 0.7); P->Tekst(N, Q + FVector2D(X + 19, 0), Bygd.Antall(static_cast<Vare>(V)) < Tall[V] ? Farge(0xff8a7c) : FLinearColor::White); X += 19.0 + P->Bredde(N) + 10.0; } }; // rødt når bygda ikke har nok
 
 	// feltene rundt huset
 	for (const Del Q : {Del::RomHoyre, Del::RomVenstre, Del::Etasje})
@@ -127,28 +167,15 @@ void ASkog::TegnHuspanel()
 	// overskriften: hvem som bor der, senger, ved og hvordan huset har det
 	if (Husborid != Husid || Tid - Hussett > 0.5) { Husborid = Husid; Hussett = Tid; Husbor.Reset(); for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == Husid) Husbor.Add(F.id); } // å spørre om hjemmet er tungt, så det gjøres to ganger i sekundet
 	TArray<FString> Navnene; const int32 Bor = Husbor.Num(); for (const int32 Id : Husbor) if (const Folk* F = Bygd.Finn(Id); F && !F->barn) Navnene.Add(UTF8_TO_TCHAR(F->navn.c_str()));
-	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("Empty house")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br) Tittel = Navnene[0] + TEXT("'s house");
+	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("House")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br) Tittel = Navnene[0] + TEXT("'s house");
 	P->Tekst(Tittel, B.Sted + FVector2D(10, 9), Farge(Gull)); const husbygg::Stand St = husbygg::Standen(H);
 	P->Tekst(FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)), B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), husbygg::VedPerNatt(H)), B.Sted + FVector2D(66, 25), Svak);
 	if (St != husbygg::Stand::Helt) P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(St)), B.Sted + FVector2D(HUSB - 10, 25), St == husbygg::Stand::Lekk ? Farge(0xff8a7c) : Farge(Gull), 1.0, 1.0);
 
 	// det man kan bygge
 	const TArray<FHusrad> Rd = Husrader(D);
-	for (int32 I = 0; I < Rd.Num(); ++I)
-	{
-		const FHusrad& Q = Rd[I]; const FVector2D K = A + FVector2D(0, I * (HUSRADH + 4.0)); const bool bValgt = Q.bKan && Q.Slag == Valget, bO = Q.bKan && (Over == HUSRAD + I || Feltet == Q.Slag);
-		P->Panel(K, FVector2D(Br, HUSRADH), Farge(bValgt || bO ? 0x3a4f86 : Panelfarge, Q.bKan ? 1.0f : 0.45f), 0.0); if (bValgt) P->Flate(K, FVector2D(3, HUSRADH), Farge(Gull));
-		if (Q.Slag == Del::Reparasjon) Ikon(TEXT("r_hammer"), K + FVector2D(28, 22), 0.9); else if (Q.Slag == Del::Stein) Ikon(TEXT("i_1"), K + FVector2D(28, 22), 1.3); else Ikon(TEXT("hus"), K + FVector2D(28, 22), 0.22);
-		P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(Q.Slag)), K + FVector2D(56, 5), Q.bKan ? FLinearColor::White : Svak); P->Tekst(Q.Gir, K + FVector2D(56, 17), !Q.bKan ? Svak : Q.Slag == Del::Reparasjon ? Farge(Gull) : Farge(0x8ff0b4)); if (Q.bKan) Pris(husbygg::Koster(H, Q.Slag), K + FVector2D(56, 30));
-	}
-	if (bBygges && Husfane <= HUSVEGGER)
-	{
-		// arbeidet som er i gang: varene som er kommet, og hvor langt de er
-		const husbygg::Kost K = husbygg::Koster(H, H.bygger); const int32 Trengs1[2] = {K.ved, K.stein}; P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(H.bygger)), A + FVector2D(2, 4), FLinearColor::White); double Y = 22.0;
-		const auto Strek = [&](double Del1, const FLinearColor& C) { P->Flate(A + FVector2D(25, Y + 14), FVector2D(Br - 27, 2), Farge(0x3a4a78)); P->Flate(A + FVector2D(25, Y + 14), FVector2D((Br - 27) * FMath::Clamp(Del1, 0.0, 1.0), 2), C); Y += 24.0; };
-		for (int32 V = 0; V < 2; ++V) if (Trengs1[V]) { const int32 Har = FMath::Min(D.Varene[V], Trengs1[V]); const FLinearColor C = Farge(Har == Trengs1[V] ? 0x8ff0b4 : Gull); Ikon(Varefigur[V], A + FVector2D(10, Y + 8), 0.8); P->Tekst(V ? TEXT("Stone") : TEXT("Wood"), A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d / %d"), Har, Trengs1[V]), A + FVector2D(Br - 2, Y + 2), C, 1.0, 1.0); Strek(static_cast<double>(Har) / Trengs1[V], C); }
-		const double Gjort = K.arbeid > 0 ? 1.0 - static_cast<double>(H.igjen) / K.arbeid : 0.0; Ikon(TEXT("r_hammer"), A + FVector2D(10, Y + 8), 0.55); P->Tekst(TEXT("Work"), A + FVector2D(25, Y + 2), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d%%"), static_cast<int32>(Gjort * 100.0)), A + FVector2D(Br - 2, Y + 2), Farge(Gull), 1.0, 1.0); Strek(Gjort, Farge(Gull));
-	}
+	for (int32 I = 0; I < Rd.Num(); ++I) Tegnrad(Rd[I], {A + FVector2D(0, I * (HUSRADH + 4.0)), FVector2D(Br, HUSRADH)}, Rd[I].bKan && Rd[I].Slag == Valget, Rd[I].bKan && (Over == HUSRAD + I || Feltet == Rd[I].Slag));
+	if (bBygges && Husfane <= HUSVEGGER) Tegnframdrift(UTF8_TO_TCHAR(husbygg::Tekst(H.bygger)), husbygg::Koster(H, H.bygger), D.Varene, H.igjen, A, Br);
 	else if (Rd.IsEmpty() && Husfane <= HUSVEGGER) P->Tekst(Husfane ? TEXT("These are the best walls") : TEXT("This house is as big as it gets"), A + FVector2D(Br * 0.5, HUSFELT * 0.5 - 4), Svak, 1.0, 0.5);
 	if (Husfane == HUSTAK) { P->Tekst(TEXT("Roof"), A + FVector2D(2, 2), Svak); P->Tekst(TEXT("Door"), A + FVector2D(2, 60), Svak); }
 

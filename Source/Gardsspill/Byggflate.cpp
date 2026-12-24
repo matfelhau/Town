@@ -91,7 +91,7 @@ ASkog::FPlassfolk ASkog::Paavei(const Ting& T) const
 }
 ASkog::FBoks ASkog::Plassboks() const
 {
-	const Ting* T = Plassen(); if (!T) return {}; int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]);
+	const Ting* T = Plassen(); if (!T) return {}; int32 Pris[2] = {}; { const husbygg::Kost K1 = Bygd.Trengs(*T); Pris[0] = K1.ved; Pris[1] = K1.stein; }
 	const FVector2D Str(PB, PTOPP + ((Pris[0] > 0) + (Pris[1] > 0)) * PRAD + FMath::Clamp(Paavei(*T).Num(), 1, PMAKS) * PFOLK + 27.0), Hjorne = FraVerden(FVector2D(T->x + T->b, T->y) * R), Motsatt = FraVerden(FVector2D(T->x, T->y) * R); double X = Hjorne.X + 8.0; if (X + Str.X > Flatebredde() - MARG) X = Motsatt.X - 8.0 - Str.X; // til venstre når det ikke er plass til høyre
 	return {FVector2D(FMath::Clamp(X, MARG, Flatebredde() - MARG - Str.X), FMath::Clamp(Hjorne.Y, TOPP + 30.0, 540.0 - MARG - KH - 8.0 - Str.Y)), Str};
 }
@@ -111,7 +111,7 @@ void ASkog::TegnPlass()
 		Hint(T.mengde >= Bygd::Moden() ? TEXT("Ready to harvest! Right click again to remove") : TEXT("Something grows here. Right click again to remove"), A.X + S.X * 0.5, 0.0, FMath::Min(A.Y + S.Y + 6.0, 540.0 - MARG - KH - 27.0));
 	}
 	const Ting* T = Plassen(); if (!T) return;
-	const FBoks B = Plassboks(); int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]); FString Navnet; for (const FByggverk& V : Byggverk) if (V.Slag == T->blir) Navnet = V.Navn; if (const Arbeidsplass* A = Bygd::Plassen(T->blir); A && Navnet.IsEmpty()) Navnet = UTF8_TO_TCHAR(A->navn);
+	const FBoks B = Plassboks(); int32 Pris[2] = {}; { const husbygg::Kost K1 = Bygd.Trengs(*T); Pris[0] = K1.ved; Pris[1] = K1.stein; } FString Navnet; for (const FByggverk& V : Byggverk) if (V.Slag == T->blir) Navnet = V.Navn; if (const Arbeidsplass* A = Bygd::Plassen(T->blir); A && Navnet.IsEmpty()) Navnet = UTF8_TO_TCHAR(A->navn);
 	const FPlassfolk Folk1 = Paavei(*T); const bool bVed = T->varer[VED] < Pris[0], bStein = T->varer[STEIN] < Pris[1]; bool bBygger = false; for (const Folk& F : Bygd.folk) bBygger |= !F.barn && F.jobb == Jobb::Bygg;
 	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Navnet + (bVed && bStein ? TEXT(", needs wood and stone") : bVed ? TEXT(", needs wood") : bStein ? TEXT(", needs stone") : TEXT(", ready to build")), B.Sted + FVector2D(10, 9), Farge(Gull)); double Y = PTOPP;
 	for (int32 V = 0; V < 2; ++V) if (Pris[V])

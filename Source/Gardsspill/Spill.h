@@ -7,6 +7,7 @@
 
 #include "Kjerne/Bygd.h"
 #include "Kjerne/Husbygg.h"
+#include "Husbilde.h"
 #include "Kjerne/Rasjon.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
@@ -116,8 +117,8 @@ private:
 	double Rasjonh = 0.0;
 	bool bSparte = false; // rådet i forrige bilde, så beskjeden kommer én gang
 	// Huset man har klikket på, se Husflate.cpp
-	struct FHusdata { gard::husbygg::Hus Hus; int32 Varene[2] = {0, 0}; gard::husbygg::Rute Grunn; bool bHoyre = false, bVenstre = false; }; // Varene: ved og stein som er kommet. bHoyre og bVenstre: om det er plass til et rom der
-	struct FHusrad { gard::husbygg::Del Slag; FString Gir; bool bKan; };
+	struct FHusdata { gard::husbygg::Hus Hus; int32 Varene[2] = {0, 0}; gard::husbygg::Rute Grunn; bool bHoyre = false, bVenstre = false, bStenger = false; }; // Varene: ved og stein som er kommet. bHoyre og bVenstre: om det er plass til et rom der. bStenger: et rom ville stengt veien
+	struct FHusrad { gard::husbygg::Del Slag; FString Navn, Gir; bool bKan; const TCHAR* Bilde; double Skala; gard::husbygg::Kost Pris; FLinearColor Tone; }; // alt som skal til for å tegne raden, så andre bygninger kan bruke den samme
 	struct FHusknapp { int32 Nr; FBoks Boks; };
 	enum EHusfane : int32 { HUSVEGGER = 1, HUSTAK, HUSPYNT }; // 0 er rom og etasje
 	enum EHusnr : int32 { HUSRAD = 0, HUSFANEN = 10, HUSTAKET = 20, HUSDOREN = 30, HUSPYNTEN = 40, HUSLUKK = 50, HUSBYGG = 51 }; // de fem første er den første av flere
@@ -142,7 +143,20 @@ private:
 	double Hussett = 0.0;
 	int32 Husfane = 0;
 	gard::husbygg::Del Husdel = gard::husbygg::Del::Ingen; // raden man har valgt
-	TMap<int32, FHusdata> Provehus; // selvtestens egne, til Bygd har dem
+	void Tegnrad(const FHusrad& Rad, const FBoks& Boks, bool bValgt, bool bLys);
+	void Tegnframdrift(const FString& Navn, const gard::husbygg::Kost& Pris, const int32 (&Har)[2], int32 Igjen, FVector2D Sted, double Bredde); // varene som er kommet, og arbeidet
+	// Husene i verden, tegnet av deler. Huset i midten står ikke midt på tomta når det har et rom på bare den ene siden
+	FVector2D Husfot(const gard::Ting& T) const;
+	bool Ihus(const gard::Ting& T, FVector2D Sted) const; // om stedet er på bildet av huset, også på taket og rommene
+	int32 BoligUnder(FVector2D Skjerm) const;
+	void Tegnhus(const gard::Ting& T, const FLinearColor& Lyset);
+	FHusbilde Husene;
+	TSet<int32> Bebodd; // hus med noen i. Det er tungt å finne, så det regnes bare ut når dagen, folketallet eller antall hus er endret
+	FIntVector Beboddnaa = FIntVector(-1, 0, 0);
+	mutable gard::husbygg::Hus Husromhus; // plassen til nye rom er tung å finne, så svaret huskes litt
+	mutable gard::husbygg::Feil Husrommet[2] = {};
+	mutable int32 Husromid = 0;
+	mutable double Husromtid = -1.0;
 	// Musa og oversikten, se Pekeflate.cpp
 	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
 	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);
