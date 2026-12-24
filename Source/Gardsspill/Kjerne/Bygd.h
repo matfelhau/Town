@@ -17,6 +17,7 @@
 #include "Krigsfolk.h"
 #include "Steder.h"
 #include "Villmark.h"
+#include "Tegn.h"
 #include "Flis.h"
 #include "Kart.h"
 #include "Livslop.h"
@@ -302,6 +303,9 @@ public:
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
 	aand::Aand aand; aand::Svar SendTegn(aand::Tegn t, innflytelse::Sak s, int hvem = aand::ALLE); // byens ånd: innflytelsen og tegnene, se Aand.h. SendTegn trekker prisen med en gang, uansett hva folk mener
+	tegn::Tegnbok tegnbok; struct Tolket { aand::Svar svar; std::vector<tegn::Tolkning> tanker; }; Tolket SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem = aand::ALLE); // sender og lar alle som så det, tolke det. Se Tolkning.cpp
+	std::vector<tegn::Sjanse> Tankene(tegn::Motiv m, const avgjorelse::Spm& s, int id) const; minner::Minnebok Husket() const; // det en kan komme til å tenke, uten å sende noe
+	avgjorelse::Spm OmAllianse(int by) const;   // saken et tegn om en allianse gjelder
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
