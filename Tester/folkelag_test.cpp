@@ -61,6 +61,7 @@ static void Familier()
 	{
 		const int voksne = 1 + int(i % 3 != 0), barn = int(i % 5); const Hjem h{i / 4, Biom(i % uint32_t(ALLE_BIOMER))}; const Navneliste tatt = {"Maya", "Leo", "Saga"}; const auto l = Husstand(K, i * 31u, h, voksne, barn, tatt); KREV(l == Husstand(K, i * 31u, h, voksne, barn, tatt), "familie: ulik med samme tall"); KREV(int(l.size()) == voksne + barn, "familie: feil antall");
 		std::set<std::string> navn(tatt.begin(), tatt.end()); familie::Folkeliste f; for (size_t j = 0; j < l.size(); ++j) { Hel(l[j], "familie"); KREV(navn.insert(l[j].navn).second, "familie: navnet er i bruk"); alle.insert(l[j].navn); familie::Person p; p.id = int(j); p.partner = l[j].partner; p.mor = l[j].mor; p.far = l[j].far; p.alder = l[j].alder; f.push_back(p); }
+		if (voksne == 2) KREV(familie::Passer(l[0].kvinne, familie::Legningen(l[0].utseende.fro), l[1].kvinne, familie::Legningen(l[1].utseende.fro)), "familie: de to er ikke glade i hverandre");
 		if (voksne == 2) { KREV(l[0].partner == 1 && l[1].partner == 0 && !familie::Slekt(f, 0, 1), "familie: paret henger ikke sammen"); ++par; like += l[0].kvinne == l[1].kvinne; }
 		for (size_t j = size_t(voksne); j < l.size(); ++j)
 		{
@@ -68,7 +69,7 @@ static void Familier()
 			if (voksne == 2) { const auto &x = l[0].utseende.g, &y = l[1].utseende.g; KREV(utseende::Hud(b.utseende.g) >= std::min(utseende::Hud(x), utseende::Hud(y)) - 6 && utseende::Hud(b.utseende.g) <= std::max(utseende::Hud(x), utseende::Hud(y)) + 6, "familie: huden stemmer ikke med foreldrene"); for (int a = 0; a < utseende::ANSIKT; ++a) { const int n = b.utseende.g.ansikt[a][0]; KREV(n == x.ansikt[a][0] || n == x.ansikt[a][1] || n == y.ansikt[a][0] || n == y.ansikt[a][1], "familie: ansiktet kommer fra ingen av dem"); } }
 		}
 	}
-	KREV(like > par / 30 && like < par / 4, "familie: feil andel par av samme kjønn"); KREV(alle.size() > 200, "navn: for få i bruk, " + std::to_string(alle.size()));
+	KREV(like > par / 40 && like < par / 12, "familie: feil andel par av samme kjønn"); KREV(alle.size() > 200, "navn: for få i bruk, " + std::to_string(alle.size()));
 }
 
 static void Start()

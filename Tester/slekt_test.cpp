@@ -147,7 +147,7 @@ static void Borte()
 		KREV(g.graver.size() == size_t(dod) && g.dratt.size() == foedt, "borte: bare den som er født her, skal huskes");
 		const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s && k.dratt == g.dratt, "borte: slekten skal være med i lagringen");
 		KREV(Juks::FinnPartner(k, mor) < 0 && Juks::FinnPartner(k, barnebarn) < 0, "borte: besteforelder og barnebarn ble et par");
-		const int fremmed = k.NyFolk("Bo", 15, 12); KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
+		const int fremmed = k.NyFolk("Bo", 15, 12); { uint32_t fro = 1; while (familie::Legningen(fro) != familie::Legning::Begge) ++fro; k.Finn(fremmed)->utseende.fro = k.Finn(barnebarn)->utseende.fro = fro; } KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
 	}
 }
 

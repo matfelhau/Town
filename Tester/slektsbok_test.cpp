@@ -20,7 +20,7 @@ static bool Lik(const Bok& a, const Bok& b) { return a.Alle() == b.Alle() && a.L
 // Fire ledd, der noen faller fra underveis
 static void Slekten()
 {
-	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); for (Folk& f : g.folk) f.mor = f.far = -1; Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
 	for (Folk& f : g.folk) { f.partner = -1; f.barn = false; f.alder = std::max(f.alder, 40); } const int mor = g.folk[0].id, far = g.folk[1].id, ny = g.folk[2].id, andre = g.folk[3].id; Gift(g, mor, far); b.Folg(g);
 	const int en = Juks::NyttBarn(g, mor, 12, 12), to = Juks::NyttBarn(g, mor, 12, 12); Voksen(g, en); Voksen(g, to); Gift(g, en, ny); b.Folg(g); const int barnebarn = Juks::NyttBarn(g, en, 12, 12); b.Folg(g);
 	KREV(en >= 0 && to >= 0 && barnebarn >= 0, "slekten: familien ble ikke laget");

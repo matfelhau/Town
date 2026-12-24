@@ -30,7 +30,7 @@ void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump)
 		if (!e.voksen || e.id == a || e.id == b || e.partner >= 0) continue;
 		for (auto [kjaer, rival] : {std::pair{x, y}, {y, x}})
 		{
-			const auto k = e.hvem->kjente.find(kjaer->id); if (k == e.hvem->kjente.end() || k->second.nivaa < Forhold::Venn || Har(e.familie, kjaer->id) || Har(e.familie, rival->id)) continue;
+			const auto k = e.hvem->kjente.find(kjaer->id); if (k == e.hvem->kjente.end() || k->second.nivaa < Forhold::Venn || Har(e.aldri, kjaer->id) || Har(e.familie, kjaer->id) || Har(e.familie, rival->id)) continue;
 			if (t.Pst(std::min(90, (k->second.nivaa == Forhold::NaerVenn ? 75 : 40) * HYPPIGHET / 100))) person::Endre(*e.hvem, rival->id, rival->navn, -(80 + t.Kast(30)), Aarsak::Sjalusi, dag);
 		}
 	}
