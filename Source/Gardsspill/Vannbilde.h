@@ -12,6 +12,7 @@ struct FVannpiksel
 	uint8 Slag;      // FVannbilde::ESlag
 	uint8 Lys;       // hvor lyst vannet er i ro: grunt vann er lyst, og dypt er mørkt
 	uint8 Kant;      // avstanden til bredden i fjerdedels piksler, 255 er langt ute
+	uint8 Klart;     // på et vadested: hvor godt bunnen synes, 0 til 255
 	uint8 Bolge;     // bare i havet: avstanden til land i 16-deler av en rute
 };
 

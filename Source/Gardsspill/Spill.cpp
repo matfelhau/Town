@@ -256,6 +256,11 @@ FVector2D ASkog::Stromen(int32 X, int32 Y) const
 	if (Elvekart != K) { Elvekart = K; Elvelop = std::make_shared<const gard::Elvelop>(K); }
 	const Kart::Punkt H = Bygd.Starthjorne(), Retning = Elvelop->Ved(X - H.x, Y - H.y); return FVector2D(Retning.x, Retning.y) / 1000.0;
 }
+int32 ASkog::Strandbredde(int32 X, int32 Y) const
+{
+	const std::shared_ptr<const Kart>& K = Bygd.Startkart(); if (!K || !Bygd.Vokser()) return 0; // bare i store verdener
+	const Kart::Punkt H = Bygd.Starthjorne(); return gard::Strandbredde(K->fro, X - H.x, Y - H.y, static_cast<Biom>(Landet(X, Y) & FLand::BIOM));
+}
 uint8 ASkog::Landet(int32 X, int32 Y) const
 {
 	// utenfor kartet fortsetter det som ligger ytterst
@@ -323,7 +328,7 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 	{
 		const Ting& T = *Tp; if (T.slag == Slag::Tre)
 		{
-			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Bygd.BiomPaa(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
+			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Planteart(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
 			if (D.Y < 4.0 && D.Y > -112.0 * S * M.Y && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S * M.X && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
 		}
 		else if (T.slag == Slag::Berg)

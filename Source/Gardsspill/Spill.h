@@ -233,6 +233,7 @@ private:
 	FLinearColor Lys(double X, double Y) const; // dagslys, skygge under trærne og skinn fra bål og vinduer
 	double Skygge(double X, double Y) const;
 	void Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fart, double Tyngde);
+	gard::Biom Planteart(int32 X, int32 Y) const; // biomet en plante eller stein ser ut som. Nær en grense blandes de
 	void TegnTre(FVector2D Fot, int32 Fro, gard::Biom Biom, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	static FVector2D Tremaal(gard::Biom Biom, int32 Fro); // hvor bredt og høyt treet er, regnet i vanlige trær
 	// Kartet kan være stort og ukjent, så skjermen spør bare om rutene den viser
@@ -240,6 +241,7 @@ private:
 	ESikt Sikt(int32 X, int32 Y) const; // det eneste stedet skjermen spør om hva spilleren kan se
 	bool Ukjent(int32 X, int32 Y) const { return bUkjent && Sikt(X, Y) == ESikt::Ukjent; }
 	bool SerKjent(FVector2D K, double Z) const; FVector2D VedKjent(FVector2D K, double Z) const; void FinnKjentland(); void UtvidKjentland(); // området oversiktskartet viser
+	int32 Strandbredde(int32 X, int32 Y) const; // i hundredels ruter, se Kart.h
 	FVector2D Stromen(int32 X, int32 Y) const; mutable std::shared_ptr<const gard::Elvelop> Elvelop; mutable std::shared_ptr<const gard::Kart> Elvekart; // hvilken vei elven renner, regnet ut fra kartet første gang den vises
 	uint8 Landet(int32 X, int32 Y) const; // se FLand. All tegning av land går gjennom denne, så reglene kan lagre det som de vil
 	FVector2D Hjem() const; // midten av bygda: bålet

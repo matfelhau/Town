@@ -45,6 +45,13 @@ FVector2D ASkog::Tremaal(Biom B, int32 Fro) { return Sorten(B, Fro).Maal; }
 
 FVector2D ASkog::Trefot(const Ting& T) { const int32 Fro = T.x * 131 + T.y * 17; return FVector2D((T.x + 0.5) * R + (Slump(Fro, 5) - 0.5) * 12.0, (T.y + 0.85) * R + (Slump(Fro, 6) - 0.5) * 8.0); }
 
+Biom ASkog::Planteart(int32 X, int32 Y) const
+{
+	// hver plante ser etter i en rute i nærheten, oftest like ved, så artene går over i hverandre
+	const double A = Slump(X + 301, Y + 17) + Slump(X + 53, Y + 409) - 1.0, B = Slump(X + 211, Y + 131) + Slump(X + 19, Y + 503) - 1.0;
+	return static_cast<Biom>(Landet(X + FMath::RoundToInt32(A * 5.0), Y + FMath::RoundToInt32(B * 5.0)) & FLand::BIOM);
+}
+
 void ASkog::TegnTre(FVector2D Fot, int32 Fro, Biom Biomet, double Rist, double Vinkel, float Dekning, bool bSkygge)
 {
 	const FSort& Sort = Sorten(Biomet, Fro); const FDeler& Kr = Delene(P, Sort); const double B = Slump(Fro, 2), S = 1.0 + (Sort.Maal.Y > 1.5 ? 0.1 : 0.3) * Slump(Fro, 3), Vind = FMath::Sin(Tid * 0.9 + Fot.X * 0.012 + Fot.Y * 0.006) * 2.4 + FMath::Sin(Tid * 2.3 + Fot.X * 0.03) * 0.9; const FLinearColor L = Klar(Lys(Fot.X, Fot.Y), Dekning);
