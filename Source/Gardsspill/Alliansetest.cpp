@@ -19,7 +19,7 @@ void ASkog::LagAlliansetest()
 		Start = 0.0; Fart = 0; for (int32 I = 0; I < 14; ++I) Juks::NyVoksen(Bygd, I % 2 != 0, false, 0, 0); const FIntPoint M = Rute(Hjem()); int32 Hus = 0; for (int32 Y = -8; Y < 10 && Hus < 6; Y += 5) for (int32 X = -9; X < 10 && Hus < 6; X += 6) if (Juks::Sett(Bygd, Slag::Hus, M.X + X, M.Y + Y) >= 0) ++Hus; for (const Vare V : {VED, KAAL, FISK, STEIN}) Juks::Gi(Bygd, V, 60);
 		for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()) && *B < 0; ++I) if (Bygd.utland.byer[static_cast<size_t>(I)].lever) (*A < 0 ? *A : *B) = I;
 		Sjekk(TEXT("to byer har venner her"), *A >= 0 && *B >= 0 && Juks::Byvenn(Bygd, *A, 60) && Juks::Byvenn(Bygd, *B, 60)); if (*B < 0) return; for (const int I : Bygd.utland.byer[static_cast<size_t>(*A)].naboer) if (Bygd.utland.byer[static_cast<size_t>(I)].lever) { nabo::Se(Bygd.utland, I, Bygd.Dag()); if (I != *B) { Bygd.utland.Venn(*A, I) = -50; break; } }
-		Bygd.hevner.folk[Bygd.folk[1].id].by[*A] = hevn::FAMILIE; Bygd.hevner.folk[Bygd.folk[4].id].by[*A] = hevn::NAER_VENN; // to har mistet noen til dem
+		{ minner::Hvem De, Ned; De.by = *A; Ned.id = 9999; Bygd.Husk(minner::Slag::Drap, De, Bygd.utland.byer[*A].navn, Ned, "Ned", {minner::Vitne{Bygd.folk[1].id, minner::Kilde::Hoerte, minner::Naer::Familie}, minner::Vitne{Bygd.folk[4].id, minner::Kilde::Hoerte, minner::Naer::Venn}}); } // to har mistet noen til dem
 		Mus = FVector2D(2, 200) * Flateskala(); ApneByer(byskjerm::Ark::Byer, *A);
 	});
 	Vent(0.6); Ta(TEXT("95_byen")); Gjor([=, this] { Klikk(Knapp()); }); Vent(0.6); Ta(TEXT("96_alliansen"));
