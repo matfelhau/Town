@@ -25,14 +25,14 @@ inline constexpr Pris priser[] = {{STEIN, 3, 24000}, {VED, 4, 30000}}; // målt:
 constexpr const Pris& Koster(Slag s) { return priser[size_t(s)]; }
 
 using Rute = std::pair<int, int>;
-struct Post { Slag slag = Slag::Vei; int igjen = 0; bool operator==(const Post&) const = default; }; // igjen er arbeidet som gjenstår
+struct Post { Slag slag = Slag::Vei; int igjen = 0; bool ned = false; bool operator==(const Post&) const = default; }; // igjen er arbeidet som gjenstår. ned er sann for ei bru som går nord og sør, så to bruer ved siden av hverandre ikke blandes
 
 struct Nett
 {
 	std::map<Rute, Slag> lagt;
 	std::map<Rute, Post> bestilt;
 	bool Tom() const { return lagt.empty() && bestilt.empty(); }
-	bool Bestill(Rute r, Slag s);                // false når det alt er noe der, eller når listen er full
+	bool Bestill(Rute r, Slag s, bool ned = false); // false når det alt er noe der, eller når listen er full
 	int Angre(Rute r);                           // ruten, og for ei bru alt av den som ikke er lagt. Gir antallet
 	void Ferdig(Rute r);                         // det som var bestilt her, er lagt
 	bool operator==(const Nett&) const = default;
