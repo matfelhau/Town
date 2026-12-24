@@ -2,6 +2,7 @@
 // Hvordan det ser ut, står i Nabotegning.cpp. Hva som skjer med folk og varer, står i Kjerne/Naboskap.cpp
 #include "Peker.h"
 #include "Tegnehjelp.h"
+#include "Lagring.h"
 #include "Kjerne/Juks.h"
 
 using namespace gard;
@@ -176,7 +177,7 @@ void ASkog::LagBytest()
 	// noen går til byen
 	Gjor([=, this] { const FIntPoint M = Midt(); Juks::Avdekk(Bygd, M.X, M.Y, 60); for (int32 D = 0; D < 20; ++D) if (Bygd.Fri(M.X + D, M.Y + 2)) { Folk& F = Bygd.folk[0]; Bygd.GiJobb(F.id, Jobb::Ingen); F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = M.X + D; F.y = F.ty = M.Y + 2; break; } for (int32 I = 0; I < 41; ++I) Bygd.Tikk(); FinnKjentland(); Sjekk(TEXT("byen er funnet"), Bygd.utland.vet[*Naermest].sett); LesBynytt(); Kameramal = Kamera = FVector2D(M) * R; }); Vent(1.5); Ta(TEXT("83_by"));
 	Gjor([this] { Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("84_by_oversikt")); Gjor([=, this] { Mus = IVerden(Midt() + FIntPoint(0, -6)) * Flateskala(); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("livet i byen høres når den er i bildet, og ikke langt unna"), Nabotegning.Naer(Nabosyn, Kamera / R) > 0.2f && Nabotegning.Naer(Nabosyn, Kamera / R + FVector2D(90, 0)) == 0.0f); Sjekk(TEXT("musepekeren er hånd over byen"), Musepeker->Naa() == EPeker::Haand); Klikk(IVerden(Midt() + FIntPoint(0, -6))); Sjekk(TEXT("et klikk på byen åpner siden dens"), Nabotegning.Apent()); { FVector2D H1, S1; Nabotegning.Flate(Nabosyn); Sjekk(TEXT("siden har et bilde av byen"), Nabotegning.Bildet(H1, S1) == *Naermest && S1.Y >= 64.0); } Mus = FVector2D(2, 200) * Flateskala(); }); Vent(0.6); Ta(TEXT("85_by_side"));
-	Gjor([=, this] { Tast(EKeys::M); }); Vent(0.6); Ta(TEXT("86_kart")); Gjor([=, this] { Sjekk(TEXT("kartet lukket panelet"), bKart && !Nabotegning.Apent()); Tast(EKeys::M); Bygd.tikk += 4700 - Bygd.tikk % DOGN; Zoommal = UTSIKT; }); Vent(1.5); Ta(TEXT("87_by_natt"));
+	Gjor([=, this] { Tast(EKeys::M); }); Vent(0.6); Ta(TEXT("86_kart")); Gjor([=, this] { Sjekk(TEXT("kartet lukket panelet"), bKart && !Nabotegning.Apent()); const std::string Eget = Lagring->Naa.by; const kallenavn::Ry Ry1 = Bygd.rykte.kjent; Lagring->Naa.by = "Oakrest"; Bygd.rykte.kjent = kallenavn::Ry::Ingen; const bool bBare = Bynavnet() == TEXT("Oakrest"); Bygd.rykte.kjent = kallenavn::Ry::Tryggest; Sjekk(TEXT("byen får kallenavnet sitt"), bBare && Bynavnet() == TEXT("Oakrest the Safe")); Lagring->Naa.by.clear(); Sjekk(TEXT("uten navn, uten kallenavn"), Bynavnet().IsEmpty()); Lagring->Naa.by = Eget; Bygd.rykte.kjent = Ry1; Tast(EKeys::M); Bygd.tikk += 4700 - Bygd.tikk % DOGN; Zoommal = UTSIKT; }); Vent(1.5); Ta(TEXT("87_by_natt"));
 	Gjor([=, this] { Sjekk(TEXT("bygda kan lagres og lastes med byene"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); });
 	Gjor([=, this] { Bygd.tikk = (3 * AARSDAGER + 12) * DOGN + 1200; Dagvist = Bygd.Dag(); Sno = 1.0; Tall.Start(Bygd, Bygd.teller); }); Vent(1.5); Ta(TEXT("88_by_vinter"));
 	Gjor([this] { const FIntPoint B = Rute(Hjem()); Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = B.X + 1; F.y = F.ty = B.Y + 1; Bygd.Tikk(); SettNabosyn(); Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("89_by_husket")); Gjor([this] { Sjekk(TEXT("en by ingen ser lenger, er stille"), Nabotegning.Naer(Nabosyn, Kamera / R) == 0.0f); }); // ingen er der lenger, så skiltet sier hvor gammelt bildet er
