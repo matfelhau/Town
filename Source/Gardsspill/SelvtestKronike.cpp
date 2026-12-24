@@ -1,6 +1,7 @@
 // Selvtesten som kjøres med -Selvtest -Kronike: krøniken den første dagen og etter fem år, rulling, klikk og små vinduer. Se Kronikeflate.cpp og Kjerne/Byhistorie.cpp
-#include "Spill.h"
+#include "Lagring.h"
 #include "Peker.h"
+#include "Slekttegn.h"
 #include "Tegnehjelp.h"
 #include "Kjerne/Juks.h"
 
@@ -33,6 +34,17 @@ void ASkog::LagKroniketest()
 		int32 En = -1, To = -1; for (const Folk& F : Bygd.folk) if (!F.barn) { To = En; En = F.id; } if (To >= 0) Juks::Drep(Bygd, En, To, Juks::Drap::Kjent); Bygd.Tikk(); Bygd.hendelser.clear(); Tall.Folg(Bygd, Bygd.teller); Nullstill(false); Bort();
 	});
 	Vent(1.5); Gjor([=, this] { Knapp(4); Sjekk(TEXT("den husker at krøniken var åpen"), bKronike && Apent == EPanel::Byen); Kronikesett = -1.0; Kronikerull = MAX_int32; Sjekk(TEXT("fem år er ett kapittel hvert"), static_cast<int32>(Kroniken().aar.size()) == Bygd.Aar() && Bygd.Aar() == 5); Sjekk(TEXT("historien er lengre enn boken, og alt står ryddig"), Kronikemaks() > 0 && Ryddig()); }); Vent(0.5); Ta(TEXT("121_fem_aar"));
+	Gjor([=, this] { Lagring->Naa.by = "My town"; Bygd.rykte.kjent = kallenavn::Ry::Tryggest; }); Vent(0.3); Ta(TEXT("124_byens_navn"));
+	Gjor([=, this]
+	{
+		const FVector2D For = Vindu; bool bStort = true, bInni = true; for (const FVector2D& V : {FVector2D(1024, 768), FVector2D(1280, 800), FVector2D(1920, 1080)})
+		{
+			Vindu = V; const double Rom = Kronikeplass().Hvem.Str.X - 90.0; const auto Inni = [&](const slekttegn::FToppnavn& T) { for (const FString& L : T.Linjer) if (P->Bredde(L, T.Str) > Rom) return false; return T.Linjer.Num() <= 2 && T.Linjer.Num() * 11.0 * T.Str <= 46.0; };
+			for (const TCHAR* N : {TEXT("My town the Safe"), TEXT("Thistledown the Feared"), TEXT("Our town")}) { const auto T = slekttegn::Toppnavn(*P, N, Rom); bStort &= T.Str >= 2.0; bInni &= Inni(T); }
+			for (const TCHAR* N : {TEXT("Northumberlandshiretown the Feared"), TEXT("Upper Little Riverbend the Great")}) bInni &= Inni(slekttegn::Toppnavn(*P, N, Rom));
+		}
+		Vindu = For; Sjekk(TEXT("navnet på byen er stort i alle vinduer"), bStort); Sjekk(TEXT("lange navn går ikke utenfor feltet"), bInni);
+	});
 	Gjor([=, this]
 	{
 		const int32 Mest = Kronikemaks(); int32 Alle = 0; for (const auto& A : Kroniken().aar) Alle += 1 + static_cast<int32>(A.hendt.size()); Sjekk(TEXT("den åpner ved det siste som har hendt"), Mest + Kronikerader(Mest).Num() == Alle); const double Z = Zoommal; bool bRyddig = true; for (int32 I = 0; I < 60; ++I) { Tast(EKeys::MouseScrollUp); bRyddig &= Ryddig(); } Sjekk(TEXT("hjulet ruller til det første året, og kartet bak står stille"), Kronikerull == 0 && Kronikerader(0)[0].Linje < 0 && Zoommal == Z && bRyddig);

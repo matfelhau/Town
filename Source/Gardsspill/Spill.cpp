@@ -147,7 +147,7 @@ void ASkog::Oppdater(double Dt)
 		else if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
 		else if (!PaaFlate(Trykket)) Dra = Verktoy == EVerktoy::Velg || (Skift() && Verktoy == EVerktoy::Ingen) ? EDra::Velg : Verktoy != EVerktoy::Ingen ? EDra::Omraade : EDra::Kart;
 	}
-	Paneltid += Dt; if (Kompakt()) Panelsted = Kompaktplass(); else if (Valgt) Panelsted.Y = FMath::Min(Panelsted.Y, 540.0 - MARG - KH - 8.0 - Panelmaal().Y); /* kortet vokser når personen lærer noe mens det er åpent */ Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen() && !Kroen())) Hytte = 0;
+	Paneltid += Dt; if (Kompakt()) Panelsted = Kompaktplass(); else if (Valgt) Panelsted.Y = FMath::Min(Panelsted.Y, 540.0 - MARG - KH - 8.0 - Panelmaal().Y); /* kortet vokser når personen lærer noe mens det er åpent */ Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen() && !Kroen() && !Aakeren())) Hytte = 0;
 	if (FHusdata D; Apent == EPanel::Hus && !Husdata(Husid, D)) Apent = EPanel::Ingen;
 	if ((Apent == EPanel::Plass && !Plassen()) || (Apent == EPanel::Stille && Stillefolk().IsEmpty())) Apent = EPanel::Ingen; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
@@ -424,6 +424,7 @@ void ASkog::Slipp()
 		if (HyttepanelUnder(Mus)) { Hytteklikk(); return; }
 		if (SkolepanelUnder(Mus)) { Skoleklikk(); return; }
 		if (KropanelUnder(Mus)) { Kroklikk(); return; }
+		if (AakerpanelUnder(Mus)) { Aakerklikk(); return; }
 		if (PaaFlate(Mus)) return;
 		if (Verktoy > EVerktoy::Velg) { if (!PaaFlate(Trykket)) BrukVerktoy(); return; }
 		if (const husbygg::Del Q = HusfeltUnder(Mus); Q != husbygg::Del::Ingen) { if (HusfeltUnder(Trykket) == Q) { Husdel = Q; Lyd->Spill(ELyd::Klikk); } return; }
@@ -433,6 +434,7 @@ void ASkog::Slipp()
 		if (Apent != EPanel::Ingen) { Apne(EPanel::Ingen); return; } // et klikk utenfor lukker bare panelet
 		if (Nabotegning.Apent()) { Nabotegning.Lukk(); Lyd->Spill(ELyd::Slipp); return; }
 		if (!Valgt && !HytteUnder(Mus) && KlikkBy(Rute(TilVerden(Mus)))) return;
+		if (!Valgt && !HytteUnder(Mus)) if (const int32 J = AakerUnder(Mus)) { VelgHytte(J == Hytte ? 0 : J); return; }
 		if (!Valgt) { if (const int32 H = HytteUnder(Mus); H != Hytte) VelgHytte(H); else if (H) VelgHytte(0); return; }
 		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager
 		const FIntPoint Q = Maalrute(Mus); bool bFikk = false;

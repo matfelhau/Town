@@ -4,6 +4,7 @@
 #include "Aand.h"
 #include "Allianse.h"
 #include "Avgjorelse.h"
+#include "Avling.h"
 #include "Sti.h"
 #include "Behov.h"
 #include "Byplan.h"
@@ -75,7 +76,8 @@ struct Ting
 	int varer[VARER] = {};
 	int mengde = 0;      // stein igjen i berget, eller hvor langt en plante eller et plantet tre har vokst
 	int arbeid = 0;      // arbeid igjen på en tomt, eller på noe som ble forlatt halvferdig (0: ikke påbegynt)
-	int saadd = 0, vaat = 0;
+	int saadd = 0, vaat = 0; // vaat er så mange dager jorda holder seg fuktig, i dag medregnet
+	int avling = 0, onske = -1; // på et jorde: nummeret i avling::SLAG på det som vokser eller sist vokste der, og det spilleren vil ha (-1: folk velger). Egen del AVLING i lagringen
 	int varme = 0;       // tikk til veden som brenner her, er brent ned
 	Slag blir = Slag::Hus;
 	int sum() const { int s = 0; for (int v : varer) s += v; return s; }
@@ -422,6 +424,7 @@ public:
 	std::map<int, eie::Hus> eiere; void SkrivEie(std::ostream& o) const; bool LesEie(std::istream& i); // hvem som eier hvert bolighus, etter id-en til huset. Et hus som ikke står her, er felles. Se Eie.h og Samfunn.cpp
 	std::map<int, mening::Tilstand> meninger; mening::Oversikt Bymening() const; void SkrivMening(std::ostream& o) const; bool LesMening(std::istream& i); // hva hver voksen synes om byen, og hvorfor. Styrer ingenting ennå. Se Mening.h og Samfunn.cpp
 	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const { return Markedsnr() >= 0; } int Markedsnr() const; /* løpenummeret for markedet i dag, eller -1 */ // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
+	struct Utsalg { int hus = 0, hvem = -1, x = 0, y = 0; marked::Kram en = marked::Kram::Krukke, to = marked::Kram::Krukke; }; std::vector<Utsalg> Boder() const; std::vector<marked::Bod> Husstander() const; std::vector<Utsalg> Selgere() const; // bodene som står ute nå, én for hver husstand som har laget noe (Selgere, uten plass på kartet), og ingen når det bare er én. x, y er midt på bordet, som er tre ruter bredt. Den som selger, står i ruten over, og de andre i rutene under. Bodene stenger ikke for noen
 	tvist::Tilstand tvister;                    // de som krangler om arven eller et bytte på markedet. De ordner opp selv, se Tvist.h
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
@@ -449,7 +452,13 @@ public:
 	static void Storrelse(Slag s, int& b, int& h);
 	static void Pris(Slag s, int& ved, int& stein);
 	static int Arbeid(Slag s);                 // arbeidet en ny tomt trenger
-	static int Moden() { return tall::MODEN; }
+	static int Moden() { return tall::MODEN; } // for kål
+	static int Moden(const Ting& jorde) { return avling::SLAG[jorde.avling].vekst; }
+	bool Rekker(int slag) const;               // om det kan sås nå og blir modent før vinteren
+	int Saavalg(const Ting& jorde) const;      // det som blir sådd der nå
+	std::vector<int> Jordet(int id) const;     // rutene som henger sammen med denne
+	int Velgavling(int id, int slag);          // for hele jordet. -1: folk velger. Det som alt vokser, får vokse ferdig. Gir antall ruter
+	bool HarAvlinger() const; void SkrivAvlinger(std::ostream& o) const; bool LesAvlinger(std::istream& i); // delen AVLING
 	static constexpr int STUBB = 1, VISNET = 2; // mengde på et jorde der ingenting er sådd: det ble høstet, eller frosten tok det. 0 er nypløyd
 	static const char* Tekst(Fritid t); static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);

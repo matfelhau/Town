@@ -35,7 +35,7 @@
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
 | 23 | **Flere avlinger i spillet** (E8, bestilt av Mathias). `Avling` og `Avlingkobling` fra PR 465 måler bare ved siden av, og åkeren har fortsatt bare kål | behovstråden, og figurteamet for bildene | **Turen er kommet.** Dette er det siste nye i 0.10. Begynn med gulrot, potet og rug ved siden av kål. Folk velger selv hva de sår, og spilleren kan velge for et jorde. Alt kan ligge som samme matvare i lageret i 0.10, så lagringen og handelen slipper en ny vare. Egen del i lagringen for hva som er sådd, og gamle åkrer er kål. Rug ga 2,45 ganger så mye per arbeidstid i prøven, så det tallet må ned. Rett også målet «Six plots of cabbage». Figurteamet tegner plantene i samme tegneskript som kålen, etter markedsdagen |
-| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | Tas med når den er merket klar. Flett mot samlegrenen: konfliktene er bare listene i Selvtest.cpp og skjerm.sh |
+| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | **inne** i niende bolk |
 
 ## Før 0.10 låses
 
@@ -44,12 +44,13 @@ Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye f
 | Hva | Hvem | Merknad |
 |---|---|---|
 | Mål balansen med alt samlet: drap, sult, kulde, ulver, fødsler og vekst, på alle vanskelighetene | balansetråden | Kan begynne når sjuende bolk er på samlegrenen. Bonusene, kroa og farligere ulver er nye siden sist |
+| ~~Frost på vanlig når spilleren glemmer ved~~ | balansetråden | Avklart 24. desember: 96 bygder over tre år ga 2 døde før, 1 med PR 594 og 1 med avlingene i tillegg. Prøven tåler nå én død for hver åttende bygd. PR 594 og rad 23 er flettet |
 | Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
 | Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
 | Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjuende bolk. Skjer det ikke lenger, skriv det i saken |
 | Målet «Grow into a town» skal si at det trengs flere hus eller senger når det er det som mangler | personkorttråden (første 30 minutter) | En prøve med en nybegynner ble stående på seks folk i tre år på alle tre kartene |
 | Farten går ned fra 4× når et krav eller en annen frist nærmer seg | byertråden | På 4× kan et krav løpe ut på fire og et halvt minutt |
-| Åtte småfeil fra prøvespillene (C297 til C304) | Codex | Hver i sin egen pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
+| Åtte småfeil fra prøvespillene (C297 til C304) | tråden om Codex-samarbeidet (som laget PR 596) | Codex er tom for kreditter. Kommer samlet i én pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
 | «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
 | To lagringer fra 0.9 i `Tester/utgaver`, og fletting av `nytt-i-0.10` (243c71d8) | plantråden | Rett før låsing. Prøven av utgavene krever begge sammen |
 | Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |

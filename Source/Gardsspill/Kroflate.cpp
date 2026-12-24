@@ -28,7 +28,7 @@ int32 ASkog::Krogjest(int32 I) const { const std::vector<int> G = Kroen() ? Bygd
 bool ASkog::KropanelUnder(FVector2D Skjerm) const { return Kroen() && Kroboks().Har(TilFlate(Skjerm)); }
 void ASkog::Kroklikk()
 {
-	const FVector2D M = TilFlate(Mus); for (int32 I = 0; I < vertshus::PLASSER; ++I) if (const int32 Id = Krogjest(I); Id && Gjesteboks(I).Har(M)) { Hytte = 0; Velg(Id, false); return; }
+	const FVector2D M = TilFlate(Mus); if (Kryss(Kroboks()).Har(M)) { VelgHytte(0); return; } for (int32 I = 0; I < vertshus::PLASSER; ++I) if (const int32 Id = Krogjest(I); Id && Gjesteboks(I).Har(M)) { Hytte = 0; Velg(Id, false); return; }
 }
 
 // ------------------------------------------------ hvordan det står til der nå, og fargen på setningen
@@ -46,20 +46,26 @@ void ASkog::TegnKropanel()
 	const Ting* T = Kroen(); if (!T) return;
 	const FBoks Boks = Kroboks(); const FVector2D H = Boks.Sted, M = TilFlate(Mus); P->Panel(H - FVector2D(1.5, 1.5), Boks.Str + FVector2D(3, 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, Boks.Str, Farge(Morkt), 0.0);
 	const std::vector<int> G = Bygd.Krogjester(T->id); const int32 Egne = static_cast<int32>(G.size()), Alle = Bygd.Kroa(T->id); std::vector<gard::Bygd::Krogjest> Reisende; if (Alle > Egne) Reisende = Bygd.Overnatter(T->id);
-	P->Tekst(TEXT("Inn"), H + FVector2D(10, 7), Farge(Gull)); P->Tekst(FString::Printf(TEXT("%d of %d places"), Alle, vertshus::PLASSER), H + FVector2D(BR - 10, 7), Svak, 1.0, 1.0);
+	P->Tekst(TEXT("Inn"), H + FVector2D(10, 7), Farge(Gull)); P->Tekst(FString::Printf(TEXT("%d of %d places"), Alle, vertshus::PLASSER), H + FVector2D(BR - 32, 7), Svak, 1.0, 1.0); Tegnkryss(Kryss(Boks));
 
 	FLinearColor Tone; FString Nederst = Krostatus(*T, Tone);
 	for (int32 I = 0; I < vertshus::PLASSER; ++I)
 	{
 		const FBoks K = Gjesteboks(I); const bool bSitter = I < Alle, bO = bSitter && K.Har(M); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge, bSitter ? 1.0f : 0.45f), 0.0); if (!bSitter) continue;
-		if (I < Egne) { const Folk* F = Bygd.Finn(G[I]); Ansikt(*F, K.Sted + FVector2D(2, 2), GJEST - 4, Farge(0x3a4f86)); if (bO) { Nederst = Ord(F->navn); Tone = Farge(Krem); } continue; }
+		if (I < Egne) { const Folk* F = Bygd.Finn(G[I]); Ansikt(*F, K.Sted + FVector2D(2, 2), GJEST - 4, Farge(0x3a4f86)); if (bO) { const FYrke* Y = Yrke(F->jobb); Nederst = Ord(F->navn) + (Y ? TEXT(", ") + FString(Y->Navn).ToLower() : FString()); Tone = Farge(Krem); } continue; }
 		const gard::Bygd::Krogjest& Q = Reisende[I - Egne]; const FString By = Ord(Bygd.utland.byer[Q.by].navn); const FByfolk* B = Bygd::Deler ? &Byfolket(*Q.hvem) : nullptr; // gull rundt, så de skiller seg ut
 		P->Panel(K.Sted + FVector2D(1, 1), K.Str - FVector2D(2, 2), Farge(Gull), 0.0); Ansikt(B ? B->Figur : FString(), false, K.Sted + FVector2D(2, 2), GJEST - 4, Farge(0x3a4f86)); if (bO) { Nederst = (B ? B->Navn : FString(TEXT("A stranger"))) + TEXT(" from ") + By; Tone = Farge(Krem); }
 	}
 
 	// det som skjedde sist noen var her
 	const auto I = Bygd.kroer.hus.find(T->id); const vertshus::Sist S = I == Bygd.kroer.hus.end() ? vertshus::Sist() : I->second.sist; const FVector2D L = H + FVector2D(10, 104); P->Flate(H + FVector2D(10, 98), FVector2D(BR - 20, 1), Farge(0x3a4a78));
-	if (S.dag < 0) Avsnitt(TEXT("No evenings here yet. People come when the day's work is done."), L, BR - 20.0, Svak, 3);
+	if (S.dag < 0 && Alle) // den første kvelden er i gang. Regnskapet for den kommer først når de har spist
+	{
+		TArray<FString> Hvem; for (int32 J = 0; J < FMath::Min(Egne, Egne > 3 ? 2 : 3); ++J) Hvem.Add(Navn(G[J])); if (Egne > 3) Hvem.Add(FString::Printf(TEXT("%d others"), Egne - 2)); if (!Reisende.empty()) Hvem.Add(TEXT("travellers from ") + Ord(Bygd.utland.byer[Reisende[0].by].navn));
+		FString Alt1; for (int32 J = 0; J < Hvem.Num(); ++J) Alt1 += (J == 0 ? TEXT("") : J == Hvem.Num() - 1 ? TEXT(" and ") : TEXT(", ")) + Hvem[J];
+		P->Tekst(TEXT("The first evening"), L, Farge(Gull)); Avsnitt(Alt1 + (Alle == 1 ? TEXT(" sits by the fire") : TEXT(" sit by the fire")), L + FVector2D(0, 16), BR - 20.0, Farge(Krem), 4);
+	}
+	else if (S.dag < 0) Avsnitt(TEXT("No evenings here yet. People come when the day's work is done."), L, BR - 20.0, Svak, 3);
 	else
 	{
 		const int32 Siden = Bygd.Dag() - S.dag; P->Tekst(Siden <= 0 ? TEXT("Tonight") : Siden == 1 ? TEXT("Last evening") : *FString::Printf(TEXT("%d days ago"), Siden), L, Farge(Gull)); P->Tekst(Antall(S.gjester, TEXT("guest"), TEXT("guests")) + (S.maaltider ? TEXT(", ") + Antall(S.maaltider, TEXT("meal"), TEXT("meals")) : FString()), L + FVector2D(BR - 20, 0), Svak, 1.0, 1.0);

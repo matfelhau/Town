@@ -18,6 +18,6 @@ inline int32 Stadium(double Grodd) { return Grodd >= 1.0 ? 5 : Grodd > 0.62 ? 4 
 void Jord(UPensel& P, const TArray<FIntPoint>& Ruter, bool bVinter, TFunctionRef<EJord(int32, int32)> Paa, TFunctionRef<FLinearColor(double, double)> Lys);
 /** Én rute uten kanter, for eksempel når spilleren skal sette ned et jorde. */
 void Rute(UPensel& P, int32 X, int32 Y, EJord Slag, bool bVinter, const FStil& Stil);
-/** Kålen i en rute, fra Stadium, eller STUBB eller VISSEN når ingenting vokser der. Fot er midt på planten nederst. */
-void Plante(UPensel& P, int32 X, int32 Y, int32 Trinn, bool bVinter, FVector2D Fot, FStil Stil);
+/** Planten i en rute. Avling er nummeret i avling::SLAG, og Trinn er fra Stadium, eller STUBB eller VISSEN når ingenting vokser der. Fot er midt på planten nederst. */
+void Plante(UPensel& P, int32 X, int32 Y, int32 Trinn, bool bVinter, FVector2D Fot, FStil Stil, int32 Avling = 0);
 }

@@ -94,8 +94,8 @@ void ASkog::TegnTing(const Ting& T)
 	}
 	case Slag::Aaker:
 	{
-		if (!T.saadd) { if (T.mengde) aaker::Plante(*P, T.x, T.y, T.mengde == Bygd::STUBB ? aaker::STUBB : aaker::VISSEN, bV, Fot + FVector2D(0, 2), S); break; }
-		const bool bModen = T.mengde >= Bygd::Moden(); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden()); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S);
+		if (!T.saadd) { if (T.mengde) aaker::Plante(*P, T.x, T.y, T.mengde == Bygd::STUBB ? aaker::STUBB : aaker::VISSEN, bV, Fot + FVector2D(0, 2), S, T.avling); break; }
+		const bool bModen = T.mengde >= Bygd::Moden(T); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden(T)); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S, T.avling);
 		if (bModen && Slump(T.x, static_cast<int32>(Tid * 2.0) + T.y) > 0.9) P->Figur(TEXT("prikk"), Fot + FVector2D(6, -26));
 		break;
 	}

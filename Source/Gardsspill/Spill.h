@@ -268,7 +268,9 @@ private:
 	const gard::Ting* Skolen() const; FBoks Skoleboks() const; FBoks Laererboks() const; FBoks Elevboks(int32 I) const; FBoks Kandidatboks(int32 I) const; bool SkolepanelUnder(FVector2D Skjerm) const;
 	TArray<int32> Kandidater() const; FString Skolestatus(const gard::Ting& T, FLinearColor& Tone) const; void Skoleklikk(); void TegnSkolepanel(); bool bVelgLaerer = false;
 	// Kroa, se Kroflate.cpp. Hytte er kroa også når det er den man har klikket på
-	const gard::Ting* Kroen() const; FBoks Kroboks() const; FBoks Gjesteboks(int32 I) const; int32 Krogjest(int32 I) const; bool KropanelUnder(FVector2D Skjerm) const; FString Krostatus(const gard::Ting& T, FLinearColor& Tone) const; void Kroklikk(); void TegnKropanel();
+	const gard::Ting* Kroen() const; FBoks Kroboks() const; FBoks Gjesteboks(int32 I) const; int32 Krogjest(int32 I) const; bool KropanelUnder(FVector2D Skjerm) const;
+	const gard::Ting* Aakeren() const; FBoks Aakerboks() const; FBoks Avlingsboks(int32 I) const; bool AakerpanelUnder(FVector2D Skjerm) const; int32 AakerUnder(FVector2D Skjerm) const; FString Aakerstatus(const gard::Ting& T, FLinearColor& Tone) const; void Aakerklikk(); void TegnAakerpanel(); void TegnValgtjorde(); // Aakerflate.cpp
+	 FString Krostatus(const gard::Ting& T, FLinearColor& Tone) const; void Kroklikk(); void TegnKropanel();
 	// Kortet til et barn: velger selv, skole eller lett arbeid, se Skoleflate.cpp
 	TArray<FBoks> Barneknapper() const; int32 BarneknappUnder(FVector2D Skjerm) const; void Barneknapp(int32 I); void TegnBarnevalg(const gard::Folk& F, FVector2D Inn);
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
@@ -408,7 +410,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest();
 	void LagSyntest(); // SelvtestSyn.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
