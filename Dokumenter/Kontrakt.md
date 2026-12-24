@@ -583,7 +583,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Tak::Brun` og dørene `Bla`, `Hvit` og `Brun` kom til etter `GARD15`, sist i listene, så gamle lagringer virker som før.
 
 ### Jordene på skjermen
-- **Jord og planter:** `Aakertegn.*` velger bitene fra `Verktoy/aker.js` ut fra naborutene, så alle former og størrelser henger sammen.
+- **Jord og planter:** `Aakertegn.*` velger bitene fra `Verktoy/aker.js` ut fra naborutene, så alle former og størrelser henger sammen. Gulrot, potet og rug (`gulrot`, `potet`, `rug` + `<1-7>_<0-2>`) tegnes i `Verktoy/avlinger.js` i de samme sju stadiene som `kaal`, med samme fotpunkt; ikonene heter `v_gulrot`, `v_potet` og `v_rug`.
 - **Når ingenting er sådd** (`saadd` er 0), sier `Ting::mengde` hva som skjedde: 0 er nypløyd, `Bygd::STUBB` er høstet, og `Bygd::VISNET` er tatt av frosten. Det blir stående til noen sår igjen. Spør derfor alltid om `saadd` før `mengde` brukes som vekst.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
@@ -731,6 +731,18 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
+
+## Avlingene på jordet (0.10)
+
+`Kjerne/Avling.h` har tallene for hver avling, og `Kjerne/Aakeren.cpp` bestemmer hva som blir sådd. Prøven er `aakeren_test`, og selvtesten heter `-Aaker`.
+
+- **Fire avlinger dyrkes:** kål, gulrot, potet og rug (`avling::JORDENE`). De andre i tabellen er ikke i bruk. Alt som høstes, er samme matvare i lageret (`KAAL`, som spilleren ser som «Crops»), så lager, handel og regnskap er som før.
+- **Hver rute** har `avling` (det som vokser der, eller sist vokste der) og `onske` (det spilleren vil ha, -1 når folk velger). `Bygd::Moden(rute)` er veksttiden til det som står der; `Bygd::Moden()` uten rute er kålens. `vaat` er antall dager jorda holder seg fuktig, to for potet og rug.
+- **Folk velger** i `Saavalg`: bare det som er i sesong og rekker å bli modent, én avling per rad, og av det det er minst av. Poteter og rug bare når det er mat til åtte dager. Rekker ingenting, blir det kål, som før.
+- **Spilleren velger** for hele det sammenhengende jordet med `Velgavling`. Det som alt vokser, får vokse ferdig. Er ønsket utenfor sesongen, velger folk imens. Panelet står i `Aakerflate.cpp`.
+- **Lagringen:** delen `AVLING` har bare ruter som ikke er vanlig kål. Gamle jorder er kål der folk velger.
+- **Ny avling:** en linje i `SLAG` og nummeret i `JORDENE`, en linje i `Avlinger` i `Tegnehjelp.h`, bilder i `Verktoy/avlinger.js` og en gren i `aaker::Plante`. Arket er nesten fullt.
+- **Målt** med prøvespilleren, 24 dager i 24 bygder på hard og 12 på vanlig: like mye mat per arbeid som med bare kål (0,62 til 0,63), og omtrent like mange folk (14,3 mot 14,8 på hard).
 
 ## Samfunnet i bygda (0.10)
 
