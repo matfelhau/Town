@@ -829,6 +829,7 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Dagboken om andre byer husker 60 nyheter. Angrep som er eldre enn det, faller ut av krøniken, men dødsfallene i dem blir stående.
 - En ny slags hendelse er én verdi i `byhistorie::Slag`, ett tall i `Slagene` (hvor viktig den er) og linjene som finner den. Merket velges i `Hendtmerke()` i `Kronikeflate.cpp`.
 - Hendelser av samme slag i samme årstid blir én linje. Et år viser høyst ni linjer, og de viktigste blir med. Overskriften er den første i `Tittel()` som passer, og aldri den samme to år på rad.
+- Trinnene fra leir til storby og «To become a …» leses fra `bytrinnet` og `TilTrinn()`. Kravene står bare i `Bytrinn.cpp`. Dagen byen gikk opp et trinn, huskes ikke, så den står ikke i historien.
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.
