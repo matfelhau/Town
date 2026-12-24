@@ -82,6 +82,16 @@ static void Funnet()
 /** Husstandene som bytter, møtes ved bålet på markedsdagen og snakker sammen. */
 static void Markedet()
 {
+	{ // bodene står der det er ledig, bare mens markedet varer, og den som selger, står bak sitt eget bord
+		Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 16; ++i) g.NyFolk("F" + std::to_string(i), x, y); Hus(g, 10); std::vector<int> v; for (const Folk& f : g.folk) if (!f.barn) v.push_back(f.id); for (const int id : v) if (g.Finn(id)->partner < 0) Juks::FinnPartner(g, id);
+		int markeder = 0, selger = 0; for (int i = 0; i < person::AAR * DOGN; ++i)
+		{
+			g.Tikk(); if (i % DOGN == 0) Juks::Mat(g, 20); if (i % 20) continue; const auto b = g.Boder(); const int kl = g.Klokke(); Krev(b.empty() || (g.Markedsdag() && kl >= 18 && kl < 50 && b.size() <= g.Selgere().size()), "boder på feil tid"); if (kl == 35 && !b.empty()) ++markeder;
+			for (const auto& u : b) { for (int d = -1; d <= 1; ++d) Krev(g.Fri(u.x + d, u.y) && !g.Paa(u.x + d, u.y), "en bod står oppå noe"); if (kl >= 35 && kl < 45) for (const Folk& f : g.folk) { if (f.id == u.hvem && f.tx == u.x && f.ty == u.y - 1) ++selger; if (g.Samlingen(f)) Krev(!(f.ty == u.y && std::abs(f.tx - u.x) <= 1), "noen står i en bod"); } }
+			if (!b.empty() && kl == 35) { Bygd k; Krev(k.Last(g.Lagre()) && k.Boder().size() == b.size() && k.Boder()[0].x == b[0].x && k.Boder()[0].en == b[0].en, "bodene er ikke de samme etter lasting"); }
+		}
+		printf("  bodene ble sett %d ganger, og noen solgte %d ganger\n", markeder, selger); Krev(markeder > 0 && selger > 0, "ingen boder, eller ingen som selger");
+	}
 	Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 16; ++i) g.NyFolk("F" + std::to_string(i), x, y); Hus(g, 10);
 	std::vector<int> v; for (const Folk& f : g.folk) if (!f.barn) v.push_back(f.id); for (const int id : v) if (g.Finn(id)->partner < 0) Juks::FinnPartner(g, id);
 	int dager = 0, kom = 0, skulle = 0, prater = 0, handler = 0;
