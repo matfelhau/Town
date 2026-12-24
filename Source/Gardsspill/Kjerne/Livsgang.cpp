@@ -8,7 +8,7 @@ namespace gard
 using person::Dodsfall; using FH = feide::Hendelse;
 constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom hver gang folk ser om noen er i nærheten, ruter, og så lenge to må ha arbeidet side om side
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
-constexpr int GRAVPLASS = 7, GRAVER_BRED = 6;   // så langt fra bålet ligger gravene, og så mange på rad
+constexpr int GRAVSKRIFT = 3, GAMMEL_GRAV = 2 * person::AAR; // så mange linjer av livet er igjen på graven etter så mange dager. Slektsboken har resten, og uten dette vokser lagringen for alltid
 
 static person::Baand Baandet(const familie::Person& den, const Folk& f) { return f.partner == den.id ? person::Baand::Partner : den.mor == f.id || den.far == f.id ? person::Baand::Barn : f.mor == den.id || f.far == den.id || (f.mor >= 0 && f.mor == den.mor) || (f.far >= 0 && f.far == den.far) ? person::Baand::Familie : person::Baand::Ingen; }
 static familie::Person Slekt(const Folk& f) { familie::Person p; p.id = f.id; p.navn = f.navn; p.figur = f.figur; p.kvinne = f.kvinne; p.gammel = f.gammel; p.barn = f.barn; p.alder = f.alder; p.partner = f.partner; p.mor = f.mor; p.far = f.far; return p; }
@@ -54,15 +54,14 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); krigsfolk::Borte(krigsfolk, id);
+	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
 
 void Bygd::Gravlegg(livslop::Grav g)
 {
-	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
-	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
+	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; } // hele landet er skog eller bygd på
 	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
@@ -84,6 +83,7 @@ void Bygd::Verger()
 // Hver morgen etter NyttDoegn: varslene, og høyst én som døde i natt
 bool Bygd::LivOgDod(const Doegnet& natt)
 {
+	for (auto& g : graver) if (Dag() - g.dag > GAMMEL_GRAV && int(g.historie.size()) > GRAVSKRIFT) person::Forkort(g.historie, GRAVSKRIFT);
 	std::vector<livslop::En> l;
 	for (Folk& f : folk) { const Folk::Doegn& d = natt.at(f.id).d; l.push_back({f.id, &f.liv, &f.person, {f.barn, f.alder, d.maaltider, d.sulten, d.kald}}); }
 	const livslop::Morgen m = livslop::NyMorgen(l, Kast()); for (const auto& v : m.varsler) if (const Folk* f = Finn(v.id)) Si(Hendelse::Varsel, livslop::Tekst(f->navn, v), f, v.trinn);
@@ -94,7 +94,7 @@ bool Bygd::LivOgDod(const Doegnet& natt)
 sykdom::Dogn Bygd::Sykdogn(const Folk& f) const
 {
 	sykdom::Dogn d; d.barn = f.barn; d.alder = f.alder; d.kald = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; d.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0;
-	d.plass = !f.barn && f.jobb != Jobb::Ingen && sykdom::Arbeider(f.syk, sykvalg) ? f.id : -1; return d; // id-en, for folk flest arbeider ikke på noe felles sted
+	d.lege = f.stelt; d.plass = !f.barn && f.jobb != Jobb::Ingen && sykdom::Arbeider(f.syk, sykvalg) ? f.id : -1; return d; // id-en, for folk flest arbeider ikke på noe felles sted
 }
 std::string Bygd::Feber(const Folk& f) const
 {
@@ -102,7 +102,7 @@ std::string Bygd::Feber(const Folk& f) const
 	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
 }
 
-// Hver morgen etter LivOgDod: feberen. Legen og urtene er ikke laget ennå, så det som hjelper, er hvile, varme og mat. Gir true når noen døde
+// Hver morgen etter LivOgDod: feberen. Det som hjelper, er hvile, varme, mat og stell i legehytta. Urtene er ikke laget ennå. Gir true når noen døde
 bool Bygd::Feberen(bool doede, const Doegnet& natt)
 {
 	std::vector<sykdom::En> l;
@@ -113,7 +113,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 		d.fare = rasjon::Smitte(porsjon, f.barn, Dag()) * behov::Smittefare(f.behov) / 100;
 		l.push_back({f.id, &f.syk, &f.person, std::move(d)});
 	}
-	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
+	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; for (int id : Alle(Slag::Legehytte)) if (b.lege < 0 && ting.at(id).mengde) if (const auto hos = Leger(id); !hos.empty()) b.lege = hos[0]; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
 	for (const auto& x : m.nytt) if (const Folk* f = Finn(x.id)) { const Folk* fra = Finn(x.fra); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, x, fra ? fra->navn : ""), f, x.bedre ? 0 : x.trinn == sykdom::Trinn::Kritisk ? 2 : 1); }
 	if (m.dod >= 0) Gravlegg(Bort(m.dod, Dodsfall::Sykdom)), Verger();
 	return m.dod >= 0;

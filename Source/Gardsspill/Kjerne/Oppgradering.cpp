@@ -13,7 +13,7 @@ static const Nivaa LAGER[] = {
 	{"Storehouse", 350, 0, {12, 6, 120000}},
 	{"Warehouse", 700, 0, {20, 16, 300000}},
 };
-// Hytta rekker like langt på alle nivåene, for skogen rundt blir ikke større av at hytta gjør det
+// Gruven, smia, vakttårnet og legehytta kan ikke oppgraderes, og har tallene sine i Arbeidsplass.cpp. Hytta rekker like langt på alle nivåene, for skogen rundt blir ikke større av at hytta gjør det
 static const Nivaa HYTTE[] = {
 	{"", tall::HYTTE_ROM, tall::HYTTE_FOLK, {}},
 	{"", 70, 3, {14, 8, 120000}},
@@ -21,10 +21,10 @@ static const Nivaa HYTTE[] = {
 };
 static_assert(std::size(LAGER) == size_t(Bygd::NIVAAER) && std::size(HYTTE) == size_t(Bygd::NIVAAER), "alle bygningene har like mange nivåer");
 
-const Nivaa* Bygd::Tallene(Slag s, int nivaa) { return nivaa < 1 || nivaa > NIVAAER ? nullptr : s == Slag::Lager ? &LAGER[nivaa - 1] : Plassen(s) ? &HYTTE[nivaa - 1] : nullptr; }
+const Nivaa* Bygd::Tallene(Slag s, int nivaa) { return nivaa < 1 || nivaa > NIVAAER ? nullptr : s == Slag::Lager ? &LAGER[nivaa - 1] : s == Slag::Sankerhytte || s == Slag::Skogvokterhytte ? &HYTTE[nivaa - 1] : nullptr; }
 const Trinn& Bygd::Trinnet(int id) const { static const Trinn nytt; const auto i = trinn.find(id); return i == trinn.end() ? nytt : i->second; }
-int Bygd::Rommer(const Ting& t) const { const Nivaa* n = Tallene(t.slag, Trinnet(t.id).nivaa); return n ? n->rom : 0; }
-int Bygd::Folkeplass(int id) const { const auto i = ting.find(id); const Nivaa* n = i == ting.end() ? nullptr : Tallene(i->second.slag, Trinnet(id).nivaa); return n ? n->folk : 0; }
+int Bygd::Rommer(const Ting& t) const { const Nivaa* n = Tallene(t.slag, Trinnet(t.id).nivaa); const Arbeidsplass* a = n ? nullptr : Plassen(t.slag); return n ? n->rom : a ? a->rom : 0; }
+int Bygd::Folkeplass(int id) const { const auto i = ting.find(id); const Nivaa* n = i == ting.end() ? nullptr : Tallene(i->second.slag, Trinnet(id).nivaa); const Arbeidsplass* a = n || i == ting.end() ? nullptr : Plassen(i->second.slag); return n ? n->folk : a ? a->folk : 0; }
 int Bygd::Lagerplass() const { int n = 0; for (int id : Alle(Slag::Lager)) n += Rommer(ting.at(id)); return n; }
 int Bygd::Kommet(const Ting& t, int v) const { if (!Tallene(t.slag, 1)) return t.varer[v]; const Trinn& s = Trinnet(t.id); return v == VED ? s.ved : v == STEIN ? s.stein : 0; }
 

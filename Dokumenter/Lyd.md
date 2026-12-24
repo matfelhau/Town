@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 87 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 92 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
@@ -72,6 +72,8 @@ Prøven spiller en hel bygd med 8 og 100 folk og feiler hvis miksen sprenger, br
 - Hendelsene i `ASkog::LesHendelser`: nytt par, fødsel, noen som kommer, venner, forsoning, uvenner, krangel, uhell og den som sovner av utmattelse.
 - Angrep: `ASkog::StellKrig` kaller `Lyd->Angrep(...)`. Alarm, slag, port, brann og musikk kommer av seg selv.
 - Andre byer: `ASkog::SettNabosyn` gir `Nabotegning.Naer(...)` til `Lyd->Folkeliv`. En by noen ser nå, høres sterkere jo nærmere kameraet er og jo flere som bor der.
+- Gruven, smia og ulvene: slagene spilles i `Spill.cpp` sammen med gnistene. `Verkstedlyd` og `Ulvelyd` i `Hendelsesflate.cpp` spiller `Smidd` når et verktøy er ferdig, `Brakk` når et ryker, `Ulvehyl` når de er i skogen, `Varsko` når en vakt ser dem, `Knurr` når de truer, biter eller tar mat, og `Klynk` når en blir jaget eller felt. `Varsko` er jern som slås, så den ikke forveksles med hornet i et angrep.
+- Dyrene i `Natur.*`: ender snadrer, frosker kvekker, småfugler kvitrer
 - Sankeren og skogvokteren har lyd når de sanker, planter og hogger.
 
 `Tester/skjerm.sh` kjører lyden med, uten å spille den. Med `-Lydfil=<fil.wav>` til `Kjor` skrives alt som ville vært hørt.

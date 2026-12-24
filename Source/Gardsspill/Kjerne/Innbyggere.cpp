@@ -11,10 +11,10 @@ constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de først
 
 folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.navn); return l; }
 
+static void TilFerdighet(Folk& f) { std::vector<int> e(size_t(person::FAG), 100); for (int j = 1; j < int(Jobb::Antall); ++j) e[size_t(Bygd::Faget(Jobb(j)))] = f.evne[j]; person::SettEvner(f.person, e); }
 static_assert(int(Jobb::Sank) == int(Fag::Sank) && int(Jobb::Skog) == int(Fag::Skogvokt) && int(Jobb::Utforsk) == int(Fag::Utforsk) && int(Jobb::Baer) == int(Fag::Baer), "jobbene skal ha samme tall som fagene");
-void Bygd::Vis(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = 100 + f.person.ferdighet[j] / 100; f.plass = f.barn ? f.plass : person::Baerer(f.person, f.plass); }
-void Bygd::Husker(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) if (const int n = person::FraEvne(f.evne[j]); n > f.person.ferdighet[j]) { f.person.ferdighet[j] = n; f.person.topp[j] = std::max(f.person.topp[j], n); } }
-static void TilFerdighet(Folk& f) { person::SettEvner(f.person, std::vector<int>(f.evne, f.evne + int(Jobb::Antall))); }
+void Bygd::Vis(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = 100 + f.person.ferdighet[int(Faget(Jobb(j)))] / 100; f.plass = f.barn ? f.plass : person::Baerer(f.person, f.plass); }
+void Bygd::Husker(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j))), n = person::FraEvne(f.evne[j]); fag && n > f.person.ferdighet[fag]) { f.person.ferdighet[fag] = n; f.person.topp[fag] = std::max(f.person.topp[fag], n); } }
 
 int Bygd::NyttMenneske(const folkelag::Menneske& m, int x, int y)
 {
@@ -31,7 +31,8 @@ void Bygd::Startfolk(int cx, int cy)
 	const auto l = folkelag::Startfolk(*Deler, Kast(), 4); int sterk = 0; for (int i = 1; i < 4; ++i) { const auto kropp = [&](int n) { return l[size_t(n)].person.trekk[int(person::Akse::Kropp)]; }; if (kropp(i) > kropp(sterk)) sterk = i; }
 	for (int i = 0; i < 4; ++i)
 	{
-		Folk& f = *Finn(NyttMenneske(l[size_t(i)], cx + STED[i][0], cy + STED[i][1])); int& e = f.evne[int(f.yrke)]; e = std::max(e, START_FLINK); if (i == sterk) f.plass = START_BAERER; TilFerdighet(f);
+		Folk& f = *Finn(NyttMenneske(l[size_t(i)], cx + STED[i][0], cy + STED[i][1])); if (int(f.yrke) < person::FAG_NAA) f.evne[int(f.yrke)] = std::max(f.evne[int(f.yrke)], START_FLINK); // de første kan alltid noe fra starten av spillet
+	 if (i == sterk) f.plass = START_BAERER; TilFerdighet(f);
 	}
 }
 
@@ -69,10 +70,10 @@ void Bygd::Kjennetegn()
 		f.utseende.stil = folkelag::Stilen(*Deler, f.person, f.hjem < 0 ? BiomPaa(f.x, f.y) : Biom(f.hjem), f.utseende.fro); TilFerdighet(f);
 		// har personen et annet navn enn figuren sin, får den første klærne til figuren, og resten noe som ligner
 		if (!f.barn && f.utseende.fast.empty() && Deler->FinnFast(f.figur)) { if (std::none_of(folk.begin(), folk.end(), [&](const Folk& o) { return o.utseende.fast == f.figur || (o.hjem == Folk::UKJENT && o.figur == f.figur && familie::FinnVoksen(o.navn) && familie::FinnVoksen(o.navn)->figur == f.figur); })) f.utseende.fast = f.figur; else Ligne(f, [&](uint32_t n) { utseende::Utseende u = f.utseende; u.fro = katalog::Bland(u.fro, n); return u; }); }
-		if (!f.barn && f.hjem >= 0) { int best = f.person.liker[0]; for (int j = 1; j < int(Jobb::Antall); ++j) if (f.evne[j] > f.evne[best]) best = j; f.yrke = Fag(best); }
+		if (!f.barn && f.hjem >= 0) { int best = f.person.liker[0]; for (int j = 1; j < int(Jobb::Antall); ++j) if (f.evne[j] > f.evne[best]) best = j; f.yrke = Faget(Jobb(best)); }
 	}
 }
 
-std::string Bygd::Bakgrunn(const Folk& f) const { return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro) : ""; }
-drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, int(f.jobb), Tid() == Aarstid::Vinter, "", -1, f.alder}); }
+std::string Bygd::Bakgrunn(const Folk& f) const { const nabo::By* by = Fodebyen(f); return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, by ? by->navn : "") : ""; }
+drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, f.jobb == Jobb::Laerer ? 0 : int(f.jobb), Tid() == Aarstid::Vinter, f.jobb == Jobb::Laerer ? "laerer" : "", -1, f.alder}); }
 }

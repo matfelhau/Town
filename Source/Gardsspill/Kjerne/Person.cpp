@@ -344,12 +344,18 @@ void NyHelse(Person& p, const Tilstand& t, int alder)
 int Kraft(const Person& p, int alder) { return std::max(50, (p.helse >= FRISK ? 100 : 60 + p.helse * 40 / FRISK) * (Fase(p, alder) == Livsfase::Skropelig ? 85 : 100) / 100); }
 
 // ------------------------------------------------ livshistorie
-void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
+// Det som betyr minst, går ut først, og av to like det eldste
+void Forkort(std::vector<Minne>& historie, int antall)
 {
 	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom Talent Vendte Skam Sverget Hevnet Angret
 	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9, 5, 5, 8, 9, 7, 6}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
+	while (int(historie.size()) > antall) historie.erase(std::min_element(historie.begin(), historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
+}
+
+void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
+{
 	Minne m; m.slag = slag; m.dag = dag; m.tall = tall; m.navn = navn; p.historie.push_back(m);
-	if (int(p.historie.size()) > MINNER) p.historie.erase(std::min_element(p.historie.begin(), p.historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
+	Forkort(p.historie, MINNER);
 }
 
 void Vaar(Person& p, int dag, bool hard)
