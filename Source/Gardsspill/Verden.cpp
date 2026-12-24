@@ -230,28 +230,28 @@ void ASkog::TegnVerden()
 	}
 
 	// hva de sier, og hva de fikk tak i. Pekes det på noen, vises familien med navn og hjerte
+	TSet<int32> Sagt; // står flere stille av samme grunn, sier bare den første det. Resten står i panelet Stuck
 	const int32 Midtpunkt = Valgt ? Valgt : Dra == EDra::Ingen ? Pekt() : 0; const Folk* Fokus = Midtpunkt ? Bygd.Finn(Midtpunkt) : nullptr;
 	for (const Folk& F : Bygd.folk)
 	{
 		const FVis* V = Med.Contains(F.id) ? nullptr : Vis.Find(F.id); if (!V || (Valgt == F.id && !Alt()) || Sikt(F.x, F.y) != ESikt::Synlig) continue; // panelet sier det samme om den som er valgt
-		const bool bHover = Dra == EDra::Ingen && Pekt() == F.id, bVenter = F.plan.gjor == Gjor::Ingenting && F.grunn != Grunn::Ingen && F.fritid != Fritid::Prat; const FVector2D Over = V->Sted - FVector2D(0, (F.fritid == Fritid::Sitt && F.steg == 0 && F.plan.gjor == Gjor::Ingenting ? 47 : 53) - (F.barn ? 9 : 0) - FMath::Sin(Tid * 3.0 + F.id) * 1.5); const double Naa = FMath::Fmod(Tid + F.id * 2.3, 9.0);
-		// til vanlig bare små tegn: ? vil ha en oppgave, ! mangler noe. Teksten kommer når man peker
+		const bool bHover = Dra == EDra::Ingen && Pekt() == F.id, bVenter = F.plan.gjor == Gjor::Ingenting && F.grunn != Grunn::Ingen && F.fritid != Fritid::Prat; const FVector2D Over = V->Sted - FVector2D(0, (F.fritid == Fritid::Sitt && F.steg == 0 && F.plan.gjor == Gjor::Ingenting ? 47 : 53) - (F.barn ? 9 : 0) - FMath::Sin(Tid * 3.0 + F.id) * 1.5);
+		// til vanlig bare små tegn: ! mangler noe. Den som bare har fri, sier ingenting. Teksten kommer når man peker
 		if (Alt()) { const FYrke* Y = Yrke(F.jobb); Bobler.Add({FString(UTF8_TO_TCHAR(F.navn.c_str())) + TEXT(": ") + (F.barn ? TEXT("Child") : Y ? Y->Navn : TEXT("Free")), Over, F.barn ? Farge(0xff9ab8) : Y ? Farge(Grupper[Y->Gruppe].Farge) : Farge(Gull)}); continue; }
 		if (bHover) { const FString Navn(UTF8_TO_TCHAR(F.navn.c_str())); Bobler.Add({KortUnder(Mus) == F.id ? Navn : Navn + TEXT(" - ") + UTF8_TO_TCHAR(Bygd.Gjoremaal(F).c_str()), Over, Farge(Morkt)}); continue; }
 		if (Fokus && Familie(*Fokus, F)) { Bobler.Add({UTF8_TO_TCHAR(F.navn.c_str()), Over, Farge(Krem), HJERTE}); continue; }
 		if (F.kald()) { Bobler.Add({TEXT(""), Over, Farge(0xcfe6ff), KALDT}); continue; }
-		if (!bVenter) continue;
+		if (!bVenter || Sagt.Contains(static_cast<int32>(F.grunn))) continue;
 		const int32 Jobbvare = F.jobb == Jobb::Gruve ? STEIN : F.jobb == Jobb::Fiske ? FISK : F.jobb == Jobb::Dyrk ? KAAL : VED;
 		switch (F.grunn)
 		{
-		case Grunn::TrengerOppgave: if (Naa < 2.5 && !Daglig.Opptatt(F.id)) Bobler.Add({TEXT("?"), Over, Farge(Gull)}); break;
-		case Grunn::ForKaldt: if (Naa < 2.5) Bobler.Add({TEXT("?"), Over, Farge(Gull), FROST}); break; // jorden er frosset, vil ha noe annet å gjøre
 		case Grunn::ManglerVed: Bobler.Add({TEXT("!"), Over, Farge(Krem), VED}); break;
 		case Grunn::ManglerStein: Bobler.Add({TEXT("!"), Over, Farge(Krem), STEIN}); break;
 		case Grunn::FulltLager: Bobler.Add({TEXT("Full"), Over, Farge(Krem), Jobbvare}); break;
-		case Grunn::Vokser: case Grunn::Opptatt: case Grunn::IngenTomt: case Grunn::IngentingAaBaere: case Grunn::Leker: break;
+		case Grunn::TrengerOppgave: case Grunn::ForKaldt: case Grunn::Vokser: case Grunn::Opptatt: case Grunn::IngenTomt: case Grunn::IngentingAaBaere: case Grunn::Leker: break;
 		default: Bobler.Add({TEXT("!"), Over, Farge(Rodt)}); break;
 		}
+		Sagt.Add(static_cast<int32>(F.grunn));
 	}
 	// bobler som ville dekket hverandre, stables oppover. Den som ville havnet bak en beskjed, står rett under beskjeden i stedet (sak 174)
 	Bobler.Sort([](const FBoble& A, const FBoble& B) { return A.Over.Y != B.Over.Y ? A.Over.Y > B.Over.Y : A.Over.X < B.Over.X; }); TArray<FBox2D> Opptatt;
