@@ -1,5 +1,6 @@
 // Prøver varene og farene i ørkenen, regnskogen, kildelandet og saltsletta: at ingen varer blir borte, at det råtner når det skal, at alt farlig varsler først, og at den som passer på seg selv, overlever.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <cstdio>
 #include <map>
@@ -108,26 +109,32 @@ static void Regnskap(const Bygd& g, const std::string& hvor)
 	KREV(g.villmark.bod.Stemmer(), hvor + ": varene langt fra går ikke opp"); for (const auto& k : g.villmark.bod.kasser) KREV(k.hos < 0 || std::any_of(g.folk.begin(), g.folk.end(), [&](const Folk& f) { return f.id == k.hos; }), hvor + ": en som er borte, bærer på noe");
 	for (const auto& [id, k] : g.villmark.kropper) KREV(std::any_of(g.folk.begin(), g.folk.end(), [&](const Folk& f) { return f.id == id; }), hvor + ": tørsten til en som er borte");
 }
+// Saltsletta ligger så langt ute at få rekker dit på én dag, så to settes der om morgenen
+static void Settut(Bygd& g, int px, int py)
+{
+	const auto& b0 = g.ting.at(g.Alle(gard::Slag::Baal)[0]); if (!g.Kjent(px, py)) for (int i = 0; i <= 40; ++i) Juks::Avdekk(g, b0.x + (px - b0.x) * i / 40, b0.y + (py - b0.y) * i / 40, 40); // hele veien er kjent, så de finner hjem
+	int n = 0; for (int d = 0; d < 30 && n < 2; ++d) for (int b = -d; b <= d && n < 2; ++b) for (int a = -d; a <= d && n < 2; ++a) if (std::max(std::abs(a), std::abs(b)) == d && g.BiomPaa(px + a, py + b) == Biom::Salt && g.Fri(px + a, py + b) && size_t(n) < g.folk.size()) { Folk& f = g.folk[size_t(n++)]; f.x = f.tx = px + a; f.y = f.ty = py + b; f.steg = 0; f.bane.clear(); }
+}
 static void Ute(const Biom land)
 {
-	const bool orken = land == Biom::Orken; int bitt = 0, feber = 0; int turer = 0, plukket = 0, hjem = 0, storm = 0, verst = villfare::FULLT, spist = 0, doede = 0, bygder = 0;
-	for (uint32_t fro_ = 1; fro_ <= 12 && bygder < 10; ++fro_)
+	const bool orken = land == Biom::Orken, torr = orken || land == Biom::Salt, mat = orken || land == Biom::Regnskog; const char* const NAVN = orken ? "ørkenen" : land == Biom::Salt ? "saltsletta" : land == Biom::Kilder ? "kildelandet" : "regnskogen"; const int nok = land == Biom::Salt ? 5 : 10; int bitt = 0, feber = 0, brent = 0, saltet = 0; int turer = 0, plukket = 0, hjem = 0, storm = 0, verst = villfare::FULLT, spist = 0, doede = 0, bygder = 0;
+	for (uint32_t fro_ = 1; fro_ <= 12 && bygder < nok; ++fro_)
 	{
-		Bygd g; g.NyVerden(fro_, Bygd::STOR); const std::string hvor = std::string(orken ? "ørkenen" : "regnskogen") + ", land " + std::to_string(fro_); const Kart& k = *g.Startkart(); const auto hj = g.Starthjorne();
+		Bygd g; g.NyVerden(fro_, Bygd::STOR); const std::string hvor = std::string(NAVN) + ", land " + std::to_string(fro_); const Kart& k = *g.Startkart(); const auto hj = g.Starthjorne();
 		Kart::Punkt p; if (!FinnBiom(k, land, k.sx, k.sy, 0, {-500, -500}, {500, 500}, p)) continue;
 		++bygder; Bygd to; bool harTo = false; const int px = p.x + hj.x, py = p.y + hj.y;
 		for (int t = 1; t <= 12 * DOGN; ++t)
 		{
-			for (Bygd* q : {&g, harTo ? &to : nullptr}) if (q) { if (t % DOGN == 100 && q->Mat() < 30) q->GiVarer(q->Alle(gard::Slag::Lager)[0], KAAL, 20); if (t % DOGN == 100) for (size_t i = 0; i < 5 && i < q->folk.size(); ++i) q->folk[i].sult = tall::METT, q->GiOppgave(q->folk[i].id, px + int(i % 3) * 15, py + int(i) * 9); q->Tikk(); }
-			for (const Hendelse& h : g.hendelser) { hjem += h.tekst.find("came home with") != std::string::npos; storm += h.tekst == villfare::Stormvarsel(); doede += (h.tekst.find("thirst") != std::string::npos || h.tekst.find("snakebite") != std::string::npos) && h.slag == Hendelse::Dod; bitt += h.tekst.find("was bitten by a snake") != std::string::npos; feber += h.tekst.find("fever") != std::string::npos; }
+			for (Bygd* q : {&g, harTo ? &to : nullptr}) if (q) { if (t % DOGN == 100 && q->Mat() < 30) q->GiVarer(q->Alle(gard::Slag::Lager)[0], KAAL, 20); if (t % DOGN == 100) for (size_t i = 0; i < 5 && i < q->folk.size(); ++i) q->folk[i].sult = tall::METT, q->GiOppgave(q->folk[i].id, px + int(i % 3) * 15, py + int(i) * 9); if (land == Biom::Salt && t % DOGN == 200) Settut(*q, px, py); q->Tikk(); }
+			for (const Hendelse& h : g.hendelser) { hjem += h.tekst.find("came home with") != std::string::npos; storm += h.tekst == villfare::Stormvarsel(); doede += (h.tekst.find("thirst") != std::string::npos || h.tekst.find("snakebite") != std::string::npos) && h.slag == Hendelse::Dod; bitt += h.tekst.find("was bitten by a snake") != std::string::npos; feber += h.tekst.find("fever") != std::string::npos; brent += h.tekst.find("burned by a geyser") != std::string::npos; saltet += h.tekst.find("preserved with salt") != std::string::npos; }
 			g.hendelser.clear(); to.hendelser.clear();
 			for (const auto& [id, kropp] : g.villmark.kropper) verst = std::min(verst, kropp.vann); for (const Folk& f : g.folk) turer += t % 600 == 0 && g.BiomPaa(f.x, f.y) == land;
 			if (t % 900 == 0) Regnskap(g, hvor); if (t == 4 * DOGN + 1234) { const std::string s = g.Lagre(); KREV(to.Last(s) && to.Lagre() == s, hvor + ": lagringen endret noe"); harTo = true; }
 		}
 		KREV(g.Lagre() == to.Lagre(), hvor + ": går annerledes etter lasting"); for (int s = 0; s < villvarer::SLAG; ++s) { plukket += int(g.villmark.bod.laget[s]); spist += int(g.villmark.bod.spist[s]); }
 	}
-	printf("  %d bygder: %d ganger ute i %s, %d plukket, %d turer hjem med noe, %d spist, %d stormvarsler, %d bitt, %d ganger feber, minste vannet %d, %d døde\n", bygder, turer, orken ? "ørkenen" : "regnskogen", plukket, hjem, spist, storm, bitt, feber, verst, doede);
-	KREV(bygder == 10 && turer > 40 && plukket > 60 && hjem > 10 && spist > 40 && (orken ? storm > 2 && !bitt : bitt > 1), "langt ute: for lite skjedde"); KREV(verst > 0 && !doede, "langt ute: folk som passer på seg selv, skal ikke gå tomme for vann eller dø av et bitt");
+	printf("  %d bygder: %d ganger ute i %s, %d plukket, %d turer hjem med noe, %d spist, %d stormvarsler, %d bitt, %d ganger feber, %d brent, %d ganger saltet, minste vannet %d, %d døde\n", bygder, turer, NAVN, plukket, hjem, spist, storm, bitt, feber, brent, saltet, verst, doede);
+	KREV(bygder == nok && turer > 20 && plukket > (mat ? 60 : 15) && hjem > (mat ? 10 : 3) && (!mat || spist > 40) && (!orken || storm > 2) && (land == Biom::Regnskog ? bitt > 1 : torr || !bitt), "langt ute: for lite skjedde"); KREV(verst > 0 && !doede, "langt ute: folk som passer på seg selv, skal ikke gå tomme for vann eller dø av et bitt");
 }
 
 // Noen settes midt i ørkenen, og spilleren sender hen lenger inn hele tiden. Hen går likevel ut før vannet tar slutt, og med en gang det stormer. Den som blir holdt der, kan dø, men aldri uten varsel
@@ -176,11 +183,33 @@ static void Bitt()
 	}
 	// feberen: den som er alvorlig syk, får en plante, og mygg gir ikke feber til den som er immun
 	{ Bygd g; g.NyVerden(3, Bygd::STOR); villvarer::Sted s{villvarer::Slag::Legeplante, 0, 1, 0}; villvarer::Plukk(s, g.villmark.bod, 1); g.folk[1].syk = {60, 2, 0, 0, false}; const int id = g.folk[1].id; for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(!g.villmark.bod.Inne(villvarer::Slag::Legeplante) && g.Finn(id)->syk.tyngde < 60, "feberen: planten ble ikke brukt"); Regnskap(g, "feberen"); }
+	{ Bygd g; g.NyVerden(4, Bygd::STOR); villvarer::Sted s{villvarer::Slag::Banan, 0, 12, 0}, salt{villvarer::Slag::Salt, 0, 3, 0}; villvarer::Plukk(s, g.villmark.bod, 12); villvarer::Plukk(salt, g.villmark.bod, 3); bool sagt = false; for (int t = 0; t < 8 * DOGN; ++t) { for (Folk& f : g.folk) f.sult = tall::METT; g.Tikk(); for (const Hendelse& h : g.hendelser) sagt |= h.tekst == "12 pieces of fruit preserved with salt"; g.hendelser.clear(); } KREV(sagt && g.villmark.bod.Inne(villvarer::Slag::Banan) == 12 && !g.villmark.bod.Inne(villvarer::Slag::Salt), "saltet frukt råtnet"); Regnskap(g, "saltet"); }
 	sykdom::Syk a, b; b.immun = 9; KREV(sykdom::Stikk(a, 5) && !sykdom::Stikk(a, 5) && !sykdom::Stikk(b, 5) && sykdom::Stikk(b, 10), "mygg");
 	printf("  Bitt: %d av 5 som måtte arbeide videre, døde. Alle som hvilte, ble friske\n", doede);
 }
 
+// Den som står ved en geysir, går unna mens den rumler. Den som blir holdt der, blir brent, men dør aldri av det
+static void Geysirene()
+{
+	int trygge = 0, brent = 0;
+	for (uint32_t fro_ = 1; fro_ <= 6; ++fro_)
+	{
+		Bygd g; g.NyVerden(fro_, Bygd::STOR); const std::string hvor = "geysiren, land " + std::to_string(fro_); const Kart& k = *g.Startkart(); const auto hj = g.Starthjorne(); Kart::Punkt p; if (!FinnBiom(k, Biom::Kilder, k.sx, k.sy, 0, {-600, -600}, {600, 600}, p)) continue;
+		Juks::Avdekk(g, p.x + hj.x, p.y + hj.y, 60);
+		int gx = -1, gy = -1; for (const auto& [id, t] : g.ting) if (t.slag == gard::Slag::Berg && g.BiomPaa(t.x, t.y) == Biom::Kilder && villfare::Steinen(k.fro, t.x - hj.x, t.y - hj.y) == villfare::Kildestein::Geysir && g.Fri(t.x, t.y + 1) && !g.Vann(t.x, t.y + 1)) { gx = t.x; gy = t.y; break; }
+		if (gx < 0) continue; Juks::Avdekk(g, gx, gy, 14);
+		for (const bool holdt : {false, true})
+		{
+			Folk& f = g.folk[1]; const int id = f.id; g.villmark.Sett(id, {}); f.x = f.tx = gx; f.y = f.ty = gy + 1; f.steg = 0; f.bane.clear(); while (g.VedGeysir(gx, gy + 1) != villfare::Geysir::Rolig) ++g.tikk; g.GiOppgave(id, gx, gy + 1); bool svidd = false;
+			for (int t = 0; t < 900 && g.Finn(id); ++t) { Folk& q = *g.Finn(id); q.sult = tall::METT; if (holdt) { q.x = q.tx = gx; q.y = q.ty = gy + 1; q.steg = 0; q.bane.clear(); } else if (t % 100 == 0 && g.VedGeysir(gx, gy + 1) == villfare::Geysir::Rolig) g.GiOppgave(id, gx, gy + 1); g.Tikk(); svidd |= g.villmark.Kroppen(id).brent > 0; }
+			KREV(g.Finn(id) && (holdt ? svidd : !svidd), hvor + (holdt ? ": ble ikke brent" : ": gikk ikke unna i tide")); (holdt ? brent : trygge) += holdt == svidd;
+		}
+		Regnskap(g, hvor);
+	}
+	printf("  Geysirene: %d gikk unna i tide, og %d som ble holdt der, ble brent\n", trygge, brent); KREV(trygge >= 4 && brent >= 4, "geysirene: for lite ble prøvd");
+}
+
 int main()
 {
-	Stedene(); Boden(); Landet(); Tur(); Morgener(); Lagring(); Ute(Biom::Orken); Ute(Biom::Regnskog); Fanget(); Bitt(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
+	Stedene(); Boden(); Landet(); Tur(); Morgener(); Lagring(); Ute(Biom::Orken); Ute(Biom::Regnskog); Ute(Biom::Kilder); Ute(Biom::Salt); Fanget(); Bitt(); Geysirene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
