@@ -38,7 +38,7 @@ ASkog::FBoks ASkog::Hytteboks() const
 	double X = M.X + Ut * Z + 8.0; if (X + Br > Flatebredde() - MARG) X = M.X - Ut * Z - 8.0 - Br; X = FMath::Clamp(X, MARG, FMath::Max(MARG, Flatebredde() - MARG - Br));
 	const double Topp = Vinterpanel() && X + Br > Vintersted().X - 6.0 ? Vintersted().Y + VH + Rasjonh + 8.0 : LISTETOPP; return {FVector2D(X, FMath::Clamp(M.Y - HO * 0.5, Topp, FMath::Max(Topp, 540.0 - MARG - KH - 8.0 - HO))), FVector2D(Br, HO)};
 }
-ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I % 2 * (PLASS + 2.0), 42.0 + I / 2 * RADH), FVector2D(PLASS, 26.0)}; }
+ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { const FBoks B = Hytteboks(); const int32 Per = FMath::Max(1, static_cast<int32>((B.Str.X - 16.0) / (PLASS + 2.0))); return {B.Sted + FVector2D(9.0 + I % Per * (PLASS + 2.0), 42.0 + I / Per * RADH), FVector2D(PLASS, 26.0)}; } // så mange i hver rad som panelet er bredt til
 bool ASkog::HyttepanelUnder(FVector2D Skjerm) const { return Hytta() && Hytteboks().Har(TilFlate(Skjerm)); }
 void ASkog::VelgHytte(int32 Id) { Hytte = Id; bVelgLaerer = false; Valgt = 0; Apent = EPanel::Ingen; Paneltid = Korull = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
