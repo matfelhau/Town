@@ -44,6 +44,7 @@ void ASkog::Beskriv(const Ting& T)
 	Pekelinjer.Reset(); Peketone = Farge(Gull); const auto Si = [this](const TCHAR* Bilde, double Skala, const FString& S) { Pekelinjer.Add({Bilde, Skala, S}); };
 	const auto Medjobb = [this](Jobb J) { TArray<FString> N; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == J) N.Add(UTF8_TO_TCHAR(F.navn.c_str())); return N; };
 	const auto Liste = [](const TArray<FString>& N) { FString S; const int32 Maks = N.Num() > 3 ? 2 : N.Num(); for (int32 I = 0; I < Maks; ++I) S += (I ? N.Num() == Maks && I == Maks - 1 ? TEXT(" and ") : TEXT(", ") : TEXT("")) + N[I]; return N.Num() > Maks ? S + FString::Printf(TEXT(" and %d more"), N.Num() - Maks) : S; };
+	const auto Oppgradering = [&] { const gard::Trinn& N = Bygd.Trinnet(T.id); if (N.bygger) Si(TEXT("r_hammer"), 0.45, TEXT("Upgrade: ") + Prosent(Bygd.Trengs(T).arbeid - N.igjen, Bygd.Trengs(T).arbeid) + TEXT(" done")); else if (Bygd.HindringOpp(T.id) == Oppfeil::Ingen) Si(TEXT("r_hammer"), 0.45, TEXT("Click to upgrade it")); };
 	switch (T.slag)
 	{
 	case Slag::Hus:
@@ -61,7 +62,7 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Tre: Peketittel = TEXT("Tree"); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Gives %d wood"), tall::GIR_VED)); break;
 	case Slag::Plante: Peketittel = TEXT("Planted tree"); Si(Varefigur[VED], 0.6, TEXT("Gives wood when it has grown")); break;
 	case Slag::Berg: Peketittel = TEXT("Rock"); Si(Varefigur[STEIN], 0.6, FString::Printf(TEXT("%d stone left"), T.mengde)); break;
-	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); break;
+	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); Oppgradering(); break;
 	case Slag::Haug: Peketittel = TEXT("On the ground"); for (const FVareslag& V : Varer) if (T.varer[V.Vare]) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d"), V.Navn, T.varer[V.Vare])); break;
 	case Slag::Baal: Peketittel = TEXT("Campfire"); Si(Varefigur[VED], 0.6, TEXT("Warms people without a house in winter")); break;
 	case Slag::Mur: case Slag::Port:
@@ -72,7 +73,7 @@ void ASkog::Beskriv(const Ting& T)
 	}
 	case Slag::Tomt: Peketittel = TEXT("Building site"); Si(TEXT("r_hammer"), 0.45, TEXT("Click to see what is missing")); break;
 	default:
-		if (const Arbeidsplass* A = Bygd::Plassen(T.slag)) { TArray<FString> N; for (const int Id : Bygd.Arbeidere(T.id)) N.Add(Navn(Id)); Peketittel = UTF8_TO_TCHAR(A->navn); const FYrke* Y = Yrke(A->jobb); Si(Y ? Y->Ikon : TEXT("r_hammer"), 0.45, N.IsEmpty() ? FString(TEXT("Nobody works here yet")) : Liste(N) + (N.Num() == 1 ? TEXT(" works here") : TEXT(" work here"))); if (N.Num() < A->folk) Si(TEXT("hjerte"), 0.8, FString::Printf(TEXT("Room for %d more"), A->folk - N.Num())); break; }
+		if (const Arbeidsplass* A = Bygd::Plassen(T.slag)) { TArray<FString> N; for (const int Id : Bygd.Arbeidere(T.id)) N.Add(Navn(Id)); Peketittel = UTF8_TO_TCHAR(A->navn); const FYrke* Y = Yrke(A->jobb); Si(Y ? Y->Ikon : TEXT("r_hammer"), 0.45, N.IsEmpty() ? FString(TEXT("Nobody works here yet")) : Liste(N) + (N.Num() == 1 ? TEXT(" works here") : TEXT(" work here"))); if (const int32 Rom = Bygd.Folkeplass(T.id); N.Num() < Rom) Si(TEXT("hjerte"), 0.8, FString::Printf(TEXT("Room for %d more"), Rom - N.Num())); Oppgradering(); break; }
 		Peketing = -1; // ikke noe å si om dette
 	}
 }
