@@ -20,7 +20,7 @@ int32 ASkog::HytteUnder(FVector2D Skjerm) const
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double Fremst = -1e9;
 	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole) for (const int Id : Bygd.Alle(B.Slag))
 	{
-		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; const bool bSkole = T.slag == Slag::Skole; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < (bSkole ? 90.0 : 52.0) && V.Y < Bunn && V.Y > Bunn - (bSkole ? 140.0 : Bygghoyde(T) - 4.0) && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
+		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < (T.slag == Slag::Skole ? 90.0 : 52.0) && V.Y < Bunn && V.Y > Bunn - Bygghoyde(T) + 4.0 && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
 	}
 	return Best;
 }
