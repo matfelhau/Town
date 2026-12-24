@@ -261,14 +261,23 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
-## Husutbygging slik reglene er laget (H1, modulen)
+## Husutbygging slik reglene er laget (H1)
 - `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
 - **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
 - **Å bygge ut:** `Hindring` sier om det går an, `Koster` hva det koster, og `Plass` hvilke ruter et rom trenger. Ta plassen på kartet med en gang, og sjekk at ingen blir stengt inne. Så kalles `Start`. Når varene er på plass, kalles `Bygg` for hvert tikk hver byggmester arbeider, med farten ganget med `Fart` for hvor mange de er. Gir den true, føres varene i `brukt`. `Stans` avbryter, og da må bygda gi tilbake plassen og varene.
-- **Senger og ved:** bruk `Senger` og `VedPerNatt` for hvert hus. `Hjemmene`, `VedPerNatt`, `Varm` og `NyMorgen` i `Bygd` går i dag ut fra at alle hus er like.
+- **Senger og ved:** bruk `Bygd::Sengene()` for hele bygda og `husbygg::Senger(b.Huset(id))` for ett hus. `Bygd::Senger()` er bare tallet for et gammelt hus.
 - **Hver morgen:** `NyDag` for hvert hus. Gir den true, er huset blitt slitt eller lekk, og spilleren bør få vite det. Det varsles alltid to ganger, og et hus faller aldri sammen eller mister senger.
 - **Trivsel og råd:** `Trivsel` legges til grunnene i `person`. `Raad` sier hva huset trenger mest. Tak, dør, pynt og speilvending er bare utseende, koster ingenting og kan endres når som helst.
 - **Ikke med:** møbler, gulv, pipe som må feies, gjenbruk når et hus rives, og de andre idéene i H6.
+
+### Husene i bygda (GARD13)
+- `Kjerne/Husarbeid.cpp` har det som gjelder kartet, varene og folkene. `Bygd::hus` har én `Hus` for hver ting av slaget `Slag::Hus`, med samme id.
+- **Skjermen bruker:** `Huset(id)`, `HindringUt(id, del)` (også `IngenPlass` og `Stenger`), `ByggUt(id, del)`, `StansUt(id)`, `Stell(id, tak, dør, pynt, speilvendt)`, `Raad(id)` og `Bor(id)`. Prisen er `husbygg::Koster`, det som er kommet, ligger i `ting.varer`, og framdriften er `1 - igjen / Koster(hus, hus.bygger).arbeid`. For en tomt gir `Trengs(ting)` prisen og arbeidet.
+- **Plassen:** `ting.x` og `ting.b` gjelder hele huset, også et rom som er bestilt og ikke ferdig. Det lille huset i midten begynner på `ting.x + ROM_B` når det finnes et rom til venstre, eller når det er i gang.
+- **Den som bygger:** folk med jobben Bygg bærer materialer og bygger, høyst fire på hvert hus. De begynner selv på å reparere et hus som er blitt slitt, og det går foran nye rom.
+- **Ved til vinteren:** fra høsten av blir det liggende så mye ved på lageret som nettene fram til våren krever (`Vedreserve`). Den som ikke får hente, har `Grunn::SparerVed`. Tomter til lager og hytter er ikke med.
+- **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
+- **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.

@@ -113,7 +113,7 @@ bool Bygd::VelgSkog(Folk& f, const Ting& h, bool mer)
 		for (int i = 0; i < 4 && !v.empty(); ++i) // noen få forsøk, for Stenger kan koste litt
 		{
 			const size_t k = size_t(Slump(int(v.size()))); const int s = v[k]; v[k] = v.back(); v.pop_back();
-			Ting t; t.slag = Slag::Plante; t.x = s % B; t.y = s / B; const int r = Naa(t); if (r < 0 || Stenger(Slag::Plante, t.x, t.y)) continue;
+			Ting t; t.slag = Slag::Plante; t.x = s % B; t.y = s / B; const int r = Naa(t); if (r < 0 || Stenger(Slag::Plante, t.x, t.y, 1, 1)) continue;
 			Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Skog; p.sted = s; p.rute = r; p.igjen = tall::ARBEID_PLANTE; return Sett(f, p);
 		}
 		return false;
