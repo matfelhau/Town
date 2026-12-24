@@ -162,6 +162,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `5184558` | PR 507: veien fra leir til by i krøniken | 0.10 |
 | `406c332` | PR 538: byoversikten i små vinduer, og beskjeder som ikke dekker bynavnet | 0.10 |
 | `0ba1cde` | `peker-en-gang`: det musa peker på, finnes én gang per bilde | 0.10 |
+| `9a4a34b` | PR 557: 64 leveranser fra Codex, med tre års prøvespill og gjennomgang av 0.10. De nye reglene er ikke koblet til bygda | 0.10 |
+| `e4addfd` | PR 558: husene og plassen rundt bålet følger byens trinn | 0.10 |
 
 ## Slik låses en utgave
 

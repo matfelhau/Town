@@ -31,5 +31,5 @@
 | 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
 | 19 | En alliert som er truet, ber oss om folk (PR 544) | byertråden | **Til 0.11**, så 0.10 ikke vokser mer. Slås sammen når 0.10 er låst |
 | 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin | lydtråden | **Turen er kommet** når femte bolk er sendt. Bare kallene, ikke reglene for veiene |
-| 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen | figurteamet | **I gang.** Ja, ta den til 0.10 |
+| 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
