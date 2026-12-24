@@ -65,18 +65,19 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
 	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
 	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
+	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
 	if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
 	else if (!bOver)
 	{
 		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
-		TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
 		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
 		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
 		{
 			TArray<double> Steder; for (const FBoks& Q : Paneler) { Steder.Add(Q.Sted.X + Q.Str.X + 6.0); Steder.Add(Q.Sted.X - 6.0 - Storst); }
-			if (const double* X = Steder.FindByPredicate([&](double Q) { return Fritt(Q, Topp); })) Midt = *X + Storst * 0.5; else for (const FBoks& Q : Paneler) if (Q.Treffer({FVector2D(X0, Topp), FVector2D(Storst, Hh)})) Topp = Q.Sted.Y + Q.Str.Y + 6.0;
+			if (const double* X = Steder.FindByPredicate([&](double Q) { return Fritt(Q, Topp); })) Midt = *X + Storst * 0.5; else for (int32 I = 0; I < Paneler.Num() && !Fritt(X0, Topp); ++I) for (const FBoks& Q : Paneler) if (Q.Treffer({FVector2D(X0, Topp), FVector2D(Storst, Hh)})) Topp = Q.Sted.Y + Q.Str.Y + 6.0; // under ett panel kan det ligge et til
 		}
 	}
+	if (bOver) while (Vises.Num() > 1 && Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer({FVector2D(Midt - L[Vises.Last()] * 0.5, Topp + (Vises.Num() - 1) * HOPP), FVector2D(L[Vises.Last()], RADH)}); })) Vises.Pop(); // den nederste viker for et panel som står høyt
 	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), Topp + J * HOPP), FVector2D(L[I], RADH)}}); }
 	return Ut;
 }
