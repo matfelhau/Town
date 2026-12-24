@@ -26,7 +26,8 @@ bool FKrigsbilde::Skjult(const Kar& K) { return K.stand == Stand::Ute || K.inne 
 int32 FKrigsbilde::Hornblaaser(const Slag& S)
 {
 	if (S.tikk > 45) return -1;
-	int32 Best = -1; for (const Kar& K : S.folk) if (!K.angriper && Voksen(K) && !Skjult(K) && K.stand == Stand::Oppe && K.gjor != Gjor::Slaass) { if (K.rolle == Rolle::Vakt) return K.id; if (Best < 0) Best = K.id; }
+	const auto Dekker = [](const Kar& K, const auto& Bygg) { for (const auto& H : Bygg) if (K.x >= H.x - 1 && K.x <= H.x + H.b && K.y >= H.y - 2 && K.y < H.y + H.h) return true; return false; }; const auto Bak = [&](const Kar& K) { return Dekker(K, S.hus) || Dekker(K, S.lager); }; // helst en som synes
+	int32 Best = -1; for (int32 I = 0; I < 2 && Best < 0; ++I) for (const Kar& K : S.folk) if ((I || !Bak(K)) && !K.angriper && Voksen(K) && !Skjult(K) && K.stand == Stand::Oppe && K.gjor != Gjor::Slaass) { if (K.rolle == Rolle::Vakt) return K.id; if (Best < 0) Best = K.id; }
 	return Best;
 }
 
@@ -37,6 +38,7 @@ void FKrigsbilde::Steg(const FNaa& N)
 	const Slag& S = *N.Slag; if (S.tikk < Sistetikk) Nullstill(); // et annet slag, eller en lagring er lest inn
 	const auto Ruten = [&](double X, double Y) { return FVector2D((X + N.Hjorne.X + 0.5) * RUTEN, (Y + N.Hjorne.Y + 0.85) * RUTEN); };
 	bIld = false; Ild.Reset(); for (const Hus& H : S.hus) if (H.brenner) { bIld = true; Ild.Add({Ruten(H.x + H.b * 0.5 - 0.5, H.y + H.h * 0.5), 0.5 + 0.25 * Brann(H)}); }
+	double Fiendene = 0.0; int32 Antallfiender = 0; for (const Kar& K : S.folk) if (K.angriper && K.stand == Stand::Oppe) { Fiendene += K.x; ++Antallfiender; }
 	bool bFane = false; for (int32 I = 0; I < static_cast<int32>(S.folk.size()); ++I)
 	{
 		const Kar& K = S.folk[I]; const bool bNy = !Folk.Contains(Nokkel(K)); FVis& V = Folk.FindOrAdd(Nokkel(K)); V.Nr = I; const FVector2D Maal = Ruten(K.x, K.y) + FVector2D(Slump(K.id, 1) - 0.5, Slump(K.id, 2) - 0.5) * 9.0;
@@ -48,6 +50,7 @@ void FKrigsbilde::Steg(const FNaa& N)
 		if (Langt <= Skritt) V.Sted = Maal; else V.Sted += Vei * (Skritt / Langt); V.Hopp += N.Dt * (Fort > GANGE * 0.7 ? 11.0 : 7.0) * (V.bGaar ? 1.0 : 0.0); if (V.bGaar && FMath::Abs(Vei.X) > 2.0) V.bSpeil = Vei.X < 0.0;
 		if (K.stand != Stand::Oppe) continue;
 
+		if (!K.angriper && !V.bGaar && Antallfiender && FMath::Abs(Fiendene / Antallfiender - K.x) > 2.0) V.bSpeil = Fiendene / Antallfiender < K.x; // de som står og venter, ser dit de kommer fra
 		// den de slåss med, er den nærmeste voksne på den andre siden. Finnes ingen, vises ikke noe slag: da er det et barn eller en gammel, eller noen på vei
 		const Kar* Mot = nullptr; int32 Naer = 3; if (K.gjor == Gjor::Slaass) for (const Kar& M : S.folk) if (M.angriper != K.angriper && Voksen(M) && M.stand != Stand::Ute && M.stand != Stand::Dod && M.inne < 0) if (const int32 D = FMath::Max(FMath::Abs(M.x - K.x), FMath::Abs(M.y - K.y)); D < Naer) { Naer = D; Mot = &M; }
 		if (Mot && Mot->x != K.x) V.bSpeil = Mot->x < K.x; else if (K.gjor == Gjor::Tenner || K.gjor == Gjor::Bryter || K.gjor == Gjor::Slukker || K.gjor == Gjor::Plyndrer) // mot bygningen

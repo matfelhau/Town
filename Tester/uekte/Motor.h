@@ -98,6 +98,7 @@ extern int32 GNumDrawCallsRHI[1]; extern int32 GNumPrimitivesDrawnRHI[1];
 uint32 RHIGetGPUFrameCycles(uint32 Kort = 0);
 //@ RHI.h
 #include "DynamicRHI.h"
+inline constexpr int32 GMaxTextureDimensions = 16384; // som skjermkortet på PC-en
 //@ Modules/ModuleManager.h
 #include "CoreMinimal.h"
 class FDefaultGameModuleImpl {};
