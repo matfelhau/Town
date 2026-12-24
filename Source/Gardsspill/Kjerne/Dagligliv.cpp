@@ -135,6 +135,7 @@ bool Bygd::VelgBehov(Folk& f)
 		const bool kritisk = behov::Nivaaet(f.behov, s, 0) <= behov::Nivaa::Kritisk; if (f.antall && !kritisk) continue; // leverer først
 		const int langt = kritisk ? GANG_KRITISK : GANG_LAVT;
 		if (s == Trang::Sovn) { VelgSeng(f, true); if (f.plan.gjor == Gjor::Sov) return true; }
+		else if ((s == Trang::Prat || s == Trang::Moro) && VelgKro(f)) return true;
 		else if (s == Trang::Prat ? VelgPrat(f, -1, langt) : VelgDekk(f, s, langt)) return true;
 		f.behovVent = tikk + VENT; Vandre(f);
 	}
@@ -154,8 +155,8 @@ void Bygd::Dekk(Folk& f)
 	if (s != Trang::Prat)
 	{
 		if (p.maal >= 0 && !ting.count(p.maal)) { Avbryt(f, false); return; }
-		const behov::Dekning d = behov::Dekker(Sted(p.hvor), s, Tid() == Aarstid::Vinter); p.begynt = true; behov::Dekk(f.behov, d, 1);
-		if (--p.igjen > 0 && f.behov.tall[int(s)] < behov::FULLT) return;
+		const behov::Dekning d = behov::Dekker(Sted(p.hvor), s, Tid() == Aarstid::Vinter); const bool kro = Sted(p.hvor) == Sted::Vertshus; if (kro && !p.begynt) { if (Natt()) { Avbryt(f, false); return; } InnPaaKroa(f); }
+		p.begynt = true; behov::Dekk(f.behov, d, 1); if (--p.igjen > 0 && (f.behov.tall[int(s)] < behov::FULLT || (kro && f.behov.tall[int(d.ogsaa)] < behov::FULLT))) return;
 		Ferdig(f, s == Trang::Do ? Ordre::Do : s == Trang::Vask ? Ordre::Vask : Ordre::Slapp); Avbryt(f, false); return;
 	}
 	Folk* m = Finn(p.hvor); if (!m || Sover(*m) || !Ute(f, *m) || m->steg) { if (!m || Sover(*m)) f.ordre = Ordre::Ingen; Avbryt(f, false); f.grunn = Grunn::TrengerOppgave; f.neste = tikk + 3; return; } // gikk sin vei: prøv igjen
@@ -277,6 +278,7 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 	for (auto& x : {hevn::Humor(hevner, f.id), krigsfolk::Humor(krigsfolk, f.id, Dag())}) if (x.poeng) g.push_back(x);
 	if (auto x = rasjon::Humor(porsjon, f.barn, t.barn > 0, Dag()); x.poeng) g.push_back(std::move(x));
 	{ std::string naer; for (const Folk& a : folk) if (a.id != f.id && (a.id == f.partner || a.mor == f.id || a.far == f.id || a.id == f.mor || a.id == f.far) && sykdom::Trinnet(a.syk) >= sykdom::Trinn::Verre) { naer = a.navn; break; } if (auto x = sykdom::Humor(f.syk, naer); x.poeng) g.push_back(std::move(x)); }
+	if (const auto k = kroer.glad.find(f.id); k != kroer.glad.end() && t.dag - k->second <= vertshus::GLAD_DAGER) g.push_back({vertshus::GLAD, "A good evening at the inn"});
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }
 

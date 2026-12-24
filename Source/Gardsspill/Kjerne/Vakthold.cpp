@@ -22,6 +22,7 @@ bool Bygd::Lyser(const Ting& t) const
 	case Slag::Fakkel: return t.varme > 0;
 	case Slag::Hus: case Slag::Legehytte: return er(Gjor::Sov);
 	case Slag::Vakttaarn: return er(Gjor::Arbeid);
+	case Slag::Kro: return Kroa(t.id) > 0;
 	default: return false;
 	}
 }
@@ -33,13 +34,13 @@ bool Bygd::Ulvenatt(Ulvesyn& s) const
 	const Ting& b = ting.at(Alle(Slag::Baal)[0]); ulv::Land& l = s.land; l.x = std::max(0, b.x - BREDT); l.y = std::max(0, b.y - HOYT); l.B = std::min(B, b.x + BREDT + 1) - l.x; l.H = std::min(H, b.y + HOYT + 1) - l.y;
 	l.stengt.resize(size_t(l.B) * size_t(l.H)); for (int y = 0; y < l.H; ++y) for (int x = 0; x < l.B; ++x) l.stengt[size_t(y) * size_t(l.B) + size_t(x)] = std::as_const(sperret)[size_t(l.y + y) * size_t(B) + size_t(l.x + x)];
 	std::vector<ulv::Lys> lys; const auto tenn = [&](Slag hva, int langt) { for (int id : Alle(hva)) if (const Ting& t = ting.at(id); Lyser(t)) lys.push_back({t.x + t.b / 2, t.y + t.h / 2, langt + std::max(t.b, t.h) / 2}); };
-	tenn(Slag::Baal, ulv::BAAL_LYS); tenn(Slag::Fakkel, ulv::FAKKEL_LYS); for (const Slag s : {Slag::Hus, Slag::Legehytte}) tenn(s, ulv::HUS_LYS); tenn(Slag::Vakttaarn, ulv::TAARN_LYS); s.lys = ulv::Lyskart(l, lys);
+	tenn(Slag::Baal, ulv::BAAL_LYS); tenn(Slag::Fakkel, ulv::FAKKEL_LYS); for (const Slag s : {Slag::Hus, Slag::Legehytte, Slag::Kro}) tenn(s, ulv::HUS_LYS); tenn(Slag::Vakttaarn, ulv::TAARN_LYS); s.lys = ulv::Lyskart(l, lys);
 	ulv::Naa& n = s.naa; n = {}; n.land = &s.land; n.lys = &s.lys; n.natt = Natt(); int voksne = 0;
 	for (const Folk& f : folk)
 	{
 		ulv::En e; e.id = f.id; e.x = f.x; e.y = f.y; const bool framme = f.bane.empty() && !f.steg; const auto i = ting.find(f.plan.maal); const Slag hos = i == ting.end() ? Slag::Tre : i->second.slag; voksne += !f.barn;
 		e.rolle = f.barn ? ulv::Rolle::Barn : f.jobb == Jobb::Vakt ? ulv::Rolle::Vakt : f.gammel ? ulv::Rolle::Gammel : ulv::Rolle::Voksen;
-		e.vaaken = !(f.plan.gjor == Gjor::Sov && framme); e.inne = !e.vaaken && (hos == Slag::Hus || hos == Slag::Legehytte); e.taarn = framme && f.plan.gjor == Gjor::Arbeid && hos == Slag::Vakttaarn;
+		e.vaaken = !(f.plan.gjor == Gjor::Sov && framme); e.inne = PaaKroa(f) || (!e.vaaken && (hos == Slag::Hus || hos == Slag::Legehytte)); e.taarn = framme && f.plan.gjor == Gjor::Arbeid && hos == Slag::Vakttaarn;
 		e.styrke = smie::Styrke(verksted, f.id); e.mot = 50 + 25 * f.person.trekk[int(person::Akse::Mot)]; e.helse = f.person.helse; n.folk.push_back(e);
 	}
 	for (int id : Matsteder()) { const Ting& t = ting.at(id); if (const int m = t.varer[KAAL] + t.varer[FISK] + t.varer[BAER]) n.mat.push_back({id, t.x, t.y, t.b, t.h, m}); }
@@ -71,6 +72,7 @@ bool Bygd::VelgVakt(Folk& f, const Ting* taarn)
 // Når natten kommer: faklene tennes, og kanskje er ulvene på vei
 void Bygd::Skumring()
 {
+	Krokveld();
 	const int spares = Tid() == Aarstid::Vinter ? VedPerNatt() : 0; // folk skal ikke fryse for faklenes skyld
 	for (int id : Alle(Slag::Fakkel)) if (Antall(VED) >= spares + ulv::FAKKEL_VED)
 	{
