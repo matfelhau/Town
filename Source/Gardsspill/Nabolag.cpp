@@ -107,7 +107,7 @@ void ASkog::StellKrig(double Dt)
 		else if (H.slag == herjing::Hendelse::Snur) Meld({TEXT("The raiders are leaving"), nullptr, Farge(Gull)});
 }
 
-ASkog::FBoks ASkog::Krigsboks() const { const double L = 5 * 112.0 + 16.0; return {FVector2D(FMath::Max(MARG, (Flatebredde() - L) * 0.5), 540.0 - MARG - KH - 8.0 - 66.0), FVector2D(L, 66.0)}; }
+ASkog::FBoks ASkog::Krigsboks() const { const double L = 5 * 112.0 + 16.0; return {FVector2D(FMath::Max(MARG, (Flatebredde() - L) * 0.5), 540.0 - MARG - KH - 8.0 - 50.0), FVector2D(L, 50.0)}; }
 ASkog::FBoks ASkog::Ordreknapp(int32 I) const { const FBoks K = Krigsboks(); return {K.Sted + FVector2D(8.0 + I * 112.0, 24.0), FVector2D(108.0, 20.0)}; }
 
 // Står alle fiendene utenfor bildet, sier et merke ved kanten hvor de er. Et klikk flytter kameraet dit
@@ -140,11 +140,10 @@ void ASkog::TegnKrig()
 		P->Panel(M.Sted, M.Str, KnappUnder(Mus) == 15 ? Farge(0x8e3340) : Farge(0x6a2233, 0.95f), 2.0); P->Tekst(FString::Printf(TEXT("%d raiders, %s"), Antall, VEI[V]), M.Sted + FVector2D(M.Str.X * 0.5, 7.0), Farge(Krem), 1.0, 0.5);
 	}
 	const FBoks K = Krigsboks(); P->Panel(K.Sted, K.Str, Farge(Morkt, 0.93f), 2.0); P->Flate(K.Sted, FVector2D(K.Str.X, 2.0), Farge(Rodt));
-	P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
+	// rådet står i samme linje når man peker på en ordre, så linjen er lav og slaget synes
+	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre); if (O >= 10 && O < 15) P->Tekst(RAAD[O - 10], K.Sted + FVector2D(8.0, 7.0), Farge(Krem)); else P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
 	P->Tekst(FString::Printf(TEXT("%d of them, %d of us can fight"), Dem, Vaare), K.Sted + FVector2D(K.Str.X - 8.0, 7.0), Farge(Krem), 1.0, 1.0);
-	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre);
 	for (int32 I = 0; I < 5; ++I) { const FBoks B = Ordreknapp(I); const bool bPaa = I == Naa; P->Panel(B.Sted, B.Str, bPaa ? Farge(Gull) : O == 10 + I ? Farge(0x3a4f86) : Farge(0x2a3a63), 0.0); P->Tekst(NAVN[I], B.Sted + FVector2D(B.Str.X * 0.5, 4.0), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5); }
-	P->Tekst(RAAD[O >= 10 && O < 15 ? O - 10 : Naa], K.Sted + FVector2D(8.0, 49.0), Farge(Krem, 0.8f));
 }
 
 // Knappen ved siden av statistikken: to hus, og et rødt tall når noen venter på svar
@@ -174,7 +173,7 @@ void ASkog::LagBytest()
 	Gjor([=, this] { Tast(EKeys::T); Sjekk(TEXT("T åpner listen over byer"), Nabotegning.Apent()); }); Vent(0.6); Ta(TEXT("82_byer")); Gjor([=, this] { Tast(EKeys::P); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("bare ett panel er åpent"), !Nabotegning.Apent() && Apent == EPanel::Tall); Tast(EKeys::P); Klikk(Byikon().Sted + Byikon().Str * 0.5); Sjekk(TEXT("knappen åpner det samme"), Nabotegning.Apent()); Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker det"), !Nabotegning.Apent() && !bMeny); });
 	// noen går til byen
 	Gjor([=, this] { const FIntPoint M = Midt(); Juks::Avdekk(Bygd, M.X, M.Y, 60); for (int32 D = 0; D < 20; ++D) if (Bygd.Fri(M.X + D, M.Y + 2)) { Folk& F = Bygd.folk[0]; Bygd.GiJobb(F.id, Jobb::Ingen); F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = M.X + D; F.y = F.ty = M.Y + 2; break; } for (int32 I = 0; I < 41; ++I) Bygd.Tikk(); FinnKjentland(); Sjekk(TEXT("byen er funnet"), Bygd.utland.vet[*Naermest].sett); LesBynytt(); Kameramal = Kamera = FVector2D(M) * R; }); Vent(1.5); Ta(TEXT("83_by"));
-	Gjor([this] { Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("84_by_oversikt")); Gjor([=, this] { Mus = IVerden(Midt() + FIntPoint(0, -6)) * Flateskala(); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("livet i byen høres når den er i bildet, og ikke langt unna"), Nabotegning.Naer(Nabosyn, Kamera / R) > 0.2f && Nabotegning.Naer(Nabosyn, Kamera / R + FVector2D(90, 0)) == 0.0f); Sjekk(TEXT("musepekeren er hånd over byen"), Musepeker->Naa() == EPeker::Haand); Klikk(IVerden(Midt() + FIntPoint(0, -6))); Sjekk(TEXT("et klikk på byen åpner siden dens"), Nabotegning.Apent()); Mus = FVector2D(2, 200) * Flateskala(); }); Vent(0.6); Ta(TEXT("85_by_side"));
+	Gjor([this] { Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("84_by_oversikt")); Gjor([=, this] { Mus = IVerden(Midt() + FIntPoint(0, -6)) * Flateskala(); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("livet i byen høres når den er i bildet, og ikke langt unna"), Nabotegning.Naer(Nabosyn, Kamera / R) > 0.2f && Nabotegning.Naer(Nabosyn, Kamera / R + FVector2D(90, 0)) == 0.0f); Sjekk(TEXT("musepekeren er hånd over byen"), Musepeker->Naa() == EPeker::Haand); Klikk(IVerden(Midt() + FIntPoint(0, -6))); Sjekk(TEXT("et klikk på byen åpner siden dens"), Nabotegning.Apent()); { FVector2D H1, S1; Nabotegning.Flate(Nabosyn); Sjekk(TEXT("siden har et bilde av byen"), Nabotegning.Bildet(H1, S1) == *Naermest && S1.Y >= 64.0); } Mus = FVector2D(2, 200) * Flateskala(); }); Vent(0.6); Ta(TEXT("85_by_side"));
 	Gjor([=, this] { Tast(EKeys::M); }); Vent(0.6); Ta(TEXT("86_kart")); Gjor([=, this] { Sjekk(TEXT("kartet lukket panelet"), bKart && !Nabotegning.Apent()); Tast(EKeys::M); Bygd.tikk += 4700 - Bygd.tikk % DOGN; Zoommal = UTSIKT; }); Vent(1.5); Ta(TEXT("87_by_natt"));
 	Gjor([=, this] { Sjekk(TEXT("bygda kan lagres og lastes med byene"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); });
 	Gjor([=, this] { Bygd.tikk = (3 * AARSDAGER + 12) * DOGN + 1200; Dagvist = Bygd.Dag(); Sno = 1.0; Tall.Start(Bygd, Bygd.teller); }); Vent(1.5); Ta(TEXT("88_by_vinter"));

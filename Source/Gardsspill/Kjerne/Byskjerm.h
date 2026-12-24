@@ -17,7 +17,7 @@ struct Del
 	std::string ord; Innbygger hvem;             // teksten, eller navnet på bildet
 };
 struct Knapp { int nr = 0; double x = 0, y = 0, b = 0, h = 0; bool kan = true; std::string hvorfor; bool Har(double mx, double my) const { return mx >= x && my >= y && mx < x + b && my < y + h; } }; // hvorfor er grunnen til at den ikke kan brukes, og står også i panelet
-struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0, y = 0, b = 0, h = 0; bool Har(double mx, double my) const { return b > 0 && mx >= x && my >= y && mx < x + b && my < y + h; } };
+struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0, y = 0, b = 0, h = 0; struct { int by = -1; double x = 0, y = 0, b = 0, h = 0; } bilde /* ledig plass til et bilde av byen. by er -1 når det ikke er noe */; bool Har(double mx, double my) const { return b > 0 && mx >= x && my >= y && mx < x + b && my < y + h; } };
 
 enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse };
 struct Valg // det spilleren holder på med. Lagres ikke

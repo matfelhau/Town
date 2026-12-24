@@ -45,6 +45,21 @@ float FNabotegning::Naer(const FNabosyn& S, FVector2D Kamera) const
 	return static_cast<float>(Mest);
 }
 
+FVector2D FNabotegning::Tettest(int32 By, FVector2D Str) const
+{
+	constexpr double OVER = 5.5, UNDER = 1.8, SIDE = 3.0; const FSynligby* const B = Byer.FindByPredicate([By](const FSynligby& Q) { return Q.By == By; }); if (!B) return FVector2D::ZeroVector; // så langt taket rekker over føttene, og luften rundt
+	FVector2D Best(0, 0); double Mest = -1.0; for (int32 Y = -40; Y <= 40; ++Y) for (int32 X = -8; X <= 8; X += 4)
+	{
+		double N = -0.02 * FMath::Abs(Y) - 0.03 * FMath::Abs(X); for (const byplan::Sted& T : B->Plan.steder)
+		{
+			const double Verdi = T.slag == byplan::Slag::Hus || T.slag == byplan::Slag::Ruin ? 1.0 : T.slag == byplan::Slag::Baal || T.slag == byplan::Slag::Lager ? 0.8 : T.slag == byplan::Slag::Taarn ? 0.4 : 0.0; if (Verdi <= 0.0) continue;
+			const double Dx = T.x + T.b * 0.5 - B->Plan.av.x - X, Fot = T.y + T.h - B->Plan.av.y - Y; if (FMath::Abs(Dx) + SIDE <= Str.X * 0.5 && Fot + UNDER <= Str.Y * 0.5 && Fot - OVER >= -Str.Y * 0.5) N += Verdi;
+		}
+		if (N > Mest) { Mest = N; Best = FVector2D(X, Y); }
+	}
+	return Best;
+}
+
 bool FNabotegning::Ryddet(int32 X, int32 Y) const { for (const FSynligby& B : Byer) if (B.Plan.Ryddet(X - Flyttet.X, Y - Flyttet.Y)) return true; return false; }
 
 // ------------------------------------------------ verdenen
@@ -244,7 +259,7 @@ byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 void FNabotegning::Flate(const FNabosyn& S)
 {
 	if (!Apent() || !S.P || !S.Verden || !S.Vi || !S.Dagbok) return;
-	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); bPekes = false; if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
+	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); bPekes = false; Bildeby = Sk.bilde.by; Bildested = FVector2D(Sk.bilde.x, Sk.bilde.y); Bildestr = FVector2D(Sk.bilde.b, Sk.bilde.h); if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
 	for (const byskjerm::Knapp& K : Sk.knapper) bPekes |= K.kan && K.Har(S.Mus.X, S.Mus.Y);
 	for (const byskjerm::Del& D : Sk.deler)
 	{
