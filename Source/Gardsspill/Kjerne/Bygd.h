@@ -1,6 +1,7 @@
 #pragma once
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
+#include "Aand.h"
 #include "Behov.h"
 #include "Byplan.h"
 #include "Byskjerm.h"
@@ -252,6 +253,7 @@ public:
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
+	aand::Aand aand; aand::Svar SendTegn(aand::Tegn t, innflytelse::Sak s, int hvem = aand::ALLE); // byens ånd: innflytelsen og tegnene, se Aand.h. SendTegn trekker prisen med en gang, uansett hva folk mener
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
@@ -323,7 +325,7 @@ private:
 	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
-	void NyMorgen(); void NyAarstid(); void Kulde(); void Varm();
+	void NyMorgen(); void Aandsmorgen(const std::map<int, Folk::Doegn>& natt); void NyAarstid(); void Kulde(); void Varm();
 	using Doegnet = std::map<int, Folk::Doegn>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); void Verger(); void Vaarfolk(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt);
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
