@@ -785,6 +785,7 @@ void Bygd::Kulde()
 void Bygd::Dra(int id)
 {
 	std::vector<int> hvem{id}; for (const Folk& f : folk) if (f.barn && (f.mor == id || f.far == id) && !Finn(f.mor == id ? f.far : f.mor) && !Borte(f.mor == id ? f.far : f.mor)) hvem.push_back(f.id);
+	for (int n : hvem) Arves(*Finn(n), hvem, false);
 	for (int n : hvem)
 	{
 		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); krigsfolk::Borte(krigsfolk, n);
@@ -848,7 +849,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Aandsmorgen(natt); Trinnmorgen(); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;

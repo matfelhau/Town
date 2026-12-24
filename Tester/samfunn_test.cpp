@@ -1,4 +1,4 @@
-// Reglene om samfunnet koblet til bygda: bytrinnene. Selve reglene prøves i bytrinn_test. Her prøves det at bygda melder riktig, at alt lagres, og at resten av spillet går helt likt.
+// Reglene om samfunnet koblet til bygda: bytrinnene og hvem som eier husene. Selve reglene prøves i bytrinn_test og eie_test. Her prøves det at bygda melder riktig, at alt lagres, og at resten av spillet går helt likt.
 //   g++ -std=c++20 -O2 -pthread Tester/samfunn_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/samfunn && /tmp/samfunn
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
@@ -9,18 +9,28 @@ static int feil = 0; static long long sjekker = 0;
 static void Krev(bool ok, const std::string& s) { ++sjekker; if (!ok && feil++ < 12) printf("  FEIL: %s\n", s.c_str()); }
 static bool Likt(const Bygd& g) { Bygd k; const std::string s = g.Lagre(); return k.Last(s) && k.Lagre() == s; }
 static bool Har(const Bygd& g, const char* del) { return g.Lagre().find(std::string("DEL ") + del + " ") != std::string::npos; }
-static void Glem(Bygd& g) { g.trinn = {}; } // som om systemene ikke fantes
+static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); } // som om systemene ikke fantes
+
+/** Ingen døde eller borte eier noe, og bare ferdige hus har en eier. */
+static void Eierne(Bygd& g, const std::string& hvor)
+{
+	for (const auto& [id, h] : g.eiere)
+	{
+		const auto t = g.ting.find(id); Krev(t != g.ting.end() && t->second.slag == Slag::Hus && h.id == id && !h.eiere.empty(), hvor + ": noe som ikke er et hus, har en eier");
+		for (const int e : h.eiere) Krev(g.Finn(e) || g.Borte(e), hvor + ": en som er borte, eier et hus");
+	}
+}
 
 /** Den samme bygda med og uten systemene. Alt annet skal være helt likt. */
 static void SammeSpill()
 {
 	for (int fro = 1; fro <= 4; ++fro)
 	{
-		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN"), hvor + ": en ny bygd lagrer noe den ikke har");
+		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE"), hvor + ": en ny bygd lagrer noe den ikke har");
 		for (int t = 0; t < 4 * AARSDAGER * DOGN; ++t)
 		{
 			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b);
-			if (t % (3 * DOGN) == 700) { Krev(Likt(a), hvor + ": lagringen ble endret"); Bygd c; Krev(c.Last(a.Lagre()), hvor + ": kan ikke lastes"); Glem(c); Krev(c.Lagre() == b.Lagre(), hvor + ": spillet går annerledes dag " + std::to_string(a.Dag())); }
+			if (t % (3 * DOGN) == 700) { Krev(Likt(a), hvor + ": lagringen ble endret"); Eierne(a, hvor); Bygd c; Krev(c.Last(a.Lagre()), hvor + ": kan ikke lastes"); Glem(c); Krev(c.Lagre() == b.Lagre(), hvor + ": spillet går annerledes dag " + std::to_string(a.Dag())); }
 		}
 	}
 }
@@ -38,4 +48,28 @@ static void Trinnene()
 	while (g.folk.size() > 3) Krev(Juks::Fjern(g, g.folk.back().id), "kan ikke fjernes"); morgen(); Krev(g.trinn.trinn == Trinn::Landsby && bytrinn::Truet(g.trinn.trinn, g.TilTrinn()) && Likt(g), "landsbyen falt tilbake");
 }
 
-int main() { SammeSpill(); Trinnene(); printf("SAMFUNN: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+/** Et par flytter inn, får et barn, og huset går i arv: til den andre, så barnet, og til slutt tilbake til bygda. */
+static void Arven()
+{
+	const auto morgen = [](Bygd& g) { Juks::Mat(g, 20); Juks::Ved(g, 5); const int d = g.Dag(); while (g.Dag() == d) g.Tikk(); g.hendelser.clear(); };
+	const auto eier = [](const Bygd& g, int hus) { const auto i = g.eiere.find(hus); return i == g.eiere.end() ? std::vector<int>() : i->second.eiere; };
+	for (const bool drar : {false, true})
+	{
+		Bygd g; g.NyVerden(7919u); const std::string hvor = drar ? "drar" : "dør"; const int x = g.folk[0].x, y = g.folk[0].y;
+		int hus = -1; for (int k = 3; k < 30 && hus < 0; ++k) if (g.KanBygge(Slag::Hus, x + k, y)) hus = Juks::Sett(g, Slag::Hus, x + k, y); Krev(hus >= 0, "ikke plass til huset"); morgen(g); Krev(g.eiere.empty(), "et hus uten familie er felles");
+		int a = -1, b = -1; for (const Folk& f : g.folk) if (!f.barn) { a = f.id; b = Juks::FinnPartner(g, a); if (b >= 0) break; } Krev(b >= 0, "ingen ble et par"); morgen(g);
+		Krev(eier(g, hus) == std::vector<int>{std::min(a, b), std::max(a, b)} && Har(g, "EIE") && Likt(g), hvor + ": paret eier ikke huset sitt"); const int siden = g.eiere.at(hus).siden; Krev(siden == g.Dag(), "feil dag");
+		const int barn = Juks::NyttBarn(g, a, x, y); morgen(g); Krev(barn >= 0 && eier(g, hus).size() == 2 && g.eiere.at(hus).siden == siden, hvor + ": barnet eier med foreldrene");
+		const auto vekk = [&](int id) { Krev(drar ? Juks::Fjern(g, id) : Juks::Do(g, id, person::Dodsfall::Alder), hvor + ": gikk ikke"); };
+		vekk(a); Krev(eier(g, hus) == std::vector<int>{b} && Likt(g), hvor + ": den andre arvet ikke"); morgen(g); Krev(eier(g, hus) == std::vector<int>{b}, hvor + ": enken mistet huset");
+		vekk(b); if (drar) Krev(!g.Finn(barn) && eier(g, hus).empty(), "barnet som ble med, eier fortsatt"); // barnet følger den siste
+		else { Krev(eier(g, hus) == std::vector<int>{barn} && Likt(g), "barnet arvet ikke"); morgen(g); morgen(g); Krev(eier(g, hus) == std::vector<int>{barn}, "barnet mistet arven"); vekk(barn); Krev(eier(g, hus).empty() && !Har(g, "EIE") && Likt(g), "et hus uten arvinger ble ikke felles"); }
+	}
+	// søsken arver når det ikke er noen nærmere, og et hus som rives, har ingen eier
+	Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y, mor = g.folk[0].id, s = Juks::NyttBarn(g, mor, x, y); int hus = -1; for (int k = 3; k < 30 && hus < 0; ++k) if (g.KanBygge(Slag::Hus, x + k, y)) hus = Juks::Sett(g, Slag::Hus, x + k, y);
+	morgen(g); const int t = Juks::NyttBarn(g, mor, x, y); morgen(g); Krev(eier(g, hus) == std::vector<int>{mor}, "en mor med to barn eier huset"); Juks::Do(g, mor, person::Dodsfall::Alder); Krev(eier(g, hus) == std::vector<int>{s, t}, "søsknene deler ikke arven"); Juks::Do(g, s, person::Dodsfall::Alder); Krev(eier(g, hus) == std::vector<int>{t}, "den andre overtok ikke");
+	std::string skadd = g.Lagre(); const auto del = skadd.find("DEL EIE "); Krev(del != std::string::npos, "mangler delen"); const std::string dod = " " + std::to_string(t) + " "; const auto p = skadd.rfind(dod); if (p != std::string::npos && p > del) { skadd.replace(p, dod.size(), " " + std::string(dod.size() - 2, '9') + " "); Bygd k; Krev(!k.Last(skadd), "en eier som ikke finnes, ble godtatt"); }
+	const Ting& h = g.ting.at(hus); Juks::Rydd(g, h.x, h.y); Krev(!g.ting.count(hus) && !g.eiere.count(hus) && Likt(g), "et hus som er borte, har fortsatt en eier");
+}
+
+int main() { SammeSpill(); Trinnene(); Arven(); printf("SAMFUNN: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

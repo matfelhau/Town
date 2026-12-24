@@ -29,7 +29,7 @@ Bygd::Doegnet Bygd::Natten() const { Doegnet n; for (const Folk& f : folk) n[f.i
 // Legger ned det personen bar, og rydder alt som peker på den
 livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
-	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
+	Folk& f = *Finn(id); Arves(f, {id}, true); LeggNed(f); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
 	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); krigsfolk::Borte(krigsfolk, id);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
