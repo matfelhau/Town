@@ -88,8 +88,41 @@ static void Tur(int slag)
 	Krev(Lapp(v, f, nr, 1, INT_MAX) == Brukt{} && reis(dag) > 0, "avreise etter lapping");
 }
 
+static void Grenser()
+{
+	Verft v; seilas::Flaate f;
+	Krev(!Stopp(v) && !Start(v,-1) && !Start(v,int(std::size(BAATER))), "ukjent skrog");
+	Krev(Start(v,0) && Stopp(v) && Start(v,0), "stans i første rad");
+	Krev(Bygg(v,-1,1) == Brukt{} && Bygg(v,1,0) == Brukt{} && v.paaLand.arbeid == 0, "uten ved eller arbeid");
+	Bygg(v,1,1);
+	Krev(Bygg(v,0,1) == Brukt{} && v.paaLand.arbeid == 1, "uten ved beholdes påbegynt bord");
+	Bygg(v,INT_MAX,INT_MAX);
+	const Verft klar = v;
+	for (int nr : {0,INT_MAX})
+	{
+		f.neste = nr;
+		Krev(Sjosett(v,f,0) == -1 && v == klar && f.baater.empty(), "ugyldig neste nummer");
+	}
+	f.neste = 1;
+	const int nr = Sjosett(v,f,0);
+	Krev(nr == 1, "første båtnummer");
+	f.baater.at(nr).stand = 50;
+	Krev(Lapp(v,f,nr,0,INT_MAX) == Brukt{} && Lapp(v,f,nr,1,0) == Brukt{} && Lapp(v,f,nr,-1,INT_MAX) == Brukt{} && Lapp(v,f,nr,1,-BAATER[0].arbeidPerLapp) == Brukt{}
+		&& f.baater.at(nr).stand == 50, "negative materialer eller arbeid");
+	for (const char* feil : {"1 0 0 -1 0 0","1 -1 0 0 0 -1","1 0 0 200 0 0"})
+	{
+		std::istringstream inn(feil); const Verft foer = v;
+		Krev(!Les(inn,v,f) && v == foer, "ugyldig arbeid eller antall");
+	}
+	for (const char* gyldig : {"1 0 0 0 0 0","1 0 12 0 0 1 1 0"})
+	{
+		std::istringstream inn(gyldig); Krev(Les(inn,v,f), "tomt eller klart skrog");
+	}
+}
+
 int main()
 {
+	Grenser();
 	for (int i = 0; i < int(std::size(BAATER)); ++i) { Byggeplass(i); Tur(i); }
 	Navn();
 	Verft v; seilas::Flaate f; Ny(v, f, 0, 1); Ny(v, f, 0, 2); const Verft foer = v;
