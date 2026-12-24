@@ -60,6 +60,20 @@ constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vo
 constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
 constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
 
+// Gruven og smien. Resten av tallene deres står øverst i Smie.h
+constexpr int GRUVE_FOLK = 3, GRUVE_SIRKEL = 5;  // gruven må ligge så nær et berg
+constexpr int GRUVE_STEIN = 24;        // mer stein enn dette blir ikke liggende i gruven, for da ble det ikke plass til malmen. Resten kastes på berghalden
+constexpr int GRUVE_VED = 14, GRUVE_VEDEN = 4, GRUVE_STEINEN = 4; // veden og steinen den koster, og ved til fakler som skal ligge der
+constexpr int SMIE_FOLK = 2, SMIE_VED = 16, SMIE_STEIN = 14, ARBEID_SMIE = 80000;
+constexpr int SMIE_JERN = 10, SMIE_KULL = 6, SMIE_VEDEN = 8; // det smedene vil ha liggende
+
+// Vakt og fakler. Resten av tallene for ulvene står øverst i Ulv.h
+constexpr int TAARN_FOLK = 2, TAARN_VED = 14, TAARN_STEIN = 6, ARBEID_TAARN = 50000;
+constexpr int LEGE_FOLK = 2, LEGE_VED = 14, LEGE_STEIN = 6, ARBEID_LEGE = 50000, ARBEID_STELL = 30000; // det siste er å stelle én pasient
+constexpr int ULVEFARE[] = {60, 100, 150}; // prosent av sjansen for ulver en natt, på rolig, vanlig og hard. Bygd::fare ganges med dette
+constexpr int FAKKEL_VEDEN = 2, ARBEID_FAKKEL = 3000; // å sette den opp. Den brenner Ulv.h sin FAKKEL_VED hver natt
+constexpr int VAKT_SOVER = 1500;       // tikk en vakt sover om morgenen, etter å ha vært våken hele natten
+
 // Ledige som hjelper til av seg selv, se Paafunn.cpp. De skal hindre at bygda går tom, ikke samle vinterlageret for spilleren
 constexpr int HJELP_FART = 50;         // prosent av vanlig fart
 constexpr int HJELP_MATDAGER = 1;      // de begynner når det er mat til færre dager enn dette. Ved hogger de aldri, så kulden merkes for den som ikke tenker på den

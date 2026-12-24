@@ -1,7 +1,7 @@
 #!/bin/bash
 # Bygger og kjører regelprøvene samtidig, og så selvtestene ved siden av hverandre, uten vindu og lyd. MAAL=1 måler tiden i selvtesten med maskinen for seg selv. Bildene havner i Saved/Bilder, Saved/BilderEkstra, Saved/BilderVinter, Saved/BilderFamilie og Saved/BilderUtvikler Saved/BilderForside
 cd "$(dirname "$0")/.." || exit 1; source Verktoy/laas.sh
-P=$(pwd -W); UE="C:/Users/mathi/Epic Games/UE_5.9/Engine"; mkdir -p Saved/Bilder Saved/BilderEkstra Saved/BilderVinter Saved/BilderFamilie Saved/BilderHytter Saved/BilderOmraader Saved/BilderUtvikler Saved/BilderForside
+P=$(pwd -W); UE="C:/Users/mathi/Epic Games/UE_5.9/Engine"; mkdir -p Saved/Bilder Saved/BilderEkstra Saved/BilderVinter Saved/BilderFamilie Saved/BilderHytter Saved/BilderOmraader Saved/BilderHaandverk Saved/BilderLege Saved/BilderUtvikler Saved/BilderForside
 # reglene bruker ikke Unreal, så de prøves mens spillet bygges
 [ "$1" = spill ] || { cmd //c "Tester\\bygg.bat" > Saved/regler.log 2>&1; tail -3 Saved/regler.log; } &
 "$UE/Build/BatchFiles/Build.bat" GardsspillEditor Win64 Development -Project="$P/Gardsspill.uproject" -WaitMutex > Saved/bygg.log 2>&1
@@ -11,4 +11,4 @@ Spill() { timeout 280 "$UE/Binaries/Win64/UnrealEditor.exe" "$P/Gardsspill.uproj
 # hver tar en av de tre plassene, og slipper den når spillet er ferdig
 Tur() { ( TaLaas "${TRAAD:-$(basename "$P")}"; Spill "$@" ) & }
 if [ -n "$MAAL" ]; then ( TaAlle "${TRAAD:-$(basename "$P")} måler"; Spill selvtest Bilder ); else Tur selvtest Bilder; fi
-Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter "-Vinter${LAGRING:+ -Lagring=$LAGRING}"; Tur familie BilderFamilie -Familie; Tur hytter BilderHytter -Hytter; Tur omraader BilderOmraader -Omraader; Tur utvikler BilderUtvikler -Utvikler; Tur forside BilderForside "-Forside -Skjermbytte${GAMMEL:+ -Gammel=$GAMMEL}"; wait
+Tur ekstra BilderEkstra -Ekstra; Tur vinter BilderVinter "-Vinter${LAGRING:+ -Lagring=$LAGRING}"; Tur familie BilderFamilie -Familie; Tur hytter BilderHytter -Hytter; Tur omraader BilderOmraader -Omraader; Tur haandverk BilderHaandverk -Haandverk; Tur lege BilderLege -Lege; Tur utvikler BilderUtvikler -Utvikler; Tur forside BilderForside "-Forside -Skjermbytte${GAMMEL:+ -Gammel=$GAMMEL}"; wait

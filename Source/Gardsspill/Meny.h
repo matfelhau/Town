@@ -10,8 +10,8 @@ struct FInputKeyEventArgs;
 
 struct FMeny
 {
-	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
+	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt, Taster };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, TASTER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -40,6 +40,7 @@ private:
 	void Si(const FString& T, bool bFeil = false);
 	FBoks Ramme() const; int32 Synlige() const; FBoks Rad(int32 I) const;
 	bool Skrivefelt(FBoks& B) const;
+	double Tastrad(int32 I, bool bTegn) const; // tegner én linje på siden med taster, og sier hvor bred den er
 	bool Skjult(int32 J) const;             // raden for stemmene vises ikke så lenge ULyd::bSnakk er av
 	double Valgrad(int32 J) const;          // hvor langt ned i innstillingene rad J står
 	ULyd::FDel& Lyddel(int32 I) const;      // 0 musikk, 1 stemmer, 2 lyder
