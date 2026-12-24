@@ -168,6 +168,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med i en flokk, men kan bli rammet når bygda blir angrepet (`Nyhet::uskyldige`). `MINST_FOLK` voksne overlever alltid et angrep på bygda.
 - **Varsel:** ingen krever noe det første året. Et angrep kommer alltid etter et krav, minst `FRIST` + 1 dager senere. Betaling gir ett år uten nye krav fra den byen.
 - **Slag på kartet:** når `Bygda::kart` er sann, gjør ikke modulen opp slag der bygda er med. Den sender `Angriper` med hvem som kom, og flokken venter til bygda melder utfallet med `Avgjort`. Bygda utkjemper slaget med `Kjerne/Herjing.*`. Slag mellom andre byer, og slag ingen ser, regnes fortsatt ut på et øyeblikk, og da brenner det også hus.
+- **Vinteren:** `Bygda::vinter` må settes til `Bygd::Vinterdager()`. Byene sparer ved og mat etter den.
 - `x` og `y` regnes fra hjørnet av startområdet, som i `LagFelt`, og kan være negative. Den som setter byen på kartet, må hoppe over trær og berg der.
 
 ## Andre byer på skjermen (N4)

@@ -18,6 +18,9 @@ constexpr int NEDBRENT = 900;                   // så langt må brannen komme f
 constexpr int BLOR = 900;                       // tikk fra noen faller til det er for sent. Å forbinde tar HJELP
 constexpr int HJELP = 40;
 constexpr int NOK = 25;
+constexpr int TOR = 55, TOR_VARSLET = 40;        // så modig må en vanlig voksen være for å slåss av seg selv. Flere tør når de har fått tid til å samle seg
+constexpr int VERN = 170;                        // prosent av styrken til den som står i ly av muren
+constexpr int UVILLIG = 60;                      // prosent av styrken til den som bare slåss fordi hen er blitt bedt om det. Hen blir også lettere såret
 constexpr int LENGST = 3600;                    // etter så mange tikk drar de uansett hjem
 
 enum class Flate : uint8_t { Fri, Stengt, Mur, Port /* åpen for dem som bor der */ };
@@ -61,6 +64,7 @@ struct Slag
 	int ovd = 0;                                 // 0 til 100: hvor godt barna har øvd på å finne gjemmestedet. Da er de ikke tregere enn de voksne
 	int minst = 0;                               // så mange voksne av dem som bor der, dør aldri. De blir hardt såret i stedet
 	int faller = 0;                              // angripere som er falt
+	bool varslet = false;                        // bygda fikk tid til å væpne seg og samle seg ved lageret
 	bool skaan = false;                          // angriperne har fått beskjed om å la barn og gamle være
 	Ordre ordre = Ordre::Selv; bool alarm = false, snur = false, ferdig = false;
 	std::vector<Hendelse> hendelser;
