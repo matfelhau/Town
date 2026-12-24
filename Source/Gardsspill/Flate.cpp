@@ -54,6 +54,7 @@ void ASkog::TegnFlate()
 		P->Panel(H, FVector2D(L, 22), Farge(Morkt, 0.92f * A), 2.0); if (M.Ikon && FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(H + FVector2D(16, 11), 1.3); } else if (M.Ikon && M.Ikon[0] == TCHAR(0x72)) Ikon(M.Ikon, H + FVector2D(15, 11), 0.5, A); else if (M.Ikon) { FStil S; S.Skala = FVector2D(0.7, 0.7); S.Tone.A = A; P->Figur(M.Ikon, H + FVector2D(16, 11), S); } P->Tekst(M.Tekst, H + FVector2D(10 + Ib, 6), Klar(M.Tone, A));
 	}
 
+	if (Stortre()) return; // slekten dekker resten
 	TegnHyttepanel();
 	TegnByggflate();
 	TegnPlass(); TegnJobbpanel(); TegnPeking();

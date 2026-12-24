@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cctype>
 #include <climits>
+#include <set>
 #include <sstream>
 
 namespace gard::slekt
@@ -162,6 +163,54 @@ Tre Bok::Slekten(int id) const
 	Eldst(blad, t.barn); Eldst(blad, t.sosken);
 	for (int f : t.barn) { std::vector<int> l; for (const auto& [k, q] : blad) if ((q.mor == f || q.far == f) && k != id) l.push_back(k); Eldst(blad, l); for (int k : l) Legg(t.barnebarn, k); }
 	return t;
+}
+
+int Bok::Stamfar(int id) const
+{
+	// hvor mange ledd det er bakover fra hver av dem. En slekt kan møtes igjen lenger bak, så hver regnes bare ut én gang
+	std::map<int, std::pair<int, int>> kjent; const auto bak = [&](const auto& selv, int hvem) -> std::pair<int, int>
+	{
+		if (const auto i = kjent.find(hvem); i != kjent.end()) return i->second; kjent[hvem] = {0, hvem}; std::pair<int, int> best{0, hvem}; const Blad& a = blad.at(hvem);
+		for (int f : {a.mor, a.far}) if (blad.count(f) && f != hvem) if (const auto q = selv(selv, f); q.first + 1 > best.first || (q.first + 1 == best.first && q.second < best.second)) best = {q.first + 1, q.second}; return kjent[hvem] = best;
+	};
+	const Blad* a = Finn(id); if (!a) return -1; if (const auto q = bak(bak, id); q.first) return q.second;
+	for (auto p = a->partnere.rbegin(); p != a->partnere.rend(); ++p) if (Finn(*p)) if (const auto q = bak(bak, *p); q.first) return q.second;
+	// ingen av dem har foreldre her. Da er det den med lavest nummer, så begge får samme slekt
+	int lavest = id; if (!a->partnere.empty() && Finn(a->partnere.back())) if (const Blad* p = Finn(a->partnere.back()); !p->partnere.empty() && p->partnere.back() == id) lavest = std::min(id, a->partnere.back()); return lavest;
+}
+
+Dynasti Bok::Slekta(int stamfar) const
+{
+	Dynasti d; if (!Finn(stamfar)) return d; d.stamfar = stamfar; std::map<int, std::vector<int>> barna; for (const auto& [id, a] : blad) for (int f : {a.mor, a.far}) if (f >= 0 && f != id && (f != a.mor || a.mor != a.far || barna[f].empty() || barna[f].back() != id)) barna[f].push_back(id);
+	// hvert undertre får kantene sine for hvert ledd under seg, og settes så nær det forrige som det går uten at noen ledd støter sammen
+	struct Kant { int fra, til; }; using Omriss = std::vector<Kant>; std::set<int> satt{stamfar}; std::set<std::pair<int, int>> par; bool delt = false; int grener = 0;
+	const auto flytt = [&](size_t fra, size_t til, int dx) { for (size_t i = fra; i < til; ++i) d.folk[i].x += dx; };
+	const auto sett = [&](const auto& selv, int id, int ledd, int gren) -> Omriss
+	{
+		const int jeg = int(d.folk.size()); d.folk.push_back({id, ledd, 0, gren, -1}); d.ledd = std::max(d.ledd, ledd + 1); const Blad& a = blad.at(id);
+		std::vector<int> maker; for (auto p = a.partnere.rbegin(); p != a.partnere.rend(); ++p) if (Finn(*p) && *p != id) Legg(maker, *p); if (const auto b = barna.find(id); b != barna.end()) for (int k : b->second) { const Blad& q = blad.at(k); const int annen = q.mor == id ? q.far : q.mor; if (Finn(annen) && annen != id) Legg(maker, annen); }
+		std::erase_if(maker, [&](int m) { return !par.insert({std::min(id, m), std::max(id, m)}).second; }); // begge er født i slekten, og står alt sammen hos den andre
+		for (size_t i = 0; i < maker.size(); ++i) d.folk.push_back({maker[i], ledd, int(i + 1) * Dynasti::PAR, gren, jeg});
+		const int bredde = int(maker.size()) * Dynasti::PAR; Omriss ut{{-Dynasti::KORT / 2, bredde + Dynasti::KORT / 2}};
+		// barna, først dem med den siste partneren, og de eldste først
+		std::vector<std::pair<int, int>> mine; if (const auto b = barna.find(id); b != barna.end()) { std::vector<int> l; for (int k : b->second) if (satt.insert(k).second) l.push_back(k); Eldst(blad, l); for (int m = 0; m <= int(maker.size()); ++m) for (int k : l) { const Blad& q = blad.at(k); const int annen = q.mor == id ? q.far : q.mor; const auto i = std::find(maker.begin(), maker.end(), annen); if ((i == maker.end() ? int(maker.size()) : int(i - maker.begin())) == m) mine.push_back({k, i == maker.end() ? -1 : jeg + 1 + m}); } }
+		if (mine.empty()) return ut; const bool deler = !delt && mine.size() > 1; delt |= deler; const size_t foerste = d.folk.size(); Omriss under; std::vector<int> plass; int forrige = -2;
+		for (const auto& [k, med] : mine)
+		{
+			const size_t fra = d.folk.size(); const int barnet = int(fra); Omriss o = selv(selv, k, ledd + 1, deler ? ++grener : gren); int dx = 0; const bool alene = o[0].til - o[0].fra == Dynasti::KORT && forrige != -2 && under[0].til - d.folk[size_t(plass.back())].x == Dynasti::KORT / 2;
+			for (size_t n = 0; n < o.size() && n < under.size(); ++n) dx = std::max(dx, under[n].til - o[n].fra + (n || !alene || med != forrige ? Dynasti::FAMILIER : Dynasti::SOSKEN) - Dynasti::KORT); if (forrige == -2) dx = 0;
+			flytt(fra, d.folk.size(), dx); for (size_t n = 0; n < o.size(); ++n) if (n < under.size()) under[n].til = o[n].til + dx; else under.push_back({o[n].fra + dx, o[n].til + dx}); plass.push_back(barnet); d.barn.push_back({jeg, barnet, med}); forrige = med;
+		}
+		// foreldrene står midt over barna sine
+		const int midt = (d.folk[size_t(plass.front())].x + d.folk[size_t(plass.back())].x) / 2, dx = std::min(bredde, int(Dynasti::PAR)) / 2 - midt; flytt(foerste, d.folk.size(), dx); for (const Kant& k : under) ut.push_back({k.fra + dx, k.til + dx}); return ut;
+	};
+	bool foerst = true; for (const Kant& k : sett(sett, stamfar, 0, 0)) { d.venstre = foerst ? k.fra : std::min(d.venstre, k.fra); d.hoyre = foerst ? k.til : std::max(d.hoyre, k.til); foerst = false; } return d;
+}
+
+Skjold Vaapen(const Blad& a)
+{
+	uint32_t h = 2166136261u; const auto med = [&](uint32_t v) { h = (h ^ v) * 16777619u; }; for (char c : a.navn) med(uint8_t(c)); med(uint32_t(a.fodt)); med(a.kvinne); const auto en = [&](int n) { h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return int(h % uint32_t(n)); };
+	Skjold s; s.deling = en(Skjold::DELINGER); s.farge[0] = en(Skjold::FARGER); s.farge[1] = (s.farge[0] + 1 + en(Skjold::FARGER - 1)) % Skjold::FARGER; s.tegn[0] = en(Skjold::TEGN); s.tegn[1] = (s.tegn[0] + 1 + en(Skjold::TEGN - 1)) % Skjold::TEGN; s.topp = Grunnla(a); return s;
 }
 
 Baand Bok::Hva(int fra, int til) const

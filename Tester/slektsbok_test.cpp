@@ -38,6 +38,36 @@ static void Slekten()
 	std::mt19937 r(5); for (int k = 0; k < 400; ++k) { std::string u = s; const int hva = k % 3; const size_t hvor = r() % u.size(); if (hva == 0) u.resize(hvor); else if (hva == 1) u[hvor] = char('0' + r() % 10); else u.insert(hvor, " -99999999999 "); c.Last(u, g); for (const Folk& f : g.folk) { KREV(c.Finn(f.id) && c.Finn(f.id)->navn == f.navn, "ødelagt: noen mangler"); c.Slekten(f.id); } c.Folg(g); }
 }
 
+// Hele slekten på en gang: alle er med, ingen står oppå hverandre, og foreldrene står over barna
+static void Sjekkdynasti(const Bok& b, const std::string& hvor)
+{
+	std::set<int> stamfedre; for (const auto& [id, a] : b.Alle()) { const int s = b.Stamfar(id); KREV(b.Finn(s) && s == b.Stamfar(id), hvor + ": stamfaren"); if (stamfedre.insert(s).second) KREV(b.Finn(s)->mor < 0 || !b.Finn(b.Finn(s)->mor), hvor + ": stamfaren har foreldre"); KREV(b.Slekta(s).Finn(id) >= 0, hvor + ": en mangler i sin egen slekt"); }
+	for (int s : stamfedre)
+	{
+		const Dynasti d = b.Slekta(s); std::set<int> fodt, etter{s}; for (bool mer = true; mer;) { mer = false; for (const auto& [id, a] : b.Alle()) if ((etter.count(a.mor) || etter.count(a.far)) && etter.insert(id).second) mer = true; }
+		std::map<int, std::vector<int>> rader; for (const Dynasti::Plass& p : d.folk) { KREV(p.ledd >= 0 && p.ledd < d.ledd && p.x - Dynasti::KORT / 2 >= d.venstre && p.x + Dynasti::KORT / 2 <= d.hoyre, hvor + ": utenfor kantene"); rader[p.ledd].push_back(p.x); if (p.make < 0) KREV(fodt.insert(p.id).second, hvor + ": født to ganger"); else KREV(d.folk[size_t(p.make)].ledd == p.ledd && d.folk[size_t(p.make)].make < 0, hvor + ": den man er gift med"); }
+		KREV(fodt == etter, hvor + ": ikke alle etterkommerne er med"); for (auto& [l, x] : rader) { std::sort(x.begin(), x.end()); for (size_t i = 1; i < x.size(); ++i) KREV(x[i] - x[i - 1] >= Dynasti::PAR, hvor + ": to kort oppå hverandre"); }
+		std::map<int, std::pair<int, int>> under; for (const Dynasti::Strek& q : d.barn) { const auto &f = d.folk[size_t(q.fra)], &c = d.folk[size_t(q.til)]; const Blad& a = *b.Finn(c.id); KREV(c.ledd == f.ledd + 1 && (a.mor == f.id || a.far == f.id) && (q.med < 0 || ((a.mor == d.folk[size_t(q.med)].id || a.far == d.folk[size_t(q.med)].id) && d.folk[size_t(q.med)].make == q.fra)), hvor + ": en strek til feil barn"); auto& u = under.try_emplace(q.fra, std::pair(c.x, c.x)).first->second; u = {std::min(u.first, c.x), std::max(u.second, c.x)}; }
+		KREV(d.barn.size() + 1 == fodt.size(), hvor + ": en strek for hvert barn"); for (const auto& [f, u] : under) KREV(u.first <= d.folk[size_t(f)].x + Dynasti::PAR && u.second >= d.folk[size_t(f)].x, hvor + ": foreldrene står ikke over barna");
+	}
+}
+static void Dynastier()
+{
+	std::set<std::string> skjold; size_t storst = 0; int ledd = 0; double verst = 0.0; for (uint32_t fro = 1; fro <= 6; ++fro)
+	{
+		// en slekt som vokser uten regler: søskenbarn gifter seg, noen gifter seg igjen, og noen drar
+		const std::string hvor = "dynasti " + std::to_string(fro); std::mt19937 r(fro); Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, fro, 0); Bok b; b.Start(g); for (Folk& f : g.folk) { f.partner = -1; f.barn = false; f.alder = 40; } b.Folg(g); Sjekkdynasti(b, hvor + " uten barn");
+		const int runder = fro < 5 ? 60 : 420; for (int k = 0; k < runder; ++k)
+		{
+			std::vector<int> ledige, modre; for (Folk& f : g.folk) if (f.partner < 0) ledige.push_back(f.id); if (ledige.size() > 1 && r() % 2) { const int a = ledige[r() % ledige.size()], c = r() % 3 ? Juks::NyVoksen(g, r() % 2, false, 12, 12) : ledige[r() % ledige.size()]; const Folk *x = g.Finn(a), *y = g.Finn(c); if (a != c && x && y && x->mor != c && x->far != c && y->mor != a && y->far != a && (x->mor < 0 || x->mor != y->mor)) Gift(g, a, c); } b.Folg(g);
+			for (const Folk& f : g.folk) if (f.partner >= 0) modre.push_back(f.id); if (!modre.empty()) if (const int barn = Juks::NyttBarn(g, modre[r() % modre.size()], 12, 12); barn >= 0) Voksen(g, barn); b.Folg(g); if (r() % 9 == 0 && g.folk.size() > 8) { const int id = g.folk[r() % g.folk.size()].id; if (Folk* p = g.Finn(g.Finn(id)->partner)) p->partner = -1; Juks::Reis(g, id); b.Folg(g); }
+		}
+		Sjekkdynasti(b, hvor); Bok c; KREV(c.Last(b.Lagre(), g), hvor + ": lagring"); for (const auto& [id, a] : b.Alle()) { const int s = b.Stamfar(id); KREV(c.Stamfar(id) == s && Vaapen(*c.Finn(s)) == Vaapen(*b.Finn(s)), hvor + ": annet skjold etter lasting"); const Skjold v = Vaapen(a); KREV(v.farge[0] != v.farge[1] && v.tegn[0] != v.tegn[1] && v.deling < Skjold::DELINGER, hvor + ": skjoldet"); skjold.insert(std::to_string(v.deling) + std::to_string(v.farge[0]) + std::to_string(v.farge[1]) + std::to_string(v.tegn[0]) + std::to_string(v.tegn[1])); }
+		for (const auto& [id, a] : b.Alle()) { const auto t0 = std::chrono::steady_clock::now(); const Dynasti d = b.Slekta(b.Stamfar(id)); verst = std::max(verst, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count()); storst = std::max(storst, d.folk.size()); ledd = std::max(ledd, d.ledd); }
+	}
+	KREV(skjold.size() > 200 && storst > 150, "dynastier: for like skjold eller for små slekter"); printf("  dynastier: %zu kort i det største, %d ledd, %.2f ms, %zu ulike skjold\n", storst, ledd, verst, skjold.size());
+}
+
 // Et menneskes liv: jobber, hvor lenge de varte, og det minnene sier
 static void Livet()
 {
@@ -79,6 +109,7 @@ static void Bygder(uint32_t fro, int aar)
 			for (const Linje& l : a.liv) KREV(l.dag <= g.Dag() && (l.til < 0 || l.til >= l.dag) && (l.hvem < 0 || (alle.count(l.hvem) && s.bok.Finn(l.hvem)->navn == l.navn)), hvor + ": en linje i livshistorien");
 			if (f) for (const Minne& m : f->person.historie) if (m.slag == Minne::Barn || m.slag == Minne::Par) KREV(std::any_of(a.liv.begin(), a.liv.end(), [&](const Linje& l) { return l.slag == int(m.slag) && l.dag == m.dag && l.navn == m.navn && l.hvem >= 0; }), hvor + ": et minne mangler");
 		}
+		if (g.tikk % 27000 == 0) Sjekkdynasti(s.bok, hvor);
 		if (g.tikk % 9000 == 0) { const std::string t = s.Lagre(); storst = std::max(storst, s.bok.Lagre().size()); stat::Statistikk q; KREV(q.Last(t, g) && q.Lagre() == t, hvor + ": lagring"); s = q; }
 	}
 	KREV(g.Lagre() == uten.Lagre(), hvor + ": boken endret bygda"); int dode = 0, dro = 0; for (const auto& [id, a] : s.bok.Alle()) { dode += a.skjebne == Skjebne::Dod; dro += a.skjebne == Skjebne::Dro; }
@@ -89,6 +120,6 @@ static void Bygder(uint32_t fro, int aar)
 
 int main()
 {
-	Slekten(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
+	Slekten(); Dynastier(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
