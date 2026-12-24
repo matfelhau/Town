@@ -263,6 +263,7 @@ public:
 	long long byggved = 0;                      // ved som er bygget inn i noe siden bygda ble startet eller lastet. Bare for statistikken, og lagres ikke
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
+	friend struct Deler; // de navngitte delene i lagringen, se Deler.h
 public:
 	inline static bool gaaRett = true; // av bare i prøvene, som ser at letingen rett mot målet gir samme svar som letingen i alle retninger
 private:

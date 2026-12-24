@@ -248,7 +248,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Slag** er `Kjerne/Slagene.cpp`. En flokk som kommer fram for å angripe, gir et utsnitt av landet rundt husene i `strid` (`herjing::Slag`, tomt i fred), og `Tikk` kaller `Strid()`. Folk inne i utsnittet står stille i `folk` og styres av slaget. `Hindring` svarer `Angrep` så lenge det varer.
 - **Varer i slag:** godset er delt mellom lageret og slaget hvert tikk, og `ISlaget(v)` er det som ligger på bakken eller bæres. Regn med det når du teller varer: det som finnes, og `ISlaget`, er `laget` minus `brukt`.
 - **Etter slaget:** døde, brente hus, fanger, hevn (`hevner`) og minner (`krigsfolk`) føres én gang, i `Slagslutt`. Et brent hus blir en `branntomt` som kan bygges på, og som gror igjen på to år.
-- **Lagring:** slaget og alt etter det er delen `KRIG`, som bare er med når det finnes byer. Man kan lagre midt i et slag.
+- **Lagring:** slaget og alt etter det er den navngitte delen `KRIG`, som bare er med når det finnes byer. Man kan lagre midt i et slag.
 - **Gammel kunnskap:** `Vet` er det bygda sist hørte om en by, også hva de syntes om oss. Skjermen viser alltid `Vet`, aldri det som er sant nå. Har ingen hørt fra en fiendtlig by på `STILLE` dager, kan den angripe uten å kreve noe først, og handelsfolk til en by som er blitt fiende, kan bli ranet.
 - **Egne angrep** er av i spillet (`Bygda::angrep` er usann) til innbyggerne kan stemme over dem.
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
@@ -385,3 +385,14 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
+
+## Nytt i lagringen: navngitte deler (O4)
+
+Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
+
+1. Skriv `SkrivNoe(std::ostream&) const` og `LesNoe(std::istream&, int versjon)` i filen til systemet. `Les` svarer `false` når tallene ikke kan stemme.
+2. Legg én linje i tabellen i `Kjerne/Deler.cpp`: navnet, versjon 1, når delen er med, og de to funksjonene. Står systemet i en privat del av `Bygd`, når tabellen fram likevel.
+3. Er delen ikke i filen, er systemet som i en ny bygd. Gamle lagringer åpnes derfor uten mer arbeid.
+4. Endrer du innholdet senere, øker du versjonen til delen, og leser den gamle måten når `versjon` er lavere.
+
+I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og foran `SUM`. Ukjente deler, en nyere versjon, to like navn og feil lengde avvises. Tider i tikk regnes ikke om hvis lengden på dagen endres, så lagre helst dager. `Tester/deler_test.cpp` prøver reglene.

@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include "Deler.h"
 
 #ifndef GARD_FEIL
 #define GARD_FEIL 0 // 1 og 2 legger inn kjente feil, saa provene kan bevises
@@ -1028,7 +1029,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
-// Versjon 13: liv og død med graver, og matrasjoner. Versjon 14: foreldrene til dem som har dratt. Versjon 15: husene, som kan bygges ut og må repareres. Versjon 16: de andre byene, de som er ute og reiser, og en kontrollsum
+// Versjon 13: liv og død med graver, og matrasjoner. Versjon 14: foreldrene til dem som har dratt. Versjon 15: husene, som kan bygges ut og må repareres. Versjon 16: de andre byene, de som er ute og reiser, en kontrollsum, og navngitte deler. Nye systemer får en del i Deler.cpp, og ikke et nytt nummer her
 static const int VERSJON = 16, LIV_FRA = 13, DRATT_FRA = 14, HUS_FRA = 15, BYER_FRA = 16;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
@@ -1078,7 +1079,7 @@ std::string Bygd::Lagre() const
 	o << ferder.size() << ' '; for (const Ferd& f : ferder) { o << f.flokk << ' ' << f.folk.size() << ' '; folket(f.folk); }
 	{ std::ostringstream l; SkrivLiv(l); o << "LIV " << l.str(); } // også de som er ute
 	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
-	if (!utland.byer.empty()) { std::ostringstream p; p << "KRIG "; SkrivKrig(p); o << p.str(); }
+	o << Deler::Skriv(*this); // nye systemer legges til i Deler.cpp
 	const uint64_t sum = Kontrollsum(o.s); o << "SUM " << sum << " BREDD SLUTT"; return std::move(o.s);
 }
 
@@ -1205,7 +1206,7 @@ bool Bygd::Last(const std::string& s)
 	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i, versjon >= DRATT_FRA))) return false;
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
-	if (m == "KRIG") { if (!n.LesKrig(i)) return false; i >> m; }
+	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	if (versjon >= BYER_FRA) { const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; i >> m; }
 	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
