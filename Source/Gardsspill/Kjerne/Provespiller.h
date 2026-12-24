@@ -12,7 +12,8 @@ namespace gard
 struct Provespiller
 {
 	int mal = 0, neste = 0, naadd[11] = {};
-	bool glemmer = false, varsler = true;     // glemmer tenker ikke på veden før det er vinter. varsler svarer på det bygda sier fra om, se Varslene
+	bool glemmer = false;                      // tenker aldri på vinteren: flytter hoggerne når det er nok ved akkurat nå
+	bool varsler = true;                       // svarer på det bygda sier fra om, se Varslene
 	std::vector<std::pair<int, Jobb>> laant;  // de som gjør noe annet til rottene eller brannen er borte, og jobben de hadde
 	std::string siste;                         // det siste den gjorde, på engelsk
 	static constexpr int NAER = 60, LANGT = 200; // så langt fra bålet den leter. Verden kan være enorm, så den går aldri over hele

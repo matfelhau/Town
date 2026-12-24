@@ -96,6 +96,19 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `cd1b6de` | Prøvefilene med gamle lagringer beholder linjeskiftet på Windows (gamle-lagringer-linjeskift) | 0.9 |
 | `4b64d01` | Barn blir voksne etter to år, og skolen begynner ved 14 dager (toaar) | 0.9 |
 | `bce0ecf` | Barn hjelper ikke til med tungt byggearbeid (fra PR 330) | 0.9 |
+| `27877f9` | PR 370: Codex kjører én tung prøve om gangen på PC-en | 0.9 |
+| `a207a22` | PR 383: 45 nye oppgaver til Codex, og utkast fra Codex prøves først når de er klare | 0.9 |
+| `d1034dd` | PR 343: varselet stikker ikke fram bak statistikkpanelet | 0.9 |
+| `6968c43` | Prøven glemsk: den som glemmer vinteren, fryser på hard | 0.9 |
+| `d8537a6` | PR 353: mindre minne til bilder, og ingen hakk når alle våkner (mindre-minne og morgentikket) | 0.9 |
+| `842cc9e` | Forsideprøven venter til lagringen i bakgrunnen er ferdig (selvtest-lagring) | 0.9 |
+| `6ec0b3e` | Sak 337, 338 og 339: skoleklasser og innflytelse, og skolen gir ferdigheten til riktig fag (smaafeil) | 0.9 |
+| `90950a9` | Noen kan fødes eller flytte inn også dagen noen dør (dodsmorgen) | 0.9 |
+| `8694bb2` | PR 399: større musepeker i en farge som er lett å se | 0.9 |
+| `105ca61` | PR 412: folk på reise går rundt dypt vann eller over vadesteder | 0.9 |
+| `72c1670` | Byoversikten har plass til 300 folk i et lite vindu, og beskjeder flytter seg for høye paneler | 0.9 |
+| `4a4ccb7` | PR 399: musepekeren er gul med mørk kant | 0.9 |
+| `dcb3220` | Folk leter ikke gjennom landet på nytt når lageret er fullt (fullt-lager-leting) | 0.9 |
 
 ## Slik låses en utgave
 

@@ -26,7 +26,10 @@ void ASkog::LagVirketalltest()
 		int32 S = 0; for (int32 K = static_cast<int32>(Bygd.folk.size()) - 1; K >= 0 && S < 4; --K) if (Folk& F = Bygd.folk[static_cast<size_t>(K)]; !F.barn && F.jobb != Jobb::Smi && F.jobb != Jobb::Lege) { if (S < 3) Juks::Saar(Bygd, F.id, 25 + 20 * S); else F.syk.tyngde = 40; ++S; }
 		for (int32 D = 0; D < 6; ++D) { Tikk(DOGN / 2); if (D == 1 || D == 3) { Juks::Ulver(Bygd); Tall.Folg(Bygd, Bygd.teller); } Tikk(DOGN / 2); }
 	});
-	Gjor([=, this] { Tallrom = gard::stat::AARSTIDEN; Sjekk(TEXT("helsen har sin side"), Har(1, gard::stat::Kort::Syke) && Rader() >= 5 && Innenfor()); }); Vent(0.5); Ta(TEXT("98_health"));
+	Gjor([=, this] { Tallrom = gard::stat::AARSTIDEN; Sjekk(TEXT("helsen har sin side"), Har(1, gard::stat::Kort::Syke) && Rader() >= 5 && Innenfor());
+		// en sak som venter, skal ikke stikke fram bak panelet, og den kommer tilbake når panelet lukkes
+		const auto For = Hentsaker; Hentsaker = [] { gard::saker::Sak S; S.tittel = "They want an alliance"; S.linje = "Larkfield"; S.frist = "1 day"; S.dager = 1; return std::vector<gard::saker::Sak>{S}; }; StellSaker(); const FVector2D Kant = Sakboks(0).Sted + FVector2D(Sakboks(0).Str.X - 3.0, 8.0);
+		Sjekk(TEXT("lappen bak panelet er borte"), Saker.Num() == 1 && Sakskjult(0) && SakUnder(Kant * Flateskala()) < 0); Apent = EPanel::Ingen; Sjekk(TEXT("og er tilbake uten panelet"), !Sakskjult(0) && SakUnder(Kant * Flateskala()) == 0); Apent = EPanel::Tall; Hentsaker = For; StellSaker(); }); Vent(0.5); Ta(TEXT("98_health"));
 	Gjor([=, this] { Sjekk(TEXT("smia har sin side"), Har(2, gard::stat::Kort::Smidd) && Rader() >= 3 && Innenfor()); }); Vent(0.5); Ta(TEXT("98b_smithy"));
 	Gjor([=, this] { Sjekk(TEXT("gruva står på siden for arbeidsplassene"), Har(2, gard::stat::Kort::Hyttene) && Tall.Alt(gard::stat::R_GRUVEUT) > 0); }); Vent(0.5); Ta(TEXT("98c_workplaces"));
 	// en skole med lærer og barn i alle aldre, noen dager
