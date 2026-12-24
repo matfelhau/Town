@@ -21,14 +21,17 @@ constexpr int MYGG = 10;                        // prosent sjanse for feber ette
 constexpr int KRITISK = 80, FULLGIFT = 100;     // giften
 constexpr int BRENT_DAGER = 3;
 constexpr int GEYSIR_VIDDE = 2;                 // ruter unna man må stå for å være trygg
-constexpr int GEYSIR_RUMLER = 100, GEYSIR_SPRUTER = 120; // tikk
+constexpr int GEYSIR_RUMLER = 50, GEYSIR_SPRUTER = 60; // tikk
 
 // ------------------------------------------------ været og landet. Regnes ut av tallet til verdenen, så ingenting av dette lagres
 bool Hett(Biom b, bool vinter, bool natt);
 bool Storm(uint32_t fro, int fx, int fy, int dag);  // sandstorm i dette feltet, hvis det er ørken der. Aldri to dager på rad
 inline bool Varsel(uint32_t fro, int fx, int fy, int dag) { return Storm(fro, fx, fy, dag + 1); }
 enum class Geysir : int { Rolig, Rumler, Spruter };
+int Utbrudd(uint32_t fro, int x, int y, long long tikk); // tikk siden den begynte å sprute, eller så mange under null til neste gang
 Geysir Geysiren(uint32_t fro, int x, int y, long long tikk); // alltid Rumler rett før Spruter
+enum class Kildestein : int { Terrasse, Svovel, Basseng, Geysir }; // det et berg i kildelandet er. x og y er i startkartets egne tall, så det aldri endrer seg
+Kildestein Steinen(uint32_t fro, int x, int y);
 int Syn(Biom b, bool storm, int klokke, bool vinter); // prosent av vanlig syn. klokke er 0 ved soloppgang og 100 ved solnedgang
 
 // ------------------------------------------------ kroppen

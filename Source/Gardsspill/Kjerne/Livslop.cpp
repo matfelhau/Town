@@ -119,7 +119,7 @@ std::string Tekst(const std::string& navn, const Varsel& v)
 
 std::string Tekst(const Grav& g)
 {
-	static const char* const N[] = {"died of old age", "died of hunger", "died of the cold", "died of sickness", "died in an attack", "was murdered"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
+	static const char* const N[] = {"died of old age", "died of hunger", "died of the cold", "died of sickness", "died in an attack", "was murdered", "died of thirst", "died of a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
 	return g.hvem.navn + " " + N[int(g.av)] + " in year " + std::to_string(g.aar);
 }
 }

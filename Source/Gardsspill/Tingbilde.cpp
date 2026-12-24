@@ -10,7 +10,6 @@ using namespace tegning;
 namespace
 {
 const TCHAR* Sandfigur(int32 Fro) { static const TCHAR* S[] = {TEXT("sandstein0"), TEXT("sandstein4"), TEXT("sandstein1"), TEXT("sandstein2"), TEXT("sandstein3")}; return S[Fro % 5]; } // i ørkenen ligger bergene enkeltvis. De andre er knauser, se Bergbilde
-constexpr double UTBRUDD = 17.0, VARER_UT = 5.0; // sekunder mellom hver gang en geysir spruter, og hvor lenge det varer
 }
 
 void ASkog::TegnTing(const Ting& T)
@@ -36,12 +35,13 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Berg:
 	 if (Bygd.BiomPaa(T.x, T.y) == Biom::Kilder) // terrasser med vann i, og geysirer som spruter av og til
 	 {
-		const int32 Hva = static_cast<int32>(Slump(Fro, 21) * 5.0); S.bSpeil = Slump(Fro, 2) > 0.5; const double Str = 0.8 + 0.3 * Slump(Fro, 5); S.Skala = FVector2D(Str, Str); const FVector2D F = Fot + FVector2D(Rist * 0.4, 0);
-		if (Hva == 1) { Skyg(1.7 * Str, 1.0, 0.3f); S.Skala = FVector2D(1.5, 1.5) * Str; P->Figur(TEXT("svovel"), bV, F, S); break; }
-		if (Hva == 2) { Skyg(2.0 * Str, 1.1, 0.3f); P->Figur(TEXT("basseng"), bV, F, S); Damp(F - FVector2D(0, 18.0 * Str), Fro, 3, 18.0, L); break; }
-		if (Hva == 0) { Skyg(2.9 * Str, 1.6 * Str, 0.3f); P->Figur(Slump(Fro, 25) < 0.5 ? TEXT("terrasse1") : TEXT("terrasse0"), bV, F, S); Damp(F - FVector2D(0, 62.0 * Str), Fro, 4, 14.0, L); Damp(F - FVector2D(0, 22.0 * Str), Fro + 3, 3, 40.0, L); break; }
-		const double N = FMath::Fmod(Tid + Slump(Fro, 23) * UTBRUDD, UTBRUDD), Opp = N < VARER_UT ? FMath::Min(1.0, N * 2.5) * FMath::Min(1.0, (VARER_UT - N) * 0.9) * (0.86 + 0.14 * FMath::Sin(Tid * 11.0)) : 0.0; const FVector2D Munn = F - FVector2D(0, 23.0 * Str);
-		Skyg(1.8 * Str, 1.0, 0.3f); if (Opp > 0.02) { FStil G; G.Tone = L; G.Skala = FVector2D(Str * (0.8 + 0.2 * Opp), Str * 1.25 * Opp); G.bSpeil = FMath::Fmod(Tid * 9.0, 2.0) > 1.0; P->Figur(TEXT("geysirstraale"), Munn + FVector2D(0, 3), G); } P->Figur(TEXT("geysir"), bV, F, S); Damp(Munn - FVector2D(0, 50.0 * Opp), Fro, Opp > 0.0 ? 7 : 3, 6.0 + 12.0 * Opp, L); break;
+		const Kart::Punkt H = Bygd.Starthjorne(); const uint32 Verden = Bygd.Startkart() ? Bygd.Startkart()->fro : 0; const villfare::Kildestein Hva = villfare::Steinen(Verden, T.x - H.x, T.y - H.y); S.bSpeil = Slump(Fro, 2) > 0.5; const double Str = 0.8 + 0.3 * Slump(Fro, 5); S.Skala = FVector2D(Str, Str); const FVector2D F = Fot + FVector2D(Rist * 0.4, 0);
+		if (Hva == villfare::Kildestein::Svovel) { Skyg(1.7 * Str, 1.0, 0.3f); S.Skala = FVector2D(1.5, 1.5) * Str; P->Figur(TEXT("svovel"), bV, F, S); break; }
+		if (Hva == villfare::Kildestein::Basseng) { Skyg(2.0 * Str, 1.1, 0.3f); P->Figur(TEXT("basseng"), bV, F, S); Damp(F - FVector2D(0, 18.0 * Str), Fro, 3, 18.0, L); break; }
+		if (Hva == villfare::Kildestein::Terrasse) { Skyg(2.9 * Str, 1.6 * Str, 0.3f); P->Figur(Slump(Fro, 25) < 0.5 ? TEXT("terrasse1") : TEXT("terrasse0"), bV, F, S); Damp(F - FVector2D(0, 62.0 * Str), Fro, 4, 14.0, L); Damp(F - FVector2D(0, 22.0 * Str), Fro + 3, 3, 40.0, L); break; }
+		// den følger klokka i bygda, så det som synes, er det som brenner. Rett før den spruter, rumler den: vannet bobler i munnen og dampen blir tykk
+		const int32 N = villfare::Utbrudd(Verden, T.x - H.x, T.y - H.y, Bygd.tikk); const bool bRumler = N < 0 && N >= -villfare::GEYSIR_RUMLER; const double Opp = N >= 0 ? FMath::Min(1.0, (N + 1) * 0.25) * FMath::Min(1.0, (villfare::GEYSIR_SPRUTER - N) * 0.09) * (0.86 + 0.14 * FMath::Sin(Tid * 11.0)) : bRumler ? 0.07 + 0.05 * FMath::Sin(Tid * 17.0) : 0.0; const FVector2D Munn = F - FVector2D(0, 23.0 * Str);
+		Skyg(1.8 * Str, 1.0, 0.3f); if (Opp > 0.02) { FStil G; G.Tone = L; G.Skala = FVector2D(Str * (0.8 + 0.2 * Opp), Str * 1.25 * Opp); G.bSpeil = FMath::Fmod(Tid * 9.0, 2.0) > 1.0; P->Figur(TEXT("geysirstraale"), Munn + FVector2D(0, 3), G); } P->Figur(TEXT("geysir"), bV, F, S); Damp(Munn - FVector2D(0, 50.0 * Opp), Fro, Opp > 0.0 ? 7 : 3, bRumler ? 14.0 : 6.0 + 12.0 * Opp, L); break;
 	 }
 	 if (Bygd.BiomPaa(T.x, T.y) == Biom::Salt) { static const TCHAR* const Navn[] = {TEXT("saltstein0"), TEXT("saltstein1"), TEXT("saltstein2")}; const double Str = 0.72 + 0.3 * Slump(Fro, 5); Skyg(2.0 * Str, 1.1, 0.25f); S.Skala = FVector2D(Str, Str); S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Navn[static_cast<int32>(Slump(Fro, 21) * 3.0) % 3], bV, Fot + FVector2D(Rist * 0.4, 0), S); break; }
 	 Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så de ikke ser ut som ruter

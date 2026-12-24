@@ -11,6 +11,7 @@
 #include "Husbygg.h"
 #include "Krigsfolk.h"
 #include "Steder.h"
+#include "Villmark.h"
 #include "Flis.h"
 #include "Kart.h"
 #include "Livslop.h"
@@ -131,6 +132,7 @@ public:
 	std::map<int, husbygg::Hus> hus;          // hvert hus med id-en til tingen. En tomt står her bare når den er fra før husene kunne bygges ut, og blir da et hus som før
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
+	villmark::Tilstand villmark;               // varene og farene i landene langt ute. Ikke koblet inn ennå, så den er alltid tom
 	steder::Verden steder; int funnet[steder::SJELDNE] = {}; // det bygda vet om sjeldne steder, og de sjeldne tingene den har funnet. De er ikke varer ennå
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
 	std::vector<livslop::Grav> graver;

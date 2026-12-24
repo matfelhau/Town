@@ -1,6 +1,5 @@
 // Prøver varene og farene i ørkenen, regnskogen, kildelandet og saltsletta: at ingen varer blir borte, at det råtner når det skal, at alt farlig varsler først, og at den som passer på seg selv, overlever.
-#include "../Source/Gardsspill/Kjerne/Villfare.h"
-#include "../Source/Gardsspill/Kjerne/Villvarer.h"
+#include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include <cstdio>
 #include <map>
 #include <sstream>
@@ -12,7 +11,7 @@ template <class T, class L> static bool Likt(const T& t, const L& les) { std::st
 
 static void Stedene()
 {
-	using namespace villvarer; int n[SLAG] = {}; std::array<int, ALLE_BIOMER> tomt{}, fullt{}; tomt[int(Biom::Skog)] = FELTB * FELTH; KREV(villvarer::Stedene(1, 3, 4, tomt).empty(), "steder: skogen har ingen");
+	using namespace villvarer; using villvarer::Slag; int n[SLAG] = {}; std::array<int, ALLE_BIOMER> tomt{}, fullt{}; tomt[int(Biom::Skog)] = FELTB * FELTH; KREV(villvarer::Stedene(1, 3, 4, tomt).empty(), "steder: skogen har ingen");
 	for (const Biom b : {Biom::Orken, Biom::Regnskog, Biom::Kilder, Biom::Salt}) for (int f = 0; f < 200; ++f)
 	{
 		fullt = {}; fullt[size_t(b)] = FELTB * FELTH; const auto l = villvarer::Stedene(7, f, -f, fullt); KREV(l == villvarer::Stedene(7, f, -f, fullt), "steder: samme felt skal gi det samme");
@@ -25,7 +24,7 @@ static void Stedene()
 
 static void Boden()
 {
-	using namespace villvarer;
+	using namespace villvarer; using villvarer::Slag;
 	{ // salt gjør at bananene holder
 		Bod b; Sted f{Slag::Banan, 0, 16, 0}, s{Slag::Salt, 0, 40, 0}; Plukk(f, b, 16); Plukk(s, b, 2); KREV(Salt(b, Slag::Banan, 16) == 10 && !b.Antall(Slag::Salt), "salt: én salt skal holde til fem"); KREV(!Salt(b, Slag::Banan, 1) && !Salt(b, Slag::Daddel, 1), "salt: uten salt, eller for det som holder seg selv");
 		int raatt = 0; for (int i = 0; i < Om(Slag::Banan).holder; ++i) raatt += NyMorgen(b); KREV(raatt == 6 && b.Antall(Slag::Banan) == 10, "råte: de usaltede skal råtne nå, og ikke de andre"); for (int i = 0; i < SALTET; ++i) NyMorgen(b); KREV(!b.Antall(Slag::Banan) && b.Stemmer(), "råte: det saltede holder seg for lenge");
@@ -49,6 +48,7 @@ static void Landet()
 	for (int f = -30; f < 30; f += 3) for (int d = 1; d < 600; ++d) { const bool s = Storm(5, f, -f, d); ++dager; storm += s; KREV(!s || !Storm(5, f, -f, d + 1), "storm: to dager på rad"); KREV(Varsel(5, f, -f, d) == Storm(5, f, -f, d + 1), "storm: uten varsel"); }
 	KREV(!Storm(5, 0, 0, 1) && storm * 100 > dager * 5 && storm * 100 < dager * 10, "storm: " + std::to_string(storm) + " av " + std::to_string(dager)); KREV(Storm(5, -1, -1, 40) == Storm(5, -STORMCELLE, -STORMCELLE, 40), "storm: samme celle, også under null");
 	long long sprut = 0, alt = 0; for (int g = 0; g < 40; ++g) { Geysir foer = Geysiren(9, g * 7, -g, 0); int rumlet = 0; for (long long t = 1; t < 6000; ++t) { const Geysir n = Geysiren(9, g * 7, -g, t); ++alt; sprut += n == Geysir::Spruter; if (n == Geysir::Spruter && foer != n && t > GEYSIR_RUMLER) KREV(rumlet == GEYSIR_RUMLER, "geysir: spruter uten å rumle først"); rumlet = n == Geysir::Rumler ? rumlet + 1 : n == foer ? rumlet : 0; foer = n; } }
+	int slag[4] = {}; for (int i = 0; i < 5000; ++i) ++slag[int(Steinen(9, i, i / 7))]; KREV(slag[0] > 800 && slag[1] > 800 && slag[2] > 800 && slag[3] > 1700, "steinene i kildelandet");
 	KREV(sprut * 100 > alt * 4 && sprut * 100 < alt * 14, "geysir: spruter for ofte eller for sjelden"); KREV(Hett(Biom::Orken, false, false) && !Hett(Biom::Orken, false, true) && !Hett(Biom::Skog, false, false), "varme");
 	KREV(Syn(Biom::Orken, true, 50, false) < 50 && Syn(Biom::Skog, true, 50, false) == 100 && Syn(Biom::Salt, false, 50, false) < 100 && Syn(Biom::Salt, false, 10, false) == 100, "syn"); KREV(!Drikkelig(Biom::Salt) && !Drikkelig(Biom::Kilder) && Drikkelig(Biom::Orken), "vannet");
 }
@@ -91,7 +91,16 @@ static void Morgener()
 	}
 }
 
+// Det bygda husker, blir med i lagringen, og bare når det er noe å huske
+static void Lagring()
+{
+	Bygd g, h; g.NyVerden(3, 41); KREV(g.villmark.Tom() && g.Lagre().find("VILLMARK") == std::string::npos, "lagring: ingenting å lagre"); std::array<int, ALLE_BIOMER> r{}; r[int(Biom::Regnskog)] = FELTB * FELTH;
+	auto& v = g.villmark; int plukket = 0; for (int f = 0; f < 6; ++f) for (auto& s : v.Vokser(3, {f, -9}, r)) plukket += villvarer::Plukk(s, v.bod, 5); const auto* igjen = &v.Vokser(3, {0, -9}, {}); const auto* der = &v.felt[{0, -9}]; KREV(plukket > 0 && igjen == der && v.felt.size() == 6, "tilstand: feltet lages bare én gang"); v.NyMorgen(false);
+	villfare::Kropp k; villfare::Bit(k); v.Sett(4, k); v.Sett(5, k); v.Sett(5, {}); KREV(v.kropper.size() == 1 && v.Kroppen(4) == k && v.Kroppen(9) == villfare::Kropp{}, "tilstand: bare de som ikke er friske");
+	const std::string s = g.Lagre(); KREV(h.Last(s) && h.villmark == v && h.Lagre() == s, "lagring: kom ikke tilbake likt"); KREV(Likt(v, [](std::istream& i, villmark::Tilstand& u) { return Les(i, u); }), "lagring: avkuttet"); Bygd tom; tom.NyVerden(4, 41); KREV(h.Last(tom.Lagre()) && h.villmark.Tom(), "lagring: det gamle blir hengende igjen");
+}
+
 int main()
 {
-	Stedene(); Boden(); Landet(); Tur(); Morgener(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
+	Stedene(); Boden(); Landet(); Tur(); Morgener(); Lagring(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

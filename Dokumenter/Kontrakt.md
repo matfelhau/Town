@@ -438,9 +438,10 @@ I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og for
 
 ## Varer og farer langt ute
 
-Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd` og er **ikke koblet inn**. Slagene og tallene er kartrådens forslag, og Mathias har ikke sett dem.
+Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd` og er **ikke koblet inn**. Slagene og tallene er kartrådens forslag. Mathias har fått listen, men ikke svart.
 
 - **Varer:** dadler, kaktusfrukt, bananer, legeplanter, svovel og salt. `Stedene(fro, fx, fy, ruter)` sier hva som vokser i et felt. `Bod` har sitt eget regnskap, så `enum Vare` er urørt til det er bestemt hvor varene skal ligge. Salt holder mat frisk, og svovelrøyk holder myggen borte.
 - **Farer:** `Kropp` er vannet, giften og brannsårene til en person. `Gaa` kalles hver `DEL` tikk, og `NyMorgen` hver morgen etter `livslop` og `sykdom`, med `dodAlt` hvis noen alt er død. `Snu` sier når en person må gå hjem, og skal spørres før alt annet arbeid langt ute. Mygg gir feberen i `Sykdom.h`.
-- **Ved kobling:** en egen del i `Deler.cpp` for `Sted`, `Bod` og `Kropp`, og `person::Dodsfall` trenger tørst og slangebitt sist i listen. Tegningen av geysirene i `Tingbilde.cpp` har sin egen takt, og skal bruke `Geysiren` i stedet.
+- **Ved kobling:** `Bygd::villmark` (`Villmark.*`) er det bygda husker, og lagres i delen `VILLMARK` når den ikke er tom. `person::Dodsfall` har `Torst` og `Bitt`. Geysirene på skjermen bruker alt `Steinen` og `Utbrudd`, så det som synes, er det som skal brenne.
+- **Sandstein** er ikke en egen vare. Bergene i ørkenen kan hugges fra før og gir vanlig stein. En egen vare trenger noe den kan brukes til, for eksempel lyse vegger.
 - **Fisk og trær:** `Bygd::Fiskevann` sier hvor det er fisk; det er det ikke i de varme kildene og saltsjøene. `Bygd::PaaStranden` sier hvor ingenting skal plantes.

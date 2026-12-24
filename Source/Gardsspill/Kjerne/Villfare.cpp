@@ -21,11 +21,13 @@ bool Storm(uint32_t fro, int fx, int fy, int dag)
 	return dag > 1 && vil(dag) < uint32_t(STORMFARE) && vil(dag) < vil(dag - 1) && vil(dag) <= vil(dag + 1); // den kraftigste av tre dager, så det aldri blir to på rad
 }
 
-Geysir Geysiren(uint32_t fro, int x, int y, long long tikk)
+int Utbrudd(uint32_t fro, int x, int y, long long tikk)
 {
-	const uint32_t k = Bland(Bland(fro ^ 0x474559u, uint32_t(x)), uint32_t(y)); const int hver = 900 + int(k % 1500), t = int((tikk + k / 1500 % 4096) % hver);
-	return t >= hver - GEYSIR_SPRUTER ? Geysir::Spruter : t >= hver - GEYSIR_SPRUTER - GEYSIR_RUMLER ? Geysir::Rumler : Geysir::Rolig;
+	const uint32_t k = Bland(Bland(fro ^ 0x474559u, uint32_t(x)), uint32_t(y)); const int hver = 350 + int(k % 450);
+	return int((tikk + k / 450 % 4096) % hver) - hver + GEYSIR_SPRUTER;
 }
+Geysir Geysiren(uint32_t fro, int x, int y, long long tikk) { const int n = Utbrudd(fro, x, y, tikk); return n >= 0 ? Geysir::Spruter : n >= -GEYSIR_RUMLER ? Geysir::Rumler : Geysir::Rolig; }
+Kildestein Steinen(uint32_t fro, int x, int y) { return Kildestein(std::min(3u, Bland(Bland(fro ^ 0x53544eu, uint32_t(x)), uint32_t(y)) % 5)); }
 
 int Syn(Biom b, bool storm, int klokke, bool vinter)
 {
