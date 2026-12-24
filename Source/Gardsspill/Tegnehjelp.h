@@ -26,8 +26,8 @@ inline const FYrke Yrker[] =
 	{gard::Jobb::Sank, MATEN, TEXT("Gatherer"), TEXT("r_kurv"), 0.55},
 	{gard::Jobb::Hogg, MATERIALER, TEXT("Woodcutter"), TEXT("r_oks"), 0.55},
 	{gard::Jobb::Gruve, MATERIALER, TEXT("Miner"), TEXT("r_hakke"), 0.55},
-	{gard::Jobb::Baer, MATERIALER, TEXT("Courier"), TEXT("i_0"), 0.8},
 	{gard::Jobb::Skog, MATERIALER, TEXT("Forester"), TEXT("r_plante"), 0.55},
+	{gard::Jobb::Baer, MATERIALER, TEXT("Courier"), TEXT("i_0"), 0.8},
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
 	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
@@ -47,9 +47,15 @@ inline const FByggverk Byggverk[] =
 {
 	{gard::Slag::Hus, BOLIGER, TEXT("House"), TEXT("hus"), TEXT("Beds for a family, warm in winter")},
 	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
+	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
+	{gard::Slag::Skogvokterhytte, LAGRE, TEXT("Forester's Hut"), TEXT("skogvokterhytte"), TEXT("Fells old trees and plants new ones")},
 };
+inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }
+inline const TCHAR* Byggbilde(gard::Slag S) { const FByggverk* B = Verket(S); return B && B->Ikon ? B->Ikon : TEXT("lager"); }
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
+inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest")}; // samme rekkefølge som Biom
+static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);
 constexpr double Startlengde = 15.0;
 // Tiden på dagen, uansett hvor lang dagen er: 0 om morgenen, 1400 når natten kommer og 1800 når den er over
 inline double Klokke(double Tikk) { const double T = FMath::Fmod(Tikk, static_cast<double>(gard::DOGN)); return T < gard::NATT ? T * 1400.0 / gard::NATT : 1400.0 + (T - gard::NATT) * 400.0 / (gard::DOGN - gard::NATT); }

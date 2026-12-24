@@ -21,6 +21,8 @@ function sno(u, f, o = {}) {
 }
 // snø på alt som vender opp: d er hvor dypt den ligger, og nedkanten går i bølger
 const topp = (u, d, fro = 1, til = 1e9) => { const Y = Array.from({ length: u.b }, (_, x) => { let y = 0; while (y < u.h && !u.a(x, y)) y++; return y; }); return sno(u, (x, y) => y - Y[x] <= d * (0.55 + mykstoy(x / 4.5, fro, 7) * 0.9) && y < til, { fro }); };
+// snøen dekker taket fra y0 og ned til y1, med bølget nedkant
+const taksno = (u, y0, y1, fro = 1, x1 = 1e9) => sno(u, (x, y) => y >= y0 && x < x1 && y < y1 + mykstoy(x / 5, fro, 11) * 9, { fro });
 const hauger = (u, q, o) => sno(u, (x, y) => q.some(([a, b, rx, ry]) => ((x - a) / rx) ** 2 + ((y - b) / (y > b ? ry * 0.55 : ry)) ** 2 <= 1), o);
 const istapp = (u, x, y, l) => { for (let j = 0; j < l; j++) { u.p(x, y + j, IS[j > l - 3 ? 6 : 5]); if (j < l * 0.55) u.p(x + 1, y + j, IS[3]); } };
 
@@ -84,4 +86,4 @@ function vinter(ark, legg) {
   for (const [n, f] of Object.entries(VINTER)) { const s = ark.find(a => a.navn === n); if (!s) throw Error('vinter.js finner ikke ' + n); const u = f(s.u); if (u.b !== s.u.b || u.h !== s.u.h) throw Error(n + '_v har feil mål'); legg(n + '_v', u, s.fx, s.fy); }
   for (const [n, f] of Object.entries(IKON)) legg(n, ikon(f), 12, 12); legg('snofnugg', fnugg, 3.5, 3.5);
 }
-module.exports = { vinter, VINTER, IKON, sno, istapp, topp, hauger, krone, vissen, kopi };
+module.exports = { vinter, VINTER, IKON, sno, istapp, topp, hauger, krone, vissen, kopi, taksno };

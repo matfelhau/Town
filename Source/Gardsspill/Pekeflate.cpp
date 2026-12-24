@@ -34,7 +34,7 @@ void ASkog::StellPeking(double Dt)
 const Ting* ASkog::Pekeling() const
 {
 	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Mus.X < 0.0 || Fjerntid > 0.0 || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
-	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
+	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && Hytte == T->id) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
 	return T;
 }
@@ -73,13 +73,13 @@ void ASkog::Beskriv(const Ting& T)
 bool ASkog::MalUnder(FVector2D Skjerm) const { const FVector2D F = TilFlate(Skjerm); return Venstre.Y > TOPP && F.X >= MARG && F.X < MARG + Venstre.X && F.Y >= MARG + TOPP && F.Y < MARG + Venstre.Y; }
 bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 {
-	// personen i målet, eller en annen voksen når den er borte eller ikke nevnes. Er alt gjort, er det ingen merker igjen
-	const auto Hvem = [this](const char* N) { const Folk* Best = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn) { if (N && F.navn == N) return &F; if (!Best || (Best->jobb != Jobb::Ingen && F.jobb == Jobb::Ingen)) Best = &F; } return Best; };
+	// den målet nevner, eller en ledig voksen når det ikke nevner noen. Er alt gjort, er det ingen merker igjen
+	const auto Hvem = [this] { const Folk* Best = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn) { if (!Best || (Best->jobb != Jobb::Ingen && F.jobb == Jobb::Ingen)) Best = &F; } return Best; };
 	const auto Steder = [this](FVector2D Fra, TFunctionRef<bool(int32, int32)> Er) { FIntPoint Best(-1, -1); double D = 1e9; const FIntPoint C = Rute(Fra); for (int32 Y = FMath::Max(0, C.Y - 40); Y < FMath::Min(Bygd.H, C.Y + 40); ++Y) for (int32 X = FMath::Max(0, C.X - 40); X < FMath::Min(Bygd.B, C.X + 40); ++X) { const double A = FVector2D::Distance(FVector2D(X, Y), FVector2D(C)); if (A < D && Bygd.Kjent(X, Y) && Er(X, Y)) { D = A; Best = FIntPoint(X, Y); } } return Best; };
 	const auto Er = [this](Slag S) { return [this, S](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == S && !(S == Slag::Aaker && T->saadd); }; };
-	const auto Person = [&](const char* N, Jobb J, TFunctionRef<bool(int32, int32)> Hva)
+	const auto Person = [&](bool bNevnt, Jobb J, TFunctionRef<bool(int32, int32)> Hva)
 	{
-		const Folk* F = Hvem(N); const FVis* V = F ? Vis.Find(F->id) : nullptr; if (!V || F->jobb == J) return; const FIntPoint Q = Steder(V->Sted, Hva); if (Valgt != F->id) Ut.Add({1, FraVerden(V->Sted - FVector2D(0, 56))}); if (Q.X < 0) return;
+		const Folk* F = bNevnt ? Flinkest(J) : Hvem(); const FVis* V = F ? Vis.Find(F->id) : nullptr; if (!V || F->jobb == J) return; const FIntPoint Q = Steder(V->Sted, Hva); if (Valgt != F->id) Ut.Add({1, FraVerden(V->Sted - FVector2D(0, 56))}); if (Q.X < 0) return;
 		const Ting* T = Bygd.Paa(Q.X, Q.Y); Ut.Add({2, FraVerden(T ? FVector2D((T->x + T->b * 0.5) * R, (T->y + T->h * 0.5) * R - (T->slag == Slag::Tre ? 24.0 : 14.0)) : FVector2D(Q.X + 0.5, Q.Y + 0.5) * R)});
 	};
 	const auto Bygning = [&](Slag S)
@@ -89,12 +89,12 @@ bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 	};
 	switch (Bygd.maalnr)
 	{
-	case 0: Person("Bo", Jobb::Hogg, Er(Slag::Tre)); return true;
+	case 0: Person(true, Jobb::Hogg, Er(Slag::Tre)); return true;
 	case 1: Bygning(Slag::Aaker); return true;
-	case 2: Person("Ned", Jobb::Dyrk, Er(Slag::Aaker)); return true;
-	case 3: { for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Gruve) return true; Person(nullptr, Jobb::Gruve, Er(Slag::Berg)); return true; }
-	case 4: { bool bTomt = false; for (const int Id : Bygd.Alle(Slag::Tomt)) bTomt |= Bygd.ting.at(Id).blir == Slag::Hus; if (bTomt) Person("Ida", Jobb::Bygg, Er(Slag::Tomt)); else Bygning(Slag::Hus); return true; }
-	case 5: Person("Ada", Jobb::Fiske, [this](int32 X, int32 Y) { return Bygd.JobbPaa(X, Y) == Jobb::Fiske; }); return true;
+	case 2: Person(true, Jobb::Dyrk, Er(Slag::Aaker)); return true;
+	case 3: { for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Gruve) return true; Person(false, Jobb::Gruve, Er(Slag::Berg)); return true; }
+	case 4: { bool bTomt = false; for (const int Id : Bygd.Alle(Slag::Tomt)) bTomt |= Bygd.ting.at(Id).blir == Slag::Hus; if (bTomt) Person(true, Jobb::Bygg, Er(Slag::Tomt)); else Bygning(Slag::Hus); return true; }
+	case 5: Person(true, Jobb::Fiske, [this](int32 X, int32 Y) { return Bygd.JobbPaa(X, Y) == Jobb::Fiske; }); return true;
 	default: return false; // resten av målene er ikke ett klikk
 	}
 }
@@ -104,7 +104,7 @@ void ASkog::Vismal() { TArray<FMerke> M; const bool bKan = Malmerker(M); Viserma
 void ASkog::TegnPeking()
 {
 	// over raden med hint nederst, så varslene øverst er fri. Skjult når Esc lukker noe annet først
-	const double B = Flatebredde(); if (Folges && !Valgt && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
+	const double B = Flatebredde(); if (Folges && !Valgt && !Hytta() && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
 	{
 		const FString S = TEXT("Following ") + N; const double Br = P->Bredde(S) + 78.0; const FVector2D H((B - Br) * 0.5, 540.0 - MARG - KH - 53.0); P->Panel(H, FVector2D(Br, 22), Farge(Morkt, 0.92f), 2.0); P->Tekst(S, H + FVector2D(10, 7), Farge(Krem)); P->Panel(H + FVector2D(Br - 62, 3), FVector2D(26, 16), Farge(Krem), 0.0); P->Tekst(TEXT("Esc"), H + FVector2D(Br - 49, 7), Farge(Morkt), 1.0, 0.5, false); P->Tekst(TEXT("stop"), H + FVector2D(Br - 9, 7), Farge(0x8f9cc4), 1.0, 1.0);
 	}
