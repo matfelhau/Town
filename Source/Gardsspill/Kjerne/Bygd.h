@@ -11,6 +11,7 @@
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Feide.h"
+#include "Ferdsel.h"
 #include "Herjing.h"
 #include "Hevn.h"
 #include "Husbygg.h"
@@ -356,6 +357,7 @@ public:
 	std::vector<avgjorelse::Spm> Tegnsaker() const; static innflytelse::Sak Saken(avgjorelse::Slag s); int Tegnraad(avgjorelse::Slag sak, int by, int id) const; // sakene et tegn kan gjelde nå, den som haster mest først, og det tegnene sier én person: under 0 er nei
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
+	ferdsel::Punkt Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak = 0) const; // hvor en flokk på vei er, utenom vannet, se Ferdsel.h
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
 	int Romfor(nabo::Gods g) const;            // ledig plass i lagrene til det Motta får av dette slaget
 	std::vector<int> Reisende() const;         // id-ene til alle som er ute og reiser
@@ -385,6 +387,7 @@ public:
 	friend struct Deler; // de navngitte delene i lagringen, se Deler.h
 public:
 	inline static bool gaaRett = true; // av bare i prøvene, som ser at letingen rett mot målet gir samme svar som letingen i alle retninger
+	inline static bool huskLedig = true; // det samme for ledig
 private:
 	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
@@ -401,11 +404,13 @@ private:
 	mutable Flis<int> fraRot, langs, langsFra; mutable std::vector<int> langsRort, langsKoe[16], nyAapne, kanter; mutable std::unordered_map<int, int> fjern; mutable int rotVed = -1, iFjern = 0; // iFjern: hvor mange slike søk som er gjort for vandretFra. langs: avstandene i det siste slike søket. fjern: svarene som gjelder for vandretFra. kanter: ruter med noe ukjent like ved
 	bool Rot() const; bool Rotfeste() const; void FraRot(std::vector<std::pair<int, int>>& ko) const; bool Langt(int x0, int y0, int x1, int y1) const; void Fjern(const std::vector<int>& maal, bool alle) const; int Til(int r) const;
 	int Innover(std::vector<std::pair<int, int>> fra, int& verdi) const;
+	int ledig[int(Jobb::Fiske) + 1] = {-1, -1, -1, -1}; // det siste noen så som det gikk an å hogge, hakke eller fiske, men som det ikke var rom til. Treet, berget eller ruten. Lagres ikke, og endrer bare farten
+	bool FortsattLedig(const Folk& f, Jobb j, bool bare) const;
 	template <class M, class F> void Langs(int maks, int& stopp, M igjen, F ferdige) const;
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	// Landet som vokser, se Land.cpp
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
-	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget
+	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; mutable ferdsel::Veier veier; // 1 for hver rute som er sett, og for hvert felt som er laget
 	int rammeH = 0;                            // felt fra nord til sør. ramme er fra vest til øst
 	void Ramme(int felt);                      // setter størrelsen på et land som vokser
 	template <class F> void HverRute(F f) const // hver rute det finnes land på. felt_ er numrene til feltene som er laget
