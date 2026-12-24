@@ -53,7 +53,7 @@ static void Fart()
 static void Fritiden()
 {
 	Bygd g = Tomt(150); g.NyTing(Slag::Hus, 18, 8, 4, 3); for (int i = 0; i < 12; ++i) g.NyTing(Slag::Tre, 14 + i, 3); const int bo = g.NyFolk("Bo", 8, 8); std::vector<int> v; for (int i = 0; i < 4; ++i) v.push_back(g.NyFolk("F" + std::to_string(i), 9 + i, 9));
-	g.Finn(v[0])->partner = v[1]; g.Finn(v[1])->partner = v[0]; g.GiJobb(bo, Jobb::Hogg); const int foer = g.Finn(v[2])->evne[int(Jobb::Hogg)] + g.Finn(v[3])->evne[int(Jobb::Hogg)]; std::set<Fritid> sett; Bygd to; bool har = false;
+	g.Finn(v[0])->partner = v[1]; g.Finn(v[1])->partner = v[0]; g.GiJobb(bo, Jobb::Hogg); const int foer = g.Finn(v[2])->person.ferdighet[int(Jobb::Hogg)] + g.Finn(v[3])->person.ferdighet[int(Jobb::Hogg)]; std::set<Fritid> sett; Bygd to; bool har = false;
 	for (int i = 0; i < 6 * DOGN; ++i)
 	{
 		if (g.Alle(Slag::Tre).empty() && i % 900 == 0)
@@ -68,7 +68,7 @@ static void Fritiden()
 		}
 	}
 	for (Fritid q : {Fritid::Rusle, Fritid::Sitt, Fritid::Prat, Fritid::Laer, Fritid::Stell}) KREV(sett.count(q), std::string("fritid: ingen gjorde dette: ") + Bygd::Tekst(q));
-	const int etter = g.Finn(v[2])->evne[int(Jobb::Hogg)] + g.Finn(v[3])->evne[int(Jobb::Hogg)]; KREV(etter > foer, "fritid: ingen lærte noe av Bo"); KREV(g.Finn(v[2])->jobb == Jobb::Ingen, "fritid: jobben ble endret");
+	const int etter = g.Finn(v[2])->person.ferdighet[int(Jobb::Hogg)] + g.Finn(v[3])->person.ferdighet[int(Jobb::Hogg)]; KREV(etter > foer, "fritid: ingen lærte noe av Bo"); KREV(g.Finn(v[2])->jobb == Jobb::Ingen, "fritid: jobben ble endret");
 }
 
 int main() { Mat(); Nok(); Stein(); Fart(); Fritiden(); printf("%d sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

@@ -42,9 +42,11 @@ int main()
 		Krev(harTo && to.Lagre() == g.Lagre(), hvor + ": en lastet bygd spiller annerledes"); for (const int n : g.funnet) funnet += n;
 		// en lagring fra før ørkenen kom: den får ørken bare langt unna alt land som er laget, og beholder det etterpå
 		{
-			std::string s = g.Lagre(); Krev(s.find("DEL ORKEN 1 ") != std::string::npos, hvor + ": ørkenen er ikke lagret"); s = "GARD15" + s.substr(6, s.rfind("BYER ") - 6) + s.substr(s.rfind("LIV ")); const size_t fra = s.find("DEL "); s.erase(fra, s.find("KNAUS SLUTT") - fra); // uten kontrollsum, som da
-			Bygd c, d; Krev(g.Startkart()->orkenfra == 0 && c.Last(s) && c.Startkart()->orkenfra >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->orkenfra;
-			for (int y = 0; y < g.H; y += 8) for (int x = 0; x < g.B; x += 8) if (g.Kjent(x, y)) Krev(std::max(std::abs(x / FELTB - g.Starthjorne().x / FELTB - 1), std::abs(y / FELTH - g.Starthjorne().y / FELTH - 1)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
+			std::string s = g.Lagre(), t = s; Krev(s.find("DEL ORKEN 1 ") != std::string::npos && s.find("DEL NYLAND 1 ") != std::string::npos, hvor + ": de nye biomene er ikke lagret");
+			const auto uten = [&](std::string& l, const char* fra) { l = "GARD15" + l.substr(6, l.rfind("BYER ") - 6) + l.substr(l.rfind("LIV ")); const size_t n = l.find(fra); l.erase(n, l.find("KNAUS SLUTT") - n); }; uten(s, "DEL "); uten(t, "DEL NYLAND "); // uten kontrollsum, som da
+			const size_t orken = size_t(Biom::Orken), regn = size_t(Biom::Regnskog); Bygd c, d, e; Krev(g.Startkart()->landfra[orken] == 0 && c.Last(s) && c.Startkart()->landfra[orken] >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->landfra[orken];
+			Krev(c.Startkart()->landfra[regn] == ut && e.Last(t) && e.Startkart()->landfra[orken] == 0 && e.Startkart()->landfra[regn] == ut, hvor + ": en bygd med ørken, men fra før regnskogen, får den for nær");
+			for (int y = 0; y < g.H; y += 8) for (int x = 0; x < g.B; x += 8) if (g.Kjent(x, y)) Krev(std::max(std::abs(x / FELTB - g.Starthjorne().x / FELTB - 1), std::abs(y / FELTH - g.Starthjorne().y / FELTH - 1)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->landfra == c.Startkart()->landfra && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
 		}
 		// en lagring fra før stedene kom: samme bygd uten dem
 		std::string s = g.Lagre(); Krev(s.find("LANGT ") != std::string::npos, hvor + ": stedene er ikke lagret"); { const size_t byer = s.rfind("BYER "), liv = s.rfind("LIV "); s = "GARD15" + s.substr(6, byer - 6) + s.substr(liv); } // og fra før de andre byene kom, for da var det ingen kontrollsum

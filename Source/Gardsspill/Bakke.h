@@ -16,7 +16,7 @@ struct FLand { static constexpr uint8 BIOM = 15, VANN = 16, VAD = 32, UKJENT = 6
 class FBakke
 {
 public:
-	static constexpr int32 RUTER = 16, PIKSLER = 512, ARTER = 13; // ruter og piksler per bit, og bakkebilder: biomene og så vann
+	static constexpr int32 RUTER = 16, PIKSLER = 512, ARTER = 16; // ruter og piksler per bit, og bakkebilder: biomene og så vann
 	bool Start(const FString& Mappe);
 	/** Kalles før bitene i et bilde hentes. */
 	void Ny() { ++Bildenr; Laget = 0; Vaate = Tegnet; Tegnet = Forhaand = 0; }
@@ -32,6 +32,9 @@ public:
 	uint8 Strand(const FLand& L, int32 X, int32 Y) const;
 	/** Myk støy fra 0 til 1 i et punkt målt i ruter, til klynger av planter. */
 	static double Stoy(double X, double Y, uint32 Fro);
+	/** I kildelandet er det øyer av gress i kalken, og på saltsletta rosa flekker av alger. Regnes ut fra plassen på kartet, så plantene kan stå på dem og mønsteret aldri gjentas. */
+	static bool Flekk(double X, double Y) { return Flekkens(X, Y) > 0.0; }
+	static double Flekkens(double X, double Y);
 	/** Hvor slitt bakken er i en rute, fra 0 til 255, se Tun.h. Uten den er alt urørt. */
 	TFunction<uint8(int32, int32)> Slitt;
 	int32 Antall() const { return Biter.Num(); }
