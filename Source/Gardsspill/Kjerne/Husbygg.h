@@ -7,8 +7,8 @@ namespace gard::husbygg
 {
 enum class Del : int { Ingen, RomHoyre, RomVenstre, Etasje, Puss, Stein, Reparasjon, Antall }; // det som bygges. Nye legges alltid til sist, for tallene lagres
 enum class Vegg : int { Tommer, Puss, Stein, Antall };
-enum class Tak : int { Rod, Bla, Gronn, Gul, Lilla, Rosa, Antall };
-enum class Dor : int { Gront, Rod, Gul, Lilla, Antall };
+enum class Tak : int { Rod, Bla, Gronn, Gul, Lilla, Rosa, Brun, Antall };
+enum class Dor : int { Gront, Rod, Gul, Lilla, Bla, Hvit, Brun, Antall }; // nye legges til sist, også her
 enum Pynt : int { BLOMSTER = 1, VIMPLER = 2, LYKT = 4, ALL_PYNT = 7 };
 
 // ------------------------------------------------ tallene
