@@ -19,6 +19,7 @@ const std::vector<Del>& Deler::Alle()
 		{"BYTRINN", 1, [](const Bygd& g) { return g.trinn.trinn != bytrinn::Trinn::Leir || g.trinn.dager; }, [](const Bygd& g, std::ostream& o) { bytrinn::Skriv(o, g.trinn); }, [](Bygd& g, std::istream& i, int) { return bytrinn::Les(i, g.trinn) && g.trinn.dag <= g.Dag(); }},
 		{"EIE", 1, [](const Bygd& g) { return !g.eiere.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivEie(o); }, [](Bygd& g, std::istream& i, int) { return g.LesEie(i); }},
 		{"MENING", 1, [](const Bygd& g) { return !g.meninger.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMening(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMening(i); }},
+		{"MARKED", 1, [](const Bygd& g) { return g.marked != marked::Tilstand(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMarked(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMarked(i); }},
 	};
 	return D;
 }

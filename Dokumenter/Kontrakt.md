@@ -454,6 +454,18 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - `Bygd::meninger` har én mening om byen per voksen, fra -100 til 100, med bidragene som forklarer den. Den regnes ut hver morgen i `Meningsmorgen()`, og den styrer ingenting: hvem som drar, avgjøres av de samme reglene som før. `Bymening()` gir snittet, hvor mange som er misfornøyde, og den vanligste grunnen.
 - Slik fylles `mening::Forhold` ut: hjem er at man eier et hus, venner er venner og partner, sorg er gravene fra det siste halve året, og «Unfair treatment» er voksne uten barn når barna spiser først. Uten en fast arbeidsplass teller veien til jobben ikke. Egen del `MENING`.
 
+### Markedsdagen
+
+`Marked.*` er reglene, og `Markedsmorgen()` i `Samfunn.cpp` kobler dem til bygda. Prøven er `marked_test`.
+
+- Lageret er felles, så familiene bytter ikke ved og mat. De bytter småting de har laget selv på fritiden: krukker, skjerf, honning, kurver, lys og leker (`marked::Kram`). `laget` og `brukt` på `Bygd` røres aldri. Tingene har sitt eget regnskap: det som finnes, er `marked.laget` minus `marked.borte`, og `marked::Avvik` er 0.
+- En husstand er de som bor i ett hus. Tingene hører til huset og går derfor i arv med det, og blir borte hvis huset blir borte. De som ikke har noe hjem, lager ingenting og har ingen bod.
+- Hver voksen lager sin faste slags ting annenhver dag, til husstanden har tre flere enn den trenger. Første vintermorgen brukes én av hver opp i hvert hus.
+- Markedet er den midterste dagen i våren, sommeren og høsten (`Bygd::Markedsdag()`), og avgjøres om morgenen. En husstand gir bare bort det den har for mye av, får bare det den mangler, og begge må tjene på det (`verdi::Rettferdig`). Det er ingen mynter, gjeld eller valg for spilleren.
+- De to som bytter, får én vanlig samtale (`Samtale`), så vennskap, uvennskap og par kan oppstå der. Det er det eneste markedet gjør med resten av spillet.
+- Skjermen får `Hendelse::Nytt`, for eksempel «Market day: 4 households traded 6 things». Byttene står i `marked.sist` med husene, personene og tingene, og `marked::Navn(ting, flere)` gir navnet på engelsk. En person eller et hus i listen kan være borte senere. At folk samler seg i boder på torget, er ikke laget ennå.
+- Egen del `MARKED` i lagringen. Nye slags ting legges sist i `Kram` og i tabellen i `Marked.cpp`; eldre lagringer åpnes fortsatt.
+
 ## Bergknauser på skjermen
 
 - `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.

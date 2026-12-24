@@ -5,7 +5,7 @@
 #include <istream>
 #include <ostream>
 
-// Kobler reglene om samfunnet til bygda: Bytrinn, Eie og Mening. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
+// Kobler reglene om samfunnet til bygda: Bytrinn, Eie, Mening og Marked. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
 namespace gard
 {
 constexpr int SORG_DAGER = person::AAR / 2; // så lenge et dødsfall trekker ned det naboene synes om byen
@@ -96,5 +96,34 @@ bool Bygd::LesMening(std::istream& i)
 	size_t n = 0; if (!(i >> n)) return false; std::set<int> voksne; for (const Folk* f : AlleFolk()) if (!f->barn) voksne.insert(f->id); meninger.clear();
 	while (n--) { int id = -1; mening::Tilstand m; if (!(i >> id) || !voksne.count(id) || !mening::Les(i, m) || !meninger.emplace(id, m).second) return false; }
 	return true;
+}
+
+// ------------------------------------------------ markedsdagen
+// Midt i hver årstid utenom vinteren. En husstand er de som bor i ett hus, og de som ikke har noe hjem, har ingen bod
+bool Bygd::Markedsdag() const { return Tid() != Aarstid::Vinter && (Dag() - 1 - nullDag) % AARSDAGER == AARSDAGER / 2; }
+
+void Bygd::Markedsmorgen()
+{
+	std::map<int, std::vector<Folk*>> bor; const auto hjemme = Hjemmene(); for (Folk& f : folk) if (const auto h = hjemme.find(f.id); h != hjemme.end()) bor[h->second].push_back(&f);
+	std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
+	{
+		std::vector<int> voksne; for (const Folk* f : inne) if (!f->barn) voksne.push_back(f->id);
+		if (!voksne.empty()) boder.push_back({id, voksne[size_t(Dag()) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden
+	}
+	if (Markedsdag() && marked::Marked(marked, boder, Dag()))
+	{
+		std::set<int> med; for (const marked::Bytte& b : marked.sist) { med.insert({b.hus, b.tilHus}); if (Folk *a = Finn(b.hvem), *c = Finn(b.tilHvem); a && c) Samtale(*a, *c); } // høyst én prat om dagen for hvert par
+		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr);
+	}
+	if (Tid() == Aarstid::Vinter && Tid(Dag() - 1) != Aarstid::Vinter) marked::Slit(marked);
+	for (const marked::Bod& b : boder) for (const Folk* f : bor.at(b.hus)) if (!f->barn && (Dag() + f->id) % marked::HVER == 0) marked::Lag(marked, b, f->id);
+}
+
+void Bygd::SkrivMarked(std::ostream& o) const { marked::Skriv(o, marked); }
+
+bool Bygd::LesMarked(std::istream& i)
+{
+	if (!marked::Les(i, marked) || marked.dag > Dag()) return false;
+	return std::all_of(marked.skap.begin(), marked.skap.end(), [&](const auto& s) { const auto t = ting.find(s.first); return t != ting.end() && t->second.slag == Slag::Hus; });
 }
 }
