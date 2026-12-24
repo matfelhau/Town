@@ -1,6 +1,11 @@
 name: Regelprøver
 on: pull_request
 
+# Et nytt push stopper prøvene av det forrige, så køen ikke fylles av gamle utgaver
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
