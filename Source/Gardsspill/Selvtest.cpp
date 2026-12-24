@@ -381,19 +381,19 @@ void ASkog::LagTest()
 	{
 		const std::string For = Bygd.Lagre(); const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr && PaaFlate(Mus); } return false; };
 		Tast(EKeys::P); const bool bP = Apent == EPanel::Tall; Tast(EKeys::P); const bool bIgjen = Apent == EPanel::Ingen; Mus = (Tallikon().Sted + Tallikon().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("P og knappen åpner statistikken"), bP && bIgjen && Apent == EPanel::Tall);
-		bool bAlle = true; for (int32 I = 9; I >= 0; --I) { bAlle &= Pa(FANEN + I); Klikk(); bAlle &= Tallfane == I && Apent == EPanel::Tall; } Sjekk(TEXT("alle fanene i statistikken kan åpnes"), bAlle);
-		Tallknapp(FANEN + 2); const bool bVenner = Pa(SIDEN + 1); Klikk(); Sjekk(TEXT("sidene i en fane kan byttes"), bVenner && Tallside == 1 && Tallruter()[0].Kort == gard::stat::Kort::Forhold); Tallknapp(FANEN);
+		bool bAlle = true; for (int32 I = 4; I >= 0; --I) { bAlle &= Pa(FANEN + I); Klikk(); bAlle &= Tallfane == I && Apent == EPanel::Tall; } Sjekk(TEXT("alle fanene i statistikken kan åpnes"), bAlle);
+		Tallknapp(FANEN + 1); const bool bVenner = Pa(SIDEN + 3); Klikk(); Sjekk(TEXT("sidene i en fane kan byttes"), bVenner && Tallside == 3 && Tallruter()[0].Kort == gard::stat::Kort::Forhold); Tallknapp(FANEN);
 		const FTallsted Rad = Tallruter()[0].Rader[0]; const bool bVist = Vises(Rad.Nr); Mus = (Rad.Boks.Sted + Rad.Boks.Str * 0.5) * Flateskala(); Klikk(); const bool bSkjult = Vises(Rad.Nr) != bVist; Klikk(); Sjekk(TEXT("en linje kan skjules og vises igjen"), bSkjult && Vises(Rad.Nr) == bVist);
 		const std::string T = Tall.Lagre(); Tall.Start(Bygd); Tall.Last(T, Bygd); Sjekk(TEXT("statistikken er lik etter lagring og lasting"), Tall.Lagre() == T && T.size() > 1000); Sjekk(TEXT("statistikken endrer ikke bygda"), Bygd.Lagre() == For);
 		Pa(ROMMET + 1); Klikk(); return true;
 	});
 	Vent(0.3); Ta(TEXT("19s_statistikk"));
-	for (int32 I = 1; I < 10; ++I) { Steg.Add([this, I] { Tallknapp(FANEN + I); return true; }); Vent(0.2); Ta(*FString::Printf(TEXT("19s_statistikk_%d"), I)); }
+	for (int32 I = 1; const int32 Side : {1, 10, 11, 12, 13, 15, 20, 21, 30, 33, 40}) { Steg.Add([this, Side] { Tallknapp(FANEN + Side / 10); Tallknapp(SIDEN + Side % 10); return true; }); Vent(0.2); Ta(*FString::Printf(TEXT("19s_statistikk_%d"), I++)); } // fanen, og plassen til siden i den
 	// siden til en person, fra tabellen og fra jobbpanelet
 	Steg.Add([=, this]
 	{
 		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
-		Tallknapp(FANEN + 7); Mus = (Tallboks().Sted + FVector2D(60, 72)) * Flateskala(); Klikk(); const int32 En = Tallperson; Sjekk(TEXT("et klikk i tabellen åpner siden til personen"), En == Bygd.folk[0].id && Personen()); const bool bNeste = Pa(NESTE); Klikk(); const bool bByttet = Tallperson != En; Pa(FORRIGE); Klikk(); Sjekk(TEXT("man kan bla mellom personene"), bNeste && bByttet && Tallperson == En); const bool bSteg = Pa(DAGTALLET + 1); Klikk(); Sjekk(TEXT("dagboken kan vise noe annet"), bSteg && Tallvalg == 1); return true;
+		Tallknapp(FANEN + 1); const bool bFolkene = Pa(SIDEN + 5); Klikk(); Mus = (Tallboks().Sted + FVector2D(60, 96)) * Flateskala(); Klikk(); const int32 En = Tallperson; Sjekk(TEXT("et klikk i tabellen åpner siden til personen"), bFolkene && En == Bygd.folk[0].id && Personen()); const bool bNeste = Pa(NESTE); Klikk(); const bool bByttet = Tallperson != En; Pa(FORRIGE); Klikk(); Sjekk(TEXT("man kan bla mellom personene"), bNeste && bByttet && Tallperson == En); const bool bSteg = Pa(DAGTALLET + 1); Klikk(); Sjekk(TEXT("dagboken kan vise noe annet"), bSteg && Tallvalg == 1); return true;
 	});
 	Vent(0.3); Ta(TEXT("19s_statistikk_person"));
 	Steg.Add([=, this]
