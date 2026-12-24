@@ -73,7 +73,7 @@ void FKartbilde::Land(const FKartland& L, int32 Y)
 	for (int32 X = 0; X < Storrelse.X; ++X)
 	{
 		const double Fx = Syn.Min.X + (X + 0.5) / Punkt, Fy = Syn.Min.Y + (Y + 0.5) / Punkt;
-		const double Dx = Sving * ((FBakke::Stoy(Fx * 0.55, Fy * 0.55, 611) - 0.5) * 1.7 + (Terning(X, Y, 3) - 0.5) * 0.12), Dy = Sving * ((FBakke::Stoy(Fx * 0.55, Fy * 0.55, 612) - 0.5) * 1.7 + (Terning(X, Y, 4) - 0.5) * 0.12);
+		const double Dx = Sving * ((FBakke::Stoy(Fx * 0.55, Fy * 0.55, 611) - 0.5) * 1.3 + (Terning(X, Y, 3) - 0.5) * 0.12), Dy = Sving * ((FBakke::Stoy(Fx * 0.55, Fy * 0.55, 612) - 0.5) * 1.3 + (Terning(X, Y, 4) - 0.5) * 0.12);
 		const uint8 N = L.Paa(FMath::FloorToInt32(Fx + Dx), FMath::FloorToInt32(Fy + Dy)); Slag[Y * Storrelse.X + X] = N & FLand::UKJENT ? FLand::UKJENT : N;
 	}
 }
@@ -103,8 +103,9 @@ void FKartbilde::Farg(const FKartland& L, int32 Y)
 		{
 			const double S = FBakke::Stoy(Fx * 0.28, Fy * 0.34, 640) * 0.7 + Terning(X, Y, 9) * 0.3; Q = L.Bakke.Farge(N & FLand::BIOM, L.bVinter); Q = Gang(Q, S > 0.60 ? 1.07 : S < 0.38 ? 0.92 : 1.0);
 			// bare de tydelige stiene, og med myke kanter, så de ser ut som streker på et kart og ikke ruter
-			const auto V = [&](double Dx, double Dy) { return L.Slitt(FMath::FloorToInt32(Fx + Dx), FMath::FloorToInt32(Fy + Dy)); }; const double W = 0.45; const int32 Slitt = FMath::Min<int32>(V(0.0, 0.0), (V(-W, 0.0) + V(W, 0.0) + V(0.0, -W) + V(0.0, W)) / 3);
-			if (Slitt > 165 + 40.0 * (FBakke::Stoy(Fx * 1.6, Fy * 1.6, 650) - 0.5)) Q = Bland(Q, Jord, Slitt > 215 ? 0.78 : 0.55);
+			const int32 I = FMath::FloorToInt32(Fx - 0.5), J = FMath::FloorToInt32(Fy - 0.5); const double Au = Fx - 0.5 - I, Bu = Fy - 0.5 - J; const auto V = [&](int32 P, int32 R) { const int32 W = L.Slitt(P, R); return W > 165 ? static_cast<double>(W) : 0.0; };
+			const double Slitt = (V(I, J) * (1.0 - Au) + V(I + 1, J) * Au) * (1.0 - Bu) + (V(I, J + 1) * (1.0 - Au) + V(I + 1, J + 1) * Au) * Bu;
+			if (Slitt > 115.0 + 90.0 * (FBakke::Stoy(Fx * 1.6, Fy * 1.6, 650) - 0.5)) Q = Bland(Q, Jord, Slitt > 205.0 ? 0.78 : 0.6);
 			if (Nabo(X, 1, FLand::UKJENT, true)) Q = Gang(Q, 0.62);
 		}
 		Q.A = 255; Farger[Y * B + X] = Q;
@@ -113,10 +114,10 @@ void FKartbilde::Farg(const FKartland& L, int32 Y)
 
 void FKartbilde::Stempel(const TCHAR* const* Rader, int32 Hoyde, FIntPoint Fot, const FColor* Toner)
 {
-	const int32 Bredde = FCString::Strlen(Rader[0]);
+	const int32 Z = Forstorr, Bredde = FCString::Strlen(Rader[0]) * Z; Hoyde *= Z;
 	for (int32 J = 0; J < Hoyde; ++J) for (int32 I = 0; I < Bredde; ++I)
 	{
-		const TCHAR C = Rader[J][I]; const int32 X = Fot.X - Bredde / 2 + I, Y = Fot.Y - Hoyde + 1 + J; if (C == TEXT('.') || X < 0 || Y < 0 || X >= Storrelse.X || Y >= Storrelse.Y) continue;
+		const TCHAR C = Rader[J / Z][I / Z]; const int32 X = Fot.X - Bredde / 2 + I, Y = Fot.Y - Hoyde + 1 + J; if (C == TEXT('.') || X < 0 || Y < 0 || X >= Storrelse.X || Y >= Storrelse.Y) continue;
 		FColor& Q = Farger[Y * Storrelse.X + X]; Q = Toner[C - TEXT('0')]; Q.A = 255;
 	}
 }
@@ -125,7 +126,7 @@ void FKartbilde::Stempel(const TCHAR* const* Rader, int32 Hoyde, FIntPoint Fot, 
 void FKartbilde::Tegnene(const FKartland& L)
 {
 	const auto Til = [this](FVector2D V) { return FIntPoint(FMath::FloorToInt32((V.X - Syn.Min.X) * Punkt), FMath::FloorToInt32((V.Y - Syn.Min.Y) * Punkt)); };
-	const bool bSmaa = Punkt < 3.0; const int32 Cx = bSmaa ? 5 : 9, Cy = bSmaa ? 4 : 7; const FColor Kant = Tone(0x141a34), Sno = Tone(0xeef4ff);
+	const bool bSmaa = Punkt < 3.0; Forstorr = Punkt < 8.0 ? 1 : 2; /* tegnene blir dobbelt så store når man er tett på */ const int32 Cx = bSmaa ? 5 : 9 * Forstorr, Cy = bSmaa ? 4 : 7 * Forstorr; const FColor Kant = Tone(0x141a34), Sno = Tone(0xeef4ff);
 	const auto Farget = [&](FIntPoint F) { return F.X >= 0 && F.Y >= 0 && F.X < Storrelse.X && F.Y < Storrelse.Y ? Slag[F.Y * Storrelse.X + F.X] : FLand::UKJENT; };
 	// jordene ligger flatt, under alt annet
 	const int32 X0 = FMath::FloorToInt32(Syn.Min.X), Y0 = FMath::FloorToInt32(Syn.Min.Y), X1 = FMath::CeilToInt32(Syn.Max.X), Y1 = FMath::CeilToInt32(Syn.Max.Y);
@@ -141,7 +142,7 @@ void FKartbilde::Tegnene(const FKartland& L)
 	}
 	for (const FKarthus& Q : L.Hus) Alle.Add({Til(Q.Fot), Q.Hva, 0});
 	const auto Hytte = [](EKarttegn H) { return H == EKarttegn::Hus || H == EKarttegn::Lager || H == EKarttegn::Hytte || H == EKarttegn::Baal; };
-	Alle.RemoveAll([&](const FStaar& A) { return !Hytte(A.Hva) && L.Hus.ContainsByPredicate([&](const FKarthus& Q) { const FIntPoint F = Til(Q.Fot) - A.Fot; return FMath::Abs(F.X) < 10 && F.Y > -4 && F.Y < 13; }); }); // husene skal synes
+	Alle.RemoveAll([&](const FStaar& A) { return !Hytte(A.Hva) && L.Hus.ContainsByPredicate([&](const FKarthus& Q) { const FIntPoint F = Til(Q.Fot) - A.Fot; return FMath::Abs(F.X) < 10 * Forstorr && F.Y > -4 * Forstorr && F.Y < 13 * Forstorr; }); }); // husene skal synes
 	Alle.StableSort([](const FStaar& A, const FStaar& C) { return A.Fot.Y < C.Fot.Y; });
 #define STEMPLE(T, ...) { const FColor F[] = {Kant, __VA_ARGS__}; Stempel(T, UE_ARRAY_COUNT(T), A.Fot, F); }
 	for (const FStaar& A : Alle) switch (A.Hva)
