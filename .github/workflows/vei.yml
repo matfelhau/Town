@@ -1,0 +1,23 @@
+name: Tegning
+on:
+  push:
+    branches: [maal-tegning]
+permissions:
+  contents: read
+jobs:
+  profil:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh ut Sjeldent
+      - run: |
+          sudo apt-get update -q >/dev/null; sudo apt-get install -y -q linux-tools-$(uname -r) >/dev/null 2>&1 || sudo apt-get install -y -q linux-tools-azure >/dev/null 2>&1; P=$(command -v perf || ls /usr/lib/linux-tools*/*/perf | tail -1); sudo sysctl -q kernel.perf_event_paranoid=-1 kernel.kptr_restrict=0
+          for n in 1 2 3; do
+            mkdir -p b$n; SYN=$n timeout 600 $P record -e cpu-clock -F 499 --call-graph fp -o p$n.data ./Kjor . lagret$n -Selvtest -Sjeldent -Bildemappe=b$n > logg$n.txt 2>&1 || true
+            echo "== SYN $n"; tail -2 logg$n.txt | cut -c1-200
+            echo "-- inkludert"; $P report -i p$n.data --no-children -g none --stdio 2>/dev/null | head -4; $P report -i p$n.data --children -g none --stdio 2>/dev/null | grep -v '^#' | grep '%' | head -55 | cut -c1-190
+            echo "-- alene"; $P report -i p$n.data --no-children -g none --stdio 2>/dev/null | grep -v '^#' | grep '%' | head -30 | cut -c1-190
+          done

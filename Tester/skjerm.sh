@@ -9,7 +9,7 @@ prover=("$@"); (( $# )) || prover=(Vanlig Ekstra Vinter Familie Hytter Skole Omr
 bygg=$(mktemp -d)
 trap 'rm -rf "$bygg"' EXIT
 node Tester/uekte.js "$bygg/uekte" >/dev/null
-export bygg ut flagg="-std=c++20 -O2 -g1 -pthread -fno-lifetime-dse" # det siste fordi nye objekter skal være nullet ut, som i Unreal
+export bygg ut flagg="-std=c++20 -O2 -g1 -fno-omit-frame-pointer -pthread -fno-lifetime-dse" # det siste fordi nye objekter skal være nullet ut, som i Unreal
 [[ -z ${RENS:-} ]] || flagg+=" -fsanitize=address,undefined -fno-sanitize-recover=all"
 
 # Dal.cpp er 3D-dalen, og Gardsspill.cpp bare navnet på modulen
@@ -17,6 +17,7 @@ for fil in Source/Gardsspill/*.cpp Source/Gardsspill/Kjerne/*.cpp Tester/uekte/K
     [[ $fil == */Dal.cpp || $fil == */Gardsspill.cpp ]] || echo "$fil"
 done | xargs -P "$(nproc)" -I{} sh -c 'g++ $flagg -isystem "$bygg/uekte" -ISource/Gardsspill -c "{}" -o "$bygg/$(basename "{}" .cpp).o"'
 g++ $flagg "$bygg"/*.o -lz -o "$bygg/Kjor"
+cp "$bygg/Kjor" ./Kjor; exit 0
 
 prov() {
     local navn=$1 rot=$2 mappe=$3 status=0

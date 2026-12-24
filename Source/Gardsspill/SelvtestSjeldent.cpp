@@ -1,5 +1,6 @@
 // Selvtesten som kjøres med -Selvtest -Sjeldent: det en vanlig prøve ikke kommer til. En hard vinter, et angrep der ingen dør, og en bygd med 300 folk. Se Selvtest.cpp
 #include "Spill.h"
+#include <cstdlib>
 #include "Tegnehjelp.h"
 #include "Kjerne/Juks.h"
 
@@ -42,16 +43,18 @@ void ASkog::LagSjeldentest()
 	});
 	Vent(1.5); Ta(TEXT("111_ingen_dode")); Gjor([this] { ApneByer(byskjerm::Ark::Nytt); }); Vent(0.6); Ta(TEXT("111b_nyheten")); Gjor([this] { Nabotegning.Lukk(); });
 
-	// 300 folk, nært og langt unna
+	Steg.Reset(); static int32 Nr = 0; const int32 Syn = atoi(getenv("SYN"));
 	Gjor([=, this]
 	{
 		Bygd = storbygd::Verden(432, 306, 432, 306, MANGE); Bygd.tikk = 500; Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); Meldinger.Reset(); FinnKjentland(); Rest = 0.0; Fart = 1; Dagvist = Bygd.Dag(); Tall.Start(Bygd, Bygd.teller); SeEtterEndringer(); Bort(); Kamera = Kameramal = Hjem(); Sjekk(TEXT("alle 300 er her"), static_cast<int32>(Bygd.folk.size()) == MANGE);
 	});
 	struct FSyn { const TCHAR* Navn; double Zoom, Sno; }; for (const FSyn& U : {FSyn{TEXT("112_300_naer"), 3.0, 0.0}, FSyn{TEXT("112b_300_vanlig"), UTSIKT, 0.0}, FSyn{TEXT("112c_300_langt_ute"), 1.0, 0.0}, FSyn{TEXT("112d_300_vinter"), 1.0, 1.0}})
 	{
-		Steg.Add([this, U] { Zoommal = U.Zoom; Sno = U.Sno; if (Stegtid < 2.0) return false; Bildetid.Reset(); return true; }); Steg.Add([this, U] { Sno = U.Sno; return Stegtid > 2.0; });
+		if (Nr++ != Syn) continue;
+		Steg.Add([this, U] { Zoommal = U.Zoom; Sno = U.Sno; if (Stegtid < 2.0) return false; Bildetid.Reset(); return true; }); Steg.Add([this, U] { Sno = U.Sno; return Stegtid > 40.0; });
 		Gjor([this, U] { Bildetid.Sort(); UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s: %.1f ms per bilde"), U.Navn, Bildetid.IsEmpty() ? 0.0 : Bildetid[Bildetid.Num() / 2] * 1000.0); }); Ta(U.Navn);
 	}
+	Gjor([] { _Exit(0); });
 	Gjor([=, this] { Sno = 0.0; Fart = 0; Zoommal = UTSIKT; Knapp(4); Bort(); const FBoks B = Byplass().Boks; bool bInni = Byplass().Hoder.Num() == MANGE; for (const FTallsted& Q : Byfelter()) bInni &= B.Har(Q.Boks.Sted) && B.Har(Q.Boks.Sted + Q.Boks.Str - 0.5); Sjekk(TEXT("alle 300 har plass i byoversikten"), bInni); }); Vent(0.6); Ta(TEXT("112e_300_oversikt"));
 	Gjor([this] { Apne(EPanel::Folk); }); Vent(0.6); Ta(TEXT("112f_300_jobber")); Gjor([this] { Apne(EPanel::Ingen); });
 
