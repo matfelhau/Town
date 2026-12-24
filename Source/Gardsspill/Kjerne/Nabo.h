@@ -38,6 +38,8 @@ constexpr int FORSTE = 2;                        // dagen de første handelsfolk
 constexpr int VENN = 40, UVENN = -30;           // tillit går fra -100 til 100
 constexpr int PRIS = 115, VENNEPRIS = 100, PRIS_ALLIERT = 85; // hva handelsfolkene vil ha for varene sine, i prosent av verdien
 constexpr int BYTTE = 90, BYTTE_ALLIERT = 110;  // og hva de gir for våre, når vi kommer til dem
+constexpr int VERNET = 15, FIENDENS = 15;        // tillit bygda får hos en alliert den har slåss for, og mister hos dem den slåss mot. Se Bistand.h
+constexpr int BLIR = 3;                         // så mange dager blir de som har gått for å hjelpe, når ingen angriper
 constexpr int OFTERE = 60;                      // så mye oftere kommer de allierte, i tillegg til handel og tillit. 300 er hver dag
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
@@ -85,7 +87,7 @@ struct Vet
 	bool alliert = false;                       // bygda tror de er allierte. Settes av allianse::Merk, og lagres ikke her
 };
 
-enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Vern /* allierte som slåss sammen med bygda, se Hjelpere.h */, Antall };
+enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Vern /* allierte som slåss sammen med bygda, se Hjelpere.h. Når bygda selv sender dem, slåss de hos en alliert, se Bistand.h */, Antall };
 struct Flokk
 {
 	int id = 0; Aerend aerend = Aerend::Handel; int fra = VI, til = VI; bool hjem = false;
@@ -108,7 +110,7 @@ struct Tilbud { int by = -1, faar = Mat, faarAntall = 0, gir = Ved, girAntall = 
 // Noe spilleren får vite. dag er når det hendte, som kan være lenge før det blir kjent
 struct Nyhet
 {
-	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Besok /* handelsfolk som ikke fant noe å bytte */, Alliert, Spor /* ber om en allianse */, Brutt, Varsler /* en alliert har sett noen på vei hit. Disse fire kommer fra Allianse, som har teksten */, Avtalt, Uteble, Brutt_avtale, Mangler /* og disse fra Byhandel */, Antall } slag = Funnet;
+	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Besok /* handelsfolk som ikke fant noe å bytte */, Alliert, Spor /* ber om en allianse */, Brutt, Varsler /* en alliert har sett noen på vei hit. Disse fire kommer fra Allianse, som har teksten */, Avtalt, Uteble, Brutt_avtale, Mangler /* og disse fra Byhandel */, Hosdem /* et slag i en alliert by, med annen som ble angrepet av by. flokk er dem fra bygda som var der, og doede og skadde er bygdas. Ingen her vet det ennå: Bistand tar vare på det til noen har vært der */, Antall } slag = Funnet;
 	int by = -1, annen = -1, dag = 0, tall = 0, flokk = -1; // tall: folk eller dager. annen: den andre byen i en krig
 	int gods[GODS] = {}; int doede = 0, skadde = 0, brent = 0, uskyldige = 0 /* barn og gamle blant de døde. I Hjem: dem bygda drepte */; bool vant = false, ranet = false; Folkeflokk hvem /* flyktningene, de som kom til bygda, eller fienden det gjelder. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
 };
@@ -145,6 +147,8 @@ bool Bud(Verden& v, const Bygda& vi, int by);    // én går dit uten varer og s
 int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall); // byen sender det den har lovet i en fast avtale. Gir nummeret på flokken, eller -1 når den ikke kan eller vil
 bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall); // bytter det den flokken har med, mot det bygda har lovet
 int SendVern(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit for å slåss sammen med bygda, og blir til ingen er på vei for å angripe. Gir hvor mange som gikk
+int SendMot(Verden& v, const Bygda& vi, int fra, int til); // en by går til angrep på en annen. Gir nummeret på flokken, eller -1 når den ikke kan likevel
+int SendBistand(Verden& v, const Bygda& vi, int by, int antall); // folk fra bygda går til byen for å slåss sammen med den. De blir til de har slåss, eller i BLIR dager. Gir nummeret på flokken, eller -1
 bool FaltHosOss(Verden& v, int by, const Innbygger& hvem); // en av dem falt
 void Mistet(Verden& v, int by, int tillit);      // byen stoler mindre på bygda, og bygda merker det
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet

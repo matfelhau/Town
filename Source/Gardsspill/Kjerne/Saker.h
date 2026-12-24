@@ -12,7 +12,8 @@ struct Sak
 	std::string tittel, linje, frist, ikon;      // ikon er navnet på bildet av varen man får. Tomt når det er fare
 };
 constexpr int HOYST = 3;
+struct Bonn { int by = -1, frist = 0, vil = 0; }; // en alliert som ber om hjelp, og hvor mange som vil gå, se Bistand.h
 
-std::vector<Sak> Venter(const nabo::Verden& v, const nabo::Bygda& vi, int allianse = -1, int frist = 0, const byhandel::Byhandel* handel = nullptr); // allianse er byen som har bedt om en, og frist den siste dagen de venter
+std::vector<Sak> Venter(const nabo::Verden& v, const nabo::Bygda& vi, int allianse = -1, int frist = 0, const byhandel::Byhandel* handel = nullptr, const Bonn& hjelp = {}); // allianse er byen som har bedt om en, og frist den siste dagen de venter
 void Ordne(std::vector<Sak>& s);                 // farene først, så de med kortest frist, og høyst HOYST
 }

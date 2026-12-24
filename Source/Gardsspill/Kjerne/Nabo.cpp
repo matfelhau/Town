@@ -42,7 +42,7 @@ int Reise(const Verden& v, int fra, int til, const Bygda& vi)
 	const int a = std::abs(ax - bx), b = std::abs(ay - by); return std::max(1, (std::max(a, b) + std::min(a, b) / 2 + DAGSREISE - 1) / DAGSREISE);
 }
 
-double Gaatt(const Flokk& f, const Bygda& vi, double dogn) { return std::clamp((vi.dag - f.gikk + dogn) / std::max(1, f.framme - f.gikk), 0.0, 1.0); }
+double Gaatt(const Flokk& f, const Bygda& vi, double dogn) { return f.vist && !f.hjem && f.til != VI ? 1 : std::clamp((vi.dag - f.gikk + dogn) / std::max(1, f.framme - f.gikk), 0.0, 1.0); }
 
 // ------------------------------------------------ folk og varer inn og ut
 static void Lag(Verden& v, By& b, Gods g, int n) { b.lager[g] += n; v.laget[g] += n; }
@@ -290,6 +290,11 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		{
 			if (!b.lever) { Snu(v, f, vi); return true; } // tomme hus. Det får man vite når de kommer hjem
 			b.kjenner = true; if (f.aerend == Aerend::Bud) { Snu(v, f, vi); return true; }
+			if (f.aerend == Aerend::Vern) // de venter på angrepet, og slåss når det kommer, se under
+			{
+				if (vi.dag < f.gikk + Reise(v, VI, f.til, vi) + BLIR || std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& q) { return q.aerend == Aerend::Angrep && q.til == f.til && !q.hjem; })) { f.vist = true; f.framme = vi.dag + 1; return true; }
+				b.tillit = Klem(b.tillit + VERNET / 3); Snu(v, f, vi); return true;
+			}
 			if (f.aerend == Aerend::Hjelp) { long long verdi = 0; for (int g = 0; g < GODS; ++g) { verdi += 1LL * f.gods[g] * Verdi(b, Gods(g), vi.vinter); b.lager[g] += f.gods[g]; f.gods[g] = 0; } b.tillit = Klem(b.tillit + int(std::min(40LL, verdi / (20LL * std::max(10, b.Folk())))) + 2); }
 			else if (f.aerend == Aerend::Fred) // de vil ha mer jo sintere og sterkere de er. Sier de nei, tar flokken varene med hjem
 			{
@@ -311,8 +316,16 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		if (f.aerend == Aerend::Handel) { Bytt(b, f, vi); { int& n = v.Venn(f.fra, f.til); n = Klem(n + 4); } if (Slump(v.rng, 6) == 0) a.kjenner = b.kjenner = a.kjenner || b.kjenner; }
 		else if (f.aerend == Aerend::Angrep)
 		{
-			const Kamp k = Slaass({f.folk, f.vakter, f.utstyr}, Forsvar(b), uint32_t(Slump(v.rng, 1 << 30))); f.vant = k.vant; f.doede += k.doedeA; f.folk -= k.doedeA; Fjern(v, f.hvem, k.doedeA); v.doede += k.doedeA + TaUt(v, b, k.doedeB, true); RamSvake(v, b, Rammet(v, k.vant, false));
-			b.hus -= Brenn(v, b.hus, k.vant); if (k.vant) { int tar[GODS]; Plyndre(b.lager, f.folk * BAERER, 50, tar); for (int g = 0; g < GODS; ++g) { b.lager[g] -= tar[g]; f.gods[g] += tar[g]; } }
+			// de fra bygda som er der for å hjelpe, står sammen med dem, og kan falle som de andre
+			Side vern = Forsvar(b); Flokk* vaare = nullptr; for (Flokk& q : v.flokker) if (q.fra == VI && q.til == f.til && q.aerend == Aerend::Vern && !q.hjem && (q.vist || q.framme <= vi.dag) && q.folk > 0) vaare = &q;
+			if (vaare) { vern.folk += vaare->folk; vern.vakter += vaare->folk / 2; vern.tapbare += vaare->folk; }
+			const Kamp k = Slaass({f.folk, f.vakter, f.utstyr}, vern, uint32_t(Slump(v.rng, 1 << 30))); int falt = 0, saaret = 0;
+			if (vaare) { int igjen = vern.folk; for (int i = 0; i < k.doedeB + k.skaddeB; ++i, --igjen) if (Slump(v.rng, igjen) < vaare->folk - falt - saaret) ++(i < k.doedeB && falt < vaare->folk / 2 ? falt : saaret); } // aldri mer enn halvparten av dem
+			f.vant = k.vant; f.doede += k.doedeA; f.folk -= k.doedeA; Fjern(v, f.hvem, k.doedeA); v.doede += k.doedeA + TaUt(v, b, k.doedeB - falt, true); RamSvake(v, b, Rammet(v, k.vant, false));
+			const int brent = Brenn(v, b.hus, k.vant); b.hus -= brent;
+			if (vaare || b.alliert) { Nyhet h = Nytt(Nyhet::Hosdem, f.fra, vi.dag); h.annen = f.til; h.vant = k.vant; h.brent = brent; h.doede = falt; h.skadde = saaret; if (vaare) h.flokk = vaare->id; ut.push_back(h); }
+			if (vaare) { vaare->folk -= falt; vaare->doede += falt; vaare->skadde += saaret; vaare->vant = !k.vant; b.tillit = Klem(b.tillit + VERNET); if (a.kjenner) a.tillit = Klem(a.tillit - FIENDENS); Snu(v, *vaare, vi); }
+			if (k.vant) { int tar[GODS]; Plyndre(b.lager, f.folk * BAERER, 50, tar); for (int g = 0; g < GODS; ++g) { b.lager[g] -= tar[g]; f.gods[g] += tar[g]; } }
 			int& venn = v.Venn(f.fra, f.til); venn = Klem(venn - 25); Nyhet n = Nytt(Nyhet::Krig, f.fra, vi.dag); n.annen = f.til; n.vant = k.vant; if (v.vet[size_t(f.fra)].dag >= 0 && v.vet[size_t(f.til)].dag >= 0) v.rykter.push_back(n);
 		}
 		Snu(v, f, vi); return true;
@@ -508,6 +521,16 @@ int SendVern(Verden& v, const Bygda& vi, int by, int antall)
 {
 	if (!Finnes(v, by) || antall <= 0 || !v.byer[size_t(by)].lever || antall > v.byer[size_t(by)].Krigere()) return 0;
 	Flokk& f = Send(v, vi, Aerend::Vern, by, VI, antall); f.vakter = f.folk; f.sett = true; return f.folk;
+}
+int SendMot(Verden& v, const Bygda& vi, int fra, int til)
+{
+	if (!Finnes(v, fra) || !Finnes(v, til) || fra == til) return -1; By& a = v.byer[size_t(fra)]; const int n = a.Krigere(); if (!a.lever || a.syk || a.Voksne() < 6 || !v.byer[size_t(til)].lever) return -1;
+	Flokk& f = Send(v, vi, Aerend::Angrep, fra, til, n); f.vakter = n * (50 + a.stridslyst / 2) / 100; return f.id;
+}
+int SendBistand(Verden& v, const Bygda& vi, int by, int antall)
+{
+	if (!Kan(v, vi, by, antall)) return -1;
+	Flokk& f = Send(v, vi, Aerend::Vern, VI, by, antall); f.vakter = f.folk; return f.id;
 }
 bool FaltHosOss(Verden& v, int by, const Innbygger& hvem)
 {

@@ -37,6 +37,7 @@ struct FNabosyn
 	TFunction<bool(int32, int32)> Vann;          // dypt vann, i ruter på skjermens kart
 	TFunction<gard::ferdsel::Punkt(const gard::nabo::Flokk&, double, double)> Underveis; // Bygd::Utenom
 	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
+	TFunction<gard::byskjerm::Hjelpside(int32)> Hjelp; // Bygd::Hjelpen
 	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
 	TFunction<gard::byskjerm::Handelsside(int32, const gard::byhandel::Vilkaar&, bool)> Handel; // Bygd::Handelssiden
 	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
