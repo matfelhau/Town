@@ -16,7 +16,7 @@ constexpr int FRED = 2 * AAR, TRYGGEST = 165; // dager uten vold som er vanlig f
 constexpr int SEIER = 45, FALT = 6, MEST = 250; // hvor redde de blir av et angrep som slås tilbake, og av hver fiende som faller. Det går ned med én om dagen
 static constexpr struct { const char* navn; const char* linje; } NAVNENE[] = {
 	{"", ""},
-	{"the Great", "Known far and wide as the largest town"},
+	{"the Great", "Known far and wide for its size"},
 	{"the Safe", "Known far and wide as the safest place to live"},
 	{"the Rich", "Known far and wide for its full stores"},
 	{"the Feared", "Known far and wide as a town no one dares to attack"}
@@ -56,7 +56,7 @@ bool Morgen(Tilstand& t, const Dagen& d)
 	Ry best = Ry::Ingen; int mest = 0, nest = 0;
 	for (int s = 1; s < int(Ry::Antall); ++s) { const int m = Maal(t, d, Ry(s)); if (m > mest) { nest = mest; mest = m; best = Ry(s); } else nest = std::max(nest, m); }
 	if (!d.kjent || d.vi.folk < MINST || mest < KLART || mest - nest < FORSPRANG) best = Ry::Ingen;
-	if (best == Ry::Ingen && t.kjent != Ry::Ingen && d.vi.folk >= MINST && Maal(t, d, t.kjent) >= HOLDER) best = t.kjent; // et navn henger ved
+	if (best == Ry::Ingen && t.kjent != Ry::Ingen && d.kjent && d.vi.folk >= MINST && Maal(t, d, t.kjent) >= HOLDER) best = t.kjent; // et navn henger ved så lenge noen der ute vet om byen
 	if (best != t.kandidat) { t.kandidat = best; t.dager = 0; }
 	t.dager = std::min(t.dager + 1, MORGENER);
 	if (best == t.kjent || t.dager < MORGENER || (t.kjent != Ry::Ingen && d.dag - t.siden < VARER_LENGE)) return false;

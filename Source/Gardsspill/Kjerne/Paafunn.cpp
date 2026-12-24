@@ -34,7 +34,7 @@ int Bygd::Savnes(Jobb j, const Folk& f) const
 	case Jobb::Gruve: // bare stein til en tomt eller en vei som venter på det
 	{
 		int vil = 0;
-		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - q.varer[STEIN]); }
+		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - Kommet(q, STEIN)); }
 		for (const auto& [r, q] : veier.bestilt) if (const auto& k = veinett::Koster(q.slag); k.vare == STEIN) vil += k.antall;
 		return del(Antall(STEIN) + gir[STEIN], vil);
 	}

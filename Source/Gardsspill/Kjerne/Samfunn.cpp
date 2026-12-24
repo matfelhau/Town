@@ -53,7 +53,13 @@ void Bygd::Arves(const Folk& f, const std::vector<int>& med, bool dod)
 		if (samme(f.mor, p->id) || samme(f.far, p->id)) s.foreldre.push_back(p->id);
 		if (p->id != f.id && (samme(p->mor, f.mor) || samme(p->far, f.far))) s.sosken.push_back(p->id);
 	}
-	for (auto i = eiere.begin(); i != eiere.end();) { (dod ? eie::Dod : eie::Dro)(i->second, s, her, Dag()); i = i->second.eiere.empty() ? eiere.erase(i) : std::next(i); }
+	const auto foer = eiere; for (auto i = eiere.begin(); i != eiere.end();) { (dod ? eie::Dod : eie::Dro)(i->second, s, her, Dag()); i = i->second.eiere.empty() ? eiere.erase(i) : std::next(i); }
+	if (!dod) return;
+	const auto hjemme = Hjemmene(); for (const auto& [id, h] : eiere) if (!eie::EierAv(foer.at(id), f.id)) continue; else // søsken som arver sammen, kan bli uenige om hvem huset er for
+	{
+		auto alle = Tvistfolk(); std::vector<tvist::En> arvinger; for (tvist::En& e : alle) if (eie::EierAv(h, e.id) && !eie::EierAv(foer.at(id), e.id) && e.id != f.partner) { const auto b = hjemme.find(e.id); e.bor = b != hjemme.end() && b->second == id; arvinger.push_back(std::move(e)); }
+		if (arvinger.size() > 1) Tvistnytt(tvist::Arvet(tvister, arvinger, id, Dag(), tvist::Overflod(Mat() / std::max(1, MatPerDag())), Kast()));
+	}
 }
 
 void Bygd::SkrivEie(std::ostream& o) const { o << eiere.size() << ' '; for (const auto& [id, h] : eiere) eie::Skriv(o, h); }
@@ -100,23 +106,48 @@ bool Bygd::LesMening(std::istream& i)
 
 // ------------------------------------------------ markedsdagen
 // Midt i hver årstid utenom vinteren. En husstand er de som bor i ett hus, og de som ikke har noe hjem, har ingen bod
-bool Bygd::Markedsdag() const { return Tid() != Aarstid::Vinter && (Dag() - 1 - nullDag) % AARSDAGER == AARSDAGER / 2; }
+int Bygd::Markedsnr() const
+{
+	const int tid = int(Tid()), dag = (Dag() - 1 - nullDag) % (4 * AARSDAGER) - tid * AARSDAGER, lengde = Tid() == Aarstid::Host ? 2 * AARSDAGER - Vinterdager() : AARSDAGER; // vinteren tar av høsten, så den er kortere på hard og lengre på rolig
+	return Tid() != Aarstid::Vinter && dag == (lengde - 1) / 2 ? (Aar() - 1) * 3 + tid : -1;
+}
 
 void Bygd::Markedsmorgen()
 {
 	std::map<int, std::vector<Folk*>> bor; const auto hjemme = Hjemmene(); for (Folk& f : folk) if (const auto h = hjemme.find(f.id); h != hjemme.end()) bor[h->second].push_back(&f);
-	std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
+	const int nr = Markedsnr(); std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
 	{
 		std::vector<int> voksne; for (const Folk* f : inne) if (!f->barn) voksne.push_back(f->id);
-		if (!voksne.empty()) boder.push_back({id, voksne[size_t(Dag()) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden
+		if (!voksne.empty()) boder.push_back({id, voksne[size_t(std::max(0, nr)) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden, og alle får sin tur
 	}
-	if (Markedsdag() && marked::Marked(marked, boder, Dag()))
+	if (nr >= 0 && marked::Marked(marked, boder, Dag()))
 	{
 		std::set<int> med; for (const marked::Bytte& b : marked.sist) { med.insert({b.hus, b.tilHus}); if (Folk *a = Finn(b.hvem), *c = Finn(b.tilHvem); a && c) Samtale(*a, *c); } // høyst én prat om dagen for hvert par
 		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr);
 	}
 	if (Tid() == Aarstid::Vinter && Tid(Dag() - 1) != Aarstid::Vinter) marked::Slit(marked);
 	for (const marked::Bod& b : boder) for (const Folk* f : bor.at(b.hus)) if (!f->barn && (Dag() + f->id) % marked::HVER == 0) marked::Lag(marked, b, f->id);
+}
+
+// ------------------------------------------------ tvister om arv og handel
+// De voksne som er i bygda nå
+std::vector<tvist::En> Bygd::Tvistfolk() { std::vector<tvist::En> l; for (Folk& f : folk) if (!f.barn) { tvist::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; l.push_back(std::move(e)); } return l; }
+
+void Bygd::Tvistnytt(const std::vector<tvist::Hendelse>& nytt) { for (const auto& h : nytt) Si(Hendelse::Nytt, tvist::Tekst(h), Finn(h.t.fra)); }
+
+void Bygd::Tvistmorgen(const Doegnet& natt)
+{
+	const bool handlet = marked.dag == Dag() && !marked.sist.empty(); if (tvister.empty() && !handlet) return;
+	auto l = Tvistfolk(); for (tvist::En& e : l) if (const auto n = natt.find(e.id); n != natt.end()) e.naer = n->second.naer;
+	if (!tvister.empty()) Tvistnytt(tvist::Morgen(tvister, l, Dag(), Kast()));
+	if (const int o = tvist::Overflod(Mat() / std::max(1, MatPerDag())); handlet && o) { std::vector<tvist::Bytte> b; for (const marked::Bytte& x : marked.sist) b.push_back({x.hvem, x.tilHvem, int(x.gir), int(x.faar)}); Tvistnytt(tvist::Handlet(tvister, l, b, Dag(), o, Kast())); }
+}
+
+bool Bygd::LesTvist(std::istream& i)
+{
+	if (!tvist::Les(i, tvister)) return false;
+	std::set<int> her; for (const Folk* f : AlleFolk()) if (!f->barn) her.insert(f->id);
+	return std::all_of(tvister.begin(), tvister.end(), [&](const tvist::Tvist& t) { return her.count(t.fra) && her.count(t.mot) && t.dag <= Dag(); });
 }
 
 void Bygd::SkrivMarked(std::ostream& o) const { marked::Skriv(o, marked); }
@@ -131,10 +162,12 @@ bool Bygd::LesMarked(std::istream& i)
 // Hvem som kommer, bestemmes om morgenen. De går når tiden er inne, hvis ikke noe haster mer
 void Bygd::Samlingsmorgen()
 {
+	// familie og venner husker dødsfallet fra dagen de fikk vite om det, se person::Dode. Et skjult drap kan være funnet lenge etterpå. Bekjente og uvenner blir hjemme
+	const auto sorger = [&](const Folk& f, const livslop::Grav& g) { return std::any_of(f.person.historie.begin(), f.person.historie.end(), [&](const person::Minne& m) { return m.slag == person::Minne::Dode && m.dag >= std::max(g.dag, Dag() - 1) && m.navn == g.hvem.navn; }); };
 	samlinger.liste.clear(); samling::Samling farvel; std::vector<const livslop::Grav*> doede;
-	for (size_t n = size_t(std::max(0, samlinger.sett)); n < graver.size(); ++n) if (graver[n].dag >= Dag() - 1) doede.push_back(&graver[n]); // de som er døde siden i går morges. Gamle graver i en eldre lagring får ingen begravelse nå
+	for (size_t n = size_t(std::max(0, samlinger.sett)); n < graver.size(); ++n) if (std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return sorger(f, graver[n]); })) doede.push_back(&graver[n]); // de noen fikk vite om siden i går morges. Gamle graver i en eldre lagring får ingen begravelse nå
 	samlinger.sett = int(graver.size());
-	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return std::any_of(f.person.historie.begin(), f.person.historie.end(), [&](const person::Minne& m) { return m.slag == person::Minne::Dode && m.dag == g->dag && m.navn == g->hvem.navn; }); })) farvel.kommer.push_back(f.id); // familie og venner husker dødsfallet, se person::Dode. Bekjente og uvenner blir hjemme
+	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return sorger(f, *g); })) farvel.kommer.push_back(f.id);
 	if (!farvel.kommer.empty()) { farvel.x = doede[0]->x; farvel.y = doede[0]->y; for (const auto* g : doede) farvel.hvem.push_back(g->hvem.id); std::sort(farvel.hvem.begin(), farvel.hvem.end()); std::sort(farvel.kommer.begin(), farvel.kommer.end()); samlinger.liste.push_back(std::move(farvel)); }
 	if (const auto baal = Alle(Slag::Baal); marked.dag == Dag() && !marked.sist.empty() && !baal.empty())
 	{
