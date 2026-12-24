@@ -275,7 +275,8 @@ void ASkog::LagTest()
 		Steg.Add([=, this]
 		{
 			Valgt = 0; Flere.Reset(); for (Folk& F : Bygd.folk) if (F.plan.gjor == Gjor::Ingenting && F.jobb != Jobb::Ingen) F.grunn = Grunn::Ingen; int32 Nr = 0; for (Folk& F : Bygd.folk) if (!F.barn && F.id != Bygd.folk[1].id && Nr < 3) { F.plan = Plan(); F.jobb = Nr < 2 ? Jobb::Fiske : Jobb::Hogg; F.grunn = Nr < 2 ? Grunn::IngenVann : Grunn::FulltLager; F.vare = Nr < 2 ? -1 : static_cast<int32>(VED); F.antall = Nr++ < 2 ? 0 : 1; }
-			const TArray<FStille> S = Stillefolk(); Sjekk(TEXT("de som står stille, samles etter grunnen"), S.Num() == 2 && S[0].Hvem.Num() == 1 && S[1].Hvem.Num() == 2 && Felt(STILLE) && Apent == EPanel::Stille); Sjekk(TEXT("listen over dem som står stille, dekker ikke andre paneler"), !Stilleboks().Treffer({FVector2D(MARG, MARG), Venstre}) && !Stilleboks().Treffer(Byggknapp()) && !Stilleboks().Treffer({Vintersted(), FVector2D(VB, VH)})); return true;
+			const TArray<FStille> S = Stillefolk(); Sjekk(TEXT("de som står stille, samles etter grunnen"), S.Num() == 2 && S[0].Hvem.Num() == 1 && S[1].Hvem.Num() == 2 && Felt(STILLE) && Apent == EPanel::Stille); Sjekk(TEXT("listen over dem som står stille, dekker ikke andre paneler"), !Stilleboks().Treffer({FVector2D(MARG, MARG), Venstre}) && !Stilleboks().Treffer(Byggknapp()) && !Stilleboks().Treffer({Vintersted(), FVector2D(VB, VH)}));
+			Stillemeldt.Reset(); Meldinger.Reset(); for (int32 I = 0; I < 30; ++I) { Stillesett = Tid - 2.0; MeldStille(); } Sjekk(TEXT("to som står stille av samme grunn, gir én beskjed om dagen, og én alene gir ingen"), Meldinger.Num() == 1 && Meldinger[0].Tekst.Contains(TEXT("No path to the water"))); Meldinger.Reset(); return true;
 		}); Vent(0.4); Ta(TEXT("22l_staar_stille"));
 		Steg.Add([=, this] { const int32 Forste = Stillefolk()[1].Hvem[0]; Midt(Stilleknapp(0)); Klikk(); Sjekk(TEXT("fullt lager åpner byggemenyen på Storage"), Apent == EPanel::Bygg && Byggfane == LAGRE); Sistvist = 0; Apne(EPanel::Stille); Midt(Stilleknapp(1)); Klikk(); Sjekk(TEXT("Show viser den som står stille"), Valgt == Forste && Apent == EPanel::Ingen); Valgt = 0;
 			for (Folk& F : Bygd.folk) if (F.vare == VED && F.grunn == Grunn::FulltLager) { F.vare = -1; F.antall = 0; } return true; });
@@ -362,9 +363,9 @@ void ASkog::LagTest()
 	Steg.Add([=, this]
 	{
 		Peker(Vareknapp()); Klikk(); const size_t For = Bygd.ting.size(); bool bAlle = Apent == EPanel::Varer; Peker(Varemeny()); Klikk(); bAlle &= Apent == EPanel::Varer && Bygd.ting.size() == For; Sjekk(TEXT("varene åpnes, og klikk i dem gjør ikke noe i bygda"), bAlle);
-		// her er det hogd, hugget stein og høstet, men ingen har fisket ennå
-		const auto Fisk = Bygd.laget[FISK]; const bool bSkjult = !Kjent(FISK); Bygd.laget[FISK] = 1; const bool bVises = Kjent(FISK); Bygd.laget[FISK] = Fisk; Sjekk(TEXT("en vare vises først når bygda har hatt den"), bSkjult && bVises && Kjent(VED) && Kjent(STEIN) && Kjent(KAAL));
-		Sjekk(TEXT("streken viser hvor fullt lageret er"), Fullt(VED) > 0.0 && Fullt(VED) <= 1.0 && Fullt(FISK) == 0.0); return true;
+		// her er det hogd, hugget stein og høstet, men ingen har plukket bær ennå (de ledige kan ha fisket)
+		const auto For1 = Bygd.laget[BAER]; const bool bSkjult = !Kjent(BAER); Bygd.laget[BAER] = 1; const bool bVises = Kjent(BAER); Bygd.laget[BAER] = For1; Sjekk(TEXT("en vare vises først når bygda har hatt den"), bSkjult && bVises && Kjent(VED) && Kjent(STEIN) && Kjent(KAAL));
+		Sjekk(TEXT("streken viser hvor fullt lageret er"), Fullt(VED) > 0.0 && Fullt(VED) <= 1.0 && Fullt(BAER) == 0.0); return true;
 	});
 	Vent(0.3); Ta(TEXT("12e_varer"));
 	Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); const bool bEsc = Apent == EPanel::Ingen && !bMeny; Peker(Vareknapp()); Klikk(); Klikk(); Sjekk(TEXT("Esc og et nytt klikk lukker varene"), bEsc && Apent == EPanel::Ingen); return true; });

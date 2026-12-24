@@ -42,6 +42,7 @@ void Bygd::Lev(Folk& f)
 	{
 		if (f.fritid == Fritid::Prat) behov::Dekk(f.behov, SAMTALE, 1);
 		else if (f.fritid == Fritid::Sitt && f.bane.empty() && !f.steg) behov::Dekk(f.behov, behov::Dekker(Sted::Baal, Trang::Moro, false), 1);
+		else if (f.fritid == Fritid::Laer) Laer(f);
 		else if (f.barn && (tikk + f.id) % 2) behov::Dekk(f.behov, {Trang::Moro, 200, 50, Trang::Prat, f.selskap ? 25 : 0}, 1); // barn leker
 	}
 	switch (behov::Tikk(f.behov, f.person, s))

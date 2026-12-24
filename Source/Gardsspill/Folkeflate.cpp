@@ -20,7 +20,7 @@ const struct { Grunn G; const TCHAR* Tekst; int32 Fane; } Hinder[] =
 	{Grunn::IngenVann, TEXT("No path to the water"), -1}, {Grunn::IngenTraer, TEXT("No trees within reach"), -1}, {Grunn::IngenStein, TEXT("No rocks within reach"), -1}, {Grunn::ManglerVed, TEXT("Waiting for wood"), -1}, {Grunn::ManglerStein, TEXT("Waiting for stone"), -1},
 	{Grunn::Innestengt, TEXT("Can't get out"), -1}, {Grunn::IngenHytte, TEXT("No hut with room"), -1}, {Grunn::VenterBud, TEXT("Hut is full, needs a courier"), -1}, {Grunn::FaaTraer, TEXT("Too few trees by the hut"), -1}, {Grunn::IngenBaer, TEXT("Nothing to gather in winter"), -1}, {Grunn::AltSett, TEXT("Nothing new to explore"), -1},
 };
-constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADER = 8; // panelet over dem som står stille: bredden, en rad og toppen
+constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADER = 8, FLOKK = 2, VARTE = 8 /* sekunder */; // panelet over dem som står stille: bredden, en rad og toppen
 }
 
 // ------------------------------------------------ hvor alt står
@@ -181,6 +181,19 @@ TArray<ASkog::FStille> ASkog::Stillefolk() const
 	}
 	return Ut;
 }
+// Når flere har stått stille av samme grunn en stund, kommer det én rolig beskjed om dagen, og ikke et tegn over hver av dem
+void ASkog::MeldStille()
+{
+	if (Tid - Stillesett < 1.0) return;
+	Stillesett = Tid; const TArray<FStille> S = Stillefolk(); const int32 Dag = Bygd.Dag();
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Hinder); ++I)
+	{
+		int32 N = 0; for (const FStille& Q : S) if (Q.Hinder == I) N += Q.Hvem.Num();
+		FStilletid& M = Stillemeldt.FindOrAdd(I); M.Siden = N >= FLOKK ? M.Siden + 1 : 0; if (M.Siden < VARTE || M.Dag == Dag) continue;
+		M.Dag = Dag; Meld({FString::Printf(TEXT("%s: %d people can't do their jobs"), Hinder[I].Tekst, N), nullptr, Farge(Krem)});
+	}
+}
+
 ASkog::FBoks ASkog::Stilleboks() const { const double H = STOPP + FMath::Min(STILLERADER, Stillefolk().Num()) * SH + 5.0; return {FVector2D(MARG, 540.0 - MARG - KH - 6.0 - H), FVector2D(SB, H)}; }
 ASkog::FBoks ASkog::Stilleknapp(int32 I) const { return {Stilleboks().Sted + FVector2D(SB - 52.0, STOPP + I * SH + 1.0), FVector2D(43.0, 18.0)}; }
 void ASkog::Hjelp(int32 I)
