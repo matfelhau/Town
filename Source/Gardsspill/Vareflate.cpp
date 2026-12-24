@@ -32,10 +32,10 @@ void ASkog::TegnVarer(const FString& Ml, const FString& Antall, double Andel)
 	const bool bApen = Apent == EPanel::Varer, bO = Dra == EDra::Ingen && !PanelUnder(Mus) && VarerUnder(Mus); const double Bredde = FMath::Max(200.0, Ml.IsEmpty() ? 0.0 : P->Bredde(Ml) + P->Bredde(Antall) + 34.0);
 	P->Panel(FVector2D(MARG, MARG), Venstre = FVector2D(Bredde, Ml.IsEmpty() ? TOPP : TOPP + 26.0), Farge(Morkt, 0.88f), 2.0);
 	int32 Mat = 0, Slags = 0; double Matfullt = 0.0, Fullest = 0.0; for (const FVareslag& V : Varer) if (V.Gruppe == MATEN) { Mat += Bygd.Antall(V.Vare); ++Slags; Matfullt += Fullt(V.Vare); Fullest = FMath::Max(Fullest, Fullt(V.Vare)); }
-	const struct { const TCHAR* Bilde; double Skala; int32 N; double Fullt, Verst; } Tall[] = {{TEXT("r_kurv"), 0.55, Mat, Matfullt / FMath::Max(1, Slags), Fullest}, {Varefigur[VED], 0.8, Bygd.Antall(VED), Fullt(VED), Fullt(VED)}, {Varefigur[STEIN], 0.8, Bygd.Antall(STEIN), Fullt(STEIN), Fullt(STEIN)}};
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Tall); ++I)
+	const struct { const TCHAR* Bilde; double Skala; int32 N; double Fullt, Verst; } Hoved[] = {{TEXT("r_kurv"), 0.55, Mat, Matfullt / FMath::Max(1, Slags), Fullest}, {Varefigur[VED], 0.8, Bygd.Antall(VED), Fullt(VED), Fullt(VED)}, {Varefigur[STEIN], 0.8, Bygd.Antall(STEIN), Fullt(STEIN), Fullt(STEIN)}};
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Hoved); ++I)
 	{
-		const auto& T = Tall[I]; const double X = MARG + 10.0 + I * 54.0; Ikon(T.Bilde, FVector2D(X + 8.0, MARG + 10.5), T.Skala, T.N ? 1.0f : 0.4f); P->Tekst(FString::FromInt(T.N), FVector2D(X + 21.0, MARG + 7.0), T.N ? FLinearColor::White : Svak);
+		const auto& T = Hoved[I]; const double X = MARG + 10.0 + I * 54.0; Ikon(T.Bilde, FVector2D(X + 8.0, MARG + 10.5), T.Skala, T.N ? 1.0f : 0.4f); P->Tekst(FString::FromInt(T.N), FVector2D(X + 21.0, MARG + 7.0), T.N ? FLinearColor::White : Svak);
 		P->Flate(FVector2D(X, MARG + 20), FVector2D(44, 2), Strek); P->Flate(FVector2D(X, MARG + 20), FVector2D(44.0 * T.Fullt, 2), Fylt(T.Verst)); // fargen følger den matvaren det er mest av, for hver vare har sin egen plass på lageret
 	}
 	{ const FVector2D H(MARG + Bredde - 25.0, MARG + 4.0); const FLinearColor C = bApen ? Farge(Morkt) : FLinearColor::White; P->Panel(H, FVector2D(18, 16), bApen ? Farge(Gull) : Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); for (int32 I = 0; I < 4; ++I) P->Flate(H + FVector2D(5.0 + I, bApen ? 10.0 - I : 6.0 + I), FVector2D(8.0 - 2 * I, 1), C); }
