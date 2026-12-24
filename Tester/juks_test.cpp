@@ -14,10 +14,10 @@ static bool Min(int fro) { return fro % av == del; }
 
 static void Hel(Bygd& g, const std::string& hvor)
 {
-	long long n[VARER] = {}; for (auto& [id, t] : g.ting) for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": mindre enn ingenting"); if (t.slag == Slag::Lager) KREV(t.varer[v] <= Bygd::Rom(), hvor + ": for mye på lageret"); if (t.slag == Slag::Hus && !g.Bygges(t)) KREV(!t.varer[v], hvor + ": varer inne i et hus"); }
+	long long n[VARER] = {}; for (auto& [id, t] : g.ting) for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": mindre enn ingenting"); if (t.slag == Slag::Lager) KREV(t.varer[v] <= g.Rommer(t), hvor + ": for mye på lageret"); if (t.slag == Slag::Hus && !g.Bygges(t)) KREV(!t.varer[v], hvor + ": varer inne i et hus"); }
 	for (const Folk& f : g.folk) if (f.antall) n[f.vare] += f.antall;
 	for (int v = 0; v < VARER; ++v) KREV(Juks::Avvik(g, Vare(v)) == 0, hvor + ": Avvik er ikke 0"); for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
-	std::set<std::string> navn; for (const Folk& f : g.folk) { KREV(navn.insert(f.navn).second, hvor + ": to heter " + f.navn); KREV((f.figur.rfind("barn", 0) == 0) == f.barn && !f.figur.empty(), hvor + ": " + f.navn + " har feil figur"); if (f.barn) KREV(f.jobb == Jobb::Ingen, hvor + ": et barn jobber"); }
+	std::set<std::string> navn; for (const Folk& f : g.folk) { KREV(navn.insert(f.navn).second, hvor + ": to heter " + f.navn); KREV((f.figur.rfind("barn", 0) == 0) == f.barn && !f.figur.empty(), hvor + ": " + f.navn + " har feil figur"); if (f.barn) KREV(f.jobb == Jobb::Ingen || (f.alder >= skole::SKOLE_FRA && skole::Lett(person::Fag(int(f.jobb)))), hvor + ": et barn har tungt arbeid, eller er for lite"); }
 	int baal = 0; for (auto& [id, t] : g.ting) baal += t.slag == Slag::Baal; KREV(baal == 1, hvor + ": bålet er borte");
 	const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s, hvor + ": kan ikke lagres og lastes");
 }

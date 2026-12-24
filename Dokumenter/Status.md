@@ -15,13 +15,43 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | Utgave | Hva | Stand |
 | --- | --- | --- |
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
-| **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | samlet, prøves |
-| **0.8** | Andre byer og angrep, vadesteder, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | på samlegrenen, prøves i Unreal |
-| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, gruve, smie og ulver | delt ut til teamene |
+| **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | låst til `08c3362`. Grønn uten Unreal, bygges på PC-en |
+| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | låst til `eaff649`. Alle fem jobbene er grønne, bygges på PC-en |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
 
-## Kjente feil i 0.8
+## Logg over sammenslåinger fra 24. desember kl. 07
 
-- `ark.png` er for høyt. Spillet legger til 1600 rader og gjør det tre ganger så stort, og Unreal tåler høyst 16 384 piksler, altså 3861 rader i filen. Da vises trær, hus, folk og skrift som ensfargede firkanter. Rettelsen er grenen `bredere-ark` (4096 bredt), som må prøves på PC-en. Alt som gjør arket større, bygges oppå den.
+Én del om gangen, så en feil er lett å spore. Ingenting her er bygget i Unreal før det står.
+
+| Commit | Hva | Utgave |
+| --- | --- | --- |
+| `c385fc8` | PR 256 og 253: ørken, isflak og bredere bildeark (4096). Det brede arket er **ikke sett i Unreal** | 0.8 |
+| `4aeeb29` | PR 273, 257 og 278: forbedringsrunde 1, lyd for andre byer, lydmiks | 0.8 |
+| `eaff649` | PR 281 og 280: steinknauser og verktøylinje, og raskere `bygg.sh`. **0.8 er låst her** | 0.8 |
+| `3c252cf` | PR 279: tolv regelmoduler fra Codex, uten kobling til spillet | 0.9 |
+| `e4cd9e0` | PR 282: innflytelsen til byens ånd (delen `AAND`), uten skjerm | 0.9 |
+| `ef407e6` | PR 274: bilder av mur, port, fugl, drøm og bål | 0.9 |
+| `25dd74f` | PR 275: lydene til tegnene | 0.9 |
+| `4dd9d27` | PR 272: bakgrunnslyd for de nye biomene | 0.9 |
+| `007affc` | PR 277: allianser med andre byer, trinn 1 (delen `ALLIANSE`) | 0.9 |
+| `a2096f8` | PR 284: stier og tun (delen `STIER`), vinterlys og detaljert kart | 0.9 |
+| `4d21fd8` | PR 276: statistikk med forklaringer, dødsårsaker, byer og handel | 0.9 |
+| `c60ac9e` | PR 251: drap med synlig forhistorie (delen `DRAP`) | 0.9 |
+| `f53bd13` | `GARD17` for hele 0.9 | 0.9 |
+| `c058bf6` | PR 288: reglene for mur og port (delen `MUR`) | 0.9 |
+| `413b492` | PR 290: lyder til allianser, port, mur og legehytte | 0.9 |
+| `8944c6c` | PR 292: fangene synes på skjermen | 0.9 |
+| `d7688e1` | Raskere jobbvalg (744e257). Fem bygder gikk helt likt med og uten, og snittet med 100 folk gikk ned rundt 5 %. **Må måles på nytt på PC-en.** cf2b4f4 fra samme gren er tatt ut igjen, for den er halvferdig og var litt tregere | 0.9 |
+| `cba6b7f` | PR 289: personligheten merkes i arbeidet (delen `VANER`) | 0.9 |
+| `1b2ab26` | PR 145: to års oppvekst, og lager og hytter i tre nivåer (delen `NIVAA`) | 0.9 |
+| `6e54629` | PR 294: feber som smitter (delen `FEBER`) | 0.9 |
+| `7f98a27` | PR 299: regnskog, kildeland og saltslette (delene `NYLAND` og `DODE`). Reglene for varer og farer langt ute (`VILLMARK`) er med, men ikke koblet til spillet | 0.9 |
+| `181f20c` | PR 296: muren og porten på skjermen, med selvtesten `-Mur` | 0.9 |
+| `742a6cc` | Rettelse: PR 296 og 299 brukte de samme tallene i tegnekøen, så spillet krasjet når begge var inne. Tallene har fått navn | 0.9 |
+
+## Slik låses en utgave
+
+Når alt er grønt, låses utgaven til én commit på samlegrenen. PC-en lager grenen `utgave-<tall>` derfra. Rettelser etter prøven i Unreal legges der, og flettes tilbake til samlegrenen, som alt er åpen for neste utgave.
 
 ## Slik prøves en utgave
 

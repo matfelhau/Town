@@ -92,6 +92,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 	strid = {}; strid.flokk = f->id; strid.x = x0 - HjorneX(); strid.y = y0 - HjorneY(); herjing::Slag& s = strid.slag; s = herjing::NyttSlag(b, h, Kast());
 	const auto rute = [&](int x, int y) -> Flate& { return s.flate[size_t(y) * b + x]; };
 	for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) if (!Fri(x0 + x, y0 + y)) rute(x, y) = Flate::Stengt;
+	s.varslet = varslet.count(f->id) > 0; MurIStrid(x0, y0); // mur og port er ikke stengt i seg selv: de som kommer, kan hogge seg gjennom
 	const auto inne = [&](const Ting& t) { return t.x >= x0 && t.y >= y0 && t.x + t.b <= x1 && t.y + t.h <= y1; };
 	for (const int id : Alle(Slag::Hus)) if (const Ting& t = ting.at(id); inne(t)) { herjing::Hus q; q.id = id; q.x = t.x - x0; q.y = t.y - y0; q.b = t.b; q.h = t.h; s.hus.push_back(q); }
 	for (const int id : Alle(Slag::Lager)) if (const Ting& t = ting.at(id); inne(t)) { herjing::Lager q; q.id = id; q.x = t.x - x0; q.y = t.y - y0; q.b = t.b; q.h = t.h; s.lager.push_back(q); for (int y = 0; y < t.h; ++y) for (int x = 0; x < t.b; ++x) rute(q.x + x, q.y + y) = Flate::Stengt; }
@@ -106,10 +107,10 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 	while (!neste.empty())
 	{
 		const auto [d, r] = neste.top(); neste.pop(); if (d > kost[size_t(r)]) continue;
-		for (const auto& [i, j] : {P{1, 0}, P{-1, 0}, P{0, 1}, P{0, -1}}) { const int x = r % b + i, y = r / b + j; if (!s.Inne(x, y) || bygg[size_t(y) * b + x]) continue; const int q = y * b + x, c = d + (rute(x, y) == Flate::Fri ? 0 : 1); if (c < kost[size_t(q)]) { kost[size_t(q)] = c; fra[size_t(q)] = r; neste.push({c, q}); } }
+		for (const auto& [i, j] : {P{1, 0}, P{-1, 0}, P{0, 1}, P{0, -1}}) { const int x = r % b + i, y = r / b + j; if (!s.Inne(x, y) || bygg[size_t(y) * b + x]) continue; const int q = y * b + x, c = d + (rute(x, y) != Flate::Stengt ? 0 : 1); if (c < kost[size_t(q)]) { kost[size_t(q)] = c; fra[size_t(q)] = r; neste.push({c, q}); } }
 	}
 	// nærmeste ledige rute man kan gå fra
-	const auto plass = [&](int x, int y) { int best = -1, bd = 1 << 30; for (int r = 0; r < b * h; ++r) if (!kost[size_t(r)] && !tatt[size_t(r)]) if (const int d = (r % b - x) * (r % b - x) + (r / b - y) * (r / b - y); d < bd) { bd = d; best = r; } if (best >= 0) tatt[size_t(best)] = 1; return best; };
+	const auto plass = [&](int x, int y) { int best = -1, bd = 1 << 30; for (int r = 0; r < b * h; ++r) if (!kost[size_t(r)] && !tatt[size_t(r)] && s.flate[size_t(r)] == Flate::Fri) if (const int d = (r % b - x) * (r % b - x) + (r / b - y) * (r / b - y); d < bd) { bd = d; best = r; } if (best >= 0) tatt[size_t(best)] = 1; return best; };
 
 	// våre
 	auto alle = Krigerne(); std::vector<int> her, nekter; for (const Folk& q : folk) if (IStriden(q.x, q.y)) her.push_back(q.id);
@@ -169,6 +170,7 @@ void Bygd::Slagslutt()
 		if (h.nede) { int varer[VARER]; std::copy_n(t->second.varer, int(VARER), varer); const int x = t->second.x, y = t->second.y; branntomter.push_back({x - HjorneX(), y - HjorneY(), t->second.b, t->second.h, Dag()}); Slepp(h.id); TaBort(h.id); for (int v = 0; v < VARER; ++v) Dropp(x, y, v, varer[v]); ++ut.brent; ++teller.husbrent; }
 		else hus.at(h.id).slitt = std::min(husbygg::HELT, hus.at(h.id).slitt + husbygg::HELT * h.verst / herjing::NEDBRENT);
 	}
+	MurEtterStrid(s, x0, y0);
 	// folk
 	const auto fremmed = [&](int i) { return i >= 0 && i < int(hvem.size()) ? Fremmed{hvem[size_t(i)].fro, hvem[size_t(i)].nr} : Fremmed{}; }; const auto navnet = [&](int i) { return i >= 0 && i < int(hvem.size()) ? Navnet(hvem[size_t(i)]) : std::string(); };
 	std::vector<hevn::Tap> tap; std::vector<krigsfolk::Opplevd> opplevd; std::vector<int> falt; std::map<int, nabo::Gjerning> gjort; auto alle = Krigerne();
@@ -211,6 +213,7 @@ bool Bygd::LesKrig(std::istream& i)
 		for (const Kar& k : strid.slag.folk) { if (k.angriper ? k.id < 0 || k.id >= int(f->hvem.size()) : !Finn(k.id)) return false; for (int g = 0; g < herjing::SLAG; ++g) if (k.gods[g] < 0 || (g >= VARER && k.gods[g])) return false; }
 		for (const auto& h : strid.slag.hauger) for (int g = 0; g < herjing::SLAG; ++g) if (h.gods[g] < 0 || (g >= VARER && h.gods[g])) return false;
 		for (const auto& l : strid.slag.lager) if (const auto t = ting.find(l.id); t == ting.end() || t->second.slag != Slag::Lager) return false;
+		if (!MurStemmer()) return false;
 		for (const auto& h : strid.slag.hus) if (const auto t = ting.find(h.id); t == ting.end() || t->second.slag != Slag::Hus) return false;
 	}
 	size_t n = 0; if (!hevn::Les(i, hevner) || !krigsfolk::Les(i, krigsfolk) || !(i >> n) || n > 10000) return false;

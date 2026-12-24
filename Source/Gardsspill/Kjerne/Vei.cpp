@@ -50,13 +50,14 @@ int Bygd::SettInn(Ting t)
 void Bygd::TaBort(int id)
 {
 	const auto i = ting.find(id); if (i == ting.end()) return;
-	const Ting t = i->second; ting.erase(i); hus.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
+	const Ting t = i->second; ting.erase(i); hus.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 
 void Bygd::Byttet(const Ting& t, Slag fra)
 {
 	if (t.slag == Slag::Hus && !hus.count(t.id)) hus[t.id] = husbygg::Nytt(Kast());
+	if (t.slag != Slag::Tre && t.slag != Slag::Berg) merket.erase(t.id);
 	vandretFra = -1; Glem(t.id); Merk(t); Logg(t, int(fra), int(t.slag)); bool stengt = false;
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x)
 	{
@@ -277,6 +278,20 @@ int Bygd::Naa(const Ting& t) const
 		int best = -1, d = UENDELIG; Ved(t, B, H, [&](int r) { if (avst[r] < d) { d = avst[r]; best = r; } });
 		if (d <= ferdig || !iKoe) return best;
 	}
+}
+
+// Den som spiser, stiller seg helst foran eller ved siden av, der man kan ses, og ikke oppå en annen. r er det Naa svarte
+int Bygd::Foran(const Folk& f, const Ting& t, int r) const
+{
+	constexpr int OMVEI = 60, OPPTATT = 12; if (r < 0) return r;
+	while (iKoe && ferdig < avst[r] + OMVEI) Utover();
+	int best = r, d = UENDELIG; Ved(t, B, H, [&](int q)
+	{
+		if (avst[q] >= UENDELIG) return;
+		int n = avst[q] + (q / B < t.y ? OMVEI : 0); for (const Folk& a : folk) if (a.id != f.id && (a.plan.gjor == Gjor::Spis || a.plan.gjor == Gjor::Ingenting) && (a.plan.gjor == Gjor::Spis ? a.plan.rute : a.ty * B + a.tx) == q) n += OPPTATT;
+		if (n < d) { d = n; best = q; }
+	});
+	return best;
 }
 
 bool Bygd::Bane(Folk& f, int rute)

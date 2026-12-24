@@ -4,12 +4,13 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js'), { husdeler, tak } = require('./husdeler.js'), { bygninger } = require('./bygninger.js'), { arbeidsdyr } = require('./arbeidsdyr.js'), { krig } = require('./krig.js'), { behov } = require('./behov.js'), { aarstider } = require('./aarstider.js'), { husdyr } = require('./husdyr.js');
 const { natur } = require('./natur.js');
 const { steder } = require('./steder.js');
-const { sivet, skummet } = require('./siv.js'), { blomster } = require('./blomster.js');
+const { sivet, skummet } = require('./siv.js'), { blomster } = require('./blomster.js'), { orken } = require('./orken.js'), { regnskog } = require('./regnskog.js'), { kilder } = require('./kilder.js'), { salt } = require('./salt.js');
 const { slitasje } = require('./slitasje.js');
 const { lager } = require('./lager.js');
 const { husformer, brukte } = require('./husformer.js'), { lagerformer } = require('./lagerformer.js');
 const { hyttetrinn } = require('./hyttetrinn.js');
 const { farlig } = require('./farlig.js');
+const { mur } = require('./mur.js'), { aand } = require('./aand.js');
 const { aker } = require('./aker.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
@@ -79,28 +80,31 @@ vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på a
 biomtraer(ark, legg, klase); // løvskog, kyst og snøvidde
 husdeler(legg); // delene har egne snølag
 bygninger(legg); // graver, smie og gruveinngang, med snøutgaver
+require('./skole.js').skolen(legg);
 arbeidsdyr(legg); krig(legg); behov(legg); // dyr og redskap, våpen og brann, og ting som dekker behov
 aarstider(legg, klase); // løvet om våren, sommeren og høsten, og soveplasser
 husdyr(legg); // husdyr, hønsehus, gjerde og fôr
 steder(legg); // sjeldne steder, båten og tingene derfra
-blomster(legg); sivet(legg); skummet(legg); // siv i klynger ute i vannet og på land, og skum om steiner i elven
+blomster(legg); orken(legg); regnskog(legg, klase); kilder(legg); salt(legg); sivet(legg); skummet(legg); // siv i klynger ute i vannet og på land, og skum om steiner i elven
 natur(legg); // livet i og ved elva, ville dyr, løv, snømenn og himmelen
 slitasje(legg); // mose, hull, lapper og sprekker på slitte hus
 lager(legg); // lageret i tre nivåer
 husformer(legg, brukte); lagerformer(legg); // flere utseender på hus og lager, og røyken fra pipa
 hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
 farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
+mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
 
 // omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
 for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   legg(navn + '_k', ny(x1 - x0 + 3, y1 - y0 + 3, k => { for (let y = 0; y < k.h; y++) for (let x = 0; x < k.b; x++) { const X = x + x0 - 1, Y = y + y0 - 1; if (!u.a(X, Y) && (u.a(X - 1, Y) || u.a(X + 1, Y) || u.a(X, Y - 1) || u.a(X, Y + 1))) k.p(x, y, W); } }), fx - x0 + 1, fy - y0 + 1); }
 
-// pakk arket. Det er 2048 bredt og så høyt som det trengs, for spillet leser høyden fra bildet. Skriften ligger nederst
-let AH = 2048; ark.sort((a, b) => b.u.h - a.u.h); { let x = 0, y = 0, rad = 0; for (const s of ark) { if (x + s.u.b + 2 > 2048) { x = 0; y += rad + 2; rad = 0; } s.x = x; s.y = y; x += s.u.b + 2; rad = Math.max(rad, s.u.h); } AH = Math.max(AH, Math.ceil((y + rad + 200) / 256) * 256); if (AH > 5376) throw Error('arket er for høyt for skjermkortet: ' + AH); } // spillet gjør det tre ganger så stort, og 16384 er grensen
-const A = new Bilde(2048, AH), linjer = []; for (const s of ark) { for (let y = 0; y < s.u.h; y++) for (let x = 0; x < s.u.b; x++) { const q = (y * s.u.b + x) * 4, k = ((s.y + y) * 2048 + s.x + x) * 4; for (let e = 0; e < 4; e++) A.d[k + e] = s.u.d[q + e]; } linjer.push(`${s.navn} ${s.x} ${s.y} ${s.u.b} ${s.u.h} ${s.fx} ${s.fy}`); }
+const AB = 4096; // hvor bredt arket er. Spillet leser bredden fra bildet
+// pakk arket. Det er AB bredt og så høyt som det trengs, for spillet leser høyden fra bildet. Skriften ligger nederst
+let AH = 2048; ark.sort((a, b) => b.u.h - a.u.h); { let x = 0, y = 0, rad = 0; for (const s of ark) { if (x + s.u.b + 2 > AB) { x = 0; y += rad + 2; rad = 0; } s.x = x; s.y = y; x += s.u.b + 2; rad = Math.max(rad, s.u.h); } AH = Math.max(AH, Math.ceil((y + rad + 200) / 256) * 256); if ((AH + 1600) * 3 > 16384 || AB * 3 > 16384) throw Error('arket er for stort for skjermkortet: ' + AB + ' x ' + AH); } // spillet legger til FOLKEPLASS (1600) rader og gjør det tre ganger så stort, se Pensel.cpp, og 16384 er grensen
+const A = new Bilde(AB, AH), linjer = []; for (const s of ark) { for (let y = 0; y < s.u.h; y++) for (let x = 0; x < s.u.b; x++) { const q = (y * s.u.b + x) * 4, k = ((s.y + y) * AB + s.x + x) * 4; for (let e = 0; e < 4; e++) A.d[k + e] = s.u.d[q + e]; } linjer.push(`${s.navn} ${s.x} ${s.y} ${s.u.b} ${s.u.h} ${s.fx} ${s.fy}`); }
 { // skriften fra Card Wardens
-  const d = fs.readFileSync(path.join(__dirname, 'skrift.png')), b = d.readUInt32BE(16), h = d.readUInt32BE(20), k = d[25] === 6 ? 4 : 3, z = []; for (let i = 8; i < d.length;) { const n = d.readUInt32BE(i); if (d.toString('latin1', i + 4, i + 8) === 'IDAT') z.push(d.subarray(i + 8, i + 8 + n)); i += n + 12; } const r = zlib.inflateSync(Buffer.concat(z)), l = b * k; if (k !== 4) throw Error('skriften mangler gjennomsiktighet'); let f = Buffer.alloc(l); const y0 = AH - h; if (b > 2048) throw Error('skrift');
-  for (let y = 0; y < h; y++) { const t = r[y * (l + 1)], c = Buffer.from(r.subarray(y * (l + 1) + 1, (y + 1) * (l + 1))); for (let x = 0; x < l; x++) { const a = x >= 4 ? c[x - 4] : 0, o = f[x], e = x >= 4 ? f[x - 4] : 0; let v = 0; if (t === 1) v = a; else if (t === 2) v = o; else if (t === 3) v = (a + o) >> 1; else if (t === 4) { const p = a + o - e, A1 = Math.abs(p - a), O = Math.abs(p - o), C = Math.abs(p - e); v = A1 <= O && A1 <= C ? a : O <= C ? o : e; } c[x] = (c[x] + v) & 255; } for (let x = 0; x < l; x++) A.d[((y0 + y) * 2048) * 4 + x] = c[x]; f = c; }
+  const d = fs.readFileSync(path.join(__dirname, 'skrift.png')), b = d.readUInt32BE(16), h = d.readUInt32BE(20), k = d[25] === 6 ? 4 : 3, z = []; for (let i = 8; i < d.length;) { const n = d.readUInt32BE(i); if (d.toString('latin1', i + 4, i + 8) === 'IDAT') z.push(d.subarray(i + 8, i + 8 + n)); i += n + 12; } const r = zlib.inflateSync(Buffer.concat(z)), l = b * k; if (k !== 4) throw Error('skriften mangler gjennomsiktighet'); let f = Buffer.alloc(l); const y0 = AH - h; if (b > AB) throw Error('skrift');
+  for (let y = 0; y < h; y++) { const t = r[y * (l + 1)], c = Buffer.from(r.subarray(y * (l + 1) + 1, (y + 1) * (l + 1))); for (let x = 0; x < l; x++) { const a = x >= 4 ? c[x - 4] : 0, o = f[x], e = x >= 4 ? f[x - 4] : 0; let v = 0; if (t === 1) v = a; else if (t === 2) v = o; else if (t === 3) v = (a + o) >> 1; else if (t === 4) { const p = a + o - e, A1 = Math.abs(p - a), O = Math.abs(p - o), C = Math.abs(p - e); v = A1 <= O && A1 <= C ? a : O <= C ? o : e; } c[x] = (c[x] + v) & 255; } for (let x = 0; x < l; x++) A.d[((y0 + y) * AB) * 4 + x] = c[x]; f = c; }
   for (let c = 33; c < 256; c++) { let w = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) if (A.a((c % 16) * 8 + x, y0 + (c >> 4) * 12 + y) > 127) w = Math.max(w, x + 1); if (w) linjer.push(`#${c} ${(c % 16) * 8} ${y0 + (c >> 4) * 12} ${w} 12 0 0`); } }
 if (process.argv[2]) { const q = ark.filter(s => s.navn.startsWith('f_') && !s.navn.endsWith('_k')), c = new Bilde(9 * 78, 14 * 78); c.flate(0, 0, c.b, c.h, '#2f8450'); const rad = [...new Set(q.map(s => s.navn.split('_')[1]))]; rad.forEach((n, j) => q.filter(s => s.navn.split('_')[1] === n).sort((a, b) => a.navn < b.navn ? -1 : 1).slice(0, 9).forEach((s, i) => c.legg(s.u, i * 78, j * 78))); fs.writeFileSync(process.argv[2], c.skala(2).png()); }
 fs.writeFileSync(path.join(UT, 'ark.png'), A.png()); fs.writeFileSync(path.join(UT, 'ark.txt'), linjer.join('\n') + '\n');

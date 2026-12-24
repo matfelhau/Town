@@ -86,7 +86,7 @@ bool Plan::Ryddet(int rx, int ry) const
 Husstil Stil(const Sted& s, Biom biom)
 {
 	static const struct { const char *vegg[3], *tak[3]; } B[ALLE_BIOMER] = {{{"tommer", "tommer", "puss"}, {"rod", "gronn", "gul"}}, {{"puss", "puss", "tommer"}, {"gul", "rod", "gul"}}, {{"stein", "stein", "tommer"}, {"bla", "gronn", "bla"}}, {{"tommer", "tommer", "tommer"}, {"gronn", "lilla", "gronn"}}, {{"tommer", "puss", "stein"}, {"rod", "gul", "gronn"}},
-		{{"puss", "stein", "puss"}, {"bla", "rod", "bla"}}, {{"stein", "tommer", "stein"}, {"bla", "lilla", "bla"}}, {{"puss", "puss", "tommer"}, {"rosa", "lilla", "rosa"}}, {{"puss", "stein", "puss"}, {"rod", "rod", "gul"}}, {{"stein", "stein", "stein"}, {"rod", "lilla", "rod"}}, {{"tommer", "tommer", "stein"}, {"gronn", "gronn", "rosa"}}};
+		{{"puss", "stein", "puss"}, {"bla", "rod", "bla"}}, {{"stein", "tommer", "stein"}, {"bla", "lilla", "bla"}}, {{"puss", "puss", "tommer"}, {"rosa", "lilla", "rosa"}}, {{"puss", "stein", "puss"}, {"rod", "rod", "gul"}}, {{"stein", "stein", "stein"}, {"rod", "lilla", "rod"}}, {{"tommer", "tommer", "stein"}, {"gronn", "gronn", "rosa"}}, {{"puss", "puss", "stein"}, {"gul", "gul", "rod"}}, {{"tommer", "tommer", "tommer"}, {"gul", "gronn", "gul"}}, {{"puss", "stein", "tommer"}, {"bla", "gul", "bla"}}, {{"puss", "puss", "puss"}, {"rosa", "bla", "rosa"}}};
 	static const char* DOR[] = {"gront", "rod", "gul", "lilla"}; const auto& v = B[std::clamp(int(biom), 0, ALLE_BIOMER - 1)]; Husstil h; h.vegg = v.vegg[Tall(s.fro, 11, 3)]; h.tak = v.tak[Tall(s.fro, 12, 3)]; h.dor = DOR[Tall(s.fro, 13, 4)];
 	const int rom = Tall(s.fro, 14, 6); h.hoyre = rom == 0; h.venstre = rom == 1; h.etasje = Tall(s.fro, 15, 5) == 0; h.blomster = Tall(s.fro, 16, 3) == 0; h.lykt = Tall(s.fro, 17, 2) == 0; return h;
 }

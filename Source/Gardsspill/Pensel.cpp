@@ -34,6 +34,8 @@ UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32
 UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0) { return LesFil(FPaths::ProjectContentDir() / TEXT("Bilder") / Navn, Pensel, Ganger, Ekstra); }
 }
 
+bool UPensel::FarPlass() const { return Arkbilde && FMath::Max(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) <= FMath::Min(16384, static_cast<int32>(GMaxTextureDimensions)); }
+
 bool UPensel::Start()
 {
 	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala, FOLKEPLASS); if (Arkbilde) { Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Arkbunn = Arkbilde->GetSizeY() / Arkskala - FOLKEPLASS; } Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2);
@@ -148,6 +150,14 @@ void UPensel::Kart(FVector2D Hjorne, FVector2D S)
 {
 	if (!Kartbilde) return;
 	const FVector2f P[4] = {Pa(Hjorne), Pa(Hjorne + FVector2D(S.X, 0.0)), Pa(Hjorne + S), Pa(Hjorne + FVector2D(0.0, S.Y))}, U[4] = {FVector2f(0, 0), FVector2f(1, 0), FVector2f(1, 1), FVector2f(0, 1)}; const FColor C[4] = {FColor::White, FColor::White, FColor::White, FColor::White}; Kvad(Bunke(Kartpensel), P, U, C);
+}
+
+void UPensel::Utsnitt(const FSlateBrush& Bilde, FVector2D H, FVector2D S, FVector2D Uv0, FVector2D Uv1, const FLinearColor (&Tone)[4])
+{
+	const FVector2f P[4] = {Pa(H), Pa(H + FVector2D(S.X, 0.0)), Pa(H + S), Pa(H + FVector2D(0.0, S.Y))}, U[4] = {FVector2f(Uv0), FVector2f(FVector2D(Uv1.X, Uv0.Y)), FVector2f(Uv1), FVector2f(FVector2D(Uv0.X, Uv1.Y))};
+	if (P[2].X < 0.0f || P[2].Y < 0.0f || P[0].X > Vindu.X || P[0].Y > Vindu.Y) return;
+	FColor C[4]; for (int32 I = 0; I < 4; ++I) C[I] = Tone[I].GetClamped().ToFColor(false);
+	Kvad(Bunke(Bilde), P, U, C);
 }
 
 void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)

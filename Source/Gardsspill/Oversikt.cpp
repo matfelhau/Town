@@ -1,5 +1,7 @@
 // Oversiktskartet: hele det kjente landet på én gang. M åpner og lukker det, og et klikk flytter kameraet dit
 #include "Tegnehjelp.h"
+#include "Lagring.h"
+#include <algorithm>
 
 using namespace gard;
 using namespace tegning;
@@ -7,52 +9,57 @@ using namespace tegning;
 void ASkog::Aapnekart(bool bAapen)
 {
 	if (bKart == bAapen) return;
-	bKart = bAapen; if (bKart) { Valgt = 0; LagKartbilde(); } Lyd->Spill(ELyd::Klikk);
+	bKart = bAapen; if (bKart) { Valgt = 0; LagKartbilde(true); } Lyd->Spill(ELyd::Klikk);
 }
 
-// Ett punkt for hver rute på et lite kart, og for flere ruter når landet er stort. Regnes ut når kartet åpnes, og så en gang i sekundet
-void ASkog::LagKartbilde()
+namespace
 {
-	Karttid = Tid; const FIntRect K = Kjentland; const int32 Grov = FMath::Max3(1, FMath::DivideAndRoundUp(K.Width(), 480), FMath::DivideAndRoundUp(K.Height(), 320)), B = FMath::DivideAndRoundUp(K.Width(), Grov), H = FMath::DivideAndRoundUp(K.Height(), Grov);
-	const bool bV = Sno > 0.5; const FBakke& G = P->Grunnen(); TArray<FColor> F; F.SetNumUninitialized(B * H);
-	const auto Morkere = [](FColor C, double M) { return FColor(static_cast<uint8>(C.R * M), static_cast<uint8>(C.G * M), static_cast<uint8>(C.B * M)); };
-	const auto Blandet = [](FColor C, FColor D, double V) { return FColor(static_cast<uint8>(C.R + (D.R - C.R) * V), static_cast<uint8>(C.G + (D.G - C.G) * V), static_cast<uint8>(C.B + (D.B - C.B) * V)); };
-	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
-	{
-		const int32 A = FMath::Min(K.Min.X + X * Grov + Grov / 2, K.Max.X - 1), C = FMath::Min(K.Min.Y + Y * Grov + Grov / 2, K.Max.Y - 1); const uint8 N = Landet(A, C); FColor Q;
-		if (N & FLand::UKJENT) Q = FColor(0x22, 0x2e, 0x50);
-		else if (N & FLand::VANN) Q = G.Farge(FBakke::ARTER - 1, bV);
-		else if (N & FLand::VAD) Q = FColor(0x7f, 0xb4, 0xb8);
-		else
-		{
-			Q = G.Farge(N & FLand::BIOM, bV); const Ting* T = Bygd.Paa(A, C);
-			if (T) Q = T->slag == Slag::Tre || T->slag == Slag::Spire ? Morkere(Q, bV ? 0.82 : 0.66) : T->slag == Slag::Berg ? Blandet(Q, FColor(0xb4, 0xbc, 0xc8), 0.45) : T->slag == Slag::Aaker ? FColor(0x7a, 0x50, 0x3c) : Q;
-		}
-		F[Y * B + X] = Q; F[Y * B + X].A = 255;
-	}
-	P->SettKart(F, B, H);
+constexpr double BUNN = 24.0;                                 // raden med forklaring under kartet
+constexpr uint32 UTENJOBB = 0x9aa6cc;                         // prikken til den som ikke har noe å gjøre
+struct FTegnrad { EKarttegn Hva; const TCHAR* Bilde; const TCHAR* Navn; double Skala; };
+const FTegnrad Tegnrader[] = {{EKarttegn::Hus, TEXT("hus"), TEXT("Homes"), 0.12}, {EKarttegn::Lager, TEXT("lager"), TEXT("Storage"), 0.14}, {EKarttegn::Hytte, TEXT("sankerhytte"), TEXT("Huts"), 0.14}, {EKarttegn::Skole, TEXT("skole"), TEXT("School"), 0.1}};
+const FIntPoint Klynge[] = {{-11, -3}, {12, -6}, {2, -13}, {-15, 10}, {14, 9}, {0, 15}}; // der husene i en annen by står, i punkter fra midten
 }
 
-void ASkog::Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const
+// Hele landet slik det vises, se Kartbilde.h. Lages når kartet åpnes, og så litt om gangen så lenge det er åpent
+void ASkog::LagKartbilde(bool bNaa)
 {
-	const FVector2D L(Kjentland.Size()), Rom(Flatebredde() - 120.0, 540.0 - 130.0); Storrelse = L * FMath::Min(Rom.X / L.X, Rom.Y / L.Y); Hjorne = FVector2D((Flatebredde() - Storrelse.X) * 0.5, 62.0 + (Rom.Y - Storrelse.Y) * 0.5);
+	FVector2D H, S; Kartflate(H, S); const FBox2D Syn = FKartbilde::Utsnitt(Kjentland, S); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
+	for (const auto& Q : {TPair<Slag, EKarttegn>(Slag::Hus, EKarttegn::Hus), {Slag::Lager, EKarttegn::Lager}, {Slag::Sankerhytte, EKarttegn::Hytte}, {Slag::Skogvokterhytte, EKarttegn::Hytte}, {Slag::Skole, EKarttegn::Skole}, {Slag::Baal, EKarttegn::Baal}}) for (const int Id : Bygd.Alle(Q.Key)) { const Ting& T = Bygd.ting.at(Id); Hus.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h), Q.Value}); }
+	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (const nabo::Vet& V = Bygd.utland.vet[I]; V.sett && V.lever) for (int32 K = 0; K < FMath::Clamp(V.folk / 3, 2, static_cast<int32>(UE_ARRAY_COUNT(Klynge))); ++K) Hus.Add({FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) + FVector2D(Klynge[K]) * Rute1, EKarttegn::Hus});
+	const auto Paa = [this](int32 X, int32 Y) { return bUkjent && Ukjent(X, Y) ? FLand::UKJENT : Landet(X, Y); }; const auto Slitt = [this](int32 X, int32 Y) { return Tun.Paa(X, Y); };
+	const auto Staar = [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return !T ? EKarttegn::Ingen : T->slag == Slag::Tre || T->slag == Slag::Spire ? EKarttegn::Tre : T->slag == Slag::Berg ? EKarttegn::Berg : T->slag == Slag::Aaker ? EKarttegn::Aaker : EKarttegn::Ingen; };
+	const FKartland L{Paa, Staar, Slitt, P->Grunnen(), Hus, Sno > 0.5}; if (bNaa) Kartbilde.Lag(*P, L, Syn, Str); else Kartbilde.Videre(*P, L, Syn, Str);
 }
+
+void ASkog::Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = FVector2D(60.0, 62.0); Storrelse = FVector2D(Flatebredde() - 120.0, 540.0 - 130.0 - BUNN); }
+FBox2D ASkog::Kartsyn() const { return Kartbilde.Vises(); }
 
 void ASkog::TegnKart()
 {
 	if (!bKart || bMeny) return;
-	if (Tid - Karttid > 1.0) LagKartbilde();
-	FVector2D H, S; Kartflate(H, S); const FVector2D Forst = FVector2D(Kjentland.Min) * R; const double M = S.X / (Kjentland.Width() * R);
-	P->Flate(FVector2D::ZeroVector, FVector2D(Flatebredde(), 540.0), FLinearColor(0.02f, 0.03f, 0.08f, 0.55f)); const FBoks Ramma{H - FVector2D(10, 30), S + FVector2D(20, 40)}; P->Panel(Ramma.Sted, Ramma.Str, Farge(Morkt, 0.94f), 2.0); P->Kart(H, S); Paneltopp(Ramma, TEXT("Map"), Farge(Gull), TEXT("Click to go there. H goes home"), TEXT("M"), 40.0);
+	LagKartbilde(false);
+	FVector2D H, S; Kartflate(H, S); const FBox2D Syn = Kartsyn(); const FVector2D Forst = Syn.Min * R; const double M = S.X / ((Syn.Max.X - Syn.Min.X) * R);
+	P->Flate(FVector2D::ZeroVector, FVector2D(Flatebredde(), 540.0), FLinearColor(0.02f, 0.03f, 0.08f, 0.55f)); const FBoks Ramma{H - FVector2D(10, 30), S + FVector2D(20, 40 + BUNN)}; P->Panel(Ramma.Sted, Ramma.Str, Farge(Morkt, 0.94f), 2.0); P->Kart(H, S); Paneltopp(Ramma, TEXT("Map"), Farge(Gull), TEXT("Click to go there. H goes home"), TEXT("M"), 40.0);
 	const auto Til = [&](FVector2D V) { return H + (V - Forst) * M; }; const auto Prikk = [&](FVector2D V, double Str, uint32 Tone) { const FVector2D Q = Til(V); P->Flate(Q - FVector2D(Str * 0.5 + 1.0), FVector2D(Str + 2.0), Farge(Morkt)); P->Flate(Q - FVector2D(Str * 0.5), FVector2D(Str), Farge(Tone)); };
-	for (const Slag Hva : {Slag::Lager, Slag::Hus, Slag::Baal}) for (const int Id : Bygd.Alle(Hva)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, Hva == Slag::Baal ? 5.0 : 4.0, Hva == Slag::Hus ? 0xe0563c : Hva == Slag::Lager ? 0xc58a4a : Gull); }
+	for (const FKartbilde::FNavn& N : Kartbilde.Navnene()) P->Tekst(N.Tekst, H + N.Sted - FVector2D(0, 7), Farge(Krem, 0.85f), 1.0, 0.5);
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, 5.0, 0xb48cff); }
-	for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id)) Prikk(V->Sted, 3.0, 0xffffff);
+	const auto Tonen = [](const Folk& F) { return F.jobb == Jobb::Ingen ? UTENJOBB : Jobbfarge[static_cast<int32>(F.jobb)]; };
+	for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id)) Prikk(V->Sted, 3.0, Tonen(F));
 	for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Utforsk && F.gaaDit && Kjentland.Contains(FIntPoint(F.ox, F.oy))) Prikk((FVector2D(F.ox, F.oy) + 0.5) * R, 4.0, Rodt); // dit spilleren sendte noen
+	// en prikket vei til byene noen herfra har vært i, tegnet bak husene deres
+	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (Bygd.utland.vet[I].sett) { const FVector2D A = Til(Hjem()), B = Til(FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) * R), V = B - A; const double L = V.Size(); for (double D = 26.0; D < L - 26.0; D += 9.0) { const FVector2D Q = A + V * (D / L) + FVector2D(-V.Y, V.X) / L * FMath::Sin(D / L * UE_DOUBLE_PI) * FMath::Min(24.0, L * 0.06); if (Q.X > H.X + 2.0 && Q.Y > H.Y + 2.0 && Q.X < H.X + S.X - 4.0 && Q.Y < H.Y + S.Y - 4.0) P->Flate(Q, FVector2D(4.0, 2.0), Farge(Krem, 0.42f)); } }
 	Kartby = Nabotegning.Kart(Nabosyn, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); });
+	// navnet på bygda, over husene
+	if (const FString Navn1 = Ord8(Lagring->Naa.by); !Navn1.IsEmpty()) { const FVector2D N = Til(Hjem()) - FVector2D(0, 48); const double B = P->Bredde(Navn1) + 10.0; P->Flate(N - FVector2D(B * 0.5, 1), FVector2D(B, 15), Farge(Morkt, 0.8f)); P->Tekst(Navn1, N, Farge(Gull), 1.0, 0.5); }
 	// rammen viser det kameraet ser nå
 	const FVector2D Halv = Vindu * 0.5 / Zoom; FVector2D A = Til(Kamera - Halv), B = Til(Kamera + Halv); A = FVector2D(FMath::Clamp(A.X, H.X, H.X + S.X), FMath::Clamp(A.Y, H.Y, H.Y + S.Y)); B = FVector2D(FMath::Clamp(B.X, H.X, H.X + S.X), FMath::Clamp(B.Y, H.Y, H.Y + S.Y)); const FLinearColor F = Farge(Krem);
 	P->Flate(A, FVector2D(B.X - A.X, 1.5), F); P->Flate(FVector2D(A.X, B.Y - 1.5), FVector2D(B.X - A.X, 1.5), F); P->Flate(A, FVector2D(1.5, B.Y - A.Y), F); P->Flate(FVector2D(B.X - 1.5, A.Y), FVector2D(1.5, B.Y - A.Y), F);
+	// forklaringen: bare det som finnes på kartet nå
+	FVector2D T = H + FVector2D(2, S.Y + 10); const auto Post = [&](const FString& Ord, uint32 Tone, const FTegnrad* Tegn) { if (Tegn) { Ikon(Tegn->Bilde, T + FVector2D(8, 7), Tegn->Skala); T.X += 20; } else { P->Flate(T + FVector2D(0, 4), FVector2D(6, 6), Farge(Tone)); T.X += 11; } P->Tekst(Ord, T, Farge(Krem)); T.X += P->Bredde(Ord) + 18.0; };
+	for (const FTegnrad& Q : Tegnrader) if (Q.Hva == EKarttegn::Hus ? !Bygd.Alle(Slag::Hus).empty() : Q.Hva == EKarttegn::Lager ? !Bygd.Alle(Slag::Lager).empty() : Q.Hva == EKarttegn::Skole ? !Bygd.Alle(Slag::Skole).empty() : !Bygd.Alle(Slag::Sankerhytte).empty() || !Bygd.Alle(Slag::Skogvokterhytte).empty()) Post(Q.Navn, 0, &Q);
+	for (int32 G = 0; G < static_cast<int32>(UE_ARRAY_COUNT(Grupper)); ++G) if (Bygd.folk.end() != std::find_if(Bygd.folk.begin(), Bygd.folk.end(), [G](const Folk& Q) { const FYrke* Y = Yrke(Q.jobb); return Y && Y->Gruppe == G; })) Post(Gruppenavn(G), Grupper[G].Farge, nullptr);
+	if (Bygd.folk.end() != std::find_if(Bygd.folk.begin(), Bygd.folk.end(), [](const Folk& Q) { return Q.jobb == Jobb::Ingen; })) Post(TEXT("Not working"), UTENJOBB, nullptr);
 }
 
 // Et klikk på kartet flytter kameraet, og et klikk utenfor lukker det. Verden bak skal aldri få klikket
@@ -60,6 +67,6 @@ bool ASkog::KlikkKart()
 {
 	if (!bKart) return false;
 	if (Kartby >= 0) { ApneByer(byskjerm::Ark::Byer, Kartby); return true; }
-	FVector2D H, S; Kartflate(H, S); const FVector2D Q = TilFlate(Mus) - H; if (Q.X >= 0.0 && Q.Y >= 0.0 && Q.X <= S.X && Q.Y <= S.Y) Kameramal = (FVector2D(Kjentland.Min) + Q / S * FVector2D(Kjentland.Size())) * R;
+	FVector2D H, S; Kartflate(H, S); const FVector2D Q = TilFlate(Mus) - H; if (Q.X >= 0.0 && Q.Y >= 0.0 && Q.X <= S.X && Q.Y <= S.Y) { const FBox2D Syn = Kartsyn(); Kameramal = (Syn.Min + Q / S * (Syn.Max - Syn.Min)) * R; }
 	Aapnekart(false); return true;
 }

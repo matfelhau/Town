@@ -17,9 +17,9 @@ const Ting* ASkog::Hytta() const { const auto I = Bygd.ting.find(Hytte); return 
 int32 ASkog::HytteUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double Fremst = -1e9;
-	for (const FByggverk& B : Byggverk) if (Bygd::Plassen(B.Slag)) for (const int Id : Bygd.Alle(B.Slag))
+	for (const FByggverk& B : Byggverk) if (Bygd::Plassen(B.Slag) || B.Slag == Slag::Skole) for (const int Id : Bygd.Alle(B.Slag))
 	{
-		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < 52.0 && V.Y < Bunn && V.Y > Bunn - 100.0 && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
+		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; const bool bSkole = T.slag == Slag::Skole; if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < (bSkole ? 90.0 : 52.0) && V.Y < Bunn && V.Y > Bunn - (bSkole ? 140.0 : 100.0) && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
 	}
 	return Best;
 }
@@ -32,7 +32,7 @@ ASkog::FBoks ASkog::Hytteboks() const
 }
 ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I * (PLASS + 2.0), 42.0), FVector2D(PLASS, 26.0)}; }
 bool ASkog::HyttepanelUnder(FVector2D Skjerm) const { return Hytta() && Hytteboks().Har(TilFlate(Skjerm)); }
-void ASkog::VelgHytte(int32 Id) { Hytte = Id; Valgt = 0; Apent = EPanel::Ingen; Paneltid = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
+void ASkog::VelgHytte(int32 Id) { Hytte = Id; bVelgLaerer = false; Valgt = 0; Apent = EPanel::Ingen; Paneltid = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
 {
 	const std::vector<int> Hvem = Bygd.Arbeidere(Hytte); for (int32 I = 0; I < static_cast<int32>(Hvem.size()); ++I) if (Arbeiderboks(I).Har(TilFlate(Mus))) { Hytte = 0; Velg(Hvem[I], false); return; }
@@ -45,7 +45,7 @@ FString ASkog::Hyttestatus(const Ting& T, FLinearColor& Tone)
 	if (Bygd.VenterBud(T.id)) { bool bBud = false; for (const Folk& F : Bygd.folk) bBud |= F.jobb == Jobb::Baer; return bBud ? TEXT("Full. Waiting for a courier") : TEXT("Full. Give someone the job Courier"); }
 	Tone = Farge(Gull); if (Hvem.empty()) return TEXT("Click someone, then click the hut");
 	// står alle, er grunnen den samme som arbeiderne selv sier
-	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < A.folk ? TEXT("Working. Room for one more") : TEXT("Working"); }
+	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? TEXT("Working. Room for one more") : TEXT("Working"); }
 	const Folk* F = Bygd.Finn(Hvem[0]); return F && F->grunn != Grunn::Ingen ? Ord(Bygd::Tekst(F->grunn)) : FString(TEXT("Taking a break"));
 }
 FString ASkog::Skogtekst(Slag S, int32 X, int32 Y, FLinearColor& Tone) const
@@ -67,7 +67,7 @@ void ASkog::TegnSirkel(Slag S, int32 X, int32 Y)
 void ASkog::TegnHyttevarer(const Ting& T, FVector2D Fot, const FStil& S)
 {
 	// benken til høyre: midt på 35, 12 over fotpunktet og 30 bred
-	const Arbeidsplass& A = *Bygd::Plassen(T.slag); FStil K = S; K.Skala = FVector2D(0.62, 0.62); const int32 N = FMath::Min(15, FMath::CeilToInt(15.0 * T.varer[A.vare] / A.rom)); for (int32 I = 0; I < N; ++I) P->Figur(Varefigur[A.vare], Fot + FVector2D(35.0 + (I % 3 - 1) * 9.0 + (I / 3 % 2 ? 1.5 : -1.5), -12.0 - (I / 3) * 5.5), K);
+	const Arbeidsplass& A = *Bygd::Plassen(T.slag); FStil K = S; K.Skala = FVector2D(0.62, 0.62); const int32 N = FMath::Min(15, FMath::CeilToInt(15.0 * T.varer[A.vare] / Bygd.Rommer(T))); for (int32 I = 0; I < N; ++I) P->Figur(Varefigur[A.vare], Fot + FVector2D(35.0 + (I % 3 - 1) * 9.0 + (I / 3 % 2 ? 1.5 : -1.5), -12.0 - (I / 3) * 5.5), K);
 	if (Bygd.VenterBud(T.id)) Bobler.Add({TEXT("!"), Fot + FVector2D(35, -58), Farge(Rodt), A.vare});
 }
 
@@ -86,7 +86,7 @@ void ASkog::TegnHyttepanel()
 		if (F) { Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn.c_str()), K.Sted + FVector2D(29, 8), Farge(Krem)); }
 		else { if (Y) Ikon(Y->Ikon, K.Sted + FVector2D(13, 13), Y->Skala * 0.8, 0.5f); P->Tekst(TEXT("Open place"), K.Sted + FVector2D(29, 8), Svak); }
 	}
-	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 83), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, A.rom), H + FVector2D(32, 74), bFull ? Daarlig : Farge(Krem));
-	P->Flate(H + FVector2D(32, 87), FVector2D(BR - 42, 3), Farge(0x3a4a78)); P->Flate(H + FVector2D(32, 87), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / A.rom, 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
+	const bool bFull = Bygd.VenterBud(T->id); const int32 N = T->varer[A.vare]; Ikon(Varefigur[A.vare], H + FVector2D(18, 83), 0.8); P->Tekst(FString::Printf(TEXT("%d of %d"), N, Bygd.Rommer(*T)), H + FVector2D(32, 74), bFull ? Daarlig : Farge(Krem));
+	P->Flate(H + FVector2D(32, 87), FVector2D(BR - 42, 3), Farge(0x3a4a78)); P->Flate(H + FVector2D(32, 87), FVector2D((BR - 42) * FMath::Clamp(static_cast<double>(N) / Bygd.Rommer(*T), 0.0, 1.0), 3), bFull ? Farge(Rodt) : Farge(Gront));
 	P->Flate(H + FVector2D(10, 102), FVector2D(BR - 20, 1), Farge(0x3a4a78)); const FString Status = Hyttestatus(*T, Tone); P->Tekst(Status, H + FVector2D(10, 111), Tone);
 }

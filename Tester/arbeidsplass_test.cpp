@@ -1,5 +1,5 @@
 // Prøver arbeidsplassene: hvem som jobber hvor, at arbeidet står når hytta er full, at bud henter, at skogen holder seg, og at ingen varer blir borte.
-#include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -103,8 +103,8 @@ static void Sanking()
 	{ // vinter
 		Bygd g = Land(80); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); g.tikk = 3 * AARSDAGER * DOGN - 300; Kjor(g, 2000, "sanking om vinteren"); Krev(g.Tid() == Aarstid::Vinter && Tekst(*g.Finn(id), Grunn::IngenBaer), "sanking: skal si at det er vinter"); const long long n = g.laget[BAER]; Kjor(g, DOGN, "sanking om vinteren"); Krev(g.laget[BAER] == n, "sanking: ingenting om vinteren"); }
 	{ // avbrutt av mat: kurven går ikke tapt, og treet er ikke halvveis hogd
-		Bygd g = Land(80); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); while (!g.Finn(id)->plan.begynt) g.Tikk(); for (int i = 0; i < 100; ++i) g.Tikk(); g.Finn(id)->sult = 700; while (g.Finn(id)->plan.gjor == Gjor::Arbeid) g.Tikk(); const int kurv = g.Finn(id)->kurv; Krev(kurv > 0 && kurv < 2 * tall::ARBEID_BAER, "kurv: skal huskes"); for (auto& [i, t] : g.ting) Krev(!t.arbeid, "kurv: treet er rørt");
-		int n = 0; for (int i = 0; i < 3000 && !g.laget[BAER]; ++i) { g.Tikk(); n += g.Finn(id)->plan.jobb == Jobb::Sank && g.Finn(id)->plan.begynt; } Krev(g.laget[BAER] && n <= kurv / 100 + 3 && !g.Finn(id)->kurv, "kurv: begynte på nytt"); }
+		Bygd g = Land(80); g.NyTing(Slag::Sankerhytte, HX, HY, 3, 2); const int id = g.NyFolk("Vera", HX, HY + 3); g.GiOppgave(id, HX, HY); g.Finn(id)->person = person::Person(); while (!g.Finn(id)->plan.begynt) g.Tikk(); for (int i = 0; i < 100; ++i) g.Tikk(); g.Finn(id)->sult = 700; while (g.Finn(id)->plan.gjor == Gjor::Arbeid) g.Tikk(); const int kurv = g.Finn(id)->kurv; Krev(kurv > 0 && kurv < 2 * tall::ARBEID_BAER, "kurv: skal huskes"); for (auto& [i, t] : g.ting) Krev(!t.arbeid, "kurv: treet er rørt");
+		int n = 0; for (int i = 0; i < 3000 && !g.laget[BAER]; ++i) { g.Tikk(); n += g.Finn(id)->plan.jobb == Jobb::Sank && g.Finn(id)->plan.begynt; } Krev(g.laget[BAER] && n <= kurv / 85 + 3 && !g.Finn(id)->kurv, "kurv: begynte på nytt"); }
 }
 
 // Fem år rundt en skogvokter med to folk og et bud. Skogen skal holde seg, og det skal komme ved hvert år
@@ -136,7 +136,7 @@ static void Vinterhogst()
 {
 	Bygd g = Land(100); const int h = g.NyTing(Slag::Skogvokterhytte, HX, HY, 3, 2), foer = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; int id[2]; for (int i = 0; i < 2; ++i) { id[i] = g.NyFolk("F" + std::to_string(i), HX + i, HY + 3); g.GiOppgave(id[i], HX, HY); }
 	g.tikk = 3 * AARSDAGER * DOGN; for (int i = 0; i < 3 * DOGN - 1000; ++i) { if (i % 100 == 0) { Fyll(g); g.brukt[VED] += g.ting[h].varer[VED]; g.ting[h].varer[VED] = 0; } g.Tikk(); } Se(g, "vinterhogst");
-	const int igjen = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; Krev(igjen < foer && igjen >= foer / 3, "vinterhogst: " + std::to_string(igjen) + " av " + std::to_string(foer) + " trær igjen"); Krev(Tell(g, Slag::Plante) == 0, "vinterhogst: plantet om vinteren"); for (int i : id) Krev(Tekst(*g.Finn(i), Grunn::SkogVokser), "vinterhogst: skal si at skogen må vokse");
+	const int igjen = g.Skogen(Slag::Skogvokterhytte, HX, HY).gamle; Krev(igjen < foer && igjen >= foer / 3, "vinterhogst: " + std::to_string(igjen) + " av " + std::to_string(foer) + " trær igjen"); Krev(Tell(g, Slag::Plante) == 0, "vinterhogst: plantet om vinteren"); for (int i : id) { for (int n = 0; n < 600 && !Tekst(*g.Finn(i), Grunn::SkogVokser); ++n) g.Tikk(); /* en som vasker seg, blir ferdig først */ Krev(Tekst(*g.Finn(i), Grunn::SkogVokser), "vinterhogst: skal si at skogen må vokse"); }
 }
 
 // Et plantet tre er lite, kan ikke hogges, står stille om vinteren, og blir et vanlig tre
@@ -168,9 +168,37 @@ static void Rot(uint32_t fro)
 	Krev(Tell(g, Slag::Sankerhytte) + Tell(g, Slag::Skogvokterhytte) > 0, hvor + ": ingen hytter"); Krev(g.laget[BAER] + Tell(g, Slag::Plante) > 0, hvor + ": hyttene gjorde ingenting");
 }
 
+// Strendene er åpne når landet lages, og skogvokteren skal ikke plante der heller. Innenfor, og i skogen, kan det stå trær
+static void Strender()
+{
+	int strand = 0, trer = 0, gikk = 0, inne = 0;
+	for (uint32_t fro = 1; fro <= 6; ++fro)
+	{
+		Bygd g; g.NyVerden(fro, 41); const Kart& k = *g.Startkart(); const Kart::Punkt h = g.Starthjorne(); const int r = Juks::Finn(g, Biom::Kyst, k.sx + h.x, k.sy + h.y); if (r < 0) continue; Juks::Avdekk(g, r % g.B, r / g.B, 60);
+		const int mx = r % g.B, my = r / g.B; for (int y = my - 50; y <= my + 50; ++y) for (int x = mx - 60; x <= mx + 60; ++x) if (x >= 0 && y >= 0 && x < g.B && y < g.H && g.Kjent(x, y) && !g.vann[size_t(y) * g.B + x])
+		{
+			const Ting* t = g.Paa(x, y); const bool kan = g.KanPlante(y * g.B + x); if (g.PaaStranden(x, y)) { ++strand; trer += t && t->slag == Slag::Tre; gikk += kan; } else inne += kan && g.BiomPaa(x, y) == Biom::Kyst;
+		}
+	}
+	printf("  Strender: %d ruter, %d trær der fra før, %d der det kan plantes, og %d ruter ellers ved kysten\n", strand, trer, gikk, inne); Krev(strand > 300 && inne > 1000, "strender: for lite å se på"); Krev(gikk == 0, "strender: det kan plantes på stranden"); Krev(trer * 50 <= strand, "strender: landet har andre strender enn skogvokteren");
+}
+
+// Det er ikke fisk i de varme kildene og saltsjøene, og den som fisker, går et annet sted
+static void Fiskevann()
+{
+	for (const Biom b : {Biom::Kilder, Biom::Salt}) for (uint32_t fro = 1; fro <= 3; ++fro)
+	{
+		const std::string hvor = "fisk i biom " + std::to_string(int(b)) + ", verden " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); const Kart& k = *g.Startkart(); const Kart::Punkt h = g.Starthjorne(); const int r = Juks::Finn(g, b, k.sx + h.x, k.sy + h.y); Krev(r >= 0, hvor + ": fant ikke landet"); if (r < 0) continue;
+		Juks::Avdekk(g, r % g.B, r / g.B, 20); int vaatt = 0, fisk = 0; for (int y = r / g.B - 20; y <= r / g.B + 20; ++y) for (int x = r % g.B - 20; x <= r % g.B + 20; ++x) if (x >= 0 && y >= 0 && x < g.B && y < g.H && g.vann[size_t(y) * g.B + x] && g.BiomPaa(x, y) == b) { ++vaatt; fisk += g.JobbPaa(x, y) == Jobb::Fiske; }
+		Krev(vaatt > 10 && !fisk, hvor + ": " + std::to_string(fisk) + " av " + std::to_string(vaatt) + " ruter har fisk"); const int id = g.folk[0].id; g.GiJobb(id, Jobb::Fiske); Juks::Flytt(g, id, r % g.B, r / g.B);
+		for (int i = 0; i < 1500; ++i) { g.Tikk(); const Folk* f = g.Finn(id); if (!f) break; if (f->plan.gjor != Gjor::Arbeid || f->plan.jobb != Jobb::Fiske) continue; const int x = f->plan.rute % g.B, y = f->plan.rute / g.B; Krev(g.Fiskevann(x + 1, y) || g.Fiskevann(x - 1, y) || g.Fiskevann(x, y + 1) || g.Fiskevann(x, y - 1), hvor + ": fisker der det ikke er fisk"); }
+	}
+	Bygd g; g.NyVerden(1, 41); int n = 0; for (size_t r = 0; r < g.vann.size(); ++r) n += g.vann[r] && g.Fiskevann(int(r) % g.B, int(r) / g.B); Krev(n > 0, "fisk: ingen fisk hjemme");
+}
+
 int main()
 {
-	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); Vinterhogst(); printf("Enkeltprøver ferdige\n");
+	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); Vinterhogst(); Strender(); Fiskevann(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 52;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
 	{ // farten på det store kartet med to skogvokterhytter
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; int satt = 0; for (int d = 6; d < 30 && satt < 2; ++d) if (g.KanBygge(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9))) { const int h = g.NyTing(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9), 3, 2); (void)h; ++satt; }

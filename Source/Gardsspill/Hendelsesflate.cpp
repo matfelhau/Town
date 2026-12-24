@@ -46,6 +46,9 @@ void ASkog::LesHendelser()
 		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
 		if (H.slag == Hendelse::Dod) { if (!bSorg) Lyd->Sorg(); bSorg = true; } // én klokke, også når flere dør samtidig
 		const FVanlig* V = Vanlig(H.slag); if (V && V->Styrke > 0.0f) Lyd->Spill(V->Lyd, V->Styrke);
+		if (H.slag == Hendelse::Talent || H.slag == Hendelse::Mester) { Meld({N + (H.slag == Hendelse::Talent ? TEXT(" has a gift for ") : TEXT(" has mastered ")) + FString(UTF8_TO_TCHAR(person::Fagnavn(static_cast<person::Fag>(H.fag)))).ToLower(), nullptr, Farge(Gull)}); continue; }
+		if (H.slag == Hendelse::Delte) { Meld({N + TEXT(" gave a meal to ") + UTF8_TO_TCHAR(H.medNavn.c_str()), nullptr, Farge(0x8ff0b4)}); continue; }
+		if (H.slag == Hendelse::Vendte) { Meld({N + TEXT(" has turned over a new leaf"), nullptr, Farge(0x8ff0b4)}); continue; }
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld(Om({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa}));
@@ -53,7 +56,7 @@ void ASkog::LesHendelser()
 		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
-			Ny.bIlle = H.slag != Hendelse::Nytt; Ny = Om(Ny);
+			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = H.slag != Hendelse::Nytt || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
 			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
 			Meld(Ny);
 		}
@@ -67,6 +70,7 @@ void ASkog::LesHendelser()
 		else if (H.slag == Hendelse::Sted && H.sted >= 0) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))), TEXT("r_kikkert"), Farge(Gull)}, false)); }
 		else if (H.slag == Hendelse::Undersokt && H.sted >= 0) Meld(Om({H.funn.empty() ? N + TEXT(" had a warm bath and feels well again") : N + TEXT(" brought back ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(0x8ff0b4)}));
 		else if (H.slag == Hendelse::Kart && H.sted >= 0) Meld(Om({FString(TEXT("An old map shows ")) + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))) + TEXT(" to the ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(Gull)}, false));
+		else if (H.slag == Hendelse::Skole) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_bok"), Farge(Gull)}));
 		else if (H.slag == Hendelse::Bok) Meld(Om({FString(TEXT("The book is full: everything that lives in ")) + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false));
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())

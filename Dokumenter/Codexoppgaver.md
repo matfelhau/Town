@@ -15,6 +15,10 @@ git config user.email 111960714+matfelhau@users.noreply.github.com
 
 Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
 
+## Først når du starter igjen
+
+Utkastene 268, 269 og 270 er dine, og skal gjøres ferdige først. Flett samlegrenen inn i hver av dem, uten tvungen push. Pull requestene 238 til 240 og 258 til 267 er slått sammen gjennom PR 279. Finnes en av dem fortsatt åpen, la den være. Fortsett så med listen under.
+
 ## Slik går du fram
 
 Mathias skriver bare «ta neste oppgave». Da gjør du dette. Sier Mathias et nummer, starter du der:
@@ -34,7 +38,7 @@ Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
 - **Én oppgave, én agent, én gren og én egen kopi av repoet**, for eksempel med `git worktree add ../c69 -b codex/bytrinn origin/claude/project-thread-fu2nlc`. To agenter arbeider aldri i samme mappe. Midlertidige filer legges i en mappe fra `mktemp -d`.
 - **Ta oppgaven synlig:** åpne pull requesten som utkast med nummeret i tittelen før arbeidet begynner. Finnes grenen på GitHub fra før, er oppgaven tatt.
 - **Ingen agent endrer denne filen, `AGENTS.md`, `Utviklingsplan.md` eller `Kontrakt.md`.** Statuslisten holdes av Claude. Skriv resultatet i pull requesten.
-- **Bare egne filer.** C82 til C90 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
+- **Bare egne filer.** C68 til C107 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
 - Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
 ### Når du ser etter nye oppgaver
@@ -62,34 +66,37 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C43, C62 og C82 er ferdige, og C55 er tatt ut. De står i pull requestene sine.
+C1 til C43, C62, C68 til C72, C74 til C80, C82 og C90 er ferdige. C55 er tatt ut, og C87 lages av Claude. De står i pull requestene sine.
 
-**Ledig** kan tas. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
+**Ledig** kan tas. **Påbegynt** er ditt eget utkast som skal gjøres ferdig først. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C90 | Sterk modell: hvorfor bygdene vokser saktere | `codex/saktere-vekst` | ledig |
-| C68 | Bygg: innflytelse | `codex/innflytelse` | tatt, PR 238 |
-| C69 | Bygg: fra leir til by | `codex/bytrinn` | tatt, PR 239 |
-| C70 | Bygg: hvem som eier | `codex/eie` | tatt, PR 240 |
-| C71 | Bygg: flere avlinger | `codex/avling` | ledig |
-| C72 | Bygg: hva varer er verdt | `codex/verdi` | ledig |
-| C73 | Bygg: markedsdag, etter C72 | `codex/marked` | ledig |
-| C74 | Bygg: flinkere på jobben | `codex/kunnen` | ledig |
-| C75 | Bygg: hva folk synes om byen | `codex/mening` | ledig |
-| C76 | Bygg: stier | `codex/sti` | ledig |
-| C77 | Bygg: byens krønike | `codex/kronike` | ledig |
-| C78 | Bygg: mat som blir dårlig | `codex/holdbarhet` | ledig |
-| C79 | Bygg: høner og sauer | `codex/husdyr` | ledig |
-| C80 | Bygg: vær | `codex/vaer` | ledig |
-| C81 | Bygg: vertshuset | `codex/vertshus` | ledig |
-| C83 | Sterk modell: feiljakt i det nye siden 0.7 | `codex/feiljakt-0-8` | ledig |
-| C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | ledig |
+| C73 | Bygg: markedsdag, etter C72 | `codex/marked` | Claude tar den (PR 293) |
+| C81 | Bygg: vertshuset | `codex/vertshus` | påbegynt, PR 268 |
+| C83 | Sterk modell: feiljakt i det nye siden 0.7 | `codex/feiljakt-0-8` | påbegynt, PR 270 |
+| C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | påbegynt, PR 269 |
 | C85 | Sterk modell: fart ved 200 folk | `codex/fart-200` | ledig |
 | C86 | Sterk modell: hvordan andre byer tenker | `codex/byraad` | ledig |
-| C87 | Sterk modell: tolk tegnene fra byens ånd | `codex/tegn` | ledig |
 | C88 | Sterk modell: finn den minste feilen | `codex/krymp` | ledig |
 | C89 | Sterk modell: hundre år i en stor by | `codex/storby-hundre-aar` | ledig |
+| C91 | Koble hva folk synes om byen | `codex/kobl-mening` | ledig |
+| C92 | Koble bytrinn | `codex/kobl-bytrinn` | ledig |
+| C93 | Koble hvem som eier | `codex/kobl-eie` | ledig |
+| C94 | Koble flinkere på jobben | `codex/kobl-kunnen` | ledig |
+| C95 | Koble stier | `codex/kobl-sti` | ledig |
+| C96 | Koble krøniken | `codex/kobl-kronike` | ledig |
+| C97 | Koble verdi | `codex/kobl-verdi` | ledig |
+| C98 | Bygg: kallenavnet til byen | `codex/kallenavn` | ledig |
+| C99 | Bygg: øyeblikk på torget | `codex/samling` | Claude tar den (PR 297) |
+| C100 | Bygg: innflyttere med bakgrunn | `codex/innflytter` | ledig |
+| C101 | Bygg: rotter og katter | `codex/skadedyr` | ledig |
+| C102 | Bygg: frukthagen | `codex/frukthage` | ledig |
+| C103 | Bygg: dyr og fisk i balanse | `codex/bestand` | ledig |
+| C104 | Bygg: egne skikker | `codex/skikker` | ledig |
+| C105 | Bygg: lærlinger | `codex/laerling` | ledig |
+| C106 | Bygg: bryllup | `codex/bryllup` | ledig |
+| C107 | Bygg: familier med makt | `codex/slektsmakt` | ledig |
 | C44 | Uvennskap og mord over tid | `codex/feider-over-tid` | ledig |
 | C45 | Sykdom over tid | `codex/sykdom-over-tid` | ledig |
 | C46 | Ulver over tid | `codex/ulver-over-tid` | ledig |
@@ -121,6 +128,7 @@ C1 til C43, C62 og C82 er ferdige, og C55 er tatt ut. De står i pull requestene
 - `Tester/bygg.sh` kjører alle `Tester/*_test.cpp`. En ny prøve skal bruke høyst 30 sekunder uten argumenter der. Lengre kjøringer velges med et argument. Tid på klokka skal aldri avgjøre om en prøve er grønn.
 - Vis i hver pull request at prøven virker: legg inn en feil i en kopi utenfor repoet, og skriv hva som ble oppdaget.
 - Bruk faste frø. Skriv ut frøet når noe feiler.
+- Skal en måling si noe om det spilleren merker, bruk `NyVerden`, som spillet gjør. `NyDal` er en liten prøvedal, der trær ofte stenger veien til vannet.
 - Node-skript bruker ingen pakker.
 - Er noe alt dekket av en prøve som finnes, skriv det i pull requesten og prøv det som mangler.
 
@@ -148,7 +156,7 @@ Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Math
 **C68: innflytelse** (`codex/innflytelse`, versjon 0.9). `Innflytelse.*`. Spilleren er byens ånd og får litt innflytelse hver dag folk har det bra.
 - `Konto { int poeng; int dag; }` og `Dag { int voksne, fornoyde, sultne, dode; }`. `Morgen(Konto&, const Dag&)` gir 0 til 3 poeng, aldri to ganger samme dag. Høyst 30 kan spares.
 - Innflytelsen brukes på tegn: fugl, drøm og bål, med styrke og pris 1, 2 og 3. `enum class Sak { Krig, Fred, Allianse, Flyktninger, Antall }` har prisen i en tabell, og den er lik for alle saker nå.
-- `Kan` og `Gi(Konto&, Sak, int styrke, int nylig)`. `Gi` trekker prisen og returnerer hvor mye tegnet teller, ikke i hvilken retning, for folk kan tolke det motsatt (C87). `nylig` er antall tegn de siste dagene, og gjør virkningen mindre. Poengene er brukt også når folk sier nei.
+- `Kan` og `Gi(Konto&, Sak, int styrke, int nylig)`. `Gi` trekker prisen og returnerer hvor mye tegnet teller, ikke i hvilken retning, for folk kan tolke det motsatt. `nylig` er antall tegn de siste dagene, og gjør virkningen mindre. Poengene er brukt også når folk sier nei.
 - **Prøv:** poeng går aldri under null eller over taket, sult gir ingen poeng, et sterkere tegn koster mer og teller mer, mange tegn teller mindre, og ett tegn avgjør aldri alene.
 
 **C69: fra leir til by** (`codex/bytrinn`, versjon 0.10). `Bytrinn.*`. Fire trinn: Camp, Village, Town og City.
@@ -238,14 +246,47 @@ Disse krever mest omtanke, og passer for én egen økt med den sterkeste modelle
 - `Hvorfor(Plan)` gir en setning på engelsk som spilleren kan få vite, som «Oakrest is arming because they fear you».
 - **Prøv:** en sulten by angriper ikke den sterkeste, en by med samme lynne og forhold gir samme svar, planen varer minst tre dager, og ingen plan tar over 60 prosent av tiden i 100 byer gjennom 50 år.
 
-**C87: tolk tegnene fra byens ånd** (`codex/tegn`). Lag `Kjerne/Tegn.*` og `Tester/tegn_test.cpp`, etter fellesreglene for C68 til C81. Reglene står under «Tegnene fra byens ånd» i [Utgaver.md](Utgaver.md). Spilleren sender en fugl, en drøm eller et bål, og folk tolker det selv.
-- `Seer { person, trekk, tro, minner; }`, der minnene er enkle tall: hvor gode eller vonde de er, og hvor sterke. `Tolk(tegn, motiv, Seer, slump)` gir hvilket valg det teller for, hvor mye, og en tanke på engelsk. Den avgjøres én gang og lagres.
-- `HvemSer` velger fra en liste over folk: fugl gir noen få, drøm én som sover, og bål alle som er der.
-- **Prøv:** to personer kan tolke det samme motsatt, et tegn er aldri nok til å avgjøre alene, tro null gir ingen virkning, og mange tegn på kort tid virker mindre.
-
 **C88: finn den minste feilen** (`codex/krymp`). Når `tilfeldig_test` eller `lik_test` feiler, er rekken av handlinger lang. Lag `Verktoy/krymp.cpp`, som tar et frø som feiler, og fjerner handlinger så lenge feilen består, til bare de nødvendige er igjen. **Ferdig når:** en innlagt feil i en kopi krymper fra minst hundre handlinger til under ti, og resultatet kan limes inn som en prøve.
 
 **C89: hundre år i en stor by** (`codex/storby-hundre-aar`). Lag `Verktoy/storby.cpp`, som spiller 200 folk i hundre år på minst fem frø. Se etter tall som vokser uten grense, slekter som dør ut, alder som samler seg, jobber ingen velger, og en by som låser seg. **Ferdig når:** `Dokumenter/Gjennomgang/storby.md` forklarer de tre viktigste mønstrene med årsak i koden, ikke bare tall.
+
+### C91 til C97: koble modulene til bygda, uten å endre bygda
+
+Modulene fra C68 til C81 kjenner ikke `Bygd`. Disse oppgavene lager broen, så planteamet bare trenger å legge til noen få linjer i `Bygd`.
+
+**Felles:** lag bare `Kjerne/<Navn>kobling.h`, `.cpp` og `Tester/<navn>kobling_test.cpp`. Koblingen tar inn `const Bygd&` og leser det som er offentlig. Den endrer aldri bygda, bruker aldri `Slump()` i `Bygd`, og endrer ikke modulen. Trenger den noe som ikke kan leses, skriv nøyaktig hvilken linje `Bygd` mangler i pull requesten, og gjør resten. Lagringen skal få sin egen navngitte del i `Deler.cpp`. Endre ikke den filen, men skriv linjene i pull requesten. Vent hvis modulen ikke er slått sammen, og ta neste oppgave. **Ferdig når:** prøven spiller en vanlig bygd i to år på minst ti frø med koblingen ved siden av, bygda går helt likt med og uten, lagring midt i gir samme fortsettelse, og pull requesten viser de linjene `Bygd` trenger, og tallene som ser feil ut i en ekte bygd.
+
+- **C91: hva folk synes om byen** (`codex/kobl-mening`). Fyll `mening::Forhold` for hver voksen hver morgen. Vis fordelingen gjennom året, og hvor mange som vil dra. Innflytelsen kobles av Claude (`Aand.*`), så la den være.
+- **C92: bytrinn** (`codex/kobl-bytrinn`). Fyll `bytrinn::By`. Vis hvilken dag bygdene når Village og Town, og hva de venter på.
+- **C93: hvem som eier** (`codex/kobl-eie`). Lag eierlister av hvem som bor sammen, og følg dødsfall, utflytting og nye hus. Vis hvor ofte et hus blir felles.
+- **C94: flinkere på jobben** (`codex/kobl-kunnen`). La folk velge når ferdigheten passerer en grense. Vis hvilke bonuser som velges, og hvor lenge det tar.
+- **C95: stier** (`codex/kobl-sti`). Følg hvor folk går. Vis hvor mange ruter som blir tråkk, sti og vei. Med dagens tall blir en rute til vei av 48 passeringer, så se om hele bygda blir vei, og foreslå tall.
+- **C96: krøniken** (`codex/kobl-kronike`). Gjør hendelser i `Bygd` om til krønike. Vis tre år fra én bygd, og rett ikke teksten, men skriv hva som er kjedelig eller galt.
+- **C97: verdi** (`codex/kobl-verdi`). Fyll `verdi::Lager` for hver husstand og for lageret. Sammenlign med `nabo::Verdi` gjennom året.
+
+### C98 til C107: flere moduler
+
+Fellesreglene for C68 til C81 gjelder.
+
+**C98: kallenavnet til byen** (`codex/kallenavn`, versjon 0.10). `Kallenavn.*`. Byen blir kjent som størst, tryggest, rikest eller mest fryktet, som «Oakrest the Safe». `Rykte { folk, trygghet, rikdom, frykt; }` for denne byen og de andre. Navnet kommer først når byen klart skiller seg ut, og skifter ikke oftere enn hvert år. **Prøv:** like byer får ikke navn, og små endringer får det ikke til å vingle.
+
+**C99: øyeblikk på torget** (`codex/samling`, versjon 0.10). `Samling.*`. Folk samler seg av seg selv når noe har skjedd, først ved begravelser. `Hendelse { slag, sted, dag, hvem; }`. `HvemKommer` velger etter slekt, vennskap og hvem som må arbeide eller holde vakt, og `Plasser` gir hver sin rute rundt stedet. Slag, lengde og hvem som kommer, står i en tabell. **Prøv:** ingen får samme rute, vakter og syke blir borte, og ingen er på to samlinger samtidig.
+
+**C100: innflyttere med bakgrunn** (`codex/innflytter`, versjon 0.10). `Innflytter.*`. Den som flytter inn, kommer fra et sted og av en grunn: ødelagt hjem, slekt i byen, arbeid eller eventyrlyst. `Lag(byer, slump)` gir bakgrunn, hva de kan, hva de har med, og en setning på engelsk. **Prøv:** grunnen passer med byen de kommer fra, og 1000 innflyttere er ulike.
+
+**C101: rotter og katter** (`codex/skadedyr`, versjon 0.17). `Skadedyr.*`. Rotter kommer når det ligger mye mat, og katter holder dem nede. `Morgen(Tilstand&, mat, katter, slump)` gir nøyaktig hvor mye mat som er spist. **Prøv:** uten mat dør rottene ut, de tar aldri mer enn en tidel på en dag, og én katt per 50 folk holder.
+
+**C102: frukthagen** (`codex/frukthage`, versjon 0.17). `Frukthage.*`. Trær som bruker to år før de bærer, og så gir frukt hver høst. Eple, pære, plomme og kirsebær som linjer i en tabell. **Prøv:** ett tre gir aldri frukt to ganger samme høst, og gamle trær gir mindre.
+
+**C103: dyr og fisk i balanse** (`codex/bestand`, versjon 0.18). `Bestand.*`. Vilt og fisk per område vokser av seg selv, og blir færre når bygda tar for mye. `Ta` gir nøyaktig hvor mange, og `Morgen` lar dem vokse. **Prøv:** et område uten uttak holder seg stabilt i hundre år, hardt uttak tømmer det, og det kommer tilbake fra naboområdet.
+
+**C104: egne skikker** (`codex/skikker`, versjon 0.14). `Skikker.*`. Byen får skikker av det den har opplevd: en stille dag etter en sultevinter, blomster til de døde, eller en fast dag for fred. `Merk(hendelse)`, `Morgen(dag)` og `Idag`. Skikker som ingen husker, blir borte. **Prøv:** to byer med ulik historie får ulike skikker, og det er aldri mer enn fem.
+
+**C105: lærlinger** (`codex/laerling`, versjon 0.20). `Laerling.*`. En ung voksen velger selv en mester etter fag, slekt og vennskap, og lærer fortere sammen med hen. **Prøv:** en mester har høyst to, ingen lærer forbi mesteren, og båndet brytes når en av dem dør eller drar.
+
+**C106: bryllup** (`codex/bryllup`, versjon 0.21). `Bryllup.*`. Et par bestemmer dagen selv, når det er nok mat og ingen sorg i nær familie. `Gjester` og `Mat` sier hvem som kommer, og hvor mange måltider det koster. **Prøv:** aldri barn, nære slektninger eller noen som alt er gift, og aldri bryllup i en sultevinter.
+
+**C107: familier med makt** (`codex/slektsmakt`, versjon 0.14). `Slektsmakt.*`. En slekt får innflytelse av hus, arbeid, slektninger og gode gjerninger, og mister den av urett. `Regn(slekter)` gir rangeringen og de to viktigste grunnene på engelsk. **Prøv:** summen fordeles mellom alle, ingen slekt i en vanlig by får over halvparten, og en slekt som dør ut, forsvinner.
 
 ### C35: prøv alt som venter, samlet (`codex/flett`)
 - Lag `Tester/flett.sh`, som tar numre på pull requester i rekkefølge, fletter dem én etter én inn i samlegrenen i en midlertidig mappe, og kjører `Tester/bygg.sh`, `uekte.sh` og Node-sjekkene etter hver. Den skriver hvilke som går rett inn, hvilke filer som er i konflikt, og hvilken prøve som ble rød etter hvilken pull request. Hent dem med `git fetch origin pull/<nummer>/head`. Skriptet pusher aldri noe.
