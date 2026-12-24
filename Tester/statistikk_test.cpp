@@ -81,7 +81,7 @@ static void Berget(long long* sett)
 	Statistikk s; s.Start(g, g.teller); for (int i = 0; i < 12 * DOGN; ++i) { if (i % DOGN == 0) { if (g.Mat() < 80) g.GiVarer(l, KAAL, 60); if (g.Antall(VED) < 60) g.GiVarer(l, VED, 60); } g.Tikk(); g.hendelser.clear(); s.Folg(g, g.teller); }
 	if (int& k = g.ting.at(l).varer[KRYSTALL]; k > 0) { --k; ++g.brukt[KRYSTALL]; s.Folg(g, g.teller); } // ingenting bruker krystaller ennå, så prøven tar én
 	for (int v : {int(STEIN), int(JERN), int(KULL), int(KRYSTALL)}) { long long n = 0; for (auto& [id, f] : s.folk) n += f.laget[v]; KREV(n == g.laget[v] && s.Alt(R_LAGET + v) == n && n > 0, std::string("gruven: ") + Varenavn(v) + " " + std::to_string(g.laget[v]) + ", av folkene " + std::to_string(n)); }
-	KREV(s.Alt(R_BRUKT + JERN) == g.brukt[JERN] && g.brukt[JERN] > 0 && s.Verdi(R_HYTTER, DOGNET) == 1, "smien: jernet som er brukt"); (void)smia; Husk(s, sett);
+	KREV(s.Alt(R_BRUKT + JERN) == g.brukt[JERN] && g.brukt[JERN] > 0 && s.Verdi(R_HYTTER, DOGNET) == 2 && s.Alt(R_GRUVEUT) > 0, "smien: jernet som er brukt"); (void)smia; Husk(s, sett);
 }
 
 // Hver person, talt på nytt her: skritt, mat, sult, kulde og sykdom dag for dag
@@ -91,17 +91,45 @@ static void Personene()
 	for (int i = 0; i < 30 * DOGN; ++i)
 	{
 		if (i % DOGN == 0) { for (Folk& f : g.folk) if (!f.barn) g.GiJobb(f.id, Jobb((i / DOGN + f.id) % JOBBER)); if (g.Mat() < 20 && i / DOGN % 6) g.GiVarer(Lager(g), KAAL, 20); }
-		if (i == 1000) s.Om(syk, true); if (i == 9000) s.Om(syk, false); if (i == 50) s.Om(99999, true); // en som ikke finnes
+		if (i == 1000) g.folk[0].syk = {40, 0}; if (i == 9000) if (Folk* f = g.Finn(syk)) f->syk = {}; // feberen går som i spillet imens
 		g.Tikk(); g.hendelser.clear(); s.Folg(g, g.teller);
-		for (const Folk& f : g.folk) { const auto q = e.find(f.id); if (q == e.end()) { e[f.id] = {f.x, f.y}; continue; } Egen& a = q->second; const int n = std::max(std::abs(f.x - a.x), std::abs(f.y - a.y)); if (n <= 2) a.skritt += n; a.x = f.x; a.y = f.y; a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.syk += f.id == syk && i >= 1000 && i < 9000; }
+		for (const Folk& f : g.folk) { const auto q = e.find(f.id); if (q == e.end()) { e[f.id] = {f.x, f.y}; continue; } Egen& a = q->second; const int n = std::max(std::abs(f.x - a.x), std::abs(f.y - a.y)); if (n <= 2) a.skritt += n; a.x = f.x; a.y = f.y; a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.syk += f.syk.tyngde > 0; }
 		if (g.Dag() != dag) { dag = g.Dag(); for (auto& [id, a] : e) { long long n = a.skritt; for (long long d : a.dag) n -= d; a.dag.push_back(n); } }
 	}
 	int fulgt = 0; for (auto& [id, f] : s.folk)
 	{
 		const Egen& a = e[id]; KREV(f.skritt == a.skritt && f.sulten == a.sulten && f.kald == a.kald && f.syk == a.syk, "tallene for " + f.navn); if (f.Tid() < 30 * DOGN) continue; ++fulgt; KREV(f.dager.size() == DAGBOK, "24 dager i dagboken"); const auto d = f.Dagene(D_SKRITT); for (size_t k = 0; k < DAGBOK; ++k) KREV(d[k] == double(a.dag[a.dag.size() - DAGBOK + k]), "dagboken for " + f.navn);
 	}
-	KREV(fulgt > 0 && s.folk[syk].syk == 8000 && s.Alt(R_SYKE) > 0 && s.Verdi(R_SYKE, DOGNET) == 0 && !s.folk.count(99999), "sykdom");
+	KREV(fulgt > 0 && s.folk[syk].syk == e[syk].syk && s.folk[syk].syk > 1000 && s.Alt(R_SYKE) > 0 && s.Alt(R_BLESYK) > 0 && s.Alt(R_BLEFRISK) > 0 && s.Verdi(R_SYKE, DOGNET) == double(std::count_if(g.folk.begin(), g.folk.end(), [](const Folk& f) { return f.syk.tyngde > 0; })), "sykdom");
 	const std::string L = g.Lagre() + s.Lagre(); Statistikk q; KREV(q.Last(L, g) && q.folk == s.folk, "personene etter lasting");
+}
+
+// Sår, stell, redskap og ulver, talt på nytt her av det bygda melder. Statistikken ser ikke hendelsene, så de to vet ikke om hverandre
+static void Virkene(long long* sett)
+{
+	Bygd g; g.Start(60, 50); g.fare = 0; g.NyTing(Slag::Baal, 30, 25); const int l = g.NyTing(Slag::Lager, 22, 22, 3, 2), smia = g.NyTing(Slag::Smie, 36, 20, 4, 3), hytta = g.NyTing(Slag::Legehytte, 18, 28, 3, 2); const Vare gods[] = {KAAL, VED, JERN, KULL}; for (Vare v : gods) g.GiVarer(l, v, 120); const int ute = g.NyTing(Slag::Lager, 46, 25, 3, 2); // og et som ligger mørkt
+	for (int i = 0; i < 12; ++i) { const int id = g.NyFolk("V" + std::to_string(i), 28 + i % 6, 28 + i / 6); if (i == 0) g.GiOppgave(id, 37, 21); else if (i == 1) g.GiOppgave(id, 19, 28); else g.GiJobb(id, i < 5 ? Jobb::Vakt : i < 9 ? Jobb::Hogg : Jobb::Baer); }
+	// en skole med lærer, og barn i alle aldre. Dagene leses fra barna selv
+	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = skole::SKOLE_FRA - 2 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
+	Statistikk s; s.Start(g, g.teller); std::map<int, long long> smidd, ulv; long long saar = 0, stelt = 0, netter = 0; std::set<int> var; std::map<int, int> lapper; (void)smia; (void)hytta;
+	for (int i = 0; i < 24 * DOGN; ++i)
+	{
+		if (i % DOGN == 0) { g.GiVarer(ute, KAAL, std::max(0, 40 - g.ting.at(ute).varer[KAAL])); for (Vare v : gods) if (g.Antall(v) < 60) g.GiVarer(l, v, 60); if (g.verksted.ko.empty()) for (smie::Slag v : {smie::Slag::Spyd, smie::Slag::Skjold}) g.Bestill({smie::Bestilling::Smi, v, g.folk[size_t(2 + i / DOGN % 3)].id}); }
+		if (i % (6 * DOGN) == 300 && g.folk.size() > 6) { lege::Saaret(g.folk[6].saar, 60); ++saar; } // ett sår som ulvene ikke har skylden for
+		if (i % (5 * DOGN) == 4 * DOGN && !g.verksted.ting.empty()) for (auto& r : g.verksted.ting) if (r.eier >= 0) { if (r.id % 2) r.liv = 1; r.sloev = smie::SLOVT_ETTER; } // slitt nok til at noe skjer
+		if (i % (3 * DOGN) == NATT + 20) { const bool vakt = i / (3 * DOGN) % 2; for (int k = 2; k < 5; ++k) g.GiJobb(g.folk[size_t(k)].id, vakt ? Jobb::Vakt : Jobb::Hogg); netter += Juks::Ulver(g); if (vakt) for (auto& u : g.ulver.ulver) u.liv = 1; s.Folg(g, g.teller); } // annenhver gang uten vakter, så ulvene slipper til
+		var.clear(); for (const Folk& f : g.folk) if (f.stelt) var.insert(f.id);
+		g.Tikk(); for (const auto& h : g.hendelser) { if (h.slag == Hendelse::Verksted) ++smidd[h.hva]; if (h.slag == Hendelse::Ulver) { ulv[h.hva] += h.hva == int(ulv::Hendelse::Tok) ? h.tall : 1; } }
+		for (const Folk& f : g.folk) stelt += f.stelt && !var.count(f.id); g.hendelser.clear(); s.Folg(g, g.teller); for (const auto& r : g.verksted.ting) lapper[r.id] = r.lapper;
+		int inne = 0; for (const Folk& f : g.folk) { inne += f.barn && f.skoledag.gjor == skole::Gjor::Skole; if (f.skolegang.dager) skoledager[f.id] = f.skolegang.dager; if (!f.barn && f.skolegang.dager) voksne.insert(f.id); } flest = std::max(flest, inne);
+	}
+	using S = smie::Hendelse; using U = ulv::Hendelse; const auto lik = [&](int r, long long n) { KREV(s.Alt(r) == n && n > 0, "virket: " + Rekker()[size_t(r)].navn + " " + std::to_string(s.Alt(r)) + ", bygda sier " + std::to_string(n)); };
+	KREV(s.Alt(R_SMIDD) + s.Alt(R_VAAPEN) == smidd[int(S::Laget)] + smidd[int(S::Mester)], "det som er smidd"); long long lappet = 0; for (const auto& [id, n] : lapper) lappet += n; lik(R_LAPPET, lappet); lik(R_BRAKK, smidd[int(S::Brakk)]); KREV(s.Alt(R_SLIPT) > 0, "det som er slipt");
+	lik(R_ULVENETTER, netter); lik(R_ULVEMAT, ulv[int(U::Tok)]); lik(R_ULVEBITT, ulv[int(U::Bitt)]); lik(R_ULVEFELT, ulv[int(U::Felt)]); lik(R_STELT, stelt); KREV(s.Alt(R_BLESAARET) >= saar && s.Alt(R_BLESAARET) <= saar + ulv[int(U::Bitt)], "nye sår");
+	long long dagene = 0; for (const auto& [id, n] : skoledager) dagene += n; lik(R_SKOLEDAGER, dagene); lik(R_UTLAERT, (long long)(voksne.size())); KREV(flest > 1 && s.Alt(R_HYTTER) >= 0, "ingen gikk på skolen");
+	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h, h.teller) && q.Lagre() == s.Lagre(), "virket etter lasting"); for (int i = 0; i < DOGN; ++i) { g.Tikk(); s.Folg(g, g.teller); h.Tikk(); q.Folg(h, h.teller); } KREV(q.Lagre() == s.Lagre(), "virket går annerledes etter lasting");
+	{ std::string X = L; for (const Virkerekke& r : Virkerekker()) if (r.nr != R_SYKE) if (const size_t p = X.rfind(" " + std::string(r.noekkel) + " "); p != std::string::npos) X[p + 1] = 'Q'; Bygd k; Statistikk u; KREV(k.Last(X) && u.Last(X, k, k.teller) && u.Alt(R_MAALTID) > 0 && !u.Alt(R_STELT), "en fil fra før disse ble talt"); }
+	Husk(s, sett);
 }
 
 // Det store kartet: landet folk ser, talt rute for rute
@@ -128,7 +156,7 @@ static void Fortalt(long long* sett)
 	{
 		g.Tikk(); g.hendelser.clear(); t.vaer = i < DOGN ? Vaer::Klart : Vaer(i / 100 % 4);
 		if (i % 500 == 300) { for (int v = 0; v < VARER; ++v) { g.GiVarer(L, Vare(v), 9); t.kjopt[v] += 9; if (g.ting.at(L).varer[v] > 12) { ut(v, 5); t.solgt[v] += 5; ut(v, 2); t.tapt[v] += 2; } } ++t.handler; }
-		if (i % DOGN == 700) { ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; s.Om(g.folk[0].id, true); ++t.husbrent; ++t.lyn; }
+		if (i % DOGN == 700) { ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; ++t.husbrent; ++t.lyn; }
 		if (i % DOGN == 900) for (int k = 0; k < (DODSFALL + 2) / 3 && dode < DODSFALL; ++k) { const int id = g.NyFolk("Test", 20, 20); s.Folg(g, t); std::erase_if(g.folk, [&](const Folk& f) { return f.id == id; }); ++t.dode[dode++]; } // kommer, og er borte ved neste tikk
 		s.Folg(g, t);
 	}
@@ -283,7 +311,7 @@ int main()
 		for (size_t n = B.size() + 1; n + 1 < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g, g.teller); q.Folg(g, g.teller); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Berget(sett); Fortalt(sett); Gravene(sett); Reisende(sett);
+	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Berget(sett); Virkene(sett); Fortalt(sett); Gravene(sett); Reisende(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;

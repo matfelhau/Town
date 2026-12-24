@@ -126,8 +126,8 @@ void ASkog::TegnLiv(int32 Over)
 	// knappene øverst er like på begge sidene
 	P->Tekst(TEXT("Family"), FVector2D(24, 25), Farge(Gull)); for (const auto& [Nr, K] : Tallknapper())
 	{
-		if (Nr != LUKK && Nr != MIDTEN && Nr != HISTORIEN && Nr != MINNET && Nr != TILBAKE) continue; const bool bPaa = Nr == (bHistorie ? HISTORIEN : MIDTEN), bO = Over == Nr; P->Panel(K.Sted, K.Str, Farge(bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0);
-		P->Tekst(Nr == LUKK ? TEXT("x") : Nr == MIDTEN ? TEXT("Tree") : Nr == HISTORIEN ? TEXT("Life story") : Nr == MINNET ? TEXT("Remembered") : TEXT("All people"), K.Sted + FVector2D(K.Str.X * 0.5, 4.0), bPaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5, !bPaa);
+		if (Nr != LUKK && Nr != MIDTEN && Nr != HISTORIEN && Nr != MINNET && Nr != TILBAKE) continue; if (Nr == LUKK) { Tegnkryss(K); continue; } const bool bPaa = Nr == (bHistorie ? HISTORIEN : MIDTEN), bO = Over == Nr; P->Panel(K.Sted, K.Str, Farge(bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0);
+		P->Tekst(Nr == MIDTEN ? TEXT("Tree") : Nr == HISTORIEN ? TEXT("Life story") : Nr == MINNET ? TEXT("Remembered") : TEXT("All people"), K.Sted + FVector2D(K.Str.X * 0.5, 4.0), bPaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5, !bPaa);
 	}
 	const FVector2D Tast1(Flatebredde() - 59.0, 22.0); P->Panel(Tast1, FVector2D(15, 16), Farge(Krem), 0.0); P->Tekst(TEXT("P"), Tast1 + FVector2D(7.5, 3), Farge(Morkt), 1.0, 0.5, false);
 }
@@ -190,7 +190,7 @@ void ASkog::TegnTre(int32 Over)
 // Alle som er døde eller har dratt, den siste øverst
 void ASkog::TegnMinner(int32 Over)
 {
-	const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, 58); const double L = M.Str.X - 16.0, Radh = 24.0; const TArray<FTallrad> Rader = Tallrader(); const struct { const TCHAR* Navn; double X; } K[] = {{TEXT("Name"), 8.0}, {TEXT("What happened"), 170.0}, {TEXT("Life"), 440.0}, {TEXT("Children"), 640.0}};
+	const FBoks M = Tallboks(); const FVector2D H = M.Sted + FVector2D(8, 58); const double L = M.Str.X - 16.0, Radh = 24.0, Smal = FMath::Min(1.0, L / 800.0); /* kolonnene følger bredden */ const TArray<FTallrad> Rader = Tallrader(); const struct { const TCHAR* Navn; double X; } K[] = {{TEXT("Name"), 8.0}, {TEXT("What happened"), 170.0 * Smal}, {TEXT("Life"), 440.0 * Smal}, {TEXT("Children"), 640.0 * Smal}};
 	P->Panel(H, FVector2D(L, 22), Farge(Bunnen), 0.0); for (const auto& Q : K) P->Tekst(Q.Navn, H + FVector2D(Q.X, 6), Svak);
 	const int32 Synes = FMath::FloorToInt((M.Str.Y - 58.0 - 34.0) / Radh), Fra = FMath::Clamp(FMath::RoundToInt(Rull / Radh), 0, FMath::Max(0, Rader.Num() - Synes));
 	for (int32 I = Fra; I < FMath::Min(Rader.Num(), Fra + Synes); ++I)

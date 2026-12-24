@@ -146,7 +146,7 @@ void ASkog::Oppdater(double Dt)
 		else if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
 		else if (!PaaFlate(Trykket)) Dra = Verktoy == EVerktoy::Velg || (Skift() && Verktoy == EVerktoy::Ingen) ? EDra::Velg : Verktoy != EVerktoy::Ingen ? EDra::Omraade : EDra::Kart;
 	}
-	Paneltid += Dt; Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen())) Hytte = 0;
+	Paneltid += Dt; if (Kompakt()) Panelsted = Kompaktplass(); Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || (!Hytta() && !Skolen())) Hytte = 0;
 	if (FHusdata D; Apent == EPanel::Hus && !Husdata(Husid, D)) Apent = EPanel::Ingen;
 	if ((Apent == EPanel::Plass && !Plassen()) || (Apent == EPanel::Stille && Stillefolk().IsEmpty())) Apent = EPanel::Ingen; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
@@ -225,7 +225,7 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; bool bNaadd = false; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { Bygd.maalnr = Bygd.maalnr + 1 < bymaal::FORST ? Bygd.maalnr + 1 : bymaal::FORST + bymaal::Neste(Bygd, Bygd.maalnr + 1 - bymaal::FORST); bNaadd = true; } if (bNaadd) { Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 
@@ -365,6 +365,11 @@ void ASkog::Velg(int32 Id, bool bFraKort)
 		if (Vinterpanel() && S.X + M.X > Vintersted().X - 6.0 && Nederst < Vintersted().Y + VH + Rasjonh && Fot.X - Ut - M.X >= MARG) S.X = Fot.X - Ut - M.X; // med matrasjonene er det ikke plass under
 	}
 	S.Y = FMath::Min(S.Y, Nederst); if (Vinterpanel() && S.Y < Vintersted().Y + VH + Rasjonh) S.X = FMath::Min(S.X, Vintersted().X - 6.0 - M.X);
+	if (Smalt()) // midten av skjermen skal være fri, for det er der man ser etter det den valgte skal gjøre
+	{
+		const double Midt = Flatebredde() * 0.5, Kant = FMath::Max(4.0, FMath::Min(MARG, Midt - 6.0 - M.X)); const bool bHoyre1 = S.X + M.X * 0.5 > Midt && !(Vinterpanel() && S.Y < Vintersted().Y + VH + Rasjonh);
+		Panelsted = FVector2D(bHoyre1 ? FMath::Clamp(S.X, FMath::Min(Midt + 6.0, Flatebredde() - Kant - M.X), Flatebredde() - Kant - M.X) : FMath::Clamp(S.X, Kant, FMath::Max(Kant, Midt - 6.0 - M.X)), S.Y); return;
+	}
 	Panelsted = FVector2D(FMath::Clamp(S.X, MARG, FMath::Max(MARG, Flatebredde() - MARG - M.X)), S.Y);
 }
 void ASkog::Kvitter(int32 Id, FVector2D Sted)
@@ -388,7 +393,8 @@ void ASkog::Slipp()
 		if (const int32 K = BarneknappUnder(Mus); K >= 0) { Barneknapp(K); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
 		if (const int32 K = KortknappUnder(Mus); K >= 0) { Kortklikk(K); return; }
-		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && (Tallsnarvei().Har(TilFlate(Mus)) || Slektsnarvei().Har(TilFlate(Mus)))) { bPersontall = Tallsnarvei().Har(TilFlate(Mus)); Apne(EPanel::Tall); Tallfane = Tallside = 0; Tallknapp(PERSONEN + Hvem); } return; }
+		if (PanelUnder(Mus) && Kortkryss().Har(TilFlate(Mus))) { if (Kortkryss().Har(TilFlate(Trykket))) { Valgt = 0; Flere.Reset(); Lyd->Spill(ELyd::Slipp); } return; }
+		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; !Mange() && (Tallsnarvei().Har(TilFlate(Mus)) || Slektsnarvei().Har(TilFlate(Mus)))) { bPersontall = Tallsnarvei().Har(TilFlate(Mus)); Apne(EPanel::Tall); Tallfane = Tallside = 0; Tallknapp(PERSONEN + Hvem); } return; }
 		if (const int32 K = HusUnder(Mus); K >= 0) { if (HusUnder(Trykket) == K) Husklikk(K); return; }
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }
 		if (KryssUnder(Mus)) { if (KryssUnder(Trykket)) Lukkryss(); return; }

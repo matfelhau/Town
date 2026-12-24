@@ -17,15 +17,20 @@ static bool Glad(const En& e, int id) { return Slekt(e, id) || person::Til(*e.hv
 static Fange* Finn(Krigsfolk& k, Fremmed f) { for (Fange& x : k.fanger) if (x.hvem == f) return &x; return nullptr; }
 
 // ------------------------------------------------ før de går
-std::vector<H> Kalt(Krigsfolk& k, std::vector<En>& alle, const Hevner& h, const std::vector<int>& hvem, int by, bool hjemme, int dag, std::vector<int>& nekter)
+int Nektsjanse(const Krigsfolk& k, const Person& p, int id, const Hevner& h, int by, bool hjemme, int raad)
+{
+	const int sint = hevn::MotBy(h, id, by), mot = p.trekk[int(Akse::Mot)]; if (sint >= hevn::HEVN) return 0;
+	const int n = std::max(0, (mot < 0 ? 35 : mot > 0 ? 0 : 8) + Tyngde(k, id) / 2 - sint / 3), med = n - n * std::clamp(raad, -RAAD, RAAD) / (2 * RAAD); return hjemme ? med / 4 : med;
+}
+std::vector<H> Kalt(Krigsfolk& k, std::vector<En>& alle, const Hevner& h, const std::vector<int>& hvem, int by, bool hjemme, int dag, std::vector<int>& nekter, const std::function<int(int)>& raad)
 {
 	std::vector<H> ut; nekter.clear();
 	for (const int id : hvem)
 	{
 		const En* e = Finn(alle, id); if (!e) continue;
 		if (!e->voksen) { nekter.push_back(id); continue; } // barn er aldri med
-		const int sint = hevn::MotBy(h, id, by); if (sint >= hevn::HEVN) continue;
-		const int sjanse = (Trekk(*e, Akse::Mot) < 0 ? 35 : Trekk(*e, Akse::Mot) > 0 ? 0 : 8) + Tyngde(k, id) / 2 - sint / 3; if (Slump(k.rng, 100) >= (hjemme ? sjanse / 4 : sjanse)) continue;
+		if (hevn::MotBy(h, id, by) >= hevn::HEVN) continue;
+		if (Slump(k.rng, 100) >= Nektsjanse(k, *e->hvem, id, h, by, hjemme, raad ? raad(id) : 0)) continue;
 		nekter.push_back(id); ut.push_back({H::Nekter, id, -1, by, 0, ""});
 	}
 	for (const int id : nekter)

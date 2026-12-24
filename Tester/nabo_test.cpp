@@ -172,7 +172,26 @@ static void Begge()
 			bool angriper = false, handler = v.tilbud.by >= 0; for (const Flokk& q : v.flokker) if (q.til == VI && !q.hjem) (q.aerend == Aerend::Angrep ? angriper : handler) = true; angrep += angriper; KREV(!(angriper && handler), "handelsfolk og angripere fra samme by på en gang");
 		}
 	}
+	{
+		Verden v = En(k, Biom::Fjell, 30); Bygda vi = Vi(k); vi.kart = true; Sett(vi, AAR); std::vector<Nyhet> ut; int bud = 0; for (uint32_t s = 0; s < 40; ++s) { Verden w = v; w.rng = s * 17 + 1; if (!Besok(w, vi, 0, Aerend::Handel, 3, ut) || w.tilbud.by != 0) continue; ++bud; KREV(Besok(w, vi, 0, Aerend::Angrep, 5, ut) && w.tilbud.by < 0, "tilbudet står mens byen angriper"); for (const Flokk& f : w.flokker) KREV(f.aerend == Aerend::Angrep || f.hjem, "handelsfolkene ble igjen"); Regnskap(w, "besøk og angrep"); }
+		KREV(bud > 5, "ingen hadde et tilbud");
+	}
 	KREV(her > 5 && paaVei > 5 && angrep > 30, "for lite skjedde: " + std::to_string(her) + ", " + std::to_string(paaVei) + " og " + std::to_string(angrep));
+}
+
+// En by som nettopp har angrepet, handler ikke som før. Det går en stund, eller så må det sluttes fred
+static void Etterpaa()
+{
+	const Kart k = LagKart(1); int snart = 0, kom = 0, dager = 0, forsont = 0;
+	for (uint32_t s = 0; s < 200; ++s)
+	{
+		Verden v = En(k, Biom::Fjell, 30); v.rng = s * 17 + 1; By& b = v.byer[0]; b.handel = 100; b.stridslyst = 20; b.tillit = 30; b.kjenner = true; Bygda vi = Vi(k); vi.kart = s % 2; int d = AAR; Sett(vi, d); std::vector<Nyhet> ut; if (!Besok(v, vi, 0, Aerend::Angrep, 5, ut)) continue;
+		if (vi.kart) { Utfall u; u.vant = s % 4 == 1; KREV(Avgjort(v, vi, v.flokker.back().id, u), "slaget ble ikke avgjort"); } KREV(b.Angrepnylig(d), "byen husker ikke at den angrep");
+		const bool fred = s % 5 == 0; if (fred) { KREV(Unnskyld(v, vi, 0), "ville ikke slutte fred"); KREV(!b.Angrepnylig(d), "freden hjalp ikke på handelen"); }
+		for (int i = 1; i <= 5 * AAR; ++i) { Sett(vi, d + i); bool handler = false; for (const Nyhet& n : NyMorgen(v, vi)) handler |= n.slag == Nyhet::Handler || n.slag == Nyhet::Besok; Regnskap(v, "handel etter et angrep"); if (i == 3) { std::istringstream f(Tatt(v)); Verden w; KREV(Les(f, w) && w.byer[0].angrep == b.angrep, "dagen for angrepet ble borte i lagringen"); } if (!handler) continue; if (fred) ++forsont; else { ++kom; dager += i; snart += i < ETTER_ANGREP; } break; }
+	}
+	KREV(kom > 100 && forsont > 20, "for få kom tilbake: " + std::to_string(kom) + " og " + std::to_string(forsont)); KREV(!snart, "handelsfolk kom like etter angrepet: " + std::to_string(snart) + " av " + std::to_string(kom));
+	printf("etter et angrep: handelsfolk igjen etter %.1f dager, %d av %d før et år, og %d kom etter fred\n", double(dager) / std::max(1, kom), snart, kom, forsont);
 }
 
 // Slag som bygda utkjemper selv på kartet
@@ -239,4 +258,4 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge, Etterpaa}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
