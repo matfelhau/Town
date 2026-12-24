@@ -138,7 +138,7 @@ void FKartbilde::Stempel(const TCHAR* const* Rader, int32 Hoyde, FIntPoint Fot, 
 // Steinveier og bruer er sammenhengende streker med mørk kant, fra midten av en rute til midten av den neste
 void FKartbilde::Veiene(const FKartland& L)
 {
-	struct FStrek { FVector2D Fra, Til; bool bBru; }; TArray<FStrek> Alle; constexpr FIntPoint NABOER[] = {{1, 0}, {0, 1}, {1, 1}, {-1, 1}};
+	struct FStrek { FVector2D Fra, Til; bool bBru; }; TArray<FStrek> Alle; const FIntPoint NABOER[] = {{1, 0}, {0, 1}, {1, 1}, {-1, 1}};
 	const auto Er = [&L](int32 X, int32 Y) { return L.Paa(X, Y) & FLand::UKJENT ? EKartvei::Ingen : L.Lagt(X, Y); }; const auto Til = [this](int32 X, int32 Y) { return (FVector2D(X + 0.5, Y + 0.5) - Syn.Min) * Punkt; };
 	TArray<FIntPoint> Ruter; L.Lagteruter(Ruter); const FBox2D Rundt(Syn.Min - FVector2D(2.0, 2.0), Syn.Max + FVector2D(1.0, 1.0));
 	for (const FIntPoint P : Ruter)
