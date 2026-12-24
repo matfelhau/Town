@@ -14,7 +14,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 - **Natur:** følger kameraet, og hvert biom har sin egen stemning: måker og bølger ved kysten, frosker i myra, bier i blomsterlunden, ulende vind på tundraen, i fjellet og i kløften, og tung rumling i askelandet. Om vinteren er det nesten bare vind igjen.
 - **Musikk:** dag, natt, forside, sorg, fare og fest. Bare forsiden, fare og fest spilles uten lang pause. I rask fart går dagens melodi videre om natten, for natten er så kort.
 - **Av seg selv:** `Lytter` leser bygda og melder fra om fottrinn, spising, trær som begynner å falle, kvelden, nye innbyggere og arbeidet i sankerhytta og skogvokterhytta.
-- **Stemmer:** når folk prater, bytter de på å si korte lyder uten ord. Tone, klang, tempo og svingninger regnes ut fra id, kjønn og alder, så de lagres ikke. Sultne snakker mørkere, saktere og svakere. Høyst to stemmer høres om gangen, og bare nær kameraet. Venner snakker lyst og livlig og ler av og til, og uvenner kort, mørkt og hardt.
+- **Stemmer:** *slått av* (`ULyd::bSnakk`) til Mathias har valgt nye. Slik er de laget: når folk prater, bytter de på å si korte lyder uten ord. Tone, klang, tempo og svingninger regnes ut fra id, kjønn og alder, så de lagres ikke. Sultne snakker mørkere, saktere og svakere. Høyst to stemmer høres om gangen, og bare nær kameraet. Venner snakker lyst og livlig og ler av og til, og uvenner kort, mørkt og hardt.
 - **Søvn:** hver tredje snorker svakt når kameraet er nær, og aldri to samtidig.
 
 ## Kobling i Spill.cpp

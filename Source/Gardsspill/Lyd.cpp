@@ -84,7 +84,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	if (Fart > 0 && !bMeny) L.Hverdag.Folg(L.Dagen, Kamera.X, Kamera.Y, Dt, L.Hendelser);
 	L.Dagen.clear();
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
-	if (!bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
+	if (bSnakk && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
 		if (!Si(klang::Snakk(Q.stemme, Q.sliten, Q.fro, Q.varme), Q.styrke)) break;
 	}
@@ -125,12 +125,12 @@ void ULyd::Hverdag(int32 Id, EHverdag Gjor, FVector2D Sted)
 
 void ULyd::Svar(const gard::Folk& Hvem, bool bJa)
 {
-	Si(klang::Svar(klang::StemmeTil(Hvem), bJa), 0.9f);
+	if (bSnakk) Si(klang::Svar(klang::StemmeTil(Hvem), bJa), 0.9f);
 }
 
 bool ULyd::Si(const std::vector<float>& Replikk, float Styrke)
 {
-	if (bStille || !Bakgrunn || !(Tale.Styrke() > 0.0f)) return false;
+	if (!bSnakk || bStille || !Bakgrunn || !(Tale.Styrke() > 0.0f)) return false;
 	const klang::Miks::Valg Valgt = Bakgrunn->Miks.Prat(static_cast<float>(Replikk.size()) / klang::TAKT, Styrke, FPlatformTime::Seconds());
 	if (Valgt.stemme < 0) return false;
 	TArray<int16> Prover;
