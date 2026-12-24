@@ -29,7 +29,7 @@ enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog,
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */ };
 
 struct Ting
 {
@@ -148,6 +148,7 @@ public:
 	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
 	bool VelgPorsjon(rasjon::Porsjon p);       // hvor mye alle får spise, høyst ett nytt valg om dagen. Den som får ordre om å spise, spiser uansett
 	bool HoldUnna(int a, int b, bool paa);     // de to går ikke bort til hverandre, og sover ikke i samme hus når det finnes andre senger
+	bool KanNaas(Slag s, int x, int y) const; // kan noen gå fra bålet og helt fram?
 	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass

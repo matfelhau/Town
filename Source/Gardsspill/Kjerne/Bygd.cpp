@@ -935,7 +935,14 @@ Byggfeil Bygd::Hindring(Slag s, int x, int y) const
 	int b, h; Storrelse(s, b, h);
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if ((!Fri(i, j) && !(Paa(i, j) && Paa(i, j)->slag == Slag::Plante)) || vad[j * B + i] /* ellers stenges veien over elven */ || (Paa(i, j) && Paa(i, j)->slag != Slag::Spire && Paa(i, j)->slag != Slag::Plante)) return Byggfeil::Opptatt;
 	if (!Vegger(s) && s != Slag::Lager && s != Slag::Aaker) return Byggfeil::Opptatt;
-	return Stenger(s, x, y) ? Byggfeil::Stenger : Byggfeil::Ingen;
+	return Stenger(s, x, y) ? Byggfeil::Stenger : KanNaas(s, x, y) ? Byggfeil::Ingen : Byggfeil::IngenVei;
+}
+
+// En glenne inne i tett skog er åpen mark, men ingen kommer dit før trærne foran er hogd. Uten bål spørres det ikke
+bool Bygd::KanNaas(Slag s, int x, int y) const
+{
+	const auto start = VedBaalet(sperret); if (start.empty()) return true;
+	Ting t; t.x = x; t.y = y; Storrelse(s, t.b, t.h); bool ut = false; Rundt(t, B, H, [&](int r) { ut = ut || (!sperret[r] && VedVei(start, r)); }); return ut;
 }
 
 int Bygd::Bygg(Slag s, int x, int y)
@@ -950,14 +957,15 @@ int Bygd::Bygg(Slag s, int x, int y)
 bool Bygd::Fjern(int id)
 {
 	auto i = ting.find(id); if (i == ting.end() || (i->second.slag != Slag::Tomt && i->second.slag != Slag::Aaker)) return false;
-	const Ting t = i->second; TaBort(id);
+	const Ting t = i->second; for (Folk& f : folk) if (f.plan.maal == id || f.tilTomt == id) { Avbryt(f, false); f.tilTomt = -1; } // de som er på vei dit, snur med en gang
+	TaBort(id);
 	for (int v = 0; v < VARER; ++v) Dropp(t.x, t.y, v, t.varer[v]);
 	return true;
 }
 
 // ------------------------------------------------ tekst til spilleren
 const char* Bygd::Tekst(Jobb j) { static const char* T[] = {"Free", "Chop", "Mine", "Fish", "Farm", "Build", "Haul", "Gather", "Forest", "Explore"}; return T[int(j)]; }
-const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way"}; return T[int(b)]; }
+const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet"}; return T[int(b)]; }
 const char* Bygd::Tekst(Grunn g)
 {
 	static const char* T[] = {"", "What should I do?", "No trees I can reach", "No rocks I can reach", "Clear a path to water", "No field I can reach", "Waiting for it to grow", "Nothing to build", "We need more wood", "We need more stone", "Storage is full", "No storage I can reach", "Nothing to carry", "Others are on it", "Too cold to grow", "Playing", "I can't get out", "I need a hut with room", "The hut is full, waiting for a courier", "Too few trees here", "Nothing to gather in winter", "Letting the forest grow", "Nothing new I can reach", "Too far to be back by dark", "Too late to head out"};
