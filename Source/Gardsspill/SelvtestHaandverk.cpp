@@ -24,7 +24,7 @@ void ASkog::LagHaandverktest()
 	// gruven, smia, vakttårnet, faklene og ulvene: fra byggemenyen til en natt med ulver
 	TSharedRef<TMap<int32, int32>> Min = MakeShared<TMap<int32, int32>>(); const auto Nr = [=](Slag S) { return Min->FindRef(static_cast<int32>(S)); };
 	const auto Hjemme = [this] { Mus = FVector2D(Vindu.X * 0.5, 4); }; const auto Trykkpaa = [=, this](int32 K) { for (const FTallsted& B : Hytteknapper()) if (B.Nr == K) { Peker(B.Boks); Klikk(); return true; } return false; };
-	const auto Klikkpaa = [=, this](Slag S) { const Ting& T = Bygd.ting.at(Nr(S)); Mus = Skjerm(T.x + T.b * 0.5, T.y + T.h - 2.4); Klikk(); return Hytte == T.id; };
+	const auto Klikkpaa = [=, this](Slag S) { const Ting& T = Bygd.ting.at(Nr(S)); const FVector2D M(T.x + T.b * 0.5, T.y + T.h - 2.4); Mus = Skjerm(M.X, M.Y); if (Mus.X < 0.0 || Mus.Y < 0.0 || Mus.X > Vindu.X || Mus.Y > Vindu.Y || PaaFlate(Mus)) { Kamera = Kameramal = M * R; Mus = Skjerm(M.X, M.Y); } /* utenfor bildet, eller bak en beskjed */ Klikk(); return Hytte == T.id; };
 	const auto Inne = [this] { const FBoks K = Hytteboks(); return K.Sted.X >= MARG && K.Sted.Y >= MARG && K.Sted.X + K.Str.X <= Flatebredde() - MARG && K.Sted.Y + K.Str.Y <= 540.0 - MARG - KH && !K.Treffer(Byggknapp()); };
 	Steg.Add([=, this] { Start = 0.0; Bygd = gard::Bygd(); Juks::Lag(Bygd, Juks::Oppsett::Stor, 4); Bygd.maalnr = 99; for (const Vare V : {JERN, KULL, KRYSTALL}) Juks::Ta(Bygd, V, 1 << 20); Juks::Gi(Bygd, JERN, 40); Juks::Gi(Bygd, KULL, 12); Nullstill(false); Kamera = Kameramal = Hjem(); Bygd.fare = 0;
 		// et par berg ved siden av bygda, så gruven alltid har et sted å stå

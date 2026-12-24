@@ -9,7 +9,7 @@
 	// klikker på kortet til en person, og så rett på en ting i verden
 	[[maybe_unused]] const auto Klikk = [this] { Trykk(); Slipp(); };
 	// portrettet nederst, eller ansiktet i folkelisten når bygda er stor
-	[[maybe_unused]] const auto TilPortrett = [this](int32 Id) { if (!Kortrad() && Apent != EPanel::Folk) Folkeknapp(FOLK); FVector2D M(-1, -1); const bool bFant = Portrett(Id, M); Mus = M * Flateskala(); return bFant; };
+	[[maybe_unused]] const auto TilPortrett = [this](int32 Id) { if (!Kortrad() && Apent != EPanel::Folk) Folkeknapp(FOLK); FVector2D M(-1, -1); bool bFant = Portrett(Id, M); if (!bFant && Apent == EPanel::Folk) for (Rull = 0.0; !(bFant = Portrett(Id, M)) && Rull < Folkeliste().Maks;) Rull = FMath::Min(Rull + 29.0, Folkeliste().Maks); /* ruller til ansiktet synes */ Mus = M * Flateskala(); return bFant; };
 	[[maybe_unused]] const auto Kort = [=, this](const char* N) { Steg.Add([=, this] { TilPortrett(Finn(N)->id); Klikk(); Sjekk(*FString::Printf(TEXT("panelet til %s er åpent"), UTF8_TO_TCHAR(N)), Valgt == Finn(N)->id); return true; }); };
 	[[maybe_unused]] const auto Gi = [=, this](const char* N, TFunction<FVector2D()> Hvor, Jobb J, const TCHAR* Bildenavn)
 	{
