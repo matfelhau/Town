@@ -77,7 +77,7 @@ void Bygd::NyDal(uint32_t fro)
 		const int x = r % B, y = r / B, dx = x - cx, dy = y - cy; bool glenne = false; for (int i = 0; i < 7; ++i) glenne |= (x - gx[i]) * (x - gx[i]) + (y - gy[i]) * (y - gy[i]) * 2 < gr[i];
 		if (Paa(x, y) || !Fri(x, y) || glenne || dx * dx + dy * dy * 2 < 118 + Slump(26) || Slump(100) < 26) continue;
 		bool ved = false; for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* t = Paa(x - a, y - b); t && t->slag == Slag::Berg) ved |= ForNaer(a, b); // luft rundt bergene, se Kart.h
-		if (ved) continue;
+		if (ved || TreVedVann(x, y)) continue;
 		Ting t; t.id = nesteId++; t.x = x; t.y = y; ting[t.id] = t;
 	}
 	Oppdater();
@@ -1047,7 +1047,7 @@ std::string Bygd::Lagre() const
 	o << folk.size() << ' ';
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
 	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
-	o << "LUFT SLUTT"; return std::move(o.s);
+	o << "BREDD SLUTT"; return std::move(o.s);
 }
 
 // Før kunne trær og berg stå helt inntil hverandre. Berg side ved side blir ett, med all steinen fra begge, og trær og spirer tett på et berg blir borte.
@@ -1067,6 +1067,11 @@ void Bygd::Luft()
 	}
 	for (const int id : bort) ting.erase(id);
 }
+
+bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
+
+// Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
+void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
 
 bool Bygd::Last(const std::string& s)
 {
@@ -1142,9 +1147,10 @@ bool Bygd::Last(const std::string& s)
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
-	const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
+	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
+	if (!bredd) n.Bredd();
 	n.Kjennetegn();
 	if (versjon < 12) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
 	n.Oppdater(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;

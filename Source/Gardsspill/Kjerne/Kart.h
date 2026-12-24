@@ -17,6 +17,9 @@ constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startom
 // To berg ligger aldri side ved side eller rett foran hverandre, og et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
 // dx, dy: hvor treet står, regnet fra berget. Sør er foran
 constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2; }
+// Røttene og skyggen til et tre går ut over ruten det står i, så et tre står aldri inntil vann eller et vadested, heller ikke på skrå.
+// Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
+template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
 struct Kart
 {
