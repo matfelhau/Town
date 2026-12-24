@@ -137,7 +137,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Spilleren styrer bare jobben.** Mathias bestemte 24. desember at folk lever livet sitt selv, så personkortet har ingen ordrer. `GiOrdre` og `HoldUnna` ligger igjen i reglene, men skjermen skal ikke bruke dem.
 - **Ordrer i reglene, ikke i bruk:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
 - **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
-- **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
+- **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Uvenner`, `Forsonet` og `Krangel` kommer ofte og blir ikke beskjeder. De står på personkortet. Nag, hat og fare kommer fra `feide` med egen tekst, og de blir beskjeder.
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
 - **Personkortet** ligger i `Personkort.cpp`, med fanene Job, Needs, Friends og About. Alle knappene lages i `Kortknapper()`, som både tegningen og musa bruker. Et nytt behov er én linje i `Rader`, og en ny linje om personen legges i `KORT_OM`. Nytt innhold om én person skal hit, ikke i et eget vindu.
@@ -265,6 +265,9 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Et nytt motiv eller en ny tanke** er én linje i `Tegn.h` (sist, tallet lagres) og én i tabellen i `Tegn.cpp`. En ny sak er en kolonne i tabellen over tanker. Motivene har samme rekkefølge som bildene i `Aandbilde.h`.
 - **Lagring:** `Bygd::tegnbok` i delen `TEGN`. Den som dør eller flytter, tar tolkningene med seg.
 - **I bruk:** stemmene om allianser (`Bygd::Stemmer`) teller med tegnene. Send tegnet med `OmAllianse(by)` som sak. Siden om alliansen viser hvilket tegn det var.
+- **Panelet** står i `Aandflate.cpp`. `Aapneaand()` åpner og lukker det (`EPanel::Aand`, G, fuglen i raden og «Send a sign» i byoversikten). `StellAand` regner ut det som vises, noen ganger i sekundet. `Aandknapper` sier hvor knappene er, både for tegningen og musa. Ingenting av dette lagres.
+- **På skjermen gjelder tegnene bare allianser**, for det er den eneste saken der de teller. Når en ny sak bruker `tegn::Avgjor`, må den legges til i `Aandbyer`, `StellAand` og `Sendtegnet`.
+- **Etterpå** tenker de som så tegnet i `TENKER` sekunder, og så bestemmer de seg etter tur (`Aandnaar`). Svarene er avgjort når tegnet sendes, så tiden er bare for øyet. `Aand.Byttet` er de som svarer noe annet enn før.
 - **Igjen:** `Krigsfolk::Kalt` og `Flukt` må over på `tegn::Avgjor`. Tolkningen leser minnene i `Bygd::minnebok`.
 
 ## Byens ånd: innflytelse og tegn i bygda (0.9)
@@ -484,6 +487,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Hel` er livet delt på livet fra ny. Under 0,7 er det hakk i muren, under 0,35 også sot, og på 0 ligger den nede.
 - Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
 - Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. `Murflate.cpp` kobler dem til reglene.
+
+### Bildearket
+
+- `Verktoy/pakking.js` legger bildene på `ark.png`, og `Verktoy/skog.js` skriver `ark.txt`. Tomme kanter klippes bort, helt like bilder deler rute, og hver rute får den ledige plassen der den passer best. En som tegner, trenger ikke å tenke på det: `legg(navn, bilde, fx, fy)` er som før.
+- En linje i `ark.txt` er `navn x y b h fx fy`, der foten er regnet fra ruten. Er bildet klippet, kommer `venstre over bredde høyde` etterpå: det som er klippet bort, og størrelsen bildet ble tegnet med. `FFigur::Storrelse` og `Fot` er alltid slik bildet ble tegnet, så koden i spillet merker ingenting. `Fra` og `Til` sier hvilken del av arket som hører til bildet.
+- `Tester/bildeark.js` stopper når arket blir høyere enn `HOYEST` rader. Hver rad koster 0,14 MB på skjermkortet.
 
 ### Tegnene fra byens ånd på skjermen
 
