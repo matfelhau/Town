@@ -169,7 +169,7 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 		const int full = alt * 100 / std::max(1, Rommer(t)); if (full < fullest || (full == fullest && Til(r) >= bd)) continue;
 		for (int v = VARER - 1; v >= 0; --v) // malmen først, for den er det minst av
 		{
-			if (l[v] <= 0 || (l[v] < std::min(f.plass, tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
+			if (l[v] <= 0 || (l[v] < std::min(Baerer(f), tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
 			const int n = std::min({l[v], Baerer(f), Plass(f, v)}); if (n <= 0) { noe = true; continue; }
 			fullest = full; bd = Til(r); best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = v; best.antall = n; break;
 		}

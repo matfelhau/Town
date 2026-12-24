@@ -416,7 +416,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 		}
 	}
 	if (tomt < 0) return false;
-	if (ErMur(ting.at(tomt).blir)) { int m = 0; for (int id : plasser) if (m < f.plass && ErMur(ting.at(id).blir) && ting.at(id).slag == Slag::Tomt) m += std::max(0, Mangler(ting.at(id), VED, f)); const Ting& l = ting.at(best.maal); best.antall = std::max(best.antall, std::min({m, f.plass, Ledig(l, VED, f), l.slag == Slag::Lager && murspar > 0 ? ved - murspar : f.plass})); } // ved til flere ruter i samme tur
+	if (ErMur(ting.at(tomt).blir)) { int m = 0; for (int id : plasser) if (m < Baerer(f) && ErMur(ting.at(id).blir) && ting.at(id).slag == Slag::Tomt) m += std::max(0, Mangler(ting.at(id), VED, f)); const Ting& l = ting.at(best.maal); best.antall = std::max(best.antall, std::min({m, Baerer(f), Ledig(l, VED, f), l.slag == Slag::Lager && murspar > 0 ? ved - murspar : f.plass})); } // ved til flere ruter i samme tur
 	f.tilTomt = tomt; return Sett(f, best);
 }
 
@@ -426,7 +426,7 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 	for (int id : Alle(Slag::Haug))
 	{
 		const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
-		int kan[VARER] = {}; bool noen = false; for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && (!bareHauger || Rommer(v) > 0)) if (const int l = Ledig(t, v, f); l > 0) { kan[v] = std::min({l, f.plass, Rommer(v)}); noen |= kan[v] > 0 || !bareHauger; }
+		int kan[VARER] = {}; bool noen = false; for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && (!bareHauger || Rommer(v) > 0)) if (const int l = Ledig(t, v, f); l > 0) { kan[v] = std::min({l, Baerer(f), Rommer(v)}); noen |= kan[v] > 0 || !bareHauger; }
 		if (!noen) continue; // å finne veien er dyrt, så det gjøres sist
 		const int r = Naa(t); if (r < 0) continue;
 		noe = true;
