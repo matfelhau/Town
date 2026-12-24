@@ -92,17 +92,17 @@ using P2 = std::pair<int, int>;
 ferdsel::Punkt Bygd::Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak) const
 {
 	using namespace ferdsel; const int hx = HjorneX(), hy = HjorneY();
-	if (veier.felt > felt_.size() || veier.land != startkart) { veier = {}; veier.land = startkart; }
-	for (; veier.felt < felt_.size(); ++veier.felt)
+	if (veiminne.felt > felt_.size() || veiminne.land != startkart) { veiminne = {}; veiminne.land = startkart; }
+	for (; veiminne.felt < felt_.size(); ++veiminne.felt)
 	{
-		const int x = felt_[veier.felt] % ramme * FELTB - hx, y = felt_[veier.felt] / ramme * FELTH - hy; const Boks b{x, y, x + FELTB - 1, y + FELTH - 1};
-		for (auto i = veier.vei.begin(); i != veier.vei.end();) if (std::any_of(i->second.lest.begin(), i->second.lest.end(), [&](const Boks& q) { return q.Rorer(b); })) i = veier.vei.erase(i); else ++i;
+		const int x = felt_[veiminne.felt] % ramme * FELTB - hx, y = felt_[veiminne.felt] / ramme * FELTH - hy; const Boks b{x, y, x + FELTB - 1, y + FELTH - 1};
+		for (auto i = veiminne.vei.begin(); i != veiminne.vei.end();) if (std::any_of(i->second.lest.begin(), i->second.lest.end(), [&](const Boks& q) { return q.Rorer(b); })) i = veiminne.vei.erase(i); else ++i;
 	}
 	const int a = std::min(f.fra, f.til), b = std::max(f.fra, f.til); const bool mot = (f.fra > f.til) != f.hjem; // om de går fra b til a
-	auto i = veier.vei.find({a, b}); if (i == veier.vei.end())
+	auto i = veiminne.vei.find({a, b}); if (i == veiminne.vei.end())
 	{
 		const auto sted = [&](int by) { return by == nabo::VI ? P2{vi.x, vi.y} : P2{utland.byer[size_t(by)].x, utland.byer[size_t(by)].y}; }; const P2 fra = sted(a), til = sted(b);
-		i = veier.vei.emplace(std::pair{a, b}, ferdsel::Finn(fra.first, fra.second, til.first, til.second, [&](int x, int y) { return Vann(x + hx, y + hy); })).first;
+		i = veiminne.vei.emplace(std::pair{a, b}, ferdsel::Finn(fra.first, fra.second, til.first, til.second, [&](int x, int y) { return Vann(x + hx, y + hy); })).first;
 	}
 	const double del = nabo::Gaatt(f, vi, dogn); return i->second.Ved(mot ? 1 - del : del, mot ? -bak : bak);
 }
