@@ -85,7 +85,7 @@ void FMeny::LagTest()
 
 	// ------------------------------------------------ hente
 	Steg1([=, this] { Tast1(EKeys::Escape); Gaa(1); }); Vent(1.2);
-	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Load game» viser alle, også den automatiske"), Paa(HENT) && Side == ESide::Hent && Liste.Num() == 3 && Nr(H->A) == 0); }); Ta1(TEXT("78_hente"));
+	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Load game» viser alle, også den automatiske"), Paa(HENT) && Side == ESide::Hent && Liste.FilterByPredicate([](const FLagret& L) { return !Kopi(L); }).Num() == 3 && Nr(H->A) == 0); Sjekk(TEXT("den eldre kopien er med når bygda er gammel nok, og aldri øverst"), Liste.FilterByPredicate([](const FLagret& L) { return Kopi(L); }).Num() == (S.Bygd.Dag() >= arkiv::KOPIDAGER ? 1 : 0)); }); Ta1(TEXT("78_hente"));
 	Steg1([=, this] { Paa(RAD + Nr(H->To)); }); Vent(0.4);
 	Steg1([=, this] { Sjekk(TEXT("en eldre lagring åpnes, helt lik"), Side == ESide::Ingen && S.bSpiller && Fortsatt(H->B)); S.Fart = 0; Gaa(1); S.Lagre(); Sjekk(TEXT("den automatiske lagringen som var kommet lengst, ligger urørt"), S.Lagring->Autofil() != H->A && Bygden(H->A) == H->C && S.Lagring->Lesauto() == Naa()); }); Vent(0.2);
 	Steg1([=, this] { H->A = S.Lagring->Autofil(); H->B = S.Lagring->Lesauto(); for (int32 I = 0; I < 40; ++I) S.Bygd.Tikk(); H->C = Naa(); Tast1(EKeys::Escape); Paa(HENT); const int32 I = Nr(H->A); Sjekk(TEXT("å gå tilbake til den automatiske lagringen av samme bygd spør først"), Paa(RAD + I) && Spor == ESpor::Tilbake && Naa() == H->C && H->C != H->B); }); Ta1(TEXT("79_gaa_tilbake"));
