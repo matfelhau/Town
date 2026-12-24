@@ -61,7 +61,7 @@ void FMeny::LagTest()
 	Steg1([=, this] { const int32 Stor1 = S.Musepeker->Skala(); Paa(PEKER); S.Musepeker->Steg(); Sjekk(TEXT("musepekeren blir større, og liten igjen"), Stor1 == S.Musepeker->Skala() + 1 && !S.Musepeker->Stor()); Tast1(EKeys::Escape); });
 
 	// siden med taster
-	Steg1([=, this] { Paa(VALG); bool bPlass = true; const bool bApnet = Paa(TASTER) && Side == ESide::Taster; int32 N = 0; for (; Ramme().Str.Y - 50.0 > Valgrad(0) + N * 22.0; ++N) bPlass &= Tastrad(N, false) <= Ramme().Str.X - 40.0; Sjekk(TEXT("«Controls» åpnes fra innstillingene, og alle tastene får plass"), bApnet && bPlass && N == 13); }); Ta1(TEXT("90_taster"));
+	Steg1([=, this] { Paa(VALG); bool bPlass = true; const bool bApnet = Paa(TASTER) && Side == ESide::Taster; int32 N = 0; for (; Ramme().Str.Y - 50.0 > Valgrad(0) + N * 22.0; ++N) bPlass &= Tastrad(N, false) <= Ramme().Str.X - 40.0; Sjekk(TEXT("«Controls» åpnes fra innstillingene, og alle tastene får plass"), bApnet && bPlass && N == 17); }); Ta1(TEXT("90_taster"));
 	Steg1([=, this] { Tast1(EKeys::Escape); const bool bValg = Side == ESide::Valg; Tast1(EKeys::Escape); Sjekk(TEXT("Escape går tilbake til innstillingene, og så til forsiden"), bValg && Side == ESide::Hjem); });
 
 	// versjonshistorikken. Den som aldri har spilt før, får ikke beskjed om noe nytt
