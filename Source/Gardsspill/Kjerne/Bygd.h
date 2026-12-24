@@ -251,6 +251,8 @@ public:
 	int Dag() const { return tikk / DOGN + 1; }
 	Aarstid Tid() const { return Tid(Dag()); }
 	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
+	int Vinterved(int n) const { return n * tall::VINTERVED[int(vanskelighet)] / 100; } // det som brennes på en natt der n er nok på vanlig vinter
+	int Vinterfisk() const { return tall::VINTERFISK[int(vanskelighet)]; } // i hver fangst når det er vinter
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return Aar(Dag()); }
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien

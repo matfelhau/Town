@@ -89,6 +89,22 @@ static void Veden()
 	{ Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), VED, 20); g.NyFolk("Jo", 9, 9); TilDag(g, VINTERDAG); KREV(g.brukt[VED] == 0, "veden: det skal bare fyres om vinteren"); }
 }
 
+// Hard vinter: mer ved for hver natt, og mindre fisk i hver fangst. Anslaget til spilleren skal si det samme som det som brennes
+static void Hard()
+{
+	for (const Vanskelighet v : {Vanskelighet::Rolig, Vanskelighet::Vanlig, Vanskelighet::Hard}) for (int hus : {0, 1})
+	{
+		Bygd g = Tomt(); g.vanskelighet = v; g.NyTing(Slag::Baal, 12, 8); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, KAAL, 150); g.GiVarer(l, VED, 100); if (hus) g.NyTing(Slag::Hus, 6, 2, 4, 3); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10);
+		const int natt = (hus ? tall::VED_HUS : tall::VED_BAAL) * tall::VINTERVED[int(v)] / 100, start = 4 * AARSDAGER - g.Vinterdager() + 1; const std::string hvor = "hard vinter: " + std::to_string(int(v)) + ", " + std::to_string(hus) + " hus";
+		KREV(g.VedPerNatt() == natt, hvor + ": feil anslag"); g.tikk = (start - 1) * DOGN - 100; TilDag(g, start); KREV(g.brukt[VED] == 0, hvor + ": brant før vinteren"); TilDag(g, start + 1); KREV(g.brukt[VED] == natt && !Antall(g, Hendelse::Kaldt), hvor + ": brente " + std::to_string(g.brukt[VED]));
+	}
+	for (const Vanskelighet v : {Vanskelighet::Vanlig, Vanskelighet::Hard}) for (const bool vinter : {false, true})
+	{
+		Bygd g; g.NyVerden(3); g.vanskelighet = v; g.tikk = vinter ? (4 * AARSDAGER - 2) * DOGN + 100 : 100; const int id = g.folk[1].id; KREV(g.GiJobb(id, Jobb::Fiske), "hard vinter: kan ikke fiske");
+		long long foer = g.laget[FISK]; for (int t = 0; t < NATT && g.laget[FISK] == foer; ++t) g.Tikk(); KREV(g.laget[FISK] - foer == (vinter ? tall::VINTERFISK[int(v)] : tall::GIR_FISK), "hard vinter: feil fangst, " + std::to_string(g.laget[FISK] - foer));
+	}
+}
+
 static void Foelger()
 {
 	const auto fart = [](int sult, int kulde) { Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Berg, 8, 8); Folk& f = *g.Finn(g.NyFolk("Jo", 7, 8)); f.sult = sult; f.kulde = kulde; g.GiJobb(f.id, Jobb::Gruve); int n = 0; while (!g.laget[STEIN] && n < 1000) { g.Tikk(); ++n; } return n; };
@@ -152,7 +168,7 @@ static void Rot(uint32_t fro)
 int main()
 {
 	std::vector<std::thread> t; std::atomic<int> n{0};
-	for (auto* p : {Aaret, Jordene, Veden, Foelger, Kalde, Lagring}) p();
+	for (auto* p : {Aaret, Jordene, Veden, Hard, Foelger, Kalde, Lagring}) p();
 	printf("Enkeltprøver ferdige\n");
 	for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 60;) { if (k >= 48) Spill(uint32_t(k - 47), false, true); else if (k < 12) Spill(uint32_t(k + 1), false); else if (k < 18) Spill(uint32_t(k), true); else Rot(uint32_t(k)); } alle += sjekker; });
 	for (auto& q : t) q.join();
