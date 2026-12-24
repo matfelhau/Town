@@ -58,7 +58,7 @@ const FFigur* UPensel::SettSammen(const FString& Navn) const
 
 	const int32 Kolonner = Klipp.Num() / PLASSRADER; const FIntPoint H(Plass % Kolonner * PLASSB, Arkbunn + Plass / Kolonner * PLASSH); LastOpp(H, FIntPoint(PLASSB, PLASSH), Ut);
 	// samme høyde og fot som de ferdige bildene, for portrettene klipper etter dem. Omrisset er én piksel større på hver kant
-	const int32 Fot = bBarn ? 58 : 71, Kant = bOmriss ? 1 : 0; FKlipp& K = Klipp[Plass]; if (K.Vist >= 0) Klippnr.Remove(K.Navn);
-	K = {Navn, {FVector2f(H.X, H.Y + FOT.Y - Fot - Kant), FVector2f(PLASSB, (bBarn ? 60 : 76) + 2 * Kant), FVector2f(FOT.X, Fot + Kant)}, Runde}; Klippnr.Add(Navn, Plass);
+	const int32 Mer = drakt::Lengde(D), Fot = (bBarn ? 58 : 71) + Mer, Kant = bOmriss ? 1 : 0; FKlipp& K = Klipp[Plass]; if (K.Vist >= 0) Klippnr.Remove(K.Navn);
+	K = {Navn, {FVector2f(H.X, H.Y + FOT.Y - Fot - Kant), FVector2f(PLASSB, (bBarn ? 60 : 76) + Mer + 2 * Kant), FVector2f(FOT.X, Fot + Kant)}, Runde}; Klippnr.Add(Navn, Plass);
 	return &K.Figur;
 }
