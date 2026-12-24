@@ -50,7 +50,7 @@ bool Bygd::FinnPaa(Folk& f)
 	std::pair<int, Jobb> l[4]; int n = 0;
 	for (Jobb j : {Jobb::Bygg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve})
 	{
-		if (j == f.jobb) continue;
+		if (j == f.jobb || (f.barn && !skole::Lett(person::Fag(int(j))))) continue; // barn hjelper bare med lett arbeid
 		const int t = Savnes(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
 		if (t) l[n++] = {t * f.evne[k] / 100 * (100 + smak) / 100, j};
 	}
