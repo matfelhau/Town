@@ -1,4 +1,5 @@
 // Verktøylinjen ved byggeknappen: velg flere folk, merk trær og stein, dra ut et jorde, og ta bort merker. Reglene for merkene står i Kjerne/Merker.cpp
+#include "Aakertegn.h"
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
 
@@ -77,7 +78,7 @@ void ASkog::TegnOmraade() // i verden, over tingene
 	const FIntRect O = Omraade(); const double X0 = O.Min.X * R; int32 Er = 0;
 	if (Verktoy == EVerktoy::Jorde)
 	{
-		for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) { const bool bOk = Bygd.KanBygge(Slag::Aaker, X, Y); Er += bOk; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); P->Figur(TEXT("jordtorr"), (FVector2D(X, Y) + 0.5) * R, K); if (!bOk) P->Flate(FVector2D(X, Y) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Rodt, 0.45f)); }
+		for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) { const bool bOk = Bygd.KanBygge(Slag::Aaker, X, Y); Er += bOk; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); aaker::Rute(*P, X, Y, aaker::EJord::Ny, Sno > 0.5, K); if (!bOk) P->Flate(FVector2D(X, Y) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Rodt, 0.45f)); }
 		Omraadetekst = Er ? FString::Printf(TEXT("Field %d x %d"), O.Max.X - O.Min.X + 1, O.Max.Y - O.Min.Y + 1) : FString(TEXT("Needs open ground")); Omraadetone = Farge(Er ? Gront : Rodt);
 	}
 	else
@@ -111,7 +112,7 @@ void ASkog::TegnVerktoyflate()
 		case EVerktoy::Velg: for (int32 X = 0; X < 3; ++X) for (const double Y : {-8.0, 6.5}) P->Flate(M + FVector2D(-10.0 + X * 7.5, Y), FVector2D(5, 1.5), C); for (int32 Y = 0; Y < 2; ++Y) for (const double X : {-10.0, 8.5}) P->Flate(M + FVector2D(X, -5.0 + Y * 6.5), FVector2D(1.5, 4), C); break;
 		case EVerktoy::Hogg: Ikon(TEXT("r_oks"), M, 0.6); break;
 		case EVerktoy::Gruve: Ikon(TEXT("r_hakke"), M, 0.6); break;
-		case EVerktoy::Jorde: Ikon(TEXT("jordtorr"), M, 0.62); Ikon(TEXT("v_kal"), M - FVector2D(0, 3), 0.7); break;
+		case EVerktoy::Jorde: Ikon(TEXT("v_kal"), M, 0.7); break;
 		default: for (int32 X = -6; X <= 6; ++X) for (const int32 Y : {X, -X}) P->Flate(M + FVector2D(X, Y) - 1.5, FVector2D(3, 3), bPaa ? C : Farge(0xff8a7c)); break;
 		}
 	}
