@@ -9,7 +9,7 @@ static int feil = 0; static long long sjekker = 0;
 static void Krev(bool ok, const std::string& s) { ++sjekker; if (!ok && feil++ < 12) printf("  FEIL: %s\n", s.c_str()); }
 static bool Likt(const Bygd& g) { Bygd k; const std::string s = g.Lagre(); return k.Last(s) && k.Lagre() == s; }
 static bool Har(const Bygd& g, const char* del) { return g.Lagre().find(std::string("DEL ") + del + " ") != std::string::npos; }
-static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); g.meninger.clear(); g.marked = {}; } // som om systemene ikke fantes
+static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); g.meninger.clear(); g.marked = {}; g.samlinger = {}; } // som om systemene ikke fantes
 
 /** Ingen døde eller borte eier noe, og bare ferdige hus har en eier. */
 static void Eierne(Bygd& g, const std::string& hvor)
@@ -30,7 +30,7 @@ static void SammeSpill()
 		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE") && !Har(a, "MENING"), hvor + ": en ny bygd lagrer noe den ikke har");
 		for (int t = 0; t < 4 * person::AAR * DOGN; ++t)
 		{
-			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b); a.marked = {}; /* markedet får folk til å prate, og prøves i marked_test */
+			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b); a.marked = {}; a.samlinger = {}; /* markedet og samlingene endrer hva folk gjør, og prøves i marked_test og samling_test */
 			if (t % (3 * DOGN) == 700) { Krev(Likt(a), hvor + ": lagringen ble endret"); Eierne(a, hvor); Bygd c; Krev(c.Last(a.Lagre()), hvor + ": kan ikke lastes"); Glem(c); Krev(c.Lagre() == b.Lagre(), hvor + ": spillet går annerledes dag " + std::to_string(a.Dag())); }
 		}
 	}

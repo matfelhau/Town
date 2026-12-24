@@ -5,7 +5,7 @@
 #include <istream>
 #include <ostream>
 
-// Kobler reglene om samfunnet til bygda: Bytrinn, Eie, Mening og Marked. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
+// Kobler reglene om samfunnet til bygda: Bytrinn, Eie, Mening, Marked og Samling. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
 namespace gard
 {
 constexpr int SORG_DAGER = person::AAR / 2; // så lenge et dødsfall trekker ned det naboene synes om byen
@@ -125,5 +125,67 @@ bool Bygd::LesMarked(std::istream& i)
 {
 	if (!marked::Les(i, marked) || marked.dag > Dag()) return false;
 	return std::all_of(marked.skap.begin(), marked.skap.end(), [&](const auto& s) { const auto t = ting.find(s.first); return t != ting.end() && t->second.slag == Slag::Hus; });
+}
+
+// ------------------------------------------------ folk samler seg
+// Hvem som kommer, bestemmes om morgenen. De går når tiden er inne, hvis ikke noe haster mer
+void Bygd::Samlingsmorgen()
+{
+	samlinger.liste.clear(); samling::Samling farvel; std::vector<const livslop::Grav*> doede;
+	for (size_t n = size_t(std::max(0, samlinger.sett)); n < graver.size(); ++n) if (graver[n].dag >= Dag() - 1) doede.push_back(&graver[n]); // de som er døde siden i går morges. Gamle graver i en eldre lagring får ingen begravelse nå
+	samlinger.sett = int(graver.size());
+	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return std::any_of(f.person.historie.begin(), f.person.historie.end(), [&](const person::Minne& m) { return m.slag == person::Minne::Dode && m.dag == g->dag && m.navn == g->hvem.navn; }); })) farvel.kommer.push_back(f.id); // familie og venner husker dødsfallet, se person::Dode. Bekjente og uvenner blir hjemme
+	if (!farvel.kommer.empty()) { farvel.x = doede[0]->x; farvel.y = doede[0]->y; for (const auto* g : doede) farvel.hvem.push_back(g->hvem.id); std::sort(farvel.hvem.begin(), farvel.hvem.end()); std::sort(farvel.kommer.begin(), farvel.kommer.end()); samlinger.liste.push_back(std::move(farvel)); }
+	if (const auto baal = Alle(Slag::Baal); marked.dag == Dag() && !marked.sist.empty() && !baal.empty())
+	{
+		samling::Samling s; s.slag = samling::Slag::Marked; s.x = ting.at(baal[0]).x; s.y = ting.at(baal[0]).y; std::set<int> med; for (const marked::Bytte& b : marked.sist) med.insert({b.hus, b.tilHus});
+		for (const auto& [id, hjem] : Hjemmene()) if (med.count(hjem)) s.kommer.push_back(id);
+		if (!s.kommer.empty()) samlinger.liste.push_back(std::move(s));
+	}
+}
+
+// Mat og ved går foran når det nesten er tomt
+bool Bygd::Haster(const Folk& f) const
+{
+	const bool mat = Mat() < MatPerDag(), ved = Tid() == Aarstid::Vinter && Antall(VED) < VedPerNatt();
+	return f.jobb == Jobb::Baer ? mat || ved : f.jobb == Jobb::Hogg ? ved : mat && (f.jobb == Jobb::Fiske || f.jobb == Jobb::Dyrk || f.jobb == Jobb::Sank);
+}
+
+const samling::Samling* Bygd::Samlingen(const Folk& f) const
+{
+	if (samlinger.liste.empty() || strid.flokk || Natt() || f.plan.gjor != Gjor::Ingenting || !f.bane.empty()) return nullptr;
+	const auto* s = samling::Finn(samlinger, f.id, Klokke()); return s && samling::Inne(*s, f.tx, f.ty) ? s : nullptr;
+}
+
+bool Bygd::VelgSamling(Folk& f)
+{
+	if (samlinger.liste.empty() || strid.flokk || (f.antall && !f.barn)) return false; // det man bærer på, leveres først
+	const auto* s = samling::Finn(samlinger, f.id, Klokke()); if (!s || Haster(f)) return false;
+	const auto ledig = [&](int x, int y) // ingen står på en grav, i en dør eller oppå en annen
+	{
+		const int r = y * B + x; if (!samling::Inne(*s, x, y) || !Fri(x, y) || oppslag[r] || std::any_of(graver.begin(), graver.end(), [&](const livslop::Grav& g) { return g.x == x && g.y == y; })) return false;
+		return std::none_of(folk.begin(), folk.end(), [&](const Folk& a) { return a.id != f.id && (a.ty * B + a.tx == r || (a.plan.gjor == Gjor::Gaa && a.plan.rute == r)); });
+	};
+	if (!ledig(f.tx, f.ty))
+	{
+		int best = -1; const int igjen = (samling::Regelen(s->slag).til - Klokke()) * NATT / 100, bredde = samling::Regelen(s->slag).bredde;
+		for (int d = 1; d <= bredde && best < 0; ++d) for (int y = s->y - d; y <= s->y + d; ++y) for (int x = s->x - d; x <= s->x + d; ++x) // innerst først
+			if (std::max(std::abs(x - s->x), std::abs(y - s->y)) == d && ledig(x, y)) if (const int r = y * B + x; Avstand(r) / 5 * 7 < igjen && (best < 0 || avst[r] < avst[best])) best = r;
+		Plan p; p.gjor = Gjor::Gaa; p.rute = best; return best >= 0 && Sett(f, p); // for langt unna eller ingen vei: som en vanlig dag
+	}
+	f.bane.clear(); f.grunn = Grunn::Ingen;
+	if (!s->meldt) for (samling::Samling& a : samlinger.liste) if (&a == s) // når den første er framme
+	{
+		a.meldt = true; if (a.slag != samling::Slag::Begravelse) continue; // markedet er meldt om morgenen
+		const auto g = std::find_if(graver.begin(), graver.end(), [&](const livslop::Grav& q) { return q.hvem.id == a.hvem[0]; }); if (g == graver.end()) continue;
+		Si(Hendelse::Nytt, a.hvem.size() == 1 ? "People gather at the grave to say goodbye to " + g->hvem.navn : "People gather at the graves to say goodbye", nullptr); hendelser.back().x = a.x; hendelser.back().y = a.y;
+	}
+	if (f.fritid == Fritid::Prat && f.friTid > 6) return true;
+	f.fritid = Fritid::Staa; f.med = -1; f.friTid = 12; if (s->slag != samling::Slag::Marked) return true;
+	for (Folk& a : folk) if (a.id != f.id && a.ty == f.ty && std::abs(a.tx - f.tx) <= 2 && !a.steg && !f.steg && a.fritid != Fritid::Prat && Samlingen(a) == s && !f.pratet.count(a.id) && !f.unna.count(a.id)) // de som står ved siden av hverandre på markedet, slår av en prat
+	{
+		f.fritid = a.fritid = Fritid::Prat; f.friTid = a.friTid = 100; f.med = a.id; a.med = f.id; if (Samtale(f, a)) f.friTid = a.friTid = 15; break;
+	}
+	return true;
 }
 }

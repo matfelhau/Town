@@ -565,7 +565,7 @@ void Bygd::Velg(Folk& f)
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
-	if (VelgBehov(f)) return;
+	if (VelgBehov(f) || VelgSamling(f)) return;
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -851,7 +851,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Samlingsmorgen(); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -1007,7 +1007,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	if (strid.flokk) { for (const auto& k : strid.slag.folk) if (!k.angriper && k.id == f.id) return k.stand == herjing::Stand::Nede ? "Badly hurt" : herjing::Tekst(k.gjor); if (IStriden(f.x, f.y)) return "Waiting for the fighting to end"; }
 	switch (f.plan.gjor)
 	{
-	case Gjor::Ingenting: return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
+	case Gjor::Ingenting: if (const auto* s = Samlingen(f)) return samling::Gjoremaal(s->slag); return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
 	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : "Taking a nap") : "Going to bed";
 	case Gjor::Spis: return f.plan.begynt ? "Eating" : "Getting food";
 	case Gjor::Dekk:
