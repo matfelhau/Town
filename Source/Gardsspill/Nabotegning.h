@@ -46,6 +46,8 @@ public:
 	// verdenen. Bakke tegner tråkk og jorder, rett etter bakken i spillet. Samle legger det som står, i den samme sorterte listen som trærne, og Tegn tegner nummer Nr
 	void Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const; // rutene med gate i byene i nærheten. Tegnes sammen med bakken, se Tun.h
 	void Bakke(const FNabosyn& S);
+	void Finn(const FNabosyn& S) { FinnByer(S); } // byene i utsnittet, uten å tegne noe
+	FVector2D Tettest(int32 By, FVector2D Str) const; // midten av den delen av byen, Str ruter stor, som viser flest hus, regnet fra byens egen rute
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
 	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Til gjør ruter på skjermens kart om til et punkt på flaten
@@ -54,6 +56,7 @@ public:
 	// flaten
 	void Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D Verden)> Til); // under knappene. Til gjør et sted i verden om til et punkt på flaten
 	void Flate(const FNabosyn& S);
+	int32 Bildet(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = Bildested; Storrelse = Bildestr; return Apent() ? Bildeby : -1; } // byen det er plass til et bilde av i panelet, eller -1. Tegnes av Bybilde.cpp
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
 	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
@@ -76,5 +79,5 @@ private:
 	FString Bilde(const FNabosyn& S, const gard::nabo::Innbygger& Q, const TCHAR* Endelse) const;
 
 	TArray<FSynligby> Byer; TArray<FTing> Ting; FIntPoint Flyttet = FIntPoint(0, 0); // det siste er FNabosyn::Hjorne fra dette bildet
-	gard::byskjerm::Valg Valg; bool bPekes = false;
+	gard::byskjerm::Valg Valg; bool bPekes = false; int32 Bildeby = -1; FVector2D Bildested = FVector2D::ZeroVector, Bildestr = FVector2D::ZeroVector;
 };
