@@ -185,7 +185,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Den som ikke skal arbeide, legger fra seg det hen bærer, og holder sengen (`plan.igjen == SYKESENG`). Hen står opp for å spise og for andre behov. `Gjoremaal` svarer «Sick in bed».
 - Smitten går i huset man sover i, og mellom dem som er lenge ved siden av hverandre (`naer`). Renslighet og rasjoner endrer faren.
 - Høyst én dør av sult, kulde eller feber om dagen. Den som dør av feber, var kritisk morgenen før.
-- `Bygd::Feber(f)` er linjen på personkortet. Lege og urter er ikke koblet inn, så gamle som er skrøpelige, blir ikke friske.
+- `Bygd::Feber(f)` er linjen på personkortet. Gamle som er skrøpelige, blir bare friske med stell i legehytta. Urter er ikke laget.
 
 ## Uvennskap, mord og hevn i bygda (F4)
 - **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
@@ -284,6 +284,8 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
 - **Innbyggerne er bestemte personer:** `Innbygger` har fødebyen (`fro` og `biom`), et nummer som aldri brukes om igjen, og alder. De beholder det når de flytter, reiser eller blir med i en flokk. Navn, utseende og personlighet regnes ut av `Kjerne/Folkelag.*` når noen skal vises. `Nyhet::hvem` sier hvem som kom.
 - **Klærne deres:** hjemme i byen `Kle(k, m.utseende, Klaer(m, fag, vinter))`, der `m` er `Innbygger(k, {q.fro, q.biom}, q.nr, q.alder)`. På reise `Reisedrakt`, og i kamp `Slagdrakt`. Begge bruker fargen til byen fra `Merke(k, hjem, opptatt)`, der fargen til bygda står først i `opptatt`. `Slagdrakt` velges én gang når slaget starter, og våpen, skjold og fane tegnes utenpå.
+- **Navn, klær og bakgrunn samlet:** `Kjerne/Gjester.*` (`gard::gjester`) gjør linjen over for skjermen. Ha én `Gjestebok`, og kall `Oppdater(verden, {landfro, biom})` hver morgen etter `NyMorgen`, når en flokk drar, og etter lasting. `Finn(q, vinter)` gir navn, drakt og bakgrunn for alle i `Verden`. For flyktningene i `Nyhet::hvem` brukes `Finn(q, vinter, Rolle::Flyktning, nyhet.by)`, og for fangene `Rolle::Fange`, som gir grå klær uten pynt. `FNabosyn::Navn` er `Finn(q, vinter).navn`, og `Figur` er `Pensel.Person(Finn(q, vinter).drakt)` med endelsen bak. `Merke(by)` er fargen til skjold, faner og kart. Ingenting lagres.
+- **Når noen flytter inn:** `Innflytter(q, Navnene())` gir mennesket til `Bygd::NyttMenneske`, og navnet er ledig i bygda. `Folk::fodeby` og `Folk::bynr` er `q.fro` og `q.nr`, så slekta i byen fortsatt vet hvem det er. `bynr` er 0 for alle andre. `Fodebyen(f)` gir byen, og bakgrunnen på kortet nevner den. De lagres i delen `FODEBY`.
 - **Sant og kjent:** `By` er det som er sant, og `Vet` er det spilleren sist fikk vite, med dagen. Skjermen viser bare `Vet`, nyhetene og flokker der `sett` er sann. Kall `Se` når byen er synlig, og `SeFlokk` når en flokk er det. De gir `true` første gang, og da lager bygda selv `Funnet` eller `Paavei`.
 - **Varer:** `Mat` er fisk og kål under ett. `Nyhet::gods` er det bygda får, eller mister når tallet er under 0, og bygda fører det som `laget` og `brukt`. `Handler` og `Krever` er bare spørsmål: der flyttes ingenting før `TaImot` eller `Betal` gir `true`. Da, og når `Gave`, `Handle` eller `SluttFred` gir `true`, tar bygda varene ut av lageret.
 - **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med i en flokk, men kan bli rammet når bygda blir angrepet (`Nyhet::uskyldige`). `MINST_FOLK` voksne overlever alltid et angrep på bygda.
@@ -555,12 +557,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
 - Bildene av ulvene er i `Verktoy/farlig.js`: `ulv_j` jakter, `ulv_f` flykter, `ulv_b` flykter med mat, `ulv_bit`, `ulv_r` viker for lyset, `ulv_e` spiser og `ulv_d` er død.
 
-## Sår og legehytta i bygda (F3, uten feber)
+## Sår, feber og legehytta i bygda (F3)
 - **Reglene:** `Kjerne/Lege.*` (`gard::lege`) kjenner ikke `Bygd`. Koblingen er `Kjerne/Legevakt.cpp`. `Bygd::Saare(f, skade)` kalles ved ulvebitt og etter slag, og gir et sår like dypt som helsen det tok. Andre som skader folk, bruker den samme.
 - **Forløpet:** alt avgjøres om morgenen i `Saarene`. Et lett sår gror alltid. Et dypt kan bli betent når ingen steller det. Da kan man dø, men aldri uten et varsel dagen før, og aldri de to siste voksne. Den som blir stelt, blir alltid bedre: et sår på 80 tar omtrent 3 dager, mot 10 med bare hvile.
 - **Folk velger selv:** `Holdersengen(f)` sier om noen er for såret til å arbeide. De flittige holder ut lenger. Er det en lege i hytta, legger de seg der, ellers hjemme. `Pasienter(hytte)` er de som ligger der, det verste først.
 - **Legen:** `Slag::Legehytte` har fire senger og plass til to med `Jobb::Lege` («Healer»). En lege rekker fire om dagen, og `Folk::stelt` er sann til neste morgen. `Ting::mengde` på hytta teller dagens stell. Det koster ingen varer.
-- **Når feberen kobles på:** legg tyngden av feberen inn i `Pleiebehov`, og `!sykdom::Arbeider(...)` i `Holdersengen`. Sett `Dogn::lege = f.stelt`, og kall `Feberen` før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
+- **Feber:** de syke bruker samme senger og samme lege som de sårede. `Sengeliggende` er begge, `Holdersengen` bare de sårede, og `Pleiebehov` er det tyngste av såret og feberen. `Dogn::lege` er `f.stelt`, så `Feberen` må kalles før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
 - **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
 - **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
 

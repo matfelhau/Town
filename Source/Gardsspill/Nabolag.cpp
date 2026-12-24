@@ -18,18 +18,16 @@ FIntPoint ASkog::Aapenplass(FIntPoint Ikke, int32 Fra) const // Ikke er en plass
 	return Fra > 4 ? Aapenplass(Ikke) : FIntPoint(T.x, T.y + 3); // er det ikke plass lenger ute, tas det nærmeste
 }
 
-// Hvem en person fra en annen by er. Huskes, for det tar litt tid å regne ut
-const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
+// Hvem en person fra en annen by er, og hva hen har på seg: hjemme klær etter arbeidet, og på reise farge fra byen. I et slag er vil og forer som i folkelag::Slagdrakt.
+// Huskes til neste dag, eller til noen drar eller kommer
+const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool bForer) const
 {
-	const bool bVinter = Bygd.Tid() == Aarstid::Vinter, bFange = std::any_of(Bygd.fanger.begin(), Bygd.fanger.end(), [&](const nabo::Innbygger& F) { return F.fro == Q.fro && F.nr == Q.nr; }); const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d"), Q.fro, Q.nr, static_cast<int32>(Q.biom), Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0));
-	if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
-	if (Byfolk.Num() > 4000) Byfolk.Reset();
-	const folkelag::Menneske M = folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder); FByfolk N; N.Navn = UTF8_TO_TCHAR(M.navn.c_str());
-	// arbeidet de gjør, følger nummeret, så de har klær etter det
-	static const Jobb ARBEID[] = {Jobb::Ingen, Jobb::Dyrk, Jobb::Hogg, Jobb::Gruve, Jobb::Bygg, Jobb::Sank}; const Jobb Gjor = M.Barn() || M.Gammel() ? Jobb::Ingen : ARBEID[Q.nr % UE_ARRAY_COUNT(ARBEID)];
-	utseende::Kledning K{M.kvinne, M.Barn(), M.Gammel(), static_cast<int>(Gjor), bVinter}; if (bFange) { K.fag = 0; K.rolle = "fange"; } drakt::Drakt D = utseende::Kle(*Bygd::Deler, M.utseende, K);
-	if (bFange) { for (const drakt::Plass Q2 : {drakt::Plass::Topp, drakt::Plass::Arm, drakt::Plass::Lag, drakt::Plass::Bunn}) D.farge[static_cast<int>(Q2)] = drakt::Graatre; D.pynt.clear(); } // også kåpa om vinteren, så de aldri ligner bygdas egne
-	N.Figur = P->Person(D); return Byfolk.Add(Nokkel, MoveTemp(N));
+	const bool bVinter = Bygd.Tid() == Aarstid::Vinter, bFange = std::any_of(Bygd.fanger.begin(), Bygd.fanger.end(), [&](const nabo::Innbygger& F) { return F.fro == Q.fro && F.nr == Q.nr; }); if (!Gjestene) Gjestene = MakeShared<gjester::Gjestebok>(Bygd::Deler);
+	uint32 Naa = static_cast<uint32>(Bygd.Dag()) * 2654435761u + static_cast<uint32>(Bygd.utland.byer.size()); for (const nabo::Flokk& F : Bygd.utland.flokker) Naa = Naa * 31u + static_cast<uint32>(F.id) * 7u + static_cast<uint32>(F.hvem.size());
+	if (Naa != Gjestenaa || Byfolk.IsEmpty()) { Gjestenaa = Naa; Byfolk.Reset(); Gjestene->Oppdater(Bygd.utland, Bygd.Hjemsted()); }
+	const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d %d"), Q.fro, Q.nr, Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0), Vil, bForer ? 1 : 0); if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
+	const gjester::Gjest& G = bFange ? Gjestene->Finn(Q, bVinter, gjester::Rolle::Fange, nabo::VI) : Gjestene->Finn(Q, bVinter); FByfolk N; N.Navn = UTF8_TO_TCHAR(G.navn.c_str());
+	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()

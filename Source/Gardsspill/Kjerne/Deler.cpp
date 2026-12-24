@@ -15,6 +15,7 @@ const std::vector<Del>& Deler::Alle()
 {
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
+		{"FODEBY", 1, [](const Bygd& g) { return g.HarFremmede(); }, [](const Bygd& g, std::ostream& o) { g.SkrivFremmede(o); }, [](Bygd& g, std::istream& i, int) { return g.LesFremmede(i); }},
 		{"SKOLE", 1, [](const Bygd& g) { return g.HarSkolegang(); }, [](const Bygd& g, std::ostream& o) { g.SkrivSkole(o); }, [](Bygd& g, std::istream& i, int) { return g.LesSkole(i); }},
 		{"GRUVE", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivHaandverk(o); }, [](Bygd& g, std::istream& i, int) { return g.LesHaandverk(i); }},
 		{"ULV", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivUlver(o); }, [](Bygd& g, std::istream& i, int) { return g.LesUlver(i); }},

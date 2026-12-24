@@ -23,12 +23,12 @@ namespace
 constexpr int32 LENGST = 22; // bokstaver i et navn
 constexpr double RADH = 62.0, RADL = 66.0, NYTTB = 440.0, NYTTL = 17.0; // NYTT: bredden på teksten og høyden på en linje i versjonshistorikken
 constexpr double VALGY = 48.0, VALGH = 32.0; // den første raden i innstillingene, og avstanden til den neste
-// Siden med taster. | skiller tastene, og det siste er en kort forklaring. Endres en tast i Spill.cpp, må den endres her også
+// Siden med taster. | skiller tastene, og det siste er en kort forklaring. Tester/taster.js sjekker at listen stemmer med tastene i koden
 constexpr double TASTY = 48.0, TASTH = 22.0;
 const struct { const TCHAR *Hva, *Taster, *Mer; } Tastene[] = {
 	{TEXT("Look around"), TEXT("W|A|S|D"), TEXT("or drag the ground")}, {TEXT("Zoom"), TEXT("Mouse wheel"), TEXT("")}, {TEXT("Go to the campfire"), TEXT("H"), TEXT("")}, {TEXT("Pause"), TEXT("Space"), TEXT("")},
 	{TEXT("Go back"), TEXT("Esc"), TEXT("or right-click")}, {TEXT("Pick several people"), TEXT("Shift"), TEXT("and click them")}, {TEXT("Follow someone"), TEXT("F"), TEXT("after you click them")}, {TEXT("Show all names"), TEXT("Alt"), TEXT("hold it down")},
-	{TEXT("Tools"), TEXT("1 - 7"), TEXT("")}, {TEXT("Build"), TEXT("B"), TEXT("")}, {TEXT("Map"), TEXT("M"), TEXT("")}, {TEXT("Statistics"), TEXT("P"), TEXT("")}, {TEXT("Other towns"), TEXT("T"), TEXT("")}};
+	{TEXT("Tools"), TEXT("1 - 7"), TEXT("")}, {TEXT("Build"), TEXT("B"), TEXT("")}, {TEXT("People"), TEXT("J"), TEXT("in a bigger town")}, {TEXT("Map"), TEXT("M"), TEXT("")}, {TEXT("Overview"), TEXT("O"), TEXT("")}, {TEXT("Statistics"), TEXT("P"), TEXT("")}, {TEXT("What happened"), TEXT("N"), TEXT("")}, {TEXT("Other towns"), TEXT("T"), TEXT("")}, {TEXT("Send a sign"), TEXT("G"), TEXT("")}};
 const TCHAR* Bynavn[] = {TEXT("Mossford"), TEXT("Fernhollow"), TEXT("Alderwick"), TEXT("Pinewater"), TEXT("Emberfield"), TEXT("Brackenholt"), TEXT("Thistledown"), TEXT("Owlbridge"), TEXT("Hearthglen"), TEXT("Birchmere"), TEXT("Lanternwood"), TEXT("Foxhollow"), TEXT("Stonebrook"), TEXT("Willowend"), TEXT("Cinderbrook"), TEXT("Larkspur")};
 const TCHAR* Vintre[] = {TEXT("Gentle"), TEXT("Normal"), TEXT("Hard")}; static_assert(UE_ARRAY_COUNT(Vintre) == static_cast<int32>(Vanskelighet::Antall));
 const TCHAR* Aarstider[] = {TEXT("spring"), TEXT("summer"), TEXT("autumn"), TEXT("winter")};

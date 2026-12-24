@@ -86,6 +86,8 @@ bool FPeker::Knapp() const
 	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.VerktoyUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
 	if (S.KryssUnder(M) || S.SakUnder(M) >= 0) return true; if (const int32 I = S.NyttUnder(M); I >= 0) return S.Siste.IsValidIndex(S.Siste.Num() - 1 - I) && S.Harmaal(S.Siste.Last(I));
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;
+	if (S.HytteknappUnder(M) >= 0) return true; // gruven, smia og krysset
+	if (const Ting* T = S.HyttepanelUnder(M) ? S.Hytta() : nullptr; T && T->slag == Slag::Legehytte) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Pasienter(T->id).size()); ++I) if (S.Sengeboks(I).Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
 	if (S.SkolepanelUnder(M))
 	{
@@ -113,7 +115,12 @@ EPeker FPeker::Velg()
 	if (S.FolkUnder(M)) return EPeker::Haand;
 	const FIntPoint Her = S.Rute(S.TilVerden(M)); if (Her.X < 0 || Her.Y < 0 || Her.X >= S.Bygd.B || Her.Y >= S.Bygd.H) return EPeker::Pil;
 	const bool bKan = KanFaa(); if (!S.Bygd.Kjent(Her.X, Her.Y)) return bKan ? EPeker::Kikkert : EPeker::Pil; // før Maalrute, så et tre i tåken ikke røpes
-	if (S.HytteUnder(M)) return EPeker::Haand;
+	if (const int32 H = S.HytteUnder(M))
+	{
+		// er det plass til en til, gir klikket jobben, og ellers åpner det panelet
+		const Ting& T = S.Bygd.ting.at(H); const Arbeidsplass* A = Bygd::Plassen(T.slag); if (!bKan || !A || static_cast<int32>(S.Bygd.Arbeidere(H).size()) >= A->folk) return EPeker::Haand;
+		return T.slag == Slag::Gruvehus ? EPeker::Hakke : T.slag == Slag::Smie ? EPeker::Hammer : EPeker::Haand;
+	}
 	if (byskjerm::Ark Side = byskjerm::Ark::Lukket; !S.Valgt && !S.Nabotegning.Apent()) if (int32 By = -1; S.ByUnder(Her, Side, By)) return EPeker::Haand; // en by, eller de som er på besøk
 	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && (T->slag == Slag::Hus || T->slag == Slag::Tomt) && !S.Valgt) return EPeker::Haand; // et klikk åpner huset eller byggeplassen når ingen er valgt
 	if (!bKan) return EPeker::Pil; // figurene for arbeid lover at et klikk gir jobben
