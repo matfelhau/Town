@@ -279,6 +279,10 @@ void ASkog::Lukkryss() // det krysset musa er over
 }
 void ASkog::Hake(FVector2D Sted, const FLinearColor& C) { for (int32 I = 0; I < 7; ++I) P->Flate(Sted + FVector2D(I, I < 3 ? 3 + I : 7 - I), FVector2D(1, 2.5), C); }
 
+double ASkog::Knapphint(const FString& Ord, double Midt) // under knappene øverst, med plass til tasten. Går ikke lenger til høyre enn den siste knappen, for der begynner beskjedene
+{
+	const double L = P->Bredde(Ord) + 36.0; return Hint(Ord, FMath::Min(Midt, Sisteknapp().Sted.X + Sisteknapp().Str.X + 4.0 - L * 0.5), 20.0, MARG + TOPP + 6.0);
+}
 double ASkog::Hint(const FString& Ord, double Midt, double Ekstra, double Y)
 {
 	const double B = Flatebredde(), L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, Y), FVector2D(L, 20), Farge(Morkt, 0.94f), 2.0); P->Tekst(Ord, FVector2D(X + 8, Y + 5.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0;

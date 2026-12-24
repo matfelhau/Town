@@ -278,7 +278,7 @@ bool FNabotegning::Tast(const FNabosyn& S, const FKey& Knapp)
 	if (Knapp == EKeys::T) { if (Apent()) Lukk(); else Apne(S, Ark::Byer); return true; }
 	if (!Apent()) return false;
 	if (Knapp == EKeys::Escape || Knapp == EKeys::RightMouseButton) { const Ark N = Valg.side; if (N == Ark::Handel || N == Ark::Gave || N == Ark::Fred || N == Ark::Angrep) Apne(S, Ark::Byer, Valg.by); else Lukk(); return true; }
-	if ((Knapp == EKeys::MouseScrollUp || Knapp == EKeys::MouseScrollDown) && Over(S)) { byskjerm::Rull(*S.Verden, *S.Vi, *S.Dagbok, Valg, Knapp == EKeys::MouseScrollUp ? -1 : 1); return true; }
+	if ((Knapp == EKeys::MouseScrollUp || Knapp == EKeys::MouseScrollDown) && Over(S)) { byskjerm::Rull(*S.Verden, *S.Vi, *S.Dagbok, Valg, Knapp == EKeys::MouseScrollUp ? -1 : 1, Valg.side == Ark::Allianse && S.Pakt ? static_cast<int32>(S.Pakt(Valg.by).stemmer.size()) : 0); return true; }
 	return false;
 }
 int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) + (S.Spor >= 0) : 0; }

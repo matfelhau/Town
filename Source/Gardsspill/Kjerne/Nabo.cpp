@@ -678,7 +678,7 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	case Nyhet::Hevner: return "An old enemy from " + by + " is with them";
 	case Nyhet::Truer: return "Fighters from " + by + " are on their way. They can be here in " + Antall(n.tall, "day", "days");
 	case Nyhet::Paavei: return Antall(n.tall, "stranger", "strangers") + " from " + by + " seen on the way here";
-	case Nyhet::Angrepet: return (n.vant ? "We drove off the attack from " + by + "." : by + " raided the town and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
+	case Nyhet::Angrepet: return (n.vant ? SEIER + by + "." : by + " raided the town and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
 	case Nyhet::Besok: return "Traders from " + by + " came by, but found nothing here they wanted to trade for";
 	case Nyhet::Hjelper: return by + " heard we were hungry and sent " + Varer(n, 1);
 	case Nyhet::Fred: return by + " agreed to keep the peace for a year";

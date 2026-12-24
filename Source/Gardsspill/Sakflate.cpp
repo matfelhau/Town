@@ -20,7 +20,7 @@ void ASkog::TegnKnapper()
 	{ const FBoks K = Nyttikon(); const FLinearColor C = Bunn(K, Apent == EPanel::Nytt, 8); for (int32 I = 0; I < 3; ++I) { P->Flate(K.Sted + FVector2D(5.0, 6.0 + I * 5.0), FVector2D(3, 3), I || Apent == EPanel::Nytt ? C : Farge(Rodt)); P->Flate(K.Sted + FVector2D(10.0, 6.5 + I * 5.0), FVector2D(I == 1 ? 8.0 : 11.0, 2.0), C); } } // en liste
 	if ((Over == 5 && Apent != EPanel::Tall) || (Over == 7 && !bKart) || (Over == 8 && Apent != EPanel::Nytt)) // navnet, og tasten som gjør det samme
 	{
-		const FBoks K = Over == 5 ? Tallikon() : Over == 7 ? Kartikon() : Nyttikon(); const double Y = MARG + TOPP + 6.0, X = Hint(Over == 5 ? TEXT("Statistics") : Over == 7 ? TEXT("Map") : TEXT("What happened"), K.Sted.X + K.Str.X * 0.5, 20.0, Y);
+		const FBoks K = Over == 5 ? Tallikon() : Over == 7 ? Kartikon() : Nyttikon(); const double Y = MARG + TOPP + 6.0, X = Knapphint(Over == 5 ? TEXT("Statistics") : Over == 7 ? TEXT("Map") : TEXT("What happened"), K.Sted.X + K.Str.X * 0.5);
 		P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(Over == 5 ? TEXT("P") : Over == 7 ? TEXT("M") : TEXT("N"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false);
 	}
 }

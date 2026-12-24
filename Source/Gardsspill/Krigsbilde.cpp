@@ -79,10 +79,10 @@ void FKrigsbilde::Lamper(TArray<FLampe>& Ut) const { Ut.Append(Ild); }
 
 void FKrigsbilde::Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const
 {
-	if (!N.Slag) return;
-	for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
+	if (!N.Slag) return; TArray<FVector2D> Vist1; // de som angriper, går foran, så man ser hvor de er
+	for (const bool bFiende : {true, false}) for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
 	{
-		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || !Bak(V.Sted)) continue;
+		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || K.angriper != bFiende || !Bak(V.Sted) || Tett(Vist1, V.Sted)) continue; Vist1.Add(V.Sted);
 		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
 	}
 }
