@@ -111,6 +111,15 @@ static void Matrasjonene()
 	}
 	printf("Fire dager: %d måltider med full porsjon, %d med halv. Med åtte måltider til sju fikk barnet %d den første dagen når barna kom først\n", spist[0], spist[1], barnet[2]); KREV(spist[1] < spist[0] * 3 / 4, "rasjon: halv porsjon skal spare mat"); KREV(barnet[2] >= 1, "rasjon: de voksne tok det barnet trengte");
 	Bygd g = Tomt(); g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(g.Tid() == Aarstid::Vinter && g.Matbod().tilVaar == 1, "rasjon: dager til våren");
+	// to dager før vinteren sies det fra hvis maten ikke rekker til våren, og det foreslås en porsjon som rekker. Dagen før det er for tidlig
+	for (int v = 0; v < 3; ++v)
+	{
+		Bygd h = Tomt(); h.vanskelighet = Vanskelighet(v); h.tikk = (4 * AARSDAGER - h.Vinterdager() - rasjon::VARSEL) * DOGN; const int l = h.NyTing(Slag::Lager, 14, 10, 3, 2); for (const char* n : {"Bo", "Ida", "Tor", "Liv"}) h.NyFolk(n, 20, 14);
+		rasjon::Bygda b = h.Matbod(); KREV(h.Tid() != Aarstid::Vinter && h.DagerTilVinter() == rasjon::VARSEL && b.tilVaar == rasjon::VARSEL + h.Vinterdager() && b.overVinter == b.tilVaar, "rasjon: varselet før vinteren");
+		const int dagen = (b.voksne * rasjon::Behov(Porsjon::Full, false) + b.barn * rasjon::Behov(Porsjon::Full, true) + 1) / 2; h.GiVarer(l, KAAL, dagen * b.tilVaar - 1); b = h.Matbod();
+		KREV(rasjon::Raadet(h.porsjon, b) == rasjon::Raad::Spar && rasjon::DagerMat(rasjon::Forslag(b), b) >= b.tilVaar, "rasjon: rådet kommer før vinteren"); h.GiVarer(l, KAAL, 1); KREV(rasjon::Raadet(h.porsjon, h.Matbod()) == rasjon::Raad::Ingen, "rasjon: maten rekker akkurat");
+		h.tikk -= DOGN; KREV(!h.Matbod().tilVaar && h.Matbod().overVinter == rasjon::VARSEL + 1 + h.Vinterdager(), "rasjon: for tidlig å si fra");
+	}
 }
 
 // Bygda går selv tilbake til fulle måltider, og sier fra når nesten ingen skaffer mat
@@ -176,4 +185,13 @@ static void Paareise()
 	KREV(proevd >= 8, "reise: for få bygder å prøve i, " + std::to_string(proevd));
 }
 
-int main() { Paareise(); Sulten(); Foreldreloes(); Dodsmorgen(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Gammelgrav(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+// En bygd fra før folk begynte å merke noe ved de farlige (DRAP versjon 1), åpnes og er den samme
+static void GammelDrap()
+{
+	Bygd g, k; g.NyVerden(7919); for (int i = 0; i < 2 * DOGN; ++i) g.Tikk(); for (int s = 0; s < feide::Hendelse::Uro; ++s) g.feider[s] = s + 1; g.feider[feide::Hendelse::Uro] = 0; const std::string ny = g.Lagre(), merke = "DEL DRAP 2 "; const size_t p = ny.find(merke), a = p + merke.size(), b = ny.find(' ', a); KREV(p != std::string::npos, "gammel lagring: fant ikke delen"); if (p == std::string::npos) return;
+	const size_t n = std::stoul(ny.substr(a, b - a)); std::string del = ny.substr(b + 1, n); del.resize(del.find_last_of(' ', del.size() - 2) + 1); std::string u = ny.substr(0, p) + "DEL DRAP 1 " + std::to_string(del.size()) + ' ' + del + ny.substr(b + 1 + n);
+	u.resize(u.rfind("SUM ")); uint64_t h = 1469598103934665603ull; for (const char c : u) { h ^= uint8_t(c); h *= 1099511628211ull; } u += "SUM " + std::to_string(h) + " KNAUS SLUTT"; // kontrollsummen må stemme
+	KREV(k.Last(u) && k.Lagre() == ny, "gammel lagring: skal åpnes, og bli den samme bygda");
+}
+
+int main() { GammelDrap(); Paareise(); Sulten(); Foreldreloes(); Dodsmorgen(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Gammelgrav(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

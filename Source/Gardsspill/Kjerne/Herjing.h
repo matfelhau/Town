@@ -23,6 +23,8 @@ constexpr int VERN = 170;                        // prosent av styrken til den s
 constexpr int UVILLIG = 60;                      // prosent av styrken til den som bare slåss fordi hen er blitt bedt om det. Hen blir også lettere såret
 constexpr int LENGST = 3600;                    // etter så mange tikk drar de uansett hjem
 
+constexpr int GJEST = 1 << 24;                   // fra dette nummeret er en som forsvarer bygda, fra en annen by. Regnes aldri med når det telles hvor mange bygda har igjen
+
 enum class Flate : uint8_t { Fri, Stengt, Mur, Port /* åpen for dem som bor der */ };
 enum class Rolle : uint8_t { Vakt, Voksen, Gammel, Barn };   // gamle og barn slåss aldri, men kan bli rammet. Ingen leter etter dem
 enum class Ordre : uint8_t { Selv /* hver gjør som den tør */, Kjemp, Slukk, Gjem, GiOpp /* legg ned våpnene og la dem ta maten */ };

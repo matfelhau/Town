@@ -64,6 +64,14 @@ void Allianse(const Alt& a, Tavle& t)
 	if (a.byen.uvenner) { t.Gi(NEI, std::min(a.byen.uvenner, UVENNER) * UVENN, Grunn::Uvenner); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT / 2, Grunn::Redd); }
 }
 
+// En fast avtale. Den som spør, sier fra om lite mat bare når det er mat vi skal gi
+void Handel(const Alt& a, Tavle& t)
+{
+	t.Gi(NEI, -a.om.tall, Grunn::Hevn, a.om.nr); t.Gi(JA, a.om.tall, Grunn::Takk, a.om.nr); t.Gi(JA, NYTTIG, Grunn::Handel); if (a.v.venn) t.Gi(JA, KJENT, Grunn::Venn);
+	if (a.byen.matdager < LITEN_MAT) t.Gi(NEI, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult);
+	t.Gi(JA, a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Selskap); t.Gi(NEI, -a.Trekk(Akse::Selskap) * MOT, Grunn::Rolig);
+}
+
 struct Rad { const char* sporsmaal; int antall; const char* valg[VALG]; void (*poeng)(const Alt&, Tavle&); };
 constexpr Rad T[] =
 {
@@ -71,6 +79,7 @@ constexpr Rad T[] =
 	{"Make peace with %?", 2, {"Keep fighting", "Make peace"}, Fred},
 	{"Take in people from %?", 2, {"Turn them away", "Let them stay"}, Flyktninger},
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
+	{"Trade with % every season?", 2, {"No deal", "Make the deal"}, Handel},
 };
 static_assert(std::size(T) == size_t(Slag::Antall));
 constexpr const char* HVORFOR[] =

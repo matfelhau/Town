@@ -25,6 +25,11 @@ int Bygd::Farehjelp(Fare s) const
 	int n = 0; for (const Folk& f : folk) n += !f.barn && !Sengeliggende(f) && (f.jobb == Jobb::Baer || (s == Fare::Brann && f.jobb == Jobb::Vakt)); return n;
 }
 
+int Bygd::Brannlager() const
+{
+	int best = -1, mest = -1; for (int id : Alle(Slag::Lager)) { const Ting& l = ting.at(id); if (const int n = l.varer[KAAL] + l.varer[FISK] + l.varer[BAER] + l.varer[VED]; n > mest) { mest = n; best = id; } } return best;
+}
+
 void Bygd::Faretikk()
 {
 	const int t = tikk % DOGN; if ((t != vinterfare::ROYK && t != vinterfare::SKJER) || vinterfare::Tom(farer)) return;
@@ -33,8 +38,8 @@ void Bygd::Faretikk()
 	{
 		const int hjelp = Farehjelp(s), tap = vinterfare::Tap(s, int(vanskelighet), hjelp, int(folk.size())); int mat = 0, ved = 0;
 		const auto ta = [&](Ting& l, int v) { const int n = l.varer[v] * tap / 100; l.varer[v] -= n; brukt[v] += n; teller.tapt[v] += n; (v == VED ? ved : mat) += n; };
-		std::vector<int> lagre = Alle(Slag::Lager); const auto verdt = [&](int id) { const Ting& l = ting.at(id); return l.varer[KAAL] + l.varer[FISK] + l.varer[BAER] + l.varer[VED]; };
-		if (s == Fare::Brann && !lagre.empty()) lagre = {*std::max_element(lagre.begin(), lagre.end(), [&](int a, int b) { return verdt(a) < verdt(b); })};
+		std::vector<int> lagre = Alle(Slag::Lager);
+		if (s == Fare::Brann && !lagre.empty()) lagre.assign(1, Brannlager());
 		for (int id : lagre) for (int v : {int(KAAL), int(FISK), int(BAER), int(VED)}) if (v != VED || s == Fare::Brann) ta(ting.at(id), v);
 		if (const std::string u = vinterfare::Etter(s, mat, ved, hjelp > 0); !u.empty()) { Si(Hendelse::Nytt, u, nullptr, mat + ved ? 1 : 0); hendelser.back().tall = mat; }
 	}

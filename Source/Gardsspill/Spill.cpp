@@ -97,7 +97,7 @@ void ASkog::NyttSpill(gard::Vanskelighet Vinter)
 void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring->Sisttall, Bygd, Bygd.teller); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Lagerbrann.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Verktoy = EVerktoy::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -224,6 +224,8 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Legehytte)) if (Nattgrad > 0.0 && !Bygd.Pasienter(Id).empty()) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.3) * R, 105.0, static_cast<float>(0.5 * Nattgrad)}); } // lys i vinduet når noen ligger der
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
+	Lagerbrann.Stell(Bygd); float Lagerild = 0.0f; if (const double Q = Lagerbrann.Ild(); Q > 0.0) { const Ting& T = Bygd.ting.at(Lagerbrann.Id()); const FVector2D Hvor = FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.5) * R; Lamper.Add({Hvor, 90.0 + 300.0 * Q, 1.0f}); Lagerild = static_cast<float>(Q * FMath::Clamp(1.2 - FVector2D::Distance(Kamera, Hvor) / (16.0 * R), 0.0, 1.0)); }
+	Lyd->Brann(bMeny ? 0.0f : Lagerild);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; bool bNaadd = false; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { Bygd.maalnr = Bygd.maalnr + 1 < bymaal::FORST ? Bygd.maalnr + 1 : bymaal::FORST + bymaal::Neste(Bygd, Bygd.maalnr + 1 - bymaal::FORST); bNaadd = true; } if (bNaadd) { Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	Lyd->Vaer(0.0f, static_cast<float>(Meny->Framside() ? 0.0 : Sandstorm(Kamera.X, Kamera.Y))); if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
@@ -475,7 +477,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::O && !bMeny && !bKart && Start <= 0.0) { Knapp(4); return true; }
 	if (bNed && A.Key == EKeys::N && !bMeny && !bKart && Start <= 0.0) { Knapp(8); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && bKart) { Karthjul(A.Key == EKeys::MouseScrollUp ? 1 : -1); return true; }
-	if ((A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && !bKart && Apent == EPanel::Byen) return true; // kartet bak skal ikke zoome
+	if ((A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && !bKart && Apent == EPanel::Byen) { if (bNed) Kronikehjul(A.Key == EKeys::MouseScrollUp ? -1 : 1); return true; } // kartet bak skal ikke zoome
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Hyttehjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Kortrulling(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;

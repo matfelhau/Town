@@ -39,7 +39,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 	if (g.Natt()) return;
 	for (auto& f : g.folk)
 	{
-		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn) continue; // barn leker
+		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn || g.Samlingen(f)) continue; // barn leker, og den som er på en begravelse eller et marked, skal stå der. Teksten om hva hen gjør, sier hvorfor
 		bool unngaar = false; for (auto [k, t] : f.unngaa) unngaar |= t > g.tikk; if (unngaar) continue;
 		const auto s = Naabart(g, f); auto ved = [&](const Ting& t, bool oppaa) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if (oppaa ? !(ix && iy) : ix == iy) continue; if (x >= 0 && y >= 0 && x < g.B && y < g.H && s[y * g.B + x]) return true; } return false; };
 		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += g.Rommer(t) - t.varer[v]; paaLager[v] += t.varer[v]; } }
@@ -74,7 +74,7 @@ struct Vakt // slår ut hvis noen har en plan som ikke kommer videre
 		sist.resize(g.folk.size()); tid.resize(g.folk.size(), g.tikk); tomt.resize(g.folk.size()); sett.resize(g.folk.size()); bar.resize(g.folk.size());
 		for (size_t i = 0; i < g.folk.size(); ++i)
 		{
-			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting; 
+			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting && !g.Samlingen(f);
 			if (f.antall != bar[i]) { bar[i] = f.antall; sett[i] = 0; } // hentet eller leverte noe nå: det er framgang, også når lageret og tomta ligger inntil hverandre
 			// å bytte plan hele tiden uten å si hvorfor er også å stå fast
 			tomt[i] = uten && f.grunn == Grunn::Ingen ? tomt[i] + 10 : tomt[i] > 0 ? tomt[i] - 1 : 0; KREV(tomt[i] < 300, hvor + ": " + f.navn + " bytter plan uten å få gjort noe"); if (tomt[i] >= 300) tomt[i] = 0;
@@ -136,6 +136,7 @@ static void Panel()
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Dyrk); Kjor(g, 1500, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Aaker && t.saadd; KREV(n == 5, "panel: jordene ble ikke sådd"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Bygg); Kjor(g, 3300, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Hus; KREV(n == 1, "panel: huset ble ikke bygget"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5), h = g.NyTing(Slag::Haug, 20, 8); g.GiVarer(h, STEIN, 9); g.GiJobb(a, Jobb::Baer); Kjor(g, 600, "panel"); KREV(!g.ting.count(h), "panel: haugen ble ikke båret bort"); }
+	for (const bool baal : {false, true}) { Bygd g = dal(); if (baal) { for (int y = 0; y < 16; ++y) g.vann[y * 24 + 14] = 1; g.NyTing(Slag::Baal, 20, 8); } const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Vakt); g.tikk = DOGN + NATT + 10; Kjor(g, 100, "panel, vakt uten post"); KREV(g.Finn(a)->plan.gjor == Gjor::Arbeid, "panel: vakten som ikke når bålet, holder ikke vakt der den står"); }
 	{ // ny jobb med noe i hendene, så fri: ingenting blir borte, og personen slutter å jobbe
 		Bygd g = dal(); const int a = g.NyFolk("Jo", 14, 5); g.GiJobb(a, Jobb::Hogg); for (int i = 0; i < 400 && !g.Finn(a)->antall; ++i) g.Tikk(); KREV(g.Finn(a)->antall > 0, "panel: fikk ikke ved"); g.GiJobb(a, Jobb::Gruve); Kjor(g, 300, "panel"); g.GiJobb(a, Jobb::Ingen); Kjor(g, 200, "panel"); const long long n = g.laget[STEIN]; Kjor(g, 300, "panel"); KREV(g.laget[STEIN] == n && g.Finn(a)->jobb == Jobb::Ingen && g.Finn(a)->grunn == Grunn::TrengerOppgave, "panel: den som er fri, skal ikke jobbe"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); KREV(!g.GiJobb(a + 99, Jobb::Hogg) && !g.GiJobb(a, Jobb::Antall) && !g.GiJobb(a, Jobb(-1)) && g.Finn(a)->jobb == Jobb::Ingen, "panel: ugyldige valg skal avvises"); }

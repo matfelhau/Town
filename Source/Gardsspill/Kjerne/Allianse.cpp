@@ -13,7 +13,7 @@ static constexpr const char* SLUTT[] = {"", "They no longer trust us enough", "W
 static_assert(std::size(SLUTT) == size_t(Slutt::Antall));
 static constexpr const char* HINDER[] = {"", "No one lives there", "They do not know us yet", "They do not trust us enough yet", "No one here has a friend there yet", "We are allies"};
 static_assert(std::size(HINDER) == size_t(Hinder::Antall));
-static constexpr const char *JA = "% said yes. We are allies now", *NEI = "% said no to an alliance. They want to trust us more first", *TOMT = "Our messenger found no one in %", *SPOR = "% fears its neighbours, and asks us for an alliance", *BRUTT = "Our alliance with % is over. ", *VARSEL = "Our allies in % saw fighters from & on their way here. ";
+static constexpr const char *JA = "% said yes. We are allies now", *NEI = "% said no to an alliance. They want to trust us more first", *TOMT = "Our messenger found no one in %", *SPOR = "% fears its neighbours, and asks us for an alliance", *BRUTT = "Our alliance with % is over. ", *VARSEL = "Our allies in % saw fighters from & on their way here. ", *HJELPER = " on the way from % to help us against &", *FALT = " from % died defending our town";
 
 static std::string Bytt(std::string t, char tegn, const std::string& ord) { const size_t p = t.find(tegn); if (p != std::string::npos) t.replace(p, 1, ord); return t; }
 static bool Finnes(const Verden& v, int by) { return by >= 0 && by < int(v.byer.size()); }
@@ -28,11 +28,13 @@ std::string Tekst(const Verden& v, const Nytt& n)
 	case Nytt::Sagt_nei: return Bytt(n.slutt == Slutt::Tom ? TOMT : NEI, '%', by);
 	case Nytt::Spor: return Bytt(SPOR, '%', by);
 	case Nytt::Varsler: return Bytt(Bytt(VARSEL, '%', by), '&', annen) + (n.tall <= 0 ? "They can be here today" : n.tall == 1 ? "They can be here tomorrow" : "They can be here in " + std::to_string(n.tall) + " days");
+	case Nytt::Hjelper: return Bytt(Bytt(std::to_string(n.tall) + (n.tall == 1 ? " fighter is" : " fighters are") + HJELPER, '%', by), '&', annen);
+	case Nytt::Falt: return n.navn + Bytt(FALT, '%', by);
 	default: return Bytt(BRUTT, '%', by) + Bytt(SLUTT[int(n.slutt)], '&', annen);
 	}
 }
 const char* Tekst(Hinder h) { return HINDER[int(h)]; }
-nabo::Nyhet::Slag Slaget(const Nytt& n) { return n.slag == Nytt::Sagt_ja ? nabo::Nyhet::Alliert : n.slag == Nytt::Spor ? nabo::Nyhet::Spor : n.slag == Nytt::Varsler ? nabo::Nyhet::Varsler : nabo::Nyhet::Brutt; }
+nabo::Nyhet::Slag Slaget(const Nytt& n) { return n.slag == Nytt::Sagt_ja ? nabo::Nyhet::Alliert : n.slag == Nytt::Spor ? nabo::Nyhet::Spor : n.slag == Nytt::Varsler ? nabo::Nyhet::Varsler : n.slag == Nytt::Hjelper ? nabo::Nyhet::Alliert : n.slag == Nytt::Falt ? nabo::Nyhet::Angrepet : nabo::Nyhet::Brutt; }
 
 // ------------------------------------------------ hva som skal til
 bool Gjelder(const Allianser& a, int by) { const auto i = a.pakter.find(by); return i != a.pakter.end() && i->second.slutt == Slutt::Ingen; }
