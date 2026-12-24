@@ -47,3 +47,17 @@ jobs:
           persist-credentials: false
       - run: Tester/unreal.ps1
         shell: pwsh
+  innhold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: sed -i "/^const brukt =/a krev('mangler_c20', 'C20');" Tester/bildenavn.js
+      - run: node Tester/bildenavn.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/spilltekst.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/bildeark.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/replikker.js
