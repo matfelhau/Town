@@ -40,7 +40,7 @@ void ASkog::TegnFlate()
 
 	if (Stortre()) return; // slekten dekker resten
 	TegnHyttepanel();
-	TegnSkolepanel(); TegnVerktoyflate(); TegnByggflate();
+	TegnSkolepanel(); TegnKropanel(); TegnVerktoyflate(); TegnByggflate();
 	TegnPlass(); TegnHuspanel(); TegnJobbpanel(); TegnPeking();
 	if (const int32 Nr = Dra == EDra::Ingen ? KnappUnder(Mus) : -1; Nr >= 0 && Nr < 3) { static const TCHAR* Ord[] = {TEXT("Pause (Space)"), TEXT("Normal speed"), TEXT("Fast (4x)")}; Hint(Ord[Nr], Fartsted(Nr).X + KNAPP * 0.5, 0.0, MARG + DAGH + 5.0); }
 }
@@ -74,7 +74,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || Apent == EPanel::Byen || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Aand && Aandboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || Apent == EPanel::Byen || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || KropanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Aand && Aandboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 

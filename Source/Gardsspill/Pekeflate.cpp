@@ -124,7 +124,7 @@ FVector2D ASkog::Pekested(FVector2D M, FVector2D Str) const
 void ASkog::TegnPeking()
 {
 	// over raden med hint nederst, så varslene øverst er fri. Skjult når Esc lukker noe annet først
-	const double B = Flatebredde(); if (Folges && !Valgt && !Hytta() && !Skolen() && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
+	const double B = Flatebredde(); if (Folges && !Valgt && !Hytta() && !Skolen() && !Kroen() && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
 	{
 		const FString S = TEXT("Following ") + N; const double Br = P->Bredde(S) + 78.0; const FVector2D H((B - Br) * 0.5, 540.0 - MARG - KH - 53.0); P->Panel(H, FVector2D(Br, 22), Farge(Morkt, 0.92f), 2.0); P->Tekst(S, H + FVector2D(10, 7), Farge(Krem)); P->Panel(H + FVector2D(Br - 62, 3), FVector2D(26, 16), Farge(Krem), 0.0); P->Tekst(TEXT("Esc"), H + FVector2D(Br - 49, 7), Farge(Morkt), 1.0, 0.5, false); P->Tekst(TEXT("stop"), H + FVector2D(Br - 9, 7), Farge(0x8f9cc4), 1.0, 1.0);
 	}

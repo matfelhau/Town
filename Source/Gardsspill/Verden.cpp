@@ -159,7 +159,7 @@ void ASkog::TegnVerden()
 
 	// folk i nærheten av utsnittet, og tingene det arbeides på, så ikke hvert tre må gå gjennom alle
 	Synlige.Reset(); Arbeid.Reset(); for (const Folk& F : Bygd.folk) { if (F.plan.begynt && F.plan.gjor == Gjor::Arbeid) Arbeid.Add(F.plan.maal); if (const FVis* V = Vis.Find(F.id); V && FMath::Abs(V->Sted.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(V->Sted.Y - Kamera.Y) < Halv.Y + 300.0) Synlige.Add(V->Sted); }
-	for (const Slag S : {Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Fakkel}) for (const int Id : Bygd.Alle(S)) { const Ting& T = Bygd.ting.at(Id); const FVector2D M((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (FMath::Abs(M.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(M.Y - Kamera.Y) < Halv.Y + 300.0) { Synlige.Add(M); Synlige.Add(M + FVector2D(35, 0)); } } // døra og benken med varer
+	for (const Slag S : {Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Fakkel, Slag::Kro}) for (const int Id : Bygd.Alle(S)) { const Ting& T = Bygd.ting.at(Id); const FVector2D M((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (FMath::Abs(M.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(M.Y - Kamera.Y) < Halv.Y + 300.0) { Synlige.Add(M); Synlige.Add(M + FVector2D(35, 0)); } } // døra og benken med varer
 	if (Bygd.ulver.ute && Bygd.ulver.varslet) for (const auto& [Id, V] : Ulvesteder) Synlige.Add(V.Sted); // når noen har sett ulvene, skjuler ikke trærne dem
 	// alt som står, sortert etter hvor langt fram føttene er
 	enum : int32 { PORTSTOLPE = 11, GRAV, DAMP, FLAMINGO, ULV }; // Slag under. Et nytt slag får et navn her, for to like tall flettes uten konflikt

@@ -142,7 +142,7 @@ void FKartbilde::Tegnene(const FKartland& L)
 		const EKarttegn H = L.Staar(FMath::FloorToInt32(Syn.Min.X + (F.X + 0.5) / Punkt), FMath::FloorToInt32(Syn.Min.Y + (F.Y + 0.5) / Punkt)); if (H == EKarttegn::Tre || H == EKarttegn::Berg) Alle.Add({F, H, FMath::Min(N & FLand::BIOM, ALLE_BIOMER - 1)});
 	}
 	for (const FKarthus& Q : L.Hus) Alle.Add({Til(Q.Fot), Q.Hva, 0});
-	const auto Hytte = [](EKarttegn H) { return H == EKarttegn::Hus || H == EKarttegn::Lager || H == EKarttegn::Hytte || H == EKarttegn::Baal || H == EKarttegn::Skole; };
+	const auto Hytte = [](EKarttegn H) { return H == EKarttegn::Hus || H == EKarttegn::Lager || H == EKarttegn::Hytte || H == EKarttegn::Baal || H == EKarttegn::Skole || H == EKarttegn::Kro; };
 	Alle.RemoveAll([&](const FStaar& A) { return !Hytte(A.Hva) && L.Hus.ContainsByPredicate([&](const FKarthus& Q) { const FIntPoint F = Til(Q.Fot) - A.Fot; return FMath::Abs(F.X) < 10 * Forstorr && F.Y > -4 * Forstorr && F.Y < 13 * Forstorr; }); }); // husene skal synes
 	Alle.StableSort([](const FStaar& A, const FStaar& C) { return A.Fot.Y < C.Fot.Y; });
 #define STEMPLE(T, ...) { const FColor F[] = {Kant, __VA_ARGS__}; Stempel(T, UE_ARRAY_COUNT(T), A.Fot, F); }
@@ -154,6 +154,7 @@ void FKartbilde::Tegnene(const FKartland& L)
 	case EKarttegn::Hus: STEMPLE(T_HUS, Tone(0xa8392e), L.bVinter ? Sno : Tone(0xe0563c), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Hytte: STEMPLE(T_HUS, Tone(0x2f6a48), L.bVinter ? Sno : Tone(0x4d9a5c), Tone(0xb88858), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Skole: STEMPLE(T_HUS, Tone(0x33588c), L.bVinter ? Sno : Tone(0x4f80bd), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Kro: STEMPLE(T_HUS, Tone(0x8a5f24), L.bVinter ? Sno : Tone(0xd9a441), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x2a8450)) break;
 	case EKarttegn::Lager: STEMPLE(T_LAGER, Tone(0xa87a34), L.bVinter ? Sno : Tone(0xdcb050), Tone(0x8a5a38)) break;
 	case EKarttegn::Baal: STEMPLE(T_BAAL, Tone(0xe0563c), Tone(0xff9a3c), Tone(0xffe07a)) break;
 	default: break;

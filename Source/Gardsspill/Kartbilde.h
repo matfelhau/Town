@@ -7,7 +7,7 @@
 
 class UPensel;
 
-enum class EKarttegn : uint8 { Ingen, Tre, Berg, Aaker, Hus, Lager, Hytte, Baal, Skole };
+enum class EKarttegn : uint8 { Ingen, Tre, Berg, Aaker, Hus, Lager, Hytte, Baal, Skole, Kro };
 
 /** Et tegn som står alene, med foten i ruter. */
 struct FKarthus { FVector2D Fot; EKarttegn Hva = EKarttegn::Hus; };

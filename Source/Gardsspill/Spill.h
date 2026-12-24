@@ -171,7 +171,7 @@ private:
 	int32 BoligUnder(FVector2D Skjerm) const;
 	void Tegnhus(const gard::Ting& T, const FLinearColor& Lyset);
 	FHusbilde Husene;
-	struct FHusliv { double Ild = 0.0, Vaken = 0.0; int32 Inne = 0, Kom = 0; }; TMap<int32, FHusliv> Husliv; void Folgehus(double Dt); // se Husflate.cpp
+	struct FHusliv { double Ild = 0.0, Vaken = 0.0; int32 Inne = 0, Kom = 0; }; TMap<int32, FHusliv> Husliv; void Folgehus(double Dt); void TegnKro(const gard::Ting& T, bool bV, FVector2D Fot, const FLinearColor& Lyset); // se Husflate.cpp
 	TSet<int32> Bebodd; // hus med noen i. Det er tungt å finne, så det regnes bare ut når dagen, folketallet eller antall hus er endret
 	FIntVector Beboddnaa = FIntVector(-1, 0, 0);
 	mutable gard::husbygg::Hus Husromhus; // plassen til nye rom er tung å finne, så svaret huskes litt
@@ -184,7 +184,7 @@ private:
 	const gard::Ting* Pekeling() const; void Beskriv(const gard::Ting& T); bool MalUnder(FVector2D Skjerm) const; bool Malmerker(TArray<FMerke>& Ut) const; void Vismal(); void TegnPeking(); FVector2D Pekested(FVector2D M, FVector2D Str) const;
 	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer; TArray<FBoks> Meldeboks; // der meldingene ble tegnet sist
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
-	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
+	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn); void Ansikt(const FString& Figur, bool bBarn, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	// Toppen er lik i alle paneler: navnet, fanene, en kort hjelpetekst, hurtigtasten og et kryss. Fra er der fanene slutter
 	static FBoks Kryss(const FBoks& Panel) { return {Panel.Sted + FVector2D(Panel.Str.X - 24.0, 5.0), FVector2D(18.0, 18.0)}; }
 	void Paneltopp(const FBoks& Panel, const FString& Navnet, const FLinearColor& Tone, FString Hjelp, const TCHAR* Tast, double Fra);
@@ -243,6 +243,8 @@ private:
 	// Skolen, se Skoleflate.cpp. Hytte er skolen også når det er den man har klikket på
 	const gard::Ting* Skolen() const; FBoks Skoleboks() const; FBoks Laererboks() const; FBoks Elevboks(int32 I) const; FBoks Kandidatboks(int32 I) const; bool SkolepanelUnder(FVector2D Skjerm) const;
 	TArray<int32> Kandidater() const; FString Skolestatus(const gard::Ting& T, FLinearColor& Tone) const; void Skoleklikk(); void TegnSkolepanel(); bool bVelgLaerer = false;
+	// Kroa, se Kroflate.cpp. Hytte er kroa også når det er den man har klikket på
+	const gard::Ting* Kroen() const; FBoks Kroboks() const; FBoks Gjesteboks(int32 I) const; int32 Krogjest(int32 I) const; bool KropanelUnder(FVector2D Skjerm) const; FString Krostatus(const gard::Ting& T, FLinearColor& Tone) const; void Kroklikk(); void TegnKropanel();
 	// Kortet til et barn: velger selv, skole eller lett arbeid, se Skoleflate.cpp
 	TArray<FBoks> Barneknapper() const; int32 BarneknappUnder(FVector2D Skjerm) const; void Barneknapp(int32 I); void TegnBarnevalg(const gard::Folk& F, FVector2D Inn);
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
@@ -374,7 +376,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagByentest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagByentest();
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 

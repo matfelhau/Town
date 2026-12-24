@@ -71,6 +71,7 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Fakkel: Skyg(0.4, 0.4, 0.3f); TegnVerksted(T, bV, Fot, S); break;
 	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
 	case Slag::Skole: Skyg(4.3, 1.9, 0.45f); S.Skala = FVector2D(HS, HS); P->Figur(TEXT("skole"), bV, Fot + FVector2D(0, 2), S); break;
+	case Slag::Kro: Skyg(4.3, 1.9, 0.45f); TegnKro(T, bV, Fot + FVector2D(0, 2), L); break;
 	case Slag::Hus: Skyg(0.9 * T.b, 1.9, 0.45f); Tegnhus(T, L); break;
 	case Slag::Mur: case Slag::Port: TegnMur(T, 1, S); break;
 	case Slag::Tomt:
@@ -78,7 +79,7 @@ void ASkog::TegnTing(const Ting& T)
 		if (Bygd::ErMur(T.blir)) { TegnMur(T, 1, S); if (T.arbeid == Bygd::Arbeid(T.blir)) for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), Fot + FVector2D((I % 2) * 10.0 - 5.0, -2.0 - (I / 2) * 5.0), S); break; }
 		const double Gjort = 1.0 - T.arbeid / static_cast<double>(FMath::Max(1, Bygd.Trengs(T).arbeid));
 		const FVector2D H(T.x * R + 3, T.y * R + 3), B(T.b * R - 6, T.h * R - 6); P->Flate(H, B, Gang(Farge(0x5a3a2c, 0.75f), L)); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X : 0, I / 2 ? B.Y : 6), S); P->Flate(H - FVector2D(0, 6), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L)); P->Flate(H + FVector2D(0, B.Y - 12), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L));
-		FStil K; if (T.blir == Slag::Hus || T.blir == Slag::Skole) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); const auto Tegn = [&](FVector2D F) { if (T.blir == Slag::Vakttaarn) TegnBygning(T.blir, false, F, K); else P->Figur(*Byggbildet(T.blir, 1, T.id), false, F, K); }; Tegn(Fot); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); Tegn(Fot + FVector2D(Rist * 0.2, 0)); } // reiser seg nedenfra
+		FStil K; if (T.blir == Slag::Hus || T.blir == Slag::Skole || T.blir == Slag::Kro) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); const auto Tegn = [&](FVector2D F) { if (T.blir == Slag::Vakttaarn) TegnBygning(T.blir, false, F, K); else P->Figur(*Byggbildet(T.blir, 1, T.id), false, F, K); }; Tegn(Fot); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); Tegn(Fot + FVector2D(Rist * 0.2, 0)); } // reiser seg nedenfra
 		if (Gjort <= 0.0) { for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), H + FVector2D(18 + (I % 2) * 22.0, B.Y - 8 - (I / 2) * 6.0), S); for (int32 I = 0; I < T.varer[STEIN]; ++I) P->Figur(TEXT("i_1"), H + FVector2D(B.X - 14 - (I % 2) * 18.0, B.Y - 8 - (I / 2) * 8.0), S); }
 		break;
 	}

@@ -64,7 +64,7 @@ static void Reisende()
 	for (uint32_t fro = 1; fro <= 6; ++fro)
 	{
 		Bygd g; Juks::Lag(g, Juks::Oppsett::Stor, fro); g.fare = 0; if (!Sett(g, Slag::Kro)) continue; const int id = g.Alle(Slag::Kro)[0]; if (Juks::Besok(g, nabo::Aerend::Handel, 4) < 0) continue;
-		for (nabo::Flokk& f : g.utland.flokker) if (f.til == nabo::VI && !f.hjem) { f.vist = true; f.framme = g.Dag() + 1; } // et vanlig besøk som blir til neste morgen
+		for (nabo::Flokk& f : g.utland.flokker) if (f.til == nabo::VI && !f.hjem && (fro % 2 || g.utland.tilbud.by != f.fra)) { f.vist = true; f.framme = g.Dag() + 1; } // et vanlig besøk som blir til neste morgen. I de andre dalene venter de på svar på et tilbud
 		const int n = int(g.Overnatter(id).size()); if (!n) continue; ++fikk; Krev(n <= vertshus::REISENDE, "de reisende tar ikke alle plassene"); Til(g, NATT); g.Tikk(); const auto& s = g.kroer.hus.at(id).sist;
 		Krev(s.reisende == n && s.gjester >= n && !s.forteller.empty() && !s.fra.empty() && *vertshus::Historie(s.historie), "de reisende sover der, og én forteller"); Krev(g.Lyser(g.ting.at(id)) && g.Kroa(id) >= n, "det er lys så lenge noen er der"); Regnskap(g, "reisende"); if (fro == 1) printf("%s fra %s: %s\n", s.forteller.c_str(), s.fra.c_str(), vertshus::Historie(s.historie));
 	}

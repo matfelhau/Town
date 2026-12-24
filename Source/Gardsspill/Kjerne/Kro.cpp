@@ -15,11 +15,11 @@ std::vector<int> Bygd::Krogjester(int id) const { std::vector<int> ut; for (cons
 
 int Bygd::Kroa(int id) const { const int n = tikk % DOGN; return int(Krogjester(id).size()) + (Klokke() >= behov::KVELD && n < NATT + SITTER ? int(Overnatter(id).size()) : 0); }
 
-// Handelsfolk som ble til neste morgen, sover på den første kroa
+// Handelsfolk som blir til neste morgen, eller venter på svar på et tilbud, sover på den første kroa
 std::vector<Bygd::Reisende> Bygd::Overnatter(int id) const
 {
 	std::vector<Reisende> ut; const auto& alle = Alle(Slag::Kro); if (alle.empty() || alle[0] != id) return ut;
-	for (const nabo::Flokk& f : utland.flokker) if (f.til == nabo::VI && f.fra >= 0 && !f.hjem && f.vist && f.aerend == nabo::Aerend::Handel) for (const nabo::Innbygger& q : f.hvem) if (q.alder >= nabo::VOKSEN && int(ut.size()) < vertshus::REISENDE) ut.push_back({f.fra, &q});
+	for (const nabo::Flokk& f : utland.flokker) if (f.til == nabo::VI && f.fra >= 0 && !f.hjem && (f.vist || utland.tilbud.by == f.fra) && f.aerend == nabo::Aerend::Handel) for (const nabo::Innbygger& q : f.hvem) if (q.alder >= nabo::VOKSEN && int(ut.size()) < vertshus::REISENDE) ut.push_back({f.fra, &q});
 	return ut;
 }
 
