@@ -69,7 +69,7 @@ void ASkog::LesHendelser()
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
 			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = (H.slag != Hendelse::Nytt && H.slag != Hendelse::Trinn && H.slag != Hendelse::Kom) || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
-			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
+			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4).Replace(TEXT(" and needs "), TEXT(" and need ")); } // dødsfall slås aldri sammen
 			Meld(Ny);
 		}
 		else if (H.slag == Hendelse::Utbygd)

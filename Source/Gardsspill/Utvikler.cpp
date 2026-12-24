@@ -719,7 +719,7 @@ void FUtvikler::LagTest()
 	{
 		Fro = 4; S.Valgt = 0; Gjor(TEXT("New forest"), TEXT("Same again")); S.Fart = 0; S.Kamera = S.Kameramal = S.Hjem(); const FIntPoint Q = S.Rute(S.Hjem()) + FIntPoint(6, 4); const Biom Bi = S.Bygd.BiomPaa(Q.X, Q.Y); const int32 Bredden = S.Bygd.B;
 		Gjor(TEXT("Map seed"), TEXT("Copy map line")); S.Mus = Til(Q); S.InputKey(FI::CreateSimulated(EKeys::F4, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F4 kopierer frøet, ruten, dagen og utgaven"), Klipp.StartsWith(FString::Printf(TEXT("seed 4 map %d tile %d,%d day %d version "), gard::Bygd::STOR, Q.X, Q.Y, S.Bygd.Dag())));
-		const FString Linje = Klipp; Gjor(TEXT("New forest"), TEXT("Next")); Klipp = TEXT("noe helt annet"); const std::string Naa = S.Bygd.Lagre(); Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Sjekk(TEXT("annen tekst gir en beskjed og rører ikke bygda"), bSagtFeil && S.Bygd.Lagre() == Naa);
+		const FString Linje = Klipp; Gjor(TEXT("New forest"), TEXT("Next")); Klipp = TEXT("something else"); const std::string Naa = S.Bygd.Lagre(); Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Sjekk(TEXT("annen tekst gir en beskjed og rører ikke bygda"), bSagtFeil && S.Bygd.Lagre() == Naa);
 		Klipp = Linje; Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Fart = 0; S.Sjekk(TEXT("linjen gir samme kart, med kameraet på stedet"), !bSagtFeil && Fro == 4 && S.Bygd.B == Bredden && S.Rute(S.Kamera) == Q && S.Bygd.BiomPaa(Q.X, Q.Y) == Bi && Hel() && Kartlinje(Q) == Linje);
 		Gjor(TEXT("Go back"), TEXT("Undo last change")); S.Sjekk(TEXT("det kan angres"), S.Bygd.Lagre() == Naa); Klipp = Linje; Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Fart = 0; Fane = EFane::Bygd; S.Mus = Til(Q);
 	}); Ta(TEXT("89_kartlinje"));
