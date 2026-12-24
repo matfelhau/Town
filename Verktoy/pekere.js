@@ -1,11 +1,11 @@
 // Musepekerne: ni ruter på 48 x 48 i Content/Bilder/pekere.png, i samme rekkefølge som EPeker i Source/Gardsspill/Peker.h.
 // Hver er omtrent halvannen gang pekeren i Windows, 26 til 33 piksler uten kantene, for spillet viser dem uten å forstørre dem.
-// Alle har den samme knallrosa fargen, for den er langt fra gress, snø, sand, vann og de mørke panelene. Utenpå er det en mørk kant, en hvit og en tynn mørk, så formen synes på både snø og natt. SPISS er pikselen som treffer, og må være lik tabellen i Peker.cpp.
+// Alle har den samme gule fargen, som Mathias har valgt. Utenpå er det en bred mørk kant, så den synes på sand, høst og snø, og en tynn lys ytterst mot natt og mørke paneler. SPISS er pikselen som treffer, og må være lik tabellen i Peker.cpp.
 // node Verktoy/pekere.js lager bildet. Med en sti bak lages også et ark til å se på, i seks ganger størrelse på lys og mørk bunn.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { Bilde, P, K, S, E, F, INK, W, ny, form, rampe } = require('./kunst.js');
-const N = 48, LYS = '#ffffff', FARGE = rampe('#7a0a52', '#d81483', '#ff3fa8', '#ffa6d8');
+const N = 48, LYS = '#ffffff', FARGE = rampe('#8a5200', '#f0a800', '#ffdc14', '#fff79a');
 const SPISS = { pil: [6, 6], haand: [16, 5], oks: [6, 12], hakke: [6, 16], stang: [10, 32], hammer: [6, 12], kryss: [21, 21], kikkert: [21, 18], grep: [21, 19] };
 
 const G = 1.4, g = l => l.map(v => Array.isArray(v) ? g(v) : v * G); // redskapene er tegnet i den vanlige størrelsen til Windows, og forstørres som former så kantene blir rene
@@ -32,7 +32,7 @@ const TEGN = {
 function peker(navn) {
   const v = new Bilde(N, N), u = new Bilde(N, N); TEGN[navn](v);
   for (let i = 3; i < v.d.length; i += 4) v.d[i] = v.d[i] > 110 ? 255 : 0; // maskinvarepekeren skal ha helt skarpe kanter
-  u.legg(v, 2, 2); u.kontur(LYS); u.kontur(LYS); u.kontur(INK); return u; // lys kant på mørk bunn, og en tynn mørk utenpå for snø og salt
+  u.legg(v, 2, 2); u.kontur(INK); u.kontur(INK); u.kontur(LYS); return u; // bred mørk kant mot sand og snø, og en tynn lys ytterst mot natt og mørke paneler
 }
 const alle = Object.keys(SPISS).map(n => [n, peker(n)]);
 for (const [n, u] of alle) { const er = (x, y) => u.d[(y * N + x) * 4 + 3] > 0; if (!er(...SPISS[n])) throw new Error(n + ': spissen treffer ikke figuren'); for (let i = 0; i < N; i++) if (er(i, 0) || er(0, i) || er(i, N - 1) || er(N - 1, i)) throw new Error(n + ' er kuttet i kanten'); }
