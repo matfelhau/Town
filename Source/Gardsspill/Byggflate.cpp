@@ -55,8 +55,8 @@ void ASkog::TegnByggflate()
 	const FBoks M = Byggmeny(); P->Panel(M.Sted, M.Str, Farge(Morkt, 0.94f), 2.0);
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Byggfaner); ++I) if (Antall(I))
 	{
-		const FByggfane& F = Byggfaner[I]; const FBoks K = Byggboks(BYGGFANE + I); const bool bPaa = I == Byggfane; const double Mi = K.Str.X * 0.5; P->Panel(K.Sted, K.Str, bPaa ? Farge(0x3a5a78) : Farge(O == BYGGFANE + I ? 0x3a4f86 : Panelfarge), 0.0);
-		Passe(F.Ikon, K.Sted + FVector2D(Mi, 14), 32, 22); P->Tekst(F.Navn, K.Sted + FVector2D(Mi, 26), bPaa ? FLinearColor::White : Farge(Krem), 1.0, 0.5); P->Flate(K.Sted + FVector2D(6, 37), FVector2D(K.Str.X - 12, 2), Farge(F.Farge, bPaa ? 1.0f : 0.5f));
+		const FByggfane& F = Byggfaner[I]; const FBoks K = Byggboks(BYGGFANE + I); const bool bPaa = I == Byggfane; const double Mi = K.Str.X * 0.5; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : Farge(O == BYGGFANE + I ? 0x3a4f86 : Panelfarge), 0.0);
+		Passe(F.Ikon, K.Sted + FVector2D(Mi, 14), 32, 22); P->Tekst(F.Navn, K.Sted + FVector2D(Mi, 26), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); P->Flate(K.Sted + FVector2D(6, 37), FVector2D(K.Str.X - 12, 2), Farge(F.Farge, bPaa ? 1.0f : 0.5f));
 	}
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Byggverk); ++I) if (Byggverk[I].Fane == Byggfane)
 	{
@@ -65,8 +65,62 @@ void ASkog::TegnByggflate()
 		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(TEXT("jordvaat"), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
 		P->Tekst(V.Navn, K.Sted + FVector2D(Mi, 51), FLinearColor::White, 1.0, 0.5);
 		// prisen, rød for det bygda ikke har nok av
-		int32 Pris[2] = {}; Bygd::Pris(V.Slag, Pris[0], Pris[1]); const int32 N = (Pris[0] > 0) + (Pris[1] > 0); double X = K.Sted.X + Mi - N * 15.0; const double Y = K.Sted.Y + 65.0; if (!N) P->Tekst(TEXT("Free"), FVector2D(K.Sted.X + Mi, Y), Farge(Gull), 1.0, 0.5);
+		int32 Pris[2] = {}; Bygd::Pris(V.Slag, Pris[0], Pris[1]); const int32 N = (Pris[0] > 0) + (Pris[1] > 0); double X = K.Sted.X + Mi - N * 15.0; const double Y = K.Sted.Y + 65.0; if (!N) P->Tekst(TEXT("No cost"), FVector2D(K.Sted.X + Mi, Y), Farge(Gull), 1.0, 0.5);
 		for (int32 W = 0; W < 2; ++W) if (Pris[W]) { Ikon(Varefigur[W], FVector2D(X + 7, Y + 4), 0.6); P->Tekst(FString::FromInt(Pris[W]), FVector2D(X + 16, Y), Bygd.Antall(static_cast<Vare>(W)) >= Pris[W] ? FLinearColor::White : Farge(0xff8a7c)); X += 30.0; }
 	}
 	P->Tekst(O >= BYGGVERK ? Byggverk[O - BYGGVERK].Nytte : TEXT("Click a building, then click where it goes"), M.Sted + FVector2D(M.Str.X * 0.5, M.Str.Y - 17), O >= BYGGVERK ? Farge(Krem) : Farge(0x8f9cc4), 1.0, 0.5);
+}
+
+// ------------------------------------------------ en byggeplass, og ruter som fjernes
+namespace { constexpr double PB = 186.0, PTOPP = 24.0, PRAD = 22.0, PFOLK = 21.0; constexpr int32 PMAKS = 3; } // panelet over en byggeplass: bredden, toppen, en vare, en som kommer, og hvor mange av dem som vises
+const Ting* ASkog::Plassen() const { const auto I = Bygd.ting.find(Plassvalgt); return Apent == EPanel::Plass && I != Bygd.ting.end() && I->second.slag == Slag::Tomt ? &I->second : nullptr; }
+bool ASkog::Apneplass(FVector2D Skjerm)
+{
+	const FIntPoint Q = Rute(TilVerden(Skjerm)); const Ting* T = Bygd.Paa(Q.X, Q.Y); if (!T || T->slag != Slag::Tomt || (Apent == EPanel::Plass && Plassvalgt == T->id)) return false;
+	Plassvalgt = T->id; Apne(EPanel::Plass); return true;
+}
+ASkog::FPlassfolk ASkog::Paavei(const Ting& T) const
+{
+	FPlassfolk Ut; for (const Folk& F : Bygd.folk)
+	{
+		const FString N(UTF8_TO_TCHAR(F.navn.c_str())); const auto Vare1 = [](int32 V) { for (const FVareslag& S : Varer) if (S.Vare == V) return FString(S.Navn).ToLower(); return FString(TEXT("materials")); };
+		if (F.tilTomt == T.id) Ut.Add({F.id, N + (F.antall ? TEXT(" is bringing ") + Vare1(F.vare) : TEXT(" is fetching ") + Vare1(F.plan.vare))});
+		else if (F.plan.gjor == Gjor::Arbeid && F.plan.jobb == Jobb::Bygg && F.plan.maal == T.id) Ut.Add({F.id, N + (F.plan.begynt ? TEXT(" is building") : TEXT(" is coming to build"))});
+	}
+	return Ut;
+}
+ASkog::FBoks ASkog::Plassboks() const
+{
+	const Ting* T = Plassen(); if (!T) return {}; int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]);
+	const FVector2D Str(PB, PTOPP + ((Pris[0] > 0) + (Pris[1] > 0)) * PRAD + FMath::Clamp(Paavei(*T).Num(), 1, PMAKS) * PFOLK + 27.0), Hjorne = FraVerden(FVector2D(T->x + T->b, T->y) * R), Motsatt = FraVerden(FVector2D(T->x, T->y) * R); double X = Hjorne.X + 8.0; if (X + Str.X > Flatebredde() - MARG) X = Motsatt.X - 8.0 - Str.X; // til venstre når det ikke er plass til høyre
+	return {FVector2D(FMath::Clamp(X, MARG, Flatebredde() - MARG - Str.X), FMath::Clamp(Hjorne.Y, TOPP + 30.0, 540.0 - MARG - KH - 8.0 - Str.Y)), Str};
+}
+ASkog::FBoks ASkog::Plassknapp() const { const FBoks B = Plassboks(); return {B.Sted + FVector2D(B.Str.X - 64.0, B.Str.Y - 24.0), FVector2D(56.0, 18.0)}; }
+bool ASkog::PlassUnder(FVector2D Skjerm) const { return Plassen() && Plassboks().Har(TilFlate(Skjerm)); }
+bool ASkog::Fjern(FVector2D Skjerm)
+{
+	const FIntPoint Q = Rute(TilVerden(Skjerm)); const Ting* T = Bygd.Paa(Q.X, Q.Y); if (!T) return false;
+	if (T->slag == Slag::Aaker && T->saadd && !(Fjernes == T->id && Fjerntid > 0.0)) { Fjernes = T->id; Fjerntid = 4.0; Lyd->Spill(ELyd::Klikk); return false; } // noe vokser her, så det må klikkes en gang til
+	Fjerntid = 0.0; return Bygd.Fjern(T->id);
+}
+void ASkog::TegnPlass()
+{
+	if (const auto I = Bygd.ting.find(Fjernes); Fjerntid > 0.0 && I != Bygd.ting.end() && I->second.slag == Slag::Aaker)
+	{
+		const Ting& T = I->second; const FVector2D A = FraVerden(FVector2D(T.x, T.y) * R), S = FraVerden(FVector2D(T.x + T.b, T.y + T.h) * R) - A; P->Flate(A, S, Farge(Rodt, 0.4f)); for (const double Y : {0.0, S.Y - 2.0}) P->Flate(A + FVector2D(0, Y), FVector2D(S.X, 2), Farge(Rodt)); for (const double X : {0.0, S.X - 2.0}) P->Flate(A + FVector2D(X, 0), FVector2D(2, S.Y), Farge(Rodt));
+		Hint(T.mengde >= Bygd::Moden() ? TEXT("Ready to harvest! Right click again to remove") : TEXT("Something grows here. Right click again to remove"), A.X + S.X * 0.5, 0.0, FMath::Min(A.Y + S.Y + 6.0, 540.0 - MARG - KH - 27.0));
+	}
+	const Ting* T = Plassen(); if (!T) return;
+	const FBoks B = Plassboks(); int32 Pris[2] = {}; Bygd::Pris(T->blir, Pris[0], Pris[1]); FString Navnet; for (const FByggverk& V : Byggverk) if (V.Slag == T->blir) Navnet = V.Navn; if (const Arbeidsplass* A = Bygd::Plassen(T->blir); A && Navnet.IsEmpty()) Navnet = UTF8_TO_TCHAR(A->navn);
+	const FPlassfolk Folk1 = Paavei(*T); const bool bVed = T->varer[VED] < Pris[0], bStein = T->varer[STEIN] < Pris[1]; bool bBygger = false; for (const Folk& F : Bygd.folk) bBygger |= !F.barn && F.jobb == Jobb::Bygg;
+	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Navnet + (bVed && bStein ? TEXT(", needs wood and stone") : bVed ? TEXT(", needs wood") : bStein ? TEXT(", needs stone") : TEXT(", ready to build")), B.Sted + FVector2D(10, 9), Farge(Gull)); double Y = PTOPP;
+	for (int32 V = 0; V < 2; ++V) if (Pris[V])
+	{
+		const int32 Har = FMath::Min(T->varer[V], Pris[V]); const FLinearColor C = Farge(Har == Pris[V] ? 0x8ff0b4 : Gull); const FVector2D H = B.Sted + FVector2D(0, Y); Ikon(Varefigur[V], H + FVector2D(18, 9), 0.8);
+		P->Tekst(V ? TEXT("Stone") : TEXT("Wood"), H + FVector2D(33, 4), Farge(Krem)); P->Tekst(FString::Printf(TEXT("%d / %d"), Har, Pris[V]), H + FVector2D(B.Str.X - 10, 4), C, 1.0, 1.0); P->Flate(H + FVector2D(33, 15), FVector2D(B.Str.X - 43, 2), Farge(0x3a4a78)); P->Flate(H + FVector2D(33, 15), FVector2D((B.Str.X - 43) * Har / Pris[V], 2), C); Y += PRAD;
+	}
+	if (Folk1.IsEmpty()) P->Tekst(bBygger ? TEXT("Nobody is on the way") : TEXT("Nobody is a builder yet"), B.Sted + FVector2D(10, Y + 6), Farge(0xff8a7c));
+	for (int32 I = 0; I < FMath::Min(PMAKS, Folk1.Num()); ++I) { const FVector2D H = B.Sted + FVector2D(10, Y + I * PFOLK); if (const Folk* A = Bygd.Finn(Folk1[I].Key)) Ansikt(*A, H, 18, Farge(0x3f5590)); P->Tekst(Folk1[I].Value, H + FVector2D(24, 6), FLinearColor::White); }
+	if (Folk1.Num() > PMAKS) P->Tekst(FString::Printf(TEXT("+%d more"), Folk1.Num() - PMAKS), B.Sted + FVector2D(10, B.Str.Y - 19), Farge(0x8f9cc4));
+	const FBoks K = Plassknapp(); const bool bO = Dra == EDra::Ingen && K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, Farge(bO ? 0xd84a40 : 0xb23a34), 0.0); P->Tekst(TEXT("Remove"), K.Sted + FVector2D(K.Str.X * 0.5, 5), FLinearColor::White, 1.0, 0.5);
 }
