@@ -58,8 +58,8 @@ const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 		{TEXT("strandgress0"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("tindved"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("nype"), TEXT("strandgress1")},
 		{TEXT("vier"), TEXT("myrull"), TEXT("lyng"), TEXT("lyng"), TEXT("myrull")},
 		{TEXT("gress2"), TEXT("bladhaug"), TEXT("gress1"), TEXT("gress1"), TEXT("rosenbusk")},
-		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("leirstein"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk")},
-		{TEXT("askegress"), TEXT("glostein"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
+		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk"), TEXT("torrgress")},
+		{TEXT("askegress"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
 		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), TEXT("sopp"), TEXT("bregne0"), TEXT("gress1")},
 		{TEXT("sandgress0"), TEXT("opuntia"), TEXT("orkenbusk"), TEXT("agave"), TEXT("sandgress1"), TEXT("opuntia"), TEXT("tonnekaktus"), TEXT("orkenbusk"), TEXT("agave"), TEXT("tonnekaktus")}};
 	const TArray<const TCHAR*>& S = Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)]; return S[FMath::Clamp(FMath::FloorToInt32(A * S.Num()), 0, S.Num() - 1)];
@@ -401,7 +401,8 @@ void ASkog::TegnVerden()
 		for (int32 N = 0; N < (bEng ? FMath::Min(Antall, 1) : Antall); ++N) if (Slump(X * 23 + N, Y * 29) < Naer) for (int32 K = N; K < 9; K += 3)
 		{
 			const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, 14.0)) continue;
-			const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
+			const bool bGoldt = Art == Biom::Kloft || Art == Biom::Aske; if (bGoldt && Slump(X * 7 + N, Y * 3 + 67) < 0.4) break; // åpen mark mellom bergene
+			const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, bGoldt && Slump(X * 3 + 17, Y * 7 + 5) < 0.06 ? Art == Biom::Kloft ? TEXT("leirstein") : TEXT("glostein") : Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
 		}
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor

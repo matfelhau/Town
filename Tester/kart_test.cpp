@@ -215,6 +215,17 @@ static void ProvLand(uint32_t fro)
 	KREV(forst[int(Biom::Orken)] >= 4, hvor + ": ørkenen ligger for nær start"); KREV(forst[int(Biom::Kloft)] >= 6 && forst[int(Biom::Kjempe)] >= 8 && forst[int(Biom::Aske)] >= 10, hvor + ": et av de farlige biomene ligger for nær start");
 }
 
+// Kaktusene i kløften og de døde trærne i askelandet står ikke inntil hverandre. Nær en grense kan et tre høre til naboen
+static void Goldt(uint32_t fro, int& alle, int& tett)
+{
+	const Kart start = LagKart(fro); const int L = FELTB * 40; const auto ned = [](int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); };
+	for (const Biom biom : {Biom::Kloft, Biom::Aske}) if (Kart::Punkt p; FinnBiom(start, biom, start.sx, start.sy, 0, {-L, -L}, {L, L}, p))
+	{
+		const Felt f = LagFelt(start, ned(p.x, FELTB), ned(p.y, FELTH)); std::vector<uint8_t> tre(size_t(FELTB) * FELTH); for (const auto& q : f.traer) tre[size_t(q.y) * FELTB + q.x] = 1;
+		for (const auto& q : f.traer) if (f.Paa(q.x, q.y) == biom && q.x && q.y && q.x < FELTB - 1 && q.y < FELTH - 1) { ++alle; bool ved = false; for (int j = 0; j < 9; ++j) ved |= j != 4 && tre[size_t(q.y + j / 3 - 1) * FELTB + q.x + j % 3 - 1]; tett += ved; }
+	}
+}
+
 // I ørkenen er sanden det meste. Alt stort der har luft rundt seg, også over kanten mellom to felt, og palmene står bare ved vannet
 static void Orkenen(uint32_t fro, long long& ruter, long long& palmer)
 {
@@ -314,6 +325,7 @@ int main(int n, char** a)
 	{ std::set<std::vector<uint8_t>> ulike; for (uint32_t i = 0; i < 100; ++i) ulike.insert(LagKart(i).biom); KREV(ulike.size() == 100, "ulike tall ga like kart"); }
 	for (uint32_t i = 1; i <= 8; ++i) Stroemmen(i);
 	for (uint32_t i = 1; i <= 6; ++i) Strendene(i);
+	{ int alle = 0, tett = 0; for (uint32_t i = 1; i <= 25; ++i) Goldt(i, alle, tett); KREV(alle > 1000 && tett * 100 <= alle, "goldt land: " + std::to_string(tett) + " av " + std::to_string(alle) + " trær står inntil et annet"); }
 	{ long long ruter = 0, palmer = 0; for (uint32_t i = 1; i <= 40; ++i) Orkenen(i, ruter, palmer); KREV(ruter > 60000 && palmer > 100, "ørken: bare " + std::to_string(ruter) + " ruter og " + std::to_string(palmer) + " palmer"); }
 	{ int store = 0, hele = 0; for (uint32_t i = 0; i < 200; ++i) Vadene(i, store, hele); KREV(store > 400 && hele * 100 >= store * 98, "vad: bare " + std::to_string(hele) + " av " + std::to_string(store) + " når over"); }
 	{ const Kart k = LagKart(1, 10, 10); KREV(k.B == 120 && k.H == 85, "for små kart skal rundes opp"); }
@@ -328,7 +340,7 @@ int main(int n, char** a)
 	{ // og fasit for noen felt utenfor, fordi gamle bygder får nytt land fra denne koden
 		for (const bool gammel : {true, false}) { Kart k = LagKart(1); k.orkenfra = gammel ? 9999 : 0; uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; }; // uten ørken er alt som før den kom
 		for (int i = -4; i <= 4; ++i) { const Felt f = LagFelt(k, i * 5, 3 - i * i); for (size_t r = 0; r < f.biom.size(); ++r) ta(f.biom[r] + 16 * f.vann[r] + 32 * f.vad[r] + 64 * f.sti[r]); for (auto& p : f.traer) ta(p.x + 64 * p.y); for (auto& p : f.berg) ta(p.x + 64 * p.y); }
-		KREV(s == (gammel ? 1796167770u : 931653117u), "feltene er ikke som før, sjekksum " + std::to_string(s) + "u"); }
+		KREV(s == (gammel ? 922462780u : 3166896145u), "feltene er ikke som før, sjekksum " + std::to_string(s) + "u"); }
 	}
 	printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0;
 }

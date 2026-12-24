@@ -645,7 +645,7 @@ struct Feltlager : Grunnlag
 		Oyer(); Vadestedene();
 		// startområdet vet ikke hva som ligger utenfor, så det blir ikke vann inntil et tre på kanten av det
 		std::vector<uint8_t> fritt(size_t(UB) * UH, 0); for (const Punkt& p : start.traer) if (!p.x || !p.y || p.x == start.B - 1 || p.y == start.H - 1) for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const int x = p.x + a - x0 + RM, y = p.y + b - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) fritt[size_t(y) * UB + x] = 1;
-		std::vector<uint8_t> sand(size_t(UB) * UH, 0); // 1 der det er noe ørken, og 2 ved vannet der
+		std::vector<uint8_t> sand(size_t(UB) * UH, 0), goldt = sand; // sand er 1 der det er noe ørken, og 2 ved vannet der. goldt er kløften og askelandet
 		Knauser(x0 - RM, y0 - RM, UB, UH, bergher, [&](int u, int v) { if (Ut(u, v) < 8) return 0; int d[ALLE_BIOMER], w[ALLE_BIOMER], pb, pt; Avstander(u, v, d); Vekter(d, Best(d), w); if (w[int(Biom::Orken)]) return 0; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); return pb / 100; });
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
 		{
@@ -657,7 +657,7 @@ struct Feltlager : Grunnlag
 			if (fritt[r]) vann[r] = vad[r] = 0;
 			{ // og hva som vokser her
 				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); const int lykke = Terning(u, v, 204, 10000);
-				if (vann[r] || vad[r]) continue; sand[r] = w[int(Biom::Orken)] > 0;
+				if (vann[r] || vad[r]) continue; sand[r] = w[int(Biom::Orken)] > 0; goldt[r] = best == int(Biom::Kloft) || best == int(Biom::Aske);
 				if (sand[r]) bergher[r] = lykke < pb; if (lykke >= pb && lykke < pb + pt) treher[r] = 1; // sandstein ligger enkeltvis
 			}
 		}
@@ -673,6 +673,12 @@ struct Feltlager : Grunnlag
 				if (rundt(x, y, ORKENLUFT, [&](size_t q, int i, int j) { if ((!bergher[q] && !treher[q]) || (sand[r] == 2 && sand[q] == 2 && std::max(std::abs(i - x), std::abs(j - y)) > PALMELUFT)) return false; return !sand[q] || vekt(i, j, q) > her || (vekt(i, j, q) == her && q < r); })) bort.push_back(r);
 			}
 			for (const size_t r : bort) bergher[r] = treher[r] = 0;
+		}
+		// kaktusene i kløften og de døde trærne i askelandet står aldri inntil hverandre. Av to naboer vinner den med høyest kast
+		{
+			std::vector<size_t> bort; const auto kast = [&](int x, int y) { return Terning(x0 - RM + x, y0 - RM + y, 267, 1 << 28); };
+			for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) if (const size_t r = size_t(y) * UB + x; treher[r]) { const int her = kast(x, y); for (int j = 0; j < 9; ++j) if (const int a = x + j % 3 - 1, b = y + j / 3 - 1; j != 4 && treher[size_t(b) * UB + a] && (goldt[r] || goldt[size_t(b) * UB + a]) && kast(a, b) > her) { bort.push_back(r); break; } }
+			for (const size_t r : bort) treher[r] = 0;
 		}
 		std::vector<uint8_t> igjen(size_t(UB) * UH, 0); // ingen berg inntil vann. Bergene i startområdet ligger fast
 		for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) if (const size_t r = size_t(y) * UB + x; bergher[r] && !Istart(x0 - RM + x, y0 - RM + y)) igjen[r] = !VedVann(Biom::Skog, [&](int a, int b) { const size_t n = r + size_t(b * UB + a); return vann[n] || vad[n]; });
