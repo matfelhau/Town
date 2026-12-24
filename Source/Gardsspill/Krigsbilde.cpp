@@ -22,6 +22,15 @@ int32 FKrigsbilde::Brann(const Hus& H) { return !H.brenner ? 0 : H.brann < 200 ?
 // inne i et hus, ute av kartet, eller et barn eller en gammel som er rammet
 bool FKrigsbilde::Skjult(const Kar& K) { return K.stand == Stand::Ute || K.inne >= 0 || (!Voksen(K) && K.stand != Stand::Oppe); }
 
+// en vakt om det finnes, ellers en voksen som ikke har begynt å slåss
+int32 FKrigsbilde::Hornblaaser(const Slag& S)
+{
+	if (S.tikk > 45) return -1;
+	const auto Dekker = [](const Kar& K, const auto& Bygg) { for (const auto& H : Bygg) if (K.x >= H.x - 1 && K.x <= H.x + H.b && K.y >= H.y - 2 && K.y < H.y + H.h) return true; return false; }; const auto Bak = [&](const Kar& K) { return Dekker(K, S.hus) || Dekker(K, S.lager); }; // helst en som synes
+	int32 Best = -1; for (int32 I = 0; I < 2 && Best < 0; ++I) for (const Kar& K : S.folk) if ((I || !Bak(K)) && !K.angriper && Voksen(K) && !Skjult(K) && K.stand == Stand::Oppe && K.gjor != Gjor::Slaass) { if (K.rolle == Rolle::Vakt) return K.id; if (Best < 0) Best = K.id; }
+	return Best;
+}
+
 // ------------------------------------------------ bevegelsene
 void FKrigsbilde::Steg(const FNaa& N)
 {
@@ -29,6 +38,7 @@ void FKrigsbilde::Steg(const FNaa& N)
 	const Slag& S = *N.Slag; if (S.tikk < Sistetikk) Nullstill(); // et annet slag, eller en lagring er lest inn
 	const auto Ruten = [&](double X, double Y) { return FVector2D((X + N.Hjorne.X + 0.5) * RUTEN, (Y + N.Hjorne.Y + 0.85) * RUTEN); };
 	bIld = false; Ild.Reset(); for (const Hus& H : S.hus) if (H.brenner) { bIld = true; Ild.Add({Ruten(H.x + H.b * 0.5 - 0.5, H.y + H.h * 0.5), 0.5 + 0.25 * Brann(H)}); }
+	double Fiendene = 0.0; int32 Antallfiender = 0; for (const Kar& K : S.folk) if (K.angriper && K.stand == Stand::Oppe) { Fiendene += K.x; ++Antallfiender; }
 	bool bFane = false; for (int32 I = 0; I < static_cast<int32>(S.folk.size()); ++I)
 	{
 		const Kar& K = S.folk[I]; const bool bNy = !Folk.Contains(Nokkel(K)); FVis& V = Folk.FindOrAdd(Nokkel(K)); V.Nr = I; const FVector2D Maal = Ruten(K.x, K.y) + FVector2D(Slump(K.id, 1) - 0.5, Slump(K.id, 2) - 0.5) * 9.0;
@@ -40,6 +50,7 @@ void FKrigsbilde::Steg(const FNaa& N)
 		if (Langt <= Skritt) V.Sted = Maal; else V.Sted += Vei * (Skritt / Langt); V.Hopp += N.Dt * (Fort > GANGE * 0.7 ? 11.0 : 7.0) * (V.bGaar ? 1.0 : 0.0); if (V.bGaar && FMath::Abs(Vei.X) > 2.0) V.bSpeil = Vei.X < 0.0;
 		if (K.stand != Stand::Oppe) continue;
 
+		if (!K.angriper && !V.bGaar && Antallfiender && FMath::Abs(Fiendene / Antallfiender - K.x) > 2.0) V.bSpeil = Fiendene / Antallfiender < K.x; // de som står og venter, ser dit de kommer fra
 		// den de slåss med, er den nærmeste voksne på den andre siden. Finnes ingen, vises ikke noe slag: da er det et barn eller en gammel, eller noen på vei
 		const Kar* Mot = nullptr; int32 Naer = 3; if (K.gjor == Gjor::Slaass) for (const Kar& M : S.folk) if (M.angriper != K.angriper && Voksen(M) && M.stand != Stand::Ute && M.stand != Stand::Dod && M.inne < 0) if (const int32 D = FMath::Max(FMath::Abs(M.x - K.x), FMath::Abs(M.y - K.y)); D < Naer) { Naer = D; Mot = &M; }
 		if (Mot && Mot->x != K.x) V.bSpeil = Mot->x < K.x; else if (K.gjor == Gjor::Tenner || K.gjor == Gjor::Bryter || K.gjor == Gjor::Slukker || K.gjor == Gjor::Plyndrer) // mot bygningen
@@ -72,7 +83,7 @@ void FKrigsbilde::Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const
 	for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
 	{
 		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || !Bak(V.Sted)) continue;
-		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
+		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); { FStil I = S; I.Tone = FMath::Lerp(S.Tone, FLinearColor::White, 0.6f); I.Tone.A = 0.62f; N.P->Figur(N.P->Finn(TEXT("f_") + N.Figur(K)), V.Sted, I); } /* svakt gjennom taket, så det er en person og ikke bare streker */ const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
 	}
 }
 
@@ -136,7 +147,8 @@ void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 	case Gjor::Flykter: E = FMath::Frac(T * 0.9) < 0.5 ? TEXT("_m") : TEXT("_b"); Vinkel = FMath::Sin(N.Tid * 32.0 + K.id) * 1.2; break;
 	default: if (Redskap || V.bFane) E = TEXT("_f"); break; // holder det foran seg
 	}
-	const bool bBotte = !K.angriper && Voksen(K) && (K.gjor == Gjor::Slukker || (K.gjor == Gjor::Gaar && !Redskap && bIld)); double Botte = 0.0; if (bBotte) { Redskap = nullptr; bSkjold = false; Botte = K.gjor == Gjor::Slukker ? FMath::Frac(N.Tid * 0.62 + Slump(K.id, 5)) : 0.5; E = K.gjor == Gjor::Slukker ? Botte < 0.16 || Botte > 0.85 ? TEXT("_o") : TEXT("_f") : E; }
+	const bool bHorn = !K.angriper && Hornblaaser(*N.Slag) == K.id; if (bHorn) { Redskap = nullptr; bSkjold = false; if (!V.bGaar) { E = TEXT("_o"); Vinkel = Vei * -4.0; Y = 0.0; } }
+	const bool bBotte = !K.angriper && Voksen(K) && !bHorn && (K.gjor == Gjor::Slukker || (K.gjor == Gjor::Gaar && !Redskap && bIld)); double Botte = 0.0; if (bBotte) { Redskap = nullptr; bSkjold = false; Botte = K.gjor == Gjor::Slukker ? FMath::Frac(N.Tid * 0.62 + Slump(K.id, 5)) : 0.5; E = K.gjor == Gjor::Slukker ? Botte < 0.16 || Botte > 0.85 ? TEXT("_o") : TEXT("_f") : E; }
 	if (const double Q = (N.Tid - V.Rist) / 0.25; Q >= 0.0 && Q < 1.0) { X -= Vei * 6.0 * FMath::Sin(Q * UE_DOUBLE_PI); Vinkel -= Vei * 9.0 * (1.0 - Q); L = FMath::Lerp(L, FLinearColor::White, static_cast<float>(0.6 * (1.0 - Q))); }
 	const FVector2D Her = Fot + FVector2D(X, Y * FOLK); const auto Ting = [&](const TCHAR* Navn, FVector2D D, double Skala, double Vri = 0.0, const FLinearColor* Tone = nullptr) { FStil S; S.Tone = Tone ? *Tone : L; S.Skala = FVector2D(Skala, Skala); S.bSpeil = V.bSpeil; S.Vinkel = Vei * Vri; N.P->Figur(Navn, Her + FVector2D(Vei * D.X, D.Y) * FOLK, S); };
 
@@ -152,6 +164,11 @@ void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 	{
 		const FVector2D Haand = bHoyt ? FVector2D(16, -47) : V.bGaar ? FVector2D(15, -23) : FVector2D(20, -28); const bool bFakkel = K.angriper && K.vil == 1; const FLinearColor Lyst = Klar(1.0f);
 		Ting(Redskap, Haand, FOLK * 1.05, Sving, bFakkel ? &Lyst : nullptr);
+	}
+	if (bHorn) // hornet mot munnen, og tonen som brer seg ut
+	{
+		Ting(TEXT("r_horn"), FVector2D(9, -41), FOLK * 0.95, -14.0);
+		if (!N.bGrovt) for (int32 I = 0; I < 3; ++I) { const double A = FMath::Frac(N.Tid * 1.1 + I / 3.0); FStil S; S.Skala = FVector2D(0.1 + 0.3 * A, 0.16 + 0.5 * A); S.Tone = FLinearColor(1.0f, 0.93f, 0.7f, static_cast<float>(0.75 * (1.0 - A))); N.P->Figur(TEXT("ring"), Her + FVector2D(Vei * (24.0 + 30.0 * A), -50.0 - 8.0 * A) * FOLK, S); }
 	}
 	if (Last > 0 && !bSekk) Ting(Slump(K.id, 4) < 0.85 ? TEXT("bytte_kiste") : TEXT("bytte_tonne"), FVector2D(9, -13 + Y), FOLK * 0.9);
 	if (bBotte) { const bool bKast = K.gjor == Gjor::Slukker && Botte < 0.35; Ting(bKast ? TEXT("botte") : TEXT("botte_full"), bKast ? FVector2D(20, -34) : FVector2D(19, -16), FOLK, bKast ? 70.0 : 0.0); if (bKast) { const FLinearColor Vann = Gang(L, Klar(static_cast<float>(1.0 - Botte / 0.35))); Ting(Botte < 0.14 ? TEXT("skvett0") : TEXT("skvett1"), FVector2D(28.0 + Botte * 60.0, -42.0), FOLK * 1.2, 0.0, &Vann); } }

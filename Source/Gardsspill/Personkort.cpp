@@ -1,6 +1,7 @@
 // Personkortet: fanene Needs, Friends og About. De viser hvordan folk har det, men folk styrer livet sitt selv. Spilleren velger bare jobben, i fanen Job i Folkeflate.cpp.
 // Alle knappene kommer fra Kortknapper(), så det som tegnes og det musa treffer, alltid er det samme
 #include "Tegnehjelp.h"
+#include <algorithm>
 
 using namespace gard;
 using namespace tegning;
@@ -19,8 +20,15 @@ static_assert(UE_ARRAY_COUNT(Rader) == behov::SLAG, "et behov mangler på person
 FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 }
 
-// et barn har ingen jobb, og viser hvem det er i stedet. Er flere valgt, er det bare jobben de har felles
-ASkog::EKortfane ASkog::Kortside() const { return Flere.Num() > 1 ? KORT_JOBB : Barn(Valgt) && Kortfane == KORT_JOBB ? KORT_OM : Kortfane; }
+// et barn som er stort nok, har valget mellom skole og lett arbeid der de voksne har jobben. De minste viser hvem de er i stedet. Er flere valgt, er det bare jobben de har felles
+ASkog::EKortfane ASkog::Kortside() const { return Flere.Num() > 1 ? KORT_JOBB : Kortfane == KORT_JOBB && Barn(Valgt) && !Skolebarn(Valgt) ? KORT_OM : Kortfane; }
+
+// Det folk sier om personen nå. Den skyldige vises aldri før bygda selv har funnet det ut
+FString ASkog::Rykte(const Folk& A) const
+{
+	const std::vector<int> M = feide::Mistenkte(Bygd.uvenner); if (std::find(M.begin(), M.end(), A.id) != M.end()) return TEXT("People suspect ") + Navn(A.id) + TEXT(" of a killing");
+	return feide::Soner(Bygd.uvenner, A.id, Bygd.Dag()) ? Navn(A.id) + TEXT(" is making amends for a killing") : FString();
+}
 
 // De personen kjenner, familien først og så de sterkeste følelsene. Bare de som bor her
 TArray<ASkog::FKjent> ASkog::Kjente(const Folk& A) const
@@ -29,14 +37,26 @@ TArray<ASkog::FKjent> ASkog::Kjente(const Folk& A) const
 	for (const Folk& F : Bygd.folk)
 	{
 		if (F.id == A.id) continue; const auto K = A.person.kjente.find(F.id); const bool bKjenner = K != A.person.kjente.end();
-		FKjent N; N.Id = F.id; N.bFamilie = Familie(A, F); if (!N.bFamilie && !bKjenner) continue;
+		person::Trussel Egen = person::Trussel::Ingen, Mot = Egen; for (const feide::Feiden& X : Bygd.uvenner.feider) if (X.fra == A.id && X.mot == F.id) Egen = X.trinn; else if (X.fra == F.id && X.mot == A.id) Mot = X.trinn;
+		FKjent N; N.Id = F.id; N.bFamilie = Familie(A, F); if (!N.bFamilie && !bKjenner && Mot == person::Trussel::Ingen) continue;
 		const person::Forhold Nivaa = bKjenner ? K->second.nivaa : person::Forhold::Bekjent; N.bUvenn = Nivaa < person::Forhold::Bekjent; N.bVenn = Nivaa > person::Forhold::Bekjent;
 		N.Vekt = (N.bFamilie ? 1000 : 0) + (bKjenner ? FMath::Abs(K->second.tall) : 0) + (N.bVenn || N.bUvenn ? 100 : 0);
 		if (A.partner == F.id) { N.Tekst = TEXT("Partner"); N.Vekt += 1000; } else if (A.mor == F.id) N.Tekst = TEXT("Mother"); else if (A.far == F.id) N.Tekst = TEXT("Father"); else if (N.bFamilie) N.Tekst = F.kvinne ? TEXT("Daughter") : TEXT("Son");
 		else { N.Tekst = Ord(person::Forholdnavn(Nivaa)); if (N.bUvenn) if (const FString G = Ord(person::Aarsaktekst(K->second.aarsak)); !G.IsEmpty()) N.Tekst += TEXT(", ") + G; }
+		// hatet kan gå én vei, og det er ofte den som er i fare, man klikker på. Derfor sier linjen alltid hvem som hater
+		if (Mot > Egen) { N.Tekst = Mot == person::Trussel::Nag ? TEXT("Holds a grudge against ") + Navn(A.id) : Mot == person::Trussel::Hat ? TEXT("Hates ") + Navn(A.id) : TEXT("Could do something terrible to ") + Navn(A.id); }
+		else if (Egen != person::Trussel::Ingen) { N.Tekst = Navn(A.id) + (Egen == person::Trussel::Nag ? TEXT(" holds a grudge") : Egen == person::Trussel::Hat ? TEXT(" is consumed by hatred") : TEXT(" could do something terrible")); if (bKjenner) if (const FString G = Ord(person::Aarsaktekst(K->second.aarsak)); !G.IsEmpty()) N.Tekst += TEXT(", ") + G; }
+		if (const person::Trussel Verst = Mot > Egen ? Mot : Egen; Verst != person::Trussel::Ingen) { N.bUvenn = true; N.bVenn = false; N.bFare = Verst == person::Trussel::Fare; N.Vekt += 3000 * static_cast<int32>(Verst); }
 		Ut.Add(N);
 	}
 	Ut.Sort([](const FKjent& X, const FKjent& Y) { return X.Vekt != Y.Vekt ? X.Vekt > Y.Vekt : X.Id < Y.Id; }); return Ut;
+}
+
+// Under navnet, og ved siden av det: er linjen for lang for kortet, står grunnen på linjen med navnet
+double ASkog::Vennlinje(const FKjent& K, FString& Under, FString& Ved) const
+{
+	const double Plass = Panelmaal().X - 2 * KANTEN - 34.0; Under = K.Tekst; Ved.Reset(); if (int32 I; P->Bredde(Under) > Plass && Under.FindChar(TEXT(','), I)) { Ved = Under.Mid(I + 2); Under = Under.Left(I); }
+	return Plass - FMath::Max(P->Bredde(Under), Ved.IsEmpty() ? 0.0 : 22.0 + P->Bredde(Navn(K.Id)) + P->Bredde(Ved)); // det som er igjen
 }
 
 TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
@@ -45,7 +65,7 @@ TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
 	const FVector2D H = Panelsted; const double Bredde = Panelmaal().X; const EKortfane Side = Kortside();
 	const auto Legg = [&](EKortslag Slag, int32 Id, const TCHAR* Tekst, double X, double Y, double B, bool bPaa) { FKortknapp K; K.Slag = Slag; K.Id = Id; K.Tekst = Tekst; K.Boks = {H + FVector2D(X, Y), FVector2D(B, 18.0)}; K.bPaa = bPaa; Ut.Add(K); };
 	static const TCHAR* const Navn1[] = {TEXT("Job"), TEXT("Needs"), TEXT("Friends"), TEXT("About")}; static_assert(UE_ARRAY_COUNT(Navn1) == KORTFANER, "en fane mangler navn");
-	const int32 Forste = A->barn ? 1 : 0; const double Fb = (Bredde - 2 * KANTEN + MELLOM) / (KORTFANER - Forste); for (int32 I = Forste; I < KORTFANER; ++I) Legg(KORT_FANE, I, Navn1[I], KANTEN + (I - Forste) * Fb, FANEY, Fb - MELLOM, Side == I);
+	const int32 Forste = A->barn && A->alder < skole::SKOLE_FRA ? 1 : 0; const double Fb = (Bredde - 2 * KANTEN + MELLOM) / (KORTFANER - Forste); for (int32 I = Forste; I < KORTFANER; ++I) Legg(KORT_FANE, I, A->barn && I == KORT_JOBB ? TEXT("Day") : Navn1[I], KANTEN + (I - Forste) * Fb, FANEY, Fb - MELLOM, Side == I);
 	if (Side == KORT_VENNER)
 	{
 		const TArray<FKjent> K = Kjente(*A); const int32 Fra = FMath::Clamp(Kortrull, 0, FMath::Max(0, K.Num() - VENNRADER));
@@ -88,6 +108,10 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 {
 	const FVector2D H = Panelsted + Inn, I0 = H + FVector2D(KANTEN, INNHOLD); const double Bredde = Panelmaal().X, Indre = Bredde - 2 * KANTEN; const EKortfane Side = Kortside(); const int32 Over = Dra == EDra::Ingen ? KortknappUnder(Mus) : -1;
 	bool bHaster = false; for (int32 I = 0; I < behov::SLAG; ++I) bHaster |= behov::Nivaaet(A.behov, static_cast<behov::Slag>(I), A.sult) <= behov::Nivaa::Kritisk;
+	bHaster |= lege::Trinnet(A.saar) >= lege::Trinn::Dypt;
+	bHaster |= sykdom::Trinnet(A.syk) >= sykdom::Trinn::Verre;
+
+	bool bUro = !Rykte(A).IsEmpty(); for (const FKjent& N : Kjente(A)) bUro |= N.bFare;
 
 	if (Side == KORT_BEHOV)
 	{
@@ -101,7 +125,8 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		}
 		// nederst: hjelp til raden under musa, eller humøret og de tre viktigste grunnene
 		const FVector2D Q = I0 + FVector2D(0, FELT);
-		if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
+		const FString Saaret = Pekt1 >= 0 ? FString() : Ord(Bygd.Saartekst(A)); if (!Saaret.IsEmpty()) P->Tekst(Saaret, Q, Saarfarge(A)); // et sår går foran humøret
+		else if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
 		else
 		{
 			const std::vector<person::Grunn> G = Bygd.Grunner(A); const int32 Hu = person::Humor(G); const FString T = Ord(person::Humornavn(Hu)); P->Tekst(T, Q, Hu < 40 ? Farge(Ille) : Farge(Gull));
@@ -114,9 +139,9 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		if (!K.Num()) P->Tekst(Navn(A.id) + TEXT(" does not know anyone yet"), I0 + FVector2D(0, 4), Farge(Svakt));
 		for (int32 I = Fra; I < FMath::Min(K.Num(), Fra + VENNRADER); ++I)
 		{
-			const FVector2D Q = I0 + FVector2D(0, (I - Fra) * VENNH); const FString N = Navn(K[I].Id); P->Tekst(N, Q + FVector2D(30, 0), FLinearColor::White);
-			if (K[I].bUvenn) Ikon(TEXT("uvenn"), Q + FVector2D(40 + P->Bredde(N), 5), 0.7); else if (A.partner == K[I].Id) Hjerte(Q + FVector2D(38 + P->Bredde(N), 5), 1.0); else if (K[I].bVenn) Ikon(TEXT("venn"), Q + FVector2D(40 + P->Bredde(N), 5), 0.7);
-			P->Tekst(K[I].Tekst, Q + FVector2D(30, 12), K[I].bUvenn ? Farge(Ille) : K[I].bFamilie ? Farge(Rosa) : K[I].bVenn ? Farge(Bra) : Farge(Svakt));
+			const FVector2D Q = I0 + FVector2D(0, (I - Fra) * VENNH); const FString N = Navn(K[I].Id); if (K[I].bFare) P->Panel(Q - FVector2D(2, 2), FVector2D(Indre + 2, VENNH - 1), Farge(Rodt, 0.35f), 0.0); P->Tekst(N, Q + FVector2D(30, -2), FLinearColor::White);
+			if (K[I].bUvenn) Ikon(TEXT("uvenn"), Q + FVector2D(40 + P->Bredde(N), 3), 0.7); else if (A.partner == K[I].Id) Hjerte(Q + FVector2D(38 + P->Bredde(N), 3), 1.0); else if (K[I].bVenn) Ikon(TEXT("venn"), Q + FVector2D(40 + P->Bredde(N), 3), 0.7);
+			const FLinearColor C = K[I].bUvenn ? Farge(Ille) : K[I].bFamilie ? Farge(Rosa) : K[I].bVenn ? Farge(Bra) : Farge(Svakt); FString Under, Ved; Vennlinje(K[I], Under, Ved); P->Tekst(Under, Q + FVector2D(30, 10), C); P->Tekst(Ved, Q + FVector2D(52 + P->Bredde(N), -2), C);
 		}
 		if (Maks) { const double Hh = VENNRADER * VENNH - 6.0, Del = static_cast<double>(VENNRADER) / K.Num(); P->Flate(H + FVector2D(Bredde - 5, INNHOLD), FVector2D(2, Hh), Farge(0x3a4a78)); P->Flate(H + FVector2D(Bredde - 5, INNHOLD + Hh * (1.0 - Del) * Fra / Maks), FVector2D(2, Hh * Del), Farge(Svakt)); }
 	}
@@ -135,7 +160,13 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		Y += 4.0; Linje(Trekk, Farge(Krem));
 		if (!A.barn) { FString L; for (const int32 F : A.person.liker) Og(L, Ord(person::Fagnavn(static_cast<person::Fag>(F)))); if (!L.IsEmpty()) Linje(TEXT("Likes: ") + L, Farge(Bra), 1); if (A.person.misliker) Linje(TEXT("Dislikes: ") + Ord(person::Fagnavn(static_cast<person::Fag>(A.person.misliker))), Farge(Ille), 1); }
 		// livshistorien: så mange av de siste linjene som det er plass til
-		Y += 6.0; const int32 Alle1 = static_cast<int32>(A.person.historie.size()), Plass = FMath::Max(0, static_cast<int32>((Bunn - Y - 14.0) / 12.0) + 1);
+		Y += 6.0; const int32 Alle1 = static_cast<int32>(A.person.historie.size()); int32 Plass = FMath::Max(0, static_cast<int32>((Bunn - Y - 14.0) / 12.0) + 1);
+		// over den: de to sterkeste minnene, når det likevel blir plass til fire linjer av livet
+		if (const std::vector<std::string> Husker = Bygd.Husker(A, FMath::Clamp(Plass - 2 - FMath::Min(Alle1, 4), 0, 2)); !Husker.empty())
+		{
+			P->Tekst(TEXT("Remembers"), FVector2D(I0.X, Y), Farge(Gull)); Y += 14.0; for (const std::string& T : Husker) { Avsnitt(Ord(T), FVector2D(I0.X, Y), Indre, FLinearColor::White, 1); Y += 12.0; }
+			Y += 4.0; Plass = FMath::Max(0, static_cast<int32>((Bunn - Y - 14.0) / 12.0) + 1);
+		}
 		if (Alle1 && Plass) { P->Tekst(TEXT("Life story"), FVector2D(I0.X, Y), Farge(Gull)); Y += 14.0; } // uten historie skal fanene under likevel tegnes
 		for (int32 I = Plass ? FMath::Max(0, Alle1 - Plass) : Alle1; I < Alle1; ++I, Y += 12.0) { const person::Minne& Mi = A.person.historie[I]; P->Tekst(FString::Printf(TEXT("Year %d"), Bygd.Aar(Mi.dag)), FVector2D(I0.X, Y), Farge(Svakt)); P->Tekst(Ord(person::Tekst(Mi)), FVector2D(I0.X + 46, Y), FLinearColor::White); }
 	}
@@ -145,7 +176,7 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 	{
 		const bool bO = Over == I; const FVector2D Q = K[I].Boks.Sted + Inn;
 		if (K[I].Slag == KORT_ANSIKT) { if (bO) P->Panel(Q - FVector2D(1.5, 1.5), K[I].Boks.Str + FVector2D(3, 3), Farge(Gull), 0.0); if (const Folk* F = Bygd.Finn(K[I].Id)) Ansikt(*F, Q, K[I].Boks.Str.X, Farge(0x3f5590)); continue; }
-		const bool bVarsel = K[I].Slag == KORT_FANE && K[I].Id == KORT_BEHOV && bHaster; P->Panel(Q, K[I].Boks.Str, Farge(K[I].bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0);
+		const bool bVarsel = K[I].Slag == KORT_FANE && ((K[I].Id == KORT_BEHOV && bHaster) || (K[I].Id == KORT_VENNER && bUro)); P->Panel(Q, K[I].Boks.Str, Farge(K[I].bPaa ? Gull : bO ? 0x3a4f86 : Panelfarge), 0.0);
 		P->Tekst(bVarsel ? K[I].Tekst + TEXT(" !") : K[I].Tekst, Q + FVector2D(K[I].Boks.Str.X * 0.5, 5), K[I].bPaa ? Farge(Morkt) : bVarsel ? Farge(Ille) : Farge(Krem), 1.0, 0.5, !K[I].bPaa);
 	}
 }

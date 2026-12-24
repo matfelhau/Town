@@ -11,14 +11,15 @@ namespace
 {
 // Hvilke trær, steiner og småting som hører til hvert biom. Bildene kommer fra skog.js og biomtraer.js
 enum class EForm : uint8 { Gran, Lauv, Hel }; // fire lag oppå hverandre, sju klaser på en stamme, eller ett helt bilde
-struct FSort { const TCHAR* Navn; EForm Form; const TCHAR* Stamme; double Andel; FVector2D Maal = FVector2D(1, 1); }; // Maal: bredde og høyde mot et vanlig tre
+struct FSort { const TCHAR* Navn; EForm Form; const TCHAR* Stamme; double Andel; FVector2D Maal = FVector2D(1, 1); double Skygge = 1.0; }; // Maal: bredde og høyde mot et vanlig tre. Skygge: et tre uten løv kaster nesten ingen
 struct FDeler { FFigur Del[2][4], Stamme[2]; };
 const TCHAR *const ST = TEXT("stamme"), *const BJ = TEXT("bjork");
 const FSort GRAN{TEXT("gran"), EForm::Gran, ST, 0.0};
+constexpr Biom PALMELAND = static_cast<Biom>(ALLE_BIOMER); // ørken ved vannet. Bare trærne er annerledes der
 const TArray<FSort>& Sorter(Biom B)
 {
 	const auto Med = [](FSort S, double A) { S.Andel = A; return S; }; const FSort Eik{TEXT("eik"), EForm::Lauv, ST, 0.0}, Gulltre{TEXT("gull"), EForm::Lauv, BJ, 0.0}, Lilla{TEXT("lilla"), EForm::Lauv, ST, 0.0};
-	static const TArray<FSort> Alle[ALLE_BIOMER] = {
+	static const TArray<FSort> Alle[ALLE_BIOMER + 1] = {
 		{Med(GRAN, 0.36), Med(Eik, 0.52), Med(Gulltre, 0.085), Med(Lilla, 0.035)},
 		{Med(Gulltre, 0.8), Med(Eik, 0.2)},
 		{Med(GRAN, 1.0)},
@@ -28,9 +29,14 @@ const TArray<FSort>& Sorter(Biom B)
 		{{TEXT("snogran"), EForm::Gran, ST, 0.6}, {TEXT("fjellbjork0"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}, {TEXT("fjellbjork1"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}},
 		{{TEXT("rosa"), EForm::Lauv, ST, 0.6}, {TEXT("kirse"), EForm::Lauv, BJ, 0.25}, Med(Gulltre, 0.15)},
 		{{TEXT("kaktus0"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}, {TEXT("kaktus1"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}},
-		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}},
-		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}}};
-	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)];
+		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.25, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.21, FVector2D(1.0, 0.75)}, {TEXT("dodtre2"), EForm::Hel, nullptr, 0.14, FVector2D(1.0, 0.75)}, {TEXT("dodtre3"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}, {TEXT("dodtre4"), EForm::Hel, nullptr, 0.2, FVector2D(1.0, 0.75)}},
+		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}},
+		{{TEXT("saguaro0"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro1"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro2"), EForm::Hel, nullptr, 0.3, FVector2D(0.7, 0.8)}},
+		{{TEXT("jungel0"), EForm::Hel, nullptr, 0.23, FVector2D(1.7, 1.9)}, {TEXT("jungel1"), EForm::Hel, nullptr, 0.2, FVector2D(1.7, 1.9)}, {TEXT("jungel2"), EForm::Hel, nullptr, 0.12, FVector2D(1.7, 1.9)}, {TEXT("jungel3"), EForm::Hel, nullptr, 0.14, FVector2D(1.7, 1.5)}, {TEXT("bregnetre0"), EForm::Hel, nullptr, 0.09, FVector2D(0.9, 0.9)}, {TEXT("bregnetre1"), EForm::Hel, nullptr, 0.08, FVector2D(0.9, 0.7)}, {TEXT("banan0"), EForm::Hel, nullptr, 0.06, FVector2D(0.9, 0.9)}, {TEXT("banan1"), EForm::Hel, nullptr, 0.08, FVector2D(0.9, 0.9)}},
+		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.24, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre2"), EForm::Hel, nullptr, 0.14, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre3"), EForm::Hel, nullptr, 0.22, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre4"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}},
+		{{TEXT("salttre0"), EForm::Hel, nullptr, 0.24, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre1"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre2"), EForm::Hel, nullptr, 0.14, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre3"), EForm::Hel, nullptr, 0.22, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre4"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}},
+		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(0.8, 0.9)}}};
+	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER)];
 }
 const FSort& Sorten(Biom B, int32 Fro) { const TArray<FSort>& S = Sorter(B); double A = Slump(Fro, 1); for (const FSort& Q : S) { if (A < Q.Andel) return Q; A -= Q.Andel; } return S.Last(); }
 const FDeler& Delene(const UPensel* P, const FSort& S)
@@ -49,14 +55,15 @@ Biom ASkog::Planteart(int32 X, int32 Y) const
 {
 	// hver plante ser etter i en rute i nærheten, oftest like ved, så artene går over i hverandre
 	const double A = Slump(X + 301, Y + 17) + Slump(X + 53, Y + 409) - 1.0, B = Slump(X + 211, Y + 131) + Slump(X + 19, Y + 503) - 1.0;
-	return static_cast<Biom>(Landet(X + FMath::RoundToInt32(A * 5.0), Y + FMath::RoundToInt32(B * 5.0)) & FLand::BIOM);
+	const Biom Svar = static_cast<Biom>(Landet(X + FMath::RoundToInt32(A * 5.0), Y + FMath::RoundToInt32(B * 5.0)) & FLand::BIOM); return Svar == Biom::Orken && Oase(X, Y) ? PALMELAND : Svar;
 }
+bool ASkog::Oase(int32 X, int32 Y) const { for (int32 J = -gard::OASE; J <= gard::OASE; ++J) for (int32 I = -gard::OASE; I <= gard::OASE; ++I) if (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) return true; return false; } // se OASE i Kart.h
 
 void ASkog::TegnTre(FVector2D Fot, int32 Fro, Biom Biomet, double Rist, double Vinkel, float Dekning, bool bSkygge)
 {
 	const FSort& Sort = Sorten(Biomet, Fro); const FDeler& Kr = Delene(P, Sort); const double B = Slump(Fro, 2), S = 1.0 + (Sort.Maal.Y > 1.5 ? 0.1 : 0.3) * Slump(Fro, 3), Vind = FMath::Sin(Tid * 0.9 + Fot.X * 0.012 + Fot.Y * 0.006) * 2.4 + FMath::Sin(Tid * 2.3 + Fot.X * 0.03) * 0.9; const FLinearColor L = Klar(Lys(Fot.X, Fot.Y), Dekning);
 	const bool bV = Sno > 0.15 + 0.7 * Slump(Fro, 9); // trærne får snø litt etter hvert
-	FStil Q; if (bSkygge) { Q.Skala = FVector2D(1.5 * S, 1.3 * S) * Sort.Maal.X; Q.Tone = FLinearColor(1, 1, 1, 0.42f * Dekning); P->Figur(TEXT("skygge"), Fot + FVector2D(8, 0), Q); }
+	FStil Q; if (bSkygge) { Q.Skala = FVector2D(1.5 * S, 1.3 * S) * Sort.Maal.X * (0.4 + 0.6 * Sort.Skygge); Q.Tone = FLinearColor(1, 1, 1, 0.42f * static_cast<float>(Sort.Skygge) * Dekning); P->Figur(TEXT("skygge"), Fot + FVector2D(8, 0), Q); }
 	double Si, Co; FMath::SinCos(&Si, &Co, FMath::DegreesToRadians(Vinkel));
 	// hvert lag svaier for seg: jo høyere opp, desto mer, og litt i utakt
 	const auto Lag = [&](const FFigur& Fi, double X, double Y, float Lyshet, double Str, double Fase)

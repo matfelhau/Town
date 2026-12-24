@@ -34,6 +34,32 @@ void FNabotegning::FinnByer(const FNabosyn& S)
 	Byer = MoveTemp(Nye);
 }
 
+float FNabotegning::Naer(const FNabosyn& S, FVector2D Kamera) const
+{
+	constexpr double NOK = 6.0, LANGT = 26.0; constexpr float FULLT = 30.0f; double Mest = 0.0; // ruter fra kanten av byen, og så mange folk at det er fullt liv
+	for (const FSynligby& B : Byer) if (B.bSer && B.Plan.av.lever)
+	{
+		const FVector2D Q = Kamera - FVector2D(S.Hjorne); const double Dx = FMath::Max(FMath::Max(B.Plan.x0 - Q.X, Q.X - B.Plan.x1), 0.0), Dy = FMath::Max(FMath::Max(B.Plan.y0 - Q.Y, Q.Y - B.Plan.y1), 0.0);
+		Mest = FMath::Max(Mest, FMath::Clamp((LANGT - FMath::Sqrt(Dx * Dx + Dy * Dy)) / (LANGT - NOK), 0.0, 1.0) * FMath::Clamp(B.Plan.av.folk / FULLT, 0.25f, 1.0f));
+	}
+	return static_cast<float>(Mest);
+}
+
+FVector2D FNabotegning::Tettest(int32 By, FVector2D Str) const
+{
+	constexpr double OVER = 5.5, UNDER = 1.8, SIDE = 3.0; const FSynligby* const B = Byer.FindByPredicate([By](const FSynligby& Q) { return Q.By == By; }); if (!B) return FVector2D::ZeroVector; // så langt taket rekker over føttene, og luften rundt
+	FVector2D Best(0, 0); double Mest = -1.0; for (int32 Y = -40; Y <= 40; ++Y) for (int32 X = -8; X <= 8; X += 4)
+	{
+		double N = -0.02 * FMath::Abs(Y) - 0.03 * FMath::Abs(X); for (const byplan::Sted& T : B->Plan.steder)
+		{
+			const double Verdi = T.slag == byplan::Slag::Hus || T.slag == byplan::Slag::Ruin ? 1.0 : T.slag == byplan::Slag::Baal || T.slag == byplan::Slag::Lager ? 0.8 : T.slag == byplan::Slag::Taarn ? 0.4 : 0.0; if (Verdi <= 0.0) continue;
+			const double Dx = T.x + T.b * 0.5 - B->Plan.av.x - X, Fot = T.y + T.h - B->Plan.av.y - Y; if (FMath::Abs(Dx) + SIDE <= Str.X * 0.5 && Fot + UNDER <= Str.Y * 0.5 && Fot - OVER >= -Str.Y * 0.5) N += Verdi;
+		}
+		if (N > Mest) { Mest = N; Best = FVector2D(X, Y); }
+	}
+	return Best;
+}
+
 bool FNabotegning::Ryddet(int32 X, int32 Y) const { for (const FSynligby& B : Byer) if (B.Plan.Ryddet(X - Flyttet.X, Y - Flyttet.Y)) return true; return false; }
 
 // ------------------------------------------------ verdenen
@@ -44,17 +70,20 @@ static FString Alder(const FNabosyn& S, int32 By, const TCHAR* Foran, uint32& To
 	return Foran + (Dager == 0 ? FString(TEXT("today")) : Dager == 1 ? FString(TEXT("yesterday")) : FString::Printf(TEXT("%d days ago"), Dager));
 }
 
+void FNabotegning::Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const
+{
+	if (S.Verden) for (const FSynligby& B : Byer) for (int32 Y = B.Plan.y0; Y <= B.Plan.y1; ++Y) for (int32 X = B.Plan.x0; X <= B.Plan.x1; ++X) if (B.Plan.Gate(X, Y) && S.Sikt(X + S.Hjorne.X, Y + S.Hjorne.Y) != ENabosikt::Ukjent) Legg(X + S.Hjorne.X, Y + S.Hjorne.Y, 255);
+	// og bakken rundt bålet deres
+	if (S.Verden) for (const FSynligby& B : Byer) for (const byplan::Sted& T : B.Plan.steder) if (T.slag == byplan::Slag::Baal) for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) if (S.Sikt(T.x + I + S.Hjorne.X, T.y + J + S.Hjorne.Y) != ENabosikt::Ukjent) Legg(T.x + I + S.Hjorne.X, T.y + J + S.Hjorne.Y, I && J ? 150 : 215);
+}
+
 void FNabotegning::Bakke(const FNabosyn& S)
 {
 	Ting.Reset(); if (!S.P || !S.Verden || !S.Vi) { Byer.Reset(); return; }
-	Flyttet = S.Hjorne; FinnByer(S); const FIntRect Rute = S.P->Synlig(); static const uint32 JORD[] = {0x8a6b46, 0xa08158, 0x735637};
+	Flyttet = S.Hjorne; FinnByer(S); const FIntRect Rute = S.P->Synlig();
 	for (const FSynligby& B : Byer)
 	{
 		const byplan::Plan& Pl = B.Plan; const int32 X0 = FMath::Max(Pl.x0 + S.Hjorne.X, Rute.Min.X), X1 = FMath::Min(Pl.x1 + S.Hjorne.X, Rute.Max.X), Y0 = FMath::Max(Pl.y0 + S.Hjorne.Y, Rute.Min.Y), Y1 = FMath::Min(Pl.y1 + S.Hjorne.Y, Rute.Max.Y);
-		for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) if (Pl.Gate(X - S.Hjorne.X, Y - S.Hjorne.Y) && S.Sikt(X, Y) != ENabosikt::Ukjent)
-		{
-			const FLinearColor L = S.Lys((X + 0.5) * RUTEN, (Y + 0.5) * RUTEN); for (const byplan::Flekk& F : byplan::Sti(Pl, X - S.Hjorne.X, Y - S.Hjorne.Y)) S.P->Flate(FVector2D(X * RUTEN + F.x, Y * RUTEN + F.y), FVector2D(F.b, F.h), Ganget(UPensel::Farge(JORD[F.tone], S.bVinter ? 0.35f : 1.0f), L));
-		}
 		// halvparten av radene på hvert jorde er vannet, to og to
 		const auto Paa = [&Pl, &S](int32 X, int32 Y) { const int32 A = X - S.Hjorne.X, B1 = Y - S.Hjorne.Y; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker && A >= T.x && B1 >= T.y && A < T.x + T.b && B1 < T.y + T.h) return Flis(T.nr, (B1 - T.y) / 2) < 0.5 ? aaker::EJord::Vaat : aaker::EJord::Torr; return aaker::EJord::Ingen; };
 		TArray<FIntPoint> Aakre; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker) for (int32 J = 0; J < T.h; ++J) for (int32 I = 0; I < T.b; ++I)
@@ -90,6 +119,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 		}
 		if (B.bSer) Alle(byplan::Folk(B.Plan, S.Verden->byer[B.By].folk, S.Vi->dag, S.Tikk, S.bVinter), Hjorne);
 	}
+	if (!S.Fanger.empty()) { Alle(S.Fanger, FVector2D::ZeroVector); const FVector2D F(S.Fangeplass.X + 0.5, S.Fangeplass.Y - 0.5); if (Ser(F.X, F.Y, 3) && S.Sikt(S.Fangeplass.X, S.Fangeplass.Y) == ENabosikt::Synlig) { FTing V; V.Slag = FTing::Flagg; V.Fot = F * RUTEN; Inn(MoveTemp(V)); } } // de har gitt seg, så det står et hvitt flagg der
 	// flokker spilleren vet om. De på besøk står i leiren, og resten er på veien
 	const double Dogn = static_cast<double>(S.Tikk) / DOGN;
 	for (const nabo::Flokk& F : S.Verden->flokker)
@@ -130,6 +160,15 @@ FString FNabotegning::Bilde(const FNabosyn& S, const nabo::Innbygger& Q, const T
 	return Q.alder < nabo::VOKSEN ? FString::Printf(TEXT("f_barn%u%s"), (N >> 8) % 8u, Endelse) : FString::Printf(TEXT("f_%s%s"), VOKSNE[(N >> 8) % UE_ARRAY_COUNT(VOKSNE)], Endelse);
 }
 
+// ligger på siden. Den som blir stelt, ligger på en båre, og den ingen hjelper, får et merke over seg
+void FNabotegning::Liggende(const FNabosyn& S, const byplan::Figur& F, FVector2D Fot, const FLinearColor& L)
+{
+	const double Vei = F.mot ? 1.0 : -1.0; FStil K; K.Tone = L; K.bSpeil = F.mot; K.Skala = FVector2D(FOLK, FOLK); if (F.gjor == byplan::Gjor::Baare) S.P->Figur(TEXT("baare"), Fot + FVector2D(0, 5), K);
+	K.Skala.X *= 1.0 + 0.02 * FMath::Sin(S.Tid * 2.2 + F.hvem.nr); K.Vinkel = Vei * 84.0; S.P->Figur(*Bilde(S, F.hvem, TEXT("_b")), Fot + FVector2D(-Vei * 32.0, -8.0) * FOLK, K); // puster
+	if (F.gjor != byplan::Gjor::Ligger) { FStil T; T.Tone = L; T.bSpeil = F.mot; T.Skala = FVector2D(FOLK * 0.9, FOLK * 1.05); S.P->Figur(TEXT("sove_teppe"), Fot - FVector2D(Vei * 12.0, 0), T); return; } // hodet er bart, så ingen tror at de er døde
+	FStil M; M.Skala = FVector2D(1, 1) * (0.72 + 0.08 * FMath::Sin(S.Tid * 5.0)); S.P->Figur(TEXT("m_hjelper"), Fot - FVector2D(0, 28), M);
+}
+
 void FNabotegning::Person(const FNabosyn& S, const byplan::Figur& F, FVector2D Fot)
 {
 	using byplan::Gjor; const double T = S.Tid + F.hvem.nr * 1.7, Takt = FMath::Frac(T * 1.6); const TCHAR* E = TEXT(""); const TCHAR* Redskap = nullptr; double Sving = 0.0, Vinkel = 0.0, Y = 0.0;
@@ -144,7 +183,7 @@ void FNabotegning::Person(const FNabosyn& S, const byplan::Figur& F, FVector2D F
 	case Gjor::Leker: E = Takt < 0.5 ? TEXT("_o") : TEXT(""); Y = -FMath::Abs(FMath::Sin(T * 6.0)) * 4.0; break;
 	default: E = FMath::Frac(T * 0.26) < 0.03 ? TEXT("_b") : TEXT(""); break;
 	}
-	Skyggen(S.P, Fot, 0.6, 0.5, 0.4f); const double Vei = F.mot ? -1.0 : 1.0; FLinearColor L = FMath::Lerp(S.Lys(Fot.X, Fot.Y), FLinearColor::White, 0.18f); L.A = 1.0f;
+	Skyggen(S.P, Fot, 0.6, 0.5, 0.4f); const double Vei = F.mot ? -1.0 : 1.0; FLinearColor L = FMath::Lerp(S.Lys(Fot.X, Fot.Y), FLinearColor::White, 0.18f); L.A = 1.0f; if (byplan::Ligger(F.gjor)) { Liggende(S, F, Fot, L); return; }
 	FStil K; K.Skala = FVector2D(FOLK, FOLK); K.Tone = L; K.bSpeil = F.mot; K.Vinkel = Vinkel * Vei; S.P->Figur(*Bilde(S, F.hvem, E), Fot + FVector2D(0, Y), K);
 	if (Redskap) { FStil V; V.Skala = FVector2D(FOLK, FOLK) * 1.08; V.Tone = L; V.bSpeil = F.mot; V.Vinkel = Vei * Sving; const FVector2D H = FCString::Strcmp(E, TEXT("_o")) == 0 ? FVector2D(17, -47) : FVector2D(21, -28); S.P->Figur(Redskap, Fot + FVector2D(Vei * H.X * FOLK, Y + H.Y * FOLK + 1.5), V); }
 	if (F.gjor == Gjor::Baerer) { FStil V; V.Skala = FVector2D(0.78, 0.78); V.Tone = L; S.P->Figur(TEXT("i_0"), Fot + FVector2D(Vei * 6.0, -15), V); }
@@ -155,6 +194,7 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 	if (!Ting.IsValidIndex(Nr)) return;
 	const FTing& T = Ting[Nr]; const FVector2D Fot = T.Fot; if (T.Slag == FTing::Person) { Person(S, T.Hvem, Fot); return; }
 	FStil K; K.Tone = S.Lys(Fot.X, Fot.Y); if (T.Slag == FTing::Vogn) { Skyggen(S.P, Fot, 1.4, 0.6, 0.4f); S.P->Figur(T.bFull ? TEXT("handkjerre_full") : TEXT("handkjerre"), Fot, K); return; }
+	if (T.Slag == FTing::Flagg) { Skyggen(S.P, Fot, 0.4, 0.3, 0.4f); K.Skala = FVector2D(0.7, 0.7); S.P->Figur(FMath::Frac(S.Tid * 1.3) < 0.5 ? TEXT("flagg_hvitt_1") : TEXT("flagg_hvitt_2"), Fot, K); return; }
 	const FSynligby& B = Byer[T.A]; const byplan::Sted& Q = B.Plan.steder[T.B];
 	switch (Q.slag)
 	{
@@ -213,13 +253,14 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
-	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; return O;
+	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; return O;
 }
 
 void FNabotegning::Flate(const FNabosyn& S)
 {
 	if (!Apent() || !S.P || !S.Verden || !S.Vi || !S.Dagbok) return;
-	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
+	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); bPekes = false; Bildeby = Sk.bilde.by; Bildested = FVector2D(Sk.bilde.x, Sk.bilde.y); Bildestr = FVector2D(Sk.bilde.b, Sk.bilde.h); if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
+	for (const byskjerm::Knapp& K : Sk.knapper) bPekes |= K.kan && K.Har(S.Mus.X, S.Mus.Y);
 	for (const byskjerm::Del& D : Sk.deler)
 	{
 		const FLinearColor F = UPensel::Farge(D.farge, D.dekning); const FVector2D H(D.x, D.y), Str(D.b, D.h);
@@ -255,4 +296,4 @@ bool FNabotegning::Tast(const FNabosyn& S, const FKey& Knapp)
 	if ((Knapp == EKeys::MouseScrollUp || Knapp == EKeys::MouseScrollDown) && Over(S)) { byskjerm::Rull(*S.Verden, *S.Vi, *S.Dagbok, Valg, Knapp == EKeys::MouseScrollUp ? -1 : 1); return true; }
 	return false;
 }
-int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) : 0; }
+int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) + (S.Spor >= 0) : 0; }

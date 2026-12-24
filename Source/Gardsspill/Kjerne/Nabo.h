@@ -34,6 +34,9 @@ constexpr int VI = -1;                          // spillerens bygd, der det elle
 constexpr int RIVALER = 3;
 constexpr int FORSTE = 2;                        // dagen de første handelsfolkene drar hit fra den nærmeste byen
 constexpr int VENN = 40, UVENN = -30;           // tillit går fra -100 til 100
+constexpr int PRIS = 115, VENNEPRIS = 100, PRIS_ALLIERT = 85; // hva handelsfolkene vil ha for varene sine, i prosent av verdien
+constexpr int BYTTE = 90, BYTTE_ALLIERT = 110;  // og hva de gir for våre, når vi kommer til dem
+constexpr int OFTERE = 60;                      // så mye oftere kommer de allierte, i tillegg til handel og tillit. 300 er hver dag
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
 struct Innbygger { uint32_t fro = 0; int nr = 0, alder = 0; Biom biom = Biom::Skog; bool operator==(const Innbygger&) const = default; }; // alder i dager, biom er der personen er født
@@ -54,6 +57,7 @@ struct By
 	int fred = 0;                               // truer ikke bygda før denne dagen
 	int skatt = 0;                              // dagen de slutter å betale skatt til bygda
 	int ute = 0;                                // voksne som er borte i en flokk. De er ikke med i folk
+	bool alliert = false;                       // med bygda. Settes av allianse::Merk, og lagres ikke her
 	std::vector<int> naboer;                    // byer som er nær nok til å handle og slåss med. Regnes ut av plassene, og lagres ikke
 	int Barn() const, Voksne() const, Gamle() const, Folk() const;
 	int MatPerDag() const;
@@ -73,9 +77,10 @@ struct Vet
 	int dag = -1; bool sett = false;            // -1: har aldri hørt om den. sett: noen fra bygda har vært der, ikke bare hørt om den
 	bool lever = false; int folk = 0, hus = 0, krigere = 0, forraad = 0; // forraad: 0 sulter, 1 klarer seg, 2 har mye
 	int tillit = 0, hat = 0; bool kjenner = false; // hva de syntes om bygda da. Det kan ha snudd siden
+	bool alliert = false;                       // bygda tror de er allierte. Settes av allianse::Merk, og lagres ikke her
 };
 
-enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Antall };
+enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om en allianse, se Allianse.h */, Antall };
 struct Flokk
 {
 	int id = 0; Aerend aerend = Aerend::Handel; int fra = VI, til = VI; bool hjem = false;
@@ -98,7 +103,7 @@ struct Tilbud { int by = -1, faar = Mat, faarAntall = 0, gir = Ved, girAntall = 
 // Noe spilleren får vite. dag er når det hendte, som kan være lenge før det blir kjent
 struct Nyhet
 {
-	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Besok /* handelsfolk som ikke fant noe å bytte */, Antall } slag = Funnet;
+	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Besok /* handelsfolk som ikke fant noe å bytte */, Alliert, Spor /* ber om en allianse */, Brutt, Varsler /* en alliert har sett noen på vei hit. Disse fire kommer fra Allianse, som har teksten */, Antall } slag = Funnet;
 	int by = -1, annen = -1, dag = 0, tall = 0, flokk = -1; // tall: folk eller dager. annen: den andre byen i en krig
 	int gods[GODS] = {}; int doede = 0, skadde = 0, brent = 0, uskyldige = 0 /* barn og gamle blant de døde. I Hjem: dem bygda drepte */; bool vant = false, ranet = false; Folkeflokk hvem /* flyktningene, de som kom til bygda, eller fienden det gjelder. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
 };
@@ -131,6 +136,7 @@ bool Gave(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk);  
 bool Handle(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk, Gods vil);
 bool Angrip(Verden& v, const Bygda& vi, int by, int folk, int vakter, int utstyr, bool skaan = true); // skaan: barn og gamle skal spares
 bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk); // tilbyr varer for ett år uten krav og angrep. Svaret kommer med dem som gikk
+bool Bud(Verden& v, const Bygda& vi, int by);    // én går dit uten varer og spør om en allianse. Svaret kommer med hjem, se allianse::Svaret
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
 bool Nekt(Verden& v);
@@ -146,7 +152,11 @@ struct Utfall
 	std::vector<Gjerning> gjort;
 	int brent = 0, gods[GODS] = {};             // hus og varer hos den som ble angrepet. Varene er det angriperne fikk med seg
 };
+void KallHjem(Verden& v, const Bygda& vi, int by); // handelsfolk og hjelp fra byen snur, og tar varene med seg. Kalles når den går til angrep
 bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
+
+// Bare for testpanelet: folk fra byen er framme i bygda akkurat nå, uten å ha gått hele veien. false når byen ikke har nok folk, eller når noen alt er her for å handle
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut);
 
 const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 

@@ -39,6 +39,7 @@ private:
 	void Liggende(const FNaa& N, const FVis& V, const gard::herjing::Kar& K, const FLinearColor& L);
 	const TCHAR* Vapenet(const FNaa& N, const FVis& V, const gard::herjing::Kar& K, bool& bSkjold) const;
 	static bool Skjult(const gard::herjing::Kar& K);
+	static int32 Hornblaaser(const gard::herjing::Slag& S); // den som varsler bygda de første sekundene, eller -1
 
 	TMap<int32, FVis> Folk;
 	TArray<FVector2D> Hauger; TArray<int32> Haugstr; TArray<FStov> Stov; TArray<FLampe> Ild; int32 Sistetikk = -1; bool bIld = false;

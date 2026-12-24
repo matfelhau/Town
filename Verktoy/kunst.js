@@ -14,6 +14,8 @@ const F = {
 };
 const BAY = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => v / 16 - 0.47);
 const tone = (ramp, L, x, y, d = 0.55) => ramp[Math.max(0, Math.min(6, Math.round(L * 6 + BAY[(y & 3) * 4 + (x & 3)] * d)))];
+// rutene i et vindu om dagen: mørkt glass med blankt lys på skrå. Husene har ikke strøm, så ingen vinduer er malt gule
+const glass = (u, x, y, b, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < b; i++) u.p(x + i, y + j, tone(F.vann, 0.2 + (h - 1 - j) * 0.008 + ((i + j) % 17 < 4 ? 0.26 : (i + j) % 17 === 6 ? 0.2 : 0), i, j)); };
 const stoy = (x, y, s = 1) => { const n = Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453; return n - Math.floor(n); };
 const mykstoy = (x, y, s) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, f = t => t * t * (3 - 2 * t), i = f(u), j = f(v); return (stoy(a, b, s) * (1 - i) + stoy(a + 1, b, s) * i) * (1 - j) + (stoy(a, b + 1, s) * (1 - i) + stoy(a + 1, b + 1, s) * i) * j; };
 const ny = (b, h, f) => { const u = new Bilde(b, h); f(u); return u; };
@@ -135,7 +137,7 @@ const FOLK = {
     form(u, S([[20, 35, 2.8], [29, 38, 3.2], [38, 35, 2.8]]), F.rod, { rund: 3 }); form(u, P([[22, 37], [27, 38], [24, 47], [19, 44]]), F.rod, { rund: 3 });
     const straa = (x, y) => (x + y * 2) % 4 === 0 ? -0.16 : (x - y) % 5 === 0 ? 0.12 : 0; form(u, K([[4, 19], [14, 14], [30, 12], [46, 14], [55, 19], [46, 21], [30, 17.5], [13, 21.5]]), F.gul, { rund: 4, tekst: straa }); form(u, K([[17, 15], [19, 6], [29, 2], [39, 5], [42, 15], [30, 13]]), F.gul, { rund: 7, tekst: straa }); strek(u, [[18, 13], [30, 11], [41, 13]], F.rod[3]); strek(u, [[18, 12], [30, 10], [41, 12]], F.rod[4]); form(u, K([[38, 11], [42, 2], [46, 0.6], [44, 8]]), F.bla, { rund: 2 }); kontur(u); }),
 };
-module.exports = { Bilde, E, P, K, S, F, PI, INK, W, hex, bland, rampe, tone, stoy, mykstoy, ny, form, kontur, speil, planke, ramme, lov, tre, FOLK, oye, UTT, munn, armen, tilfeldig };
+module.exports = { Bilde, E, P, K, S, F, PI, INK, W, hex, bland, rampe, tone, glass, stoy, mykstoy, ny, form, kontur, speil, planke, ramme, lov, tre, FOLK, oye, UTT, munn, armen, tilfeldig };
 if (require.main === module) { // prøveark: node Verktoy/kunst.js <fil>
   const c = new Bilde(420, 210); c.flate(0, 0, 420, 210, F.gress[3]); Object.values(FOLK).forEach((f, i) => c.legg(f(), 4 + i * 68, 6)); [F.lov, F.host, F.rosa].forEach((r, i) => c.legg(tre(r, i + 2), 10 + i * 110, 84)); require('fs').writeFileSync(process.argv[2], c.skala(4).png());
 }
