@@ -8,7 +8,7 @@ namespace gard
 using person::Dodsfall; using FH = feide::Hendelse;
 constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom hver gang folk ser om noen er i nærheten, ruter, og så lenge to må ha arbeidet side om side
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
-constexpr int GRAVPLASS = 7, GRAVER_BRED = 6;   // så langt fra bålet ligger gravene, og så mange på rad
+constexpr int GRAVSKRIFT = 3, GAMMEL_GRAV = 2 * person::AAR; // så mange linjer av livet er igjen på graven etter så mange dager. Slektsboken har resten, og uten dette vokser lagringen for alltid
 
 static person::Baand Baandet(const familie::Person& den, const Folk& f) { return f.partner == den.id ? person::Baand::Partner : den.mor == f.id || den.far == f.id ? person::Baand::Barn : f.mor == den.id || f.far == den.id || (f.mor >= 0 && f.mor == den.mor) || (f.far >= 0 && f.far == den.far) ? person::Baand::Familie : person::Baand::Ingen; }
 static familie::Person Slekt(const Folk& f) { familie::Person p; p.id = f.id; p.navn = f.navn; p.figur = f.figur; p.kvinne = f.kvinne; p.gammel = f.gammel; p.barn = f.barn; p.alder = f.alder; p.partner = f.partner; p.mor = f.mor; p.far = f.far; return p; }
@@ -54,15 +54,14 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); LeggNed(f); Villbort(id); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); krigsfolk::Borte(krigsfolk, id);
+	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
 
 void Bygd::Gravlegg(livslop::Grav g)
 {
-	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
-	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
+	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; } // hele landet er skog eller bygd på
 	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
@@ -84,6 +83,7 @@ void Bygd::Verger()
 // Hver morgen etter NyttDoegn: varslene, og høyst én som døde i natt
 bool Bygd::LivOgDod(const Doegnet& natt)
 {
+	for (auto& g : graver) if (Dag() - g.dag > GAMMEL_GRAV && int(g.historie.size()) > GRAVSKRIFT) person::Forkort(g.historie, GRAVSKRIFT);
 	std::vector<livslop::En> l;
 	for (Folk& f : folk) { const Folk::Doegn& d = natt.at(f.id).d; l.push_back({f.id, &f.liv, &f.person, {f.barn, f.alder, d.maaltider, d.sulten, d.kald}}); }
 	const livslop::Morgen m = livslop::NyMorgen(l, Kast()); for (const auto& v : m.varsler) if (const Folk* f = Finn(v.id)) Si(Hendelse::Varsel, livslop::Tekst(f->navn, v), f, v.trinn);
@@ -121,7 +121,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 }
 
 // Hver morgen etter LivOgDod: uvennskap, etterforskning og det folkene bestemmer. doede er sann når noen alt døde i natt
-void Bygd::Uvennskap(bool doede, const Doegnet& natt)
+std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 {
 	std::vector<feide::En> l;
 	for (Folk& f : folk)
@@ -130,8 +130,15 @@ void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 		for (const Folk& a : folk) if (a.id != f.id && a.id != f.partner && (Baandet(Slekt(a), f) != person::Baand::Ingen || Baandet(Slekt(f), a) != person::Baand::Ingen)) e.familie.push_back(a.id);
 		l.push_back(std::move(e));
 	}
-	feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
-	const feide::Morgen m = feide::NyMorgen(uvenner, l, Dag(), n, Kast());
+	return l;
+}
+void Bygd::Uvennskap(bool doede, const Doegnet& natt)
+{
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
+}
+void Bygd::EtterFeide(const feide::Morgen& m)
+{
 	const auto navn = [&](int id) { const Folk* f = Finn(id); return f ? f->navn : std::string(); };
 	for (const FH& h : m.hendelser) ++feider[h.slag], Si(Hendelse::Nytt, feide::Tekst(h, navn(h.a), navn(h.b), navn(h.c)), Finn(h.a >= 0 ? h.a : h.b), Alvor(h.slag));
 	for (const FH& h : m.hendelser) teller.drapsforsok += h.slag == FH::Angrep, teller.oppklart += h.slag == FH::Avslort, teller.uoppklart += h.slag == FH::Uoppklart; // det bygda vet. Et skjult drap telles når det er funnet

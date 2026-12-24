@@ -156,6 +156,24 @@ static void Handling()
 	{ int seire = 0, tap = 0; for (uint32_t s = 0; s < 200; ++s) { Verden v = En(k, Biom::Eng, 24); v.rng = s; Se(v, 0, 0); Bygda b = vi; b.voksne = 20; b.vakter = 10; Sett(b, 0); KREV(Angrip(v, b, 0, 12, 10, 25), "krig"); for (int d = 1; d < 5; ++d) { Sett(b, d); for (const Nyhet& n : NyMorgen(v, b)) if (n.slag == Nyhet::Hjem) { seire += n.vant; tap += n.doede; KREV(n.tall + n.doede == 12 && n.skadde <= n.tall, "alle skal gjøres rede for"); if (!n.vant) KREV(!n.gods[Mat] && !n.gods[Ved] && !n.gods[Stein], "den som taper, får ingenting"); } } KREV(v.byer[0].tillit < UVENN, "krig gir uvenner"); Regnskap(v, "krig"); } KREV(seire > 60 && seire < 190 && tap > 100, "krig skal koste folk, og kan tapes"); printf("  12 mot en by på 24: vant %d av 200, %.1f døde i snitt\n", seire, tap / 200.0); }
 }
 
+// Ingen handler med bygda mens byen deres er på vei for å brenne den. De som er her eller på vei hit, går hjem med varene
+static void Begge()
+{
+	const Kart k = LagKart(1); int her = 0, paaVei = 0, angrep = 0;
+	for (uint32_t s = 0; s < 60; ++s)
+	{
+		Verden v = En(k, Biom::Fjell, 30); v.rng = s * 17 + 1; By& b = v.byer[0]; b.tillit = 60; b.handel = 100; if (s % 2) b.x = k.sx + 3 * DAGSREISE - 50; Bygda vi = Vi(k); vi.kart = true; bool funnet = false; int d = AAR;
+		for (; d < 6 * AAR && !funnet; ++d) { Sett(vi, d); NyMorgen(v, vi); for (const Flokk& q : v.flokker) funnet |= q.til == VI && !q.hjem && q.aerend == Aerend::Handel && (s % 2 || v.tilbud.by == 0); } if (!funnet) continue;
+		++(v.tilbud.by == 0 ? her : paaVei); b.tillit = -80; v.krav.by = 0; v.krav.gods[Mat] = 5; v.krav.frist = d;
+		for (int i = 0; i < 8; ++i)
+		{
+			Sett(vi, d + i); for (const Nyhet& n : NyMorgen(v, vi)) KREV(n.slag != Nyhet::Handler && n.slag != Nyhet::Besok, "de byr fram varer mens byen angriper"); Regnskap(v, "handel og angrep");
+			bool angriper = false, handler = v.tilbud.by >= 0; for (const Flokk& q : v.flokker) if (q.til == VI && !q.hjem) (q.aerend == Aerend::Angrep ? angriper : handler) = true; angrep += angriper; KREV(!(angriper && handler), "handelsfolk og angripere fra samme by på en gang");
+		}
+	}
+	KREV(her > 5 && paaVei > 5 && angrep > 30, "for lite skjedde: " + std::to_string(her) + ", " + std::to_string(paaVei) + " og " + std::to_string(angrep));
+}
+
 // Slag som bygda utkjemper selv på kartet
 static void Selv()
 {
@@ -220,4 +238,4 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 10; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

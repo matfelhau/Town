@@ -11,7 +11,7 @@ namespace
 {
 // Hvilke trær, steiner og småting som hører til hvert biom. Bildene kommer fra skog.js og biomtraer.js
 enum class EForm : uint8 { Gran, Lauv, Hel }; // fire lag oppå hverandre, sju klaser på en stamme, eller ett helt bilde
-struct FSort { const TCHAR* Navn; EForm Form; const TCHAR* Stamme; double Andel; FVector2D Maal = FVector2D(1, 1); }; // Maal: bredde og høyde mot et vanlig tre
+struct FSort { const TCHAR* Navn; EForm Form; const TCHAR* Stamme; double Andel; FVector2D Maal = FVector2D(1, 1); double Skygge = 1.0; }; // Maal: bredde og høyde mot et vanlig tre. Skygge: et tre uten løv kaster nesten ingen
 struct FDeler { FFigur Del[2][4], Stamme[2]; };
 const TCHAR *const ST = TEXT("stamme"), *const BJ = TEXT("bjork");
 const FSort GRAN{TEXT("gran"), EForm::Gran, ST, 0.0};
@@ -33,8 +33,8 @@ const TArray<FSort>& Sorter(Biom B)
 		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}},
 		{{TEXT("saguaro0"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro1"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro2"), EForm::Hel, nullptr, 0.3, FVector2D(0.7, 0.8)}},
 		{{TEXT("jungel0"), EForm::Hel, nullptr, 0.36, FVector2D(1.7, 1.9)}, {TEXT("jungel1"), EForm::Hel, nullptr, 0.36, FVector2D(1.7, 1.9)}, {TEXT("banan0"), EForm::Hel, nullptr, 0.13, FVector2D(0.9, 0.9)}, {TEXT("banan1"), EForm::Hel, nullptr, 0.15, FVector2D(0.9, 0.9)}},
-		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}},
-		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.5, FVector2D(0.9, 0.75)}},
+		{{TEXT("bleiktre0"), EForm::Hel, nullptr, 0.24, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre1"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre2"), EForm::Hel, nullptr, 0.14, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre3"), EForm::Hel, nullptr, 0.22, FVector2D(0.9, 0.75), 0.45}, {TEXT("bleiktre4"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}},
+		{{TEXT("salttre0"), EForm::Hel, nullptr, 0.24, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre1"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre2"), EForm::Hel, nullptr, 0.14, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre3"), EForm::Hel, nullptr, 0.22, FVector2D(0.9, 0.75), 0.45}, {TEXT("salttre4"), EForm::Hel, nullptr, 0.2, FVector2D(0.9, 0.75), 0.45}},
 		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(0.8, 0.9)}}};
 	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER)];
 }
@@ -63,7 +63,7 @@ void ASkog::TegnTre(FVector2D Fot, int32 Fro, Biom Biomet, double Rist, double V
 {
 	const FSort& Sort = Sorten(Biomet, Fro); const FDeler& Kr = Delene(P, Sort); const double B = Slump(Fro, 2), S = 1.0 + (Sort.Maal.Y > 1.5 ? 0.1 : 0.3) * Slump(Fro, 3), Vind = FMath::Sin(Tid * 0.9 + Fot.X * 0.012 + Fot.Y * 0.006) * 2.4 + FMath::Sin(Tid * 2.3 + Fot.X * 0.03) * 0.9; const FLinearColor L = Klar(Lys(Fot.X, Fot.Y), Dekning);
 	const bool bV = Sno > 0.15 + 0.7 * Slump(Fro, 9); // trærne får snø litt etter hvert
-	FStil Q; if (bSkygge) { Q.Skala = FVector2D(1.5 * S, 1.3 * S) * Sort.Maal.X; Q.Tone = FLinearColor(1, 1, 1, 0.42f * Dekning); P->Figur(TEXT("skygge"), Fot + FVector2D(8, 0), Q); }
+	FStil Q; if (bSkygge) { Q.Skala = FVector2D(1.5 * S, 1.3 * S) * Sort.Maal.X * (0.4 + 0.6 * Sort.Skygge); Q.Tone = FLinearColor(1, 1, 1, 0.42f * static_cast<float>(Sort.Skygge) * Dekning); P->Figur(TEXT("skygge"), Fot + FVector2D(8, 0), Q); }
 	double Si, Co; FMath::SinCos(&Si, &Co, FMath::DegreesToRadians(Vinkel));
 	// hvert lag svaier for seg: jo høyere opp, desto mer, og litt i utakt
 	const auto Lag = [&](const FFigur& Fi, double X, double Y, float Lyshet, double Str, double Fase)

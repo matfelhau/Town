@@ -29,6 +29,7 @@ struct Juks
 	static int Humor(Bygd& g, int id, int maal);              // alt som plager personen selv, blir borte, og savnet etter en gammel venn drar humøret ned til maal. Gir det humøret ble, for høyere enn det livet tilsier, går ikke
 	static int Foler(Bygd& g, int id, int med, Kjensle k);    // begge veier. med er -1 for alle. Foreldre og barn er ikke med. Gir hvor mange det gjaldt
 	static void Helse(Bygd& g, int id, int prosent);
+	static void Saar(Bygd& g, int id, int skade); // et sår som tar så mye helse. 0 gjør hen hel igjen
 	static int Nesten(Bygd& g, int id);                       // dagen før personen blir voksen, gammel eller skrøpelig. Gir alderen, eller -1 for den som alt er skrøpelig
 	static bool Do(Bygd& g, int id, person::Dodsfall av);     // dør nå, med grav, beskjed og sorg som ellers. Den siste kan ikke dø
 	static bool Fare(Bygd& g, int id, person::Dodsfall av, int trinn); // alder, sult eller kulde. 0 er trygt, og livslop::KRITISK dør neste morgen hvis døgnet ikke blir bedre. Alder gjør personen skrøpelig med en gang
@@ -59,6 +60,18 @@ struct Juks
 	static int Graver(Bygd& g, int antall, person::Dodsfall av); // folk som kommer til og dør med en gang, så ingen i bygda blir borte. Gir hvor mange det ble
 	static bool KanDra(const Bygd& g, int id);               // false når bygda ville blitt tom
 	static bool Reis(Bygd& g, int id);
+
+	static bool Ulver(Bygd& g);                               // hopper til natten, og ulvene kommer nå. false når de ikke finner et mørkt sted å komme fra
+
+	// Feber, drap og allianser, se Jukssaker.cpp
+	enum class Drap : int { Kjent /* noen så det */, Ukjent, Skjult /* ingen vet at personen er død */, Overlever, Antall };
+	static bool Feber(Bygd& g, int id, sykdom::Trinn t, bool immun = false); // Frisk gjør personen frisk igjen, med eller uten vern mot ny smitte
+	static int Offer(const Bygd& g, int id);                  // den voksne som er nærmest og ikke er forelder eller barn, eller -1
+	static bool Farlig(Bygd& g, int id, int mot);             // hater så mye at det kan skje i natt, hvis de to er nær hverandre
+	static bool Drep(Bygd& g, int id, int mot, Drap d);       // etter reglene i Feide, som prøves til det går slik. false når bygda er for liten, eller alt leter etter en morder
+	static bool Allier(Bygd& g, int by);                      // byen stoler på oss, noen her har en venn der, og alliansen gjelder
+	static bool Spor(Bygd& g, int by);                        // de ber oss om en allianse
+	static bool Bryt(Bygd& g, int by);                        // de vil ikke være allierte lenger
 
 	// Varer
 	static long long Avvik(const Bygd& g, Vare v);            // det som finnes, minus det regnskapet sier. Skal alltid være 0

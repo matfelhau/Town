@@ -62,7 +62,7 @@ static void Ordrer()
 
 static void Venner()
 {
-	Bygd g = storbygd::Verden(144, 102, 144, 102, 14); int slag[32] = {}; std::string midt, slutt; int uhell = 0; const int DAGER = 9;
+	Bygd g = storbygd::Verden(144, 102, 144, 102, 14); int slag[64] = {}; std::string midt, slutt; int uhell = 0; const int DAGER = 9;
 	for (int i = 0; i < DAGER * DOGN; ++i)
 	{
 		g.Tikk(); for (auto& h : g.hendelser) { ++slag[h.slag]; uhell += h.slag == Hendelse::Uhell; if (h.slag >= Hendelse::Venner && h.slag <= Hendelse::Krangel) KREV(h.med >= 0 && !h.medNavn.empty() && h.med != h.folk, "en hendelse mellom to mangler den andre"); } g.hendelser.clear();
