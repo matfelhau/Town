@@ -140,7 +140,7 @@ private:
 	TArray<gard::rasjon::Porsjon> Rasjonrader;
 	gard::rasjon::Bygda Matbygd;
 	double Rasjonh = 0.0;
-	bool bSparte = false; // rådet i forrige bilde, så beskjeden kommer én gang
+	bool bManglet = false; // om maten ikke rakk til våren i forrige bilde, så beskjeden kommer én gang
 	// Huset man har klikket på, se Husflate.cpp
 	struct FHusdata { gard::husbygg::Hus Hus; int32 Varene[2] = {0, 0}; gard::husbygg::Rute Grunn; bool bHoyre = false, bVenstre = false, bStenger = false; }; // Varene: ved og stein som er kommet. bHoyre og bVenstre: om det er plass til et rom der. bStenger: et rom ville stengt veien
 	struct FHusrad { gard::husbygg::Del Slag; FString Navn, Gir; bool bKan; const TCHAR* Bilde; double Skala; gard::husbygg::Kost Pris; FLinearColor Tone; }; // alt som skal til for å tegne raden, så andre bygninger kan bruke den samme

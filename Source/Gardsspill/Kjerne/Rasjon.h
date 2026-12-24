@@ -28,6 +28,7 @@ bool FaarSpise(const Rasjon& r, const Bygda& b, bool barn, int id, int spist, bo
 
 enum class Raad : int { Ingen, Spar /* maten varer ikke til våren */, Nok /* det er trygt å gå tilbake til full porsjon */ };
 Raad Raadet(const Rasjon& r, const Bygda& b);    // når valget skal vises, og når spilleren kan slutte å spare
+bool NyVintermangel(const Rasjon& r, const Bygda& b, bool& manglet); // om maten akkurat har sluttet å rekke til våren. manglet husker forrige svar
 Porsjon Forslag(const Bygda& b);                 // den mildeste som varer til våren, ellers den som varer lengst
 
 bool SeEtter(Rasjon& r, const Bygda& b);         // TRYGT ganger i døgnet. Går tilbake til full porsjon når det har vært nok i én dag, og gir da true. Nær vinteren må maten også rekke gjennom den, så ingen må spare igjen med en gang
