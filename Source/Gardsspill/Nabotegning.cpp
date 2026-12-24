@@ -85,7 +85,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 	for (const nabo::Flokk& F : S.Verden->flokker)
 	{
 		if (!F.sett || F.hvem.empty() || F.slaass) continue; // bygdas egne folk tegner spillet selv, og et slag tegnes av Herjing
-		if (F.til == nabo::VI && !F.hjem && F.framme <= S.Vi->dag + 1 && S.Verden->tilbud.by == F.fra)
+		if (F.aerend == nabo::Aerend::Handel && F.til == nabo::VI && !F.hjem && F.framme <= S.Vi->dag + 1 && (S.Verden->tilbud.by == F.fra || F.vist))
 		{
 			const byplan::Leir L = byplan::Besok(F, S.Leirplass.X, S.Leirplass.Y, [&S](int X, int Y) { return S.Fri(X, Y); }); Alle(L.folk, FVector2D::ZeroVector);
 			if (Ser(L.x, L.y, 3)) { FTing V; V.Slag = FTing::Vogn; V.bFull = F.gods[nabo::Mat] + F.gods[nabo::Ved] + F.gods[nabo::Stein] > 0; V.Fot = FVector2D(L.x, L.y) * RUTEN; Inn(MoveTemp(V)); }

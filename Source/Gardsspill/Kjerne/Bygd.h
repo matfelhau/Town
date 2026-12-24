@@ -190,6 +190,7 @@ public:
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
+	const Folk* Borte(int id) const;           // den som er ute og reiser. nullptr når personen er hjemme eller ikke finnes
 	bool Tomtegrunn(int x, int y) const;       // om en by kan bygge der: tørt land, også når det står trær
 	void Gjennomfor(const byskjerm::Svar& s);  // folk og varer etter et klikk i byskjerm, som alt er ført i utland
 	int Ute() const;                           // så mange herfra er på reise
@@ -238,7 +239,7 @@ private:
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
 	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
-	void TaVare(int v, int n); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem); const Folk* Borte(int id) const;
+	void TaVare(int v, int n); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem); 
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();

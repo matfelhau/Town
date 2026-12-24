@@ -268,6 +268,7 @@ void ASkog::TegnVerden()
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
 	// flate ting på bakken: jorder, solflekker som driver, og glitter i elven
 	for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x < X0 || T.x > X1 || T.y < Y0 || T.y > Y1) continue; FStil S; S.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); P->Figur(T.vaat ? TEXT("jordvaat") : TEXT("jordtorr"), Sno > 0.5, FVector2D(T.x + 0.5, T.y + 0.5) * R, S); }
+	Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
 	const FVector2D Luftrute(48 * R, 34 * R); const auto Overalt = [&](int32 Antall, TFunctionRef<void(int32, FVector2D)> F)
@@ -292,7 +293,7 @@ void ASkog::TegnVerden()
 	struct FStaar { double Y; int32 Slag; int32 A, B; }; TArray<FStaar> Q; Q.Reserve(2600);
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
-		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Vann(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
+		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Vann(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
 		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->x == X && T->y + T->h - 1 == Y) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
 		if (bStrand && Slump(X, Y) < 0.55) Q.Add({(Y + 0.6) * R, 3, X, Y}); else if (Slump(X * 3, Y * 7) < 0.5) Q.Add({(Y + 0.3 + 0.6 * Slump(X, Y + 5)) * R, 2, X, Y});
@@ -300,6 +301,7 @@ void ASkog::TegnVerden()
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
+	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)
 	{
@@ -308,6 +310,7 @@ void ASkog::TegnVerden()
 		else if (S.Slag == 2 || S.Slag == 3) { FStil K; const FVector2D F((S.A + 0.2 + 0.6 * Slump(S.A, S.B + 3)) * R, S.Y); K.Tone = Lys(F.X, F.Y); K.Svai = FMath::Sin(Tid * 1.8 + F.X * 0.03) * 2.6; P->Figur(S.Slag == 3 ? TEXT("siv") : Smaatt(Biomet(S.A, S.B), Slump(S.A + 11, S.B * 3)), Sno > 0.15 + 0.7 * Slump(S.A, S.B + 9), F, K); }
 		else if (S.Slag == 4) { const Folk& F = Bygd.folk[S.A]; TegnFolk(F, Vis.FindOrAdd(F.id)); }
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
+		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Biomet(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
 	// den som står bak et hus eller et lager, vises med omrisset sitt. Den som er valgt, får det i gull

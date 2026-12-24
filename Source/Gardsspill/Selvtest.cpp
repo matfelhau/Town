@@ -24,6 +24,7 @@ void ASkog::LagTest()
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
+	if (FParse::Param(FCommandLine::Get(), TEXT("Byer"))) { LagBytest(); return; }
 	const auto Skjerm = [this](double X, double Y) { return (FVector2D(X, Y) * R - Kamera) * Zoom + Vindu * 0.5; };
 	const auto Finn = [this](const char* N) -> Folk* { for (Folk& F : Bygd.folk) if (F.navn == N) return &F; return nullptr; };
 	const auto Naer = [this](Slag S, FVector2D Til) -> const Ting* { const Ting* Best = nullptr; double D = 1e9; for (auto& [Id, T] : Bygd.ting) { const double A = FVector2D::Distance(FVector2D(T.x, T.y), Til); if (T.slag == S && A < D) { D = A; Best = &T; } } return Best; };
@@ -306,7 +307,7 @@ void ASkog::LagTest()
 		Tast(EKeys::P); const bool bP = Apent == EPanel::Tall; Tast(EKeys::P); const bool bIgjen = Apent == EPanel::Ingen; Mus = (Tallikon().Sted + Tallikon().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("P og knappen åpner statistikken"), bP && bIgjen && Apent == EPanel::Tall);
 		bool bAlle = true; for (int32 I = 9; I >= 0; --I) { bAlle &= Pa(FANEN + I); Klikk(); bAlle &= Tallfane == I && Apent == EPanel::Tall; } Sjekk(TEXT("alle fanene i statistikken kan åpnes"), bAlle);
 		const FTallsted Rad = Tallruter()[0].Rader[0]; const bool bVist = Vises(Rad.Nr); Mus = (Rad.Boks.Sted + Rad.Boks.Str * 0.5) * Flateskala(); Klikk(); const bool bSkjult = Vises(Rad.Nr) != bVist; Klikk(); Sjekk(TEXT("en linje kan skjules og vises igjen"), bSkjult && Vises(Rad.Nr) == bVist);
-		const std::string T = Tall.Lagre(); Tall.Start(Bygd); Tall.Last(T, Bygd); Sjekk(TEXT("statistikken er lik etter lagring og lasting"), Tall.Lagre() == T && T.size() > 1000); Sjekk(TEXT("statistikken endrer ikke bygda"), Bygd.Lagre() == For);
+		const std::string T = Tall.Lagre(); Tall.Start(Bygd, Bygd.teller); Tall.Last(T, Bygd, Bygd.teller); Sjekk(TEXT("statistikken er lik etter lagring og lasting"), Tall.Lagre() == T && T.size() > 1000); Sjekk(TEXT("statistikken endrer ikke bygda"), Bygd.Lagre() == For);
 		Pa(ROMMET + 1); Klikk(); return true;
 	});
 	Vent(0.3); Ta(TEXT("19s_statistikk"));

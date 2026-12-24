@@ -86,7 +86,7 @@ void FUtvikler::LagValg()
 	const EFane Ti = EFane::Tid;
 	for (const int32 F : {0, 1, 4}) Legg1(Ti, TEXT("Speed"), F ? FString::Printf(TEXT("%dx"), F) : FString(TEXT("Pause")), [this, F] { S.Fart = F; }, [this, F] { return S.Fart == F; }, false);
 	for (const int32 F : {12, 24, 48, 100}) Legg1(Ti, TEXT("Speed"), FString::Printf(TEXT("%dx"), F), [this, F] { S.Fart = F; }, [this, F] { return S.Fart == F; });
-	Legg1(Ti, TEXT("Speed"), TEXT("One step"), [this] { S.Fart = 0; S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); Si(FString::Printf(TEXT("Step %d"), S.Bygd.tikk)); });
+	Legg1(Ti, TEXT("Speed"), TEXT("One step"), [this] { S.Fart = 0; S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); Si(FString::Printf(TEXT("Step %d"), S.Bygd.tikk)); });
 	const TCHAR* Tider[] = {TEXT("Morning"), TEXT("Noon"), TEXT("Evening"), TEXT("Night")}; const TCHAR* Aar[] = {TEXT("Spring"), TEXT("Summer"), TEXT("Autumn"), TEXT("Winter")};
 	for (int32 I = 0; I < 4; ++I) Legg1(Ti, TEXT("Skip to next"), Tider[I], [this, I, T = Tider[I]] { Juks::Til(S.Bygd, static_cast<Juks::Klokke>(I)); Si(FString::Printf(TEXT("%s, day %d"), T, S.Bygd.Dag())); });
 	for (int32 I = 0; I < 4; ++I) Legg1(Ti, TEXT("Skip to season"), Aar[I], [this, I, T = Aar[I]] { const bool bOk = Juks::Til(S.Bygd, static_cast<Aarstid>(I)); Si(bOk ? FString::Printf(TEXT("%s, day %d"), T, S.Bygd.Dag()) : FString(TEXT("It already is ")) + T, !bOk); });
@@ -145,7 +145,7 @@ void FUtvikler::Hjem()
 	if (!bProve) { Si(TEXT("This is your own town"), true); return; }
 	Bygd N; if (!N.Last(Egen)) { Si(TEXT("Could not open your town. The file is untouched"), true); return; }
 	const std::string Tallene = Egentall; Forlat();
-	S.Bygd = MoveTemp(N); S.Nullstill(false); S.Tall.Last(Tallene, S.Bygd); Si(TEXT("Back in your own town"));
+	S.Bygd = MoveTemp(N); S.Nullstill(false); S.Tall.Last(Tallene, S.Bygd, S.Bygd.teller); Si(TEXT("Back in your own town"));
 }
 
 void FUtvikler::Forlat()
@@ -202,7 +202,7 @@ void FUtvikler::Steg(double Dt)
 		{
 			// spiller så mye som får plass i hvert bilde, så spillet fortsatt svarer
 			const double Fra = FPlatformTime::Seconds(); double Naa = Fra;
-			const size_t Kjent = S.Bygd.hendelser.size(); do { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); if (bTilHendelse && S.Bygd.hendelser.size() > Kjent) { Framalt -= Fram - 1; Fram = 1; Framnavn = TEXT("until something happened"); } Hold(); Data.Tikket(S.Bygd); --Fram; Naa = FPlatformTime::Seconds(); } while (Fram > 0 && Naa - Fra < 0.010);
+			const size_t Kjent = S.Bygd.hendelser.size(); do { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); if (bTilHendelse && S.Bygd.hendelser.size() > Kjent) { Framalt -= Fram - 1; Fram = 1; Framnavn = TEXT("until something happened"); } Hold(); Data.Tikket(S.Bygd); --Fram; Naa = FPlatformTime::Seconds(); } while (Fram > 0 && Naa - Fra < 0.010);
 			Maaler.Del[static_cast<int32>(EDel::Regler)] += (Naa - Fra) * 1000.0; Framtid += Naa - Fra; if (!Fram) Si(FString::Printf(TEXT("Played %s, %.2f ms per step"), *Framnavn, Framtid * 1000.0 / FMath::Max(1, Framalt)));
 		}
 	}

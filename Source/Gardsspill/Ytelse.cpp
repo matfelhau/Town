@@ -39,7 +39,7 @@ struct FYtelse
 			struct FUtsikt { const TCHAR* Navn; double Zoom; int32 Klokke; double Sno; };
 			for (const FUtsikt& U : {FUtsikt{TEXT("nær"), 4.0, 500, 0.0}, FUtsikt{TEXT("vanlig"), ASkog::UTSIKT, 500, 0.0}, FUtsikt{TEXT("langt ute"), 1.0, 500, 0.0}, FUtsikt{TEXT("langt ute, natt"), 1.0, 1500, 0.0}, FUtsikt{TEXT("langt ute, vinter"), 1.0, 500, 1.0}})
 			{
-				S.Steg.Add([&S, U] { S.Zoommal = U.Zoom; S.Bygd.tikk = S.Bygd.tikk / DOGN * DOGN + (U.Klokke < 1400 ? U.Klokke * NATT / 1400 : NATT + (U.Klokke - 1400) * (DOGN - NATT) / 400); if (S.Stegtid <= 1.0) return false; S.Tall.Start(S.Bygd); return true; }); // klokka er flyttet, så statistikken begynner på nytt før målingen
+				S.Steg.Add([&S, U] { S.Zoommal = U.Zoom; S.Bygd.tikk = S.Bygd.tikk / DOGN * DOGN + (U.Klokke < 1400 ? U.Klokke * NATT / 1400 : NATT + (U.Klokke - 1400) * (DOGN - NATT) / 400); if (S.Stegtid <= 1.0) return false; S.Tall.Start(S.Bygd, S.Bygd.teller); return true; }); // klokka er flyttet, så statistikken begynner på nytt før målingen
 				TSharedRef<FTall> Bilde = MakeShared<FTall>(), Spilltraad = MakeShared<FTall>(), Tegnetraad = MakeShared<FTall>(), Kort = MakeShared<FTall>(), Styring = MakeShared<FTall>(), Endringer = MakeShared<FTall>(), Verden = MakeShared<FTall>(), Flate = MakeShared<FTall>(), Tikk = MakeShared<FTall>();
 				S.Steg.Add([=, &S] {
 					// hele bilder først, så hver del for seg, så målingen av delene ikke gjør bildene tregere
@@ -48,7 +48,7 @@ struct FYtelse
 					if (Verden->V.Num() < 60)
 					{
 						const double K = S.P->Vindu.Y / FMath::Max(1.0, S.Vindu.Y); S.P->Kamera(S.Kamera, S.Zoom * K); Verden->Add(Tid([&S] { S.TegnVerden(); })); S.P->Kamera(S.P->Vindu * 0.5 / (S.Flateskala() * K), S.Flateskala() * K); Flate->Add(Tid([&S] { S.TegnFlate(); }));
-						Endringer->Add(Tid([&S] { S.SeEtterEndringer(); })); const double R1 = S.Rest; S.Rest = 0.0; Styring->Add(Tid([&S] { S.Oppdater(0.0); })); S.Rest = R1; Tikk->Add(Tid([&S] { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); })); return false;
+						Endringer->Add(Tid([&S] { S.SeEtterEndringer(); })); const double R1 = S.Rest; S.Rest = 0.0; Styring->Add(Tid([&S] { S.Oppdater(0.0); })); S.Rest = R1; Tikk->Add(Tid([&S] { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); })); return false;
 					}
 					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, %s: bilde %.1f ms (99%% %.1f, verst %.1f) | spilltråd %.1f, tegnetråd %.1f, skjermkort %.1f | verden %.1f, flate %.1f, styring %.1f (av det endringer %.1f), ett tikk %.2f"), W.Navn, W.Folk, U.Navn, Bilde->Snitt(), Bilde->Del(0.99), Bilde->Del(1.0), Spilltraad->Snitt(), Tegnetraad->Snitt(), Kort->Snitt(), Verden->Del(0.5), Flate->Del(0.5), Styring->Del(0.5), Endringer->Del(0.5), Tikk->Snitt());
 					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) { const double M = U.Zoom > 1.0 ? 8.3 : 16.7; S.Sjekk(*FString::Printf(TEXT("%s, %d folk, %s: under %.1f ms per bilde, 99%% under %.1f"), W.Navn, W.Folk, U.Navn, M, M * 2.0), Bilde->Snitt() < M && Bilde->Del(0.99) < M * 2.0); }
