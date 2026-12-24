@@ -486,6 +486,8 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 ## Nytt i lagringen: navngitte deler (O4)
 
+`GARD`-nummeret går opp én gang for hver utgave av spillet, og planteamet gjør det når samlegrenen åpner (0.8 er `GARD16`, 0.9 er `GARD17`). Da sier en eldre utgave at lagringen er laget av en nyere, og ikke at den er ødelagt. Teamene rører det ikke.
+
 Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
 
 1. Skriv `SkrivNoe(std::ostream&) const` og `LesNoe(std::istream&, int versjon)` i filen til systemet. `Les` svarer `false` når tallene ikke kan stemme.
