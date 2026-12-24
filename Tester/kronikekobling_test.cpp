@@ -1,3 +1,4 @@
+// Ett frø i ett år. Med argumentet full kjøres hele målingen på ti frø.
 #include "../Source/Gardsspill/Kjerne/Kronikekobling.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <cstdlib>
@@ -28,13 +29,14 @@ static void NavnOgVinter()
 	Krev(bok.Alle().size() == 5 && bok.Alle()[3].slag == k::HardVinter && bok.Alle()[4].slag == k::HardVinter, "to harde vintre");
 }
 
-static void Spill(int fro)
+static void Spill(int fro, bool full)
 {
 	Bygd g, uten; g.NyDal(fro * 7919u); uten.NyDal(fro * 7919u);
 	Provespiller p, q;
 	k::Kronike bok, fasit;
 	k::Grunnlegg(bok, g); k::Grunnlegg(fasit, g);
-	const int dager = (fro == 1 ? 3 : 2) * 4 * AARSDAGER;
+	const int antallAar = full ? (fro == 1 ? 3 : 2) : 1;
+	const int dager = antallAar * 4 * AARSDAGER;
 	std::vector<int> tomter;
 	int fodt = 0, par = 0, dode = 0;
 	for (int dag = 1; dag <= dager; ++dag)
@@ -70,12 +72,13 @@ static void Spill(int fro)
 	int n[k::Antall] = {};
 	for (const auto& e : bok.Alle()) ++n[e.slag];
 	Krev(n[k::Grunnlagt] == 1 && n[k::Fodsel] == fodt && n[k::Bryllup] == par && n[k::Dod] == dode, "antall", fro);
-	if (fro == 1) for (int aar = 1; aar <= 3; ++aar) std::cout << aar << " | " << bok.Side(aar) << std::endl;
+	if (fro == 1) for (int aar = 1; aar <= antallAar; ++aar) std::cout << aar << " | " << bok.Side(aar) << std::endl;
 	std::cout << fro << " | " << fodt << " barn, " << par << " par, " << dode << " dode, " << n[k::Bygg] << " bygg" << std::endl;
 }
 
-int main()
+int main(int argc, char**)
 {
+	const bool full = argc > 1;
 	NavnOgVinter();
-	for (int i = 1; i <= 10; ++i) Spill(i);
+	for (int i = 1; i <= (full ? 10 : 1); ++i) Spill(i, full);
 }

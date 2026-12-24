@@ -149,6 +149,19 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `54c7406` | PR 436: drap med årsaker (lite mat, nød, sinne), tvister om arv og handel, og noen få som er født farlige | 0.10 |
 | `3f5b9ca` | PR 506: «Build» på linje med de andre knappene, og selvtesten for bobler under beskjeder | 0.10 |
 | `f8d7214` | besok: handelsfolk kommer dobbelt så ofte, også om vinteren, så det blir kortere mellom hvert valg | 0.10 |
+| `efd1ba2` | PR 480: matrådet står til noen fisker om vinteren | 0.10 |
+| `b66f3cc` | PR 481: uhell skjuler ikke at noen er utslitt | 0.10 |
+| `14ce19e` | PR 482: ugyldige ansiktsvekter og fargeramper avvises | 0.10 |
+| `0124a41` | PR 484: en avvist ordre fjerner ikke den forrige | 0.10 |
+| `db927ad` | PR 476: kortere koblingsprøver | 0.10 |
+| `5795bc2` | PR 483: steinveier og bruer, med smalere stier (og PR 331) | 0.10 |
+| `c2d4fda` | PR 524: kroa, der folk møtes om kvelden | 0.10 |
+| `8430ef5` | Ferdigheter med bonuser: folk velger selv en fordel i faget de blir flinke i | 0.10 |
+| `2777ecb` | PR 528: slektsbånd teller også når en forelder er på reise | 0.10 |
+| `dd2e347` | PR 527: ingen brannvarsel når bygda mangler lager | 0.10 |
+| `5184558` | PR 507: veien fra leir til by i krøniken | 0.10 |
+| `406c332` | PR 538: byoversikten i små vinduer, og beskjeder som ikke dekker bynavnet | 0.10 |
+| `0ba1cde` | `peker-en-gang`: det musa peker på, finnes én gang per bilde | 0.10 |
 
 ## Slik låses en utgave
 

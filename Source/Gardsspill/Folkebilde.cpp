@@ -37,16 +37,16 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	const FString Vesen = UTF8_TO_TCHAR(F.figur.c_str()); // måten å gå, prate og bruke fritiden på
 	V.Bilde.Reset(); const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0, bGaar = F.steg > 0 && Fart > 0;
 	if (IHuset(F)) return; // ligger inne i huset eller i legehytta
-	if (Bygd::IKlassen(F)) return; // sitter inne på skolen
+	if (Bygd::IKlassen(F) || Bygd::PaaKroa(F)) return; // sitter inne på skolen eller kroa
 	const FVector2D Fot = V.Sted; FLinearColor L = Lys(Fot.X, Fot.Y); L = FMath::Lerp(L, FLinearColor::White, 0.18f); L.A = 1.0f; FStil S; S.Tone = L; S.bSpeil = V.bSpeil;
 	if (F.kald()) S.Tone = L = Gang(L, FLinearColor(0.72f, 0.88f, 1.0f)); // blå av kulde
 	if (Valgt == F.id) { FStil K; const double Q = 1.0 + 0.05 * FMath::Sin(Tid * 6.0); K.Skala = FVector2D(1.05, 0.6) * Q; K.Tone = Farge(Gull); P->Figur(TEXT("ring"), Fot, K); }
 	if (!bSover && Start <= 0.0 && F.antall == 0 && V.Vaakn <= 0.0) if (FDagligbilde::FHvem H = Daglig.Finn(Dagligdag(), F, V.bSpeil); H.Gjor != FDagligbilde::EGjor::Ingen)
 	{
-		H.bPekt = Dra == EDra::Ingen && Pekt() == F.id; const FDagligbilde::FKropp K = FDagligbilde::Tegn(Dagligdag(), H, V.Figur); if (bTest && !K.Bilde.IsEmpty()) Brukt.Add(K.Bilde); V.Bilde = K.Bilde; V.Bildested = K.Sted; V.Stil = K.Stil; return;
+		H.bPekt = Dra == EDra::Ingen && Pektnaa == F.id; const FDagligbilde::FKropp K = FDagligbilde::Tegn(Dagligdag(), H, V.Figur); if (bTest && !K.Bilde.IsEmpty()) Brukt.Add(K.Bilde); V.Bilde = K.Bilde; V.Bildested = K.Sted; V.Stil = K.Stil; return;
 	}
 	{ FStil K; K.Skala = FVector2D(0.6, 0.5); K.Tone = FLinearColor(1, 1, 1, 0.4f); P->Figur(TEXT("skygge"), Fot, K); }
-	const bool bHover = Dra == EDra::Ingen && Start <= 0.0 && Pekt() == F.id, bStille = F.bane.empty() && F.steg == 0, bFri = (F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && bStille, bMot = V.bSpeil;
+	const bool bHover = Dra == EDra::Ingen && Start <= 0.0 && Pektnaa == F.id, bStille = F.bane.empty() && F.steg == 0, bFri = (F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && bStille, bMot = V.bSpeil;
 	const double Puls = Tid + F.id * 1.7, Blunk = FMath::Fmod(Puls, 3.9); double Y = 0.0, Vinkel = 0.0; FVector2D Sk(1, 1); const TCHAR* Bilde = Blunk < 0.13 || (Blunk > 0.3 && Blunk < 0.4 && F.id % 2) ? TEXT("_b") : TEXT("");
 	const auto Vis1 = [&](const TCHAR* E) { const FString N = TEXT("f_") + V.Figur + E; if (bTest) Brukt.Add(N); S.Skala = Sk * FS; V.Bilde = N; V.Bildested = Fot + FVector2D(0, Y * FS); V.Stil = S; P->Figur(*N, V.Bildested, S); };
 	const TCHAR* Redskap = nullptr; double Sving = 0.0; const double St = FMath::Fmod(Tid * 1.7 + F.id * 0.37, 1.0); bool bMat = false;
@@ -101,7 +101,7 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 
 bool ASkog::Skjult(FVector2D Fot) const
 {
-	for (const Slag S : {Slag::Hus, Slag::Skole, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte}) for (const int Id : Bygd.Alle(S))
+	for (const Slag S : {Slag::Hus, Slag::Skole, Slag::Kro, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte}) for (const int Id : Bygd.Alle(S))
 	{
 		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
 		const bool bNiva = Bygd::Tallene(S, 1) != nullptr; if (X < (bNiva ? 48.0 : Byggmaal(S).X - 4.0) && Y > 4.0 && Y < (bNiva ? Bygghoyde(T) - 6.0 : Byggmaal(S).Y)) return true; // det som kan bygges ut, er så høyt som bildet av nivået
