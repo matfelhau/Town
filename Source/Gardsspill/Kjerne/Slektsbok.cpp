@@ -213,6 +213,28 @@ Skjold Vaapen(const Blad& a)
 	Skjold s; s.deling = en(Skjold::DELINGER); s.farge[0] = en(Skjold::FARGER); s.farge[1] = (s.farge[0] + 1 + en(Skjold::FARGER - 1)) % Skjold::FARGER; s.tegn[0] = en(Skjold::TEGN); s.tegn[1] = (s.tegn[0] + 1 + en(Skjold::TEGN - 1)) % Skjold::TEGN; s.topp = Grunnla(a); return s;
 }
 
+bool Kjent(const Blad& a, const Linje& l) { return l.slag != Minne::Drepte || std::any_of(a.liv.begin(), a.liv.end(), [&](const Linje& q) { return q.slag == Minne::Dom && q.dag >= l.dag; }); }
+
+std::vector<Linje> Bok::Bragder(int id) const
+{
+	std::vector<Linje> ut; const Blad* a = Finn(id); if (!a) return ut;
+	for (const Linje& l : a->liv)
+	{
+		switch (l.slag) { case Minne::Mester: case Minne::Talent: case Minne::Meglet: case Minne::Hevnet: case Minne::Drepte: case Minne::Skam: case Linje::Land: case Linje::Laget: case Linje::Felt: case Linje::Plantet: case Linje::Levert: break; default: continue; }
+		if (!Kjent(*a, l)) continue; const bool telles = l.slag >= Linje::Laget && l.slag <= Linje::Levert; // av det som telles, er det bare det høyeste som gjelder
+		if (l.slag == Minne::Talent && std::any_of(a->liv.begin(), a->liv.end(), [&](const Linje& q) { return q.slag == Minne::Mester && q.tall == l.tall; })) continue; // den som er mester, har alt vist det
+		if (const auto i = std::find_if(ut.begin(), ut.end(), [&](const Linje& q) { return q.slag == l.slag && (telles || q.tall == l.tall) && q.hvem == l.hvem; }); i == ut.end()) ut.push_back(l); else if (telles && l.tall > i->tall) *i = l;
+	}
+	std::stable_sort(ut.begin(), ut.end(), [](const Linje& x, const Linje& y) { return Vekt(x) > Vekt(y); }); return ut;
+}
+
+std::vector<Bok::Etter> Bok::Siden(int id) const
+{
+	std::vector<Etter> ut; const Blad* a = Finn(id); if (!a || a->skjebne == Skjebne::Her) return ut;
+	for (int slag : {int(Minne::Sverget), int(Minne::Hevnet), int(Minne::Dode), int(Minne::Mistet)}) { Etter e{slag, {}}; for (const auto& [hvem, b] : blad) if (hvem != id && std::any_of(b.liv.begin(), b.liv.end(), [&](const Linje& l) { return l.slag == slag && l.hvem == id && l.dag >= a->slutt; })) e.hvem.push_back(hvem); if (!e.hvem.empty()) ut.push_back(e); }
+	return ut;
+}
+
 Baand Bok::Hva(int fra, int til) const
 {
 	const Blad *a = Finn(fra), *b = Finn(til); if (!a || !b) return Baand::Ingen; if (fra == til) return Baand::Selv;

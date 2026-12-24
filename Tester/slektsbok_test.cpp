@@ -68,6 +68,16 @@ static void Dynastier()
 	KREV(skjold.size() > 200 && storst > 150, "dynastier: for like skjold eller for små slekter"); printf("  dynastier: %zu kort i det største, %d ledd, %.2f ms, %zu ulike skjold\n", storst, ledd, verst, skjold.size());
 }
 
+// Det man er kjent for, og hva som skjedde med de andre etterpå
+static void Ettermaelet()
+{
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 11, 0); Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g); const int en = g.folk[0].id, to = g.folk[1].id, tre = g.folk[2].id; const std::string navn = g.Finn(en)->navn;
+	b.Gjort(en, Linje::Felt, 100000); person::Husk(g.Finn(en)->person, Minne::Talent, g.Dag(), "", 2); person::Husk(g.Finn(en)->person, Minne::Mester, g.Dag(), "", 2); person::Husk(g.Finn(en)->person, Minne::Drepte, g.Dag(), g.Finn(to)->navn); b.Folg(g); const auto har = [&](int id, int slag) { int n = 0; for (const Linje& l : b.Bragder(id)) n += l.slag == slag; return n; };
+	KREV(b.Bragder(en)[0].slag == Minne::Mester && har(en, Minne::Talent) == 0, "bragder: mesteren står først, og ikke som talent også"); KREV(har(en, Linje::Felt) <= 1, "bragder: samme telling to ganger"); KREV(Antall(*b.Finn(en), Minne::Drepte) == 1 && har(en, Minne::Drepte) == 0, "bragder: et drap ingen vet om");
+	person::Husk(g.Finn(en)->person, Minne::Dom, g.Dag(), g.Finn(to)->navn, 1); b.Folg(g); KREV(har(en, Minne::Drepte) == 1, "bragder: et drap bygda har dømt for"); KREV(b.Bragder(99999).empty() && b.Siden(99999).empty() && b.Siden(en).empty(), "ettermælet: den som lever, har ikke noe");
+	Juks::Reis(g, en); person::Husk(g.Finn(to)->person, Minne::Mistet, g.Dag(), navn); person::Husk(g.Finn(tre)->person, Minne::Mistet, g.Dag(), navn); b.Folg(g); const auto s = b.Siden(en); KREV(!s.empty() && s.back().slag == Minne::Mistet && s.back().hvem.size() >= 2, "ettermælet: de som tok farvel");
+}
+
 // Et menneskes liv: jobber, hvor lenge de varte, og det minnene sier
 static void Livet()
 {
@@ -120,6 +130,6 @@ static void Bygder(uint32_t fro, int aar)
 
 int main()
 {
-	Slekten(); Dynastier(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
+	Slekten(); Dynastier(); Ettermaelet(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

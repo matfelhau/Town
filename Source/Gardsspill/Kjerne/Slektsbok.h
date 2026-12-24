@@ -69,6 +69,8 @@ public:
 	int Stamfar(int id) const;       // den eldste i den lengste linjen bakover. Den som er giftet inn og ikke har noen slekt selv, hører til hos den man er gift med
 	Dynasti Slekta(int stamfar) const;
 	Baand Hva(int fra, int til) const; // hva til er for fra
+	std::vector<Linje> Bragder(int id) const; // det man er kjent for, det viktigste først. Bare det bygda vet
+	struct Etter { int slag = 0; std::vector<int> hvem; }; std::vector<Etter> Siden(int id) const; // hva som skjedde med de andre etter at noen ble borte: Dode for dem som mistet hen, Mistet når hen dro, Sverget og Hevnet
 	std::vector<int> Borte() const;  // de som er døde eller har dratt, den siste først
 
 private:
@@ -77,6 +79,7 @@ private:
 	std::map<int, Blad> blad; std::map<int, Naa> naa; size_t lest = 0; /* hendelser i bygda */ int borte = 0, sistDag = 1;
 };
 
+bool Kjent(const Blad& a, const Linje& l); // et drap er en hemmelighet til bygda har dømt for det
 std::string Tekst(const Linje& l);   // engelsk: "Fell in love with Bo". Tomt når slaget er ukjent
 std::string Skjebnen(const Blad& a, int aar); // "Died of old age, year 5", "Moved away, year 3", og tomt for dem som bor her
 const char* Slektsnavn(Baand b, bool kvinne);

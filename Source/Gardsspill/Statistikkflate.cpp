@@ -193,7 +193,7 @@ void ASkog::Tallknapp(int32 Nr)
 bool ASkog::Tallhjul(int32 Vei)
 {
 	if (Apent != EPanel::Tall || !Tallboks().Har(TilFlate(Mus))) return false;
-	if (Treet(Mus)) { Trehjul(Vei); return true; } if (Livssiden() && bHistorie) { const int32 N = Livslinjer().Num(), Mest = FMath::Max(0, N - Livsplass()); Livsrull = FMath::Clamp(Livsrull - Vei * 3, 0, Mest); return true; }
+	if (Treet(Mus)) { Trehjul(Vei); return true; } if (Livssiden()) { if (bHistorie) Livsrull = FMath::Clamp(FMath::Min(Livsrull, Livsmaks()) + Vei * 3, 0, Livsmaks()); return true; }
 	if (Bladet()) return true;
 	if (Aapen(Tallfane, Tallside, Tall).Slag == GRAFER) Tallrom = FMath::Clamp(Tallrom + Vei, 0, TIDSROM - 1); else Rull = FMath::Clamp(FMath::RoundToDouble(Rull / TABELLH) * TABELLH + Vei * TABELLH, 0.0, FMath::CeilToDouble(Tallmaks() / TABELLH) * TABELLH);
 	return true;
