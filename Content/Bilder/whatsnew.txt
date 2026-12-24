@@ -5,6 +5,33 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
+0.10 2026-12-24
+new: Your camp can grow into a village, a town and a city. The houses and the square change with it.
+new: Read the story of your town, year by year, under Chronicle in Overview. It also shows what the next step needs.
+new: Lay stone roads with the Road tool, so people walk faster. Across water the road becomes a bridge.
+new: Build an inn. People meet there in the evening, and travelling traders stay the night.
+new: Make a deal with another town to swap the same goods every season. Break it, and they stop trusting you.
+new: Allies can send people to help you fight when raiders are on their way.
+new: Traders come more often, also in winter. Other travellers may teach a skill, order goods or need shelter.
+new: Rats, snowstorms and fires can come in winter. You are warned first, so there is time to act.
+new: Explorers can bring home dates, bananas, healing plants, sulphur and salt from lands far away.
+new: Those lands are dangerous too, with thirst, sandstorms, snakes and hot geysers.
+new: Children who are almost grown try out jobs, and keep the one that suits them best.
+new: People who get good at a job choose a bonus, such as faster chopping or more fish.
+new: Hunger, anger and quarrels can lead to murder, and a few people are born dangerous.
+new: People hold market days and swap things they have made. Families gather to say goodbye to their dead.
+new: Other towns can give your town a nickname, and people may move to you from there.
+new: Click a house to see who lives there. Build and decorate has its own button.
+new: Friends and About are easier to read when you click a person.
+new: More children are born in big towns, so they keep growing.
+new: People with nothing to do help when a house is made bigger.
+new: Five kinds of mushrooms grow in the wild.
+fix: Travellers no longer walk through trees, rock and houses.
+fix: Nothing can be built on top of a grave.
+fix: Arrows on the map point to towns outside it, and town names are easier to read.
+fix: Messages no longer cover the top bar.
+fix: People who are ill in bed are no longer sent out with messages.
+
 0.9 2026-12-24
 new: Build a wall with gates around the town. Raiders have to cut their way through.
 new: Build a mine and a smithy. The smith turns iron into tools that make people work faster.
