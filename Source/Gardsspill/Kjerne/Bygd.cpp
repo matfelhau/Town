@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include "Veitall.h"
 #include "Deler.h"
 
 #ifndef GARD_FEIL
@@ -526,7 +527,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 			}
 		};
 		for (const int r : rort) if (avst[r] <= ferdig) se(r);
-		while (iKoe && ferdig - (j == Jobb::Fiske ? 0 : 100) < bd && !(fullt && !rom)) { Utover(); for (const int r : siste) se(r); }
+		Jobbtall& q = jt[int(j)]; ++q.n; { Veitid vtid(q.ms); while (iKoe && ferdig - (j == Jobb::Fiske ? 0 : 100) < bd && !(fullt && !rom)) { Utover(); q.ruter += (long long)siste.size(); for (const int r : siste) se(r); } } if (!iKoe) { ++q.tomme; q.ruterTomme += (long long)rort.size(); q.finnes += finnes; q.bare += bare; q.faa += best.rute >= 0; }
 	}
 	if (best.rute >= 0) return Sett(f, best);
 	f.grunn = fullt ? (lager ? Grunn::FulltLager : Grunn::IngenLager) : kaldt ? Grunn::ForKaldt : opptatt ? Grunn::Opptatt : j == Jobb::Hogg ? Grunn::IngenTraer : j == Jobb::Gruve ? Grunn::IngenStein : j == Jobb::Fiske ? Grunn::IngenVann : finnes ? Grunn::Vokser : Grunn::IngenAaker;
@@ -804,7 +805,7 @@ void Bygd::HaFri(Folk& f)
 	}
 	if (f.fritid == Fritid::Prat) { const Folk* m = Finn(f.med); if (!m || !ledig(*m) || m->fritid != Fritid::Prat || m->med != f.id) f.friTid = 0; }
 	if (--f.friTid > 0) return;
-	f.fritid = Fritid::Staa; f.med = -1; f.friTid = 15 + Slump(25); Vandre(f); while (iKoe && ferdig < 110) Utover(); int valg = Slump(100), maal = -1;
+	f.fritid = Fritid::Staa; f.med = -1; f.friTid = 15 + Slump(25); Vandre(f); { Veitid vtid(andreMs[0]); while (iKoe && ferdig < 110) { Utover(); andre[0] += (long long)siste.size(); } } int valg = Slump(100), maal = -1;
 	if (f.barn) valg = valg < 10 ? 0 : valg < 35 ? 30 : valg < 85 ? 60 : 90; // barn sitter lite og løper mye
 	const auto tatt = [&](int r) { for (const Folk& a : folk) if (a.id != f.id && (a.ty * B + a.tx == r || (!a.bane.empty() && a.bane.front() == r))) return true; return false; };
 	const auto kan = [&](int x, int y, int langt) { return Fri(x, y) && !oppslag[y * B + x] && avst[y * B + x] < langt && !tatt(y * B + x); };

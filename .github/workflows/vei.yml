@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        proeve: ["ny 15 spill 0 4", "ny 15 spill 0 1"]
+        proeve: ["ny 11 spill 0 4", "ny 11 spill 0 1", "ny 11 spill 0 2"]
     steps:
       - uses: actions/checkout@v7
         with:

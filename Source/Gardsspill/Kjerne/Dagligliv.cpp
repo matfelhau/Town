@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include "Veitall.h"
 
 // Det folk gjør for seg selv og hverandre: de tar seg av behovene sine, prater, blir venner og uvenner, og følger ordrer fra spilleren. Tallene og valgene står i Behov, og følelsene i Person.
 namespace gard
@@ -64,7 +65,7 @@ void Bygd::Lev(Folk& f)
 // Ser utover til langt, og velger det stedet som gir mest for tiden, med veien fram og tilbake
 bool Bygd::VelgDekk(Folk& f, Trang s, int langt)
 {
-	Vandre(f); while (iKoe && ferdig < langt) Utover();
+	Vandre(f); { Veitid vtid(andreMs[1]); while (iKoe && ferdig < langt) { Utover(); andre[1] += (long long)siste.size(); } }
 	const bool vinter = Tid() == Aarstid::Vinter; Plan p; p.gjor = Gjor::Dekk; p.behov = int(s); long long best = 0;
 	const auto prov = [&](Sted hvor, int r, int maal, int ekstra = 0)
 	{
@@ -107,7 +108,7 @@ bool Bygd::VelgDekk(Folk& f, Trang s, int langt)
 // Går bort til noen, helst en venn som står stille. hvem er -1 for den som passer best
 bool Bygd::VelgPrat(Folk& f, int hvem, int langt)
 {
-	Vandre(f); while (iKoe && ferdig < langt) Utover();
+	Vandre(f); { Veitid vtid(andreMs[2]); while (iKoe && ferdig < langt) { Utover(); andre[2] += (long long)siste.size(); } }
 	Plan p; p.gjor = Gjor::Dekk; p.behov = int(Trang::Prat); p.igjen = SAMTALE.tikk; int best = 1 << 28;
 	for (const Folk& m : folk)
 	{

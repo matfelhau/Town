@@ -289,7 +289,7 @@ int Bygd::Naa(const Ting& t) const
 int Bygd::Foran(const Folk& f, const Ting& t, int r) const
 {
 	constexpr int OMVEI = 60, OPPTATT = 12; if (r < 0) return r;
-	while (iKoe && ferdig < avst[r] + OMVEI) Utover();
+	{ Veitid vtid(andreMs[3]); while (iKoe && ferdig < avst[r] + OMVEI) { Utover(); andre[3] += (long long)siste.size(); } }
 	int best = r, d = UENDELIG; Ved(t, B, H, [&](int q)
 	{
 		if (avst[q] >= UENDELIG) return;
