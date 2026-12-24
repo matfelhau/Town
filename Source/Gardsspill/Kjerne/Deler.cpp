@@ -16,7 +16,7 @@ const std::vector<Del>& Deler::Alle()
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
 		{"FODEBY", 1, [](const Bygd& g) { return g.HarFremmede(); }, [](const Bygd& g, std::ostream& o) { g.SkrivFremmede(o); }, [](Bygd& g, std::istream& i, int) { return g.LesFremmede(i); }},
-		{"SKOLE", 1, [](const Bygd& g) { return g.HarSkolegang(); }, [](const Bygd& g, std::ostream& o) { g.SkrivSkole(o); }, [](Bygd& g, std::istream& i, int) { return g.LesSkole(i); }},
+		{"SKOLE", 2, [](const Bygd& g) { return g.HarSkolegang(); }, [](const Bygd& g, std::ostream& o) { g.SkrivSkole(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesSkole(i, v); }},
 		{"GRUVE", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivHaandverk(o); }, [](Bygd& g, std::istream& i, int) { return g.LesHaandverk(i); }},
 		{"ULV", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivUlver(o); }, [](Bygd& g, std::istream& i, int) { return g.LesUlver(i); }},
 		{"LEGE", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivLege(o); }, [](Bygd& g, std::istream& i, int) { return g.LesLege(i); }},
@@ -36,6 +36,7 @@ const std::vector<Del>& Deler::Alle()
 		{"NYLAND", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivNyland(o); }, [](Bygd& g, std::istream& i, int) { return g.LesNyland(i); }},
 		{"DODE", 1, [](const Bygd& g) { return std::any_of(std::begin(g.dode) + person::FORSTE_DODSFALL, std::end(g.dode), [](long long n) { return n > 0; }); }, [](const Bygd& g, std::ostream& o) { g.SkrivDode(o); }, [](Bygd& g, std::istream& i, int) { return g.LesDode(i); }},
 		{"VILLMARK", 1, [](const Bygd& g) { return !g.villmark.Tom(); }, [](const Bygd& g, std::ostream& o) { villmark::Skriv(o, g.villmark); }, [](Bygd& g, std::istream& i, int) { return villmark::Les(i, g.villmark); }},
+		{"VINTERFARE", 1, [](const Bygd& g) { return !vinterfare::Tom(g.farer); }, [](const Bygd& g, std::ostream& o) { vinterfare::Skriv(o, g.farer); }, [](Bygd& g, std::istream& i, int) { return vinterfare::Les(i, g.farer); }},
 		{"TEGN", 1, [](const Bygd& g) { return !g.tegnbok.l.empty(); }, [](const Bygd& g, std::ostream& o) { tegn::Skriv(o, g.tegnbok); }, [](Bygd& g, std::istream& i, int) { return tegn::Les(i, g.tegnbok); }},
 	};
 	return D;

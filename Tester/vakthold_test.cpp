@@ -85,8 +85,8 @@ static void Bygda(uint32_t fro)
 	for (int i = 0; i < 26 * DOGN; ++i)
 	{
 		if (i % DOGN == 0) { for (Vare v : {KAAL, VED}) if (g.Antall(v) < 80) g.GiVarer(Lager(g), v, 60); for (Folk& f : g.folk) if (!f.barn && slump(3) == 0) { const Jobb J[] = {Jobb::Vakt, Jobb::Vakt, Jobb::Hogg, Jobb::Bygg, Jobb::Baer, Jobb::Ingen}; g.GiJobb(f.id, J[slump(6)]); } g.Bygg(slump(3) ? Slag::Fakkel : Slag::Vakttaarn, 25 + slump(30), 12 + slump(25)); }
-		g.Tikk(); t.Les(g); if (i % 31 == 0) Regnskap(g, hvor);
-		mat = std::max(mat, g.teller.tapt[KAAL] + g.teller.tapt[FISK] + g.teller.tapt[BAER]);
+		const auto tapt = [&] { return g.teller.tapt[KAAL] + g.teller.tapt[FISK] + g.teller.tapt[BAER]; }; const long long foer = tapt(); const int tok = t.n[U::Tok]; const auto farer = g.farer; g.Tikk(); t.Les(g); if (i % 31 == 0) Regnskap(g, hvor);
+		if (const long long n = tapt() - foer; n > 0) { if (t.n[U::Tok] > tok) mat += n; else Krev(!vinterfare::Tom(farer) || !vinterfare::Tom(g.farer), hvor + ": mat ble tapt uten ulver, rotter eller brann"); }
 		if ((g.ulver.ute && i % 97 == 0) || i % 6001 == 0) { const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l) && k.Lagre() == l && k.ulver == g.ulver, hvor + ": lagringen er ikke lik"); if (++lagret % 7 == 0) { Bygd m = g; for (int j = 0; j < 500; ++j) { m.Tikk(); k.Tikk(); } Krev(m.Lagre() == k.Lagre(), hvor + ": går annerledes etter lasting"); } }
 	}
 	Krev((mat > 0) == (t.n[U::Tok] > 0), hvor + ": maten ulvene tok, telles som tapt"); Krev(t.n[U::Kommer] > 2 && t.n[U::Kommer] == t.n[U::Slutt] + int(g.ulver.ute), hvor + ": ulvene kom " + std::to_string(t.n[U::Kommer]) + " ganger"); printf("%s: %d netter med ulver, %d varsler, %d ganger mat, %d bitt, %d drept, %d felt, %d jaget, %zu folk igjen\n", hvor.c_str(), t.n[U::Kommer], t.n[U::Varsel], t.n[U::Tok], t.n[U::Bitt], t.n[U::Drept], t.n[U::Felt], t.n[U::Jaget], g.folk.size());

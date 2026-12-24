@@ -82,11 +82,11 @@ void ASkog::TegnOmraade() // i verden, over tingene
 	for (const int Id : Merkene) if (const auto T = Bygd.ting.find(Id); T != Bygd.ting.end()) TegnMerke(Merkested(T->second), T->second.slag, 1.0f, false);
 	Merketegnet = static_cast<int32>(Merkene.size()); Merkene.clear(); if (!Murverktoy()) { Murruter.clear(); Murfeil.clear(); } if (Verktoy == EVerktoy::Ingen || Verktoy == EVerktoy::Velg || bMeny) return; if (Veiverktoy()) { TegnVeiverktoy(); return; } if ((Dra != EDra::Omraade && (Dra != EDra::Ingen || PaaFlate(Mus) || Mus.X < 0.0))) return;
 	if (Murverktoy()) { TegnMurverktoy(); return; }
-	const FIntRect O = Omraade(); const double X0 = O.Min.X * R; int32 Er = 0;
+	const FIntRect O = Omraade(); const double X0 = O.Min.X * R; int32 Er = 0; Byggfeil Galt = Byggfeil::Ingen;
 	if (Verktoy == EVerktoy::Jorde)
 	{
-		for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) { const bool bOk = Bygd.KanBygge(Slag::Aaker, X, Y); Er += bOk; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); aaker::Rute(*P, X, Y, aaker::EJord::Ny, Sno > 0.5, K); if (!bOk) P->Flate(FVector2D(X, Y) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Rodt, 0.45f)); }
-		Omraadetekst = Er ? FString::Printf(TEXT("Field %d x %d"), O.Max.X - O.Min.X + 1, O.Max.Y - O.Min.Y + 1) : FString(TEXT("Needs open ground")); Omraadetone = Farge(Er ? Gront : Rodt);
+		for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) { const Byggfeil Her = Bygd.Hindring(Slag::Aaker, X, Y); const bool bOk = Her == Byggfeil::Ingen; if (Her == Byggfeil::Grav) Galt = Her; Er += bOk; FStil K; K.Tone = bOk ? FLinearColor(0.8f, 1.0f, 0.8f, 0.9f) : FLinearColor(1.0f, 0.3f, 0.3f, 0.5f); aaker::Rute(*P, X, Y, aaker::EJord::Ny, Sno > 0.5, K); if (!bOk) P->Flate(FVector2D(X, Y) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Rodt, 0.45f)); }
+		Omraadetekst = Er ? FString::Printf(TEXT("Field %d x %d"), O.Max.X - O.Min.X + 1, O.Max.Y - O.Min.Y + 1) : Galt == Byggfeil::Grav ? FString(UTF8_TO_TCHAR(Bygd::Tekst(Galt))) : FString(TEXT("Needs open ground")); Omraadetone = Farge(Er ? Gront : Rodt);
 	}
 	else
 	{

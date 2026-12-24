@@ -17,7 +17,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
-| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på commiten «0.9 låst» i loggen under. 108 regelprøver og 25 selvtester er grønne. Skal bygges, pakkes og prøves i Unreal |
+| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
 
@@ -113,6 +114,16 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `a90876c` | Kartet står stille mens det er åpent, og tegnes litt om gangen (kart-uten-hakk) | 0.9 |
 | `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
 | `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
+| `828e83a` | What's new for 0.9. **0.9 er låst** på commiten rett etter denne. Rettelser til 0.9 går på grenen `utgave-0.9`, og alt annet følger Rekkefolge-0.10.md | 0.9 |
+| `b0e9857` | PR 388: 35 leveranser fra Codex, uten kobling til spillet | 0.10 |
+| `1794ac8` | To feil fra gjennomgangen til Codex (PR 432): sengeliggende sendes ikke som bud, og halvsøsken får sorg og minner | 0.10 |
+| `4655ef6` | legning: de fleste par er mann og kvinne | 0.10 |
+| `d975c95` | PR 451: reisende går utenom trær, stein og hus på skjermen | 0.10 |
+| `145e54e` | gravvern: ingen bygger på en grav | 0.10 |
+| `8f24738` | PR 302: varer og farer langt ute (delen VILLMARK) | 0.10 |
+| `9efd4fb` | vinterfare: rotter, storm og brann i lageret, med varsel (delen VINTERFARE). Brannen mangler flammer | 0.10 |
+| `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
+| `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
 
 ## Slik låses en utgave
 

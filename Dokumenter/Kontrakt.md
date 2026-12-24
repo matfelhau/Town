@@ -170,7 +170,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 ### Liv, død og matrasjoner i bygda (GARD13)
 - Koblingen ligger i `Kjerne/Livsgang.cpp`. Ingen drar lenger av sult eller kulde. `Hendelse::Dro` og `Dra` står igjen til F4, der noen kan bli sendt bort.
 - **Hendelser:** `Varsel` (noen kan dø, eller faren er over) og `Dod`. Den ferdige teksten på engelsk ligger i `Hendelse::tekst`. Begge må vises på skjermen, ellers blir folk borte uten forklaring. `Nytt` er andre nyheter med tekst, for eksempel hvem som tar seg av et barn.
-- **Graver:** `Bygd::graver` har navn, årsak, dag, historien til personen og ruten graven ligger på. Ruten er bare til tegning, og sperrer ingenting. Nye graver legges på `Bygd::gravplasser` (`Kjerne/Gravplass.cpp`, delen `GRAVPLASS`): en firkant utenfor hus og åkrer, og en ny når den er full eller bygd på. Gamle graver flyttes aldri, og skogvokteren planter ikke der (`Gravmark`). `dode` teller etter årsak, til statistikken.
+- **Graver:** `Bygd::graver` har navn, årsak, dag, historien til personen og ruten graven ligger på. Folk går over den, men ingen kan bygge oppå den: `Hindring`, `HindringMur` og `HindringPort` svarer `Byggfeil::Grav` (`Grav(x, y, b, h)`), og et husrom får «No room here». Det som alt står oppå en grav i en gammel bygd, blir stående. Nye graver legges på `Bygd::gravplasser` (`Kjerne/Gravplass.cpp`, delen `GRAVPLASS`): en firkant utenfor hus og åkrer, og en ny når den er full eller bygd på. Gamle graver flyttes aldri, og skogvokteren planter ikke der (`Gravmark`). `dode` teller etter årsak, til statistikken.
 - **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
 - **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
@@ -337,7 +337,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
 
-**Veien flokkene går** (`Kjerne/Ferdsel.*`): rett fram mellom byene, men rundt dypt vann eller over et vadested. `Bygd::Underveis(flokk, vi, dogn, bak)` sier hvor de er, og både reglene (hvem som ser dem) og skjermen bruker den. `nabo::Gaatt` er bare hvor stor del av veien de har gått. Det letes bare i land som er laget, og veien regnes ut på nytt når det kommer nytt land der den går, så ingenting lagres. Finnes det ingen tørr vei, tegnes og ses de ikke mens de er på vannet. Trær, berg og hus tas ikke hensyn til. Med `Juks::Besok(..., true)` går de hjemmefra nå. Prøver: `Tester/ferdsel_test.cpp` og `-Selvtest -Ferdsel`.
+**Veien flokkene går** (`Kjerne/Ferdsel.*`): rett fram mellom byene, men rundt dypt vann eller over et vadested. `Bygd::Underveis(flokk, vi, dogn, bak)` sier hvor de er, og reglene (hvem som ser dem) bruker den. `nabo::Gaatt` er bare hvor stor del av veien de har gått. Det letes bare i land som er laget, og veien regnes ut på nytt når det kommer nytt land der den går, så ingenting lagres. Finnes det ingen tørr vei, tegnes og ses de ikke mens de er på vannet. Skjermen bruker `Bygd::Utenom`, som i tillegg går utenom trær, stein og hus og helst langs stier. Reglene skal bare bruke `Underveis`, for `Utenom` regnes ut på nytt hver morgen og kan endre seg når noe felles eller bygges. Med `Juks::Besok(..., true)` går de hjemmefra nå. Prøver: `Tester/ferdsel_test.cpp` og `-Selvtest -Ferdsel`.
 
 #**Hus i andre byer** stenger for den som går, der noen bor. `Bygd::Byvegger` i `Naboskap.cpp` regner ut rutene når en by eller landet er endret, og ser på dem hver tikk, så også et hus noen nettopp har oppdaget, stenger. Det lagres ikke. Står det noe av bygda sitt på ruten, gjelder det i stedet.
 
@@ -529,10 +529,10 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ## Skolen slik reglene er laget (K4, modulen)
 - `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
-- **Barna:** fra `LEKER_FRA` (4 dager) leker de, og fra `SKOLE_FRA` (14 dager) går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
+- **Barna:** fra fire dager leker de, og fra `SKOLE_FRA` går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
 - **Hver morgen:** `Morgen` med lærerne og hvor mange dager maten rekker, og det lette arbeidet som finnes. Planen sier hvem som leker, går på skole eller arbeider, og hvorfor (`Hvorfor`, med `Tekst`). `TilSkolen` er det barnet velger selv, etter lærelyst, flid og hvor lenge maten rekker. `En::vil` er det spilleren har bestemt, og går foran. Hver lærer trenger sin egen skole og har plass til `PLASSER`. Er det lite mat, arbeider alle som ikke er bedt om noe annet. `Hjelp(alder)` er farten i prosent av en voksen.
 - **Når dagen er over:** `Kveld` med den samme planen. Elevene lærer det læreren kan, og velger etter talent, det de liker, og det foreldrene er flinke til.
-- **Når et barn blir voksent:** `BlirVoksen`, samtidig med `Minne::Voksen`.
+- **Nesten voksen** (`Ung`, fra `UNG_FRA`): ferdig på skolen (`FerdigPaaSkolen`), og prøver ett arbeid om gangen i `PROVE_DAGER` dager (`Gjor::Prover`). Liker hen det eller har talent for det, er letingen over (`Skolegang::passer`). `Best` er det hen tar med seg som voksen.
 - **All øvelse:** kall `skole::Ov` i stedet for `person::Ov`. Full skolegang gir dobbel fart og ingen grense. Den som vokste opp her uten skole, stopper på `UTEN_TAK`. Folk som flyttet inn som voksne, er som før.
 - **Læreren** er ikke et fag i `person::Fag`. Spilleren velger, og `BesteLaerer` gir et forslag. Gamle og de som kan mange ting, passer best.
 - `SKOLE_VED`, `SKOLE_STEIN` og `ARBEID_SKOLE` er forslag til balanseteamet.
@@ -543,10 +543,19 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Hvem underviser:** spilleren velger med `VelgLaerer`, `GiOppgave` på skolen eller `GiJobb`. Mangler det en lærer, melder den ledige voksne som passer best, seg selv om morgenen (`skoledag.meldte`), og blir ledig igjen når det ikke er noen elever. Den som har en jobb, slutter aldri av seg selv.
 - **Dagen:** `Skolemorgen` legger planen etter `NyMorgen`, og `Skolekveld` gjør opp før den. Et barn må ha vært der en fjerdedel av skoledagen for at dagen teller. Etter skolen er alle fri. De som arbeider, holder på litt lenger.
 - **Lett arbeid:** barnet får `Folk::jobb` for dagen, og arbeider som en voksen, men saktere (`skole::Hjelp` ganges inn i `Folk::fart`) og med halvparten i hendene. Bruk `Baerer(f)`, ikke `f.plass`. `VelgDag` er spillerens valg, gjelder fra nå og til noe annet er valgt, og ligger i `skoledag.vil` og `skoledag.onske`. Tell derfor aldri `jobb` uten å se på `barn`.
+- **Nesten voksen i bygda:** `Folk::barn` er fortsatt sant. Bruk `Ung(f)` og `Skolebarn(f)` for å skille dem, og `Kan(f, jobb)` for hva de kan gjøre. De får jobbpanelet til de voksne. På dagen de blir voksne, beholder de jobben som passet best. Figuren er en voksen med `Drakt::vekst` 0.
 - **Øvelse:** `Bygd::Ov` går gjennom `skole::Ov`, som legger på `skole::Skolering` og `skole::Tak`. Barn øver ikke mens de arbeider. De får det de har lært i `Skolekveld`. Syke barn og lærere er hjemme (`sykdom::Arbeider`).
 - **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
 - **Lagring:** `SkrivSkole` og `LesSkole`, bare for dem som har noe å huske, også de som er ute og reiser. Et nytt felt i `Skolegang` eller `Skoledag` må med der, i `Husker`, og med ny versjon på delen.
 - **Skjermen:** `Skoleflate.cpp`. Valget for et barn er fanen Day på personkortet. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
+### Rotter, storm og brann om vinteren
+- `Kjerne/Vinterfare.*` har reglene og teksten, og `Kjerne/Vinterfarene.cpp` kobler dem på bygda. Alle tallene står i `REGLER`, en rad for hver. Med `paa` lik false kommer hendelsen aldri.
+- De trekkes den siste høstdagen fra det andre året, hver for seg: 15, 35 og 70 prosent på rolig, vanlig og hard.
+- **Varslene** er `Hendelse::Varsel`: dagen før for rotter og storm, og `ROYK` samme kveld for brannen. `vinterfare::Kjent` er sann fra varselet til det er over.
+- **Hjelpen** er jobber: bud mot rotter, bud og vakter mot brann (`Bygd::Farehjelp`), og ved som er hogget før stormen. I storm arbeider ingen ute, `Bygd::Storm()`, og grunnen er `Grunn::Uvaer`.
+- Det rottene og brannen tar, føres som `brukt`.
+- **Lagring:** delen `VINTERFARE`, bare den vinteren noe er trukket. `Farene` har også det som ikke er varslet, så skjermen må spørre `Kjent` først.
+
 ### Ulver og vakt i bygda (W5, koblingen)
 - `Bygd::ulver` er ulvene, og `fare` er hvor ofte de kommer i prosent. 0 er aldri, og 100 er vanlig. `Vanskelighet` styrer ikke `fare` ennå. Reglene står i `Kjerne/Vakthold.cpp`.
 - `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.
@@ -587,6 +596,13 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Vannet under ei bru:** `ASkog::Landet` sier vann og ikke vadested der det ligger ei bru, så bakken tegnes som før. Reglene bruker `Vad`.
 - **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
 - **Mangler:** det som er lagt, kan ikke tas bort.
+
+## Fødsler i store bygder
+
+- `familie::Fodsler(folk)` er hvor mange som kan bli født på to dager: én, og én til for hver `FODSEL_FOLK` (30) folk. `FodslerMorgen` er hvor mange av dem det kan bli samme morgen. Før var det én uansett, og da stoppet bygdene på 40 til 60 folk.
+- Hvert par får fortsatt høyst ett barn i året, ingen blir født om vinteren, og hvert barn trenger seng og mat.
+- `familie::Holdes(par, folk)` er sengene som holdes av til par som kan vente barn, høyst `SENGER_HOLDES` (2) for hver fødsel det er plass til. Før holdt hvert par av en, så ingen flyttet hit selv om mange senger sto tomme.
+- Til skjermen: det kan komme flere `Hendelse::Fodt` samme morgen. Ingenting nytt lagres.
 
 ## Stier som slites og gror igjen
 - **Reglene:** `Kjerne/Sti.*` husker omtrent hvor mange som går på hver rute om dagen (`Slitt`, i `SKRITT`). Hver morgen går tallet en femdel mot det som ble gått dagen før, så bare de faste rutene blir stier, uansett hvor gammel bygda er. Fire skritt om dagen gir tråkk, ti gir sti og 24 gir bar jord (`grenser`).
@@ -649,8 +665,13 @@ I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og for
 
 ## Varer og farer langt ute
 
-Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd` og er **ikke koblet inn**. Slagene og tallene er kartrådens forslag. Mathias har fått listen, men ikke svart.
+Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd`. **Alle fire er koblet inn** i `Kjerne/Villmarken.cpp`, og `Koblet(Biom)` sier hvilke land som er slått på. Slagene og tallene er kartrådens forslag, og Mathias har ikke svart ennå.
 
+- **Slik går det i bygda:** en utforsker plukker det som ligger ved veien (`VelgVilt`), og bærer det til hen er ved et lager, et hus eller et bål. `Kasse::hos` er den som bærer. Dør eller drar hen, føres det som råtnet. `VelgVann` går foran alt annet i `Velg`, også ordre, og `Stormer` holder utforskerne unna sandstormen. Om vinteren blåser det ingen sandstorm. `ASkog::Sandstorm` er hvor tett sanden driver på skjermen, bare der noen ser den nå, og styrer også vindlyden (`ULyd::Vaer`).
+- **Slangebitt:** `Villmarken` kaster om bitt for den som er i regnskogen om dagen. Den som er bitt (`Bitt`), går hjem og ligger til giften er borte, så lenge `sykvalg` er `Hjemme`. Legeplanter i boden brukes av seg selv om morgenen, først på bitt og så på den som er alvorlig syk av feber (`Feberen`). Når boken om regnskogen er full (`steder.Trygg`), blir en av tre bitt igjen. Mygg stikker bare den som er i regnskogen ved daggry.
+- **Geysirer:** `VedGeysir(x, y)` sier om en geysir er nær nok til å brenne den som står der. `VelgVann` går unna en som rumler, og `Skritt` venter utenfor til den er rolig. Bare den som er `Uvoren` den dagen, en av fem, går rett forbi. En brannskade gjør folk trege i tre dager og dreper aldri.
+- **Saltsletta:** saltvann kan ikke drikkes, så tørsten virker som i ørkenen. Salt brukes av seg selv om morgenen på bananer og kaktusfrukt. Én svovel brukes for hver natt noen er ute i regnskogen. `Se` ser kortere i sandstorm og i det hvite lyset midt på dagen.
+- **Maten langt fra** er ikke med i `Mat()`, for den kan ikke byttes bort eller telles i rasjonene. `VelgMat` tar den først, og et måltid av den har `plan.vare` lik -1 og metthetten i `plan.antall`.
 - **Varer:** dadler, kaktusfrukt, bananer, legeplanter, svovel og salt. `Stedene(fro, fx, fy, ruter)` sier hva som vokser i et felt. `Bod` har sitt eget regnskap, så `enum Vare` er urørt til det er bestemt hvor varene skal ligge. Salt holder mat frisk, og svovelrøyk holder myggen borte.
 - **Farer:** `Kropp` er vannet, giften og brannsårene til en person. `Gaa` kalles hver `DEL` tikk, og `NyMorgen` hver morgen etter `livslop` og `sykdom`, med `dodAlt` hvis noen alt er død. `Snu` sier når en person må gå hjem, og skal spørres før alt annet arbeid langt ute. Mygg gir feberen i `Sykdom.h`.
 - **Ved kobling:** `Bygd::villmark` (`Villmark.*`) er det bygda husker, og lagres i delen `VILLMARK` når den ikke er tom. `person::Dodsfall` har `Torst` og `Bitt`; tallene for dem lagres i delen `DODE`, for `LIV` har bare plass til de seks første. Geysirene på skjermen bruker alt `Steinen` og `Utbrudd`, så det som synes, er det som skal brenne.

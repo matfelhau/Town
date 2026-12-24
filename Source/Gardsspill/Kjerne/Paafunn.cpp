@@ -47,7 +47,7 @@ int Bygd::Trengs(Jobb j, const Folk& f) const
 // Nyttig arbeid: det bygda mangler mest, helst noe man er flink til og liker
 bool Bygd::FinnPaa(Folk& f)
 {
-	if ((tikk + f.id * 7) % TENK >= 5 || Alle(Slag::Lager).empty()) return false; // folk velger hvert femte tikk, så dette treffer én gang i hver runde
+	if ((tikk + f.id * 7) % TENK >= 5 || Alle(Slag::Lager).empty() || Storm()) return false; // folk velger hvert femte tikk, så dette treffer én gang i hver runde
 	std::pair<int, Jobb> l[4]; int n = 0;
 	for (Jobb j : {Jobb::Bygg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve})
 	{
