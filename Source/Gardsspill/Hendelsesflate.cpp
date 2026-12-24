@@ -74,12 +74,10 @@ void ASkog::LesHendelser()
 		else if (H.slag == Hendelse::Kart && H.sted >= 0) Meld(Om({FString(TEXT("An old map shows ")) + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))) + TEXT(" to the ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(Gull)}, false));
 		else if (H.slag == Hendelse::Skole) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_bok"), Farge(Gull)}));
 		else if (H.slag == Hendelse::Bok) Meld(Om({FString(TEXT("The book is full: everything that lives in ")) + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false));
-		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
+		// vennskap og uvennskap gjelder to. Det skjer hele tiden, og står på personkortet. Bare nag, hat og fare blir beskjeder, og de har egen tekst (Hendelse::Nytt). Helt i starten er hvert vennskap en nyhet
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())
 		{
-			if (H.slag == Hendelse::Uvenner) Meld(Om({N + TEXT(" and ") + To + TEXT(" do not get along"), TEXT("uvenn"), Farge(0xffd9a0)}));
-			else if (Kortrad() && H.slag == Hendelse::Venner) Meld(Om({N + TEXT(" and ") + To + TEXT(" are friends now"), TEXT("venn"), Farge(0x8ff0b4)}));
-			else if (H.slag == Hendelse::Forsonet) Meld(Om({N + TEXT(" and ") + To + TEXT(" made up"), TEXT("venn"), Farge(0x8ff0b4)}));
+			if (Kortrad() && H.slag == Hendelse::Venner) Meld(Om({N + TEXT(" and ") + To + TEXT(" are friends now"), TEXT("venn"), Farge(0x8ff0b4)}));
 		}
 		else if (H.slag == Hendelse::Slitt || H.slag == Hendelse::Lekk) { TArray<FVector2D>& S = Slitte.FindOrAdd(H.slag); S.Add((FVector2D(H.x, H.y) + 0.5) * R); } // hus har ikke navn, så de telles og meldes samlet under
 		else if (V && V->En)
