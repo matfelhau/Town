@@ -5,8 +5,25 @@
 using namespace gard::gjerde;
 #define KREV(x) do { if (!(x)) { std::cerr << "Linje " << __LINE__ << ": " #x "\n"; std::exit(1); } } while (false)
 
+static void Grenser()
+{
+	Naboer n;
+	KREV(Flytt(n,1) && Flytt(n,1) && Flytt(n,-1));
+	const int foer = n.krangel;
+	KREV(Flytt(n,-1) && n.skritt == 0 && n.krangel == foer);
+	for (int i = 0; i < GRENSE; ++i) PassHus(n);
+	KREV(n.grunn == Grunn::Ingen && n.krangel == 0 && n.vennskap == GRENSE);
+	KREV(Laan(n,0));
+	Naboer lest;
+	std::stringstream s; Skriv(s,n); KREV(Les(s,lest) && lest == n);
+	for (int i = 0; i < GRENSE; ++i) KREV(Flytt(n,1) && Flytt(n,-1));
+	KREV(n.krangel == GRENSE);
+	std::stringstream full; Skriv(full,n); KREV(Les(full,lest) && lest == n);
+}
+
 int main()
 {
+	Grenser();
 	for (int a = 0; a < 2; ++a)
 	for (int b = 0; b < 2; ++b)
 	for (int retning : {-1,1})
