@@ -52,7 +52,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
 | **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
-| **K4** | Skole og lærer | `skole` | K3 | bestemmes senere |
+| **K4** | Skole og lærer | `skole` | modulen `Skole` er skrevet, og koblingen lages som utkast oppå PR 92 | Claude i skyen (utseende) |
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
@@ -139,8 +139,8 @@ Mathias sa 23. desember at ting kommer til å endre seg når han har fått spilt
 | --- | --- | --- |
 | **1, den neste** | Lengre dager og år. Sankerhytte, skogvokterhytte og bud, i en ryddig byggemeny. Kartet vokser når folk utforsker. Trær og malm står ikke oppå hverandre. Spillet går raskere, og folk har stemmer | O3, T1, R8, W1, W2, W3, L2, B7, Y1, T2, U2, B4 |
 | **2** | Forsidemeny, flere lagrede bygder, versjonshistorikk, innstillinger, statistikk med grafer, og lyd i hvert landskap. Ligger i `Ferdig` | S4, S5, W3, lyd |
-| **3** | Nye folk laget av løse deler, dyr og løv, klær og alder. Jobber med pluss og minus, zoom mot musa og pek på ting. Valg av vanskelighet. Folk kan dø, med varsler man ser og kan klikke på | A2, V2, M2, M1, M4, F1, F2, R6 |
-| **4** | Byer, reisende og handelsfolk man møter i landet. Den store verdenen med tåke, og personkortet | N3, N4, U6, U8, K3 |
+| **3** | Nye folk laget av løse deler, dyr og løv. Den store verdenen med tåke. Jobber med pluss og minus, zoom mot musa og pek på ting. Skjermene følger stilguiden | A2, V2, U6, U8, M2, M1 (PR 139) |
+| **4** | Folk kan dø, med varsler man ser og kan klikke på. Valg av vanskelighet. Klær og alder, hus av deler, behovene på skjermen og personkortet. Byer, reisende og handelsfolk man møter i landet, så snart de er klare | F1, F2, R6, M4, A5, K3, K12, N3, N4 |
 | **5** | Uvennskap som kan ende i mord, hus som bygges ut, gruve og smie | F4, F6, H1, H3, W4 |
 | **6** | De store grepene Mathias godkjente 24. desember, se under | se under |
 
@@ -170,17 +170,17 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Optimalisering på PC-en | nye folk og dyr (`folk-og-dyr`) oppå utgave 2 | den store verdenen og tåken (`stor-paa-skjermen`) | måle med 100 folk, så G1 |
-| Skjerm på PC-en | M2 og M1 med stilguiden oppå utgave 2 | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108), så de andre godkjente skjermforslagene |
+| Optimalisering på PC-en | måle utgave 3 med 100 folk | `VelgJobb` og `Tatt` i `Bygd.cpp`, som vokser raskest med antall folk (C18), uten nytt merke og uten at bygda endres | G1 |
+| Skjerm på PC-en | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108) | de andre godkjente skjermforslagene |
 | Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
-| Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | T3 |
+| Utvikler på PC-en | `Familie::Slekt` husker slekten når mellomleddet har flyttet, oppå PR 115 med `GARD14`. Så to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | T3 |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
 | Test på PC-en | utgave 2 | utgave 3 | utgave 4 |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | kro for reisende (N1) som egen modul |
-| Liv og død | F1 med PR 115, sammen med skjermteamet. Sjekk at de døde ikke gjør lagringen større for alltid (`langtid_test`), og la `Familie::Slekt` huske slekten når mellomleddet har flyttet, i samme `GARD13` | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
+| Liv og død | F1 med PR 115, sammen med skjermteamet. Sjekk at de døde ikke gjør lagringen større for alltid (`langtid_test`) | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
 | Behov | K2 del 2: fart, kraft og vaner | badstua | K8 |
 | Balanse | tall for F1 og matrasjoner | H1 i `Bygd.*` | tørkestativet og mat som blir dårlig, som egen modul |
-| Kart | U4 og U7 som hver sin pull request | utposten, som egen modul | U9 på skjermen |
+| Kart | de sjeldne stedene (U4 og U7, `5d0eccd`) flettet med utgave 3 når PR 139 er inne, og så én pull request for alt | båten kan brukes: bygge den ved vannet og seile til øyene (`seil-til-oyer`) | utposten (`utpost-i-nytt-land`), som egen modul, og så U9 på skjermen |
 | Utseende | klær og alder når de nye folkene er inne | forbildet (`r4-005`) | klær til folk fra andre byer, vakter og krig |
 | Figurer | `Husbilde.*`, og så årstider, natur og hus koblet inn når de nye folkene er inne | bilder til kro, tørkestativ, badstue og fyrtårn | bilder til trinnene fra leir til by |
 | Håndverk | W4 og W5 på skjermen, i egne filer oppå PR 136: tegning av gruve, smie, vakttårn, fakkel og ulver, linjer i byggemenyen, og et panel for bestillinger til smia. Går inn sammen med PR 136 | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul |
@@ -193,15 +193,15 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
-1. **De nye folkene og dyrene** (`folk-og-dyr`, PR 92). Så klær og alder.
-2. **M2 og M1** (PR 100 og 101) med stilguiden.
-3. **M4**, valget av vanskelighet (`vanskelighet`).
-4. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
-5. **Den store verdenen** (`stor-paa-skjermen`, som også har `nytt-land` i seg).
+1. **Utgave 3** (PR 139): folk, dyr, den store verdenen, M2 og M1.
+2. **Klær og alder** (PR 92), så de nye sidene i statistikken (PR 132).
+3. **Behovene i `Verden.cpp`**, så årstider, levende natur og egne hus.
+4. **M4**, valget av vanskelighet (`vanskelighet`).
+5. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
 6. **Personkortet** (PR 108), så andre byer på kartet (N3 og N4).
-7. **Årstider, levende natur og egne hus**, i `Verden.cpp`.
+7. **Gruve, smie og ulver** (PR 136).
 
-De fire første er utgave 3. Hyttene, statistikken, innstillingene og lyden er inne.
+Punkt 2 til 6 er utgave 4.
 
 Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder. `Tester/skjerm.sh <mappe>` kjører selvtestene uten Unreal og lagrer skjermbilder.
 
@@ -225,7 +225,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), N3 `GARD14`, K2 del 2 `GARD15`, F4 med hevn `GARD16`, H1 `GARD17`, U4 `GARD18`, W4 `GARD19` og W5 `GARD20`. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), slekten som huskes når noen drar `GARD14` (oppå PR 115), N3 `GARD15`, K2 del 2 `GARD16`, F4 med hevn `GARD17`, H1 `GARD18`, W4 `GARD19`, W5 `GARD20` og K4 skolen `GARD21`. U4 trenger ikke noe merke, for den har sin egen del i lagringen, og kan gå inn når den er klar. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
