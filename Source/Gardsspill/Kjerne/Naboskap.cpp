@@ -58,6 +58,28 @@ void Bygd::RyddByer()
 			if (const int id = oppslag[size_t(j) * B + i]; id && p.Ryddet(i - hx, j - hy)) { const Slag s = ting.at(id).slag; if (s == Slag::Tre || s == Slag::Berg || s == Slag::Spire || s == Slag::Plante) bort.push_back(id); }
 	}
 	for (const int id : bort) TaBort(id);
+	veggfelt = size_t(-1);
+}
+
+// Husene i byer der noen bor, stenger for den som går, som husene i bygda. Regnes ut på nytt når byene eller landet er endret, og lagres ikke
+void Bygd::Byvegger()
+{
+	if (utland.byer.empty() && byvegg.empty()) return;
+	if (veggfelt != felt_.size())
+	{
+		veggfelt = felt_.size(); const int hx = HjorneX(), hy = HjorneY(); std::vector<int> ny;
+		for (const nabo::By& q : utland.byer)
+		{
+			const int x = q.x + hx, y = q.y + hy; if (!q.lever || x < 0 || y < 0 || x >= ramme * FELTB || y >= rammeH * FELTH || !laget_[size_t(y / FELTH) * ramme + x / FELTB]) continue;
+			for (const byplan::Sted& s : Planen(int(&q - utland.byer.data())).steder) if (s.slag == byplan::Slag::Hus || s.slag == byplan::Slag::Ruin || s.slag == byplan::Slag::Lager || s.slag == byplan::Slag::Taarn)
+				for (int j = std::max(0, s.y + hy); j < std::min(H, s.y + s.h + hy); ++j) for (int i = std::max(0, s.x + hx); i < std::min(B, s.x + s.b + hx); ++i) ny.push_back(j * B + i);
+		}
+		std::sort(ny.begin(), ny.end());
+		for (const int r : byvegg) if (!std::binary_search(ny.begin(), ny.end(), r) && sperret[r] && kjent[r] && !vann[r] && !oppslag[r]) { sperret[r] = 0; Aapnet(r); vandretFra = -1; } // huset er borte
+		byvegg = std::move(ny);
+	}
+	bool stengt = false; for (const int r : byvegg) if (!sperret[r] && !oppslag[r]) { sperret[r] = 1; stengt = true; } // også det noen nettopp har sett
+	if (stengt) { omrFeil = true; vandretFra = rotVed = -1; }
 }
 
 void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); }
