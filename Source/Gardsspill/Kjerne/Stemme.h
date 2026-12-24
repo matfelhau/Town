@@ -22,6 +22,9 @@ Stemme StemmeTil(const gard::Folk& f);
 float Sliten(const gard::Folk& f);
 
 constexpr float REPLIKK_MAKS = 2.0f; // sekunder
-/** Én replikk i mono, fra -1 til 1. fro bestemmer hva som sies: samme stemme og samme tall gir samme lyd. */
-std::vector<float> Snakk(const Stemme& s, float sliten, uint32_t fro);
+/** Én replikk i mono, fra -1 til 1. fro bestemmer hva som sies: samme stemme og samme tall gir samme lyd.
+ *  varme er fra -1 til 1: uvenner snakker kort, lavt og hardt, og venner lyst og livlig, av og til med latter. */
+std::vector<float> Snakk(const Stemme& s, float sliten, uint32_t fro, float varme = 0.0f);
+/** Et kort ja eller nei uten ord, til en som får en ordre. */
+std::vector<float> Svar(const Stemme& s, bool ja);
 }

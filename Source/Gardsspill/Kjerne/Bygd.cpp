@@ -423,8 +423,9 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 		}
 	}
 	if (bd < UENDELIG) return Sett(f, best);
+	if (!bareHauger) f.grunn = Grunn::IngentingAaBaere; // Forsyn sier fra hvis den sparer på veden
 	if (!bareHauger && (FraHytter(f, true, noe) || Forsyn(f, -1) || FraHytter(f, false, noe))) return true;
-	if (!bareHauger) f.grunn = noe ? Grunn::FulltLager : Grunn::IngentingAaBaere;
+	if (!bareHauger) f.grunn = noe ? Grunn::FulltLager : f.grunn == Grunn::SparerVed ? Grunn::SparerVed : Grunn::IngentingAaBaere;
 	return false;
 }
 

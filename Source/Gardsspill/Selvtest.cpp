@@ -296,6 +296,7 @@ void ASkog::LagTest()
 		const std::string For = Bygd.Lagre(); const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr && PaaFlate(Mus); } return false; };
 		Tast(EKeys::P); const bool bP = Apent == EPanel::Tall; Tast(EKeys::P); const bool bIgjen = Apent == EPanel::Ingen; Mus = (Tallikon().Sted + Tallikon().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("P og knappen åpner statistikken"), bP && bIgjen && Apent == EPanel::Tall);
 		bool bAlle = true; for (int32 I = 9; I >= 0; --I) { bAlle &= Pa(FANEN + I); Klikk(); bAlle &= Tallfane == I && Apent == EPanel::Tall; } Sjekk(TEXT("alle fanene i statistikken kan åpnes"), bAlle);
+		Tallknapp(FANEN + 2); const bool bVenner = Pa(SIDEN + 1); Klikk(); Sjekk(TEXT("sidene i en fane kan byttes"), bVenner && Tallside == 1 && Tallruter()[0].Kort == gard::stat::Kort::Forhold); Tallknapp(FANEN);
 		const FTallsted Rad = Tallruter()[0].Rader[0]; const bool bVist = Vises(Rad.Nr); Mus = (Rad.Boks.Sted + Rad.Boks.Str * 0.5) * Flateskala(); Klikk(); const bool bSkjult = Vises(Rad.Nr) != bVist; Klikk(); Sjekk(TEXT("en linje kan skjules og vises igjen"), bSkjult && Vises(Rad.Nr) == bVist);
 		const std::string T = Tall.Lagre(); Tall.Start(Bygd); Tall.Last(T, Bygd); Sjekk(TEXT("statistikken er lik etter lagring og lasting"), Tall.Lagre() == T && T.size() > 1000); Sjekk(TEXT("statistikken endrer ikke bygda"), Bygd.Lagre() == For);
 		Pa(ROMMET + 1); Klikk(); return true;

@@ -56,7 +56,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 			if ((f.jobb == Jobb::Bygg || f.jobb == Jobb::Baer) && t.slag == Slag::Tomt && ved(t, false))
 			{
 				int p[VARER] = {}; Bygd::Pris(t.blir, p[VED], p[STEIN]); bool alt = true;
-				for (int v : {0, 1}) { int m = p[v] - t.varer[v]; if (m > 0) alt = false; for (auto& a : g.folk) if (a.tilTomt == id) m -= a.vare == v ? a.antall : 0, m -= a.plan.gjor == Gjor::Hent && a.plan.vare == v ? a.plan.antall : 0; if (m > 0 && paaLager[v] > 0) kan = "hente til tomta"; }
+				for (int v : {0, 1}) { int m = p[v] - t.varer[v]; if (m > 0) alt = false; for (auto& a : g.folk) if (a.tilTomt == id) m -= a.vare == v ? a.antall : 0, m -= a.plan.gjor == Gjor::Hent && a.plan.vare == v ? a.plan.antall : 0; if (m > 0 && paaLager[v] > (v == VED ? g.Vedreserve(t) : 0)) /* veden til vinternettene skal ligge */ kan = "hente til tomta"; }
 				if (alt && f.jobb == Jobb::Bygg) kan = "bygge";
 			}
 		}

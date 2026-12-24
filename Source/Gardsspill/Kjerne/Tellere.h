@@ -15,7 +15,7 @@ struct Tellere
 {
 	long long dode[int(person::Dodsfall::Antall)] = {};           // de bodde her, og er borte fra Bygd::folk i samme tikk
 	long long kjopt[VARER] = {}, solgt[VARER] = {}, tapt[VARER] = {}; // kjopt føres også i Bygd::laget, og solgt og tapt (stjålet eller brent) i Bygd::brukt, ellers går ikke regnskapet opp
-	long long venner = 0, uvenner = 0, forsont = 0;               // nye vennskap, nye uvennskap, og uvenner som ble forsont
+	long long venner = 0, uvenner = 0, forsont = 0;               // brukes ikke lenger, for statistikken ser det selv. Står igjen så filene ikke endres
 	long long drapsforsok = 0, oppklart = 0, uoppklart = 0;       // drapene selv står i dode. Et forsøk er et angrep noen overlevde
 	long long handler = 0, angrep = 0, vunnet = 0, fiender = 0, husbrent = 0; // handler med andre byer, angrep på bygda, angrep som ble slått tilbake, fiender som falt, og hus som brant ned
 	long long lyn = 0;
