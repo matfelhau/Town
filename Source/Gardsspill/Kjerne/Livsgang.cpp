@@ -62,7 +62,7 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 
 void Bygd::Gravlegg(livslop::Grav g)
 {
-	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; } // hele landet er skog eller bygd på
+	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; veier.bestilt.erase(Veisted(r)); } // hele landet er skog eller bygd på
 	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
