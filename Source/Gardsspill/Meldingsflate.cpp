@@ -71,7 +71,7 @@ TArray<ASkog::FKantpil> ASkog::Kantpiler() const
 	for (const FMeldeboks& Mb : Meldebokser()) if (const FMelding* M = Meldinger.FindByPredicate([&Mb](const FMelding& Q) { return Q.Nr == Mb.Nr; }); M && M->bIlle) for (int32 J = 0; J < M->Folk.Num(); ++J)
 	{
 		const int32 Id = M->Folk[(M->Neste + J) % M->Folk.Num()]; const FVis* V = Den(Id) ? Vis.Find(Id) : nullptr; if (!V) continue;
-		const FVector2D Q = FraVerden(V->Sted - FVector2D(0, 20)); if (Q.X >= 0.0 && Q.X <= B && Q.Y >= 0.0 && Q.Y <= 540.0) break; // den er i bildet
+		const FVector2D Q = FraVerden(V->Sted - FVector2D(0, 20)); if (Q.X >= 0.0 && Q.X <= B && FraVerden(V->Sted).Y >= 0.0 && FraVerden(V->Sted - FVector2D(0, 34)).Y <= 540.0) break; // den er i bildet, om så bare hodet
 		FKantpil K; K.Nr = M->Nr; K.Folk = Id; K.Retning = Q.X < 0.0 ? 0 : Q.X > B ? 1 : Q.Y < 0.0 ? 2 : 3; const double Ut1 = MARG + 8.0;
 		K.Boks = {FVector2D(FMath::Clamp(Q.X - ANSIKT * 0.5, Ut1, B - Ut1 - ANSIKT), FMath::Clamp(Q.Y - ANSIKT * 0.5, LISTETOPP + 3 * HOPP + 14.0, 440.0)), FVector2D(ANSIKT, ANSIKT)};
 		// ligger noe annet der, flyttes ansiktet nedover til det er fritt

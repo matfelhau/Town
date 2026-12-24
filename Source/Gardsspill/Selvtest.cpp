@@ -90,7 +90,7 @@ void ASkog::LagTest()
 			Steg.Add([=, this] { if (Stegtid < 0.1) Pek(); return Stegtid > 0.8; });
 			Steg.Add([=, this] { const Arbeidsplass* A = Bygd::Plassen(S); Sjekk(*(TEXT("boksen sier at ingen jobber i ") + N), Peketittel == UTF8_TO_TCHAR(A->navn) && Pekelinjer.Num() == 2 && Pekelinjer[0].Tekst == TEXT("Nobody works here yet") && Pekelinjer[1].Tekst == FString::Printf(TEXT("Room for %d more"), A->folk)); return true; }); Ta(bSank ? TEXT("p1_sanker_tom") : TEXT("p3_skogvokter_tom"));
 			Steg.Add([=, this] { const Ting T = Bygd.ting.at(*Hytta); const char* Hvem = bSank ? "Ida" : "Bo"; const bool bGitt = Bygd.GiOppgave(Finn(Hvem)->id, T.x, T.y); Peketing = 0; Peketid = 0.0; Mus = FVector2D(-1, -1); Sjekk(*(TEXT("det gikk an å gi jobb i ") + N), bGitt && Bygd.Arbeidere(*Hytta).size() == 1); return true; }); Vent(0.3);
-			Steg.Add([=, this] { if (Stegtid < 0.1) Pek(); return Stegtid > 0.8; });
+			Steg.Add([=, this] { if (Stegtid < 0.1 || Mus.X < 0.0) Pek(); return Stegtid > 0.8; }); // et tregt bilde kan hoppe over den første tidelen
 			Steg.Add([=, this] { Sjekk(*(TEXT("boksen sier hvem som jobber i ") + N), Pekelinjer.Num() >= 1 && Pekelinjer[0].Tekst == (bSank ? TEXT("Ida works here") : TEXT("Bo works here"))); return true; }); Ta(bSank ? TEXT("p2_sanker_folk") : TEXT("p4_skogvokter_folk"));
 		}
 		for (int32 M = 0; M < 6; ++M)
