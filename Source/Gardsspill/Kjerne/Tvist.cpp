@@ -19,9 +19,10 @@ static Terning Ny(uint32_t slump) { return {slump * 2654435761u | 1u}; }
 static En* Finn(std::vector<En>& l, int id) { const auto i = std::find_if(l.begin(), l.end(), [&](const En& e) { return e.id == id; }); return i == l.end() ? nullptr : &*i; }
 static int Trekk(const En& e, Akse a) { return e.hvem->trekk[int(a)]; }
 static Aarsak Hvorfor(const Tvist& t) { return t.slag == Slag::Arv ? Aarsak::Arv : Aarsak::Handel; }
+static bool Mellom(const Tilstand& t, int a, int b) { return std::any_of(t.begin(), t.end(), [&](const Tvist& x) { return (x.fra == a && x.mot == b) || (x.fra == b && x.mot == a); }); }
 static bool Opptatt(const Tilstand& t, const En& a, const En& b) // de har nok fra før
 {
-	return int(t.size()) >= AAPNE || person::Til(*a.hvem, b.id) == Forhold::Fiende || std::any_of(t.begin(), t.end(), [&](const Tvist& x) { return (x.fra == a.id && x.mot == b.id) || (x.fra == b.id && x.mot == a.id); });
+	return int(t.size()) >= AAPNE || person::Til(*a.hvem, b.id) == Forhold::Fiende || Mellom(t, a.id, b.id);
 }
 
 int Overflod(int matdager) { return std::clamp((matdager - NOK) * 100 / (RIKELIG - NOK), 0, 100); }
@@ -97,7 +98,8 @@ bool Les(std::istream& i, Tilstand& t)
 	while (n--)
 	{
 		Tvist x; int s = 0; if (!(i >> s >> x.fra >> x.mot >> x.hva >> x.dag >> x.runder) || s < 0 || s >= int(Slag::Antall) || x.fra < 0 || x.mot < 0 || x.fra == x.mot || x.hva < 0 || x.dag < 0 || x.runder < 0) return false;
-		x.slag = Slag(s); if (x.slag == Slag::Handel && x.hva >= marked::TING) return false; ny.push_back(x);
+		x.slag = Slag(s); if (x.slag == Slag::Handel && x.hva >= marked::TING) return false;
+		if (int(ny.size()) < AAPNE && !Mellom(ny, x.fra, x.mot)) ny.push_back(x); // for mange, eller to om det samme paret, ville sperret for nye. Bygda skal åpnes likevel
 	}
 	t = std::move(ny); return true;
 }

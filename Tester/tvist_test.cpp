@@ -59,6 +59,8 @@ static void LagringOgTekst()
 {
 	Tilstand t = {{tvist::Slag::Arv, 3, 9, 41, 12, 2}, {tvist::Slag::Handel, 5, 1, 3, 14, 0}}, n; std::stringstream f; Skriv(f, t); const std::string alt = f.str(); Krev(Les(f, n) && n == t, "lagringen");
 	for (const char* q : {"", "1 0 3", "1 2 3 9 1 1 0 ", "1 0 3 3 1 1 0 ", "1 1 3 9 99 1 0 ", "1 0 -1 9 1 1 0 ", "1 0 3 9 1 1 -2 ", "9999999 "}) { std::istringstream i(q); Krev(!Les(i, n) && n == t, std::string("en skadd lagring ble lest: ") + q); }
+	{ std::istringstream i("4 1 3 9 1 1 0 1 3 9 1 1 0 1 9 3 1 1 0 0 4 5 1 1 0 "); Krev(Les(i, n) && n == Tilstand{{tvist::Slag::Handel, 3, 9, 1, 1, 0}, {tvist::Slag::Arv, 4, 5, 1, 1, 0}}, "samme par to ganger skal bare telle én gang, begge veier"); }
+	{ std::istringstream i("5 0 1 2 1 1 0 0 3 4 1 1 0 0 5 6 1 1 0 0 7 8 1 1 0 0 9 10 1 1 0 "); Krev(Les(i, n) && n.size() == 3 && n[2].fra == 5, "for mange tvister skal kuttes, og bygda skal åpnes"); n = t; }
 	std::set<std::string> ulike; for (int k = 0; k < marked::TING; ++k) { tvist::Hendelse h{tvist::Hendelse::Lurt, {tvist::Slag::Handel, 1, 2, k, 1, 0}, "Mira", "Bo"}; const std::string x = Tekst(h); Krev(x.rfind("Mira feels cheated by Bo", 0) == 0 && ulike.insert(x).second, "teksten: " + x); }
 	Krev(Tekst({tvist::Hendelse::Arv, t[0], "Mira", "Bo"}) == "Mira and Bo are quarrelling over the house they inherited" && Tekst({tvist::Hendelse::Ordnet, t[0], "Mira", "Bo"}) == "Mira and Bo have agreed about the house" && Tekst({tvist::Hendelse::Ordnet, t[1], "Mira", "Bo"}) == "Mira and Bo have settled the bad trade", "teksten");
 }
