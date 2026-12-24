@@ -139,6 +139,7 @@ void Bygd::KomHjem(int flokk, int antall)
 		folk.push_back(f);
 	}
 	while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
+	for (const Folk& q : ferd.folk) if (const Folk* f = Finn(q.id); f && f->syk.tyngde > 0) { const auto t = sykdom::Trinnet(f->syk); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, {f->id, t, false, -1}), f, 1); } // først nå vet noen hjemme om det
 }
 std::vector<int> Bygd::Reisende() const { std::vector<int> l; for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.id); return l; }
 const Folk* Bygd::Borte(int id) const { for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.id == id) return &f; return nullptr; }
@@ -228,6 +229,18 @@ void Bygd::Gjennomfor(const byskjerm::Svar& s)
 	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }
 	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }
 	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;
+	if (s.hva == Svar::Sendt && !utland.flokker.empty())
+	{
+		// Klikket har alt lagt gaven sist i utland. Angre både varene og nummeret før noen går hjemmefra.
+		const nabo::Flokk& gave = utland.flokker.back();
+		if (gave.id == s.flokk && gave.fra == nabo::VI && gave.aerend == nabo::Aerend::Hjelp &&
+			std::any_of(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& f) { return f.fra == nabo::VI && f.til == gave.til && f.aerend == nabo::Aerend::Bud; }))
+		{
+			Si(Hendelse::Nytt, "Wait for our messenger to return from " + utland.byer[size_t(gave.til)].navn + " before sending a gift", nullptr);
+			for (int g = 0; g < nabo::GODS; ++g) utland.inn[g] -= gave.gods[g];
+			utland.nesteFlokk = gave.id; utland.flokker.pop_back(); return;
+		}
+	}
 	if (s.hva == Svar::Byttet) ++teller.handler;
 	Betal(s.tar); Motta(s.faar); if (s.hva != Svar::Sendt) return;
 	if (s.fast) byhandel::Spoer(byhandel, s.by, s.flokk, s.v);

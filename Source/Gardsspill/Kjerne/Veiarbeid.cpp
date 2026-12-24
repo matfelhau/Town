@@ -38,6 +38,7 @@ bool Bygd::FraBaalet(int r) const
 Byggfeil Bygd::HindringVei(int x, int y) const
 {
 	if (strid.flokk) return Byggfeil::Angrep;
+	if (Grav(x, y)) return Byggfeil::Grav;
 	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || veier.lagt.count(r) || veier.bestilt.count(r)) return Byggfeil::Opptatt;
 	for (int by = Byen(x, y, 1, 1); by >= 0; by = Byen(x, y, 1, 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
 	if (FraBaalet(y * B + x)) return Byggfeil::Ingen;
@@ -147,7 +148,7 @@ void Bygd::Lagt(int r)
 std::vector<std::pair<int, int>> Bygd::Veiforslag() const
 {
 	std::map<Rute, int> slitt; const int verdt[] = {0, 1, 2, 3}; // etter sti::Nivaa
-	stier.Hver([&](int x, int y, sti::Nivaa n) { if (verdt[int(n)] && HindringVei(x + HjorneX(), y + HjorneY()) == Byggfeil::Ingen) slitt[{x, y}] = verdt[int(n)]; });
+	stier.Hver([&](int x, int y, sti::Nivaa n) { if (verdt[int(n)] && HindringVei(x + HjorneX(), y + HjorneY()) == Byggfeil::Ingen && !Gravmark(x + HjorneX(), y + HjorneY())) slitt[{x, y}] = verdt[int(n)]; }); // plassen de døde får, holdes fri
 	std::set<Rute> vei; for (const auto& [r, s] : veier.lagt) vei.insert(r); for (const auto& [r, p] : veier.bestilt) vei.insert(r);
 	auto u = veinett::Forslag(slitt, vei); for (auto& [x, y] : u) { x += HjorneX(); y += HjorneY(); } return u;
 }

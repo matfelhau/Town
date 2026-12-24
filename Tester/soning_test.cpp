@@ -57,8 +57,39 @@ static void Oppgjor()
 	}
 }
 
+static void Grenseverdier()
+{
+	// Dag og personnummer kan være null. Øvre grense gjelder både skade og krav.
+	Sak stor;
+	KREV(Start(stor, {1, 2, 0, 0, 1000000, 1000000}) && Last(stor) == stor);
+	for (const Dom& dom : {Dom{1, 2, 0, 0, 1000001, 1}, Dom{1, 2, 0, 0, 1, 1000001}})
+	{
+		Sak ugyldig; KREV(!Start(ugyldig, dom) && ugyldig == Sak{});
+	}
+
+	// Når tiden er brukt opp, kan én enhet korn gjøre opp hele boten på domsdagen.
+	Sak s; KREV(Start(s, {1, 0, 2, 0, 0, 1}));
+	Lager egne{1, 0, 0}, hos{};
+	Dagen d{true, true, true, 0, {}, {}};
+	const auto betalt = Morgen(s, 0, d, egne, hos);
+	KREV(betalt.ferdig && betalt.medfolelse > 0 && s.ferdig == 0 && Last(s) == s);
+	KREV(egne == Lager{} && hos[0] == 1 && betalt.flyttet == hos);
+	// En avtale kan tidligst inngås dagen etter. Id 0 er både en gyldig og bindende avtale.
+	auto forTidlig = s; forTidlig.jobbHos = 0;
+	std::istringstream i(Lagre(forTidlig)); KREV(!Les(i, forTidlig) && forTidlig.jobbHos == 0);
+	d.naboer = {{0, 100, true}, {3, 100, true}};
+	const auto tilbud = Morgen(s, 1, d, egne, hos);
+	KREV(tilbud.jobbHos == 0 && tilbud.venn == 0 && !tilbud.medfolelse && Last(s) == s);
+	d.naboer = {{3, 100, true}};
+	KREV(Morgen(s, 2, d, egne, hos) == Svar{} && s.jobbHos == 0 && s.venn == 0);
+
+	Sak annen; KREV(Start(annen, {0, 1, 2, 0, 1, 1}));
+	KREV(Morgen(annen, 0, d, hos, egne).ferdig && egne[0] == 1 && hos == Lager{});
+}
+
 int main()
 {
+	Grenseverdier();
 	Oppgjor();
 	Sak s; KREV(Start(s, {0, 1, 2, 0, 1, 1})); Dagen d; d.her = d.eierHer = true;
 	Lager a{2, 2, 1}, b{std::numeric_limits<int>::max(), 0, 0};
