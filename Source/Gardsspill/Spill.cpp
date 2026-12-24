@@ -97,7 +97,7 @@ void ASkog::NyttSpill(gard::Vanskelighet Vinter)
 void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Praten.Nullstill(); Vis.Reset(); Daglig = FDagligbilde(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Praten.Nullstill(); Vis.Reset(); Daglig = FDagligbilde(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -131,7 +131,7 @@ void ASkog::Oppdater(double Dt)
 	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
 	if (!bTest && !bMeny) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
-	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); StellRasjoner(); // den som flytter bildet selv, slutter å følge
+	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); StellRasjoner(); StellSaker(); // den som flytter bildet selv, slutter å følge
 	if (Dra == EDra::Tre) { Flytttre(TilFlate(Mus) - TilFlate(Dragsted)); Dragsted = Mus; }
 	if (Dra == EDra::Kart) { Folges = 0; Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
 	// kameraet stopper når det kjente landet er på vei ut av bildet, og ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
@@ -359,7 +359,7 @@ void ASkog::Kvitter(int32 Id, FVector2D Sted)
 void ASkog::Slipp()
 {
 	if (!bNede) return;
-	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; if (KlikkKart()) return; // et klikk på en knapp legger fra seg bygningen
+	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; if (const int32 K = D == EDra::Ingen ? MeldingUnder(Trykket) : 0) { if (MeldingUnder(Mus) == K) Meldingsklikk(K); return; } if (KlikkKart()) return; // et klikk på en knapp legger fra seg bygningen
 	if (D == EDra::Ingen)
 	{
 		if (Stortre()) { if (const int32 K = TallUnder(Mus); K >= 0 && K == TallUnder(Trykket)) Tallknapp(K); return; } // knappene som ligger under, er skjult
@@ -376,6 +376,8 @@ void ASkog::Slipp()
 		if (KryssUnder(Mus)) { if (KryssUnder(Trykket)) Lukkryss(); return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
+		if (const int32 K = NyttUnder(Mus); K >= 0) { if (NyttUnder(Trykket) == K) Nyttklikk(K); return; }
+		if (const int32 K = SakUnder(Mus); K >= 0) { if (SakUnder(Trykket) == K) Sakklikk(K); return; }
 		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }
 		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
@@ -436,6 +438,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && Start <= 0.0 && !bMeny && !bKart && Dra == EDra::Ingen && (A.Key == EKeys::B || (A.Key == EKeys::J && !Kortrad()))) { if (A.Key == EKeys::B) Byggvalg(BYGGKNAPP); else Folkeknapp(FOLK); return true; } // i en liten bygd står alle nederst, og det er ingen liste
 	if (bNed && A.Key == EKeys::P && !bMeny && Start <= 0.0) { Knapp(5); return true; }
+	if (bNed && A.Key == EKeys::N && !bMeny && !bKart && Start <= 0.0) { Knapp(8); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Kortrulling(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && ListeUnder(Mus)) { Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -29.0 : 29.0), 0.0, Folkeliste().Maks); return true; }

@@ -48,7 +48,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 - Tekst om det musa peker på, skal ikke dekke raden ved siden av. Legg den i toppen, eller i et fast felt i panelet.
 - Tomme grupper og låste ting vises ikke, eller vises svakt med én setning om hva som mangler.
 
-**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Map, Statistics) står ved siden av varene (**godkjent**, `knapp-til-kartet`).
+**Plasser:** varer og mål øverst til venstre, tid og vinterlager øverst til høyre, folk nederst til venstre, bygging nederst til høyre, varsler øverst i midten. Knapper til store skjermer (Statistics, Map, What happened) står ved siden av varene. En ny får neste plass med `Radknapp`, og viser navn og tast under musa.
 
 ## Avstander og skrift
 
@@ -92,6 +92,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | Musehjul | Zoomer, eller ruller i et panel |
 | Mellomrom | Pause |
 | M | Kart |
+| N | Det som har skjedd |
 | P | Statistikk |
 | T | Andre byer |
 | H, Home | Hjem til bygda |
@@ -117,9 +118,9 @@ Et klikk på et panel skal aldri gå gjennom til bygda bak.
 ## Varsler
 
 - Rødt er fare for liv. Gult er noe som bør gjøres. Vanlig kant er nyheter.
-- Et varsel sier hvem og hva: «Rosa is starving». Portrettet eller ikonet står først.
-- Varsler skal ligge over alle paneler, og like varsler slås sammen (**godkjent**, `beskjeder-synes-alltid`).
-- Saker med frist, som et krav fra en annen by, står som en lapp under dagen øverst til høyre til spilleren svarer (**godkjent**, `saker-som-venter`). Et klikk på en beskjed går dit den gjelder (**godkjent**, `beskjeder-du-kan-klikke`).
+- Et varsel sier hvem og hva: «Rosa is starving». Portrettet eller ikonet står først, og de røde har rød kant.
+- Varsler ligger over alle paneler og kartet, mellom varene og dagen når det er plass. Like varsler slås sammen: «Rosa and 2 others are starving». Dødsfall slås aldri sammen. Alt ligger i `Meldingsflate.cpp`.
+- Saker med frist, som et krav fra en annen by, står som en lapp under dagen øverst til høyre til spilleren svarer. Høyst tre, farene først, og et klikk åpner saken. De ligger i `Sakflate.cpp`. Et klikk på en beskjed går dit den gjelder, og åpner personen eller det som står der. Gi derfor alltid `FMelding` en person eller et sted når det finnes. Den som trenger hjelp utenfor bildet, får et ansikt i kanten.
 - Det som varer, hører hjemme i panelet eller på personen. Varsler er for det som nettopp skjedde.
 - Høyst tre om gangen. Fare går foran nyheter.
 

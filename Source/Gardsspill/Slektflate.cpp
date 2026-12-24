@@ -47,14 +47,14 @@ void ASkog::Sentrer() // en liten slekt vises større, og i en stor står den de
 }
 
 // Det slekten er kjent for. Bare det boken vet, og de levende først
-TArray<ASkog::FKjent> ASkog::Kjente() const
+TArray<ASkog::FKjentledd> ASkog::Kjente() const
 {
 	struct FEn { int32 Id; bool bHer; int32 Antall; FString Tekst; }; TArray<FEn> Alle; for (const Dynasti::Plass& Q : Slekta().folk)
 	{
 		if (Alle.ContainsByPredicate([&](const FEn& E) { return E.Id == Q.id; })) continue; const Blad& A = *Tall.bok.Finn(Q.id); int32 Antall = 0; const Linje* Siste = nullptr; for (const Linje& L : A.liv) if (L.slag == person::Minne::Mester) { ++Antall; Siste = &L; } if (!Siste) continue;
 		const FYrke* Yr = Yrke(static_cast<Jobb>(Siste->tall)); Alle.Add(FEn{Q.id, A.skjebne == Skjebne::Her, Antall, Yr ? TEXT("Master ") + FString(Yr->Navn).ToLower() : Ord(Tekst(*Siste))});
 	}
-	Alle.StableSort([](const FEn& A, const FEn& B) { return A.bHer != B.bHer ? A.bHer : A.Antall > B.Antall; }); TArray<FKjent> Ut; const int32 Plass = FMath::Min(4, FMath::FloorToInt((Flatebredde() - 424.0 - SIDEKANT - 8.0) / 126.0)); for (int32 I = 0; I < FMath::Min(Plass, Alle.Num()); ++I) Ut.Add(FKjent{Alle[I].Id, Alle[I].Tekst}); return Ut;
+	Alle.StableSort([](const FEn& A, const FEn& B) { return A.bHer != B.bHer ? A.bHer : A.Antall > B.Antall; }); TArray<FKjentledd> Ut; const int32 Plass = FMath::Min(4, FMath::FloorToInt((Flatebredde() - 424.0 - SIDEKANT - 8.0) / 126.0)); for (int32 I = 0; I < FMath::Min(Plass, Alle.Num()); ++I) Ut.Add(FKjentledd{Alle[I].Id, Alle[I].Tekst}); return Ut;
 }
 ASkog::FBoks ASkog::Kjentboks(int32 I) const { return {FVector2D(Flatebredde() - SIDEKANT - 4.0 - (Kjente().Num() - I) * 126.0, 52.0), FVector2D(124.0, 56.0)}; }
 
@@ -63,7 +63,7 @@ void ASkog::Livsknapper(TArray<FTallsted>& Ut) const
 	double X = 24.0 + P->Bredde(TEXT("Family")) + 18.0; const auto Knapp1 = [&](int32 Nr, const TCHAR* Navn) { const double B = P->Bredde(Navn) + 20.0; Ut.Add({Nr, {FVector2D(X, 20.0), FVector2D(B, 18.0)}}); X += B + 4.0; };
 	Knapp1(MIDTEN, TEXT("Tree")); Knapp1(HISTORIEN, TEXT("Life story")); if (!Tall.bok.Borte().empty()) Knapp1(MINNET, TEXT("Remembered")); Knapp1(TILBAKE, TEXT("All people")); Ut.Add({LUKK, {FVector2D(Flatebredde() - 38.0, 20.0), FVector2D(18.0, 18.0)}});
 	if (bHistorie) { Livssideknapper(Ut); return; }
-	{ const int32 N = Kjente().Num(); const TArray<FKjent> Q = Kjente(); for (int32 I = 0; I < N; ++I) Ut.Add({PERSONEN + Q[I].Id, Kjentboks(I)}); }
+	{ const int32 N = Kjente().Num(); const TArray<FKjentledd> Q = Kjente(); for (int32 I = 0; I < N; ++I) Ut.Add({PERSONEN + Q[I].Id, Kjentboks(I)}); }
 	// bare den delen av kortet som synes, kan klikkes
 	const FBoks Fl = Treflate(); for (const FSlektskort& K : Slektskort()) if (K.bSynes) { const FVector2D A(FMath::Max(K.Boks.Sted.X, Fl.Sted.X), FMath::Max(K.Boks.Sted.Y, Fl.Sted.Y)), B(FMath::Min(K.Boks.Sted.X + K.Boks.Str.X, Fl.Sted.X + Fl.Str.X), FMath::Min(K.Boks.Sted.Y + K.Boks.Str.Y, Fl.Sted.Y + Fl.Str.Y)); Ut.Add({PERSONEN + K.Id, {A, B - A}}); }
 }
@@ -180,7 +180,7 @@ void ASkog::TegnTre(int32 Over)
 		const struct { int32 N; const TCHAR* En; const TCHAR* Flere1; } T[] = {{Antall[static_cast<int32>(Skjebne::Her)], TEXT("living"), TEXT("living")}, {D.ledd, TEXT("generation"), TEXT("generations")}, {Antall[static_cast<int32>(Skjebne::Dod)], TEXT("dead"), TEXT("dead")}, {Antall[static_cast<int32>(Skjebne::Dro)], TEXT("left"), TEXT("left")}};
 		for (int32 I = 0; I < 4; ++I) if (T[I].N || I < 2) { const FString Tall1 = FString::FromInt(T[I].N), Ord1 = T[I].N == 1 ? T[I].En : T[I].Flere1; P->Tekst(Tall1, FVector2D(X, 94), I < 2 ? Farge(Krem) : Svak, 2.0); X += P->Bredde(Tall1, 2.0) + 5.0; P->Tekst(Ord1, FVector2D(X, 100), Svak); X += P->Bredde(Ord1) + 18.0; }
 	}
-	const TArray<FKjent> Kj = Kjente(); if (Kj.Num()) { const double X = Kjentboks(0).Sted.X - 4.0; P->Panel(FVector2D(X, 48), FVector2D(Alt.X - SIDEKANT - X, 64), Farge(Radfarge), 0.0); }
+	const TArray<FKjentledd> Kj = Kjente(); if (Kj.Num()) { const double X = Kjentboks(0).Sted.X - 4.0; P->Panel(FVector2D(X, 48), FVector2D(Alt.X - SIDEKANT - X, 64), Farge(Radfarge), 0.0); }
 	for (int32 I = 0; I < Kj.Num(); ++I) { const FBoks K = Kjentboks(I); const Blad& B = *Tall.bok.Finn(Kj[I].Id); if (Over == PERSONEN + Kj[I].Id && K.Har(Pek)) P->Panel(K.Sted, K.Str, Farge(0x3a4f86), 0.0); Slektsfigur(Kj[I].Id, {K.Sted + FVector2D(4, 5), FVector2D(FJES, FJES)}, 1.0); const FString N = Ord(B.navn); P->Tekst(N, K.Sted + FVector2D(52, 14), B.skjebne == Skjebne::Her ? FLinearColor::White : Svak); Tegnmerke(*P, Mestermerke, K.Sted + FVector2D(60.0 + P->Bredde(N), 18.5)); P->Tekst(Kj[I].Tekst, K.Sted + FVector2D(52, 29), Svak); }
 
 	if (Pekt1) { const Blad& B = *Tall.bok.Finn(Pekt1); FString T = Ord(B.navn) + TEXT(", "); const Baand Q = Tall.bok.Hva(Tallperson, Pekt1); if (Pekt1 != Tallperson && Q != Baand::Ingen) T += Ord(A.navn) + TEXT("'s ") + Ord(Slektsnavn(Q, B.kvinne)).ToLower() + TEXT(". "); T += Livslengde(B) + (B.skjebne == Skjebne::Her ? FString() : TEXT(". ") + Ord(Skjebnen(B, Bygd.Aar(B.slutt)))); const FVector2D S(Fl.Sted.X + 4.0, Nede + 1.0); P->Tekst(T, S, FLinearColor::White); }
