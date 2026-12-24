@@ -30,6 +30,7 @@ struct FHusbilde
 	static double Hoyde(const FValg& V, int32 Id); // fra føttene til mønet, før skalering
 	static double Bredde(const FValg& V, bool bHoyre) { return (bHoyre ? V.bHoyre : V.bVenstre) ? 132.0 : 74.0; } // fra midten til siden
 
+	void Pipe(UPensel& P, const FNaa& N, FVector2D Ut) { if (Bilder.IsEmpty()) Hent(P); Royken(P, N, Ut); } // bare røyken, for hus med eget bilde
 	static const TCHAR* Lager(int32 Id, int32 Trinn); // bildet av et lager på trinn 1 til 3. Hvert trinn har tre utseender
 
 private:

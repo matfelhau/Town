@@ -42,9 +42,10 @@ const byoversikt::Oversikt& ASkog::Byen()
 }
 
 // ------------------------------------------------ hvor alt står. Tegningen og klikkene bruker de samme plassene
+ASkog::FBoks ASkog::Byboks() const { const double B = Flatebredde(), L = FMath::Min(1100.0, B - 2 * MARG); return {FVector2D(FMath::RoundToDouble((B - L) * 0.5), MARG), FVector2D(L, 540.0 - 2 * MARG)}; }
 ASkog::FByplass ASkog::Byplass()
 {
-	const byoversikt::Oversikt& O = Byen(); FByplass U; const double B = Flatebredde(), L = FMath::Min(1100.0, B - 2 * MARG); const FVector2D H(FMath::RoundToDouble((B - L) * 0.5), MARG); U.Boks = {H, FVector2D(L, 540.0 - 2 * MARG)};
+	const byoversikt::Oversikt& O = Byen(); FByplass U; U.Boks = Byboks(); const FVector2D H = U.Boks.Sted; const double L = U.Boks.Str.X;
 	const double Sp = FMath::FloorToDouble((L - 16.0 - 2 * LUFT) / 3.0); const auto X = [&](int32 I) { return H.X + 8.0 + I * (Sp + LUFT); };
 	double Y = H.Y + TOPPH; U.Banner = {FVector2D(H.X + 8.0, Y), FVector2D(L - 16.0, BANNERH)}; Y += BANNERH + 6.0; U.Valg = Y; Y += 16.0;
 	for (int32 I = 0; I < static_cast<int32>(O.kort.size()); ++I) U.Kort.Add({FVector2D(X(I), Y), FVector2D(Sp, KORTH)});
@@ -91,7 +92,7 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
 	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : Q && Q->ikon == "legehytte" ? VAKTBYGG : LAGRE; break;
 	case Bygjor::Folk: Apne(EPanel::Folk); break;
-	case Bygjor::Person: if (Q) Byvalg(BYPERSON + Q->folk); break;
+	case Bygjor::Person: if (Q && Q->ikon == "r_oks") Kortfane = KORT_JOBB; if (Q) Byvalg(BYPERSON + Q->folk); break;
 	case Bygjor::Byer: ApneByer(byskjerm::Ark::Byer); break;
 	default: break;
 	}
@@ -162,10 +163,13 @@ void ASkog::TegnByen()
 	Felt(U.Vaar, O.mat.nok && O.ved.nok ? Gront : Gull, TEXT("Until spring"), TEXT("Forecast"), BYVAAR);
 	{
 		const double X0 = U.Vaar.Sted.X + 48.0, L = U.Vaar.Str.X - 48.0 - INN, Y0 = U.Vaar.Sted.Y + 25.0; P->Tekst(O.forraad.vinter ? TEXT("Winter now") : *FString::Printf(TEXT("Winter in %d %s"), O.forraad.tilVinter, O.forraad.tilVinter == 1 ? TEXT("day") : TEXT("days")), FVector2D(X0, Y0), Farge(0xb8d4ff)); P->Tekst(TEXT("Spring"), FVector2D(X0 + L, Y0), Farge(0x8ff0b4), 1.0, 1.0);
+		bVaarrom = true;
 		for (int32 I = 0; I < 2; ++I)
 		{
 			const byoversikt::Lagerlinje& Q = I ? O.ved : O.mat; const double Y = Y0 + 16.0 + I * 36.0, D = L / FMath::Max(1, Q.av); Ikon(I ? TEXT("i_0") : TEXT("r_kurv"), FVector2D(U.Vaar.Sted.X + 28.0, Y + 8.0), I ? 1.0 : 0.6);
-			for (int32 K = 0; K < Q.av; ++K) P->Flate(FVector2D(X0 + K * D, Y), FVector2D(FMath::Max(1.0, D - 2.0), 9), Farge(K < Q.klarer ? Q.nok ? Gront : Rodt : 0x10142c)); P->Tekst(Ord8(Q.tekst), FVector2D(X0, Y + 13.0), Farge(Q.nok ? 0x8ff0b4 : 0xff8a7c));
+			for (int32 K = 0; K < Q.av; ++K) P->Flate(FVector2D(X0 + K * D, Y), FVector2D(FMath::Max(1.0, D - 2.0), 9), Farge(K < Q.klarer ? Q.nok ? Gront : Rodt : 0x10142c));
+			// feltene over viser alt hvor lenge det varer, så i et smalt vindu holder det med hvor mye som mangler
+			const FString Hel = Ord8(Q.tekst), T = P->Bredde(Hel) <= L ? Hel : Ord8(Q.kort); bVaarrom &= P->Bredde(T) <= L; P->Tekst(T, FVector2D(X0, Y + 13.0), Farge(Q.nok ? 0x8ff0b4 : 0xff8a7c));
 		}
 	}
 
@@ -188,6 +192,6 @@ void ASkog::TegnByen()
 	// innflytelsen, og veien til panelet der man sender et tegn. Som fuglen i raden øverst kommer den med den første byen
 	{
 		const int32 Po = Bygd.aand.konto.poeng, Tak = innflytelse::TAK; Felt(U.Aand, LILLA, TEXT("Influence"), Bygd.utland.byer.empty() ? nullptr : TEXT("Send a sign"), BYAAND); const FVector2D H = U.Aand.Sted + FVector2D(INN, 0); const double L = U.Aand.Str.X - 2 * INN; P->Tekst(FString::Printf(TEXT("%d of %d"), Po, Tak), H + FVector2D(P->Bredde(TEXT("Influence")) + 8.0, 8), Farge(0xd8c8ff));
-		const int32 Antall = 10; for (int32 I = 0; I < Antall; ++I) Krystall(*P, H + FVector2D(5.0 + I * 15.0, 32), Farge(Po * Antall >= (I + 1) * Tak ? LILLA : 0x3a4a78)); P->Tekst(Kutt(*P, TEXT("Grows every morning when adults are happy"), L), H + FVector2D(0, 46), Svak);
+		const int32 Antall = 10; for (int32 I = 0; I < Antall; ++I) Krystall(*P, H + FVector2D(5.0 + I * 15.0, 32), Farge(Po * Antall >= (I + 1) * Tak ? LILLA : 0x3a4a78)); P->Tekst(Kutt(*P, TEXT("Grows daily when adults are happy"), L), H + FVector2D(0, 46), Svak);
 	}
 }

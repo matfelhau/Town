@@ -89,6 +89,7 @@ struct Juks
 	static int Sett(Bygd& g, Slag s, int x, int y);           // ferdig med en gang og uten kostnad: Hus, Lager, Aaker, en arbeidsplass, Tre, Plante eller Berg
 	static bool Rydd(Bygd& g, int x, int y);                  // alt unntatt bålet. Varene som lå der, blir liggende på bakken
 	static int Ferdigstill(Bygd& g);                          // alle tomter
+	static int Veiene(Bygd& g);                               // alt som er bestilt av veier og bruer, og som kan legges. Gir antallet ruter
 	static int Modne(Bygd& g);                                // alle jorder
 	static int Finn(Bygd& g, Biom b, int x, int y, int saaLangt = 60); // ruten midt i det nærmeste området med biomet, minst saaLangt unna, og gjør landet der kjent. -1 når det ikke finnes, eller når landet ikke vokser
 	static int Finn(Bygd& g, steder::Slag s, int x, int y);   // det nærmeste sjeldne stedet av det slaget som ingen har sett. Det blir sett nå, med beskjeden som ellers. Ruten foran det, eller -1

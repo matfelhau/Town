@@ -30,10 +30,11 @@ static bool Lik(const Bygd& g) { const std::string s = g.Lagre(); Bygd k; return
 static std::string Fil(const char* navn) { std::ifstream i(std::string("Tester/lagringer/") + navn, std::ios::binary); return std::string(std::istreambuf_iterator<char>(i), {}); }
 
 struct Prove { Bygd g; int lager = 0, hus = 0, bygger = 0; };
+static void Uovd(Bygd& g) { for (Folk& f : g.folk) { f.person.ferdighet[int(person::Fag::Bygg)] = 0; Bygd::Vis(f); } } // ingen kan bygge, så de rekker ikke å lære å spare materialer. Da kan prisen regnes ut. Sparingen prøves i bonus_test
 static Prove Lag(int ved = 100, int stein = 100)
 {
 	Prove p; Bygd& g = p.g; g.Start(40, 24); g.NyTing(Slag::Baal, 18, 14); p.lager = g.NyTing(Slag::Lager, 20, 9, 3, 2); g.GiVarer(p.lager, VED, ved); g.GiVarer(p.lager, STEIN, stein); g.GiVarer(p.lager, KAAL, 140);
-	p.hus = g.NyTing(Slag::Hus, 12, 6, 4, 3); g.hus[p.hus] = husbygg::Nytt(0); p.bygger = g.NyFolk("Ida", 17, 12); g.GiJobb(p.bygger, Jobb::Bygg); return p;
+	p.hus = g.NyTing(Slag::Hus, 12, 6, 4, 3); g.hus[p.hus] = husbygg::Nytt(0); p.bygger = g.NyFolk("Ida", 17, 12); Uovd(g); g.GiJobb(p.bygger, Jobb::Bygg); return p;
 }
 static void Kjor(Bygd& g, int tikk, const std::string& hvor) { for (int i = 0; i < tikk; ++i) { g.Tikk(); if (i % 50 == 0) Hel(g, hvor); } Hel(g, hvor); }
 static int Meldt(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g.hendelser) n += h.slag == s; return n; }
@@ -49,7 +50,7 @@ static void Utbygging()
 		const std::string hvor = "utbygging " + std::to_string(int(d)); Prove p = Lag(); Bygd& g = p.g; const auto k = husbygg::Koster(g.Huset(p.hus), d); const int senger = g.Sengene(); const bool rom = d == Del::RomHoyre || d == Del::RomVenstre;
 		KREV(g.HindringUt(p.hus, d) == Feil::Ingen && g.ByggUt(p.hus, d), hvor + ": skulle gått"); Hel(g, hvor); const Ting t = g.ting[p.hus];
 		KREV(t.b == (rom ? 6 : 4) && t.x == (d == Del::RomVenstre ? 10 : 12), hvor + ": plassen skal tas med en gang"); KREV(g.Sengene() == senger, hvor + ": sengene skal ikke komme før det er ferdig"); KREV(g.JobbPaa(13, 7) == Jobb::Bygg, hvor + ": skal kunne sette folk på huset"); KREV(g.HindringUt(p.hus, Del::Etasje) == Feil::Opptatt && !g.ByggUt(p.hus, Del::Etasje), hvor + ": én ting om gangen");
-		g.hendelser.clear(); for (int i = 0; i < 3 * DOGN && g.Bygges(g.ting[p.hus]); ++i) { g.Tikk(); if (i % 100 == 0) Hel(g, hvor); if (i % 900 == 0) KREV(Lik(g), hvor + ": lagringen ble endret underveis"); }
+		g.hendelser.clear(); for (int i = 0; i < 3 * DOGN && g.Bygges(g.ting[p.hus]); ++i) { g.Tikk(); if (i % 100 == 0) { Hel(g, hvor); Uovd(g); } if (i % 900 == 0) KREV(Lik(g), hvor + ": lagringen ble endret underveis"); }
 		Hel(g, hvor); KREV(!g.Bygges(g.ting[p.hus]) && Meldt(g, Hendelse::Utbygd) == 1, hvor + ": ble ikke ferdig, eller ble ikke meldt én gang"); KREV(g.brukt[VED] == k.ved && g.brukt[STEIN] == k.stein && g.byggved == k.ved, hvor + ": feil forbruk"); KREV(g.Sengene() == senger + (rom || d == Del::Etasje ? 2 : 0), hvor + ": feil antall senger"); KREV(g.JobbPaa(13, 7) == Jobb::Ingen, hvor + ": ingen jobb i et ferdig hus");
 	}
 	{ // lagret midt i arbeidet går det videre på samme måte
@@ -139,7 +140,7 @@ static void Gamle()
 	}
 	// en bygd med to fulle hus og en tomt som var i gang
 	Bygd g; const bool ok = g.Last(Fil("GARD12-tomt.txt")); KREV(ok && g.Alle(Slag::Hus).size() == 2 && g.Alle(Slag::Tomt).size() == 1 && g.folk.size() == 8, "gammel bygd: kan ikke lastes"); if (!ok) return;
-	const int tomt = g.Alle(Slag::Tomt)[0]; const auto k = g.Trengs(g.ting[tomt]); KREV(k.ved == tall::HUS_VED && k.stein == tall::HUS_STEIN && Lik(g), "gammel bygd: tomta skal koste det den kostet"); KREV(g.Sengene() == 8, "gammel bygd: noen mistet sengen");
+	Uovd(g); const int tomt = g.Alle(Slag::Tomt)[0]; const auto k = g.Trengs(g.ting[tomt]); KREV(k.ved == tall::HUS_VED && k.stein == tall::HUS_STEIN && Lik(g), "gammel bygd: tomta skal koste det den kostet"); KREV(g.Sengene() == 8, "gammel bygd: noen mistet sengen");
 	const auto iSeng = [&] { int n = 0; for (auto& f : g.folk) if (f.plan.gjor == Gjor::Sov && g.ting.count(f.plan.maal)) n += g.ting[f.plan.maal].slag == Slag::Hus; return n; };
 	while (g.tikk % DOGN != NATT + 600) { g.Tikk(); if (g.tikk % 100 == 0) Hel(g, "gammel bygd"); } KREV(iSeng() == 8, "gammel bygd: bare " + std::to_string(iSeng()) + " av 8 sover i en seng"); KREV(g.ting[tomt].slag == Slag::Hus && husbygg::Senger(g.Huset(tomt)) == 4 && g.brukt[STEIN] == tall::HUS_STEIN, "gammel bygd: tomta skal bli et hus med fire senger");
 

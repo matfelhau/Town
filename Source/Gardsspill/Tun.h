@@ -3,6 +3,7 @@
 // Reglene i Kjerne/Sti teller stegene. Her blir de til ett tall per rute, som FBakke tegner og TegnVerden bruker til å holde plantene unna.
 
 #include "CoreMinimal.h"
+#include "Kjerne/Sti.h"
 
 namespace gard { class Bygd; }
 
@@ -21,4 +22,5 @@ public:
 private:
 	static void Legg(TMap<FIntPoint, uint8>& Hvor, int32 X, int32 Y, int32 Mye) { uint8& Q = Hvor.FindOrAdd(FIntPoint(X, Y)); Q = FMath::Max<uint8>(Q, static_cast<uint8>(Mye)); }
 	TMap<FIntPoint, uint8> Ruter; double Neste = 0.0;
+	std::vector<gard::sti::Sted> Stier; std::set<gard::sti::Rute> Stifast; uint64 Stisum = 0; // stiene som synes, og det de ble regnet ut fra
 };
