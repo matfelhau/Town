@@ -53,6 +53,7 @@ void Bygd::Fortell(std::vector<krigsfolk::Hendelse> l)
 	{
 		const K h = l[i]; const auto alle = AlleFolk(); const Folk *a = En(alle, h.a), *b = En(alle, h.b); const bool by = h.by >= 0 && h.by < int(utland.byer.size());
 		if (std::string t = krigsfolk::Tekst(h, a ? a->navn : "", b ? b->navn : "", by ? utland.byer[size_t(h.by)].navn : ""); !t.empty()) Si(Hendelse::Nytt, t, a);
+		Husk(h);
 		if (h.slag == K::Unnskyld && by && nabo::Unnskyld(utland, Vi(), h.by)) Forsont(h.by, l);
 		if (h.slag != K::Dode && h.slag != K::Rommer && h.slag != K::Hjem && h.slag != K::Blir) continue;
 		const auto q = std::find_if(fanger.begin(), fanger.end(), [&](const nabo::Innbygger& p) { return p.nr == h.tall && by && Navnet(p) == h.fremmed; }); if (q == fanger.end()) continue;
@@ -199,6 +200,7 @@ void Bygd::Slagslutt()
 	teller.vunnet += !u.vant; teller.fiender += (long long)(ut.doede.size());
 	if (by >= 0) { Fortell(n); nabo::Avgjort(utland, Vi(), id, ut); }
 	Fortell(hevn::EtterSlag(hevner, alle, tap, by, Dag())); Fortell(krigsfolk::EtterSlag(krigsfolk, alle, opplevd, falt, by, Dag()));
+	HuskSlag(s, by, tap);
 	for (const int q : falt) Gravlegg(Bort(q, person::Dodsfall::Angrep)); Verger();
 }
 
@@ -227,6 +229,7 @@ bool Bygd::LesKrig(std::istream& i)
 	while (n--) { nabo::Innbygger q; int biom_ = 0; i >> q.fro >> q.nr >> q.alder >> biom_; if (!i || q.alder < 0 || biom_ < 0 || biom_ >= ALLE_BIOMER) return false; q.biom = Biom(biom_); fanger.push_back(q); }
 	if (!(i >> n) || n > 10000) return false;
 	while (n--) { Branntomt t; i >> t.x >> t.y >> t.b >> t.h >> t.dag; if (!i || t.b < 1 || t.h < 1 || t.b > 64 || t.h > 64) return false; branntomter.push_back(t); }
+	minner::FraHevn(minnebok, hevner, Dag()); // en lagring fra før minnene. Finnes delen MINNER, leses den etterpå og gjelder i stedet
 	return true;
 }
 }
