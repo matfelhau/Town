@@ -66,7 +66,7 @@ static void Borte(Tilstand& t, const Bygda& b, const Sak& s, std::vector<Utfall>
 {
 	Utfall u; u.alvor = 1;
 	if (s.slag == Slag::Krita) { t.borte[int(s.slag)] = ALDRI; u.tekst = "The merchant left without being paid, and will never come back"; }
-	else if (s.slag == Slag::Bytte) { t.borte[int(s.slag)] = b.dag + 4 * tall::AARSDAGER; u.svikter = s.by; u.tekst = Byen(b, s.by) + " lent us builders, and we sent nobody back"; }
+	else if (s.slag == Slag::Bytte) { t.borte[int(s.slag)] = b.dag + 4 * tall::AARSDAGER; u.svikter = s.by; u.tekst = Byen(b, s.by) + " lent us builders, and we sent no one back"; }
 	else { t.borte[int(s.slag)] = b.dag + 4 * tall::AARSDAGER; u.tekst = "The stranger left without the " + std::string(ORD[s.vare]) + " we promised"; }
 	ut.push_back(std::move(u));
 }
@@ -145,7 +145,7 @@ Side Vis(const Sak& s, const Bygda& b)
 	{
 	case Slag::Mester:
 	{
-		const std::string fag = Faget(s.fag); u.tittel = "A travelling master is here"; u.kort = "Can teach " + fag; u.linjer = {"The master can teach one of us " + fag + ". Nobody here knows it well.", "The master eats " + std::to_string(s.antall) + " food while teaching."};
+		const std::string fag = Faget(s.fag); u.tittel = "A travelling master is here"; u.kort = "Can teach " + fag; u.linjer = {"The master can teach one of us " + fag + ". No one here knows it well.", "The master eats " + std::to_string(s.antall) + " food while teaching."};
 		for (const Elev& e : s.elever) ja.push_back("Teach " + e.navn); break;
 	}
 	case Slag::Bestilling:
@@ -161,7 +161,7 @@ Side Vis(const Sak& s, const Bygda& b)
 	case Slag::Bytte:
 	{
 		const std::string by = Byen(b, s.by), n = std::to_string(s.antall);
-		if (s.gjor) { u.tittel = by + " needs our help"; u.kort = "We promised " + n + " workers"; u.linjer = {"They lent us builders. Now they want " + n + " of us for the harvest.", "It takes a few days before they are home again. If nobody goes, " + by + " trusts us less."}; ja = {"Send them"}; nei = "Keep them here"; }
+		if (s.gjor) { u.tittel = by + " needs our help"; u.kort = "We promised " + n + " workers"; u.linjer = {"They lent us builders. Now they want " + n + " of us for the harvest.", "It takes a few days before they are home again. If no one goes, " + by + " trusts us less."}; ja = {"Send them"}; nei = "Keep them here"; }
 		else { u.tittel = by + " offers builders"; u.kort = n + " builders for " + n + " workers later"; u.linjer = {n + " builders come here and work on everything that has its materials ready.", "In return, " + n + " of us go to help them before the winter."}; ja = {"Agree"}; }
 		break;
 	}
