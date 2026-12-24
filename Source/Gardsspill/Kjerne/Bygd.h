@@ -1,6 +1,10 @@
 #pragma once
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
+#include "Aand.h"
+#include "Allianse.h"
+#include "Avgjorelse.h"
+#include "Sti.h"
 #include "Behov.h"
 #include "Byplan.h"
 #include "Byskjerm.h"
@@ -271,9 +275,13 @@ public:
 	// Angrep på bygda, se Slagene.cpp. flokk er 0 i fred. x, y er hjørnet av utsnittet, regnet fra HjorneX og HjorneY
 	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
 	struct Branntomt { int x = 0, y = 0, b = 0, h = 0, dag = 0; }; std::vector<Branntomt> branntomter; // der et hus brant ned, regnet som strid. Bare å se på, og borte når noen bygger der eller det gror igjen
+	allianse::Allianser allianser;             // se Forbund.cpp
+	avgjorelse::Utfall Stemmer(int by) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
+	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
+	aand::Aand aand; aand::Svar SendTegn(aand::Tegn t, innflytelse::Sak s, int hvem = aand::ALLE); // byens ånd: innflytelsen og tegnene, se Aand.h. SendTegn trekker prisen med en gang, uansett hva folk mener
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
@@ -339,13 +347,15 @@ private:
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
 	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
-	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
+	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall, int helst = -1); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
 	// Slagene.cpp
 	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
 	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i); void SkrivHaandverk(std::ostream& o) const; bool LesHaandverk(std::istream& i); void SkrivUlver(std::ostream& o) const; bool LesUlver(std::istream& i); void SkrivLege(std::ostream& o) const; bool LesLege(std::istream& i);
+	// Forbund.cpp
+	void Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& reist); void Fortell(const allianse::Nytt& n); void Alliansemorgen(const std::vector<nabo::Nyhet>& nytt, const std::map<int, nabo::Aerend>& reiser, const std::map<int, std::set<int>>& reist); void SkrivAllianser(std::ostream& o) const; bool LesAllianser(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
-	void NyMorgen(); void NyAarstid(); void Kulde(); void Varm();
+	void NyMorgen(); void Aandsmorgen(const std::map<int, Folk::Doegn>& natt); void NyAarstid(); void Kulde(); void Varm();
 	using Doegnet = std::map<int, Folk::Doegn>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); void Verger(); void Vaarfolk(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt);
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id); void Verktoyarv(const Folk& borte);

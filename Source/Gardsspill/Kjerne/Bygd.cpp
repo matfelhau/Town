@@ -888,7 +888,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Saarene(dod, natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Saarene(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -927,7 +927,7 @@ void Bygd::Tikk()
 	for (int id : Alle(Slag::Spire)) if (++ting.at(id).mengde > DOGN) borte.push_back(id);
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
-	if (tikk % DOGN == 0) { NyMorgen(); Utland(); }
+	if (tikk % DOGN == 0) { stier.Morgen(); NyMorgen(); Utland(); }
 	if (tikk % DOGN == NATT) Skumring();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (tikk % 20 == 0 && !utland.byer.empty()) SeByer();
@@ -942,7 +942,7 @@ void Bygd::Tikk()
 		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else { ++f.doegn.sulten; if (++f.sultet == 1) Meld(Hendelse::Sulten, &f); }
 		f.doegn.lavest = std::min(f.doegn.lavest, f.sult);
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
-		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; } else continue; }
+		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
 		if (Vokser()) Se(f);
 		if (Sovetid(f) && (Natt() || f.plan.gjor != Gjor::Spis) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		if ((f.plan.gjor == Gjor::Arbeid || (f.plan.gjor == Gjor::Sov && !f.plan.igjen)) && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false);

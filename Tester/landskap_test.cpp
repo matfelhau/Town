@@ -21,20 +21,26 @@ static double Naa() { return std::chrono::duration<double, std::milli>(std::chro
 struct Prove { const char* navn; float Omland::* lag; float natt, vinter; bool alltid; }; // alltid: skal høres hele tiden, ikke bare av og til
 static const Prove PROVER[] = {{"hav", &Omland::hav, 0, 0, true}, {"stryk", &Omland::stryk, 0, 0, true}, {"innsjø", &Omland::sjo, 0, 0, false}, {"dyp skog", &Omland::dyp, 0, 0, true}, {"fjell", &Omland::tinde, 0, 0, false}, {"tørt land", &Omland::sand, 0, 0, true}, {"eng om våren", &Omland::eng, 0, 0, false}, {"ovner", &Omland::ovn, 1, 1, true}};
 
+// de fire landene langt borte
+struct Fjern { const char* navn; float Fjernland::* land; float natt; bool alltid; };
+static const Fjern FJERNE[] = {{"ørkenen", &Fjernland::orken, 0, false}, {"regnskogen", &Fjernland::regnskog, 0, true}, {"regnskog, natt", &Fjernland::regnskog, 1, true}, {"kildelandet", &Fjernland::kilder, 0, true}, {"saltsletta", &Fjernland::salt, 0, false}};
+
 static Lyd Spill(Landskapslyd& l, double sekunder) { Lyd d(size_t(sekunder * TAKT) * 2); for (size_t i = 0; i < d.size(); i += 2) l.Neste(d[i], d[i + 1]); return d; }
 
 static void Lagene()
 {
 	{ Landskapslyd l(3); l.Sett({}, 0, 0, 0); Krev(Topp(Spill(l, 5)) == 0.0f, "ingenting rundt, men noe høres"); }
-	for (const Prove& p : PROVER)
+	const auto prov = [](const std::string& navn, const Omland& o, float natt, float vinter, bool alltid)
 	{
-		const std::string navn = p.navn; Omland o; o.*p.lag = 1.0f; Landskapslyd l(5); l.Sett(o, p.natt, p.vinter, 0); const Lyd inn = Spill(l, 2), d = Spill(l, 60);
-		printf("  %-13s topp %.3f, snitt %.1f dB\n", p.navn, Topp(d), Db(Snitt(d))); Krev(Topp(d) > 0.004f, navn + " høres ikke"); Krev(Topp(d) < 0.15f && Db(Snitt(d)) < -36.0, navn + " er for høy");
+		Landskapslyd l(5); l.Sett(o, natt, vinter, 0); const Lyd inn = Spill(l, 2), d = Spill(l, 60);
+		printf("  %-15s topp %.3f, snitt %.1f dB\n", navn.c_str(), Topp(d), Db(Snitt(d))); Krev(Topp(d) > 0.004f, navn + " høres ikke"); Krev(Topp(d) < 0.15f && Db(Snitt(d)) < -36.0, navn + " er for høy");
 		Krev(Topp(Lyd(inn.begin(), inn.begin() + TAKT / 10)) < 0.35f * Topp(d), navn + " kommer brått");
-		if (p.alltid) for (size_t s = 0; s + size_t(TAKT) * 4 <= d.size(); s += size_t(TAKT) * 4) Krev(Snitt(d, s, s + size_t(TAKT) * 4) > 0.0002, navn + " faller ut");
+		if (alltid) for (size_t s = 0; s + size_t(TAKT) * 4 <= d.size(); s += size_t(TAKT) * 4) Krev(Snitt(d, s, s + size_t(TAKT) * 4) > 0.0002, navn + " faller ut");
 		// glir bort når kameraet flytter seg, og blir helt stille
-		l.Sett({}, p.natt, p.vinter, 0); const Lyd ut = Spill(l, 20); Krev(Topp(Lyd(ut.end() - TAKT, ut.end())) == 0.0f, navn + " blir hengende igjen");
-	}
+		l.Sett({}, natt, vinter, 0); const Lyd ut = Spill(l, 20); Krev(Topp(Lyd(ut.end() - TAKT, ut.end())) == 0.0f, navn + " blir hengende igjen");
+	};
+	for (const Prove& p : PROVER) { Omland o; o.*p.lag = 1.0f; prov(p.navn, o, p.natt, p.vinter, p.alltid); }
+	for (const Fjern& p : FJERNE) { Omland o; o.fjernt.*p.land = 1.0f; prov(p.navn, o, p.natt, 0, p.alltid); }
 	const auto snitt = [](float Omland::* lag, float natt, float vinter, float uvaer) { Omland o; o.*lag = 1; Landskapslyd l(9); l.Sett(o, natt, vinter, uvaer); Spill(l, 4); return Snitt(Spill(l, 30)); };
 	Krev(snitt(&Omland::ovn, 0, 1, 0) == 0.0, "ovnene høres om dagen"); Krev(snitt(&Omland::eng, 1, 0, 0) == 0.0, "lerka synger om natten"); Krev(snitt(&Omland::eng, 0, 0, 1) == 0.0, "lerka synger i uvær"); Krev(snitt(&Omland::sjo, 0, 1, 0) < 0.3 * snitt(&Omland::sjo, 0, 0, 0), "innsjøen klukker under isen");
 	{ Omland o; o.stryk = 1; o.strykSide = 0.8f; Landskapslyd l(4); l.Sett(o, 0, 0, 0); Spill(l, 6); const Lyd d = Spill(l, 5); double v = 0, h = 0; for (size_t i = 0; i < d.size(); i += 2) { v += d[i] * d[i]; h += d[i + 1] * d[i + 1]; } Krev(h > 2.0 * v, "stryket til høyre høres ikke fra høyre"); }
@@ -90,7 +96,7 @@ static void Verden(const std::string& mappe)
 // Alt på en gang, som aldri skjer i spillet
 static void Fart()
 {
-	Omland o; for (const Prove& p : PROVER) o.*p.lag = 1; Landskapslyd l(2); l.Sett(o, 0.5f, 0.5f, 0); Spill(l, 2); double best = 1e9; for (int i = 0; i < 5; ++i) { const double t0 = Naa(); Spill(l, 4); best = std::min(best, (Naa() - t0) / 240.0); }
+	Omland o; for (const Prove& p : PROVER) o.*p.lag = 1; for (const Fjern& p : FJERNE) o.fjernt.*p.land = 1; Landskapslyd l(2); l.Sett(o, 0.5f, 0.5f, 0); Spill(l, 2); double best = 1e9; for (int i = 0; i < 5; ++i) { const double t0 = Naa(); Spill(l, 4); best = std::min(best, (Naa() - t0) / 240.0); }
 	printf("  alle lagene på en gang: %.3f ms per 1/60 sekund, %d byte\n", best, int(sizeof(Landskapslyd))); Krev(best < 1.0, "lagene koster for mye"); Krev(sizeof(Landskapslyd) < 1024, "lagene bruker for mye minne");
 }
 

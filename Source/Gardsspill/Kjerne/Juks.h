@@ -43,6 +43,7 @@ struct Juks
 	static int Fodsel(Bygd& g, int id);                       // barnet til id, eller til det første paret når id er -1
 	static int Innflytter(Bygd& g);
 	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
+	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
 	static bool Reis(Bygd& g, int id);
 
 	static bool Ulver(Bygd& g);                               // hopper til natten, og ulvene kommer nå. false når de ikke finner et mørkt sted å komme fra

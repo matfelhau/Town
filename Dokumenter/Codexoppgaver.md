@@ -17,7 +17,7 @@ Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
 
 ## Først når du starter igjen
 
-Pull requestene 238, 239, 240, 258 til 267, og utkastene 268, 269 og 270, ble røde av en feil på samlegrenen som nå er rettet. For hver av dem som fortsatt er åpen: flett samlegrenen inn i grenen, kjør oppgavens egen prøve, og push. Ikke bruk tvungen push. Er en av dem slått sammen eller lukket, hopp over den. Fortsett så med listen under.
+Utkastene 268, 269 og 270 er dine, og skal gjøres ferdige først. Flett samlegrenen inn i hver av dem, uten tvungen push. Pull requestene 238 til 240 og 258 til 267 er slått sammen gjennom PR 279. Finnes en av dem fortsatt åpen, la den være. Fortsett så med listen under.
 
 ## Slik går du fram
 
@@ -66,26 +66,13 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C43, C62 og C82 er ferdige. C55 er tatt ut, og C87 lages av Claude. De står i pull requestene sine.
+C1 til C43, C62, C68 til C72, C74 til C80, C82 og C90 er ferdige. C55 er tatt ut, og C87 lages av Claude. De står i pull requestene sine.
 
 **Ledig** kan tas. **Påbegynt** er ditt eget utkast som skal gjøres ferdig først. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C90 | Sterk modell: hvorfor bygdene vokser saktere | `codex/saktere-vekst` | levert, PR 258 |
-| C68 | Bygg: innflytelse | `codex/innflytelse` | levert, PR 238 |
-| C69 | Bygg: fra leir til by | `codex/bytrinn` | levert, PR 239 |
-| C70 | Bygg: hvem som eier | `codex/eie` | levert, PR 240 |
-| C71 | Bygg: flere avlinger | `codex/avling` | levert, PR 259 |
-| C72 | Bygg: hva varer er verdt | `codex/verdi` | levert, PR 260 |
 | C73 | Bygg: markedsdag, etter C72 | `codex/marked` | ledig |
-| C74 | Bygg: flinkere på jobben | `codex/kunnen` | levert, PR 262 |
-| C75 | Bygg: hva folk synes om byen | `codex/mening` | levert, PR 261 |
-| C76 | Bygg: stier | `codex/sti` | levert, PR 263 |
-| C77 | Bygg: byens krønike | `codex/kronike` | levert, PR 264 |
-| C78 | Bygg: mat som blir dårlig | `codex/holdbarhet` | levert, PR 265 |
-| C79 | Bygg: høner og sauer | `codex/husdyr` | levert, PR 266 |
-| C80 | Bygg: vær | `codex/vaer` | levert, PR 267 |
 | C81 | Bygg: vertshuset | `codex/vertshus` | påbegynt, PR 268 |
 | C83 | Sterk modell: feiljakt i det nye siden 0.7 | `codex/feiljakt-0-8` | påbegynt, PR 270 |
 | C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | påbegynt, PR 269 |
@@ -141,6 +128,7 @@ C1 til C43, C62 og C82 er ferdige. C55 er tatt ut, og C87 lages av Claude. De st
 - `Tester/bygg.sh` kjører alle `Tester/*_test.cpp`. En ny prøve skal bruke høyst 30 sekunder uten argumenter der. Lengre kjøringer velges med et argument. Tid på klokka skal aldri avgjøre om en prøve er grønn.
 - Vis i hver pull request at prøven virker: legg inn en feil i en kopi utenfor repoet, og skriv hva som ble oppdaget.
 - Bruk faste frø. Skriv ut frøet når noe feiler.
+- Skal en måling si noe om det spilleren merker, bruk `NyVerden`, som spillet gjør. `NyDal` er en liten prøvedal, der trær ofte stenger veien til vannet.
 - Node-skript bruker ingen pakker.
 - Er noe alt dekket av en prøve som finnes, skriv det i pull requesten og prøv det som mangler.
 

@@ -55,17 +55,20 @@ static FString Alder(const FNabosyn& S, int32 By, const TCHAR* Foran, uint32& To
 	return Foran + (Dager == 0 ? FString(TEXT("today")) : Dager == 1 ? FString(TEXT("yesterday")) : FString::Printf(TEXT("%d days ago"), Dager));
 }
 
+void FNabotegning::Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const
+{
+	if (S.Verden) for (const FSynligby& B : Byer) for (int32 Y = B.Plan.y0; Y <= B.Plan.y1; ++Y) for (int32 X = B.Plan.x0; X <= B.Plan.x1; ++X) if (B.Plan.Gate(X, Y) && S.Sikt(X + S.Hjorne.X, Y + S.Hjorne.Y) != ENabosikt::Ukjent) Legg(X + S.Hjorne.X, Y + S.Hjorne.Y, 255);
+	// og bakken rundt bålet deres
+	if (S.Verden) for (const FSynligby& B : Byer) for (const byplan::Sted& T : B.Plan.steder) if (T.slag == byplan::Slag::Baal) for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) if (S.Sikt(T.x + I + S.Hjorne.X, T.y + J + S.Hjorne.Y) != ENabosikt::Ukjent) Legg(T.x + I + S.Hjorne.X, T.y + J + S.Hjorne.Y, I && J ? 150 : 215);
+}
+
 void FNabotegning::Bakke(const FNabosyn& S)
 {
 	Ting.Reset(); if (!S.P || !S.Verden || !S.Vi) { Byer.Reset(); return; }
-	Flyttet = S.Hjorne; FinnByer(S); const FIntRect Rute = S.P->Synlig(); static const uint32 JORD[] = {0x8a6b46, 0xa08158, 0x735637};
+	Flyttet = S.Hjorne; FinnByer(S); const FIntRect Rute = S.P->Synlig();
 	for (const FSynligby& B : Byer)
 	{
 		const byplan::Plan& Pl = B.Plan; const int32 X0 = FMath::Max(Pl.x0 + S.Hjorne.X, Rute.Min.X), X1 = FMath::Min(Pl.x1 + S.Hjorne.X, Rute.Max.X), Y0 = FMath::Max(Pl.y0 + S.Hjorne.Y, Rute.Min.Y), Y1 = FMath::Min(Pl.y1 + S.Hjorne.Y, Rute.Max.Y);
-		for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) if (Pl.Gate(X - S.Hjorne.X, Y - S.Hjorne.Y) && S.Sikt(X, Y) != ENabosikt::Ukjent)
-		{
-			const FLinearColor L = S.Lys((X + 0.5) * RUTEN, (Y + 0.5) * RUTEN); for (const byplan::Flekk& F : byplan::Sti(Pl, X - S.Hjorne.X, Y - S.Hjorne.Y)) S.P->Flate(FVector2D(X * RUTEN + F.x, Y * RUTEN + F.y), FVector2D(F.b, F.h), Ganget(UPensel::Farge(JORD[F.tone], S.bVinter ? 0.35f : 1.0f), L));
-		}
 		// halvparten av radene på hvert jorde er vannet, to og to
 		const auto Paa = [&Pl, &S](int32 X, int32 Y) { const int32 A = X - S.Hjorne.X, B1 = Y - S.Hjorne.Y; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker && A >= T.x && B1 >= T.y && A < T.x + T.b && B1 < T.y + T.h) return Flis(T.nr, (B1 - T.y) / 2) < 0.5 ? aaker::EJord::Vaat : aaker::EJord::Torr; return aaker::EJord::Ingen; };
 		TArray<FIntPoint> Aakre; for (const byplan::Sted& T : Pl.steder) if (T.slag == byplan::Slag::Aaker) for (int32 J = 0; J < T.h; ++J) for (int32 I = 0; I < T.b; ++I)
@@ -224,7 +227,7 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
-	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; return O;
+	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; return O;
 }
 
 void FNabotegning::Flate(const FNabosyn& S)
@@ -267,4 +270,4 @@ bool FNabotegning::Tast(const FNabosyn& S, const FKey& Knapp)
 	if ((Knapp == EKeys::MouseScrollUp || Knapp == EKeys::MouseScrollDown) && Over(S)) { byskjerm::Rull(*S.Verden, *S.Vi, *S.Dagbok, Valg, Knapp == EKeys::MouseScrollUp ? -1 : 1); return true; }
 	return false;
 }
-int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) : 0; }
+int32 FNabotegning::Uro(const FNabosyn& S) const { return S.Verden ? (S.Verden->krav.by >= 0 && !S.Verden->krav.svart) + (S.Verden->tilbud.by >= 0) + (S.Spor >= 0) : 0; }
