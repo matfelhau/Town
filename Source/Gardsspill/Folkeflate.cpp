@@ -394,6 +394,13 @@ void ASkog::Smakstegn(FVector2D H, bool bLiker)
 }
 void ASkog::Stjerne(FVector2D H, const FLinearColor& C) { static const struct { double X, Y, B; } Rad[] = {{3, 0, 1}, {2, 1, 3}, {0, 2, 7}, {1, 3, 5}, {1, 4, 5}, {1, 5, 2}, {4, 5, 2}}; for (const auto& Q : Rad) P->Flate(H + FVector2D(Q.X, Q.Y), FVector2D(Q.B, 1), C); }
 
+// Bygningen en jobb ikke kan gjøres uten. Til den står, vises jobben svakt. Den kan fortsatt velges, så noen kan være klar når bygningen er ferdig
+FString ASkog::Savner(Jobb J) const
+{
+	static const struct { Jobb J; Slag S; } Trenger1[] = {{Jobb::Sank, Slag::Sankerhytte}, {Jobb::Skog, Slag::Skogvokterhytte}, {Jobb::Laerer, Slag::Skole}, {Jobb::Smi, Slag::Smie}, {Jobb::Lege, Slag::Legehytte}};
+	for (const auto& T : Trenger1) if (T.J == J && Bygd.Alle(T.S).empty()) if (const FByggverk* B = Verket(T.S)) return B->Navn; return FString();
+}
+
 // jobbpanelet: én rad per gruppe. Tallet viser hvor mange som har jobben, og den personen har nå, er fylt
 void ASkog::TegnJobbpanel()
 {
@@ -431,14 +438,16 @@ void ASkog::TegnJobbpanel()
 	}
 	for (int32 I = 0; I < K.Num(); ++I)
 	{
-		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge; const FLinearColor Tone = bNaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem);
+		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge; const bool bSvak = !bFri && !bNaa && !Savner(Yrker[I].Jobb).IsEmpty(); const FLinearColor Tone = bNaa ? Farge(Morkt) : bO ? FLinearColor::White : bSvak ? Farge(0x6b7a9e) : Farge(Krem);
 		const jobbvalg::Syn S = bFri || bMange ? jobbvalg::Syn() : jobbvalg::Se(*A, Yrker[I].Jobb); const uint32 Bunn = S.smak > 0 ? (bO ? 0x35776b : 0x285b57) : S.smak < 0 ? (bO ? 0x7a4260 : 0x5c3450) : bO ? 0x3a4f86 : Panelfarge; // grønt og rødt skjær for det personen liker og misliker
-		P->Panel(Q, K[I].Str, Farge(bNaa ? Gull : Bunn), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M + (bNaa ? 6.0 : 0.0), 5), Tone, 1.0, 0.5, !bNaa); continue; }
+		P->Panel(Q, K[I].Str, Farge(bNaa ? Gull : Bunn, bSvak && !bO ? 0.4f : 1.0f), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M + (bNaa ? 6.0 : 0.0), 5), Tone, 1.0, 0.5, !bNaa); continue; }
 		int32 N = 0; for (const Folk& F : Bygd.folk) N += !F.barn && F.jobb == Yrker[I].Jobb; if (bLavt) P->Flate(Q + FVector2D(3, K[I].Str.Y - 2.0), FVector2D(K[I].Str.X - 6.0, 2), Farge(C)); // fargen til gruppen, for navnet på den er det ikke plass til
-		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
+		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala, bSvak && !bO ? 0.35f : 1.0f); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
 		if (S.smak) Smakstegn(Q + FVector2D(4, 14), S.smak > 0); for (int32 St = 0; St < S.stjerner; ++St) Stjerne(Q + FVector2D(K[I].Str.X - 10 - St * 7, 16), bNaa ? Farge(Morkt) : Farge(Gull));
 	}
 	for (int32 I = 0; I < K.Num(); ++I) if (!Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); })) Hake(K[I].Sted + Inn + FVector2D(5, 3 - (Jo == I ? 2 : 0)), Farge(Morkt)); // valget skal ikke bare synes på fargen
-	if (const FString Hvorfor = !bMange && Jo >= 0 && Jo < UE_ARRAY_COUNT(Yrker) ? FString(UTF8_TO_TCHAR(jobbvalg::Se(*A, Yrker[Jo].Jobb).grunn.c_str())) : FString(); !Hvorfor.IsEmpty()) P->Tekst(Hvorfor, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Krem), 1.0, 1.0); // hva personen mener om jobben under musa
+	const FString Bv = Jo >= 0 && Jo < UE_ARRAY_COUNT(Yrker) ? Savner(Yrker[Jo].Jobb) : FString();
+	if (!Bv.IsEmpty()) P->Tekst(FString(TEXT("Needs a ")) + Bv, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Gull), 1.0, 1.0);
+	else if (const FString Hvorfor = !bMange && Jo >= 0 && Jo < UE_ARRAY_COUNT(Yrker) ? FString(UTF8_TO_TCHAR(jobbvalg::Se(*A, Yrker[Jo].Jobb).grunn.c_str())) : FString(); !Hvorfor.IsEmpty()) P->Tekst(Hvorfor, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Krem), 1.0, 1.0); // hva personen mener om jobben under musa
 	else if (!bLavt) P->Tekst(bMange ? FString(TEXT("Give them all a job")) : Bygd::Ung(*A) ? TEXT("Almost grown. ") + FString(UTF8_TO_TCHAR(skole::Tekst(A->skoledag.hvorfor))) : FString(TEXT("Or click a tree, a rock, a field...")), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
 }

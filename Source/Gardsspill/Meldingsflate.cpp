@@ -1,4 +1,4 @@
-// Beskjedene øverst i midten: de ligger over alle paneler og kartet, like slås sammen, og et klikk går dit det skjedde.
+// Beskjedene øverst til venstre: de ligger over alle paneler og kartet, like slås sammen, og et klikk går dit det skjedde.
 // Den som trenger hjelp utenfor bildet, får et ansikt med pil i kanten. What happened viser det siste som har skjedd. Hva som meldes, avgjøres i LesHendelser i Flate.cpp
 #include "Tegnehjelp.h"
 
@@ -58,7 +58,7 @@ bool ASkog::Harmaal(const FMelding& M) const { if (M.Sted.X >= 0.0) return true;
 
 TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 {
-	// mellom varene og dagen når det er plass, ellers rett under. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
+	// under varene til venstre når det er fritt der, ellers mellom varene og dagen, eller rett under dem. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
 	TArray<FMeldeboks> Ut; int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
 	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
@@ -72,6 +72,7 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	{
 		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
 		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
+		if (Fritt(MARG, LISTETOPP)) { for (int32 J = 0; J < Vises.Num(); ++J) Ut.Add({Meldinger[Vises[J]].Nr, {FVector2D(MARG, LISTETOPP + J * HOPP), FVector2D(L[Vises[J]], RADH)}}); return Ut; } // under varene til venstre, for midt på skjermen dekker de bygda
 		if (bOver && !Fritt(Midt - Storst * 0.5, Topp)) { Midt = B * 0.5; Topp = LISTETOPP; } // stabelen når ned i et panel, så alle flyttes ut av raden øverst og ved siden av det
 		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
 		{

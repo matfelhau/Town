@@ -30,8 +30,8 @@ bool Finnes(const Bygd& b, Jobb j)
 
 std::vector<Jobb> Beste(const Bygd& b, const Folk& f, int antall)
 {
-	std::vector<std::pair<int, Jobb>> l; if (f.barn) return {};
-	const auto prov = [&](Jobb j) { if (const Syn s = Se(f, j); s.poeng > 100 && s.smak >= 0 && Finnes(b, j)) l.push_back({s.poeng, j}); };
+	std::vector<std::pair<int, Jobb>> l; if (f.barn && !Bygd::Ung(f)) return {};
+	const auto prov = [&](Jobb j) { if (const Syn s = Se(f, j); (!f.barn || Bygd::Kan(f, j)) && s.poeng > 100 && s.smak >= 0 && Finnes(b, j)) l.push_back({s.poeng, j}); };
 	for (int j = 1; j < int(Jobb::Antall); ++j) prov(Jobb(j)); prov(Jobb::Laerer);
 	std::stable_sort(l.begin(), l.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
 	std::vector<Jobb> ut; for (const auto& [p, j] : l) if (int(ut.size()) < antall) ut.push_back(j); return ut;
