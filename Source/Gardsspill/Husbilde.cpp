@@ -37,7 +37,7 @@ constexpr double STR = 1.12, LOFT = 46.0; // samme størrelse som HS i Spill.h, 
 double Opp(double V, double Fra, double Til) { return FMath::Clamp((V - Fra) / (Til - Fra), 0.0, 1.0); }
 // Ilden i hvert trinn: størrelse, sted fra fotpunktet, og om den følger taket opp når huset har en etasje til
 struct FIld { int32 Trinn, Str; double X, Y; bool bTak; };
-constexpr FIld Ild[] = {{1, 0, -39, -24, false}, {2, 1, -39, -24, false}, {2, 0, 40, -24, false}, {2, 1, -14, -84, true}, {3, 2, -20, -76, true}, {3, 1, 36, -86, true}, {3, 1, -39, -22, false}, {3, 1, 40, -22, false}, {3, 0, 2, -8, false}};
+constexpr FIld Ild[] = {{1, 0, -39, -24, false}, {1, 0, -20, -80, true}, {2, 1, -39, -24, false}, {2, 0, 40, -24, false}, {2, 1, -14, -84, true}, {3, 2, -20, -76, true}, {3, 1, 36, -86, true}, {3, 1, -39, -22, false}, {3, 1, 40, -22, false}, {3, 0, 2, -8, false}};
 }
 
 FHusbilde::FValg FHusbilde::Eget(int32 Id)
@@ -147,5 +147,5 @@ void FHusbilde::Tegn(UPensel& P, const FValg& V, const FNaa& N)
 	// brannen: sot, så ild som er like lys om natten, og mørk røyk over
 	bSnu = V.bSpeil; if (N.Brann > 1) Del(SOT, 0, 0); if (N.Brann > 2 && (G.Form == BRED || G.Form == VINKEL)) Del(SOT + 1, 0, E); // sotet på taket har formen til det brede taket
 	for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(Ild)); ++I) if (Ild[I].Trinn == N.Brann) Del(ILD + Ild[I].Str * 3 + (static_cast<int32>(N.Tid * 9.0 + I * 1.7 + N.Id) % 3), Ild[I].X, Ild[I].Y + (Ild[I].bTak ? E : 0.0), (I & 1) != 0, 1.0, 0.0, &Glo);
-	for (int32 I = 0; I < N.Brann * 3; ++I) { const double A = FMath::Frac(N.Tid * 0.3 + I * 0.37); FStil K; K.Skala = FVector2D(0.8 + 1.1 * A, 0.8 + 1.1 * A); K.Tone = Gang(N.Lys, FLinearColor(0.42f, 0.38f, 0.42f, static_cast<float>(0.95 * FMath::Min(1.0, A * 5.0) * (1.0 - A)))); P.Figur(Bilder[ROYK + I % 3], N.Fot + FVector2D((I % 3 - 1) * 30.0 + 26.0 * A, (N.Brann > 1 ? -112.0 + E : -52.0) - 90.0 * A) * STR, K); }
+	for (int32 I = 0; I < N.Brann * 3; ++I) { const double A = FMath::Frac(N.Tid * 0.3 + I * 0.37); FStil K; K.Skala = FVector2D(0.5 + 1.1 * A, 0.5 + 1.1 * A); K.Tone = Gang(N.Lys, FLinearColor(0.6f, 0.56f, 0.6f, static_cast<float>(0.7 * FMath::Min(1.0, A * 5.0) * (1.0 - A)))); P.Figur(Bilder[ROYK + I % 3], N.Fot + FVector2D((N.Brann > 1 ? (I % 3 - 1) * 30.0 : -20.0 + (I % 3 - 1) * 8.0) + 26.0 * A, -112.0 + E - 80.0 * A) * STR, K); }
 }

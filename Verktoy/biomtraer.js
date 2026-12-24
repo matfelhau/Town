@@ -1,6 +1,6 @@
 // Trær, busker og småting for løvskog, kyst og snøvidde. skog.js legger dem på arket. Hvert bilde har en vinterutgave med samme mål og fotpunkt, og _v til slutt
 //   lauvskog  trær: bok, lonn og lind i tre klaser hver (0-2), som eik. bok og lonn står på stamme, lind på bjork.  busk: hassel   smått: lovhaug, hvitveis, kantarell
-//   kyst      trær: furu0, furu1 (hele)   busker: tindved, nype   smått: strandgress0, strandgress1, skjell, drivved, krabbe
+//   kyst      trær: furu0, furu1 (hele)   busker: tindved, nype   smått: strandgress0, strandgress1, skjell, drivved, krabbe, strandstein0, strandstein1
 //   blomst    trær: rosa og kirse i tre klaser hver (0-2), rosa på stamme og kirse på bjork   busk: rosenbusk   smått: tulipan0, tulipan1, tulipan2, klokker, bladhaug
 //   kloft     trær: kaktus0, kaktus1 (hele)   berg: mesa0-2   busk: tornbusk   smått: kaktus2, torrgress, rullebusk, leirstein
 //   aske      trær: dodtre0, dodtre1 (hele)   berg: vulkan0, vulkan1   smått: askegress, glostein, forkullet
@@ -9,6 +9,7 @@
 'use strict';
 const { E, P, K, S, F, INK, W, rampe, stoy, mykstoy, ny, form, lov, tilfeldig } = require('./kunst.js'), { rgb } = require('./tegn.js'), { topp, hauger, krone, vissen, kopi } = require('./vinter.js');
 const KANT = '#0a0a1e', BOK = rampe('#12332c', '#2c6a34', '#62a83a', '#b4d84c', '#f4f8a0'), LONN = rampe('#3a1430', '#8c2c34', '#d8582c', '#f8a040', '#ffe49c'), LIND = rampe('#1c3c2c', '#4c7c30', '#94b838', '#dce45c', '#fcfab8'), KVIST = rampe('#1a1228', '#3c2434', '#6c4640', '#a87c5c'), LYSKVIST = rampe('#3a3350', '#7a7290', '#b9b2b8', '#f4eee4');
+const SLIPT = rampe('#3c3a4c', '#6e6a74', '#a49c98', '#d4c8b8', '#f0e8d8');
 const ROSA = rampe('#4a1c50', '#a04478', '#e880a4', '#ffc4d0', '#fff4f0'), KIRSE = rampe('#6c4074', '#c488ac', '#f4c0d0', '#ffe8ec', '#ffffff');
 const ROD = rampe('#3a1424', '#7c2c2c', '#c0563a', '#ec9a5a', '#ffd49a'), KAKTUS = rampe('#102c34', '#1f5e50', '#4c9c5c', '#b6dc7c'), HALM = rampe('#5c3428', '#a06c3c', '#d8a858', '#f8e09c'), DOD = rampe('#120c1e', '#30263e', '#584a66', '#8c7c98'), SVART = rampe('#08070f', '#211c2c', '#3f394b', '#706878'), KRYSTALL = rampe('#123a5c', '#1f8fa8', '#6fe8dc', '#f0fffb'), DYP = rampe('#081830', '#10383f', '#1f6450', '#4ca468', '#acd880'), GLOD = ['#a8301c', '#ff6a1e', '#ffb838'];
 const FURUBARK_M = rampe('#140e20', '#38222c', '#6c4436', '#a8744c'), FURU = rampe('#0c2436', '#1c4c4c', '#3c8058', '#8cb85c', '#dcec98'), FURUBARK = rampe('#2c1424', '#6c3430', '#b0603c', '#e8a464'), TINDVED = rampe('#1c3440', '#44686c', '#84a490', '#c8d8b0'), RUG = rampe('#2c5444', '#6c9058', '#b4c474', '#ececb0'), RUST = rampe('#3c1c30', '#8c4434', '#cc8038', '#f4c860'), VIER = rampe('#1c3450', '#44708c', '#84acb4', '#cce4d4'), FROST = rampe('#0c1c3c', '#24467c', '#5c88c4', '#b4d4f4', '#ffffff'), BLAAIS = rampe('#1c3f78', '#4a8fc4', '#a4dcf0', '#eefcff', '#ffffff');
@@ -51,6 +52,9 @@ const SMAATT = {
   lyssopp: [ny(30, 26, u => { hatt(u, 10, 13, 14, 9, 23, [[-0.12, 0.5, 1.2]]); hatt(u, 21, 17, 11, 7, 23, []); u.kontur(KANT); }), 15, 24],
   strandgress0: [straa(1, RUG), 15, 25], strandgress1: [straa(4, RUG), 15, 25],
   skjell: [ny(16, 14, u => { form(u, K([[2, 6], [8, 1], [14, 6], [10, 12], [6, 12]]), F.rosa, { rund: 4, tekst: x => x % 3 === 0 ? -0.2 : 0 }); u.kontur(KANT); }), 8, 12],
+  // strandsteinene er slipt runde av bølgene
+  strandstein0: [ny(26, 18, u => { form(u, [E(9, 10, 6.6, 4.8), E(19, 12, 4.4, 3.2)], SLIPT, { rund: 5, lys: 0.06, tekst: (x, y) => (mykstoy(x / 3, y / 3, 5) - 0.5) * 0.24 }); u.kontur(KANT); }), 13, 15],
+  strandstein1: [ny(20, 14, u => { form(u, [E(6, 7.6, 3.8, 2.8), E(14, 6, 3, 2.2), E(13, 10.4, 2.4, 1.8)], SLIPT, { rund: 4, lys: 0.1 }); u.kontur(KANT); }), 10, 12],
   drivved: [ny(60, 24, u => { form(u, [S([[5, 17, 4], [30, 14, 5], [54, 16, 3.4]]), S([[34, 13, 2.6], [44, 4, 1.4]])], F.graatre, { rund: 4, lys: 0.08, tekst: (x, y) => Math.sin(y * 2 + Math.sin(x * 0.3)) > 0.5 ? -0.15 : 0 }); u.kontur(KANT); }), 30, 21],
   krabbe: [ny(24, 18, u => { form(u, [E(12, 11, 7, 4.6), E(3.6, 5, 2.8), E(20.4, 5, 2.8)], F.rod, { rund: 4, lys: 0.08 }); [9, 13].forEach(x => { u.flate(x, 5, 2, 3, W); u.p(x + 1, 6, INK); }); [5, 8, 16, 19].forEach(x => u.flate(x, 15, 1, 2, F.rod[2])); u.kontur(KANT); }), 12, 17],
   myrull: [ny(24, 22, u => { for (let i = 0; i < 6; i++) { const x = Math.round(4 + i * 3.2), y = Math.round(4 + stoy(i, 6) * 8); u.strek([[x, y], [x + i % 2, 21]], VIER[3]); u.flate(x - 1, y - 1, 3, 3, W); u.p(x + 1, y + 1, '#b8c8e4'); u.p(x - 1, y + 2, '#b8c8e4'); } }), 12, 21],

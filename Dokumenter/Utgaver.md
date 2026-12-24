@@ -22,7 +22,7 @@ Versjonene har samme tall som i spillet. Etter 0.9 kommer 0.10. Det gamle tallet
 | Versjon | Det spilleren merker | Bygger på |
 | --- | --- | --- |
 | **0.7 og 0.8** (før: utgave 4 og 5) | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
-| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og allianser. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og den første innflytelsen | andre byer, våpen fra smia og vakt fra versjon 0.8 |
+| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og allianser. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og tegn fra byens ånd som folk tolker selv | andre byer, våpen fra smia og vakt fra versjon 0.8 |
 | **0.10 Fra leir til by** (før: utgave 7) | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, brygge, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
 | **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør. Innflytelsen kan brukes på lover og ledere. Angrep på andre byer, og skatt som kan gi uro | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
 | **0.12 Forbrytelser** (før: utgave 9) | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | minner (0.9), folk som eier og handler (0.10), en leder å bestikke (0.11), og drap (0.8) |
@@ -84,16 +84,48 @@ Mathias spurte 24. desember om det blir kjedelig når spilleren styrer mindre, o
 - **Får:** litt hver dag når folk har det bra. Når byen får meninger i 0.10, teller tilliten også.
 - **Bruker:** et råd til den eller dem som skal bestemme. Rådet gjør det mer sannsynlig at de følger det, men de kan si nei. Innflytelsen er brukt uansett.
 - **Grense:** det er aldri nok til alt, og det går ikke an å spare opp mye.
-- **0.9, enkel:** ett tall, og råd om krig, fred, allianser og flyktninger. Rådet virker gjennom de felles avgjørelsene.
+- **0.9, enkel:** ett tall, og råd om krig, fred, allianser og flyktninger. Rådene gis som tegn, se under, og virker gjennom de felles avgjørelsene.
 - **0.11, hel:** støtte en leder, tale for eller mot en lov, stoppe en krangel, overtale én person og foreslå et angrep.
 
-**Byoversikten** kommer i enkel utgave i 0.9 og viser bare det spillet alt vet: folk, mat og ved, humør, hus, naboer og det som haster. Innflytelsen står der også. Bytrinn kommer til i 0.10, og leder og lover i 0.11. Utseendet er ikke valgt ennå. Er 0.8 ferdig før siden trengs der, kan den komme uten innflytelse.
+**Byoversikten** kommer i enkel utgave i 0.9 og viser bare det spillet alt vet: folk, mat og ved, humør, hus, naboer og det som haster. Innflytelsen står der også. Bytrinn kommer til i 0.10, og leder og lover i 0.11. Mathias har godkjent skissene i `/mnt/project-files/forbedringer/byoversikt/`: fanen «Now» kommer i 0.9, «Council» i 0.11 og «Chronicle» i 0.14. Er 0.8 ferdig før siden trengs der, kan den komme uten innflytelse.
+
+### Tegnene fra byens ånd
+
+Mathias liker tegnene (24. desember). Byens ånd snakker ikke, men sender tegn som folk tolker selv. Skissene er `1-drom.png`, `2-baal.png` og `3-fugl.png` i `/mnt/project-files/ideer/tegn/`. Tall og tekst i bildene er eksempler.
+
+| Tegn | Styrke og pris | Hvem ser det | Rekkefølge i 0.9 |
+| --- | --- | --- | --- |
+| **Fugl** | 1 | de som tilfeldigvis ser opp | først |
+| **Drøm** | 2 | én person som sover | så |
+| **Bål** | 3 | alle rundt bålet, og de kan være uenige | til slutt |
+
+- **Tolkningen** bygger på det personen husker (`Minner.*`), trekkene, og hvor mye hen tror på tegn. To personer kan forstå det samme tegnet motsatt, så et tegn for fred kan gi en stemme for krig.
+- **Virkningen** er poeng til ett av valgene hos den som så tegnet (`Avgjorelse.*`). Det er aldri en ordre, og aldri nok til å avgjøre alene. Kortet viser hva personen kan komme til å tenke, uten å love noe.
+- **Prisen** trekkes av `Innflytelse.*` (Codex-oppgave C68). Styrke 1 til 3 der er fugl, drøm og bål. Modulen sier hvor mye tegnet teller, og tolkningen sier i hvilken retning.
+- Rekker ikke bålet 0.9, kommer det i 0.10. Fuglen er nok til at innflytelsen kan brukes.
+- **For mange tegn** på kort tid gjør at folk bryr seg mindre om det neste.
+- Tolkningen avgjøres én gang med `Slump()` når tegnet sendes, og lagres. Da gir samme spørsmål samme svar etter lasting.
+- Tegnene får sin egen fil, `Tegn.*`, og hvert tegn og motiv er én linje i en tabell.
+- **Senere:** tro på tegn som vokser og går i arv, og tegn i byens historie, kommer i 0.14 med skikkene. I 0.9 har hver person bare et fast tall for tro.
+
+### Mål for hver by og øyeblikk på torget
+
+Mathias sa «Ja god ide» til begge 24. desember. Detaljene er forslag, og står i `/mnt/project-files/ideer/tegn/LES.md`.
+
+| Idé | Første versjon | Senere |
+| --- | --- | --- |
+| **Mål for hver by** | **0.10:** «Now» viser om byen er mest kjent som størst, tryggest, rikest eller mest fryktet, med et kallenavn som «Oakrest the Safe». Ingen må velge et mål | målet som sak i rådet i 0.11, kallenavnet i krøniken i 0.14, og andre byer som reagerer på ryktet i 0.15 |
+| **Øyeblikk på torget** | **0.10:** én regel for å samle seg: hendelse, sted, hvem som kommer, og hvor lenge. Begravelse først, siden folk alt kan dø | avreise til krig og stemmegivning i 0.11, og bryllup (`bryllup-pa-tunet`) i 0.21 |
+
+Folk samler seg av seg selv, fordi noe har skjedd. Bygdemøte og bygdefest er avvist og skal ikke komme tilbake denne veien. Markedsdagen (`marked-pa-torget`) bruker det samme torget.
+
+### Det viktige valget i hver versjon
 
 | Versjon | Det viktige valget |
 | --- | --- |
 | **0.7** | Spare på maten nå, eller håpe at vinteren blir kort |
 | **0.8** | Bytte bort ved og stein til en nabo, eller beholde det til vinteren. Hvem som skal være vakt i stedet for å skaffe mat |
-| **0.9** | Bruke innflytelsen på fred, eller spare den. Bygge mur eller flere hus |
+| **0.9** | Hvilket tegn du sender før folk velger krig eller fred, og til hvem. Bygge mur eller flere hus |
 | **0.10** | Vokse til neste trinn nå, eller vente til det er nok mat og hus |
 | **0.11** | Hvem du støtter som leder, og hvilken lov du bruker innflytelsen på |
 | **0.12** | Tale for den som stjal av sult, eller la folk vende seg mot vedkommende |
@@ -155,8 +187,8 @@ Tallene og navnene i bildene er eksempler. Mathias valgte de to dykkebildene sam
 
 ## Innenfor utgavene
 
-- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og allianser. Innflytelsen kommer rett etter avgjørelsene, siden den bygger på dem. Feberen er i arbeid og kan komme før hvis den er klar.
-- **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere.
+- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og allianser. Innflytelsen og tegnene kommer rett etter avgjørelsene, siden de bygger på dem og på minnene. Feberen er i arbeid og kan komme før hvis den er klar.
+- **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere. Begravelser på torget og kallenavnet til byen er små og kan komme når som helst etter trinnene.
 - **0.11:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd og bruker innflytelse.
   - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
   - Matrasjonene er byens første regel fra versjon 0.9. Her blir de en lov som lederen eller avstemningen kan endre.

@@ -62,6 +62,7 @@ void ASkog::Tegnhus(const Ting& T, const FLinearColor& Lyset)
 	}
 	const husbygg::Hus& H = Bygd.Huset(T.id); FHusbilde::FNaa N; N.Fot = Husfot(T) + FVector2D(0, 2); N.Id = T.id; N.Lys = Lyset; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bBebodd = Bebodd.Contains(T.id); N.bGrovt = Zoom < 0.8;
 	if (const FHusliv* L = Husliv.Find(T.id)) { N.Ild = L->Ild; N.Vaken = L->Vaken; }
+	if (Slaget) for (const herjing::Hus& A : Slaget->hus) if (A.id == T.id) { if (A.nede) { FStil K; K.Tone = Lyset; P->Figur(TEXT("branntomt"), Sno > 0.5, Husfot(T), K); return; } N.Brann = FKrigsbilde::Brann(A); N.bBrutt = A.brutt; }
 	N.bValgt = (Apent == EPanel::Hus && Husid == T.id) || (Peketing == T.id && Peketing); Husvalg::Arbeidet(H, N); Husene.Tegn(*P, Husvalg::Valget(H), N);
 }
 
