@@ -139,6 +139,7 @@ void Bygd::KomHjem(int flokk, int antall)
 	}
 	while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
 }
+std::vector<int> Bygd::Reisende() const { std::vector<int> l; for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.id); return l; }
 const Folk* Bygd::Borte(int id) const { for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.id == id) return &f; return nullptr; }
 
 // Folk på flukt får bli så lenge det er senger. De voksne først, og barna følger en av dem
