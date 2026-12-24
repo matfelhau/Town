@@ -74,7 +74,7 @@ void Bygd::Krigsmorgen()
 	for (const Fange& f : std::vector<Fange>(krigsfolk.fanger))
 	{
 		int best = -1, sint = 1 << 30; for (const Folk& q : folk) if (!q.barn) if (const int n = std::max(hevn::MotBy(hevner, q.id, f.by), hevn::MotFiende(hevner, q.id, f.hvem)); n < sint) { sint = n; best = q.id; }
-		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Holdersengen(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
+		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Sengeliggende(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
 		if (best >= 0) for (auto& h : krigsfolk::Lege(krigsfolk, alle, hevner, f.hvem, best, Dag())) l.push_back(std::move(h));
 		const bool mat = Mat() > 0; if (mat) for (const Vare v : {KAAL, FISK, BAER}) if (Antall(v)) { TaVare(v, 1, false); break; }
 		krigsfolk::Behandle(krigsfolk, f.hvem, mat, Tid() != Aarstid::Vinter || Antall(VED) > 0);

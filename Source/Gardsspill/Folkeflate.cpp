@@ -268,7 +268,7 @@ void ASkog::Paneltopp(const FBoks& M, const FString& Navnet, const FLinearColor&
 bool ASkog::KryssUnder(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); return (Apent == EPanel::Folk && !Kortrad() && Kryss(Folkeliste().Boks).Har(F)) || (Apent == EPanel::Bygg && Kryss(Byggmeny()).Har(F)) || (Apent == EPanel::Stille && Stillefolk().Num() && Kryss(Stilleboks()).Har(F))
-		|| (Apent == EPanel::Varer && Kryss(Varemeny()).Har(F)) || (Vinterpanel() && Kryss(Vinterboks()).Har(F)) || (Hytta() && Kryss(Hytteboks()).Har(F));
+		|| (Apent == EPanel::Varer && Kryss(Varemeny()).Har(F)) || (Vinterpanel() && Kryss(Vinterboks()).Har(F)) || (Apent == EPanel::Aand && Kryss(Aandboks()).Har(F)) || (Hytta() && Kryss(Hytteboks()).Har(F));
 }
 void ASkog::Lukkryss() // det krysset musa er over
 {

@@ -18,7 +18,7 @@ FLinearColor ASkog::Saarfarge(const Folk& F) const { return F.saar.betent || leg
 
 FString ASkog::Legelinje(const Ting& T, FLinearColor& Tone) const // linjen under navnet
 {
-	const int32 Ligger = static_cast<int32>(Bygd.Pasienter(T.id).size()); int32 Trenger1 = 0; for (const Folk& F : Bygd.folk) Trenger1 += Bygd.Holdersengen(F);
+	const int32 Ligger = static_cast<int32>(Bygd.Pasienter(T.id).size()); int32 Trenger1 = 0; for (const Folk& F : Bygd.folk) Trenger1 += Bygd.Sengeliggende(F);
 	if (!Trenger1) { Tone = Bra; return TEXT("Nobody needs care"); }
 	Tone = Bygd.Leger(T.id).empty() ? Daarlig : Farge(Krem); if (Bygd.Leger(T.id).empty()) return FString::Printf(TEXT("%d %s care, but there is no healer"), Trenger1, Trenger1 == 1 ? TEXT("person needs") : TEXT("people need"));
 	return FString::Printf(TEXT("%d of %d in bed here, %d cared for today"), Ligger, Trenger1, T.mengde);
@@ -26,13 +26,13 @@ FString ASkog::Legelinje(const Ting& T, FLinearColor& Tone) const // linjen unde
 
 void ASkog::TegnLegepanel(const Ting& T, FVector2D H)
 {
-	P->Tekst(TEXT("Wounded people choose to come here to heal"), H + FVector2D(10, 73), Svak); const std::vector<int> Hvem = Bygd.Pasienter(T.id);
+	P->Tekst(TEXT("The sick and wounded choose to come here"), H + FVector2D(10, 73), Svak); const std::vector<int> Hvem = Bygd.Pasienter(T.id);
 	for (int32 I = 0; I < lege::SENGER; ++I)
 	{
 		const FBoks K = Sengeboks(I); const Folk* F = I < static_cast<int32>(Hvem.size()) ? Bygd.Finn(Hvem[I]) : nullptr; const bool bO = F && K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge, F ? 1.0f : 0.5f), 0.0);
 		if (!F) { P->Tekst(TEXT("Empty bed"), K.Sted + FVector2D(29, 8), Svak); continue; }
 		Ansikt(*F, K.Sted + FVector2D(2, 2), 22, Farge(0x3a4f86)); P->Tekst(Ord(F->navn), K.Sted + FVector2D(29, 3), Farge(Krem));
-		const FString S = Ord(lege::Navn(F->saar)); P->Tekst(S, K.Sted + FVector2D(29, 14), Saarfarge(*F)); if (F->stelt) P->Tekst(TEXT("cared for"), K.Sted + FVector2D(K.Str.X - 5, 3), Bra, 1.0, 1.0);
+		const bool bFeber = F->syk.tyngde > F->saar.dybde; const sykdom::Trinn Tr = sykdom::Trinnet(F->syk); P->Tekst(bFeber ? Ord(sykdom::Navn(Tr)) : Ord(lege::Navn(F->saar)), K.Sted + FVector2D(29, 14), !bFeber ? Saarfarge(*F) : Tr == sykdom::Trinn::Feber ? Farge(Gull) : Daarlig); if (F->stelt) P->Tekst(TEXT("cared for"), K.Sted + FVector2D(K.Str.X - 5, 3), Bra, 1.0, 1.0);
 	}
 }
 bool ASkog::Sengeklikk() // et klikk på en som ligger der, åpner kortet til hen
