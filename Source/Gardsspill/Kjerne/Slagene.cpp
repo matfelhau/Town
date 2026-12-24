@@ -124,7 +124,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 		Folk& q = *Finn(id); const int r = plass(q.x - x0, q.y - y0); if (r < 0) continue;
 		Avbryt(q, false); LeggNed(q); q.steg = 0; q.bane.clear(); q.ordre = behov::Ordre::Ingen; Kar k; k.id = id; k.x = r % b; k.y = r / b; k.rolle = q.barn ? herjing::Rolle::Barn : q.gammel ? herjing::Rolle::Gammel : herjing::Rolle::Voksen;
 		k.mot = std::clamp(MOT + 14 * q.person.trekk[int(person::Akse::Mot)] + int((uint32_t(id) * 2654435761u) >> 27) - 16 + hevn::Mot(hevner, id, f->fra, dem), 0, 100);
-		k.styrke = (STYRKE + 8 * q.person.trekk[int(person::Akse::Kropp)]) * person::Kraft(q.person, q.alder) / 100 - (q.sult < tall::SULT_SPISER / 2 ? 15 : 0); k.styrke = k.styrke * smie::Styrke(verksted, id) / 100; // spyd og skjold fra smia
+		k.styrke = (STYRKE + 8 * q.person.trekk[int(person::Akse::Kropp)]) * person::Kraft(q.person, q.alder) / 100 - (q.sult < tall::SULT_SPISER / 2 ? 15 : 0); k.styrke = k.styrke * smie::Styrke(verksted, id) / 100 * (100 + Bonus(q, kunnen::Slag::Vern)) / 100; // spyd og skjold fra smia
 		k.nekter = std::find(nekter.begin(), nekter.end(), id) != nekter.end(); k.hjem = Hjem(q); if (std::none_of(s.hus.begin(), s.hus.end(), [&](const auto& g) { return g.id == k.hjem; })) k.hjem = -1;
 		s.folk.push_back(k);
 	}
