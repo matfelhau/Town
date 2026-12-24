@@ -98,15 +98,15 @@ void FNabotegning::Bakke(const FNabosyn& S)
 
 void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Legg)
 {
-	if (!S.P || !S.Verden || !S.Vi) return;
+	Folget = 0; if (!S.P || !S.Verden || !S.Vi) return;
 	const FIntRect Rute = S.P->Synlig(); const auto Ser = [&](double X, double Y, int32 Luft) { return X > Rute.Min.X - Luft && X < Rute.Max.X + Luft && Y > Rute.Min.Y - 1 && Y < Rute.Max.Y + Luft; };
 	const auto Inn = [&](FTing T) { const double Y = T.Fot.Y + Ting.Num() * 1e-6; Ting.Add(MoveTemp(T)); Legg(Y, Ting.Num() - 1); };
-	const auto Alle = [&](const std::vector<byplan::Figur>& Hvem, FVector2D Fra)
+	const auto Alle = [&](const std::vector<byplan::Figur>& Hvem, FVector2D Fra, bool bFolges = false)
 	{
 		for (const byplan::Figur& F : Hvem)
 		{
-			const double X = F.x + Fra.X, Y = F.y + Fra.Y; if (F.gjor == byplan::Gjor::Inne || !Ser(X, Y, 3) || S.Sikt(FMath::FloorToInt32(X), FMath::FloorToInt32(Y)) != ENabosikt::Synlig) continue;
-			FTing T; T.Slag = FTing::Person; T.Hvem = F; T.Fot = FVector2D(X, Y) * RUTEN; Inn(MoveTemp(T));
+			const double X = F.x + Fra.X, Y = F.y + Fra.Y; if (F.gjor == byplan::Gjor::Inne || !Ser(X, Y, 3) || (!bFolges && S.Sikt(FMath::FloorToInt32(X), FMath::FloorToInt32(Y)) != ENabosikt::Synlig)) continue;
+			FTing T; T.Slag = FTing::Person; T.A = bFolges; T.Hvem = F; T.Fot = FVector2D(X, Y) * RUTEN; Inn(MoveTemp(T));
 		}
 	};
 	const FVector2D Hjorne(S.Hjorne);
@@ -136,7 +136,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 			continue;
 		}
 		const auto Ved = [&S, &F, Dogn, Hjorne](double Bak) { ferdsel::Punkt Q = S.Underveis(F, Dogn, Bak); Q.x += Hjorne.X + 0.5; Q.y += Hjorne.Y + 0.5; return Q; };
-		if (const ferdsel::Punkt Q = Ved(0.0); Ser(Q.x, Q.y, 12)) Alle(byplan::Rekke(F, Ved, S.Vann, S.Stengt), FVector2D::ZeroVector);
+		if (const ferdsel::Punkt Q = Ved(0.0); Ser(Q.x, Q.y, 12)) Alle(byplan::Rekke(F, Ved, S.Vann, S.Stengt), FVector2D::ZeroVector, S.Folges && F.id == S.Folges);
 	}
 }
 
@@ -199,7 +199,7 @@ void FNabotegning::Person(const FNabosyn& S, const byplan::Figur& F, FVector2D F
 void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 {
 	if (!Ting.IsValidIndex(Nr)) return;
-	const FTing& T = Ting[Nr]; const FVector2D Fot = T.Fot; if (T.Slag == FTing::Person) { Person(S, T.Hvem, Fot); return; }
+	const FTing& T = Ting[Nr]; const FVector2D Fot = T.Fot; if (T.Slag == FTing::Person) { Folget += T.A; Person(S, T.Hvem, Fot); return; }
 	FStil K; K.Tone = S.Lys(Fot.X, Fot.Y); if (T.Slag == FTing::Vogn) { Skyggen(S.P, Fot, 1.4, 0.6, 0.4f); S.P->Figur(T.bFull ? TEXT("handkjerre_full") : TEXT("handkjerre"), Fot, K); return; }
 	if (T.Slag == FTing::Flagg) { Skyggen(S.P, Fot, 0.4, 0.3, 0.4f); K.Skala = FVector2D(0.7, 0.7); S.P->Figur(FMath::Frac(S.Tid * 1.3) < 0.5 ? TEXT("flagg_hvitt_1") : TEXT("flagg_hvitt_2"), Fot, K); return; }
 	const FSynligby& B = Byer[T.A]; const byplan::Sted& Q = B.Plan.steder[T.B];

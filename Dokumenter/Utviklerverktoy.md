@@ -15,7 +15,7 @@ Trykk **F1** i spillet. Panelet har tretten faner: People, Needs, Mind, Life, Go
 - **Graves** under Life legger til graver uten at noen i bygda dør: folk kommer til og dør med en gang, like mange av hver årsak.
 - **Events** starter det som ellers tar mange dager. Folk kommer fra den nærmeste byen som har nok.
   - «Attack on the town» setter i gang et angrep nå eller neste morgen. «Play it to the end» spiller slaget ferdig. Et slag spilles også ferdig av seg selv før noen dør, drar eller tiden hoppes fram.
-  - «Visitors» er handelsfolk med et tilbud, eller hjelp med mat. «Traders on their way» sender handelsfolk hjemmefra, så de går hele veien, og «Find the travellers» flytter kameraet dit de er nå. «The nearest town» flytter kameraet dit og setter hva byen synes om bygda.
+  - «Visitors» er handelsfolk med et tilbud, eller hjelp med mat. «Traders on their way» sender handelsfolk hjemmefra, så de går hele veien, og «Find the travellers» flytter kameraet dit de er nå. De tegnes da hele veien, også der ingen i bygda ser dem. «The nearest town» flytter kameraet dit og setter hva byen synes om bygda.
   - Husknappene gjelder huset nærmest midten av skjermen. «Set on fire» virker bare under et angrep, for ellers finnes det ikke brann i reglene. Et hus som blir reparert, kan ikke settes mer eller mindre slitt.
 - **Story** er for det som kom i 0.9. Er ingen by nær nok, sier panelet fra.
   - «Fever» setter hvor syk den valgte er, eller alle. «Immune» er frisk med vern mot ny smitte. «The sick rest» og «The sick work» er spillerens valg for de syke.
