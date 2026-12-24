@@ -8,9 +8,10 @@ Rekkefølgen for det Mathias har godkjent, bestilt 24. desember: «slik at versj
 2. **Ett tema per utgave,** med noe nytt spilleren merker med en gang.
 3. **Det som er i gang, gjøres ferdig.** Versjon 0.7 og 0.8 er ikke endret her.
 4. **Systemene vokser fram i spillet også.** De dukker opp etter størrelse og hendelser, ikke ferdig fra start.
-5. **Spilleren er byens ånd.** Innbyggerne har det endelige valget. Spilleren gir jobber, bygger og gir råd.
+5. **Spilleren er byens ånd.** Innbyggerne har det endelige valget. Spilleren gir jobber, bygger og gir råd. Fra 0.9 koster et råd innflytelse.
 6. **De korte idéene er et lager.** En utgave tar noen få som passer temaet, ikke alle.
 7. **Grunnsystemene på plass langs hele linja** (Mathias, 24. desember). En enkel utgave av hvert grunnsystem kommer før noe bygges dypt.
+8. **Alltid et viktig valg.** Hver versjon gir spilleren minst ett valg som betyr noe, for det blir kjedelig å bare se på. Valgene står under «Spillerens valg».
 
 Versjon 0.9 til 0.13 er en fast rekkefølge. Fra 0.14 og utover er det et utkast som ses på igjen når Mathias har spilt mer.
 
@@ -21,9 +22,9 @@ Versjonene har samme tall som i spillet. Etter 0.9 kommer 0.10. Det gamle tallet
 | Versjon | Det spilleren merker | Bygger på |
 | --- | --- | --- |
 | **0.7 og 0.8** (før: utgave 4 og 5) | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
-| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig | andre byer, våpen fra smia og vakt fra versjon 0.8 |
+| **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og den første innflytelsen | andre byer, våpen fra smia og vakt fra versjon 0.8 |
 | **0.10 Fra leir til by** (før: utgave 7) | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
-| **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
+| **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør. Innflytelsen kan brukes på lover og ledere | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
 | **0.12 Forbrytelser** (før: utgave 9) | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | minner (0.9), folk som eier og handler (0.10), en leder å bestikke (0.11), og drap (0.8) |
 | **0.13 Politi, dommer og fengsel** (før: utgave 10) | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (0.12), og lovene fra versjon 0.11 |
 | **0.14 Minner, slekter og skikker** (før: utgave 11) | Byens historie, livsdrømmer, familier med makt og egne skikker | flere generasjoner og hendelser å huske, og en leder å få makt over |
@@ -74,11 +75,37 @@ Hver får sin egen fil, sin egen del i lagringen og sin egen prøve, så den kan
 
 Gjeld kommer i versjon 0.12, sammen med svindel. Skatt kommer i versjon 0.11.
 
+## Spillerens valg
+
+Mathias spurte 24. desember om det blir kjedelig når spilleren styrer mindre, og sa ja til **innflytelse**. Spilleren styrer fortsatt bygging, jobber, hogst, dyrking og utforsking. Folkene styrer livene sine. Innflytelse er det spilleren bruker på det store.
+
+- **Får:** litt hver dag når folk har det bra. Når byen får meninger i 0.10, teller tilliten også.
+- **Bruker:** et råd til den eller dem som skal bestemme. Rådet gjør det mer sannsynlig at de følger det, men de kan si nei. Innflytelsen er brukt uansett.
+- **Grense:** det er aldri nok til alt, og det går ikke an å spare opp mye.
+- **0.9, enkel:** ett tall, og råd om krig, fred og flyktninger. Rådet virker gjennom de felles avgjørelsene.
+- **0.11, hel:** støtte en leder, tale for eller mot en lov, stoppe en krangel, overtale én person og be om et forbund.
+
+**Byoversikten** kommer i enkel utgave i 0.9 og viser bare det spillet alt vet: folk, mat og ved, humør, hus, naboer og det som haster. Innflytelsen står der også. Bytrinn kommer til i 0.10, og leder og lover i 0.11. Utseendet er ikke valgt ennå. Er 0.8 ferdig før siden trengs der, kan den komme uten innflytelse.
+
+| Versjon | Det viktige valget |
+| --- | --- |
+| **0.7** | Spare på maten nå, eller håpe at vinteren blir kort |
+| **0.8** | Bytte bort ved og stein til en nabo, eller beholde det til vinteren. Hvem som skal være vakt i stedet for å skaffe mat |
+| **0.9** | Bruke innflytelsen på fred, eller spare den. Bygge mur eller flere hus |
+| **0.10** | Vokse til neste trinn nå, eller vente til det er nok mat og hus |
+| **0.11** | Hvem du støtter som leder, og hvilken lov du bruker innflytelsen på |
+| **0.12** | Tale for den som stjal av sult, eller la folk vende seg mot vedkommende |
+| **0.13** | Be om mildere straff eller strengere vakthold, når politiet kan ta feil |
+| **0.14** | Støtte en mektig familie, eller hjelpe dem som står utenfor |
+| **0.15** | Styre en by dere har tatt, eller gi den fri og få en venn |
+
+Fra 0.16 bestemmes valgene når versjonen planlegges.
+
 ## Innenfor utgavene
 
-- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Feberen er i arbeid og kan komme før hvis den er klar.
+- **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Innflytelsen kommer rett etter avgjørelsene, siden den bygger på dem. Feberen er i arbeid og kan komme før hvis den er klar.
 - **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere.
-- **0.11:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd.
+- **0.11:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd og bruker innflytelse.
   - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
   - Matrasjonene er byens første regel fra versjon 0.9. Her blir de en lov som lederen eller avstemningen kan endre.
   - Til byen har en lov om ekteskap, kan par gifte seg uansett kjønn, som i dag.
