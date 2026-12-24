@@ -173,7 +173,7 @@ bool Bygd::VelgSamling(Folk& f)
 			if (std::max(std::abs(x - s->x), std::abs(y - s->y)) == d && ledig(x, y)) if (const int r = y * B + x; Avstand(r) / 5 * 7 < igjen && (best < 0 || avst[r] < avst[best])) best = r;
 		Plan p; p.gjor = Gjor::Gaa; p.rute = best; return best >= 0 && Sett(f, p); // for langt unna eller ingen vei: som en vanlig dag
 	}
-	f.bane.clear(); f.grunn = Grunn::Ingen;
+	f.bane.clear(); f.grunn = Grunn::Ingen; { const int dag = tikk - tikk % DOGN, slutt = dag + (samling::Regelen(s->slag).til * NATT + 99) / 100; f.neste = std::min(f.neste, std::max(tikk + 1, slutt)); } // velger noe annet med en gang det er over
 	if (!s->meldt) for (samling::Samling& a : samlinger.liste) if (&a == s) // når den første er framme
 	{
 		a.meldt = true; if (a.slag != samling::Slag::Begravelse) continue; // markedet er meldt om morgenen
