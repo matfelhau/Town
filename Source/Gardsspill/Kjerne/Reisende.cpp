@@ -15,9 +15,11 @@ static const Regel& R(Slag s) { return REGLER[int(s)]; }
 
 bool Sak::operator==(const Sak& s) const
 {
-	return slag == s.slag && gjor == s.gjor && nr == s.nr && dag == s.dag && frist == s.frist && vare == s.vare && antall == s.antall && faar == s.faar && faarAntall == s.faarAntall && fag == s.fag
+	return slag == s.slag && gjor == s.gjor && nr == s.nr && dag == s.dag && frist == s.frist && vare == s.vare && antall == s.antall && faar == s.faar && faarAntall == s.faarAntall && fag == s.fag && by == s.by
 		&& std::equal(elever.begin(), elever.end(), s.elever.begin(), s.elever.end(), [](const Elev& a, const Elev& b) { return a.id == b.id && a.navn == b.navn; });
 }
+
+static std::string Byen(const Bygda& b, int by) { return by >= 0 && by < int(b.byer.size()) ? b.byer[size_t(by)] : std::string(); }
 
 // ------------------------------------------------ hvem som kommer
 static bool Passer(const Tilstand& t, const Bygda& b, Slag s)
@@ -27,6 +29,7 @@ static bool Passer(const Tilstand& t, const Bygda& b, Slag s)
 	{
 	case Slag::Mester: return !b.elever.empty();
 	case Slag::Bestilling: case Slag::Krita: return b.tilVinter > R(s).venter + LANGE && std::none_of(t.avtaler.begin(), t.avtaler.end(), [&](const Sak& a) { return a.slag == s; });
+	case Slag::Bytte: return !Byen(b, b.by).empty() && b.voksne >= BYTTE_FOLK * 2 && b.tilVinter > BYTTE_FOER + R(s).venter + LANGE + 1 && std::none_of(t.avtaler.begin(), t.avtaler.end(), [&](const Sak& a) { return a.slag == s; });
 	case Slag::Vaerfast: return b.vinterIgjen > 1;
 	default: return false;
 	}
@@ -47,6 +50,7 @@ static Sak Lag(const Bygda& b, Slag s, uint32_t slump)
 		const int verdt = k.faarAntall * (k.faar == VED ? 1 : 2) * RENTE / 100; k.vare = k.faar == KAAL ? int(VED) : int(KAAL); k.antall = k.vare == VED ? verdt : verdt / 2; // mat før jorda gir noe, mot ved. Ellers mat etter innhøstingen
 	}
 	else if (s == Slag::Vaerfast) { k.antall = VAERFAST_FOLK + int(Neste(slump, 2)); k.faarAntall = std::min(VAERFAST_DAGER + int(Neste(slump, 2)), b.vinterIgjen); }
+	else if (s == Slag::Bytte) { k.by = b.by; k.antall = BYTTE_FOLK; }
 	return k;
 }
 
@@ -61,6 +65,7 @@ static void Borte(Tilstand& t, const Bygda& b, const Sak& s, std::vector<Utfall>
 {
 	Utfall u; u.alvor = 1;
 	if (s.slag == Slag::Krita) { t.borte[int(s.slag)] = ALDRI; u.tekst = "The merchant left without being paid, and will never come back"; }
+	else if (s.slag == Slag::Bytte) { t.borte[int(s.slag)] = b.dag + 4 * tall::AARSDAGER; u.svikter = s.by; u.tekst = Byen(b, s.by) + " lent us builders, and we sent nobody back"; }
 	else { t.borte[int(s.slag)] = b.dag + 4 * tall::AARSDAGER; u.tekst = "The stranger left without the " + std::string(ORD[s.vare]) + " we promised"; }
 	ut.push_back(std::move(u));
 }
@@ -84,7 +89,9 @@ std::vector<Utfall> NyMorgen(Tilstand& t, const Bygda& b, uint32_t slump)
 	}
 	for (size_t i = 0; i < t.avtaler.size();) // de er tilbake dagen før fristen
 	{
-		Sak s = t.avtaler[i]; if (b.dag < s.frist - 1) { ++i; continue; } t.avtaler.erase(t.avtaler.begin() + long(i)); s.gjor = true; s.nr = t.nummer++; s.frist = std::max(s.frist, b.dag); t.saker.push_back(s);
+		Sak s = t.avtaler[i]; if (b.dag < s.frist - 1) { ++i; continue; } t.avtaler.erase(t.avtaler.begin() + long(i)); if (s.slag == Slag::Bytte && Byen(b, s.by).empty()) continue; // ingen å holde løftet til
+		s.gjor = true; s.nr = t.nummer++; s.frist = std::max(s.frist, b.dag); t.saker.push_back(s);
+		if (s.slag == Slag::Bytte) { Utfall u; u.tekst = Byen(b, s.by) + " asks for the workers we promised"; u.alvor = b.voksne < BYTTE_FOLK * 2; ut.push_back(std::move(u)); continue; }
 		Utfall u; u.tekst = (s.slag == Slag::Krita ? "The merchant is back to be paid " : "The stranger is back for ") + Vare(s.antall, s.vare); u.alvor = Har(b, s.vare) < s.antall; ut.push_back(std::move(u));
 	}
 	if (!t.saker.empty() || t.gjester || b.uro || b.folk < MIN_FOLK || b.dag < t.neste || int(Neste(slump, 100)) >= SJANSE) return ut;
@@ -104,6 +111,7 @@ std::string Hindrer(const Sak& s, const Bygda& b, int svar)
 {
 	if (svar == Svarene(s) - 1) return {};
 	if (s.slag == Slag::Mester) return b.Mat() < s.antall ? "Not enough food" : std::none_of(b.elever.begin(), b.elever.end(), [&](const Elev& e) { return e.id == s.elever[size_t(svar)].id; }) ? "Not here any more" : "";
+	if (s.slag == Slag::Bytte) return Byen(b, s.by).empty() ? "They are gone" : s.gjor && b.voksne < BYTTE_FOLK * 2 ? "Too few adults here" : "";
 	if (s.gjor) return Har(b, s.vare) < s.antall ? std::string("Not enough ") + ORD[s.vare] : "";
 	if (s.slag == Slag::Vaerfast) return b.Mat() < s.antall * GJEST_MAT ? "Not enough food" : "";
 	return s.slag == Slag::Blir && b.ledige < 1 ? "No free beds" : "";
@@ -119,8 +127,9 @@ bool Svar(Tilstand& t, const Bygda& b, int nr, int svar, Utfall& ut)
 	case Slag::Mester: Ut(ut, b, s.vare, s.antall); ut.elev = s.elever[size_t(svar)].id; ut.fag = s.fag; ut.tekst = s.elever[size_t(svar)].navn + " has learned " + person::Fagnavn(person::Fag(s.fag)) + " from a master"; break;
 	case Slag::Bestilling: case Slag::Krita:
 		if (s.gjor) { Ut(ut, b, s.vare, s.antall); if (s.slag == Slag::Bestilling) ut.inn[s.faar] = s.faarAntall; ut.tekst = s.slag == Slag::Bestilling ? "The stranger paid with " + Vare(s.faarAntall, s.faar) : "The merchant is paid, and will come again"; break; }
-		if (s.slag == Slag::Krita) ut.inn[s.faar] = s.faarAntall; { Sak a = s; a.frist = b.dag + b.tilVinter - 1; t.avtaler.push_back(a); } break; // den siste høstdagen
+		{ if (s.slag == Slag::Krita) ut.inn[s.faar] = s.faarAntall; Sak a = s; a.frist = b.dag + b.tilVinter - 1; t.avtaler.push_back(a); } break; // den siste høstdagen
 	case Slag::Vaerfast: t.gjester = s.antall; t.til = b.dag + s.faarAntall - 1; break;
+	case Slag::Bytte: if (s.gjor) ut.sender = s.by; else { ut.laaner = s.by; Sak a = s; a.frist = b.dag + b.tilVinter - BYTTE_FOER; t.avtaler.push_back(a); } break;
 	case Slag::Blir: ut.flytter = true; break;
 	default: break;
 	}
@@ -148,6 +157,13 @@ Side Vis(const Sak& s, const Bygda& b)
 		break;
 	case Slag::Vaerfast:
 		u.tittel = "Travellers are stuck in the snow"; u.kort = Tall(s.antall, "person asks", "people ask") + " for shelter"; u.linjer = {Tall(s.antall, "traveller asks", "travellers ask") + " to stay for " + Tall(s.faarAntall, "day", "days") + ".", "Each day they eat " + std::to_string(s.antall * GJEST_MAT) + " food and chop " + std::to_string(s.antall * GJEST_VED) + " wood. We have " + std::to_string(b.Mat()) + " food."}; ja = {"Let them in"}; nei = "Send them on"; break;
+	case Slag::Bytte:
+	{
+		const std::string by = Byen(b, s.by), n = std::to_string(s.antall);
+		if (s.gjor) { u.tittel = by + " needs our help"; u.kort = "We promised " + n + " workers"; u.linjer = {"They lent us builders. Now they want " + n + " of us for the harvest.", "It takes a few days before they are home again. If nobody goes, " + by + " trusts us less."}; ja = {"Send them"}; nei = "Keep them here"; }
+		else { u.tittel = by + " offers builders"; u.kort = n + " builders for " + n + " workers later"; u.linjer = {n + " builders come here and work on everything that has its materials ready.", "In return, " + n + " of us go to help them before the winter."}; ja = {"Agree"}; }
+		break;
+	}
 	case Slag::Blir: u.tittel = "A traveller wants to stay"; u.kort = "Asks for a home here"; u.linjer = {"One of the travellers likes it here and asks for a home.", b.ledige > 0 ? "We have " + Tall(b.ledige, "free bed", "free beds") + "." : "We have no free beds."}; ja = {"Welcome"}; nei = "Say no"; break;
 	default: break;
 	}
@@ -156,24 +172,24 @@ Side Vis(const Sak& s, const Bygda& b)
 }
 
 // ------------------------------------------------ lagring
-static void Skriv(std::ostream& o, const Sak& s) { o << ' ' << int(s.slag) << ' ' << s.gjor << ' ' << s.nr << ' ' << s.dag << ' ' << s.frist << ' ' << s.vare << ' ' << s.antall << ' ' << s.faar << ' ' << s.faarAntall << ' ' << s.fag << ' ' << s.elever.size(); for (const Elev& e : s.elever) o << ' ' << e.id << ' ' << e.navn.size() << ' ' << e.navn; }
+static void Skriv(std::ostream& o, const Sak& s) { o << ' ' << int(s.slag) << ' ' << s.gjor << ' ' << s.nr << ' ' << s.dag << ' ' << s.frist << ' ' << s.vare << ' ' << s.antall << ' ' << s.faar << ' ' << s.faarAntall << ' ' << s.fag << ' ' << s.by << ' ' << s.elever.size(); for (const Elev& e : s.elever) o << ' ' << e.id << ' ' << e.navn.size() << ' ' << e.navn; }
 void Skriv(std::ostream& o, const Tilstand& t)
 {
 	o << t.neste << ' ' << t.nummer << ' ' << t.sist << ' ' << t.gjester << ' ' << t.til << ' ' << SLAG; for (const int n : t.borte) o << ' ' << n;
 	for (const auto* l : {&t.saker, &t.avtaler}) { o << ' ' << l->size(); for (const Sak& s : *l) Skriv(o, s); }
 }
-static bool Les(std::istream& i, Sak& s, int dag)
+static bool Les(std::istream& i, Sak& s, int dag, int byer)
 {
-	int slag = 0; size_t n = 0; if (!(i >> slag >> s.gjor >> s.nr >> s.dag >> s.frist >> s.vare >> s.antall >> s.faar >> s.faarAntall >> s.fag >> n) || slag < 0 || slag >= SLAG || s.nr < 1 || s.dag < 0 || s.dag > dag || s.frist < s.dag || s.frist > dag + 100) return false;
-	if (s.vare < 0 || s.vare >= VARER || s.faar < 0 || s.faar >= VARER || s.antall < 0 || s.antall > 1000 || s.faarAntall < 0 || s.faarAntall > 1000 || s.fag < 0 || s.fag >= person::FAG || n > 2 || (Slag(slag) == Slag::Mester) != (n > 0)) return false;
+	int slag = 0; size_t n = 0; if (!(i >> slag >> s.gjor >> s.nr >> s.dag >> s.frist >> s.vare >> s.antall >> s.faar >> s.faarAntall >> s.fag >> s.by >> n) || slag < 0 || slag >= SLAG || s.nr < 1 || s.dag < 0 || s.dag > dag || s.frist < s.dag || s.frist > dag + 100) return false;
+	if (s.vare < 0 || s.vare >= VARER || s.faar < 0 || s.faar >= VARER || s.antall < 0 || s.antall > 1000 || s.faarAntall < 0 || s.faarAntall > 1000 || s.fag < 0 || s.fag >= person::FAG || s.by < -1 || s.by >= byer || (s.by >= 0) != (Slag(slag) == Slag::Bytte) || n > 2 || (Slag(slag) == Slag::Mester) != (n > 0)) return false;
 	s.slag = Slag(slag); while (n--) { Elev e; size_t l = 0; if (!(i >> e.id >> l) || l > 200 || i.get() != ' ') return false; e.navn.resize(l); if (!i.read(e.navn.data(), std::streamsize(l))) return false; s.elever.push_back(std::move(e)); }
 	return true;
 }
-bool Les(std::istream& i, Tilstand& t, int dag)
+bool Les(std::istream& i, Tilstand& t, int dag, int byer)
 {
 	Tilstand n; int slag = 0; if (!(i >> n.neste >> n.nummer >> n.sist >> n.gjester >> n.til >> slag) || n.nummer < 1 || n.sist < -1 || n.sist >= SLAG || n.gjester < 0 || n.gjester > 20 || slag < 0 || slag > SLAG) return false;
 	for (int s = 0; s < slag; ++s) if (!(i >> n.borte[s])) return false;
-	for (auto* l : {&n.saker, &n.avtaler}) { size_t k = 0; if (!(i >> k) || k > 20) return false; while (k--) { Sak s; if (!Les(i, s, dag)) return false; l->push_back(std::move(s)); } }
+	for (auto* l : {&n.saker, &n.avtaler}) { size_t k = 0; if (!(i >> k) || k > 20) return false; while (k--) { Sak s; if (!Les(i, s, dag, byer)) return false; l->push_back(std::move(s)); } }
 	t = std::move(n); return true;
 }
 }

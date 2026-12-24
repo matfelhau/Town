@@ -13,7 +13,7 @@
 
 namespace gard::reisende
 {
-enum class Slag : int { Mester, Bestilling, Krita, Vaerfast, Blir /* en av dem som satt fast, vil bli boende */, Antall }; // tallet lagres, så nye legges til sist
+enum class Slag : int { Mester, Bestilling, Krita, Vaerfast, Blir /* en av dem som satt fast, vil bli boende */, Bytte /* en by låner oss byggere mot at vi sender folk til dem senere */, Antall }; // tallet lagres, så nye legges til sist
 constexpr int SLAG = int(Slag::Antall);
 struct Regel { bool paa; int vekt[4]; /* hvor ofte den trekkes om våren, sommeren, høsten og vinteren */ int venter; /* dager de venter på svar, i tillegg til i dag */ };
 constexpr Regel REGLER[SLAG] = {
@@ -22,6 +22,7 @@ constexpr Regel REGLER[SLAG] = {
 	{true, {3, 2, 0, 0}, 1},
 	{true, {0, 0, 0, 5}, 0},
 	{true, {0, 0, 0, 0}, 1}, // kommer bare etter Vaerfast
+	{true, {4, 3, 0, 0}, 1},
 };
 constexpr int FORSTE = 4;                       // dagen de første kan komme
 constexpr int MELLOM = 2, SJANSE = 50;          // minst så mange dager fra en sak er over til den neste, og så sjansen hver morgen etter det, i prosent
@@ -37,11 +38,16 @@ constexpr int VAERFAST_FOLK = 2, VAERFAST_DAGER = 2; // minst så mange, og så 
 constexpr int GJEST_MAT = 3, GJEST_VED = 4;     // hva hver av dem spiser og hugger om dagen
 constexpr int VIL_BLI = 50;                     // sjansen for at en av dem vil bli boende, i prosent
 
+constexpr int BYTTE_FOLK = 2, BYTTE_FOER = 3;   // så mange går hver vei, og så mange dager før vinteren vil de ha våre
+constexpr int BYTTE_ARBEID = 100;               // hvor fort hver av byggerne deres arbeider, i prosent
+constexpr int BYTTE_SVIK = 20;                  // tillit vi mister når vi ikke sender noen
+
 struct Elev { int id = -1; std::string navn; };
 struct Bygda                                    // slik det er nå. aarstid er 0 om våren til 3 om vinteren, og ledige er senger ingen bruker
 {
-	int dag = 1, aarstid = 0, tilVinter = 0, vinterIgjen = 0 /* med i dag */, folk = 0, ledige = 0, lager[VARER] = {}; bool uro = false; // uro: noen angriper
+	int dag = 1, aarstid = 0, tilVinter = 0, vinterIgjen = 0 /* med i dag */, folk = 0, ledige = 0, voksne = 0, lager[VARER] = {}; bool uro = false; // uro: noen angriper
 	int fag = 0; std::vector<Elev> elever;       // et fag ingen kan, og de som passer best til det. Tom når det ikke finnes noe
+	int by = -1; std::vector<std::string> byer;  // en by som kan bytte arbeidskraft nå, og navnene på alle byene. Navnet er tomt når byen er borte eller ikke vil ha noe med oss å gjøre
 	int Mat() const { return lager[FISK] + lager[KAAL] + lager[BAER]; }
 };
 struct Sak
@@ -49,7 +55,7 @@ struct Sak
 	Slag slag = Slag::Mester; bool gjor = false;  // gjor: det er avtalt, og de er tilbake for å gjøre det opp
 	int nr = 0, dag = 0, frist = 0;             // frist er den siste dagen de venter
 	int vare = 0, antall = 0, faar = 0, faarAntall = 0; // det vi gir og får. For Vaerfast er antall folk og faarAntall dager
-	int fag = 0; std::vector<Elev> elever;
+	int fag = 0, by = -1; std::vector<Elev> elever;
 	bool operator==(const Sak& s) const;
 };
 struct Tilstand
@@ -62,7 +68,7 @@ struct Tilstand
 };
 constexpr int ALDRI = 1 << 28;
 
-struct Utfall { int inn[VARER] = {}, ut[VARER] = {}, elev = -1, fag = 0; bool flytter = false; std::string tekst; int alvor = 0; }; // elev har lært faget, og flytter er én ny innbygger
+struct Utfall { int inn[VARER] = {}, ut[VARER] = {}, elev = -1, fag = 0; bool flytter = false; int laaner = -1, sender = -1, svikter = -1; std::string tekst; int alvor = 0; }; // elev har lært faget, og flytter er én ny innbygger. laaner er byen som sender byggere, sender er den vi sender folk til, og svikter er den vi brøt løftet til
 
 std::vector<Utfall> NyMorgen(Tilstand& t, const Bygda& b, uint32_t slump); // én gang hver morgen
 int Svarene(const Sak& s);                      // hvor mange svar det er. Det siste er alltid nei
@@ -74,5 +80,5 @@ struct Knapp { std::string tekst, hvorfor; bool kan = true; };
 struct Side { int nr = 0; std::string tittel, kort /* til lappen */, frist; std::vector<std::string> linjer; std::vector<Knapp> knapper; int dager = 0; };
 Side Vis(const Sak& s, const Bygda& b);
 
-void Skriv(std::ostream& o, const Tilstand& t); bool Les(std::istream& i, Tilstand& t, int dag);
+void Skriv(std::ostream& o, const Tilstand& t); bool Les(std::istream& i, Tilstand& t, int dag, int byer = 0);
 }

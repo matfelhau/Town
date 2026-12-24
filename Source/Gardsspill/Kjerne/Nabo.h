@@ -38,6 +38,7 @@ constexpr int FORSTE = 2;                        // dagen de første handelsfolk
 constexpr int VENN = 40, UVENN = -30;           // tillit går fra -100 til 100
 constexpr int PRIS = 115, VENNEPRIS = 100, PRIS_ALLIERT = 85; // hva handelsfolkene vil ha for varene sine, i prosent av verdien
 constexpr int BYTTE = 90, BYTTE_ALLIERT = 110;  // og hva de gir for våre, når vi kommer til dem
+constexpr int LAAN_DAGER = 2, LAAN_MAT = 6, LAAN_TILLIT = 8; // så lenge blir de som er lånt ut, maten hver av våre høster der om dagen, og hvor mye mer de stoler på oss etterpå
 constexpr int BESOK = 150;                      // så sjelden kommer handelsfolk til bygda. Sjansen hver dag er handel og tillit delt på dette. Målt: med 300 gikk halve året med over 18 minutter mellom hvert valg
 constexpr int OFTERE = 60;                      // så mye oftere kommer de allierte, i tillegg til handel og tillit. BESOK er hver dag
 constexpr int HORER = 12;                       // en by som er nær nok, hører om bygda i snitt etter så mange dager, når det første halve året er over
@@ -87,7 +88,7 @@ struct Vet
 	bool alliert = false;                       // bygda tror de er allierte. Settes av allianse::Merk, og lagres ikke her
 };
 
-enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Vern /* allierte som slåss sammen med bygda, se Hjelpere.h */, Antall };
+enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Vern /* allierte som slåss sammen med bygda, se Hjelpere.h */, Laan /* folk som er lånt ut for å arbeide, begge veier. Se Reisende.h */, Antall };
 struct Flokk
 {
 	int id = 0; Aerend aerend = Aerend::Handel; int fra = VI, til = VI; bool hjem = false;
@@ -146,6 +147,8 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 bool Bud(Verden& v, const Bygda& vi, int by);    // én går dit uten varer og spør om en allianse. Svaret kommer med hjem, se allianse::Svaret
 int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall); // byen sender det den har lovet i en fast avtale. Gir nummeret på flokken, eller -1 når den ikke kan eller vil
 bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall); // bytter det den flokken har med, mot det bygda har lovet
+int SendLaan(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit og arbeider i LAAN_DAGER dager. Gir hvor mange som gikk
+bool SendArbeid(Verden& v, const Bygda& vi, int by, int antall); // folk herfra går dit og gjør det samme. Byen får maten de høster, og stoler mer på oss
 int SendVern(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit for å slåss sammen med bygda, og blir til ingen er på vei for å angripe. Gir hvor mange som gikk
 bool FaltHosOss(Verden& v, int by, const Innbygger& hvem); // en av dem falt
 void Mistet(Verden& v, int by, int tillit);      // byen stoler mindre på bygda, og bygda merker det
