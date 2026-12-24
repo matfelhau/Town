@@ -113,7 +113,7 @@ static void Virkene(long long* sett)
 	// en skole med lærer, og barn i alle aldre. Dagene leses fra barna selv
 	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = skole::SKOLE_FRA - 2 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
 	Statistikk s; s.Start(g, g.teller); std::map<int, long long> smidd, ulv; long long saar = 0, stelt = 0, netter = 0; std::set<int> var; std::map<int, int> lapper; (void)smia; (void)hytta;
-	for (int i = 0; i < 36 * DOGN; ++i)
+	for (int i = 0; i < 36 * DOGN; ++i) // tolv netter med ulver, for med åtte kan alle gå fri
 	{
 		if (i % DOGN == 0) { g.GiVarer(ute, KAAL, std::max(0, 40 - g.ting.at(ute).varer[KAAL])); for (Vare v : gods) if (g.Antall(v) < 60) g.GiVarer(l, v, 60); if (g.verksted.ko.empty()) for (smie::Slag v : {smie::Slag::Spyd, smie::Slag::Skjold}) g.Bestill({smie::Bestilling::Smi, v, g.folk[size_t(2 + i / DOGN % 3)].id}); }
 		if (i % (6 * DOGN) == 300 && g.folk.size() > 6) { lege::Saaret(g.folk[6].saar, 60); ++saar; } // ett sår som ulvene ikke har skylden for
