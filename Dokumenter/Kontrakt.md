@@ -41,7 +41,7 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
 - **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
-- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Trær og berg der har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres bak merket `ORKEN` foran `SLUTT`. Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
+- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Trær og berg der har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
 - **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
 - **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
@@ -241,6 +241,21 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 
 - `Bakke` må kalles før `Ryddet`, `Samle` og `Tegn` i det samme bildet. Når et annet panel åpnes, kalles `Lukk()`. `Uro(S)` er tallet på knappen for byene.
 
+### Koblingen (N3, GARD16)
+- **`Kjerne/Naboskap.cpp`** er `Bygd` sine kall til de andre byene: `utland` er byene, `dagbok` nyhetene, `ferder` de herfra som er ute, og `teller` tallene til statistikken. Alt lagres. `bynytt` er nyhetene skjermen ikke har vist, og skjermen tømmer den.
+- `Utland()` kjøres hver morgen, og `SeByer()` hvert tjuende tikk. En by er funnet når noen herfra ser torget eller nabotomtene. Byene kommer i alle verdener som er store nok, også i gamle lagringer når de åpnes. Dalen og små land har ingen.
+- **Varer** går bare gjennom `Betal` og `Motta`, som fører `brukt` og `laget` og teller `solgt` og `kjopt`. Fullt lager: resten legges ved bålet.
+- **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av. Død, sorg og verger gjelder dem også: bruk `AlleFolk()` når noe skal gjelde begge.
+- **Landet:** der en by står, ryddes trær og stein, og `Hindring` svarer `Opptatt`. Husene deres stenger ikke for folk som går.
+- **Slag** er `Kjerne/Slagene.cpp`. En flokk som kommer fram for å angripe, gir et utsnitt av landet rundt husene i `strid` (`herjing::Slag`, tomt i fred), og `Tikk` kaller `Strid()`. Folk inne i utsnittet står stille i `folk` og styres av slaget. `Hindring` svarer `Angrep` så lenge det varer.
+- **Varer i slag:** godset er delt mellom lageret og slaget hvert tikk, og `ISlaget(v)` er det som ligger på bakken eller bæres. Regn med det når du teller varer: det som finnes, og `ISlaget`, er `laget` minus `brukt`.
+- **Etter slaget:** døde, brente hus, fanger, hevn (`hevner`) og minner (`krigsfolk`) føres én gang, i `Slagslutt`. Et brent hus blir en `branntomt` som kan bygges på, og som gror igjen på to år.
+- **Lagring:** slaget og alt etter det er den navngitte delen `KRIG`, som bare er med når det finnes byer. Man kan lagre midt i et slag.
+- **Gammel kunnskap:** `Vet` er det bygda sist hørte om en by, også hva de syntes om oss. Skjermen viser alltid `Vet`, aldri det som er sant nå. Har ingen hørt fra en fiendtlig by på `STILLE` dager, kan den angripe uten å kreve noe først, og handelsfolk til en by som er blitt fiende, kan bli ranet.
+- **Egne angrep** er av i spillet (`Bygda::angrep` er usann) til innbyggerne kan stemme over dem.
+- **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
+- **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
+
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
 - **Når en flokk skal av sted:** kall `Kalt` først. De som er i `nekter`, blir hjemme. Kall `Dro` med resten, `Falt` for hver som dør, og `KomHjem` når flokken er tilbake. Når bygda selv blir angrepet, er de som er i `nekter`, `Kar::nekter` i slaget.
@@ -372,3 +387,14 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
+
+## Nytt i lagringen: navngitte deler (O4)
+
+Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
+
+1. Skriv `SkrivNoe(std::ostream&) const` og `LesNoe(std::istream&, int versjon)` i filen til systemet. `Les` svarer `false` når tallene ikke kan stemme.
+2. Legg én linje i tabellen i `Kjerne/Deler.cpp`: navnet, versjon 1, når delen er med, og de to funksjonene. Står systemet i en privat del av `Bygd`, når tabellen fram likevel.
+3. Er delen ikke i filen, er systemet som i en ny bygd. Gamle lagringer åpnes derfor uten mer arbeid.
+4. Endrer du innholdet senere, øker du versjonen til delen, og leser den gamle måten når `versjon` er lavere.
+
+I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og foran `SUM`. Ukjente deler, en nyere versjon, to like navn og feil lengde avvises. Tider i tikk regnes ikke om hvis lengden på dagen endres, så lagre helst dager. `Tester/deler_test.cpp` prøver reglene.

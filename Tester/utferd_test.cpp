@@ -42,11 +42,13 @@ int main()
 		Krev(harTo && to.Lagre() == g.Lagre(), hvor + ": en lastet bygd spiller annerledes"); for (const int n : g.funnet) funnet += n;
 		// en lagring fra før ørkenen kom: den får ørken bare langt unna alt land som er laget, og beholder det etterpå
 		{
-			std::string s = g.Lagre(); const size_t fra = s.find("ORKEN "), til = s.find("SLUTT", fra); Krev(fra != std::string::npos, hvor + ": ørkenen er ikke lagret"); s.erase(fra, til - fra); Bygd c, d; Krev(g.Startkart()->orkenfra == 0 && c.Last(s) && c.Startkart()->orkenfra >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->orkenfra;
+			std::string s = g.Lagre(); Krev(s.find("DEL ORKEN 1 ") != std::string::npos, hvor + ": ørkenen er ikke lagret"); s = "GARD15" + s.substr(6, s.rfind("BYER ") - 6) + s.substr(s.rfind("LIV ")); const size_t fra = s.find("DEL "); s.erase(fra, s.find("BREDD SLUTT") - fra); // uten kontrollsum, som da
+			Bygd c, d; Krev(g.Startkart()->orkenfra == 0 && c.Last(s) && c.Startkart()->orkenfra >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->orkenfra;
 			for (int y = 0; y < g.H; y += 8) for (int x = 0; x < g.B; x += 8) if (g.Kjent(x, y)) Krev(std::max(std::abs(x / FELTB - g.Starthjorne().x / FELTB - 1), std::abs(y / FELTH - g.Starthjorne().y / FELTH - 1)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
 		}
 		// en lagring fra før stedene kom: samme bygd uten dem
-		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD ORKEN "); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
+		std::string s = g.Lagre(); Krev(s.find("LANGT ") != std::string::npos, hvor + ": stedene er ikke lagret"); { const size_t byer = s.rfind("BYER "), liv = s.rfind("LIV "); s = "GARD15" + s.substr(6, byer - 6) + s.substr(liv); } // og fra før de andre byene kom, for da var det ingen kontrollsum
+		const size_t fra = s.find("LANGT "), til = s.find("BREDD SLUTT");
 		if (g.Alle(Slag::Sted).empty()) { s.erase(fra, til - fra); Bygd c; Krev(c.Last(s) && c.steder.fro == g.steder.fro, hvor + ": en eldre lagring lar seg ikke laste"); }
 		else { s.erase(fra, til - fra); Bygd c; Krev(!c.Last(s), hvor + ": et sted uten nummer ble godtatt"); }
 	}

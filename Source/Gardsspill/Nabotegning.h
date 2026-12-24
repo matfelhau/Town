@@ -26,6 +26,7 @@ struct FNabosyn
 	double Tid = 0.0;                     // sekunder, til bevegelsene
 	double Bredde = 960.0;                // Flatebredde()
 	FVector2D Mus = FVector2D(-1.0, -1.0); // på flaten, TilFlate(Mus)
+	int32 Rom[gard::nabo::GODS] = {};     // ledig plass i lagrene
 	int32 Utstyr = 0;                     // våpen og klær bygda kan gi med, i prosent ekstra styrke
 	bool bVinter = false, bLys = false;   // snø, og lys i vinduene
 	TFunction<FLinearColor(double, double)> Lys; // ASkog::Lys
@@ -46,8 +47,10 @@ public:
 	bool Ryddet(int32 X, int32 Y) const;  // i ruter på skjermens kart, for byene i bildet. Her tegnes verken trær eller småplanter
 
 	// flaten
+	void Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D Verden)> Til); // under knappene. Til gjør et sted i verden om til et punkt på flaten
 	void Flate(const FNabosyn& S);
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
+	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
 	gard::byskjerm::Svar Klikk(const FNabosyn& S);
 	bool Tast(const FNabosyn& S, const FKey& Knapp); // T, Esc og hjulet. Sann når panelet tok imot den

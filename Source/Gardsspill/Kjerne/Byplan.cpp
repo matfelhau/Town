@@ -146,9 +146,27 @@ static Punkt Hvor(const Plan& p, const Arbeid& a, const Innbygger& q, int nr, in
 	if (barn) { const int y = p.av.y; return {p.av.x + (Tall(idag, 38 + uint32_t(del), 60) - 30) * 0.08 + 0.5, y + 0.5, y, Gjor::Leker, Tall(idag, 39, 2) == 0}; }
 	if (gammel) return Tall(idag, 40, 2) ? Torget(p, a, nr, true) : Dor(p, a, q, false);
 	if (rolle < 50 && !vinter && !a.jorder.empty()) { const Sted& j = *a.jorder[size_t(Tall(s, 41, int(a.jorder.size())))]; return {j.x + 0.4 + Tall(idag, 42 + uint32_t(del), 52) * 0.1, j.y + 0.8 + Tall(idag, 52 + uint32_t(del), 3), j.gate, Gjor::Dyrker, Tall(idag, 43, 2) == 0}; }
+	if (rolle < 35) return Tall(idag, 46, 2) ? Torget(p, a, nr, true) : Dor(p, a, q, false); if (rolle < 50) return Skogen(p, s); // uten jorder å stelle, og om vinteren: noen hogger ved, og resten holder seg hjemme eller ved bålet
 	if (rolle < 65 && a.lager) return {a.lager->x + 0.4 + Tall(idag, 44, 22) * 0.1, a.lager->y + a.lager->h + 0.4, a.lager->gate, Gjor::Baerer, Tall(idag, 45, 2) == 0};
 	if (rolle < 85) return Skogen(p, s);
 	return Dor(p, a, q, false);
+}
+
+// Hvor alle er i en del av dagen. De som bærer, leker eller hogger, flytter seg litt til siden når noen alt står der
+static std::vector<Punkt> Plasser(const Plan& p, const Arbeid& a, const nabo::Folkeflokk& folk, int dag, int del, bool vinter)
+{
+	std::vector<Punkt> ut; ut.reserve(folk.size()); std::vector<size_t> flytt; for (const Innbygger& q : folk) { ut.push_back(Hvor(p, a, q, int(ut.size()), dag, del, vinter)); const Gjor g = ut.back().gjor; if (g == Gjor::Baerer || g == Gjor::Leker || g == Gjor::Hogger) flytt.push_back(ut.size() - 1); }
+	std::vector<bool> staar(ut.size(), true); for (const size_t i : flytt) staar[i] = false;
+	std::stable_partition(flytt.begin(), flytt.end(), [&](size_t i) { return ut[i].gjor != Gjor::Baerer; }); // de som bærer, har plass bak seg og går sist
+	for (const size_t i : flytt)
+	{
+		Punkt& u = ut[i]; const double x = u.x, y = u.y, vei = u.gjor == Gjor::Hogger ? (u.mot ? 1 : -1) : 0; // hoggerne står innover langs gaten, der det alltid er tørt, og de andre til en av sidene
+		const auto opptatt = [&] { for (size_t j = 0; j < ut.size(); ++j) if (staar[j] && ut[j].gjor != Gjor::Inne && std::abs(ut[j].x - u.x) < 0.6 && std::abs(ut[j].y - u.y) < 0.5) return true; return false; };
+		const bool baerer = u.gjor == Gjor::Baerer; // er det fullt foran lageret, står de bak hverandre
+		for (int k = 1; k <= (baerer ? 26 : 8) && opptatt(); ++k) { const int n = baerer ? k % 9 : k; u.x = x + (vei != 0 ? vei * k * 0.6 : (n + 1) / 2 * (n % 2 ? 0.6 : -0.6)); if (baerer) u.y = y + k / 9 * 0.5; }
+		staar[i] = true;
+	}
+	return ut;
 }
 
 std::vector<Figur> Folk(const Plan& p, const nabo::Folkeflokk& folk, int dag, int tikk, bool vinter)
@@ -157,11 +175,13 @@ std::vector<Figur> Folk(const Plan& p, const nabo::Folkeflokk& folk, int dag, in
 	Arbeid a; for (const Sted& s : p.steder) if (s.slag == Slag::Hus) a.hus.push_back(&s); else if (s.slag == Slag::Aaker) a.jorder.push_back(&s); else if (s.slag == Slag::Baal) a.baal = &s; else if (s.slag == Slag::Lager) a.lager = &s; else if (s.slag == Slag::Taarn) a.taarn = &s;
 	const auto nr = [](const Sted* x, const Sted* y) { return x->nr < y->nr; }; std::sort(a.hus.begin(), a.hus.end(), nr); std::sort(a.jorder.begin(), a.jorder.end(), nr); ut.reserve(folk.size());
 	tikk = std::clamp(tikk, 0, DOGN - 1);
+	std::vector<std::pair<int, std::vector<Punkt>>> deler; // to eller tre av dem er i bruk om gangen, for ikke alle går samtidig
+	const auto stedet = [&](int nr_, int del) { for (const auto& [d, l] : deler) if (d == del) return l[size_t(nr_)]; deler.push_back({del, Plasser(p, a, folk, del < -1 ? dag - 1 : dag, del < -1 ? 5 : del, vinter)}); return deler.back().second[size_t(nr_)]; }; // -2 er natten før
 	int plass = -1; for (const Innbygger& q : folk)
 	{
 		++plass;
 		// alle går til litt ulik tid. Den som går, følger gatene, og er der en strekning av veien etter så mange tikk
-		const uint32_t s = Miks(q.fro, uint32_t(q.nr)); const int sen = 10 + Tall(s, 51, DEL / 3), t = tikk - sen, del = t < 0 ? -1 : std::min(5, t / DEL); const Punkt til = Hvor(p, a, q, plass, dag, del, vinter), fra = Hvor(p, a, q, plass, del < 0 ? dag - 1 : dag, del < 0 ? 5 : del - 1, vinter);
+		const uint32_t s = Miks(q.fro, uint32_t(q.nr)); const int sen = 10 + Tall(s, 51, DEL / 3), t = tikk - sen, del = t < 0 ? -1 : std::min(5, t / DEL); const Punkt til = stedet(plass, del), fra = stedet(plass, del - 1);
 		Figur f{q, til.x, til.y, til.gjor, til.mot}; const double spor = (Tall(s, 52, 7) - 3) * 0.1, gx = p.av.x + 0.5 + spor, gy = 0.5 + spor;
 		if (t >= 0 && (fra.x != til.x || fra.y != til.y))
 		{
