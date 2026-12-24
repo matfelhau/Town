@@ -129,6 +129,13 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `8964035` | Kartet: byer utenfor er piler, navnet står under husene | 0.10 |
 | `fc49b9f` | N6: fast handel med andre byer | 0.10 |
 | `7a0bf07` | Allierte sender folk som slåss sammen med bygda | 0.10 |
+| `53ecf4b` | PR 348: huspanelet viser hvem som bor der, og personkortet har venner og om | 0.10 |
+| `eaad161` | PR 475: krøniken i byoversikten | 0.10 |
+| `48ad043` | PR 330: ledige hjelper til når hus bygges ut | 0.10 |
+| `902f7fa` | PR 403: frøet til kartet i testpanelet | 0.10 |
+| `7a34885` | PR 332: lyd til veier og kro | 0.10 |
+| `af8bf9c` | jobbvalg: jobbpanelet viser hva personen liker og er flink til | 0.10 |
+| `c05b1ea` | forste-30-min: tekst midt i knappene, beskjeder til venstre, og jobber som mangler bygning vises svakt | 0.10 |
 
 ## Slik låses en utgave
 
