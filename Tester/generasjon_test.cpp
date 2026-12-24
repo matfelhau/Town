@@ -11,15 +11,20 @@
 #include <vector>
 using namespace gard;
 
-static void Hus(Bygd& g)
+static bool SettHus(Bygd& g)
 {
 	for (int y = 1; y < g.H; ++y) for (int x = 1; x < g.B; ++x)
-		if (Juks::Sett(g, Slag::Hus, x, y) >= 0) return;
-	// To års oppvekst gir flere folk før det tredje leddet. Er lysningen full, ryddes skogen, som når spilleren hogger
-	std::vector<std::pair<int, int>> trer; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Tre) trer.push_back({t.x, t.y});
-	for (const auto& [x, y] : trer) Juks::Rydd(g, x, y);
-	for (int y = 1; y < g.H && !trer.empty(); ++y) for (int x = 1; x < g.B; ++x)
-		if (Juks::Sett(g, Slag::Hus, x, y) >= 0) return;
+		if (Juks::Sett(g, Slag::Hus, x, y) >= 0) return true;
+	return false;
+}
+
+// Prøven gjelder slekt, ikke plass, og dalen er liten. Er den full, ryddes trær og steiner til huset får plass
+static void Hus(Bygd& g)
+{
+	if (SettHus(g)) return;
+	std::vector<int> natur; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Berg) natur.push_back(id);
+	std::sort(natur.begin(), natur.end());
+	for (int id : natur) { const Ting t = g.ting.at(id); if (Juks::Rydd(g, t.x, t.y) && SettHus(g)) return; }
 	throw std::runtime_error("tomt for husplasser");
 }
 

@@ -280,6 +280,20 @@ int Bygd::Naa(const Ting& t) const
 	}
 }
 
+// Den som spiser, stiller seg helst foran eller ved siden av, der man kan ses, og ikke oppå en annen. r er det Naa svarte
+int Bygd::Foran(const Folk& f, const Ting& t, int r) const
+{
+	constexpr int OMVEI = 60, OPPTATT = 12; if (r < 0) return r;
+	while (iKoe && ferdig < avst[r] + OMVEI) Utover();
+	int best = r, d = UENDELIG; Ved(t, B, H, [&](int q)
+	{
+		if (avst[q] >= UENDELIG) return;
+		int n = avst[q] + (q / B < t.y ? OMVEI : 0); for (const Folk& a : folk) if (a.id != f.id && (a.plan.gjor == Gjor::Spis || a.plan.gjor == Gjor::Ingenting) && (a.plan.gjor == Gjor::Spis ? a.plan.rute : a.ty * B + a.tx) == q) n += OPPTATT;
+		if (n < d) { d = n; best = q; }
+	});
+	return best;
+}
+
 bool Bygd::Bane(Folk& f, int rute)
 {
 	Vandre(f); f.bane.clear(); if (rute < 0) return false;

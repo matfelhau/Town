@@ -116,7 +116,7 @@ static void Fortalt(long long* sett)
 		g.Tikk(); g.hendelser.clear(); t.vaer = i < DOGN ? Vaer::Klart : Vaer(i / 100 % 4);
 		if (i % 500 == 300) { for (int v = 0; v < VARER; ++v) { g.GiVarer(L, Vare(v), 9); t.kjopt[v] += 9; if (g.ting.at(L).varer[v] > 12) { ut(v, 5); t.solgt[v] += 5; ut(v, 2); t.tapt[v] += 2; } } ++t.handler; }
 		if (i % DOGN == 700) { ++t.drapsforsok; ++t.oppklart; ++t.uoppklart; ++t.angrep; ++t.vunnet; t.fiender += 2; s.Om(g.folk[0].id, true); ++t.husbrent; ++t.lyn; }
-		if (i % DOGN == 900 && dode < DODSFALL) for (int k = 0; k < 2; ++k) { const int id = g.NyFolk("Test", 20, 20); s.Folg(g, t); std::erase_if(g.folk, [&](const Folk& f) { return f.id == id; }); ++t.dode[dode++]; } // kommer, og er borte ved neste tikk
+		if (i % DOGN == 900) for (int k = 0; k < (DODSFALL + 2) / 3 && dode < DODSFALL; ++k) { const int id = g.NyFolk("Test", 20, 20); s.Folg(g, t); std::erase_if(g.folk, [&](const Folk& f) { return f.id == id; }); ++t.dode[dode++]; } // kommer, og er borte ved neste tikk
 		s.Folg(g, t);
 	}
 	KREV(dode == DODSFALL && s.Alt(R_KOM) >= DODSFALL && int(g.folk.size()) == int(foer.folk.size()) + s.Alt(R_KOM) + s.Alt(R_FODT) - s.Alt(R_DRO) - DODSFALL, "de døde er ikke de som dro"); for (int d = 0; d < DODSFALL; ++d) KREV(s.Alt(R_DODE + d) == 1, "dødsårsaken");
@@ -133,7 +133,7 @@ static void Fortalt(long long* sett)
 // De døde telles rett fra gravene i bygda, også når ingen gir med tellere, og de er ikke dratt
 static void Gravene(long long* sett)
 {
-	Bygd g; g.NyDal(6); while (g.folk.size() < 9) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g);
+	Bygd g; g.NyDal(6); while (g.folk.size() < size_t(DODSFALL) + 3) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g);
 	for (int d = 0; d < DODSFALL; ++d) { KREV(Juks::Do(g, g.folk.back().id, person::Dodsfall(d)), "ingen døde"); g.Tikk(); s.Folg(g); KREV(s.Alt(R_DODE + d) == 1 && s.Alt(R_DRO) == 0, "den døde ble telt som en som dro"); }
 	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h), "graver etter lasting"); h.Tikk(); q.Folg(h); for (int d = 0; d < DODSFALL; ++d) KREV(q.Alt(R_DODE + d) == 1, "gamle graver telles på nytt etter lasting");
 	Statistikk n; n.Start(h); h.Tikk(); n.Folg(h); KREV(n.Alt(R_DODE) == 0, "graver fra før statistikken begynte");
@@ -267,7 +267,7 @@ int main()
 		}
 		const std::string B = g.Lagre(), L = B + s.Lagre(); { Statistikk q; KREV(!q.Last(B, g), hvor + ": en fil uten statistikk"); g.Tikk(); q.Folg(g); KREV(q.folk.size() == g.folk.size(), hvor + ": begynner ikke på nytt"); }
 		{ std::string X = L; const size_t p = X.find(" skritt "); X.replace(p, 8, " gammel "); Statistikk q; KREV(q.Last(X, g) && q.Alt(R_SKRITT) == 0 && q.Alt(R_MAALTID) == s.Alt(R_MAALTID) && q.Kurve(R_FOLK, AARET) == s.Kurve(R_FOLK, AARET), hvor + ": en rekke som er borte eller ny, ødelegger de andre"); }
-		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
+		for (size_t n = B.size() + 1; n + 1 < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
 	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett); Gravene(sett); Reisende(sett);

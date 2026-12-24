@@ -48,6 +48,8 @@ const SLAG = {
   geitrams: { n: 4, l: [20, 28], h: 38, hode: 'spir', f: ROSA, spire: 15, blad: 'brede', g: GRAA },
   // kjempeskogen: måneklokke og bregnestjerne
   maaneklokke: { n: 4, l: [16, 22], h: 34, hode: 'klokke', f: TURKIS, blad: 'brede', g: MORK }, skyggelilje: { n: 4, l: [13, 20], h: 32, hode: 'iris', f: LILLA, m: TURKIS, blad: 'brede', g: MORK },
+  // regnskogen: orkidé og ildlilje
+  orkide: { n: 5, l: [12, 21], h: 34, hode: 'iris', f: ROSA, m: GUL, blad: 'brede', g: MORK }, ildlilje: { n: 5, l: [10, 18], h: 30, hode: 'skaal', f: ORANSJE, m: ROD, blad: 'brede', g: MORK },
 };
 function blomster(legg) { Object.entries(SLAG).forEach(([navn, o], i) => { for (const v of [0, 1]) { const u = tue(i * 7 + v * 3 + 2, v ? { ...o, n: Math.max(3, Math.round(o.n * 0.65)), b: 26 } : o); legg(`v_${navn}${v}`, u, u.b / 2, u.h - 2); } }); }
 module.exports = { blomster, SLAG };

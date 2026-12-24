@@ -101,6 +101,7 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 {
 	const FVector2D H = Panelsted + Inn, I0 = H + FVector2D(KANTEN, INNHOLD); const double Bredde = Panelmaal().X, Indre = Bredde - 2 * KANTEN; const EKortfane Side = Kortside(); const int32 Over = Dra == EDra::Ingen ? KortknappUnder(Mus) : -1;
 	bool bHaster = false; for (int32 I = 0; I < behov::SLAG; ++I) bHaster |= behov::Nivaaet(A.behov, static_cast<behov::Slag>(I), A.sult) <= behov::Nivaa::Kritisk;
+	bHaster |= sykdom::Trinnet(A.syk) >= sykdom::Trinn::Verre;
 
 	bool bUro = !Rykte(A).IsEmpty(); for (const FKjent& N : Kjente(A)) bUro |= N.bFare;
 

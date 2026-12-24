@@ -62,7 +62,7 @@ struct Provespiller
 	}
 	bool Gi(Bygd& g, Folk& f, int x, int y) { if (!g.GiOppgave(f.id, x, y)) return false; siste = f.navn + ": " + Bygd::Tekst(f.jobb); return true; }
 	bool Til(Bygd& g, Folk& f, Slag s) { const Ting* t = Naer(g, s, f.x, f.y); return t && Gi(g, f, t->x, t->y); }
-	bool Fisk(Bygd& g, Folk& f) { int x, y; return Vei(g, x, y) < 0 && x >= 0 && Gi(g, f, x, y); }
+	bool Fisk(Bygd& g, Folk& f) { int x, y; if (Vei(g, x, y) >= 0) return g.GiJobb(f.id, Jobb::Fiske); /* et tre har vokst opp i den korteste veien, så de finner fram selv */ return x >= 0 && Gi(g, f, x, y); }
 
 	void Gjor(Bygd& g)
 	{

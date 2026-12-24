@@ -75,7 +75,7 @@ static void Lommer()
 static void Venter()
 {
 	// Ned går inn bak huset etter at tomta er satt. Huset skal vente til Ned er ute igjen
-	Bygd g = Stripe(3); const int bo = g.NyFolk("Bo", 10, 5), ned = g.NyFolk("Ned", 11, 5), h = g.Bygg(Slag::Hus, 14, 4); g.Finn(bo)->evne[int(Jobb::Bygg)] = 200; g.GiJobb(bo, Jobb::Bygg); bool inne = false, utenfor = true, ventet = false;
+	Bygd g = Stripe(3); const int bo = g.NyFolk("Bo", 10, 5), ned = g.NyFolk("Ned", 11, 5), h = g.Bygg(Slag::Hus, 14, 4); g.Finn(bo)->evne[int(Jobb::Bygg)] = 200; Bygd::Husker(*g.Finn(bo)); g.GiJobb(bo, Jobb::Bygg); bool inne = false, utenfor = true, ventet = false;
 	for (int i = 0; i < 6000 && g.ting[h].slag == Slag::Tomt; ++i) { if (i < 1700 && (i % 90 == 0 || g.Finn(ned)->plan.jobb != Jobb::Ingen)) g.GiOppgave(ned, 24, 5); /* ellers går Ned tilbake av seg selv, eller for å hjelpe til med huset */ g.Tikk(); const Folk& n = *g.Finn(ned); inne |= n.x > 17; if (i == 1700) { ventet = g.ting[h].arbeid <= 1; KREV(n.x > 17, "venter: Ned skulle vært på den andre siden"); g.GiOppgave(ned, 9, 5); } if (g.ting[h].slag == Slag::Hus) for (auto& f : g.folk) utenfor &= TilLager(g, f); }
 	KREV(inne && utenfor, "venter: noen ble stengt inne"); KREV(ventet, "venter: huset var ikke klart til å bli ferdig mens Ned var bak det"); KREV(g.ting[h].slag == Slag::Hus, "venter: huset ble aldri ferdig");
 	{ // byggeren kommer fra feil side

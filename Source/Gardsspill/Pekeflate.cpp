@@ -65,6 +65,12 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); Oppgradering(); break;
 	case Slag::Haug: Peketittel = TEXT("On the ground"); for (const FVareslag& V : Varer) if (T.varer[V.Vare]) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d"), V.Navn, T.varer[V.Vare])); break;
 	case Slag::Baal: Peketittel = TEXT("Campfire"); Si(Varefigur[VED], 0.6, TEXT("Warms people without a house in winter")); break;
+	case Slag::Mur: case Slag::Port:
+	{
+		const bool bPort = T.slag == Slag::Port; const int32 Liv = Bygd.Murliv(T.id); Peketittel = bPort ? TEXT("Gate") : TEXT("Palisade"); if (Liv < tall::MUR_HEL) { Peketittel += TEXT(", ") + Prosent(Liv, tall::MUR_HEL) + TEXT(" left"); Peketone = Farge(0xffa060); }
+		if (bPort) Si(TEXT("port"), 0.24, TEXT("Your people can always walk through")); else Si(TEXT("mur_10"), 0.3, TEXT("Raiders have to cut through it"));
+		if (Bygd.Rives(T.id)) Si(TEXT("r_hammer"), 0.45, TEXT("Will be taken down")); else if (T.mengde) Si(TEXT("r_hammer"), 0.45, TEXT("Needs a builder to mend it")); break;
+	}
 	case Slag::Tomt: Peketittel = TEXT("Building site"); Si(TEXT("r_hammer"), 0.45, TEXT("Click to see what is missing")); break;
 	default:
 		if (const Arbeidsplass* A = Bygd::Plassen(T.slag)) { TArray<FString> N; for (const int Id : Bygd.Arbeidere(T.id)) N.Add(Navn(Id)); Peketittel = UTF8_TO_TCHAR(A->navn); const FYrke* Y = Yrke(A->jobb); Si(Y ? Y->Ikon : TEXT("r_hammer"), 0.45, N.IsEmpty() ? FString(TEXT("Nobody works here yet")) : Liste(N) + (N.Num() == 1 ? TEXT(" works here") : TEXT(" work here"))); if (const int32 Rom = Bygd.Folkeplass(T.id); N.Num() < Rom) Si(TEXT("hjerte"), 0.8, FString::Printf(TEXT("Room for %d more"), Rom - N.Num())); Oppgradering(); break; }

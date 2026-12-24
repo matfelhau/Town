@@ -419,15 +419,17 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 
 bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 {
-	Plan best; int bd = UENDELIG; bool noe = false;
+	Plan best; int bd = UENDELIG, plass[VARER]; bool noe = false; std::fill(plass, plass + VARER, -1); const auto Rommer = [&](int v) { return plass[v] < 0 ? plass[v] = std::max(0, Plass(f, v)) : plass[v]; };
 	for (int id : Alle(Slag::Haug))
 	{
 		const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
+		int kan[VARER] = {}; bool noen = false; for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && (!bareHauger || Rommer(v) > 0)) if (const int l = Ledig(t, v, f); l > 0) { kan[v] = std::min({l, f.plass, Rommer(v)}); noen |= kan[v] > 0 || !bareHauger; }
+		if (!noen) continue; // å finne veien er dyrt, så det gjøres sist
 		const int r = Naa(t); if (r < 0) continue;
+		noe = true;
 		for (int v = 0; v < VARER; ++v)
 		{
-			const int l = Ledig(t, v, f); if (l <= 0) continue;
-			noe = true; const int n = std::min({l, f.plass, Plass(f, v)}); if (n <= 0) continue;
+			const int n = kan[v]; if (n <= 0) continue;
 			if (Til(r) < bd) { bd = Til(r); best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = v; best.antall = n; }
 		}
 	}
@@ -502,7 +504,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 			if (j == Jobb::Fiske)
 			{
 				if (oppslag[r]) return;
-				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; if (a >= 0 && b >= 0 && a < B && b < H && vann[b * B + a]) strand = true; }
+				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
 				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
@@ -550,9 +552,11 @@ bool Bygd::VelgMat(Folk& f, int langt) // den nærmeste maten, hvis den ikke er 
 		const int r = Naa(t); if (r < 0) continue;
 		for (int v : {int(KAAL), int(FISK), int(BAER)}) if (Ledig(t, v, f) > 0 && Til(r) < bd) { bd = Til(r); p.gjor = Gjor::Spis; p.maal = id; p.rute = r; p.vare = v; p.antall = 1; p.igjen = 2500; }
 	}
-	return bd < langt && Sett(f, p);
+	if (bd >= langt) return false;
+	p.rute = Foran(f, ting.at(p.maal), p.rute); return Sett(f, p);
 }
 
+constexpr int SYKESENG = 3; // igjen i planen til en syk som hviler. 1 er en lur, og 2 er den som sovnet der den sto
 // Et sted å sove. hvil er sann for den som legger seg om dagen, og da sover man til man er uthvilt
 void Bygd::VelgSeng(Folk& f, bool hvil)
 {
@@ -580,12 +584,13 @@ void Bygd::Velg(Folk& f)
 	f.neste = tikk + 5; Vandre(f); Plan p;
 	if (f.tilTomt >= 0 && (!f.antall || !ting.count(f.tilTomt) || !Bygges(ting.at(f.tilTomt)))) f.tilTomt = -1;
 	if (VelgOrdre(f)) return;
-	if (Natt()) { VelgSeng(f, false); return; }
+	if (Kveld(f)) { VelgSeng(f, false); return; }
 	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
+	if (!sykdom::Arbeider(f.syk, sykvalg)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); f.plan.igjen = SYKESENG; return; }
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -607,10 +612,15 @@ void Bygd::Velg(Folk& f)
 		if (bd < UENDELIG && Sett(f, p)) return;
 		LeggNed(f); Vandre(f); // ingen steder å gjøre av det: legg det pent på bakken
 	}
+	// treet spilleren pekte på, hogges også når lageret er fullt, og da blir veden liggende. Ellers kan et fullt lager stenge veien til vannet for alltid
+	if (const Ting* t = f.gaaDit && f.jobb == Jobb::Hogg && !f.antall ? Paa(f.ox, f.oy) : nullptr; t && t->slag == Slag::Tre && !Tatt(t->id, f) && !Unngaas(f, t->id)) if (const int r = Naa(*t); r >= 0)
+	{
+		p.gjor = Gjor::Arbeid; p.jobb = f.jobb; p.maal = t->id; p.rute = r; p.igjen = t->arbeid ? std::min(t->arbeid, tall::ARBEID_TRE) : tall::ARBEID_TRE; p.antall = Gir(f.jobb, p.vare); if (Sett(f, p)) return;
+	}
 	if (f.gaaDit && f.jobb != Jobb::Utforsk)
 	{
 		f.gaaDit = false; const int r = f.oy * B + f.ox;
-		if (Avstand(r) < UENDELIG) { p.gjor = Gjor::Gaa; p.rute = r; if (Sett(f, p)) return; }
+		if (f.jobb != Jobb::Hogg && Avstand(r) < UENDELIG) { p.gjor = Gjor::Gaa; p.rute = r; if (Sett(f, p)) return; }
 	}
 	Grunn g = Grunn::TrengerOppgave;
 	if (f.jobb != Jobb::Ingen) { if (VelgJobb(f, f.jobb, false)) return; g = f.grunn; }
@@ -650,17 +660,17 @@ void Bygd::Utfor(Folk& f)
 {
 	Plan& p = f.plan; Ting* t = nullptr;
 	if (p.maal >= 0) { auto i = ting.find(p.maal); if (i == ting.end()) { Avbryt(f, false); return; } t = &i->second; }
-	int fart = f.evne[int(p.jobb)]; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
-	if (p.gjor == Gjor::Arbeid) fart = std::max(1, fart * behov::Fart(f.behov) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
 	switch (p.gjor)
 	{
 	case Gjor::Dekk: Dekk(f); return;
 	case Gjor::Gaa: if (f.ordre == behov::Ordre::Gaa) { if (!p.begynt) { p.begynt = true; p.igjen = 150; } if (--p.igjen > 0) return; Ferdig(f, behov::Ordre::Gaa); } Avbryt(f, false); f.friTid = 100; f.grunn = Grunn::TrengerOppgave; return; // blir stående litt der man ble sendt
-	case Gjor::Sov: if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
-		if (p.igjen ? f.behov.tall[int(behov::Slag::Sovn)] >= behov::Prosent(f.ordre == behov::Ordre::Sov ? 95 : p.igjen == 2 ? behov::VAAKNER : 40) : !Natt()) { Ferdig(f, behov::Ordre::Sov); Avbryt(f, false); } return;
+	case Gjor::Sov: if (Natt() && p.igjen == SYKESENG) { Avbryt(f, false); return; } // om kvelden velger den syke seng sammen med de andre, så ingen tar familiens plass
+		if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
+		if (p.igjen == SYKESENG) { if (sykdom::Arbeider(f.syk, sykvalg) || (tikk >= f.behovVent && behov::Haster(f.behov, 0, ~(1u << int(behov::Slag::Sovn)), true) != behov::Slag::Antall)) Avbryt(f, false); return; }
+		if (p.igjen ? f.behov.tall[int(behov::Slag::Sovn)] >= behov::Prosent(f.ordre == behov::Ordre::Sov ? 95 : p.igjen == 2 ? behov::VAAKNER : 40) : !Natt() && (f.barn || tikk % DOGN >= person::Arbeidstid(f.person).start)) { Ferdig(f, behov::Ordre::Sov); Avbryt(f, false); } return;
 	case Gjor::Spis:
 		if (!p.begynt) { if (t->varer[p.vare] < 1) { Avbryt(f, false); return; } --t->varer[p.vare]; ++brukt[p.vare]; p.begynt = true; p.maal = -1; if (t->slag == Slag::Haug && !t->sum()) TaBort(t->id); }
-		p.igjen -= 100; if (p.igjen <= 0) { f.sult = std::min(tall::METT, f.sult + tall::MAALTID); ++f.doegn.maaltider; behov::Spiste(f.behov); Ferdig(f, behov::Ordre::Spis); Avbryt(f, false); }
+		p.igjen -= 100; if (p.igjen <= 0) { if (GirBort(f)) return; f.sult = std::min(tall::METT, f.sult + tall::MAALTID); ++f.doegn.maaltider; behov::Spiste(f.behov); Ferdig(f, behov::Ordre::Spis); Avbryt(f, false); }
 		return;
 	case Gjor::Hent:
 	{
@@ -679,6 +689,8 @@ void Bygd::Utfor(Folk& f)
 		else if (t->slag == Slag::Tomt || t->slag == Slag::Hus) { const auto k = Trengs(*t); n = std::min(n, (f.vare == VED ? k.ved : f.vare == STEIN ? k.stein : 0) - t->varer[f.vare]); }
 		else if (const Arbeidsplass* a = Plassen(t->slag)) n = std::min(n, f.vare == a->vare ? Rommer(*t) - t->sum() : 0);
 		else n = std::min(n, Rommer(*t) - t->varer[f.vare]);
+		// den rotete slipper det av og til ved døra, og da må noen bære det inn
+		if (n > 0 && t->slag == Slag::Lager && f.person.saertrekk == person::Saer::Rotete && !person::PaaPlass(f.person, Kast())) { LeggNed(f); Avbryt(f, false); return; }
 		if (n > 0) { t->varer[f.vare] += n; f.antall -= n; }
 		if (!f.antall) f.vare = -1;
 		const int mur = f.antall && t->slag == Slag::Tomt && ErMur(t->blir) ? NesteMur(f, t->x, t->y) : -1; f.tilTomt = -1; Avbryt(f, false); f.tilTomt = mur; return;
@@ -688,7 +700,10 @@ void Bygd::Utfor(Folk& f)
 	}
 	// arbeid: tingen kan ha endret seg siden planen ble lagt
 	if (t && ((p.jobb == Jobb::Hogg && t->slag != Slag::Tre) || (p.jobb == Jobb::Gruve && t->slag != Slag::Berg) || (p.jobb == Jobb::Bygg && !Bygges(*t)) || ((p.jobb == Jobb::Sank || p.jobb == Jobb::Skog) && t->slag != Slag::Tre) || ((p.jobb == Jobb::Sank || (p.jobb == Jobb::Dyrk && !p.antall)) && Tid() == Aarstid::Vinter))) { Avbryt(f, false); return; }
-	p.begynt = true; p.igjen -= fart; int& e = f.evne[int(p.jobb)]; if (e < 200 && tikk % tall::OVELSE == f.id % tall::OVELSE) ++e;
+	if (!p.begynt) { p.begynt = true; SeRundt(f); }
+	int fart = f.fart; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
+	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * sykdom::Fart(f.syk) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
+	p.igjen -= fart; if (tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) Ov(f, p.jobb);
 	if (p.jobb == Jobb::Bygg)
 	{
 		if (Boligarbeid(*t)) fart = std::max(1, fart * husbygg::Fart(Byggere(t->id, nullptr)) / 100);
@@ -732,7 +747,8 @@ void Bygd::Utfor(Folk& f)
 bool Bygd::Skritt(Folk& f, int rett, int skraa)
 {
 	const int r = f.bane.back(), x = r % B, y = r / B; if (!Fri(x, y) || !Fri(x, f.y) || !Fri(f.x, y)) return false;
-	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (x != f.x && y != f.y) ? skraa : rett; return true;
+	const int g = f.barn ? 100 : person::Gangfart(f.person, person::Fag(int(f.jobb))), n = (x != f.x && y != f.y) ? skraa : rett;
+	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (100 * n + (tikk * 37 + f.id) % g) / g; return true; // rundes av opp og ned, så det blir riktig i snitt
 }
 
 // En soveplass ved bålet: hver for seg, og med plass til en som ligger
@@ -757,7 +773,7 @@ void Bygd::HaFri(Folk& f)
 	{
 		// framme hos den man ville prate med
 		Folk* m = Finn(f.med); f.med = -1;
-		if (m && ledig(*m) && m->steg == 0 && m->bane.empty() && m->fritid != Fritid::Prat && std::abs(m->x - f.x) <= 2 && m->y == f.y) { f.fritid = m->fritid = Fritid::Prat; f.friTid = m->friTid = 70 + Slump(80); f.med = m->id; m->med = f.id; if (Samtale(f, *m)) f.friTid = m->friTid = 10; }
+		if (m && ledig(*m) && m->steg == 0 && m->bane.empty() && m->fritid != Fritid::Prat && std::abs(m->x - f.x) <= 2 && m->y == f.y) { f.fritid = m->fritid = Fritid::Prat; f.friTid = m->friTid = 70 + Slump(80); f.med = m->id; m->med = f.id; if (Samtale(f, *m)) f.friTid = m->friTid = 30; }
 	}
 	if (f.fritid == Fritid::Prat) { const Folk* m = Finn(f.med); if (!m || !ledig(*m) || m->fritid != Fritid::Prat || m->med != f.id) f.friTid = 0; }
 	if (--f.friTid > 0) return;
@@ -770,10 +786,10 @@ void Bygd::HaFri(Folk& f)
 		int n = 0; for (int id : Alle(Slag::Baal)) if (const Ting& t = ting.at(id); true) for (int y = t.y - 1; y <= t.y + 1; ++y) for (int x = t.x - 2; x <= t.x + 2; ++x) if (std::abs(x - t.x) + std::abs(y - t.y) > 1 && kan(x, y, 110) && Slump(++n) == 0) maal = y * B + x;
 		if (maal >= 0) { f.fritid = Fritid::Sitt; f.friTid = 120 + Slump(150); }
 	}
-	else if (valg < 56)
+	else if (valg < (f.barn ? 56 : 28 + 28 * person::Pratelyst(f.person) / 100))
 	{
 		Folk* m = nullptr; int bd = 110;
-		for (Folk& a : folk) if (a.id != f.id && ledig(a) && a.fritid != Fritid::Prat && a.med < 0 && behov::Lyst(f.person, a.id) != behov::NEI && !f.unna.count(a.id) && avst[a.ty * B + a.tx] < 110 && avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id) < bd) for (int x : {a.tx - 1, a.tx + 1, a.tx - 2, a.tx + 2}) if (kan(x, a.ty, 110)) { bd = avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id); m = &a; maal = a.ty * B + x; break; }
+		for (Folk& a : folk) if (a.id != f.id && ledig(a) && a.fritid != Fritid::Prat && a.med < 0 && (behov::Lyst(f.person, a.id) != behov::NEI || person::KanForsones(f.person, a.id, Dag())) && !f.unna.count(a.id) && avst[a.ty * B + a.tx] < 110 && avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id) < bd) for (int x : {a.tx - 1, a.tx + 1, a.tx - 2, a.tx + 2}) if (kan(x, a.ty, 110)) { bd = avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id); m = &a; maal = a.ty * B + x; break; }
 		if (m) { f.fritid = Fritid::Rusle; f.friTid = 20; f.med = m->id; m->bane.clear(); m->friTid = std::max(m->friTid, avst[maal] / 5 * 7 + 25); }
 	}
 	else if (valg < 84)
@@ -873,7 +889,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -923,15 +939,15 @@ void Bygd::Tikk()
 	{
 		if (strid.flokk && IStriden(f.x, f.y)) continue; // slåss, gjemmer seg eller venter til det er over
 		Lev(f);
-		f.sult = std::max(0, f.sult - (Natt() ? tall::SULT_NATT : tall::SULT_DAG) * (f.kulde ? tall::KULDE_SULT : 1) * (f.barn ? familie::BARN_PORSJON : 100) / 100);
+		f.sult = std::max(0, f.sult - ((Natt() ? tall::SULT_NATT : tall::SULT_DAG) * (f.kulde ? tall::KULDE_SULT : 1) * (f.barn ? familie::BARN_PORSJON : 100) * person::Matlyst(f.person) / 100 + (tikk * 37 + f.id) % 100) / 100);
 		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else { ++f.doegn.sulten; if (++f.sultet == 1) Meld(Hendelse::Sulten, &f); }
 		f.doegn.lavest = std::min(f.doegn.lavest, f.sult);
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
 		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
 		if (Vokser()) Se(f);
-		if (Natt() && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
+		if (Kveld(f) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Arbeid && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false);
-		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && f.plan.igjen == 1)) && !Natt() && f.sult < tall::SULT_SPISER / 2 && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil
+		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && (f.plan.igjen == 1 || f.plan.igjen == SYKESENG))) && !Natt() && f.sult < tall::SULT_SPISER / 2 && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil
 		if (f.plan.gjor == Gjor::Arbeid && (tikk + f.id) % 10 == 0 && MaaPause(f)) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Ingenting && (tikk >= f.neste || !f.bane.empty())) Velg(f);
 		if (f.plan.gjor == Gjor::Ingenting) { HaFri(f); continue; }
@@ -947,7 +963,7 @@ Jobb Bygd::JobbPaa(int x, int y) const
 {
 	if (x < 0 || y < 0 || x >= B || y >= H) return Jobb::Ingen;
 	if (!Kjent(x, y)) return Jobb::Utforsk;
-	if (vann[y * B + x]) return Jobb::Fiske;
+	if (vann[y * B + x]) return Fiskevann(x, y) ? Jobb::Fiske : Jobb::Ingen;
 	const Ting* t = Paa(x, y); if (!t) return Jobb::Ingen;
 	switch (t->slag)
 	{
@@ -967,7 +983,7 @@ bool Bygd::GiOppgave(int id, int x, int y)
 {
 	Folk* f = Finn(id); if (!f || f->barn || x < 0 || y < 0 || x >= B || y >= H) return false;
 	const Ting* h = Paa(x, y); const Arbeidsplass* a = h ? Plassen(h->slag) : nullptr; if (a && f->hytte != h->id && int(Arbeidere(h->id).size()) >= Folkeplass(h->id)) return false;
-	f->ordre = behov::Ordre::Ingen; f->hytte = a ? h->id : -1; f->jobb = JobbPaa(x, y); f->ox = x; f->oy = y; f->gaaDit = f->jobb == Jobb::Ingen || f->jobb == Jobb::Utforsk; f->unngaa.clear(); f->tilTomt = -1;
+	f->ordre = behov::Ordre::Ingen; f->hytte = a ? h->id : -1; f->jobb = JobbPaa(x, y); f->ox = x; f->oy = y; f->gaaDit = f->jobb == Jobb::Ingen || f->jobb == Jobb::Utforsk || (h && h->slag == Slag::Tre); f->unngaa.clear(); f->tilTomt = -1;
 	if (f->jobb == Jobb::Ingen && !Fri(x, y)) { const int r = NaermesteFri(x, y, false); if (r >= 0) { f->ox = r % B; f->oy = r / B; } }
 	if (f->plan.gjor != Gjor::Sov && !(f->plan.gjor == Gjor::Spis && f->plan.begynt)) Avbryt(*f, false);
 	return true;
@@ -1033,7 +1049,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	switch (f.plan.gjor)
 	{
 	case Gjor::Ingenting: return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
-	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : "Taking a nap") : "Going to bed";
+	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : f.plan.igjen == SYKESENG ? "Sick in bed" : f.plan.igjen ? "Taking a nap" : "Sleeping in") : "Going to bed";
 	case Gjor::Spis: return f.plan.begynt ? "Eating" : "Getting food";
 	case Gjor::Dekk:
 	{
@@ -1136,20 +1152,21 @@ void Bygd::Luft()
 bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
 
 // Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
-int Bygd::Orkenfra() const
+int Bygd::Nyttfra() const
 {
 	int langt = 0; for (int f = 0; f < ramme * rammeH; ++f) if (laget_[size_t(f)]) langt = std::max({langt, std::abs(f % ramme - ramme / 2), std::abs(f / ramme - rammeH / 2)});
 	for (const auto& [nr, p] : steder.poster) langt = std::max({langt, std::abs(p.sted.x) / FELTB, std::abs(p.sted.y) / FELTH}); return std::min(langt + 6, int(STOR));
 }
-void Bygd::SettOrkenfra(int felt) { if (felt == startkart->orkenfra) return; Kart land = *startkart; land.orkenfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
-// Delen ORKEN i lagringen: hvor langt ute ørkenen kan ligge, og boken om dyr og planter i biomene som kom etter de elleve første
-void Bygd::SkrivOrken(std::ostream& o) const { o << startkart->orkenfra; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) o << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
-bool Bygd::LesOrken(std::istream& i)
+void Bygd::SettLandfra(const std::array<int, ALLE_BIOMER>& felt) { if (felt == startkart->landfra) return; Kart land = *startkart; land.landfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
+// Biomene som kom etter de elleve første, har hvert sitt sted i lagringen: hvor langt ute det tidligst ligger, og boken om dyr og planter der. Ørkenen er alene i delen ORKEN, og resten ligger i NYLAND, som tåler at det kommer flere
+void Bygd::SkrivBiom(std::ostream& o, int b) const { o << startkart->landfra[size_t(b)] << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
+bool Bygd::LesBiom(std::istream& i, int b)
 {
-	int felt = 0; if (!ramme || !(i >> felt) || felt < 0 || felt > STOR) return false; SettOrkenfra(felt);
-	for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> steder.bok[b] >> steder.tegnet[b]; if (!i || steder.bok[b] >= 1u << steder::SIDER) return false; }
-	return true;
+	auto felt = startkart->landfra; int& her = felt[size_t(b)]; i >> her >> steder.bok[b] >> steder.tegnet[b]; if (!i || !ramme || her < 0 || her > STOR || steder.bok[b] >= 1u << steder::SIDER) return false;
+	SettLandfra(felt); return true;
 }
+void Bygd::SkrivNyland(std::ostream& o) const { constexpr int fra = int(Biom::Orken) + 1; o << ALLE_BIOMER - fra; for (int b = fra; b < ALLE_BIOMER; ++b) { o << ' '; SkrivBiom(o, b); } }
+bool Bygd::LesNyland(std::istream& i) { constexpr int fra = int(Biom::Orken) + 1; int n = 0; if (!(i >> n) || n < 0 || n > ALLE_BIOMER - fra) return false; for (int b = fra; b < fra + n; ++b) if (!LesBiom(i, b)) return false; return true; }
 void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
 
 // Før lå bergene jevnt strødd. I hver celle på 13 x 10 ruter står bergene rundt det midterste igjen, og får all steinen fra de andre.
@@ -1157,7 +1174,7 @@ void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.
 void Bygd::Samle()
 {
 	const auto vaat = [&](const Ting& t) { return VedVann(Biom::Skog, [&](int a, int b) { const int u = t.x + a, v = t.y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); };
-	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && BiomPaa(t.x, t.y) != Biom::Orken) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
+	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && !Enkeltberg(BiomPaa(t.x, t.y))) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
 	for (auto& [c, alle] : celler)
 	{
 		std::vector<Ting*> kan; for (Ting* t : alle) if (!vaat(*t)) kan.push_back(t);
@@ -1271,7 +1288,8 @@ bool Bygd::Last(const std::string& s)
 	for (Folk* f : n.AlleFolk()) f->saaNoen = n.tikk; // ingen er alene, når delen DRAP ikke sier noe annet
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
-	if (n.ramme) n.SettOrkenfra(n.Orkenfra()); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg. Delen ORKEN overstyrer dette
+	if (n.ramme) { std::array<int, ALLE_BIOMER> felt{}; std::fill(felt.begin() + int(Biom::Orken), felt.end(), n.Nyttfra()); n.SettLandfra(felt); } // landet som alt er laget, og stedene folk har hørt om, skal ikke få et nytt biom inntil seg. Delene ORKEN og NYLAND overstyrer dette
+	for (Folk* f : n.AlleFolk()) f->fart = 0; // til delen VANER er lest. Mangler den, er lagringen fra før farten kom fra ferdighetene
 	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	if (versjon >= BYER_FRA) { const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; i >> m; }
@@ -1280,7 +1298,7 @@ bool Bygd::Last(const std::string& s)
 	if (ryddig < 1) n.Luft();
 	if (ryddig < 2) n.Bredd();
 	if (ryddig < 3) n.Samle();
-	n.Kjennetegn();
+	n.Kjennetegn(); for (Folk* f : n.AlleFolk()) if (!f->fart) { Husker(*f); Vis(*f); f->fart = 100; } // øvelsen sto bare i evne
 	if (versjon < 12) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
 	n.Oppdater(); if (versjon < BYER_FRA && n.ramme) n.NyeNaboer(); n.RyddByer(); n.Rotfeste(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
