@@ -292,7 +292,7 @@ std::string Tekst(const Linje& l)
 	{
 	case Linje::Jobb:
 	{
-		std::string fag = person::Fagnavn(person::Fag(l.tall)); if (l.til < 0) { if (!fag.empty()) fag[0] = char(std::tolower((unsigned char)(fag[0]))); return "Took up " + fag; }
+		const Jobb j = Jobb(l.tall); std::string fag = j == Jobb::Lege ? "Healing" : j == Jobb::Laerer ? "Teaching" : Gyldig(j) ? person::Fagnavn(Bygd::Faget(j)) : ""; /* de to har ikke noe fag */ if (l.til < 0) { if (!fag.empty()) fag[0] = char(std::tolower((unsigned char)(fag[0]))); return "Took up " + fag; }
 		const int d = std::max(1, l.til - l.dag); return fag + " for " + std::to_string(d) + (d == 1 ? " day" : " days");
 	}
 	case Linje::Land: return l.tall < 0 || l.tall >= ALLE_BIOMER ? "" : std::string("Discovered ") + FUNN[l.tall];
@@ -346,7 +346,7 @@ bool Bok::Last(std::string_view fil, const Bygd& b)
 		n.borte += a.skjebne != Skjebne::Her; n.blad[id] = std::move(a);
 	}
 	if (!Les(i, antall, 0, 100000)) return false;
-	while (antall--) { int id = 0; Naa q; if (!Les(i, id, 0) || !Les(i, q.jobb, 0, int(Jobb::Antall) - 1) || !Les(i, q.fra, 0) || !n.blad.count(id)) return false; n.naa[id] = q; }
+	while (antall--) { int id = 0; Naa q; if (!Les(i, id, 0) || !Les(i, q.jobb) || !Gyldig(Jobb(q.jobb)) || !Les(i, q.fra, 0) || !n.blad.count(id)) return false; n.naa[id] = q; }
 	std::string slutt; i >> slutt; if (slutt != "SLUTT") return false;
 	// boken må være om denne bygda. Alle som bor her, må stå i den som de er
 	const auto alle = Bosatte(b); for (const Folk* p : alle) { const Folk& f = *p; const Blad* a = n.Finn(f.id); if (!a || a->skjebne != Skjebne::Her || a->navn != f.navn || a->mor != f.mor || a->far != f.far || !n.naa.count(f.id)) return false; Naa& q = n.naa[f.id]; q.antall = f.person.historie.size(); if (q.antall) q.sist = f.person.historie.back(); }

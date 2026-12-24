@@ -5,7 +5,7 @@
 namespace gard::byoversikt
 {
 static const char* const AARSTIDER[] = {"Spring", "Summer", "Autumn", "Winter"};
-static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}};
+static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
 
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static int Ledige(const Bygd& b) { return int(std::count_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; })); }
@@ -22,23 +22,35 @@ static void FraByene(const Bygd& b, std::vector<Kort>& ut) // de samme som i Sak
 }
 static void ForLite(const Bygd& b, const Forraad& f, bool liste, std::vector<Kort>& ut)
 {
-	const int ledige = Ledige(b);
-	const auto legg = [&](bool ved, const char* tittel, std::string frist, std::string tekst)
+	// så mange som trengs i tillegg til dem som alt er i gang. Er de ledige for få til begge deler, deles de, så ingen regnes med to ganger
+	const int ledige = Ledige(b), dager = std::max(1, f.vinter ? f.dager : f.tilVinter), fisk = f.vinter ? FISK_PER_VINTERDAG * b.Vinterfisk() / tall::GIR_FISK : FISK_PER_DAG;
+	const auto igang = [&](bool ved) { return int(std::count_if(b.folk.begin(), b.folk.end(), [&](const Folk& p) { return !p.barn && (ved ? p.jobb == Jobb::Hogg || p.jobb == Jobb::Skog : p.jobb == Jobb::Fiske || p.jobb == Jobb::Dyrk || p.jobb == Jobb::Sank); })); };
+	const auto trengs = [&](bool ved, int mangler) // er det tomt nå, må det også skaffes nok til i dag
+	{
+		const int gir = std::max(1, ved ? VED_PER_DAG : fisk), idag = !ved || f.vinter ? std::max(0, (ved ? f.vedPerNatt : f.matPerDag) - (ved ? f.ved : f.mat)) : 0;
+		return std::max(0, std::max((mangler + gir * dager - 1) / (gir * dager), (idag + gir - 1) / gir) - igang(ved));
+	};
+	const auto legg = [&](bool ved, int send, bool nok, const char* tittel, std::string frist, std::string tekst)
 	{
 		Kort k; k.fare = true; k.ikon = ved ? "i_0" : "r_kurv"; k.tittel = tittel; k.frist = std::move(frist);
-		k.tekst = tekst + (ledige ? Tall(ledige, "person has no job.", "people have no job.") : liste ? "Everyone has a job, so someone must switch." : "Everyone has a job. Click a person to give them another one.");
-		if (ledige) { k.gjor = ved ? Trykk::Hogg : Trykk::Fisk; k.knapp = "Send " + std::to_string(ledige) + (ved ? " to cut wood" : " to fish"); } else if (liste) { k.gjor = Trykk::Folk; k.knapp = "See who does what"; }
+		k.tekst = tekst + (nok ? Tall(igang(ved), "person is already on it.", "people are already on it.") : ledige ? Tall(ledige, "person has no job.", "people have no job.") : liste ? "Everyone has a job, so someone must switch." : "Everyone has a job. Click a person to give them another one.");
+		if (send) { k.gjor = ved ? Trykk::Hogg : Trykk::Fisk; k.antall = send; k.knapp = "Send " + std::to_string(send) + (ved ? " to cut wood" : " to fish"); } else if (liste) { k.gjor = Trykk::Folk; k.knapp = "See who does what"; }
 		ut.push_back(std::move(k));
 	};
-	if (!f.vinter && f.tilVinter > AARSDAGER) { if (f.mat < f.matPerDag) legg(false, "Almost no food", "Less than a day left", "People will go hungry today. "); return; } // det er lenge til vinteren
+	if (!f.vinter && f.tilVinter > AARSDAGER) { if (f.mat < f.matPerDag) { const int n = trengs(false, f.matPerDag * f.tilVinter); legg(false, std::min(n, ledige), !n, "Almost no food", "Less than a day left", "People will go hungry today. "); } return; } // det er lenge til vinteren
 	const std::string frist = f.vinter ? "Winter, " + Tall(f.dager, "day", "days") + " left" : "Winter in " + Tall(f.tilVinter, "day", "days");
 	const bool vedFoerst = (long long)(f.ved) * f.matPerDag <= (long long)(f.mat) * f.vedPerNatt; // det som rekker kortest, kommer først
-	for (const bool ved : {vedFoerst, !vedFoerst}) if (const int m = ved ? f.manglerVed : f.manglerMat) legg(ved, ved ? "Too little firewood" : "Too little food", frist, "We need " + std::to_string(m) + (ved ? " more wood to stay warm until spring. " : " more food to eat until spring. "));
+	const int hogge = f.manglerVed ? trengs(true, f.manglerVed) : 0, skaffe = f.manglerMat ? trengs(false, f.manglerMat + (f.vinter ? 0 : f.matPerDag * f.tilVinter)) : 0 /* fram til vinteren spises det også */, foerst = vedFoerst ? hogge : skaffe, sist = hogge + skaffe - foerst;
+	const int send = hogge + skaffe <= ledige ? foerst : (ledige * foerst + hogge + skaffe - 1) / (hogge + skaffe); // det som haster mest, får den siste
+	for (const bool ved : {vedFoerst, !vedFoerst}) if (const int m = ved ? f.manglerVed : f.manglerMat) legg(ved, ved == vedFoerst ? send : std::min(sist, ledige - send), !(ved ? hogge : skaffe), ved ? "Too little firewood" : "Too little food", frist, "We need " + std::to_string(m) + (ved ? " more wood to stay warm until spring. " : " more food to eat until spring. "));
 }
 
 // ------------------------------------------------ det som kunne vært bedre, det viktigste først
 static void Raadene(const Bygd& b, const Oversikt& o, bool liste, std::vector<Raad>& ut)
 {
+	// de som er for såret til å bli friske av seg selv, og ingen steller dem. Et lett sår gror alltid
+	const int saaret = int(std::count_if(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return b.Holdersengen(f) || lege::Trinnet(f.saar) >= lege::Trinn::Dypt; })); const bool hytte = !b.Alle(Slag::Legehytte).empty();
+	if (saaret && std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.jobb == Jobb::Lege && b.ting.count(f.hytte) && !b.Sengeliggende(f); })) ut.push_back({!hytte ? Trykk::Bygg : liste ? Trykk::Folk : Trykk::Ingen, -1, Tall(saaret, "person is badly wounded", "people are badly wounded"), hytte ? "Nobody works as a healer" : "Build a healer's hut", "legehytte"});
 	if (const int ute = o.folk - o.senger; ute > 0) ut.push_back({Trykk::Bygg, -1, Tall(ute, "person has no bed", "people have no bed"), "Build a house for them", "hus"});
 	// de misfornøyde, og det som plager flest av dem
 	std::map<std::string, int> grunner; int trist = -1, lavest = 101, antall = 0;

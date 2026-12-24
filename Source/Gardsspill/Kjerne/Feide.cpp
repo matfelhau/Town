@@ -108,11 +108,13 @@ static bool Etterforsk(Feider& f, Sak& s, std::vector<En>& alle, int dag, const 
 	if (s.avslort)
 	{
 		if (dag <= s.avslortDag) return true;
+		if (Har(natt.borte, s.domt >= 0 ? s.domt : s.skyldig)) return true; // ingen dømmes før de er hjemme
 		if (Finn(alle, s.domt >= 0 ? s.domt : s.skyldig)) Oppgjor(f, s, alle, dag, m);
 		if (s.domt >= 0) f.gamle.push_back(s);
 		return false;
 	}
 	En* skyldig = Finn(alle, s.skyldig);
+	if (!skyldig && dag - s.dag < SAK_DAGER && Har(natt.borte, s.skyldig)) { s.snoBorte |= natt.sno != Sno::Ligger || dag - s.dag > SNOSPOR; return true; } // den skyldige er på reise. Bygda vet det ikke, men leter videre når alle er hjemme
 	if (!skyldig || dag - s.dag >= SAK_DAGER) { m.hendelser.push_back(Om(s, Hendelse::Uoppklart)); f.gamle.push_back(s); return false; }
 	const auto legg = [&](int id, int n)
 	{
@@ -153,8 +155,9 @@ static bool Etterforsk(Feider& f, Sak& s, std::vector<En>& alle, int dag, const 
 }
 
 // Et gammelt spor kan gi svaret lenge etterpå, også når alle det gjaldt, er borte
-static bool Gammelt(Feider& f, Sak& s, std::vector<En>& alle, int dag, Morgen& m, Terning& t) // true når saken har fått svar
+static bool Gammelt(Feider& f, Sak& s, std::vector<En>& alle, int dag, const Natt& natt, Morgen& m, Terning& t) // true når saken har fått svar
 {
+	if (Har(natt.borte, s.skyldig)) return false; // svaret kommer når den skyldige er hjemme og kan dømmes
 	if (dag - s.dag < SAK_DAGER + person::AAR || t.Kast(100 * person::AAR) >= (s.domt >= 0 ? GAMMELT_FEIL : GAMMELT_SPOR)) return false;
 	m.hendelser.push_back(Om(s, Hendelse::Gammelt, s.skyldig, s.aarsak));
 	if (s.domt >= 0)
@@ -173,7 +176,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 	Morgen m; Terning t{slump}; int voksne = 0; for (const En& e : alle) voksne += e.voksen;
 	std::vector<Sak> aapne; for (Sak& s : f.saker) if (Etterforsk(f, s, alle, dag, natt, m, t)) aapne.push_back(s);
 	f.saker = std::move(aapne);
-	for (size_t i = 0; i < f.gamle.size();) { Sak s = f.gamle[i]; if (Gammelt(f, s, alle, dag, m, t)) f.gamle.erase(f.gamle.begin() + long(i)); else ++i; }
+	for (size_t i = 0; i < f.gamle.size();) { Sak s = f.gamle[i]; if (Gammelt(f, s, alle, dag, natt, m, t)) f.gamle.erase(f.gamle.begin() + long(i)); else ++i; }
 
 	// den som sulter, ser hvem som er mett, og legger det på den han liker dårligst. Bare en han alt er på kant med, får skylden
 	for (En& e : alle)
@@ -221,14 +224,18 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 			f.feider.push_back(x);
 		}
 	}
+	// er den ene på reise, blir det ikke verre, men heller ikke glemt
+	const auto finnes = [&](int id) { return Finn(alle, id) || Har(natt.borte, id); };
+	for (Feiden x : foer) if ((Har(natt.borte, x.fra) || Har(natt.borte, x.mot)) && finnes(x.fra) && finnes(x.mot)) { x.dager = 0; f.feider.push_back(x); }
 	// slagsmål er langt vanligere enn drap, og et tydelig tegn på hva som kan komme. Høyst ett om dagen
 	for (const Feiden& x : f.feider)
 	{
+		if (Har(natt.borte, x.fra) || Har(natt.borte, x.mot)) continue;
 		En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!Har(a.naer, x.mot) || !t.Pst(x.trinn == Trussel::Nag ? SLAASS : SLAASS_HAT)) continue;
 		for (En* e : {&a, &b}) e->hvem->helse = std::max(std::min(e->hvem->helse, SAAR), e->hvem->helse - BLAMERKER); // ingen dør av det
 		m.hendelser.push_back({Hendelse::Slagsmaal, a.id, b.id, -1, a.hvem->kjente[b.id].aarsak}); person::Endre(*b.hvem, a.id, a.navn, -SLAASS_SINNE, Aarsak::Krangel, dag); break;
 	}
-	for (Feiden& x : f.feider) if (x.trinn == Trussel::Fare && Har(Finn(alle, x.fra)->naer, x.mot) && x.dager > FARE_VENT && x.varslet[1] && x.varslet[2] && dag - x.varslet[3] >= FARE_VENT) farlige.push_back(&x);
+	for (Feiden& x : f.feider) if (x.trinn == Trussel::Fare && x.dager > FARE_VENT && Har(Finn(alle, x.fra)->naer, x.mot) && x.varslet[1] && x.varslet[2] && dag - x.varslet[3] >= FARE_VENT) farlige.push_back(&x);
 	if (farlige.empty() || natt.rolig || m.forvist >= 0 || !f.saker.empty() || voksne < MINST_VOKSNE || dag - f.sistMord < FRED) return m;
 
 	Feiden& x = *farlige[size_t(t.Kast(int(farlige.size())))]; En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!t.Pst(std::min(90, FARE_SJANSE * HYPPIGHET / 100))) return m;
