@@ -235,10 +235,30 @@ Grafene blir i Statistics.
 - **Andre byer (PR 162), neste inn:** flett samlegrenen inn i grenen. Konfliktene er i `Flate`, `Bygd`, `Menytest`, `Spill`, `Tegning`, `Verden` og tre prøver. Ta ut `dece754` (oppveksten på to år), for den venter på balansetråden. `KnappUnder` 6 og T er holdt av til byene. Slagene (N5) kommer som egen pull request etterpå, så 162 ikke vokser.
 - **Ryddingen O4** starter når 162 er inne. **O5** og **O6** kan starte nå, for beskjedene som kan klikkes på, er flettet.
 - **Regelmodulene til Codex (C68 til C81):** ingen av dem er gitt til andre. De kobles inn når utgaven deres kommer.
-- **Graver på skjermen (0.8):** gravene ligger i `Bygd::graver`, men ingenting tegner dem. Figurtråden tegner graven (vanlig, med snø, og med blomster fra familien). «Liv og død» kobler den inn i `Verden.cpp`, med et klikk som viser hvem som ligger der.
+- **Graver på skjermen (0.8):** ferdig i `Gravflate.cpp`, med egen selvtest (`Graver`). Et klikk viser livet til den som ligger der, og det ligger en krans der det første året.
 - **Oppgradering av lager og hytter (`oppgrader-lager-og-hytter`, 3eaef04):** skjermen er ferdig, og bildene (PR 208) er inne. Den har PR 145 i seg, og venter derfor på balansetråden.
 - **Nye hus og lagre (0.8, godkjent av Mathias):** utseendet lagres som den navngitte delen `UTSEENDE` i `Kjerne/Deler.cpp`, med ett tall per bygning. Mangler den, regnes utseendet ut fra id. Tegningen går inn når `Verden.cpp` er delt (O7). Lampene i `Spill.cpp` tennes bare når varmen er over 0, og er svakere. Lys fra ild og stearinlys, og røyk bare når det fyres.
 - **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
+
+### Hvem gjør hva fra 24. desember kl. 06.30
+
+0.8 gjøres ferdig før 0.9 slås sammen. Nye systemer får egne filer og en egen navngitt del i `Kjerne/Deler.cpp`. `ark.png` endres av én om gangen: kartteamet først, så figurteamet.
+
+| Team | Oppgave | Utgave |
+| --- | --- | --- |
+| Skjerm | Byoversikten «Now» i `Byflate.cpp`, først uten innflytelse | 0.9 |
+| Figurer | Krigstegningen, så fugl, drøm og bål, så mur og port | 0.9 |
+| Andre byer | Allianse trinn 1, delen `ALLIANSE` | 0.9 |
+| Gruve og smie | PR 136 på nytt, med delene `GRUVE` og `ULV` i stedet for `GARD17` og `GARD18` | 0.9, først inn |
+| Optimalisering | Raskere jobbvalg etter `Gjennomgang/jobbvalg.md`. Bare `VelgJobb` og `Tatt` i `Bygd.cpp` | 0.8 eller 0.9 |
+| Testpanel | Knapper for angrep, handelsbesøk, brann og graver | 0.8 |
+| Forsidemeny | Prøve som åpner lagringer fra 0.5 til 0.7.1, og «What's new» for 0.8 | 0.8 |
+| Klikk på folk | Oppgradering av lager og hytter, oppå PR 145 | etter PR 145 |
+| Behov | M3, så K2 del 2, så tolkningen av tegnene | 0.8 og 0.9 |
+| Liv og død | PR 251 (drap), så feber | etter 0.8 |
+| Statistikk | Handel, angrep og hjelpere som egne tall | 0.9 |
+| Kart | PR 253, knausene, så regnskog, kildeland og saltslette | 0.8 og videre |
+| Balanse | PR 145, så hvordan 0.8 vokser med andre byer og angrep | 0.8 |
 
 ### Rydding rett etter 0.7, før de store tingene i 0.8
 

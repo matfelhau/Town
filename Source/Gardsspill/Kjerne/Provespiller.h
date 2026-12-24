@@ -20,7 +20,16 @@ struct Provespiller
 	static int Tell(const Bygd& g, Slag s) { if (!Spredt(s)) return int(g.Alle(s).size()); int n = 0; for (auto& [i, t] : g.ting) n += t.slag == s; return n; }
 	static int Med(const Bygd& g, Jobb j) { int n = 0; for (auto& f : g.folk) n += f.jobb == j && !f.barn; return n; }
 	// De fire første målene har hver sin person. Heter ingen det, for folk får tilfeldige navn, tas den voksne med det nummeret, så ikke én gjør alt
-	static Folk* Voksen(Bygd& g, const char* navn, int nr) { std::vector<Folk*> v; for (Folk& f : g.folk) if (!f.barn) { if (f.navn == navn) return &f; v.push_back(&f); } return v.empty() ? nullptr : v[size_t(nr) % v.size()]; }
+	// De fire som får de første målene, alltid fire ulike når det er så mange voksne. Heter noen Bo, Ned, Ada eller Ida, får de sitt eget mål, og resten går etter tur
+	static std::vector<Folk*> DeFire(Bygd& g)
+	{
+		std::vector<Folk*> v, ut(4, nullptr); for (Folk& f : g.folk) if (!f.barn) v.push_back(&f); if (v.empty()) return {};
+		const char* navn[] = {"Bo", "Ned", "Ada", "Ida"}; const auto brukt = [&](Folk* f) { return std::find(ut.begin(), ut.end(), f) != ut.end(); };
+		for (size_t i = 0; i < 4; ++i) for (Folk* f : v) if (!ut[i] && f->navn == navn[i]) ut[i] = f;
+		for (size_t i = 0; i < 4; ++i) for (Folk* f : v) if (!ut[i] && !brukt(f)) ut[i] = f;
+		for (size_t i = 0; i < 4; ++i) if (!ut[i]) ut[i] = v[i % v.size()];
+		return ut;
+	}
 	static bool Staar(const Folk& f) { return f.jobb == Jobb::Ingen || f.grunn == Grunn::ForKaldt || f.grunn == Grunn::IngenTomt || f.grunn == Grunn::IngenVann || f.grunn == Grunn::IngenTraer || f.grunn == Grunn::IngenStein || f.grunn == Grunn::FulltLager; }
 
 	// Den billigste veien fra bålet til elven: det første treet som står i veien, eller -1 når det er åpent. vx, vy er vannet
@@ -69,8 +78,8 @@ struct Provespiller
 
 	void Gjor(Bygd& g)
 	{
-		if (!Voksen(g, "Bo", 0) || !Naer(g, Slag::Baal, 0, 0)) return;
-		Folk &bo = *Voksen(g, "Bo", 0), &ned = *Voksen(g, "Ned", 1), &ada = *Voksen(g, "Ada", 2), &ida = *Voksen(g, "Ida", 3); int x, y;
+		const auto fire = DeFire(g); if (fire.empty() || !Naer(g, Slag::Baal, 0, 0)) return;
+		Folk &bo = *fire[0], &ned = *fire[1], &ada = *fire[2], &ida = *fire[3]; int x, y;
 		if (mal == 0 && bo.jobb != Jobb::Hogg) Til(g, bo, Slag::Tre);
 		if (mal == 1) while (Tell(g, Slag::Aaker) < 6 && Sett(g, Slag::Aaker)) {}
 		if (mal == 2 && ned.jobb != Jobb::Dyrk) Til(g, ned, Slag::Aaker);
@@ -107,6 +116,8 @@ struct Provespiller
 		for (Jobb j : {Jobb::Bygg, Jobb::Gruve, Jobb::Dyrk}) if (Trengs(j)) // de som hogger, tas når ingen er ledige
 		{
 			Folk* f = j == Jobb::Bygg && Staar(ida) ? &ida : nullptr; for (Folk& a : g.folk) if (!f && !a.barn && Staar(a)) f = &a;
+			for (Folk& a : g.folk) if (!f && !a.barn && j == Jobb::Gruve && a.jobb == Jobb::Bygg && a.grunn == Grunn::ManglerStein) f = &a; // den som bygger, henter steinen selv når ingen andre gjør det
+			for (Folk& a : g.folk) if (!f && !a.barn && j == Jobb::Bygg && a.jobb == Jobb::Gruve && g.Antall(STEIN) >= stein) f = &a; // og bygger videre når det er nok
 			for (Folk& a : g.folk) if (!f && !a.barn && a.jobb == Jobb::Hogg) f = &a;
 			if (f) Sett1(*f, j);
 		}

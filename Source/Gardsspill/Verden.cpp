@@ -179,10 +179,11 @@ void ASkog::TegnVerden()
 	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
 	const FKrigsbilde::FNaa Striden = Krigen(0.0); TSet<int32> Med; if (Slaget) { for (const herjing::Kar& K : Slaget->folk) if (!K.angriper) Med.Add(K.id); Krig.Samle([&](double Y, int32 Nr) { Q.Add({Y, 8, Nr, 0}); }); } // de som er med i slaget, tegnes av Krigsbilde
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Med.Contains(Bygd.folk[I].id) ? nullptr : Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
-	if (Bygd.ulver.ute) for (int32 I = 0; I < static_cast<int32>(Bygd.ulver.ulver.size()); ++I) { const ulv::Ulv& U = Bygd.ulver.ulver[I]; if (const FUlv* V = Ulvesteder.Find(U.id); V && Sikt(U.x, U.y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 10, I, 0}); }
+	if (Bygd.ulver.ute) for (int32 I = 0; I < static_cast<int32>(Bygd.ulver.ulver.size()); ++I) { const ulv::Ulv& U = Bygd.ulver.ulver[I]; if (const FUlv* V = Ulvesteder.Find(U.id); V && Sikt(U.x, U.y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 11, I, 0}); }
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
 	for (int32 I = 0; I < static_cast<int32>(Bygd.branntomter.size()); ++I) { const Bygd::Branntomt& T = Bygd.branntomter[I]; const int32 X = T.x + Bygd.HjorneX(), Y = T.y + Bygd.HjorneY(); if (X + T.b >= X0 && X <= X1 && Y + T.h >= Y0 && Y <= Y1 + 2) Q.Add({(Y + 0.2) * R, 9, I, 0}); } // folk går over dem
+	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, 10, I, 0});
 	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)
@@ -200,7 +201,8 @@ void ASkog::TegnVerden()
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
 		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
 		else if (S.Slag == 8) Krig.Tegn(Striden, S.A);
-		else if (S.Slag == 10) TegnUlv(Bygd.ulver.ulver[S.A]);
+		else if (S.Slag == 10) TegnGrav(S.A);
+		else if (S.Slag == 11) TegnUlv(Bygd.ulver.ulver[S.A]);
 		else if (S.Slag == 9) { const Bygd::Branntomt& T = Bygd.branntomter[S.A]; const FVector2D Fot((T.x + Bygd.HjorneX() + T.b * 0.5) * R, (T.y + Bygd.HjorneY() + T.h) * R); FStil K; K.Tone = Lys(Fot.X, Fot.Y); P->Figur(TEXT("branntomt"), Fot, K); }
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Planteart(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}

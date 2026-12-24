@@ -43,7 +43,7 @@ constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og seng
 constexpr int ARBEID_HUS = 80000, ARBEID_LAGER = 24000;
 constexpr int OVELSE = 120;           // tikk mellom hver gang den som arbeider, blir litt flinkere
 constexpr int HUS_VED = 16, HUS_STEIN = 6, LAGER_VED = 8;
-constexpr int START_VED = 10, START_KAAL = 16;
+constexpr int START_VED = 24, START_KAAL = 28; // mat til litt over to dager for fire, og nesten nok ved til det første huset. Med mindre gikk mange flere bygder tomme før huset sto
 
 // Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
 constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;

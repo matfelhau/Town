@@ -153,7 +153,7 @@ void Bygd::Dekk(Folk& f)
 		if (--p.igjen > 0 && f.behov.tall[int(s)] < behov::FULLT) return;
 		Ferdig(f, s == Trang::Do ? Ordre::Do : s == Trang::Vask ? Ordre::Vask : Ordre::Slapp); Avbryt(f, false); return;
 	}
-	Folk* m = Finn(p.hvor); if (!m || Sover(*m) || !Ute(f, *m) || m->steg) { if (!m || Sover(*m)) f.ordre = Ordre::Ingen; Avbryt(f, false); f.grunn = Grunn::TrengerOppgave; f.neste = tikk + 5; return; } // gikk sin vei: prøv igjen
+	Folk* m = Finn(p.hvor); if (!m || Sover(*m) || !Ute(f, *m) || m->steg) { if (!m || Sover(*m)) f.ordre = Ordre::Ingen; Avbryt(f, false); f.grunn = Grunn::TrengerOppgave; f.neste = tikk + 3; return; } // gikk sin vei: prøv igjen
 	if (!p.begynt)
 	{
 		p.begynt = true; f.fritid = Fritid::Prat; f.med = m->id;
