@@ -126,6 +126,9 @@ private:
 	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
+	// Skolen, se Skoleflate.cpp. Hytte er skolen også når det er den man har klikket på
+	const gard::Ting* Skolen() const; FBoks Skoleboks() const; FBoks Laererboks() const; FBoks Elevboks(int32 I) const; FBoks Kandidatboks(int32 I) const; bool SkolepanelUnder(FVector2D Skjerm) const;
+	TArray<int32> Kandidater() const; FString Skolestatus(const gard::Ting& T, FLinearColor& Tone) const; void Skoleklikk(); void TegnSkolepanel(); bool bVelgLaerer = false;
 	static constexpr double VB = 196.0, VH = 98.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
 	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }

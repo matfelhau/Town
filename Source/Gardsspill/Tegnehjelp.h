@@ -29,9 +29,12 @@ inline const FYrke Yrker[] =
 	{gard::Jobb::Skog, MATERIALER, TEXT("Forester"), TEXT("r_plante"), 0.55},
 	{gard::Jobb::Baer, MATERIALER, TEXT("Courier"), TEXT("i_0"), 0.8},
 	{gard::Jobb::Bygg, HANDVERK, TEXT("Builder"), TEXT("r_hammer"), 0.55},
+	{gard::Jobb::Laerer, HANDVERK, TEXT("Teacher"), TEXT("r_bok"), 0.5},
 	{gard::Jobb::Utforsk, TRYGGHET, TEXT("Explorer"), TEXT("r_kikkert"), 0.55},
 };
 inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb == J) return &Y; return nullptr; } // tomt for den som er ledig
+// Hvor flink noen er i en jobb, i prosent. Læreren står ikke i evne
+inline int32 Dyktig(const gard::Folk& F, gard::Jobb J) { return J < gard::Jobb::Antall ? F.evne[static_cast<int32>(J)] : gard::skole::Laererevne(F.person, F.skolegang, F.gammel || F.alder >= gard::familie::ALDER_GAMMEL); }
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
 // Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
 struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
@@ -46,6 +49,7 @@ struct FByggverk { gard::Slag Slag; int32 Fane; const TCHAR* Navn; const TCHAR* 
 inline const FByggverk Byggverk[] =
 {
 	{gard::Slag::Hus, BOLIGER, TEXT("House"), TEXT("hus"), TEXT("Beds for a family, warm in winter")},
+	{gard::Slag::Skole, BOLIGER, TEXT("School"), TEXT("skole"), TEXT("Children learn here with a teacher")},
 	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
 	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},

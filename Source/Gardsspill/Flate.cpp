@@ -55,6 +55,7 @@ void ASkog::TegnFlate()
 	}
 
 	TegnHyttepanel();
+	TegnSkolepanel();
 	TegnByggflate();
 	TegnPlass(); TegnJobbpanel(); TegnPeking();
 }
@@ -88,7 +89,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
 }
 
@@ -160,6 +161,7 @@ void ASkog::LesHendelser()
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}); }
+		else if (H.slag == Hendelse::Skole) Meld({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_bok"), Farge(Gull)});
 		else Hvem.FindOrAdd(H.slag).Add(N);
 	}
 	Bygd.hendelser.clear();
@@ -199,7 +201,7 @@ void ASkog::StellMeldinger(double Dt)
 }
 
 // Målene leder spilleren gjennom starten. De ser bare på hva som faktisk er gjort
-const Folk* ASkog::Flinkest(Jobb J) const { const Folk* B = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && (!B || F.evne[static_cast<int32>(J)] > B->evne[static_cast<int32>(J)])) B = &F; return B; }
+const Folk* ASkog::Flinkest(Jobb J) const { const Folk* B = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && (!B || Dyktig(F, J) > Dyktig(*B, J))) B = &F; return B; }
 FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 {
 	const int32 Aakre = static_cast<int32>(Bygd.Alle(Slag::Aaker).size()), Hus = static_cast<int32>(Bygd.Alle(Slag::Hus).size()); int32 Saadd = 0; for (const int Id : Bygd.Alle(Slag::Aaker)) Saadd += Bygd.ting.at(Id).saadd;

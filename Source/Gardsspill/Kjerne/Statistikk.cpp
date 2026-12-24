@@ -282,7 +282,7 @@ void Statistikk::Prove(const Bygd& b)
 {
 	const int n = int(b.folk.size()); int mat = 0; for (int v = 0; v < VARER; ++v) { const int a = b.Antall(Vare(v)); Sett(R_LAGER + v, 10LL * a); if (Mat(v)) mat += a; }
 	int jobb[JOBBER] = {}, barn = 0, gamle = 0, kvinner = 0, antallpar = 0, sultne = 0, kalde = 0; long long mett = 0, evne = 0, alder = 0;
-	for (const Folk& f : b.folk) { if (!f.barn) ++jobb[int(f.jobb)]; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
+	for (const Folk& f : b.folk) { if (!f.barn && f.jobb < Jobb::Antall) ++jobb[int(f.jobb)]; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
 	for (int j = 0; j < JOBBER; ++j) Sett(R_JOBB + j, 10LL * jobb[j]);
 	const int senger = int(b.Alle(Slag::Hus).size()) * Bygd::Senger(), voksne = n - barn;
 	Sett(R_VINTER, b.Tid() == Aarstid::Vinter ? 10 : 0); Sett(R_NATT, b.Natt() ? 10 : 0); Sett(R_MATDAGER, 10LL * mat / std::max(1, b.MatPerDag())); Sett(R_VEDNETTER, 10LL * b.Antall(VED) / std::max(1, b.VedPerNatt()));

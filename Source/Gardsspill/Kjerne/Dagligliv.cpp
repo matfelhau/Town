@@ -232,10 +232,10 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 {
 	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; t.eget = Hjem(f) >= 0; t.seng = t.eget || int(Alle(Slag::Hus).size()) * Senger() >= int(folk.size());
-	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : person::Fag(int(f.jobb)); t.dag = Dag();
+	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : f.jobb == Jobb::Laerer ? person::Fag::Ingen : person::Fag(int(f.jobb)); t.dag = Dag();
 	t.kolleger = 0; for (const auto& [id, n] : f.naer) if (n >= NAER_TID) for (const Folk& a : folk) if (a.id == id) { ++t.kolleger; t.pratsomme += a.person.trekk[int(person::Akse::Selskap)] > 0; }
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
-	auto g = person::Grunner(f.person, t); if (f.barn) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
+	auto g = person::Grunner(f.person, t); if (f.barn || f.jobb == Jobb::Laerer) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }

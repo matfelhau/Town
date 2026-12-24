@@ -278,7 +278,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Når et barn blir voksent:** `BlirVoksen`, samtidig med `Minne::Voksen`.
 - **All øvelse:** kall `skole::Ov` i stedet for `person::Ov`. Full skolegang gir dobbel fart og ingen grense. Den som vokste opp her uten skole, stopper på `UTEN_TAK`. Folk som flyttet inn som voksne, er som før.
 - **Læreren** er ikke et fag i `person::Fag`. Spilleren velger, og `BesteLaerer` gir et forslag. Gamle og de som kan mange ting, passer best.
-- **Ikke med:** bygningen, bildet av den og panelet. `SKOLE_VED`, `SKOLE_STEIN` og `ARBEID_SKOLE` er forslag til balanseteamet.
+- `SKOLE_VED`, `SKOLE_STEIN` og `ARBEID_SKOLE` er forslag til balanseteamet.
+
+### Skolen i bygda (GARD21, `Kjerne/Skoledag.cpp`)
+- **Bygningen** er `Slag::Skole`, 5 x 3 ruter. Den er ikke en `Arbeidsplass`, for den har ingen varer. `Laereren(id)` og `Elever(id)` sier hvem som er der i dag, og `IKlassen(f)` om noen er inne nå. Da tegnes de ikke.
+- **Læreren** har `Jobb::Laerer`, som er 100 og står utenfor `Antall`. Bruk `Gyldig(jobb)`, og slå aldri opp i `evne[int(jobb)]` uten å ha sett at jobben er under `Antall`. `Folk::hytte` er skolen.
+- **Hvem underviser:** spilleren velger med `VelgLaerer`, `GiOppgave` på skolen eller `GiJobb`. Mangler det en lærer, melder den ledige voksne som passer best, seg selv om morgenen (`skoledag.meldte`), og blir ledig igjen når det ikke er noen elever. Den som har en jobb, slutter aldri av seg selv.
+- **Dagen:** `Skolemorgen` legger planen etter `NyMorgen`, og `Skolekveld` gjør opp før den. Et barn må ha vært der en fjerdedel av skoledagen for at dagen teller. Etter skolen er alle fri.
+- **Hjelp hjemme:** barnet går bort til den voksne (`Gjor::Hjelp`), og `Farten` legger til `skole::Hjelp` mens det står der.
+- **Øvelse:** `Oevelse` legger `skole::Skolering` og `skole::Tak` på `Folk::evne`, som fortsatt bestemmer farten.
+- **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
+- **Skjermen:** `Skoleflate.cpp`. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid

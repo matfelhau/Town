@@ -162,12 +162,12 @@ ASkog::FBoks ASkog::Trinn(const FListerad& Rd, bool bPluss) { return {Rd.Boks.St
 int32 ASkog::Mangler(Jobb J) const
 {
 	int32 Har = 0, Trengs = 0; for (const Folk& F : Bygd.folk) Har += !F.barn && F.jobb == J;
-	if (J == Jobb::Bygg) Trengs = !Bygd.Alle(Slag::Tomt).empty(); else if (J == Jobb::Dyrk) Trengs = !Bygd.Alle(Slag::Aaker).empty(); else if (const Arbeidsplass* A = Bygd::Plassen(J)) Trengs = static_cast<int32>(Bygd.Alle(A->slag).size()) * A->folk;
+	if (J == Jobb::Bygg) Trengs = !Bygd.Alle(Slag::Tomt).empty(); else if (J == Jobb::Dyrk) Trengs = !Bygd.Alle(Slag::Aaker).empty(); else if (J == Jobb::Laerer) { for (const Folk& F : Bygd.folk) if (F.barn && F.alder >= skole::SKOLE_FRA) Trengs = !Bygd.Alle(Slag::Skole).empty(); } else if (const Arbeidsplass* A = Bygd::Plassen(J)) Trengs = static_cast<int32>(Bygd.Alle(A->slag).size()) * A->folk;
 	return FMath::Max(0, Trengs - Har);
 }
 bool ASkog::Endre(Jobb J, bool bPluss)
 {
-	const Folk* Best = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == (bPluss ? Jobb::Ingen : J) && (!Best || (bPluss ? F.evne[static_cast<int32>(J)] > Best->evne[static_cast<int32>(J)] : F.evne[static_cast<int32>(J)] < Best->evne[static_cast<int32>(J)]))) Best = &F;
+	const Folk* Best = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == (bPluss ? Jobb::Ingen : J) && (!Best || (bPluss ? Dyktig(F, J) > Dyktig(*Best, J) : Dyktig(F, J) < Dyktig(*Best, J)))) Best = &F;
 	return Best && Bygd.GiJobb(Best->id, bPluss ? J : Jobb::Ingen);
 }
 

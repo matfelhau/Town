@@ -79,7 +79,7 @@ struct Vakt // slår ut hvis noen har en plan som ikke kommer videre
 			// å bytte plan hele tiden uten å si hvorfor er også å stå fast
 			tomt[i] = uten && f.grunn == Grunn::Ingen ? tomt[i] + 10 : tomt[i] > 0 ? tomt[i] - 1 : 0; KREV(tomt[i] < 300, hvor + ": " + f.navn + " bytter plan uten å få gjort noe"); if (tomt[i] >= 300) tomt[i] = 0;
 		}
-		for (size_t i = 0; i < g.folk.size(); ++i) { auto& f = g.folk[i]; auto n = std::make_tuple(f.x, f.y, f.steg, f.plan.igjen, int(f.plan.gjor) * 1000 + f.antall); if (n != sist[i] || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Ingenting) { sist[i] = n; tid[i] = g.tikk; } KREV(g.tikk - tid[i] < 50, hvor + ": " + f.navn + " står fast midt i en jobb"); if (g.tikk - tid[i] >= 50) tid[i] = g.tikk; }
+		for (size_t i = 0; i < g.folk.size(); ++i) { auto& f = g.folk[i]; auto n = std::make_tuple(f.x, f.y, f.steg, f.plan.igjen - f.skoledag.tid /* et barn som hjelper, står stille mens tiden teller */, int(f.plan.gjor) * 1000 + f.antall); if (n != sist[i] || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Ingenting) { sist[i] = n; tid[i] = g.tikk; } KREV(g.tikk - tid[i] < 50, hvor + ": " + f.navn + " står fast midt i en jobb"); if (g.tikk - tid[i] >= 50) tid[i] = g.tikk; }
 	}
 };
 static int& Sett(Vakt& v, size_t i) { if (v.sett.size() <= i) v.sett.resize(i + 1); return v.sett[i]; }

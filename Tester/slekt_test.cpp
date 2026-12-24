@@ -57,7 +57,7 @@ struct Vitne
 			if (f.partner >= 0) { const Folk* p = g.Finn(f.partner); KREV(p && p->partner == f.id && !p->barn && !f.barn, h + " har en partner som ikke stemmer"); if (p) KREV(p->id != f.mor && p->id != f.far && (f.mor < 0 || (f.mor != p->mor && f.mor != p->far)) && (f.far < 0 || (f.far != p->mor && f.far != p->far)), h + " er i slekt med partneren"); }
 			for (auto& [id, k] : f.kjent) KREV(id > f.id && g.Finn(id) && !g.Finn(id)->barn && !f.barn && f.partner < 0, h + " husker noen feil");
 			if (!f.barn) continue;
-			KREV(g.Finn(f.mor) || g.Finn(f.far), h + " er alene"); KREV(f.alder < familie::VOKSEN_ALDER, h + " vokser aldri opp"); KREV(f.jobb == Jobb::Ingen && !f.antall && (f.plan.gjor == Gjor::Ingenting || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Spis || f.plan.gjor == Gjor::Dekk), h + " jobber");
+			KREV(g.Finn(f.mor) || g.Finn(f.far), h + " er alene"); KREV(f.alder < familie::VOKSEN_ALDER, h + " vokser aldri opp"); KREV(f.jobb == Jobb::Ingen && !f.antall && (f.plan.gjor == Gjor::Ingenting || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Spis || f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Hjelp && f.alder >= skole::SKOLE_FRA)), h + " jobber");
 		}
 		if (g.tikk % DOGN == NATT + 390) for (const Folk& f : g.folk) if (const int h = g.Hjem(f); h >= 0) { ++familienetter; sovSammen += f.plan.gjor == Gjor::Sov && f.plan.maal == h; }
 	}
