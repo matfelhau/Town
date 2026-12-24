@@ -29,3 +29,4 @@
 | 16 | Bygninger kan ikke settes på graver (`gravvern`) | karttråden | **inne** |
 | 17 | PR 302, varer og farer langt ute | karttråden | **inne** |
 | 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
+| 19 | En alliert som er truet, ber oss om folk (allianser, trinn 2, andre halvdel) | byertråden | **Ja, til 0.10**, slik Utgaver.md sier. Egen prøve og selvtest. Rekker den ikke resten, går den til 0.11 |
