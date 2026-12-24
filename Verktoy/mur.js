@@ -62,15 +62,25 @@ const bygges = (i, sno) => { const u = ny(R + 2 * M, FY + 24, u => { if (i) { st
 
 // ---------------------------------------------------------------- porten i en mur som går oppover: to ruter høy, og delt i to bilder, så den som går gjennom, kommer mellom dem
 // port_nord har stolpen lengst bak og port_sor den nærmeste. Fotpunktet er midt i hver sin rute. a: 0 lukket, 1 åpen, 2 brutt
-const dor = (u, x, y, b) => { u.flate(x, y - 43, b, 43, INK); for (let i = 0; i < b - 1; i += 6) planke(u, x + i, y - 42 + ((i / 6) % 2), Math.min(6, b - 1 - i), 41 - ((i / 6) % 2), BARK, i + 3, { lys: 0.1 }); for (const c of [36, 14]) { u.flate(x, y - c, b, 4, F.jern[3]); u.flate(x, y - c, b, 1, F.jern[5]); for (let i = 3; i < b; i += 8) u.p(x + i, y - c + 2, '#ffffff'); } };
+// Bjelken mellom stolpene hører til port_sor, så den ligger over hodet på den som går gjennom, og porten henger sammen med muren på begge sider
+const LOFT = 48, HP = 52; // plass i bildet til bjelken, og høyden på stolpene, som er litt høyere enn muren
+const blad = (() => { let q; return () => q || (q = ny(24, 44, u => { u.flate(0, 0, 24, 44, INK); for (let i = 0; i < 4; i++) planke(u, 1 + i * 5.6, 1 + i % 2, 6, 42 - i % 2, BARK, i + 3, { lys: 0.12 }); for (const c of [7, 29]) { u.flate(0, c, 24, 4, F.jern[3]); u.flate(0, c, 24, 1, F.jern[5]); for (let i = 5; i < 24; i += 8) u.p(i, c + 2, '#ffffff'); } })); })();
+// et åpent dørblad: hengslet på stolpen, og litt på skrå utover. fall er hvor mye den ytterste kanten ligger lenger fram eller bak
+const apent = (u, x, y, fall, sno) => { const d = blad(); for (let i = 0; i < 24; i++) { const Y = y - 44 + Math.round(i * fall / 24); u.legg(d, x + i, Y, { rx: i, rb: 1 }); if (sno) { u.p(x + i, Y, SNO[6]); u.p(x + i, Y - 1, SNO[5]); } } for (const c of [36, 14]) { u.flate(x - 6, y - c - 1, 8, 5, F.jern[2]); u.flate(x - 6, y - c - 1, 8, 1, F.jern[5]); u.p(x - 3, y - c + 1, '#ffffff'); } };
 function portopp(sor, a, sno) {
-  const u = ny(R + 2 * M, FY + 24, u => { const m = M + R / 2, bak = FY - 9, naer = FY + 13;
-    const side = (y, Y) => { planke(u, m - 5, y - 45, 5, Y - y + 45, BARK, 4, { lys: 0.12 }); planke(u, m, y - 45, 5, Y - y + 45, BARK, 6, { lys: 0.02 }); u.flate(m - 1, y - 45, 1, Y - y + 45, INK); for (let c = y - 38; c < Y - 4; c += 16) { u.flate(m - 5, c, 10, 4, F.jern[3]); u.flate(m - 5, c, 10, 1, F.jern[5]); } };
-    const vimpel = (x, y) => { form(u, S([[x, y, 1.3], [x, y - 13, 1.3]]), F.jern, { rund: 2 }); form(u, P([[x + 1, y - 14], [x + 14, y - 10], [x + 1, y - 5]]), F.bla, { rund: 3, lys: 0.1 }); }, stolpen = y => { if (a < 2) vimpel(m, y - 50); stolpe(u, m, y, a < 2 ? 47 : sor ? 34 : 47, sno, 13); form(u, E(m, y, 8.6, 3.8), STEIN, { rund: 3 }); };
-    if (!sor) { if (a === 1) dor(u, m + 6, bak + 1, 26); if (a === 0) side(bak + 6, FY + 16); if (a === 2) ligger(u, m - 16, FY + 9, m + 10, FY + 3, 3.4); stolpen(bak + 1); }
-    else { if (a === 0) side(FY - 16, naer - 4); if (a === 2) ligger(u, m + 17, FY + 2, m - 8, FY - 4, 3.2); if (a === 1) dor(u, m + 6, naer + 1, 26); stolpen(naer); }
-    if (sno) { const y = sor ? naer : bak; form(u, E(m + 1, y + 1, 9, 2.4), SNO, { rund: 2, lys: 0.1, kant: null }); if (a === 1) form(u, E(m + 18, y - 42, 13, 2), SNO, { rund: 2, lys: 0.12, kant: null }); }
-  }); u.kontur(KANT); return skjaer(u, M - 4, M + R + (a ? 18 : 2));
+  const u = ny(R + 2 * M, FY + 24 + LOFT, u => { const m = M + R / 2, G = FY + LOFT, bak = G - 8, naer = G + 13, topp = y => y - HP;
+    const stein = y => form(u, E(m, y, 9.4, 4), STEIN, { rund: 3 }), snofot = y => { if (sno) form(u, E(m + 1, y + 2, 10, 2.4), SNO, { rund: 2, lys: 0.1, kant: null }); };
+    if (!sor) { if (a === 1) apent(u, m + 8, bak, 8, sno); stolpe(u, m, bak, HP, sno, 15); stein(bak); snofot(bak); if (a === 2) { ligger(u, m - 17, G + 9, m + 9, G + 3, 3.4); } return; }
+    const N = bak - R; // foten av den bakerste stolpen, sett fra denne ruten
+    if (a === 0) { planke(u, m - 7, topp(N) + 8, 7, naer - N, BARK, 4, { lys: 0.12 }); planke(u, m, topp(N) + 8, 7, naer - N, BARK, 6, { lys: 0.02 }); }
+    if (a === 1) apent(u, m + 8, naer, -8, sno);
+    if (a < 2) { // bjelken, med et tau i hver ende og skjoldet midt på
+      form(u, P([[m - 5, topp(N) + 2], [m + 5, topp(N) + 2], [m + 5, topp(naer) + 2], [m - 5, topp(naer) + 2]]), F.tre, { rund: 4, lys: 0.1, tekst: (x, y) => Math.sin(x * 1.5 + Math.sin(y * 0.2) * 1.4) > 0.6 ? -0.14 : 0 }); for (const y of [topp(N) + 6, topp(naer) - 6]) tau(u, m - 6, 12, y);
+      if (sno) form(u, S([[m - 1, topp(N) + 11, 3], [m, topp(naer) - 10, 3]]), SNO, { rund: 3, lys: 0.1, kant: null });
+      const y = (topp(N) + topp(naer)) / 2 + 1; if (a === 0) for (const q of [topp(N) + 13, topp(naer) - 13]) { u.flate(m - 8, q, 16, 4, F.jern[3]); u.flate(m - 8, q, 16, 1, F.jern[5]); u.p(m - 6, q + 2, '#ffffff'); u.p(m + 5, q + 2, '#ffffff'); } form(u, K([[m - 8, y - 7], [m, y - 9], [m + 8, y - 7], [m + 7, y + 3], [m, y + 10], [m - 7, y + 3]]), F.jern, { rund: 3 }); form(u, K([[m - 6, y - 5], [m, y - 7], [m + 6, y - 5], [m + 5, y + 2], [m, y + 7], [m - 5, y + 2]]), F.bla, { rund: 4, lys: 0.08, kant: null });
+    } else { { const X = m - 4, Y = topp(N) + 12, b = 8, x = m + 15, y = G + 5; form(u, P([[X, Y], [X + b, Y - 2], [x + b, y - 1], [x + 5, y - 4], [x + 3, y + 2], [x, y]]), F.tre, { rund: 4, lys: 0.06, tekst: (c, d) => Math.sin((c - (d - Y) * 0.22) * 1.6) > 0.6 ? -0.15 : 0 }); u.strek([[X + 1, Y + 7], [X + b + 1, Y + 5]], LAER[4]); } ligger(u, m + 17, G + 10, m - 8, G + 4, 3.2); }
+    stolpe(u, m, naer, a === 2 ? 36 : HP, sno, 15); stein(naer); snofot(naer);
+  }); u.kontur(KANT); const q = skjaer(u, M - 6, M + R + (a ? 18 : 6)); q[2] += LOFT; return q;
 }
 
 function mur(legg) {
