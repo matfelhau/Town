@@ -15,10 +15,11 @@ struct FSort { const TCHAR* Navn; EForm Form; const TCHAR* Stamme; double Andel;
 struct FDeler { FFigur Del[2][4], Stamme[2]; };
 const TCHAR *const ST = TEXT("stamme"), *const BJ = TEXT("bjork");
 const FSort GRAN{TEXT("gran"), EForm::Gran, ST, 0.0};
+constexpr Biom PALMELAND = static_cast<Biom>(ALLE_BIOMER); // ørken ved vannet. Bare trærne er annerledes der
 const TArray<FSort>& Sorter(Biom B)
 {
 	const auto Med = [](FSort S, double A) { S.Andel = A; return S; }; const FSort Eik{TEXT("eik"), EForm::Lauv, ST, 0.0}, Gulltre{TEXT("gull"), EForm::Lauv, BJ, 0.0}, Lilla{TEXT("lilla"), EForm::Lauv, ST, 0.0};
-	static const TArray<FSort> Alle[ALLE_BIOMER] = {
+	static const TArray<FSort> Alle[ALLE_BIOMER + 1] = {
 		{Med(GRAN, 0.36), Med(Eik, 0.52), Med(Gulltre, 0.085), Med(Lilla, 0.035)},
 		{Med(Gulltre, 0.8), Med(Eik, 0.2)},
 		{Med(GRAN, 1.0)},
@@ -29,8 +30,10 @@ const TArray<FSort>& Sorter(Biom B)
 		{{TEXT("rosa"), EForm::Lauv, ST, 0.6}, {TEXT("kirse"), EForm::Lauv, BJ, 0.25}, Med(Gulltre, 0.15)},
 		{{TEXT("kaktus0"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}, {TEXT("kaktus1"), EForm::Hel, nullptr, 0.5, FVector2D(0.7, 0.6)}},
 		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}},
-		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}}};
-	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)];
+		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}},
+		{{TEXT("saguaro0"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro1"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro2"), EForm::Hel, nullptr, 0.3, FVector2D(0.7, 0.8)}},
+		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(0.8, 0.9)}}};
+	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER)];
 }
 const FSort& Sorten(Biom B, int32 Fro) { const TArray<FSort>& S = Sorter(B); double A = Slump(Fro, 1); for (const FSort& Q : S) { if (A < Q.Andel) return Q; A -= Q.Andel; } return S.Last(); }
 const FDeler& Delene(const UPensel* P, const FSort& S)
@@ -49,8 +52,9 @@ Biom ASkog::Planteart(int32 X, int32 Y) const
 {
 	// hver plante ser etter i en rute i nærheten, oftest like ved, så artene går over i hverandre
 	const double A = Slump(X + 301, Y + 17) + Slump(X + 53, Y + 409) - 1.0, B = Slump(X + 211, Y + 131) + Slump(X + 19, Y + 503) - 1.0;
-	return static_cast<Biom>(Landet(X + FMath::RoundToInt32(A * 5.0), Y + FMath::RoundToInt32(B * 5.0)) & FLand::BIOM);
+	const Biom Svar = static_cast<Biom>(Landet(X + FMath::RoundToInt32(A * 5.0), Y + FMath::RoundToInt32(B * 5.0)) & FLand::BIOM); return Svar == Biom::Orken && Oase(X, Y) ? PALMELAND : Svar;
 }
+bool ASkog::Oase(int32 X, int32 Y) const { for (int32 J = -gard::OASE; J <= gard::OASE; ++J) for (int32 I = -gard::OASE; I <= gard::OASE; ++I) if (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) return true; return false; } // se OASE i Kart.h
 
 void ASkog::TegnTre(FVector2D Fot, int32 Fro, Biom Biomet, double Rist, double Vinkel, float Dekning, bool bSkygge)
 {
