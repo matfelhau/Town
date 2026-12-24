@@ -22,7 +22,7 @@ enum class ELyd : uint8
 	Horn, Klinge, Stoet, Ramme, Gjennom, Falt, Trygt,
 	Tent, Boette, Raser, Farvel, Sorgklokke, Ulvehyl,
 	Torden, Lynnedslag,
-	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn,
+	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, And, Frosk, Kvitter, Vinger, Rev,
 	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, Venner, Uvenner,
 	Klokker, Jubel, Frieri, Spedbarn, Handel, Vogn, Reisende,
 	Antall

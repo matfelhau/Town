@@ -41,7 +41,7 @@ Svar Pakkut(const std::string& s, Fil& ut)
 	return p == s.size() ? Svar::Hel : Svar::Odelagt;
 }
 
-static Svar Se(Disk& d, const std::string& fil, Fil& ut) { std::string s; if (!d.Finnes(fil)) return Svar::Mangler; return d.Les(fil, s) ? Pakkut(s, ut) : Svar::Odelagt; }
+static Svar Se(Disk& d, const std::string& fil, Fil& ut, const std::function<bool(const Fil&)>& godta = {}) { std::string s; if (!d.Finnes(fil)) return Svar::Mangler; const Svar v = d.Les(fil, s) ? Pakkut(s, ut) : Svar::Odelagt; return v == Svar::Hel && godta && !godta(ut) ? Svar::Odelagt : v; }
 
 // Rekkefølgen er valgt slik at det alltid ligger en hel fil på disken: den nye skrives ferdig ved siden av, den forrige flyttes unna, og så får den nye navnet
 bool Lagre(Disk& d, const std::string& navn, const Fil& f)
@@ -58,16 +58,25 @@ bool Lagre(Disk& d, const std::string& navn, const Fil& f)
 	return false;
 }
 
-Svar Hent(Disk& d, const std::string& navn, Fil& ut)
+Svar Hent(Disk& d, const std::string& navn, Fil& ut, const std::function<bool(const Fil&)>& godta)
 {
-	const Svar a = Se(d, navn + HEL, ut); if (a == Svar::Hel || a == Svar::Nyere) return a;
-	const Fil lest = ut; Svar b = Se(d, navn + NY, ut); if (b == Svar::Hel) return a == Svar::Mangler ? Svar::Hel : Svar::Reserve; if (b == Svar::Nyere) return b;
-	const Svar c = Se(d, navn + GAMMEL, ut); if (c == Svar::Hel) return Svar::Reserve; if (c == Svar::Nyere) return c;
+	const Svar a = Se(d, navn + HEL, ut, godta); if (a == Svar::Hel || a == Svar::Nyere) return a;
+	const Fil lest = ut; Svar b = Se(d, navn + NY, ut, godta); if (b == Svar::Hel) return a == Svar::Mangler ? Svar::Hel : Svar::Reserve; if (b == Svar::Nyere) return b;
+	const Svar c = Se(d, navn + GAMMEL, ut, godta); if (c == Svar::Hel) return Svar::Reserve; if (c == Svar::Nyere) return c;
 	if (a != Svar::Mangler) ut = lest;
 	return a == Svar::Mangler && b == Svar::Mangler && c == Svar::Mangler ? Svar::Mangler : Svar::Odelagt;
 }
 
 bool Slett(Disk& d, const std::string& navn) { const bool n = d.Slett(navn + NY), g = d.Slett(navn + GAMMEL); return n && g && d.Slett(navn + HEL); }
+
+std::string Kopinavn(const std::string& linje, int dag) { return "back-" + linje + '-' + std::to_string(dag / KOPIDAGER % KOPIER + 1); }
+bool Kopier(Disk& d, const Fil& f)
+{
+	if (f.hode.dag < KOPIDAGER) return true;
+	const std::string n = Kopinavn(f.hode.linje, f.hode.dag); Fil q; const Svar v = Hent(d, n, q); if ((v == Svar::Hel || v == Svar::Reserve) && q.hode.dag / KOPIDAGER == f.hode.dag / KOPIDAGER) return true;
+	q = f; q.hode.selv = false; if (!Lagre(d, n, q)) return false;
+	d.Slett(n + GAMMEL); return true; // de andre kopiene er reserven
+}
 
 std::vector<std::string> Navnene(Disk& d)
 {
