@@ -11,7 +11,7 @@
 | 2c | Fødslene følger størrelsen på bygda (`flerefodsler`) | balansetråden | **inne** |
 | 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | **inne** |
 | 3b | PR 451, reisende går utenom trær, stein og hus | byertråden | **inne** |
-| 4 | **Turen er kommet.** Steinveier og bruer, med PR 331 | gruvetråden og balansetråden | Med ulvebitt på 24 fryser én av åtte bygder i `glemsk_test`. Tallet må ned, eller målingen gjøres om. Prøven skal ikke svekkes. `Bygd::veier` er alt i bruk i 0.9 for folk på reise (PR 412), så steinveiene trenger et annet navn. Slitasjen skal heller ikke telle på steinvei (`Sporbart`) |
+| 4 | **Turen er kommet.** Steinveier og bruer (PR 483, med PR 331) | gruvetråden og balansetråden | `glemsk_test` tåler i 483 to døde på vanlig der den før tålte ingen. Det er å svekke prøven: ta heller ned `SKADE` i Ulv.h til ingen dør, og sammenlign andelen som frøs, ikke antallet, når utvalget er større |
 | 4b | Smale stier (`stier-smale`), så grusvei og at folk selv oppgraderer veiene | samme tråd som 4 | Rett etter 4. Smale stier er ferdig, resten er ikke bygget |
 | 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | Kroa (`kroa`) | behovstråden | Turen er kommet. Lydene til kro og veier (332) er inne. Flett mot samlegrenen: konfliktene er flest i Folkeflate, Spill.h, Kartbilde og arket |
@@ -20,8 +20,8 @@
 | 8b | Kartet: piler til byer utenfor, leselige bynavn og beskjeder som ikke dekker topplinjen | byertråden | **inne** |
 | 9 | Byhandel, og så allierte som hjelper i kamp | byertråden | **inne** |
 | 9b | PR 475, krøniken i byoversikten, og skjermen de første 30 minuttene | byoversikttråden og personkorttråden | **inne**. Bytrinnene i krøniken kommer i en egen PR |
-| 10 | PR 305 brygge, plass og hustrinn | figurteamet | |
-| 11 | Åkeråret og den runde bakken | figurteamet | passer med stiene, se LES.md der |
+| 10 | PR 305 brygge, plass og hustrinn | figurteamet | **inne**. Brygga og plassen er bare bilder til noen kobler dem på |
+| 11 | Åkeråret, soppene, snøen og den runde bakken (`sopper`), og flammene i lageret (`lagerbrann`) | figurteamet | **inne** |
 | 12 | PR 403, frøet til kartet i testpanelet | testpaneltråden | **inne** |
 | 13 | E8, ferdigheter med bonuser | avtales med behovstråden | `Folk::evne` og `Person::ferdighet` blir ett sett først |
 | 14 | Rotter, vinterstorm og brann | balansetråden | **inne** |

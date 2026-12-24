@@ -141,6 +141,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `7763974` | raad: råd om mat to dager før vinteren, og varsel når skogen tar slutt | 0.10 |
 | `7ec6612` | vaakner-spredt (med raskere-leting): folk i store bygder våkner innen ti tikk, så morgenen ikke hakker | 0.10 |
 | `4d30868` | En vakt som ikke kommer fram til posten sin, holder vakt der den står | 0.10 |
+| `e9087b0` | PR 305: bilder av brygge og plass, og hus som følger byens trinn | 0.10 |
+| `bdd19e2` | aakeraaret og sopper: stubb og visne planter, fem slag sopp, ren snø og rund tråkket bakke | 0.10 |
+| `4e0c659` | lagerbrann: brannen i lageret synes og høres | 0.10 |
 
 ## Slik låses en utgave
 
