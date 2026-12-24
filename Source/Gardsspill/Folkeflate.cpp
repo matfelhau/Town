@@ -8,7 +8,7 @@ using namespace tegning;
 namespace
 {
 constexpr int32 KOLONNER = 4, REKKE = 12;                                    // jobber per linje i jobbpanelet, og ansikter per linje i folkelisten
-constexpr double YB = 63.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0;   // jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
+constexpr double YB = 69.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0;   // jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
 constexpr double LB = 284.0, LH = 29.0, LINJE = 24.0, TITTEL = 15.0, LUFT = 5.0, LTOPP = 28.0, ANSIKT = 22.0; // folkelisten: en kolonne, en rad, hver ekstra linje med ansikter, overskriften, og toppen med fanene
 constexpr double LISTEBREDDE = 2 * LB + 22.0;
 int32 PerLinje(bool bBred) { return bBred ? 16 : REKKE; } // en bred rad går over begge kolonnene
@@ -240,6 +240,8 @@ void ASkog::Ansikt(const Folk& A, FVector2D H, double St, const FLinearColor& Bu
 	FFigur F = P->Finn(TEXT("f_") + V->Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
 	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = A.barn ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
 }
+void ASkog::Hake(FVector2D Sted, const FLinearColor& C) { for (int32 I = 0; I < 7; ++I) P->Flate(Sted + FVector2D(I, I < 3 ? 3 + I : 7 - I), FVector2D(1, 2.5), C); }
+
 double ASkog::Hint(const FString& Ord, double Midt, double Ekstra, double Y)
 {
 	const double B = Flatebredde(), L = P->Bredde(Ord) + 16.0 + Ekstra, X = FMath::Clamp(Midt - L * 0.5, MARG, B - MARG - L); P->Panel(FVector2D(X, Y), FVector2D(L, 20), Farge(Morkt, 0.94f), 2.0); P->Tekst(Ord, FVector2D(X + 8, Y + 5.0), FLinearColor::White); return X + P->Bredde(Ord) + 14.0;
@@ -344,5 +346,6 @@ void ASkog::TegnJobbpanel()
 		int32 N = 0; for (const Folk& F : Bygd.folk) N += !F.barn && F.jobb == Yrker[I].Jobb;
 		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
 	}
+	for (int32 I = 0; I < K.Num(); ++I) if (!Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); })) Hake(K[I].Sted + Inn + FVector2D(5, 4), Farge(Morkt)); // valget skal ikke bare synes på fargen
 	P->Tekst(bMange ? TEXT("Give them all a job") : TEXT("Or click a tree, a rock, a field..."), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
 }

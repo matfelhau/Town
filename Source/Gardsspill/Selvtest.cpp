@@ -434,7 +434,8 @@ void ASkog::LagTest()
 	});
 	Vent(0.3); Ta(TEXT("12e_varer"));
 	Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); const bool bEsc = Apent == EPanel::Ingen && !bMeny; Peker(Vareknapp()); Klikk(); Klikk(); Sjekk(TEXT("Esc og et nytt klikk lukker varene"), bEsc && Apent == EPanel::Ingen); return true; });
-	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
+	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = (Fartsted(2) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); return true; }); Vent(0.3); Ta(TEXT("12j_fart_forklart"));
+	Steg.Add([this] { Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Steg.Add([this] { Zoommal = 1.0; Bildetid.Reset(); return true; }); Vent(2.5); Ta(TEXT("13_oversikt"));
 	// i alle fire hjørnene, langt ute og nær, skal utsnittet holde seg innenfor skogen
 	for (const double Z : {4.0, 1.0}) for (int32 I = 0; I < 4; ++I)
