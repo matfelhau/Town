@@ -19,7 +19,8 @@ struct Provespiller
 	static const Ting* Naer(const Bygd& g, Slag s, int x, int y) { const Ting* b = nullptr; int d = 1 << 30; const auto se = [&](const Ting& t) { const int a = (t.x - x) * (t.x - x) + (t.y - y) * (t.y - y); if (a < d && g.Kjent(t.x, t.y)) { d = a; b = &t; } }; if (Spredt(s)) { for (auto& [i, t] : g.ting) if (t.slag == s) se(t); } else for (const int i : g.Alle(s)) se(g.ting.at(i)); return b; }
 	static int Tell(const Bygd& g, Slag s) { if (!Spredt(s)) return int(g.Alle(s).size()); int n = 0; for (auto& [i, t] : g.ting) n += t.slag == s; return n; }
 	static int Med(const Bygd& g, Jobb j) { int n = 0; for (auto& f : g.folk) n += f.jobb == j && !f.barn; return n; }
-	static Folk* Voksen(Bygd& g, const char* navn) { Folk* v = nullptr; for (Folk& f : g.folk) if (!f.barn && (!v || f.navn == navn)) v = &f; return v; }
+	// De fire første målene har hver sin person. Heter ingen det, for folk får tilfeldige navn, tas den voksne med det nummeret, så ikke én gjør alt
+	static Folk* Voksen(Bygd& g, const char* navn, int nr) { std::vector<Folk*> v; for (Folk& f : g.folk) if (!f.barn) { if (f.navn == navn) return &f; v.push_back(&f); } return v.empty() ? nullptr : v[size_t(nr) % v.size()]; }
 	static bool Staar(const Folk& f) { return f.jobb == Jobb::Ingen || f.grunn == Grunn::ForKaldt || f.grunn == Grunn::IngenTomt || f.grunn == Grunn::IngenVann || f.grunn == Grunn::IngenTraer || f.grunn == Grunn::IngenStein || f.grunn == Grunn::FulltLager; }
 
 	// Den billigste veien fra bålet til elven: det første treet som står i veien, eller -1 når det er åpent. vx, vy er vannet
@@ -56,8 +57,8 @@ struct Provespiller
 
 	void Gjor(Bygd& g)
 	{
-		if (!Voksen(g, "Bo") || !Naer(g, Slag::Baal, 0, 0)) return;
-		Folk &bo = *Voksen(g, "Bo"), &ned = *Voksen(g, "Ned"), &ada = *Voksen(g, "Ada"), &ida = *Voksen(g, "Ida"); int x, y;
+		if (!Voksen(g, "Bo", 0) || !Naer(g, Slag::Baal, 0, 0)) return;
+		Folk &bo = *Voksen(g, "Bo", 0), &ned = *Voksen(g, "Ned", 1), &ada = *Voksen(g, "Ada", 2), &ida = *Voksen(g, "Ida", 3); int x, y;
 		if (mal == 0 && bo.jobb != Jobb::Hogg) Til(g, bo, Slag::Tre);
 		if (mal == 1) while (Tell(g, Slag::Aaker) < 6 && Sett(g, Slag::Aaker)) {}
 		if (mal == 2 && ned.jobb != Jobb::Dyrk) Til(g, ned, Slag::Aaker);
