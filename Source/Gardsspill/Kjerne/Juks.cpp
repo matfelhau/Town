@@ -29,7 +29,7 @@ int Juks::Sted(const Bygd& g, int x, int y)
 int Juks::NyVoksen(Bygd& g, bool kvinne, bool gammel, int x, int y)
 {
 	const int r = int(g.folk.size()) < FLEST ? Sted(g, x, y) : -1; if (r < 0) return -1;
-	if (Bygd::Deler) for (;;) { const folkelag::Menneske m = folkelag::Lag(*Bygd::Deler, g.Kast(), {g.Kast(), Biom(g.Slump(ALLE_BIOMER))}, gammel ? familie::ALDER_GAMMEL : familie::ALDER_VOKSEN, g.Navnene()); if (m.kvinne == kvinne) return g.NyttMenneske(m, r % g.B, r / g.B); }
+	if (Bygd::Deler) for (;;) { const folkelag::Menneske m = folkelag::Lag(*Bygd::Deler, g.Kast(), {g.Kast(), Biom(g.Slump(ALLE_BIOMER))}, gammel ? familie::ALDER_GAMMEL : familie::ALDER_VOKSEN, g.Opptattenavn()); if (m.kvinne == kvinne) return g.NyttMenneske(m, r % g.B, r / g.B); }
 	// først de som har sitt eget navn, og så Rosa2 når alle er her. Finnes det ingen gammel mann, får han figuren til en voksen
 	std::vector<const familie::Voksen*> v; for (int runde = 0; runde < 2 && v.empty(); ++runde) for (const auto& a : familie::Voksne()) if (a.kvinne == kvinne && (runde || a.gammel == gammel)) v.push_back(&a);
 	const auto tatt = [&](const std::string& n) { for (const Folk& f : g.folk) if (f.navn == n) return true; return false; };

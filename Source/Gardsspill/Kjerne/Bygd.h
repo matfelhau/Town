@@ -393,7 +393,7 @@ private:
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
 	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
-	folkelag::Navneliste Navnene() const;
+	folkelag::Navneliste Navnene() const, Opptattenavn() const; // Opptattenavn er for nye folk, og tar også med dem som er døde
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
