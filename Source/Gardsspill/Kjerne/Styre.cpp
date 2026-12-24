@@ -372,7 +372,7 @@ bool Les(std::istream& i, Tilstand& ut)
 	Tilstand t; int versjon = 0, form = 0, krig = 0, lofte = 0, brutt = 0, til = 0, n = 0; i >> versjon >> form >> t.dag >> t.siden >> t.mest >> t.frykt >> krig >> t.byttet >> t.avvist >> t.ledigTil >> t.valgdag >> t.uro >> t.utfordret >> t.krav >> t.forrige >> t.arving >> lofte >> brutt >> t.stotte >> t.vekt >> til >> t.forslag.dag >> t.forslag.av;
 	if (!i || versjon != VERSJON || !mellom(form, 0, FORMER - 1) || !mellom(krig, 0, 1) || !mellom(lofte, 0, int(Lofte::Antall) - 1) || !mellom(brutt, 0, 1) || !mellom(til, 0, FORMER) || til == form || t.dag < 0 || t.mest < 0 || !mellom(t.frykt, 0, 100) || !mellom(t.krav, 0, KRAV) || t.vekt < 0) return false;
 	if (t.siden > t.dag || t.byttet > t.dag || t.avvist > t.dag || t.uro > t.dag || t.utfordret > t.dag || t.ledigTil > t.dag + LEDIG || t.valgdag > t.dag + PERIODE || t.forslag.dag > t.dag + BETENKNING) return false; // en dag langt fram i tid ville låst styret for alltid
-	t.form = Form(form); t.krig = krig; t.lofte = Lofte(lofte); t.brutt = brutt; t.forslag.til = Form(til); for (int o = 0; o < OMRAADER; ++o) { i >> t.valg[size_t(o)]; if (!i || !mellom(t.valg[size_t(o)], 0, Valgene(Omraade(o)) - 1)) return false; }
+	t.form = Form(form); t.krig = krig != 0; t.lofte = Lofte(lofte); t.brutt = brutt != 0; t.forslag.til = Form(til); for (int o = 0; o < OMRAADER; ++o) { i >> t.valg[size_t(o)]; if (!i || !mellom(t.valg[size_t(o)], 0, Valgene(Omraade(o)) - 1)) return false; }
 	i >> n; if (!i || !mellom(n, 0, t.form == Form::Raad ? PLASSER : 1)) return false;
 	while (n--) { int id = -1; i >> id; if (!i || id < 0 || Leder(t, id)) return false; t.ledere.push_back(id); }
 	i >> n; if (!i || !mellom(n, 0, MANGE)) return false;
