@@ -7,8 +7,8 @@ Ingenting her slås sammen før [Status.md](Status.md) sier «0.9 låst». Etter
 | 1 | PR 388, leveransene fra Codex | plantråden | bare nye filer |
 | 2 | PR 329, nesten voksen | folk | |
 | 3 | Bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | Erstatter 283, 285, 287, 293, 297, 298, 301 og 307. Mot a7eed45 ble `folk_test`, `naboskap_test` og `innflytter_test` røde. De rettes av den som eier bunten, før den sendes. I Bygd.h: samlegrenens linjer for Hjemmene og Navnene, og behold FlytterHit |
-| 4 | Steinveier og bruer, med PR 331 | gruvetråden og balansetråden | Med ulvebitt på 24 fryser én av åtte bygder i `glemsk_test`. Tallet må ned, eller målingen gjøres om. Prøven skal ikke svekkes |
-| 5 | Stier som gror igjen | gruvetråden | `stikobling_test` fra 388 leser det gamle formatet og rettes her |
+| 4 | Steinveier og bruer, med PR 331 | gruvetråden og balansetråden | Med ulvebitt på 24 fryser én av åtte bygder i `glemsk_test`. Tallet må ned, eller målingen gjøres om. Prøven skal ikke svekkes. `Bygd::veier` er alt i bruk i 0.9 for folk på reise (PR 412), så steinveiene trenger et annet navn. Slitasjen skal heller ikke telle på steinvei (`Sporbart`) |
+| 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | PR 332, lyd til kro og veier, og så kroa | lydtråden og behovstråden | |
 | 7 | PR 330, og jobbvalg (hvilke jobber folk liker) | behovstråden | |
 | 8 | PR 348, personkort og klikk på hus | personkorttråden | |
