@@ -12,6 +12,12 @@ static person::Baand Baandet(const familie::Person& den, const Folk& f) { return
 static familie::Person Slekt(const Folk& f) { familie::Person p; p.id = f.id; p.navn = f.navn; p.figur = f.figur; p.kvinne = f.kvinne; p.gammel = f.gammel; p.barn = f.barn; p.alder = f.alder; p.partner = f.partner; p.mor = f.mor; p.far = f.far; return p; }
 static familie::Folkeliste Gravlagte(const std::vector<livslop::Grav>& g) { familie::Folkeliste l; for (const auto& x : g) l.push_back(x.hvem); return l; }
 
+familie::Folkeliste Bygd::Foer() const
+{
+	auto l = Gravlagte(graver); for (const auto& [id, over] : dratt) { familie::Person p; p.id = id; p.mor = over.first; p.far = over.second; l.push_back(p); }
+	return l;
+}
+
 void Bygd::Si(Hendelse::Slag s, const std::string& tekst, const Folk* f) { Meld(s, f); hendelser.back().tekst = tekst; }
 
 // Døgnet som gikk. Må leses før NyttDoegn begynner på nytt
@@ -93,15 +99,17 @@ void Bygd::SkrivLiv(std::ostream& o) const
 	for (const Folk& f : folk) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }
 	o << graver.size() << ' '; for (const auto& g : graver) livslop::Skriv(o, g);
 	rasjon::Skriv(o, porsjon); for (long long n : dode) o << n << ' ';
+	o << dratt.size() << ' '; for (const auto& [id, over] : dratt) o << id << ' ' << over.first << ' ' << over.second << ' ';
 }
 
-bool Bygd::LesLiv(std::istream& i)
+bool Bygd::LesLiv(std::istream& i, bool slekt)
 {
 	int n = 0;
 	for (Folk& f : folk) { if (!livslop::Les(i, f.liv)) return false; i >> f.verge; }
 	i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { livslop::Grav g; if (!livslop::Les(i, g)) return false; graver.push_back(std::move(g)); }
 	if (!rasjon::Les(i, porsjon)) return false;
 	for (long long& x : dode) i >> x;
+	if (slekt) { i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { int id = 0, mor = 0, far = 0; i >> id >> mor >> far; if (!i || id < 0 || mor < -1 || far < -1) return false; dratt[id] = {mor, far}; } }
 	return bool(i);
 }
 }

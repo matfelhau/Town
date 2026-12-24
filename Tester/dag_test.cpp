@@ -33,7 +33,7 @@ int main()
 {
 	Bygd tom; tom.Start(12, 8);
 	// klokka, for alle dager i to år og hele døgnet
-	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}, {8, DOGN, NATT, tall::AARSDAGER}, {8, 1800, 1400, 3}, {9, DOGN, NATT, tall::AARSDAGER}, {9, 1800, 1400, 3}, {10, DOGN, NATT, tall::AARSDAGER}, {11, DOGN, NATT, tall::AARSDAGER}, {12, DOGN, NATT, tall::AARSDAGER}, {13, DOGN, NATT, tall::AARSDAGER}, {13, 1800, 1400, 3}, {10, 1800, 1400, 3}};
+	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}, {8, DOGN, NATT, tall::AARSDAGER}, {8, 1800, 1400, 3}, {9, DOGN, NATT, tall::AARSDAGER}, {9, 1800, 1400, 3}, {10, DOGN, NATT, tall::AARSDAGER}, {11, DOGN, NATT, tall::AARSDAGER}, {12, DOGN, NATT, tall::AARSDAGER}, {15, DOGN, NATT, tall::AARSDAGER}, {15, 1800, 1400, 3}, {10, 1800, 1400, 3}};
 	for (auto& q : M) for (int nullDag : {0, 7}) for (int dag = nullDag; dag < nullDag + 8 * q.aarsdager; ++dag) for (int t = 0; t < q.dogn; t += q.dogn / 50 + 1)
 	{
 		const std::string hvor = "klokka, døgn " + std::to_string(q.dogn) + ", årstid " + std::to_string(q.aarsdager) + ", dag " + std::to_string(dag) + ", tikk " + std::to_string(t); const int gaatt = dag - nullDag, siden = 3;

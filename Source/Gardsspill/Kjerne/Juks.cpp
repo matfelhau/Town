@@ -62,8 +62,8 @@ bool Juks::Fjern(Bygd& g, int id)
 int Juks::FinnPartner(Bygd& g, int id)
 {
 	Folk* a = g.Finn(id); if (!a) return -1;
-	const auto alle = g.Liste(); Folk* best = nullptr; int bd = 1 << 29;
-	for (Folk& f : g.folk) { const int d = std::abs(f.x - a->x) + std::abs(f.y - a->y); if (d < bd && familie::KanBliPar(alle, id, f.id)) { bd = d; best = &f; } }
+	const auto alle = g.Liste(), foer = g.Foer(); Folk* best = nullptr; int bd = 1 << 29;
+	for (Folk& f : g.folk) { const int d = std::abs(f.x - a->x) + std::abs(f.y - a->y); if (d < bd && familie::KanBliPar(alle, id, f.id, foer)) { bd = d; best = &f; } }
 	if (!best) return -1;
 	g.Kjenner(*a, *best, familie::PAR_KJENT, false); return best->id; // samme vei som når det skjer av seg selv
 }
