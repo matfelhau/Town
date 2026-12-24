@@ -8,9 +8,9 @@ namespace storbygd
 {
 using namespace gard;
 // Åpent land på b x h ruter midt i en ramme på B x H. Utenfor er alt stengt, slik uutforsket land skal være
-inline Bygd Verden(int b, int h, int B, int H, int folk)
+inline Bygd Verden(int b, int h, int B, int H, int folk, uint32_t fro = 7)
 {
-	Kart k = LagKart(7, b, h); Bygd g; g.Start(B, H); const int ox = (B - k.B) / 2, oy = (H - k.H) / 2, cx = k.sx + ox, cy = k.sy + oy;
+	Kart k = LagKart(fro, b, h); Bygd g; g.Start(B, H); const int ox = (B - k.B) / 2, oy = (H - k.H) / 2, cx = k.sx + ox, cy = k.sy + oy;
 	if (B > k.B || H > k.H) std::fill(g.vann.begin(), g.vann.end(), uint8_t(1));
 	for (int y = 0; y < k.H; ++y) for (int x = 0; x < k.B; ++x) { const size_t r = size_t(y + oy) * B + x + ox, q = size_t(y) * k.B + x; g.vann[r] = k.vann[q]; g.vad[r] = k.vad[q]; g.biom[r] = k.biom[q]; }
 	int id = 1000000; const auto legg = [&](Slag s, const std::vector<Kart::Punkt>& p, int m) { for (auto [x, y] : p) { Ting t; t.id = id++; t.slag = s; t.x = x + ox; t.y = y + oy; t.mengde = m; g.ting.emplace_hint(g.ting.end(), t.id, t); } };
