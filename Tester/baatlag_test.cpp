@@ -91,8 +91,27 @@ static void Sjoebein()
 	KREV(Velg({}, f, {{id, 49}, {1001, 100}}, 2).lag.size() == 2);
 }
 
+static void Grenser()
+{
+	Flaate f; Brygge b; f.turer[1].sent = true;
+	Morgen(b,f,{{-1,90},{0,80},{1,70}}); KREV(b.lys.contains(1) && b.lys.at(1) == 0);
+	const auto valg = Velg({},f,{{-1,100},{8,80},{1,80},{4,90},{0,60}},3);
+	KREV((valg.lag == std::vector<Deltaker>{{4,90},{1,80},{8,80}}));
+
+	Hjemkomst h; h.tur.fisk = 8; h.druknet = 2;
+	h.tur.folk = {{-1,50},{0,50},{2,50}};
+	const auto del = Del(h);
+	KREV(del.lager == 4 && del.lott.size() == 1 && del.lott.contains(0) && del.lott.at(0) == 4);
+
+	std::istringstream tom("1 0"); KREV(Les(tom,b) && b.lys.empty());
+	std::stringstream full; full << "1 10000 ";
+	for (int i = 0; i < 10000; ++i) full << i+1 << ' ' << i << ' ';
+	KREV(Les(full,b) && b.lys.size() == 10000 && b.lys.contains(1) && b.lys.at(1) == 0);
+}
+
 int main()
 {
+	Grenser();
 	Deling();
 	Brygge b; b.lys[2] = 0;
 	for (const char* feil : {"2 0", "1 -1", "1 10001", "1 1 0 3", "1 1 1 -1", "1 2 1 2 1 3", "1 2 1 3 2 3", "1 1 2"})
