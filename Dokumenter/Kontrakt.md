@@ -65,6 +65,37 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Skjermen bør spørre med `Vann(x, y)`, `Vad(x, y)`, `BiomPaa(x, y)`, `Kjent(x, y)` og `Synlig(x, y)`.
 - Folk gjør nøyaktig det samme i en ramme på 41 felt og i den store.
 
+## Klimaet som styrer biomene (U9)
+- Hvilket biom som ligger hvor, følger av varme, fukt, høyde og hav i `Celle` i `Kjerne/Kart.cpp`. Varmen veksler i belter mot nord og sør, så landet skifter hele veien, uansett hvor langt man går.
+- De sjeldne biomene finnes alltid et sted i nærheten: tundra 5 til 7 felt mot nord, og kløft, aske og kjempeskog 11 til 15 felt ut i andre retninger. Hvor de ligger, avhenger av startallet.
+- Hvor tett skog og stein er, varierer også fra sted til sted. Land som alt er lagret, endrer seg ikke.
+
+## Sjeldne steder langt ute (U4)
+- `Kjerne/Steder.*` (`gard::steder`) kjenner ikke `Bygd`. Bygda skal ha én `steder::Verden` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`. Stedene er blomsterlundens bier, vrak, frossen skute, knokler, varm kilde og krystaller, og drivgods etter uvær.
+- **Hvor:** høyst ett sted i hver celle på 4 x 4 felt, aldri nærmere enn tre felt utenfor startområdet. Det følger av landet, uansett hvilken vei noen går. `x, y` er i startkartets egne tall, som i `LagFelt`.
+- **Kall:** `Vekk(x, y)` når noen er et nytt sted, `Steg(start, dag)` høyst én gang i hvert tikk (den lager ett felt, noen få ms), `Se(x, y, syn, dag, hvem)` når noen ser nytt land, og `Morgen(dag)` hver morgen.
+- **Når noen undersøker et sted:** `Undersok(nr, dag, hvem)` gir `Funn`. Bygda fører `ved` og `stein` som `laget`. `sjeldne` er varer bygda ikke har ennå (honning, skjell, gammelt verktøy, bein og krystall). En ny vare skal ha minst én bruk når den kommer. `frisk` betyr at personen blir uthvilt. Den frosne skuta har et kart, som viser det nærmeste ukjente stedet som `rykte`.
+- `LagLand` må hoppe over trær og berg i rutene stedet dekker (`Storrelse`), så stedet må være funnet før feltet lages. `VEKKER` på 260 ruter gir god tid.
+- **Boken om dyr og planter:** `Tegn(biom, dag, kast, hvem)` når en utforsker har vært en dag i biomet. Etter fem sider er `Trygg(biom)` sann, og bygda vet hva som er trygt å spise der.
+- Skjermen viser steder med `Kjent()`, og bruker `Navn`, `Om` og `Tegning`, som er på engelsk.
+
+## Sjeldne steder i bygda og på skjermen
+- `Kjerne/Utferd.cpp` kobler `steder` til `Bygd`. Et sted blir en `Ting` med `Slag::Sted` når noen ser det. `mengde` er nummeret i `Bygd::steder.poster`. Ingen kan gå gjennom det, bygge der eller plante der.
+- Når bygda får sin første utforsker, viser et gammelt kart det nærmeste stedet. Store ting synes på langt hold, og landet rett rundt dem blir kjent. En utforsker uten eget mål går dit.
+- Den som undersøker et sted, bærer med seg så mye ved eller stein hen har plass til. Bare det føres som `laget`. De sjeldne tingene telles i `Bygd::funnet` og er ikke varer ennå.
+- Hendelsene er `Sted`, `Undersokt`, `Kart` og `Bok`. `sted` er `steder::Slag`, og `funn` er det hen fant, eller retningen på kartet.
+- I lagringen står det mellom folkene og merket `LUFT`, bak merket `LANGT`. Nummeret på lagringen er ikke endret. Lagringer uten merket lastes som før.
+- Bildene lages av `Verktoy/steder.js`: `sted_*` med `_v` for snø, `baat`, `baat_1` og `baat_2` med fotpunktet i vannlinja, og `i_*` for tingene fra stedene og øyene. Båten er tegnet, men ingen bruker den ennå.
+
+## Øyer og båter (U7)
+- Øyene ligger i havet der det er langt til land, og følger av landet. `LagOyer(start, fx, fy)` i `Kart.h` gir dem som har midten i feltet, i startkartets egne tall. De fleste kan ikke nås til fots.
+- `Kjerne/Seilas.*` (`gard::seilas`) kjenner ikke `Bygd`. Bygda skal ha én `Flaate` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`.
+- **Av gårde:** spør `Kan` og vis `Tekst(Nei)`. `Trengs(folk, Tar(...))` sier hvor mye mat og vann som må med. Bygda tar maten ut av lageret før `LaUt`. Den er fortsatt bygdas til den er spist: før det som mangler i `tur.mat` ved hjemkomst som `brukt`, og legg resten tilbake.
+- **Hver morgen:** `Morgen(dag, vaer, kast, vern)` gir turene som er ferdige. Før `tur.fisk` som `laget`. `baat` er usann når båten gikk tapt, og da er lasten borte. `skadd` er folk som må hvile, og `druknet` er den som døde. `vern` er de bygda ikke kan miste. Ingen dør uten at `Lekk` er meldt minst én morgen før.
+- Folk som er på tur (`Paa(id)`), er borte fra kartet. `Sent` betyr at båten er forsinket. Da skal noen vente på bryggen med lys.
+- `tur.skatt` er ting som bare finnes på øyene. De er varer bygda ikke har ennå, og hver øy gir dem én gang.
+- Mannskapet velger selv hva de gjør med hvalen, ut fra `mot`. Hver fjerde blir sjøsyk til hen har vært med på seks turer. Sjøkartet gjør turene kortere og tryggere.
+
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.
 - **Start:** `FraFigur(figur, navn)` for innflyttere og gamle bygder, så `SettEvner` med de gamle `evne`-tallene for gamle bygder, og `FraKjent` for `kjent`. `NyttBarn` for barn. Barnet beholder trekkene som voksen, også når figuren byttes.
@@ -96,7 +127,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 
 ### Behovene i bygda (GARD12)
 - Koblingen ligger i `Kjerne/Dagligliv.cpp`. `Velg` prøver i denne rekkefølgen: ordre, natt, mat, behov, lek, arbeid. Den som dekker et behov, har `plan.gjor == Gjor::Dekk`, og `plan.behov` og `plan.hvor` sier hva og hvor. Jobben beholdes.
-- **Spilleren:** `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
+- **Ikke i bruk på skjermen siden 24. desember:** spilleren kan bare overstyre jobben. `GiOrdre(id, ordre, maal)` svarer med en gang, og `false` betyr at det ikke går nå. `maal` er en person for `Prat` og en rute for `Gaa`. `Ordre::Ingen` tar ordren tilbake. `HoldUnna(a, b, paa)` skiller to.
 - **Til personkortet:** `Humor(f)`, `Grunner(f)` og `f.person.kjente`. `Folk::kjent` er bare til par og barn.
 - **Hendelser:** `Venner`, `Uvenner`, `Forsonet` og `Krangel` gjelder to, med `med` og `medNavn`. `Uhell` og `Sovnet` gjelder én. `Krangel` kommer ofte, så den skal ikke bli en beskjed hver gang.
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
@@ -157,6 +188,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
 - **Innbyggerne er bestemte personer:** `Innbygger` har fødebyen (`fro` og `biom`), et nummer som aldri brukes om igjen, og alder. De beholder det når de flytter, reiser eller blir med i en flokk. Navn, utseende og personlighet regnes ut av `Kjerne/Folkelag.*` når noen skal vises. `Nyhet::hvem` sier hvem som kom.
+- **Klærne deres:** hjemme i byen `Kle(k, m.utseende, Klaer(m, fag, vinter))`, der `m` er `Innbygger(k, {q.fro, q.biom}, q.nr, q.alder)`. På reise `Reisedrakt`, og i kamp `Slagdrakt`. Begge bruker fargen til byen fra `Merke(k, hjem, opptatt)`, der fargen til bygda står først i `opptatt`. `Slagdrakt` velges én gang når slaget starter, og våpen, skjold og fane tegnes utenpå.
 - **Sant og kjent:** `By` er det som er sant, og `Vet` er det spilleren sist fikk vite, med dagen. Skjermen viser bare `Vet`, nyhetene og flokker der `sett` er sann. Kall `Se` når byen er synlig, og `SeFlokk` når en flokk er det. De gir `true` første gang, og da lager bygda selv `Funnet` eller `Paavei`.
 - **Varer:** `Mat` er fisk og kål under ett. `Nyhet::gods` er det bygda får, eller mister når tallet er under 0, og bygda fører det som `laget` og `brukt`. `Handler` og `Krever` er bare spørsmål: der flyttes ingenting før `TaImot` eller `Betal` gir `true`. Da, og når `Gave`, `Handle` eller `SluttFred` gir `true`, tar bygda varene ut av lageret.
 - **Folk:** for bygdas egne flokker teller modulen bare hvor mange som er ute, døde og skadde. Bygda husker hvem de er etter nummeret på flokken, og velger hvem det gjelder. Barn og gamle er aldri med i en flokk, men kan bli rammet når bygda blir angrepet (`Nyhet::uskyldige`). `MINST_FOLK` voksne overlever alltid et angrep på bygda.
@@ -184,6 +216,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 | `Trykk`, først | er `Apent()` sann, går klikket til `Klikk(S)` og ikke til verden |
 
 - `Bakke` må kalles før `Ryddet`, `Samle` og `Tegn` i det samme bildet. Når et annet panel åpnes, kalles `Lukk()`. `Uro(S)` er tallet på knappen for byene.
+
+## Folk i krig (N7)
+- `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
+- **Når en flokk skal av sted:** kall `Kalt` først. De som er i `nekter`, blir hjemme. Kall `Dro` med resten, `Falt` for hver som dør, og `KomHjem` når flokken er tilbake. Når bygda selv blir angrepet, er de som er i `nekter`, `Kar::nekter` i slaget.
+- **Dårlig nytt:** ute er en død ikke kjent hjemme før et brev er lest høyt eller flokken er tilbake. Kall `person::Dode` først når `Kjent` er sann. Blir et brev gjemt, er teksten tom, og spilleren ser det bare på humøret til den som gjemmer det.
+- **Etter et slag:** `EtterSlag` med det hver enkelt opplevde gir krigsminner og helter. `Vaakner` spørres én gang om natten, og `Skvetter` når det er torden, et tre faller eller alarmen går.
+- **Fanger:** `NyFange` for hver fra `Utfall::fanger`, `Lege` når en lege får spørsmålet, og `Behandle` én gang om dagen. `Blir` betyr at bygda får en ny innbygger, og `Rommer`, `Dode` og `Hjem` at fangen er borte. `tall` er nummeret til fangen.
+- **Flukt:** folk stemmer selv med `Flukt` når `nabo` melder `Flyktninger`. Nybyggerne tas bare inn når `Slippes` er sann.
+- **Stille fred:** `Mottok` ved hvert besøk gir vennskap på tvers. `Unnskyld` fra `NyMorgen` betyr at noen gikk til vennen sin. Kall da `nabo::Unnskyld`, og `Fred` når svaret er ja. `Fred` kalles også når freden er kjøpt.
+- **Øvelse:** `Ov` når barna øver. `ovelse` settes i `herjing::Slag::ovd`, så barna finner gjemmestedet fortere.
+- **Hjemme uten dem:** `Hjelp` gir prosent av arbeidet til en voksen for barn over et halvt år og for gamle, når en tredel av de voksne er ute.
 
 ## Forsiden og lagringene slik de er laget (S4)
 - **Hvem gjør hva:** `Kjerne/Arkiv.*` (`gard::arkiv`) vet hva som står i en fil og hvordan den skrives trygt. `Lagring.*` (`FLagring`) kjenner mappen, listen, navnene på filene og hvilket spill som er i gang. `Meny.*` (`FMeny`) er sidene spilleren ser. `ASkog::Lagre()` er den automatiske lagringen.
@@ -231,6 +274,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Kamp:** `Styrke` er `herjing::Kar::styrke`, og `Kjempet` kalles for hvert slag. `Utstyr` er prosenten `Nabo` bruker.
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
+
+## Husutbygging slik reglene er laget (H1, modulen)
+- `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
+- **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
+- **Å bygge ut:** `Hindring` sier om det går an, `Koster` hva det koster, og `Plass` hvilke ruter et rom trenger. Ta plassen på kartet med en gang, og sjekk at ingen blir stengt inne. Så kalles `Start`. Når varene er på plass, kalles `Bygg` for hvert tikk hver byggmester arbeider, med farten ganget med `Fart` for hvor mange de er. Gir den true, føres varene i `brukt`. `Stans` avbryter, og da må bygda gi tilbake plassen og varene.
+- **Senger og ved:** bruk `Senger` og `VedPerNatt` for hvert hus. `Hjemmene`, `VedPerNatt`, `Varm` og `NyMorgen` i `Bygd` går i dag ut fra at alle hus er like.
+- **Hver morgen:** `NyDag` for hvert hus. Gir den true, er huset blitt slitt eller lekk, og spilleren bør få vite det. Det varsles alltid to ganger, og et hus faller aldri sammen eller mister senger.
+- **Trivsel og råd:** `Trivsel` legges til grunnene i `person`. `Raad` sier hva huset trenger mest. Tak, dør, pynt og speilvending er bare utseende, koster ingenting og kan endres når som helst.
+- **Ikke med:** møbler, gulv, pipe som må feies, gjenbruk når et hus rives, og de andre idéene i H6.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.

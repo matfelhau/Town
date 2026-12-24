@@ -58,6 +58,7 @@ struct Slag
 	std::vector<Flate> flate; std::vector<int> mur; // murlivet for hver rute, 0 der det ikke er mur
 	std::vector<Kar> folk; std::vector<Hus> hus; std::vector<Lager> lager; std::vector<Haug> hauger;
 	int slukk = 100;                             // hvor godt de slukker, i prosent: nær en brønn, og øvd på det
+	int ovd = 0;                                 // 0 til 100: hvor godt barna har øvd på å finne gjemmestedet. Da er de ikke tregere enn de voksne
 	int minst = 0;                               // så mange voksne av dem som bor der, dør aldri. De blir hardt såret i stedet
 	int faller = 0;                              // angripere som er falt
 	bool skaan = false;                          // angriperne har fått beskjed om å la barn og gamle være
