@@ -5,8 +5,33 @@
 using namespace gard::fangebytte;
 #define PROV(...) do { if (!(__VA_ARGS__)) { std::cerr << "Feil på linje " << __LINE__ << ": " << #__VA_ARGS__ << '\n'; return 1; } } while (false)
 
+static int Grenser()
+{
+	Register r, kopi;
+	std::stringstream tom; Skriv(tom, r);
+	PROV(Les(tom, kopi) && kopi.empty());
+	PROV(!Fanget(r, {1, -1}, 2, 0));
+	for (int i = 0; i < MAKS; ++i) PROV(Fanget(r, {1, i}, 2, 0));
+	PROV(!Fanget(r, {1, MAKS}, 2, 0) && r.size() == MAKS);
+	std::stringstream fil; Skriv(fil, r);
+	PROV(Les(fil, kopi) && kopi == r);
+	auto& s = r.at({1, 0});
+	const auto krav = s.krav;
+	PROV(Betal(s, s.vare, krav) == Betaling{s.vare, krav});
+	PROV(s.sted == Sted::Hjemme);
+	for (int n : {1, 2})
+	{
+		auto sak = kopi.at({1, 0});
+		sak.krav = n;
+		PROV(Forhandle(sak, 0) == (n == 2));
+		PROV(sak.krav == 1 && sak.svart == (n == 2));
+	}
+	return 0;
+}
+
 int main()
 {
+	PROV(Grenser() == 0);
 	const Hvem a{1, 8}, b{2, 8}, c{3, 9};
 	for (int fro = 0; fro < SLAG * PROSENT; ++fro)
 	{
