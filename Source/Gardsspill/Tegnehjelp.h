@@ -54,7 +54,7 @@ inline const FByggverk Byggverk[] =
 inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }
 inline const TCHAR* Byggbilde(gard::Slag S) { const FByggverk* B = Verket(S); return B && B->Ikon ? B->Ikon : TEXT("lager"); }
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
-inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest"), TEXT("a wide desert")}; // samme rekkefølge som Biom
+inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest"), TEXT("a wide desert"), TEXT("a tropical rainforest"), TEXT("the hot springs"), TEXT("the salt flats")}; // samme rekkefølge som Biom
 static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);
 constexpr double Startlengde = 15.0;
 // Tiden på dagen, uansett hvor lang dagen er: 0 om morgenen, 1400 når natten kommer og 1800 når den er over

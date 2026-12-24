@@ -56,7 +56,7 @@ static void Utbygging()
 		Prove p = Lag(); p.g.ByggUt(p.hus, Del::RomVenstre); for (int i = 0; i < 1000; ++i) p.g.Tikk(); Bygd k; KREV(k.Last(p.g.Lagre()), "midt i: kan ikke lastes"); KREV(k.Huset(p.hus) == p.g.Huset(p.hus) && k.Huset(p.hus).igjen > 0 && k.Huset(p.hus).igjen < husbygg::ARBEID_ROM, "midt i: arbeidet er ikke kommet i gang, eller ble borte"); for (int i = 0; i < DOGN; ++i) { p.g.Tikk(); k.Tikk(); } KREV(k.Lagre() == p.g.Lagre(), "midt i: går annerledes etter lasting");
 	}
 	{ // høyst fire bygger på samme hus, og flere blir fortere ferdig
-		int brukt[2] = {}; for (int mange : {0, 1}) { Prove p = Lag(); if (mange) for (int i = 0; i < 6; ++i) p.g.GiJobb(p.g.NyFolk("Jo" + std::string(1, char('a' + i)), 16 + i, 13), Jobb::Bygg); p.g.ByggUt(p.hus, Del::Etasje); int flest = 0; while (p.g.Bygges(p.g.ting[p.hus]) && brukt[mange] < 3 * DOGN) { p.g.Tikk(); ++brukt[mange]; int n = 0; for (auto& f : p.g.folk) n += f.plan.gjor == Gjor::Arbeid && f.plan.maal == p.hus; flest = std::max(flest, n); } KREV(flest == (mange ? husbygg::BYGGERE : 1), "byggere: " + std::to_string(flest) + " på samme hus"); } KREV(brukt[1] * 2 < brukt[0], "byggere: flere skal gå mye fortere");
+		int brukt[2] = {}; for (int mange : {0, 1}) { Prove p = Lag(); if (mange) for (int i = 0; i < 6; ++i) p.g.GiJobb(p.g.NyFolk("Jo" + std::string(1, char('a' + i)), 16 + i, 13), Jobb::Bygg); for (Folk& f : p.g.folk) { f.person = person::Person(); Bygd::Vis(f); } /* alle er like flinke, så bare antallet teller */ p.g.ByggUt(p.hus, Del::Etasje); int flest = 0; while (p.g.Bygges(p.g.ting[p.hus]) && brukt[mange] < 3 * DOGN) { p.g.Tikk(); ++brukt[mange]; int n = 0; for (auto& f : p.g.folk) n += f.plan.gjor == Gjor::Arbeid && f.plan.maal == p.hus; flest = std::max(flest, n); } KREV(flest == (mange ? husbygg::BYGGERE : 1), "byggere: " + std::to_string(flest) + " på samme hus"); } KREV(brukt[1] * 2 < brukt[0], "byggere: flere skal gå mye fortere");
 	}
 }
 
@@ -116,7 +116,7 @@ static void Veden()
 	}
 	{ Prove p = dag(1, 35, Del::Etasje); for (int i = 0; i < 1500; ++i) p.g.Tikk(); KREV(p.g.ting[p.hus].varer[VED] == husbygg::ETASJE_VED, "ved: om våren trenger ingen å spare"); }
 	{ // et lekt tak kan repareres med det som sparer inn igjen, der et nytt rom må vente
-		Prove p = dag(9, 3 * natt + 18, Del::Reparasjon), q = dag(9, 3 * natt + 14, Del::Etasje); q.g.hus[q.hus].slitt = 900; p.g.folk[0].evne[int(Jobb::Bygg)] = 200; for (int i = 0; i < 4000; ++i) { p.g.Tikk(); q.g.Tikk(); } KREV(husbygg::Standen(p.g.Huset(p.hus)) == husbygg::Stand::Helt && p.g.Antall(VED) >= 3 * natt, "ved: taket skulle vært reparert"); KREV(!q.g.ting[q.hus].varer[VED], "ved: å bygge ut skal vente når taket lekker og veden er knapp");
+		Prove p = dag(9, 3 * natt + 18, Del::Reparasjon), q = dag(9, 3 * natt + 14, Del::Etasje); q.g.hus[q.hus].slitt = 900; p.g.folk[0].evne[int(Jobb::Bygg)] = 200; Bygd::Husker(p.g.folk[0]); for (int i = 0; i < 4000; ++i) { p.g.Tikk(); q.g.Tikk(); } KREV(husbygg::Standen(p.g.Huset(p.hus)) == husbygg::Stand::Helt && p.g.Antall(VED) >= 3 * natt, "ved: taket skulle vært reparert"); KREV(!q.g.ting[q.hus].varer[VED], "ved: å bygge ut skal vente når taket lekker og veden er knapp");
 	}
 	// en hel vinter med akkurat nok ved, der alle husene skal bygges ut og ingen hogger: ingen skal fryse
 	for (Vanskelighet v : {Vanskelighet::Rolig, Vanskelighet::Vanlig, Vanskelighet::Hard}) for (int slitt : {0, husbygg::SLITT, husbygg::LEKK}) for (int ekstra : {0, 10, 40})
