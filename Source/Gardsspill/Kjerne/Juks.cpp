@@ -252,11 +252,12 @@ int Juks::Ferdigstill(Bygd& g)
 	for (const int id : tomter)
 	{
 		Ting& t = g.ting.at(id);
-		for (int v = 0; v < VARER; ++v) { g.brukt[v] += t.varer[v]; t.varer[v] = 0; }
+		g.Brukt(t);
 		t.slag = t.blir; t.arbeid = 0; g.Byttet(t, Slag::Tomt); ++n;
 		// de som var på vei med materialer, bærer dem til lageret i stedet
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
+	for (auto& [id, h] : g.hus) if (g.ting.at(id).slag == Slag::Hus && h.bygger != husbygg::Del::Ingen) { g.Brukt(g.ting.at(id)); husbygg::Bygg(h, h.igjen, g.Dag()); g.Slepp(id); ++n; }
 	return n;
 }
 
@@ -276,7 +277,7 @@ bool Juks::Nabolag(Bygd& g, Slag s, int b, int h)
 	}
 	if (bx < 0) return false;
 	for (int j = by - 1; j <= by + h; ++j) for (int i = bx - 1; i <= bx + b; ++i) Rydd(g, i, j);
-	if (s != Slag::Aaker) return Sett(g, s, bx, by) >= 0;
+	if (s != Slag::Aaker) { const int id = Sett(g, s, bx, by); if (id >= 0 && s == Slag::Hus) g.hus[id] = husbygg::Gammelt(); return id >= 0; } // fire senger, så de ferdige bygdene har plass til alle
 	for (int j = by; j < by + h; ++j) for (int i = bx; i < bx + b; ++i) Sett(g, s, i, j);
 	return true;
 }

@@ -159,14 +159,10 @@ void ASkog::TegnTing(const Ting& T)
 	}
 	case Slag::Sankerhytte: case Slag::Skogvokterhytte: Skyg(2.4, 1.3, 0.4f); P->Figur(Byggbilde(T.slag), bV, Fot, S); TegnHyttevarer(T, Fot, S); break;
 	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
-	case Slag::Hus: // satt sammen av deler, se Husbilde.h. Til reglene sier hvordan huset er bygget ut, har hvert hus sin egen farge
-	{
-		Skyg(3.6, 1.9, 0.45f); static FHusbilde Husbilde; FHusbilde::FNaa N; N.Fot = Fot + FVector2D(0, 2); N.Id = T.id; N.Lys = L; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bVarmt = !Slukket(T); N.bGrovt = Zoom < 0.9;
-		Husbilde.Tegn(*P, FHusbilde::Eget(T.id), N); break;
-	}
+	case Slag::Hus: Skyg(0.9 * T.b, 1.9, 0.45f); Tegnhus(T, L); break;
 	case Slag::Tomt:
 	{
-		int32 V = 0, St = 0; Bygd::Pris(T.blir, V, St); const TCHAR* N = Byggbilde(T.blir); const double Alt = T.blir == Slag::Hus ? tall::ARBEID_HUS : T.blir == Slag::Lager ? tall::ARBEID_LAGER : tall::ARBEID_HYTTE, Gjort = 1.0 - T.arbeid / Alt;
+		int32 V = 0, St = 0; Bygd::Pris(T.blir, V, St); const TCHAR* N = Byggbilde(T.blir); const double Alt = Bygd.Trengs(T).arbeid, Gjort = 1.0 - T.arbeid / Alt;
 		const FVector2D H(T.x * R + 3, T.y * R + 3), B(T.b * R - 6, T.h * R - 6); P->Flate(H, B, Gang(Farge(0x5a3a2c, 0.75f), L)); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X : 0, I / 2 ? B.Y : 6), S); P->Flate(H - FVector2D(0, 6), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L)); P->Flate(H + FVector2D(0, B.Y - 12), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L));
 		FStil K; if (T.blir == Slag::Hus) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); P->Figur(N, Fot, K); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); P->Figur(N, Fot + FVector2D(Rist * 0.2, 0), K); } // reiser seg nedenfra
 		if (Gjort <= 0.0) { for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), H + FVector2D(18 + (I % 2) * 22.0, B.Y - 8 - (I / 2) * 6.0), S); for (int32 I = 0; I < T.varer[STEIN]; ++I) P->Figur(TEXT("i_1"), H + FVector2D(B.X - 14 - (I % 2) * 18.0, B.Y - 8 - (I / 2) * 8.0), S); }
@@ -263,8 +259,8 @@ bool ASkog::Skjult(FVector2D Fot) const
 {
 	for (const Slag S : {Slag::Hus, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (const int Id : Bygd.Alle(S))
 	{
-		const Ting& T = Bygd.ting.at(Id); const bool bHus = T.slag == Slag::Hus; const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
-		if (X < (bHus ? 73.0 : 48.0) && Y > 4.0 && Y < (bHus ? 158.0 : S == Slag::Lager ? 78.0 : 100.0)) return true;
+		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
+		if (X < 48.0 && Y > 4.0 && Y < (S == Slag::Lager ? 78.0 : 100.0)) return true;
 	}
 	return false;
 }
@@ -305,7 +301,7 @@ void ASkog::TegnVerden()
 	static FNatur Natur; TArray<FNatur::FNoen> Gaar, Hus; for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && Ser(V->Sted) && F.plan.gjor != Gjor::Sov) Gaar.Add({F.id, V->Sted});
 	// hvor barna bor, regnes bare ut når det er snø, og bare når noe kan være endret: det er mye arbeid i en stor bygd
 	static TSet<int32> Barnehus; static FIntVector Regnet(-1, 0, 0); const FIntVector Teller(Bygd.Dag(), static_cast<int32>(Bygd.folk.size()), static_cast<int32>(Bygd.Alle(Slag::Hus).size())); if (Sno > 0.5 && Teller != Regnet) { Regnet = Teller; Barnehus.Reset(); for (const Folk& F : Bygd.folk) if (F.barn) Barnehus.Add(Bygd.Hjem(F)); }
-	for (const int Id : Bygd.Alle(Slag::Hus)) { const Ting& T = Bygd.ting.at(Id); const FVector2D F((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (Ser(F)) Hus.Add({Id, F, Barnehus.Contains(Id)}); }
+	for (const int Id : Bygd.Alle(Slag::Hus)) { const FVector2D F = Husfot(Bygd.ting.at(Id)); if (Ser(F)) Hus.Add({Id, F, Barnehus.Contains(Id)}); }
 	Natur.Steg(*P, {Kamera, Halv, Tid, Klokke(Bygd.tikk), Sno, Bygd.Dag(), Bygd.Tid(), Gaar, Hus, [this](int32 X, int32 Y) { return Landet(X, Y); }, [this](int32 X, int32 Y) { return Start <= 0.0 && Sikt(X, Y) == ESikt::Synlig; }, [this](int32 X, int32 Y) { return Bygd.Fri(X, Y) && !Bygd.Paa(X, Y); }, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Tre; }, [this](double X, double Y) { return Lys(X, Y); }}); FNatur::Tegn(*P, Natur.Flatt);
 	if (!bMeny && Fart > 0) for (const FNatur::FLaat& L : Natur.Laater) if (L.Id) Lyd->Dyr(L.Id, L.Lyd, L.Sted / R); else Lyd->Spill(L.Lyd, 0.45f * static_cast<float>(FMath::Max(0.0, 1.0 - FVector2D::Distance(L.Sted, Kamera) / Halv.Size())));
 
@@ -336,11 +332,12 @@ void ASkog::TegnVerden()
 			}
 			continue;
 		}
-		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
+		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->slag == Slag::Hus) continue; if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y) || Vann(X, Y - 1) || Vann(X, Y + 1); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
 		if (Slump(X * 3, Y * 7) < 0.5) for (int32 K = 0; K < 3; ++K) { const FVector2D F((X + 0.2 + 0.6 * Slump(X + K * 29, Y + 3)) * R, (Y + 0.3 + 0.6 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, 14.0)) continue; Smaa.Add({F, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break; }
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
+	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});

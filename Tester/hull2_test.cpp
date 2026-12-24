@@ -39,7 +39,7 @@ static void Grend()
 
 	Bygd h; h.Start(16,16);
 	int l = h.NyTing(Slag::Lager,1,1,3,2);
-	h.GiVarer(l,STEIN,tall::HUS_STEIN);
+	h.GiVarer(l,STEIN,husbygg::HUS_STEIN);
 	h.Bygg(Slag::Hus,7,7); h.GiJobb(h.NyFolk("Bo",5,5),Jobb::Bygg);
 	veiledning::Veileder v;
 	bool ved = false;

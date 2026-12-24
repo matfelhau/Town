@@ -5,6 +5,7 @@
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Steder.h"
+#include "Husbygg.h"
 #include "Flis.h"
 #include "Kart.h"
 #include "Livslop.h"
@@ -29,7 +30,7 @@ enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når by
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
-enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent };
+enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed };
 enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */ };
 
 struct Ting
@@ -104,7 +105,7 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Sted /* fant et sjeldent sted */, Undersokt, Kart /* et gammelt kart viser vei */, Bok /* boken om et biom er full */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, med folk = -1 og stedet i x og y */, Sted /* fant et sjeldent sted */, Undersokt, Kart /* et gammelt kart viser vei */, Bok /* boken om et biom er full */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // for Land og Bok
 	int sted = -1; std::string funn; // steder::Slag, og det hen fant på engelsk. For Kart er funn retningen
@@ -120,6 +121,7 @@ public:
 	Flis<uint8_t> biom, vad;           // Biom per rute, og 1 på vadesteder. Bare skog og ingen vadesteder i dalen og i gamle lagringer
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
+	std::map<int, husbygg::Hus> hus;          // hvert hus med id-en til tingen. En tomt står her bare når den er fra før husene kunne bygges ut, og blir da et hus som før
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
 	steder::Verden steder; int funnet[steder::SJELDNE] = {}; // det bygda vet om sjeldne steder, og de sjeldne tingene den har funnet. De er ikke varer ennå
@@ -157,6 +159,19 @@ public:
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass
 	bool Fjern(int id);                       // tomt eller åker
+
+	// Husene, se Husarbeid.cpp. Rom og etasje bestilles her, og de som har jobben Bygg, bærer materialer og bygger
+	const husbygg::Hus& Huset(int id) const;   // bare for et ferdig hus
+	husbygg::Feil HindringUt(int id, husbygg::Del d) const; // hvorfor huset ikke kan få delen nå, også om det mangler plass på bakken
+	bool ByggUt(int id, husbygg::Del d);       // bestiller arbeidet. Et rom tar plassen sin med en gang
+	bool StansUt(int id);                      // angrer. Materialene som er kommet, legges på bakken, og arbeidet som er gjort, er tapt
+	bool Stell(int id, husbygg::Tak tak, husbygg::Dor dor, int pynt, bool speilvendt); // bare utseende, og gratis
+	husbygg::Del Raad(int id) const;           // det huset trenger mest akkurat nå, eller Ingen
+	int Bor(int id) const;                     // så mange som har huset som sitt hjem
+	int Sengene() const;                       // alle sengene i bygda
+	bool Bygges(const Ting& t) const;          // en tomt, eller et hus der noe er i gang
+	husbygg::Kost Trengs(const Ting& t) const; // alt arbeidet på en byggeplass koster. Det som er kommet, ligger i t.varer
+	int Vedreserve(const Ting& t) const;       // ved som må ligge igjen på lageret før noen henter til et hus, så ingen fryser. 0 om våren og sommeren
 
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
@@ -206,14 +221,17 @@ public:
 	bool Last(const std::string& s);
 
 	static int Rom() { return tall::ROM; } // av hver vare, så ved og stein aldri kan stenge maten ute
-	static int Senger() { return tall::SENGER; }
+	static int Senger() { return tall::SENGER; } // i et hus fra før husene kunne bygges ut. Bruk Sengene() for hele bygda
 	static void Storrelse(Slag s, int& b, int& h);
 	static void Pris(Slag s, int& ved, int& stein);
+	static int Arbeid(Slag s);                 // arbeidet en ny tomt trenger
 	static int Moden() { return tall::MODEN; }
 	static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
 	static const char* Tekst(Byggfeil b);
 	std::string Gjoremaal(const Folk& f) const; // hva noen gjør akkurat nå
+
+	long long byggved = 0;                      // ved som er bygget inn i noe siden bygda ble startet eller lastet. Bare for statistikken, og lagres ikke
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
@@ -265,7 +283,7 @@ private:
 	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
 	std::vector<int> VedBaalet(const Flis<uint8_t>& vegg) const;
-	bool Stenger(Slag s, int x, int y) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
+	Byggfeil Hindret(Slag s, int x, int y, int b, int h) const; bool Stenger(Slag s, int x, int y, int b, int h) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);
 	bool Unngaas(const Folk& f, int id) const;
@@ -284,6 +302,7 @@ private:
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
 	bool Skritt(Folk& f, int rett, int skraa); void HaFri(Folk& f); int Leie(const Ting& baal, const Folk& f) const;
+	std::vector<int> Byggeplasser() const; bool Boligarbeid(const Ting& t) const; int Byggere(int id, const Folk* uten) const; void Slepp(int id); void Husmorgen(); void MeldHus(Hendelse::Slag s, const Ting& t); void Brukt(Ting& t); // se Husarbeid.cpp
 	void Utfor(Folk& f); void Avbryt(Folk& f, bool unngaa); void LeggNed(Folk& f);
 	void Dropp(int x, int y, int vare, int n); int NaermesteFri(int x, int y, bool utenTing) const;
 	static int Gir(Jobb j, int& vare);
