@@ -381,7 +381,7 @@ bool Bygd::Sett(Folk& f, Plan p)
 bool Bygd::Forsyn(Folk& f, int bareTomt)
 {
 	Plan best; int bd = UENDELIG, tomt = -1; if (Alle(Slag::Tomt).empty()) return false;
-	const auto steder = Varesteder();
+	const auto lagre = Varesteder();
 	for (int id : Alle(Slag::Tomt))
 	{
 		const Ting& t = ting.at(id); if ((bareTomt >= 0 && id != bareTomt) || Unngaas(f, id) || !KanNaa(t)) continue;
@@ -389,7 +389,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 		{
 			const int m = Mangler(t, v, f); if (m <= 0) continue;
 			bool finnes = false;
-			for (int lid : steder)
+			for (int lid : lagre)
 			{
 				const Ting& l = ting.at(lid); if (!l.varer[v]) continue;
 				const int n = std::min({m, Ledig(l, v, f), f.plass}); if (n <= 0 || Unngaas(f, lid)) continue;

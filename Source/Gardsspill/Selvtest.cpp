@@ -169,7 +169,7 @@ void ASkog::LagTest()
 		// i en ny verden skal den som utforsker, finne et sjeldent sted i løpet av de fire første dagene, og det skal meldes
 		Steg.Add([=, this]
 		{
-			Bygd N; N.NyVerden(7, Bygd::STOR); N.GiJobb(N.folk[0].id, Jobb::Utforsk); std::string For = N.Lagre(); bool bFant = false; int32 Dagen = 0;
+			gard::Bygd N; N.NyVerden(7, gard::Bygd::STOR); N.GiJobb(N.folk[0].id, Jobb::Utforsk); std::string For = N.Lagre(); bool bFant = false; int32 Dagen = 0;
 			for (int32 T = 0; T < 4 * DOGN && !bFant; ++T) { if (T % 20 == 0) For = N.Lagre(); N.Tikk(); for (const Hendelse& H : N.hendelser) if (H.slag == Hendelse::Sted) { bFant = true; Dagen = N.Dag(); } N.hendelser.clear(); }
 			Sjekk(*FString::Printf(TEXT("et sjeldent sted ble funnet innen dag fire, på dag %d"), Dagen), bFant); Sjekk(TEXT("bygda like før funnet kan åpnes"), Bygd.Last(For)); Nullstill(false); Start = 0.0; Fart = 1; Skjedd.Reset(); return true;
 		});
