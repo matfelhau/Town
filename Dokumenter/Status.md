@@ -106,6 +106,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `90950a9` | Noen kan fødes eller flytte inn også dagen noen dør (dodsmorgen) | 0.9 |
 | `8694bb2` | PR 399: større musepeker i en farge som er lett å se | 0.9 |
 | `105ca61` | PR 412: folk på reise går rundt dypt vann eller over vadesteder | 0.9 |
+| `72c1670` | Byoversikten har plass til 300 folk i et lite vindu, og beskjeder flytter seg for høye paneler | 0.9 |
 
 ## Slik låses en utgave
 
