@@ -45,7 +45,7 @@ std::vector<Folk*> Bygd::AlleFolk() { std::vector<Folk*> l; for (Folk& f : folk)
 Bygd::Doegnet Bygd::Natten() const
 {
 	Doegnet n; const auto huset = [&](const Folk& f) { const auto t = ting.find(f.plan.maal); return f.plan.gjor == Gjor::Sov && t != ting.end() && t->second.slag == Slag::Hus ? t->first : -1; };
-	for (const Folk& f : folk) { Natta& a = n[f.id]; a.d = f.doegn; const int h = huset(f); for (const Folk& b : folk) if (const auto i = f.naer.find(b.id); b.id != f.id && ((i != f.naer.end() && i->second >= SAMMEN) || (h >= 0 && huset(b) == h))) a.naer.push_back(b.id); }
+	for (const Folk& f : folk) { Natta& a = n[f.id]; a.d = f.doegn; const int h = a.hus = huset(f); for (const Folk& b : folk) if (const auto i = f.naer.find(b.id); b.id != f.id && ((i != f.naer.end() && i->second >= SAMMEN) || (h >= 0 && huset(b) == h))) a.naer.push_back(b.id); }
 	return n;
 }
 
@@ -63,7 +63,7 @@ void Bygd::Gravlegg(livslop::Grav g)
 {
 	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
 	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
-	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
+	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
 
@@ -89,6 +89,34 @@ bool Bygd::LivOgDod(const Doegnet& natt)
 	const livslop::Morgen m = livslop::NyMorgen(l, Kast()); for (const auto& v : m.varsler) if (const Folk* f = Finn(v.id)) Si(Hendelse::Varsel, livslop::Tekst(f->navn, v), f, v.trinn);
 	if (m.dod >= 0) Gravlegg(Bort(m.dod, m.av));
 	Verger(); return m.dod >= 0;
+}
+
+sykdom::Dogn Bygd::Sykdogn(const Folk& f) const
+{
+	sykdom::Dogn d; d.barn = f.barn; d.alder = f.alder; d.kald = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; d.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0;
+	d.plass = !f.barn && f.jobb != Jobb::Ingen && sykdom::Arbeider(f.syk, sykvalg) ? f.id : -1; return d; // id-en, for folk flest arbeider ikke på noe felles sted
+}
+std::string Bygd::Feber(const Folk& f) const
+{
+	const auto t = sykdom::Trinnet(f.syk); if (t == sykdom::Trinn::Frisk) return "";
+	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
+}
+
+// Hver morgen etter LivOgDod: feberen. Legen og urtene er ikke laget ennå, så det som hjelper, er hvile, varme og mat. Gir true når noen døde
+bool Bygd::Feberen(bool doede, const Doegnet& natt)
+{
+	std::vector<sykdom::En> l;
+	for (Folk& f : folk)
+	{
+		const Natta& n = natt.at(f.id); sykdom::Dogn d = Sykdogn(f); d.hus = n.hus;
+		for (int id : n.naer) if (n.hus < 0 || natt.at(id).hus != n.hus) d.naer.push_back(id);
+		d.fare = rasjon::Smitte(porsjon, f.barn, Dag()) * behov::Smittefare(f.behov) / 100;
+		l.push_back({f.id, &f.syk, &f.person, std::move(d)});
+	}
+	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
+	for (const auto& x : m.nytt) if (const Folk* f = Finn(x.id)) { const Folk* fra = Finn(x.fra); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, x, fra ? fra->navn : ""), f, x.bedre ? 0 : x.trinn == sykdom::Trinn::Kritisk ? 2 : 1); }
+	if (m.dod >= 0) Gravlegg(Bort(m.dod, Dodsfall::Sykdom)), Verger();
+	return m.dod >= 0;
 }
 
 // Hver morgen etter LivOgDod: uvennskap, etterforskning og det folkene bestemmer. doede er sann når noen alt døde i natt
@@ -199,5 +227,13 @@ bool Bygd::LesDrap(std::istream& i, int)
 	if (!Lesliste(i, savnede) || !feide::Les(i, uvenner)) return false;
 	for (long long& x : feider) i >> x;
 	return bool(i);
+}
+
+// Delen FEBER i lagringen
+void Bygd::SkrivFeber(std::ostream& o) const { for (const Folk& f : folk) sykdom::Skriv(o, f.syk); for (const Ferd& q : ferder) for (const Folk& f : q.folk) sykdom::Skriv(o, f.syk); o << int(sykvalg) << ' '; }
+bool Bygd::LesFeber(std::istream& i, int)
+{
+	for (Folk* f : AlleFolk()) if (!sykdom::Les(i, f->syk)) return false;
+	int v = -1; i >> v; if (v < 0 || v >= int(sykdom::Valg::Antall)) return false; sykvalg = sykdom::Valg(v); return true;
 }
 }

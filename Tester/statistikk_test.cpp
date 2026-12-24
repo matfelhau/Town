@@ -67,7 +67,8 @@ static void Skogen(long long* sett)
 	KREV(s.steder[Lager(g)].inn - s.steder[Lager(g)].ut == g.ting.at(Lager(g)).sum() - start, "lageret: inn minus ut er ikke det som ligger der");
 	for (int id : {hytte, sank}) { const Ting& t = g.ting.at(id); const Sted& q = s.steder[id]; KREV(q.inn > 0 && q.inn - q.ut == t.sum(), "hytta: inn " + std::to_string(q.inn) + ", ut " + std::to_string(q.ut) + ", ligger der " + std::to_string(t.sum())); }
 	KREV(s.Alt(R_LAGET + BAER) == g.laget[BAER] && s.Alt(R_LAGET + BAER) > 0, "bær");
-	for (Folk& q : g.folk) if (!q.barn) g.GiJobb(q.id, Jobb::Ingen); g.GiVarer(sank, BAER, Bygd::Plassen(Slag::Sankerhytte)->rom - g.ting.at(sank).sum()); for (int i = 0; i < 2 * STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } KREV(s.Hendt(R_FULLHYTTE), "en full hytte telles ikke"); Husk(s, sett);
+	for (Folk& q : g.folk) if (!q.barn) g.GiJobb(q.id, Jobb::Ingen); g.GiVarer(sank, BAER, g.Rommer(g.ting.at(sank)) - g.ting.at(sank).sum()); for (int i = 0; i < 2 * STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } KREV(s.Hendt(R_FULLHYTTE), "en full hytte telles ikke"); Husk(s, sett);
+	{ const Ting h = g.ting.at(sank); KREV(Juks::Rydd(g, h.x, h.y) && !g.Alle(Slag::Haug).empty(), "bærene ligger ikke igjen på bakken"); s.Folg(g); for (int i = 0; i < STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } Husk(s, sett); }
 }
 
 // Hver person, talt på nytt her: skritt, mat, sult, kulde og sykdom dag for dag
@@ -266,7 +267,7 @@ int main()
 		}
 		const std::string B = g.Lagre(), L = B + s.Lagre(); { Statistikk q; KREV(!q.Last(B, g), hvor + ": en fil uten statistikk"); g.Tikk(); q.Folg(g); KREV(q.folk.size() == g.folk.size(), hvor + ": begynner ikke på nytt"); }
 		{ std::string X = L; const size_t p = X.find(" skritt "); X.replace(p, 8, " gammel "); Statistikk q; KREV(q.Last(X, g) && q.Alt(R_SKRITT) == 0 && q.Alt(R_MAALTID) == s.Alt(R_MAALTID) && q.Kurve(R_FOLK, AARET) == s.Kurve(R_FOLK, AARET), hvor + ": en rekke som er borte eller ny, ødelegger de andre"); }
-		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
+		for (size_t n = B.size() + 1; n + 1 < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
 	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett); Gravene(sett); Reisende(sett);

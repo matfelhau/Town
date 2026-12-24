@@ -141,7 +141,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Til F1 og F4:** `Folk::doegn` teller måltider, sult, kulde og laveste metthet siden forrige morgen. `Folk::naer` teller tikk ved siden av hver av de andre på jobb. Begge nullstilles i `NyttDoegn`, så les dem før det.
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
 - **Personkortet** ligger i `Personkort.cpp`, med fanene Job, Needs, Friends og About. Alle knappene lages i `Kortknapper()`, som både tegningen og musa bruker. Et nytt behov er én linje i `Rader`, og en ny linje om personen legges i `KORT_OM`. Nytt innhold om én person skal hit, ikke i et eget vindu.
-- **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
+
+### Personligheten i arbeidet (K2 del 2)
+- **Farten** er `Folk::fart`: `person::Fart` ganger `Kraft`, regnet ut i `SeRundt` når arbeidet begynner og hvert 50. tikk. Så kommer sult, kulde og `behov::Fart` i `Utfor`.
+- **`person.ferdighet` er fasiten.** `Folk::evne` er bare det skjermen og statistikken viser. Endrer du ferdigheten, kall `Bygd::Vis(f)`. `Jobb` og `person::Fag` har samme tall for alle jobbene.
+- **Øvelse** skjer i `Ov(f, jobb)`. Den som bærer eller utforsker, øver mens de går.
+- **Vanene:** den seine står opp og legger seg senere (`Kveld(f)`), den rotete slipper av og til varer ved lageret, den gavmilde gir bort måltidet sitt, og en hard vinter eller et dødsfall kan gjøre den bedagelige flittig (`Preges`). `Tor` og `Sovner` venter på vaktene i W5.
+- **Forhold:** de fire første har reist sammen og kjenner hverandre litt. Uvenner kan gjøre opp når det har vært rolig noen dager (`person::Forsones`), men ikke etter svik eller krig.
+- **Hendelser:** `Talent` og `Mester` har `fag`. `Delte` gjelder to. `Vendte` gjelder én.
+- **Treet spilleren peker på,** hogges også når lageret er fullt, og veden blir liggende. Ellers kunne et fullt vedlager stenge veien til vannet.
+- **`Foran`** gir en plass å spise på der man ses. Bak lageret brukes bare når det ikke er annet.
+- **Lagring:** farten er delen `VANER` i `Deler.cpp`. Mangler den, blir øvelsen fra `evne` gjort om til ferdighet ved lasting.
 
 ### Snakkeboblene
 - `Kjerne/Replikk.*` velger alt folk sier. Den leser bare bygda, bruker ikke `Slump`, og ingenting lagres. Skjermen spør `Praten.Si(Bygd, F, Tur)` og viser den viktigste boblen i bildet.
@@ -166,6 +176,16 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
 - **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` hver morgen, og midt på den første dagen, og står i vinterpanelet.
 - **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
+
+## Feberen i bygda (F3)
+
+Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp`), som kalles hver morgen rett etter `LivOgDod`.
+
+- `Folk::syk` er feberen, og `Bygd::sykvalg` om de syke hviler eller arbeider. Det siste har ingen knapp ennå. Begge lagres i delen `FEBER`.
+- Den som ikke skal arbeide, legger fra seg det hen bærer, og holder sengen (`plan.igjen == SYKESENG`). Hen står opp for å spise og for andre behov. `Gjoremaal` svarer «Sick in bed».
+- Smitten går i huset man sover i, og mellom dem som er lenge ved siden av hverandre (`naer`). Renslighet og rasjoner endrer faren.
+- Høyst én dør av sult, kulde eller feber om dagen. Den som dør av feber, var kritisk morgenen før.
+- `Bygd::Feber(f)` er linjen på personkortet. Lege og urter er ikke koblet inn, så gamle som er skrøpelige, blir ikke friske.
 
 ## Uvennskap, mord og hevn i bygda (F4)
 - **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
@@ -306,6 +326,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Når en flokk skal av sted:** kall `Kalt` først. De som er i `nekter`, blir hjemme. Kall `Dro` med resten, `Falt` for hver som dør, og `KomHjem` når flokken er tilbake. Når bygda selv blir angrepet, er de som er i `nekter`, `Kar::nekter` i slaget.
 - **Dårlig nytt:** ute er en død ikke kjent hjemme før et brev er lest høyt eller flokken er tilbake. Kall `person::Dode` først når `Kjent` er sann. Blir et brev gjemt, er teksten tom, og spilleren ser det bare på humøret til den som gjemmer det.
 - **Etter et slag:** `EtterSlag` med det hver enkelt opplevde gir krigsminner og helter. `Vaakner` spørres én gang om natten, og `Skvetter` når det er torden, et tre faller eller alarmen går.
+- **Fangene på skjermen:** `Fangeleir.*` gir hvor de sitter eller ligger, og teksten i boksen. `Fangeflate.cpp` finner et åpent sted ved bålet og gir dem til `Nabotegning`. Spilleren styrer dem ikke. Selvtesten er `-Fanger`.
 - **Fanger:** `NyFange` for hver fra `Utfall::fanger`, `Lege` når en lege får spørsmålet, og `Behandle` én gang om dagen. `Blir` betyr at bygda får en ny innbygger, og `Rommer`, `Dode` og `Hjem` at fangen er borte. `tall` er nummeret til fangen.
 - **Flukt:** folk stemmer selv med `Flukt` når `nabo` melder `Flyktninger`. Nybyggerne tas bare inn når `Slippes` er sann.
 - **Stille fred:** `Mottok` ved hvert besøk gir vennskap på tvers. `Unnskyld` fra `NyMorgen` betyr at noen gikk til vennen sin. Kall da `nabo::Unnskyld`, og `Fred` når svaret er ja. `Fred` kalles også når freden er kjøpt.
@@ -385,7 +406,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Rive:** `RivMur(ruter)`, og `RivMur(ruter, false)` for å la den stå likevel. `Rives(id)` sier hva som er merket. Halve veden kommer tilbake og føres i `laget`.
 - **Arbeidet:** jobben Bygg bygger, lapper og river, med én på hver rute. Muren tar ikke av veden som trengs til vinternettene.
 - **Angrep:** `Slagstart` legger muren inn i slaget, og `Slagslutt` fører skaden tilbake. Porten er stengt for fienden når bygda var varslet, eller når en våken voksen er nærmere enn `tall::PORTVAKT` ruter. Ellers er den åpen.
-- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`. Koblingen mellom dem og reglene kommer i en egen pull request.
+- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`, og `Murflate.cpp` kobler dem til reglene (`ASkog::TegnMur`). `Skade` tegnes en gang til av ruten sør for en skadet rute, som ellers ville dekket hoggene. En port som går oppover, tegnes i to deler, så folk kommer mellom stolpene. Selvtesten `-Mur` bygger en ring med to porter og angriper den.
 - **Ikke med:** vakter som har porten som jobb, skyttergang, ulver, og `nabo::Bygda::vern`, som fortsatt er 0. Andre byer vet altså ikke at bygda har mur når de velger hvem de angriper.
 
 ## Gruve og smie slik reglene er laget (W4 og W13, modulen)
@@ -415,13 +436,21 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
 - **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
+### Lager og hytter i større utgaver
+- `Kjerne/Oppgradering.cpp`. Lageret, sankerhytta og skogvokterhytta har tre nivåer (`Bygd::NIVAAER`). En ny arbeidsplass i tabellen i Arbeidsplass.cpp får nivåene til hyttene av seg selv.
+- **Skjermen bruker:** `Trinnet(id)` (nivået, om noe bygges, og det som er kommet), `Tallene(slag, nivaa)` (navn på lageret, plass, arbeidere og pris), `HindringOpp(id)` med `Tekst(Oppfeil)`, `Oppgrader(id)`, `StansOpp(id)` og `Navnet(ting)`. Framdriften er `1 - igjen / Trengs(ting).arbeid`, og `Trengs` gjelder bare mens noe bygges. Prisen på forhånd er `Tallene(slag, nivaa + 1)->kost`.
+- **Plassen:** bruk `Rommer(ting)` for én bygning, `Lagerplass()` for alle lagrene og `Folkeplass(id)` for arbeiderne. `Rom()`, `Arbeidsplass::rom` og `Arbeidsplass::folk` er bare tallene for nivå 1.
+- **Mens det bygges** virker bygningen som før. Materialene ligger ikke i `ting.varer`, men i `Kommet(ting, vare)`, og er ført som brukt. Angrer spilleren, føres de tilbake og legges på lageret eller bakken.
+- **Lagring:** nivåene står i delen `NIVAA` i `Deler.cpp`, som bare skrives når noe er oppgradert eller holder på.
+- Grunnen på kartet er den samme på alle nivåer. Folk med jobben Bygg gjør arbeidet, høyst fire om gangen, og veden til vinternettene går foran. `Hendelse::Utbygd` kommer når det er ferdig.
+
 ### Mur og port på skjermen
 
 - `Murbilde.*` tegner stokkmuren og porten. Den kjenner ingen regler: `Maske(x, y, paa)` regner ut hvilke naboruter som er mur eller port, og `Mur`, `Bygges` og `Port` tegner én rute. Sorter etter `Midt(x, y).Y`.
 - Regn ikke en mur som er revet ned (liv 0), som nabo for dem som står. Da får enden en stolpe. Porten regnes alltid med.
 - `Hel` er livet delt på livet fra ny. Under 0,7 er det hakk i muren, under 0,35 også sot, og på 0 ligger den nede.
 - Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
-- Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. Ingenting er koblet til `Bygd` ennå.
+- Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. `Murflate.cpp` kobler dem til reglene.
 
 ### Tegnene fra byens ånd på skjermen
 
@@ -435,7 +464,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
 - **Ny variant:** tegn delen i `Verktoy/husformer.js`, og legg navnet i tabellen øverst i `Husbilde.cpp`. `Tester/bildenavn.js` sjekker alle kombinasjonene. Snøen er egne bilder (`_sno`) som legges oppå, og er lik for alle slags tak.
 - **Røyk og lys:** husene har ikke strøm. `ASkog::Folgehus` følger `ting.varme`: brenner det ved, ryker det fra pipa, og det skinner fra rommet ved siden av den. Et stearinlys er tent en stund etter at noen har lagt seg inne. Alle andre vinduer er mørke.
-- **Lageret:** `FHusbilde::Lager(id, trinn)` gir ett av tre utseender på hvert trinn. Trinnet er 1 til H7 er koblet inn.
+- **Lageret:** `FHusbilde::Lager(id, trinn)` gir ett av tre utseender på hvert trinn. Trinnet er `Trinnet(id).nivaa`.
 - `Tak::Brun` og dørene `Bla`, `Hvit` og `Brun` kom til etter `GARD15`, sist i listene, så gamle lagringer virker som før.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)

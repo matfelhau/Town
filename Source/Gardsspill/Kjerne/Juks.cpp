@@ -81,7 +81,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
 }
 
-void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); }
+void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) f->person.ferdighet[j] = f->person.topp[j] = person::FraEvne(f->evne[j]); } }
 
 void Juks::Sett(Bygd& g, int id, Behov b)
 {
@@ -192,7 +192,6 @@ int Juks::Innflytter(Bygd& g)
 }
 bool Juks::Reis(Bygd& g, int id) { if (!g.Finn(id) || g.folk.size() < 2) return false; g.Dra(id); return true; }
 
-// En flokk fra den nærmeste byen som er sterk nok, og som er framme i morgen tidlig. sett: noen har sett dem på veien
 bool Juks::Byvenn(Bygd& g, int by, int tillit)
 {
 	if (by < 0 || by >= int(g.utland.byer.size())) return false;
@@ -200,6 +199,14 @@ bool Juks::Byvenn(Bygd& g, int by, int tillit)
 	if (!b.lever || q == b.folk.end() || f == g.folk.end()) return false;
 	nabo::Se(g.utland, by, g.Dag()); b.tillit = g.utland.vet[size_t(by)].tillit = std::clamp(tillit, -100, 100); g.utland.vet[size_t(by)].kjenner = true; g.krigsfolk.venner.push_back({f->id, {q->fro, q->nr}, by, g.Navnet(*q), 40}); return true;
 }
+bool Juks::Fange(Bygd& g, int by, int helse, int trives, bool hjulpet)
+{
+	if (by < 0 || by >= int(g.utland.byer.size())) return false;
+	auto& b = g.utland.byer[size_t(by)].folk; const auto q = std::find_if(b.begin(), b.end(), [](const nabo::Innbygger& p) { return p.alder >= nabo::VOKSEN && p.alder < nabo::GAMMEL; }); if (q == b.end()) return false;
+	const nabo::Innbygger hvem = *q; b.erase(q); ++g.utland.dro; nabo::Se(g.utland, by, g.Dag()); g.fanger.push_back(hvem); krigsfolk::NyFange(g.krigsfolk, {hvem.fro, hvem.nr}, g.Navnet(hvem), by, false, g.Dag());
+	krigsfolk::Fange& f = g.krigsfolk.fanger.back(); f.helse = std::clamp(helse, 1, 100); f.trives = std::clamp(trives, 0, 100); f.hjulpet = hjulpet; if (hjulpet && !g.folk.empty()) f.lege = g.folk[0].id; return true;
+}
+// En flokk fra den nærmeste byen som er sterk nok, og som er framme i morgen tidlig. sett: noen har sett dem på veien
 int Juks::Angrep(Bygd& g, int antall, bool sett)
 {
 	nabo::Verden& v = g.utland; int by = -1; const nabo::Bygda vi = g.Vi(); const auto langt = [&](int i) { return std::max(std::abs(v.byer[size_t(i)].x - vi.x), std::abs(v.byer[size_t(i)].y - vi.y)); };
@@ -218,7 +225,7 @@ long long Juks::Avvik(const Bygd& g, Vare v)
 }
 int Juks::Gi(Bygd& g, Vare v, int n)
 {
-	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(Bygd::Rom() - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
+	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(g.Rommer(t) - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
 	return alt - n;
 }
 
@@ -326,6 +333,7 @@ int Juks::Ferdigstill(Bygd& g)
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
 	for (auto& [id, h] : g.hus) if (g.ting.at(id).slag == Slag::Hus && h.bygger != husbygg::Del::Ingen) { g.Brukt(g.ting.at(id)); husbygg::Bygg(h, h.igjen, g.Dag()); g.Slepp(id); ++n; }
+	for (const int id : g.Byggeplasser()) { g.ByggOpp(id, g.Trinnet(id).igjen); ++n; } // det som mangler, er gratis, så regnskapet endres ikke
 	return n;
 }
 

@@ -102,7 +102,7 @@ bool Bygd::VelgUtforsk(Folk& f)
 	if (hjem >= 0) { dit = Naa(ting.at(hjem)); if (dit >= 0) langt = Til(dit); }
 	// Et skritt rett fram koster 5 og tar 4 tikk. Tur og retur er aldri lenger enn ut, samme vei tilbake og så hjem
 	const auto rekker = [&](int t) { return (t * 5 / 4 - langt) / 2; };
-	const int tid = rekker(NATT - tikk % DOGN - tall::UTFORSK_LUFT), mat = rekker((f.sult - tall::SULT_SVAK) / (tall::SULT_DAG * (f.kulde ? tall::KULDE_SULT : 1)));
+	const int tid = rekker(NATT - tikk % DOGN - tall::UTFORSK_LUFT * (200 - person::Rekkevidde(f.person)) / 100 /* den modige kommer hjem i siste liten */), mat = rekker((f.sult - tall::SULT_SVAK) / (tall::SULT_DAG * (f.kulde ? tall::KULDE_SULT : 1)));
 	if (VelgSted(f, tid, mat) || VelgVilt(f, tid, mat)) return true;
 	if (f.gaaDit && Kjent(f.ox, f.oy)) if (const Ting* t = Paa(f.ox, f.oy); !t || t->slag != Slag::Sted || KanNaa(*t) || !steder.Nytt(t->mengde, Dag(), f.id)) f.gaaDit = false; // målet er sett, gå videre på egen hånd. Et sted som er sett på langt hold, må de finne veien til
 	VelgRykte(f); int best = -1, bd = UENDELIG, sulten = -1; bool finnes = false;

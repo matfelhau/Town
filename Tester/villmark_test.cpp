@@ -81,7 +81,7 @@ static void Morgener()
 		{
 			std::vector<En> alle; for (int i = 0; i < N + barn; ++i) if (!borte[size_t(i)]) { if (!kropp[size_t(i)].gift && Kast(100) < 6) { Bit(kropp[size_t(i)]); ++bitt; } if (Kast(40) == 0) Brenn(kropp[size_t(i)]); alle.push_back({i, &kropp[size_t(i)], i >= N, i % 4 == 0, hviler, planter}); }
 			const std::vector<Kropp> foer = kropp; const bool alt = Kast(5) == 0; const Morgen m = NyMorgen(alle, alt);
-			for (const En& e : alle) { const size_t i = size_t(e.id); KREV(int(Giften(kropp[i])) <= std::max(1, int(Giften(foer[i])) + 1), "gift: hoppet over et varsel"); kritisk[e.id] = Giften(kropp[i]) == Trinn::Kritisk ? kritisk[e.id] + 1 : 0; if (planter && foer[i].gift) KREV(kropp[i].gift < foer[i].gift, "gift: legeplanten hjalp ikke"); KREV(Likt(kropp[i], [](std::istream& f, Kropp& u) { return Les(f, u); }), "kropp: lagring"); }
+			for (const En& e : alle) { const size_t i = size_t(e.id); KREV(int(Giften(kropp[i])) <= std::max(1, int(Giften(foer[i])) + 1), "gift: hoppet over et varsel"); kritisk[e.id] = Giften(kropp[i]) == villfare::Trinn::Kritisk ? kritisk[e.id] + 1 : 0; if (planter && foer[i].gift) KREV(kropp[i].gift < foer[i].gift, "gift: legeplanten hjalp ikke"); KREV(Likt(kropp[i], [](std::istream& f, Kropp& u) { return Les(f, u); }), "kropp: lagring"); }
 			if (m.dod >= 0) { KREV(!alt && voksne > tall::MINST_FOLK, "død: når noen alt er død, eller av de to siste"); KREV(kritisk[m.dod] >= 2 && m.av == Av::Gift, "død: uten varsel"); borte[size_t(m.dod)] = true; voksne -= m.dod < N; ++(hviler ? dodHvil : dodArbeid); }
 		}
 	}

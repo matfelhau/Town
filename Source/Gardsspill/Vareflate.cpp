@@ -18,7 +18,7 @@ FLinearColor Fylt(double F) { return Farge(F > 0.9 ? Rodt : F > 0.6 ? Gull : Gro
 
 // ------------------------------------------------ hvor alt står
 bool ASkog::Kjent(Vare V) const { return Bygd.laget[V] > 0 || Bygd.Antall(V) > 0; }
-double ASkog::Fullt(Vare V) const { const int32 Rom = static_cast<int32>(Bygd.Alle(Slag::Lager).size()) * Bygd::Rom(); return Rom ? FMath::Min(1.0, static_cast<double>(Bygd.Antall(V)) / Rom) : 0.0; }
+double ASkog::Fullt(Vare V) const { const int32 Rom = Bygd.Lagerplass(); return Rom ? FMath::Min(1.0, static_cast<double>(Bygd.Antall(V)) / Rom) : 0.0; }
 ASkog::FBoks ASkog::Vareknapp() const { return {FVector2D(MARG, MARG), FVector2D(Venstre.X, TOPP)}; }
 ASkog::FBoks ASkog::Varemeny() const
 {
