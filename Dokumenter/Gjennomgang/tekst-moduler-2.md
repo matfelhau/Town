@@ -8,7 +8,7 @@ Jeg fant ni engelske tekster i tre av de tretten modulene. Én replikk trenger e
 |---|---|---|
 | It's just dust. | Just dust, I think | [Smitte.cpp, linje 13](https://github.com/matfelhau/Town/blob/6a6ea057aa06850837f232f0a5bee0b1e60f05bf/Source/Gardsspill/Kjerne/Smitte.cpp#L13) |
 
-Den som hoster, tror det er støv. Spillet har ikke fastslått årsaken. Forslaget beholder forklaringen fra [r16-001](../Godkjent-fra-idebanken-2.md#L662), fjerner sluttpunktumet og er 18 tegn, innenfor grensen på 22. La den første som hoster si det når `Dagen::forst` angir en person. I en melding fra bygda holder det med «Ida coughed». Bruk det virkelige navnet. Vent med å nevne en ny bølge til noen faktisk hoster igjen.
+Den som hoster, tror det er støv. Spillet har ikke fastslått årsaken. Forslaget beholder forklaringen fra [r16-001](../Godkjent-fra-idebanken-2.md), fjerner sluttpunktumet og er 18 tegn, innenfor grensen på 22. La den første som hoster si det når `Dagen::forst` angir en person. I en melding fra bygda holder det med «Ida coughed». Bruk det virkelige navnet. Vent med å nevne en ny bølge til noen faktisk hoster igjen.
 
 [Prøven på linje 27](https://github.com/matfelhau/Town/blob/6a6ea057aa06850837f232f0a5bee0b1e60f05bf/Tester/smitte_test.cpp#L27) krever dagens ordlyd. Oppdater forventningen sammen med replikken.
 
