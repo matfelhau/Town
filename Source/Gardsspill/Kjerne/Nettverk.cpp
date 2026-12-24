@@ -6,7 +6,7 @@ namespace gard::nett
 // Hvor mye to hører sammen når rekkefølgen lages. Uvenner skyves fra hverandre
 static constexpr int VEKT[] = {3, 6, 5, 3, -2, -4}; static_assert(std::size(VEKT) == size_t(Slags::Antall));
 
-static bool Slekt(const Folk& a, const Folk& b) { return a.mor == b.id || a.far == b.id || b.mor == a.id || b.far == a.id || (a.mor >= 0 && a.mor == b.mor) || (a.far >= 0 && a.far == b.far); }
+static bool Slekt(const Folk& a, const Folk& b) { return a.mor == b.id || a.far == b.id || b.mor == a.id || b.far == a.id || familie::Sosken(a.mor, a.far, b.mor, b.far); }
 
 Nett Nettverket(const Bygd& b, int plass)
 {

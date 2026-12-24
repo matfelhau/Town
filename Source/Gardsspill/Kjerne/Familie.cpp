@@ -67,10 +67,17 @@ bool Slekt(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 	return false;
 }
 
+Legning Legningen(uint32_t fro)
+{
+	uint32_t x = fro ^ 0x4c65676eu; x = (x ^ (x >> 16)) * 0x45d9f3bu; x = (x ^ (x >> 16)) * 0x45d9f3bu; x ^= x >> 16; const int n = int(x % 100u);
+	return n < LEGNING_SAMME ? Legning::Samme : n < LEGNING_SAMME + LEGNING_BEGGE ? Legning::Begge : Legning::Andre;
+}
+bool Tiltrekkes(bool kvinne, Legning l, bool annenKvinne) { return l == Legning::Begge || (l == Legning::Samme) == (kvinne == annenKvinne); }
+
 bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 {
 	const Person *p = Finn(alle, a), *q = Finn(alle, b);
-	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && !Slekt(alle, a, b, foer);
+	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && Passer(p->kvinne, p->legning, q->kvinne, q->legning) && !Slekt(alle, a, b, foer);
 }
 
 // ------------------------------------------------ barn
@@ -78,11 +85,11 @@ bool KanFaaBarn(const Folkeliste& alle, int a, int b, int ledigeSenger, int mat,
 {
 	const Person *p = Finn(alle, a), *q = Finn(alle, b);
 	if (vinter || !p || !q || a == b || p->barn || q->barn || p->partner != b || q->partner != a || ledigeSenger < 1) return false;
-	for (const Person& k : alle)
+	int nye = 0; for (const Person& k : alle)
 	{
 		if (k.mor < 0 && k.far < 0) continue; // ikke født her
 		const bool vaar = k.mor == a || k.mor == b || k.far == a || k.far == b;
-		if (k.alder < (vaar ? BARN_MELLOMROM : FODSEL_MELLOMROM)) return false;
+		if (vaar && k.alder < BARN_MELLOMROM) return false; if (k.alder < FODSEL_MELLOMROM && ++nye >= Fodsler(int(alle.size()))) return false;
 	}
 	return mat >= BARN_MAT * int(alle.size());
 }

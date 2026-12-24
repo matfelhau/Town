@@ -174,7 +174,7 @@ Tre Bok::Slekten(int id) const
 	Tre t; const Blad* a = Finn(id); if (!a) return t; t.hvem = id;
 	for (int f : {a->mor, a->far}) if (const Blad* q = Finn(f); q && f != id) { Legg(t.foreldre, f); for (int g : {q->mor, q->far}) if (Finn(g) && g != id) Legg(t.besteforeldre, g); }
 	for (auto i = a->partnere.rbegin(); i != a->partnere.rend(); ++i) if (Finn(*i) && *i != id) Legg(t.partnere, *i);
-	for (const auto& [k, q] : blad) { if (k == id) continue; if (q.mor == id || q.far == id) t.barn.push_back(k); else if ((q.mor >= 0 && q.mor == a->mor) || (q.far >= 0 && q.far == a->far)) t.sosken.push_back(k); }
+	for (const auto& [k, q] : blad) { if (k == id) continue; if (q.mor == id || q.far == id) t.barn.push_back(k); else if (familie::Sosken(q.mor, q.far, a->mor, a->far)) t.sosken.push_back(k); }
 	Eldst(blad, t.barn); Eldst(blad, t.sosken);
 	for (int f : t.barn) { std::vector<int> l; for (const auto& [k, q] : blad) if ((q.mor == f || q.far == f) && k != id) l.push_back(k); Eldst(blad, l); for (int k : l) Legg(t.barnebarn, k); }
 	return t;
@@ -256,7 +256,7 @@ Baand Bok::Hva(int fra, int til) const
 	if (til == a->mor || til == a->far) return Baand::Forelder;
 	if (fra == b->mor || fra == b->far) return Baand::Barn;
 	if (std::find(a->partnere.begin(), a->partnere.end(), til) != a->partnere.end()) return Baand::Partner;
-	const bool mor = a->mor >= 0 && a->mor == b->mor, far = a->far >= 0 && a->far == b->far; if (mor || far) return mor && far ? Baand::Sosken : Baand::Halvsosken;
+	const auto felles = [&](int f) { return f >= 0 && (f == b->mor || f == b->far); }; const bool mor = felles(a->mor), far = felles(a->far); if (mor || far) return mor && far ? Baand::Sosken : Baand::Halvsosken;
 	for (int f : {a->mor, a->far}) if (const Blad* q = Finn(f); q && (q->mor == til || q->far == til)) return Baand::Besteforelder;
 	for (int f : {b->mor, b->far}) if (const Blad* q = Finn(f); q && (q->mor == fra || q->far == fra)) return Baand::Barnebarn;
 	return Baand::Ingen;
