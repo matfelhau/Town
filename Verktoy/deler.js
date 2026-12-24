@@ -2,14 +2,14 @@
 // Hver piksel er ett tall. 0 er tom, 1 til 128 er en plass (8 for hver: sju toner og kanten), 129 til 253 er faste farger, og 254 er skjeggstubb over det som ligger under.
 // Lagene tegnes med de samme funksjonene som figurene i figurer.js, men med merkefarger som etterpå blir til plasser.
 'use strict';
-const fs = require('fs'), path = require('path'), { Bilde, E, P, K, S, F, INK, W, bland, rampe, form } = require('./kunst.js'), f = require('./figurer.js'), { T, HAAR, BAK, FORAN, HATT, lokk, krus, tvinn, FOLD } = f;
+const fs = require('fs'), path = require('path'), { Bilde, E, P, K, S, F, INK, W, bland, rampe, form } = require('./kunst.js'), f = require('./figurer.js'), { T, HAAR, BAK, FORAN, HATT, lokk, krus, tvinn, FOLD } = f, nytt = require('./klesdeler.js');
 // samme rekkefølge som Plass i Drakt.h
 const PLASS = ['HUD', 'HAAR', 'TOPP', 'ARM', 'LAG', 'BUNN', 'SKO', 'HATT', 'SKJERF', 'HAAND', 'PYNT', 'HUDX', 'OYE', 'LEPPE', 'HAARX', 'EKSTRA'], kode = new Map(), hx = v => v.toString(16).padStart(2, '0');
 const merk = (farge, k) => { if (kode.has(farge) && kode.get(farge) !== k) throw Error('to plasser har samme merkefarge ' + farge); kode.set(farge, k); };
 // farger som får stå som de er: rampene, kantene deres og noen få enkeltfarger
 const ekte = new Set([INK, W, '#1b1222', '#eee4e2', '#4c1420', '#7a2230', '#d8605c', '#8a3a38', '#7a3030', '#1d1220', '#8a5a1c', ...[...Object.values(F), ...Object.values(T), ...Object.values(HAAR)].flatMap(r => [...r, bland(r[0], INK, 0.55)])]);
 const M = {}; PLASS.forEach((n, s) => { M[n] = Array.from({ length: 7 }, (_, i) => '#' + hx(10 + s * 14) + hx(20 + i * 30) + 'fb'); M[n].forEach((c, i) => merk(c, 1 + s * 8 + i)); merk(bland(M[n][0], INK, 0.55), 1 + s * 8 + 7); T[n] = F[n] = HAAR[n] = M[n]; });
-const X = (n, i, farge) => merk(farge, 1 + PLASS.indexOf(n) * 8 + i), h = M.HUD, lep = bland(M.LEPPE[0], h[3], 0.25);
+nytt.merkefarger(M); const X = (n, i, farge) => merk(farge, 1 + PLASS.indexOf(n) * 8 + i), h = M.HUD, lep = bland(M.LEPPE[0], h[3], 0.25);
 X('HUDX', 0, bland(h[1], INK, 0.35)); X('HUDX', 1, bland(h[4], '#f0506a', 0.36)); X('HUDX', 2, bland(h[4], '#f0506a', 0.18)); X('HUDX', 3, bland(h[2], '#8a2f35', 0.4));
 X('OYE', 1, M.OYE[1]); X('OYE', 0, bland(M.OYE[1], '#1b1222', 0.6)); X('OYE', 2, bland(M.OYE[1], '#ffffff', 0.35));
 X('LEPPE', 1, lep); X('LEPPE', 2, bland(lep, bland(h[1], INK, 0.35), 0.45)); X('LEPPE', 3, bland(lep, '#ffffff', 0.4)); X('HAARX', 0, bland(M.HAAR[1], '#1b1222', 0.25));
@@ -40,7 +40,7 @@ for (const [n, K_] of Object.entries(KROPP)) {
   // livet. ks, ls og fs er kvinner med skjørt eller kjole
   const liv = (navn, ekstra) => { const o1 = { ...o, ...ekstra }, tegn = tegnliv; del('liv_' + navn, u => tegn(u, o1)); const pluss = (p, e) => forskjell(`${p}_${navn}`, u => tegn(u, o1), u => tegn(u, { ...o1, ...e }));
     pluss('v', { krage: 'v' }); pluss('skjorte', { krage: 'skjorte' }); for (const p of ['vest', 'jakke', 'overall', 'seler', 'forkle', 'spenner']) pluss(p, { plagg: p }); pluss('belte', { belte: 'PYNT' });
-    pluss('hoyhals', { hoyhals: 1 }); pluss('kaape', { kaape: 1 }); pluss('baerer', { baerer: 1 }); pluss('verktoy', { verktoy: 1 }); };
+    pluss('hoyhals', { hoyhals: 1 }); pluss('kaape', { kaape: 1 }); pluss('baerer', { baerer: 1 }); pluss('verktoy', { verktoy: 1 }); for (const p of Object.keys(nytt.LIV2)) pluss(p, { nytt: p }); };
   liv(n, {}); if (K_.kvinne) liv(n + 's', { skjort: 'BUNN' });
   // beina: gang 0 til 2, og sittende
   for (const [sn, sko] of Object.entries({ sko: {}, stovel: { stovel: 1 } })) for (const g of [0, 1, 2, 3]) { const st = { gang: g }, id = `${g === 3 ? 's' : g}_${sn}`, stov = u => { if (sko.stovel) stovler(u, n, g); };
@@ -58,6 +58,7 @@ for (const [n, K_] of Object.entries(KROPP)) {
   del('sjal_' + n, u => form(u, K(Y([[20.5, 37], [24, 32], [30, 34.4], [36, 32], [39.5, 37], [36, 40], [30, 44], [24, 40]])), M.SKJERF, { rund: 4, tekst: tvinn }));
   del('torkle_' + n, u => { form(u, K(Y([[23, 32], [30, 34], [37, 32], [35, 36.4], [30, 40], [25, 36.4]])), M.SKJERF, { rund: 3 }); });
   del('pels_' + n, u => form(u, K(Y([[19, 36], [24, 31.6], [30, 34], [36, 31.6], [41, 36], [37, 39], [30, 37.4], [23, 39]])), T.graatre, { rund: 3, lys: 0.12, tekst: krus }));
+  for (const [p, t] of Object.entries(nytt.HALS2)) del(`${p}_${n}`, u => t(u, M.SKJERF, M.PYNT, Y));
   del('kappe_' + n, u => form(u, barn ? K([[24, 32], [36, 32], [40, 42], [40.5, 50], [30, 52], [19.5, 50], [20, 42]]) : K([[22, 34], [38, 34], [43, 46], [44.5, 60], [30, 62], [15.5, 60], [17, 46]]), M.LAG, { rund: 7, lys: -0.1, tekst: FOLD }));
   del('kappekrage_' + n, u => { form(u, K(Y([[20, 38], [22.6, 33], [30, 35], [37.4, 33], [40, 38], [35, 38.4], [30, 40], [25, 38.4]])), M.LAG, { rund: 4 }); const y = barn ? 36 : 38; u.flate(29, y, 2, 2, F.messing[5]); u.p(29, y, F.messing[6]); });
 }
@@ -75,10 +76,11 @@ function barnekropp(u, o = {}) { const t = M.TOPP, m = form(u, K([[24, 33], [30,
 function ekstra(u, o, m, n) { const c = n === 'c', dy = c ? -2 : 0, i = c ? 25 : 23;
   if (o.hoyhals) form(u, S([[c ? 27.6 : 26.6, 32.6 + dy, 2], [30, 33.6 + dy, 2.3], [c ? 32.4 : 33.4, 32.6 + dy, 2]]), M.TOPP, { rund: 3, lys: 0.08, tekst: x => x % 2 ? -0.16 : 0 });
   if (o.kaape) { form(u, P([[14, 30], [46, 30], [46, 54], [14, 54]]), M.LAG, { bare: m, rund: 7, tekst: (x) => x === 30 ? -0.4 : 0 }); (c ? [38, 43] : [41, 46]).forEach(y => { u.flate(32, y, 2, 2, M.PYNT[4]); u.p(32, y, M.PYNT[6]); }); [i + 1, 56 - i].forEach(x => u.flate(x, c ? 42 : 47, 3, 1, M.LAG[1])); }
+  if (o.nytt) nytt.LIV2[o.nytt](u, m, c, M.LAG, M.PYNT);
   if (o.baerer) [i + 2, 56 - i].forEach(x => { u.strek([[x, 31], [x, 52]], T.laer[4], m); u.strek([[x + 1, 31], [x + 1, 52]], T.laer[1], m); u.flate(x, 38 + dy, 2, 2, F.messing[5]); });
   if (o.verktoy) { const y = c ? 43 : o.kvinne ? 45 : 49; for (let x = 14; x < 47; x++) for (let j = 0; j < 3; j++) if (m[(y + j) * 76 + x]) u.p(x, y + j, T.laer[4 - j * 2]); if (!c) { form(u, P([[35, y + 1], [40, y + 1], [40, y + 7], [35, y + 7]]), T.laer, { rund: 2 }); u.flate(36, y - 3, 1, 4, F.tre[5]); u.flate(38, y - 2, 2, 3, F.jern[5]); } u.flate(29, y, 3, 3, F.messing[5]); } }
 // kroppen i figurer.js med det nye oppå
-function voksenkropp(u, o) { f.kropp(u, o); if (!(o.hoyhals || o.kaape || o.baerer || o.verktoy)) return; const m = new Uint8Array(76 * 76), kant = 1 + PLASS.indexOf('TOPP') * 8 + 7;
+function voksenkropp(u, o) { f.kropp(u, o); if (!(o.hoyhals || o.kaape || o.baerer || o.verktoy || o.nytt)) return; const m = new Uint8Array(76 * 76), kant = 1 + PLASS.indexOf('TOPP') * 8 + 7;
   for (let i = 0; i < m.length; i++) { const k = u.d[i * 4 + 3] ? tall('#' + hx(u.d[i * 4]) + hx(u.d[i * 4 + 1]) + hx(u.d[i * 4 + 2])) : 0; m[i] = k && k !== kant ? 1 : 0; } ekstra(u, o, m); }
 function stovler(u, n, g) { if (g === 3) return; const c = n === 'c', M_ = KROPP[n].maal, d = M_ ? M_.d : c ? 3.4 : n === 'k' ? 3.8 : n === 'b' ? 4.6 * 1.15 : 4.6, G = c ? 57 : 70, H = c ? 6 : 9;
   (g === 1 ? [[33 - d, G - 4], [28 + d, G]] : g === 2 ? [[34 + d, G - 4], [28 - d, G]] : [[29.4 - d, G], [30.6 + d, G]]).forEach(([x, y]) => { const w = M_ ? M_.w - (KROPP[n].kvinne ? 0.2 : 0.4) : c ? 2.7 : n === 'k' ? 3 : 3.5; form(u, K([[x - w, y - 4 - H], [x + w, y - 4 - H], [x + w - 0.3, y - 3], [x - w + 0.3, y - 3]]), M.SKO, { rund: 3 }); u.flate(Math.round(x - w + 1), Math.round(y - 4 - H), Math.round(w * 2 - 2), 2, M.SKO[5]); }); }
@@ -91,8 +93,9 @@ del('fregner', u => [[25, 22], [27, 21], [26, 23], [34, 21], [36, 21], [35, 23]]
 for (const s of ['kort', 'stort', 'bart', 'fipp']) del('skjegg_' + s, u => f.ansikt(u, { ...felles, skjegg: s }, {}, 'skjegg'));
 del('skjegg_stubb', u => u.mal(K([[21.5, 22], [25, 25], [30, 24.5], [36, 25], [38.8, 22], [38, 26], [34.6, 29.4], [30, 30.6], [25.4, 29.4], [22, 26]]), '#010203'));
 del('skjegg_flettet', u => { f.ansikt(u, { ...felles, skjegg: 'stort' }, {}, 'skjegg'); form(u, S([[30, 36, 3], [30.4, 42, 2.6], [30, 47, 1.8]]), M.HAAR, { rund: 3, tekst: tvinn }); u.flate(28, 44, 4, 2, F.messing[4]); u.p(28, 44, F.messing[6]); });
-for (const [n, t] of Object.entries(BAK)) del('bak_' + n, u => t(u, M.HAAR, felles)); for (const [n, t] of Object.entries(FORAN)) del('foran_' + n, u => t(u, M.HAAR, { baand: 'PYNT' }));
-for (const [n, t] of Object.entries(HATT)) del('hatt_' + n, u => t(u, M.HATT, M.PYNT));
+for (const [n, t] of Object.entries(nytt.SKJEGG2)) del('skjegg_' + n, u => t(u, M.HAAR));
+for (const [n, t] of Object.entries({ ...BAK, ...nytt.BAK2 })) del('bak_' + n, u => t(u, M.HAAR, felles)); for (const [n, t] of Object.entries({ ...FORAN, ...nytt.FORAN2 })) del('foran_' + n, u => t(u, M.HAAR, { baand: 'PYNT' }));
+for (const [n, t] of Object.entries({ ...HATT, ...nytt.HATT2 })) del('hatt_' + n, u => t(u, M.HATT, M.PYNT));
 // ---------------------------------------------------------------- småting som er personens egne
 const brille = c => u => [25, 36].forEach(x => { for (let a = 0; a < 40; a++) u.p(x + Math.cos(a / 40 * 6.283) * 4.2, 19.5 + Math.sin(a / 40 * 6.283) * 3.8, c); u.strek([[30, 18], [31, 18]], c); });
 del('brille', brille('#1d1220')); del('brille_gull', brille('#8a5a1c')); del('orering', u => [20, 40].forEach(x => { u.p(x, 23, F.messing[6]); u.p(x, 24, F.messing[4]); })); del('blomst', u => f.rosett(u, 21, 11, M.PYNT)); del('sloyfe', u => { form(u, [P([[37, 6], [44, 2.4], [44, 9.6]]), P([[37, 6], [31.6, 2], [31.6, 9]])], M.PYNT, { rund: 2 }); u.flate(36, 5, 2, 2, M.PYNT[5]); });
@@ -101,6 +104,7 @@ del('fugl', u => { form(u, K([[7, 28], [12, 25], [17, 27], [17, 32], [11, 33], [
 del('veske', u => { u.strek([[24, 34], [37, 49]], T.laer[1]); u.strek([[25, 34], [38, 49]], T.laer[4]); form(u, P([[36, 47], [44, 47], [44, 54], [36, 54]]), T.laer, { rund: 3 }); u.flate(39, 50, 2, 2, F.messing[5]); });
 del('kurv', u => { form(u, P([[34, 48], [49, 48], [47, 57], [36, 57]]), F.tre, { rund: 3, tekst: (x, y) => (x + y) % 3 === 0 ? -0.2 : 0 }); [37, 41.5, 46].forEach((x, i) => form(u, E(x, 47.4, 2.8), i % 2 ? F.gronn : F.rod, { rund: 3, lys: 0.05 })); form(u, E(40, 50, 2.3), M.HAAND, { rund: 3, prikk: 0.12, lys: 0.08 }); });
 
+for (const [n, t] of Object.entries(nytt.RYGG)) del('rygg_' + n, u => t(u, M.EKSTRA, M.PYNT, M.HATT)); for (const [n, t] of Object.entries(nytt.PYNT2)) del(n, u => t(u, M.PYNT, M.HAAND));
 // ---------------------------------------------------------------- fil: fargeramper og faste farger som tekst, så lagene pakket som (antall like, verdi)
 const RAMPER = { hudD: F.hudD, hudA: F.hudA, hudC: F.hudC, hudB: F.hudB, hudE: F.hudE, svart: HAAR.svart, morkebrun: rampe('#170d10', '#38211f', '#5c3a2a', '#a06c48'), brun: HAAR.brun, kastanje: HAAR.kastanje, rod: HAAR.rod, blond: HAAR.blond, lys: HAAR.lys, hvit: HAAR.hvit, graa: rampe('#33313f', '#646274', '#9a98a6', '#d8d6de') };
 const TOY = ['rod', 'korall', 'oransje', 'sennep', 'gul', 'gronn', 'gront', 'bla', 'marine', 'lilla', 'vin', 'rosa', 'lin', 'hvit', 'graatre', 'bark', 'laer', 'svart', 'messing', 'lov'];
