@@ -7,9 +7,9 @@
 namespace gard::byskjerm
 {
 constexpr uint32_t MORKT = 0x18213f, FLATE = 0x2b3d68, LYS = 0x3a4f86, STREK = 0x3a4a78, GULL = 0xffc83d, ROD = 0xf4554a, ROSA = 0xff8a7c, GRONN = 0x3fbf7a, BRA = 0x8ff0b4, KREM = 0xfff6dc, SVAK = 0x8f9cc4, HVIT = 0xffffff, ORANSJE = 0xe0833a, REISE = 0x9fd4ff, KRIG = 0xb23a34, KRIG_LYS = 0xd84a40, JA_ = 0x3b8a5a; // som i Tegnehjelp.h
-constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, RAD = 32; constexpr int RADER = 9; // panelet, listen til venstre, og hvor mange byer som får plass
+constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, LISTEH = 308; // panelet, og listen til venstre
 static const char* const IKON[GODS] = {"i_3", "i_0", "i_1"};
-enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
+enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
 
 static std::string Antall(int n, const char* en, const char* flere) { return std::to_string(n) + " " + (n == 1 ? en : flere); }
 static std::string Dager(int n) { return Antall(n, "day", "days"); }
@@ -41,6 +41,14 @@ std::vector<int> Kjente(const Verden& v, const Bygda& vi)
 	std::vector<int> ut; for (int i = 0; i < int(v.byer.size()); ++i) if (v.vet[size_t(i)].dag >= 0) ut.push_back(i);
 	const auto langt = [&](int i) { const double x = v.byer[size_t(i)].x - vi.x, y = v.byer[size_t(i)].y - vi.y; return x * x + y * y; }; std::stable_sort(ut.begin(), ut.end(), [&](int a, int b) { return langt(a) < langt(b); }); return ut;
 }
+std::vector<Listerad> Byliste(const Verden& v, const Bygda& vi, const Valg& q)
+{
+	static constexpr struct { const char* navn; uint32_t farge; } GRUPPER[] = {{"Waiting for an answer", REISE}, {"Enemies", ROSA}, {"Friends", GRONN}, {"Careful", GULL}, {"Do not know us", SVAK}}; constexpr int TOM = 5; std::vector<int> i[TOM + 1];
+	for (const int by : Kjente(v, vi)) { const nabo::By& b = v.byer[size_t(by)]; i[!v.vet[size_t(by)].lever ? TOM : (v.krav.by == by && !v.krav.svart) || v.tilbud.by == by ? 0 : !b.kjenner ? 4 : b.tillit <= UVENN ? 1 : b.tillit >= 10 ? 2 : 3].push_back(by); }
+	std::vector<Listerad> ut; for (int g = 0; g < TOM; ++g) if (!i[g].empty()) { ut.push_back({Listerad::Tittel, -1, int(i[g].size()), GRUPPER[g].navn, GRUPPER[g].farge}); for (const int by : i[g]) ut.push_back({Listerad::By, by}); }
+	if (!i[TOM].empty()) { ut.push_back({Listerad::Tomme, -1, int(i[TOM].size()), "Empty places", SVAK}); if (q.tomme) for (const int by : i[TOM]) ut.push_back({Listerad::By, by}); } return ut;
+}
+static int Nederst(const std::vector<Listerad>& k) { double h = 0; int i = int(k.size()); while (i > 0 && h + k[size_t(i) - 1].Hoyde() <= LISTEH) h += k[size_t(--i)].Hoyde(); return i; } // den øverste raden når listen er rullet helt ned
 static const Flokk* Besoket(const Verden& v) { if (v.tilbud.by < 0) return nullptr; for (const Flokk& f : v.flokker) if (f.fra == v.tilbud.by && f.til == VI && !f.hjem && f.aerend == Aerend::Handel && f.gods[v.tilbud.faar] >= v.tilbud.faarAntall) return &f; return nullptr; }
 
 // ------------------------------------------------ tegningen
@@ -90,21 +98,25 @@ static std::string Hvorfor(const Bygda& vi, const Valg& q) // tomt når flokken 
 static void Hode(Tegner& t, const Valg& q, const char* tittel)
 {
 	// til høyre står det hvordan man kommer seg ut
-	const bool faner = q.side == Ark::Byer || q.side == Ark::Nytt; t.Ord(faner ? "T or Esc closes" : "Esc goes back", t.s.x + t.s.b - 34, t.s.y + 12, SVAK, 1);
+	const bool faner = q.side == Ark::Byer || q.side == Ark::Nytt; if (faner) { t.Panel(t.s.x + t.s.b - 45, t.s.y + 9, 15, 16, KREM); t.Ord("T", t.s.x + t.s.b - 37.5, t.s.y + 12, MORKT, 0.5); } else t.Ord("Esc goes back", t.s.x + t.s.b - 34, t.s.y + 12, SVAK, 1);
 	t.Ord(tittel, t.s.x + 14, t.s.y + 12, GULL); t.Knapp(LUKK, "x", t.s.x + t.s.b - 26, t.s.y + 8, 18, 18);
 	if (faner) { t.Knapp(FANE_BYER, "Towns", t.s.x + 100, t.s.y + 8, 58, 18, true, FLATE, {}, q.side == Ark::Byer); t.Knapp(FANE_NYTT, "News", t.s.x + 162, t.s.y + 8, 52, 18, true, FLATE, {}, q.side == Ark::Nytt); }
 }
 
 static void Listen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 {
-	const std::vector<int> k = Kjente(v, vi); double y = t.s.y + 36; const double x = t.s.x + 8;
-	for (int i = q.rull; i < std::min(int(k.size()), q.rull + RADER); ++i, y += RAD)
+	const std::vector<Listerad> k = Byliste(v, vi, q); double y = t.s.y + 36; const double x = t.s.x + 8, br = LISTE - 14, bunn = y + LISTEH; size_t i = size_t(q.rull), foerste = i;
+	for (; i < k.size() && y + k[i].Hoyde() <= bunn; y += k[i++].Hoyde())
 	{
-		const int by = k[size_t(i)]; const By& b = v.byer[size_t(by)]; const Forhold f = Forholdet(v, by); const bool paa = by == q.by, krever = v.krav.by == by; int uro = krever; for (const Flokk& g : v.flokker) uro |= g.fra == by && g.til == VI && g.sett && !g.hjem && g.aerend == Aerend::Angrep;
-		t.Panel(x, y, LISTE - 14, RAD - 4, paa ? GULL : t.Over(x, y, LISTE - 14, RAD - 4) ? 0x31457a : FLATE, paa ? 1 : 0.8f); t.Flate(x + 1, y + 4, 3, RAD - 12, f.farge); t.s.knapper.push_back({BY + by, x, y, LISTE - 14, RAD - 4, true, {}});
-		t.Ord(b.navn, x + 10, y + 4, paa ? MORKT : KREM); t.Ord(f.navn, x + 10, y + 16, paa ? MORKT : f.farge); if (uro) { t.Flate(x + LISTE - 32, y + 3, 12, 12, ROD); t.Ord("!", x + LISTE - 26, y + 4, HVIT, 0.5); } else if (v.tilbud.by == by) t.Ikon("i_3", x + LISTE - 25, y + 9, 0.7); t.Ord(std::to_string(Reise(v, VI, by, vi)) + "d", x + LISTE - 20, y + 16, paa ? MORKT : SVAK, 1);
+		const Listerad& r = k[i]; const std::string n = std::to_string(r.antall);
+		if (r.slag == Listerad::Tittel) { t.Flate(x + 2, y + 5, 3, 9, r.farge); t.Ord(r.navn, x + 10, y + 5, r.farge); t.Ord(n, x + LISTE - 20, y + 5, SVAK, 1); continue; }
+		const bool paa = r.slag == Listerad::By && r.by == q.by; t.Panel(x, y, br, 21, paa ? GULL : t.Over(x, y, br, 21) ? 0x31457a : FLATE, paa ? 1 : r.slag == Listerad::By ? 0.8f : 0.5f); t.s.knapper.push_back({r.slag == Listerad::By ? BY + r.by : int(TOMME), x, y, br, 21, true, {}});
+		if (r.slag == Listerad::Tomme) { t.Ord(r.navn, x + 10, y + 6, SVAK); t.Ord(n, x + LISTE - 34, y + 6, SVAK, 1); for (int j = 0; j < 4; ++j) t.Flate(x + LISTE - 28 + j, y + (q.tomme ? 11 - j : 8 + j), 8 - 2 * j, 1, SVAK); continue; }
+		bool uro = v.krav.by == r.by; for (const Flokk& g : v.flokker) uro |= g.fra == r.by && g.til == VI && g.sett && !g.hjem && g.aerend == Aerend::Angrep;
+		t.Flate(x + 1, y + 3, 3, 15, Forholdet(v, r.by).farge); t.Ord(v.byer[size_t(r.by)].navn, x + 10, y + 6, paa ? MORKT : KREM); t.Ord(std::to_string(Reise(v, VI, r.by, vi)) + "d", x + LISTE - 20, y + 6, paa ? MORKT : SVAK, 1);
+		if (uro) { t.Flate(x + LISTE - 58, y + 4, 12, 12, ROD); t.Ord("!", x + LISTE - 52, y + 5, HVIT, 0.5); } else if (v.tilbud.by == r.by) t.Ikon("i_3", x + LISTE - 52, y + 10, 0.7);
 	}
-	if (int(k.size()) > RADER) { const double h = RADER * RAD - 4, hel = double(k.size()); t.Flate(t.s.x + LISTE - 4, t.s.y + 36, 2, h, STREK); t.Flate(t.s.x + LISTE - 4, t.s.y + 36 + h * q.rull / hel, 2, h * RADER / hel, SVAK); }
+	if (const int mest = Nederst(k)) { const double hel = double(k.size()), h = LISTEH - 4, del = double(i - foerste) / hel; t.Flate(t.s.x + LISTE - 4, t.s.y + 36, 2, h, STREK); t.Flate(t.s.x + LISTE - 4, t.s.y + 36 + (h - h * del) * std::min(1.0, double(q.rull) / mest), 2, h * del, SVAK); }
 }
 
 // det viktigste om forholdet, det som haster mest først
@@ -220,7 +232,11 @@ Skjerm Lag(const Verden& v, const Bygda& vi, const Dagbok& d, const Valg& q, con
 void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by)
 {
 	const auto kjent = [&](int b) { return b >= 0 && b < int(v.byer.size()) && v.vet[size_t(b)].dag >= 0; }; const std::vector<int> k = Kjente(v, vi); const int foer = q.by; q.side = s; q.rull = 0; q.by = kjent(by) ? by : kjent(foer) ? foer : k.empty() ? -1 : k[0];
-	if (s == Ark::Byer) for (size_t i = 0; i < k.size(); ++i) if (k[i] == q.by) q.rull = std::max(0, int(i) - RADER + 1); // den valgte skal synes
+	if (s == Ark::Byer && q.by >= 0) // den valgte skal synes
+	{
+		if (!v.vet[size_t(q.by)].lever) q.tomme = true; const std::vector<Listerad> l = Byliste(v, vi, q); int her = 0; while (her < int(l.size()) && l[size_t(her)].by != q.by) ++her;
+		double h = 0; for (int i = 0; i <= her && i < int(l.size()); ++i) h += l[size_t(i)].Hoyde(); while (h > LISTEH) h -= l[size_t(q.rull++)].Hoyde();
+	}
 	if (!FlokkUt(s)) return; std::fill_n(q.gods, int(GODS), 0); q.vakter = 0; q.skaan = true; q.folk = std::min(s == Ark::Angrep ? MestFolk(vi) / 2 : 2, MestFolk(vi)); if (s == Ark::Angrep) q.vakter = std::min(q.folk, vi.vakter);
 	q.vil = vi.lager[Mat] < vi.folk * MAT_VOKSEN * 6 ? Mat : vi.lager[Ved] <= vi.lager[Stein] ? Ved : Stein; // det bygda har minst av
 }
@@ -231,6 +247,7 @@ Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelse
 	const Knapp* t = nullptr; for (const Knapp& k : s.knapper) if (k.kan && k.Har(o.musx, o.musy)) t = &k; if (!t) return u;
 	const int nr = t->nr; u.hva = Svar::Klikk; u.by = q.by; const auto teller = [&](int forst, int& n, int maks) { static constexpr int STEG[] = {-10, -1, 1, 10}; if (nr < forst || nr >= forst + 4) return false; n = std::clamp(n + STEG[nr - forst], 0, std::max(0, maks)); return true; };
 	if (nr >= BY) { q.by = nr - BY; u.by = q.by; return u; }
+	if (nr == TOMME) { q.tomme = !q.tomme; q.rull = q.tomme ? std::max(q.rull, Nederst(Byliste(v, vi, q))) : 0; Rull(v, vi, d, q, 0); return u; }
 	if (nr == LUKK) { q.side = Ark::Lukket; u.hva = Svar::Lukket; return u; }
 	if (nr == FANE_BYER || nr == TILBAKE) { Apne(v, vi, q, Ark::Byer, q.by); return u; } if (nr == FANE_NYTT) { q.side = Ark::Nytt; q.rull = 0; return u; }
 	if (nr == KART) { const By& b = v.byer[size_t(q.by)]; u.hva = Svar::Vis; u.x = b.x; u.y = b.y; q.side = Ark::Lukket; return u; }
@@ -249,5 +266,5 @@ Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelse
 	}
 	return u;
 }
-void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer) { q.rull = std::clamp(q.rull + linjer, 0, std::max(0, q.side == Ark::Nytt ? int(d.linjer.size()) - 1 : q.side == Ark::Byer ? int(Kjente(v, vi).size()) - RADER : 0)); }
+void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer) { q.rull = std::clamp(q.rull + linjer, 0, std::max(0, q.side == Ark::Nytt ? int(d.linjer.size()) - 1 : q.side == Ark::Byer ? Nederst(Byliste(v, vi, q)) : 0)); }
 }
