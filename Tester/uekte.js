@@ -27,7 +27,7 @@ for (const fil of fs.readdirSync(kilde).filter((f) => f.endsWith('.h')))
 		if (/^\s*UCLASS\(/.test(l)) merket = true;
 		const m = l.match(/^\s*(class|struct)\s+(?:[A-Z]+_API\s+)?(\w+)(?:\s*:\s*public\s+(\w+))?\s*(\{|$)/); if (m) { [, , klasse, mor] = m; if (merket && !/^[UA][A-Z]/.test(klasse)) feil(n, `${klasse} må begynne med U eller A`); merket = false; }
 		if (!/^\s*GENERATED_(U?CLASS_)?BODY\(/.test(l)) return;
-		t += `#define GardBody_${navn}_${n + 1} public: ${mor ? `using Super = ${mor}; ` : ''}using ThisClass = ${klasse}; static UClass* StaticClass(); private:\n`;
+		t += `#define GardBody_${navn}_${n + 1} public: ${mor ? `using Super = ${mor}; ` : ''}using ThisClass = ${klasse}; static UClass* StaticClass() { return ${mor || 'UObject'}::StaticClass(); } private:\n`;
 	});
 	skriv(`${navn}.generated.h`, t);
 }

@@ -40,6 +40,7 @@ void ASkog::BeginPlay()
 	Super::BeginPlay();
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest")); if (bTest && !FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
 	P = NewObject<UPensel>(this); bool bBilder = P->Start(); const auto Deler = P->LesFolk(); bBilder &= Deler != nullptr; const bool bGamle = bTest && !FParse::Param(FCommandLine::Get(), TEXT("Forside")); if (!bGamle) Bygd::Deler = Deler; Lyd->Start(); if (!bTest) LesValg();
+	Lyd->Forhold = [this](int32 A, int32 B) { const Folk* F = Bygd.Finn(A); return F ? static_cast<int32>(person::Til(F->person, B)) * 0.5f : 0.0f; }; // venner prater mykt, uvenner skarpt
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); IFileManager::Get().Delete(*Fil(TEXT("whatsnew_seen.txt")), false, false, true); } // testens egne, fra forrige kjøring
@@ -92,7 +93,7 @@ void ASkog::NyttSpill()
 void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -148,6 +149,11 @@ void ASkog::Oppdater(double Dt)
 		if (F.steg > 0 && F.tx != F.x) V.bSpeil = F.tx < F.x;
 		if (V.Figur.IsEmpty()) V.Sted = Ny; if (!Bygd::Deler) V.Figur = UTF8_TO_TCHAR(F.figur.c_str()); else if (V.Figur.IsEmpty() || (Bildenr + F.id) % 16 == 0) V.Figur = P->Person(Bygd.Klaer(F)); // klærne følger jobben, alderen og årstiden. Barn får en ny figur når de blir voksne
 		const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0; if (V.bSov && !bSover) V.Vaakn = 1.3 + 0.5 * Slump(F.id, 4); V.bSov = bSover; if (F.steg == 0) V.Vaakn = FMath::Max(0.0, V.Vaakn - Dt); else V.Vaakn = 0.0;
+		if (F.plan.gjor == Gjor::Dekk && F.plan.begynt && F.steg == 0)
+		{
+			// bare det som har en lyd: vask, og døra på utedoen. Prat hører lyden selv
+			if (F.plan.behov == static_cast<int>(behov::Slag::Vask)) Lyd->Hverdag(F.id, EHverdag::Vasker, FVector2D(F.x, F.y)); else if (F.plan.behov == static_cast<int>(behov::Slag::Do) && F.plan.hvor == static_cast<int>(behov::Sted::Utedo)) Lyd->Hverdag(F.id, EHverdag::Do, FVector2D(F.x, F.y));
+		}
 		V.Sted = Ny; V.Hopp += Dt * Fart * (F.steg > 0 ? 44.0 / FMath::Max(1, F.stegAlt) : 0.0);
 		if ((F.plan.gjor == Gjor::Ingenting || F.plan.gjor == Gjor::Dekk) && F.steg == 0 && F.bane.empty())
 		{
@@ -175,6 +181,8 @@ void ASkog::Oppdater(double Dt)
 				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && (Landet(X, Y) & FLand::VANN); }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(Ny + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); Lyd->Spill(ELyd::Plask, 0.5f * Naer); break; }
 				case Jobb::Dyrk: Stov(M, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Grav, 0.5f * Naer); break;
 				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); Lyd->Spill(ELyd::Hamre, 0.5f * Naer); break;
+				case Jobb::Sank: Lyd->Spill(ELyd::Kurv, 0.5f * Naer); break;
+				case Jobb::Skog: if (F.plan.sted >= 0) { Stov(Ny, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Planting, 0.5f * Naer); } else { Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Lyd->Spill(ELyd::Hogg, 0.5f * Naer); } break;
 				default: break;
 				}
 			}
@@ -201,7 +209,7 @@ void ASkog::Oppdater(double Dt)
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
-	Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
+	if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 
 float ASkog::Trekrone(int32 X, int32 Y) const
@@ -311,7 +319,7 @@ void ASkog::Velg(int32 Id, bool bFraKort)
 void ASkog::Kvitter(int32 Id, FVector2D Sted)
 {
 	FVis& V = Vis.FindOrAdd(Id); V.Sprett = 1.0; Stov(Sted, TEXT("prikk"), 10, Farge(Gull), 90, 100); if (const Folk* F = Bygd.Finn(Id)) Oppsprett.Add({V.Sted - FVector2D(0, 58), FString(Yrke(F->jobb) ? Yrke(F->jobb)->Navn : TEXT("Free time")) + TEXT("!"), -1, 0.0});
-	Lyd->Spill(ELyd::Kort); Valgt = 0; if (bFraListe && !Kortrad()) Apent = EPanel::Folk; bFraListe = false;
+	Lyd->Spill(ELyd::Kort); if (const Folk* F = Bygd.Finn(Id)) Lyd->Svar(*F, true); Valgt = 0; if (bFraListe && !Kortrad()) Apent = EPanel::Folk; bFraListe = false;
 }
 void ASkog::Slipp()
 {
