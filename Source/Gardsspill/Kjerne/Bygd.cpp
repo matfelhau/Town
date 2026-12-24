@@ -517,8 +517,9 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 // Bare når det finnes mat å nå, og ikke når arbeidet er ferdig om et øyeblikk
 bool Bygd::SpiserFoerst(const Folk& f)
 {
-	if (!FaarMat(f) || f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
-	bool sett = false;
+	if ((!FaarMat(f) && Villmat() < 0) || f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
+	bool sett = false; if (Villmat() >= 0) { Vandre(f); sett = true; for (int id : Alle(Slag::Lager)) if (Naa(ting.at(id)) >= 0) return true; }
+	if (!FaarMat(f)) return false;
 	for (int id : Matsteder())
 	{
 		const Ting& t = ting.at(id); if (Ledig(t, KAAL, f) <= 0 && Ledig(t, FISK, f) <= 0 && Ledig(t, BAER, f) <= 0) continue;
@@ -530,6 +531,7 @@ bool Bygd::SpiserFoerst(const Folk& f)
 
 bool Bygd::VelgMat(Folk& f, int langt) // den nærmeste maten, hvis den ikke er lenger unna enn langt
 {
+	if (VelgVillmat(f, langt)) return true; // det som er hentet langt ute, er utenom rasjonene
 	if (f.ordre != behov::Ordre::Spis && !FaarMat(f)) return false;
 	Plan p; int bd = UENDELIG;
 	for (int id : Matsteder())
@@ -567,6 +569,7 @@ void Bygd::Velg(Folk& f)
 {
 	f.neste = tikk + 5; Vandre(f); Plan p;
 	if (f.tilTomt >= 0 && (!f.antall || !ting.count(f.tilTomt) || !Bygges(ting.at(f.tilTomt)))) f.tilTomt = -1;
+	if (VelgVann(f)) return; // tørsten går foran alt
 	if (VelgOrdre(f)) return;
 	if (Natt()) { VelgSeng(f, false); return; }
 	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
@@ -639,6 +642,7 @@ void Bygd::Utfor(Folk& f)
 	Plan& p = f.plan; Ting* t = nullptr;
 	if (p.maal >= 0) { auto i = ting.find(p.maal); if (i == ting.end()) { Avbryt(f, false); return; } t = &i->second; }
 	int fart = f.evne[int(p.jobb)]; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
+	if (const int v = Villfart(f); v < 100) fart = std::max(1, fart * v / 100);
 	if (p.gjor == Gjor::Arbeid) fart = std::max(1, fart * behov::Fart(f.behov) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
 	switch (p.gjor)
 	{
@@ -647,8 +651,9 @@ void Bygd::Utfor(Folk& f)
 	case Gjor::Sov: if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
 		if (p.igjen ? f.behov.tall[int(behov::Slag::Sovn)] >= behov::Prosent(f.ordre == behov::Ordre::Sov ? 95 : p.igjen == 2 ? behov::VAAKNER : 40) : !Natt()) { Ferdig(f, behov::Ordre::Sov); Avbryt(f, false); } return;
 	case Gjor::Spis:
-		if (!p.begynt) { if (t->varer[p.vare] < 1) { Avbryt(f, false); return; } --t->varer[p.vare]; ++brukt[p.vare]; p.begynt = true; p.maal = -1; if (t->slag == Slag::Haug && !t->sum()) TaBort(t->id); }
-		p.igjen -= 100; if (p.igjen <= 0) { f.sult = std::min(tall::METT, f.sult + tall::MAALTID); ++f.doegn.maaltider; behov::Spiste(f.behov); Ferdig(f, behov::Ordre::Spis); Avbryt(f, false); }
+		if (!p.begynt && p.vare < 0) { if (!SpisVilt(f)) { Avbryt(f, false); return; } p.begynt = true; }
+		if (!p.begynt) { if (!t || t->varer[p.vare] < 1) { Avbryt(f, false); return; } --t->varer[p.vare]; ++brukt[p.vare]; p.begynt = true; p.maal = -1; if (t->slag == Slag::Haug && !t->sum()) TaBort(t->id); }
+		p.igjen -= 100; if (p.igjen <= 0) { f.sult = std::min(tall::METT, f.sult + (p.vare < 0 ? p.antall : tall::MAALTID)); ++f.doegn.maaltider; behov::Spiste(f.behov); Ferdig(f, behov::Ordre::Spis); Avbryt(f, false); }
 		return;
 	case Gjor::Hent:
 	{
@@ -695,6 +700,7 @@ void Bygd::Utfor(Folk& f)
 	}
 	if (p.igjen > 0) return;
 	if (t && t->slag == Slag::Sted) { const int nr = t->mengde; Avbryt(f, false); Undersok(f, nr); return; }
+	if (p.sted >= 0 && p.jobb == Jobb::Utforsk) { const int r = p.sted; Avbryt(f, false); PlukkVilt(f, r); return; }
 	if (p.sted >= 0) { const int r = p.sted; Avbryt(f, false); if (KanPlante(r) && Tid() != Aarstid::Vinter && !Stenger(Slag::Plante, r % B, r / B, 1, 1)) Plant(r); return; }
 	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; if (p.jobb == Jobb::Sank) f.kurv = 0; else if (t) t->arbeid = 0; else if (p.jobb == Jobb::Fiske) f.kast = 0;
 	if (p.jobb == Jobb::Hogg || p.jobb == Jobb::Skog) { t->slag = Slag::Spire; t->mengde = 0; Byttet(*t, Slag::Tre); }
@@ -718,7 +724,7 @@ void Bygd::Utfor(Folk& f)
 bool Bygd::Skritt(Folk& f, int rett, int skraa)
 {
 	const int r = f.bane.back(), x = r % B, y = r / B; if (!Fri(x, y) || !Fri(x, f.y) || !Fri(f.x, y)) return false;
-	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = (x != f.x && y != f.y) ? skraa : rett; return true;
+	f.bane.pop_back(); f.tx = x; f.ty = y; f.stegAlt = f.steg = ((x != f.x && y != f.y) ? skraa : rett) * 100 / Villfart(f); return true;
 }
 
 // En soveplass ved bålet: hver for seg, og med plass til en som ligger
@@ -798,7 +804,7 @@ void Bygd::Dra(int id)
 	std::vector<int> hvem{id}; for (const Folk& f : folk) if (f.barn && (f.mor == id || f.far == id) && !Finn(f.mor == id ? f.far : f.mor) && !Borte(f.mor == id ? f.far : f.mor)) hvem.push_back(f.id);
 	for (int n : hvem)
 	{
-		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); krigsfolk::Borte(krigsfolk, n);
+		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); Villbort(n); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); krigsfolk::Borte(krigsfolk, n);
 		for (Folk* p : AlleFolk())
 		{
 			Folk& a = *p; person::Dro(a.person, n, borte.navn, a.partner == n ? person::Baand::Partner : borte.mor == a.id || borte.far == a.id ? person::Baand::Barn : a.mor == n || a.far == n || (a.mor >= 0 && a.mor == borte.mor) || (a.far >= 0 && a.far == borte.far) ? person::Baand::Familie : person::Baand::Ingen, Dag());
@@ -859,7 +865,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -903,6 +909,7 @@ void Bygd::Tikk()
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (tikk % 20 == 0 && !utland.byer.empty()) SeByer();
 	if (Vokser()) Stedene(Voks());
+	Villmarken();
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
 	if (strid.flokk) Strid();
 	for (Folk& f : folk)
@@ -1026,12 +1033,13 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 		if (f.plan.behov == int(behov::Slag::Prat)) { const Folk* m = nullptr; for (const Folk& a : folk) if (a.id == f.plan.hvor) m = &a; const std::string n = m ? m->navn : "someone"; return f.plan.begynt ? "Talking with " + n : "Going to see " + n; }
 		return f.plan.begynt ? behov::Gjor(behov::Slag(f.plan.behov)) : f.plan.behov == int(behov::Slag::Do) ? "Looking for a quiet spot" : f.plan.behov == int(behov::Slag::Vask) ? "Going to wash" : "Going to take a break";
 	}
-	case Gjor::Gaa: return f.plan.jobb == Jobb::Utforsk ? "Heading home" : "On my way";
+	case Gjor::Gaa: return f.plan.jobb == Jobb::Utforsk ? villmark.kropper.count(f.id) && villfare::Torsten(villmark.Kroppen(f.id)) != villfare::Trinn::Frisk ? "Looking for water" : "Heading home" : "On my way";
 	case Gjor::Hent: return f.tilTomt >= 0 ? "Fetching materials" : "Picking up";
 	case Gjor::Lever: { if (f.tilTomt >= 0) return "Bringing materials"; const auto i = ting.find(f.plan.maal); return i != ting.end() && Plassen(i->second.slag) ? "Carrying to the hut" : "Carrying to storage"; }
 	default: break;
 	}
 	if (f.plan.jobb == Jobb::Dyrk) { if (f.plan.antall) return "Harvesting"; auto i = ting.find(f.plan.maal); return i != ting.end() && i->second.saadd ? "Watering" : "Sowing"; }
+	if (f.plan.jobb == Jobb::Utforsk && f.plan.sted >= 0) return "Gathering fruit";
 	if (f.plan.jobb == Jobb::Utforsk) return f.plan.maal >= 0 ? f.plan.begynt ? "Looking for treasure" : "Going to a rare place" : "Exploring";
 	if (f.plan.jobb == Jobb::Sank) return "Gathering";
 	if (f.plan.jobb == Jobb::Skog) return f.plan.sted >= 0 ? "Planting" : "Chopping";

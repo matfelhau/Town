@@ -1,6 +1,6 @@
 #pragma once
 // Farene i de fire landene langt ute: tørst og sandstorm i ørkenen, slanger og mygg i regnskogen, geysirer i kildelandet, og tørst og blendende lys på saltsletta.
-// Kjenner ikke bygda, og er ikke koblet inn ennå. Alt som er farlig, varsler først: stormen dagen før, geysiren rumler, og ingen dør uten å ha vært kritisk i minst ett helt døgn.
+// Kjenner ikke bygda. Ørkenen er koblet inn i Villmarken.cpp, og de andre landene ikke ennå. Alt som er farlig, varsler først: stormen dagen før, geysiren rumler, og ingen dør uten å ha vært kritisk i minst ett helt døgn.
 // Folk passer på seg selv: Snu sier når det er på tide å gå hjem, og den som følger det, tørster aldri i hjel.
 #include "Kart.h"
 #include "Tall.h"

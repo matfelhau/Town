@@ -501,8 +501,10 @@ I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og for
 
 ## Varer og farer langt ute
 
-Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd` og er **ikke koblet inn**. Slagene og tallene er kartrådens forslag. Mathias har fått listen, men ikke svart.
+Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd`. **Ørkenen er koblet inn** i `Kjerne/Villmarken.cpp`; de andre landene kommer ett om gangen, og `Koblet(Biom)` sier hvilke. Slagene og tallene er kartrådens forslag, og Mathias har ikke svart ennå.
 
+- **Slik går det i bygda:** en utforsker plukker det som ligger ved veien (`VelgVilt`), og bærer det til hen er ved et lager, et hus eller et bål. `Kasse::hos` er den som bærer. Dør eller drar hen, føres det som råtnet. `VelgVann` går foran alt annet i `Velg`, også ordre, og `Stormer` holder utforskerne unna sandstormen.
+- **Maten langt fra** er ikke med i `Mat()`, for den kan ikke byttes bort eller telles i rasjonene. `VelgMat` tar den først, og et måltid av den har `plan.vare` lik -1 og metthetten i `plan.antall`.
 - **Varer:** dadler, kaktusfrukt, bananer, legeplanter, svovel og salt. `Stedene(fro, fx, fy, ruter)` sier hva som vokser i et felt. `Bod` har sitt eget regnskap, så `enum Vare` er urørt til det er bestemt hvor varene skal ligge. Salt holder mat frisk, og svovelrøyk holder myggen borte.
 - **Farer:** `Kropp` er vannet, giften og brannsårene til en person. `Gaa` kalles hver `DEL` tikk, og `NyMorgen` hver morgen etter `livslop` og `sykdom`, med `dodAlt` hvis noen alt er død. `Snu` sier når en person må gå hjem, og skal spørres før alt annet arbeid langt ute. Mygg gir feberen i `Sykdom.h`.
 - **Ved kobling:** `Bygd::villmark` (`Villmark.*`) er det bygda husker, og lagres i delen `VILLMARK` når den ikke er tom. `person::Dodsfall` har `Torst` og `Bitt`; tallene for dem lagres i delen `DODE`, for `LIV` har bare plass til de seks første. Geysirene på skjermen bruker alt `Steinen` og `Utbrudd`, så det som synes, er det som skal brenne.

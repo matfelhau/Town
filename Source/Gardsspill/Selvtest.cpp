@@ -109,8 +109,10 @@ void ASkog::LagTest()
 		Peker(Vareknapp()); Klikk(); const size_t For = Bygd.ting.size(); bool bAlle = Apent == EPanel::Varer; Peker(Varemeny()); Klikk(); bAlle &= Apent == EPanel::Varer && Bygd.ting.size() == For; Sjekk(TEXT("varene åpnes, og klikk i dem gjør ikke noe i bygda"), bAlle);
 		// her er det hogd, hugget stein og høstet, men ingen har plukket bær ennå (de ledige kan ha fisket)
 		const auto For1 = Bygd.laget[BAER]; const bool bSkjult = !Kjent(BAER); Bygd.laget[BAER] = 1; const bool bVises = Kjent(BAER); Bygd.laget[BAER] = For1; Sjekk(TEXT("en vare vises først når bygda har hatt den"), bSkjult && bVises && Kjent(VED) && Kjent(STEIN) && Kjent(KAAL));
-		Sjekk(TEXT("streken viser hvor fullt lageret er"), Fullt(VED) > 0.0 && Fullt(VED) <= 1.0 && Fullt(BAER) == 0.0); return true;
+		Sjekk(TEXT("streken viser hvor fullt lageret er"), Fullt(VED) > 0.0 && Fullt(VED) <= 1.0 && Fullt(BAER) == 0.0);
+		const double Hoyde = Varemeny().Str.Y; villvarer::Sted S{villvarer::Slag::Daddel, 0, 8, 0}, K{villvarer::Slag::Kaktusfrukt, 0, 4, 0}; villvarer::Plukk(S, Bygd.villmark.bod, 8); villvarer::Plukk(K, Bygd.villmark.bod, 4); Sjekk(TEXT("varer fra langt borte får sin egen gruppe"), Varemeny().Str.Y > Hoyde + 20.0); return true;
 	});
+	Vent(0.2); Ta(TEXT("varer_langt_borte")); Steg.Add([=, this] { Bygd.villmark = {}; return true; });
 	Vent(0.3); Ta(TEXT("12e_varer"));
 	Steg.Add([=, this] { InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); const bool bEsc = Apent == EPanel::Ingen && !bMeny; Peker(Vareknapp()); Klikk(); Klikk(); Sjekk(TEXT("Esc og et nytt klikk lukker varene"), bEsc && Apent == EPanel::Ingen); return true; });
 	Steg.Add([this] { Mus = (Fartsted(0) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("pauseknappen virker"), Fart == 0); Mus = (Fartsted(1) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("spillknappen virker"), Fart == 1); Mus = (Fartsted(2) + FVector2D(KNAPP, TOPP) * 0.5) * Flateskala(); return true; }); Vent(0.3); Ta(TEXT("12j_fart_forklart"));
