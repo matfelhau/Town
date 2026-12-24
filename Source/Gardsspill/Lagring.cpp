@@ -45,6 +45,7 @@ TArray<FLagret> FLagring::Alle()
 	}
 	// hodet har bare hele sekunder. Er de like, avgjør tiden på filen, og en eldre kopi står alltid etter bygda den er tatt av
 	const auto Kopi = [](const FLagret& L) { return L.Fil.compare(0, 5, "back-") == 0; };
+	for (FLagret& L : Ut) if (L.Svar == Svar::Odelagt && L.Fil.compare(0, 5, "auto-") == 0) { const std::string K = "back-" + L.Fil.substr(5) + "-"; for (const FLagret& Q : Ut) if (Q.Fil.compare(0, K.size(), K) == 0) L.Hode.naar = FMath::Max(L.Hode.naar, Q.Hode.naar); } // tiden på en ødelagt fil er bare et anslag
 	Ut.StableSort([Kopi](const FLagret& A, const FLagret& B) { return A.Hode.naar != B.Hode.naar ? A.Hode.naar > B.Hode.naar : Kopi(A) != Kopi(B) ? Kopi(B) : A.Skrevet > B.Skrevet; }); return Ut;
 }
 
