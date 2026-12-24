@@ -51,7 +51,7 @@ int Bygd::SettInn(Ting t)
 void Bygd::TaBort(int id)
 {
 	const auto i = ting.find(id); if (i == ting.end()) return;
-	const Ting t = i->second; ting.erase(i); hus.erase(id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
+	const Ting t = i->second; ting.erase(i); hus.erase(id); eiere.erase(id); marked::Mist(marked, id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 

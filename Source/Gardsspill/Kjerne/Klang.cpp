@@ -387,6 +387,11 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 		const bool prater = f.plan.gjor == Gjor::Ingenting && f.fritid == Fritid::Prat && f.steg == 0 && f.bane.empty() && (tur + (f.id < f.med ? 1 : 0)) % 2 == 0;
 		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur), forhold ? Klem(forhold(f.id, f.med), -1.0f, 1.0f) : 0.0f}); }
 	}
+	// folk som har samlet seg: klokken slår én gang ved graven, og på markedet bytter varer eier nå og da
+	float farvel = 0.0f, handel = 0.0f; if (!b.samlinger.liste.empty()) for (const Folk& f : b.folk) if (const auto* s = b.Samlingen(f)) { float& hvor = s->slag == samling::Slag::Begravelse ? farvel : handel; hvor = std::max(hvor, std::max(0.01f, naer(s->x, s->y))); }
+	if (farvel > 0.0f && !ringt && !ny) hendelser.push_back({Effekt::Sorgklokke, 0.25f + 0.35f * farvel}); // høres svakt også langt unna
+	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = farvel;
+	if (handel > 0.05f && tid >= nesteBytte) { hendelser.push_back({Effekt::Handel, handel * 0.6f}); nesteBytte = tid + 2.5 + 0.7 * double(b.tikk % 5); }
 	// Rundt bålet kan mange prate samtidig. Da høres bare de to nærmeste
 	std::sort(replikker.begin(), replikker.end(), [](const Replikk& p, const Replikk& q) { return p.styrke != q.styrke ? p.styrke > q.styrke : p.folk < q.folk; });
 	if (replikker.size() > 2) replikker.erase(replikker.begin() + 2, replikker.end());

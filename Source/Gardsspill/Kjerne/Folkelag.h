@@ -44,7 +44,7 @@ Menneske Nyfodt(const Katalog& k, const Menneske& mor, const Menneske& far, uint
 
 // Teksten om hvem noen er: hvor de kommer fra, hva de lærte der, og hvorfor de kom. Høyst tre setninger. biom er HER for den som er født i bygda. Regnes ut når den trengs, så nye tekster i folk.txt også gjelder dem som finnes
 constexpr int HER = -1;
-std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by = ""); // by er navnet på byen personen kommer fra, når den finnes på kartet
+std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by = "", const std::string& grunn = ""); // by er navnet på byen personen kommer fra, når den finnes på kartet, og grunn setningen om hvorfor, når vi vet det
 std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro, int bystil = -1); // klesstilen følger personligheten og landskapet. bystil er stilen som er vanligst på stedet
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt);
 utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle = "", int merke = -1); // rolle og merke er som i Kledning

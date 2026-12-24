@@ -119,6 +119,8 @@ public:
 	/** Sekunder hver får snakke før den andre svarer. Samme tall som i TegnFolk. */
 	static constexpr double TUR = 2.4;
 	const Omgivelser& Rundt() const { return rundt; }
+	/** Hvor nær kameraet er en begravelse som er i gang, fra 0 til 1. Da spilles den stille musikken. */
+	float Avskjed() const { return avskjed; }
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Bestemmer tonen når de prater. Uten den er alle nøytrale. */
 	std::function<float(int, int)> forhold;
 
@@ -127,7 +129,7 @@ private:
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0, nesteSnork = 0.0;
-	Omgivelser rundt; std::vector<Replikk> replikker;
+	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false; float avskjed = 0.0f; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen
 };
 
 /** Følger et angrep fra tikk til tikk, på samme måte. Leser bare. */

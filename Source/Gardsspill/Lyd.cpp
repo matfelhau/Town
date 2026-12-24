@@ -96,7 +96,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	Sorgtid = FMath::Max(0.0f, Sorgtid - Dt);
 	Festtid = FMath::Max(0.0f, Festtid - Dt);
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
-	const klang::Stykke Stykke = bSlag && L.Slaglytter.Fare() ? klang::Stykke::Fare : Sorgtid > 0.0f ? klang::Stykke::Sorg : Festtid > 0.0f ? klang::Stykke::Fest : Fart <= 1 && Bygd.Natt() ? klang::Stykke::Natt : klang::Stykke::Dag;
+	const klang::Stykke Stykke = bSlag && L.Slaglytter.Fare() ? klang::Stykke::Fare : Sorgtid > 0.0f || L.Lytter.Avskjed() > 0.3f ? klang::Stykke::Sorg : Festtid > 0.0f ? klang::Stykke::Fest : Fart <= 1 && Bygd.Natt() ? klang::Stykke::Natt : klang::Stykke::Dag;
 	bSlag = false;
 	const float Vik = L.Miks.Bakgrunn(FPlatformTime::Seconds()); // naturen og musikken viker for varsler
 	L.Bilde.Sett(Rundt, (bMeny ? 0.35f : 0.85f) * Vik * Effekter.Styrke(), (bMeny ? 0.35f : 0.65f) * Vik * Musikk.Styrke(), Stykke);

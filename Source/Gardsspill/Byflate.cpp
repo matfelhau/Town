@@ -114,7 +114,7 @@ void ASkog::Byvalg(int32 Nr)
 // ------------------------------------------------ tegningen
 void ASkog::TegnByen()
 {
-	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); const int32 Over = Dra == EDra::Ingen && !MeldingUnder(Mus) ? ByfeltUnder(Mus) : -1; const FVector2D Bh = U.Banner.Sted, Bs = U.Banner.Str; const FString Navnet = Lagring && !Lagring->Naa.by.empty() ? Ord8(Lagring->Naa.by) : FString(TEXT("Our town"));
+	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); const int32 Over = Dra == EDra::Ingen && !MeldingUnder(Mus) ? ByfeltUnder(Mus) : -1; const FVector2D Bh = U.Banner.Sted, Bs = U.Banner.Str; const FString Kjent = Bynavnet(), Navnet = Kjent.IsEmpty() ? FString(TEXT("Our town")) : Kjent;
 	P->Flate(FVector2D::ZeroVector, Vindu / Flateskala(), Farge(0x0a0e1e, 0.6f)); P->Panel(U.Boks.Sted, U.Boks.Str, Farge(Morkt), 3.0);
 	const auto Felt = [&](const FBoks& K, uint32 C, const TCHAR* T, const TCHAR* Lenke, int32 Nr)
 	{
