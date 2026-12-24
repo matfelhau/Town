@@ -967,7 +967,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Faremorgen(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Samlingsmorgen(); Ryktemorgen(); Naboer(); Vaarfolk();
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Samlingsmorgen(); Ryktemorgen(); Naboer(); Reisemorgen(); Vaarfolk();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;

@@ -24,6 +24,7 @@
 #include "Krigsfolk.h"
 #include "Skole.h"
 #include "Vinterfare.h"
+#include "Reisende.h"
 #include "Steder.h"
 #include "Villmark.h"
 #include "Tegn.h"
@@ -315,6 +316,8 @@ public:
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return Aar(Dag()); }
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
+	reisende::Tilstand reisen;                 // reisende som venter på svar, og det bygda har lovet dem. Se Reisekobling.cpp
+	std::vector<reisende::Side> Reisesider() const; bool SvarReisende(int nr, int svar); // sakene slik skjermen viser dem, og svaret fra spilleren
 	vinterfare::Farene farer;                  // rotter, storm og brann denne vinteren, også før de er varslet. Se Vinterfarene.cpp
 	bool Storm() const; static bool Utearbeid(Jobb j); int Farehjelp(vinterfare::Slag s) const; // hvor mange som holder rottene unna eller slukker nå
 	int DagerTilVinter() const;                // 0 når det er vinter
@@ -467,6 +470,7 @@ private:
 	void Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& reist); void Fortell(const allianse::Nytt& n); void Alliansemorgen(const std::vector<nabo::Nyhet>& nytt, const std::map<int, nabo::Aerend>& reiser, const std::map<int, std::set<int>>& reist); void SkrivAllianser(std::ostream& o) const; bool LesAllianser(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
+	reisende::Bygda Reisebygda(int fag) const; void Reiseutfall(const reisende::Utfall& u); void Reisemorgen(); void Faa(int v, int n);
 	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Markedsmorgen(); void Samlingsmorgen(); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
 	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f, int alvor = 0); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt); void SkrivDode(std::ostream& o) const; bool LesDode(std::istream& i); void SkrivDrap(std::ostream& o) const; bool LesDrap(std::istream& i, int versjon); void SkrivFeber(std::ostream& o) const; bool LesFeber(std::istream& i, int versjon);
