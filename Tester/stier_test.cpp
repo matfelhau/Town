@@ -8,13 +8,13 @@ using namespace gard;
 static int feil = 0, sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b)) { ++feil; printf("  FEIL: %s\n", s); } } while (0)
 
-// Åker og hus tar stien bort med en gang, og den kommer ikke igjen under dem
+// Åker, hus og steinvei tar stien bort med en gang, og den kommer ikke igjen under dem
 static void Plassene()
 {
 	Bygd g; g.Start(60, 40); std::fill(g.vann.begin(), g.vann.end(), uint8_t(0)); const auto slit = [&] { for (int d = 0; d < 10; ++d) { for (int i = 0; i < 40; ++i) for (int x = 4; x < 40; ++x) for (int y = 4; y < 20; ++y) if (g.Sporbart(x, y)) g.stier.Gikk(x - g.HjorneX(), y - g.HjorneY()); g.stier.Morgen(); } };
 	const auto slitt = [&](int x, int y) { return g.stier.Slitt(x - g.HjorneX(), y - g.HjorneY()); };
-	slit(); KREV(slitt(10, 10) && slitt(20, 10), "det er stier før noe bygges"); KREV(g.Bygg(Slag::Aaker, 10, 10) >= 0 && g.Bygg(Slag::Hus, 20, 9) >= 0, "det er plass til åker og hus"); Juks::Ferdigstill(g);
-	KREV(!slitt(10, 10) && !slitt(20, 10) && slitt(11, 10), "stien er borte under åker og hus, men ikke ved siden av"); slit(); KREV(!slitt(10, 10) && !slitt(20, 10), "og kommer ikke igjen der");
+	slit(); KREV(slitt(10, 10) && slitt(20, 10) && slitt(30, 10), "det er stier før noe bygges"); KREV(g.Bygg(Slag::Aaker, 10, 10) >= 0 && g.Bygg(Slag::Hus, 20, 9) >= 0, "det er plass til åker og hus"); Juks::Ferdigstill(g); g.LeggVei({{30, 10}}); KREV(slitt(30, 10) && g.veier.bestilt.size() == 1, "en bestilt vei er ikke lagt ennå"); Juks::Veiene(g);
+	KREV(!slitt(10, 10) && !slitt(20, 10) && !slitt(30, 10) && slitt(11, 10), "stien er borte under åker, hus og vei, men ikke ved siden av"); slit(); KREV(!slitt(10, 10) && !slitt(20, 10) && !slitt(30, 10), "og kommer ikke igjen der");
 }
 // Bare de faste rutene blir stier: etter noen dager er det like mange, uansett hvor lenge bygda har stått
 static void Fast(int folk)

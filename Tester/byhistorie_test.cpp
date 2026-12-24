@@ -12,7 +12,7 @@ static long long sjekker = 0; static int feil = 0; static const bool SKRIV = std
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 20) printf("  FEIL: %s (linje %d)\n", std::string(s).c_str(), __LINE__); } while (0)
 
 static const byhistorie::Hendelse* Finn(const Historie& h, const std::string& ord) { for (const byhistorie::Aar& a : h.aar) for (const byhistorie::Hendelse& q : a.hendt) if (q.tekst.find(ord) != std::string::npos) return &q; return nullptr; }
-static bool Lik(const Historie& a, const Historie& b) { return a.dager == b.dager && a.aar == b.aar && a.kjent == b.kjent && a.familier == b.familier && a.vaapen == b.vaapen; }
+static bool Lik(const Historie& a, const Historie& b) { return a.trinn == b.trinn && a.neste == b.neste && a.morgener == b.morgener && a.dager == b.dager && a.aar == b.aar && a.kjent == b.kjent && a.familier == b.familier && a.vaapen == b.vaapen; }
 static void Vis(const Historie& h) { if (!SKRIV) return; static const char* const T[] = {"Spring", "Summer", "Autumn", "Winter"}; for (const byhistorie::Aar& a : h.aar) { printf("Year %d  %s\n", a.aar, a.tittel.c_str()); for (const byhistorie::Hendelse& q : a.hendt) printf("   %-7s %s (%zu)\n", T[q.tid], q.tekst.c_str(), q.hvem.size()); } for (const byhistorie::Kjent& k : h.kjent) printf("* %s\n", k.tekst.c_str()); for (const byhistorie::Familie& f : h.familier) printf("- %s's family, %zu\n", f.navn.c_str(), f.her.size()); }
 
 // Det som alltid skal gjelde
@@ -31,6 +31,8 @@ static void Hel(const Bygd& b, const Statistikk& s, const Historie& h, const std
 	std::set<int> sett; size_t sist = 1u << 30; for (const byhistorie::Familie& f : h.familier) { KREV(f.her.size() > 1 && f.her.size() <= sist && s.bok.Finn(f.stamfar), hvor + ": slektene"); sist = f.her.size(); for (int id : f.her) KREV(sett.insert(id).second && s.bok.Finn(id)->skjebne == slekt::Skjebne::Her, hvor + ": en person i to slekter, eller en som er borte"); }
 	// alle som er drept, og som bygda vet om, står der. Ingen andre er nevnt som drept
 	int drept = 0, nevnt = 0; for (const auto& [id, a] : s.bok.Alle()) drept += a.skjebne == slekt::Skjebne::Dod && a.av == int(Dodsfall::Drap); for (const byhistorie::Aar& a : h.aar) for (const byhistorie::Hendelse& q : a.hendt) nevnt += q.slag == BySlag::Drept; KREV(nevnt <= drept && (drept > LINJER_I_AARET || nevnt == drept), hvor + ": drapene");
+	// veien til neste trinn: tallene er de samme som reglene bruker
+	{ const bytrinn::By m = bytrinn::Neste(b.bytrinnet.trinn, b.TilTrinn()); int mangler = 0; for (const byhistorie::Krav& k : h.neste) { KREV(k.av > 0 && k.har >= 0 && k.har <= k.av, hvor + ": et krav er feil"); mangler += k.av - k.har; } KREV(h.trinn == int(b.bytrinnet.trinn) && mangler == m.folk + m.senger + m.hus + m.matdager, hvor + ": det som mangler til neste trinn"); KREV(h.neste.empty() == (h.trinn + 1 == int(bytrinn::Trinn::Antall)) && (h.morgener > 0) == (!mangler && !h.neste.empty()) && h.morgener <= bytrinn::DAGER, hvor + ": morgenene som er igjen"); }
 	KREV(Lik(h, Lag(b, s)), hvor + ": ikke lik når den lages en gang til");
 }
 
@@ -46,6 +48,12 @@ static void Hendt()
 	KREV(Juks::Do(b, nye[2], Dodsfall::Alder) && Juks::Do(b, nye[3], Dodsfall::Alder) && Juks::Do(b, nye[4], Dodsfall::Sult), "de dør"); Folg(); q = Finn(h, "old age"); KREV(q && q->hvem.size() == 2 && q->tekst.ends_with(" and " + Navn(q->hvem[1]) + " died of old age"), "to døde av alder: " + (q ? q->tekst : "")); q = Finn(h, "hunger"); KREV(q && q->tekst == Navn(nye[4]) + " died of hunger", "en døde av sult"); KREV(h.aar.back().tittel == "The year of hunger", h.aar.back().tittel);
 	if (Juks::KanDra(b, nye[5]) && Juks::Reis(b, nye[5])) { Folg(); q = Finn(h, "moved away"); KREV(q && q->tekst == Navn(nye[5]) + " moved away", "en som dro"); } Hel(b, s, h, "etter dødsfallene"); Vis(h);
 	const std::string foer = b.Lagre(), tall = s.Lagre(); h = Lag(b, s); KREV(b.Lagre() == foer && s.Lagre() == tall, "å se på krøniken endrer noe"); Bygd c; Statistikk t; KREV(c.Last(foer) && t.Last(tall, c) && Lik(Lag(c, t), h), "krøniken er ikke lik etter lasting");
+}
+
+static void Trinnene()
+{
+	Bygd b; b.NyVerden(7, Bygd::STOR); Statistikk s; s.Start(b); Historie h = Lag(b, s); KREV(h.trinn == 0 && h.neste.size() == 4 && h.neste[0].har == 4 && h.neste[0].av == 12 && h.neste[1].har == 0 && !h.morgener, "en ny bygd er en leir med fire folk og ingen senger");
+	for (int t = 1; t < int(bytrinn::Trinn::Antall); ++t) { b.bytrinnet.trinn = bytrinn::Trinn(t); h = Lag(b, s); Hel(b, s, h, "trinn " + std::to_string(t)); } KREV(h.neste.empty(), "en storby har ikke noe neste trinn");
 }
 
 static void Drapene()
@@ -79,4 +87,4 @@ static void Aarene()
 	KREV(slag.size() >= 6, "for få slags hendelser i seks bygder: " + std::to_string(slag.size())); KREV(titler.size() >= 4, "for få overskrifter"); KREV(verst < 100, "krøniken tar for lang tid"); printf("%zu slags hendelser, %zu overskrifter, %.1f ms med %zu folk\n", slag.size(), titler.size(), verst, flest);
 }
 
-int main() { Hendt(); Drapene(); Aarene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Hendt(); Trinnene(); Drapene(); Aarene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
