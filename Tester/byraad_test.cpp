@@ -44,6 +44,70 @@ static void Grenser()
 	}
 }
 
+static void Valgene()
+{
+	By b{4,4,2,6,2,{100,0,100,100},12};
+	Forhold f{SPILLER,-1,0,0,1};
+	const auto velg = [&](Valg v) {
+		const Plan p = Tenk(b,{f},{},0);
+		KREV(p.hva == v && p.siden == b.dag && KanUtfore(p));
+		KREV(p.mot == (v == Valg::SamleMat || v == Valg::Vokse ? INGEN : f.by));
+		KREV(Last(p) == p);
+	};
+	// To vakter er nok mot én, men ikke mot to. Krav krever både mat og mistillit.
+	velg(Valg::Kreve);
+	f.styrke = 2; velg(Valg::SamleMat);
+	b.vakter = 1; f.styrke = 0; velg(Valg::SamleMat);
+	b.vakter = 2; b.matdager = SULT; velg(Valg::SamleMat);
+	b.matdager = SULT + 1; velg(Valg::Kreve);
+	b.matdager = 6; f.tillit = 0; velg(Valg::Handle);
+	f.tillit = 39; velg(Valg::Handle);
+	f.tillit = 40; velg(Valg::Forbund);
+	b.lynne.graadighet = 0; b.matdager = SULT; velg(Valg::Hjelp);
+	f.tillit = 39; velg(Valg::SamleMat);
+	b.lynne.graadighet = 100; b.matdager = 6; f.tillit = -30; f.sisteUrett = 0; b.dag = 11; velg(Valg::Kreve);
+	f.sisteUrett = 1; b.dag = 12; velg(Valg::Angripe);
+	++b.dag; velg(Valg::Kreve);
+	f.sisteUrett = b.dag + 1; velg(Valg::Kreve);
+	f.sisteUrett = b.dag; velg(Valg::Angripe);
+	f.tillit = -29; velg(Valg::Kreve);
+	f.tillit = -30; b.matdager = SULT; velg(Valg::SamleMat);
+	b.matdager = 6; f.styrke = 2; velg(Valg::SamleMat);
+	f.frykt = 59; velg(Valg::SamleMat);
+	f.frykt = 60; velg(Valg::Ruste);
+	b.voksne = 0; velg(Valg::SamleMat);
+	b.hus = 1; velg(Valg::Vokse);
+	b.matdager = SULT; velg(Valg::SamleMat);
+	b.dag = 0; KREV(Tenk(b,{f},{},0) == Plan{});
+	b.dag = 1; b.folk = 0; KREV(Tenk(b,{f},{},0) == Plan{});
+}
+
+static void LikVekt()
+{
+	By b{4,4,2,6,2,{0,0,0,0},4};
+	// Mat gir 20 poeng, handel 36 minus avstand. Ved likhet starter trekningen på mat eller handel.
+	Forhold f{3,0,0,16}, a{2,0,0,16};
+	KREV(Tenk(b,{f},{},1).hva == Valg::SamleMat);
+	KREV(Tenk(b,{f,a},{},2).mot == 2 && Tenk(b,{a,f},{},2).mot == 2);
+	f.avstand = 5;
+	const Plan mat{Valg::SamleMat,INGEN,1,Grunn::Mat};
+	KREV(Tenk(b,{f},mat,0) == mat);
+	--f.avstand; KREV(Tenk(b,{f},mat,0).hva == Valg::Handle);
+	Plan gammel{Valg::Handle,3,4,Grunn::Bytte};
+	KREV(Tenk(b,{f},gammel,0) == gammel);
+	a.avstand = 0; KREV(Tenk(b,{a},gammel,0).hvorfor == Grunn::Vent);
+	gammel.siden = 5; KREV(Tenk(b,{a},gammel,0).mot == 2);
+	b.dag = 1; gammel.siden = 0; KREV(Tenk(b,{a},gammel,0).mot == 2);
+	a.by = INGEN; KREV(Tenk(b,{a},{},0).hva == Valg::SamleMat);
+	KREV(!KanUtfore({}) && !KanUtfore(Last({Valg::Handle,SPILLER,1,Grunn::Vent})));
+	KREV(KanUtfore(Last({Valg::Vokse,INGEN,1,Grunn::Plass})));
+	for (const char* s : {"1 -1 -2 1 0","1 9 -2 0 8","1 8 -2 1 8","1 8 -2 0 9","1 0 -2 1 -1","1 0 -2 1 9","1 2 -2 1 2","1 2 -1 -1 2"})
+	{
+		std::istringstream inn(s); Plan p = mat;
+		KREV(!Les(inn,p) && p == mat);
+	}
+}
+
 using Tall = std::array<int,int(Valg::Antall)>;
 static Tall Spill(int fro)
 {
@@ -86,7 +150,7 @@ int main()
 	int fro = 0;
 	try
 	{
-		Grenser(); Tall sum{};
+		Valgene(); LikVekt(); Grenser(); Tall sum{};
 		for (fro = 1; fro <= 100; ++fro)
 		{
 			const Tall t = Spill(fro); KREV(t == Spill(fro));

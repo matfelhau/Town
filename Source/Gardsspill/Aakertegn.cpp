@@ -11,7 +11,7 @@ const FIntPoint MOT[] = {{0, -1}, {0, 1}, {-1, 0}, {1, 0}};
 // navnene settes sammen én gang, så ingenting må lages på nytt i hvert bilde
 struct FNavn
 {
-	FString Jord[4][8], Over[4][4][8], Kant[4][4][4], Hjorne[4][4], Kaal[6][3];
+	FString Jord[4][8], Over[4][4][8], Kant[4][4][4], Hjorne[4][4], Kaal[8][3];
 	FNavn()
 	{
 		for (int32 J = 1; J < 4; ++J)
@@ -19,7 +19,7 @@ struct FNavn
 			for (int32 I = 0; I < 8; ++I) { Jord[J][I] = FString::Printf(TEXT("jord_%s%d"), BOKSTAV[J], I); if (J > 1) for (int32 S = 0; S < 4; ++S) Over[J][S][I] = FString::Printf(TEXT("jordover_%s%s%d"), BOKSTAV[J], SIDE[S], I); }
 			for (int32 I = 0; I < 4; ++I) { Hjorne[J][I] = FString::Printf(TEXT("jordhj_%s%d"), BOKSTAV[J], I); for (int32 S = 0; S < 4; ++S) Kant[J][S][I] = FString::Printf(TEXT("jordkant_%s%s%d"), BOKSTAV[J], SIDE[S], S < 2 ? I : I % 2); }
 		}
-		for (int32 T = 1; T < 6; ++T) for (int32 I = 0; I < 3; ++I) Kaal[T][I] = FString::Printf(TEXT("kaal%d_%d"), T, I);
+		for (int32 T = 1; T < 8; ++T) for (int32 I = 0; I < 3; ++I) Kaal[T][I] = FString::Printf(TEXT("kaal%d_%d"), T, I);
 	}
 };
 const FNavn& Navn() { static const FNavn N; return N; }
@@ -53,6 +53,6 @@ void Jord(UPensel& P, const TArray<FIntPoint>& Ruter, bool bVinter, TFunctionRef
 void Plante(UPensel& P, int32 X, int32 Y, int32 Trinn, bool bVinter, FVector2D Fot, FStil Stil)
 {
 	const uint32 H = static_cast<uint32>(X) * 73856093u ^ static_cast<uint32>(Y) * 19349663u; Stil.bSpeil = (H >> 7) & 1u;
-	P.Figur(P.Finn(Navn().Kaal[FMath::Clamp(Trinn, 1, 5)][(H >> 3) % 3u], bVinter), Fot, Stil);
+	P.Figur(P.Finn(Navn().Kaal[FMath::Clamp(Trinn, 1, 7)][(H >> 3) % 3u], bVinter), Fot, Stil);
 }
 }

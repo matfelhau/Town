@@ -11,7 +11,9 @@ static void Regnskap(const Bygd& g, const std::string& hvor) { for (int v = 0; v
 int main()
 {
 	int sett = 0, undersokt = 0, kart = 0, slag[steder::SLAG] = {}, funnet = 0;
-	for (uint32_t fro = 1; fro <= 10; ++fro)
+	// Begge retninger langs begge akser. Seks frø dekker hele perioden for %2 og %3.
+	const uint32_t land = std::getenv("GARD_ALLE_FRO") ? 10 : 6;
+	for (uint32_t fro = 1; fro <= land; ++fro)
 	{
 		const std::string hvor = "land " + std::to_string(fro); Bygd g; g.NyVerden(fro, Bygd::STOR); Bygd to; bool harTo = false; const int dx = fro % 2 ? 1 : -1, dy = fro % 3 ? 1 : -1; std::map<int, Ting> kjent;
 		const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]);
