@@ -97,6 +97,11 @@ void FUtvikler::LagValg()
 	const EFane Pr = EFane::Prove;
 	Legg1(Pr, TEXT("Numbers on screen"), TEXT("Performance (F3)"), [this] { bTall = !bTall; Talltid = 0.0; Si(bTall ? TEXT("Showing performance") : TEXT("Performance is hidden")); }, [this] { return bTall; }, false);
 
+	Legg1(Pr, TEXT("Show on the map"), TEXT("Where people can walk"), [this] { bRekker = !bRekker; Si(bRekker ? TEXT("Blue can be reached, red is cut off") : TEXT("Hidden")); }, [this] { return bRekker; }, false);
+	Legg1(Pr, TEXT("Show on the map"), TEXT("What people do"), [this] { bGjor = !bGjor; Si(bGjor ? TEXT("Showing what everyone does, and why") : TEXT("Hidden")); }, [this] { return bGjor; }, false);
+	const auto Selv = [=, this](const TCHAR* T, int32 Hver) { Legg1(Pr, TEXT("Let the computer play"), T, [this, T, Hver] { Spillerhver = Spillerhver == Hver ? 0 : Hver; Spiller = {}; Si(Spillerhver ? FString::Printf(TEXT("The computer looks after the town: %s"), *FString(T).ToLower()) : FString(TEXT("You decide again"))); }, [this, Hver] { return Spillerhver == Hver; }); };
+	Selv(TEXT("Every 10 s"), 10 * TIKK); Selv(TEXT("Every minute"), 60 * TIKK); Selv(TEXT("Once a day"), DOGN);
+
 	const EFane By = EFane::Bygg;
 	Penselvalg(By, TEXT("No cost"), TEXT("House"), EPensel::Hus); Penselvalg(By, TEXT("No cost"), TEXT("Storage"), EPensel::Lager); Penselvalg(By, TEXT("No cost"), TEXT("Gatherer's hut"), EPensel::Sanker); Penselvalg(By, TEXT("No cost"), TEXT("Forester's hut"), EPensel::Skogvokter); Penselvalg(By, TEXT("No cost"), TEXT("Field"), EPensel::Jorde);
 	Penselvalg(By, TEXT("No cost"), TEXT("Tree"), EPensel::Tre); Penselvalg(By, TEXT("No cost"), TEXT("Rock"), EPensel::Berg); Penselvalg(By, TEXT("Clear"), TEXT("Erase"), EPensel::Rydd);
@@ -145,17 +150,17 @@ void FUtvikler::Hjem()
 
 void FUtvikler::Forlat()
 {
-	if (bProve) S.Lagre(); bProve = false; Egen.clear(); Egentall.clear(); bAldriSulten = bAldriKald = bFulltLager = bFerdigMedEnGang = false; Fram = 0; Pensel = EPensel::Ingen; Data.NyBygd();
+	if (bProve) S.Lagre(); bProve = false; Egen.clear(); Egentall.clear(); bAldriSulten = bAldriKald = bFulltLager = bFerdigMedEnGang = false; Spillerhver = 0; Fram = 0; Pensel = EPensel::Ingen; Data.NyBygd();
 }
 
 void FUtvikler::Hent(const TCHAR* Fil, const TCHAR* Navn)
 {
 	FString T; Bygd N; if (!FFileHelper::LoadFileToString(T, *S.Fil(Fil), FFileHelper::EHashOptions::None, FILEREAD_Silent) || !N.Last(TCHAR_TO_UTF8(*T))) { Si(TEXT("Nothing saved there"), true); return; }
 	if (!TilProve()) return;
-	Fram = 0; S.Bygd = MoveTemp(N); S.Nullstill(false); Data.NyBygd(); Si(FString(TEXT("Opened ")) + Navn);
+	Fram = 0; Spiller = {}; S.Bygd = MoveTemp(N); S.Nullstill(false); Data.NyBygd(); Si(FString(TEXT("Opened ")) + Navn);
 }
 
-void FUtvikler::NyBygd(TFunctionRef<void(Bygd&)> Lag) { Bygd N; Lag(N); Fram = 0; S.Bygd = MoveTemp(N); S.Nullstill(false); Data.NyBygd(); }
+void FUtvikler::NyBygd(TFunctionRef<void(Bygd&)> Lag) { Bygd N; Lag(N); Fram = 0; Spiller = {}; S.Bygd = MoveTemp(N); S.Nullstill(false); Data.NyBygd(); }
 
 // ------------------------------------------------ hjelp
 void FUtvikler::Si(const FString& Tekst, bool bFeil) { Sagt = Tekst; bSagtFeil = bFeil; Sagttid = 0.0; if (bFeil) S.Lyd->Spill(ELyd::Feil, 0.5f); }
@@ -164,6 +169,7 @@ FString FUtvikler::HvemTekst() const { return S.Valgt ? S.Navn(S.Valgt) : FStrin
 
 void FUtvikler::Hold()
 {
+	if (Spillerhver) Spiller.Tikk(S.Bygd, Spillerhver);
 	if (bAldriSulten) for (Folk& F : S.Bygd.folk) Juks::Sett(S.Bygd, F.id, Juks::Behov::Mett);
 	if (bAldriKald) for (Folk& F : S.Bygd.folk) Juks::Sett(S.Bygd, F.id, Juks::Behov::Varm);
 	if (bFulltLager) for (int32 V = 0; V < VARER; ++V) Juks::Gi(S.Bygd, static_cast<Vare>(V), 1 << 20);
@@ -278,13 +284,14 @@ void FUtvikler::Legg()
 		{
 			// hva personen er på vei til, og hvorfor den eventuelt står
 			Linjer.Add(TEXT("Now: ") + Ord(S.Bygd.Gjoremaal(*F).c_str())); const auto T = S.Bygd.ting.find(F->plan.maal); if (T != S.Bygd.ting.end()) Linjer.Add(FString::Printf(TEXT("Target %d at %d, %d. %d squares to walk"), T->first, T->second.x, T->second.y, static_cast<int32>(F->bane.size())));
-			if (const FString G1 = Ord(Bygd::Tekst(F->grunn)); !G1.IsEmpty()) Linjer.Add(TEXT("Says: ") + G1);
+			if (const FString G1 = Hvorfor(*F); !G1.IsEmpty()) Linjer.Add(TEXT("Why: ") + G1);
 		}
 		if (Fane == EFane::Behov) Linjer.Add(FString::Printf(TEXT("Without food for %d steps, without heat for %d"), F->sultet, F->frost));
 		// ferdighetene i prosent, på så mange linjer som trengs
 		FString E; if (!F->barn) for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) { const FString N = FString::Printf(TEXT("%s %d"), *Ord(Bygd::Tekst(static_cast<Jobb>(J))), F->evne[J]); if (!E.IsEmpty() && S.P->Bredde(E + TEXT(", ") + N) > BREDDE - 2 * KANTEN) { Linjer.Add(E); E.Reset(); } E += (E.IsEmpty() ? TEXT("") : TEXT(", ")) + N; }
 		if (!E.IsEmpty()) Linjer.Add(E);
 	}
+	if (Fane == EFane::Prove && Spillerhver) Linjer.Add(TEXT("Computer: ") + (Spiller.siste.empty() ? FString(TEXT("nothing yet")) : Ord(Spiller.siste.c_str())));
 	Hoyde = Y + Linjer.Num() * 12.0 + 32.0 - Y0;
 }
 
@@ -295,6 +302,7 @@ void FUtvikler::Tegn()
 	{
 		const FString T = TEXT("Test town. Your own town is safe"); const double L = P.Bredde(T) + 20.0, X = FMath::RoundToDouble((B - L) * 0.5); P.Panel(FVector2D(X, 12), FVector2D(L, 20), Farge(0x7d4cc0, 0.95f), 2.0); P.Tekst(T, FVector2D(X + 10, 17), FLinearColor::White);
 	}
+	if (S.Start <= 0.0 && !S.bMeny) { if (bRekker) TegnRekker(); if (bGjor) TegnGjor(); }
 	if (bTall && S.Start <= 0.0) TegnTall();
 	if (!bAapen || S.bMeny || S.Start > 0.0) return;
 	Legg(); const FLinearColor Svak = Farge(0x8f9cc4);
@@ -317,6 +325,35 @@ void FUtvikler::Tegn()
 	for (const FString& L : Linjer) { P.Tekst(L, FVector2D(X0 + KANTEN, Y), Farge(Krem)); Y += 12.0; }
 	const FString T = Fram > 0 ? FString::Printf(TEXT("Playing %s: %d%%"), *Framnavn, 100 - static_cast<int32>(100LL * Fram / FMath::Max(1, Framalt))) : Sagttid < 6.0 ? Sagt : FString(); P.Tekst(T, FVector2D(X0 + KANTEN, Y), bSagtFeil ? Farge(0xff8a7c) : Farge(0x8ff0b4));
 	P.Tekst(FString::Printf(TEXT("%d people, step %d, %d frames a second"), static_cast<int32>(S.Bygd.folk.size()), S.Bygd.tikk, FMath::RoundToInt32(1.0 / Bildetid)), FVector2D(X0 + KANTEN, Y + 13), Svak);
+}
+
+FString FUtvikler::Hvorfor(const Folk& F) const
+{
+	if (F.plan.gjor == Gjor::Spis) return FString::Printf(TEXT("Food %d%%"), F.sult * 100 / tall::METT);
+	if (F.plan.gjor == Gjor::Sov) return F.kulde ? FString::Printf(TEXT("Night, %d cold before"), F.kulde) : FString(TEXT("Night"));
+	if (const FString G = Ord(Bygd::Tekst(F.grunn)); !G.IsEmpty() && F.plan.gjor != Gjor::Ingenting) return G;
+	return F.jobb == Jobb::Ingen ? FString(F.barn ? TEXT("Child") : TEXT("Has no job")) : TEXT("Job: ") + Ord(Bygd::Tekst(F.jobb));
+}
+
+void FUtvikler::TegnRekker()
+{
+	const double K = S.Zoom / S.Flateskala(); const FIntPoint A = S.Rute(S.TilVerden(FVector2D::ZeroVector)), C = S.Rute(S.TilVerden(S.Vindu)); const int32 B = C.X - A.X + 1; if (B < 1) return;
+	const std::vector<uint8_t> R = Juks::Rekker(S.Bygd, S.Valgt ? S.Valgt : -1, A.X, A.Y, C.X, C.Y); const FVector2D H = ((FVector2D(A.X, A.Y) * S.R - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala();
+	// like ruter etter hverandre tegnes som én stripe
+	for (int32 Y = 0; Y <= C.Y - A.Y; ++Y) for (int32 X = 0, N; X < B; X = N) { const uint8 V = R[Y * B + X]; for (N = X + 1; N < B && R[Y * B + N] == V;) ++N; if (V) S.P->Flate(H + FVector2D(X, Y) * S.R * K, FVector2D(N - X, 1.0) * S.R * K, Farge(V == 1 ? 0x4da6ee : Rodt, V == 1 ? 0.3f : 0.45f)); }
+}
+
+void FUtvikler::TegnGjor()
+{
+	UPensel& P = *S.P; TArray<FBox2D> Opptatt; const double Bredden = S.Flatebredde();
+	for (const Folk& F : S.Bygd.folk)
+	{
+		const auto* V = S.Vis.Find(F.id); const FString Hva = Ord(S.Bygd.Gjoremaal(F).c_str()), T = Ord(F.navn.c_str()) + TEXT(": ") + (Hva.IsEmpty() ? FString(TEXT("Between tasks")) : Hva), G = Hvorfor(F); const double B = FMath::Max(P.Bredde(T), P.Bredde(G)) + 8.0;
+		const FVector2D M = (((V ? V->Sted : FVector2D(F.x + 0.5, F.y + 1.0) * S.R) - S.Kamera) * S.Zoom + S.Vindu * 0.5) / S.Flateskala(); if (M.X < 0.0 || M.Y < 62.0 /* under linjene øverst */ || M.X > Bredden || M.Y > 560.0) continue;
+		FVector2D H(FMath::RoundToDouble(M.X - B * 0.5), FMath::RoundToDouble(M.Y + 3.0)); FBox2D Q; // under føttene, og lenger ned når det står noe der fra før
+		for (int32 I = 0; I < 40; ++I) { Q = FBox2D(H, H + FVector2D(B, 24)); const FBox2D* I1 = Opptatt.FindByPredicate([&](const FBox2D& O) { return O.Min.X < Q.Max.X && Q.Min.X < O.Max.X && O.Min.Y < Q.Max.Y && Q.Min.Y < O.Max.Y; }); if (!I1) break; H.Y = I1->Max.Y + 1.0; }
+		Opptatt.Add(Q); P.Flate(H, FVector2D(B, 24), Farge(Morkt, 0.85f)); P.Tekst(T, H + FVector2D(4, 2), Farge(F.id == S.Valgt ? Gull : Krem)); P.Tekst(G, H + FVector2D(4, 13), Farge(0x8f9cc4));
+	}
 }
 
 void FUtvikler::Bygde(Slag Hva) { Data.Valgte(S.Bygd, TEXT("build"), FString(), Hva == Slag::Hus ? TEXT("House") : Hva == Slag::Lager ? TEXT("Storage") : TEXT("Field")); }
@@ -383,6 +420,10 @@ void FUtvikler::LagTest()
 	Steg1([=, this] { const FIntPoint Q = Sistmalt; Klikk(Til(Q + FIntPoint(2, 1)) - FVector2D(S.R * S.Zoom * 0.5, 0.0) + FVector2D(1, 1)); const Ting* T = S.Bygd.Paa(Q.X + 1, Q.Y + 1); S.Sjekk(TEXT("huset ble satt der musen pekte"), T && T->slag == Slag::Hus); Gjor(TEXT("Clear"), TEXT("Erase")); Klikk(Til(Q + FIntPoint(1, 1))); S.Sjekk(TEXT("huset ble fjernet"), !S.Bygd.Paa(Q.X + 1, Q.Y + 1)); S.InputKey(FI::CreateSimulated(EKeys::RightMouseButton, IE_Pressed, 1.0f)); S.Sjekk(TEXT("høyreklikk legger bort penselen"), Pensel == EPensel::Ingen); });
 	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Sjekk(TEXT("den store bygda har mange folk"), S.Bygd.folk.size() >= 24); }); S.Steg.Add([this] { S.Zoommal = 1.35; return S.Stegtid > 1.2; }); Ta(TEXT("66_stor_bygd"));
 	Steg1([=, this] { Gjor(TEXT("Play fast"), TEXT("1 day")); }); S.Steg.Add([this] { if (Fram > 0 && S.Stegtid < 60.0) return false; S.Sjekk(TEXT("et døgn ble spilt fort"), Fram == 0); UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s"), *Sagt); return true; });
+	// den tenkte spilleren skal komme i gang av seg selv i en ny skog
+	Steg1([=, this] { Fro = 4; S.Valgt = 0; Gjor(TEXT("New forest"), TEXT("Same again")); Gjor(TEXT("Let the computer play"), TEXT("Every 10 s")); S.Fart = 0; Spill(2 * DOGN, TEXT("2 days")); });
+	S.Steg.Add([=, this] { if (Fram > 0 && S.Stegtid < 60.0) return false; int32 N = 0; for (const Folk& F : S.Bygd.folk) N += F.jobb != Jobb::Ingen; S.Sjekk(TEXT("den tenkte spilleren har kommet i gang"), Fram == 0 && Spiller.mal >= 2 && N >= 2 && !S.Bygd.Alle(Slag::Aaker).empty() && Hel()); Gjor(TEXT("Show on the map"), TEXT("Where people can walk")); Gjor(TEXT("Show on the map"), TEXT("What people do")); S.Kamera = S.Kameramal = S.Hjem(); return true; }); Ta(TEXT("71_spiller"));
+	Steg1([=, this] { Gjor(TEXT("Let the computer play"), TEXT("Every 10 s")); Gjor(TEXT("Show on the map"), TEXT("Where people can walk")); Gjor(TEXT("Show on the map"), TEXT("What people do")); S.Sjekk(TEXT("spilleren og kartet er slått av igjen"), !Spillerhver && !bRekker && !bGjor); Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; });
 	// så alle knappene, først uten og så med en valgt person. Bygda skal kunne lagres og lastes etter hver
 	for (int32 Runde = 0; Runde < 2; ++Runde) for (int32 I = 0; I < Valg.Num(); ++I)
 	{
