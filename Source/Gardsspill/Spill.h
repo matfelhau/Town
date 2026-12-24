@@ -211,7 +211,7 @@ private:
 		static int32 Plass(int32 X, int32 Y) { return (Y & (N - 1)) * N + (X & (N - 1)); }
 	};
 	mutable FVindu Skygger; FVindu Taaken, Sloret; TSet<int32> Lysner; // plassene der skyggen ennå ikke er kommet dit den skal
-	FIntRect Kjentland; bool bUkjent = false, bProvesikt = false; // ruter. bUkjent: det finnes land ingen har sett. bProvesikt: selvtesten later som ingen ser lenger enn 12 ruter fra bålet
+	FIntRect Kjentland; bool bUkjent = false; // ruter. bUkjent: det finnes land ingen har sett. ruter fra bålet
 	bool bKart = false; double Karttid = 0.0; FLinearColor Daglys = FLinearColor::White; double Sisttegnet = 0.0;
 	TArray<FBoble> Bobler; TSet<FString> Brukt; int32 Bildenr = 0; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten
