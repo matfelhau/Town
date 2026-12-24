@@ -380,6 +380,7 @@ void ASkog::Slipp()
 		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
 		if (const int32 K = KortknappUnder(Mus); K >= 0) { Kortklikk(K); return; }
+		if (PanelUnder(Mus) && Kortkryss().Har(TilFlate(Mus))) { if (Kortkryss().Har(TilFlate(Trykket))) { Valgt = 0; Flere.Reset(); Lyd->Spill(ELyd::Slipp); } return; }
 		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && (Tallsnarvei().Har(TilFlate(Mus)) || Slektsnarvei().Har(TilFlate(Mus)))) { bPersontall = Tallsnarvei().Har(TilFlate(Mus)); Apne(EPanel::Tall); Tallfane = Tallside = 0; Tallknapp(PERSONEN + Hvem); } return; }
 		if (const int32 K = HusUnder(Mus); K >= 0) { if (HusUnder(Trykket) == K) Husklikk(K); return; }
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }

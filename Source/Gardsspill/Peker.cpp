@@ -81,7 +81,7 @@ bool FPeker::KanFaa() const { if (!S.Valgt || S.Apent != ASkog::EPanel::Ingen) r
 bool FPeker::Knapp() const
 {
 	const FVector2D M = S.Mus, F = S.TilFlate(M); if (S.Nabotegning.Over(S.Nabosyn)) return S.Nabotegning.Pekes();
-	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
+	if (S.PanelUnder(M)) return S.Kortkryss().Har(F) || S.JobbUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
 	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.VerktoyUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
 	if (S.KryssUnder(M) || S.SakUnder(M) >= 0) return true; if (const int32 I = S.NyttUnder(M); I >= 0) return S.Siste.IsValidIndex(S.Siste.Num() - 1 - I) && S.Harmaal(S.Siste.Last(I));
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;

@@ -128,6 +128,7 @@ bool ASkog::Vinterpanel() const
 {
 	if (Apent == EPanel::Hus) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
 	if (Apent == EPanel::Tall) return false; // statistikken ligger der, og viser det samme
+	if (Apent == EPanel::Folk && !Kortrad() && Folkeliste().Boks.Treffer(Vinterboks())) return false; // i et smalt vindu når listen helt bort dit
 	return Apent == EPanel::Forraad || (!bForraadbort && Forraadhaster());
 }
 

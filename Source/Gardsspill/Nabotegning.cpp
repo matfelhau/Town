@@ -253,7 +253,7 @@ void FNabotegning::Flate(const FNabosyn& S)
 		{
 		case byskjerm::Del::Panel: S.P->Panel(H, Str, F, 0.0); break;
 		case byskjerm::Del::Flate: S.P->Flate(H, Str, F); break;
-		case byskjerm::Del::Tekst: S.P->Tekst(TilFString(D.ord), H, F, D.str, D.just, D.farge != 0x18213f); break;
+		case byskjerm::Del::Tekst: if (D.ord == "x") { for (int32 I = 0; I < 7; ++I) for (const double Y : {1.5 + I, 7.5 - I}) S.P->Flate(H + FVector2D(-3.5 + I, Y), FVector2D(1.5, 1.5), F); break; } /* det samme krysset som ASkog::Tegnkryss */ S.P->Tekst(TilFString(D.ord), H, F, D.str, D.just, D.farge != 0x18213f); break;
 		case byskjerm::Del::Ikon: { const FFigur& B = S.P->Finn(TilFString(D.ord)); FStil K; K.Skala = FVector2D(D.str, D.str); K.Tone.A = D.dekning; S.P->Figur(B, H + FVector2D(B.Fot.X - B.Storrelse.X * 0.5, B.Fot.Y - B.Storrelse.Y * 0.5) * D.str, K); break; }
 		case byskjerm::Del::Ansikt: // som ASkog::Ansikt
 		{

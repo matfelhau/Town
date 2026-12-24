@@ -19,7 +19,7 @@ void ASkog::Zoomtil(double Ny)
 	const double Minst = FMath::Max(Vindu.X / ((Bygd.B + 2 * KANT) * R), Vindu.Y / ((Bygd.H + 2 * KANT) * R)), A = FMath::Max(Minst, Foer * Vindu.Y / 1080.0), B = FMath::Max(Minst, Ny * Vindu.Y / 1080.0); Kameramal += (Mus - Vindu * 0.5) * (1.0 / A - 1.0 / B);
 }
 bool ASkog::Alt() const { return bTest ? bTestalt : IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt); }
-ASkog::FBoks ASkog::Folgknapp() const { return {Panelsted + FVector2D(Panelmaal().X - 82.0, 7.0), FVector2D(50.0, 18.0)}; } // til høyre for den er det plass til knappen for statistikken
+ASkog::FBoks ASkog::Folgknapp() const { return {Panelsted + FVector2D(Panelmaal().X - 106.0, 7.0), FVector2D(50.0, 18.0)}; } // til høyre for den er det plass til knappen for statistikken
 bool ASkog::FolgUnder(FVector2D Skjerm) const { return Valgt && Flere.Num() < 2 && Folgknapp().Har(TilFlate(Skjerm)); }
 void ASkog::Folg(int32 Id) { Folges = Id; Valgt = 0; Flere.Reset(); Apent = EPanel::Ingen; bFraListe = false; Lyd->Spill(ELyd::Klikk); }
 void ASkog::StellPeking(double Dt)
@@ -114,6 +114,7 @@ void ASkog::TegnPeking()
 	{
 		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
 		for (const FMeldeboks& K : Meldebokser()) if (K.Boks.Treffer({H, Str})) H.Y = K.Boks.Sted.Y + K.Boks.Str.Y + 4.0; // aldri bak beskjedene
+		if (const FBoks Dag1{FVector2D(B - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; Dag1.Treffer({H, Str})) H.Y = Dag1.Sted.Y + DAGH + 4.0; // og aldri over dagen
 		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); if (Pekelinjer[I].Bilde == TEXT("hjerte")) Hjerte(Q + FVector2D(7, 5), 1.0); else Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
 	}
 	// merkene ligger øverst, så boksen aldri dekker dem
