@@ -51,6 +51,12 @@ int main()
 		g.hendelser.clear(); g.GiJobb(g.folk[0].id, Jobb::Bygg); Krev(g.RivBrygge(id) && g.Rives(id) && !g.RivBrygge(id), "den kan rives"); Krev(g.RivBrygge(id, false) && !g.Rives(id), "og det kan angres"); g.RivBrygge(id); { std::string a = g.Lagre(); Bygd h; Krev(h.Last(a) && h.Rives(id), "at den skal rives, må lagres"); }
 		const long long lagd = g.laget[VED]; for (int i = 0; i < 2 * DOGN && g.ting.count(id); ++i) Kjor(g, 1, "river"); Krev(!g.ting.count(id) && !g.Rives(id), "den blir ikke revet"); Krev(g.laget[VED] >= lagd + ved / 2, "halve veden blir igjen"); Krev(g.Vann(19, 21) && g.Hindring(Slag::Brygge, 18, 20) == Byggfeil::Ingen, "det er bare vann igjen"); Kjor(g, DOGN, "etter"); Regnskap(g, "etter");
 	}
+	{ // ønsket: to som fisker uten en plass, og ingenting annet å bygge
+		Bygd g = Vik(); Krev(!g.Bryggeforslag().fiskere, "ingen fisker, ingen ønsker"); g.GiOppgave(g.folk[0].id, 19, 20); Krev(!g.Bryggeforslag().fiskere, "én er for lite"); g.GiOppgave(g.folk[1].id, 19, 20);
+		const std::string a = g.Lagre(); const auto q = g.Bryggeforslag(); Krev(q.fiskere == 2 && g.KanBygge(Slag::Brygge, q.x, q.y) && std::abs(q.x - 18) <= 1 && q.y == 20, "de ønsker seg en der de fisker"); Krev(g.Lagre() == a, "å spørre endrer ingenting");
+		{ Bygd h = g; h.Bygg(Slag::Aaker, 5, 5); Krev(h.Bryggeforslag().fiskere == 2, "et jorde er ikke en byggeplass"); h.Bygg(Slag::Lager, 25, 10); Krev(!h.Bryggeforslag().fiskere, "først bygges det som alt er bestilt"); }
+		Krev(Juks::Sett(g, Slag::Brygge, q.x, q.y) > 0 && !g.Bryggeforslag().fiskere, "når den ligger der, er de fornøyde"); for (Folk& f : g.folk) g.GiOppgave(f.id, 5, 20); Kjor(g, 200, "alle fisker"); Krev(g.Bryggeforslag().fiskere == 2, "er den full, ønsker de to siste seg en til: " + std::to_string(g.Bryggeforslag().fiskere));
+	}
 	{ // en ødelagt lagring
 		Bygd g = Vik(); const int id = Juks::Sett(g, Slag::Brygge, 18, 20); g.ting.at(id).mengde = 0; Bygd h; Krev(!h.Last(g.Lagre()), "en brygge uten side skal avvises");
 	}

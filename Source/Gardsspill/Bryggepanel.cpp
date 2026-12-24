@@ -1,4 +1,4 @@
-// Panelet for brygga: hvem som fisker der, handelsbåten og hva den vil bytte, og knappen som river den. Reglene står i Kjerne/Brygge.cpp
+// Panelet for brygga: hvem som fisker der, handelsbåten og hva den vil bytte, og knappen som river den. Nederst er brygga fiskerne ønsker seg. Reglene står i Kjerne/Brygge.cpp
 #include "Tegnehjelp.h"
 
 using namespace gard;
@@ -7,6 +7,8 @@ using namespace tegning;
 namespace
 {
 constexpr double BRED = 204.0, BAATEN = 104.0, HOY = 212.0; // panelet, der båten begynner under de tre plassene, og hele høyden
+constexpr int32 SPOR_HVER = 6, FAST = 3; constexpr double SER_ETTER = 2.0; // så mange dager går det minst mellom hver gang spillet sier fra om ønsket, så mange dager på rad må de ha ønsket seg den, og så mange sekunder mellom hver gang det ses etter mens brygga holdes
+constexpr const TCHAR* VILBRYGGE = TEXT("People wish for a dock here");
 const FLinearColor Svak = UPensel::Farge(0x8f9cc4);
 const TCHAR* Godset(int32 G) { return G == nabo::Mat ? TEXT("food") : G == nabo::Ved ? TEXT("wood") : TEXT("stone"); }
 const TCHAR* Godsbilde(int32 G) { return Varefigur[G == nabo::Mat ? FISK : G == nabo::Ved ? VED : STEIN]; }
@@ -36,4 +38,22 @@ void ASkog::TegnBryggepanel(const Ting& T, FVector2D H)
 		const bool bBytt = K.Nr == BAATBYTT, bPaa = !bBytt || Kan > 0, bO = Over == K.Nr && bPaa; P->Panel(K.Boks.Sted, K.Boks.Str, bBytt ? Farge(bO ? Gull : bPaa ? Gront : 0x3a4a78) : Farge(bO ? 0xd84a40 : Panelfarge), 0.0);
 		P->Tekst(bBytt ? TEXT("Trade") : Bygd.Rives(T.id) ? TEXT("Keep the dock") : TEXT("Take it down"), K.Boks.Sted + FVector2D(K.Boks.Str.X * 0.5, 5), bBytt && bO ? Farge(Morkt) : bPaa ? FLinearColor::White : Svak, 1.0, 0.5);
 	}
+}
+
+// ------------------------------------------------ brygga fiskerne ønsker seg
+// Kalles i hvert steg. Holdes en brygge over kartet, er ønsket ferskt. Ellers spørres det én gang om dagen, og sies fra når lageret har det som trengs
+void ASkog::StellBryggeonske()
+{
+	if (Dra == EDra::Bygg && DraSlag == Slag::Brygge) { if (Tid >= Bryggetid || Bryggetid - Tid > SER_ETTER) { Bryggetid = Tid + SER_ETTER; Bryggeonske = Bygd.Bryggeforslag(); } return; }
+	Bryggetid = 0.0; const int32 Dag = Bygd.Dag(); if (Bryggedag < 0) Bryggedag = Dag + 1; if (Dag < Bryggedag || Bygd.strid.flokk || Start > 0.0) return;
+	Bryggedag = Dag + 1; Bryggeonske = Bygd.Bryggeforslag(); Bryggerad = Bryggeonske.fiskere ? Bryggerad + 1 : 0; if (Bryggerad < FAST) return; // målt i 72 bygder: bygges den før fisket er fast, koster den mer mat enn den gir
+	int Ved, Stein; Bygd::Pris(Slag::Brygge, Ved, Stein); if (Bygd.Antall(VED) < Ved + Bygd.VedPerNatt() * 2) return;
+	FMelding M; M.Tekst = VILBRYGGE; M.Ikon = TEXT("r_hammer"); M.Tone = Farge(Gull); M.Sted = FVector2D(Bryggeonske.x + 1.5, Bryggeonske.y + 1.5) * R; M.bPerson = false; M.Gjelder = [this, X = Bryggeonske.x, Y = Bryggeonske.y] { return Bygd.Bryggeside(X, Y) != 0; }; Meld(MoveTemp(M)); Bryggedag = Dag + SPOR_HVER; // står det noe der, er saken over
+}
+
+void ASkog::TegnBryggeonske(FIntPoint Peker)
+{
+	if (!Bryggeonske.fiskere) return; const FIntPoint O(Bryggeonske.x, Bryggeonske.y);
+	if (Peker != O) { FStil K; K.Tone = FLinearColor(1.0f, 0.95f, 0.7f, static_cast<float>(0.62 + 0.12 * FMath::Sin(Tid * 3.0))); FBryggeflate::TegnOmriss(*P, O.X, O.Y, Bygd.Bryggeside(O.X, O.Y), K); }
+	Skilt(VILBRYGGE, FVector2D(O.X + 1.5, O.Y) * R - FVector2D(0, 20), Farge(Gull));
 }

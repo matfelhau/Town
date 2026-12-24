@@ -99,7 +99,7 @@ void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring
 void ASkog::Nullstill(bool bAapning)
 {
 	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Lagerbrann.Nullstill(); Bytrinnet.Nullstill(); Brygga.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Verktoy = EVerktoy::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0; Veidag = -1; Vegonske = Bruonske = {};
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Verktoy = EVerktoy::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0; Veidag = -1; Vegonske = Bruonske = {}; Bryggedag = -1; Bryggerad = 0; Bryggeonske = {}; Bryggetid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -124,7 +124,7 @@ void ASkog::Oppdater(double Dt)
 	}
 	if (Utvikler) Utvikler->Steg(Dt);
 	{ const FTidtaker T(Utvikler ? &Utvikler->Maaler : nullptr, EDel::Endringer); SeEtterEndringer(); }
-	LesHendelser(); MeldStille(); LesBynytt(); StellVeionsker(); StellMeldinger(Dt); StellKrig(Dt); Krig.Steg(Krigen(bMeny ? 0.0 : Dt * FMath::Min(Fart, 4))); Bygd.strid.slag.hendelser.clear();
+	LesHendelser(); MeldStille(); LesBynytt(); StellVeionsker(); StellBryggeonske(); StellMeldinger(Dt); StellKrig(Dt); Krig.Steg(Krigen(bMeny ? 0.0 : Dt * FMath::Min(Fart, 4))); Bygd.strid.slag.hendelser.clear();
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Lagring->Feilet()) { Meld({Lagring->Feil, nullptr, Farge(0xff8a7c), 0.0, true}); Lagretdag = Dagvist - Autodager; } // prøver igjen neste dag
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); const bool bTid = Dagvist < Lagretdag || (Autodager && Dagvist - Lagretdag >= Autodager); if (bTid) Lagretdag = Dagvist; if (bTid && !Lagre(true)) Meld({TEXT("Could not save the test town"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
@@ -353,6 +353,7 @@ FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const
 {
 	int B, H; Bygd::Storrelse(S, B, H); if (S == Slag::Aaker) { B = 3; H = 2; }
 	const FVector2D V = TilVerden(Skjerm) / R; const FIntPoint Ut(FMath::RoundToInt(V.X - B * 0.5), FMath::RoundToInt(V.Y - H * 0.5)); if (S != Slag::Brygge) return Ut;
+	if (const FIntPoint O(Bryggeonske.x, Bryggeonske.y); Bryggeonske.fiskere && FMath::Max(FMath::Abs(O.X - Ut.X), FMath::Abs(O.Y - Ut.Y)) <= 1 && Bygd.KanBygge(S, O.X, O.Y)) return O; // det folk ønsker seg
 	FIntPoint Best = Ut; int32 D = 99; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) if (const int32 N = I * I + J * J; N < D && Bygd.Bryggeside(Ut.X + I, Ut.Y + J)) { D = N; Best = Ut + FIntPoint(I, J); } return Best; // en brygge må ligge på ruten nøyaktig, så den finner stranda selv når musa er i nærheten
 }
 void ASkog::Trykk()

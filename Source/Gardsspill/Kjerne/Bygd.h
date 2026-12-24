@@ -251,6 +251,7 @@ public:
 	static bool ErBrygge(const Ting& t) { return t.slag == Slag::Brygge || (t.slag == Slag::Tomt && t.blir == Slag::Brygge); }
 	static std::pair<int, int> Bryggefot(const Ting& t); // ruten på land der den begynner. Alle som skal ut på den, går dit
 	int Bryggeside(int x, int y) const;        // siden landet ville vært på, eller 0 når det ikke er plass til en brygge der
+	struct Bryggested { int x = -1, y = -1, fiskere = 0; }; Bryggested Bryggeforslag() const; // der de som fisker, ønsker seg en brygge. fiskere er 0 når ingen gjør det
 	bool RivBrygge(int id, bool paa = true);   // de som bygger, tar den ned, og halvparten av veden blir igjen
 	handelsbaat::Baat baat;                    // den som ligger ved brygga, eller er på vei. dager er 0 når ingen er her
 	int Baatpartier() const;                   // så mange partier bygda kan bytte med den nå

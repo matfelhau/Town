@@ -11,6 +11,8 @@ using nabo::GODS; using nabo::Gods;
 constexpr int BRYGGE_VED = 20, ARBEID_BRYGGE = 60000, BRYGGE_FOLK = 3;
 constexpr int FORT = 115;                       // så mye raskere går det å fiske fra brygga, i prosent
 constexpr int NAERHET = 24;                     // den som fisker så nær en brygge, tar en ledig plass der selv
+constexpr int ONSKER = 2, LETER = 16;           // så mange fiskere uten plass må det være før de ønsker seg en brygge, og så langt fra stedet de fisker de ser seg om
+constexpr int UENDELIG = 1 << 29;               // som i Vei.cpp: ingen vei fra bålet
 constexpr int PARTI = 4, IGJEN = 20;            // varer i hvert parti, og ved eller stein en by ikke gir fra seg. Mat holder de av til tre dager, som ellers
 
 const Arbeidsplass& Bygd::Bryggeplass() { static const Arbeidsplass a{Slag::Brygge, Jobb::Fiske, FISK, "Dock", BRYGGE_FOLK, 0, 0, 0, 0}; return a; }
@@ -34,6 +36,26 @@ int Bygd::Bryggeside(int x, int y) const
 		if (ute) return side;
 	}
 	return 0;
+}
+
+// Stedet nærmest dem som fisker uten en plass på ei brygge. Tomt når de er for få, når det alt er ledig i nærheten, eller når de har noe annet å bygge ferdig. Endrer ingenting, så skjermen kan spørre når den vil
+Bygd::Bryggested Bygd::Bryggeforslag() const
+{
+	Bryggested best; if (!Alle(Slag::Tomt).empty() || strid.flokk) return best;
+	std::vector<std::pair<int, int>> fiskere; for (const Folk& f : folk) if (!f.barn && f.jobb == Jobb::Fiske && !IHytte(f) && f.grunn != Grunn::IngenVann) fiskere.push_back({f.ox, f.oy});
+	for (const int id : Alle(Slag::Brygge)) if (!rives.count(id) && int(Arbeidere(id).size()) < BRYGGE_FOLK) { const auto [x, y] = Bryggefot(ting.at(id)); std::erase_if(fiskere, [&](const auto& q) { return std::max(std::abs(q.first - x), std::abs(q.second - y)) <= NAERHET; }); }
+	if (int(fiskere.size()) < ONSKER) return best;
+	const bool rot = Rotfeste(); int mest = 0; long long kort = 0;
+	for (const auto& [mx, my] : fiskere)
+	{
+		int n = 0; for (const auto& q : fiskere) n += std::max(std::abs(q.first - mx), std::abs(q.second - my)) <= LETER; if (n < ONSKER || n < mest) continue;
+		for (int y = std::max(0, my - LETER); y <= std::min(H - 3, my + LETER); ++y) for (int x = std::max(0, mx - LETER); x <= std::min(B - 3, mx + LETER); ++x)
+		{
+			if (!Vann(x + 1, y + 1)) continue; Ting t; t.x = x; t.y = y; t.mengde = Bryggeside(x, y); if (!t.mengde) continue; const auto [fx, fy] = Bryggefot(t); const int vei = rot ? fraRot[size_t(fy) * B + fx] : 0; /* uten avstandene sier KanBygge om noen kommer dit */ if (vei >= UENDELIG) continue;
+			const long long d = std::max(std::abs(fx - mx), std::abs(fy - my)) * 10LL + vei; if ((n > mest || d < kort) && KanBygge(Slag::Brygge, x, y)) { mest = n; kort = d; best = {x, y, n}; } // kort vei fra bålet, for fisken skal bæres hjem
+		}
+	}
+	return best;
 }
 
 bool Bygd::RivBrygge(int id, bool paa)
