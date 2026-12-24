@@ -53,8 +53,51 @@ static void Tur(const Handel& h, unsigned fro)
 	KREV(Bytt(b,lager,1) == Handel{});
 }
 
+static void StorePartier()
+{
+	const int del = INT_MAX/MAKS_PARTIER, samlet = del*MAKS_PARTIER;
+	for (int n : {1,MAKS_PARTIER})
+	{
+		const int mengde = n == 1 ? INT_MAX : del;
+		const int sum = n*mengde;
+		Baat b;
+		Last by{INT_MAX}, lager{INT_MAX-sum,sum};
+		KREV(Morgen(b,true,0,{0,mengde,1,mengde},by,0).ut == Last{sum});
+		KREV(by == Last{INT_MAX-sum} && LastInn(b) == b);
+		auto foer = b;
+		auto lite = lager; --lite[1];
+		KREV(Bytt(b,lite,n) == Handel{} && b == foer && lite == Last{INT_MAX-sum,sum-1});
+		auto fullt = lager; ++fullt[0];
+		KREV(Bytt(b,fullt,n) == Handel{} && b == foer && fullt == Last{INT_MAX-sum+1,sum});
+		KREV(Bytt(b,lager,n) == Handel{0,sum,1,sum});
+		KREV(lager == Last{INT_MAX} && b.last == Last{0,sum} && LastInn(b) == b);
+		KREV(Morgen(b,false,0,{},by,0).hjem == Last{0,sum} && b == Baat{});
+	}
+
+	// Prisen begrenser lasten selv om byen kan avse flere partier.
+	Baat b;
+	Last by{MAKS_PARTIER};
+	KREV(Morgen(b,true,0,{0,1,1,INT_MAX},by,0).ut == Last{1});
+	KREV(by[0] == MAKS_PARTIER-1 && LastInn(b) == b);
+	auto avvis = [&](Baat feil) {
+		std::stringstream s; Skriv(s,feil);
+		const auto foer = b;
+		KREV(!Les(s,b) && b == foer);
+	};
+	const Handel h{0,del,1,del};
+	avvis({-1,1,h,{del}});
+	avvis({0,1,h,{}});
+	avvis({0,1,h,{del,samlet}});
+	avvis({0,1,h,{del,del-1}});
+	avvis({0,1,{0,1,1,INT_MAX},{2}});
+	avvis({0,1,{0,INT_MAX,1,1},{0,2}});
+	avvis({0,1,{0,1,1,1},{INT_MAX,INT_MAX}});
+	KREV(LastInn({0,MAKS_DAGER,h,{del,samlet-del}}).last[1] == samlet-del);
+}
+
 int main()
 {
+	StorePartier();
 	KREV(LastInn({}) == Baat{});
 	for (int a = 0; a < nabo::GODS; ++a) for (int v = 0; v < nabo::GODS; ++v) if (a != v)
 		for (unsigned fro = 0; fro < 100; ++fro) Tur({a,3,v,2},fro);

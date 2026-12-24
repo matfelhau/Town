@@ -1,3 +1,47 @@
+# C230 · Jobbene folk liker, og arbeidet de gjør
+
+Prøvd i reglene på `c1202333` med Clang 20, C++20 og `-O2`. Skjermen er ikke prøvd. Den tydeligste forskjellen gjelder **hvilke jobber som foreslås**. I ti av ti nye bygder kunne folk hakke stein uten gruve og holde vakt uten tårn. Ingen av de to jobbene ble foreslått uten bygning.
+
+## 1. En person med tre stjerner får ikke foreslått jobben hen utfører
+
+`Jobbvalg.h` beskriver `Finnes` som om jobben kan gjøres nå. `Jobbvalg.cpp:24–34` krever en bygning for alle jobbene i `Arbeidsplass.cpp:8–15`. Det stemmer med bygningsfilteret i `Kontrakt.md:562`. Men `Bygd.cpp:477,549,1086` lar både vakter og gruvearbeidere jobbe ute. Resultatet er en forskjell mellom et bygningskrav og det som er mulig.
+
+| Jobb | Begynte uten bygning | Likte jobben ved start | I topp tre etter arbeid uten bygning | I topp tre etter at bare bygningen ble lagt til |
+|---|---:|---:|---:|---:|
+| Gruve | 10/10 | 5/10 | 0/10 | 10/10 |
+| Vakt | 10/10 | 6/10 | 0/10 | 9/10 |
+
+Les `Content/Bilder/folk.txt` med `katalog::Katalog::Les`, sett `Bygd::Deler` og start en ny `NyVerden(frø,5)` for hver jobb og hvert frø 1–10. Velg første voksne med høyest `Se(f,j).poeng` blant dem med `smak >= 0`. Gi bare denne personen jobben med `GiJobb`. Tell tikk der `plan.gjor == Gjor::Arbeid`, `plan.jobb == j` og `plan.begynt`. Etter `DOGN - 1` tikk, sammenlign `Beste(g,f,3)` før og etter `NyTing(Bygd::Plassen(j)->slag,x,0)` på første rute fra venstre uten ting. Ingen tikk mellom avlesningene. Den siste kontrollen måler bare filteret.
+
+- Gruve, frø 9, id 2646. Personen liker jobben og begynner med 175 poeng. Arbeidet startet på tikk 26 og pågikk i 3 486 tikk. Bygda laget 88 stein. Etterpå hadde personen 191 poeng og tre stjerner. Først da gruvebygningen ble lagt til kom jobben i topp tre.
+- Vakt, frø 2, id 3028. Personen liker jobben og begynner med 132 poeng. Arbeidet startet på tikk 4 518 og pågikk i 849 tikk. Etterpå ga samme forsøk med tårn utslag ved 142 poeng.
+
+Skill mellom manglende bygning og utilgjengelig jobb. For eksempel kan vakt foreslås på bakken og gruvearbeid ved et tilgjengelig berg.
+
+## 2. Sanking foreslås også om vinteren
+
+`Jobbvalg.cpp:24–34` sjekker sankerhytta. `Arbeidsplass.cpp:71–73` avviser derimot alltid sanking om vinteren. Samme person fikk «Likes this. Expert, +73% speed» og sanking blant de tre beste både dag 1 og dag 10.
+
+| Første 4 000 tikk | Arbeidstikk med sanking | Tikk med grunnen IngenBaer | Bær laget |
+|---|---:|---:|---:|
+| Dag 1 | 3 735 | 0 | 10 |
+| Dag 10, vinter | 0 | 3 666 | 0 |
+
+Bruk fast kart uten frø. Kall `Start(48,40)`, sett bål på (10,12), lager 3 × 2 på (6,5) med 40 kål og 30 ved, og `fare = 0`. Sett sankerhytte 3 × 2 på (12,8) og ett tre på hver rute med x fra 16 til 20 og y fra 6 til 11. Legg til Ada på (11,11), sett `person = {}`, `liker[0] = int(person::Fag::Sank)` og ferdighet og topp i dette faget til 6 500. Kall `Bygd::Vis`. I vinterkopien, øk `tikk` med `DOGN` til første vinterdag før avlesning og `GiJobb`. Tell arbeid som i første forsøk. Behold gjerne smaken og stjernene, men la sesongen påvirke forslaget.
+
+## 3. Leger steller like godt, men bruker ulik tid
+
+`Jobbvalg.cpp:16` svarer «Everyone does this equally well». Selve stellet har samme virkning. Arbeidsfarten avhenger likevel av døgnrytmen, også uten eget fag. Se `Person.cpp:135`, `Dagligliv.cpp:32` og `Bygd.cpp:760–767`.
+
+Bruk samme faste kart med bål og lager som i forsøk 2. Erstatt sankerhytta med legehytte og utelat trærne. Legg til Ada på (11,8) og Bo på (11,9). Gi Ada jobben Lege og kall `Juks::Saar(g,bo,80)`. Endre bare Adas `person.rytme` før jobbvalget. Begge begynte stellet på tikk 21. Med −1 var farten 96 og Bo stelt på tikk 334. Med +1 var farten 106 og Bo stelt på tikk 305, **29 tikk tidligere**. «No special training needed» beskriver fraværet av eget fag mer presist.
+
+## Kontroller som besto
+
+- `Tester/jobbvalg_test.cpp` besto 2 744 sjekker. 29 av 192 voksne manglet forslag. Prøven sjekker smak, stjerner, skjulte talenter og rangering, men bruker selv `Finnes` til å filtrere bort jobber.
+- I alle 20 kjøringene med katalog ble bygda lagret ved første arbeidstikk. Den lastede kopien fikk samme forslag, poeng, smak, stjerner og begrunnelser. Ved dagens slutt var også de nye lagringene identiske.
+- Uten lastet katalog ble `Tester/lagringer/GARD2.txt` til `GARD16.txt` åpnet. Avlesning endret ingen lagring og ga samme svar etter ny lagring og lasting.
+- `NyVerden(67,5)` uten katalog. Gi de to første personene Gruve og Vakt. Kall `Juks::Do` med alder på den første og `Juks::Fjern` på den andre i samme tikk. Begge var borte. Forslagene for dem som var igjen var like etter lasting, og etter 300 tikk var også lagringene like.
+
 # C62 · Raskere jobbvalg
 
 I `Bygd.cpp:466–495` kan én person vurdere mange åkre, trær, berg eller strandruter. For hvert sted leser `Tatt` (linje 297–304) eller fiskeløkka hele eller deler av `folk` på nytt. **Samle reservasjonene én gang per kall til `VelgJobb`.** Med 300 folk sank tiden per tikk med 21,7 % i denne prøven. Forslaget er bare prøvd i en kopi av `7c5c612`.
