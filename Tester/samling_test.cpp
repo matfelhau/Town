@@ -18,7 +18,8 @@ static void Reglene()
 	for (int k = 0; k <= 100; ++k) { int paa = 0; for (int s = 0; s < int(samling::Slag::Antall); ++s) paa += samling::Naa(samling::Slag(s), k); Krev(paa <= 1, "to samlinger på samme tid"); const Samling* a = samling::Finn(t, 1, k); Krev((a != nullptr) == (paa == 1) && !samling::Finn(t, 4, k), "feil person på samlingen"); }
 	const Samling& s = t.liste[0]; Krev(!samling::Inne(s, 10, 12) && samling::Inne(s, 11, 12) && samling::Inne(s, 14, 8) && !samling::Inne(s, 15, 12), "hvor man står");
 	std::stringstream f; samling::Skriv(f, t); const std::string alt = f.str(); Tilstand n; Krev(samling::Les(f, n) && n == t, "lagringen");
-	for (const std::string& q : {std::string(), std::string("2 0 0 "), std::string("1 2 3 "), alt.substr(0, alt.size() / 2), std::string("1 2 1 7 1 1 0 0 0 "), std::string("1 2 1 0 1 1 0 0 2 5 5 "), std::string("1 2 2 0 1 1 0 0 0 0 1 1 0 0 0 ")}) { std::istringstream i(q); Krev(!samling::Les(i, n) && n == t, "en skadd lagring ble lest: " + q); }
+	{ std::istringstream i("1 2 1 0 1 1 0 1 3 2 5 6 1 0 "); Tilstand m; Krev(samling::Les(i, m) && m.liste.size() == 1, "en hel begravelse ble avvist"); }
+	for (const std::string& q : {std::string(), std::string("2 0 0 "), std::string("1 2 3 "), alt.substr(0, alt.size() / 2), std::string("1 2 1 7 1 1 0 0 0 "), std::string("1 2 1 0 1 1 0 1 3 2 5 5 "), std::string("1 2 2 0 1 1 0 1 3 0 0 1 1 0 1 3 0 "), std::string("1 2 1 0 1 1 0 0 1 5 ") /* en begravelse uten den døde */}) { std::istringstream i(q); Krev(!samling::Les(i, n) && n == t, "en skadd lagring ble lest: " + q); }
 }
 
 static int Hus(Bygd& g, int n)
