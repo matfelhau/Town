@@ -358,6 +358,7 @@ public:
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	ferdsel::Punkt Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak = 0) const; // hvor en flokk på vei er, utenom vannet, se Ferdsel.h
+	ferdsel::Punkt Utenom(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak = 0) const; ferdsel::Grunn Grunnen(int x, int y) const; // det samme for skjermen, også utenom trær, stein og hus. Reglene skal ikke bruke den
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
 	int Romfor(nabo::Gods g) const;            // ledig plass i lagrene til det Motta får av dette slaget
 	std::vector<int> Reisende() const;         // id-ene til alle som er ute og reiser
@@ -407,7 +408,7 @@ private:
 	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	// Landet som vokser, se Land.cpp
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
-	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; mutable ferdsel::Veier veier; // 1 for hver rute som er sett, og for hvert felt som er laget
+	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; mutable ferdsel::Veier veier; mutable ferdsel::Smaaveier smaaveier; const ferdsel::Vei& Flokkvei(const nabo::Flokk& f, const nabo::Bygda& vi) const; // 1 for hver rute som er sett, og for hvert felt som er laget
 	int rammeH = 0;                            // felt fra nord til sør. ramme er fra vest til øst
 	void Ramme(int felt);                      // setter størrelsen på et land som vokser
 	template <class F> void HverRute(F f) const // hver rute det finnes land på. felt_ er numrene til feltene som er laget

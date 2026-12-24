@@ -51,5 +51,5 @@ std::vector<Figur> Folk(const Plan& p, const nabo::Folkeflokk& folk, int dag, in
 // Handelsfolk og andre på besøk: de slår leir ved x, y og blir stående til de går. x og y i Leir er vogna
 struct Leir { double x = 0, y = 0; std::vector<Figur> folk; };
 Leir Besok(const nabo::Flokk& f, int x, int y, const Fri& fri);
-std::vector<Figur> Rekke(const nabo::Flokk& f, const std::function<ferdsel::Punkt(double)>& ved, const Fri& vann); // en flokk på vei: to og to, med den første foran. ved er midten av ruten et stykke bak den første, og ingen settes ut i vannet
+std::vector<Figur> Rekke(const nabo::Flokk& f, const std::function<ferdsel::Punkt(double)>& ved, const Fri& vann, const Fri& stengt); // en flokk på vei: to og to, med den første foran. ved er midten av ruten et stykke bak den første, og ingen settes ut i vannet
 }

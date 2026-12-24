@@ -40,7 +40,7 @@ void ASkog::SettNabosyn()
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
 		S.Sikt = [this](int32 X, int32 Y) { const ESikt V = Sikt(X, Y); return V == ESikt::Ukjent ? ENabosikt::Ukjent : V == ESikt::Husket ? ENabosikt::Husket : ENabosikt::Synlig; };
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
-		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Underveis(F, Nabovi, Dogn, Bak); };
+		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Stengt = [this](int32 X, int32 Y) { return Bygd.Grunnen(X, Y) == ferdsel::Grunn::Stengt; }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Utenom(F, Nabovi, Dogn, Bak); };
 		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
