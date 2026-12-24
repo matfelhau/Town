@@ -129,6 +129,7 @@ static void MangeAar()
 
 int main()
 {
+	{ Grav g, h; g.hvem.navn = "Ada Berg"; person::Minne m; m.navn = "Bo av Nes"; g.historie.push_back(m); std::ostringstream o; Skriv(o, g); std::istringstream i(o.str()); KREV(Les(i, h) && h.hvem.navn == g.hvem.navn && h.historie.size() == 1 && h.historie[0].navn == m.navn, "lagring: navn med mellomrom"); }
 	SultOgKulde(); Alder(); Igjen(); LagringOgTekst(); MangeAar();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

@@ -76,7 +76,7 @@ static void Start()
 	std::set<std::string> bygder; int flinke = 0;
 	for (uint32_t i = 0; i < 400; ++i)
 	{
-		const auto l = Startfolk(K, i, 4); KREV(l == Startfolk(K, i, 4), "start: ulik med samme tall"); std::set<std::string> navn; std::set<Fag> yrker; int kvinner = 0; std::string alle; for (const Menneske& m : l) { Hel(m, "start"); KREV(navn.insert(m.navn).second, "start: to heter det samme"); yrker.insert(m.yrke); kvinner += m.kvinne; KREV(m.alder >= 20 && m.alder < 32, "start: feil alder"); KREV(int(m.yrke) < person::FAG_NAA, "start: kan noe som ikke finnes i spillet fra starten"); alle += m.navn; }
+		const auto l = Startfolk(K, i, 4); KREV(l == Startfolk(K, i, 4), "start: ulik med samme tall"); std::set<std::string> navn; std::set<Fag> yrker; int kvinner = 0; std::string alle; for (const Menneske& m : l) { Hel(m, "start"); KREV(navn.insert(m.navn).second, "start: to heter det samme"); yrker.insert(m.yrke); kvinner += m.kvinne; KREV(m.alder >= 20 && m.alder < 32, "start: feil alder"); KREV(int(m.yrke) < person::FAG_START, "start: kan noe som ikke finnes i spillet fra starten"); alle += m.navn; }
 		KREV(kvinner == 2, "start: skal være to av hvert kjønn"); flinke += yrker.size() == 4; bygder.insert(alle);
 	}
 	KREV(flinke > 360, "start: kan for mye av det samme"); KREV(bygder.size() > 395, "start: for like bygder");
