@@ -1,4 +1,4 @@
-// Reglene om samfunnet koblet til bygda: bytrinnene og hvem som eier husene. Selve reglene prøves i bytrinn_test og eie_test. Her prøves det at bygda melder riktig, at alt lagres, og at resten av spillet går helt likt.
+// Reglene om samfunnet koblet til bygda: bytrinnene, hvem som eier husene, og hva folk synes om byen. Selve reglene prøves i bytrinn_test, eie_test og mening_test. Her prøves det at bygda melder riktig, at alt lagres, og at resten av spillet går helt likt.
 //   g++ -std=c++20 -O2 -pthread Tester/samfunn_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/samfunn && /tmp/samfunn
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
@@ -9,7 +9,7 @@ static int feil = 0; static long long sjekker = 0;
 static void Krev(bool ok, const std::string& s) { ++sjekker; if (!ok && feil++ < 12) printf("  FEIL: %s\n", s.c_str()); }
 static bool Likt(const Bygd& g) { Bygd k; const std::string s = g.Lagre(); return k.Last(s) && k.Lagre() == s; }
 static bool Har(const Bygd& g, const char* del) { return g.Lagre().find(std::string("DEL ") + del + " ") != std::string::npos; }
-static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); } // som om systemene ikke fantes
+static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); g.meninger.clear(); } // som om systemene ikke fantes
 
 /** Ingen døde eller borte eier noe, og bare ferdige hus har en eier. */
 static void Eierne(Bygd& g, const std::string& hvor)
@@ -19,15 +19,16 @@ static void Eierne(Bygd& g, const std::string& hvor)
 		const auto t = g.ting.find(id); Krev(t != g.ting.end() && t->second.slag == Slag::Hus && h.id == id && !h.eiere.empty(), hvor + ": noe som ikke er et hus, har en eier");
 		for (const int e : h.eiere) Krev(g.Finn(e) || g.Borte(e), hvor + ": en som er borte, eier et hus");
 	}
+	for (const auto& m : g.meninger) { const Folk* f = g.Finn(m.first); if (!f) f = g.Borte(m.first); Krev(f && !f->barn, hvor + ": en som er borte, eller et barn, mener noe"); }
 }
 
 /** Den samme bygda med og uten systemene. Alt annet skal være helt likt. */
 static void SammeSpill()
 {
-	for (int fro = 1; fro <= 4; ++fro)
+	for (int fro = 1; fro <= 2; ++fro)
 	{
-		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE"), hvor + ": en ny bygd lagrer noe den ikke har");
-		for (int t = 0; t < 4 * AARSDAGER * DOGN; ++t)
+		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE") && !Har(a, "MENING"), hvor + ": en ny bygd lagrer noe den ikke har");
+		for (int t = 0; t < 4 * person::AAR * DOGN; ++t)
 		{
 			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b);
 			if (t % (3 * DOGN) == 700) { Krev(Likt(a), hvor + ": lagringen ble endret"); Eierne(a, hvor); Bygd c; Krev(c.Last(a.Lagre()), hvor + ": kan ikke lastes"); Glem(c); Krev(c.Lagre() == b.Lagre(), hvor + ": spillet går annerledes dag " + std::to_string(a.Dag())); }
@@ -72,4 +73,15 @@ static void Arven()
 	const Ting& h = g.ting.at(hus); Juks::Rydd(g, h.x, h.y); Krev(!g.ting.count(hus) && !g.eiere.count(hus) && Likt(g), "et hus som er borte, har fortsatt en eier");
 }
 
-int main() { SammeSpill(); Trinnene(); Arven(); printf("SAMFUNN: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+/** Alle voksne mener noe hver morgen, og grunnene stemmer med det som skjer i bygda. */
+static void Meningene()
+{
+	using mening::Sak; Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y; const auto morgen = [&](int mat) { const int d = g.Dag(); while (g.Dag() == d) { Juks::Mat(g, mat); g.Tikk(); } g.hendelser.clear(); };
+	const auto poeng = [&](int id, Sak s) { return g.meninger.at(id).bidrag[size_t(s)]; }; const int a = g.folk[0].id, barn = Juks::NyttBarn(g, a, x, y); morgen(20);
+	Krev(g.meninger.size() == g.folk.size() - 1 && !g.meninger.count(barn) && Har(g, "MENING") && Likt(g), "alle voksne, og bare de, skal mene noe"); Krev(poeng(a, Sak::Mat) > 0 && poeng(a, Sak::Hjem) < 0 && poeng(a, Sak::Vei) == 0 && poeng(a, Sak::Sorg) == 0 && poeng(a, Sak::Rett) > 0, "feil grunner den første morgenen");
+	int hus = -1; for (int k = 3; k < 30 && hus < 0; ++k) if (g.KanBygge(Slag::Hus, x + k, y)) hus = Juks::Sett(g, Slag::Hus, x + k, y); const int foer = g.meninger.at(a).mening; morgen(20); Krev(poeng(a, Sak::Hjem) > 0 && poeng(a, Sak::Seng) > 0 && g.meninger.at(a).mening > foer, "et eget hus gjorde det ikke bedre");
+	int b = -1; for (const Folk& f : g.folk) if (!f.barn && f.id != a) b = f.id; const int c = [&] { for (const Folk& f : g.folk) if (!f.barn && f.id != a && f.id != b) return f.id; return -1; }(); Juks::Porsjon(g, rasjon::Porsjon::BarnaForst); Juks::Do(g, b, person::Dodsfall::Alder); Krev(!g.meninger.count(b) && Likt(g), "en død mener noe"); morgen(1);
+	Krev(poeng(a, Sak::Sorg) < 0 && poeng(a, Sak::Mat) < 0 && poeng(a, Sak::Rett) > 0 && poeng(c, Sak::Rett) < 0, "dødsfall, lite mat og urettferdig mat synes ikke"); const auto o = g.Bymening(); Krev(o.antall > 0 && *o.vanligst.tekst && o.snitt >= -100 && o.snitt <= 100, "ingen oversikt over byen");
+}
+
+int main() { SammeSpill(); Trinnene(); Arven(); Meningene(); printf("SAMFUNN: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

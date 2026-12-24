@@ -5,9 +5,12 @@
 #include <istream>
 #include <ostream>
 
-// Kobler reglene om samfunnet til bygda: Bytrinn og Eie. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
+// Kobler reglene om samfunnet til bygda: Bytrinn, Eie og Mening. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
 namespace gard
 {
+constexpr int SORG_DAGER = person::AAR / 2; // så lenge et dødsfall trekker ned det naboene synes om byen
+constexpr int VANLIG_VEI = 20;              // ruter til jobben for dem som ikke har en fast arbeidsplass. Teller verken for eller mot
+
 bytrinn::By Bygd::TilTrinn() const
 {
 	bytrinn::By b; b.folk = int(folk.size()) + Ute(); b.senger = Sengene(); b.hus = int(Alle(Slag::Hus).size()); // en som er ute og reiser, bor her fortsatt
@@ -38,10 +41,10 @@ void Bygd::Eiemorgen()
 	}
 }
 
-// Den som dør eller drar, gir sin del videre før bygda glemmer slekten. med er alle som blir borte samtidig, så ingen av dem arver
+// Den som dør eller drar, gir huset sitt videre før bygda glemmer slekten, og mener ikke noe om byen lenger. med er alle som blir borte samtidig, så ingen av dem arver
 void Bygd::Arves(const Folk& f, const std::vector<int>& med, bool dod)
 {
-	eie::Slekt s; s.person = f.id; std::set<int> her; const auto samme = [](int a, int b) { return a >= 0 && a == b; };
+	meninger.erase(f.id); eie::Slekt s; s.person = f.id; std::set<int> her; const auto samme = [](int a, int b) { return a >= 0 && a == b; };
 	for (const Folk* p : AlleFolk())
 	{
 		if (std::find(med.begin(), med.end(), p->id) == med.end()) her.insert(p->id);
@@ -63,6 +66,35 @@ bool Bygd::LesEie(std::istream& i)
 		eie::Hus h; if (!eie::Les(i, h) || h.eiere.empty() || h.siden > Dag() || !std::includes(her.begin(), her.end(), h.eiere.begin(), h.eiere.end())) return false;
 		const auto t = ting.find(h.id); if (t == ting.end() || t->second.slag != Slag::Hus || !eiere.emplace(h.id, h).second) return false;
 	}
+	return true;
+}
+
+// ------------------------------------------------ hva folk synes om byen
+// Om natten som var, og om hvordan det står til nå. De som er ute og reiser, mener det de mente da de dro
+void Bygd::Meningsmorgen()
+{
+	const auto hjemme = Hjemmene(); std::set<int> eier; for (const auto& h : eiere) eier.insert(h.second.eiere.begin(), h.second.eiere.end());
+	const int mat = Mat() / std::max(1, MatPerDag()), sorg = int(std::count_if(graver.begin(), graver.end(), [&](const livslop::Grav& g) { return Dag() - g.dag < SORG_DAGER; })); const auto baal = Alle(Slag::Baal);
+	for (const Folk& f : folk)
+	{
+		if (f.barn) continue;
+		const auto h = hjemme.find(f.id); const auto seng = ting.find(f.plan.maal); mening::Forhold q; q.matdager = mat; q.naboerDode = sorg; q.varme = f.kulde == 0; q.bosted = eier.count(f.id) > 0;
+		q.seng = h != hjemme.end() || (f.plan.gjor == Gjor::Sov && seng != ting.end() && seng->second.slag == Slag::Hus);
+		for (const Folk& a : folk) if (a.id != f.id) q.venner += a.id == f.partner || person::Til(f.person, a.id) >= person::Forhold::Venn;
+		q.rettferdig = porsjon.valg != rasjon::Porsjon::BarnaForst || std::any_of(folk.begin(), folk.end(), [&](const Folk& a) { return a.barn && (a.mor == f.id || a.far == f.id); }); // de uten barn synes ikke alltid det er rett at andres spiser først
+		const auto jobb = ting.find(f.hytte), fra = ting.find(h != hjemme.end() ? h->second : baal.empty() ? -1 : baal[0]); q.arbeidsvei = jobb == ting.end() || fra == ting.end() ? VANLIG_VEI : std::abs(jobb->second.x - fra->second.x) + std::abs(jobb->second.y - fra->second.y);
+		mening::Morgen(meninger[f.id], q);
+	}
+}
+
+mening::Oversikt Bygd::Bymening() const { std::vector<mening::Tilstand> l; for (const auto& m : meninger) l.push_back(m.second); return mening::Byen(l); }
+
+void Bygd::SkrivMening(std::ostream& o) const { o << meninger.size() << ' '; for (const auto& [id, m] : meninger) { o << id << ' '; mening::Skriv(o, m); } }
+
+bool Bygd::LesMening(std::istream& i)
+{
+	size_t n = 0; if (!(i >> n)) return false; std::set<int> voksne; for (const Folk* f : AlleFolk()) if (!f->barn) voksne.insert(f->id); meninger.clear();
+	while (n--) { int id = -1; mening::Tilstand m; if (!(i >> id) || !voksne.count(id) || !mening::Les(i, m) || !meninger.emplace(id, m).second) return false; }
 	return true;
 }
 }

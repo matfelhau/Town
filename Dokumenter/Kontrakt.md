@@ -426,7 +426,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 ## Samfunnet i bygda (0.10)
 
-`Samfunn.cpp` kobler reglene i `Bytrinn.*` og `Eie.*` til bygda. Prøven er `samfunn_test`, som også viser at resten av spillet går helt likt med og uten.
+`Samfunn.cpp` kobler reglene i `Bytrinn.*`, `Eie.*` og `Mening.*` til bygda. Prøven er `samfunn_test`, som også viser at resten av spillet går helt likt med og uten.
 
 - `Bygd::trinn` er trinnet byen er på (`trinn.trinn`: Leir, Landsby, By, Storby) og hvor mange gode morgener den har hatt på rad. Det telles i `Trinnmorgen()` hver morgen, etter dødsfallene og innflytelsen.
 - `Bygd::TilTrinn()` gir folk, senger, hus og matdager. Skjermen kan vise det som mangler med `bytrinn::Mangler(bytrinn::Neste(g.trinn.trinn, g.TilTrinn()))`. De som er ute og reiser, teller med.
@@ -435,6 +435,8 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - `Bygd::eiere` har eierne av hvert bolighus, etter id-en til huset. Et hus som ikke står der, er felles, og lageret er alltid felles. Det er ingen priser eller salg.
 - Hver morgen får en familie huset den bor i, og et par eier sammen. Er huset noen andre sitt, beholder eierne det så lenge en av dem ikke har noe annet hjem, også når de er ute og reiser. Et tomt hus beholdes av eierne eller arvingene.
 - `Bort` og `Dra` kaller `Arves` før slekten glemmes. Delen går til partneren, så barna, foreldrene og søsknene, og ellers tilbake til bygda. Ny kode som tar noen bort fra bygda, må gå gjennom en av de to. Egen del `EIE`.
+- `Bygd::meninger` har én mening om byen per voksen, fra -100 til 100, med bidragene som forklarer den. Den regnes ut hver morgen i `Meningsmorgen()`, og den styrer ingenting: hvem som drar, avgjøres av de samme reglene som før. `Bymening()` gir snittet, hvor mange som er misfornøyde, og den vanligste grunnen.
+- Slik fylles `mening::Forhold` ut: hjem er at man eier et hus, venner er venner og partner, sorg er gravene fra det siste halve året, og «Unfair treatment» er voksne uten barn når barna spiser først. Uten en fast arbeidsplass teller veien til jobben ikke. Egen del `MENING`.
 
 ## Nytt i lagringen: navngitte deler (O4)
 
