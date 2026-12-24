@@ -136,12 +136,26 @@ void Bygd::Vandre(const Folk& f)
 // Går én avstand lenger ut. Etterpå er alle avstander til og med ferdig endelige, og siste er rutene som ble det nå
 void Bygd::Utover() const
 {
-	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear();
+	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear(); constexpr int KANT = Flis<int>::SIDE - 1; const bool delt = avst.delt(); const int ned = delt ? KANT + 1 : B;
 	for (const int r : na) // de nye havner alltid i en annen bunke
 	{
 		if (avst[r] != d) continue; // kom hit kortere en annen vei
 		siste.push_back(r); const int x = r % B, y = r / B; const bool v = x > 0, h = x + 1 < B, o = y > 0, n = y + 1 < H;
 		const auto til = [&](int k, int pris) { if (d + pris < avst[k]) { if (avst[k] == UENDELIG) rort.push_back(k); avst[k] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+		if (delt ? (x & KANT) && (x & KANT) < KANT && (y & KANT) && (y & KANT) < KANT : v && h && o && n) // naboene ligger i den samme siden, så ingen må slås opp for seg. Det gjelder nesten alle
+		{
+			const uint8_t* const s = &std::as_const(sperret)[r]; int* const a = &avst[r]; const auto naer = [&](int k, int i, int pris) { if (d + pris < a[i]) { if (a[i] == UENDELIG) rort.push_back(k); a[i] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+			const bool fv = !s[-1], fh = !s[1], fo = !s[-ned], fn = !s[ned];
+			if (fh) naer(r + 1, 1, 5);
+			if (fv) naer(r - 1, -1, 5);
+			if (fn) naer(r + B, ned, 5);
+			if (fo) naer(r - B, -ned, 5);
+			if (fh && fn && !s[ned + 1]) naer(r + B + 1, ned + 1, 7);
+			if (fh && fo && !s[1 - ned]) naer(r - B + 1, 1 - ned, 7);
+			if (fv && fn && !s[ned - 1]) naer(r + B - 1, ned - 1, 7);
+			if (fv && fo && !s[-ned - 1]) naer(r - B - 1, -ned - 1, 7);
+			continue;
+		}
 		const bool fv = v && !sperret[r - 1], fh = h && !sperret[r + 1], fo = o && !sperret[r - B], fn = n && !sperret[r + B];
 		if (fh) til(r + 1, 5);
 		if (fv) til(r - 1, 5);
