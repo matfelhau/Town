@@ -5,9 +5,28 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
+0.8 2026-12-24
+new: Other towns live their own lives. Find them, trade with them, make friends or enemies.
+new: Raiders can attack, steal and set fire to houses. Your people fight back.
+new: Houses and storage come in many looks, with smoke and light when a fire is burning inside.
+new: Fields look like real farmland, and cabbage grows in five stages.
+new: Mark many trees and rocks at once, and drag out fields in any size.
+new: Rock stands in big outcrops, and you can see every blow of the pickaxe.
+new: Graves can be seen in town. Click one to read about the person's life.
+new: Shallow crossings let people walk across rivers.
+new: Deserts with palm trees and oases, far from home.
+new: Beaches, moving water and wild flowers, and lands that blend into each other.
+new: People with nothing to do find something to do on their own.
+new: The sounds around you follow the place you are looking at.
+new: Statistics can look ahead, show what slows the town down and compare years.
+new: Messages can be clicked, and matters that need an answer are kept in one place.
+new: The family tree shows a crest for every family, and life stories have their own page.
+
 0.7.1 2026-12-24
 fix: The mouse pointer is smaller. You can choose a large one under Settings.
+fix: The mouse pointer only shows a tool when someone is selected and can do the job.
 fix: People who die are no longer counted as people who moved away.
+fix: New towns start with more food and firewood, and the first house is quicker to build.
 
 0.7 2026-12-24
 new: Houses can grow. Click a house to add rooms, a floor, better walls, a new roof and flowers.

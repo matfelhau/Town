@@ -13,6 +13,6 @@ struct Sak
 };
 constexpr int HOYST = 3;
 
-std::vector<Sak> Venter(const nabo::Verden& v, const nabo::Bygda& vi);
+std::vector<Sak> Venter(const nabo::Verden& v, const nabo::Bygda& vi, int allianse = -1, int frist = 0); // allianse er byen som har bedt om en, og frist den siste dagen de venter
 void Ordne(std::vector<Sak>& s);                 // farene først, så de med kortest frist, og høyst HOYST
 }

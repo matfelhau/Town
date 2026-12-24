@@ -12,18 +12,18 @@
 stil gard biom=Eng,Skog,Lauvskog trekk=Flid+,Ute+,Kropp+
 stil pen biom=Lauvskog,Kloft trekk=Laere+,Ute-
 stil lun biom=Tundra,Fjell,Kyst trekk=Selskap-,Flid-,Ute-
-stil fri biom=Blomst,Eng,Kjempe trekk=Selskap+,Laere+,Flid-
-stil enkel biom=Myr,Aske,Kloft trekk=Laere-,Flid+
+stil fri biom=Blomst,Eng,Kjempe,Regnskog trekk=Selskap+,Laere+,Flid-
+stil enkel biom=Myr,Aske,Kloft,Orken,Kilder,Salt trekk=Laere-,Flid+
 stil barsk biom=Fjell,Kjempe,Aske,Skog trekk=Mot+,Ute+
 # egne drakter fra hvert landskap. bare=1: bare folk derfra går slik
 stil havn biom=Kyst bare=1
 stil vidde biom=Tundra bare=1
-stil rodberg biom=Kloft bare=1
+stil rodberg biom=Kloft,Orken,Salt bare=1
 stil hage biom=Blomst bare=1
 stil siv biom=Myr bare=1
 stil sot biom=Aske bare=1
-stil lovtak biom=Kjempe bare=1
-stil sete biom=Fjell bare=1
+stil lovtak biom=Kjempe,Regnskog bare=1
+stil sete biom=Fjell,Kilder bare=1
 stil naver biom=Skog,Lauvskog bare=1
 stil marked biom=Eng bare=1
 
@@ -255,6 +255,8 @@ rolle doktor hatt=lerretslue hattfarge=hvit over=laeger farge=hvit pynt=veske sk
 rolle doktor hatt=briller hattfarge=messing over=laeger farge=hvit pynt=veske sko=sko skofarge=laer
 rolle laerer hvem=k over=strikkejakke farge=vin pynt=bok sko=sko skofarge=svart
 rolle laerer hvem=m hatt=sikspens hattfarge=graatre over=strikkejakke farge=bark hals=slips pynt=bok sko=sko skofarge=svart
+# en fange i bygda har grått, ufarget tøy og ingen hatt, så ingen tar feil av dem og bygdas egne
+rolle fange topp=graatre bunn=graatre sko=sko skofarge=bark
 rolle skredder hatt=briller hattfarge=messing over=forkle farge=marine hals=maaleband pynt=saks
 rolle garver hatt=baand hattfarge=bark over=forkle farge=laer sko=stovel skofarge=bark hansker=bark
 rolle barber hatt=lerretslue hattfarge=rod over=forkle farge=hvit pynt=saks
@@ -324,6 +326,18 @@ tekst hjem biom=Blomst : Grew up with bees in the garden and honey on the table.
 tekst hjem biom=Kloft : Comes from a village carved into the rock.
 tekst hjem biom=Aske : Grew up next to hot springs and black sand.
 tekst hjem biom=Kjempe : Comes from a village built around one giant tree.
+tekst hjem biom=Orken : Grew up by a green spring in the middle of the sand.
+tekst hjem biom=Orken : Comes from a family that travelled by the stars.
+tekst hjem biom=Orken : Has walked for days without seeing a tree.
+tekst hjem biom=Regnskog : Grew up where it rains almost every afternoon.
+tekst hjem biom=Regnskog : Comes from a village where parrots wake everyone at dawn.
+tekst hjem biom=Regnskog : Could climb a vine before learning to walk.
+tekst hjem biom=Kilder : Grew up bathing in warm springs, even in winter.
+tekst hjem biom=Kilder : Comes from a village that cooks its supper in the steam.
+tekst hjem biom=Kilder : Can tell when a geyser is about to blow.
+tekst hjem biom=Salt : Grew up on a plain so white it hurt to look at.
+tekst hjem biom=Salt : Comes from a long line of salt cutters.
+tekst hjem biom=Salt : Used to count flamingos to fall asleep.
 tekst fodt : Was born right here in town.
 tekst fodt : Took the first steps next to the campfire here.
 tekst fodt : Has never lived anywhere else.

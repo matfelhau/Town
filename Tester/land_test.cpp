@@ -144,9 +144,10 @@ static void Fart(bool skriv)
 	const Jobb J[] = {Jobb::Hogg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve, Jobb::Utforsk, Jobb::Baer}; for (int i = 0; int(g.folk.size()) < 30 && i < 90; ++i) Juks::NyVoksen(g, i % 2, false, bx, by + 2);
 	for (size_t i = 0; i < g.folk.size(); ++i) g.GiJobb(g.folk[i].id, J[i % 6]);
 	std::vector<double> t; double sum = 0; for (int i = 0; i < DOGN; ++i) { if (i % 500 == 250) g.GiOppgave(g.folk[4].id, bx + 150 - i / 5, by - 160); const double a = Naa(); g.Tikk(); t.push_back(Naa() - a); sum += t.back(); g.hendelser.clear(); }
+	const double forste = t[0]; t.erase(t.begin()); // i det første tikket velger alle 30 noe å gjøre på en gang, og ingenting er regnet ut fra før. Det skjer bare her
 	std::sort(t.begin(), t.end()); double a = Naa(); const std::string s = g.Lagre(); const double lagre = Naa() - a; a = Naa(); Bygd h; const bool ok = h.Last(s); const double laste = Naa() - a;
-	if (skriv) printf("%zu folk, %zu ting: snitt %.3f ms, 99%% %.2f, verst %.2f ms per tikk. Lagre %.1f ms, %.2f MB, laste %.0f ms\n", g.folk.size(), g.ting.size(), sum / DOGN, t[t.size() * 99 / 100], t.back(), lagre, double(s.size()) / 1e6, laste);
-	KREV(ok && g.folk.size() == 30, "fart: bygda ble ikke som den skulle"); KREV(sum / DOGN < 3.0 && t.back() < 40.0, "fart: snitt " + std::to_string(sum / DOGN) + " ms, verst " + std::to_string(t.back()) + " ms per tikk");
+	if (skriv) printf("%zu folk, %zu ting: snitt %.3f ms, 99%% %.2f, verst %.2f ms per tikk, det første %.2f. Lagre %.1f ms, %.2f MB, laste %.0f ms\n", g.folk.size(), g.ting.size(), sum / DOGN, t[t.size() * 99 / 100], t.back(), forste, lagre, double(s.size()) / 1e6, laste);
+	KREV(ok && g.folk.size() == 30, "fart: bygda ble ikke som den skulle"); KREV(sum / DOGN < 3.0 && t.back() < 25.0 && forste < 100.0, "fart: snitt " + std::to_string(sum / DOGN) + " ms, verst " + std::to_string(t.back()) + " ms per tikk, og det første " + std::to_string(forste) + " ms");
 }
 
 int main(int n, char** a)

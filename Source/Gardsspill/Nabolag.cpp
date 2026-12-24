@@ -1,5 +1,6 @@
 // De andre byene i spillet: fyller ut det Nabotegning trenger å vite om bygda, og fører klikk og nyheter mellom panelet og reglene.
 // Hvordan det ser ut, står i Nabotegning.cpp. Hva som skjer med folk og varer, står i Kjerne/Naboskap.cpp
+#include "Peker.h"
 #include "Tegnehjelp.h"
 #include "Kjerne/Juks.h"
 
@@ -8,40 +9,45 @@ using namespace tegning;
 
 
 // Et åpent sted ved bålet der de som kommer, kan slå leir. Ses på én gang om dagen, så leiren ikke flytter seg mens de står der
-static FIntPoint Finnleir(const Bygd& B)
+FIntPoint ASkog::Aapenplass(FIntPoint Ikke, int32 Fra) const // Ikke er en plass som er tatt, eller 0, 0
 {
+	const gard::Bygd& B = Bygd;
 	if (B.Alle(Slag::Baal).empty()) return FIntPoint(0, 0);
 	const Ting& T = B.ting.at(B.Alle(Slag::Baal)[0]); const auto Aapent = [&](int32 X, int32 Y) { for (int32 J = -2; J <= 2; ++J) for (int32 I = -3; I <= 3; ++I) if (B.Paa(X + I, Y + J) || !B.Fri(X + I, Y + J) || !B.Tomtegrunn(X + I, Y + J)) return false; return true; };
-	for (int32 D = 4; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
-	return FIntPoint(T.x, T.y + 3);
+	for (int32 D = Fra; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && (Ikke == FIntPoint(0, 0) || FMath::Abs(T.x + I - Ikke.X) > 7 || FMath::Abs(T.y + J - Ikke.Y) > 5) && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
+	return Fra > 4 ? Aapenplass(Ikke) : FIntPoint(T.x, T.y + 3); // er det ikke plass lenger ute, tas det nærmeste
 }
 
-// Hvem en person fra en annen by er. Huskes, for det tar litt tid å regne ut
-const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
+// Hvem en person fra en annen by er, og hva hen har på seg: hjemme klær etter arbeidet, og på reise farge fra byen. I et slag er vil og forer som i folkelag::Slagdrakt.
+// Huskes til neste dag, eller til noen drar eller kommer
+const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool bForer) const
 {
-	const bool bVinter = Bygd.Tid() == Aarstid::Vinter; const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d"), Q.fro, Q.nr, static_cast<int32>(Q.biom), Q.alder, bVinter ? 1 : 0);
-	if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
-	if (Byfolk.Num() > 4000) Byfolk.Reset();
-	const folkelag::Menneske M = folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder); FByfolk N; N.Navn = UTF8_TO_TCHAR(M.navn.c_str());
-	// arbeidet de gjør, følger nummeret, så de har klær etter det
-	static const Jobb ARBEID[] = {Jobb::Ingen, Jobb::Dyrk, Jobb::Hogg, Jobb::Gruve, Jobb::Bygg, Jobb::Sank}; const Jobb Gjor = M.Barn() || M.Gammel() ? Jobb::Ingen : ARBEID[Q.nr % UE_ARRAY_COUNT(ARBEID)];
-	N.Figur = P->Person(utseende::Kle(*Bygd::Deler, M.utseende, {M.kvinne, M.Barn(), M.Gammel(), static_cast<int>(Gjor), bVinter})); return Byfolk.Add(Nokkel, MoveTemp(N));
+	const bool bVinter = Bygd.Tid() == Aarstid::Vinter, bFange = std::any_of(Bygd.fanger.begin(), Bygd.fanger.end(), [&](const nabo::Innbygger& F) { return F.fro == Q.fro && F.nr == Q.nr; }); if (!Gjestene) Gjestene = MakeShared<gjester::Gjestebok>(Bygd::Deler);
+	uint32 Naa = static_cast<uint32>(Bygd.Dag()) * 2654435761u + static_cast<uint32>(Bygd.utland.byer.size()); for (const nabo::Flokk& F : Bygd.utland.flokker) Naa = Naa * 31u + static_cast<uint32>(F.id) * 7u + static_cast<uint32>(F.hvem.size());
+	if (Naa != Gjestenaa || Byfolk.IsEmpty()) { Gjestenaa = Naa; Byfolk.Reset(); Gjestene->Oppdater(Bygd.utland, Bygd.Hjemsted()); }
+	const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d %d"), Q.fro, Q.nr, Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0), Vil, bForer ? 1 : 0); if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
+	const gjester::Gjest& G = bFange ? Gjestene->Finn(Q, bVinter, gjester::Rolle::Fange, nabo::VI) : Gjestene->Finn(Q, bVinter); FByfolk N; N.Navn = UTF8_TO_TCHAR(G.navn.c_str());
+	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()
 {
-	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Finnleir(Bygd); }
-	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt();
+	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Aapenplass(FIntPoint(0, 0)); }
+	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Spor = Bygd.allianser.tilbud;
+	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); }; } // lappene under dagen
 	if (!S.Lys)
 	{
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
 		S.Sikt = [this](int32 X, int32 Y) { const ESikt V = Sikt(X, Y); return V == ESikt::Ukjent ? ENabosikt::Ukjent : V == ESikt::Husket ? ENabosikt::Husket : ENabosikt::Synlig; };
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
+		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
 	}
+	StellFanger();
 	// bare ett panel er åpent om gangen
 	if (Nabotegning.Apent() && (bMeny || bKart || Valgt || Hytte || Apent != EPanel::Ingen || Dra == EDra::Bygg)) Nabotegning.Lukk();
+	Lyd->Folkeliv(Nabotegning.Naer(S, Kamera / R));
 }
 
 void ASkog::ApneByer(byskjerm::Ark Side, int32 By)
@@ -55,21 +61,23 @@ void ASkog::Byklikk()
 	SettNabosyn(); const byskjerm::Svar V = Nabotegning.Klikk(Nabosyn); using byskjerm::Svar;
 	if (V.hva == Svar::Ingen) return;
 	if (V.hva == Svar::Vis) { Nabotegning.Lukk(); Kameramal = (FVector2D(V.x + Bygd.HjorneX(), V.y + Bygd.HjorneY()) + 0.5) * R; }
-	else if (V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
+	else if (V.hva == Svar::Enig || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
 	Lyd->Spill(V.hva == Svar::Lukket ? ELyd::Slipp : ELyd::Klikk);
 }
 
 // Et klikk i verden på en by eller på leiren til dem som er på besøk
-bool ASkog::KlikkBy(FIntPoint Q)
+bool ASkog::ByUnder(FIntPoint Q, byskjerm::Ark& Side, int32& By) const
 {
-	if (Bygd.utland.byer.empty() || Ukjent(Q.X, Q.Y)) return false;
-	if (Bygd.utland.tilbud.by >= 0 && FMath::Abs(Q.X - Nabosyn.Leirplass.X) <= 3 && FMath::Abs(Q.Y - Nabosyn.Leirplass.Y) <= 2) { ApneByer(byskjerm::Ark::Besok); return true; }
-	for (const int I : byskjerm::Kjente(Bygd.utland, Nabovi)) { const nabo::By& B = Bygd.utland.byer[static_cast<size_t>(I)]; if (FMath::Abs(B.x + Bygd.HjorneX() - Q.X) <= 14 && FMath::Abs(B.y + Bygd.HjorneY() - Q.Y) <= 10) { ApneByer(byskjerm::Ark::Byer, I); return true; } }
+	By = -1; if (Bygd.utland.byer.empty() || Ukjent(Q.X, Q.Y)) return false;
+	if (Bygd.utland.tilbud.by >= 0 && FMath::Abs(Q.X - Nabosyn.Leirplass.X) <= 3 && FMath::Abs(Q.Y - Nabosyn.Leirplass.Y) <= 2) { Side = byskjerm::Ark::Besok; return true; }
+	for (const int I : byskjerm::Kjente(Bygd.utland, Nabovi)) { const nabo::By& B = Bygd.utland.byer[static_cast<size_t>(I)]; if (FMath::Abs(B.x + Bygd.HjorneX() - Q.X) <= 14 && FMath::Abs(B.y + Bygd.HjorneY() - Q.Y) <= 10) { Side = byskjerm::Ark::Byer; By = I; return true; } }
 	return false;
 }
+bool ASkog::KlikkBy(FIntPoint Q) { byskjerm::Ark Side = byskjerm::Ark::Lukket; int32 By = -1; if (!ByUnder(Q, Side, By)) return false; ApneByer(Side, By); return true; }
 
 // Nyhetene fra byene blir beskjeder. Kommer noen med varer, åpnes tilbudet når spilleren ikke holder på med noe annet
 static constexpr int32 BYNYTT = 900; // nyhetene fra byene får egne numre, så de ikke blandes med Hendelse
+static const TCHAR* const HORTFOR = TEXT("Travellers speak of ");
 void ASkog::LesBynytt()
 {
 	if (Bygd.bynytt.empty()) return;
@@ -77,6 +85,7 @@ void ASkog::LesBynytt()
 	for (const byskjerm::Linje& L : Bygd.bynytt) if (byskjerm::Gjelder(Bygd.utland, L))
 	{
 		const bool bIlle = byskjerm::Haster(L.slag); FMelding M{UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L.slag)), 0.0, bIlle}; M.Slag = BYNYTT + L.slag; M.Gjelder = [this, L] { return byskjerm::Gjelder(Bygd.utland, L); }; /* de har gått, eller spilleren har svart */
+		if (L.slag == nabo::Nyhet::Hort && L.by >= 0) { M.Navn.Add(UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(L.by)].navn.c_str())); M.Folk.Add(0); M.Foran = HORTFOR; } // flere rykter blir til én beskjed
 		if (L.slag == nabo::Nyhet::Handler) { M.Sted = (FVector2D(Nabosyn.Leirplass) + 0.5) * R; M.bPerson = false; } Meld(M); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler;
 	}
 	Bygd.bynytt.clear();
@@ -90,7 +99,7 @@ void ASkog::StellKrig(double Dt)
 {
 	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
 	Slaghjorne = FIntPoint(Bygd.StridX(), Bygd.StridY());
-	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall) Apent = EPanel::Ingen; Kameramal = Hjem(); }
+	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall || Apent == EPanel::Byen) Apent = EPanel::Ingen; Kameramal = Hjem(); }
 	Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt));
 	for (const herjing::Hendelse& H : Slaget->hendelser)
 		if (H.slag == herjing::Hendelse::Tent) { int32 Brenner = 0; for (const herjing::Hus& Q : Slaget->hus) Brenner += Q.brenner; for (TArray<FMelding>* A : {&Meldinger, &Siste}) A->RemoveAll([](const FMelding& M) { return M.Tekst.EndsWith(BRENNER); }); FMelding M{Brenner > 1 ? FString::Printf(TEXT("%d houses are "), Brenner) + BRENNER : FString(TEXT("A house is ")) + BRENNER, nullptr, Farge(0xff8a7c), 0.0, true}; M.Sted = (FVector2D(Slaghjorne.X + H.x, Slaghjorne.Y + H.y) + 0.5) * R; M.bPerson = false; M.Gjelder = [this] { if (Slaget) for (const herjing::Hus& Q : Slaget->hus) if (Q.brenner) return true; return false; }; Meld(M); } // én beskjed, ikke én for hvert hus
@@ -98,7 +107,7 @@ void ASkog::StellKrig(double Dt)
 		else if (H.slag == herjing::Hendelse::Snur) Meld({TEXT("The raiders are leaving"), nullptr, Farge(Gull)});
 }
 
-ASkog::FBoks ASkog::Krigsboks() const { const double L = 5 * 112.0 + 16.0; return {FVector2D(FMath::Max(MARG, (Flatebredde() - L) * 0.5), 540.0 - MARG - KH - 8.0 - 66.0), FVector2D(L, 66.0)}; }
+ASkog::FBoks ASkog::Krigsboks() const { const double L = 5 * 112.0 + 16.0; return {FVector2D(FMath::Max(MARG, (Flatebredde() - L) * 0.5), 540.0 - MARG - KH - 8.0 - 50.0), FVector2D(L, 50.0)}; }
 ASkog::FBoks ASkog::Ordreknapp(int32 I) const { const FBoks K = Krigsboks(); return {K.Sted + FVector2D(8.0 + I * 112.0, 24.0), FVector2D(108.0, 20.0)}; }
 
 // Står alle fiendene utenfor bildet, sier et merke ved kanten hvor de er. Et klikk flytter kameraet dit
@@ -131,11 +140,10 @@ void ASkog::TegnKrig()
 		P->Panel(M.Sted, M.Str, KnappUnder(Mus) == 15 ? Farge(0x8e3340) : Farge(0x6a2233, 0.95f), 2.0); P->Tekst(FString::Printf(TEXT("%d raiders, %s"), Antall, VEI[V]), M.Sted + FVector2D(M.Str.X * 0.5, 7.0), Farge(Krem), 1.0, 0.5);
 	}
 	const FBoks K = Krigsboks(); P->Panel(K.Sted, K.Str, Farge(Morkt, 0.93f), 2.0); P->Flate(K.Sted, FVector2D(K.Str.X, 2.0), Farge(Rodt));
-	P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
+	// rådet står i samme linje når man peker på en ordre, så linjen er lav og slaget synes
+	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre); if (O >= 10 && O < 15) P->Tekst(RAAD[O - 10], K.Sted + FVector2D(8.0, 7.0), Farge(Krem)); else P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
 	P->Tekst(FString::Printf(TEXT("%d of them, %d of us can fight"), Dem, Vaare), K.Sted + FVector2D(K.Str.X - 8.0, 7.0), Farge(Krem), 1.0, 1.0);
-	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre);
 	for (int32 I = 0; I < 5; ++I) { const FBoks B = Ordreknapp(I); const bool bPaa = I == Naa; P->Panel(B.Sted, B.Str, bPaa ? Farge(Gull) : O == 10 + I ? Farge(0x3a4f86) : Farge(0x2a3a63), 0.0); P->Tekst(NAVN[I], B.Sted + FVector2D(B.Str.X * 0.5, 4.0), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5); }
-	P->Tekst(RAAD[O >= 10 && O < 15 ? O - 10 : Naa], K.Sted + FVector2D(8.0, 49.0), Farge(Krem, 0.8f));
 }
 
 // Knappen ved siden av statistikken: to hus, og et rødt tall når noen venter på svar
@@ -165,11 +173,11 @@ void ASkog::LagBytest()
 	Gjor([=, this] { Tast(EKeys::T); Sjekk(TEXT("T åpner listen over byer"), Nabotegning.Apent()); }); Vent(0.6); Ta(TEXT("82_byer")); Gjor([=, this] { Tast(EKeys::P); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("bare ett panel er åpent"), !Nabotegning.Apent() && Apent == EPanel::Tall); Tast(EKeys::P); Klikk(Byikon().Sted + Byikon().Str * 0.5); Sjekk(TEXT("knappen åpner det samme"), Nabotegning.Apent()); Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker det"), !Nabotegning.Apent() && !bMeny); });
 	// noen går til byen
 	Gjor([=, this] { const FIntPoint M = Midt(); Juks::Avdekk(Bygd, M.X, M.Y, 60); for (int32 D = 0; D < 20; ++D) if (Bygd.Fri(M.X + D, M.Y + 2)) { Folk& F = Bygd.folk[0]; Bygd.GiJobb(F.id, Jobb::Ingen); F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = M.X + D; F.y = F.ty = M.Y + 2; break; } for (int32 I = 0; I < 41; ++I) Bygd.Tikk(); FinnKjentland(); Sjekk(TEXT("byen er funnet"), Bygd.utland.vet[*Naermest].sett); LesBynytt(); Kameramal = Kamera = FVector2D(M) * R; }); Vent(1.5); Ta(TEXT("83_by"));
-	Gjor([this] { Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("84_by_oversikt")); Gjor([=, this] { Klikk(IVerden(Midt() + FIntPoint(0, -6))); Sjekk(TEXT("et klikk på byen åpner siden dens"), Nabotegning.Apent()); Mus = FVector2D(2, 200) * Flateskala(); }); Vent(0.6); Ta(TEXT("85_by_side"));
+	Gjor([this] { Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("84_by_oversikt")); Gjor([=, this] { Mus = IVerden(Midt() + FIntPoint(0, -6)) * Flateskala(); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("livet i byen høres når den er i bildet, og ikke langt unna"), Nabotegning.Naer(Nabosyn, Kamera / R) > 0.2f && Nabotegning.Naer(Nabosyn, Kamera / R + FVector2D(90, 0)) == 0.0f); Sjekk(TEXT("musepekeren er hånd over byen"), Musepeker->Naa() == EPeker::Haand); Klikk(IVerden(Midt() + FIntPoint(0, -6))); Sjekk(TEXT("et klikk på byen åpner siden dens"), Nabotegning.Apent()); { FVector2D H1, S1; Nabotegning.Flate(Nabosyn); Sjekk(TEXT("siden har et bilde av byen"), Nabotegning.Bildet(H1, S1) == *Naermest && S1.Y >= 64.0); } Mus = FVector2D(2, 200) * Flateskala(); }); Vent(0.6); Ta(TEXT("85_by_side"));
 	Gjor([=, this] { Tast(EKeys::M); }); Vent(0.6); Ta(TEXT("86_kart")); Gjor([=, this] { Sjekk(TEXT("kartet lukket panelet"), bKart && !Nabotegning.Apent()); Tast(EKeys::M); Bygd.tikk += 4700 - Bygd.tikk % DOGN; Zoommal = UTSIKT; }); Vent(1.5); Ta(TEXT("87_by_natt"));
 	Gjor([=, this] { Sjekk(TEXT("bygda kan lagres og lastes med byene"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); });
 	Gjor([=, this] { Bygd.tikk = (3 * AARSDAGER + 12) * DOGN + 1200; Dagvist = Bygd.Dag(); Sno = 1.0; Tall.Start(Bygd, Bygd.teller); }); Vent(1.5); Ta(TEXT("88_by_vinter"));
-	Gjor([this] { const FIntPoint B = Rute(Hjem()); Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = B.X + 1; F.y = F.ty = B.Y + 1; Bygd.Tikk(); SettNabosyn(); Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("89_by_husket")); // ingen er der lenger, så skiltet sier hvor gammelt bildet er
+	Gjor([this] { const FIntPoint B = Rute(Hjem()); Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = B.X + 1; F.y = F.ty = B.Y + 1; Bygd.Tikk(); SettNabosyn(); Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("89_by_husket")); Gjor([this] { Sjekk(TEXT("en by ingen ser lenger, er stille"), Nabotegning.Naer(Nabosyn, Kamera / R) == 0.0f); }); // ingen er der lenger, så skiltet sier hvor gammelt bildet er
 }
 
 // Kjøres med -Selvtest -Krig: åtte fra den nærmeste byen angriper, og spilleren ber folk redde husene
@@ -177,6 +185,7 @@ void ASkog::LagKrigstest()
 {
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
 	const auto Frem = [this](int32 Hoyst, TFunction<bool()> Ferdig) { for (int32 I = 0; I < Hoyst && !Ferdig(); ++I) { Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } return Ferdig(); };
+	const TSharedRef<bool> Meldt = MakeShared<bool>(false); const auto Beskjed = [this] { return Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Slag == BYNYTT + nabo::Nyhet::Angriper; }); };
 	const auto Ber = [this](int32 I) { const FBoks K = Ordreknapp(I); Mus = (K.Sted + K.Str * 0.5) * Flateskala(); Trykk(); Slipp(); };
 	const auto Regnskap = [this] { bool bRett = true; for (int32 V = 0; V < VARER; ++V) bRett &= Juks::Avvik(Bygd, static_cast<Vare>(V)) == 0; return bRett; };
 
@@ -191,11 +200,11 @@ void ASkog::LagKrigstest()
 	Gjor([=, this]
 	{
 		const auto Slaass = [this](FVector2D& Midt) { int32 N = 0; Midt = FVector2D::ZeroVector; for (const herjing::Kar& K : Bygd.strid.slag.folk) if (K.gjor == herjing::Gjor::Slaass && K.stand == herjing::Stand::Oppe && K.inne < 0) { Midt += FVector2D(Bygd.StridX() + K.x, Bygd.StridY() + K.y); ++N; } if (N) Midt = Midt / N; return N; };
-		FVector2D Midt; Frem(3000, [&] { return Slaass(Midt) >= 5 || Bygd.strid.flokk == 0; }); Sjekk(TEXT("slaget er i gang, og varene stemmer"), Bygd.strid.flokk && Regnskap()); Slaass(Midt); Zoommal = 2.6; Kameramal = (Midt + 0.5) * R;
+		FVector2D Midt; Frem(3000, [&] { return Slaass(Midt) >= 5 || Bygd.strid.flokk == 0; }); *Meldt = Beskjed(); Sjekk(TEXT("slaget er i gang, og varene stemmer"), Bygd.strid.flokk && Regnskap()); Slaass(Midt); Zoommal = 2.6; Kameramal = (Midt + 0.5) * R;
 	});
 	Vent(0.9); Ta(TEXT("91_slaget_naer"));
 	Gjor([this] { Sjekk(TEXT("et slag kan lagres"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); Zoommal = UTSIKT; Kameramal = Hjem(); });
 	Gjor([=, this] { Frem(3000, [this] { for (const herjing::Hus& H : Bygd.strid.slag.hus) if (H.brann > 260) return true; return Bygd.strid.flokk == 0; }); }); Vent(1.5); Ta(TEXT("92_det_brenner"));
-	Gjor([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); Sjekk(TEXT("det tar slutt samme dag"), Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })); Sjekk(TEXT("varene stemmer etterpå"), Regnskap()); }); Vent(1.5); Ta(TEXT("93_etterpaa"));
+	Gjor([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); Sjekk(TEXT("det tar slutt samme dag"), Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })); Sjekk(TEXT("varene stemmer etterpå"), Regnskap()); }); Vent(1.5); Gjor([=, this] { Sjekk(TEXT("beskjeden om at de er her, er borte"), *Meldt && !Beskjed()); }); Ta(TEXT("93_etterpaa"));
 	Gjor([this] { ApneByer(byskjerm::Ark::Byer); Sjekk(TEXT("slaget står i dagboken"), !Bygd.dagbok.linjer.empty()); Sjekk(TEXT("byen som angrep, er kjent"), std::any_of(Bygd.utland.vet.begin(), Bygd.utland.vet.end(), [](const nabo::Vet& Q) { return Q.dag >= 0; })); }); Vent(0.6); Ta(TEXT("94_byene_etterpaa"));
 }

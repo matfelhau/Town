@@ -137,7 +137,8 @@ static const std::vector<Figur>& Figurer()
 static const char* const ARBEID[int(Jobb::Antall)][3] = {
 	{"", "", ""}, {"I love chopping wood.", "I hate chopping wood.", "I'd love to chop wood."}, {"I love mining.", "I hate mining.", "I'd love to mine."}, {"I love fishing.", "I hate fishing.", "I'd love to fish."},
 	{"I love farming.", "I hate farming.", "I'd love to farm."}, {"I love building.", "I hate building.", "I'd love to build."}, {"I love carrying.", "I hate carrying.", "I'd love courier work."},
-	{"I love gathering.", "I hate gathering.", "I'd love to gather."}, {"I love forest work.", "I hate forest work.", "I'd love forest work."}, {"I love exploring.", "I hate exploring.", "I'd love to explore."}};
+	{"I love gathering.", "I hate gathering.", "I'd love to gather."}, {"I love forest work.", "I hate forest work.", "I'd love forest work."}, {"I love exploring.", "I hate exploring.", "I'd love to explore."},
+	{"I love smithing.", "I hate smithing.", "I'd love to smith."}, {"I love guard duty.", "I hate guard duty.", "I'd love guard duty."}, {"I love healing.", "I hate healing.", "I'd love to heal."}};
 
 static const char* Fast(Grunn g) // hvorfor man ikke kommer videre
 {
@@ -159,6 +160,9 @@ static const char* Fast(Grunn g) // hvorfor man ikke kommer videre
 	case Grunn::IngenBaer: return "No berries near here.";
 	case Grunn::SkogVokser: return "The trees are growing.";
 	case Grunn::AltSett: return "I've seen it all.";
+	case Grunn::GruveTom: return "The mine is empty.";
+	case Grunn::ManglerJern: return "We need iron.";
+	case Grunn::ManglerKull: return "We need coal.";
 	case Grunn::TrengerOppgave: return "I need a job.";
 	default: return nullptr;
 	}
@@ -183,7 +187,7 @@ std::vector<Linje> Alle()
 	for (const char* t : KALDT_SVAR) l.push_back({Emne::Fryser, true, t});
 	for (const Figur& f : Figurer()) for (const char* t : f.linjer) l.push_back({Emne::Smaaprat, false, t});
 	for (int j = 1; j < int(Jobb::Antall); ++j) { l.push_back({Emne::LikerJobb, false, ARBEID[j][0]}); l.push_back({Emne::MislikerJobb, false, ARBEID[j][1]}); l.push_back({Emne::VilHa, false, ARBEID[j][2]}); }
-	for (int g = 0; g <= int(Grunn::ForSent); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
+	for (int g = 0; g <= int(Grunn::IngenSyke); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
 	for (int a = 0; a < int(person::Aarsak::Antall); ++a) l.push_back({Emne::Rival, false, Rivaltekst(person::Aarsak(a))});
 	return l;
 }
@@ -259,9 +263,9 @@ std::vector<Sak> Saker(const Bygd& b, const Folk& f, const Folk& m)
 
 	if (!f.barn)
 	{
-		const auto liker = [&](int fag) { return fag > 0 && (f.person.liker[0] == fag || f.person.liker[1] == fag); }; const int naa = int(f.jobb);
-		if (liker(naa)) ny(Emne::LikerJobb, 25, "", naa); else if (naa && f.person.misliker == naa) ny(Emne::MislikerJobb, 40, "", naa);
-		if (!liker(naa)) for (int fag : f.person.liker) if (fag > 0 && fag < int(Jobb::Antall) && KanVelge(b, Jobb(fag))) { ny(Emne::VilHa, 30, "", fag); break; }
+		const auto liker = [&](int fag) { return fag > 0 && (f.person.liker[0] == fag || f.person.liker[1] == fag); }; const int naa = int(f.jobb), faget = int(Bygd::Faget(f.jobb)); // numrene er ikke like for alle jobbene
+		if (liker(faget)) ny(Emne::LikerJobb, 25, "", naa); else if (naa && f.person.misliker == faget) ny(Emne::MislikerJobb, 40, "", naa);
+		if (!liker(faget)) { int vil = 0; for (int fag : f.person.liker) for (int j = 1; !vil && j < int(Jobb::Antall); ++j) if (fag == int(Bygd::Faget(Jobb(j))) && KanVelge(b, Jobb(j))) vil = j; if (vil) ny(Emne::VilHa, 30, "", vil); }
 	}
 
 	if (f.partner == m.id) ny(Emne::Kjaereste, 35); else if (person::KanForelske(f.person, f.id, m.person, m.id, dag) && b.KanBliPar(f.id, m.id)) ny(Emne::Flort, 45);
