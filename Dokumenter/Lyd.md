@@ -7,6 +7,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | De 75 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
+| De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -30,13 +31,18 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | Innsjø | Et klukk mot land av og til, nesten stille om vinteren | Vann som er bredt til alle kanter |
 | Dyp skog | Mørkt sus i kronene, en stamme som knirker, en hakkespett om dagen | Tette trær |
 | Fjell | Småstein som løsner | Fjell, og svakere i kløft, aske og tundra |
-| Tørt land | Sand og tørt gress som visler i vindkastene | Kløft, og svakere i aske |
+| Tørt land | Sand og tørt gress som visler i vindkastene | Kløft og ørken, og svakere i aske |
 | Blomstereng | En lerke, bare om dagen i oppholdsvær | Blomst og eng om våren |
 | Ovner | Dempet glo og smell gjennom veggen | Hus med `varme` igjen, vinternetter |
+| Ørkenen | En dyp tone når sanden raser nedover en sanddyne og synger, hvert halve minutt | Ikke i uvær |
+| Regnskogen | Sikader og en fugl med bøyde fløyt om dagen, trefrosker om natten, og det drypper alltid fra bladene | Ingen hakkespett her |
+| Kildelandet | Vann som koker, damp, og en geysir som spruter av og til | Sterkest ved `Slag::Berg` i biomet, for det er terrassene og geysirene |
+| Saltsletta | Nesten stille: et tynt plystr i krystallene, og salt som sprekker | Alltid |
 
-- Spillet har ingen fosser og ingen ørken ennå. En foss skal føres som `stryk` i `SeOmland`, og en ørken får en kolonne i `SAND_I`.
+- Regnskogen, kildelandet og saltsletta er ikke på kartet ennå. Lyden er klar og slår seg på når `gard::Biom` får dem som nummer 12, 13 og 14, uten endringer her.
+- Spillet har ingen fosser ennå. En foss skal føres som `stryk` i `SeOmland`.
 - Alt glir over på omtrent halvannet sekund. Land ingen har sett, høres aldri.
-- Ingenting lagres. Lagene bruker 416 byte, og ingen lydklipp.
+- Ingenting lagres. Lagene bruker 864 byte, og ingen lydklipp.
 
 ## Kobling i Spill.cpp
 
@@ -83,4 +89,4 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | N4, en by på kartet | `Lyd->Folkeliv(Naer)` når kameraet nærmer seg en annen by som er synlig, fra 0 til 1, og 0 når det går bort |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
-Kommer det et nytt biom, stopper byggingen til det har fått en kolonne i tabellen i `Lydbilde::Sett`.
+Tabellene har plass til 15 biomer (`BIOMPLASS`). Kommer det et biom til, stopper byggingen til tallet er økt og det har fått en kolonne i `Lydbilde::Sett` og `Landskap.cpp`.
