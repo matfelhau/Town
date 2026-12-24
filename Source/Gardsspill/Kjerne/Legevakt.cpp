@@ -1,4 +1,4 @@
-// Legehytta i bygda: hvem som er såret, hvem som ligger der, og hvordan legen steller dem. Reglene for sårene står i Lege.*
+// Legehytta i bygda: hvem som er såret eller syk, hvem som ligger der, og hvordan legen steller dem. Reglene for sårene står i Lege.*, og for feberen i Sykdom.*
 // Folk velger selv om de holder sengen. Den som gjør det, legger seg i hytta når det er en lege der og plass, ellers hjemme.
 #include "Bygd.h"
 #include <algorithm>
@@ -12,7 +12,7 @@ void Bygd::Saare(Folk& f, int skade)
 }
 bool Bygd::Holdersengen(const Folk& f) const { return lege::Ligger(f.saar, f.person.trekk[int(person::Akse::Flid)]); }
 bool Bygd::Sengeliggende(const Folk& f) const { return Holdersengen(f) || !sykdom::Arbeider(f.syk, sykvalg) || (Bitt(f) && sykvalg == sykdom::Valg::Hjemme /* giften, se Villmarken.cpp */); }
-int Bygd::Pleiebehov(const Folk& f) const { return f.saar.betent ? std::max(f.saar.dybde, lege::LIVSFARLIG) : f.saar.dybde; }
+int Bygd::Pleiebehov(const Folk& f) const { return std::max(f.saar.betent ? std::max(f.saar.dybde, lege::LIVSFARLIG) : f.saar.dybde, f.syk.tyngde); }
 static lege::Pasient Pasienten(const Bygd& g, const Folk& f) { return {f.id, g.Pleiebehov(f), f.barn, person::Fase(f.person, f.alder) == person::Livsfase::Skropelig}; }
 
 std::vector<int> Bygd::Leger(int hytte) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == hytte && f.jobb == Jobb::Lege && !Sengeliggende(f)) ut.push_back(f.id); return ut; }
@@ -25,9 +25,9 @@ std::vector<int> Bygd::Pasienter(int hytte) const
 // En seng i den nærmeste hytta med en lege. Trenger flere en seng enn det er plass til, får de som har det verst, gå først
 bool Bygd::VelgSykeseng(Folk& f, Plan& p) const
 {
-	if (Alle(Slag::Legehytte).empty() || !Holdersengen(f)) return false;
+	if (Alle(Slag::Legehytte).empty() || !Sengeliggende(f)) return false;
 	std::vector<int> apne; for (int id : Alle(Slag::Legehytte)) if (!Leger(id).empty()) apne.push_back(id);
-	std::vector<lege::Pasient> l; for (const Folk& a : folk) if (Holdersengen(a)) l.push_back(Pasienten(*this, a));
+	std::vector<lege::Pasient> l; for (const Folk& a : folk) if (Sengeliggende(a)) l.push_back(Pasienten(*this, a));
 	const auto faar = lege::Forst(std::move(l), int(apne.size()) * lege::SENGER); if (std::find(faar.begin(), faar.end(), f.id) == faar.end()) return false;
 	int bd = 1 << 29; for (int id : apne)
 	{

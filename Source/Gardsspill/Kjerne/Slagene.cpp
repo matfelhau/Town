@@ -37,7 +37,7 @@ std::vector<hevn::En> Bygd::Krigerne()
 	}
 	return alle;
 }
-std::string Bygd::Navnet(const nabo::Innbygger& q) const { return Deler ? folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, q.alder).navn : "Someone"; }
+std::string Bygd::Navnet(const nabo::Innbygger& q) const { return Deler ? folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)).navn : "Someone"; }
 static const Folk* En(const std::vector<Folk*>& l, int id) { for (const Folk* f : l) if (f->id == id) return f; return nullptr; }
 
 void Bygd::Fortell(const std::vector<hevn::Hendelse>& l)
@@ -74,7 +74,7 @@ void Bygd::Krigsmorgen()
 	for (const Fange& f : std::vector<Fange>(krigsfolk.fanger))
 	{
 		int best = -1, sint = 1 << 30; for (const Folk& q : folk) if (!q.barn) if (const int n = std::max(hevn::MotBy(hevner, q.id, f.by), hevn::MotFiende(hevner, q.id, f.hvem)); n < sint) { sint = n; best = q.id; }
-		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Holdersengen(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
+		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Sengeliggende(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
 		if (best >= 0) for (auto& h : krigsfolk::Lege(krigsfolk, alle, hevner, f.hvem, best, Dag())) l.push_back(std::move(h));
 		const bool mat = Mat() > 0; if (mat) for (const Vare v : {KAAL, FISK, BAER}) if (Antall(v)) { TaVare(v, 1, false); break; }
 		krigsfolk::Behandle(krigsfolk, f.hvem, mat, Tid() != Aarstid::Vinter || Antall(VED) > 0);
@@ -116,7 +116,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 
 	// våre
 	auto alle = Krigerne(); std::vector<int> her, nekter; for (const Folk& q : folk) if (IStriden(q.x, q.y)) her.push_back(q.id);
-	{ std::vector<int> voksne; for (const int id : her) if (const Folk& q = *Finn(id); !q.barn && !q.gammel) voksne.push_back(id); krigsfolk::Slaass(krigsfolk, f->fra, Dag()); Fortell(krigsfolk::Kalt(krigsfolk, alle, hevner, voksne, f->fra, true, Dag(), nekter)); }
+	{ std::vector<int> voksne; for (const int id : her) if (const Folk& q = *Finn(id); !q.barn && !q.gammel) voksne.push_back(id); krigsfolk::Slaass(krigsfolk, f->fra, Dag()); Fortell(krigsfolk::Kalt(krigsfolk, alle, hevner, voksne, f->fra, true, Dag(), nekter, [&](int id) { return Tegnraad(avgjorelse::Slag::Krig, f->fra, id); })); }
 	std::vector<Fremmed> dem; for (const auto& q : f->hvem) dem.push_back({q.fro, q.nr});
 	for (const int id : her)
 	{

@@ -38,7 +38,7 @@ ASkog::FBoks ASkog::Hytteboks() const
 	double X = M.X + Ut * Z + 8.0; if (X + Br > Flatebredde() - MARG) X = M.X - Ut * Z - 8.0 - Br; X = FMath::Clamp(X, MARG, FMath::Max(MARG, Flatebredde() - MARG - Br));
 	const double Topp = Vinterpanel() && X + Br > Vintersted().X - 6.0 ? Vintersted().Y + VH + Rasjonh + 8.0 : LISTETOPP; return {FVector2D(X, FMath::Clamp(M.Y - HO * 0.5, Topp, FMath::Max(Topp, 540.0 - MARG - KH - 8.0 - HO))), FVector2D(Br, HO)};
 }
-ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { return {Hytteboks().Sted + FVector2D(9.0 + I % 2 * (PLASS + 2.0), 42.0 + I / 2 * RADH), FVector2D(PLASS, 26.0)}; }
+ASkog::FBoks ASkog::Arbeiderboks(int32 I) const { const FBoks B = Hytteboks(); const int32 Per = FMath::Max(1, static_cast<int32>((B.Str.X - 16.0) / (PLASS + 2.0))); return {B.Sted + FVector2D(9.0 + I % Per * (PLASS + 2.0), 42.0 + I / Per * RADH), FVector2D(PLASS, 26.0)}; } // så mange i hver rad som panelet er bredt til
 bool ASkog::HyttepanelUnder(FVector2D Skjerm) const { return Hytta() && Hytteboks().Har(TilFlate(Skjerm)); }
 void ASkog::VelgHytte(int32 Id) { Hytte = Id; bVelgLaerer = false; Valgt = 0; Apent = EPanel::Ingen; Paneltid = Korull = 0.0; Lyd->Spill(Id ? ELyd::Klikk : ELyd::Slipp); }
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
@@ -56,7 +56,7 @@ FString ASkog::Hyttestatus(const Ting& T, FLinearColor& Tone)
 	if (Bygd.VenterBud(T.id)) { bool bBud = false; for (const Folk& F : Bygd.folk) bBud |= F.jobb == Jobb::Baer; return bBud ? TEXT("Full. Waiting for a courier") : TEXT("Full. Give someone the job Courier"); }
 	Tone = Farge(Gull); if (Hvem.empty()) return T.slag == Slag::Gruvehus ? TEXT("Click someone, then click the mine") : T.slag == Slag::Smie ? TEXT("Click someone, then click the smithy") : T.slag == Slag::Vakttaarn ? TEXT("Click someone, then the tower") : TEXT("Click someone, then click the hut");
 	// står alle, er grunnen den samme som arbeiderne selv sier
-	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? TEXT("Working. Room for more") : TEXT("Working"); }
+	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? (T.slag == Slag::Legehytte ? TEXT("Working. Room for one more healer") : TEXT("Working. Room for more")) : TEXT("Working"); }
 	const Folk* F = Bygd.Finn(Hvem[0]); return F && F->grunn != Grunn::Ingen ? Ord(Bygd::Tekst(F->grunn)) : FString(TEXT("Taking a break"));
 }
 FString ASkog::Skogtekst(Slag S, int32 X, int32 Y, FLinearColor& Tone) const
@@ -74,7 +74,7 @@ void ASkog::TegnSirkel(Slag S, int32 X, int32 Y)
 	for (double D = -Ra; D < Ra; D += 8.0) { const double Br = FMath::Sqrt(FMath::Max(0.0, Ra * Ra - (D + 4.0) * (D + 4.0))); P->Flate(M + FVector2D(-Br, D), FVector2D(2.0 * Br, 8.0), Farge(Krem, 0.10f)); }
 	const int32 N = 72; for (int32 I = 0; I < N; ++I) { const double V = (I + Tid * 0.6) * 2.0 * UE_DOUBLE_PI / N; P->Flate(M + FVector2D(FMath::Cos(V), FMath::Sin(V)) * Ra - 2.0, FVector2D(4, 4), Farge(I % 2 ? Gull : Krem, 0.9f)); }
 	if (Dra != EDra::Bygg) return; if (S == Slag::Fakkel || S == Slag::Vakttaarn) { for (const int32 Id : Morkmaten()) if (const auto I = Bygd.ting.find(Id); I != Bygd.ting.end()) Bobler.Add({TEXT("Food in the dark"), FVector2D((I->second.x + I->second.b * 0.5) * R, I->second.y * R - 26.0), Farge(Gull)}); return; }
-	if (S == Slag::Gruvehus) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Boble(T, FVector2D(M.X, (Y + H) * R + 26.0), Farge(Morkt), -1); // under hytta, for over står det som er galt med stedet
+	if (S == Slag::Gruvehus) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Skilt(T, FVector2D(M.X, (Y + H) * R + 8.0 + 18.0 * Skiltskala()), Farge(Morkt)); // under hytta, for over står det som er galt med stedet
 }
 void ASkog::TegnHyttevarer(const Ting& T, FVector2D Fot, const FStil& S)
 {

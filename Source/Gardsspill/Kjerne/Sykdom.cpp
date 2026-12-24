@@ -116,7 +116,7 @@ std::string Tekst(const std::string& navn, const Nytt& n, const std::string& fra
 	if (n.trinn == Trinn::Frisk) return navn + " is well again";
 	if (n.bedre) return navn + " is getting better";
 	if (n.trinn == Trinn::Feber) return fra.empty() ? navn + " has a fever" : navn + " caught the fever from " + fra;
-	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. Rest, warmth and food can still help");
+	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. A healer, warmth and food can still help");
 }
 
 std::string Raad(const Syk& s, const Dogn& d, const person::Person& p)
@@ -125,7 +125,7 @@ std::string Raad(const Syk& s, const Dogn& d, const person::Person& p)
 	if (d.plass >= 0) return "Needs rest";
 	if (d.kald) return "Needs a warm bed";
 	if (d.sulten) return "Needs food";
-	if (!d.lege && !d.urt && Svak(d, p)) return "Too frail to recover by resting alone";
+	if (!d.lege && !d.urt && Svak(d, p)) return "Too frail to recover without a healer";
 	return Endring(s, d, p) < 0 ? "Recovering" : "Rest will help";
 }
 }

@@ -73,7 +73,7 @@ ASkog::FBoks ASkog::Kortknappen(const FBoks& K) { return {K.Sted + FVector2D(INN
 TArray<ASkog::FTallsted> ASkog::Byfelter()
 {
 	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); TArray<FTallsted> Ut; Ut.Add({BYLUKK, Kryss(U.Boks)}); const auto Lenke = [&](const FBoks& M, const TCHAR* N) { const double L = P->Bredde(N) + 20.0; return FBoks{M.Sted + FVector2D(M.Str.X - L - 4.0, 3.0), FVector2D(L, 18.0)}; };
-	Ut.Add({BYFOLK, Lenke(U.Folk, TEXT("Statistics"))}); Ut.Add({BYVAAR, Lenke(U.Vaar, TEXT("Forecast"))}); if (O.byer) Ut.Add({BYNABOER, Lenke(U.Naboer, TEXT("Towns"))});
+	Ut.Add({BYFOLK, Lenke(U.Folk, TEXT("Statistics"))}); Ut.Add({BYVAAR, Lenke(U.Vaar, TEXT("Forecast"))}); if (O.byer) Ut.Add({BYNABOER, Lenke(U.Naboer, TEXT("Towns"))}); if (!Bygd.utland.byer.empty()) Ut.Add({BYAAND, Lenke(U.Aand, TEXT("Send a sign"))});
 	for (int32 I = 0; I < U.Kort.Num(); ++I) if (O.kort[I].gjor != Bygjor::Ingen) Ut.Add({BYKORT + I, Kortknappen(U.Kort[I])});
 	for (int32 I = 0; I < U.Raad.Num(); ++I) if (O.raad[I].gjor != Bygjor::Ingen) Ut.Add({BYRAAD + I, U.Raad[I]});
 	for (int32 I = 0; I < U.Byer.Num(); ++I) Ut.Add({BYNABO + I, U.Byer[I]});
@@ -88,8 +88,8 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 	switch (Gjor)
 	{
 	case Bygjor::Svar: if (K) ApneByer(K->ark, K->by); break;
-	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
-	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : LAGRE; break;
+	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
+	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : Q && Q->ikon == "legehytte" ? VAKTBYGG : LAGRE; break;
 	case Bygjor::Folk: Apne(EPanel::Folk); break;
 	case Bygjor::Person: if (Q) Byvalg(BYPERSON + Q->folk); break;
 	case Bygjor::Byer: ApneByer(byskjerm::Ark::Byer); break;
@@ -104,6 +104,7 @@ void ASkog::Byvalg(int32 Nr)
 	else if (Nr == BYFOLK) Apnetall(TALL_FOLK);
 	else if (Nr == BYVAAR) Apnetall(TALL_PROGNOSE);
 	else if (Nr == BYNABOER) ApneByer(byskjerm::Ark::Byer);
+	else if (Nr == BYAAND) Aapneaand();
 	else if (Nr >= BYPERSON) { Velg(Nr - BYPERSON, false); if (const FVis* V = Vis.Find(Nr - BYPERSON)) Kameramal = V->Sted - FVector2D(0, 20); }
 	else if (Nr >= BYNABO) { if (Nr - BYNABO < static_cast<int32>(O.naboer.size())) ApneByer(byskjerm::Ark::Byer, O.naboer[Nr - BYNABO].by); }
 	else if (Nr >= BYRAAD) { if (Nr - BYRAAD < static_cast<int32>(O.raad.size())) Bytrykk(O.raad[Nr - BYRAAD].gjor, nullptr, &O.raad[Nr - BYRAAD]); }
@@ -172,7 +173,7 @@ void ASkog::TegnByen()
 	for (int32 I = 0; I < U.Raad.Num(); ++I)
 	{
 		const byoversikt::Raad& Q = O.raad[I]; const FBoks& M = U.Raad[I]; const bool bKan = Q.gjor != Bygjor::Ingen, bO = Over == BYRAAD + I; const FVector2D Midt = M.Sted + FVector2D(22, M.Str.Y * 0.5); P->Panel(M.Sted, M.Str, Farge(bO ? LYSRAD : RAD), 0.0);
-		if (const Folk* A = Q.folk >= 0 ? Bygd.Finn(Q.folk) : nullptr) Ansikt(*A, Midt - 13.0, 26.0, Farge(LYSRAD)); else if (Q.ikon == "hus") Ikon(TEXT("hus"), Midt, 0.2); else Ikon(Ord8(Q.ikon), Midt, Q.ikon[0] == 'i' ? 1.0 : 0.6);
+		if (const Folk* A = Q.folk >= 0 ? Bygd.Finn(Q.folk) : nullptr) Ansikt(*A, Midt - 13.0, 26.0, Farge(LYSRAD)); else if (Q.ikon == "hus" || Q.ikon == "legehytte") Ikon(Ord8(Q.ikon), Midt, 0.2); else Ikon(Ord8(Q.ikon), Midt, Q.ikon[0] == 'i' ? 1.0 : 0.6);
 		const double Rom = M.Str.X - 44.0 - (bKan ? 18.0 : 6.0); P->Tekst(Kutt(*P, Ord8(Q.tittel), Rom), M.Sted + FVector2D(44, 8), Farge(Krem)); P->Tekst(Kutt(*P, Ord8(Q.linje), Rom), M.Sted + FVector2D(44, 21), Svak); if (bKan) Pil(*P, M.Sted + FVector2D(M.Str.X - 13.0, M.Str.Y * 0.5 - 3.5), bO ? FLinearColor::White : Svak);
 	}
 
@@ -184,9 +185,9 @@ void ASkog::TegnByen()
 	}
 	if (const int32 Flere1 = static_cast<int32>(O.naboer.size()) - U.Byer.Num(); Flere1 > 0) P->Tekst(FString::Printf(TEXT("+%d"), Flere1), U.Naboer.Sted + FVector2D(INN + P->Bredde(TEXT("Neighbours")) + 8.0, 8), Svak);
 
-	// innflytelsen. Knappen som sender et tegn, kommer med skjermen for byens ånd
+	// innflytelsen, og veien til panelet der man sender et tegn. Som fuglen i raden øverst kommer den med den første byen
 	{
-		const int32 Po = Bygd.aand.konto.poeng, Tak = innflytelse::TAK; Felt(U.Aand, LILLA, TEXT("Influence"), nullptr, -1); const FVector2D H = U.Aand.Sted + FVector2D(INN, 0); const double L = U.Aand.Str.X - 2 * INN; P->Tekst(FString::Printf(TEXT("%d of %d"), Po, Tak), H + FVector2D(L, 8), Farge(0xd8c8ff), 1.0, 1.0);
+		const int32 Po = Bygd.aand.konto.poeng, Tak = innflytelse::TAK; Felt(U.Aand, LILLA, TEXT("Influence"), Bygd.utland.byer.empty() ? nullptr : TEXT("Send a sign"), BYAAND); const FVector2D H = U.Aand.Sted + FVector2D(INN, 0); const double L = U.Aand.Str.X - 2 * INN; P->Tekst(FString::Printf(TEXT("%d of %d"), Po, Tak), H + FVector2D(P->Bredde(TEXT("Influence")) + 8.0, 8), Farge(0xd8c8ff));
 		const int32 Antall = 10; for (int32 I = 0; I < Antall; ++I) Krystall(*P, H + FVector2D(5.0 + I * 15.0, 32), Farge(Po * Antall >= (I + 1) * Tak ? LILLA : 0x3a4a78)); P->Tekst(Kutt(*P, TEXT("Grows every morning when adults are happy"), L), H + FVector2D(0, 46), Svak);
 	}
 }

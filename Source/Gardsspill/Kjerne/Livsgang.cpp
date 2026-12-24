@@ -94,7 +94,7 @@ bool Bygd::LivOgDod(const Doegnet& natt)
 sykdom::Dogn Bygd::Sykdogn(const Folk& f) const
 {
 	sykdom::Dogn d; d.barn = f.barn; d.alder = f.alder; d.kald = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; d.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0;
-	d.plass = !f.barn && f.jobb != Jobb::Ingen && sykdom::Arbeider(f.syk, sykvalg) ? f.id : -1; return d; // id-en, for folk flest arbeider ikke på noe felles sted
+	d.lege = f.stelt; d.plass = !f.barn && f.jobb != Jobb::Ingen && sykdom::Arbeider(f.syk, sykvalg) ? f.id : -1; return d; // id-en, for folk flest arbeider ikke på noe felles sted
 }
 std::string Bygd::Feber(const Folk& f) const
 {
@@ -102,7 +102,7 @@ std::string Bygd::Feber(const Folk& f) const
 	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
 }
 
-// Hver morgen etter LivOgDod: feberen. Legen og urtene er ikke laget ennå, så det som hjelper, er hvile, varme og mat. Gir true når noen døde
+// Hver morgen etter LivOgDod: feberen. Det som hjelper, er hvile, varme, mat og stell i legehytta. Urtene er ikke laget ennå. Gir true når noen døde
 bool Bygd::Feberen(bool doede, const Doegnet& natt)
 {
 	std::vector<sykdom::En> l;
@@ -114,7 +114,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 		if (sykdom::Trinnet(f.syk) >= sykdom::Trinn::Verre && villmark.bod.Inne(villvarer::Slag::Legeplante) > int(std::count_if(folk.begin(), folk.end(), [&](const Folk& q) { return Bitt(q); }))) { d.urt = villvarer::Ta(villmark.bod, villvarer::Slag::Legeplante, 1, villvarer::Til::Brukt) > 0; Si(Hendelse::Nytt, f.navn + " was given a healing plant for the fever", &f); } // de som er bitt, går foran
 		l.push_back({f.id, &f.syk, &f.person, std::move(d)});
 	}
-	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
+	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; for (int id : Alle(Slag::Legehytte)) if (b.lege < 0 && ting.at(id).mengde) if (const auto hos = Leger(id); !hos.empty()) b.lege = hos[0]; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
 	for (const auto& x : m.nytt) if (const Folk* f = Finn(x.id)) { const Folk* fra = Finn(x.fra); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, x, fra ? fra->navn : ""), f, x.bedre ? 0 : x.trinn == sykdom::Trinn::Kritisk ? 2 : 1); }
 	if (m.dod >= 0) Gravlegg(Bort(m.dod, Dodsfall::Sykdom)), Verger();
 	return m.dod >= 0;
@@ -134,7 +134,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 }
 void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 {
-	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; n.borte = Reisende(); if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
 	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
 }
 void Bygd::EtterFeide(const feide::Morgen& m)

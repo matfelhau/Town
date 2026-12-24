@@ -22,12 +22,13 @@ constexpr int NAERMEST = 300, NAERMEST_MAKS = 500; // den første byen ligger s�
 constexpr int VEKKER = 1500;                    // byene blir til når noen fra bygda er så nær
 constexpr int KANT = 8000;                      // så langt er det fra bygda til enden av verden. Rammen bestemmer, se NyeByer
 constexpr int ALDRE = 145;                      // ingen blir eldre enn dette, i dager
-constexpr int VOKSEN = 12, GAMMEL = 72;         // som i Familie.h
+constexpr int VOKSEN = 12, GAMMEL = 72;         // i andre byer tar oppveksten fortsatt ett år, for fred og krig er balansert etter det. Hos oss: Familie.h, og se Levd
 constexpr int MAT_VOKSEN = 3;                   // måltider om dagen. Barn spiser halvparten
 constexpr int BAERER = 8;                       // så mye bærer hver i en flokk
 constexpr int DAGSREISE = 600;                  // ruter en flokk går på en dag
 constexpr int FRIST = 2;                        // dager fra et krav kommer til noen kan gå til angrep
 constexpr int FRED = AAR;                       // dager uten nye krav etter et angrep eller et krav som ble betalt
+constexpr int ETTER_ANGREP = AAR;               // dager uten handelsfolk fra en by som har angrepet bygda, om ingen slutter fred før
 constexpr int STILLE = AAR / 2;                 // så lenge uten nytt om en fiendtlig by, og de kan angripe uten å kreve noe først
 constexpr int RO_START = AAR;                   // ingen truer bygda de første dagene
 constexpr int VI = -1;                          // spillerens bygd, der det ellers står nummeret på en by
@@ -40,6 +41,7 @@ constexpr int OFTERE = 60;                      // så mye oftere kommer de alli
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
 struct Innbygger { uint32_t fro = 0; int nr = 0, alder = 0; Biom biom = Biom::Skog; bool operator==(const Innbygger&) const = default; }; // alder i dager, biom er der personen er født
+constexpr int Levd(int alder) { return alder < VOKSEN ? alder * 2 : alder + VOKSEN; } // alderen slik vi regner den hos oss, der oppveksten tar to år. Brukes når noen derfra skal ses eller flytte hit
 using Folkeflokk = std::vector<Innbygger>;
 
 struct By
@@ -55,6 +57,8 @@ struct By
 	int tillit = 0; bool kjenner = false;       // til bygda, og om de vet at den finnes
 	int hat = 0;                                // 0 til 100. Kommer når bygda dreper barn og gamle der, og blekner over mange år. Tilliten kommer ikke tilbake så lenge det varer
 	int fred = 0;                               // truer ikke bygda før denne dagen
+	int angrep = 0;                             // dagen de sist angrep bygda, 0 når de ikke har gjort det eller det er sluttet fred
+	bool Angrepnylig(int dag) const { return angrep > 0 && dag - angrep < ETTER_ANGREP; } // da kommer ingen for å handle
 	int skatt = 0;                              // dagen de slutter å betale skatt til bygda
 	int ute = 0;                                // voksne som er borte i en flokk. De er ikke med i folk
 	bool alliert = false;                       // med bygda. Settes av allianse::Merk, og lagres ikke her
@@ -172,6 +176,8 @@ struct Kamp { bool vant = false; int doedeA = 0, skaddeA = 0, doedeB = 0, skadde
 Kamp Slaass(const Side& a, const Side& b, uint32_t slump);
 
 void Skriv(std::ostream& o, const Verden& v); bool Les(std::istream& i, Verden& v);
+inline constexpr const char* SEIER = "We drove off the attack from "; // slik begynner nyheten når bygda vant, se byskjerm::Vant
+inline constexpr const char* DOEDE = " died"; // og dette står i den når noen døde, se byskjerm::Godt
 std::string Tekst(const Verden& v, const Nyhet& n); // det spilleren ser
 std::string Tekst(const Verden& v, int by, int dag); // hva spilleren vet om en by, og hvor gammelt det er
 const char* Tekst(Gods g);
