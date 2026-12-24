@@ -70,7 +70,7 @@ static void Raadene(const Bygd& b, const Oversikt& o, bool liste, std::vector<Ra
 static Lagerlinje Linje(int har, int perDag, int dager, int mangler, const char* en, const char* mange)
 {
 	Lagerlinje l; l.av = dager; l.nok = !mangler; l.klarer = l.nok ? dager : std::min(dager, har / std::max(1, perDag));
-	l.tekst = l.nok ? "Enough until spring" : "Lasts " + std::to_string(l.klarer) + " of " + Tall(dager, en, mange) + ". " + std::to_string(mangler) + " more needed"; return l;
+	l.kort = l.nok ? "Enough until spring" : std::to_string(mangler) + " more needed"; l.tekst = l.nok ? l.kort : "Lasts " + std::to_string(l.klarer) + " of " + Tall(dager, en, mange) + ". " + l.kort; return l;
 }
 
 static void Naboene(const Bygd& b, std::vector<Naboby>& ut)
