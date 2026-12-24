@@ -131,7 +131,7 @@ void Bygd::Veiarbeid(Folk& f, int fart)
 void Bygd::Lagt(int r)
 {
 	const Rute sted = Veisted(r); const auto i = veier.bestilt.find(sted); if (i == veier.bestilt.end()) return; const auto slag = i->second.slag;
-	veier.Ferdig(sted); if (harVei) dekke[size_t(r)] = 1; else Veikart();
+	veier.Ferdig(sted); stier.Glem(sted.first, sted.second); if (harVei) dekke[size_t(r)] = 1; else Veikart();
 	if (slag == veinett::Slag::Vei) { if (oppslag[size_t(r)] && ting.at(oppslag[size_t(r)]).slag == Slag::Spire) TaBort(oppslag[size_t(r)]); }
 	else { vad[size_t(r)] = 1; if (vann[size_t(r)]) { vann[size_t(r)] = 0; if (sperret[size_t(r)]) { sperret[size_t(r)] = 0; Aapnet(r); } } }
 	if (rotVed >= 0) nyAapne.push_back(r); // det er blitt kortere herfra
@@ -151,7 +151,7 @@ Bygd::Brusted Bygd::Bruforslag() const
 {
 	Brusted best; if (!Rotfeste()) return best;
 	const Ting& t = ting.at(Alle(Slag::Baal)[0]); int mest = 0;
-	const auto brukes = [&](int x, int y) { int n = 0; for (int b = -4; b <= 4; ++b) for (int a = -4; a <= 4; ++a) n += stier.Trinn(x + a - HjorneX(), y + b - HjorneY()) >= sti::Nivaa::Trakk; return n; };
+	const auto brukes = [&](int x, int y) { int n = 0; for (int b = -4; b <= 4; ++b) for (int a = -4; a <= 4; ++a) n += stier.Trinn(x + a - HjorneX(), y + b - HjorneY()) >= sti::Nivaa::Trakk || Veien(x + a, y + b); return n; };
 	for (int y = std::max(0, t.y - veinett::LETER); y <= std::min(H - 1, t.y + veinett::LETER); ++y) for (int x = std::max(0, t.x - veinett::LETER); x <= std::min(B - 1, t.x + veinett::LETER); ++x) for (int i = 0; i < 3; i += 2)
 	{
 		if (!Fri(x, y) || !Vann(x + DX[i], y + DY[i])) continue;

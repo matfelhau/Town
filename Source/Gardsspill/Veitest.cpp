@@ -20,7 +20,7 @@ void ASkog::LagVeitest()
 	{
 		Start = 0.0; Fart = 0; const FIntPoint B = Rute(Hjem()); for (int32 Y = -NED; Y <= NED + 1; ++Y) for (int32 X = -BREDT - 1; X <= BREDT + 1; ++X) if (FMath::Abs(Y) > 3) Juks::Rydd(Bygd, B.X + X, B.Y + Y);
 		for (const Vare V : {VED, STEIN, KAAL, FISK}) Juks::Gi(Bygd, V, 100); for (Folk& F : Bygd.folk) Bygd.GiJobb(F.id, Jobb::Ingen);
-		for (int32 X = -BREDT; X <= BREDT; ++X) for (int32 I = 0; I < 60; ++I) Bygd.stier.Gikk(B.X + X - Bygd.HjorneX(), B.Y + NED - Bygd.HjorneY()); Kameramal = Hjem(); Zoommal = 1.35; Bort();
+		for (int32 D = 0; D < 12; ++D, Bygd.stier.Morgen()) for (int32 X = -BREDT; X <= BREDT; ++X) for (int32 I = 0; I < 60; ++I) Bygd.stier.Gikk(B.X + X - Bygd.HjorneX(), B.Y + NED - Bygd.HjorneY()); Kameramal = Hjem(); Zoommal = 1.35; Bort();
 	});
 	// ønskene
 	Vent(1.0); Gjor([=, this] { Meldinger.Reset(); Veidag = Bygd.Dag(); StellVeionsker(); bool bSagt = false; for (const FMelding& M : Meldinger) bSagt |= M.Tekst.Contains(TEXT("wish for a")) && M.Sted.X >= 0.0; Sjekk(TEXT("spillet sier fra om det folk ønsker seg"), bSagt && Veidag > Bygd.Dag() + 1); Meldinger.Reset(); StellVeionsker(); Sjekk(TEXT("men ikke om igjen med en gang"), Meldinger.IsEmpty()); });

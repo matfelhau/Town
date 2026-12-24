@@ -76,8 +76,8 @@ static bool Legges(Bygd& g, int dogn, const std::string& hvor)
 static void Bygda(uint32_t fro)
 {
 	const std::string hvor = "bygda " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); g.fare = 0; Krev(g.Lagre().find(" DEL VEIER ") == std::string::npos, hvor + ": uten veier er det ingen del");
-	for (int t = 0; t < 4 * DOGN; ++t) g.Tikk(); g.hendelser.clear();
-	auto l = g.Veiforslag(); if (l.empty()) { Krev(false, hvor + ": folk ønsker seg ingen vei etter fire dager"); return; }
+	for (int t = 0; t < 8 * DOGN; ++t) g.Tikk(); g.hendelser.clear();
+	auto l = g.Veiforslag(); if (l.empty()) { Krev(false, hvor + ": folk ønsker seg ingen vei etter åtte dager"); return; }
 	for (const auto& [x, y] : l) Krev(g.HindringVei(x, y) == Byggfeil::Ingen, hvor + ": foreslår en rute det ikke går an å legge");
 	Folk& f = g.folk[0]; g.GiJobb(f.id, Jobb::Bygg); Juks::Ta(g, STEIN, 10000); const long long brukt = g.brukt[STEIN];
 	const int n = g.LeggVei(l); Krev(n == int(l.size()) && g.LeggVei(l) == 0 && g.HindringVei(l[0].first, l[0].second) == Byggfeil::Opptatt, hvor + ": bestillingen");

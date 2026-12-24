@@ -45,6 +45,7 @@ int Bygd::SettInn(Ting t)
 	t.id = nesteId++; ting[t.id] = t; vandretFra = -1; Merk(t); Logg(t, -1, int(t.slag)); bool stengt = false;
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; oppslag[r] = t.id; if (dekket[r] < 255) ++dekket[r]; if (Hindrer(t.slag)) { stengt |= !sperret[r]; sperret[r] = 1; } }
 	if (stengt) Stengt(t);
+	Sporvekk(t);
 	return t.id;
 }
 
@@ -55,8 +56,12 @@ void Bygd::TaBort(int id)
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 
+// Stien forsvinner under det som bygges eller dyrkes
+void Bygd::Sporvekk(const Ting& t) { if (stier.Antall() && (Hindrer(t.slag) || t.slag == Slag::Aaker)) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) stier.Glem(x - HjorneX(), y - HjorneY()); }
+
 void Bygd::Byttet(const Ting& t, Slag fra)
 {
+	Sporvekk(t);
 	if (t.slag == Slag::Hus && !hus.count(t.id)) hus[t.id] = husbygg::Nytt(Kast());
 	if (t.slag != Slag::Tre && t.slag != Slag::Berg) merket.erase(t.id);
 	vandretFra = -1; Glem(t.id); Merk(t); Logg(t, int(fra), int(t.slag)); bool stengt = false;
