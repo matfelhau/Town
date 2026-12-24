@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Lyd.h"
 #include "Pensel.h"
 #include "Kjerne/Bygd.h"
 
@@ -21,6 +22,8 @@ struct FNatur
 		TFunctionRef<FLinearColor(double, double)> Lys;
 	};
 	struct FStykke { FVector2D Sted; double Y; const FFigur* Figur; FStil Stil; }; // Y: hvor langt fram det står, for sorteringen
+	struct FLaat { int32 Id; ELyd Lyd; FVector2D Sted; }; // Sted er i verden. Id er 0 for det som høres én gang, akkurat nå. De andre er dyr som er der, og ULyd::Dyr bestemmer når de sier noe
+	TArray<FLaat> Laater;
 	TArray<FStykke> Flatt, Staar, Luft; // på bakken og vannet, sortert mellom trær og folk, og over alt annet
 
 	void Steg(const UPensel& P, const FSyn& S);
