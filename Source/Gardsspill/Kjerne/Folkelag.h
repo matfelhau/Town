@@ -42,10 +42,16 @@ std::vector<Menneske> Startfolk(const Katalog& k, uint32_t fro, int antall);
 // Et barn født i bygda. Arver utseende og personlighet, og får et navn ingen har
 Menneske Nyfodt(const Katalog& k, const Menneske& mor, const Menneske& far, uint32_t slump, const Navneliste& tatt);
 
-// Teksten om hvem noen er. biom er HER for den som er født i bygda. Regnes ut når den trengs, så nye tekster i folk.txt også gjelder dem som finnes
+// Teksten om hvem noen er: hvor de kommer fra, hva de lærte der, og hvorfor de kom. Høyst tre setninger. biom er HER for den som er født i bygda. Regnes ut når den trengs, så nye tekster i folk.txt også gjelder dem som finnes
 constexpr int HER = -1;
-std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro);
-std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro); // klesstilen følger personligheten og landskapet
+std::string Bakgrunn(const Katalog& k, const person::Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by = ""); // by er navnet på byen personen kommer fra, når den finnes på kartet
+std::string Stilen(const Katalog& k, const person::Person& p, Biom biom, uint32_t fro, int bystil = -1); // klesstilen følger personligheten og landskapet. bystil er stilen som er vanligst på stedet
 std::string LedigNavn(const Katalog& k, bool kvinne, const Hjem& hjem, uint32_t fro, const Navneliste& tatt);
-utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter);
+utseende::Kledning Klaer(const Menneske& m, Fag jobb, bool vinter, const std::string& rolle = "", int merke = -1); // rolle og merke er som i Kledning
+int Merke(const Katalog& k, const Hjem& hjem);   // Toy. Fargen til stedet, som mange der går i, og som krigerne bærer
+int Merke(const Katalog& k, const Hjem& hjem, const std::vector<int>& opptatt); // det samme, men en farge ingen av de opptatte har så lenge det finnes en. Bygda til spilleren står alltid først blant de opptatte
+// Klærne til en som er på reise, på flukt eller i kamp, i fargen til byen. Regn dem ut én gang og ta vare på dem
+drakt::Drakt Reisedrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, bool flykter = false);
+drakt::Drakt Slagdrakt(const Katalog& k, const Menneske& m, int merke, bool vinter, int vil, bool forer = false); // vil er som i herjing::Kar. Våpen, skjold og fane tegnes utenpå. Barn og gamle får sine vanlige klær
+void Likne(const Katalog& k, Menneske& barn, const Menneske& forbilde, uint32_t fro); // barnet kler seg som en det ser opp til: samme stil, og oftest en av fargene
 }

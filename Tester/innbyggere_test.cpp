@@ -16,7 +16,7 @@ static void Alle(const Bygd& g, const std::string& hvor)
 	std::set<std::string> navn; for (const Folk& f : g.folk)
 	{
 		const std::string h = hvor + ", " + f.navn + ": "; KREV(navn.insert(f.navn).second, h + "to heter det samme"); KREV(f.hjem != Folk::UKJENT && K->FinnStil(f.utseende.stil), h + "mangler utseende"); KREV(!f.figur.empty(), h + "mangler figur"); KREV(g.Bakgrunn(f).size() > 10, h + "mangler bakgrunn");
-		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == f.barn && d.gammel == f.gammel, h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
+		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == f.barn && d.gammel == (f.gammel || f.alder >= familie::ALDER_GAMMEL), h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
 	}
 	const std::string s = g.Lagre(); Bygd n; KREV(n.Last(s) && n.Lagre() == s, hvor + ": lagringen ble ikke lik"); for (size_t i = 0; i < g.folk.size() && i < n.folk.size(); ++i) KREV(n.folk[i].utseende == g.folk[i].utseende && n.folk[i].person == g.folk[i].person, hvor + ": noen ble en annen");
 }
@@ -51,6 +51,13 @@ int main()
 	{
 		Bygd g; KREV(g.Last(for_), "gammel: kan ikke lastes"); Alle(g, "gammel"); KREV(g.folk[0].utseende.fast == "ida" && g.folk[1].utseende.fast == "bo" && g.folk[0].evne[int(Jobb::Bygg)] == 130 && g.folk[0].navn == "Ida", "gammel: Ida er ikke seg selv");
 		const Folk &b = *g.Finn(barn), &m = g.folk[0], &q = g.folk[1]; const int l = utseende::Hud(q.utseende.g), n = utseende::Hud(m.utseende.g), v = utseende::Hud(b.utseende.g); KREV(v > l + 10 && v < n - 10, "gammel: barnet ligner ikke på foreldrene"); KREV(b.navn == gammel.Finn(barn)->navn && b.utseende.fast.empty(), "gammel: barnet ble en annen"); Bygd o; KREV(o.Last(for_) && o.Lagre() == g.Lagre(), "gammel: blir ikke lik hver gang");
+	}
+	// folk med en gammel figur og et annet navn: den første får figuren sin, de neste ligner, og barn ligner på figuren så langt foreldrene tillater
+	{
+		Bygd::Deler.reset(); Bygd g; g.NyDal(4); const int m = g.folk[0].id, q = g.folk[1].id; std::vector<int> l; for (int i = 0; i < 24; ++i) { const int id = i < 12 ? Juks::NyVoksen(g, false, false, 21, 17) : Juks::NyttBarn(g, m, 21, 17); Folk& p = *g.Finn(id); p.navn = "Ukjent" + std::to_string(i); p.kvinne = false; p.figur = i < 12 ? i % 2 ? "nils" : "omar" : i % 2 ? "barn0" : "barn1"; if (i >= 12) p.far = q; if (i >= 18) { p.barn = false; p.figur = i % 2 ? "finn" : "sam"; } l.push_back(id); }
+		const std::string s = g.Lagre(); Bygd::Deler = K; Bygd n, o; KREV(n.Last(s) && o.Last(s) && n.Lagre() == o.Lagre(), "gjenkjenne: ikke likt hver gang"); int farge = 0, faste = 0, lyse = 0, morke = 0;
+		for (int i = 0; i < 24; ++i) { const Folk& p = *n.Finn(l[size_t(i)]); const katalog::Fast* f = i < 12 || i >= 18 ? K->FinnFast(p.figur) : K->FinnBarn(p.figur); farge += p.utseende.farge == f->farge; faste += !p.utseende.fast.empty(); if (i < 12) KREV(utseende::Haar(p.utseende.g) == (i % 2 ? drakt::Haarfarge::Rod : drakt::Haarfarge::Svart), "gjenkjenne: feil hårfarge"); else (i % 2 == (i < 18) ? morke : lyse) += utseende::Hud(p.utseende.g); }
+		KREV(farge == 24 && faste == 2, "gjenkjenne: feil farger, eller flere med samme figur"); KREV(morke >= lyse, "gjenkjenne: barna ligner ikke på figuren");
 	}
 	// en ødelagt lagring skal avvises, ikke krasje
 	{ Bygd g; g.NyDal(3); const std::string s = g.Lagre(); const std::string stil = " " + g.folk[0].utseende.stil + " "; std::string t = s; t.replace(t.rfind(stil), stil.size(), " "); const std::string var = g.Lagre(); KREV(!g.Last(t) && g.Lagre() == var, "lagring: godtok en ødelagt"); }
