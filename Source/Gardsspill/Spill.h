@@ -223,6 +223,9 @@ private:
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
+	// I et smalt vindu er det ikke plass til jobbpanelet ved siden av folkelisten. Da vises jobbene for flere valgte i to lave rader over listen, eller nederst når den er lukket
+	bool Smalt() const { return Flatebredde() < 940.0; } bool Kompakt() const { return Smalt() && (Flere.Num() > 1 || (Flere.Num() && Apent == EPanel::Folk)); } bool Mange() const { return Flere.Num() > 1 || Kompakt(); }
+	FVector2D Kompaktplass() const;
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
 	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person

@@ -20,7 +20,7 @@ void ASkog::Zoomtil(double Ny)
 }
 bool ASkog::Alt() const { return bTest ? bTestalt : IsInputKeyDown(EKeys::LeftAlt) || IsInputKeyDown(EKeys::RightAlt); }
 ASkog::FBoks ASkog::Folgknapp() const { return {Panelsted + FVector2D(Panelmaal().X - 106.0, 7.0), FVector2D(50.0, 18.0)}; } // til høyre for den er det plass til knappen for statistikken
-bool ASkog::FolgUnder(FVector2D Skjerm) const { return Valgt && Flere.Num() < 2 && Folgknapp().Har(TilFlate(Skjerm)); }
+bool ASkog::FolgUnder(FVector2D Skjerm) const { return Valgt && !Mange() && Folgknapp().Har(TilFlate(Skjerm)); }
 void ASkog::Folg(int32 Id) { Folges = Id; Valgt = 0; Flere.Reset(); Apent = EPanel::Ingen; bFraListe = false; Lyd->Spill(ELyd::Klikk); }
 void ASkog::StellPeking(double Dt)
 {
