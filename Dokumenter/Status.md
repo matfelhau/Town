@@ -21,7 +21,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 
 ## Kjente feil i 0.8
 
-- `ark.png` er for høyt. Spillet forstørrer det fire ganger, og Unreal tåler høyst 16 384 piksler, altså 4096 rader, og 3861 slik arket legges ut nå. Ingen skal slå sammen noe som gjør arket større, før det er lagt ut bredere.
+- `ark.png` er for høyt. Spillet legger til 1600 rader og gjør det tre ganger så stort, og Unreal tåler høyst 16 384 piksler, altså 3861 rader i filen. Da vises trær, hus, folk og skrift som ensfargede firkanter. Rettelsen er grenen `bredere-ark` (4096 bredt), som må prøves på PC-en. Alt som gjør arket større, bygges oppå den.
 
 ## Slik prøves en utgave
 
