@@ -50,7 +50,7 @@ Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye f
 | Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjuende bolk. Skjer det ikke lenger, skriv det i saken |
 | Målet «Grow into a town» skal si at det trengs flere hus eller senger når det er det som mangler | personkorttråden (første 30 minutter) | En prøve med en nybegynner ble stående på seks folk i tre år på alle tre kartene |
 | Farten går ned fra 4× når et krav eller en annen frist nærmer seg | byertråden | På 4× kan et krav løpe ut på fire og et halvt minutt |
-| Åtte småfeil fra prøvespillene (C297 til C304) | Codex | Hver i sin egen pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
+| Åtte småfeil fra prøvespillene (C297 til C304) | tråden om Codex-samarbeidet (som laget PR 596) | Codex er tom for kreditter. Kommer samlet i én pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
 | «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
 | To lagringer fra 0.9 i `Tester/utgaver`, og fletting av `nytt-i-0.10` (243c71d8) | plantråden | Rett før låsing. Prøven av utgavene krever begge sammen |
 | Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |
