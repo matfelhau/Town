@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ut=$(mkdir -p "${1:?Bruk: Tester/skjerm.sh <mappe til bildene> [prøver]}" && cd "$1" && pwd); shift
-prover=("$@"); (( $# )) || prover=(Vanlig Ekstra Vinter Familie Hytter Skole Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Graver Mur Tegnmur Virketall Byen)
+prover=("$@"); (( $# )) || prover=(Vanlig Ekstra Vinter Familie Hytter Skole Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Graver Mur Tegnmur Virketall Byen Sjeldent)
 bygg=$(mktemp -d)
 trap 'rm -rf "$bygg"' EXIT
 node Tester/uekte.js "$bygg/uekte" >/dev/null
