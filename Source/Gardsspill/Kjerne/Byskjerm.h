@@ -19,16 +19,25 @@ struct Del
 struct Knapp { int nr = 0; double x = 0, y = 0, b = 0, h = 0; bool kan = true; std::string hvorfor; bool Har(double mx, double my) const { return mx >= x && my >= y && mx < x + b && my < y + h; } }; // hvorfor er grunnen til at den ikke kan brukes, og står også i panelet
 struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0, y = 0, b = 0, h = 0; bool Har(double mx, double my) const { return b > 0 && mx >= x && my >= y && mx < x + b && my < y + h; } };
 
-enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav };
+enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse };
 struct Valg // det spilleren holder på med. Lagres ikke
 {
 	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
 };
-struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+// Alt siden om en allianse viser. Bygda fyller den ut, se Forbund.cpp, og bare med det den vet
+struct Paktside
+{
+	struct Stemme { std::string navn; bool ja = false; int poeng = 0; std::string hvorfor; };
+	bool kjenner = false, alliert = false, tilbud = false /* de har spurt oss */, underveis = false; int siden = 0, frist = 0, krever = VENN, bytter = 0, byttegrense = 0; // bytter er dem vi har gjort med fiendene deres
+	std::string vaar, deres; std::vector<std::string> uvenner; // de to vennene, og byene de ligger i strid med
+	std::vector<Stemme> stemmer; int ja = 0, nei = 0; std::string hvorfor; // hvorfor det ikke går nå. Tomt når det går
+};
+struct Byvenn { Innbygger hvem; std::string vaar; }; // en der som er venn med en her
+struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; std::function<Paktside(int)> pakt; std::function<std::vector<Byvenn>(int)> venner; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
 
 // Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
 struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };
-struct Dagbok { std::vector<Linje> linjer; void Legg(const Verden& v, const Nyhet& n, int dag); void Skriv(std::ostream& o) const; bool Les(std::istream& i); };
+struct Dagbok { std::vector<Linje> linjer; void Legg(const Verden& v, const Nyhet& n, int dag); void Legg(const Linje& l); void Skriv(std::ostream& o) const; bool Les(std::istream& i); };
 constexpr int HUSKER = 60;
 
 uint32_t Tone(Nyhet::Slag s);                    // fargen på beskjeden
@@ -49,7 +58,7 @@ void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by 
 // Hva klikket gjorde. tar er varene bygda skal ta ut av lageret nå, og faar er det den får. De er alt ført i Verden
 struct Svar
 {
-	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Vis /* flytt kameraet til x, y */ } hva = Ingen;
+	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Vis /* flytt kameraet til x, y */ } hva = Ingen;
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0;
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå

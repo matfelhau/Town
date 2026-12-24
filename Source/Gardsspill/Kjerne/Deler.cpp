@@ -15,6 +15,10 @@ const std::vector<Del>& Deler::Alle()
 {
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
+		{"ALLIANSE", 1, [](const Bygd& g) { return !g.allianser.Tom(); }, [](const Bygd& g, std::ostream& o) { g.SkrivAllianser(o); }, [](Bygd& g, std::istream& i, int) { return g.LesAllianser(i); }},
+		{"STIER", 1, [](const Bygd& g) { return g.stier.Antall() > 0; }, [](const Bygd& g, std::ostream& o) { sti::Skriv(o, g.stier); }, [](Bygd& g, std::istream& i, int) { return sti::Les(i, g.stier); }},
+		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
+		{"AAND", 1, [](const Bygd& g) { return g.aand != aand::Aand(); }, [](const Bygd& g, std::ostream& o) { aand::Skriv(o, g.aand); }, [](Bygd& g, std::istream& i, int) { return aand::Les(i, g.aand, g.Dag()); }},
 		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivBiom(o, int(Biom::Orken)); }, [](Bygd& g, std::istream& i, int) { return g.LesBiom(i, int(Biom::Orken)); }},
 		{"NYLAND", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivNyland(o); }, [](Bygd& g, std::istream& i, int) { return g.LesNyland(i); }},
 		{"DODE", 1, [](const Bygd& g) { return std::any_of(std::begin(g.dode) + person::FORSTE_DODSFALL, std::end(g.dode), [](long long n) { return n > 0; }); }, [](const Bygd& g, std::ostream& o) { g.SkrivDode(o); }, [](Bygd& g, std::istream& i, int) { return g.LesDode(i); }},

@@ -14,6 +14,7 @@ const TCHAR* Sandfigur(int32 Fro) { static const TCHAR* S[] = {TEXT("sandstein0"
 
 void ASkog::TegnTing(const Ting& T)
 {
+	if (Bygd.Markert(T.id)) Merkene.push_back(T.id); // merket tegnes til slutt, så skogen ikke dekker det
 	const FVector2D Fot((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); const FLinearColor L = Lys(Fot.X, Fot.Y); FStil S; S.Tone = L; const int32 Fro = T.x * 131 + T.y * 17;
 	const bool bJobb = Arbeid.Contains(T.id);
 	const double Slag1 = FMath::Fmod(Tid * 1.7, 1.0), Rist = bJobb && Fart > 0 && !bMeny ? FMath::Exp(-Slag1 * 5.0) * FMath::Sin(Slag1 * 40.0) * 5.0 : 0.0;

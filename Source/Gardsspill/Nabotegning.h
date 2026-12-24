@@ -32,6 +32,9 @@ struct FNabosyn
 	TFunction<FLinearColor(double, double)> Lys; // ASkog::Lys
 	TFunction<ENabosikt(int32, int32)> Sikt;     // ASkog::Sikt, i ruter på skjermens kart
 	TFunction<bool(int32, int32)> Fri;           // tørt land, i ruter på skjermens kart. Ikke trær
+	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
+	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
+	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
 	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
 	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene
 };
@@ -40,6 +43,7 @@ class FNabotegning
 {
 public:
 	// verdenen. Bakke tegner tråkk og jorder, rett etter bakken i spillet. Samle legger det som står, i den samme sorterte listen som trærne, og Tegn tegner nummer Nr
+	void Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const; // rutene med gate i byene i nærheten. Tegnes sammen med bakken, se Tun.h
 	void Bakke(const FNabosyn& S);
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
@@ -52,6 +56,8 @@ public:
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
 	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
+	bool Pekes() const { return Apent() && bPekes; } // over en knapp som virker, så musepekeren blir en hånd
+	float Naer(const FNabosyn& S, FVector2D Kamera) const; // hvor sterkt livet i en by høres, fra 0 til 1. Bare byer noen ser nå. Kamera er i ruter
 	gard::byskjerm::Svar Klikk(const FNabosyn& S);
 	bool Tast(const FNabosyn& S, const FKey& Knapp); // T, Esc og hjulet. Sann når panelet tok imot den
 	void Apne(const FNabosyn& S, gard::byskjerm::Ark Side_, int32 By = -1);
@@ -68,5 +74,5 @@ private:
 	FString Bilde(const FNabosyn& S, const gard::nabo::Innbygger& Q, const TCHAR* Endelse) const;
 
 	TArray<FSynligby> Byer; TArray<FTing> Ting; FIntPoint Flyttet = FIntPoint(0, 0); // det siste er FNabosyn::Hjorne fra dette bildet
-	gard::byskjerm::Valg Valg;
+	gard::byskjerm::Valg Valg; bool bPekes = false;
 };

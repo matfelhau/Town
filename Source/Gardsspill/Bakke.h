@@ -35,12 +35,14 @@ public:
 	/** I kildelandet er det øyer av gress i kalken, og på saltsletta rosa flekker av alger. Regnes ut fra plassen på kartet, så plantene kan stå på dem og mønsteret aldri gjentas. */
 	static bool Flekk(double X, double Y) { return Flekkens(X, Y) > 0.0; }
 	static double Flekkens(double X, double Y);
+	/** Hvor slitt bakken er i en rute, fra 0 til 255, se Tun.h. Uten den er alt urørt. */
+	TFunction<uint8(int32, int32)> Slitt;
 	int32 Antall() const { return Biter.Num(); }
 	int32 Nye() const { return Laget; } // laget i dette bildet
 
 private:
 	static constexpr int32 RAND = 6, SIDE = RUTER + 2 * RAND, LANGT = 9, VIDT = 16, MAKS = 160; // så langt utenfor biten naboene kan synes, så langt innsjøer merkes, og så mange biter som tas vare på
-	struct FUtsnitt { uint8 Vann[SIDE * SIDE], Vad[SIDE * SIDE], Biom[SIDE * SIDE], Rundt[VIDT * VIDT], Sand[SIDE * SIDE]; };
+	struct FUtsnitt { uint8 Vann[SIDE * SIDE], Vad[SIDE * SIDE], Biom[SIDE * SIDE], Rundt[VIDT * VIDT], Sand[SIDE * SIDE], Slitt[SIDE * SIDE]; };
 	static constexpr double BILDER = 12.0;
 	struct FBit { TStrongObjectPtr<UTexture2D> Bilde, Vannbilde; FSlateBrush Pensel, Vannpensel; uint64 Merke = 0; uint32 Brukt = 0; TArray<FVannpiksel> Vann; int64 Vanntid = -1, Nestetid = -1; TArray<FColor> Neste; }; // Neste er vannet slik det blir ved Nestetid
 	void Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* Ut, TArray<FVannpiksel>& Vann) const;
