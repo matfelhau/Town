@@ -31,6 +31,7 @@ bool Gjelder(const Verden& v, const Linje& l)
 	case Nyhet::Krever: return v.krav.by == l.by && !v.krav.svart;
 	case Nyhet::Besok: return paa([](const Flokk& q) { return q.vist; });
 	case Nyhet::Paavei: return paa([&](const Flokk& q) { return !q.vist && !q.slaass && (q.aerend != Aerend::Handel || v.tilbud.by != l.by); });
+	case Nyhet::Angriper: return std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& q) { return q.slaass && (q.fra == l.by || q.til == l.by); }); // til slaget er avgjort
 	case Nyhet::Truer: case Nyhet::Hevner: return paa([](const Flokk& q) { return q.aerend == Aerend::Angrep; });
 	default: return true;
 	}
@@ -59,7 +60,7 @@ std::vector<int> Kjente(const Verden& v, const Bygda& vi)
 std::vector<Listerad> Byliste(const Verden& v, const Bygda& vi, const Valg& q)
 {
 	static constexpr struct { const char* navn; uint32_t farge; } GRUPPER[] = {{"Waiting for an answer", REISE}, {"Enemies", ROSA}, {"Allies", ALLIERT}, {"Friends", GRONN}, {"Careful", GULL}, {"Do not know us", SVAK}}; constexpr int TOM = 6; std::vector<int> i[TOM + 1];
-	for (const int by : Kjente(v, vi)) { const Vet& b = v.vet[size_t(by)]; i[!b.lever ? TOM : (v.krav.by == by && !v.krav.svart) || v.tilbud.by == by ? 0 : !b.kjenner ? 5 : b.alliert ? 2 : b.tillit <= UVENN ? 1 : b.tillit >= 10 ? 3 : 4].push_back(by); }
+	for (const int by : Kjente(v, vi)) { const Vet& b = v.vet[size_t(by)]; i[!b.lever ? TOM : v.krav.by == by && !v.krav.svart ? 0 : b.kjenner && b.alliert ? 2 : v.tilbud.by == by ? 0 : !b.kjenner ? 5 : b.tillit <= UVENN ? 1 : b.tillit >= 10 ? 3 : 4].push_back(by); }
 	std::vector<Listerad> ut; for (int g = 0; g < TOM; ++g) if (!i[g].empty()) { ut.push_back({Listerad::Tittel, -1, int(i[g].size()), GRUPPER[g].navn, GRUPPER[g].farge}); for (const int by : i[g]) ut.push_back({Listerad::By, by}); }
 	if (!i[TOM].empty()) { ut.push_back({Listerad::Tomme, -1, int(i[TOM].size()), "Empty places", SVAK}); if (q.tomme) for (const int by : i[TOM]) ut.push_back({Listerad::By, by}); } return ut;
 }

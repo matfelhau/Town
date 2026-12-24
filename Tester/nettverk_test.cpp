@@ -37,7 +37,7 @@ int main()
 	// i en bygd som lever, skal tallene være de samme som i statistikken
 	int venner = 0, uvenner = 0; for (uint32_t fro : {3u, 11u, 27u})
 	{
-		Bygd g; g.NyDal(fro); stat::Statistikk s; s.Start(g); const std::string For = g.Lagre(); Nettverket(g, 18); KREV(g.Lagre() == For, "nettverket endrer bygda");
+		Bygd g; g.NyDal(fro); gard::stat::Statistikk s; s.Start(g); const std::string For = g.Lagre(); Nettverket(g, 18); KREV(g.Lagre() == For, "nettverket endrer bygda");
 		for (int d = 0; d < 24; ++d) { if (d == 23) for (size_t i = 1; i + 2 < g.folk.size(); i += 3) { const int a = g.folk[i].id, b = g.folk[i + 1].id, c = g.folk[i + 2].id; Endre(g, a, b, 200, person::Aarsak::Hjelp); Endre(g, b, a, 200, person::Aarsak::Hjelp); Endre(g, b, c, -200, person::Aarsak::Krangel); } /* noen rekker det av seg selv, men ikke i alle bygder */ for (int i = 0; i < DOGN; ++i) { g.Tikk(); s.Folg(g); } if (g.Mat() < 40) for (int id : g.Alle(Slag::Lager)) { g.GiVarer(id, KAAL, 40); break; } Stemmer(g, "frø " + std::to_string(fro) + ", dag " + std::to_string(d)); }
 		const Nett n = Nettverket(g, 1000); int gode = 0, vonde = 0; for (const auto& [id, f] : s.folk) { int v = 0, u = 0; for (const auto& [q, r] : n.baand) if (q.first == id || q.second == id) { v += !r.Vondt() && person::Til(g.Finn(id)->person, q.first == id ? q.second : q.first) >= person::Forhold::Venn && person::Til(g.Finn(q.first == id ? q.second : q.first)->person, id) >= person::Forhold::Venn; u += r.Vondt(); } KREV(v == f.venner && u == f.uvenner, "ikke det samme som i statistikken"); gode += v; vonde += u; } venner += gode; uvenner += vonde;
 	}

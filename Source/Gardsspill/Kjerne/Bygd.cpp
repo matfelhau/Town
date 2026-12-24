@@ -119,9 +119,9 @@ int Bygd::MatPerDag() const
 
 int Bygd::VedPerNatt() const
 {
-	std::vector<int> v; for (int id : Alle(Slag::Hus)) v.push_back(husbygg::VedPerNatt(Huset(id)));
+	std::vector<int> v; for (int id : Alle(Slag::Hus)) v.push_back(Vinterved(husbygg::VedPerNatt(Huset(id))));
 	const size_t n = folk.size(); if (v.size() > n) { std::sort(v.rbegin(), v.rend()); v.resize(n); } // flere hus enn folk: de som bruker mest
-	int sum = int(n) > Sengene() ? tall::VED_BAAL : 0; for (int k : v) sum += k; return sum;
+	int sum = int(n) > Sengene() ? Vinterved(tall::VED_BAAL) : 0; for (int k : v) sum += k; return sum;
 }
 
 void Bygd::Meld(Hendelse::Slag s, const Folk* f)
@@ -413,7 +413,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 		}
 	}
 	if (tomt < 0) return false;
-	if (ErMur(ting.at(tomt).blir)) { int m = 0; for (int id : plasser) if (m < f.plass && ErMur(ting.at(id).blir) && ting.at(id).slag == Slag::Tomt) m += std::max(0, Mangler(ting.at(id), VED, f)); const Ting& l = ting.at(best.maal); best.antall = std::max(best.antall, std::min({m, f.plass, Ledig(l, VED, f), l.slag == Slag::Lager && murspar > 0 ? ved - murspar : f.plass})); } // ved til flere ruter i samme tur
+	if (ErMur(ting.at(tomt).blir)) { int m = 0; for (int id : plasser) if (m < Baerer(f) && ErMur(ting.at(id).blir) && ting.at(id).slag == Slag::Tomt) m += std::max(0, Mangler(ting.at(id), VED, f)); const Ting& l = ting.at(best.maal); best.antall = std::max(best.antall, std::min({m, Baerer(f), Ledig(l, VED, f), l.slag == Slag::Lager && murspar > 0 ? ved - murspar : f.plass})); } // ved til flere ruter i samme tur
 	f.tilTomt = tomt; return Sett(f, best);
 }
 
@@ -423,7 +423,7 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 	for (int id : Alle(Slag::Haug))
 	{
 		const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
-		int kan[VARER] = {}; bool noen = false; for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && (!bareHauger || Rommer(v) > 0)) if (const int l = Ledig(t, v, f); l > 0) { kan[v] = std::min({l, f.plass, Rommer(v)}); noen |= kan[v] > 0 || !bareHauger; }
+		int kan[VARER] = {}; bool noen = false; for (int v = 0; v < VARER; ++v) if (t.varer[v] > 0 && (!bareHauger || Rommer(v) > 0)) if (const int l = Ledig(t, v, f); l > 0) { kan[v] = std::min({l, Baerer(f), Rommer(v)}); noen |= kan[v] > 0 || !bareHauger; }
 		if (!noen) continue; // å finne veien er dyrt, så det gjøres sist
 		const int r = Naa(t); if (r < 0) continue;
 		noe = true;
@@ -508,7 +508,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true;
-				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
+				if (Opptatt(r)) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, Tid() == Aarstid::Vinter ? Vinterfisk() : gir); fullt |= !rom; }
 				return;
 			}
 			for (int i = 0; i < 4; ++i)
@@ -830,7 +830,7 @@ void Bygd::Dra(int id)
 	std::vector<int> hvem{id}; for (const Folk& f : folk) if (f.barn && (f.mor == id || f.far == id) && !Finn(f.mor == id ? f.far : f.mor) && !Borte(f.mor == id ? f.far : f.mor)) hvem.push_back(f.id);
 	for (int n : hvem)
 	{
-		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); minner::Borte(minnebok, n); krigsfolk::Borte(krigsfolk, n);
+		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); minner::Borte(minnebok, n); tegn::Borte(tegnbok, n); krigsfolk::Borte(krigsfolk, n);
 		for (Folk* p : AlleFolk())
 		{
 			Folk& a = *p; person::Dro(a.person, n, borte.navn, a.partner == n ? person::Baand::Partner : borte.mor == a.id || borte.far == a.id ? person::Baand::Barn : a.mor == n || a.far == n || (a.mor >= 0 && a.mor == borte.mor) || (a.far >= 0 && a.far == borte.far) ? person::Baand::Familie : person::Baand::Ingen, Dag());
@@ -914,7 +914,7 @@ void Bygd::Varm()
 		{
 			if (t.varme <= 0) for (int id : Alle(Slag::Lager)) if (Ting& l = ting.at(id); l.varer[VED] > 0)
 			{
-				const int n = t.slag == Slag::Hus ? husbygg::VedPerNatt(Huset(t.id)) : tall::VED_BAAL; // så mange skal vare hele natten
+				const int n = Vinterved(t.slag == Slag::Hus ? husbygg::VedPerNatt(Huset(t.id)) : tall::VED_BAAL); // så mange skal vare hele natten
 				--l.varer[VED]; ++brukt[VED]; t.varme = (DOGN - NATT + n - 1) / n; break;
 			}
 			if (t.varme > 0) { --t.varme; sted->second = true; }
