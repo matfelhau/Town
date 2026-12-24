@@ -45,7 +45,7 @@ int main()
 		}
 		KREV(glemt > 0, hvor + ": ingenting er sett før uten å være synlig nå");
 		// uten at tiden går: en ny bygning ser med en gang, og blir den borte, blir det mørkt
-		const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); Juks::Avdekk(g, b.x + 70, b.y, 25); int hx = -1, hy = 0; for (int y = b.y - 20; y < b.y + 20 && hx < 0; ++y) for (int x = b.x + 55; x < b.x + 85 && hx < 0; ++x) if (!g.Synlig(x, y) && Juks::KanSette(g, Slag::Lager, x, y)) { hx = x; hy = y; }
+		const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); for (int x = 30; x <= 70; x += 20) Juks::Avdekk(g, b.x + x, b.y, 25); /* også veien dit, ellers kommer ingen fram */ int hx = -1, hy = 0; for (int y = b.y - 20; y < b.y + 20 && hx < 0; ++y) for (int x = b.x + 55; x < b.x + 85 && hx < 0; ++x) if (!g.Synlig(x, y) && Juks::KanSette(g, Slag::Lager, x, y)) { hx = x; hy = y; }
 		if (hx >= 0) { Juks::Sett(g, Slag::Lager, hx, hy); KREV(g.Synlig(hx, hy), hvor + ": en ny bygning ser ikke"); Rutene(g, hvor + ", ny bygning"); Juks::Rydd(g, hx, hy); KREV(!g.Synlig(hx, hy), hvor + ": en bygning som er borte, ser fortsatt"); }
 		else KREV(fro != 1, hvor + ": fant ikke plass til en bygning");
 	}

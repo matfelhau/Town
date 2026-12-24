@@ -101,7 +101,8 @@ int Utgaver(Effekt e)
 	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Skje: case Effekt::Vask: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: return 5;
 	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: return 4;
 	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: return 3;
-	case Effekt::Sau: return 4;
+	case Effekt::And: case Effekt::Frosk: case Effekt::Vinger: case Effekt::Rev: return 3;
+	case Effekt::Sau: case Effekt::Kvitter: return 4;
 	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: case Effekt::Jubel: case Effekt::Spedbarn: case Effekt::Handel: return 2;
 	case Effekt::Plukk: return PLUKKTRINN;
 	default: return 1;
@@ -242,6 +243,17 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	{ Lerret l(2.20f, fro); for (int i = 0; i < 2; ++i) l.Rop(0.75f * float(i), 0.62f, 2350, 2700, 1850, 0.28f, i ? 0.35f : 0.5f, 0.010f); l.Ekko(0.31f, 0.30f); return l.Ferdig(0.11f); }
 	case Effekt::Bjorn:
 	{ Lerret l(1.90f, fro); l.Strupe(0, 1.70f, 62, 92, 56, {260, 640, 480, 950}, {23, 0.45f}, 0.45f, 1.0f); l.Sus(0, 1.6f, 260, 140, 0.8f, 0.5f, 0.2f, 0.7f); return l.Ferdig(0.48f); }
+
+	case Effekt::And: // noen snadder, det første sterkest
+	{ Lerret l(0.95f, fro); for (int i = 0; i < 2 + utgave; ++i) l.Strupe(0.21f * float(i), v.Mellom(0.14f, 0.18f), 285 * p, 330 * p, 235 * p, {850, 1900, 1300, 2600}, {42, 0.35f}, 0.22f, 1.0f - 0.18f * float(i)); return l.Ferdig(0.28f); }
+	case Effekt::Frosk: // et kvekk i to deler, det andre lysere
+	{ Lerret l(0.60f, fro); l.Strupe(0, 0.13f, 165 * p, 185 * p, 170 * p, {520, 1250, 700, 1500}, {52, 0.75f}, 0.15f, 0.7f); l.Strupe(0.17f, v.Mellom(0.18f, 0.26f), 190 * p, 255 * p, 200 * p, {600, 1400, 950, 2100}, {58, 0.75f}, 0.15f, 1.0f); return l.Ferdig(0.20f); }
+	case Effekt::Kvitter: // korte, lyse toner som glir hver sin vei
+	{ Lerret l(1.00f, fro); float t = 0.0f; for (int i = 0; i < 3 + utgave; ++i) { const float h = v.Mellom(2900, 4100) * p, g = v.Mellom(0.82f, 1.22f); l.Rop(t, v.Mellom(0.06f, 0.10f), h, h * g, h * g * 0.94f, 0.12f, v.Mellom(0.6f, 1.0f), 0.0f); t += v.Mellom(0.09f, 0.15f); } return l.Ferdig(0.11f); }
+	case Effekt::Vinger: // en liten flokk letter: raske, myke slag som blir borte
+	{ Lerret l(0.90f, fro); float t = 0.0f; for (int i = 0; i < 11; ++i) { l.Sus(t, 0.06f, 650 * p, 1500 * p, 0.9f, (1.0f - 0.08f * float(i)) * v.Mellom(0.7f, 1.0f), 0.010f, 0.020f); t += v.Mellom(0.055f, 0.075f); } return l.Ferdig(0.16f); }
+	case Effekt::Rev: // hese, korte bjeff
+	{ Lerret l(1.10f, fro); for (int i = 0; i < 2 + utgave % 2; ++i) l.Strupe(0.30f * float(i), v.Mellom(0.14f, 0.18f), 430 * p, 640 * p, 370 * p, {750, 1650, 1150, 2500}, {35, 0.25f}, 0.38f, 1.0f - 0.15f * float(i)); return l.Ferdig(0.24f); }
 
 	case Effekt::Snork: // inn med litt raspe, og et langt pust ut
 	{ Lerret l(2.60f, fro); l.Strupe(0, 0.95f, 62 * p, 78 * p, 66 * p, {320, 900, 480, 1200}, {24 * p, 0.65f}, 0.45f, 1.0f); l.Sus(1.15f, 1.15f, 900 * p, 420, 1.0f, 0.30f, 0.25f, 0.55f); return l.Ferdig(0.16f); }
@@ -387,8 +399,8 @@ void Flokk::Folg(const std::vector<Dyr>& dyr, double kx, double ky, double dt, b
 	for (const Dyr& d : dyr)
 	{
 		// sekunder mellom hver gang, midt på dagen
-		const float vanlig = d.lyd == Effekt::Hone ? 9.0f : d.lyd == Effekt::Sau || d.lyd == Effekt::Lam || d.lyd == Effekt::Geit ? 17.0f : d.lyd == Effekt::Rotte ? 7.0f : d.lyd == Effekt::Gaas ? 20.0f : 32.0f;
-		const bool hane = d.lyd == Effekt::Hane, nattdyr = d.lyd == Effekt::Rotte || d.lyd == Effekt::Katt;
+		const float vanlig = d.lyd == Effekt::Hone ? 9.0f : d.lyd == Effekt::Sau || d.lyd == Effekt::Lam || d.lyd == Effekt::Geit ? 17.0f : d.lyd == Effekt::Rotte ? 7.0f : d.lyd == Effekt::Gaas ? 20.0f : d.lyd == Effekt::And ? 24.0f : d.lyd == Effekt::Frosk ? 9.0f : d.lyd == Effekt::Kvitter ? 10.0f : 32.0f;
+		const bool hane = d.lyd == Effekt::Hane, nattdyr = d.lyd == Effekt::Rotte || d.lyd == Effekt::Frosk || d.lyd == Effekt::Katt;
 		const auto ny = [&] { return tid + double(vanlig * r.Mellom(0.4f, 1.8f)) * (d.uro ? 0.12 : natt && !nattdyr ? 5.0 : 1.0); };
 		const auto i = neste.find(d.id); double& n = na[d.id]; n = i == neste.end() ? tid + double(vanlig * r.Null1()) * (d.uro ? 0.12 : 1.0) : i->second; if (d.uro) n = std::min(n, tid + 2.5);
 		const float naer = Klem(float(1.0 - std::hypot(d.x + 0.5 - kx, d.y + 0.5 - ky) / 22.0), 0.0f, 1.0f);

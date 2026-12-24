@@ -47,30 +47,30 @@ const Voksen* NyInnflytter(const Folkeliste& alle, uint32_t slump)
 }
 
 // ------------------------------------------------ par
-// a selv og alle over, med hvor mange ledd det er opp. En som har dratt, er med som id, men leddene over er glemt
-static std::vector<std::pair<int, int>> Aner(const Folkeliste& alle, int a)
+// a selv og alle over, med hvor mange ledd det er opp. Leddene over en som er borte, finnes bare hvis den står i foer
+static std::vector<std::pair<int, int>> Aner(const Folkeliste& alle, const Folkeliste& foer, int a)
 {
 	std::vector<std::pair<int, int>> ut{{a, 0}};
 	for (size_t i = 0; i < ut.size(); ++i)
 	{
-		const Person* p = Finn(alle, ut[i].first); if (!p) continue;
+		const Person* p = Finn(alle, ut[i].first); if (!p) p = Finn(foer, ut[i].first); if (!p) continue;
 		const int ledd = ut[i].second + 1;
 		for (int f : {p->mor, p->far}) if (f >= 0 && std::none_of(ut.begin(), ut.end(), [&](const auto& q) { return q.first == f; })) ut.push_back({f, ledd});
 	}
 	return ut;
 }
 
-bool Slekt(const Folkeliste& alle, int a, int b)
+bool Slekt(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 {
-	const auto A = Aner(alle, a), C = Aner(alle, b);
+	const auto A = Aner(alle, foer, a), C = Aner(alle, foer, b);
 	for (const auto& [x, m] : A) for (const auto& [y, n] : C) if (x == y && (m == 0 || n == 0 || (m <= 2 && n <= 2))) return true;
 	return false;
 }
 
-bool KanBliPar(const Folkeliste& alle, int a, int b)
+bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer)
 {
 	const Person *p = Finn(alle, a), *q = Finn(alle, b);
-	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && !Slekt(alle, a, b);
+	return p && q && a != b && !p->barn && !q->barn && p->partner < 0 && q->partner < 0 && !Slekt(alle, a, b, foer);
 }
 
 // ------------------------------------------------ barn

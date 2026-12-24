@@ -8,7 +8,7 @@ All tekst spilleren ser, er på engelsk. Denne lista gjør at det høres ut som 
 - Stor bokstav bare først, og i navn: «Build a house», ikke «Build a House».
 - Hjelp og mål snakker til spilleren med det hen kan gjøre: «Click someone, then a tree».
 - Det som skjer i bygda, fortelles med navn: «Ida moved in». Når det gjelder hele byen utad, sier teksten «we»: «We drove off the attack». Aldri «you» om noe folkene gjorde.
-- Det folkene sier selv, kan være muntlig og morsomt. Det gjelder ikke meldinger.
+- Det folkene sier selv, kan være muntlig og morsomt. Det gjelder ikke meldinger. Det skal være sant når det sies, og høyst 22 tegn, se `Kjerne/Replikk.cpp`.
 - «Can't» og «don't» er greit. Skriv aldri «can not».
 - Ingen punktum etter én setning alene. Er det to eller flere, skilles de med punktum, og den siste står uten.
 - Bruk «they» om en person når kjønnet ikke betyr noe.

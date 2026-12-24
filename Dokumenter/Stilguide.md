@@ -65,6 +65,12 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 - Det som ikke kan angres, spør i samme rad: en rød «Yes, delete» og en vanlig «No, keep it». Ikke bruk et eget vindu.
 - Folk klikkes på. De dras aldri.
 
+## Musepekeren
+
+- Ni figurer i `Verktoy/pekere.js`, valgt i `FPeker::Velg()` (`Peker.cpp`): pil til vanlig, hånd over folk og alt som kan klikkes, øks over trær, hakke over berg, fiskestang over vann, kikkert i tåken, hammer og rødt kryss når noe bygges, og gripende hånd når kartet dras.
+- Nye knapper og paneler må med i `FPeker::Knapp()`, ellers blir pekeren en pil der. Menyen og testpanelet svarer selv, med `Pekes()`.
+- Windows tegner pekeren, så den er aldri med på skjermbilder. `-Peker` til `Tester/uekte/Kjor.cpp` tegner den på bildene uten Unreal.
+
 ## Ikoner
 
 - Piksler i spillets egen stil, fra arkene i `Content/`. Ikke tegn av andre spill, og ikke bruk emoji.
@@ -119,7 +125,7 @@ Et klikk på et panel skal aldri gå gjennom til bygda bak.
 
 ## Én side om hver person
 
-Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Til kortet finnes, legges nytt innhold i jobbpanelet.
+Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Kortet ligger i `Personkort.cpp`.
 
 ## Før du leverer en ny skjerm
 
