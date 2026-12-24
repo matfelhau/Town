@@ -139,8 +139,8 @@ Mathias sa 23. desember at ting kommer til å endre seg når han har fått spilt
 | --- | --- | --- |
 | **1, den neste** | Lengre dager og år. Sankerhytte, skogvokterhytte og bud, i en ryddig byggemeny. Kartet vokser når folk utforsker. Trær og malm står ikke oppå hverandre. Spillet går raskere, og folk har stemmer | O3, T1, R8, W1, W2, W3, L2, B7, Y1, T2, U2, B4 |
 | **2** | Forsidemeny, flere lagrede bygder, versjonshistorikk, innstillinger, statistikk med grafer, og lyd i hvert landskap. Ligger i `Ferdig` | S4, S5, W3, lyd |
-| **3** | Nye folk laget av løse deler, dyr og løv, klær og alder. Jobber med pluss og minus, zoom mot musa og pek på ting. Valg av vanskelighet. Folk kan dø, med varsler man ser og kan klikke på | A2, V2, M2, M1, M4, F1, F2, R6 |
-| **4** | Byer, reisende og handelsfolk man møter i landet. Den store verdenen med tåke, og personkortet | N3, N4, U6, U8, K3 |
+| **3** | Nye folk laget av løse deler, dyr og løv. Den store verdenen med tåke. Jobber med pluss og minus, zoom mot musa og pek på ting. Skjermene følger stilguiden | A2, V2, U6, U8, M2, M1 (PR 139) |
+| **4** | Folk kan dø, med varsler man ser og kan klikke på. Valg av vanskelighet. Klær og alder, hus av deler, behovene på skjermen og personkortet. Byer, reisende og handelsfolk man møter i landet, så snart de er klare | F1, F2, R6, M4, A5, K3, K12, N3, N4 |
 | **5** | Uvennskap som kan ende i mord, hus som bygges ut, gruve og smie | F4, F6, H1, H3, W4 |
 | **6** | De store grepene Mathias godkjente 24. desember, se under | se under |
 
@@ -170,8 +170,8 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Optimalisering på PC-en | nye folk og dyr (`folk-og-dyr`) oppå utgave 2 | den store verdenen og tåken (`stor-paa-skjermen`) | måle med 100 folk, så G1 |
-| Skjerm på PC-en | M2 og M1 med stilguiden oppå utgave 2 | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108), så de andre godkjente skjermforslagene |
+| Optimalisering på PC-en | måle utgave 3 med 100 folk | `VelgJobb` og `Tatt` i `Bygd.cpp`, som vokser raskest med antall folk (C18), uten nytt merke og uten at bygda endres | G1 |
+| Skjerm på PC-en | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108) | de andre godkjente skjermforslagene |
 | Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
 | Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | T3 |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
@@ -193,15 +193,15 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
-1. **De nye folkene og dyrene** (`folk-og-dyr`, PR 92). Så klær og alder.
-2. **M2 og M1** (PR 100 og 101) med stilguiden.
-3. **M4**, valget av vanskelighet (`vanskelighet`).
-4. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
-5. **Den store verdenen** (`stor-paa-skjermen`, som også har `nytt-land` i seg).
+1. **Utgave 3** (PR 139): folk, dyr, den store verdenen, M2 og M1.
+2. **Klær og alder** (PR 92), så de nye sidene i statistikken (PR 132).
+3. **Behovene i `Verden.cpp`**, så årstider, levende natur og egne hus.
+4. **M4**, valget av vanskelighet (`vanskelighet`).
+5. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
 6. **Personkortet** (PR 108), så andre byer på kartet (N3 og N4).
-7. **Årstider, levende natur og egne hus**, i `Verden.cpp`.
+7. **Gruve, smie og ulver** (PR 136).
 
-De fire første er utgave 3. Hyttene, statistikken, innstillingene og lyden er inne.
+Punkt 2 til 6 er utgave 4.
 
 Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder. `Tester/skjerm.sh <mappe>` kjører selvtestene uten Unreal og lagrer skjermbilder.
 
