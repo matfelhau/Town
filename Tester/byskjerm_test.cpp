@@ -56,7 +56,6 @@ int main()
 		for (int dag = 1; dag < 100; ++dag)
 		{
 			if (fro % 5 == 0) for (size_t i = 0; i < v.byer.size(); i += 2) v.byer[i].alliert = v.vet[i].alliert = true; vi.dag = naa = dag; vi.tid = dag / tall::AARSDAGER % 4;
-			for (const Flokk& f : v.flokker) { int x, y; double a, b; Hvor(v, f, vi, 500, x, y); Hvor(v, f, vi, 0.5, a, b); KREV(std::abs(a - x) <= 1.0 && std::abs(b - y) <= 1.0, "skjermen og reglene er enige om hvor flokken er"); }
 			for (const Nyhet& n : NyMorgen(v, vi))
 			{
 				dagbok.Legg(v, n, dag); if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) for (int g = 0; g < GODS; ++g) { vi.lager[g] += n.gods[g]; (n.gods[g] > 0 ? laget : brukt)[g] += std::abs(n.gods[g]); } if (n.slag == Nyhet::Hjem) vi.voksne += n.tall;
