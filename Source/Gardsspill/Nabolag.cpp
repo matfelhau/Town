@@ -6,7 +6,6 @@
 using namespace gard;
 using namespace tegning;
 
-namespace { constexpr int32 BYNYTT = 500; } // slaget til beskjeder fra byene begynner her, etter alle i Hendelse
 
 // Et åpent sted ved bålet der de som kommer, kan slå leir. Ses på én gang om dagen, så leiren ikke flytter seg mens de står der
 static FIntPoint Finnleir(const Bygd& B)
