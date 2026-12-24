@@ -362,7 +362,7 @@ private:
 		for (const int k : felt_) for (int y = 0; y < FELTH; ++y) { const int r = (k / ramme * FELTH + y) * B + k % ramme * FELTB; for (int x = 0; x < FELTB; ++x) f(r + x); }
 	}
 	// Villmarken.cpp
-	villmark::Felt Villfelt(int x, int y) const; int Vannet(const Folk& f); int Villrute(villmark::Felt v, const villvarer::Sted& s) const; int Villmat() const; int Villfart(const Folk& f) const;
+	villmark::Felt Villfelt(int x, int y) const; int Vannet(const Folk& f); int Villrute(villmark::Felt v, const villvarer::Sted& s) const; int Villmat() const; int Villfart(const Folk& f) const; bool Hjemme(const Folk& f) const; bool Bitt(const Folk& f) const;
 	void Villmarken(); bool Villmorgen(bool dod); void Villbort(int id); bool VelgVann(Folk& f); bool VelgVilt(Folk& f, int tid, int mat); void PlukkVilt(Folk& f, int r); bool VelgVillmat(Folk& f, int langt); bool SpisVilt(Folk& f);
 	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || s == Slag::Sted || Vegger(s); }

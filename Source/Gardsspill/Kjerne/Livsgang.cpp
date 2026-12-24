@@ -98,7 +98,7 @@ sykdom::Dogn Bygd::Sykdogn(const Folk& f) const
 }
 std::string Bygd::Feber(const Folk& f) const
 {
-	const auto t = sykdom::Trinnet(f.syk); if (t == sykdom::Trinn::Frisk) return "";
+	const auto t = sykdom::Trinnet(f.syk); if (t == sykdom::Trinn::Frisk) return Bitt(f) ? std::string("Snakebite: ") + (sykvalg == sykdom::Valg::Hjemme ? "resting helps" : "should rest") : ""; // se Villmarken.cpp
 	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
 }
 
@@ -111,6 +111,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 		const Natta& n = natt.at(f.id); sykdom::Dogn d = Sykdogn(f); d.hus = n.hus;
 		for (int id : n.naer) if (n.hus < 0 || natt.at(id).hus != n.hus) d.naer.push_back(id);
 		d.fare = rasjon::Smitte(porsjon, f.barn, Dag()) * behov::Smittefare(f.behov) / 100;
+		if (sykdom::Trinnet(f.syk) >= sykdom::Trinn::Verre && villmark.bod.Inne(villvarer::Slag::Legeplante) > int(std::count_if(folk.begin(), folk.end(), [&](const Folk& q) { return Bitt(q); }))) { d.urt = villvarer::Ta(villmark.bod, villvarer::Slag::Legeplante, 1, villvarer::Til::Brukt) > 0; Si(Hendelse::Nytt, f.navn + " was given a healing plant for the fever", &f); } // de som er bitt, går foran
 		l.push_back({f.id, &f.syk, &f.person, std::move(d)});
 	}
 	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());

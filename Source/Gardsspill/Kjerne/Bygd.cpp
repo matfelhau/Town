@@ -593,7 +593,7 @@ void Bygd::Velg(Folk& f)
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
-	if (!sykdom::Arbeider(f.syk, sykvalg)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); f.plan.igjen = SYKESENG; return; }
+	if (!sykdom::Arbeider(f.syk, sykvalg) || (Bitt(f) && sykvalg == sykdom::Valg::Hjemme)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); f.plan.igjen = SYKESENG; return; }
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -669,7 +669,7 @@ void Bygd::Utfor(Folk& f)
 	case Gjor::Gaa: if (f.ordre == behov::Ordre::Gaa) { if (!p.begynt) { p.begynt = true; p.igjen = 150; } if (--p.igjen > 0) return; Ferdig(f, behov::Ordre::Gaa); } Avbryt(f, false); f.friTid = 100; f.grunn = Grunn::TrengerOppgave; return; // blir stående litt der man ble sendt
 	case Gjor::Sov: if (Natt() && p.igjen == SYKESENG) { Avbryt(f, false); return; } // om kvelden velger den syke seng sammen med de andre, så ingen tar familiens plass
 		if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
-		if (p.igjen == SYKESENG) { if (sykdom::Arbeider(f.syk, sykvalg) || (tikk >= f.behovVent && behov::Haster(f.behov, 0, ~(1u << int(behov::Slag::Sovn)), true) != behov::Slag::Antall)) Avbryt(f, false); return; }
+		if (p.igjen == SYKESENG) { if ((sykdom::Arbeider(f.syk, sykvalg) && !(Bitt(f) && sykvalg == sykdom::Valg::Hjemme)) || (tikk >= f.behovVent && behov::Haster(f.behov, 0, ~(1u << int(behov::Slag::Sovn)), true) != behov::Slag::Antall)) Avbryt(f, false); return; }
 		if (p.igjen ? f.behov.tall[int(behov::Slag::Sovn)] >= behov::Prosent(f.ordre == behov::Ordre::Sov ? 95 : p.igjen == 2 ? behov::VAAKNER : 40) : !Natt() && (f.barn || tikk % DOGN >= person::Arbeidstid(f.person).start)) { Ferdig(f, behov::Ordre::Sov); Avbryt(f, false); } return;
 	case Gjor::Spis:
 		if (!p.begynt && p.vare < 0) { if (!SpisVilt(f)) { Avbryt(f, false); return; } p.begynt = true; }

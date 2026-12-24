@@ -1,6 +1,6 @@
 #pragma once
 // Farene i de fire landene langt ute: tørst og sandstorm i ørkenen, slanger og mygg i regnskogen, geysirer i kildelandet, og tørst og blendende lys på saltsletta.
-// Kjenner ikke bygda. Ørkenen er koblet inn i Villmarken.cpp, og de andre landene ikke ennå. Alt som er farlig, varsler først: stormen dagen før, geysiren rumler, og ingen dør uten å ha vært kritisk i minst ett helt døgn.
+// Kjenner ikke bygda. Ørkenen og regnskogen er koblet inn i Villmarken.cpp, og kildelandet og saltsletta ikke ennå. Alt som er farlig, varsler først: stormen dagen før, geysiren rumler, og ingen dør uten å ha vært kritisk i minst ett helt døgn.
 // Folk passer på seg selv: Snu sier når det er på tide å gå hjem, og den som følger det, tørster aldri i hjel.
 #include "Kart.h"
 #include "Tall.h"
@@ -16,7 +16,7 @@ constexpr int TORST = 45, SVIMMEL = 20;         // under dette merkes det
 constexpr int UTTORKET = 12;                    // DEL på rad helt uten vann før noen kan dø. Et helt døgn
 constexpr int STORMCELLE = 6;                   // felt hver vei som har den samme stormen
 constexpr int STORMFARE = 9;                    // prosent av dagene
-constexpr int BITT = 6;                         // prosent sjanse om dagen for den som arbeider i regnskogen og ikke kjenner den
+constexpr int BITT = 6;                         // prosent sjanse på en vanlig tur i regnskogen for den som ikke kjenner den
 constexpr int MYGG = 10;                        // prosent sjanse for feber etter en natt ute i regnskogen
 constexpr int KRITISK = 80, FULLGIFT = 100;     // giften
 constexpr int BRENT_DAGER = 3;

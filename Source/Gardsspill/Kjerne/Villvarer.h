@@ -1,6 +1,6 @@
 #pragma once
 // Det som finnes i de fire landene langt ute: dadler og kaktusfrukt, bananer og legeplanter, svovel og salt. Hvor mye det er, hvordan det vokser igjen, hvor lenge det holder seg, og hva det brukes til.
-// Kjenner ikke bygda. Ørkenen er koblet inn i Villmarken.cpp, og de andre landene ikke ennå. Alt som plukkes, skal ligge i en Bod, og for hver vare er laget lik det som ligger der pluss det som er spist, brukt og råtnet.
+// Kjenner ikke bygda. Ørkenen og regnskogen er koblet inn i Villmarken.cpp, og kildelandet og saltsletta ikke ennå. Alt som plukkes, skal ligge i en Bod, og for hver vare er laget lik det som ligger der pluss det som er spist, brukt og råtnet.
 #include "Kart.h"
 #include <iosfwd>
 #include <string>

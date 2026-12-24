@@ -1,4 +1,4 @@
-// Landene langt ute i bygda: den som går i ørkenen, blir tørst, snur før vannet tar slutt, og tar med seg dadler og kaktusfrukt hjem. Tallene og reglene står i Villvarer.h og Villfare.h.
+// Landene langt ute i bygda: den som går i ørkenen, blir tørst, snur før vannet tar slutt, og tar med seg dadler og kaktusfrukt hjem. I regnskogen er det bananer og legeplanter, og slanger og mygg. Tallene og reglene står i Villvarer.h og Villfare.h.
 // - Bare landene i Koblet er slått på. De andre går som før til de kommer med.
 // - Det som plukkes, bæres av den som plukket det, og ligger ikke i bygda før hen er hjemme. Alt er i regnskapet til Bod fra det plukkes.
 // - Ingenting her bruker Slump(), så bygder som aldri kommer så langt, går nøyaktig som før.
@@ -16,7 +16,10 @@ constexpr int INNOM = 120, INNOM_MINST = 3; // så langt går noen ut av veien f
 constexpr int HJEMME = 4;               // ruter fra et lager, et hus eller et bål
 constexpr int SPAR_DAGER = 3;           // dadlene holder seg, så de spares til vinteren hvis det er annen mat til så mange dager
 
-static bool Koblet(Biom b) { return b == Biom::Orken; }
+static bool Torr(Biom b) { return b == Biom::Orken; }
+static bool Koblet(Biom b) { return Torr(b) || b == Biom::Regnskog; }
+// Et tall fra 0 til 999 som bare følger av verdenen, tiden og hvem det gjelder
+static uint32_t Kastet(uint32_t fro, uint32_t naar, int id) { uint32_t z = fro ^ naar * 0x9E3779B9u ^ uint32_t(id) * 0x85EBCA6Bu; z = (z ^ (z >> 16)) * 0xC2B2AE35u; z = (z ^ (z >> 13)) * 0x27D4EB2Fu; return (z ^ (z >> 16)) % 1000; }
 static int Avst(int x, int y, int a, int b) { return std::max(std::abs(x - a), std::abs(y - b)); }
 
 villmark::Felt Bygd::Villfelt(int x, int y) const { return {x / FELTB - ramme / 2, y / FELTH - rammeH / 2}; }
@@ -25,7 +28,7 @@ bool Bygd::Stormer(int x, int y, int dag) const { if (!Vokser() || BiomPaa(x, y)
 // Om det ikke er noe å drikke der noen står
 bool Bygd::Toert(int x, int y) const
 {
-	if (!Vokser() || !Koblet(BiomPaa(x, y))) return false;
+	if (!Vokser() || !Torr(BiomPaa(x, y))) return false;
 	for (int b = std::max(0, y - 1); b <= std::min(H - 1, y + 1); ++b) for (int a = std::max(0, x - 1); a <= std::min(B - 1, x + 1); ++a) if (const size_t r = size_t(b) * B + a; vann[r] || vad[r]) return false;
 	return true;
 }
@@ -54,12 +57,23 @@ bool Bygd::VelgVann(Folk& f)
 	p.rute = Naa(ting.at(hjem)); return p.rute >= 0 && Sett(f, p);
 }
 
+// Nær et lager, et hus eller et bål
+bool Bygd::Hjemme(const Folk& f) const
+{
+	for (const Slag s : {Slag::Lager, Slag::Hus, Slag::Baal}) for (const int id : Alle(s)) if (const Ting& t = ting.at(id); f.x >= t.x - HJEMME && f.x < t.x + t.b + HJEMME && f.y >= t.y - HJEMME && f.y < t.y + t.h + HJEMME) return true;
+	return false;
+}
+
 int Bygd::Villfart(const Folk& f) const
 {
 	const bool storm = Stormer(f.x, f.y, Dag()); return !storm && !villmark.kropper.count(f.id) ? 100 : vf::Fart(villmark.Kroppen(f.id), storm);
 }
 
-// Tolv ganger i døgnet: tørsten, og om noen må snu. Oftere: det som bæres hjem
+bool Bygd::Bitt(const Folk& f) const { const auto i = villmark.kropper.find(f.id); return i != villmark.kropper.end() && i->second.gift > 0; }
+// Den som er bitt, sier hva som hjelper
+static std::string Bittekst(const std::string& navn, const vf::Kropp& k) { const auto t = vf::Giften(k); return vf::Tekst(navn, k) + (t >= vf::Trinn::Daarlig ? std::string(". ") + vf::Raad(vf::Av::Gift) : ""); }
+
+// Tolv ganger i døgnet: tørsten, slangene, og om noen må snu. Oftere: det som bæres hjem
 void Bygd::Villmarken()
 {
 	if (!Vokser()) return;
@@ -71,12 +85,16 @@ void Bygd::Villmarken()
 			villmark.Vokser(landfro, v, n);
 		}
 		if (!villmark.bod.Baerer(f.id)) continue;
-		bool hjemme = false; for (const Slag s : {Slag::Lager, Slag::Hus, Slag::Baal}) for (const int id : Alle(s)) { const Ting& t = ting.at(id); hjemme |= f.x >= t.x - HJEMME && f.x < t.x + t.b + HJEMME && f.y >= t.y - HJEMME && f.y < t.y + t.h + HJEMME; }
-		if (hjemme) Si(Hendelse::Nytt, f.navn + " came home with " + villmark.bod.Lever(f.id), &f);
+		if (Hjemme(f)) Si(Hendelse::Nytt, f.navn + " came home with " + villmark.bod.Lever(f.id), &f);
 	}
 	if (tikk % vf::DEL) return;
 	for (Folk& f : folk)
 	{
+		// slangene er framme om dagen. BITT er for en tur, og de fleste turer varer omtrent én DEL der ute
+		if (!f.barn && !Natt() && !Bitt(f) && int(Kastet(landfro, uint32_t(tikk / vf::DEL), f.id)) < vf::Bittfare(BiomPaa(f.x, f.y), Tid() == Aarstid::Vinter, steder.Trygg(Biom::Regnskog)) * 10)
+		{
+			vf::Kropp b = villmark.Kroppen(f.id); vf::Bit(b); villmark.Sett(f.id, b); Si(Hendelse::Varsel, Bittekst(f.navn, b), &f, 1); Avbryt(f, false); // og så hjem for å hvile, se Velg
+		}
 		vf::Kropp k = villmark.Kroppen(f.id); const vf::Trinn foer = vf::Torsten(k); if (!Toert(f.x, f.y)) { if (k.vann < vf::FULLT) { vf::Drikk(k); villmark.Sett(f.id, k); } continue; }
 		const bool storm = Stormer(f.x, f.y, Dag()); vf::Gaa(k, Slik(*this, f, storm)); villmark.Sett(f.id, k);
 		if (const vf::Trinn n = vf::Torsten(k); n > foer && n >= vf::Trinn::Daarlig) Si(Hendelse::Varsel, vf::Tekst(f.navn, k) + (n == vf::Trinn::Kritisk ? std::string(". ") + vf::Raad(vf::Av::Torst) : ""), &f, n == vf::Trinn::Kritisk ? 2 : 1);
@@ -88,12 +106,25 @@ void Bygd::Villmarken()
 // Hver morgen etter LivOgDod: det vokser og råtner, stormen varsles, og høyst én dør. dod er sann når noen alt døde i natt
 bool Bygd::Villmorgen(bool dod)
 {
+	// myggen stikker den som har sovet ute i regnskogen
+	if (Vokser()) for (Folk& f : folk) if (int(Kastet(~landfro, uint32_t(Dag()), f.id)) < 10 * vf::Myggfare(BiomPaa(f.x, f.y), Tid() == Aarstid::Vinter, true, false) && sykdom::Stikk(f.syk, Dag())) Si(Hendelse::Nytt, sykdom::Tekst(f.navn, {f.id, sykdom::Trinn::Feber, false, -1}, ""), &f, 1);
 	if (villmark.Tom()) return false;
 	if (const int n = villmark.NyMorgen(Tid() == Aarstid::Vinter)) Si(Hendelse::Nytt, std::to_string(n) + (n == 1 ? " piece" : " pieces") + " of fruit from far away went bad", nullptr);
 	if (Tid(Dag() + 1) != Aarstid::Vinter) for (const auto& [f, l] : villmark.felt) if (vf::Varsel(landfro, f.first, f.second, Dag())) { Si(Hendelse::Nytt, vf::Stormvarsel(), nullptr, 1); break; }
 	std::vector<vf::Kropp> k; k.reserve(folk.size()); std::vector<vf::En> l; if (villmark.kropper.empty()) return false;
-	for (const Folk& f : folk) { k.push_back(villmark.Kroppen(f.id)); l.push_back({f.id, &k.back(), f.barn, f.gammel, false, false}); }
-	const vf::Morgen m = vf::NyMorgen(l, dod); for (const vf::En& e : l) villmark.Sett(e.id, *e.kropp);
+	std::vector<vf::Trinn> foer; for (const Folk& f : folk)
+	{
+		k.push_back(villmark.Kroppen(f.id)); foer.push_back(vf::Giften(k.back())); const bool plante = foer.back() >= vf::Trinn::Daarlig && villvarer::Ta(villmark.bod, Vilt::Legeplante, 1, villvarer::Til::Brukt);
+		l.push_back({f.id, &k.back(), f.barn, f.gammel, sykvalg == sykdom::Valg::Hjemme && Hjemme(f), plante});
+	}
+	const vf::Morgen m = vf::NyMorgen(l, dod);
+	for (const auto& n : m.gift) for (size_t i = 0; i < l.size(); ++i) if (l[i].id == n.id)
+	{
+		const Folk* f = Finn(n.id); const bool verre = n.trinn > foer[i];
+		Si(verre ? Hendelse::Varsel : Hendelse::Nytt, verre ? Bittekst(f->navn, k[i]) : f->navn + (n.trinn == vf::Trinn::Frisk ? " is well again after the snakebite" : " is recovering from a snakebite") + (l[i].plante ? ", thanks to a healing plant" : ""), f, !verre ? 0 : n.trinn == vf::Trinn::Kritisk ? 2 : 1);
+	}
+	for (size_t i = 0; i < l.size(); ++i) if (l[i].id != m.dod && foer[i] == vf::Trinn::Kritisk && vf::Giften(k[i]) == vf::Trinn::Kritisk) Si(Hendelse::Varsel, Bittekst(Finn(l[i].id)->navn, k[i]), Finn(l[i].id), 2); // hver morgen til det er over
+	for (const vf::En& e : l) villmark.Sett(e.id, *e.kropp);
 	if (m.dod < 0) return false;
 	Gravlegg(Bort(m.dod, m.av == vf::Av::Torst ? person::Dodsfall::Torst : person::Dodsfall::Bitt)); Verger(); return true;
 }
@@ -101,7 +132,7 @@ bool Bygd::Villmorgen(bool dod)
 // Den som dør eller drar, legger fra seg det hen bar der ute, og det blir ødelagt
 void Bygd::Villbort(int id) { villmark.bod.Mist(id); villmark.kropper.erase(id); }
 
-// ------------------------------------------------ dadler og kaktusfrukt
+// ------------------------------------------------ dadler, kaktusfrukt, bananer og legeplanter
 // Ruten et sted ligger på, eller -1. Følger bare av landet, så den er den samme hver gang
 int Bygd::Villrute(villmark::Felt v, const villvarer::Sted& s) const
 {
@@ -114,15 +145,15 @@ int Bygd::Villrute(villmark::Felt v, const villvarer::Sted& s) const
 bool Bygd::VelgVilt(Folk& f, int tid, int mat)
 {
 	if (villmark.felt.empty() || f.antall + villmark.bod.Baerer(f.id) >= f.plass) return false;
-	const auto her = Villfelt(f.x, f.y); int best = -1, bd = std::min({tid, mat, INNOM}) + 1;
+	const auto her = Villfelt(f.x, f.y); int best = -1, arbeid = 0, bd = std::min({tid, mat, INNOM}) + 1;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const auto i = villmark.felt.find({her.first + a, her.second + b}); i != villmark.felt.end()) for (const auto& s : i->second)
 	{
 		if (s.igjen < INNOM_MINST) continue; const int r = Villrute(i->first, s); if (r < 0 || !Kjent(r % B, r / B) || !Fri(r % B, r / B) || Stormer(r % B, r / B, Dag()) || 4 * Avst(f.x, f.y, r % B, r / B) > bd) continue;
 		if (std::any_of(folk.begin(), folk.end(), [&](const Folk& q) { return q.id != f.id && q.plan.jobb == Jobb::Utforsk && q.plan.sted == r; })) continue;
-		if (const int d = Avstand(r); d < bd) { bd = d; best = r; }
+		if (const int d = Avstand(r); d < bd) { bd = d; best = r; arbeid = villvarer::Om(s.slag).arbeid; }
 	}
 	if (best < 0) return false;
-	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Utforsk; p.rute = p.sted = best; p.igjen = villvarer::Om(Vilt::Kaktusfrukt).arbeid; return Sett(f, p);
+	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Utforsk; p.rute = p.sted = best; p.igjen = arbeid; return Sett(f, p);
 }
 void Bygd::PlukkVilt(Folk& f, int r)
 {
