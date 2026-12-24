@@ -2,6 +2,7 @@
 #include "Byplan.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 #include <istream>
 #include <map>
@@ -213,7 +214,7 @@ void Bygd::SeByer()
 	const nabo::Bygda vi = Vi(); std::vector<Nyhet> nytt;
 	for (const nabo::Flokk& f : utland.flokker)
 	{
-		if (f.sett || (f.aerend == nabo::Aerend::Angrep && Natt())) continue; /* om natten sover alle, og ingen ser dem som vil bygda vondt */ int x = 0, y = 0; nabo::Hvor(utland, f, vi, tikk % DOGN * 1000 / DOGN, x, y); if (!naer(x + hx, y + hy) || !Synlig(x + hx, y + hy)) continue;
+		if (f.sett || (f.aerend == nabo::Aerend::Angrep && Natt())) continue; /* om natten sover alle, og ingen ser dem som vil bygda vondt */ const ferdsel::Punkt p = Underveis(f, vi, double(tikk % DOGN) / DOGN); const int x = int(std::floor(p.x + 0.5)), y = int(std::floor(p.y + 0.5)); if (!naer(x + hx, y + hy) || !Synlig(x + hx, y + hy) || Vann(x + hx, y + hy)) continue;
 		Nyhet n; n.slag = Nyhet::Paavei; n.by = f.fra; n.dag = Dag(); n.tall = f.folk; n.flokk = f.id; n.annen = f.hjem ? f.fra : f.til; nytt.push_back(n);
 	}
 	for (const Nyhet& n : nytt) if (nabo::SeFlokk(utland, n.flokk) && n.annen == nabo::VI) Fortell(n); // andre på veien synes, men er ikke noen nyhet
