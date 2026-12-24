@@ -2,6 +2,7 @@
 // Statistikken: alt som skjer i bygda, talt opp og husket over tid. Leser bare: Folg kalles etter hvert Bygd::Tikk og sammenligner med tikket før, så reglene vet ikke om den.
 // Hver rekke har fem historier med PUNKTER punkter: et døgn, en årstid, et år, ti år og alt. Verken minnet eller filen vokser med tiden.
 // En ny rekke er én linje i LagRekker og ett kall til Tell (noe skjedde) eller Sett (slik er det nå). Er rekken ny i en gammel fil, begynner den på null.
+#include "Analyse.h"
 #include "Bygd.h"
 #include "Slektsbok.h"
 #include "Tellere.h"
@@ -87,6 +88,7 @@ public:
 	std::map<int, Sted> steder;
 	slekt::Bok bok;                              // alle som har bodd her, også de som er borte. Følger med og lagres sammen med statistikken
 	std::array<Rekord, REKORDER> rekorder;
+	Sinke sinke; Aarbok aarbok;                  // hvor arbeidstiden blir av, og hvordan hver dag i årene var, se Analyse.h. Lagres også her
 
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring

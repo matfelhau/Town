@@ -49,6 +49,7 @@ void ASkog::TegnKart()
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, 5.0, 0xb48cff); }
 	for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id)) Prikk(V->Sted, 3.0, 0xffffff);
 	for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Utforsk && F.gaaDit && Kjentland.Contains(FIntPoint(F.ox, F.oy))) Prikk((FVector2D(F.ox, F.oy) + 0.5) * R, 4.0, Rodt); // dit spilleren sendte noen
+	Kartby = Nabotegning.Kart(Nabosyn, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); });
 	// rammen viser det kameraet ser nå
 	const FVector2D Halv = Vindu * 0.5 / Zoom; FVector2D A = Til(Kamera - Halv), B = Til(Kamera + Halv); A = FVector2D(FMath::Clamp(A.X, H.X, H.X + S.X), FMath::Clamp(A.Y, H.Y, H.Y + S.Y)); B = FVector2D(FMath::Clamp(B.X, H.X, H.X + S.X), FMath::Clamp(B.Y, H.Y, H.Y + S.Y)); const FLinearColor F = Farge(Krem);
 	P->Flate(A, FVector2D(B.X - A.X, 1.5), F); P->Flate(FVector2D(A.X, B.Y - 1.5), FVector2D(B.X - A.X, 1.5), F); P->Flate(A, FVector2D(1.5, B.Y - A.Y), F); P->Flate(FVector2D(B.X - 1.5, A.Y), FVector2D(1.5, B.Y - A.Y), F);
@@ -58,6 +59,7 @@ void ASkog::TegnKart()
 bool ASkog::KlikkKart()
 {
 	if (!bKart) return false;
+	if (Kartby >= 0) { ApneByer(byskjerm::Ark::Byer, Kartby); return true; }
 	FVector2D H, S; Kartflate(H, S); const FVector2D Q = TilFlate(Mus) - H; if (Q.X >= 0.0 && Q.Y >= 0.0 && Q.X <= S.X && Q.Y <= S.Y) Kameramal = (FVector2D(Kjentland.Min) + Q / S * FVector2D(Kjentland.Size())) * R;
 	Aapnekart(false); return true;
 }

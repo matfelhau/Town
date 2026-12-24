@@ -1,4 +1,5 @@
 #include "Meny.h"
+#include "Peker.h"
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
 
@@ -86,7 +87,7 @@ void FMeny::TilForsiden()
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks FMeny::Ramme() const
 {
-	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 : 344 - VALGH) : Side == ESide::Ny ? FVector2D(340, 286) : FVector2D(560, 446);
+	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 + VALGH : 344) : Side == ESide::Ny ? FVector2D(340, 286) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
 int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
@@ -114,6 +115,7 @@ void FMeny::Legg()
 		Ny1(SKJERM, X + 150, Y + Valgrad(4), 186, 24, Vindu() ? TEXT("In a window") : TEXT("Full screen"));
 		{ FKnapp& K = Ny1(STORRELSE, X + 150, Y + Valgrad(5), 186, 24, FString::Printf(TEXT("%d x %d"), FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y))); K.bAv = !Vindu(); }
 		Ny1(AUTO, X + 150, Y + Valgrad(6), 186, 24, S.Autodager == 1 ? FString(TEXT("Every day")) : S.Autodager ? FString::Printf(TEXT("Every %d days"), S.Autodager) : FString(TEXT("Only when you leave")));
+		Ny1(PEKER, X + 150, Y + Valgrad(7), 186, 24, S.Musepeker->Stor() ? TEXT("Large") : TEXT("Normal"));
 		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
 	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); for (int32 I = 0; I < UE_ARRAY_COUNT(Vintre); ++I) Ny1(VINTER + I, X + 20 + I * 102, Y + 162, 96, 26, Vintre[I]).bGull = I == static_cast<int32>(Vinter); Ny1(TILBAKE, X + 20, Y + 240, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 240, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
 	case ESide::Hent: case ESide::Lagre:
@@ -202,6 +204,7 @@ void FMeny::Trykk(int32 Id)
 	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
 	case STORRELSE: if (const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); G && Vindu()) { S.Vindusvalg = Storre(FIntPoint(FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y)), G->GetDesktopResolution()); S.LagreValg(); Skjerm(true, S.Vindusvalg); } break;
 	case AUTO: S.Autodager = S.Autodager == 1 ? 3 : S.Autodager ? 0 : 1; S.LagreValg(); break;
+	case PEKER: S.Musepeker->Bytt(); break;
 	default: break;
 	}
 }
@@ -279,9 +282,9 @@ void FMeny::Tegn()
 	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept"), H + FVector2D(20, 112), Svak);
 		const int32 V = tall::VINTERDAGER[static_cast<int32>(Vinter)]; P->Tekst(TEXT("How hard should winter be?"), H + FVector2D(20, 142), Farge(Krem)); P->Tekst(FString::Printf(TEXT("The first winter starts on day %d and lasts %d days"), 4 * AARSDAGER - V + 1, V), H + FVector2D(20, 198), Farge(Krem)); P->Tekst(TEXT("You can't change this later"), H + FVector2D(20, 214), Svak); }
 	if (Side == ESide::Valg) { 
-		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself")}; for (int32 J = 0; J < 7; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
+		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself"), TEXT("Mouse pointer")}; for (int32 J = 0; J < 8; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
 		for (int32 J = 0; J < 4; ++J) if (!Skjult(J)) { const int32 Na = FMath::RoundToInt((J ? Lyddel(J - 1).Volum : S.Lyd->Volum) * 10.0f), Forst = STYRKE + J * 10; const bool bPaa = !S.Lyd->bStille && !(J && Lyddel(J - 1).bAv); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.5; P->Flate(H + FVector2D(151 + I * 11, Valgrad(J) + 22 - Hy), FVector2D(8, Hy), I < Na && bPaa ? Farge(Gull) : O >= Forst && O < Forst + 10 && I <= O - Forst ? Svak : Farge(0x3a4a78)); } }
-		P->Tekst(TEXT("Your town is always saved when you leave it."), FVector2D(Midt, H.Y + Valgrad(7) + 3), Svak, 1.0, 0.5);
+		P->Tekst(TEXT("Your town is always saved when you leave it."), FVector2D(Midt, H.Y + Valgrad(8) + 3), Svak, 1.0, 0.5);
 	}
 	if (Side == ESide::Lagre) P->Tekst(TEXT("New save"), H + FVector2D(16, 48), Farge(Krem)); if (Side == ESide::Lagre && !Liste.IsEmpty()) P->Tekst(TEXT("Or click a save to replace it"), H + FVector2D(16, 101), Svak);
 	if (FBoks F; Skrivefelt(F))

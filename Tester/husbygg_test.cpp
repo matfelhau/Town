@@ -89,7 +89,7 @@ static void Folkene()
 	Hus r = Nytt(0); KREV(Raad(r, 0, 0, true, true) == Del::Ingen && Raad(r, 2, 0, true, true) == Del::Ingen && Raad(r, 2, 1, true, true) == Del::RomHoyre && Raad(r, 2, 1, false, true) == Del::RomVenstre && Raad(r, 2, 1, false, false) == Del::Etasje, "råd når et barn er på vei");
 	r.slitt = SLITT; KREV(Raad(r, 2, 1, true, true) == Del::Reparasjon, "reparasjon går først"); Start(r, Del::Reparasjon); KREV(Raad(r, 2, 1, true, true) == Del::Ingen, "ingen råd mens noe er i gang");
 	Hus full = Nytt(0); full.hoyre = full.venstre = full.etasje = true; KREV(Raad(full, 8, 1, true, true) == Del::Ingen, "det er ikke mer å bygge");
-	std::set<int> tak; for (uint32_t i = 0; i < 100; ++i) { const Hus n = Nytt(i * 7919u); tak.insert(int(n.tak)); KREV(Lagres(n) && !n.gammelt && Senger(n) == 2, "nytt hus"); } KREV(tak.size() == 4, "nye hus skal få fire takfarger");
+	std::set<int> tak; for (uint32_t i = 0; i < 100; ++i) { const Hus n = Nytt(i * 7919u); tak.insert(int(n.tak)); KREV(Lagres(n) && !n.gammelt && Senger(n) == 2, "nytt hus"); } KREV(tak.size() == 5 && !tak.count(int(Tak::Lilla)) && !tak.count(int(Tak::Rosa)), "nye hus skal få fem takfarger");
 }
 
 // Ødelagte lagringer skal avvises, og huset skal være som før
