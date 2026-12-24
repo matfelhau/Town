@@ -70,6 +70,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `1a9a44a` | PR 136: gruve, smie, verktøy, ulver, vakt, fakler, sår og legehytte (delene `GRUVE`, `ULV` og `LEGE`). Slagene står etter `Skole` | 0.9 |
 | `8e9b7b2` | PR 316: gamle graver tar mindre plass i lagringen | 0.9 |
 | `f8fae00` | Nye graver får egne plasser utenfor husene og åkrene. Gamle flyttes ikke | 0.9 |
+| `005cb17` | En side med alle tastene under Settings (taster, 35c424c) | 0.9 |
 
 ## Slik låses en utgave
 
