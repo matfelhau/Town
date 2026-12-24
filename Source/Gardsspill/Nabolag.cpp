@@ -27,7 +27,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool 
 	if (Naa != Gjestenaa || Byfolk.IsEmpty()) { Gjestenaa = Naa; Byfolk.Reset(); Gjestene->Oppdater(Bygd.utland, Bygd.Hjemsted()); }
 	const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d %d"), Q.fro, Q.nr, Q.alder, bVinter ? 1 : 0, Vil, bForer ? 1 : 0); if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
 	const gjester::Gjest& G = Gjestene->Finn(Q, bVinter); FByfolk N; N.Navn = UTF8_TO_TCHAR(G.navn.c_str());
-	N.Figur = P->Person(Vil < 0 ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
+	N.Figur = P->Person(Vil < 0 ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, nabo::Levd(Q.alder)), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()

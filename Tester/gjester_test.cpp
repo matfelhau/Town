@@ -30,7 +30,7 @@ int main()
 			{
 				const Innbygger& q = f.hvem[i]; const Gjest g = bok.Finn(q, false), igjen = bok.Finn(q, false); ++sett; navnene.insert(g.navn);
 				KREV(g.navn == igjen.navn && g.drakt == igjen.drakt && g.bakgrunn == igjen.bakgrunn, "samme person skal være lik hver gang");
-				KREV(g.navn == folkelag::Innbygger(K, {q.fro, q.biom}, q.nr, q.alder).navn, "navnet skal følge personen"); KREV(g.by == f.fra && g.rolle != Rolle::Hjemme, "de er på reise fra byen flokken kommer fra");
+				KREV(g.navn == folkelag::Innbygger(K, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)).navn, "navnet skal følge personen"); KREV(g.by == f.fra && g.rolle != Rolle::Hjemme, "de er på reise fra byen flokken kommer fra");
 				if (g.rolle == Rolle::Handler) { ++handlere; KREV(f.aerend == Aerend::Handel && i == 0, "bare den første i en handelsflokk er handler"); }
 				KREV(g.drakt.farge[int(drakt::Plass::Skjerf)] == bok.Merke(f.fra), "de reisende skal bære fargen til byen");
 				const auto b = std::find_if(v.byer.begin(), v.byer.end(), [&](const nabo::By& s) { return s.fro == q.fro; }); if (b != v.byer.end()) KREV(g.bakgrunn.find(b->navn) != std::string::npos, "bakgrunnen skal nevne byen: " + g.bakgrunn);
@@ -40,7 +40,7 @@ int main()
 			{
 				const Gjest g = bok.Finn(q, true, Rolle::Flyktning, n.by); ++flyktninger; KREV(g.by == n.by && g.rolle == Rolle::Flyktning, "en flyktning kommer fra byen i nyheten");
 				const Menneske m = bok.Innflytter(q, tatt); KREV(std::find(tatt.begin(), tatt.end(), m.navn) == tatt.end(), "to i bygda skal ikke hete det samme"); tatt.push_back(m.navn);
-				KREV(m.alder == q.alder && m.bakgrunn == g.bakgrunn, "den som flytter inn, er den samme som kom");
+				KREV(m.alder == nabo::Levd(q.alder) && m.bakgrunn == g.bakgrunn, "den som flytter inn, er den samme som kom");
 			} }
 		}
 		for (size_t b = 0; b < v.byer.size(); ++b) for (const Innbygger& q : v.byer[b].folk) if (q.fro != v.byer[b].fro) { const Gjest& g = bok.Finn(q, false); ++flyttet; KREV(g.by == int(b) && g.rolle == Rolle::Hjemme, "en som har flyttet, bor i den nye byen"); }
