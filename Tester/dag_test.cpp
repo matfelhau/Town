@@ -16,7 +16,9 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
 	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
-	const int varer = versjon >= 8 ? int(BAER) + 1 : int(BAER); const auto uten = [](const std::string& s) { const size_t p = s.find("LUFT"); std::istringstream r(s.substr(0, p)); std::string folk; r >> folk; return ' ' + folk + ' ' + s.substr(p); }; // uten gruvene og smien, for bygder uten folk
+	if (versjon < 17) { std::ostringstream p; p << g.gruver.size(); smie::Skriv(p, g.verksted); ulv::Skriv(p, g.ulver); p << ' ' << g.fare << ' '; const size_t slutt = rest.rfind("BREDD"), n = p.str().size(); KREV(!rest.compare(slutt - n, n, p.str()), "fant ikke gruvene, smien og ulvene i lagringen"); rest.erase(slutt - n, n); } // før de var med
+	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("BREDD") - liv); // før liv og død var med
+	const int varer = versjon >= 8 ? int(BAER) + 1 : int(BAER); const auto uten = [&](const std::string& s) { std::istringstream r(s); std::string hus, mer; r >> hus; std::getline(r, mer); return (versjon >= 15 ? ' ' + hus : "") + mer; }; // uten husene, for bygder uten hus og folk
 	if (versjon >= 9) // de samme linjene, men uten varene som kom senere
 	{
 		std::istringstream r(rest); std::ostringstream u; std::string s; for (int k = 0; k < 5 + 2 * VARER && r >> s; ++k) if (k != 4 ? k < 5 + 2 * varer : versjon >= 11) u << ' ' << s;
@@ -38,7 +40,7 @@ int main()
 {
 	Bygd tom; tom.Start(12, 8);
 	// klokka, for alle dager i to år og hele døgnet
-	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}, {8, DOGN, NATT, tall::AARSDAGER}, {8, 1800, 1400, 3}, {9, DOGN, NATT, tall::AARSDAGER}, {9, 1800, 1400, 3}, {10, DOGN, NATT, tall::AARSDAGER}, {11, DOGN, NATT, tall::AARSDAGER}, {10, 1800, 1400, 3}};
+	struct { int versjon, dogn, natt, aarsdager; } const M[] = {{5, 1800, 1400, 3}, {6, 1800, 1400, 3}, {7, 1800, 1400, 3}, {7, DOGN, NATT, tall::AARSDAGER}, {7, 9000, 7000, 3}, {7, 1800, 1400, 6}, {7, DOGN, NATT, 5}, {7, 700, 100, 1}, {8, DOGN, NATT, tall::AARSDAGER}, {8, 1800, 1400, 3}, {9, DOGN, NATT, tall::AARSDAGER}, {9, 1800, 1400, 3}, {10, DOGN, NATT, tall::AARSDAGER}, {11, DOGN, NATT, tall::AARSDAGER}, {12, DOGN, NATT, tall::AARSDAGER}, {15, DOGN, NATT, tall::AARSDAGER}, {15, 1800, 1400, 3}, {10, 1800, 1400, 3}};
 	for (auto& q : M) for (int nullDag : {0, 7}) for (int dag = nullDag; dag < nullDag + 8 * q.aarsdager; ++dag) for (int t = 0; t < q.dogn; t += q.dogn / 50 + 1)
 	{
 		const std::string hvor = "klokka, døgn " + std::to_string(q.dogn) + ", årstid " + std::to_string(q.aarsdager) + ", dag " + std::to_string(dag) + ", tikk " + std::to_string(t); const int gaatt = dag - nullDag, siden = 3;
@@ -57,7 +59,7 @@ int main()
 		KREV(g.Dag() == 12 && g.Natt() && g.Tid() == Aarstid::Vinter && g.tikk % DOGN == NATT + 200 * (DOGN - NATT) / 400 && g.folk.size() == 2 && g.biom[5] == 1 && g.Antall(VED) == 4, "GARD5: bygda ble endret");
 		KREV(g.folk[0].sultet == 5778 * (tall::SULT_DRAR / 1800) && g.folk[0].neste - g.tikk == 21208 - 21400, "GARD5: tellerne ble ikke regnet om");
 		for (int i = 0; i < 2 * DOGN; ++i) g.Tikk();
-		KREV(g.Tid() == Aarstid::Vaar && g.Aar() == 2 && g.folk.size() == 2, "GARD5: bygda lever ikke videre"); for (int v = 0; v < VARER; ++v) KREV(g.Antall(Vare(v)) == g.laget[v] - g.brukt[v], "GARD5: varer er borte");
+		KREV(g.Tid() == Aarstid::Vaar && g.Aar() == 2 && g.graver.empty() && int(g.folk.size()) == 2 + livslop::NyeOmVaaren(2), "GARD5: de to skal leve videre, og en så liten bygd får nye om våren"); for (int v = 0; v < VARER; ++v) KREV(g.Antall(Vare(v)) == g.laget[v] - g.brukt[v], "GARD5: varer er borte");
 	}
 	{
 		Bygd g; KREV(g.Last(SEKS), "GARD6 skal kunne lastes"); if (feil) return 1;

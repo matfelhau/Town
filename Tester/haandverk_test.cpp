@@ -98,7 +98,7 @@ static void Arven()
 	for (int m = 0; m < 2; ++m)
 	{
 		Bygd g = Land(); Smia(g); const int a = g.NyFolk("Rosa", 9, 14), b = g.NyFolk("Bo", 10, 14), c = g.NyFolk("Jo", 11, 14); g.GiVarer(Lager(g), JERN, 4); g.ting.at(Lager(g)).varer[JERN] -= 4; g.brukt[JERN] += 4; smie::Bestill(g.verksted, {smie::Bestilling::Smi, smie::Slag::Oks, a, -1}); while (g.verksted.ting.empty()) smie::Smi(g.verksted, {c, "Jo", 10000}, 0, {4, 1, 9, 1}, 1, 7);
-		g.GiRedskap(1, a); g.GiJobb(c, Jobb::Hogg); if (m) { g.Finn(a)->partner = b; g.Finn(b)->partner = a; } g.tikk = DOGN - 1; g.Finn(a)->kulde = 0; g.Finn(a)->sultet = 10 * DOGN; g.hendelser.clear(); g.Tikk(); Krev(!g.Finn(a), "arv: Rosa dro ikke"); Regnskap(g, "arv");
+		g.GiRedskap(1, a); g.GiJobb(c, Jobb::Hogg); if (m) { g.Finn(a)->partner = b; g.Finn(b)->partner = a; } g.tikk = DOGN - 1; g.Finn(a)->kulde = 0; Folk& r = *g.Finn(a); r.sult = 0; r.doegn.sulten = DOGN; r.doegn.maaltider = 0; r.liv.sult = livslop::KRITISK; g.hendelser.clear(); g.Tikk(); Krev(!g.Finn(a) && g.graver.size() == 1, "arv: Rosa døde ikke"); Regnskap(g, "arv");
 		if (m) { Krev(g.verksted.ting[0].eier == b && g.verksted.ting[0].arv && g.verksted.ting[0].eiere.back() == "Bo", "arv: øksen til Bo"); bool sagt = false; for (auto& h : g.hendelser) sagt |= h.slag == Hendelse::Verksted && h.tekst == "Bo now carries Rosa's axe"; Krev(sagt, "arv: skal meldes"); }
 		else { Krev(g.verksted.ting[0].eier < 0, "arv: ingen arving"); g.Finn(b)->sultet = 0; Kjor(g, DOGN, "utdeling"); Krev(g.verksted.ting[0].eier == c, "utdeling: tømmerhoggeren får øksen neste morgen"); }
 	}
@@ -125,7 +125,7 @@ static void Bygda(uint32_t fro, int dager)
 
 static void Lagringen()
 {
-	Bygd g = Land(); const int h = Gruve(g); Smia(g); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l), "lagring: kan ikke lastes"); const size_t p = l.find(" LUFT"); Krev(p != std::string::npos && !k.Last(l.substr(0, l.rfind(' ', p - 1)) + l.substr(p)), "lagring: en smie som mangler noe, skal avvises");
+	Bygd g = Land(); const int h = Gruve(g); Smia(g); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l), "lagring: kan ikke lastes"); const size_t p = l.find(" BREDD"); Krev(p != std::string::npos && !k.Last(l.substr(0, l.rfind(' ', p - 1)) + l.substr(p)), "lagring: en smie som mangler noe, skal avvises");
 	std::string q = l; const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = q.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!k.Last(q), "lagring: en gruve som er et lager, skal avvises"); } Krev(k.Lagre() == l, "lagring: en avvist fil endrer ingenting");
 }
 

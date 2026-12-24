@@ -60,7 +60,6 @@ inline const FByggverk Byggverk[] =
 inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }
 inline const TCHAR* Byggbilde(gard::Slag S) { const FByggverk* B = Verket(S); return B && B->Ikon ? B->Ikon : TEXT("lager"); }
 inline FVector2D Byggmaal(gard::Slag S) { return S == gard::Slag::Smie ? FVector2D(80, 142) : S == gard::Slag::Vakttaarn ? FVector2D(46, 166) : FVector2D(52, 100); } // hvor langt en arbeidsplass rekker til hver side og opp fra foten
-inline int32 Byggtid(gard::Slag S) { using namespace gard; return S == Slag::Hus ? tall::ARBEID_HUS : S == Slag::Lager ? tall::ARBEID_LAGER : S == Slag::Smie ? tall::ARBEID_SMIE : S == Slag::Vakttaarn ? tall::ARBEID_TAARN : S == Slag::Fakkel ? tall::ARBEID_FAKKEL : tall::ARBEID_HYTTE; } // som i Bygd::Bygg
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest")}; // samme rekkefølge som Biom
 static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);

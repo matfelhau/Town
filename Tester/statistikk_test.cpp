@@ -138,6 +138,16 @@ static void Fortalt(long long* sett)
 	Husk(s, sett);
 }
 
+// To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
+static void Samtidig()
+{
+	for (int delt = 0; delt < 2; ++delt) for (int ida : {2, 3}) for (int vare : {int(VED), int(STEIN)})
+	{
+		Bygd g; g.Start(12, 12); g.NyTing(Slag::Lager, 2, 2, 3, 2); if (delt) g.NyTing(Slag::Lager, 7, 2, 3, 2); g.NyFolk("Bo", 2, 3); g.NyFolk("Ida", delt ? 7 : 3, 3); const int har[] = {3, ida}; for (size_t i = 0; i < 2; ++i) { Folk& f = g.folk[i]; f.vare = i ? vare : int(VED); f.antall = har[i]; g.laget[f.vare] += har[i]; }
+		Statistikk s; s.Start(g); g.Tikk(); s.Folg(g); KREV(g.Antall(VED) + g.Antall(STEIN) == 3 + ida && s.Alt(R_LEVERT) == 3 + ida, "to leverer samtidig: summen"); for (size_t i = 0; i < 2; ++i) KREV(s.folk.at(g.folk[i].id).levert == har[i], "to leverer samtidig: hver sin del"); long long inn = 0; for (const auto& [id, q] : s.steder) inn += q.inn; KREV(inn == 3 + ida, "to leverer samtidig: lagrene");
+	}
+}
+
 // Hva de voksne bruker dagen til, behovene, humøret og vennskapene, talt på nytt her
 static void Dagen(long long* sett)
 {
@@ -147,7 +157,7 @@ static void Dagen(long long* sett)
 	for (int i = 0; i < 25 * DOGN; ++i)
 	{
 		if (i % DOGN == 0) { if (g.Mat() < 60) g.GiVarer(L, KAAL, 60); if (i == 0) for (int k = 0; k < 8; ++k) g.NyFolk("Test" + std::to_string(k), 20 + k, 20); int n = 0; for (Folk& f : g.folk) { const int j[] = {1, 2, 3, 6}; if (!f.barn) g.GiJobb(f.id, n % 5 == 4 ? Jobb::Ingen : Jobb(j[n % 4])); ++n; } }
-		if (i == 5 * DOGN + 50) g.folk[0].behov.tall[int(behov::Slag::Do)] = behov::Prosent(1) / 2; if (i == 7 * DOGN + 50) g.folk[1].behov.tall[int(behov::Slag::Sovn)] = 1; // to som har ventet for lenge
+		if (i == 5 * DOGN + 50) for (int k : {0, 2, 3, 4}) g.folk[size_t(k)].behov.tall[int(behov::Slag::Do)] = behov::Prosent(1) / 2; if (i == 7 * DOGN + 50) g.folk[1].behov.tall[int(behov::Slag::Sovn)] = 1; // noen som har ventet for lenge
 		if (i == 9 * DOGN) for (int k : {0, 1}) person::Endre(g.folk[size_t(k)].person, g.folk[size_t(1 - k)].id, g.folk[size_t(1 - k)].navn, -200, person::Aarsak::Svik, g.Dag()); if (i == 12 * DOGN) for (int k : {0, 1}) person::Endre(g.folk[size_t(k)].person, g.folk[size_t(1 - k)].id, g.folk[size_t(1 - k)].navn, 200, person::Aarsak::Hjelp, g.Dag());
 		g.Tikk(); for (const Hendelse& h : g.hendelser) { uhell += h.slag == Hendelse::Uhell; stupt += h.slag == Hendelse::Sovnet; } g.hendelser.clear(); s.Folg(g);
 		for (const Folk& f : g.folk) { if (f.barn || std::find(foer.begin(), foer.end(), f.id) == foer.end()) continue; ++alt; const bool sover = f.plan.gjor == Gjor::Sov && f.bane.empty() && !f.steg; bruk[LEDIG] += f.plan.gjor == Gjor::Ingenting && f.fritid != Fritid::Prat; bruk[SOVER] += sover; bruk[ARBEIDER] += f.plan.gjor == Gjor::Arbeid && f.plan.begynt; bruk[FRAKTER] += f.plan.gjor == Gjor::Hent || f.plan.gjor == Gjor::Lever; bruk[STELLER] += f.plan.gjor == Gjor::Dekk && f.plan.begynt && f.plan.behov != int(behov::Slag::Prat); }
@@ -176,6 +186,7 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
+	Samtidig();
 	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{

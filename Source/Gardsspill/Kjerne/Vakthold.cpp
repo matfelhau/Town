@@ -93,7 +93,7 @@ void Bygd::Ulvene(const std::vector<ulv::Hendelse>& alle)
 		case U::Varsel: si(); for (Folk& a : folk) if (a.jobb != Jobb::Vakt && Natt() && a.plan.gjor == Gjor::Arbeid) Avbryt(a, false); for (Folk& a : folk) if (a.jobb == Jobb::Vakt && !IHytte(a) && a.plan.jobb == Jobb::Vakt) Avbryt(a, false); break; // alle inn, og vaktene ut
 		case U::Skremt: if (!f || f->jobb == Jobb::Vakt) break; si(); if (f->plan.gjor != Gjor::Sov) Avbryt(*f, false); break;
 		case U::Bitt: if (!f) break; f->person.helse = std::max(1, f->person.helse - h.tall); si(); if (f->jobb == Jobb::Vakt) smie::Kjempet(verksted, f->id); else Avbryt(*f, false); break; // legger seg et tryggere sted hvis det finnes
-		case U::Drept: if (!f) break; si(); Dra(f->id, true); break; // til F1 er inne, er det ingen grav, og verktøyet går i arv som når noen drar
+		case U::Drept: if (!f) break; tekst.clear(); si(); tekst = ulv::Tekst(h, f->navn); Gravlegg(Bort(f->id, person::Dodsfall::Angrep)); hendelser.back().tekst = tekst; Verger(); break; // graven melder hva som hendte
 		case U::Felt: case U::Jaget: si(); if (f) smie::Kjempet(verksted, f->id); break;
 		case U::Slutt: if (ulver.rapport.kom && (ulver.rapport.tatt || ulver.rapport.bitt || ulver.rapport.varslet)) tekst = ulv::Tekst(ulver.rapport); si(); break;
 		default: si(); break; // Kommer og Hyl

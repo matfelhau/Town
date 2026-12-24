@@ -34,7 +34,7 @@ void ASkog::StellPeking(double Dt)
 const Ting* ASkog::Pekeling() const
 {
 	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Mus.X < 0.0 || Fjerntid > 0.0 || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
-	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && Hytte == T->id) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
+	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && (Hytte == T->id || (Apent == EPanel::Hus && Husid == T->id))) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
 	return T;
 }
@@ -47,8 +47,9 @@ void ASkog::Beskriv(const Ting& T)
 	{
 	case Slag::Hus:
 	{
-		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 Fri = FMath::Max(0, Bygd::Senger() - Bor.Num()); Peketittel = TEXT("House");
-		Si(TEXT("hjerte"), 0.8, Bor.IsEmpty() ? FString(TEXT("No family lives here yet")) : Liste(Bor) + (Bor.Num() == 1 ? TEXT(" lives here") : TEXT(" live here"))); Si(TEXT("hus"), 0.08, Fri ? FString::Printf(TEXT("%d of %d beds are free"), Fri, Bygd::Senger()) : FString(TEXT("All beds are taken"))); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Burns up to %d wood on a winter night"), tall::VED_HUS)); break;
+		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const husbygg::Hus& Hu = Bygd.Huset(T.id); const int32 Senger = husbygg::Senger(Hu), Fri = FMath::Max(0, Senger - Bor.Num()); const husbygg::Stand St = husbygg::Standen(Hu); Peketittel = TEXT("House"); if (St != husbygg::Stand::Helt) { Peketittel += St == husbygg::Stand::Lekk ? TEXT(", the roof leaks") : TEXT(", worn"); Peketone = Farge(0xff8a7c); }
+		Si(TEXT("hjerte"), 0.8, Bor.IsEmpty() ? FString(TEXT("No family lives here yet")) : Liste(Bor) + (Bor.Num() == 1 ? TEXT(" lives here") : TEXT(" live here"))); Si(TEXT("hus"), 0.08, Fri ? FString::Printf(TEXT("%d of %d beds are free"), Fri, Senger) : FString(TEXT("All beds are taken"))); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Burns up to %d wood on a winter night"), husbygg::VedPerNatt(Hu)));
+		if (const int32 Alt = husbygg::Koster(Hu, Hu.bygger).arbeid; Alt > 0) Si(TEXT("r_hammer"), 0.45, FString(UTF8_TO_TCHAR(husbygg::Tekst(Hu.bygger))) + TEXT(": ") + Prosent(Alt - Hu.igjen, Alt) + TEXT(" done")); else Si(TEXT("r_hammer"), 0.45, TEXT("Click to upgrade it")); break;
 	}
 	case Slag::Aaker:
 	{
