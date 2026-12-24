@@ -60,7 +60,7 @@ static void Prov(const std::string& mappe, const std::string& merke)
 int main(int n, char** arg)
 {
 	int feil = 0;
-	for (int v = 2; v <= 12; ++v)
+	for (int v = 2; v <= 13; ++v)
 	{
 		const std::string merke = "GARD" + std::to_string(v);
 		try { Prov(n > 1 ? arg[1] : "Tester/lagringer", merke); std::cout << merke << " OK\n"; }
