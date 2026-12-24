@@ -34,7 +34,7 @@ void ASkog::StellPeking(double Dt)
 // ------------------------------------------------ det man peker på
 const Ting* ASkog::Pekeling() const
 {
-	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Verktoy > EVerktoy::Velg || Mus.X < 0.0 || Fjerntid > 0.0 || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
+	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Verktoy > EVerktoy::Velg || Mus.X < 0.0 || Fjerntid > 0.0 || Apent == EPanel::Tall || Nabotegning.Midt() || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
 	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && (Hytte == T->id || (Apent == EPanel::Hus && Husid == T->id))) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
 	return T;
@@ -113,6 +113,7 @@ void ASkog::TegnPeking()
 	if (Peketid >= VENTER && Peketing > 0 && !Pekelinjer.IsEmpty())
 	{
 		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
+		for (const FMeldeboks& K : Meldebokser()) if (K.Boks.Treffer({H, Str})) H.Y = K.Boks.Sted.Y + K.Boks.Str.Y + 4.0; // aldri bak beskjedene
 		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); if (Pekelinjer[I].Bilde == TEXT("hjerte")) Hjerte(Q + FVector2D(7, 5), 1.0); else Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
 	}
 	// merkene ligger øverst, så boksen aldri dekker dem
