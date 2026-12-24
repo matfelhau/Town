@@ -181,12 +181,13 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `b5c27f7` | `sno-paa-forhaand`: bakken tegnes én bit om gangen når snøen kommer og går, og når stiene endrer seg | 0.10 |
 | `5a2c2aa` | PR 483: ingen vei over graver, og ingen graver på vei | 0.10 |
 | `331c40b` | `vedvarsel-kompilerer`: samlegrenen lenkes i Unreal igjen | 0.10 |
-| `1e58e96` | PR 594: ulvene sier fra én gang, og de som ligger med feber, spiser i tide | 0.10 |
 | `6ffc77d` | PR 595: riktig tekst og kryss i kropanelet, og tilbudet fra handelsfolk bare ett sted | 0.10 |
 | `f9c523d` | PR 590: markedsdagen synes, med boder og folk som handler | 0.10 |
 | `38ac1fd` | PR 596: msvc-jobben lenker reglene, så navn som mangler, oppdages før Unreal | 0.10 |
 | `3fc7d5e` | Tydeligere tekst om fast handel på siden om en by | 0.10 |
 | `0ea9aa4` | Bynavnet i krøniken deles på to linjer når det ikke får plass | 0.10 |
+| `daba138` | Ytelsesprøven måler rennende elv og letingen til utforskerne | 0.10 |
+| `5b980c5` | Testpanelet: handelsfolk kan sendes hjemmefra, og kameraet finner dem | 0.10 |
 
 ## Slik låses en utgave
 
