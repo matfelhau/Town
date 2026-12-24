@@ -104,6 +104,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 		}
 		if (B.bSer) Alle(byplan::Folk(B.Plan, S.Verden->byer[B.By].folk, S.Vi->dag, S.Tikk, S.bVinter), Hjorne);
 	}
+	if (!S.Fanger.empty()) { Alle(S.Fanger, FVector2D::ZeroVector); const FVector2D F(S.Fangeplass.X + 0.5, S.Fangeplass.Y - 0.5); if (Ser(F.X, F.Y, 3) && S.Sikt(S.Fangeplass.X, S.Fangeplass.Y) == ENabosikt::Synlig) { FTing V; V.Slag = FTing::Flagg; V.Fot = F * RUTEN; Inn(MoveTemp(V)); } } // de har gitt seg, så det står et hvitt flagg der
 	// flokker spilleren vet om. De på besøk står i leiren, og resten er på veien
 	const double Dogn = static_cast<double>(S.Tikk) / DOGN;
 	for (const nabo::Flokk& F : S.Verden->flokker)
@@ -144,6 +145,15 @@ FString FNabotegning::Bilde(const FNabosyn& S, const nabo::Innbygger& Q, const T
 	return Q.alder < nabo::VOKSEN ? FString::Printf(TEXT("f_barn%u%s"), (N >> 8) % 8u, Endelse) : FString::Printf(TEXT("f_%s%s"), VOKSNE[(N >> 8) % UE_ARRAY_COUNT(VOKSNE)], Endelse);
 }
 
+// ligger på siden. Den som blir stelt, ligger på en båre, og den ingen hjelper, får et merke over seg
+void FNabotegning::Liggende(const FNabosyn& S, const byplan::Figur& F, FVector2D Fot, const FLinearColor& L)
+{
+	const double Vei = F.mot ? 1.0 : -1.0; FStil K; K.Tone = L; K.bSpeil = F.mot; K.Skala = FVector2D(FOLK, FOLK); if (F.gjor == byplan::Gjor::Baare) S.P->Figur(TEXT("baare"), Fot + FVector2D(0, 5), K);
+	K.Skala.X *= 1.0 + 0.02 * FMath::Sin(S.Tid * 2.2 + F.hvem.nr); K.Vinkel = Vei * 84.0; S.P->Figur(*Bilde(S, F.hvem, TEXT("_b")), Fot + FVector2D(-Vei * 32.0, -8.0) * FOLK, K); // puster
+	if (F.gjor != byplan::Gjor::Ligger) { FStil T; T.Tone = L; T.bSpeil = F.mot; T.Skala = FVector2D(FOLK * 0.9, FOLK * 1.05); S.P->Figur(TEXT("sove_teppe"), Fot - FVector2D(Vei * 12.0, 0), T); return; } // hodet er bart, så ingen tror at de er døde
+	FStil M; M.Skala = FVector2D(1, 1) * (0.72 + 0.08 * FMath::Sin(S.Tid * 5.0)); S.P->Figur(TEXT("m_hjelper"), Fot - FVector2D(0, 28), M);
+}
+
 void FNabotegning::Person(const FNabosyn& S, const byplan::Figur& F, FVector2D Fot)
 {
 	using byplan::Gjor; const double T = S.Tid + F.hvem.nr * 1.7, Takt = FMath::Frac(T * 1.6); const TCHAR* E = TEXT(""); const TCHAR* Redskap = nullptr; double Sving = 0.0, Vinkel = 0.0, Y = 0.0;
@@ -158,7 +168,7 @@ void FNabotegning::Person(const FNabosyn& S, const byplan::Figur& F, FVector2D F
 	case Gjor::Leker: E = Takt < 0.5 ? TEXT("_o") : TEXT(""); Y = -FMath::Abs(FMath::Sin(T * 6.0)) * 4.0; break;
 	default: E = FMath::Frac(T * 0.26) < 0.03 ? TEXT("_b") : TEXT(""); break;
 	}
-	Skyggen(S.P, Fot, 0.6, 0.5, 0.4f); const double Vei = F.mot ? -1.0 : 1.0; FLinearColor L = FMath::Lerp(S.Lys(Fot.X, Fot.Y), FLinearColor::White, 0.18f); L.A = 1.0f;
+	Skyggen(S.P, Fot, 0.6, 0.5, 0.4f); const double Vei = F.mot ? -1.0 : 1.0; FLinearColor L = FMath::Lerp(S.Lys(Fot.X, Fot.Y), FLinearColor::White, 0.18f); L.A = 1.0f; if (byplan::Ligger(F.gjor)) { Liggende(S, F, Fot, L); return; }
 	FStil K; K.Skala = FVector2D(FOLK, FOLK); K.Tone = L; K.bSpeil = F.mot; K.Vinkel = Vinkel * Vei; S.P->Figur(*Bilde(S, F.hvem, E), Fot + FVector2D(0, Y), K);
 	if (Redskap) { FStil V; V.Skala = FVector2D(FOLK, FOLK) * 1.08; V.Tone = L; V.bSpeil = F.mot; V.Vinkel = Vei * Sving; const FVector2D H = FCString::Strcmp(E, TEXT("_o")) == 0 ? FVector2D(17, -47) : FVector2D(21, -28); S.P->Figur(Redskap, Fot + FVector2D(Vei * H.X * FOLK, Y + H.Y * FOLK + 1.5), V); }
 	if (F.gjor == Gjor::Baerer) { FStil V; V.Skala = FVector2D(0.78, 0.78); V.Tone = L; S.P->Figur(TEXT("i_0"), Fot + FVector2D(Vei * 6.0, -15), V); }
@@ -169,6 +179,7 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 	if (!Ting.IsValidIndex(Nr)) return;
 	const FTing& T = Ting[Nr]; const FVector2D Fot = T.Fot; if (T.Slag == FTing::Person) { Person(S, T.Hvem, Fot); return; }
 	FStil K; K.Tone = S.Lys(Fot.X, Fot.Y); if (T.Slag == FTing::Vogn) { Skyggen(S.P, Fot, 1.4, 0.6, 0.4f); S.P->Figur(T.bFull ? TEXT("handkjerre_full") : TEXT("handkjerre"), Fot, K); return; }
+	if (T.Slag == FTing::Flagg) { Skyggen(S.P, Fot, 0.4, 0.3, 0.4f); K.Skala = FVector2D(0.7, 0.7); S.P->Figur(FMath::Frac(S.Tid * 1.3) < 0.5 ? TEXT("flagg_hvitt_1") : TEXT("flagg_hvitt_2"), Fot, K); return; }
 	const FSynligby& B = Byer[T.A]; const byplan::Sted& Q = B.Plan.steder[T.B];
 	switch (Q.slag)
 	{
