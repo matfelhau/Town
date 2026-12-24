@@ -1,5 +1,6 @@
 // Prøver par og barn inne i bygda: bygder som går i flere år, familier som sover sammen, foreldre som dør, og lagring midt i oppveksten.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <atomic>
 #include <cstdio>
@@ -127,6 +128,23 @@ static void Lagring()
 	{ Bygd o = a; o.folk[0].partner = 9999; KREV(!k.Last(o.Lagre()), "lagring: partner som ikke finnes, skal avvises"); }
 }
 
+// Besteforelder og barnebarn, der forelderen imellom er død eller har dratt, også etter lagring
+static void Borte()
+{
+	for (bool dod : {false, true})
+	{
+		Bygd g = Grend(3, 3); const int mor = g.folk[0].id, far = g.folk[1].id, ny = g.folk[2].id; Gift(g, mor, far); const auto voksen = [&](int id) { Folk& f = *g.Finn(id); f.barn = false; f.alder = 40; f.figur = "ida"; };
+		const int barn = Juks::NyttBarn(g, mor, 14, 12); voksen(barn); Gift(g, barn, ny); const int barnebarn = Juks::NyttBarn(g, barn, 14, 12); voksen(barnebarn); KREV(barn >= 0 && barnebarn >= 0 && g.Finn(barnebarn)->mor == barn && g.Finn(barn)->far == far, "borte: familien ble ikke som den skulle");
+		if (dod) { Folk& f = *g.Finn(barn); f.sult = 0; f.doegn.sulten = DOGN; f.doegn.maaltider = 0; f.liv.sult = livslop::KRITISK; g.tikk = DOGN - 1; g.Tikk(); KREV(!g.Finn(barn), "borte: forelderen skal dø"); } else KREV(Juks::Reis(g, barn), "borte: forelderen skal dra");
+		for (const Folk& f : std::vector<Folk>(g.folk)) if (f.id != mor && f.id != barnebarn && g.Finn(f.id)) Juks::Reis(g, f.id);
+		KREV(g.folk.size() == 2 && g.Finn(mor) && g.Finn(barnebarn), "borte: bare besteforelder og barnebarn skal være igjen");
+		KREV(dod ? g.graver.size() == 1 && g.dratt.empty() : g.graver.empty() && g.dratt.size() == 1, "borte: bare den som er født her, skal huskes");
+		const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s && k.dratt == g.dratt, "borte: slekten skal være med i lagringen");
+		KREV(Juks::FinnPartner(k, mor) < 0 && Juks::FinnPartner(k, barnebarn) < 0, "borte: besteforelder og barnebarn ble et par");
+		const int fremmed = k.NyFolk("Bo", 15, 12); KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
+	}
+}
+
 // Mange år i en bygd. Knapp betyr at maten noen ganger tar slutt, så folk dør
 static void Aar(uint32_t fro, int aar, bool knapp)
 {
@@ -145,7 +163,7 @@ static void Aar(uint32_t fro, int aar, bool knapp)
 
 int main()
 {
-	Enkelt(); Dodsfall(); Lagring(); printf("Enkeltprøver ferdige\n");
+	Enkelt(); Dodsfall(); Lagring(); Borte(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 4, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
 	KREV(parTall > 50 && fodtTall > 60 && voksneTall > 50 && vergeTall > 0 && dodTall > 0 && barnebarn > 0, "bygder: for lite skjedde til å prøve noe"); KREV(sovSammen > familienetter * 95 / 100, "bygder: familier sover for ofte hver for seg");
 	printf("%d par, %d fødsler, %d ble voksne, %d døde, og barn hadde en verge %d ganger, %d ganger var en forelder født her, %d av %d netter hjemme\n", parTall.load(), fodtTall.load(), voksneTall.load(), dodTall.load(), vergeTall.load(), barnebarn.load(), sovSammen.load(), familienetter.load());
