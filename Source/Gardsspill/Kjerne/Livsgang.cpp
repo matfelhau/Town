@@ -85,11 +85,11 @@ std::string Bygd::Matvarsel() const
 	if (rasjon::DagerMat(rasjon::Porsjon::Full, b) >= std::max(b.tilVaar, 2 * rasjon::LITE)) return "";
 	return n ? "Only one person is making food" : "Nobody is making food";
 }
-// Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen har spilleren ikke rukket å gi jobbene
+// Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen kommer den midt på dagen, så spilleren har rukket å gi jobber og kan rette det før maten er slutt
 void Bygd::Matvakt()
 {
 	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
-	if (tikk >= DOGN && tikk % DOGN == DOGN / rasjon::TRYGT) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
+	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
 }
 bool Bygd::FaarMat(const Folk& f) const
 {

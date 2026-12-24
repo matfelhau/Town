@@ -12,9 +12,9 @@ enum class Dor : int { Gront, Rod, Gul, Lilla, Bla, Hvit, Brun, Antall }; // nye
 enum Pynt : int { BLOMSTER = 1, VIMPLER = 2, LYKT = 4, ALL_PYNT = 7 };
 
 // ------------------------------------------------ tallene
-constexpr int HUS_VED = 30, HUS_STEIN = 10, ARBEID_HUS = 200000; // et nytt, lite hus. Arbeid telles som i Tall.h: 100 poeng i tikket for en vanlig person, altså 450000 på en hel dag
-constexpr int ROM_VED = 20, ROM_STEIN = 8, ARBEID_ROM = 400000;
-constexpr int ETASJE_VED = 30, ETASJE_STEIN = 12, ARBEID_ETASJE = 600000;
+constexpr int HUS_VED = 30, HUS_STEIN = 10, ARBEID_HUS = 100000; // et nytt, lite hus. Arbeid telles som i Tall.h: 100 poeng i tikket for en vanlig person, altså 450000 på en hel dag
+constexpr int ROM_VED = 20, ROM_STEIN = 8, ARBEID_ROM = 160000;
+constexpr int ETASJE_VED = 30, ETASJE_STEIN = 12, ARBEID_ETASJE = 240000; // med mer enn dette rakk ikke bygda senger til nye folk, og den sto på fire til dag seks
 constexpr int VEGG_VED[] = {0, 8, 6}, VEGG_STEIN[] = {0, 10, 40}, ARBEID_VEGG[] = {0, 200000, 400000}; // andre vegger enn tømmer på et lite hus, også i det som bygges til senere. Et større hus trenger mer, se Storrelse
 constexpr int STOR_ROM = 50, STOR_ETASJE = 70;  // hvor mye større huset blir, i prosent av et lite
 constexpr int SENGER = 2, SENGER_GAMMELT = tall::SENGER, SENGER_ROM = 2, SENGER_ETASJE = 2; // hus fra før utbyggingen beholder sengene sine
