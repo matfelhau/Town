@@ -288,6 +288,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 | `TegnVerden`, rett før `Q.Sort` | `Nabotegning.Samle(S, [&](double Y, int32 Nr) { Q.Add({Y, 6, Nr, 0}); })` |
 | `TegnVerden`, i løkken over køen | `else if (S.Slag == 6) Nabotegning.Tegn(Syn, S.A);` før den siste `else` |
 | `TegnFlate`, sist | `Nabotegning.Flate(S)` |
+| rett etter `Nabotegning.Flate` | `TegnBybilde()` i `Bybilde.cpp`: et utsnitt av byen der panelet har plass. `UPensel::Kutt` skjærer alt som tegnes, langs en rute, til `Slutt()` |
 | `TegnKart`, før rammen | `Nabotegning.Kart(S, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); })` |
 | `InputKey`, etter `Utvikler->Tast` | `if (bNed && Start <= 0.0 && !bMeny && !bKart && Nabotegning.Tast(S, A.Key)) return true;` |
 | `Trykk`, først | er `Apent()` sann, går klikket til `Klikk(S)` og ikke til verden |
