@@ -178,6 +178,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `39b8622` | Reisende som vil noe: en mester, en bestilling, varer på krita, værfaste folk og bytte av arbeidskraft | 0.10 |
 | `85439ec` | PR 535: feberen går også på reise | 0.10 |
 | `191ff6f` | PR 589: 27 leveranser fra Codex, med tolv prøvespill. Merkes i spillet: ingen gave sendes til en by mens et bud er på vei dit | 0.10 |
+| `b5c27f7` | `sno-paa-forhaand`: bakken tegnes én bit om gangen når snøen kommer og går, og når stiene endrer seg | 0.10 |
 
 ## Slik låses en utgave
 
