@@ -14,8 +14,12 @@ constexpr int HYPPIGHET = 100;
 constexpr int HETE = 5;                         // så mye vondt gjør det hver dag å være nær en uvenn når årsaken er sjalusi, sult eller svik, eller feiden er gammel
 constexpr int GAMMEL_FEIDE = person::AAR / 2;   // dager på rad som fiender før også en krangel kan ende ille
 constexpr int NID = 10;                         // det en som sulter, legger hver dag på en som er mett, og som han alt er på kant med
+constexpr int MISNOYD = 50, SKYLD = 14;         // er humøret lavere enn dette, går det hver dag ut over den uvennen man er nær: halvparten av det som mangler, og høyst SKYLD
+constexpr int SULTEN = 20, FRYSER = 35;         // det samme for den som sulter og den som fryser. Derfor blir det mer vondt blod i harde tider
+constexpr int SLAASS = 8, SLAASS_HAT = 16, BLAMERKER = 10, SLAASS_SINNE = 10; // prosent om dagen for at to som er nær hverandre, ryker sammen når den ene bærer nag eller hater, det helsen taper, og det forholdet taper for den som ble angrepet
 constexpr int FARE_VENT = 2;                    // dager med det siste varselet før noe kan skje
-constexpr int FARE_SJANSE = 50, DODELIG = 65;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
+constexpr int FARE_SJANSE = 75, DODELIG = 65;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
+constexpr int MEGLERE = 2, GRIPER_INN = 50;      // så mange venner prøver å snakke med den sinte om dagen, og prosent for at en som er glad i offeret og er i nærheten, stopper et angrep. Ikke flere i en stor bygd
 constexpr int FRED = person::AAR;               // minst så mange dager mellom to mord i bygda
 constexpr int MINST_VOKSNE = tall::MINST_FOLK + 2; // offeret kan dø og den skyldige sendes bort, og bygda lever fortsatt
 constexpr int SETT = 20, SPOR = 20, BEVIS = 100, UTEN_BEVIS = 80; // prosent for at noen så det, og for et spor hver dag. En uskyldig kan aldri mistenkes mer enn UTEN_BEVIS
@@ -40,6 +44,7 @@ struct En
 	bool voksen = true, sulten = false, mett = false; // sulten: har et varsel om sult. mett: har spist godt i det siste
 	int partner = -1; std::vector<int> familie;  // foreldre, søsken og voksne barn
 	std::vector<int> naer;                       // de som arbeidet ved siden av eller sov under samme tak det siste døgnet
+	bool fryser = false;                         // har et varsel om kulde
 	bool ute = false;                            // var langt fra folk. Da tar det tid før noen finner en
 };
 
@@ -48,7 +53,7 @@ struct Stemme { int id = 0; Dom dom = Dom::Soner; std::string grunn; };
 
 struct Hendelse
 {
-	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Savnet /* b kom ikke hjem */, Funnet /* og ble drept */, Snospor, Snakker /* a så det, og har tiet */, Redskap /* a eier det */, Lognen /* a løy for c */, Overbevist /* bygda er sikker på a, og kan ta feil */, Romte, Gammelt /* svaret kom mange år etter */, Angrer /* a var uskyldig, og ble dømt */, Antall } slag = Nag;
+	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Savnet /* b kom ikke hjem */, Funnet /* og ble drept */, Snospor, Snakker /* a så det, og har tiet */, Redskap /* a eier det */, Lognen /* a løy for c */, Overbevist /* bygda er sikker på a, og kan ta feil */, Romte, Gammelt /* svaret kom mange år etter */, Angrer /* a var uskyldig, og ble dømt */, Slagsmaal /* a gikk løs på b, og begge fikk blåmerker */, Antall } slag = Nag;
 	int a = -1, b = -1, c = -1; person::Aarsak aarsak = person::Aarsak::Ingen; Dom dom = Dom::Soner;
 	std::string aNavn, bNavn;                    // når de kan være borte fra bygda. Tekst bruker dem hvis den ikke får navn
 };

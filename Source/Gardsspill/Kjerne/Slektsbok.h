@@ -78,8 +78,8 @@ public:
 
 private:
 	struct Naa { int jobb = 0, fra = 1; size_t antall = 0; person::Minne sist; bool operator==(const Naa&) const = default; }; // jobben, dagen den begynte, og hvor langt i minnene boken har lest
-	void Minnene(const Bygd& b, int id, const person::Person& p, const std::vector<person::Minne>& h, int fra); void Skriv(Blad& a, Linje l); void Ny(const Bygd& b, const Folk& f); void Vekk(const Bygd& b, int id); int Hvem(int selv, const person::Person* p, const person::Minne& m) const; void Spar();
-	std::map<int, Blad> blad; std::map<int, Naa> naa; size_t lest = 0; /* hendelser i bygda */ int borte = 0, sistDag = 1;
+	void Minnene(const Bygd& b, int id, const person::Person& p, const std::vector<person::Minne>& h, int fra); void Skriv(Blad& a, Linje l); void Ny(const Bygd& b, const Folk& f); void Vekk(const Bygd& b, int id); void Funnet(const Bygd& b); int Hvem(int selv, const person::Person* p, const person::Minne& m) const; void Spar();
+	std::map<int, Blad> blad; std::map<int, Naa> naa; size_t lest = 0; /* hendelser i bygda */ size_t graver = 0; /* så mange graver boken har sett. Lagres ikke, da ser den på alle en gang til */ int borte = 0, sistDag = 1;
 };
 
 bool Kjent(const Blad& a, const Linje& l); // et drap er en hemmelighet til bygda har dømt for det

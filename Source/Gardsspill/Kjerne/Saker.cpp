@@ -15,7 +15,7 @@ void Ordne(std::vector<Sak>& s)
 	if (s.size() > size_t(HOYST)) s.resize(size_t(HOYST));
 }
 
-std::vector<Sak> Venter(const Verden& v, const Bygda& vi)
+std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int frist)
 {
 	std::vector<Sak> ut;
 	if (const Krav& k = v.krav; Finnes(v, k.by) && !k.svart && vi.dag <= k.frist)
@@ -28,6 +28,7 @@ std::vector<Sak> Venter(const Verden& v, const Bygda& vi)
 		Sak s; s.ark = byskjerm::Ark::Besok; s.by = t.by; s.dager = t.frist - vi.dag; s.tittel = "Traders from " + v.byer[size_t(t.by)].navn;
 		s.linje = Vare(t.faarAntall, t.faar) + " for " + Vare(t.girAntall, t.gir); s.ikon = IKON[t.faar]; ut.push_back(std::move(s));
 	}
+	if (Finnes(v, allianse) && vi.dag <= frist) { Sak s; s.ark = byskjerm::Ark::Allianse; s.by = allianse; s.dager = frist - vi.dag; s.tittel = v.byer[size_t(allianse)].navn + " asks for an alliance"; s.linje = "See what the adults say"; ut.push_back(std::move(s)); }
 	for (Sak& s : ut) s.frist = Frist(s.dager);
 	Ordne(ut); return ut;
 }

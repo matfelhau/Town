@@ -23,6 +23,7 @@ public:
 	void Morgen();
 	Nivaa Trinn(int x, int y) const;
 	int Antall() const { return int(spor.size()); }
+	template <class F> void Hver(F f) const { for (const auto& [r, s] : spor) f(r.first, r.second, Trinn(r.first, r.second)); } // til skjermen
 };
 int Fart(Nivaa trinn);
 void Skriv(std::ostream& ut, const Kart& k);

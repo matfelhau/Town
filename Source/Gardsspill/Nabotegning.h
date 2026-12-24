@@ -32,6 +32,9 @@ struct FNabosyn
 	TFunction<FLinearColor(double, double)> Lys; // ASkog::Lys
 	TFunction<ENabosikt(int32, int32)> Sikt;     // ASkog::Sikt, i ruter på skjermens kart
 	TFunction<bool(int32, int32)> Fri;           // tørt land, i ruter på skjermens kart. Ikke trær
+	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
+	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
+	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
 	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
 	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene
 };
@@ -40,6 +43,7 @@ class FNabotegning
 {
 public:
 	// verdenen. Bakke tegner tråkk og jorder, rett etter bakken i spillet. Samle legger det som står, i den samme sorterte listen som trærne, og Tegn tegner nummer Nr
+	void Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const; // rutene med gate i byene i nærheten. Tegnes sammen med bakken, se Tun.h
 	void Bakke(const FNabosyn& S);
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
