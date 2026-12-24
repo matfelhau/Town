@@ -56,7 +56,7 @@ static void Dal(Bygd& g)
 	std::map<int,std::set<int>> foreldre;
 	const int lager = g.Alle(Slag::Lager).at(0);
 	int dybde = 0;
-	for (int d = 0; d < 120 && dybde < 3; ++d)
+	for (int d = 0; d < 200 && dybde < 3; ++d)
 	{
 		while (int(g.folk.size()) >= g.Sengene()) Hus(g);
 		for (auto v : {KAAL,FISK,VED}) g.GiVarer(lager,v,Bygd::Rom()-g.Antall(v));

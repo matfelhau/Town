@@ -6,7 +6,7 @@
 #include <ostream>
 
 // Gravplassen: en firkant åpen mark utenfor husene og åkrene, som bygda velger når den første dør. Når den er full, velges en ny så nær som mulig.
-// Ruten er bare til tegning og sperrer ingenting, så spilleren kan bygge der likevel. Nye graver legges da ved siden av. Skogvokteren planter ikke der.
+// Marken er bare til tegning og sperrer ingenting, så spilleren kan bygge på det som er ledig. Nye graver legges da ved siden av. Ingen bygger oppå en grav. Skogvokteren planter ikke der.
 namespace gard
 {
 constexpr int LANGT = 40, NAERT = 9, LINJER = 2, TREHOYDE = 3, BYGD = -10000; // så langt fra bålet letes det, så nær det kan ligge, ruter mellom radene, ruter et tre skjuler bak seg, og en rute som aldri kan være med
@@ -14,6 +14,7 @@ struct Maal { int b, h, luft, minst; bool synlig; }; // luft er ruter til nærme
 constexpr Maal STORRELSER[] = {{8, 5, 4, 40, true}, {8, 5, 2, 40, true}, {6, 3, 2, 18, true}, {10, 7, 2, 30, true}, {10, 7, 1, 18, true}, {10, 7, 1, 10, true}, {4, 3, 1, 8, true}, {10, 7, 1, 21, false}, {10, 7, 1, 12, false}, {4, 3, 1, 12, false}, {1, 1, 1, 1, false}}; // den første det er plass til. Der skogen er tett, ligger gravene mellom trærne
 
 bool Bygd::Gravmark(int x, int y) const { return std::any_of(gravplasser.begin(), gravplasser.end(), [&](const Gravplass& g) { return x >= g.x && y >= g.y && x < g.x + g.b && y < g.y + g.h; }); }
+bool Bygd::Grav(int x, int y, int b, int h) const { return std::any_of(graver.begin(), graver.end(), [&](const livslop::Grav& g) { return g.x >= x && g.y >= y && g.x < x + b && g.y < y + h; }); }
 
 // Et tre er nær fire ruter høyt og tre bredt, et berg nesten like stort, og de skjuler det som ligger bak. I tett skog godtas det (synlig er false), men aldri et tre rett foran
 bool Bygd::Gravrute(int x, int y, bool synlig) const

@@ -17,8 +17,6 @@ Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
 
 ## Først når du starter igjen
 
-**0.9 låses nå.** Ikke merk flere pull requester klare, og ikke push til dem som alt er klare. Fortsett med oppgavene, la dem ligge som utkast, og skriv «ferdig, venter på 0.9» øverst når de er levert. Utkast prøves ikke på GitHub. Denne linjen tas bort når 0.9 er låst.
-
 1. Avslutt dine egne lange prøver på PC-en som er glemt eller har hengt seg opp, slik «Skån PC-en til Mathias» sier.
 2. Gjør ferdig utkastene dine: C61, C63 til C67, og C89 i kortet utgave.
 3. Rett PR 270 (C83). Skolen begynner nå ved fjorten dager, så `feiljakt_test` stopper på «skolevalg». Bruk grensen fra `Skole.h` og ikke et fast tall.

@@ -13,6 +13,8 @@ struct Provespiller
 {
 	int mal = 0, neste = 0, naadd[11] = {};
 	bool glemmer = false;                      // tenker aldri på vinteren: flytter hoggerne når det er nok ved akkurat nå
+	bool varsler = true;                       // svarer på det bygda sier fra om, se Varslene
+	std::vector<std::pair<int, Jobb>> laant;  // de som gjør noe annet til rottene eller brannen er borte, og jobben de hadde
 	std::string siste;                         // det siste den gjorde, på engelsk
 	static constexpr int NAER = 60, LANGT = 200; // så langt fra bålet den leter. Verden kan være enorm, så den går aldri over hele
 
@@ -90,10 +92,18 @@ struct Provespiller
 		if (mal == 5) { if (const int tre = Vei(g, x, y); tre >= 0) { const Ting t = g.ting[tre]; if (bo.ox != t.x || bo.oy != t.y) Gi(g, bo, t.x, t.y); } else if (ada.jobb != Jobb::Fiske) Fisk(g, ada); }
 		if (mal >= 6) Styr(g, ida);
 	}
+	// Rotter og brann: nok bud til det er over. Storm: ledige og fiskere hogger dagen før
+	void Varslene(Bygd& g)
+	{
+		using V = vinterfare::Slag; const int dag = g.Dag(), t = g.tikk % DOGN; int trengs = 0; for (V s : {V::Rotter, V::Brann}) if (vinterfare::Kjent(g.farer, s, dag, t)) trengs = std::max(trengs, vinterfare::Trengs(s, int(g.folk.size())));
+		if (!trengs) { for (const auto& [id, j] : laant) if (Folk* f = g.Finn(id); f && f->jobb == Jobb::Baer) g.GiJobb(id, j); laant.clear(); }
+		for (Jobb j : {Jobb::Ingen, Jobb::Fiske, Jobb::Dyrk, Jobb::Bygg, Jobb::Hogg}) for (Folk& f : g.folk) if (g.Farehjelp(V::Rotter) < trengs && !f.barn && f.jobb == j && !g.Sengeliggende(f)) { laant.push_back({f.id, j}); g.GiJobb(f.id, Jobb::Baer); siste = f.navn + ": " + Bygd::Tekst(Jobb::Baer); }
+		if (vinterfare::Kjent(g.farer, V::Storm, dag, t) && !g.Storm() && g.Antall(VED) < 2 * g.Vinterdager() * g.VedPerNatt()) for (Folk& f : g.folk) if (!f.barn && (f.jobb == Jobb::Ingen || f.jobb == Jobb::Dyrk)) Til(g, f, Slag::Tre);
+	}
 	// Etter de første målene: ledige folk får det rådet sier, og bygda får hus og jorder til de nye
 	void Styr(Bygd& g, Folk& ida)
 	{
-		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = (!glemmer ? g.Vinterdager() : g.Tid() == Aarstid::Vinter ? 1 : 0) * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter;
+		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = (!glemmer ? g.Vinterdager() : g.Tid() == Aarstid::Vinter ? 1 : 0) * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter; if (varsler) Varslene(g);
 		int plasser = 0, stein = 0, ved = 0; for (Slag s : {Slag::Tomt, Slag::Hus, Slag::Lager}) for (int id : g.Alle(s)) if (const Ting& t = g.ting.at(id); g.Bygges(t)) { const auto k = g.Trengs(t); ++plasser; ved += k.ved - g.Kommet(t, VED); stein += k.stein - g.Kommet(t, STEIN); }
 		if (folk + 1 >= g.Sengene() && !plasser) // én seng til overs, for et par uten barn holder av den siste. Først rom og etasje, så et nytt hus
 		{
