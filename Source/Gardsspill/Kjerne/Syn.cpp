@@ -23,7 +23,7 @@ void Bygd::Speid() const
 		}
 	};
 	for (const Folk& f : folk) se(2 * f.x + 1, 2 * f.y + 1, tall::SYN);
-	for (Slag s : {Slag::Baal, Slag::Lager, Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (int id : Alle(s)) { const Ting& t = ting.at(id); se(2 * t.x + t.b, 2 * t.y + t.h, s == Slag::Baal ? tall::SYN_BAAL : tall::SYN); }
+	for (Slag s : {Slag::Baal, Slag::Lager, Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Skole}) for (int id : Alle(s)) { const Ting& t = ting.at(id); se(2 * t.x + t.b, 2 * t.y + t.h, s == Slag::Baal ? tall::SYN_BAAL : tall::SYN); }
 }
 
 bool Bygd::Synlig(int x, int y) const

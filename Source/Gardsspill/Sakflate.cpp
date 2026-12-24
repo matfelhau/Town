@@ -47,7 +47,7 @@ ASkog::FBoks ASkog::Sakboks(int32 I) const
 
 int32 ASkog::SakUnder(FVector2D Skjerm) const // -1 når det ikke er noen lapp der, eller når noe annet ligger over
 {
-	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || Nabotegning.Midt() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || (Apent == EPanel::Tall && Tallboks().Har(F))) return -1;
+	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || Nabotegning.Midt() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || (Apent == EPanel::Tall && Tallboks().Har(F))) return -1;
 	for (int32 I = 0; I < Saker.Num(); ++I) if (Sakboks(I).Har(F)) return I;
 	return -1;
 }

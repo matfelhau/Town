@@ -5,7 +5,7 @@
 
 namespace gard::stat
 {
-const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
+const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
 
 static std::vector<Rekke> LagRekker()
 {
@@ -113,7 +113,7 @@ double Statistikk::Siden(int rom, int i) const { const Historie& h = hist[rom]; 
 
 // ------------------------------------------------ følge med
 // Stedene varer ligger til de hentes
-template <class F> static void Lagrene(const Bygd& b, F f) { for (Slag s : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (int id : b.Alle(s)) f(b.ting.at(id)); }
+template <class F> static void Lagrene(const Bygd& b, F f) { for (Slag s : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie}) for (int id : b.Alle(s)) f(b.ting.at(id)); }
 static bool Sover(const Folk& f) { return f.plan.gjor == Gjor::Sov && f.bane.empty() && !f.steg; }
 static Bruk Bruker(const Folk& f)
 {
@@ -295,7 +295,7 @@ void Statistikk::Prove(const Bygd& b)
 	const auto alle = slekt::Bosatte(b); const int n = int(alle.size()), hjemme = int(b.folk.size()); int mat = 0; for (int v = 0; v < VARER; ++v) { const int a = b.Antall(Vare(v)); Sett(R_LAGER + v, 10LL * a); if (Mat(v)) mat += a; }
 	int jobb[JOBBER] = {}, barn = 0, gamle = 0, kvinner = 0, antallpar = 0, sultne = 0, kalde = 0; long long mett = 0, evne = 0, alder = 0;
 	for (const Folk* p : alle) { const Folk& f = *p; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
-	for (const Folk& f : b.folk) { if (!f.barn) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
+	for (const Folk& f : b.folk) { if (!f.barn && f.jobb < Jobb::Antall) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
 	int hjelpere = 0; for (const Folk& f : b.folk) hjelpere += Hjelper(f); Sett(R_HJELPERE, 10LL * hjelpere); totalt[R_HJELPERE] += hjelpere;
 	for (int j = 0; j < JOBBER; ++j) Sett(R_JOBB + j, 10LL * jobb[j]);
 	const int senger = b.Sengene(), voksne = n - barn;
@@ -313,7 +313,7 @@ void Statistikk::Prove(const Bygd& b)
 	int syke = 0; for (const auto& [id, f] : folk) syke += f.ersyk > 0; Sett(R_SYKE, 10LL * syke); totalt[R_SYKE] += syke;
 	const auto ant = [&](Slag s) { return 10LL * int(b.Alle(s).size()); }; Sett(R_HUS, ant(Slag::Hus)); Sett(R_LAGRE, ant(Slag::Lager)); Sett(R_JORDER, ant(Slag::Aaker)); Sett(R_TOMTER, ant(Slag::Tomt)); Sett(R_HAUGER, ant(Slag::Haug));
 	int lengst = 0, biomer = 0; if (!b.Alle(Slag::Baal).empty()) { const Ting& t = b.ting.at(b.Alle(Slag::Baal)[0]); for (const Folk& f : b.folk) lengst = std::max({lengst, std::abs(f.x - t.x), std::abs(f.y - t.y)}); } for (uint32_t m = b.Biomer(); m; m &= m - 1) ++biomer;
-	Sett(R_LENGST, 10LL * lengst); Sett(R_BIOMER, 10LL * biomer); Sett(R_KJENTLAND, std::min(10LL * b.Sett(), (long long)(INT32_MAX))); Sett(R_HYTTER, ant(Slag::Sankerhytte) + ant(Slag::Skogvokterhytte)); Sett(R_UNGE, ant(Slag::Plante));
+	Sett(R_LENGST, 10LL * lengst); Sett(R_BIOMER, 10LL * biomer); Sett(R_KJENTLAND, std::min(10LL * b.Sett(), (long long)(INT32_MAX))); Sett(R_HYTTER, ant(Slag::Sankerhytte) + ant(Slag::Skogvokterhytte) + ant(Slag::Gruvehus)); Sett(R_UNGE, ant(Slag::Plante));
 	NyRekord(REK_FOLK, n, b.Dag()); NyRekord(REK_MAT, mat, b.Dag()); NyRekord(REK_VED, b.Antall(VED), b.Dag()); for (const auto& [id, f] : folk) { Personrekorder(id, f, b.Dag()); bok.Gjort(id, slekt::Linje::Laget, f.Laget()); bok.Gjort(id, slekt::Linje::Felt, f.felt); bok.Gjort(id, slekt::Linje::Plantet, f.plantet); bok.Gjort(id, slekt::Linje::Levert, f.levert); }
 
 	// det samme for hver dag, så årene kan sammenlignes. Den første prøven om morgenen er det siste som skjedde dagen før

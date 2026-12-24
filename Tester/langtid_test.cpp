@@ -69,15 +69,15 @@ int main(int argc, char**)
 		const size_t grunnlag = g.Lagre().size(), ting = g.ting.size();
 		constexpr int dager = 4 * AARSDAGER;
 		std::cout << "År Folk Barn Mat Ved Byte\n";
-		for (int dag = 1; dag <= (argc > 1 ? 100 : 20) * dager; ++dag)
+		for (int dag = 1; dag <= (argc > 1 ? 300 : 100) * dager; ++dag)
 		{
 			for (auto v : {KAAL, VED}) g.GiVarer(lager, v, Bygd::Rom() - g.Antall(v));
 			for (int i = 0; i < DOGN; ++i) g.Tikk();
 			g.hendelser.clear();
 			const int barn = Kontroller(g, foreldre);
 			const size_t byte = g.Lagre().size();
-			// Plass til lengre tall, minner, bekjentskaper og ruter, men ikke en voksende logg.
-			if (byte > grunnlag + 2048 * g.folk.size() + 128 * (std::max(ting, g.ting.size()) - ting)) throw std::runtime_error("lagringen vokser");
+			// Plass til lengre tall, minner, bekjentskaper og ruter, men ikke en voksende logg. En grav blir stående for alltid, og må klare seg med 128 byte.
+			if (byte > grunnlag + 2048 * g.folk.size() + 128 * (std::max(ting, g.ting.size()) - ting) + 128 * g.graver.size()) throw std::runtime_error("lagringen vokser");
 			if (dag % (10 * dager) == 0)
 				std::cout << dag / dager << " " << g.folk.size() << " " << barn << " " << g.Mat() << " " << g.Antall(VED) << " " << byte << "\n";
 		}

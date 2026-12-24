@@ -34,7 +34,7 @@ struct Provespiller
 
 	// Den billigste veien fra bålet til elven: det første treet som står i veien, eller -1 når det er åpent. vx, vy er vannet
 	static int Vei(const Bygd& g, int& vx, int& vy) { const int tre = Vei(g, vx, vy, NAER); return vx >= 0 || std::max(g.B, g.H) <= NAER ? tre : Vei(g, vx, vy, LANGT); }
-	static int Vei(const Bygd& g, int& vx, int& vy, int langt)
+	static int Vei(const Bygd& g, int& vx, int& vy, int langt, bool gjennom = true) // gjennom trær som må hogges
 	{
 		const Ting* b = Naer(g, Slag::Baal, 21, 17); const int x0 = std::max(0, b->x - langt), y0 = std::max(0, b->y - langt), B = std::min(g.B, b->x + langt + 1) - x0, H = std::min(g.H, b->y + langt + 1) - y0;
 		std::vector<int> d(size_t(B) * H, 1 << 30), fra(size_t(B) * H, -1); using P = std::pair<int, int>; std::priority_queue<P, std::vector<P>, std::greater<P>> k;
@@ -47,7 +47,7 @@ struct Provespiller
 			for (const auto& [dx, dy] : {P{1, 0}, P{-1, 0}, P{0, 1}, P{0, -1}})
 			{
 				const int X = x + dx, Y = y + dy, q = (Y - y0) * B + X - x0; if (X < x0 || Y < y0 || X >= x0 + B || Y >= y0 + H || !g.Kjent(X, Y)) continue;
-				const Ting* t = g.Paa(X, Y); const bool tre = t && t->slag == Slag::Tre; if (!tre && !g.vann[size_t(Y) * g.B + X] && !g.Fri(X, Y)) continue;
+				const Ting* t = g.Paa(X, Y); const bool tre = gjennom && t && t->slag == Slag::Tre; if (!tre && !g.vann[size_t(Y) * g.B + X] && !g.Fri(X, Y)) continue;
 				if (const int p = c + (tre ? 7 : 1); p < d[q]) { d[q] = p; fra[q] = r; k.push({p, q}); }
 			}
 		}
@@ -59,6 +59,18 @@ struct Provespiller
 		for (int y = std::max(1, l->y - NAER); y < std::min(g.H - h, l->y + NAER); ++y) for (int x = std::max(1, l->x - NAER); x < std::min(g.B - b, l->x + NAER); ++x) { const double mx = x + b * 0.5, my = y + h * 0.5, a = std::hypot(mx - hx, my - hy) + (std::abs(mx - l->x - 0.5) < 3.6 && std::abs(my - l->y - 0.5) < 2.6 ? 20 : 0); if (a < best && g.KanBygge(s, x, y)) { best = a; bx = x; by = y; } }
 		if (bx < 0 || g.Bygg(s, bx, by) < 0) return false;
 		siste = s == Slag::Hus ? "Planned a house" : s == Slag::Lager ? "Planned a storage" : "Dug a field"; return true;
+	}
+	// Når ulvene har vært her: en fakkel ved mat som ligger mørkt
+	bool Fakkel(Bygd& g)
+	{
+		if (!g.ulver.netter) return false;
+		for (int id : g.Utsatt())
+		{
+			const Ting t = g.ting.at(id); const int mx = t.x + t.b / 2, my = t.y + t.h / 2; if (t.slag != Slag::Lager) continue; // hauger blir borte av seg selv
+			const Ting* l = Naer(g, Slag::Fakkel, mx, my); if (l && std::hypot(l->x - mx, l->y - my) <= ulv::FAKKEL_LYS) continue; // den tennes i skumringen
+			for (int d = 1; d < ulv::FAKKEL_LYS; ++d) for (int y = my - d; y <= my + d; ++y) for (int x = mx - d; x <= mx + d; ++x) if (g.KanBygge(Slag::Fakkel, x, y) && g.Bygg(Slag::Fakkel, x, y) >= 0) { siste = "Planned a torch"; return true; }
+		}
+		return false;
 	}
 	bool Gi(Bygd& g, Folk& f, int x, int y) { if (!g.GiOppgave(f.id, x, y)) return false; siste = f.navn + ": " + Bygd::Tekst(f.jobb); return true; }
 	bool Til(Bygd& g, Folk& f, Slag s) { const Ting* t = Naer(g, s, f.x, f.y); return t && Gi(g, f, t->x, t->y); }
@@ -87,6 +99,7 @@ struct Provespiller
 			bool ny = false; for (int id : std::vector<int>(g.Alle(Slag::Hus))) for (husbygg::Del d : {husbygg::Del::RomHoyre, husbygg::Del::RomVenstre, husbygg::Del::Etasje}) if (!ny && g.ByggUt(id, d)) { ny = true; siste = husbygg::Tekst(d); }
 			if (ny || Sett(g, Slag::Hus)) ++plasser;
 		}
+		if (!plasser) Fakkel(g);
 		bool fullt = false; for (const Folk& f : g.folk) fullt |= f.grunn == Grunn::FulltLager; // når alle har en seng, er det tid til større lager
 		if (fullt && !plasser) for (int id : g.Alle(Slag::Lager)) if (g.Oppgrader(id)) { ++plasser; siste = "Upgraded the storage"; break; }
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
