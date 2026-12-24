@@ -49,18 +49,36 @@ const TCHAR* Bergfigur(Biom B, int32 Fro)
 const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 {
 	static const TArray<const TCHAR*> Alle[ALLE_BIOMER] = {
-		{TEXT("gress0"), TEXT("gress1"), TEXT("gress2"), TEXT("gress3"), TEXT("gress1"), TEXT("bregne0"), TEXT("bregne1"), TEXT("gress2"), TEXT("sopp"), TEXT("blom0"), TEXT("blom1"), TEXT("blom2")},
-		{TEXT("gress1"), TEXT("gress2"), TEXT("gress1"), TEXT("blom0"), TEXT("blom1")},
+		{TEXT("gress0"), TEXT("gress1"), TEXT("gress2"), TEXT("gress3"), TEXT("gress1"), TEXT("bregne0"), TEXT("bregne1"), TEXT("gress2"), TEXT("sopp"), TEXT("gress0")},
+		{TEXT("gress1"), TEXT("gress2"), TEXT("gress1"), TEXT("gress3")},
 		{TEXT("gress0"), TEXT("bregne1"), TEXT("gress0")},
 		{TEXT("landsiv0"), TEXT("sopp"), TEXT("bregne0"), TEXT("landsiv1"), TEXT("landsiv2")},
-		{TEXT("lovhaug"), TEXT("hvitveis"), TEXT("kantarell"), TEXT("gress2"), TEXT("gress1"), TEXT("hvitveis"), TEXT("gress2"), TEXT("hassel")},
+		{TEXT("lovhaug"), TEXT("gress2"), TEXT("kantarell"), TEXT("gress2"), TEXT("gress1"), TEXT("bregne0"), TEXT("gress2"), TEXT("hassel")},
 		{TEXT("strandgress0"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("tindved"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("nype"), TEXT("strandgress1")},
 		{TEXT("vier"), TEXT("myrull"), TEXT("lyng"), TEXT("lyng"), TEXT("myrull")},
-		{TEXT("tulipan0"), TEXT("tulipan1"), TEXT("tulipan2"), TEXT("klokker"), TEXT("bladhaug"), TEXT("gress1"), TEXT("gress1"), TEXT("rosenbusk")},
+		{TEXT("gress2"), TEXT("bladhaug"), TEXT("gress1"), TEXT("gress1"), TEXT("rosenbusk")},
 		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("leirstein"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk")},
 		{TEXT("askegress"), TEXT("glostein"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
 		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), TEXT("sopp"), TEXT("bregne0"), TEXT("gress1")}};
 	const TArray<const TCHAR*>& S = Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)]; return S[FMath::Clamp(FMath::FloorToInt32(A * S.Num()), 0, S.Num() - 1)];
+}
+// Ville blomster, se blomster.js. Eng sier hvor mye av landet som er blomstereng, fra 0 til 1
+struct FEng { double Eng; TArray<const TCHAR*> Slag; };
+const FEng& Blomsten(Biom B)
+{
+	static const FEng Alle[ALLE_BIOMER] = {
+		{0.5, {TEXT("v_blaveis0"), TEXT("v_blaveis1"), TEXT("v_skogstjerne0"), TEXT("v_skogstjerne1"), TEXT("v_revebjelle0"), TEXT("v_revebjelle1")}},
+		{0.7, {TEXT("v_valmue0"), TEXT("v_valmue1"), TEXT("v_prestekrage0"), TEXT("v_prestekrage1"), TEXT("v_kornblomst0"), TEXT("v_kornblomst1")}},
+		{0.22, {TEXT("v_fjellvalmue0"), TEXT("v_fjellvalmue1"), TEXT("v_fjellsmelle0"), TEXT("v_fjellsmelle1")}},
+		{0.45, {TEXT("v_sverdlilje0"), TEXT("v_sverdlilje1"), TEXT("v_kattehale0"), TEXT("v_kattehale1")}},
+		{0.6, {TEXT("v_liljekonvall0"), TEXT("v_liljekonvall1"), TEXT("hvitveis"), TEXT("v_nokleblom0"), TEXT("v_nokleblom1")}},
+		{0.35, {TEXT("v_strandnellik0"), TEXT("v_strandnellik1"), TEXT("v_strandvikke0"), TEXT("v_strandvikke1")}},
+		{0.4, {TEXT("v_reinrose0"), TEXT("v_reinrose1"), TEXT("v_issildre0"), TEXT("v_issildre1")}},
+		{0.9, {TEXT("v_lavendel0"), TEXT("v_lavendel1"), TEXT("tulipan0"), TEXT("tulipan1"), TEXT("v_allium0"), TEXT("v_allium1"), TEXT("v_akeleie0"), TEXT("v_akeleie1")}},
+		{0.35, {TEXT("v_solhatt0"), TEXT("v_solhatt1"), TEXT("v_pensel0"), TEXT("v_pensel1")}},
+		{0.3, {TEXT("v_geitrams0"), TEXT("v_geitrams1")}},
+		{0.5, {TEXT("v_maaneklokke0"), TEXT("v_maaneklokke1"), TEXT("v_skyggelilje0"), TEXT("v_skyggelilje1")}}};
+	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)];
 }
 }
 
@@ -321,6 +339,8 @@ void ASkog::TegnVerden()
 	const auto Toert = [&](FVector2D F, double HB) { return FMath::Max3(Vaatt(F.X, F.Y + 3.0), Vaatt(F.X - HB, F.Y), Vaatt(F.X + HB, F.Y)) < 0.32; };
 	const auto Uti = [&](FVector2D F, double HB) { return FMath::Min(FMath::Min3(Vaatt(F.X, F.Y - 7.0), Vaatt(F.X - HB, F.Y - 5.0), Vaatt(F.X + HB, F.Y - 5.0)), FMath::Min3(Vaatt(F.X, F.Y + 8.0), Vaatt(F.X - HB, F.Y + 5.0), Vaatt(F.X + HB, F.Y + 5.0))) > 0.58; };
 	struct FSiv { FVector2D F; int32 Bilde; double Skala; bool bSpeil; }; TArray<FSiv> Siv; struct FSmaa { FVector2D F; const TCHAR* Navn; int32 X, Y; }; TArray<FSmaa> Smaa;
+	const double Naer = FMath::Clamp(Zoom * 1.1, 0.4, 1.0); // langt unna tegnes færre av de minste plantene, litt etter litt, så det ikke koster mer enn det synes
+	const double Blomstring = Bygd.Tid() == Aarstid::Vaar ? 1.0 : Bygd.Tid() == Aarstid::Sommer ? 0.8 : Bygd.Tid() == Aarstid::Host ? 0.16 : 0.0; // hvor mange av blomstene som står
 	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
@@ -347,12 +367,25 @@ void ASkog::TegnVerden()
 			if (Navn) for (int32 K = 0; K < 3; ++K) { const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, H < 0.022 ? 30.0 : 14.0)) continue; Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break; }
 			continue;
 		}
+		// blomsterenger: store flekker med ett slag blomster som råder, og litt av de andre. Flest om våren, noen få om høsten, og ingen der snøen ligger
+		const Biom Art = Planteart(X, Y); const FEng& Eng = Blomsten(Art); const double Enga = FBakke::Stoy(X * 0.11, Y * 0.14, 421) * 0.72 + FBakke::Stoy(X * 0.37, Y * 0.43, 422) * 0.28 - 0.86 + 0.36 * Eng.Eng; const bool bEng = Enga > 0.0;
+		if ((bEng || Slump(X * 9 + 1, Y * 5) < 0.03 * Eng.Eng) && Blomstring > 0.0 && Sno <= 0.1 + 0.5 * Slump(X, Y + 9))
+		{
+			const int32 Antall = !bEng ? 1 : FMath::FloorToInt32(FMath::Min(1.0, Enga / 0.15) * 1.7 + Slump(X * 13, Y * 17) * 0.9); const int32 Raar = FMath::FloorToInt32((FBakke::Stoy(X * 0.09, Y * 0.11, 423) * 1.6 - 0.3 + (Slump(X * 19, Y * 23) - 0.5) * 0.24) * Eng.Slag.Num());
+			for (int32 N = 0; N < Antall; ++N)
+			{
+				if (Slump(X * 7 + N, Y * 11 + 3) > Blomstring * Naer) continue;
+				const FVector2D F((X + Slump(X + N * 37, Y + 23)) * R, (Y + (N + 0.2 + 0.7 * Slump(X + N * 41, Y + 29)) / Antall) * R); if (!Toert(F, 14.0)) continue;
+				const int32 Hvilken = Slump(X * 3 + N, Y + 47) < 0.76 ? FMath::Clamp(Raar, 0, Eng.Slag.Num() - 1) / 2 * 2 + (Slump(X + N, Y + 53) < 0.4) : FMath::FloorToInt32(Slump(X + N, Y + 59) * Eng.Slag.Num());
+				Smaa.Add({F, Eng.Slag[FMath::Min(Hvilken, Eng.Slag.Num() - 1)], X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0});
+			}
+		}
 		// gress og busker vokser i klynger på noen ruter, med ett eller to slag i hver, og bare en og annen plante imellom
 		const double Tett = FBakke::Stoy(X * 0.23, Y * 0.29, 401) * 0.7 + FBakke::Stoy(X * 0.6, Y * 0.7, 402) * 0.3; const int32 Antall = Tett > 0.7 ? 2 : Tett > 0.57 ? 1 + (Slump(X * 3, Y * 7) < 0.35) : Slump(X * 3, Y * 7) < (Tett > 0.48 ? 0.3 : 0.05);
-		for (int32 N = 0; N < Antall; ++N) for (int32 K = N; K < 9; K += 3)
+		for (int32 N = 0; N < (bEng ? FMath::Min(Antall, 1) : Antall); ++N) if (Slump(X * 23 + N, Y * 29) < Naer) for (int32 K = N; K < 9; K += 3)
 		{
 			const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, 14.0)) continue;
-			const Biom Art = Planteart(X, Y); const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
+			const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
 		}
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
