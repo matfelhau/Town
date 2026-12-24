@@ -97,7 +97,7 @@ private:
 	double Flateskala() const { return FMath::Max(0.5, Vindu.Y / 540.0); }
 	FIntPoint Rute(FVector2D Verden) const { return FIntPoint(FMath::FloorToInt(Verden.X / R), FMath::FloorToInt(Verden.Y / R)); }
 	// Alt på flaten står i ett rutenett: samme marg, samme høyde og samme mellomrom
-	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0;
+	static constexpr double MARG = 12.0, KB = 40.0, KH = 44.0, MELLOM = 4.0, TOPP = 24.0, KNAPP = 20.0, STILLEB = 50.0 /* knappen Stuck */;
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
 	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
