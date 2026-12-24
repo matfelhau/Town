@@ -9,7 +9,12 @@ namespace gard::familie
 {
 constexpr int SKOLE_ALDER = 8, NESTEN_VOKSEN = 18, VOKSEN_ALDER = 24; // dager fra fødselen. Først er man liten, så i skolealder, så nesten voksen, og etter to år voksen
 constexpr int BARN_MELLOMROM = 12;   // dager mellom hvert barn i samme par, altså høyst ett i året
-constexpr int FODSEL_MELLOMROM = 2;  // dager mellom hver fødsel i hele bygda
+constexpr int FODSEL_MELLOMROM = 2;  // så mange dager teller en fødsel mot det bygda klarer på en gang
+constexpr int FODSEL_FOLK = 30;      // for hver så mange folk i bygda er det plass til én fødsel til på de dagene
+constexpr int SENGER_HOLDES = 2;     // så mange senger holdes av til par som kan vente barn, for hver fødsel det er plass til. Resten er til dem som flytter hit
+constexpr int Fodsler(int folk) { return 1 + folk / FODSEL_FOLK; }              // så mange kan bli født på FODSEL_MELLOMROM dager
+constexpr int FodslerMorgen(int folk) { return (Fodsler(folk) + FODSEL_MELLOMROM - 1) / FODSEL_MELLOMROM; } // og så mange av dem samme morgen
+constexpr int Holdes(int par, int folk) { return par < SENGER_HOLDES * Fodsler(folk) ? par : SENGER_HOLDES * Fodsler(folk); } // senger som holdes av når så mange par kan få barn
 constexpr int BARN_MAT = 6;          // så mye mat per person må ligge på lager
 constexpr int BARN_SJANSE = 35;      // prosent hver morgen når alt ligger til rette
 constexpr int BARN_PORSJON = 50;     // prosent av det en voksen spiser. Brukes av bygda

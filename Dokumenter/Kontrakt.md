@@ -582,6 +582,13 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
 - **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
 
+## Fødsler i store bygder
+
+- `familie::Fodsler(folk)` er hvor mange som kan bli født på to dager: én, og én til for hver `FODSEL_FOLK` (30) folk. `FodslerMorgen` er hvor mange av dem det kan bli samme morgen. Før var det én uansett, og da stoppet bygdene på 40 til 60 folk.
+- Hvert par får fortsatt høyst ett barn i året, ingen blir født om vinteren, og hvert barn trenger seng og mat.
+- `familie::Holdes(par, folk)` er sengene som holdes av til par som kan vente barn, høyst `SENGER_HOLDES` (2) for hver fødsel det er plass til. Før holdt hvert par av en, så ingen flyttet hit selv om mange senger sto tomme.
+- Til skjermen: det kan komme flere `Hendelse::Fodt` samme morgen. Ingenting nytt lagres.
+
 ## Stier som slites og gror igjen
 - **Reglene:** `Kjerne/Sti.*` husker omtrent hvor mange som går på hver rute om dagen (`Slitt`, i `SKRITT`). Hver morgen går tallet en femdel mot det som ble gått dagen før, så bare de faste rutene blir stier, uansett hvor gammel bygda er. Fire skritt om dagen gir tråkk, ti gir sti og 24 gir bar jord (`grenser`).
 - **Gror igjen:** en helt slitt sti som ingen bruker, er borte etter omtrent et år. Om vinteren gror ingenting.
