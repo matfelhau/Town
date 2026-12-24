@@ -1047,7 +1047,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
 // Versjon 13: liv og død med graver, og matrasjoner. Versjon 14: foreldrene til dem som har dratt. Versjon 15: husene, som kan bygges ut og må repareres. Versjon 16: de andre byene, de som er ute og reiser, en kontrollsum, og navngitte deler. Nye systemer får en del i Deler.cpp, og ikke et nytt nummer her
-static const int VERSJON = 16, LIV_FRA = 13, DRATT_FRA = 14, HUS_FRA = 15, BYER_FRA = 16;
+// Tallet går opp én gang for hver utgave av spillet, også når bare delene er nye. Da sier en eldre utgave at lagringen er laget av en nyere, og ikke at den er ødelagt. Versjon 17: 0.9
+static const int VERSJON = 17, LIV_FRA = 13, DRATT_FRA = 14, HUS_FRA = 15, BYER_FRA = 16;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {

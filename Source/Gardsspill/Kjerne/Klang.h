@@ -38,6 +38,9 @@ enum class Effekt : int
 	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
 	Handel, Vogn, Reisende,                     // varer bytter eier, en kjerre som ruller, og bjella til noen som kommer
 	TegnFugl, TegnDrom, TegnIld, Tolket,        // tegnene fra ånden, og en som tror på det hen så. De tre første har den samme lille melodien
+	Allianse, Brutt, Sendebud,                  // en by har sagt ja, løftet er brutt, og en som står og venter på svar
+	PortOpp, PortIgjen, Murbrudd,               // porten åpnes, stenges, og et stykke av muren som gir etter. Gjennom er når porten ryker
+	Morter, Frisk,                              // legen knuser urter, og en som er frisk igjen
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
