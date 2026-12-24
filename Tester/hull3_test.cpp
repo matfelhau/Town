@@ -87,11 +87,11 @@ static void Hval()
 	for (int fro=1; fro<=100; ++fro)
 	{
 		Flaate f; f.fro=fro; int b=f.NyBaat("Bo");
-		f.LaUt(b,Maal::Fiske,0,0,100,0,{{1,90},{2,90}},99,99,1,Vaer::Stille);
+		f.LaUt(b,Maal::Fiske,0,0,100,0,{{1,90},{2,90}},99,99,1,seilas::Vaer::Stille);
 		for (int dag=2; dag<=8 && !f.turer.empty(); ++dag)
 		{
 			int stand=f.baater.at(b).stand;
-			f.Morgen(dag,Vaer::Stille,fro,{});
+			f.Morgen(dag,seilas::Vaer::Stille,fro,{});
 			for (const auto& n : f.nyheter) if (n.slag==Nyhet::Hval && n.hva==2)
 			{
 				Krev(stand-f.baater.at(b).stand>=12,"hvaljakt skader båten",fro);

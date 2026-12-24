@@ -237,6 +237,7 @@ Grafene blir i Statistics.
 - **Regelmodulene til Codex (C68 til C81):** ingen av dem er gitt til andre. De kobles inn når utgaven deres kommer.
 - **Graver på skjermen (0.8):** gravene ligger i `Bygd::graver`, men ingenting tegner dem. Figurtråden tegner graven (vanlig, med snø, og med blomster fra familien). «Liv og død» kobler den inn i `Verden.cpp`, med et klikk som viser hvem som ligger der.
 - **Oppgradering av lager og hytter (`oppgrader-lager-og-hytter`, 3eaef04):** skjermen er ferdig, og bildene (PR 208) er inne. Den har PR 145 i seg, og venter derfor på balansetråden.
+- **Nye hus og lagre (0.8, godkjent av Mathias):** utseendet lagres som den navngitte delen `UTSEENDE` i `Kjerne/Deler.cpp`, med ett tall per bygning. Mangler den, regnes utseendet ut fra id. Tegningen går inn når `Verden.cpp` er delt (O7). Lampene i `Spill.cpp` tennes bare når varmen er over 0, og er svakere. Lys fra ild og stearinlys, og røyk bare når det fyres.
 - **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
 
 ### Rydding rett etter 0.7, før de store tingene i 0.8
@@ -247,10 +248,10 @@ Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave
 
 | Trinn | Hva | Når | Hvem |
 | --- | --- | --- | --- |
-| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD16` leses som før. Etterpå trenger ingen et nytt GARD-nummer | rett etter at PR 162 er inne. PR 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
-| **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
-| **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
-| **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
+| **O4** | Lagringen i navngitte deler: et nytt system får én linje i `Kjerne/Deler.cpp`, og ikke et nytt GARD-nummer. `KRIG` er den første. Oppskriften står i Kontrakt.md | **ferdig**, rett etter PR 162 | planteamet |
+| **O5** | Én fil for hver selvtest (`Selvtest<navn>.cpp`), og hjelperne i `Selvtest.inl`. En ny test er en egen fil, én linje i `Prover` i `Selvtest.cpp`, én i `Spill.h` og én i `Tester/skjerm.sh` | **ferdig** | planteamet |
+| **O6** | Hendelser og beskjeder i `Hendelsesflate.cpp`. En vanlig hendelse er én linje i tabellen `Vanlig` | **ferdig** | planteamet |
+| **O7** | Trærne i `Trebilde.cpp`, tingene i `Tingbilde.cpp` og folkene i `Folkebilde.cpp`. `Verden.cpp` har bakken og rekkefølgen | **ferdig** | planteamet |
 
 Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
 
