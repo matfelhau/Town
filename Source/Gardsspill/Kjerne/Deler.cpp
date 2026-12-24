@@ -36,6 +36,7 @@ const std::vector<Del>& Deler::Alle()
 		{"SAMLING", 1, [](const Bygd& g) { return g.samlinger.sett || !g.samlinger.liste.empty(); }, [](const Bygd& g, std::ostream& o) { samling::Skriv(o, g.samlinger); }, [](Bygd& g, std::istream& i, int) { return samling::Les(i, g.samlinger) && g.samlinger.sett <= int(g.graver.size()); }},
 		{"KALLENAVN", 1, [](const Bygd& g) { return g.rykte.dag > 0; }, [](const Bygd& g, std::ostream& o) { kallenavn::Skriv(o, g.rykte); }, [](Bygd& g, std::istream& i, int) { return kallenavn::Les(i, g.rykte) && g.rykte.dag <= g.Dag(); }},
 		{"INNFLYTTER", 1, [](const Bygd& g) { return !g.innflyttere.sist.empty(); }, [](const Bygd& g, std::ostream& o) { innflytter::Skriv(o, g.innflyttere); }, [](Bygd& g, std::istream& i, int) { return innflytter::Les(i, g.innflyttere) && (g.innflyttere.sist.empty() || g.innflyttere.sist.rbegin()->first < int(g.utland.byer.size())); }},
+		{"TEGN", 1, [](const Bygd& g) { return !g.tegnbok.l.empty(); }, [](const Bygd& g, std::ostream& o) { tegn::Skriv(o, g.tegnbok); }, [](Bygd& g, std::istream& i, int) { return tegn::Les(i, g.tegnbok); }},
 	};
 	return D;
 }

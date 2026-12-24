@@ -97,7 +97,12 @@ Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen&
 
 Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r, Bestemmer hvem)
 {
-	Utfall u; for (const Velger& v : voksne) { u.svar.push_back(Mener(s, v, b, byen, r)); ++u.stemmer[u.svar.back().valg]; }
+	std::vector<Svar> l; for (const Velger& v : voksne) l.push_back(Mener(s, v, b, byen, r)); return Tell(std::move(l), hvem);
+}
+
+Utfall Tell(std::vector<Svar> svar, Bestemmer hvem)
+{
+	Utfall u; u.svar = std::move(svar); for (const Svar& s : u.svar) ++u.stemmer[s.valg];
 	switch (hvem)
 	{
 	case Bestemmer::Alle: default: // flest stemmer. Står det likt på topp, blir det som før

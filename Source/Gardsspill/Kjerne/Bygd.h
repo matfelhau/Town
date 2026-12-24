@@ -23,6 +23,7 @@
 #include "Krigsfolk.h"
 #include "Steder.h"
 #include "Villmark.h"
+#include "Tegn.h"
 #include "Flis.h"
 #include "Kart.h"
 #include "Livslop.h"
@@ -261,6 +262,8 @@ public:
 	int Dag() const { return tikk / DOGN + 1; }
 	Aarstid Tid() const { return Tid(Dag()); }
 	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
+	int Vinterved(int n) const { return n * tall::VINTERVED[int(vanskelighet)] / 100; } // det som brennes på en natt der n er nok på vanlig vinter
+	int Vinterfisk() const { return tall::VINTERFISK[int(vanskelighet)]; } // i hver fangst når det er vinter
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return Aar(Dag()); }
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
@@ -319,6 +322,9 @@ public:
 	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const; // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
+	tegn::Tegnbok tegnbok; struct Tolket { aand::Svar svar; std::vector<tegn::Tolkning> tanker; }; Tolket SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem = aand::ALLE); // sender og lar alle som så det, tolke det. Se Tolkning.cpp
+	std::vector<tegn::Sjanse> Tankene(tegn::Motiv m, const avgjorelse::Spm& s, int id) const; // det en kan komme til å tenke, uten å sende noe
+	avgjorelse::Spm OmAllianse(int by) const;   // saken et tegn om en allianse gjelder
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er

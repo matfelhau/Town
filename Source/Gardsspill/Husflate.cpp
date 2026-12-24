@@ -78,7 +78,7 @@ TArray<ASkog::FHusrad> ASkog::Husrader(const FHusdata& D) const
 	const auto Kan = [&](Del Q) { return husbygg::Hindring(H, Q) == husbygg::Feil::Ingen; };
 	if (Husfane == HUSVEGGER)
 	{
-		const auto Veg = [&](Del Q, husbygg::Vegg V, const TCHAR* Ord) { if (Kan(Q)) { husbygg::Hus Ny = H; Ny.vegg = V; const int32 Spart = husbygg::VedPerNatt(H) - husbygg::VedPerNatt(Ny); Ut.Add(Rad(Q, Spart > 0 ? FString::Printf(TEXT("Saves %d wood a night"), Spart) : FString(Ord), true)); } };
+		const auto Veg = [&](Del Q, husbygg::Vegg V, const TCHAR* Ord) { if (Kan(Q)) { husbygg::Hus Ny = H; Ny.vegg = V; const int32 Spart = Bygd.Vinterved(husbygg::VedPerNatt(H)) - Bygd.Vinterved(husbygg::VedPerNatt(Ny)); Ut.Add(Rad(Q, Spart > 0 ? FString::Printf(TEXT("Saves %d wood a night"), Spart) : FString(Ord), true)); } };
 		Veg(Del::Puss, husbygg::Vegg::Puss, TEXT("Wears more slowly")); Veg(Del::Stein, husbygg::Vegg::Stein, TEXT("Lasts the longest")); return Ut;
 	}
 	if (Kan(Del::Reparasjon)) Ut.Add(Rad(Del::Reparasjon, husbygg::Standen(H) == husbygg::Stand::Lekk ? TEXT("The roof leaks") : TEXT("The house is worn"), true));
@@ -190,7 +190,7 @@ void ASkog::TegnHuspanel()
 	TArray<FString> Navnene; const int32 Bor = Husbor.Num(); for (const int32 Id : Husbor) if (const Folk* F = Bygd.Finn(Id); F && !F->barn) Navnene.Add(UTF8_TO_TCHAR(F->navn.c_str()));
 	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("House")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br - 22.0) Tittel = Navnene[0] + TEXT("'s house");
 	P->Tekst(Tittel, B.Sted + FVector2D(10, 9), Farge(Gull)); const husbygg::Stand St = husbygg::Standen(H);
-	const FString Senger = FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)); P->Tekst(Senger, B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), husbygg::VedPerNatt(H)), B.Sted + FVector2D(22.0 + P->Bredde(Senger), 25), Svak);
+	const FString Senger = FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)); P->Tekst(Senger, B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), Bygd.Vinterved(husbygg::VedPerNatt(H))), B.Sted + FVector2D(22.0 + P->Bredde(Senger), 25), Svak);
 	if (St != husbygg::Stand::Helt) P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(St)), B.Sted + FVector2D(HUSB - 10, 25), St == husbygg::Stand::Lekk ? Farge(0xff8a7c) : Farge(Gull), 1.0, 1.0);
 
 	// det man kan bygge

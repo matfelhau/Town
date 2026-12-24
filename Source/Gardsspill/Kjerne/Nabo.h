@@ -156,6 +156,7 @@ struct Utfall
 	std::vector<Gjerning> gjort;
 	int brent = 0, gods[GODS] = {};             // hus og varer hos den som ble angrepet. Varene er det angriperne fikk med seg
 };
+void KallHjem(Verden& v, const Bygda& vi, int by); // handelsfolk og hjelp fra byen snur, og tar varene med seg. Kalles når den går til angrep
 bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
 
 // Bare for testpanelet: folk fra byen er framme i bygda akkurat nå, uten å ha gått hele veien. false når byen ikke har nok folk, eller når noen alt er her for å handle
