@@ -141,7 +141,7 @@ void Bygd::Lagt(int r)
 // ------------------------------------------------ hvor det trengs mest. Endrer ingenting, så skjermen kan spørre når den vil
 std::vector<std::pair<int, int>> Bygd::Veiforslag() const
 {
-	std::map<Rute, int> slitt; const int verdt[] = {0, 0, 1, 3}; // etter sti::Nivaa
+	std::map<Rute, int> slitt; const int verdt[] = {0, 1, 2, 3}; // etter sti::Nivaa
 	stier.Hver([&](int x, int y, sti::Nivaa n) { if (verdt[int(n)] && HindringVei(x + HjorneX(), y + HjorneY()) == Byggfeil::Ingen) slitt[{x, y}] = verdt[int(n)]; });
 	std::set<Rute> vei; for (const auto& [r, s] : veier.lagt) vei.insert(r); for (const auto& [r, p] : veier.bestilt) vei.insert(r);
 	auto u = veinett::Forslag(slitt, vei); for (auto& [x, y] : u) { x += HjorneX(); y += HjorneY(); } return u;
