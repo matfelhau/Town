@@ -52,7 +52,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
 | **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
-| **K4** | Skole og lærer | `skole` | K3 | bestemmes senere |
+| **K4** | Skole og lærer | `skole` | modulen `Skole` er skrevet, og koblingen lages som utkast oppå PR 92 | Claude i skyen (utseende) |
 | **P1** | Bygdeboka | `bygdebok` | F2 | bestemmes senere |
 | **S3** | Ta vare på flere forrige bygder | `flere-bygder` | ferdig, PR 37 | utvikler på PC-en |
 | **B6** | Bakke og trær til blomsterlund, rød kløft, askeland og kjempeskog | `flere-biomer` | ferdig, PR 34 og 36 | Claude i skyen (bilder) |
@@ -225,7 +225,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), N3 `GARD14`, K2 del 2 `GARD15`, F4 med hevn `GARD16`, H1 `GARD17`, U4 `GARD18`, W4 `GARD19` og W5 `GARD20`. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), N3 `GARD14`, K2 del 2 `GARD15`, F4 med hevn `GARD16`, H1 `GARD17`, U4 `GARD18`, W4 `GARD19`, W5 `GARD20` og K4 skolen `GARD21`. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
