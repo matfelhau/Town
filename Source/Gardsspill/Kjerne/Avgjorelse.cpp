@@ -140,6 +140,8 @@ constexpr const char* HVORFOR[] =
 {
 	"Just a feeling", "Remembers what they did", "Remembers their kindness", "Is not afraid", "Is afraid", "Thinks of the children", "We are stronger", "They are stronger", "We are hungry", "We have plenty of food",
 	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice", "Trade will be better", "Has a friend there", "They have enemies",
+	"We need firewood", "Winter is coming", "The storehouse is full", "Wants to know what is out there", "It has always been this way", "We are too many for the old ways", "We need someone strong", "Is tired of how we are led",
+	"Is a good friend", "Is family", "Likes the promise", "A promise was broken", "We have been led well",
 	"It works as it is", "Wants everyone to look after themselves", "Everyone should get the same", "Nobody should be forced", "Every home should do its part", "Wants the town to be safe", "It is about someone they love", "It would hurt someone close",
 	"Likes the old ways", "Wants to let people live their lives", "Wants hard punishments", "Death is going too far", "Remembers the one who was killed", "Remembers that we were wrong", "No two cases are the same", "Agrees with a friend",
 };
@@ -168,10 +170,13 @@ Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Min
 Utfall Tell(std::vector<Svar> svar, Bestemmer hvem, int naa)
 {
 	Utfall u; u.valg = naa; u.svar = std::move(svar); for (const Svar& s : u.svar) ++u.stemmer[s.valg];
+	const int mest = *std::max_element(u.stemmer, u.stemmer + VALG), alle = int(u.svar.size()), best = int(std::find(u.stemmer, u.stemmer + VALG, mest) - u.stemmer); if (!alle) return u;
 	switch (hvem)
 	{
-	case Bestemmer::Alle: default: // flest stemmer. Står det likt på topp, blir det som før
-		const int mest = *std::max_element(u.stemmer, u.stemmer + VALG); if (std::count(u.stemmer, u.stemmer + VALG, mest) == 1) u.valg = int(std::find(u.stemmer, u.stemmer + VALG, mest) - u.stemmer);
+	case Bestemmer::Enige: if (mest == alle) u.valg = best; break;
+	case Bestemmer::Flertall: if (mest * 2 > alle) u.valg = best; break;
+	case Bestemmer::Alene: u.valg = u.svar.front().valg; break;
+	case Bestemmer::Alle: default: if (std::count(u.stemmer, u.stemmer + VALG, mest) == 1) u.valg = best; // står det likt på topp, blir det som før
 	}
 	return u;
 }

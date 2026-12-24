@@ -10,7 +10,7 @@ using minner::Hvem;
 // Et nytt slag er én linje i tabellen i Avgjorelse.cpp, med valgene og funksjonen som gir poeng. Det første valget er det som skjer når ingen vinner
 enum class Slag : int { Krig /* gå til krig mot en by */, Fred /* slutte fred med den */, Flyktninger /* la folk derfra flytte inn */, Allianse /* bli alliert med den, se Allianse.h */, Handel /* en fast avtale om varer, se Byhandel.h */, Lovmat, Lovkrig, Lovekteskap, Lovdrap /* lovene, se Lov.h */, Antall };
 constexpr int OM_BYER = int(Slag::Lovmat);        // slagene før lovene gjelder en annen by. Tegnene kan bare handle om dem
-enum class Bestemmer : int { Alle /* flertallet av de voksne */, Antall }; // eldste, leder og konge kommer med styreformene, som nye linjer her
+enum class Bestemmer : int { Alle /* flest stemmer av dem som blir spurt */, Enige /* alle må svare det samme */, Flertall /* over halvparten må svare det samme */, Alene /* den første i listen */, Antall }; // hvem som blir spurt, sier Styre.h
 constexpr int VALG = 4;                         // det meste ett spørsmål kan ha
 constexpr int LITEN_MAT = 4, SULT = 2;          // dager med mat som gjør folk forsiktige, og redde
 
@@ -22,6 +22,7 @@ struct Velger { int id = -1; const person::Person* hvem = nullptr; bool barn = f
 }; // bare voksne
 
 enum class Grunn : int { Magefolelse, Hevn, Takk, Modig, Redd, Barna, Sterke, Svake, Sult, Rikelig, Gavmild, Senger, Fullt, Selskap, Rolig, Slitne, Raad, Handel, Venn, Uvenner,
+	Kulde, Vinter, Lager, Nysgjerrig, Vane, Forvokst, Sterk, Lei, Kjenner, Familie, Lofte, Brutt, Ledet,
 	Som_foer, Nok_til_alle, Like_mye, Fri, Bidra, Trygghet, Kjaerlighet, Naer_noen, Skikken, Leve, Streng, Mild, Drept, Uskyldig, Dommeren, En_venn, Antall };
 struct Raad { int valg = -1, poeng = 0; Grunn grunn = Grunn::Raad; }; // det spilleren rår til, eller en venn. Folk har det siste ordet
 struct Svar { int id = -1, valg = 0, poeng = 0 /* så mye mer enn det nest beste */; Grunn grunn = Grunn::Magefolelse; int minne = 0; /* nummeret på hendelsen som veide tyngst, eller 0 */ };
@@ -29,7 +30,7 @@ struct Utfall { int valg = 0; int stemmer[VALG] = {}; std::vector<Svar> svar; };
 
 Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}); // hva én svarer. Brukes alene når hver bestemmer for seg selv
 Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}, Bestemmer hvem = Bestemmer::Alle);
-Utfall Tell(std::vector<Svar> svar, Bestemmer hvem = Bestemmer::Alle, int naa = 0); // når hver har fått sitt eget råd, se Tegn.h. naa blir stående når ingen vinner
+Utfall Tell(std::vector<Svar> svar, Bestemmer hvem = Bestemmer::Alle, int naa = 0 /* det som gjelder i dag, og blir stående når ingen vinner */); // når hver har fått sitt eget råd, se Tegn.h
 
 int Valgene(Slag s); const char* Valget(Slag s, int valg); // engelsk
 std::string Sporsmaal(const Spm& s); const char* Hvorfor(Grunn g); // engelsk
