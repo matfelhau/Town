@@ -350,6 +350,7 @@ void Bygd::Kjenner(Folk& a, Folk& b, int n, bool prat)
 	auto& [grad, dag] = a.kjent.try_emplace(b.id, 0, 0).first->second; if (prat) { if (dag == Dag()) return; dag = Dag(); }
 	grad = std::min(grad + n, familie::PAR_KJENT); if (grad < familie::PAR_KJENT || !familie::KanBliPar(Liste(), a.id, b.id, Foer())) return;
 	a.partner = b.id; b.partner = a.id; person::Husk(a.person, person::Minne::Par, Dag(), b.navn); person::Husk(b.person, person::Minne::Par, Dag(), a.navn); Meld(Hendelse::Par, &a); Endte(Hendelse::Par, a, b);
+	{ std::vector<feide::En> l; for (Folk& f : folk) { feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.voksen = !f.barn; e.partner = f.partner; l.push_back(std::move(e)); } feide::NyttPar(l, a.id, b.id, Dag(), Kast()); }
 	for (Folk& f : folk) { if (f.id == a.id || f.id == b.id) f.kjent.clear(); f.kjent.erase(a.id); f.kjent.erase(b.id); }
 }
 
@@ -862,7 +863,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -901,7 +902,8 @@ void Bygd::Tikk()
 	for (int id : Alle(Slag::Spire)) if (++ting.at(id).mengde > DOGN) borte.push_back(id);
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
-	if (tikk % DOGN == 0) { NyMorgen(); Utland(); }
+	if (tikk % DOGN == 0) { stier.Morgen(); NyMorgen(); Utland(); }
+	SeHverandre();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (tikk % 20 == 0 && !utland.byer.empty()) SeByer();
 	if (Vokser()) Stedene(Voks());
@@ -915,7 +917,7 @@ void Bygd::Tikk()
 		if (f.sult) f.sultet = std::max(0, f.sultet - 1); else { ++f.doegn.sulten; if (++f.sultet == 1) Meld(Hendelse::Sulten, &f); }
 		f.doegn.lavest = std::min(f.doegn.lavest, f.sult);
 		if (!Fri(f.tx, f.ty)) { int r = NaermesteUte(f.tx, f.ty); if (r < 0) r = NaermesteFri(f.tx, f.ty, false); if (r < 0) continue; f.x = f.tx = r % B; f.y = f.ty = r / B; f.steg = 0; Avbryt(f, false); }
-		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; } else continue; }
+		if (f.steg > 0) { if (--f.steg == 0) { f.x = f.tx; f.y = f.ty; stier.Gikk(f.x - HjorneX(), f.y - HjorneY()); } else continue; }
 		if (Vokser()) Se(f);
 		if (Kveld(f) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Arbeid && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false);
@@ -1252,6 +1254,7 @@ bool Bygd::Last(const std::string& s)
 		while (k--) { Ferd f; i >> f.flokk; if (!folket(f.folk) || std::none_of(n.utland.flokker.begin(), n.utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == f.flokk && q.fra == nabo::VI; })) return false; n.ferder.push_back(std::move(f)); }
 	}
 	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i, versjon >= DRATT_FRA))) return false;
+	for (Folk* f : n.AlleFolk()) f->saaNoen = n.tikk; // ingen er alene, når delen DRAP ikke sier noe annet
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
 	if (n.ramme) n.SettOrkenfra(n.Orkenfra()); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg. Delen ORKEN overstyrer dette

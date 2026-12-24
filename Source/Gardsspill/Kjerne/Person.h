@@ -36,7 +36,7 @@ constexpr int SLINGRING = 15;                   // så mye må tallet tilbake f�
 constexpr int KRANGEL = 15, KRANGEL_BUNN = -80; // det en krangel koster, og så langt ned krangler alene kan føre. Fare krever at noe mer har hendt, eller at de går oppå hverandre lenge. Se Feide.h
 constexpr int GJOR_OPP = 60, KAN_GJORE_OPP = -60; // prosent sjanse når begge er klare, og så dårlig kan kjemien være
 constexpr int NAG_HVILE = 3;                    // dager uten noe nytt vondt før uvennskap begynner å gå over, ett poeng om dagen
-constexpr int HAT_DAGER = 4, FARE_DAGER = 8, FARE_TALL = -85, FARE_HUMOR = 45, FARE_GAMMEL = 30; // dager på rad som fiende. Et gammelt hat er farlig også i bedre humør, opptil så mye. Se Trusselen
+constexpr int HAT_DAGER = 3, FARE_DAGER = 6, FARE_TALL = -81, FARE_HUMOR = 60, FARE_GAMMEL = 30; // dager på rad som fiende. Et gammelt hat er farlig også i bedre humør, opptil så mye. Se Trusselen
 constexpr int SORG = AAR / 2;                   // dager til man er over at noen er borte
 constexpr int FRISK = 70, SVAK = 40, KRITISK = 15; // helse går fra 0 til 100
 constexpr int SKROPELIG = 3 * AAR, SKROPELIG_ULIKT = 3 * AAR; // dager fra man er gammel til man er skrøpelig, og hvor mye det kan variere

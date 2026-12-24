@@ -293,11 +293,11 @@ bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, i
 		const auto en = [&](Person& p, int id, const std::string& navn) { const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall; Endre(p, id, navn, -std::clamp(naa - KRANGEL_BUNN, 0, KRANGEL), Aarsak::Krangel, dag); };
 		en(a, idB, navnB); en(b, idA, navnA); return true;
 	}
-	const int bonus = t.Kast(5);
+	const int bonus = t.Kast(5); // fiender blir ikke venner av å prate. Det må gå over, eller en venn må megle
 	const auto en = [&](Person& p, int id, const std::string& navn)
 	{
 		const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall, igjen = maal - naa;
-		const int n = igjen > 0 ? std::min(igjen, 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
+		const int n = igjen > 0 ? std::min(igjen, i != p.kjente.end() && i->second.nivaa == Forhold::Fiende ? 0 : 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
 	};
 	en(a, idB, navnB); en(b, idA, navnA); if (Til(b, idA) >= Forhold::Venn) Takk(a, dag);
 	if (Til(a, idB) >= Forhold::Venn) Takk(b, dag);

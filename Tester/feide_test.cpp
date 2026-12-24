@@ -170,7 +170,7 @@ static Aar Bygda(uint32_t fro, int aar, bool god, bool sulter, bool griperInn)
 		for (Folk& x : l)
 		{
 			person::NyDag(x.p, dag); person::Tilstand t; t.mett = noed && x.id % 2 ? 0 : 7000; t.kald = noed; t.vinter = vinter; t.seng = god; t.eget = god && x.partner >= 0; t.partner = x.partner >= 0; t.fag = person::Fag(1 + x.id % 6); t.dag = dag;
-			En n; n.id = x.id; n.navn = "N" + std::to_string(x.id); n.hvem = &x.p; n.humor = person::Humor(person::Grunner(x.p, t)); n.sulten = noed && x.id % 2; n.mett = !n.sulten; n.partner = x.partner; for (const Folk& y : l) if (y.id != x.id && y.lag == x.lag && !skilt.count(x.id) && !skilt.count(y.id)) n.naer.push_back(y.id); e.push_back(n);
+			En n; n.id = x.id; n.navn = "N" + std::to_string(x.id); n.hvem = &x.p; n.humor = person::Humor(person::Grunner(x.p, t)); n.sulten = noed && x.id % 2; n.fryser = noed && x.id % 4 == 1; n.mett = !n.sulten; n.partner = x.partner; for (const Folk& y : l) if (y.id != x.id && y.lag == x.lag && !skilt.count(x.id) && !skilt.count(y.id)) n.naer.push_back(y.id); e.push_back(n);
 		}
 		for (int k = 0; k < 9; ++k) { const size_t a = size_t(slump(int(l.size()))), b = size_t(slump(int(l.size()))); if (a == b) continue; person::Prat(l[a].p, l[a].id, e[a].navn, e[a].humor, l[b].p, l[b].id, e[b].navn, e[b].humor, dag, kast()); if (l[a].partner < 0 && l[b].partner < 0 && slump(6) == 0 && person::KanForelske(l[a].p, l[a].id, l[b].p, l[b].id, dag)) { l[a].partner = l[b].id; l[b].partner = l[a].id; NyttPar(e, l[a].id, l[b].id, dag, kast()); } }
 		const int gaar = dag % 10 == 0 ? l[size_t(slump(int(l.size())))].id : -1; // noen dør av alder eller flytter, så det alltid kommer nye
@@ -191,7 +191,9 @@ static void MangeAar()
 		Aar s; s.minst = 99; for (int i = 0; i < N; ++i) { const Aar a = Bygda(uint32_t(i + 1), AARENE, god, sulter, inn); s.mord += a.mord; s.angrep += a.angrep; s.nag += a.nag; s.hat += a.hat; s.fare += a.fare; s.megling += a.megling; for (int x = 0; x < 3; ++x) s.dom[x] += a.dom[x]; s.minst = std::min(s.minst, a.minst); }
 		const double t = double(N * AARENE) / 10; printf("%s, per ti år i en bygd med 14 voksne: %.1f nag, %.1f hat, %.1f farlige, %.2f angrep og %.2f mord. Venner roet noen %.1f ganger. Dommer i alt: %d tilgitt, %d soner, %d forvist\n", navn, s.nag / t, s.hat / t, s.fare / t, s.angrep / t, s.mord / t, s.megling / t, s.dom[0], s.dom[1], s.dom[2]); mord[k++] = s.mord; KREV(s.minst >= tall::MINST_FOLK, "år: bygda døde ut");
 	}
-	KREV(mord[0] > 0 && mord[0] * 10 <= N * AARENE / 10 * 2, "år: skal nesten aldri skje i gode år"); KREV(mord[3] * 8 >= N * AARENE && mord[3] * 5 <= N * AARENE, "år: i harde år skal det være omtrent ett på fem til åtte år"); KREV(mord[3] > 3 * mord[0] && mord[4] * 4 < mord[3], "år: livet folk har, og det spilleren gjør, skal ha noe å si");
+	// Grensene er satt etter det spilleren rekker å oppleve, for ett år er nesten to timer. I selve spillet, med rundt 30 folk, er målet et angrep eller drap omtrent hvert 15. til 20. år i en god bygd og hvert 10. i en vanlig, og med ti folk i en hard bygd hvert 3. til 4.
+	// Bygdene her er strengere enn spillet: ingen får flere hus, halvparten sulter hver eneste vinter, og ingen gjør noe med det. Derfor ligger grensen for harde år høyere enn målet
+	KREV(mord[0] > 0 && mord[0] * 10 <= N * AARENE / 10 * 4, "år: skal sjelden skje i gode år"); KREV(mord[3] * 4 >= N * AARENE && mord[3] * 3 <= N * AARENE * 2, "år: når halve bygda sulter hver vinter, skal det være omtrent ett på halvannet til fire år"); KREV(mord[3] > 3 * mord[0] && mord[4] * 4 < mord[3], "år: livet folk har, og det spilleren gjør, skal ha noe å si");
 	const Aar a = Bygda(5, 20, false, true, false), b = Bygda(5, 20, false, true, false); KREV(a.mord == b.mord && a.hat == b.hat && a.nag == b.nag, "samme start skal gi samme bygd");
 }
 
