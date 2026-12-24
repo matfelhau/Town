@@ -69,6 +69,14 @@ void Allianse(const Alt& a, Tavle& t)
 	if (a.byen.uvenner) { t.Gi(NEI, std::min(a.byen.uvenner, UVENNER) * UVENN, Grunn::Uvenner); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT / 2, Grunn::Redd); }
 }
 
+// En fast avtale. Den som spør, sier fra om lite mat bare når det er mat vi skal gi
+void Handel(const Alt& a, Tavle& t)
+{
+	t.Gi(NEI, -a.om.tall, Grunn::Hevn, a.om.nr); t.Gi(JA, a.om.tall, Grunn::Takk, a.om.nr); t.Gi(JA, NYTTIG, Grunn::Handel); if (a.v.venn) t.Gi(JA, KJENT, Grunn::Venn);
+	if (a.byen.matdager < LITEN_MAT) t.Gi(NEI, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult);
+	t.Gi(JA, a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Selskap); t.Gi(NEI, -a.Trekk(Akse::Selskap) * MOT, Grunn::Rolig);
+}
+
 Merke Husker(const Alt& a, std::initializer_list<minner::Slag> slag)
 {
 	Merke m; const auto i = a.bok.folk.find(a.v.id); if (i == a.bok.folk.end()) return m;
@@ -121,6 +129,7 @@ constexpr Rad T[] =
 	{"Make peace with %?", 2, {"Keep fighting", "Make peace"}, Fred},
 	{"Take in people from %?", 2, {"Turn them away", "Let them stay"}, Flyktninger},
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
+	{"Trade with % every season?", 2, {"No deal", "Make the deal"}, Handel},
 	{"What do we do when food runs low?", 3, {"Everyone eats as usual", "Half portions for all", "Children eat first"}, Lovmat},
 	{"Who has to go to war?", 3, {"Only volunteers", "One from each home", "Every adult"}, Lovkrig},
 	{"Who can marry?", 2, {"Any two adults", "Only a man and a woman"}, Lovekteskap},

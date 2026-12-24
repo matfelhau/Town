@@ -111,6 +111,15 @@ static void Matrasjonene()
 	}
 	printf("Fire dager: %d måltider med full porsjon, %d med halv. Med åtte måltider til sju fikk barnet %d den første dagen når barna kom først\n", spist[0], spist[1], barnet[2]); KREV(spist[1] < spist[0] * 3 / 4, "rasjon: halv porsjon skal spare mat"); KREV(barnet[2] >= 1, "rasjon: de voksne tok det barnet trengte");
 	Bygd g = Tomt(); g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(g.Tid() == Aarstid::Vinter && g.Matbod().tilVaar == 1, "rasjon: dager til våren");
+	// to dager før vinteren sies det fra hvis maten ikke rekker til våren, og det foreslås en porsjon som rekker. Dagen før det er for tidlig
+	for (int v = 0; v < 3; ++v)
+	{
+		Bygd h = Tomt(); h.vanskelighet = Vanskelighet(v); h.tikk = (4 * AARSDAGER - h.Vinterdager() - rasjon::VARSEL) * DOGN; const int l = h.NyTing(Slag::Lager, 14, 10, 3, 2); for (const char* n : {"Bo", "Ida", "Tor", "Liv"}) h.NyFolk(n, 20, 14);
+		rasjon::Bygda b = h.Matbod(); KREV(h.Tid() != Aarstid::Vinter && h.DagerTilVinter() == rasjon::VARSEL && b.tilVaar == rasjon::VARSEL + h.Vinterdager() && b.overVinter == b.tilVaar, "rasjon: varselet før vinteren");
+		const int dagen = (b.voksne * rasjon::Behov(Porsjon::Full, false) + b.barn * rasjon::Behov(Porsjon::Full, true) + 1) / 2; h.GiVarer(l, KAAL, dagen * b.tilVaar - 1); b = h.Matbod();
+		KREV(rasjon::Raadet(h.porsjon, b) == rasjon::Raad::Spar && rasjon::DagerMat(rasjon::Forslag(b), b) >= b.tilVaar, "rasjon: rådet kommer før vinteren"); h.GiVarer(l, KAAL, 1); KREV(rasjon::Raadet(h.porsjon, h.Matbod()) == rasjon::Raad::Ingen, "rasjon: maten rekker akkurat");
+		h.tikk -= DOGN; KREV(!h.Matbod().tilVaar && h.Matbod().overVinter == rasjon::VARSEL + 1 + h.Vinterdager(), "rasjon: for tidlig å si fra");
+	}
 }
 
 // Bygda går selv tilbake til fulle måltider, og sier fra når nesten ingen skaffer mat

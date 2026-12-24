@@ -8,7 +8,7 @@ namespace gard::avgjorelse
 using minner::Hvem;
 
 // Et nytt slag er én linje i tabellen i Avgjorelse.cpp, med valgene og funksjonen som gir poeng. Det første valget er det som skjer når ingen vinner
-enum class Slag : int { Krig /* gå til krig mot en by */, Fred /* slutte fred med den */, Flyktninger /* la folk derfra flytte inn */, Allianse /* bli alliert med den, se Allianse.h */, Lovmat, Lovkrig, Lovekteskap, Lovdrap /* lovene, se Lov.h */, Antall };
+enum class Slag : int { Krig /* gå til krig mot en by */, Fred /* slutte fred med den */, Flyktninger /* la folk derfra flytte inn */, Allianse /* bli alliert med den, se Allianse.h */, Handel /* en fast avtale om varer, se Byhandel.h */, Lovmat, Lovkrig, Lovekteskap, Lovdrap /* lovene, se Lov.h */, Antall };
 constexpr int OM_BYER = int(Slag::Lovmat);        // slagene før lovene gjelder en annen by. Tegnene kan bare handle om dem
 enum class Bestemmer : int { Alle /* flertallet av de voksne */, Antall }; // eldste, leder og konge kommer med styreformene, som nye linjer her
 constexpr int VALG = 4;                         // det meste ett spørsmål kan ha

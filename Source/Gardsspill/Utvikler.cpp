@@ -8,6 +8,7 @@
 #include "Kjerne/Juks.h"
 #include "Misc/CommandLine.h"
 #include "Misc/FileHelper.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "HAL/PlatformProcess.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
@@ -31,7 +32,7 @@ FString Datamappe(const ASkog& S) { FString M; return (FParse::Param(FCommandLin
 FUtvikler::FUtvikler(ASkog& InSkog) : S(InSkog), Data(Datamappe(InSkog))
 {
 	Data.bPaa = !FParse::Param(FCommandLine::Get(), TEXT("NoTestData"));
-	LagValg(); Fro = FMath::RandRange(1, 9999); FString Kjor;
+	LagValg(); Fro = FMath::RandRange(1, 9999); Utgave = FTestdata::Versjon(); FString Kjor;
 	if (FParse::Value(FCommandLine::Get(), TEXT("DevRun="), Kjor, false)) Kjor.ParseIntoArray(Ko, TEXT(";"));
 	bTall = FParse::Param(FCommandLine::Get(), TEXT("Perf")); bAapen = !Ko.IsEmpty() || FParse::Param(FCommandLine::Get(), TEXT("Dev"));
 }
@@ -160,6 +161,8 @@ void FUtvikler::LagValg()
 	Ferdig(TEXT("Small town"), O::Liten); Ferdig(TEXT("Big town"), O::Stor); Ferdig(TEXT("Hard winter"), O::HardVinter);
 	const auto Skog = [=, this](const TCHAR* T, TFunction<uint32()> Velg) { Legg1(To, TEXT("New forest"), T, [this, Velg] { Fro = Velg(); NyBygd([this](Bygd& N) { N.NyVerden(Fro, gard::Bygd::STOR); }); Si(FString::Printf(TEXT("Forest %u"), Fro)); }); };
 	Skog(TEXT("Random"), [] { return static_cast<uint32>(FMath::RandRange(1, 9999)); }); Skog(TEXT("Same again"), [this] { return Fro; }); Skog(TEXT("Previous"), [this] { return Fro > 1 ? Fro - 1 : 1u; }); Skog(TEXT("Next"), [this] { return Fro + 1; });
+	Legg1(To, TEXT("Map seed"), TEXT("Copy map line"), [this] { Kopier(Inne(Merket) ? Merket : S.Rute(S.Kamera)); }, nullptr, false);
+	Legg1(To, TEXT("Map seed"), TEXT("Open copied line"), [this] { FString T = Klipp; if (!S.bTest) FPlatformApplicationMisc::ClipboardPaste(T); ApneLapp(T); }, nullptr, false);
 	Legg1(To, TEXT("Goal"), TEXT("Skip goal"), [this] { int32 A = 0, C = 0; if (S.Mal(A, C).IsEmpty()) { Si(TEXT("No goals left"), true); return; } ++S.Bygd.maalnr; Si(TEXT("Goal skipped")); });
 	Legg1(To, TEXT("Goal"), TEXT("First goal"), [this] { S.Bygd.maalnr = 0; Si(TEXT("Back to the first goal")); });
 	for (const int32 N : {30, 60, 100}) Legg1(To, TEXT("Fill the town"), FString::Printf(TEXT("%d people"), N), [=, this] { const FIntPoint M = Midten(); int32 K = 0; while (static_cast<int32>(S.Bygd.folk.size()) < N && Juks::NyVoksen(S.Bygd, K % 2 == 0, false, M.X, M.Y) >= 0) ++K; Si(FString::Printf(TEXT("Added %d adults"), K)); });
@@ -263,7 +266,23 @@ bool FUtvikler::Apne(const std::string& Tekst)
 	if (!TilProve()) return false;
 	Fram = 0; Spiller = {}; S.Bygd = MoveTemp(N); S.Nullstill(false); S.Fart = 0; Data.NyBygd(); const size_t M = Tekst.rfind(OYEBLIKK); S.Tall.Last(Tekst.substr(0, M), S.Bygd); if (M == std::string::npos) return true;
 	TArray<FString> D; Ord(Tekst.c_str() + M + 8).ParseIntoArray(D, TEXT(" ")); if (D.Num() < 5) return true;
-	const int32 Id = FCString::Atoi(*D[0]); S.Valgt = S.Bygd.Finn(Id) ? Id : 0; S.Kamera = S.Kameramal = FVector2D(FCString::Atod(*D[1]), FCString::Atod(*D[2])); S.Zoom = S.Zoommal = FMath::Clamp(FCString::Atod(*D[3]), 1.0, 4.0); Fro = static_cast<uint32>(FMath::Max(1, FCString::Atoi(*D[4]))); return true;
+	const int32 Id = FCString::Atoi(*D[0]); S.Valgt = S.Bygd.Finn(Id) ? Id : 0; S.Kamera = S.Kameramal = FVector2D(FCString::Atod(*D[1]), FCString::Atod(*D[2])); S.Zoom = S.Zoommal = FMath::Clamp(FCString::Atod(*D[3]), 1.0, 4.0); Fro = static_cast<uint32>(FMath::Clamp<int64>(FCString::Atoi64(*D[4]), 1, MAX_uint32)); return true;
+}
+
+FString FUtvikler::Kartlinje(FIntPoint Rute) const { const kartlapp::Lapp L = Juks::Lapp(S.Bygd, Rute.X, Rute.Y, TCHAR_TO_UTF8(*Utgave)); return L.fro ? Ord(kartlapp::Skriv(L).c_str()) : FString(); }
+void FUtvikler::Kopier(FIntPoint Rute)
+{
+	const FString T = Kartlinje(Rute); if (T.IsEmpty()) { Si(TEXT("This old map has no seed"), true); return; }
+	if (S.bTest) Klipp = T; else FPlatformApplicationMisc::ClipboardCopy(*T);
+	Si(FString::Printf(TEXT("Copied the seed and %d, %d"), Rute.X, Rute.Y));
+}
+bool FUtvikler::ApneLapp(const FString& Tekst)
+{
+	kartlapp::Lapp L; Bygd N; if (!kartlapp::Les(TCHAR_TO_UTF8(*Tekst), L)) { Si(TEXT("Copy a map line or a seed first"), true); return false; }
+	if (!Juks::FraLapp(N, L)) { Si(TEXT("That map can't be made"), true); return false; }
+	if (!TilProve()) return false;
+	Angret = Situasjon(); Angretekst = TEXT("opening a map"); NyBygd([&N](Bygd& G) { G = MoveTemp(N); }); Fro = L.fro; if (L.x >= 0 && L.y >= 0) { Merket = FIntPoint(L.x, L.y); GaaTil(Merket); }
+	Data.Skriv(S.Bygd, TEXT("dev"), FString(), TEXT("Map: ") + Ord(kartlapp::Skriv(L).c_str())); Si(FString::Printf(TEXT("Map %u"), Fro) + (L.dag ? FString::Printf(TEXT(". It was day %d there"), L.dag) : FString())); return true;
 }
 
 void FUtvikler::Angre()
@@ -352,10 +371,11 @@ void FUtvikler::Steg(double Dt)
 	}
 	if (bMaler && Pensel != EPensel::Ingen && !S.PaaFlate(S.Mus)) if (const FIntPoint Q = Penselrute(); Q != Sistmalt) { Sistmalt = Q; if (Mal(Q, true) && TilProve() && Mal(Q, false)) S.Lyd->Spill(ELyd::Klikk, 0.4f); }
 	Kovent = FMath::Max(0.0, Kovent - Dt); if (Ko.IsEmpty() || Fram > 0 || Kovent > 0.0) return;
-	// -DevRun: «gruppe: knapp», «@navn» for å velge en person, «Save: navn», og «Open: navn» for et øyeblikk eller en feilrapport
+	// -DevRun: «gruppe: knapp», «@navn» for å velge en person, «Map: linjen» for et kart, «Save: navn», og «Open: navn» for et øyeblikk eller en feilrapport
 	S.Start = 0.0; Kovent = 0.2; const FString N = Ko[0].TrimStartAndEnd(); Ko.RemoveAt(0); bool bFant = false;
 	if (N.StartsWith(TEXT("@"))) { S.Valgt = 0; for (const Folk& F : S.Bygd.folk) if (N.Mid(1).Equals(Ord(F.navn.c_str()), ESearchCase::IgnoreCase)) { S.Valgt = F.id; bFant = true; } }
 	else if (N.StartsWith(TEXT("Save:"))) { bSagtFeil = false; LagreSituasjon(N.Mid(5)); bFant = !bSagtFeil; }
+	else if (N.StartsWith(TEXT("Map:"))) bFant = ApneLapp(N.Mid(4));
 	else if (N.StartsWith(TEXT("Open:")) && !Valg.ContainsByPredicate([&N](const FValg& V) { return N.Equals(V.Gruppe + TEXT(": ") + V.Tekst, ESearchCase::IgnoreCase); }))
 	{
 		const FString Hva = N.Mid(5).TrimStartAndEnd(); Fane = EFane::Lagret;
@@ -401,6 +421,7 @@ bool FUtvikler::Tast(const FInputKeyEventArgs& A)
 	if (A.Key == EKeys::F1) { if (bNed) { bAapen = !bAapen; Pensel = EPensel::Ingen; bNede = bMaler = false; if (S.Start > 1.5) S.Start = 1.5; S.Lyd->Spill(ELyd::Klikk); } return true; }
 	if (A.Key == EKeys::F2) { if (bNed) Meldfeil(); return true; }
 	if (A.Key == EKeys::F3) { if (bNed) { bTall = !bTall; Talltid = 0.0; S.Lyd->Spill(ELyd::Klikk); } return true; }
+	if (A.Key == EKeys::F4 && bAapen && !S.bMeny && S.Start <= 0.0) { if (bNed) { const FIntPoint Q = S.Rute(S.TilVerden(S.Mus)); if (Over(S.Mus) || S.PaaFlate(S.Mus) || !Inne(Q)) Si(TEXT("Point at the map first"), true); else { Merket = Q; Kopier(Q); } } return true; }
 	if (!bAapen || S.bMeny || S.Start > 0.0) { bSkriver = false; if (A.Event == IE_Released) bNede = bMaler = false; return false; }
 	if (bSkriver && A.Key != EKeys::LeftMouseButton && A.Key != EKeys::RightMouseButton && A.Key != EKeys::MouseScrollUp && A.Key != EKeys::MouseScrollDown)
 	{
@@ -414,6 +435,7 @@ bool FUtvikler::Tast(const FInputKeyEventArgs& A)
 		if (UGameViewportClient* V = S.GetWorld()->GetGameViewport(); V && !S.bTest) { FVector2D M; if (V->GetMousePosition(M)) S.Mus = M; }
 		if (bNed && S.PanelUnder(S.Mus) && !Over(S.Mus)) return false;
 		if (bNed && Over(S.Mus)) { bNede = true; Trykket = KnappUnder(S.Mus); return true; }
+		if (bNed && !S.PaaFlate(S.Mus)) Merket = S.Rute(S.TilVerden(S.Mus));
 		if (bNed && Pensel != EPensel::Ingen && !S.PaaFlate(S.Mus))
 		{
 			bMaler = true; Sistmalt = Penselrute(); if (!Mal(Sistmalt, true)) Si(TEXT("Not possible there"), true); else if (TilProve()) { Angret = Situasjon(); Angretekst = TEXT("the brush"); if (Mal(Sistmalt, false)) S.Lyd->Spill(ELyd::Kort); }
@@ -444,6 +466,7 @@ void FUtvikler::Legg()
 			if (!G.IsEmpty()) Y += RAD + 4.0; G = V.Gruppe; X = X0 + KANTEN; FString T = G;
 			bool bVare = false; if (Fane == EFane::Varer) for (int32 K = 0; K < VARER; ++K) if (G == Varenavn(K)) { bVare = true; T += FString::Printf(TEXT(": %d"), S.Bygd.Antall(static_cast<Vare>(K))); }
 			if (Fane == EFane::Bygd && G == TEXT("New forest")) T += FString::Printf(TEXT(" (number %u)"), Fro);
+			if (Fane == EFane::Bygd && G == TEXT("Map seed")) { const uint32 L = Juks::Lapp(S.Bygd, 0, 0, "").fro; T += L ? FString::Printf(TEXT(": %u"), L) : FString(TEXT(": none on this old map")); }
 			if (Fane == EFane::Sinn && G == TEXT("Feelings, both ways")) T += Mot() < 0 ? FString(TEXT(": everyone")) : TEXT(": ") + S.Navn(Mot());
 			if (bVare) { Titler.Add({T, Y + 5.0}); X += 96.0; } // navnet står på linje med knappene, så alle varene får plass
 			else { Titler.Add({T, Y}); Y += 12.0; }
@@ -487,6 +510,11 @@ void FUtvikler::Legg()
 		Biter(D);
 	}
 	if (Fane == EFane::Liv) { const auto& N = S.Bygd.dode; Linjer.Add(FString::Printf(TEXT("%d graves. Died of age %d, hunger %d, cold %d"), static_cast<int32>(S.Bygd.graver.size()), static_cast<int32>(N[0]), static_cast<int32>(N[1]), static_cast<int32>(N[2]))); const auto M = S.Bygd.Matbod(); Linjer.Add(Ord(rasjon::Varer(S.Bygd.porsjon, M).c_str())); }
+	if (Fane == EFane::Bygd)
+	{
+		const FIntPoint Q = S.Rute(S.TilVerden(S.Mus)); Linjer.Add((Over(S.Mus) ? Inne(Merket) ? FString::Printf(TEXT("Last click at %d, %d"), Merket.X, Merket.Y) : FString(TEXT("Click the map to pick a spot")) : FString::Printf(TEXT("Pointing at %d, %d"), Q.X, Q.Y)) + FString::Printf(TEXT(". Day %d"), S.Bygd.Dag()));
+		Linjer.Add(TEXT("F4 copies the spot you point at")); FString V = TEXT("Version ") + Utgave; while (V.Len() > 8 && S.P->Bredde(V) > BREDDE - 2 * KANTEN) V.LeftChopInline(1); Linjer.Add(V);
+	}
 	if (Fane == EFane::Verden) { const FIntPoint M = S.Rute(S.Kamera), H = S.Rute(S.Hjem()); Linjer.Add(FString::Printf(TEXT("At %d, %d. The fire is %d squares away"), M.X, M.Y, FMath::RoundToInt32((FVector2D(M) - FVector2D(H)).Size()))); }
 	if (Fane == EFane::Hendelser)
 	{
@@ -596,6 +624,7 @@ void FUtvikler::Meldfeil()
 	FString M = Naar; for (int32 I = 2; F.DirectoryExists(*M); ++I) M = FString::Printf(TEXT("%s_%d"), *Naar, I); // to rapporter i samme sekund får hver sin mappe
 	 Data.Naa(S.Bygd);
 	FString I = FString::Printf(TEXT("Version: %s\nTown: %s\nDay %d, step %d, map %d x %d, %d people\nSpeed: %d\nMenu open: %d\nWindow: %.0f x %.0f, zoom %.2f, camera %.0f, %.0f\n"), *FTestdata::Versjon(), bProve ? TEXT("test town, changed with the dev tools") : TEXT("normal town"), S.Bygd.Dag(), S.Bygd.tikk, S.Bygd.B, S.Bygd.H, static_cast<int32>(S.Bygd.folk.size()), S.Fart, S.bMeny ? 1 : 0, S.Vindu.X, S.Vindu.Y, S.Zoom, S.Kamera.X, S.Kamera.Y);
+	if (const FString K = Kartlinje(S.Rute(S.Kamera)); !K.IsEmpty()) I += TEXT("Map line: ") + K + TEXT("\n");
 	I += FString::Printf(TEXT("Goods add up, and the town saves and loads: %s\nFrame: %.1f ms average, %.1f ms slowest 1%%, %.1f ms slowest\nMemory: %.0f MB\n"), Hel() ? TEXT("yes") : TEXT("NO"), T.Snitt.Ms, T.Tregeste, T.Verst.Ms, FMaaler::Minne());
 	for (const Folk& P : S.Bygd.folk) I += FString::Printf(TEXT("%s%s (%d) at %d, %d: %s, %s. %s\n"), P.id == S.Valgt ? TEXT("[selected] ") : TEXT(""), *Ord(P.navn.c_str()), P.id, P.x, P.y, *Ord(Bygd::Tekst(P.jobb)), *Ord(S.Bygd.Gjoremaal(P).c_str()), *Ord(Bygd::Tekst(P.grunn)));
 	const bool bOk = FFileHelper::SaveStringToFile(Ord(Situasjon().c_str()), *(M / TEXT("town.txt"))) && FFileHelper::SaveStringToFile(I, *(M / TEXT("info.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
@@ -685,6 +714,15 @@ void FUtvikler::LagTest()
 	Steg1([=, this] { S.Valgt = 0; Gjor(TEXT("Fever"), TEXT("Very ill")); Gjor(TEXT("Attack on the town"), TEXT("10 now")); S.Sjekk(TEXT("slaget begynner selv om alle er syke"), S.Bygd.strid.flokk != 0 && S.Bygd.fanger.size() == 1 && S.Bygd.uvenner.saker.size() == 1 && Hel()); for (int32 I = 0; I < 200; ++I) S.Bygd.Tikk(); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("87_alt_samtidig"));
 	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("Play it to the end")); S.Sjekk(TEXT("slaget er over, og bygda er hel"), !S.Bygd.strid.flokk && Hel()); }); Ta(TEXT("88_etter_slaget"));
 	Steg1([=, this] { Gjor(TEXT("Alliance with the nearest town"), TEXT("It ends")); S.Sjekk(TEXT("alliansen er slutt"), S.Bygd.allianser.pakter.empty() && Hel()); });
+	// kartlinjen: F4 kopierer ruten musa peker på, og linjen gir samme land på samme sted
+	Steg1([=, this]
+	{
+		Fro = 4; S.Valgt = 0; Gjor(TEXT("New forest"), TEXT("Same again")); S.Fart = 0; S.Kamera = S.Kameramal = S.Hjem(); const FIntPoint Q = S.Rute(S.Hjem()) + FIntPoint(6, 4); const Biom Bi = S.Bygd.BiomPaa(Q.X, Q.Y); const int32 Bredden = S.Bygd.B;
+		Gjor(TEXT("Map seed"), TEXT("Copy map line")); S.Mus = Til(Q); S.InputKey(FI::CreateSimulated(EKeys::F4, IE_Pressed, 1.0f)); S.Sjekk(TEXT("F4 kopierer frøet, ruten, dagen og utgaven"), Klipp.StartsWith(FString::Printf(TEXT("seed 4 map %d tile %d,%d day %d version "), gard::Bygd::STOR, Q.X, Q.Y, S.Bygd.Dag())));
+		const FString Linje = Klipp; Gjor(TEXT("New forest"), TEXT("Next")); Klipp = TEXT("something else"); const std::string Naa = S.Bygd.Lagre(); Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Sjekk(TEXT("annen tekst gir en beskjed og rører ikke bygda"), bSagtFeil && S.Bygd.Lagre() == Naa);
+		Klipp = Linje; Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Fart = 0; S.Sjekk(TEXT("linjen gir samme kart, med kameraet på stedet"), !bSagtFeil && Fro == 4 && S.Bygd.B == Bredden && S.Rute(S.Kamera) == Q && S.Bygd.BiomPaa(Q.X, Q.Y) == Bi && Hel() && Kartlinje(Q) == Linje);
+		Gjor(TEXT("Go back"), TEXT("Undo last change")); S.Sjekk(TEXT("det kan angres"), S.Bygd.Lagre() == Naa); Klipp = Linje; Gjor(TEXT("Map seed"), TEXT("Open copied line")); S.Fart = 0; Fane = EFane::Bygd; S.Mus = Til(Q);
+	}); Ta(TEXT("89_kartlinje"));
 	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Valgt = S.Bygd.folk[5].id; });
 	TSharedRef<std::string> For = MakeShared<std::string>(), Etter = MakeShared<std::string>(); TSharedRef<int32> Hvemvar = MakeShared<int32>(0);
 	Steg1([=, this] { IFileManager::Get().DeleteDirectory(*S.Fil(TEXT("Moments")), false, true); for (int32 I = 1; I < 4; ++I) IFileManager::Get().Delete(*S.Fil(*FString::Printf(TEXT("test_slot_%d.txt"), I)), false, false, true); Paa(-2 - static_cast<int32>(EFane::Lagret)); S.Sjekk(TEXT("ingenting er lagret ennå"), Situasjoner.IsEmpty()); Paa(FELT); for (const TCHAR* T = TEXT("Test 1/ ab"); *T; ++T) S.Tegnet(*T); S.InputKey(FI::CreateSimulated(EKeys::BackSpace, IE_Pressed, 1.0f)); S.Sjekk(TEXT("navnet kan skrives, uten tegn en fil ikke tåler"), bSkriver && Skrevet == TEXT("Test 1 a"));

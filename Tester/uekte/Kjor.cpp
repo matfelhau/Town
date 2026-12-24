@@ -253,6 +253,8 @@ struct FPekerbilde { TArray<FColor> F; int32 B, H; FIntPoint Spiss; }; const FPe
 void ICursor::SetTypeShape(EMouseCursor::Type Slag, void* H) { Pekere[Slag] = static_cast<const FPekerbilde*>(H); }
 void* ICursor::CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D S) { return new FPekerbilde{TArray<FColor>(P, B * H), B, H, FIntPoint(FMath::RoundToInt(S.X * B), FMath::RoundToInt(S.Y * H))}; }
 float FPlatformApplicationMisc::GetDPIScaleFactorAtPoint(float, float) { return 1.0f; }
+void FPlatformApplicationMisc::ClipboardCopy(const TCHAR*) {}
+void FPlatformApplicationMisc::ClipboardPaste(FString& Dest) { Dest = FString(); }
 FVector2D FSlateApplication::GetCursorPos() const { return FVector2D(); }
 TSharedPtr<ICursor> FSlateApplication::GetPlatformCursor() const { static const TSharedPtr<ICursor> C = MakeShared<ICursor>(); return C; }
 template <auto M> struct TNokkel { friend auto Musfelt() { return M; } }; auto Musfelt(); template struct TNokkel<&ASkog::Mus>; // feltet er privat i spillet

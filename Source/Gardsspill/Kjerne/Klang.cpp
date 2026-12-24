@@ -97,9 +97,9 @@ int Utgaver(Effekt e)
 {
 	switch (e)
 	{
-	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Skje: case Effekt::Vask: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: return 5;
-	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: case Effekt::Morter: return 4;
-	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Knurr: case Effekt::Klynk: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: case Effekt::Murbrudd: return 3;
+	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Skje: case Effekt::Vask: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: case Effekt::Krus: case Effekt::SkrittStein: case Effekt::SkrittPlanke: return 5;
+	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: case Effekt::Morter: case Effekt::Brostein: return 4;
+	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Knurr: case Effekt::Klynk: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: case Effekt::Murbrudd: case Effekt::Skaal: case Effekt::Benk: return 3;
 	case Effekt::And: case Effekt::Frosk: case Effekt::Vinger: case Effekt::Rev: return 3;
 	case Effekt::Sau: case Effekt::Kvitter: return 4;
 	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: case Effekt::Jubel: case Effekt::Spedbarn: case Effekt::Handel: return 2;
@@ -251,6 +251,22 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	case Effekt::Frisk: // et dypt pust, og tre toner som reiser seg
 	{ Lerret l(2.80f, fro); l.Sus(0, 0.70f, 700, 1150, 0.7f, 0.30f, 0.28f, 0.60f); const int opp[] = {60, 64, 67, 72}; for (int i = 0; i < 4; ++i) l.Streng(0.45f + 0.17f * float(i), opp[i], i == 3 ? 0.55f : 0.42f, i == 3 ? 0.60f : 0.38f); l.Ekko(0.23f, 0.22f); return l.Ferdig(0.27f); }
 
+	case Effekt::Skaal: // to krus av leire og tre møtes, ett til kommer etter, og litt skvulper over
+	{ Lerret l(0.75f, fro); const float t[3] = {0, 0.045f, 0.19f + v.Mellom(0, 0.05f)}, s[3] = {1.0f, 0.7f, 0.55f}; for (int i = 0; i < 3; ++i) { const float hz = v.Mellom(0.94f, 1.08f) * (i == 1 ? 1.19f : 1.0f); l.Klokke(t[i], 690 * hz, 0.040f, 0.55f * s[i], 1.1f); l.Klokke(t[i], 1610 * hz, 0.028f, 0.26f * s[i]); l.Klokke(t[i], 265 * hz, 0.030f, 0.45f * s[i], 1.3f); l.Sus(t[i], 0.02f, 3000, 1800, 0.8f, 0.35f * s[i], 0.0005f, 0.006f); }
+		l.Sus(0.07f, 0.22f, 1300 * p, 2300 * p, 0.6f, 0.16f, 0.03f, 0.08f); return l.Ferdig(0.30f); }
+	case Effekt::Krus: // et krus settes på et trebord
+	{ Lerret l(0.32f, fro); l.Klokke(0, 172 * p, 0.034f, 0.8f, 1.4f); l.Klokke(0, 415 * p, 0.022f, 0.45f, 1.2f); l.Klokke(0.004f, 905 * p, 0.016f, 0.16f); l.Sus(0, 0.03f, 1500, 800, 0.9f, 0.5f, 0.0008f, 0.009f); if (utgave % 2) { l.Klokke(0.075f, 181 * p, 0.024f, 0.35f, 1.3f); l.Klokke(0.075f, 432 * p, 0.018f, 0.20f); } return l.Ferdig(0.24f); }
+	case Effekt::Benk: // benken skraper mot gulvet i små rykk, og noen setter seg
+	{ Lerret l(0.95f, fro); float t = 0.0f; for (int i = 0; i < 9; ++i) { const float s = 0.45f + 0.55f * std::sin(3.1416f * float(i + 1) / 10.0f); l.Sus(t, 0.05f, 620 * p, 480 * p, 0.5f, 0.55f * s, 0.004f, 0.020f); l.Klokke(t, v.Mellom(205, 235) * p, 0.018f, 0.30f * s, 1.2f); t += v.Mellom(0.030f, 0.046f); }
+		l.Klokke(t + 0.10f, 118 * p, 0.050f, 0.75f, 1.5f); l.Sus(t + 0.10f, 0.08f, 700, 350, 0.9f, 0.5f, 0.002f, 0.022f); return l.Ferdig(0.24f); }
+
+	case Effekt::SkrittStein: // hælen mot en flat stein, og litt sand under sålen
+	{ Lerret l(0.14f, fro); l.Klokke(0, 1020 * p, 0.007f, 0.30f, 1.2f); l.Klokke(0, 215 * p, 0.014f, 0.60f, 1.4f); l.Sus(0, 0.03f, 2300 * p, 1500, 0.8f, 0.55f, 0.0008f, 0.008f); l.Sus(0.018f, 0.09f, 3300 * p, 2500, 0.6f, 0.20f, 0.014f, 0.022f); return l.Ferdig(0.18f); }
+	case Effekt::SkrittPlanke: // et hult dunk, for det er tomt under
+	{ Lerret l(0.24f, fro); l.Klokke(0, 128 * p, 0.042f, 0.85f, 1.35f); l.Klokke(0, 272 * p, 0.026f, 0.42f, 1.2f); l.Klokke(0.002f, 610 * p, 0.010f, 0.14f); l.Sus(0, 0.03f, 1100 * p, 500, 0.9f, 0.45f, 0.001f, 0.010f); return l.Ferdig(0.18f); }
+	case Effekt::Brostein: // steinen legges ned i sanden, og får to bank
+	{ Lerret l(0.85f, fro); l.Sus(0, 0.16f, 1900 * p, 1100, 0.7f, 0.55f, 0.006f, 0.050f); l.Klokke(0.02f, 92 * p, 0.045f, 0.80f, 1.5f); for (int i = 0; i < 2; ++i) { const float t = 0.34f + 0.21f * float(i) + v.Mellom(0, 0.02f); l.Klokke(t, 172 * p, 0.026f, 0.85f, 1.5f); l.Klokke(t, 1340 * p, 0.012f, 0.24f); l.Sus(t, 0.03f, 2100, 1100, 0.8f, 0.55f, 0.0006f, 0.009f); } return l.Ferdig(0.32f); }
+
 	case Effekt::Torden: // langt borte: ruller i flere tak
 	{ Lerret l(5.20f, fro); float t = 0.0f; for (int i = 0; i < 6; ++i) { const float h = v.Mellom(0.4f, 1.0f) * (1.0f - 0.11f * float(i)); l.Sus(t, 2.2f, v.Mellom(130, 260) * p, 60, 0.9f, h, 0.10f, 0.50f); l.Sus(t, 1.2f, 420, 160, 0.9f, h * 0.45f, 0.06f, 0.25f); t += v.Mellom(0.25f, 0.75f); } return l.Ferdig(0.50f); }
 	case Effekt::Lynnedslag: // rett ved: et smell som revner, og så hele himmelen
@@ -367,7 +383,7 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 		auto [i, nyFolk] = folk.try_emplace(f.id); Sett& s = i->second;
 		if (nyFolk) { s.x = f.x; s.y = f.y; if (!ny) hendelser.push_back({Effekt::Velkommen, 0.9f}); }
 		const float n = naer(f.x, f.y);
-		if (f.x != s.x || f.y != s.y) { s.x = f.x; s.y = f.y; if (n > 0.45f) hendelser.push_back({Effekt::Fottrinn, (n - 0.45f) * 1.5f}); } // bare de som er nær
+		if (f.x != s.x || f.y != s.y) { s.x = f.x; s.y = f.y; if (n > 0.45f) { const Underlag u = underlag ? underlag(f.x, f.y) : Underlag::Mark; hendelser.push_back({u == Underlag::Stein ? Effekt::SkrittStein : u == Underlag::Planke ? Effekt::SkrittPlanke : Effekt::Fottrinn, (n - 0.45f) * 1.5f}); } } // bare de som er nær
 		const bool spiser = f.plan.gjor == Gjor::Spis && f.plan.begynt;
 		if (spiser && (!s.spiser || tid >= s.neste)) { s.neste = tid + 0.42 + 0.03 * (f.id % 5); if (n > 0.0f) hendelser.push_back({Effekt::Spis, n}); }
 		s.spiser = spiser;
@@ -387,6 +403,11 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 		const bool prater = f.plan.gjor == Gjor::Ingenting && f.fritid == Fritid::Prat && f.steg == 0 && f.bane.empty() && (tur + (f.id < f.med ? 1 : 0)) % 2 == 0;
 		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur), forhold ? Klem(forhold(f.id, f.med), -1.0f, 1.0f) : 0.0f}); }
 	}
+	// folk som har samlet seg: klokken slår én gang ved graven, og på markedet bytter varer eier nå og da
+	float farvel = 0.0f, handel = 0.0f; if (!b.samlinger.liste.empty()) for (const Folk& f : b.folk) if (const auto* s = b.Samlingen(f)) { float& hvor = s->slag == samling::Slag::Begravelse ? farvel : handel; hvor = std::max(hvor, std::max(0.01f, naer(s->x, s->y))); }
+	if (farvel > 0.0f && !ringt && !ny) hendelser.push_back({Effekt::Sorgklokke, 0.25f + 0.35f * farvel}); // høres svakt også langt unna
+	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = farvel;
+	if (handel > 0.05f && tid >= nesteBytte) { hendelser.push_back({Effekt::Handel, handel * 0.6f}); nesteBytte = tid + 2.5 + 0.7 * double(b.tikk % 5); }
 	// Rundt bålet kan mange prate samtidig. Da høres bare de to nærmeste
 	std::sort(replikker.begin(), replikker.end(), [](const Replikk& p, const Replikk& q) { return p.styrke != q.styrke ? p.styrke > q.styrke : p.folk < q.folk; });
 	if (replikker.size() > 2) replikker.erase(replikker.begin() + 2, replikker.end());
