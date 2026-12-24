@@ -10,7 +10,7 @@
 #include <stdexcept>
 using namespace gard;
 
-static const int NYESTE = 11; // nyeste fil i Tester/lagringer
+static const int NYESTE = 12; // nyeste fil i Tester/lagringer
 static int avvist = 0, godtatt = 0;
 static std::string tilfelle;
 

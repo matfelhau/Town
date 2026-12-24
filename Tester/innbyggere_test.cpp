@@ -26,6 +26,7 @@ static Bygd Lev(uint32_t fro, int dager, int& fodt, int& kom, int& voksne)
 {
 	Bygd g; if (fro % 2) g.NyVerden(fro); else g.NyDal(fro);
 	const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); int hus = 0; for (int r = 4; r < 14 && hus < 5; ++r) for (int k = -r; k <= r && hus < 5; k += 6) if (Juks::Sett(g, Slag::Hus, b.x + k, b.y + r) >= 0) ++hus;
+	for (int id : g.Alle(Slag::Hus)) KREV(g.ByggUt(id, husbygg::Del::Etasje), "huset skal kunne få en etasje"); Juks::Ferdigstill(g); // plass til tjue
 	for (int d = 0; d < dager; ++d)
 	{
 		for (int id : g.Alle(Slag::Lager)) for (Vare v : {VED, KAAL}) if (const int m = Bygd::Rom() - g.ting.at(id).varer[v]; m > 0) g.GiVarer(id, v, m);
