@@ -93,7 +93,7 @@ void ASkog::NyttSpill()
 void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -328,7 +328,7 @@ void ASkog::Kvitter(int32 Id, FVector2D Sted)
 void ASkog::Slipp()
 {
 	if (!bNede) return;
-	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; if (KlikkKart()) return; // et klikk på en knapp legger fra seg bygningen
+	bNede = false; const EDra D = Dra == EDra::Bygg && bBaerer && PaaFlate(Mus) ? EDra::Ingen : Dra; Dra = EDra::Ingen; if (const int32 K = D == EDra::Ingen ? MeldingUnder(Trykket) : 0) { if (MeldingUnder(Mus) == K) Meldingsklikk(K); return; } if (KlikkKart()) return; // et klikk på en knapp legger fra seg bygningen
 	if (D == EDra::Ingen)
 	{
 		// trykket ned ett sted og sluppet et annet er ikke et klikk
@@ -342,6 +342,7 @@ void ASkog::Slipp()
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
+		if (const int32 K = NyttUnder(Mus); K >= 0) { if (NyttUnder(Trykket) == K) Nyttklikk(K); return; }
 		if (const int32 K = SakUnder(Mus); K >= 0) { if (SakUnder(Trykket) == K) Sakklikk(K); return; }
 		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }
 		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
@@ -401,6 +402,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::Escape) { if (bKart) Aapnekart(false); else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (Hytte && !bMeny) VelgHytte(0); else if (Folges && !bMeny) Folges = 0; else Meny->Apne(FMeny::ESide::Pause); return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && A.Key == EKeys::P && !bMeny && Start <= 0.0) { Knapp(5); return true; }
+	if (bNed && A.Key == EKeys::N && !bMeny && !bKart && Start <= 0.0) { Knapp(8); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Kortrulling(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && ListeUnder(Mus)) { Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -29.0 : 29.0), 0.0, Folkeliste().Maks); return true; }

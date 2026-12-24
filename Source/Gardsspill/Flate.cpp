@@ -46,13 +46,7 @@ void ASkog::TegnFlate()
 
 	TegnKnapper();
 	if (Apent == EPanel::Tall) TegnTall();
-	// midt på øverst: det som nettopp skjedde, over panelene. Er statistikken åpen, står det mellom de to panelene øverst når det er plass, så fanene ikke dekkes
-	const double Fra = Kartikon().Sted.X + Kartikon().Str.X, Til = B - MARG - Hoyre;
-	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I)
-	{
-		const FMelding& M = Meldinger[I]; const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (7.0 - M.Tid) * 2.0), 0.0, 1.0)); const double Ib = M.Ikon ? 18.0 : 0.0, L = P->Bredde(M.Tekst) + 20.0 + Ib; const bool bOver = Apent == EPanel::Tall && L + 12.0 <= Til - Fra; const FVector2D H(FMath::RoundToDouble(bOver ? (Fra + Til - L) * 0.5 : (B - L) * 0.5), (bOver ? 14.0 : 70.0) + I * 26.0 - 6.0 * FMath::Exp(-M.Tid * 9.0));
-		P->Panel(H, FVector2D(L, 22), Farge(Morkt, 0.92f * A), 2.0); if (M.Ikon && FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(H + FVector2D(16, 11), 1.3); } else if (M.Ikon && M.Ikon[0] == TCHAR(0x72)) Ikon(M.Ikon, H + FVector2D(15, 11), 0.5, A); else if (M.Ikon) { FStil S; S.Skala = FVector2D(0.7, 0.7); S.Tone.A = A; P->Figur(M.Ikon, H + FVector2D(16, 11), S); } P->Tekst(M.Tekst, H + FVector2D(10 + Ib, 6), Klar(M.Tone, A));
-	}
+	TegnNytt();
 
 	TegnHyttepanel();
 	TegnByggflate();
@@ -88,21 +82,21 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 7 kartet. 6 er holdt av til byene. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 7 kartet, 8 det som har skjedd. 6 er holdt av til byene. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
-	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7;
+	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8;
 	return -1;
 }
 
 void ASkog::Knapp(int32 Nr)
 {
-	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart);
+	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
 }
 
 int32 ASkog::VinterIgjen()
@@ -140,9 +134,10 @@ bool ASkog::Vinterpanel() const
 
 void ASkog::LesHendelser()
 {
-	// flere av samme slag på én gang blir til én beskjed
-	TMap<int32, TArray<FString>> Hvem; for (const Hendelse& H : Bygd.hendelser)
+	// flere av samme slag blir til én beskjed, se Meld
+	bool bVondt = false; for (const Hendelse& H : Bygd.hendelser)
 	{
+		const auto Om = [&H](FMelding M, bool bPerson = true) { M.Slag = H.slag; if (H.folk > 0) M.Folk.Add(H.folk); if (H.folk > 0 || H.x || H.y) M.Sted = (FVector2D(H.x, H.y) + 0.5) * R; M.bPerson = bPerson; return M; }; // hvem og hvor, så et klikk kan gå dit
 		Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
 		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
 		switch (H.slag)
@@ -157,60 +152,48 @@ void ASkog::LesHendelser()
 		default: break;
 		}
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
-		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
-		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
+		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));
+		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld(Om({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa}));
 		// liv og død: reglene har skrevet teksten, og ingen skal bli borte uten at det sies. bIlle gjør at de går foran i køen
 		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
-			Ny.bIlle = H.slag != Hendelse::Nytt; Meld(Ny); if (H.slag == Hendelse::Varsel) Lyd->Spill(ELyd::Feil, 0.5f);
+			Ny.bIlle = H.slag != Hendelse::Nytt; Ny = Om(Ny);
+			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
+			Meld(Ny); if (H.slag == Hendelse::Varsel) Lyd->Spill(ELyd::Feil, 0.5f);
 		}
-		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}); }
+		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false)); }
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())
 		{
-			if (H.slag == Hendelse::Uvenner) Meld({N + TEXT(" and ") + To + TEXT(" do not get along"), TEXT("uvenn"), Farge(0xffd9a0)});
-			else if (Kortrad() && H.slag == Hendelse::Venner) Meld({N + TEXT(" and ") + To + TEXT(" are friends now"), TEXT("venn"), Farge(0x8ff0b4)});
-			else if (H.slag == Hendelse::Forsonet) Meld({N + TEXT(" and ") + To + TEXT(" made up"), TEXT("venn"), Farge(0x8ff0b4)});
+			if (H.slag == Hendelse::Uvenner) Meld(Om({N + TEXT(" and ") + To + TEXT(" do not get along"), TEXT("uvenn"), Farge(0xffd9a0)}));
+			else if (Kortrad() && H.slag == Hendelse::Venner) Meld(Om({N + TEXT(" and ") + To + TEXT(" are friends now"), TEXT("venn"), Farge(0x8ff0b4)}));
+			else if (H.slag == Hendelse::Forsonet) Meld(Om({N + TEXT(" and ") + To + TEXT(" made up"), TEXT("venn"), Farge(0x8ff0b4)}));
 		}
-		else Hvem.FindOrAdd(H.slag).Add(N);
-	}
-	Bygd.hendelser.clear();
-	for (const auto& [S, N] : Hvem)
-	{
-		const bool bFlere = N.Num() > 1; const FString Navn = !bFlere ? N[0] : N.Num() == 2 ? N[0] + TEXT(" and ") + N[1] : FString::Printf(TEXT("%s and %d others"), *N[0], N.Num() - 1); const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c); FMelding M{FString(), nullptr, God};
-		switch (S)
+		else
 		{
-		case Hendelse::Par: M.Tekst = Navn + TEXT(" fell in love"); break;
-		case Hendelse::Fodt: M.Tekst = Navn + (bFlere ? TEXT(" were born") : TEXT(" was born")); break;
-		case Hendelse::Voksen: M.Tekst = Navn + (bFlere ? TEXT(" are all grown up") : TEXT(" is all grown up")); break;
-		case Hendelse::Kom: M.Tekst = Navn + TEXT(" moved in"); break;
-		case Hendelse::Dro: M = {Navn + TEXT(" gave up and left"), nullptr, Ille}; break;
-		case Hendelse::Vinter: M = {TEXT("Winter is here. Nothing grows now"), TEXT("t_vinter"), Farge(0xcfe6ff)}; break;
-		case Hendelse::Vaar: M = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
-		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
-		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
-		case Hendelse::Uhell: M = {Navn + TEXT(" did not make it to the toilet"), TEXT("behov_do"), Farge(0xffd9a0)}; break;
-		case Hendelse::Sovnet: M = {Navn + TEXT(" fell asleep from exhaustion"), TEXT("behov_sovn"), Farge(0xffd9a0)}; break;
+			const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c), Gul = Farge(0xffd9a0); FMelding Ny{FString(), nullptr, God}; const auto Sett = [&Ny](const TCHAR* En, const TCHAR* Flere, const TCHAR* Ikon, FLinearColor Tone) { Ny.Hale = En; Ny.FlereHale = Flere; Ny.Ikon = Ikon; Ny.Tone = Tone; };
+			switch (H.slag)
+			{
+			case Hendelse::Par: Sett(TEXT(" fell in love"), TEXT(" fell in love"), nullptr, God); break;
+			case Hendelse::Fodt: Sett(TEXT(" was born"), TEXT(" were born"), nullptr, God); break;
+			case Hendelse::Voksen: Sett(TEXT(" is all grown up"), TEXT(" are all grown up"), nullptr, God); break;
+			case Hendelse::Kom: Sett(TEXT(" moved in"), TEXT(" moved in"), nullptr, God); break;
+			case Hendelse::Dro: Sett(TEXT(" gave up and left"), TEXT(" gave up and left"), nullptr, Ille); break;
+			case Hendelse::Vinter: Ny = {TEXT("Winter is here. Nothing grows now"), TEXT("t_vinter"), Farge(0xcfe6ff)}; break;
+			case Hendelse::Vaar: Ny = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
+			case Hendelse::Kaldt: Sett(TEXT(" froze last night"), TEXT(" froze last night"), TEXT("t_kald"), Ille); break;
+			case Hendelse::Sulten: Sett(TEXT(" is starving"), TEXT(" are starving"), nullptr, Ille); break;
+			case Hendelse::Uhell: Sett(TEXT(" did not make it to the toilet"), TEXT(" did not make it to the toilet"), TEXT("behov_do"), Gul); break;
+			case Hendelse::Sovnet: Sett(TEXT(" fell asleep from exhaustion"), TEXT(" fell asleep from exhaustion"), TEXT("behov_sovn"), Gul); break;
+			default: break;
+			}
+			if (Ny.Tekst.IsEmpty() && Ny.Hale.IsEmpty()) continue;
+			if (Ny.Hale.IsEmpty()) Ny.Slag = H.slag; else { Ny = Om(Ny); Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); } // et navn og en person hører sammen
+			Ny.bIlle = Ny.Tone == Ille; bVondt |= Ny.bIlle; Meld(Ny);
 		}
-		if (M.Tekst.IsEmpty()) continue; M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
 	}
-}
-
-void ASkog::Meld(FMelding M)
-{
-	int32 I = Meldinger.Num(); if (M.bIlle) while (I > SYNLIG && !Meldinger[I - 1].bIlle) --I;
-	Meldinger.Insert(M, I);
-	// blir køen lang, for eksempel når tiden går fort, ryker de eldste gode nyhetene som venter
-	while (Meldinger.Num() > 16) { int32 K = SYNLIG; while (K < Meldinger.Num() - 1 && Meldinger[K].bIlle) ++K; Meldinger.RemoveAt(K); }
-}
-
-void ASkog::StellMeldinger(double Dt)
-{
-	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
-	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > 7.0; });
-	// venter det en rød beskjed, gir en god nyhet som har stått en stund, fra seg plassen
-	if (Meldinger.Num() > SYNLIG && Meldinger[SYNLIG].bIlle) for (int32 I = 0; I < SYNLIG; ++I) if (!Meldinger[I].bIlle && Meldinger[I].Tid > 2.0) { Meldinger.RemoveAt(I); break; }
+	Bygd.hendelser.clear(); if (bVondt) Lyd->Spill(ELyd::Feil, 0.5f);
 }
 
 // Målene leder spilleren gjennom starten. De ser bare på hva som faktisk er gjort

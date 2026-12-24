@@ -17,10 +17,11 @@ void ASkog::TegnKnapper()
 		const FBoks K = Kartikon(); const FLinearColor C = Bunn(K, bKart, 7);
 		P->Flate(K.Sted + FVector2D(5.0, 5.5), FVector2D(5.0, 12.0), C); P->Flate(K.Sted + FVector2D(10.5, 7.5), FVector2D(5.0, 12.0), Farge(0x8ff0b4)); P->Flate(K.Sted + FVector2D(16.0, 5.5), FVector2D(5.0, 12.0), C); P->Flate(K.Sted + FVector2D(13.0, 11.0), FVector2D(3.0, 3.0), Farge(Rodt));
 	}
-	if ((Over == 5 && Apent != EPanel::Tall) || (Over == 7 && !bKart)) // navnet, og tasten som gjør det samme
+	{ const FBoks K = Nyttikon(); const FLinearColor C = Bunn(K, Apent == EPanel::Nytt, 8); for (int32 I = 0; I < 3; ++I) { P->Flate(K.Sted + FVector2D(5.0, 6.0 + I * 5.0), FVector2D(3, 3), I || Apent == EPanel::Nytt ? C : Farge(Rodt)); P->Flate(K.Sted + FVector2D(10.0, 6.5 + I * 5.0), FVector2D(I == 1 ? 8.0 : 11.0, 2.0), C); } } // en liste
+	if ((Over == 5 && Apent != EPanel::Tall) || (Over == 7 && !bKart) || (Over == 8 && Apent != EPanel::Nytt)) // navnet, og tasten som gjør det samme
 	{
-		const FBoks K = Over == 5 ? Tallikon() : Kartikon(); const double Y = MARG + TOPP + 6.0, X = Hint(Over == 5 ? TEXT("Statistics") : TEXT("Map"), K.Sted.X + K.Str.X * 0.5, 20.0, Y);
-		P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(Over == 5 ? TEXT("P") : TEXT("M"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false);
+		const FBoks K = Over == 5 ? Tallikon() : Over == 7 ? Kartikon() : Nyttikon(); const double Y = MARG + TOPP + 6.0, X = Hint(Over == 5 ? TEXT("Statistics") : Over == 7 ? TEXT("Map") : TEXT("What happened"), K.Sted.X + K.Str.X * 0.5, 20.0, Y);
+		P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(Over == 5 ? TEXT("P") : Over == 7 ? TEXT("M") : TEXT("N"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false);
 	}
 }
 
@@ -42,7 +43,7 @@ ASkog::FBoks ASkog::Sakboks(int32 I) const
 
 int32 ASkog::SakUnder(FVector2D Skjerm) const // -1 når det ikke er noen lapp der, eller når noe annet ligger over
 {
-	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || (Apent == EPanel::Tall && Tallboks().Har(F))) return -1;
+	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || (Apent == EPanel::Tall && Tallboks().Har(F))) return -1;
 	for (int32 I = 0; I < Saker.Num(); ++I) if (Sakboks(I).Har(F)) return I;
 	return -1;
 }

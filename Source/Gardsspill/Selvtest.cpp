@@ -399,6 +399,40 @@ void ASkog::LagTest()
 	});
 	Vent(0.3); Ta(TEXT("16d_saker_og_forraad"));
 	Steg.Add([=, this] { Apent = EPanel::Ingen; const size_t Ting = Bygd.ting.size(); Midtpaa(Sakboks(0)); const bool bPaa = PaaFlate(Mus); Klikk(); StellSaker(); Sjekk(TEXT("et klikk på lappen åpner saken, og den er borte etter svaret"), bPaa && *Apnet == static_cast<int32>(byskjerm::Ark::Krav) && Saker.Num() == 1 && !Saker[0].fare && Bygd.ting.size() == Ting); Midtpaa(Sakboks(0)); Klikk(); Sjekk(TEXT("lappen fra handelsfolkene åpner besøket"), *Apnet == static_cast<int32>(byskjerm::Ark::Besok)); Hentsaker = nullptr; Apnesak = nullptr; StellSaker(); return true; });
+	// beskjedene: like slås sammen, de ligger over panelene og kartet, og et klikk går dit det skjedde
+	const auto Hender = [this](Hendelse::Slag S, const Folk* F, const char* Tekst = "", FIntPoint Q = FIntPoint(0, 0)) { Hendelse H; H.slag = S; H.tekst = Tekst; H.x = Q.X; H.y = Q.Y; if (F) { H.folk = F->id; H.navn = F->navn; H.x = F->x; H.y = F->y; } Bygd.hendelser.push_back(H); LesHendelser(); };
+	const auto Paamelding = [=, this](int32 I) { const TArray<FMeldeboks> B = Meldebokser(); if (B.IsValidIndex(I)) Midtpaa(B[I].Boks); return B.IsValidIndex(I); };
+	Steg.Add([=, this]
+	{
+		Fart = 0; Meldinger.Reset(); Siste.Reset(); for (int32 I = 0; I < 3; ++I) Hender(Hendelse::Sulten, &Bygd.folk[I]); const FString Ventet = FString(UTF8_TO_TCHAR(Bygd.folk[0].navn.c_str())) + TEXT(" and 2 others are starving");
+		Hender(Hendelse::Sulten, &Bygd.folk[0]); Sjekk(TEXT("sulter flere etter hverandre, blir det én beskjed"), Meldinger.Num() == 1 && Meldinger[0].Tekst == Ventet && Meldinger[0].bIlle && Siste.Num() == 1);
+		Hender(Hendelse::Varsel, &Bygd.folk[0], (Bygd.folk[0].navn + " is starving and may die soon").c_str()); Hender(Hendelse::Varsel, &Bygd.folk[1], (Bygd.folk[1].navn + " is starving and may die soon").c_str()); Sjekk(TEXT("like varsler slås sammen med riktig tekst"), Meldinger.Num() == 2 && Meldinger[1].Tekst.EndsWith(TEXT(" are starving and may die soon")));
+		Hender(Hendelse::Dod, nullptr, "Ned died of old age", FIntPoint(5, 6)); Hender(Hendelse::Dod, nullptr, "Ada died of old age", FIntPoint(7, 6)); Sjekk(TEXT("hvert dødsfall får sin egen beskjed"), Meldinger.Num() == 4);
+		Hender(Hendelse::Vaar, nullptr); Hender(Hendelse::Kom, &Bygd.folk[3]); Hender(Hendelse::Dod, nullptr, "Bo died of old age", FIntPoint(8, 6)); Sjekk(TEXT("dødsfall går foran gode nyheter i køen"), Meldinger.Num() == 7 && Meldinger[4].Tekst.StartsWith(TEXT("Bo died")));
+		Apne(EPanel::Tall); Mus = FVector2D(4, Vindu.Y * 0.5); return true;
+	});
+	Vent(0.5); Ta(TEXT("16e_beskjed_over_statistikk"));
+	Steg.Add([=, this]
+	{
+		const TArray<FMeldeboks> B = Meldebokser(); bool bFri = B.Num() >= 1; for (const FMeldeboks& M : B) bFri &= !M.Boks.Treffer(Tallboks()) && !M.Boks.Treffer(Dagsted()) && !M.Boks.Treffer(Sisteknapp()); Sjekk(TEXT("beskjedene synes over statistikken, og dekker verken faner, dagen eller knappene"), bFri);
+		Apne(EPanel::Ingen); Aapnekart(true); Meldinger.SetNum(1); return true;
+	});
+	Vent(0.3); Ta(TEXT("16f_beskjed_over_kartet"));
+	Steg.Add([=, this]
+	{
+		TArray<int32> Sett; bool bDit = true; for (int32 I = 0; I < 3; ++I) { bDit &= Paamelding(0) && PaaFlate(Mus); Klikk(); const FVis* V = Vis.Find(Valgt); bDit &= !bKart && V && FVector2D::Distance(Kameramal, V->Sted - FVector2D(0, 20)) < 1.0; Sett.AddUnique(Valgt); }
+		Sjekk(TEXT("klikk på en beskjed går til hver av dem den gjelder, og åpner personkortet"), bDit && Sett.Num() == 3 && !Sett.Contains(0)); Sjekk(TEXT("beskjeden er borte når alle er sett, men står i listen"), Meldinger.IsEmpty() && Siste.Num() == 7); Valgt = 0; return true;
+	});
+	Steg.Add([=, this] { Meldinger.Reset(); Hender(Hendelse::Dod, nullptr, "Ned died of old age", Rute(Hjem()) + FIntPoint(4, 3)); Paamelding(0); Klikk(); Sjekk(TEXT("er personen borte, går klikket til stedet"), !Valgt && FVector2D::Distance(Kameramal, (FVector2D(Rute(Hjem()) + FIntPoint(4, 3)) + 0.5) * R) < 1.0); Hender(Hendelse::Sulten, &Bygd.folk[1]); Kameramal = Vis.FindChecked(Bygd.folk[1].id).Sted - FVector2D(1400, 60); Mus = FVector2D(4, Vindu.Y * 0.5); return true; }); Vent(1.5); Ta(TEXT("16g_pil_i_kanten"));
+	Steg.Add([=, this] { const TArray<FKantpil> K = Kantpiler(); const bool bEn = K.Num() == 1 && K[0].Folk == Bygd.folk[1].id && K[0].Retning == 1; if (bEn) { Midtpaa(K[0].Boks); Klikk(); } Sjekk(TEXT("den som trenger hjelp utenfor bildet, får et ansikt i kanten, og et klikk går dit"), bEn && Valgt == Bygd.folk[1].id && Kantpiler().IsEmpty()); Valgt = 0; Hender(Hendelse::Land, &Bygd.folk[2]); Meldinger.Reset(); Tast(EKeys::N); const bool bTast = Apent == EPanel::Nytt; Tast(EKeys::N); Midtpaa(Nyttikon()); Klikk(); Sjekk(TEXT("N og knappen åpner det som har skjedd"), bTast && Apent == EPanel::Nytt); Midtpaa(Nyttrad(1)); return true; });
+	Vent(0.3); Ta(TEXT("16h_det_som_har_skjedd"));
+	Steg.Add([=, this] { const size_t Ting = Bygd.ting.size(); Sjekk(TEXT("listen viser det siste, med det nyeste øverst"), Siste.Num() == 10 && Siste.Last().Slag == Hendelse::Land && NyttUnder(Mus) == 1 && !Nyttboks().Treffer(Dagsted())); Klikk(); Sjekk(TEXT("et klikk i listen går dit"), Valgt == Bygd.folk[1].id && Apent == EPanel::Ingen && Bygd.ting.size() == Ting); Valgt = 0; Meldinger.Reset(); Siste.Reset(); Skjedd.Remove(Hendelse::Land); return true; });
+	// sak 174: det folk sier, skal kunne leses under beskjedene. Og en beskjed om noe som er over, tas bort
+	Steg.Add([=, this] { Zoommal = 4.0; Hender(Hendelse::Kaldt, &Bygd.folk[1]); Hender(Hendelse::Sulten, &Bygd.folk[1]); Hender(Hendelse::Dod, nullptr, "Ned died of old age", FIntPoint(5, 6)); Bygd.folk[1].kulde = 2; return true; });
+	Steg.Add([=, this] { for (FMelding& M : Meldinger) M.Tid = 1.0; Kameramal = Vis.FindChecked(Bygd.folk[1].id).Sted + FVector2D(0, 60); return Stegtid > 1.5; }); Ta(TEXT("16i_boble_under_beskjed"));
+	Steg.Add([=, this] { bool bFri = Meldebokser().Num() == 3, bEn = false; for (const FBoble& O : Bobler) { const FVector2D A = FraVerden(O.Over - FVector2D(8, 18)), B = FraVerden(O.Over + FVector2D(8, 0)); bEn |= O.Ikon == KALDT; for (const FMeldeboks& M : Meldebokser()) bFri &= !M.Boks.Treffer({A, B - A}); } Sjekk(TEXT("det folk sier, dekkes ikke av beskjedene"), bFri && bEn);
+		Bygd.folk[1].kulde = 0; Meldinger.Reset(); TSharedRef<bool> Paa = MakeShared<bool>(true); FMelding M{TEXT("Strangers are on their way"), nullptr, Farge(Gull)}; M.Slag = 999; M.Gjelder = [Paa] { return *Paa; }; Meld(M); StellMeldinger(0.0); const bool bVar = Meldinger.Num() == 1; *Paa = false; StellMeldinger(0.0); Sjekk(TEXT("en beskjed om noe som er over, tas bort, men står i listen"), bVar && Meldinger.IsEmpty() && Siste.Last().Slag == 999);
+		Siste.Reset(); Zoommal = UTSIKT; Mus = FVector2D(Vindu.X * 0.5, 4); Fart = 1; return true; });
 	Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; }); Steg.Add([=, this] { Tast(EKeys::M); Sjekk(TEXT("M åpner kartet"), bKart); return true; }); Vent(0.3); Ta(TEXT("17_kart"));
 	Steg.Add([=, this] { FVector2D H, S; Kartflate(H, S); Mus = (H + S * FVector2D(0.7, 0.3)) * Flateskala(); Klikk(); const FVector2D V = FVector2D(Kjentland.Min) * R + FVector2D(Kjentland.Size()) * R * FVector2D(0.7, 0.3); Sjekk(TEXT("et klikk på kartet flytter kameraet dit og lukker kartet"), !bKart && !Valgt && FVector2D::Distance(Kameramal, V) < R); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Vent(1.0); Ta(TEXT("18_fra_kartet")); Steg.Add([=, this] { Tast(EKeys::H); return true; }); Steg.Add([=, this] { if (Stegtid < 1.0) return false; Sjekk(TEXT("H går hjem"), FVector2D::Distance(Kamera, Hjem()) < R); return true; });
