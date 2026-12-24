@@ -217,6 +217,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 		if (v) person::Endre(*e.hvem, v->id, v->navn, -skyld * HYPPIGHET / 100, Aarsak::Krangel, dag);
 	}
 
+	const int langt = std::clamp(100 - SPREDT * (voksne - LITEN_BY), LANGT_FRA, 100);
 	const std::vector<Feiden> foer = std::move(f.feider); f.feider.clear(); std::vector<Feiden*> farlige;
 	for (En& e : alle)
 	{
@@ -236,7 +237,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 				En& v = alle[(start + j) % n];
 				if (!v.voksen || v.id == e.id || v.id == id || person::Til(*e.hvem, v.id) < Forhold::Venn || person::Til(*v.hvem, id) <= Forhold::Uvenn) continue;
 				--forsok;
-				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 21 : 34) + 3 * T(*v.hvem, Akse::Selskap))) continue;
+				if (!t.Pst(((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 21 : 34) + 3 * T(*v.hvem, Akse::Selskap)) * (Har(e.naer, v.id) ? 100 : langt) / 100 * (200 - natt.knapp) / 200)) continue; // er lageret tomt, har venner halvparten så mye tid til andres krangler
 				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
 			}
 			const Trussel var = x.trinn; Trussel naa = std::min(person::Trusselen(*e.hvem, id, humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
