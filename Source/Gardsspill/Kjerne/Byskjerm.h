@@ -40,7 +40,7 @@ struct Handelsside
 	std::vector<Paktside::Stemme> stemmer; int ja = 0, nei = 0; std::string hvorfor; // hvorfor det ikke går nå. Tomt når det går
 };
 struct Byvenn { Innbygger hvem; std::string vaar; }; // en der som er venn med en her
-struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; std::function<Paktside(int)> pakt; std::function<std::vector<Byvenn>(int)> venner; std::function<Handelsside(int, const byhandel::Vilkaar&, bool)> handel /* med stemmene, eller uten */; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+struct Omgivelser { bool folkene = false; /* folkene bestemmer over handelen, så spilleren kan bare se */ double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; std::function<Paktside(int)> pakt; std::function<std::vector<Byvenn>(int)> venner; std::function<Handelsside(int, const byhandel::Vilkaar&, bool)> handel /* med stemmene, eller uten */; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
 
 // Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
 struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };

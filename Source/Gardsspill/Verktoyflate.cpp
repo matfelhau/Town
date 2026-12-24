@@ -51,6 +51,7 @@ std::vector<int> ASkog::Utpekt(bool bFjerner) const
 
 void ASkog::BrukVerktoy()
 {
+	if ((Verktoy == EVerktoy::Jorde && Folkets(selvstyre::Omraade::Mat)) || (Murverktoy() && Folkets(selvstyre::Omraade::Bygging))) return;
 	const FIntRect O = Omraade(); int32 N = 0;
 	if (Verktoy == EVerktoy::Jorde) { for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) N += Bygd.Bygg(Slag::Aaker, X, Y) >= 0; if (N && Utvikler) Utvikler->Bygde(Slag::Aaker); }
 	else if (Murverktoy()) N = BrukMur();

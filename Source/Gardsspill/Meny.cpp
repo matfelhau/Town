@@ -24,6 +24,7 @@ constexpr int32 LENGST = 22; // bokstaver i et navn
 constexpr double RADH = 62.0, RADL = 66.0, NYTTB = 440.0, NYTTL = 17.0; // NYTT: bredden på teksten og høyden på en linje i versjonshistorikken
 constexpr double VALGY = 48.0, VALGH = 32.0; // den første raden i innstillingene, og avstanden til den neste
 // Siden med taster. | skiller tastene, og det siste er en kort forklaring. Tester/taster.js sjekker at listen stemmer med tastene i koden
+constexpr double STYREY = 114.0, STYREH = 38.0; // det første området på siden om hvem som bestemmer, og avstanden til det neste
 constexpr double TASTY = 48.0, TASTH = 22.0;
 const struct { const TCHAR *Hva, *Taster, *Mer; } Tastene[] = {
 	{TEXT("Look around"), TEXT("W|A|S|D"), TEXT("or drag the ground")}, {TEXT("Zoom"), TEXT("Mouse wheel"), TEXT("")}, {TEXT("Go to the campfire"), TEXT("H"), TEXT("")}, {TEXT("Pause"), TEXT("Space"), TEXT("")},
@@ -93,7 +94,7 @@ void FMeny::TilForsiden()
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks FMeny::Ramme() const
 {
-	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 + VALGH : 344) : Side == ESide::Ny ? FVector2D(340, 286) : Side == ESide::Taster ? FVector2D(360, TASTY + UE_ARRAY_COUNT(Tastene) * TASTH + 50.0) : FVector2D(560, 446);
+	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 336) : Side == ESide::Styre ? FVector2D(440, 484) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 + VALGH : 344) : Side == ESide::Ny ? FVector2D(340, 324) : Side == ESide::Taster ? FVector2D(360, TASTY + UE_ARRAY_COUNT(Tastene) * TASTH + 50.0) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
 int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
@@ -113,8 +114,8 @@ void FMeny::Legg()
 	}
 	case ESide::Pause:
 	{
-		const TPair<int32, const TCHAR*> K[] = {{FORTSETT, TEXT("Continue")}, {LAGRE, TEXT("Save game")}, {HENT, TEXT("Load game")}, {VALG, TEXT("Settings")}, {HJEM, TEXT("Main menu")}, {AVSLUTT, TEXT("Quit game")}};
-		for (int32 I = 0; I < 6; ++I) { FKnapp& Kn = Ny1(K[I].Key, Midt - 90, Y + 60 + I * 36, 180, 30, K[I].Value); if (K[I].Key == LAGRE && S.Utvikler->Prove()) { Kn.bAv = true; Kn.Tekst = TEXT("Test town, can't be saved"); } } break;
+		const TPair<int32, const TCHAR*> K[] = {{FORTSETT, TEXT("Continue")}, {LAGRE, TEXT("Save game")}, {HENT, TEXT("Load game")}, {STYRE, TEXT("Who decides?")}, {VALG, TEXT("Settings")}, {HJEM, TEXT("Main menu")}, {AVSLUTT, TEXT("Quit game")}};
+		for (int32 I = 0; I < UE_ARRAY_COUNT(K); ++I) { FKnapp& Kn = Ny1(K[I].Key, Midt - 90, Y + 60 + I * 36, 180, 30, K[I].Value); if (K[I].Key == LAGRE && S.Utvikler->Prove()) { Kn.bAv = true; Kn.Tekst = TEXT("Test town, can't be saved"); } } break;
 	}
 	case ESide::Valg:
 		for (int32 J = 0; J < 4; ++J) if (!Skjult(J)) { for (int32 I = 0; I < 10; ++I) Ny1(STYRKE + J * 10 + I, X + 150 + I * 11, Y + Valgrad(J), 11, 24, FString()); Ny1(J ? DEMP + J - 1 : LYD, X + 280, Y + Valgrad(J), 56, 24, (J ? Lyddel(J - 1).bAv : S.Lyd->bStille) ? TEXT("Off") : TEXT("On")); }
@@ -123,7 +124,14 @@ void FMeny::Legg()
 		Ny1(AUTO, X + 150, Y + Valgrad(6), 186, 24, S.Autodager == 1 ? FString(TEXT("Every day")) : S.Autodager ? FString::Printf(TEXT("Every %d days"), S.Autodager) : FString(TEXT("Only when you leave")));
 		Ny1(PEKER, X + 150, Y + Valgrad(7), 186, 24, S.Musepeker->Stor() ? TEXT("Large") : TEXT("Normal"));
 		Ny1(TASTER, Midt - 126, Y + R.Str.Y - 38, 120, 28, TEXT("Controls")); Ny1(TILBAKE, Midt + 6, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
-	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); for (int32 I = 0; I < UE_ARRAY_COUNT(Vintre); ++I) Ny1(VINTER + I, X + 20 + I * 102, Y + 162, 96, 26, Vintre[I]).bGull = I == static_cast<int32>(Vinter); Ny1(TILBAKE, X + 20, Y + 240, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 240, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
+	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); for (int32 I = 0; I < UE_ARRAY_COUNT(Vintre); ++I) Ny1(VINTER + I, X + 20 + I * 102, Y + 162, 96, 26, Vintre[I]).bGull = I == static_cast<int32>(Vinter); Ny1(STYRE, X + 218, Y + 235, 102, 26, Ord8(selvstyre::Navn(bEget ? selvstyre::Nivaa::Eget : selvstyre::Nivaaet(Styrevalg)))); Ny1(TILBAKE, X + 20, Y + 278, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 278, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
+	case ESide::Styre:
+	{
+		const selvstyre::Valg& V = Styret(); const selvstyre::Nivaa N = bEget ? selvstyre::Nivaa::Eget : selvstyre::Nivaaet(V);
+		for (int32 I = 0; I < static_cast<int32>(selvstyre::Nivaa::Antall); ++I) Ny1(NIVAA + I, X + 16 + I * 69, Y + 52, 63, 26, Ord8(selvstyre::Navn(static_cast<selvstyre::Nivaa>(I)))).bGull = I == static_cast<int32>(N);
+		for (int32 I = 0; I < selvstyre::OMRAADER; ++I) for (int32 F = 0; F < 2; ++F) Ny1(OMRAADE + I * 2 + F, X + 292 + F * 68, Y + STYREY + I * STYREH + 7, 62, 23, F ? TEXT("Folk") : TEXT("You")).bGull = V[static_cast<size_t>(I)] == (F == 1);
+		Ny1(TILBAKE, X + 344, Y + 444, 80, 26, TEXT("Done")).bGull = true; break;
+	}
 	case ESide::Hent: case ESide::Lagre:
 		if (Side == ESide::Lagre) { FKnapp& K = Ny1(NYLAGRING, X + 326, Y + 66, 120, 28, TEXT("Save")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); }
 		for (int32 I = Rull; I < FMath::Min(Liste.Num(), Rull + Synlige()); ++I)
@@ -174,6 +182,8 @@ void FMeny::Trykk(int32 Id)
 	if (Id >= STYRKE && Id < STYRKE + 40) { const int32 J = (Id - STYRKE) / 10; const float V = ((Id - STYRKE) % 10 + 1) / 10.0f; if (J) { Lyddel(J - 1).Volum = V; Lyddel(J - 1).bAv = false; } else { S.Lyd->Volum = V; S.Lyd->bStille = false; } S.LagreValg(); return; }
 	if (Id >= DEMP && Id < DEMP + 3) { bool& B = Lyddel(Id - DEMP).bAv; B = !B; S.LagreValg(); return; }
 	if (Id >= VINTER && Id < VINTER + UE_ARRAY_COUNT(Vintre)) { Vinter = static_cast<Vanskelighet>(Id - VINTER); return; }
+	if (Id >= NIVAA && Id < NIVAA + static_cast<int32>(selvstyre::Nivaa::Antall)) { const selvstyre::Nivaa N = static_cast<selvstyre::Nivaa>(Id - NIVAA); bEget = N == selvstyre::Nivaa::Eget; if (!bEget) Styret() = selvstyre::Oppsett(N); return; }
+	if (Id >= OMRAADE && Id < OMRAADE + 2 * selvstyre::OMRAADER) { Styret()[static_cast<size_t>((Id - OMRAADE) / 2)] = (Id - OMRAADE) % 2 == 1; bEget = false; return; } // blir blandingen et av nivåene, lyser det
 	if (Id >= NEI) { Spor = ESpor::Ingen; return; }
 	if (Id >= JA)
 	{
@@ -195,17 +205,18 @@ void FMeny::Trykk(int32 Id)
 	switch (Id)
 	{
 	case FORTSETT: if (!bFramside) Lukk(); else if (const FLagret* N = Nyeste()) { const FLagret L = *N; Hent(L); } break;
-	case NY: Vinter = Vanskelighet::Vanlig; Apne(ESide::Ny); break;
+	case STYRE: if (!bFramside) bEget = false; Apne(ESide::Styre); break;
+	case NY: Vinter = Vanskelighet::Vanlig; Styrevalg = selvstyre::Vanlig(); bEget = false; Apne(ESide::Ny); break;
 	case HENT: Apne(ESide::Hent); break;
 	case LAGRE: Apne(ESide::Lagre); break;
 	case VALG: Apne(ESide::Valg); break;
 	case NYTT: Apne(ESide::Nytt); break;
 	case TASTER: Apne(ESide::Taster); break;
-	case TILBAKE: if (Side != ESide::Hent && Side != ESide::Lagre) Sagttid = 1e9; Apne(Side == ESide::Taster ? ESide::Valg : bFramside ? ESide::Hjem : ESide::Pause); break;
+	case TILBAKE: if (Side != ESide::Hent && Side != ESide::Lagre) Sagttid = 1e9; if (Side == ESide::Styre && bFramside) { const FString N = Navn; const bool bHel = bHelNavn; Apne(ESide::Ny); Navn = N; bHelNavn = bHel; break; } /* navnet blir stående */ Apne(Side == ESide::Taster ? ESide::Valg : bFramside ? ESide::Hjem : ESide::Pause); break;
 	case HJEM: Forlat([this] { S.Utvikler->Forlat(); TilForsiden(); }); break;
 	case AVSLUTT: Forlat([this] { UKismetSystemLibrary::QuitGame(&S, &S, EQuitPreference::Quit, false); }); break;
 	case ANNETNAVN: { const FString For = Navn; while (Navn == For) Navn = Bynavn[FMath::RandRange(0, UE_ARRAY_COUNT(Bynavn) - 1)]; bHelNavn = true; break; }
-	case START: S.Lagring->NyttSpill(Navn.TrimStartAndEnd()); S.NyttSpill(Vinter); Lukk(); break;
+	case START: S.Lagring->NyttSpill(Navn.TrimStartAndEnd()); S.NyttSpill(Vinter); S.Bygd.selvstyre = Styrevalg; Lukk(); break;
 	case NYLAGRING: Lagre(std::string()); break;
 	case LYD: S.Lyd->bStille = !S.Lyd->bStille; S.LagreValg(); break;
 	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
@@ -292,10 +303,17 @@ void FMeny::Tegn()
 	if (Side == ESide::Hjem) { for (int32 I = 0; I < 40; ++I) P->Flate(FVector2D(I * 14, 0), FVector2D(14, 540), Farge(0x0a1028, 0.74f * FMath::Square(1.0f - I / 40.0f))); P->Bilde(TEXT("forside"), FVector2D(40, 8 + 1.2 * FMath::Sin(Tid * 0.9)), P->Maal(TEXT("forside"))); if (!Utgaver.empty()) P->Tekst(TEXT("Version ") + Ord8(Utgaver[0].nummer), FVector2D(194, 512), Svak); }
 	else { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(H, R.Str, Farge(Morkt), 5.0); }
 
-	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused"), TEXT("What's new"), TEXT("Controls")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
+	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused"), TEXT("What's new"), TEXT("Controls"), TEXT("Who decides?")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
 	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d%s"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag(), S.Bygd.vanskelighet == Vanskelighet::Rolig ? TEXT(", gentle winters") : S.Bygd.vanskelighet == Vanskelighet::Hard ? TEXT(", hard winters") : TEXT("")), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
 	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept"), H + FVector2D(20, 112), Svak);
-		const int32 V = tall::VINTERDAGER[static_cast<int32>(Vinter)]; P->Tekst(TEXT("How hard should winter be?"), H + FVector2D(20, 142), Farge(Krem)); P->Tekst(FString::Printf(TEXT("The first winter starts on day %d and lasts %d days"), 4 * AARSDAGER - V + 1, V), H + FVector2D(20, 198), Farge(Krem)); P->Tekst(Vinter == Vanskelighet::Hard ? TEXT("More firewood, fewer fish. You can't change this later") : TEXT("You can't change this later"), H + FVector2D(20, 214), Svak); }
+		const int32 V = tall::VINTERDAGER[static_cast<int32>(Vinter)]; P->Tekst(TEXT("How hard should winter be?"), H + FVector2D(20, 142), Farge(Krem)); P->Tekst(FString::Printf(TEXT("The first winter starts on day %d and lasts %d days"), 4 * AARSDAGER - V + 1, V), H + FVector2D(20, 198), Farge(Krem)); P->Tekst(Vinter == Vanskelighet::Hard ? TEXT("More firewood, fewer fish. You can't change this later") : TEXT("You can't change this later"), H + FVector2D(20, 214), Svak);
+		P->Tekst(TEXT("Who decides?"), H + FVector2D(20, 236), Farge(Krem)); P->Tekst(TEXT("You, or the folk themselves"), H + FVector2D(20, 251), Svak); }
+	if (Side == ESide::Styre)
+	{
+		const selvstyre::Valg& V = Styret(); P->Tekst(Ord8(selvstyre::Hva(bEget ? selvstyre::Nivaa::Eget : selvstyre::Nivaaet(V))), H + FVector2D(16, 89), Farge(Krem));
+		for (int32 I = 0; I < selvstyre::OMRAADER; ++I) { const FVector2D Q = H + FVector2D(16, STYREY + I * STYREH); P->Flate(Q, FVector2D(408, 1), Farge(0x2a3a6c)); P->Tekst(Ord8(selvstyre::Navn(static_cast<selvstyre::Omraade>(I))), Q + FVector2D(0, 5), Farge(Krem)); P->Tekst(Ord8(selvstyre::Hva(static_cast<selvstyre::Omraade>(I))), Q + FVector2D(0, 20), Svak); }
+		const char* T = selvstyre::Raad(V, bFramside ? 0 : static_cast<int32>(S.Bygd.folk.size())); P->Tekst(T ? Ord8(T) : FString(TEXT("You can change this at any time")), H + FVector2D(16, 450), T ? Farge(Gull) : Svak);
+	}
 	if (Side == ESide::Valg) { 
 		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself"), TEXT("Mouse pointer")}; for (int32 J = 0; J < 8; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
 		for (int32 J = 0; J < 4; ++J) if (!Skjult(J)) { const int32 Na = FMath::RoundToInt((J ? Lyddel(J - 1).Volum : S.Lyd->Volum) * 10.0f), Forst = STYRKE + J * 10; const bool bPaa = !S.Lyd->bStille && !(J && Lyddel(J - 1).bAv); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.5; P->Flate(H + FVector2D(151 + I * 11, Valgrad(J) + 22 - Hy), FVector2D(8, Hy), I < Na && bPaa ? Farge(Gull) : O >= Forst && O < Forst + 10 && I <= O - Forst ? Svak : Farge(0x3a4a78)); } }

@@ -391,7 +391,7 @@ void ASkog::Slipp()
 		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || BarneknappUnder(Trykket) != BarneknappUnder(Mus) || KortknappUnder(Trykket) != KortknappUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus) || ByggUnder(Trykket) != ByggUnder(Mus) || VerktoyUnder(Trykket) != VerktoyUnder(Mus) || TallUnder(Trykket) != TallUnder(Mus)) return;
 		if (JobbUnder(Mus) < 0 && !PanelUnder(Mus)) if (const int32 K = KnappUnder(Mus); K >= 0) { Knapp(K); return; }
 		if (bMeny) return;
-		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
+		if (const int32 J = JobbUnder(Mus); J >= 0) { if (!Folkets(selvstyre::Omraade::Jobber)) GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
 		if (const int32 K = BarneknappUnder(Mus); K >= 0) { Barneknapp(K); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
 		if (const int32 K = KortknappUnder(Mus); K >= 0) { Kortklikk(K); return; }
@@ -427,6 +427,7 @@ void ASkog::Slipp()
 		if (!Valgt) { if (const int32 H = HytteUnder(Mus); H != Hytte) VelgHytte(H); else if (H) VelgHytte(0); return; }
 		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager
 		const FIntPoint Q = Maalrute(Mus); bool bFikk = false;
+		if (Bygd.JobbPaa(Q.X, Q.Y) != Jobb::Ingen && Folkets(selvstyre::Omraade::Jobber)) { Valgt = 0; return; }
 		if (Bygd.JobbPaa(Q.X, Q.Y) != Jobb::Ingen) GiAlle([&](int32 Id) { const bool bGitt = Bygd.GiOppgave(Id, Q.X, Q.Y); bFikk |= bGitt; return bGitt; }); else if (!HytteUnder(Mus)) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
 		if (const int32 H = HytteUnder(Mus); H && !bFikk) VelgHytte(H); // full av folk, og panelet viser hvem
 		return;

@@ -39,6 +39,12 @@ inline const FYrke* Yrke(gard::Jobb J) { for (const FYrke& Y : Yrker) if (Y.Jobb
 // Hvor flink noen er i en jobb, i prosent. Læreren står ikke i evne
 inline int32 Dyktig(const gard::Folk& F, gard::Jobb J) { return J < gard::Jobb::Antall ? F.evne[static_cast<int32>(J)] : gard::skole::Laererevne(F.person, F.skolegang, F.gammel || F.alder >= gard::familie::ALDER_GAMMEL); }
 inline const struct { uint32 operator[](int32 J) const { const FYrke* Y = Yrke(static_cast<gard::Jobb>(J)); return Y ? Grupper[Y->Gruppe].Farge : 0x6b7a9e; } } Jobbfarge; // fargen til gruppen jobben hører til
+// Det folk trenger beskjed om når spilleren styrer behovene deres, og ordet på knappen
+struct FNodord { const TCHAR *Hva, *Knapp; };
+inline FNodord Nodord(gard::behov::Ordre O)
+{
+	using gard::behov::Ordre; return O == Ordre::Spis ? FNodord{TEXT("Hungry"), TEXT("Eat")} : O == Ordre::Sov ? FNodord{TEXT("Tired"), TEXT("Sleep")} : O == Ordre::Do ? FNodord{TEXT("Needs the toilet"), TEXT("Go")} : O == Ordre::Vask ? FNodord{TEXT("Dirty"), TEXT("Wash")} : O == Ordre::Prat ? FNodord{TEXT("Lonely"), TEXT("Talk")} : FNodord{TEXT("Bored"), TEXT("Relax")};
+}
 // Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
 struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
 inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Cabbage")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};

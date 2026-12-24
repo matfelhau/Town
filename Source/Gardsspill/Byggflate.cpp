@@ -40,9 +40,9 @@ void ASkog::Byggvalg(int32 Nr)
 {
 	if (Nr == BYGGKNAPP) Apne(Apent == EPanel::Bygg ? EPanel::Ingen : EPanel::Bygg);
 	else if (Nr < BYGGVERK) { Byggfane = Nr - BYGGFANE; Lyd->Spill(ELyd::Klikk); }
-	else { Loft(Nr); bBaerer = true; } // et klikk løfter bygningen, og neste klikk setter den ned
+	else { Loft(Nr); bBaerer = Dra == EDra::Bygg; } // et klikk løfter bygningen, og neste klikk setter den ned
 }
-void ASkog::Loft(int32 Nr) { Dra = EDra::Bygg; Verktoy = EVerktoy::Ingen; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
+void ASkog::Loft(int32 Nr) { if (Folkets(Byggverk[Nr - BYGGVERK].Slag == Slag::Aaker ? selvstyre::Omraade::Mat : selvstyre::Omraade::Bygging)) { bNede = false; return; } Dra = EDra::Bygg; Verktoy = EVerktoy::Ingen; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
 
 // ------------------------------------------------ tegningen
 void ASkog::TegnByggflate()

@@ -88,7 +88,7 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 	switch (Gjor)
 	{
 	case Bygjor::Svar: if (K) ApneByer(K->ark, K->by); break;
-	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
+	case Bygjor::Hogg: case Bygjor::Fisk: { if (Folkets(selvstyre::Omraade::Jobber)) break; std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
 	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : Q && Q->ikon == "legehytte" ? VAKTBYGG : LAGRE; break;
 	case Bygjor::Folk: Apne(EPanel::Folk); break;
 	case Bygjor::Person: if (Q) Byvalg(BYPERSON + Q->folk); break;

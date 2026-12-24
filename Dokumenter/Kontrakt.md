@@ -800,3 +800,18 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.
+
+## Hvem som bestemmer, «Who decides?» (0.11)
+
+`Kjerne/Selvstyre.*` er innstillingen, og `Kjerne/Bystyre.cpp` er det folkene gjør når de bestemmer over byen. Prøven er `selvstyre_test`, og selvtesten heter `-Styre`.
+
+- **Åtte områder**, hvert på spilleren («You») eller folkene («Folk»): behov, venner og familie, jobber, bygging, mat og forsyninger, handel, forsvar og krig, utforsking. Spør alltid `Bygd::Folkene(selvstyre::Omraade::…)`. Nivåene Off, Low, Normal, High og Film er bare ferdige oppsett, og Custom er alt annet. Ingen regel skal spørre om nivået.
+- **Normal er spillet slik det var.** En gammel lagring er på Normal. Delen `SELVSTYRE` skrives bare når valget er noe annet. Et nytt område legges sist, og er som i Normal i lagringer fra før det fantes.
+- **Behov på «You»:** en voksen spiser, sover, vasker seg og går på do bare når spilleren sier det. `Selvhjulpen(f)` er sann for barn og syke uansett. `Trenger()` gir listen over dem som trenger beskjed, det verste først, og `GiOrdre(folk, ordre)` gir den samme ordren til flere. Den som ikke får sove, segner om, og den som ikke spiser, dør. Tørst langt ute tar folk seg alltid av selv.
+- **Venner på «You»:** ingen går bort til hverandre av seg selv, og de blir ikke kjent av å arbeide eller sove ved siden av hverandre. En prat spilleren ber om, virker som før. Følelsene er deres egne.
+- **Jobber på «Folk»:** hvert tjuende sekund på vanlig fart bytter høyst én voksen jobb. `Onskes` sier hvor mange byen trenger av hver, det viktigste først, og resten deles mellom ved og fisk etter hva det er minst av. Den som liker arbeidet og kan det, går foran (`jobbvalg::Se`). Står et tre i den korteste veien til vannet, hogges det.
+- **Bygging på «Folk»:** én byggeplass om gangen. Rekkefølgen er lys mot ulvene, senger, lager, og så hyttene når byen er stor nok. En ny bygning er én linje i `Byggene`. Jordene hører til mat. Folkene bygger ikke mur eller port ennå.
+- **Mat på «Folk»:** de følger rådet fra `rasjon::Raadet`. **Handel:** de tar imot tilbud når de har nok av det de gir, sier ja til en allianse når de fleste vil, og sender to som handler når det er mye av noe og lite av noe annet. **Krav fra andre byer** svarer de på når både handel og forsvar er deres. **Forsvar på «You»:** avstemninger om allianser og fast handel stopper ikke spilleren lenger. Mot til å slåss har hver person fortsatt selv.
+- **Lederen** kobles inn ett sted, `Ledervalg` i `Bystyre.cpp`. Til det er gjort, er alle valgene 0, «som nå». `styre::Omraade` har en annen rekkefølge enn `selvstyre::Omraade`, så oversett der.
+- **På skjermen:** siden er `ESide::Styre` i `Meny.cpp`, fra «New game» og pausemenyen. Når folkene bestemmer noe, kaller skjermen `ASkog::Folkets(omraade)` før den endrer noe: er svaret ja, får spilleren vite det, og ingenting skjer. Nye knapper som gir jobber, bygger, sparer på maten eller handler, må gjøre det samme.
+- Alt går gjennom de samme grepene som spilleren har, så regnskapet for varer er det samme. Ingenting er tilfeldig, og `Bystyre.cpp` lagrer ingenting.
