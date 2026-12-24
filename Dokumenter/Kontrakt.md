@@ -357,7 +357,15 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Den tar slutt** når tilliten er for lav i `LAVT` dager, etter `BYTTER` bytter med en fiende av dem, når vi angriper dem eller en venn av dem, eller når byen dør ut. De to midterste er brutte løfter, som byene rundt husker i `HUSKES` dager.
 - **Sant og kjent er to ting:** `By::alliert` og `allianse::Gjelder` er slik det er, `Vet::alliert` og `allianse::Tror` er det bygda vet. Skjermen bruker bare de siste. Et brudd meldes først når noen har vært der etterpå. Begge feltene settes av `allianse::Merk` og lagres ikke i `Nabo`.
 - **Lagring:** delen `ALLIANSE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/allianse_test.cpp` og `-Selvtest -Allianse`. `Juks::Byvenn(g, by, tillit)` gir en venn og tillit i en by.
-- **Ikke laget:** hjelp i slag, og å si opp en allianse selv.
+- **Ikke laget:** å si opp en allianse selv.
+
+## Allierte som hjelper i slag (andre trinn, 0.10)
+- **`Kjerne/Hjelpere.*`** har reglene, tallene og koblingen til slaget. Tallene er ikke godkjent av Mathias ennå.
+- **Hvem som sender:** en alliert med nok folk, som ikke er syk, sulten eller i krig selv, og som rekker fram før angrepet. Det gjelder bare angrep bygda vet om. En nabo av dem som angriper, så dem selv. De andre må få bud først, så da tar det dobbelt så lang tid.
+- **Flokken** er en vanlig flokk med `Aerend::Vern` (`nabo::SendVern`). Den står i bygda så lenge noen er på vei for å angripe, og går så hjem. Ingenting nytt lagres.
+- **I slaget** har de nummer fra `herjing::GJEST` og opp, og `hjelpere::Hvem` gir hvem det er. De teller ikke med i de to voksne som alltid overlever. Faller en, sier `nabo::FaltHosOss` det til byen, og bygda får vite navnet.
+- **Prøve og test:** `Tester/hjelpere_test.cpp` og `-Selvtest -Hjelp`.
+- **Ikke laget:** at de ber oss om hjelp, og at de som falt, får en grav her.
 
 ## Fast handel med andre byer (N6)
 - **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.

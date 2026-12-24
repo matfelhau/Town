@@ -340,6 +340,7 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		else if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; Nyhet n = Nytt(Nyhet::Besok, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; ut.push_back(n); return true; }
 	}
 	else if (f.aerend == Aerend::Levering) { if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; return true; } } // Byhandel bytter varene. De venter til neste morgen
+	else if (f.aerend == Aerend::Vern) { if (std::any_of(v.flokker.begin(), v.flokker.end(), [](const Flokk& q) { return q.aerend == Aerend::Angrep && q.til == VI && !q.hjem; })) { f.vist = true; f.framme = vi.dag + 1; return true; } } // de blir til det er over
 	else if (vi.kart) { Angriper(f, vi, f.fra, ut); return true; }
 	else
 	{
@@ -502,6 +503,16 @@ int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall)
 	if (!Finnes(v, by) || antall <= 0) return -1; By& b = v.byer[size_t(by)]; const int n = (antall + BAERER - 1) / BAERER;
 	if (!b.lever || b.syk || b.sult || b.tillit <= UVENN || b.Voksne() < n + 4 || b.lager[g] - antall < (g == Mat ? b.MatPerDag() * 3 : 0)) return -1;
 	Flokk& f = Send(v, vi, Aerend::Levering, by, VI, n); Last(b, f, g, antall); return f.id;
+}
+int SendVern(Verden& v, const Bygda& vi, int by, int antall)
+{
+	if (!Finnes(v, by) || antall <= 0 || !v.byer[size_t(by)].lever || antall > v.byer[size_t(by)].Krigere()) return 0;
+	Flokk& f = Send(v, vi, Aerend::Vern, by, VI, antall); f.vakter = f.folk; f.sett = true; return f.folk;
+}
+bool FaltHosOss(Verden& v, int by, const Innbygger& hvem)
+{
+	for (Flokk& f : v.flokker) if (f.aerend == Aerend::Vern && f.fra == by) for (size_t i = 0; i < f.hvem.size(); ++i) if (Samme(f.hvem[i], hvem)) { f.hvem.erase(f.hvem.begin() + long(i)); --f.folk; f.vakter = f.folk; ++f.doede; ++v.doede; return true; }
+	return false;
 }
 bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall)
 {

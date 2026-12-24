@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include "Hjelpere.h"
 
 #include <algorithm>
 
@@ -85,6 +86,7 @@ void Bygd::Alliansemorgen(const std::vector<Nyhet>& nytt, const std::map<int, na
 		else if (r->second == Aerend::Bud && n.tall > 0) Fortell(allianse::Svaret(allianser, utland, n.by, Dag())); else if ((r->second == Aerend::Handel || r->second == Aerend::Hjelp) && levde && !n.ranet) allianse::Handlet(allianser, utland, n.by, Dag());
 	}
 	for (const allianse::Nytt& n : allianse::NyMorgen(allianser, utland, Dag())) Fortell(n);
+	for (const allianse::Nytt& n : hjelpere::Send(allianser, utland, Vi())) Fortell(n);
 	// en venn som er borte, får bygda vite om når noen har vært der
 	std::erase_if(krigsfolk.venner, [&](const krigsfolk::Venn& w)
 	{
