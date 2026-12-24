@@ -265,6 +265,14 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Styreformen:** byen begynner med de eldste. De andre åpner etter hvor mange folk byen har hatt (`AAPNER`), og byen kan ta opp et bytte selv. Spilleren kan bare `Foresla` og `Stott`.
 - **Misnøye:** `Motstand` går trinn for trinn etter dager med lite tillit. `Arbeid` er prosenten det koster. `VilFlytte` er et ønske, og bygda avgjør om det kan skje. Ingen dør i modulen.
 - **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
+### Lover og holdninger (0.11, ikke koblet til bygda)
+- **`Kjerne/Lov.*` (`gard::lov`)** har fire lover: mat når det er lite, hvem som må i krig, ekteskap og straff for drap. Valg 0 er alltid det som gjelder i dag, så ingenting endrer seg før noen har stemt. Straffen for drap er stengt til `Sted::dommer` er sann (0.13).
+- **Bygda kaller `lov::NyMorgen` én gang i døgnet**, etter `minner::NyMorgen`, med alle voksne (også dem som er ute), og `lov::Borte` når noen dør eller drar. Den lagrer `Lovbok` og `Vedtakene`, hver i sin navngitte del.
+- **Hvem som avgjør,** er `lov::Styret`, som `Kjerne/Styre.*` fyller ut. Er `folket` sann, tar noen opp loven når over halvparten har likt et forslag bedre i fire dager, og det stemmes to dager etter. Er den usann, endrer den ene lederen loven alene. En lov får stå i ett år. Spilleren kan foreslå (`Foreslaa`) og hviske til én som er usikker (`Hvisk`), men aldri bestemme.
+- **`Kjerne/Holdning.*` (`gard::holdning`)** er fire tall for hver voksen: straff, fremmede, deling og skikker. De følger av lynnet og litt av foreldrene, flyttes av nye minner (tabellen i `Holdning.cpp`) og blekner litt for hvert år. Et nytt slag minne trenger en linje der.
+- **Det som følger av en lov,** spørres det om her: `Porsjonen`, `Innkalt`, `KanGifte` og `Drapsfare`. Par som alt er gift, forblir gift. `Misfornoyde` gir 0 til 100 for hver voksen, og brukes av styret til tillit og protest.
+- `Velger::samme` er sann for den som er sammen med en av samme kjønn, eller kan bli det (`Bygd::Legningen` er ikke `Andre`). `naerSamme` og `naerDrapsmann` gjelder familie og venner.
+- `avgjorelse::Spm::naa` er valget som gjelder, og `forslag` gjør spørsmålet til for eller mot. Tegnene handler bare om slagene under `OM_BYER`.
 
 ### Tolkningen av tegnene
 - **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.

@@ -31,7 +31,7 @@ constexpr Motivrad M[] =
 static_assert(std::size(M) == size_t(Motiv::Antall));
 
 constexpr int SAKER = 4;                        // krig, fred, flyktninger og allianse, i rekkefølgen til avgjorelse::Slag
-static_assert(int(avgjorelse::Slag::Antall) <= SAKER, "en ny sak trenger en kolonne under");
+static_assert(avgjorelse::OM_BYER <= SAKER, "en ny sak trenger en kolonne under");
 struct Tankerad { const char* tekst; int peker[SAKER]; Akse akse; int retning /* den som har mye av trekket, tenker det oftere med 1 og sjeldnere med -1 */, minne /* det samme for den som husker noe godt om dem det gjelder */; };
 constexpr Tankerad T[] =
 {
@@ -105,7 +105,7 @@ static Raad Sammen(const Raad& a, const Raad& b)
 
 avgjorelse::Utfall Avgjor(const Tegnbok& t, const Spm& s, const std::vector<avgjorelse::Velger>& voksne, const minner::Minnebok& b, const avgjorelse::Byen& byen, const Raad& r, avgjorelse::Bestemmer hvem)
 {
-	std::vector<avgjorelse::Svar> l; for (const auto& v : voksne) l.push_back(avgjorelse::Mener(s, v, b, byen, Sammen(Raadet(t, v.id, s), r))); return avgjorelse::Tell(std::move(l), hvem);
+	std::vector<avgjorelse::Svar> l; for (const auto& v : voksne) l.push_back(avgjorelse::Mener(s, v, b, byen, Sammen(Raadet(t, v.id, s), r))); return avgjorelse::Tell(std::move(l), hvem, s.naa);
 }
 
 const Tolkning* Tyngst(const Tegnbok& t, int id, const Spm& s)
