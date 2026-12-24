@@ -52,6 +52,8 @@ public:
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
 	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
+	bool Pekes() const { return Apent() && bPekes; } // over en knapp som virker, så musepekeren blir en hånd
+	float Naer(const FNabosyn& S, FVector2D Kamera) const; // hvor sterkt livet i en by høres, fra 0 til 1. Bare byer noen ser nå. Kamera er i ruter
 	gard::byskjerm::Svar Klikk(const FNabosyn& S);
 	bool Tast(const FNabosyn& S, const FKey& Knapp); // T, Esc og hjulet. Sann når panelet tok imot den
 	void Apne(const FNabosyn& S, gard::byskjerm::Ark Side_, int32 By = -1);
@@ -68,5 +70,5 @@ private:
 	FString Bilde(const FNabosyn& S, const gard::nabo::Innbygger& Q, const TCHAR* Endelse) const;
 
 	TArray<FSynligby> Byer; TArray<FTing> Ting; FIntPoint Flyttet = FIntPoint(0, 0); // det siste er FNabosyn::Hjorne fra dette bildet
-	gard::byskjerm::Valg Valg;
+	gard::byskjerm::Valg Valg; bool bPekes = false;
 };

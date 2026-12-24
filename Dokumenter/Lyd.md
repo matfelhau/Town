@@ -58,6 +58,8 @@ Prøven spiller en hel bygd med 8 og 100 folk og feiler hvis miksen sprenger, br
 - Dyrene i `Natur.*`: ender snadrer, frosker kvekker, småfugler kvitrer og letter, reven bjeffer når den setter seg, og det plasker når en fisk eller frosk treffer vannet. `FNatur::Laater` sier hva som er der, og `TegnVerden` gir det til lyden.
 - Venner prater mykt og uvenner skarpt (`Lyd->Forhold`).
 - Hendelsene i `ASkog::LesHendelser`: nytt par, fødsel, noen som kommer, venner, forsoning, uvenner, krangel, uhell og den som sovner av utmattelse.
+- Angrep: `ASkog::StellKrig` kaller `Lyd->Angrep(...)`. Alarm, slag, port, brann og musikk kommer av seg selv.
+- Andre byer: `ASkog::SettNabosyn` gir `Nabotegning.Naer(...)` til `Lyd->Folkeliv`. En by noen ser nå, høres sterkere jo nærmere kameraet er og jo flere som bor der.
 - Sankeren og skogvokteren har lyd når de sanker, planter og hogger.
 
 `Tester/skjerm.sh` kjører lyden med, uten å spille den. Med `-Lydfil=<fil.wav>` til `Kjor` skrives alt som ville vært hørt.
@@ -68,7 +70,6 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 
 | Oppgave | Kall |
 | --- | --- |
-| N5, angrep | `Lyd->Angrep(Slaget, Hjorne, Kamera / R, Dt)` hvert bilde slaget varer, rett før `Lyd->Folg(...)`. Alarm, slag, port, brann og musikk kommer av seg selv. `herjing::Slag::hendelser` trengs ikke |
 | F2, død | Koblet til i `LesHendelser`: `Lyd->Sorg()` én gang, også når flere dør samtidig, siden den døde begraves i samme hendelse. Den spiller klokken og den stille melodien. `ELyd::Farvel` høres ved `Hendelse::Varsel` |
 | W4, gruve og smie | `ELyd::Gruvehakke`, `Ambolt` og `Blasebelg` på hvert slag, ganget med `Naer` som de andre jobbene |
 | W5, ulver | `ELyd::Ulvehyl`, gjerne litt før de kommer. `Klinge`, `Stoet` og `Falt` passer også der |
@@ -80,7 +81,6 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
-| N4, en by på kartet | `Lyd->Folkeliv(Naer)` når kameraet nærmer seg en annen by som er synlig, fra 0 til 1, og 0 når det går bort |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
 Kommer det et nytt biom, stopper byggingen til det har fått en kolonne i tabellen i `Lydbilde::Sett`.
