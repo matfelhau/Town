@@ -1249,6 +1249,7 @@ bool Bygd::Last(const std::string& s)
 			h.nytt += flytt; n.hus[id] = h;
 		}
 		for (const auto& [id, t] : n.ting) if (t.slag == Slag::Hus && !n.hus.count(id)) return false;
+		for (auto& [id, t] : n.ting) if (t.slag == Slag::Tomt && t.blir == Slag::Hus && !n.hus.count(id)) t.arbeid = std::min(t.arbeid, husbygg::ARBEID_HUS); // i 0.7 tok det lengre tid
 	}
 	else for (const auto& [id, t] : n.ting) if (bolig(t)) n.hus[id] = husbygg::Gammelt(); // fire senger, som da de ble bygd. En tomt koster det den kostet
 	const auto folket = [&](std::vector<Folk>& til) -> bool
