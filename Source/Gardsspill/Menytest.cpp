@@ -4,6 +4,7 @@
 #include "Utvikler.h"
 
 #include "GameFramework/GameUserSettings.h"
+#include "HAL/PlatformProcess.h"
 #include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
