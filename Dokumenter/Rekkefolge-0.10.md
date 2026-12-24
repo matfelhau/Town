@@ -35,7 +35,7 @@
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
 | 23 | **Flere avlinger i spillet** (E8, bestilt av Mathias). `Avling` og `Avlingkobling` fra PR 465 måler bare ved siden av, og åkeren har fortsatt bare kål | behovstråden, og figurteamet for bildene | **Turen er kommet.** Dette er det siste nye i 0.10. Begynn med gulrot, potet og rug ved siden av kål. Folk velger selv hva de sår, og spilleren kan velge for et jorde. Alt kan ligge som samme matvare i lageret i 0.10, så lagringen og handelen slipper en ny vare. Egen del i lagringen for hva som er sådd, og gamle åkrer er kål. Rug ga 2,45 ganger så mye per arbeidstid i prøven, så det tallet må ned. Rett også målet «Six plots of cabbage». Figurteamet tegner plantene i samme tegneskript som kålen, etter markedsdagen |
-| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | Tas med når den er merket klar. Flett mot samlegrenen: konfliktene er bare listene i Selvtest.cpp og skjerm.sh |
+| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | **inne** i niende bolk |
 
 ## Før 0.10 låses
 

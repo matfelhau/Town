@@ -180,6 +180,10 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `191ff6f` | PR 589: 27 leveranser fra Codex, med tolv prøvespill. Merkes i spillet: ingen gave sendes til en by mens et bud er på vei dit | 0.10 |
 | `b5c27f7` | `sno-paa-forhaand`: bakken tegnes én bit om gangen når snøen kommer og går, og når stiene endrer seg | 0.10 |
 | `5a2c2aa` | PR 483: ingen vei over graver, og ingen graver på vei | 0.10 |
+| `331c40b` | `vedvarsel-kompilerer`: samlegrenen lenkes i Unreal igjen | 0.10 |
+| `1e58e96` | PR 594: ulvene sier fra én gang, og de som ligger med feber, spiser i tide | 0.10 |
+| `6ffc77d` | PR 595: riktig tekst og kryss i kropanelet, og tilbudet fra handelsfolk bare ett sted | 0.10 |
+| `f9c523d` | PR 590: markedsdagen synes, med boder og folk som handler | 0.10 |
 
 ## Slik låses en utgave
 
