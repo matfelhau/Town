@@ -9,7 +9,7 @@ using namespace tegning;
 void ASkog::Aapnekart(bool bAapen)
 {
 	if (bKart == bAapen) return;
-	bKart = bAapen; if (bKart) { Valgt = 0; Kartzoom = 1.0; LagKartbilde(true); } Lyd->Spill(ELyd::Klikk);
+	bKart = bAapen; if (bKart) { Valgt = 0; Kartzoom = 1.0; Kartalt = Kartramme(); LagKartbilde(true); } Lyd->Spill(ELyd::Klikk);
 }
 
 namespace
@@ -22,30 +22,34 @@ const FTegnrad Tegnrader[] = {{EKarttegn::Hus, TEXT("hus"), TEXT("Homes"), 0.12}
 const FIntPoint Klynge[] = {{-11, -3}, {12, -6}, {2, -13}, {-15, 10}, {14, 9}, {0, 15}}; // der husene i en annen by står, i punkter fra midten
 }
 
-// Hele landet slik det vises, se Kartbilde.h. Lages når kartet åpnes, og så litt om gangen så lenge det er åpent
+// Alt det kjente landet, med rom til å vokse
+FBox2D ASkog::Kartramme() const { FVector2D H, S; Kartflate(H, S); return FKartbilde::Utsnitt(Kjentland, S); }
+
+// Hele landet slik det vises, se Kartbilde.h. Lages når kartet åpnes, og så litt om gangen så lenge det er åpent. Kartet flytter seg ikke når landet vokser. Det nye kommer fram der det ligger
 void ASkog::LagKartbilde(bool bNaa)
 {
-	FVector2D H, S; Kartflate(H, S); const FBox2D Syn = Kartmal(); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
+	FVector2D H, S; Kartflate(H, S); if (const FVector2D A = Kartalt.Max - Kartalt.Min; FMath::Abs(A.X * S.Y - A.Y * S.X) > 0.001 * A.X * S.Y) Kartalt = Kartramme(); /* vinduet har fått en annen form */ const FBox2D Syn = Kartmal(); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
 	for (const auto& Q : {TPair<Slag, EKarttegn>(Slag::Hus, EKarttegn::Hus), {Slag::Lager, EKarttegn::Lager}, {Slag::Sankerhytte, EKarttegn::Hytte}, {Slag::Skogvokterhytte, EKarttegn::Hytte}, {Slag::Skole, EKarttegn::Skole}, {Slag::Baal, EKarttegn::Baal}}) for (const int Id : Bygd.Alle(Q.Key)) { const Ting& T = Bygd.ting.at(Id); Hus.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h), Q.Value}); }
+	TArray<FIntRect> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); Aakre.Add(FIntRect(T.x, T.y, T.x + T.b, T.y + T.h)); }
 	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (const nabo::Vet& V = Bygd.utland.vet[I]; V.sett && V.lever) for (int32 K = 0; K < FMath::Clamp(V.folk / 3, 2, static_cast<int32>(UE_ARRAY_COUNT(Klynge))); ++K) Hus.Add({FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) + FVector2D(Klynge[K]) * Rute1 * (Rute1 > 0.125 ? 1.0 : 2.0), EKarttegn::Hus});
 	const auto Paa = [this](int32 X, int32 Y) { return bUkjent && Ukjent(X, Y) ? FLand::UKJENT : Landet(X, Y); }; const auto Slitt = [this](int32 X, int32 Y) { return Tun.Paa(X, Y); };
-	const auto Staar = [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return !T ? EKarttegn::Ingen : T->slag == Slag::Tre || T->slag == Slag::Spire ? EKarttegn::Tre : T->slag == Slag::Berg ? EKarttegn::Berg : T->slag == Slag::Aaker ? EKarttegn::Aaker : EKarttegn::Ingen; };
+	const auto Staar = [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return !T ? EKarttegn::Ingen : T->slag == Slag::Tre || T->slag == Slag::Spire ? EKarttegn::Tre : T->slag == Slag::Berg ? EKarttegn::Berg : EKarttegn::Ingen; };
 	const auto Lagt = [this](int32 X, int32 Y) { const veinett::Slag* V = Bygd.Veien(X, Y); return !V ? EKartvei::Ingen : *V == veinett::Slag::Bru ? EKartvei::Bru : EKartvei::Vei; }; const auto Lagteruter = [this](TArray<FIntPoint>& A) { for (const auto& Lagtrute : Bygd.veier.lagt) A.Add(FIntPoint(Lagtrute.first.first + Bygd.HjorneX(), Lagtrute.first.second + Bygd.HjorneY())); };
-	const FKartland L{Paa, Staar, Slitt, Lagt, Lagteruter, P->Grunnen(), Hus, Sno > 0.5}; if (bNaa) Kartbilde.Lag(*P, L, Syn, Str); else Kartbilde.Videre(*P, L, Syn, Str);
+	const FKartland L{Paa, Staar, Slitt, Lagt, Lagteruter, P->Grunnen(), Hus, Aakre, Sno > 0.5}; if (bNaa) Kartbilde.Lag(*P, L, Syn, Str); else Kartbilde.Videre(*P, L, Syn, Str);
 }
 
 void ASkog::Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = FVector2D(60.0, 62.0); Storrelse = FVector2D(Flatebredde() - 120.0, 540.0 - 130.0 - BUNN); }
 FBox2D ASkog::Kartsyn() const { return Kartbilde.Vises(); }
 FBox2D ASkog::Kartmal() const
 {
-	FVector2D H, S; Kartflate(H, S); const FBox2D Alt = FKartbilde::Utsnitt(Kjentland, S); const FVector2D Halv = (Alt.Max - Alt.Min) * 0.5 / Kartzoom, A = Alt.Min + Halv, B = Alt.Max - Halv; const FVector2D M(FMath::Clamp(Kartmidt.X, A.X, FMath::Max(A.X, B.X)), FMath::Clamp(Kartmidt.Y, A.Y, FMath::Max(A.Y, B.Y)));
+	const FBox2D& Alt = Kartalt; const FVector2D Halv = (Alt.Max - Alt.Min) * 0.5 / Kartzoom, A = Alt.Min + Halv, B = Alt.Max - Halv; const FVector2D M(FMath::Clamp(Kartmidt.X, A.X, FMath::Max(A.X, B.X)), FMath::Clamp(Kartmidt.Y, A.Y, FMath::Max(A.Y, B.Y)));
 	return FBox2D(M - Halv, M + Halv);
 }
 
 // Hjulet zoomer mot det musa peker på, så stedet under den blir stående
 void ASkog::Karthjul(int32 Vei)
 {
-	FVector2D H, S; Kartflate(H, S); const FBox2D For = Kartsyn(); const FVector2D Q = (TilFlate(Mus) - H) / S, D(FMath::Clamp(Q.X, 0.0, 1.0), FMath::Clamp(Q.Y, 0.0, 1.0)), Sted = For.Min + (For.Max - For.Min) * D; const FBox2D Alt = FKartbilde::Utsnitt(Kjentland, S);
+	FVector2D H, S; Kartflate(H, S); const FBox2D For = Kartsyn(); const FVector2D Q = (TilFlate(Mus) - H) / S, D(FMath::Clamp(Q.X, 0.0, 1.0), FMath::Clamp(Q.Y, 0.0, 1.0)), Sted = For.Min + (For.Max - For.Min) * D; if (Vei < 0 && Kartzoom == 1.0) { Kartalt = Kartramme(); LagKartbilde(true); return; } /* et hakk til ut: ta med det som er funnet siden kartet ble åpnet */ const FBox2D Alt = Kartalt;
 	double Ny = FMath::Clamp(Kartzoom * (Vei > 0 ? KARTSTEG : 1.0 / KARTSTEG), 1.0, FMath::Max(1.0, (Alt.Max.X - Alt.Min.X) * NAERMEST / S.X)); if (Ny < 1.01) Ny = 1.0; if (Ny == Kartzoom) return;
 	Kartzoom = Ny; Kartmidt = Sted + (Alt.Max - Alt.Min) / Ny * (FVector2D(0.5, 0.5) - D); LagKartbilde(true); Kartmidt = (Kartsyn().Min + Kartsyn().Max) * 0.5;
 }

@@ -102,7 +102,7 @@ struct Juks
 	static void Lag(Bygd& g, Oppsett o, uint32_t fro, int felt = 41); // en ferdig bygd å prøve ting i, i samme slags verden som et nytt spill. 0 felt gir den lille dalen
 
 private:
-	static int Sted(const Bygd& g, int x, int y);
+	static int Sted(const Bygd& g, int x, int y); static int Settes(Bygd& g, int x, int y);
 	static bool Nabolag(Bygd& g, Slag s, int b, int h);
 };
 }
