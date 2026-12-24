@@ -56,7 +56,7 @@ const kjent = [
     "Gardsspill/Kjerne/Statistikk.cpp | meals | meals",
     "Gardsspill/Kjerne/Sykdom.cpp | ill | Very ill",
     "Gardsspill/Kjerne/Sykdom.cpp | ill |  is very ill",
-    "Gardsspill/Kjerne/Veiledning.cpp | farm |  food left. Let someone fish or farm",
+    "Gardsspill/Kjerne/Veiledning.cpp | farm |  or farm",
     "Gardsspill/Legeflate.cpp | nobody | Nobody needs care",
     "Gardsspill/Meny.cpp | file | Damaged. This file can't be opened",
     "Gardsspill/Murverktoy.cpp | nobody | Nobody could get out. Leave room for a gate",

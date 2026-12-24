@@ -42,7 +42,7 @@ for (const fil of fs.readdirSync(kilde, {recursive:true})) {
 }
 
 // Spilltekst, grafikk, lagringsmerker og eksempler på framtidige funksjoner.
-const unntak = /^(?:GARD\d*|barn[07]|Edda|_v|_sno|baat_[12]|ulv_[jfbred]|ulv_bit|Wounds|BREDD|branntomt|NYLAND|VANER|GRAVPLASS|FEBER|DRAP|AAND|FODEBY|bygd|BYBOK1|REKHVEM1|MUR|NIVAA|SKOLE|GRUVE|SUM|VILLMARK|DODE|MERKET|SkrivNoe|LesNoe)$/;
+const unntak = /^(?:GARD\d*|barn[07]|Edda|_v|_sno|baat_[12]|ulv_[jfbred]|ulv_bit|Wounds|BREDD|branntomt|NYLAND|VANER|GRAVPLASS|FEBER|DRAP|AAND|FODEBY|bygd|BYBOK1|REKHVEM1|MUR|NIVAA|SKOLE|GRUVE|SUM|VILLMARK|DODE|MERKET|SkrivNoe|LesNoe|PRESS_|_s|brygge_paal|brygge_lykt|fiskekasse|tonne|garnstativ|fiskestativ|boye)$/;
 // Navnene på delene i lagringen er tekst i koden, så de hentes derfra.
 const deler = new Set([...fs.readFileSync(rot + '/Source/Gardsspill/Kjerne/Deler.cpp', 'utf8').matchAll(/\{"([A-Z]+)"/g)].map(m => m[1]));
 const eier = {f:'Folk', plan:'Plan', ting:'Ting', person:'Person', ulver:'Ulvene', utland:'Verden', skoledag:'Skoledag'};
