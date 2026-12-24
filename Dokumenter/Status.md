@@ -111,6 +111,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `dcb3220` | Folk leter ikke gjennom landet på nytt når lageret er fullt (fullt-lager-leting) | 0.9 |
 | `8fa8e50` | Bare de faste rutene blir stier, og ubrukte stier gror igjen på omtrent et år (stier, uten steinveiene) | 0.9 |
 | `a90876c` | Kartet står stille mens det er åpent, og tegnes litt om gangen (kart-uten-hakk) | 0.9 |
+| `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
+| `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
 
 ## Slik låses en utgave
 
