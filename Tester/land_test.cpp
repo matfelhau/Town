@@ -17,7 +17,7 @@ static double Naa() { return std::chrono::duration<double, std::milli>(std::chro
 // Regner ut fra tingene hva som er stengt. Deler ingen kode med reglene
 static void Rutene(const Bygd& g, const std::string& hvor)
 {
-	std::vector<uint8_t> stengt(g.vann.begin(), g.vann.end()); for (auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Berg || t.slag == Slag::Hus || t.slag == Slag::Baal || t.slag == Slag::Sankerhytte || t.slag == Slag::Skogvokterhytte || t.slag == Slag::Plante) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) stengt[size_t(y) * g.B + x] = 1;
+	std::vector<uint8_t> stengt(g.vann.begin(), g.vann.end()); for (auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Berg || t.slag == Slag::Sted || t.slag == Slag::Hus || t.slag == Slag::Baal || t.slag == Slag::Sankerhytte || t.slag == Slag::Skogvokterhytte || t.slag == Slag::Plante) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) stengt[size_t(y) * g.B + x] = 1;
 	int galt = 0; for (int y = 0; y < g.H; ++y) for (int x = 0; x < g.B; ++x) galt += g.Fri(x, y) != (g.Kjent(x, y) && !stengt[size_t(y) * g.B + x]);
 	KREV(galt == 0, hvor + ": " + std::to_string(galt) + " ruter er ikke oppdatert");
 }
