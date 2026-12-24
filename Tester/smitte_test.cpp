@@ -2,6 +2,7 @@
 #include "../Source/Gardsspill/Kjerne/Smitte.h"
 #include <algorithm>
 #include <cstdio>
+#include <limits>
 #include <sstream>
 #include <string>
 using namespace gard::smitte;
@@ -51,8 +52,41 @@ static void Bolgen()
 	}
 }
 
+static void Grenseverdier()
+{
+	// Første person i første hus på første dag. Selv hus 0 kan holde døra stengt.
+	Tilstand s; KREV(Start(s, 0, 0) && !Start(s, 1, 1) && Last(s) == s);
+	const std::vector<En> folk{{0, 0}, {1, 1}, {2, 2}};
+	const std::vector<Mote> moter{{0, 1, Sted::Besok}, {2, 0, Sted::Besok}};
+	auto stengt = s;
+	const std::map<int, iso::Hus> hus{{0, {iso::Valg::Stengt}}};
+	const auto hjemme = Dag(stengt, 0, folk, hus, moter);
+	KREV(hjemme.forst == 0 && hjemme.nye.empty() && Last(stengt) == stengt);
+	const std::vector<int> begge{1, 2};
+	const auto apent = Dag(s, 0, folk, {}, moter);
+	KREV(apent.forst == 0 && apent.nye == begge && Last(s) == s);
+
+	// Siste spilledag skal ha plass til neste hostedag i lagringen.
+	constexpr int siste = std::numeric_limits<int>::max() - 1;
+	Tilstand slutt;
+	KREV(!Start(slutt, siste + 1, 0) && Start(slutt, siste, 0) && Last(slutt) == slutt);
+	KREV(Dag(slutt, siste, folk, {}, moter).nye == begge && Last(slutt) == slutt);
+	const auto behold = slutt;
+	KREV(Dag(slutt, siste + 1, folk, {}, {}) == Dagen{} && slutt == behold);
+
+	// En for stor liste avvises uten at dagen brukes opp.
+	Tilstand full; KREV(Start(full, 0, 0));
+	std::vector<En> alle;
+	for (int id = 0; id <= 65536; ++id) alle.push_back({id, -1});
+	const auto start = full;
+	KREV(Dag(full, 0, alle, {}, {}) == Dagen{} && full == start);
+	alle.pop_back();
+	KREV(Dag(full, 0, alle, {}, {}).forst == 0 && Last(full) == full);
+}
+
 int main()
 {
+	Grenseverdier();
 	Bolgen();
 	std::vector<En> folk{{1, 10}, {2, 10}, {3, 20, true}, {4, -1}, {5, 50}, {6, 60}};
 	std::vector<Mote> l{{1, 1, Sted::Torg}, {1, 2, Sted::Besok}, {3, 1, Sted::Torg}, {1, 4, Sted::Torg}, {4, 1, Sted::Torg}, {1, 5, Sted::Besok}, {5, 6, Sted::Torg}, {1, 99, Sted::Torg}};
