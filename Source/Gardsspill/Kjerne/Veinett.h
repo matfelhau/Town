@@ -21,7 +21,7 @@ constexpr int RETT = 5, SKRAA = 7, SPARER = 1;   // prisen for et skritt når no
 
 enum class Slag : int { Vei, Bru, Antall };
 struct Pris { Vare vare; int antall, arbeid; };  // for én rute. arbeid er i samme mål som i Tall.h: 100 er ett tikk for en vanlig voksen
-inline constexpr Pris priser[] = {{STEIN, 1, 3000}, {VED, 3, 12000}};
+inline constexpr Pris priser[] = {{STEIN, 3, 24000}, {VED, 4, 30000}}; // målt: billigere veier tar nesten ikke av den ledige tiden, og dyrere gir færre ruter uten å gi mer arbeid
 constexpr const Pris& Koster(Slag s) { return priser[size_t(s)]; }
 
 using Rute = std::pair<int, int>;

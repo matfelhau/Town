@@ -86,7 +86,7 @@ bool Bygd::VelgVei(Folk& f)
 	std::vector<std::pair<int, int>> naer; int trengs[VARER] = {}; // avstand i luftlinje, og ruten
 	for (const auto& [sted, p] : veier.bestilt)
 	{
-		const auto& k = veinett::Koster(p.slag); trengs[k.vare] += k.antall; const int r = Veirute(sted); if (tatt.count(r) || (f.antall && (f.vare != k.vare || f.antall < k.antall))) continue;
+		const auto& k = veinett::Koster(p.slag); trengs[k.vare] += k.antall; const int r = Veirute(sted); if (tatt.count(r) || (f.antall && f.vare != k.vare)) continue;
 		naer.push_back({std::max(std::abs(r % B - f.tx), std::abs(r / B - f.ty)), r});
 	}
 	const size_t n = std::min(naer.size(), size_t(SER)); std::partial_sort(naer.begin(), naer.begin() + std::ptrdiff_t(n), naer.end()); if (naer.empty()) return false;
@@ -101,11 +101,12 @@ bool Bygd::VelgVei(Folk& f)
 	if (bd >= UENDELIG) return false;
 	const auto& k = veinett::Koster(slag); p.jobb = Jobb::Bygg;
 	if (f.antall >= k.antall && f.vare == k.vare) { p.gjor = Gjor::Arbeid; return Sett(f, p); }
-	if (f.antall) return false; // legger det fra seg først
+	if (f.antall >= Baerer(f)) return false; // legger det fra seg først
 	Plan h; h.gjor = Gjor::Hent; h.jobb = Jobb::Bygg; h.vare = k.vare; bd = UENDELIG;
-	for (int id : Varesteder())
+	const int mangler = k.antall - f.antall; int alt = 0; for (int id : Varesteder()) if (!Unngaas(f, id) && KanNaa(ting.at(id))) alt += std::max(0, Ledig(ting.at(id), k.vare, f));
+	if (alt >= mangler) for (const bool litt : {false, true}) if (bd >= UENDELIG) for (int id : Varesteder()) // ligger varene spredt, hentes de litt etter litt
 	{
-		const Ting& t = ting.at(id); if (Unngaas(f, id)) continue; const int l = std::min({Ledig(t, k.vare, f), f.plass, std::max(k.antall, trengs[k.vare] - ute[k.vare])}); if (l < k.antall) continue;
+		const Ting& t = ting.at(id); if (Unngaas(f, id)) continue; const int l = std::min({Ledig(t, k.vare, f), Baerer(f) - f.antall, std::max(mangler, trengs[k.vare] - ute[k.vare])}); if (l < (litt ? 1 : mangler)) continue;
 		if (const int r = Naa(t); r >= 0 && Til(r) < bd) { bd = Til(r); h.maal = id; h.rute = r; h.antall = l; }
 	}
 	if (bd < UENDELIG) return Sett(f, h);

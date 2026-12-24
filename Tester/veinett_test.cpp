@@ -19,7 +19,7 @@ static void Nettet()
 	veinett::Nett n; Krev(n.Tom() && n.Bestill({1, 1}, veinett::Slag::Vei) && !n.Bestill({1, 1}, veinett::Slag::Bru), "to ting på samme rute");
 	for (int x = 5; x < 9; ++x) n.Bestill({x, -3}, veinett::Slag::Bru); n.Ferdig({5, -3}); Krev(n.lagt.size() == 1 && n.bestilt.size() == 4, "det som er lagt, er ikke lenger bestilt");
 	std::ostringstream o; veinett::Skriv(o, n); std::istringstream i(o.str()); veinett::Nett m; Krev(veinett::Les(i, m) && m == n, "likt etter lagring");
-	for (const char* s : {"", "2 0 0", "1 1 0 3 3 2", "1 2 0 3 3 0 3 3 0", "1 1 1 3 3 0 3 3 0 5", "1 0 1 3 3 0 0", "1 0 1 3 3 0 3001", "1 -1 0", "1 0 401", "1 1 0 3"}) { std::istringstream q(s); veinett::Nett f = n; Krev(!veinett::Les(q, f) && f == n, std::string("ble lest: ") + s); }
+	for (const char* s : {"", "2 0 0", "1 1 0 3 3 2", "1 2 0 3 3 0 3 3 0", "1 1 1 3 3 0 3 3 0 5", "1 0 1 3 3 0 0", "1 0 1 3 3 0 24001", "1 -1 0", "1 0 401", "1 1 0 3"}) { std::istringstream q(s); veinett::Nett f = n; Krev(!veinett::Les(q, f) && f == n, std::string("ble lest: ") + s); }
 	Krev(m.Angre({7, -3}) == 3 && m.bestilt.size() == 1 && m.lagt.size() == 1 && m.Angre({5, -3}) == 0 && m.Angre({1, 1}) == 1, "bare resten av brua kan angres");
 	veinett::Nett full; for (int x = 0; x < veinett::MAKS_BESTILT; ++x) full.Bestill({x, 0}, veinett::Slag::Vei); Krev(!full.Bestill({0, 1}, veinett::Slag::Vei), "listen har en grense");
 	std::map<Rute, int> s; std::set<Rute> vei; Krev(veinett::Forslag(s, vei).empty(), "ingen stier, ingen vei"); for (int x = 0; x < 40; ++x) for (int y = 0; y < 3; ++y) s[{x, y}] = y != 1 ? 1 : x > 20 ? 3 : 2; for (int x = 0; x < 3; ++x) s[{x, 9}] = 3;
@@ -101,6 +101,17 @@ static void Bygda(uint32_t fro)
 }
 
 // 30 folk og mange veier. Tallene skrives ut, og kravet er det samme som i land_test
+// De som ikke har noe å gjøre i egen jobb, legger det som er bestilt, også når ingen har jobben Bygg. Mangler steinen, henter de den først
+static void Ledige(uint32_t fro, Jobb jobb, int stein)
+{
+	const std::string hvor = "ledige " + std::to_string(fro) + ", " + std::to_string(stein) + " stein"; Bygd g; g.NyVerden(fro, 41); g.fare = 0; const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); int lager = -1; for (int r = 3; r < 12 && lager < 0; ++r) for (int y = -r; y <= r && lager < 0; ++y) for (int x = -r; x <= r && lager < 0; ++x) if (g.KanBygge(Slag::Lager, b.x + x, b.y + y)) lager = g.NyTing(Slag::Lager, b.x + x, b.y + y, 3, 2);
+	Krev(lager >= 0, hvor + ": ikke plass til lager"); if (lager < 0) return;
+	g.GiVarer(lager, KAAL, 100); g.GiVarer(lager, VED, 60); if (stein) g.GiVarer(lager, STEIN, stein); for (Folk& f : g.folk) g.GiJobb(f.id, jobb);
+	std::vector<std::pair<int, int>> rad; for (int y = -4; y <= 4; ++y) for (int x = -5; x <= 5; ++x) if (rad.size() < 6 && g.HindringVei(b.x + x, b.y + y) == Byggfeil::Ingen) rad.push_back({b.x + x, b.y + y});
+	const int n = g.LeggVei(rad); Krev(n == 6, hvor + ": bestilte bare " + std::to_string(n)); for (int t = 0; t < 3 * DOGN && !g.veier.bestilt.empty(); ++t) g.Tikk();
+	Krev(int(g.veier.lagt.size()) == n, hvor + ": la bare " + std::to_string(g.veier.lagt.size())); Varene(g, hvor);
+}
+
 static void Fart()
 {
 	for (const bool med : {false, true})
@@ -116,6 +127,7 @@ static void Fart()
 
 int main()
 {
+	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
 	Nettet(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
