@@ -28,6 +28,8 @@ int Bygd::Farehjelp(Fare s) const
 void Bygd::Faretikk()
 {
 	const int t = tikk % DOGN; if ((t != vinterfare::ROYK && t != vinterfare::SKJER) || vinterfare::Tom(farer)) return;
+	// Uten lager faller dagens brann bort. Et lager bygd etter varseltiden skal ikke brenne uvarslet.
+	if (vinterfare::Naa(farer, Fare::Brann, Dag()) && Alle(Slag::Lager).empty()) farer.f[int(Fare::Brann)] = {};
 	if (t == vinterfare::ROYK) { if (vinterfare::Varsles(farer, Fare::Brann, Dag())) Si(Hendelse::Varsel, vinterfare::Varselet(Fare::Brann, int(vanskelighet)), nullptr); return; }
 	for (const Fare s : {Fare::Rotter, Fare::Brann}) if (vinterfare::Naa(farer, s, Dag()))
 	{
