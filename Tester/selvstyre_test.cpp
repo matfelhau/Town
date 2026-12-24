@@ -58,6 +58,18 @@ static void Vennene()
 	}
 }
 
+// Kroa er både moro og selskap: ingen går dit selv når spilleren styrer et av de to, men de går når de blir bedt om å slappe av
+static void Kroa()
+{
+	for (int i = 0; i < 3; ++i)
+	{
+		Bygd g = Land(); g.NyTing(Slag::Kro, 14, 14, 5, 3); if (i) g.selvstyre = Bare(i == 1 ? Omraade::Behov : Omraade::Venner); std::vector<int> l; for (int k = 0; k < 6; ++k) l.push_back(g.NyFolk("Ada" + std::to_string(k), 8 + k, 10));
+		const auto inne = [&] { int n = 0; for (const Folk& f : g.folk) n += g.PaaKroa(f); return n; }; const auto stell = [&] { for (Folk& f : g.folk) { f.sult = tall::METT; f.behov = behov::Behov(); } };
+		int gikk = 0; for (int t = 0; t < 3 * DOGN; ++t) { if (t % 200 == 0) stell(); g.Tikk(); gikk += inne(); } KREV((gikk > 0) == !i, "kroa ble besøkt feil, " + std::to_string(i));
+		if (i == 1) { while (!g.Kroaapen()) { if (g.tikk % 200 == 0) stell(); g.Tikk(); } KREV(g.GiOrdre(l, Ordre::Slapp) > 0, "ingen fikk slappe av"); gikk = 0; for (int t = 0; t < 600; ++t) { g.Tikk(); gikk += inne(); } KREV(gikk > 0, "ingen gikk på kroa da de ble bedt om å slappe av"); }
+	}
+}
+
 static void Regnskapet(const Bygd& g)
 {
 	long long n[VARER] = {}; for (const auto& [id, t] : g.ting) for (int v = 0; v < VARER; ++v) n[v] += t.varer[v]; for (const Folk& f : g.folk) if (f.antall) n[f.vare] += f.antall;
@@ -88,6 +100,6 @@ static void Hverandre()
 
 int main()
 {
-	Innstillingen(); Behovene(); Vennene(); Hverandre(); for (uint32_t fro : {1u, 2u}) Byen(fro, Vanskelighet::Vanlig); Byen(3, Vanskelighet::Hard);
+	Innstillingen(); Behovene(); Vennene(); Kroa(); Hverandre(); for (uint32_t fro : {1u, 2u}) Byen(fro, Vanskelighet::Vanlig); Byen(3, Vanskelighet::Hard);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

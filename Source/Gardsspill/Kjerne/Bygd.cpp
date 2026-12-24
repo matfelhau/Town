@@ -670,7 +670,7 @@ void Bygd::Velg(Folk& f)
 	if (f.jobb != Jobb::Ingen) { if (VelgJobb(f, f.jobb, false)) return; g = f.grunn; }
 	// ingenting å gjøre i egen jobb: hjelp til med å rydde det som ligger på bakken
 	if (f.jobb != Jobb::Baer && VelgBaer(f, true)) return;
-	if (Krolyst(f) && VelgKro(f)) return; // om kvelden, se Kro.cpp
+	if (Selvhjulpen(f) && Folkene(selvstyre::Omraade::Venner) && Krolyst(f) && VelgKro(f)) return; // om kvelden, se Kro.cpp
 	if (FinnPaa(f)) return; // eller med noe annet bygda mangler, se Paafunn.cpp
 	f.grunn = venter ? Grunn::Innestengt : g;
 }

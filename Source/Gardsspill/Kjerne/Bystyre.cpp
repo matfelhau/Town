@@ -16,7 +16,7 @@ constexpr int LEDIG_POENG = 60;                 // så mye lettere får en ledig
 constexpr int BYGGER_NAER = 40, VANN_NAER = 60; // ruter fra bålet
 constexpr int JORDER = 6, JORD_FOR = 4;         // så mange jorder for så mange folk, som i Provespiller
 constexpr int NOK_DAGER = 7;                    // så mange dager mat er nok utenom vinteren. Da kan noen flytte inn og få barn
-constexpr int FOLK_SANKER = 8, FOLK_SKOG = 10, FOLK_LEGE = 12, FOLK_GRUVE = 12, FOLK_SKOLE = 14, FOLK_TAARN = 14, FOLK_SMIE = 16, FOLK_UTFORSK = 7, FOLK_BUD = 10, FOLK_VAKT = 8;
+constexpr int FOLK_SANKER = 8, FOLK_SKOG = 10, FOLK_LEGE = 12, FOLK_GRUVE = 12, FOLK_KRO = 13, FOLK_SKOLE = 14, FOLK_TAARN = 14, FOLK_SMIE = 16, FOLK_UTFORSK = 7, FOLK_BUD = 10, FOLK_VAKT = 8;
 constexpr int REISEFOLK = 2, REISE_LANGT = 4;   // så mange går for å handle, og høyst så mange dager
 
 // Lederens valg, se Styre.h. Dette er det eneste stedet som spør om dem. styre::Omraade er de samme områdene uten behov og venner, for dem styrer hver person selv
@@ -173,6 +173,7 @@ static const char* Byggene(Bygd& g, const Lagernaa& n)
 	if (n.folk >= FOLK_SKOG && !finnes(Slag::Skogvokterhytte) && SettVed(g, Slag::Skogvokterhytte, Slag::Tre)) return "The folk have planned a forester's hut";
 	if (n.folk >= FOLK_LEGE && !finnes(Slag::Legehytte) && Sett(g, Slag::Legehytte, X, Y, BYGGER_NAER)) return "The folk have planned a healer's hut";
 	if (n.folk >= FOLK_GRUVE && !finnes(Slag::Gruvehus) && SettVed(g, Slag::Gruvehus, Slag::Berg)) return "The folk have planned a mine";
+	if (n.folk >= FOLK_KRO && !finnes(Slag::Kro) && Sett(g, Slag::Kro, X, Y, BYGGER_NAER)) return "The folk have planned an inn";
 	int barn = 0; for (const Folk& f : g.folk) barn += f.barn;
 	if (n.folk >= FOLK_SKOLE && barn >= 3 && !finnes(Slag::Skole) && Sett(g, Slag::Skole, X, Y, BYGGER_NAER)) return "The folk have planned a school";
 	if (n.folk >= FOLK_SMIE && finnes(Slag::Gruvehus) && !finnes(Slag::Smie) && Sett(g, Slag::Smie, X, Y, BYGGER_NAER)) return "The folk have planned a smithy";

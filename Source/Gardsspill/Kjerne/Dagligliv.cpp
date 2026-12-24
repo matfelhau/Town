@@ -142,7 +142,7 @@ bool Bygd::VelgBehov(Folk& f)
 		const bool kritisk = behov::Nivaaet(f.behov, s, 0) <= behov::Nivaa::Kritisk; if (f.antall && !kritisk) continue; // leverer først
 		const int langt = kritisk ? GANG_KRITISK : GANG_LAVT;
 		if (s == Trang::Sovn) { VelgSeng(f, true); if (f.plan.gjor == Gjor::Sov) return true; }
-		else if ((s == Trang::Prat || s == Trang::Moro) && VelgKro(f)) return true;
+		else if ((s == Trang::Prat || s == Trang::Moro) && Folkene(selvstyre::Omraade::Venner) && VelgKro(f)) return true;
 		else if (s == Trang::Prat ? VelgPrat(f, -1, langt) : VelgDekk(f, s, langt)) return true;
 		f.behovVent = tikk + VENT; Vandre(f);
 	}
@@ -224,7 +224,7 @@ bool Bygd::VelgOrdre(Folk& f)
 	case Ordre::Sov: VelgSeng(f, true); ok = f.plan.gjor == Gjor::Sov; break;
 	case Ordre::Prat: ok = VelgPrat(f, f.ordreMaal, 1 << 28); break;
 	case Ordre::Gaa: { Plan p; p.gjor = Gjor::Gaa; p.rute = f.ordreMaal; ok = Avstand(p.rute) < 1 << 28 && Sett(f, p); break; }
-	default: ok = VelgDekk(f, s, GANG_KRITISK); break;
+	default: ok = (s == Trang::Moro && VelgKro(f)) || VelgDekk(f, s, GANG_KRITISK); break; // om kvelden er kroa det beste stedet å slappe av
 	}
 	if (!ok) { f.ordre = Ordre::Ingen; Vandre(f); }
 	return ok;
