@@ -109,6 +109,29 @@ static void Baerer()
 	int mest = 0; bool holder = true; for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); const Folk& f = *g.Finn(b); mest = std::max(mest, f.antall); holder &= f.plan.gjor != Gjor::Hent || f.plan.antall <= Bygd::Baerer(f); } KREV(holder, "holder av mer enn hen kan bære"); KREV(mest == Bygd::Baerer(*g.Finn(b)) && mest == 4, "bar " + std::to_string(mest)); Regnskap(g);
 }
 
+// En lærer som bytter skole, får aldri flere elever enn det er plass til, og de som gikk på skolen fra før, går foran
+static void Laererbytte()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), b = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; KREV(b >= 0 && a != b, "to skoler"); g.VelgLaerer(a, x); std::vector<int> l; for (int i = 0; i < skole::PLASSER; ++i) { l.push_back(Barn(g, STOR + 1)); KREV(g.VelgDag(l.back(), skole::Vil::Skole), "elev"); }
+	g.VelgLaerer(b, y); const int siste = Barn(g, STOR + 1); g.VelgDag(siste, skole::Vil::Skole); KREV(int(g.Elever(a).size()) == skole::PLASSER && g.Elever(b) == std::vector<int>{siste}, "åtte og én");
+	KREV(g.VelgLaerer(a, y) && g.Elever(a) == l && g.Elever(b).empty(), "den fulle klassen beholder plassene"); KREV(g.Finn(siste)->skoledag.gjor == skole::Gjor::Leker && g.Finn(siste)->skoledag.hos == -1 && g.Finn(siste)->skoledag.hvorfor == skole::Hvorfor::IkkePlass, "den niende får ikke plass");
+	Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt"); g.VelgLaerer(b, x); KREV(g.VelgDag(siste, skole::Vil::Skole) && g.Elever(b) == std::vector<int>{siste}, "og kan gå på den andre når den får en lærer");
+}
+
+// Dør læreren, kommer barnet til den nye når skolen velges igjen samme dag
+static void NyLaerer()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; g.VelgLaerer(a, x); const int b = Barn(g, STOR + 1); KREV(g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == x, "elev"); KREV(Juks::Do(g, x, person::Dodsfall::Sykdom), "læreren dør");
+	KREV(g.VelgDag(b, skole::Vil::Skole) && g.Elever(a).empty(), "uten lærer er det ingen klasse"); KREV(g.VelgLaerer(a, y) && g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == y && g.Elever(a) == std::vector<int>{b}, "barnet går hos den nye læreren"); Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt");
+}
+
+// En flink vakt og en flink lege blir ikke flinke til noe annet av at skolen teller opp hva folk kan
+static void Fagene()
+{
+	Bygd g; g.NyVerden(4); Mett(g); Skolen(g); Barn(g, STOR + 1); const Folk &v = g.folk[1], &l = g.folk[2]; Juks::Evner(g, v.id, 150); Juks::Evner(g, l.id, 150); const int kokk = v.person.ferdighet[int(person::Fag::Kokk)], jakt = l.person.ferdighet[int(person::Fag::Jakt)], a = v.id, b = l.id; Morgen(g);
+	KREV(g.Finn(a)->person.ferdighet[int(person::Fag::Kokk)] == kokk && g.Finn(b)->person.ferdighet[int(person::Fag::Jakt)] == jakt, "vakt og lege er ikke kokk og jeger"); KREV(g.Finn(a)->person.ferdighet[int(person::Fag::Vakt)] >= 4900, "vakten er flink som vakt");
+}
+
 // Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
 static void Syke()
 {
@@ -129,6 +152,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }
