@@ -74,7 +74,7 @@ namespace gard
 void Bygd::Aandsmorgen(const Doegnet& natt)
 {
 	innflytelse::Dag d; d.dag = Dag(); const int n = int(graver.size()); d.dode = aand.graver < 0 ? 0 : n - aand.graver; aand.graver = n;
-	for (const Folk& f : folk) { if (const auto i = natt.find(f.id); i != natt.end() && i->second.sulten > 0) ++d.sultne; if (!f.barn) { ++d.voksne; d.fornoyde += Humor(f) >= aand::FORNOYD; } }
+	for (const Folk& f : folk) { if (const auto i = natt.find(f.id); i != natt.end() && i->second.d.sulten > 0) ++d.sultne; if (!f.barn) { ++d.voksne; d.fornoyde += Humor(f) >= aand::FORNOYD; } }
 	innflytelse::Morgen(aand.konto, d); std::erase_if(aand.sendt, [&](const aand::Sendt& s) { return d.dag - s.dag >= aand::NYLIG; });
 }
 

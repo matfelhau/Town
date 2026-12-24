@@ -66,7 +66,7 @@ std::string Bygd::Saartekst(const Folk& f) const { const std::string r = lege::R
 bool Bygd::Saarene(bool doede, const Doegnet& natt)
 {
 	std::vector<lege::En> l; bool noen = false;
-	for (Folk& f : folk) { lege::Dogn d = Saardogn(f); if (const auto n = natt.find(f.id); n != natt.end()) d.sulten |= n->second.sulten > 0; noen |= f.saar.dybde > 0; l.push_back({f.id, &f.saar, &f.person, d}); }
+	for (Folk& f : folk) { lege::Dogn d = Saardogn(f); if (const auto n = natt.find(f.id); n != natt.end()) d.sulten |= n->second.d.sulten > 0; noen |= f.saar.dybde > 0; l.push_back({f.id, &f.saar, &f.person, d}); }
 	const lege::Morgen m = noen ? lege::NyMorgen(l, doede, Kast()) : lege::Morgen{};
 	for (Folk& f : folk) f.stelt = false; for (int id : Alle(Slag::Legehytte)) ting.at(id).mengde = 0;
 	for (const auto& n : m.nytt) if (const Folk* f = Finn(n.id)) Si(n.slag == lege::Nytt::Betent || n.slag == lege::Nytt::Doende ? Hendelse::Varsel : Hendelse::Nytt, lege::Tekst(f->navn, n), f);

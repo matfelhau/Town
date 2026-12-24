@@ -138,7 +138,7 @@ static void Lagringen()
 	const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = d.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { std::string q = d; q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!les(g, q), "lagring: en gruve som er et lager, skal avvises"); } Krev(!les(g, "-1" + d.substr(d.find(' '))), "lagring: negativt regnskap skal avvises");
 	// en bygd fra før gruven kom, har ingen av de nye varene, og alle kan lære å smi
 	std::ifstream fil("Tester/lagringer/GARD16.txt", std::ios::binary); const std::string gammel((std::istreambuf_iterator<char>(fil)), {}); Bygd n; Krev(n.Last(gammel) && !n.laget[JERN] && !n.laget[KULL] && !n.laget[KRYSTALL] && n.gruver.empty() && n.verksted == smie::Smie{}, "lagring: GARD16 skal ikke ha noe håndverk"); for (const Folk& q : n.folk) Krev(q.evne[int(Jobb::Smi)] >= 100, "lagring: evnen til å smi mangler");
-	const auto resten = [](const std::string& q) { const size_t liv = q.find("LIV "); return q.substr(0, q.find("BYER ")) + q.substr(liv, std::min(q.find("DEL "), q.find("SUM ")) - liv); }; Krev(resten(gammel) == resten(n.Lagre()), "lagring: resten av filen skal være som før"); // tellerne i BYER er flere, for det er flere varer
+	const auto resten = [](const std::string& q) { const size_t liv = q.find("LIV "); return q.substr(q.find(' '), q.find("BYER ") - q.find(' ')) + q.substr(liv, std::min(q.find("DEL "), q.find("SUM ")) - liv); }; Krev(resten(gammel) == resten(n.Lagre()), "lagring: resten av filen skal være som før"); // merket er nyere, og tellerne i BYER er flere, for det er flere varer
 }
 
 int main()

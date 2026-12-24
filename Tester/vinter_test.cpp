@@ -19,11 +19,11 @@ static int Antall(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g
 // Følger en bygd tikk for tikk og ser etter det som alltid skal gjelde, uansett hva spilleren gjør
 struct Vitne
 {
-	std::map<int, int> sulten, kald; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap, men ikke ulver */, brent = 0;
+	std::map<int, int> sulten, kald; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap, men ikke ulver */, brent = 0, mest = 0;
 	void Tikk(Bygd& g, const std::string& hvor)
 	{
 		int voksne = 0;
-		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED]; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; for (auto& [id, h] : g.hus) n += h.bygger != husbygg::Del::Ingen; /* også et hus som lappes eller bygges ut */ return n; }; const int bygges = natt ? tomter() : 0;
+		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED] - g.byggved; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
 		g.Tikk(); int meldt = 0, drept = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
 		for (auto& h : g.hendelser)
 		{
@@ -44,8 +44,9 @@ struct Vitne
 			if (d.hvem.barn) for (const Folk& f : g.folk) KREV(f.barn || std::max(f.liv.sult, f.liv.kulde) < livslop::KRITISK, hvor + ": et barn døde før en voksen som hadde det like ille");
 		}
 		KREV(borte >= 0 && borte <= 1 + drept, hvor + ": flere døde samme morgen"); KREV(int(g.folk.size()) == int(foer) - borte - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!borte || voksne >= tall::MINST_FOLK, hvor + ": for få igjen"); alleDode += borte - drept;
-		if (g.tikk % DOGN == NATT) brent = 0; if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved
-			 brent += int(g.brukt[VED] - ved); KREV(brent <= maks, hvor + ": brente mer enn VedPerNatt sier"); }
+		if (g.tikk % DOGN == NATT) brent = mest = 0; mest = std::max(mest, maks); // et hus som blir tettet om natten, senker anslaget for ved som alt er brent
+		 if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved, og det gjør hus som bygges ut eller repareres
+			 brent += int(g.brukt[VED] - g.byggved - ved); KREV(brent <= mest, hvor + ": brente mer enn VedPerNatt sier"); }
 		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= Bygd::Moden(), hvor + ": noe vokser om vinteren"); }
 		for (auto& f : g.folk) if (f.antall) n[f.vare] += f.antall;
 		for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
@@ -129,7 +130,7 @@ static void Lagring()
 	// laget av spillet slik det var før vinteren kom, på dag 11, som ellers ville vært midt på vinteren
 	static const char* GAMMEL = "GARD2 12 8 18500 11 3084727870 24 0 0 0 0 0 96 68 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 5 1 8 5 4 1 1 0 0 0 0 0 0 0 0 7 2 4 1 1 3 2 24 0 0 28 0 0 0 0 7 3 7 7 1 4 3 0 0 0 0 0 0 0 0 7 5 5 1 6 1 1 0 0 0 0 2101 0 1 1 7 6 5 2 6 1 1 0 0 0 0 2182 0 1 1 7 4 Ned 7 6 6 7 5 3 7 4 4 5 0 -1 0 -1 4000 5 18501 6 0 0 -1 -1 -1 0 0 0 1 53 -1 100 100 100 100 160 100 100 0 0 Bo 8 5 2 5 2 0 7 1 6 5 0 -1 0 -1 4000 5 18505 2 0 0 -1 -1 -1 0 0 0 3 119 10 100 161 100 100 100 100 100 0 0 Rosa 9 3 2 3 2 0 5 0 5 5 0 -1 0 -1 8194 5 18502 1 0 0 -1 -1 -1 0 0 0 0 6 -1 100 100 100 100 100 100 100 0 0 Tor 10 4 2 4 2 0 6 0 5 5 0 -1 0 -1 7394 5 18501 1 0 0 -1 -1 -1 0 0 0 3 118 8 100 100 100 100 100 100 100 0 0 SLUTT";
 	Bygd g; KREV(g.Last(GAMMEL), "lagring: GARD2 skal kunne lastes"); KREV(g.folk.size() == 4 && g.Finn(7) && g.Finn(7)->navn == "Ned" && g.Finn(10)->sult == 2 * 7394 && g.Antall(VED) == 24 && g.Antall(KAAL) == 28 && g.Dag() == 11, "lagring: den gamle bygda ble endret");
-	KREV(g.Tid() == Aarstid::Vaar && g.DagerTilVinter() == 9 && g.Aar() == 1, "lagring: en gammel bygd skal få et helt år før vinteren"); KREV(g.Lagre().compare(0, 7, "GARD16 ") == 0, "lagring: feil merke");
+	KREV(g.Tid() == Aarstid::Vaar && g.DagerTilVinter() == 9 && g.Aar() == 1, "lagring: en gammel bygd skal få et helt år før vinteren"); KREV(g.Lagre().compare(0, 7, "GARD17 ") == 0, "lagring: feil merke");
 	{ Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagring: gammel bygd skal kunne lagres på nytt"); std::string s = g.Lagre(); for (const std::string& c : {std::string("1"), std::to_string(std::stoi(s.substr(4)) + 1), std::string("99"), std::string("-3"), std::string("x")}) { KREV(!k.Last("GARD" + c + s.substr(s.find(' '))), "lagring: ukjent versjon skal avvises"); } }
 	Vitne v; v.TilDag(g, 24, "gammel bygd");
 	// midt i en kald natt: alt om sult, kulde og varme skal være med
