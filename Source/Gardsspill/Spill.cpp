@@ -249,8 +249,8 @@ uint8 ASkog::Landet(int32 X, int32 Y) const
 // Er noe av landet folk har sett, midt i bildet? Da er det litt tåke å peke i rundt det, men man kan ikke dra videre ut i ingenting
 bool ASkog::SerKjent(FVector2D K, double Z) const
 {
-	const FVector2D Halv = Vindu * 0.3 / Z; const FIntPoint A = Rute(K - Halv), C = Rute(K + Halv); if (!bUkjent) return true;
-	for (int32 Y = A.Y; Y < C.Y + 4; Y += 4) for (int32 X = A.X; X < C.X + 4; X += 4) if (Bygd.Kjent(FMath::Min(X, C.X), FMath::Min(Y, C.Y))) return true;
+	const FVector2D Halv = Vindu * 0.15 / Z; const FIntPoint A = Rute(K - Halv), C = Rute(K + Halv); if (!bUkjent) return true;
+	for (int32 Y = A.Y; Y <= C.Y; ++Y) for (int32 X = A.X; X <= C.X; ++X) if (Bygd.Kjent(X, Y)) return true;
 	return false;
 }
 
@@ -258,8 +258,12 @@ bool ASkog::SerKjent(FVector2D K, double Z) const
 FVector2D ASkog::VedKjent(FVector2D K, double Z) const
 {
 	if (SerKjent(K, Z)) return K;
-	const FVector2D Hjemme = Hjem(); K = FVector2D(FMath::Clamp(K.X, Kjentland.Min.X * R, Kjentland.Max.X * R), FMath::Clamp(K.Y, Kjentland.Min.Y * R, Kjentland.Max.Y * R)) + (K - Hjemme).GetSafeNormal() * Vindu.Size() * 0.3 / Z;
-	const double Hele = FVector2D::Distance(K, Hjemme); const FVector2D Vei = (Hjemme - K).GetSafeNormal(); for (double L = 0.0; L < Hele; L += R * 0.25) if (SerKjent(K + Vei * L, Z)) return K + Vei * L;
+	const FVector2D Hjemme = Hjem(); K = FVector2D(FMath::Clamp(K.X, Kjentland.Min.X * R, Kjentland.Max.X * R), FMath::Clamp(K.Y, Kjentland.Min.Y * R, Kjentland.Max.Y * R)) + (K - Hjemme).GetSafeNormal() * Vindu.Size() * 0.15 / Z;
+	const double Hele = FVector2D::Distance(K, Hjemme); const FVector2D Vei = (Hjemme - K).GetSafeNormal(); for (double L = 0.0; L < Hele; L += R * 2.0) if (SerKjent(K + Vei * L, Z)) // to ruter om gangen, og så nøyaktig
+	{
+		while (L >= R * 0.125 && SerKjent(K + Vei * (L - R * 0.125), Z)) L -= R * 0.125;
+		return K + Vei * L;
+	}
 	return Hjemme;
 }
 
