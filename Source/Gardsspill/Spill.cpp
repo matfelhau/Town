@@ -315,8 +315,10 @@ void ASkog::Velg(int32 Id, bool bFraKort)
 		// ved siden av personen, på den siden det er plass. Under forrådet når det vises
 		const FVector2D Fot = ((V->Sted - Kamera) * Zoom + Vindu * 0.5) / Flateskala(); const double Ut = 20.0 * Zoom / Flateskala() + 8.0; S = FVector2D(Fot.X + Ut, Fot.Y - 28.0 * Zoom / Flateskala() - M.Y * 0.5); if (S.X + M.X > Flatebredde() - MARG) S.X = Fot.X - Ut - M.X;
 		S.Y = FMath::Max(S.Y, Vinterpanel() && S.X + M.X > Vintersted().X - 6.0 ? Vintersted().Y + VH + Rasjonh + 8.0 : LISTETOPP);
+		if (Vinterpanel() && S.X + M.X > Vintersted().X - 6.0 && Nederst < Vintersted().Y + VH + Rasjonh && Fot.X - Ut - M.X >= MARG) S.X = Fot.X - Ut - M.X; // med matrasjonene er det ikke plass under
 	}
-	Panelsted = FVector2D(FMath::Clamp(S.X, MARG, FMath::Max(MARG, Flatebredde() - MARG - M.X)), FMath::Min(S.Y, Nederst));
+	S.Y = FMath::Min(S.Y, Nederst); if (Vinterpanel() && S.Y < Vintersted().Y + VH + Rasjonh) S.X = FMath::Min(S.X, Vintersted().X - 6.0 - M.X);
+	Panelsted = FVector2D(FMath::Clamp(S.X, MARG, FMath::Max(MARG, Flatebredde() - MARG - M.X)), S.Y);
 }
 void ASkog::Kvitter(int32 Id, FVector2D Sted)
 {

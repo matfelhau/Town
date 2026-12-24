@@ -135,9 +135,9 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		Y += 4.0; Linje(Trekk, Farge(Krem));
 		if (!A.barn) { FString L; for (const int32 F : A.person.liker) Og(L, Ord(person::Fagnavn(static_cast<person::Fag>(F)))); if (!L.IsEmpty()) Linje(TEXT("Likes: ") + L, Farge(Bra), 1); if (A.person.misliker) Linje(TEXT("Dislikes: ") + Ord(person::Fagnavn(static_cast<person::Fag>(A.person.misliker))), Farge(Ille), 1); }
 		// livshistorien: så mange av de siste linjene som det er plass til
-		Y += 6.0; const int32 Alle1 = static_cast<int32>(A.person.historie.size()), Plass = FMath::Max(0, static_cast<int32>((Bunn - Y - 14.0) / 12.0) + 1); if (!Alle1 || !Plass) return;
-		P->Tekst(TEXT("Life story"), FVector2D(I0.X, Y), Farge(Gull)); Y += 14.0;
-		for (int32 I = FMath::Max(0, Alle1 - Plass); I < Alle1; ++I, Y += 12.0) { const person::Minne& Mi = A.person.historie[I]; P->Tekst(FString::Printf(TEXT("Year %d"), Bygd.Aar(Mi.dag)), FVector2D(I0.X, Y), Farge(Svakt)); P->Tekst(Ord(person::Tekst(Mi)), FVector2D(I0.X + 46, Y), FLinearColor::White); }
+		Y += 6.0; const int32 Alle1 = static_cast<int32>(A.person.historie.size()), Plass = FMath::Max(0, static_cast<int32>((Bunn - Y - 14.0) / 12.0) + 1);
+		if (Alle1 && Plass) { P->Tekst(TEXT("Life story"), FVector2D(I0.X, Y), Farge(Gull)); Y += 14.0; } // uten historie skal fanene under likevel tegnes
+		for (int32 I = Plass ? FMath::Max(0, Alle1 - Plass) : Alle1; I < Alle1; ++I, Y += 12.0) { const person::Minne& Mi = A.person.historie[I]; P->Tekst(FString::Printf(TEXT("Year %d"), Bygd.Aar(Mi.dag)), FVector2D(I0.X, Y), Farge(Svakt)); P->Tekst(Ord(person::Tekst(Mi)), FVector2D(I0.X + 46, Y), FLinearColor::White); }
 	}
 
 	const TArray<FKortknapp> K = Kortknapper();
