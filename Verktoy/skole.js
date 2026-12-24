@@ -1,17 +1,17 @@
 // Skolen: steinfot, lyst pusset vegg med bindingsverk, blått tak, klokketårn, høye vinduer med tavla bak det ene, og en huske ved siden av. Med snøutgave. Mål er fra fotpunktet, i bildepiksler.
 // Står på 5 x 3 ruter. Huset er 140 bredt på bakken, og husken står i den siste ruten
 'use strict';
-const { E, P, K, S, F, INK, W, rampe, tone, stoy, mykstoy, ny, form, planke, lov } = require('./kunst.js'), { sno, hauger, istapp, kopi } = require('./vinter.js'), { tak } = require('./husdeler.js');
+const { E, P, K, S, F, INK, W, rampe, glass, stoy, mykstoy, ny, form, planke, lov } = require('./kunst.js'), { sno, hauger, istapp, kopi } = require('./vinter.js'), { tak } = require('./husdeler.js');
 const BARK = rampe('#160f24', '#3c2434', '#74493c', '#b88452'), STEIN = rampe('#171a36', '#3f4a70', '#8492a8', '#dfe8dc'), EIK = rampe('#0c1f35', '#12474f', '#2a8450', '#8ccc48', '#f0f58c'), BLATT = rampe('#141c40', '#2c4a86', '#4f80bd', '#a4d0ea'), KANT = '#0a0a1e';
 const B = 196, H = 178, FX = 98, FY = 170, G = FY, V = 12, HB = 132, DX = 66; // V og HB: der veggen begynner, og bredden. DX: midt på døra
 const vindu = (u, x, y, tavle) => { u.flate(x - 2, y - 2, 26, 32, INK); planke(u, x - 1, y - 1, 24, 30, F.tre, x, { lys: 0.06 });
-  for (let j = 0; j < 25; j++) for (let i = 0; i < 18; i++) u.p(x + 2 + i, y + 2 + j, tone(F.gul, 0.86 - Math.hypot(i - 9, j - 11) * 0.02, i, j));
+  glass(u, x + 2, y + 2, 18, 25);
   if (tavle) { u.flate(x + 3, y + 5, 16, 12, F.tre[2]); u.flate(x + 4, y + 6, 14, 10, F.gront[1]); u.strek([[x + 6, y + 13], [x + 8, y + 8], [x + 10, y + 13]], W); u.flate(x + 7, y + 11, 3, 1, W); u.flate(x + 13, y + 9, 1, 4, W); u.flate(x + 12, y + 11, 3, 1, W); }
   else { u.flate(x + 4, y + 21, 3, 6, F.rod[3]); u.flate(x + 7, y + 20, 3, 7, F.bla[3]); u.flate(x + 10, y + 22, 2, 5, F.gront[4]); u.flate(x + 14, y + 23, 4, 4, F.gul[2]); } // bøker i karmen
   u.flate(x + 10, y + 2, 2, 25, BARK[2]); u.flate(x + 2, y + 17, 18, 2, BARK[2]); planke(u, x - 4, y + 28, 30, 5, F.tre, 5, { lys: 0.08 }); };
 const TAARN = P([[DX - 14, 24], [DX + 14, 24], [DX + 14, 60], [DX - 14, 60]]);
 const husk = u => { const x = 168; for (const [a, b] of [[x - 14, x - 9], [x + 14, x + 9]]) planke(u, Math.min(a, b), G - 48, 4, 49, F.tre, a, { lys: 0.04 }); planke(u, x - 16, G - 52, 34, 5, F.tre, 4, { lys: 0.12, spiker: 1 });
-  for (const a of [-5, 6]) u.flate(x + a, G - 47, 1, 33, F.gul[2]); planke(u, x - 7, G - 15, 16, 4, F.tre, 8, { lys: 0.14 }); };
+  for (const a of [-5, 6]) { u.flate(x + a, G - 47, 1, 31, F.gul[5]); u.flate(x + a + 1, G - 47, 1, 31, F.gul[1]); } u.flate(x - 8, G - 18, 18, 6, INK); planke(u, x - 7, G - 17, 16, 4, F.rod, 8, { lys: 0.14 }); };
 const skole = u => {
   // vegg og fot
   u.flate(V - 1, G - 76, HB + 2, 70, INK); form(u, P([[V, G - 76], [V + HB, G - 76], [V + HB, G - 6], [V, G - 6]]), F.puss, { rund: 3, lys: 0.12, tekst: (x, y) => (mykstoy(x / 7, y / 6, 3) - 0.5) * 0.16 });
