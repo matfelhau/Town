@@ -33,3 +33,17 @@
 | 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin, og lyd til farene (PR 539) er inne | lydtråden | **Turen er kommet.** Bare kallene, ikke reglene for veiene. Dette er det siste nye til 0.10 |
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
+
+## Før 0.10 låses
+
+Etter sjette bolk tas bare rettelser, rad 20 og det som står her. Nye funksjoner går til 0.11.
+
+| Hva | Hvem | Merknad |
+|---|---|---|
+| Mål balansen med alt samlet: drap, sult, kulde, ulver, fødsler og vekst, på alle vanskelighetene | balansetråden | Kan begynne når sjette bolk er på samlegrenen. Bonusene, kroa og farligere ulver er nye siden sist |
+| Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
+| Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
+| Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjette bolk. Skjer det ikke lenger, skriv det i saken |
+| «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
+| To lagringer fra 0.9 i `Tester/utgaver` | plantråden | Når 0.9 er gitt ut |
+| Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |
