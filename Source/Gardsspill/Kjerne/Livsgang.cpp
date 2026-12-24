@@ -5,6 +5,7 @@
 // Liv, død og uvennskap i bygda. Reglene står i Livslop og Feide, og her får de vite hva som har hendt, og bygda gjør det de sier.
 namespace gard
 {
+std::string Vedvarsel(const Bygd&); // i Skogvarsel.cpp. Må stå her og ikke inne i funksjonen, for der legger MSVC den utenfor gard
 using person::Dodsfall; using FH = feide::Hendelse;
 constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom hver gang folk ser om noen er i nærheten, ruter, og så lenge to må ha arbeidet side om side
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
@@ -184,7 +185,6 @@ void Bygd::Matvakt()
 	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
 	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && (Dag() == 1 || Tid() != Tid(Dag() - 1)))
 	{
-		std::string Vedvarsel(const Bygd&);
 		const std::string ved = Vedvarsel(*this), skog = Skogvarsel();
 		// På første spilledag samles rådene så de ikke skyver ut hverandre.
 		if (Dag() == 1 && !ved.empty() && !skog.empty()) Si(Hendelse::Nytt, skog + ". " + ved, nullptr);
