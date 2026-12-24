@@ -117,7 +117,7 @@ const Folk* Bygd::Borte(int id) const { for (const Ferd& q : ferder) for (const 
 void Bygd::Flyktninger(nabo::Folkeflokk hvem)
 {
 	if (!Deler) return;
-	int plass = int(Alle(Slag::Hus).size()) * Senger() - int(folk.size()) - Ute(), verge = -1; std::stable_sort(hvem.begin(), hvem.end(), [](const nabo::Innbygger& a, const nabo::Innbygger& b) { return a.alder >= nabo::VOKSEN && b.alder < nabo::VOKSEN; });
+	int plass = Sengene() - int(folk.size()) - Ute(), verge = -1; std::stable_sort(hvem.begin(), hvem.end(), [](const nabo::Innbygger& a, const nabo::Innbygger& b) { return a.alder >= nabo::VOKSEN && b.alder < nabo::VOKSEN; });
 	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); if (!baal) return;
 	for (const nabo::Innbygger& q : hvem)
 	{

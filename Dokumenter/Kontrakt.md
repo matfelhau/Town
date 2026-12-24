@@ -116,6 +116,14 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Når noen dør:** `person::Avslutt` for den døde, lag graven, `person::Dode` for alle som er igjen, og `Verge` for barna. Bygda legger ned det personen bar, og rydder jobb, partner, seng og planer.
 - `NyInnflytter` her erstatter den i `Familie` når det finnes graver. `NyeOmVaaren` spørres den første vårdagen.
 
+### Liv, død og matrasjoner i bygda (GARD13)
+- Koblingen ligger i `Kjerne/Livsgang.cpp`. Ingen drar lenger av sult eller kulde. `Hendelse::Dro` og `Dra` står igjen til F4, der noen kan bli sendt bort.
+- **Hendelser:** `Varsel` (noen kan dø, eller faren er over) og `Dod`. Den ferdige teksten på engelsk ligger i `Hendelse::tekst`. Begge må vises på skjermen, ellers blir folk borte uten forklaring. `Nytt` er andre nyheter med tekst, for eksempel hvem som tar seg av et barn.
+- **Graver:** `Bygd::graver` har navn, årsak, dag, historien til personen og ruten graven ligger på. Ruten er bare til tegning, og sperrer ingenting. `dode` teller etter årsak, til statistikken.
+- **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
+- **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
+- **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
+
 ## Folk og jobber på skjermen slik det er laget (L2)
 - **En ny jobb er én linje i `Yrker` i `Tegnehjelp.h`:** jobben i reglene, gruppen, navnet, ikonet og størrelsen på ikonet. Da kommer den i jobbpanelet, i folkelisten og på portrettene. En gruppe uten jobber vises ikke. Selvtesten feiler hvis en jobb i reglene mangler her.
 - Åtte folk eller færre har portretter nederst. Blir de flere, står People, Free og Hungry der, og `Kortrad()` er falsk. Alt dette ligger i `Folkeflate.cpp`.
@@ -192,11 +200,11 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 
 - `Bakke` må kalles før `Ryddet`, `Samle` og `Tegn` i det samme bildet. Når et annet panel åpnes, kalles `Lukk()`. `Uro(S)` er tallet på knappen for byene.
 
-### Koblingen (N3)
+### Koblingen (N3, GARD16)
 - **`Kjerne/Naboskap.cpp`** er `Bygd` sine kall til de andre byene: `utland` er byene, `dagbok` nyhetene, `ferder` de herfra som er ute, og `teller` tallene til statistikken. Alt lagres. `bynytt` er nyhetene skjermen ikke har vist, og skjermen tømmer den.
 - `Utland()` kjøres hver morgen, og `SeByer()` hvert tjuende tikk. En by er funnet når noen herfra ser torget eller nabotomtene. Byene kommer i alle verdener som er store nok, også i gamle lagringer når de åpnes. Dalen og små land har ingen.
 - **Varer** går bare gjennom `Betal` og `Motta`, som fører `brukt` og `laget` og teller `solgt` og `kjopt`. Fullt lager: resten legges ved bålet.
-- **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av.
+- **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av. Død, sorg og verger gjelder dem også: bruk `AlleFolk()` når noe skal gjelde begge.
 - **Landet:** der en by står, ryddes trær og stein, og `Hindring` svarer `Opptatt`. Husene deres stenger ikke for folk som går.
 - **Krig** er av (`Bygda::krig` er usann) til slagene er koblet inn (N5): ingen by krever eller angriper, og bygda kan ikke angripe.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
@@ -262,14 +270,23 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
-## Husutbygging slik reglene er laget (H1, modulen)
+## Husutbygging slik reglene er laget (H1)
 - `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
 - **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
 - **Å bygge ut:** `Hindring` sier om det går an, `Koster` hva det koster, og `Plass` hvilke ruter et rom trenger. Ta plassen på kartet med en gang, og sjekk at ingen blir stengt inne. Så kalles `Start`. Når varene er på plass, kalles `Bygg` for hvert tikk hver byggmester arbeider, med farten ganget med `Fart` for hvor mange de er. Gir den true, føres varene i `brukt`. `Stans` avbryter, og da må bygda gi tilbake plassen og varene.
-- **Senger og ved:** bruk `Senger` og `VedPerNatt` for hvert hus. `Hjemmene`, `VedPerNatt`, `Varm` og `NyMorgen` i `Bygd` går i dag ut fra at alle hus er like.
+- **Senger og ved:** bruk `Bygd::Sengene()` for hele bygda og `husbygg::Senger(b.Huset(id))` for ett hus. `Bygd::Senger()` er bare tallet for et gammelt hus.
 - **Hver morgen:** `NyDag` for hvert hus. Gir den true, er huset blitt slitt eller lekk, og spilleren bør få vite det. Det varsles alltid to ganger, og et hus faller aldri sammen eller mister senger.
 - **Trivsel og råd:** `Trivsel` legges til grunnene i `person`. `Raad` sier hva huset trenger mest. Tak, dør, pynt og speilvending er bare utseende, koster ingenting og kan endres når som helst.
 - **Ikke med:** møbler, gulv, pipe som må feies, gjenbruk når et hus rives, og de andre idéene i H6.
+
+### Husene i bygda (GARD15)
+- `Kjerne/Husarbeid.cpp` har det som gjelder kartet, varene og folkene. `Bygd::hus` har én `Hus` for hver ting av slaget `Slag::Hus`, med samme id.
+- **Skjermen bruker:** `Huset(id)`, `HindringUt(id, del)` (også `IngenPlass` og `Stenger`), `ByggUt(id, del)`, `StansUt(id)`, `Stell(id, tak, dør, pynt, speilvendt)`, `Raad(id)` og `Bor(id)`. Prisen er `husbygg::Koster`, det som er kommet, ligger i `ting.varer`, og framdriften er `1 - igjen / Koster(hus, hus.bygger).arbeid`. For en tomt gir `Trengs(ting)` prisen og arbeidet.
+- **Plassen:** `ting.x` og `ting.b` gjelder hele huset, også et rom som er bestilt og ikke ferdig. Det lille huset i midten begynner på `ting.x + ROM_B` når det finnes et rom til venstre, eller når det er i gang.
+- **Den som bygger:** folk med jobben Bygg bærer materialer og bygger, høyst fire på hvert hus. De begynner selv på å reparere et hus som er blitt slitt, og det går foran nye rom.
+- **Ved til vinteren:** fra høsten av blir det liggende så mye ved på lageret som nettene fram til våren krever (`Vedreserve`). Den som ikke får hente, har `Grunn::SparerVed`. Tomter til lager og hytter er ikke med.
+- **Hendelser:** `Slitt`, `Lekk` og `Utbygd`, med stedet i `x` og `y` og uten navn.
+- **Gamle lagringer:** husene blir `Gammelt()`, med fire senger. En hustomt fra før koster det den kostet, og blir også et hus med fire senger. `NyTing(Slag::Hus)` gir et gammelt hus, og `Bygg` et nytt.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.

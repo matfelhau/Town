@@ -47,7 +47,7 @@ void ASkog::Beskriv(const Ting& T)
 	{
 	case Slag::Hus:
 	{
-		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 Fri = FMath::Max(0, Bygd::Senger() - Bor.Num()); Peketittel = TEXT("House");
+		TArray<FString> Bor; for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == T.id) Bor.Add(UTF8_TO_TCHAR(F.navn.c_str())); const int32 Fri = FMath::Max(0, husbygg::Senger(Bygd.Huset(T.id)) - Bor.Num()); Peketittel = TEXT("House");
 		Si(TEXT("hjerte"), 0.8, Bor.IsEmpty() ? FString(TEXT("No family lives here yet")) : Liste(Bor) + (Bor.Num() == 1 ? TEXT(" lives here") : TEXT(" live here"))); Si(TEXT("hus"), 0.08, Fri ? FString::Printf(TEXT("%d of %d beds are free"), Fri, Bygd::Senger()) : FString(TEXT("All beds are taken"))); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Burns up to %d wood on a winter night"), tall::VED_HUS)); break;
 	}
 	case Slag::Aaker:

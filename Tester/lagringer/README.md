@@ -15,6 +15,11 @@ Hver fil er direkte utdata fra den oppgitte utgavens `Bygd::Lagre()`, uten endri
 | GARD10.txt | 16777c2a004073a4470d9b54dee9bdd9ca8e7dbe |
 | GARD11.txt | 19d063df15299e9c603e23a30d9891a219b55349 |
 | GARD12.txt | 3065b705aa723c87fe3f535e629e7cb33707b21b |
+| GARD13.txt | 29b3b4983bc763462c71a9563a8e9952105c9cfe |
+| GARD14.txt | f989a538453d1d5b80069ace9be2aaa638dca456 |
+| GARD15.txt | 6ccb4190df2aeffdd0ddfb7cae46e1736123f4bd |
+
+`GARD12-tomt.txt` er fra samme commit som GARD12, men en større bygd: to hus, åtte folk og en hustomt som har fått den første veden. Den brukes av `husarbeid_test`.
 
 Legg denne koden i `lag.cpp` utenfor repoet.
 
