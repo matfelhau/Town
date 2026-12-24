@@ -37,6 +37,16 @@ Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
 - **Bare egne filer.** C82 til C90 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
 - Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
+### Når du ser etter nye oppgaver
+
+Codex ser etter nye oppgaver hvert tiende minutt, også når køen er tom. Hver gang, i denne rekkefølgen:
+
+1. Dine egne utkast som ikke er ferdige. Et utkast uten endringer etter en time er stoppet, og tas opp igjen på samme gren. Push det du har minst hver halvtime.
+2. Kommentarer på dine åpne pull requester.
+3. Saker med merkelappen `codex`.
+4. Den øverste ledige oppgaven i tabellen.
+5. Reserven. Den gir alltid noe å gjøre.
+
 ### Velg selv, ikke spør
 
 Mathias er ofte borte, så et spørsmål stopper arbeidet. Endrer noe seg underveis, velg slik og skriv valget i pull requesten:
@@ -52,13 +62,12 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De står i pull requestene sine.
+C1 til C43, C62 og C82 er ferdige, og C55 er tatt ut. De står i pull requestene sine.
 
 **Ledig** kan tas. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C82 | Hvorfor flere bygder går tomme | `codex/tomme-bygder` | levert, PR 236 |
 | C90 | Sterk modell: hvorfor bygdene vokser saktere | `codex/saktere-vekst` | ledig |
 | C68 | Bygg: innflytelse | `codex/innflytelse` | tatt, PR 238 |
 | C69 | Bygg: fra leir til by | `codex/bytrinn` | tatt, PR 239 |
@@ -81,14 +90,6 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 | C87 | Sterk modell: tolk tegnene fra byens ånd | `codex/tegn` | ledig |
 | C88 | Sterk modell: finn den minste feilen | `codex/krymp` | ledig |
 | C89 | Sterk modell: hundre år i en stor by | `codex/storby-hundre-aar` | ledig |
-| C35 | Prøv alt som venter, samlet | `codex/flett` | ferdig |
-| C36 | Tekst som ikke får plass | `codex/tekstplass` | ferdig |
-| C37 | Nye hull i prøvene | `codex/hull-3` | ferdig |
-| C38 | Velg frø til prøvene | `codex/proev-froe` | levert, PR 226 |
-| C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | levert, PR 229 |
-| C41 | Startkartene | `codex/startkart` | levert, PR 230 |
-| C42 | Andre byer gjennom femti år | `codex/byer-over-tid` | levert, PR 232 |
-| C43 | Handel med andre byer | `codex/byhandel-proeve` | levert, PR 234 |
 | C44 | Uvennskap og mord over tid | `codex/feider-over-tid` | ledig |
 | C45 | Sykdom over tid | `codex/sykdom-over-tid` | ledig |
 | C46 | Ulver over tid | `codex/ulver-over-tid` | ledig |
@@ -106,7 +107,6 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 | C59 | Ordlisten som prøve | `codex/ordliste` | ledig |
 | C60 | Kode som ikke brukes | `codex/ubrukt` | ledig |
 | C61 | Fart i modulene | `codex/modulfart` | ledig |
-| C62 | Raskere jobbvalg, som forslag | `codex/raskere-jobbvalg` | ledig |
 | C63 | Hva som gjør lagringen stor | `codex/lagringsstoerrelse` | ledig |
 | C64 | Det store kartet gjennom ti år | `codex/stort-kart` | ledig |
 | C65 | Gjennomgang av håndverk og farer | `codex/gjennomgang-farer` | ledig |

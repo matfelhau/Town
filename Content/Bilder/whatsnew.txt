@@ -7,7 +7,9 @@
 
 0.7.1 2026-12-24
 fix: The mouse pointer is smaller. You can choose a large one under Settings.
+fix: The mouse pointer only shows a tool when someone is selected and can do the job.
 fix: People who die are no longer counted as people who moved away.
+fix: New towns start with more food and firewood, and the first house is quicker to build.
 
 0.7 2026-12-24
 new: Houses can grow. Click a house to add rooms, a floor, better walls, a new roof and flowers.
