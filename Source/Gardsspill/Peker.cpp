@@ -82,7 +82,7 @@ bool FPeker::Knapp() const
 {
 	const FVector2D M = S.Mus, F = S.TilFlate(M); if (S.Nabotegning.Over(S.Nabosyn)) return S.Nabotegning.Pekes();
 	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.BarneknappUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
-	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
+	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.VerktoyUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
 	if (S.KryssUnder(M) || S.SakUnder(M) >= 0) return true; if (const int32 I = S.NyttUnder(M); I >= 0) return S.Siste.IsValidIndex(S.Siste.Num() - 1 - I) && S.Harmaal(S.Siste.Last(I));
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
@@ -102,8 +102,11 @@ EPeker FPeker::Velg()
 	if (S.bKart) { FVector2D H, B; S.Kartflate(H, B); return ASkog::FBoks{H, B}.Har(S.TilFlate(M)) ? EPeker::Haand : EPeker::Pil; }
 	if (S.Dra == ASkog::EDra::Kart || S.Dra == ASkog::EDra::Tre) return EPeker::Grep;
 	if (S.Dra == ASkog::EDra::Velg) return EPeker::Pil;
+	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
+	if (S.Dra == ASkog::EDra::Omraade) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Utvikler && S.Utvikler->Over(M) && !S.PanelUnder(M)) return S.Utvikler->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.PaaFlate(M)) return Knapp() ? EPeker::Haand : EPeker::Pil;
+	if (S.Verktoy != ASkog::EVerktoy::Ingen) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Dra == ASkog::EDra::Bygg) return Gaar() ? EPeker::Hammer : EPeker::Kryss;
 	if (S.HusfeltUnder(M) != husbygg::Del::Ingen) return EPeker::Hammer; // et rom eller en etasje huset kan få
 	if (S.FolkUnder(M)) return EPeker::Haand;

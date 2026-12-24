@@ -103,5 +103,6 @@ bool ASkog::Skjult(FVector2D Fot) const
 		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
 		if (X < (S == Slag::Skole ? 86.0 : 48.0) && Y > 4.0 && Y < (S == Slag::Skole ? 158.0 : S == Slag::Lager ? 78.0 : 100.0)) return true;
 	}
+	const FIntPoint Q = Rute(Fot); if (Q.X >= 0 && Q.Y >= 0 && Q.X < Bygd.B && Q.Y + 1 < Bygd.H && !Sandstein(Q.X, Q.Y + 1)) if (const Ting* T = Bygd.Paa(Q.X, Q.Y + 1); T && T->slag == Slag::Berg) return true; // rett bak en knaus
 	return false;
 }

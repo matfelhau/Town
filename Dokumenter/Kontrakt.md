@@ -40,10 +40,10 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
-- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
-- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Trær og berg der har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og berg ligger samlet i knauser (`Knauser` i `Kart.cpp`) med åpent land mellom, aldri inntil vann. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Bergene der ligger enkeltvis og er egne figurer, ikke knauser. Trær og berg har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
 - **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
-- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -436,6 +436,14 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
 
+## Bergknauser på skjermen
+
+- `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.
+- `rest` går fra 1 til `FULL` (4) og kommer av `mengde`, så knausen krymper der det hugges. Et nytt bilde lages bare når en rute går ned et trinn eller forsvinner, årstiden skifter eller knausen endrer form.
+- Fargen følger biomet: rød i kløften, svart i asken, is på tundraen og ellers grå med mose. Om vinteren ligger det snø oppå.
+- Malmen er klar til å tegnes, men er 0 til rutene i reglene har den: `Malm` er jern, kull, krystall og gull. Lambdaen i kallet til `Berget.Samle` i `Verden.cpp` er stedet å koble den til.
+- Klikk på berg går gjennom `Berget.Treff`, som treffer det man ser og ikke ruten bak. Prøvetegningen er `node Verktoy/berg.js`, som også tegner klipper.
+
 ## Nytt i lagringen: navngitte deler (O4)
 
 Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
@@ -446,3 +454,12 @@ Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik
 4. Endrer du innholdet senere, øker du versjonen til delen, og leser den gamle måten når `versjon` er lavere.
 
 I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og foran `SUM`. Ukjente deler, en nyere versjon, to like navn og feil lengde avvises. Tider i tikk regnes ikke om hvis lengden på dagen endres, så lagre helst dager. `Tester/deler_test.cpp` prøver reglene.
+
+## Merking og verktøylinjen slik det er laget (M3)
+- **Reglene** står i `Kjerne/Merker.cpp`. `IFirkant(slag, x0, y0, x1, y1)` gir det folk har sett i en firkant, `Marker(id-er, paa)` setter eller tar bort merker, `Markert(id)` og `Markerte()` leser dem, og `Gevinst(id-er)` er veden eller steinen de gir. Bare trær og berg kan merkes.
+- **Hvem som tar dem:** merket gjelder jobben, aldri en bestemt person. `VelgJobb` lar tømmerhoggere og gruvearbeidere ta et merket sted som er ledig og kan nås, før de velger selv. Skogvoktere bryr seg ikke om merker. Er alt merket tatt, eller står det inne i tett skog, velger folk som før. Uten merker er alt som før.
+- **Fullt lager:** det som er merket, tas likevel. Varene legges på bakken og er med i regnskapet.
+- **Merket forsvinner** når treet blir en stubbe eller berget er tomt (`Byttet` og `TaBort`).
+- **Lagring:** delen `MERKET` i `Kjerne/Deler.cpp`, og bare når noe er merket. Eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
+- **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
+- **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.

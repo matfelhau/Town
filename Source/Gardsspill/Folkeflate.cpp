@@ -155,7 +155,7 @@ void ASkog::Folkeknapp(int32 Nr)
 	// Free og det røde feltet går til den neste det gjelder, så hvert klikk viser en ny
 	for (const FFelt& F : Folkefelt()) if (F.Slag == Nr) { const int32 Id = F.Hvem[(F.Hvem.Find(Sistvist) + 1) % F.Hvem.Num()]; Sistvist = Id; Velg(Id, true); if (const FVis* V = Vis.Find(Id)) Kameramal = V->Sted - FVector2D(0, 20); return; }
 }
-void ASkog::Apne(EPanel Nytt) { Apent = Nytt; Valgt = 0; bFraListe = false; Rull = 0.0; Lyd->Spill(Nytt == EPanel::Ingen ? ELyd::Slipp : ELyd::Klikk); }
+void ASkog::Apne(EPanel Nytt) { Apent = Nytt; if (Nytt != EPanel::Ingen) Verktoy = EVerktoy::Ingen; Valgt = 0; bFraListe = false; Rull = 0.0; Lyd->Spill(Nytt == EPanel::Ingen ? ELyd::Slipp : ELyd::Klikk); }
 
 // ------------------------------------------------ pluss og minus
 ASkog::FBoks ASkog::Trinn(const FListerad& Rd, bool bPluss) { return {Rd.Boks.Sted + FVector2D(Rd.Boks.Str.X - (bPluss ? 22.0 : 43.0), 4.0), FVector2D(18.0, 18.0)}; }
