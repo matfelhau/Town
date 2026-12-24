@@ -27,6 +27,7 @@ static int Alvor(FH::Slag s)
 familie::Folkeliste Bygd::Foer() const
 {
 	auto l = Gravlagte(graver); for (const auto& x : savnede) l.push_back(x.hvem); // slekten gjelder også før noen har funnet dem
+	for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(Slekt(f)); // foreldre på reise binder fortsatt slekten sammen
 	for (const auto& [id, over] : dratt) { familie::Person p; p.id = id; p.mor = over.first; p.far = over.second; l.push_back(p); }
 	return l;
 }
