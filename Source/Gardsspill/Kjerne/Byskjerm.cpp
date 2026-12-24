@@ -105,7 +105,7 @@ static bool FlokkUt(Ark s) { return s == Ark::Handel || s == Ark::Gave || s == A
 static std::string Hvorfor(const Bygda& vi, const Valg& q) // tomt når flokken kan gå
 {
 	if (vi.voksne < 2) return "Someone has to stay at home"; if (!q.folk) return "Choose how many should go"; if (q.side == Ark::Angrep) return {};
-	if (!Sum(q.gods)) return "Choose what they should bring"; if (Sum(q.gods) > Plass(q)) return "They can't carry that much. Send more people"; if (q.side == Ark::Handel && q.gods[q.vil]) return "Keep one kind of goods to ask for"; return {};
+	if (!Sum(q.gods)) return "Choose what they should bring"; if (Sum(q.gods) > Plass(q)) return "They can't carry that much. Send more people"; if (q.side == Ark::Handel && q.gods[q.vil]) return "Ask for something you aren't sending"; return {};
 }
 
 static void Hode(Tegner& t, const Valg& q, const char* tittel)

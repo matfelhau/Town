@@ -668,7 +668,7 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	case Nyhet::Handler: return "Traders from " + by + " offer " + Varer(n, 1) + " for " + Varer(n, -1);
 	case Nyhet::Krever: return by + " demands " + Varer(n, -1) + " within " + Antall(n.tall, "day", "days") + ", or they will come and take it";
 	case Nyhet::Angriper: for (const Flokk& f : v.flokker) if (f.id == n.flokk && f.fra == VI) return "Our people have reached " + by + ". The attack begins";
-		return "Raiders from " + by + " are here!";
+		return "Raiders from " + by + " are here";
 	case Nyhet::Sverger: return "A child who lost someone to us in " + by + " has grown up, and wants revenge";
 	case Nyhet::Hevner: return "An old enemy from " + by + " is with them";
 	case Nyhet::Truer: return "Fighters from " + by + " are on their way. They can be here in " + Antall(n.tall, "day", "days");
