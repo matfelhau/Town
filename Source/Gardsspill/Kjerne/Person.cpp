@@ -292,11 +292,11 @@ bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, i
 		const auto en = [&](Person& p, int id, const std::string& navn) { const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall; Endre(p, id, navn, -std::clamp(naa - KRANGEL_BUNN, 0, KRANGEL), Aarsak::Krangel, dag); };
 		en(a, idB, navnB); en(b, idA, navnA); return true;
 	}
-	const int bonus = t.Kast(5);
+	const int bonus = t.Kast(5); // fiender blir ikke venner av å prate. Det må gå over, eller en venn må megle
 	const auto en = [&](Person& p, int id, const std::string& navn)
 	{
 		const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall, igjen = maal - naa;
-		const int n = igjen > 0 ? std::min(igjen, 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
+		const int n = igjen > 0 ? std::min(igjen, i != p.kjente.end() && i->second.nivaa == Forhold::Fiende ? 0 : 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
 	};
 	en(a, idB, navnB); en(b, idA, navnA); if (Til(b, idA) >= Forhold::Venn) Takk(a, dag);
 	if (Til(a, idB) >= Forhold::Venn) Takk(b, dag);
@@ -375,7 +375,7 @@ const char* Trekkhjelp(Akse a, int side)
 		{"Is not distracted by others, but keeps to themselves", "Cheers up the others and makes friends easily, but works less in company"},
 		{"Good at building and cooking, and loves having a home", "Good in the woods and by the water, and bears the cold better"},
 		{"Learns slower, but never forgets", "Learns fast, but forgets fast too"},
-		{"Walks faster, and good at fishing and foraging", "Carries more, and good at heavy work, but eats more"}};
+		{"Walks faster and is good at fishing and gathering", "Carries more and is good at heavy work but eats more"}};
 	return a < Akse::Flid || a >= Akse::Antall || !side ? "" : N[int(a)][side > 0];
 }
 

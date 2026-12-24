@@ -52,6 +52,7 @@ int main()
 						if (f.gjor == Gjor::Inne) continue; ++ute; gaar += f.gjor == Gjor::Gaar; if (t % 7) continue;
 						KREV(!Vegg(p, f.x, f.y) || f.gjor == Gjor::Gaar, "noen står i en vegg"); KREV(fri(int(std::floor(f.x)), int(std::floor(f.y))), "noen går i vannet"); if (f.gjor == Gjor::Gaar && Vegg(p, f.x, f.y)) ++spor;
 					}
+					if (t % ((NATT - 400) / 5) == 700) for (size_t i = 0; i < naa.size(); ++i) for (size_t j = 0; j < i; ++j) if (const Figur &f = naa[i], &h = naa[j]; f.gjor == Gjor::Baerer && (h.gjor == Gjor::Baerer || h.gjor == Gjor::Leker)) KREV(std::abs(f.x - h.x) >= 0.5 || std::abs(f.y - h.y) >= 0.4, "to står oppå hverandre ved lageret");
 					if (t == DOGN - 1) for (const Figur& f : naa) KREV(f.gjor == Gjor::Inne || f.gjor == Gjor::Vakt, "noen er ute når det blir morgen");
 					sist = naa;
 				}

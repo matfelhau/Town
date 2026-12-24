@@ -192,11 +192,29 @@ int Juks::Innflytter(Bygd& g)
 }
 bool Juks::Reis(Bygd& g, int id) { if (!g.Finn(id) || g.folk.size() < 2) return false; g.Dra(id); return true; }
 
+// En flokk fra den nærmeste byen som er sterk nok, og som er framme i morgen tidlig. sett: noen har sett dem på veien
+bool Juks::Byvenn(Bygd& g, int by, int tillit)
+{
+	if (by < 0 || by >= int(g.utland.byer.size())) return false;
+	nabo::By& b = g.utland.byer[size_t(by)]; const auto q = std::find_if(b.folk.begin(), b.folk.end(), [](const nabo::Innbygger& p) { return p.alder >= nabo::VOKSEN && p.alder < nabo::GAMMEL; }); const auto f = std::find_if(g.folk.begin(), g.folk.end(), [](const Folk& p) { return !p.barn && !p.gammel; });
+	if (!b.lever || q == b.folk.end() || f == g.folk.end()) return false;
+	nabo::Se(g.utland, by, g.Dag()); b.tillit = g.utland.vet[size_t(by)].tillit = std::clamp(tillit, -100, 100); g.utland.vet[size_t(by)].kjenner = true; g.krigsfolk.venner.push_back({f->id, {q->fro, q->nr}, by, g.Navnet(*q), 40}); return true;
+}
+int Juks::Angrep(Bygd& g, int antall, bool sett)
+{
+	nabo::Verden& v = g.utland; int by = -1; const nabo::Bygda vi = g.Vi(); const auto langt = [&](int i) { return std::max(std::abs(v.byer[size_t(i)].x - vi.x), std::abs(v.byer[size_t(i)].y - vi.y)); };
+	for (int i = 0; i < int(v.byer.size()); ++i) if (v.byer[size_t(i)].lever && v.byer[size_t(i)].Voksne() > antall && (by < 0 || langt(i) < langt(by))) by = i;
+	if (by < 0 || antall < 1) return -1;
+	nabo::By& b = v.byer[size_t(by)]; nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.fra = by; f.sett = sett; f.gikk = g.Dag(); f.framme = g.Dag() + 1; f.vakter = antall / 2;
+	for (size_t i = 0; i < b.folk.size() && f.folk < antall;) if (b.folk[i].alder >= nabo::VOKSEN && b.folk[i].alder < nabo::GAMMEL) { f.hvem.push_back(b.folk[i]); b.folk.erase(b.folk.begin() + long(i)); ++f.folk; } else ++i;
+	b.ute += f.folk; b.kjenner = true; b.tillit = std::min(b.tillit, -60); /* bare fiender angriper */ v.flokker.push_back(f); return by;
+}
+
 // ------------------------------------------------ varer
 long long Juks::Avvik(const Bygd& g, Vare v)
 {
 	long long n = 0; for (const auto& [id, t] : g.ting) n += t.varer[v]; for (const Folk& f : g.folk) if (f.antall && f.vare == v) n += f.antall;
-	return n - (g.laget[v] - g.brukt[v]);
+	n += g.ISlaget(v); return n - (g.laget[v] - g.brukt[v]);
 }
 int Juks::Gi(Bygd& g, Vare v, int n)
 {

@@ -12,24 +12,26 @@ constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Livssiden() ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
-	if (M.Hale.IsEmpty() || M.Navn.IsEmpty()) return;
-	const int32 N = M.Navn.Num(); M.Tekst = N == 1 ? M.Navn[0] + M.Hale : (N == 2 ? M.Navn[0] + TEXT(" and ") + M.Navn[1] : FString::Printf(TEXT("%s and %d others"), *M.Navn[0], N - 1)) + M.FlereHale;
+	if (M.Navn.IsEmpty()) return;
+	const int32 N = M.Navn.Num(); M.Tekst = M.Foran + (N == 1 ? M.Navn[0] + M.Hale : (N == 2 ? M.Navn[0] + TEXT(" and ") + M.Navn[1] : FString::Printf(TEXT("%s and %d others"), *M.Navn[0], N - 1)) + M.FlereHale);
 }
 
 void ASkog::Meld(FMelding M)
 {
 	M.Dag = Bygd.Dag(); M.Tikk = Bygd.tikk; M.Nr = ++Meldingsnr; Skriv(M);
 	// det samme som står der fra før, eller venter, gjelder nå flere
-	if (!M.Hale.IsEmpty()) for (FMelding& G : Meldinger) if (G.Slag == M.Slag && G.Hale == M.Hale)
+	if (!M.Navn.IsEmpty()) for (FMelding& G : Meldinger) if (G.Slag == M.Slag && G.Foran == M.Foran && G.Hale == M.Hale && !G.Navn.IsEmpty())
 	{
 		for (int32 I = 0; I < M.Navn.Num(); ++I) if (M.Folk[I] ? !G.Folk.Contains(M.Folk[I]) : !G.Navn.Contains(M.Navn[I])) { G.Navn.Add(M.Navn[I]); G.Folk.Add(M.Folk[I]); }
 		Skriv(G); G.Tid = FMath::Min(G.Tid, 0.5); G.Dag = M.Dag; G.Tikk = M.Tikk;
 		Siste.RemoveAll([&G](const FMelding& L) { return L.Nr == G.Nr; }); Siste.Add(G); return;
 	}
+	// den samme setningen to ganger er én beskjed med nytt klokkeslett, for eksempel at ingen skaffer mat, som sies hver morgen
+	if (M.Slag == Hendelse::Nytt && M.Folk.IsEmpty()) for (TArray<FMelding>* A : {&Meldinger, &Siste}) A->RemoveAll([&M](const FMelding& G) { return G.Slag == M.Slag && G.Tekst == M.Tekst && G.Folk == M.Folk; });
 	if (M.Slag >= 0 || M.bIlle || M.Ikon) { Siste.Add(M); if (Siste.Num() > HUSKER) Siste.RemoveAt(0); } // svar på et klikk er ikke noe som har skjedd
 	const int32 Maks = Maksmeldinger(); int32 I = Meldinger.Num(); if (M.bIlle) while (I > Maks && !Meldinger[I - 1].bIlle) --I;
 	Meldinger.Insert(M, I);
@@ -42,7 +44,9 @@ void ASkog::StellMeldinger(double Dt)
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Gjelder && !M.Gjelder(); }); // saken er over
 	const int32 Maks = Maksmeldinger(); if (MeldingUnder(Mus)) return; // den man peker på, blir stående
 	for (int32 I = 0; I < FMath::Min(Maks, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
-	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE; });
+	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE && !M.bFast; });
+	// venter det noe mer som er like viktig, gir den som har stått lengst, fra seg plassen etter tjue sekunder. Ellers stopper køen når ingen klikker
+	if (Meldinger.Num() > Maks && Meldinger[Maks].bIlle) { int32 E = 0; for (int32 I = 1; I < Maks; ++I) if (Meldinger[I].Tid > Meldinger[E].Tid) E = I; if (Meldinger[E].Tid > 20.0) Meldinger.RemoveAt(E); }
 	// venter det en rød beskjed, gir en god nyhet som har stått en stund, fra seg plassen
 	if (Meldinger.Num() > Maks && Meldinger[Maks].bIlle) for (int32 I = 0; I < Maks; ++I) if (!Meldinger[I].bIlle && Meldinger[I].Tid > 2.0) { Meldinger.RemoveAt(I); break; }
 }
@@ -53,11 +57,14 @@ bool ASkog::Harmaal(const FMelding& M) const { if (M.Sted.X >= 0.0) return true;
 
 TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 {
-	// mellom varene og dagen når det er plass, ellers rett under
-	TArray<FMeldeboks> Ut; const int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
+	// mellom varene og dagen når det er plass, ellers rett under. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
+	TArray<FMeldeboks> Ut; int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
-	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; const bool bOver = Storst <= Til - Fra; const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
-	for (int32 I = 0; I < (bOver || Apent != EPanel::Tall ? N : 1); ++I) Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : LISTETOPP) + I * HOPP), FVector2D(L[I], RADH)}});
+	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
+	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
+	if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt())) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
+	const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
+	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : Apent == EPanel::Tall ? Tallboks().Sted.Y + Tallboks().Str.Y + 4.0 : LISTETOPP) + J * HOPP), FVector2D(L[I], RADH)}}); }
 	return Ut;
 }
 
@@ -98,7 +105,7 @@ bool ASkog::Gaatil(FMelding& M)
 	if (M.Sted.X < 0.0 || M.bPerson) for (int32 K = 0; K < N; ++K) // gjelder den flere, går neste klikk til neste person
 	{
 		const int32 I = (M.Neste + K) % N, Id = M.Folk[I]; const FVis* V = Den(Id) ? Vis.Find(Id) : nullptr; if (!V) continue;
-		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); return true;
+		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); if (M.bFast) Kortfane = KORT_VENNER; return true;
 	}
 	M.Neste = N; if (M.Sted.X < 0.0) return false;
 	// ingen å vise fram: stedet, og det som står der. Huspanelet kobles inn her når det kommer
@@ -146,7 +153,7 @@ void ASkog::TegnMeldinger()
 	if (bMeny) return; const int32 Over = MeldingUnder(Mus);
 	for (const FMeldeboks& K : Meldebokser())
 	{
-		const FMelding& M = *Meldinger.FindByPredicate([&K](const FMelding& Q) { return Q.Nr == K.Nr; }); const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (LENGE - M.Tid) * 2.0), 0.0, 1.0));
+		const FMelding& M = *Meldinger.FindByPredicate([&K](const FMelding& Q) { return Q.Nr == K.Nr; }); const float A = static_cast<float>(FMath::Clamp(M.bFast ? M.Tid * 5.0 : FMath::Min(M.Tid * 5.0, (LENGE - M.Tid) * 2.0), 0.0, 1.0));
 		const bool bBilde = Portrettet(M) || M.Ikon; const FVector2D H = K.Boks.Sted - FVector2D(0, 6.0 * FMath::Exp(-M.Tid * 9.0)); if (M.bIlle) P->Panel(H - FVector2D(1.5, 1.5), K.Boks.Str + FVector2D(3, 3), Farge(Rodt, A), 2.0);
 		P->Panel(H, K.Boks.Str, Farge(Over == M.Nr ? Panelfarge : Morkt, (M.bIlle ? 1.0f : 0.92f) * A), M.bIlle ? 0.0 : 2.0); TegnMeldingsbilde(M, H + FVector2D(14, 11), A); P->Tekst(M.Tekst, H + FVector2D(10 + (bBilde ? IKONB - 2.0 : 0.0), 6), Klar(M.Tone, A));
 		if (Harmaal(M)) { const FVector2D S = H + FVector2D(K.Boks.Str.X - VIS - 3.0, 3.0); P->Panel(S, FVector2D(VIS, RADH - 6.0), Klar(Over == M.Nr ? Farge(Krem) : Farge(Gull), A), 0.0); P->Tekst(TEXT("Show"), S + FVector2D(VIS * 0.5, 3.0), Farge(Morkt, A), 1.0, 0.5, false); }

@@ -5,8 +5,10 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "GenericPlatform/ICursor.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 using namespace gard;
@@ -18,13 +20,14 @@ constexpr int32 SIDE = 32, ANTALL = static_cast<int32>(EPeker::Antall);
 // Spiss er pikselen som treffer, og må være lik SPISS i Verktoy/pekere.js. Hver figur låner plassen til en av pekerne Windows har fra før
 struct FPekerslag { EMouseCursor::Type Plass; FIntPoint Spiss; };
 const FPekerslag Slagene[ANTALL] = {
-	{EMouseCursor::Default, FIntPoint(3, 2)}, {EMouseCursor::Hand, FIntPoint(10, 2)}, {EMouseCursor::CardinalCross, FIntPoint(3, 9)}, {EMouseCursor::Crosshairs, FIntPoint(3, 13)}, {EMouseCursor::EyeDropper, FIntPoint(5, 27)},
-	{EMouseCursor::GrabHand, FIntPoint(4, 7)}, {EMouseCursor::SlashedCircle, FIntPoint(15, 15)}, {EMouseCursor::TextEditBeam, FIntPoint(15, 13)}, {EMouseCursor::GrabHandClosed, FIntPoint(15, 12)}};
+	{EMouseCursor::Default, FIntPoint(3, 2)}, {EMouseCursor::Hand, FIntPoint(10, 2)}, {EMouseCursor::CardinalCross, FIntPoint(3, 8)}, {EMouseCursor::Crosshairs, FIntPoint(3, 11)}, {EMouseCursor::EyeDropper, FIntPoint(6, 21)},
+	{EMouseCursor::GrabHand, FIntPoint(3, 7)}, {EMouseCursor::SlashedCircle, FIntPoint(13, 13)}, {EMouseCursor::TextEditBeam, FIntPoint(13, 11)}, {EMouseCursor::GrabHandClosed, FIntPoint(15, 12)}};
 TSharedPtr<ICursor> Systemet() { return FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetPlatformCursor() : TSharedPtr<ICursor>(); }
 }
 
-FPeker::FPeker(ASkog& InSkog) : S(InSkog)
+FPeker::FPeker(ASkog& InSkog) : S(InSkog), Sti(InSkog.Fil(TEXT("pointer.txt")))
 {
+	if (!S.bTest) Hent();
 	const FString Fil = FPaths::ProjectContentDir() / TEXT("Bilder/pekere.png"); FImage B;
 	if (!FImageUtils::LoadImage(*Fil, B) || B.SizeX != SIDE * ANTALL || B.SizeY != SIDE) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Fil); return; } // da vises den vanlige fra Windows
 	B.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); const TArrayView64<FColor> F = B.AsBGRA8(); Bilder.SetNumUninitialized(SIDE * SIDE * ANTALL);
@@ -32,9 +35,12 @@ FPeker::FPeker(ASkog& InSkog) : S(InSkog)
 }
 FPeker::~FPeker() { if (const TSharedPtr<ICursor> C = Systemet(); C && Ganger) for (const FPekerslag& F : Slagene) C->SetTypeShape(F.Plass, nullptr); }
 
+void FPeker::Hent() { FString T; bStor = FFileHelper::LoadFileToString(T, *Sti, FFileHelper::EHashOptions::None, FILEREAD_Silent) && T.TrimStartAndEnd() == TEXT("large"); }
+void FPeker::Bytt() { bStor = !bStor; FFileHelper::SaveStringToFile(FString(bStor ? TEXT("large") : TEXT("normal")), *Sti); }
+
 void FPeker::Sett(bool bAlle)
 {
-	const TSharedPtr<ICursor> C = Systemet(); if (!C || !Klar()) return;
+	const TSharedPtr<ICursor> C = Systemet(); if (!C || !Klar() || !C->IsCreateCursorFromRGBABufferSupported()) return; // uten vindu har Unreal ingen ekte peker
 	for (int32 N = 0; N < ANTALL; ++N)
 	{
 		if (!bAlle && N != static_cast<int32>(Vist)) continue;
@@ -51,7 +57,10 @@ void FPeker::Sett(bool bAlle)
 
 void FPeker::Steg()
 {
-	const EPeker Ny = Velg(); const int32 G = Storrelse(S.Vindu.Y); FVector2D M; const UGameViewportClient* V = S.GetWorld()->GetGameViewport(); const bool bInneNaa = V && V->GetMousePosition(M);
+	const EPeker Ny = Velg(); FVector2D M; const UGameViewportClient* V = S.GetWorld()->GetGameViewport(); const bool bInneNaa = V && V->GetMousePosition(M);
+	// 1 når spillet ikke styrer skaleringen selv, for da forstørrer Windows både bildet og pekeren. Spørres nå og da, for vinduet kan flyttes til en annen skjerm
+	if (Teller-- <= 0 && FSlateApplication::IsInitialized()) { Teller = 30; const FVector2D C = FSlateApplication::Get().GetCursorPos(); Skalering = FPlatformApplicationMisc::GetDPIScaleFactorAtPoint(static_cast<float>(C.X), static_cast<float>(C.Y)); }
+	const int32 G = Storrelse(Skalering, bStor);
 	// Unreal kan ta figurene bort når musa forlater vinduet, så de gis på nytt når den kommer inn igjen
 	const bool bAlle = G != Ganger || (bInneNaa && !bInne), bEn = Ny != Vist; bInne = bInneNaa; Vist = Ny; Ganger = G; if (bAlle || bEn) Sett(bAlle);
 	S.CurrentMouseCursor = Slagene[static_cast<int32>(Vist)].Plass;
@@ -65,12 +74,16 @@ bool FPeker::Gaar()
 	return bGikk;
 }
 
+// Uten noen valgt gjør et klikk på vann, trær, stein, jorder og tåke ingenting. Er et panel åpent, lukker det første klikket bare panelet
+bool FPeker::KanFaa() const { if (!S.Valgt || S.Apent != ASkog::EPanel::Ingen) return false; for (const int32 Id : S.Utvalg()) if (!S.Barn(Id)) return true; return false; }
+
 // Samme rekkefølge som ASkog::Slipp()
 bool FPeker::Knapp() const
 {
-	const FVector2D M = S.Mus, F = S.TilFlate(M);
+	const FVector2D M = S.Mus, F = S.TilFlate(M); if (S.Nabotegning.Over(S.Nabosyn)) return S.Nabotegning.Pekes();
 	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
-	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
+	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.VerktoyUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
+	if (S.KryssUnder(M) || S.SakUnder(M) >= 0) return true; if (const int32 I = S.NyttUnder(M); I >= 0) return S.Siste.IsValidIndex(S.Siste.Num() - 1 - I) && S.Harmaal(S.Siste.Last(I));
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
 	return false;
@@ -80,18 +93,24 @@ EPeker FPeker::Velg()
 {
 	const FVector2D M = S.Mus; if (S.Start > 0.0 || M.X < 0.0) return EPeker::Pil;
 	if (S.bMeny) return S.Meny && S.Meny->Pekes() ? EPeker::Haand : EPeker::Pil;
+	if (S.Dra == ASkog::EDra::Ingen && S.MeldingUnder(M)) return EPeker::Haand; // går dit, eller tar beskjeden bort
 	if (S.bKart) { FVector2D H, B; S.Kartflate(H, B); return ASkog::FBoks{H, B}.Har(S.TilFlate(M)) ? EPeker::Haand : EPeker::Pil; }
 	if (S.Dra == ASkog::EDra::Kart || S.Dra == ASkog::EDra::Tre) return EPeker::Grep;
 	if (S.Dra == ASkog::EDra::Velg) return EPeker::Pil;
+	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
+	if (S.Dra == ASkog::EDra::Omraade) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Utvikler && S.Utvikler->Over(M) && !S.PanelUnder(M)) return S.Utvikler->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.PaaFlate(M)) return Knapp() ? EPeker::Haand : EPeker::Pil;
+	if (S.Verktoy != ASkog::EVerktoy::Ingen) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Dra == ASkog::EDra::Bygg) return Gaar() ? EPeker::Hammer : EPeker::Kryss;
 	if (S.HusfeltUnder(M) != husbygg::Del::Ingen) return EPeker::Hammer; // et rom eller en etasje huset kan få
 	if (S.FolkUnder(M)) return EPeker::Haand;
 	const FIntPoint Her = S.Rute(S.TilVerden(M)); if (Her.X < 0 || Her.Y < 0 || Her.X >= S.Bygd.B || Her.Y >= S.Bygd.H) return EPeker::Pil;
-	if (!S.Bygd.Kjent(Her.X, Her.Y)) return EPeker::Kikkert; // før Maalrute, så et tre i tåken ikke røpes
+	const bool bKan = KanFaa(); if (!S.Bygd.Kjent(Her.X, Her.Y)) return bKan ? EPeker::Kikkert : EPeker::Pil; // før Maalrute, så et tre i tåken ikke røpes
 	if (S.HytteUnder(M)) return EPeker::Haand;
-	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && T->slag == Slag::Hus) return S.Valgt ? EPeker::Pil : EPeker::Haand; // et klikk åpner huset når ingen er valgt
+	if (byskjerm::Ark Side = byskjerm::Ark::Lukket; !S.Valgt && !S.Nabotegning.Apent()) if (int32 By = -1; S.ByUnder(Her, Side, By)) return EPeker::Haand; // en by, eller de som er på besøk
+	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && (T->slag == Slag::Hus || T->slag == Slag::Tomt) && !S.Valgt) return EPeker::Haand; // et klikk åpner huset eller byggeplassen når ingen er valgt
+	if (!bKan) return EPeker::Pil; // figurene for arbeid lover at et klikk gir jobben
 	switch (S.Bygd.JobbPaa(Q.X, Q.Y))
 	{
 	case Jobb::Ingen: return EPeker::Pil;
@@ -99,8 +118,7 @@ EPeker FPeker::Velg()
 	case Jobb::Gruve: return EPeker::Hakke;
 	case Jobb::Fiske: return EPeker::Stang;
 	case Jobb::Utforsk: return EPeker::Kikkert;
-	case Jobb::Bygg: return EPeker::Haand; // et klikk åpner byggeplassen
-	default: return S.Valgt && !S.Barn(S.Valgt) ? EPeker::Haand : EPeker::Pil; // jorder og lagre gjør bare noe når noen er valgt
+	default: return EPeker::Haand; // jorder, lagre og byggeplasser
 	}
 }
 
@@ -121,11 +139,19 @@ void FPeker::LagTest()
 	{
 		const FVector2D Kam = S.Kamera, Mal = S.Kameramal, Mus = S.Mus; const int32 Valgt = S.Valgt; const auto Apent = S.Apent; const auto Dra = S.Dra; const auto DraSlag = S.DraSlag; const double Start = S.Start; const bool bMeny = S.bMeny, bKart = S.bKart; S.Start = 0.0; S.bMeny = S.bKart = false;
 		const auto Sjekk = [this](const TCHAR* Navn, bool bFant, EPeker Vil) { const EPeker Ble = Velg(); S.Sjekk(*FString::Printf(TEXT("musepekeren %s"), Navn), bFant && Ble == Vil); if (!bFant || Ble != Vil) UE_LOG(LogTemp, Error, TEXT("fant %d, ble %d"), bFant ? 1 : 0, static_cast<int32>(Ble)); };
-		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget);
-		S.Sjekk(TEXT("musepekeren vokser med skjermen"), Storrelse(720) == 2 && Storrelse(1080) == 2 && Storrelse(1440) == 3 && Storrelse(2160) == 4);
-		Sjekk(TEXT("er øks over et tre"), Paa(Er(Slag::Tre)), EPeker::Oks); Sjekk(TEXT("er hakke over berg"), Paa(Er(Slag::Berg)), EPeker::Hakke);
-		Sjekk(TEXT("er fiskestang over vann"), Paa([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.Vann(X, Y); }), EPeker::Stang);
-		if (S.Bygd.Vokser()) Sjekk(TEXT("er kikkert i tåken"), Paa([this](int32 X, int32 Y) { return !S.Bygd.Kjent(X, Y); }), EPeker::Kikkert);
+		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; if (Systemet() && Systemet()->IsCreateCursorFromRGBABufferSupported()) S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget); else UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL musepekerne er ikke prøvd i Windows, for spillet går uten vindu"));
+		S.Sjekk(TEXT("musepekeren er som den i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
+		int32 Voksen = 0, Barnet = 0; for (const Folk& F : S.Bygd.folk) (F.barn ? Barnet : Voksen) = F.id;
+		// arbeidet vises bare når en voksen er valgt, for ellers gjør klikket ingenting
+		const auto Arbeid = [&](TFunctionRef<bool(int32, int32)> Hvor, EPeker Vil)
+		{
+			const bool bFant = Paa(Hvor), bPil = Velg() == EPeker::Pil; S.Valgt = Voksen; const bool bFlate = S.PaaFlate(S.Mus); const EPeker Ble = Velg(); S.Apent = ASkog::EPanel::Varer; const bool bPanel = S.PaaFlate(S.Mus) || Velg() == EPeker::Pil; S.Apent = ASkog::EPanel::Ingen;
+			S.Valgt = Barnet; const bool bBarn = !Barnet || S.PaaFlate(S.Mus) || Velg() == EPeker::Pil; S.Valgt = 0;
+			S.Sjekk(*FString::Printf(TEXT("musepekeren er %s bare når en voksen er valgt"), Vil == EPeker::Oks ? TEXT("øks over et tre") : Vil == EPeker::Hakke ? TEXT("hakke over berg") : Vil == EPeker::Stang ? TEXT("fiskestang over vann") : TEXT("kikkert i tåken")), bFant && bPil && Voksen && !bFlate && Ble == Vil && bPanel && bBarn);
+		};
+		Arbeid(Er(Slag::Tre), EPeker::Oks); Arbeid(Er(Slag::Berg), EPeker::Hakke);
+		Arbeid([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.Vann(X, Y); }, EPeker::Stang);
+		if (S.Bygd.Vokser()) Arbeid([this](int32 X, int32 Y) { return !S.Bygd.Kjent(X, Y); }, EPeker::Kikkert);
 		Sjekk(TEXT("er pil over gress"), Paa([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.JobbPaa(X, Y) == Jobb::Ingen && !S.Bygd.Paa(X, Y); }), EPeker::Pil);
 		const auto Kan = [this](bool b) { return [this, b](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.KanBygge(Slag::Hus, X, Y) == b && (b || S.Bygd.Vann(X, Y)); }; };
 		for (const bool b : {true, false}) { const bool bFant = Paa(Kan(b)); S.DraSlag = Slag::Hus; int BB, HH; Bygd::Storrelse(Slag::Hus, BB, HH); S.Mus = S.Vindu * 0.5 + (FVector2D(BB, HH) * 0.5 - 0.5) * S.R * S.Zoom; S.Dra = ASkog::EDra::Bygg; Sjekk(b ? TEXT("er hammer der huset kan stå") : TEXT("er kryss i vannet"), bFant, b ? EPeker::Hammer : EPeker::Kryss); }

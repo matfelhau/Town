@@ -48,11 +48,20 @@ constexpr int START_VED = 24, START_KAAL = 28; // mat til litt over to dager for
 // Arbeidsplasser. Tallene er foreslått av balanseteamet for dager på 5400 tikk
 constexpr int HYTTE_VED = 12, HYTTE_STEIN = 2, ARBEID_HYTTE = 40000;
 constexpr int HYTTE_FOLK = 2, HYTTE_SIRKEL = 8, HYTTE_ROM = 40; // arbeidere, ruter den rekker, og varer den har plass til
+// En rute mur er noen få stokker, og en port er to ruter bred. Rives den, kan halvparten av veden brukes igjen
+constexpr int MUR_VED = 2, PORT_VED = 6, ARBEID_MUR = 12000, ARBEID_PORT = 24000, ARBEID_RIV = 3000;
+constexpr int MUR_HEL = 300, MUR_LAPP = 40; // så mye tåler en rute, og arbeidet det tar å lappe ett poeng av den
+constexpr int MUR_LAG = 8, PORTVAKT = 10;   // så mange ruter mur er arbeid nok til én hjelper, og så nær må en våken voksen være for å rekke å lukke porten
 constexpr int ARBEID_BAER = 45000, GIR_BAER = 2; // når skogen er tett. Færre trær gir tilsvarende mer leting
 constexpr int SANK_SKOG = 80, SANK_MINST = 15;   // trær i sirkelen som er tett skog, og så få at det ikke er noe å finne
 constexpr int ARBEID_PLANTE = 20000, TRE_VOKSER = 9 * DOGN; // et plantet tre vokser ikke om vinteren
 constexpr int SKOG_TETT = 75, SKOG_MODEN = 40;   // prosent av rutene i sirkelen skogvokteren vil ha trær på, og av dem som må være store før det hogges
 constexpr int BUD_MINST = 4;           // et bud går ikke etter mindre enn dette mens noen jobber i hytta
+
+// Ledige som hjelper til av seg selv, se Paafunn.cpp. De skal hindre at bygda går tom, ikke samle vinterlageret for spilleren
+constexpr int HJELP_FART = 50;         // prosent av vanlig fart
+constexpr int HJELP_MATDAGER = 1;      // de begynner når det er mat til færre dager enn dette. Ved hogger de aldri, så kulden merkes for den som ikke tenker på den
+constexpr int HJELP_MER = 1;           // er noen alt i gang, fortsetter de til det er så mange dager til
 
 // Nye innbyggere: ledig seng, nok mat, og aldri om vinteren
 constexpr int NY_DAGER = 1;            // minst så mange dager mellom hver

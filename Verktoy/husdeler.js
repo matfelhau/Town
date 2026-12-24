@@ -33,7 +33,9 @@ const DEL = {
   h_stillas: [80, 74, 40, 70, (u, X, G) => { for (const x of [-34, -3, 28]) planke(u, X + x, G - 66, 6, 66, F.tre, x + 40); for (const y of [-52, -24]) planke(u, X - 38, G + y, 76, 5, F.tre, y + 60, { lys: 0.12, spiker: 1 }); for (const x of [10, 21]) planke(u, X + x, G - 50, 2, 49, F.tre, x); for (let i = 0; i < 8; i++) u.flate(X + 10, G - 46 + i * 6, 13, 2, F.tre[i % 2 ? 4 : 5]); }],
 };
 // Vinduet har fotpunktet midt nederst på karmen, for det brukes flere steder. lys: om kvelden og natten
-const vindu = lys => u => { const x = 7, y = 3; u.flate(x - 2, y - 2, 28, 26, INK); planke(u, x - 1, y - 1, 26, 24, F.tre, 3); for (let j = 0; j < 18; j++) for (let i = 0; i < 20; i++) u.p(x + 2 + i, y + 2 + j, lys ? tone(F.gul, 0.92 - Math.hypot(i - 10, j - 9) * 0.026, i, j) : tone(F.vann, 0.2 + (17 - j) * 0.008 + ((i + j) % 17 < 4 ? 0.26 : (i + j) % 17 === 6 ? 0.2 : 0), i, j)); u.flate(x + 11, y + 2, 2, 18, BARK[2]); u.flate(x + 2, y + 10, 20, 2, BARK[2]); planke(u, x - 4, y + 24, 32, 6, F.tre, 5); lov(u, [[x + 4, y + 23, 6, 4], [x + 13, y + 22, 7, 4], [x + 21, y + 23, 6, 4]], EIK, 27, { prikk: [9, LILLA] }); };
+// Skjæret fra ild og stearinlys. Husene har ikke strøm, så vinduene lyser aldri jevnt gult
+const SKJAER = rampe('#2a1420', '#4a1c20', '#7c2c1e', '#b04a20', '#d8742c', '#f0a040', '#ffd078');
+const vindu = lys => u => { const x = 7, y = 3; u.flate(x - 2, y - 2, 28, 26, INK); planke(u, x - 1, y - 1, 26, 24, F.tre, 3); for (let j = 0; j < 18; j++) for (let i = 0; i < 20; i++) u.p(x + 2 + i, y + 2 + j, lys ? tone(SKJAER, 0.05 + 0.95 * Math.max(0, 1 - Math.hypot(i - 8, j - 17) / 21), i, j) : tone(F.vann, 0.2 + (17 - j) * 0.008 + ((i + j) % 17 < 4 ? 0.26 : (i + j) % 17 === 6 ? 0.2 : 0), i, j)); u.flate(x + 11, y + 2, 2, 18, BARK[2]); u.flate(x + 2, y + 10, 20, 2, BARK[2]); planke(u, x - 4, y + 24, 32, 6, F.tre, 5); lov(u, [[x + 4, y + 23, 6, 4], [x + 13, y + 22, 7, 4], [x + 21, y + 23, 6, 4]], EIK, 27, { prikk: [9, LILLA] }); };
 const lykt = lys => (u, X, G) => { u.flate(X + 23, G - 49, 2, 4, INK); u.flate(X + 20, G - 46, 8, 2, F.jern[2]); u.flate(X + 20, G - 44, 8, 9, F.jern[1]); u.flate(X + 21, G - 43, 6, 7, lys ? '#ffd45c' : F.vann[2]); u.flate(X + 22, G - 42, 2, 3, lys ? '#fff6c0' : F.vann[4]); u.flate(X + 20, G - 35, 8, 1, F.jern[4]); };
 
 const kopi = u => { const v = new Bilde(u.b, u.h); v.d.set(u.d); return v; }, lik = (a, b, k) => [0, 1, 2, 3].every(e => a.d[k + e] === b.d[k + e]);
@@ -75,7 +77,7 @@ function deler(o) {
   d('h_tak_' + t, 0, e); if (o.vinter) d('h_tak_sno', 0, e); if (o.vimpler) d('h_vimpler', 0, e);
   return q;
 }
-module.exports = { husdeler, deler, tak };
+module.exports = { snolag, SKJAER, husdeler, deler, tak };
 if (require.main === module) { // prøveark: node Verktoy/husdeler.js <fil>
   const ut = husdeler(() => 0), c = new Bilde(960, 860), speil = u => { const v = new Bilde(u.b, u.h); for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) v.d.set(u.d.subarray((y * u.b + x) * 4, (y * u.b + x) * 4 + 4), (y * u.b + u.b - 1 - x) * 4); return v; };
   const hus = (X, G, o) => deler(o).forEach(([n, x, y, s]) => { const { u, fx, fy } = (o.vinter && ut[n + '_v']) || ut[n]; c.legg(s ? speil(u) : u, X + x - (s ? u.b - fx : fx), G + y - fy); });

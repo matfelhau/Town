@@ -41,6 +41,8 @@ struct Juks
 	// Ting som ellers skjer av seg selv, med beskjeden spilleren får da. -1 eller false betyr at det ikke gikk
 	static int Fodsel(Bygd& g, int id);                       // barnet til id, eller til det første paret når id er -1
 	static int Innflytter(Bygd& g);
+	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
+	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
 	static bool Reis(Bygd& g, int id);
 
 	// Varer

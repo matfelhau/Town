@@ -87,7 +87,9 @@ static void Lagringen()
 {
 	Prove p = Lag(); Bygd& g = p.g; g.Oppgrader(p.lager); for (int i = 0; i < 4 * DOGN && g.Trinnet(p.lager).igjen >= Bygd::Tallene(Slag::Lager, 2)->kost.arbeid - 9000; ++i) g.Tikk(); KREV(g.Trinnet(p.lager).bygger, "midt i: arbeidet er ikke i gang"); Bygd k; KREV(k.Last(g.Lagre()) && k.Trinnet(p.lager) == g.Trinnet(p.lager), "midt i: kan ikke lastes"); for (int i = 0; i < DOGN; ++i) { g.Tikk(); k.Tikk(); } KREV(g.Lagre() == k.Lagre(), "midt i: går annerledes etter lasting"); KREV(g.Trinnet(p.lager).nivaa == 2, "midt i: ble ikke ferdig");
 	for (int hva = 0; hva < 7; ++hva) { Bygd q = Lag().g; const int l = q.Alle(Slag::Lager)[0]; Trinn t{2, true, 1, 1, 100}; if (hva == 1) t.nivaa = 3; if (hva == 2) t.nivaa = 0; if (hva == 3) t.ved = 99; if (hva == 4) t.igjen = 0; if (hva == 5) t = {1, false, 0, 0, 0}; if (hva == 6) t.stein = -1; q.trinn[l] = t; Bygd r; KREV(r.Last(q.Lagre()) == !hva, "ødelagt lagring " + std::to_string(hva)); }
-	{ std::string s = Lag().g.Lagre(); s.erase(s.find("NIVAA 0 "), 8); Bygd r; KREV(r.Last(s) && r.trinn.empty(), "lagring: merke 15 uten nivåer skal åpnes"); }
+	{ // uten oppgradering skrives ingenting, så en eldre utgave åpner bygda. Med oppgradering står nivåene i en egen del, som en eldre utgave kjenner igjen som nyere
+		Prove p = Lag(); Bygd r; KREV(p.g.Lagre().find("DEL NIVAA ") == std::string::npos && r.Last(p.g.Lagre()) && r.trinn.empty(), "lagring: nivåene skrives uten at noe er oppgradert"); KREV(p.g.Oppgrader(p.lager), "lagring: ble ikke bestilt"); const std::string s = p.g.Lagre();
+		KREV(s.find("DEL NIVAA 1 ") != std::string::npos && r.Last(s) && r.trinn == p.g.trinn && r.Lagre() == s, "lagring: nivåene mangler"); KREV(p.g.StansOpp(p.lager) && p.g.Lagre().find("DEL NIVAA ") == std::string::npos, "lagring: nivåene står igjen etter angring"); }
 	{ Bygd q = Lag().g; q.trinn[q.Alle(Slag::Baal)[0]] = {2, false, 0, 0, 0}; Bygd r; KREV(!r.Last(q.Lagre()), "ødelagt lagring: et bål på nivå 2"); }
 }
 

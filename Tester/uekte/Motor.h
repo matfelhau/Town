@@ -98,6 +98,7 @@ extern int32 GNumDrawCallsRHI[1]; extern int32 GNumPrimitivesDrawnRHI[1];
 uint32 RHIGetGPUFrameCycles(uint32 Kort = 0);
 //@ RHI.h
 #include "DynamicRHI.h"
+extern int32 GMaxTextureDimensions;
 //@ Modules/ModuleManager.h
 #include "CoreMinimal.h"
 class FDefaultGameModuleImpl {};
@@ -159,10 +160,13 @@ namespace uekte { template <class W> struct Nyflate { TSharedRef<W> operator<<=(
 //@ Widgets/SLeafWidget.h
 #include "Widgets/SWidget.h"
 class SLeafWidget : public SWidget {};
+//@ HAL/PlatformApplicationMisc.h
+#include "CoreMinimal.h"
+struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); };
 //@ GenericPlatform/ICursor.h
 #include "CoreMinimal.h"
 namespace EMouseCursor { enum Type { None, Default, TextEditBeam, ResizeLeftRight, ResizeUpDown, ResizeSouthEast, ResizeSouthWest, CardinalCross, Crosshairs, Hand, GrabHand, GrabHandClosed, SlashedCircle, EyeDropper, Custom, TotalCursorCount }; }
-class ICursor { public: virtual ~ICursor() {} virtual void SetTypeShape(EMouseCursor::Type Slag, void* Haandtak); virtual void* CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D Spiss); };
+class ICursor { public: virtual ~ICursor() {} virtual bool IsCreateCursorFromRGBABufferSupported() const { return true; } virtual void SetTypeShape(EMouseCursor::Type Slag, void* Haandtak); virtual void* CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D Spiss); };
 //@ Framework/Application/SlateApplication.h
 #include "Widgets/SWidget.h"
 #include "GenericPlatform/ICursor.h"

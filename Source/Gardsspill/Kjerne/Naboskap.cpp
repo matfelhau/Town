@@ -1,0 +1,184 @@
+#include "Bygd.h"
+#include "Byplan.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+// Bygda og de andre byene: hva byene får vite om bygda, hva som skjer når de svarer, og hvem herfra som er ute og reiser.
+// Byene selv står i Nabo, og hvor husene deres står, i Byplan. Her flyttes bare folk og varer, og hver vare føres i laget og brukt.
+namespace gard
+{
+using nabo::Nyhet; using nabo::GODS;
+constexpr int SE_BYER = 20;                       // tikk mellom hver gang noen ser etter byer og flokker
+constexpr int BYBREDDE = (byplan::TOMTER + 1) * byplan::TOMT, BYHOYDE = (byplan::RADER + 1) * byplan::GATE + 4; // så langt fra midten av en by kan det stå noe
+
+int Bygd::HjorneX() const { return ramme ? (ramme / 2 - 1) * FELTB : 0; }
+int Bygd::HjorneY() const { return ramme ? (rammeH / 2 - 1) * FELTH : 0; }
+
+nabo::Bygda Bygd::Vi() const
+{
+	nabo::Bygda v; v.dag = Dag(); v.tid = int(Tid()); v.vinter = Vinterdager(); v.kart = true; v.angrep = false; // de slåss her, se Slagene.cpp. Å dra ut og angripe andre kommer senere
+	for (const Folk& f : folk) { ++v.folk; v.voksne += !f.barn && !f.gammel; }
+	if (strid.flokk) v.voksne = 0; // ingen kan sendes ut mens de slåss
+	if (startkart) { v.x = startkart->sx; v.y = startkart->sy; }
+	v.lager[nabo::Mat] = Mat(); v.lager[nabo::Ved] = Antall(VED); v.lager[nabo::Stein] = Antall(STEIN); return v;
+}
+
+int Bygd::Ute() const { int n = 0; for (const Ferd& f : ferder) n += int(f.folk.size()); return n; }
+
+// Byene finnes bare der landet er stort nok til at noen kan bo der
+void Bygd::NyeNaboer()
+{
+	utland = {}; dagbok = {}; ferder.clear(); if (!startkart || std::min(ramme / 2 * FELTB, rammeH / 2 * FELTH) < nabo::NAERMEST_MAKS + 60) return;
+	const nabo::Bygda vi = Vi(); utland = nabo::NyeByer(*startkart, landfro, vi, std::min(nabo::KANT, ramme / 2 * FELTB), std::min(nabo::KANT, rammeH / 2 * FELTH));
+}
+
+bool Bygd::Tomtegrunn(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && !Vann(x, y) && !Vad(x, y); }
+
+// Nummeret på byen som rekker inn i firkanten, regnet fra og med fra. -1 når det ikke er flere
+int Bygd::Byen(int x, int y, int b, int h, int fra) const
+{
+	const int hx = HjorneX(), hy = HjorneY(); for (int i = fra; i < int(utland.byer.size()); ++i) { const nabo::By& q = utland.byer[size_t(i)]; if (q.x + hx + BYBREDDE >= x && q.x + hx - BYBREDDE < x + b && q.y + hy + BYHOYDE >= y && q.y + hy - BYHOYDE < y + h) return i; } return -1;
+}
+void Bygd::Byramme(int by, int& x0, int& y0, int& x1, int& y1) const { const nabo::By& q = utland.byer[size_t(by)]; const int x = q.x + HjorneX(), y = q.y + HjorneY(); x0 = std::max(0, x - BYBREDDE); x1 = std::min(ramme * FELTB - 1, x + BYBREDDE); y0 = std::max(0, y - BYHOYDE); y1 = std::min(rammeH * FELTH - 1, y + BYHOYDE); }
+byplan::Plan Bygd::Planen(int by) const { const int hx = HjorneX(), hy = HjorneY(); return byplan::Lag(byplan::Fra(utland.byer[size_t(by)], Dag()), [&](int x, int y) { return Tomtegrunn(x + hx, y + hy); }); }
+
+// Der en by står eller har vokst siden i går, er trær og stein ryddet bort. Bare der landet er laget
+void Bygd::RyddByer()
+{
+	const int hx = HjorneX(), hy = HjorneY(); std::vector<int> bort;
+	for (const nabo::By& q : utland.byer)
+	{
+		const int x = q.x + hx, y = q.y + hy; if (x < 0 || y < 0 || x >= ramme * FELTB || y >= rammeH * FELTH || !laget_[size_t(y / FELTH) * ramme + x / FELTB]) continue;
+		const byplan::Plan p = Planen(int(&q - utland.byer.data()));
+		for (int j = std::max(0, p.y0 + hy - 1); j <= std::min(H - 1, p.y1 + hy + 1); ++j) for (int i = std::max(0, p.x0 + hx - 1); i <= std::min(B - 1, p.x1 + hx + 1); ++i)
+			if (const int id = oppslag[size_t(j) * B + i]; id && p.Ryddet(i - hx, j - hy)) { const Slag s = ting.at(id).slag; if (s == Slag::Tre || s == Slag::Berg || s == Slag::Spire || s == Slag::Plante) bort.push_back(id); }
+	}
+	for (const int id : bort) TaBort(id);
+}
+
+void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); }
+
+// ------------------------------------------------ varer
+void Bygd::TaVare(int v, int n, bool solgt) // fra lagrene. Den som spør, vet at det er nok
+{
+	for (const int id : Alle(Slag::Lager)) if (n > 0) { Ting& t = ting.at(id); const int k = std::min(t.varer[v], n); t.varer[v] -= k; brukt[v] += k; teller.solgt[v] += solgt ? k : 0; n -= k; }
+}
+void Bygd::Betal(const int gods[GODS])
+{
+	TaVare(VED, gods[nabo::Ved]); TaVare(STEIN, gods[nabo::Stein]);
+	for (int n = std::min(gods[nabo::Mat], Mat()); n > 0; --n) { Vare v = KAAL; for (const Vare q : {FISK, BAER}) if (Antall(q) > Antall(v)) v = q; TaVare(v, 1); } // alltid av det bygda har mest av
+}
+static Vare Varen(const Bygd& b, nabo::Gods g) { return g == nabo::Ved ? VED : g == nabo::Stein ? STEIN : b.Antall(FISK) < b.Antall(KAAL) ? FISK : KAAL; }
+int Bygd::Romfor(nabo::Gods g) const { const Vare v = Varen(*this, g); int n = 0; for (const int id : Alle(Slag::Lager)) n += std::max(0, Rommer(ting.at(id)) - ting.at(id).varer[v]); return n; }
+void Bygd::Motta(const int gods[GODS])
+{
+	const auto faa = [&](int v, int n)
+	{
+		if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
+		for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
+		if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
+	};
+	for (int g = 0; g < GODS; ++g) faa(Varen(*this, nabo::Gods(g)), gods[g]);
+}
+
+// ------------------------------------------------ folk ut og hjem
+// De uten arbeid først. Høyst én av foreldrene til et barn drar, så lenge det finnes andre
+void Bygd::SendUt(int flokk, int antall, int helst)
+{
+	Ferd ferd; ferd.flokk = flokk; const auto drar = [&](int id) { return std::any_of(ferd.folk.begin(), ferd.folk.end(), [&](const Folk& f) { return f.id == id; }); };
+	while (antall-- > 0)
+	{
+		int best = -1, bv = 1 << 30; for (int i = 0; i < int(folk.size()); ++i)
+		{
+			const Folk& f = folk[size_t(i)]; if (f.barn || f.gammel) continue; bool barn = false; for (const Folk& k : folk) barn |= k.barn && (k.mor == f.id || k.far == f.id);
+			const int v = (barn ? f.partner < 0 || drar(f.partner) ? 1000 : 10 : 0) + (f.jobb == Jobb::Ingen ? 0 : 5) + (f.kald() ? 20 : 0) + (f.sult < tall::SULT_SPISER ? 3 : 0) - (f.id == helst ? 10000 : 0); if (v < bv) { bv = v; best = i; }
+		}
+		if (best < 0) break;
+		Folk& f = folk[size_t(best)]; Avbryt(f, false); LeggNed(f); f.x = f.tx; f.y = f.ty; f.steg = 0; f.bane.clear(); f.hytte = -1; f.gaaDit = false; f.ordre = behov::Ordre::Ingen; f.unngaa.clear(); ferd.folk.push_back(f); folk.erase(folk.begin() + best);
+	}
+	ferder.push_back(std::move(ferd));
+}
+
+void Bygd::KomHjem(int flokk, int antall)
+{
+	const auto i = std::find_if(ferder.begin(), ferder.end(), [&](const Ferd& f) { return f.flokk == flokk; }); if (i == ferder.end()) return;
+	const Ferd ferd = std::move(*i); ferder.erase(i); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]);
+	for (Folk f : ferd.folk)
+	{
+		int r = baal ? NaermesteUte(baal->x, baal->y + 1, true) : -1; if (r < 0) r = NaermesteUte(f.x, f.y); if (r < 0) r = f.y * B + f.x;
+		f.x = f.tx = r % B; f.y = f.ty = r / B; f.neste = tikk; f.sult = std::max(f.sult, tall::METT * 2 / 3); f.sultet = f.frost = f.kulde = 0; f.saaFra = -1; // de har spist på veien
+		f.behov = behov::Start(uint32_t(f.id)); f.behovVent = f.ordreFrist = 0; f.pratet.clear(); f.naer.clear(); if (f.partner >= 0 && !Finn(f.partner) && !Borte(f.partner) && std::none_of(ferd.folk.begin(), ferd.folk.end(), [&](const Folk& q) { return q.id == f.partner; })) f.partner = -1;
+		if (f.jobb == Jobb::Ingen) f.grunn = Grunn::TrengerOppgave;
+		folk.push_back(f);
+	}
+	while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
+}
+const Folk* Bygd::Borte(int id) const { for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.id == id) return &f; return nullptr; }
+
+// Folk på flukt får bli så lenge det er senger. De voksne først, og barna følger en av dem
+void Bygd::Flyktninger(nabo::Folkeflokk hvem, bool alltid)
+{
+	if (!Deler) return;
+	int plass = Sengene() - int(folk.size()) - Ute(), verge = -1; std::stable_sort(hvem.begin(), hvem.end(), [](const nabo::Innbygger& a, const nabo::Innbygger& b) { return a.alder >= nabo::VOKSEN && b.alder < nabo::VOKSEN; });
+	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); if (!baal) return;
+	for (const nabo::Innbygger& q : hvem)
+	{
+		const bool barn = q.alder < nabo::VOKSEN; const int r = NaermesteUte(baal->x, baal->y + 1, true); if ((plass-- <= 0 && !alltid) || r < 0 || (barn && verge < 0)) return;
+		folkelag::Menneske m = folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, q.alder); if (const auto l = Navnene(); std::find(l.begin(), l.end(), m.navn) != l.end()) m.navn = folkelag::LedigNavn(*Deler, m.kvinne, m.hjem, q.fro + uint32_t(q.nr), l);
+		const int id = NyttMenneske(m, r % B, r / B); Folk& f = *Finn(id);
+		if (barn) { f.barn = true; f.gammel = false; f.yrke = person::Fag::Ingen; f.grunn = Grunn::Leker; f.figur = "barn" + std::to_string(2 * (q.nr % (familie::BARNEFIGURER / 2)) + !f.kvinne); (Finn(verge)->kvinne ? f.mor : f.far) = verge; } else if (verge < 0) verge = id;
+		Meld(Hendelse::Kom, &f);
+	}
+}
+
+// ------------------------------------------------ hver dag, og det spilleren velger
+void Bygd::Utland()
+{
+	if (utland.byer.empty()) return;
+	for (Ferd& q : ferder) for (Folk& f : q.folk) ++f.alder;
+	std::set<int> varslet; for (const nabo::Flokk& f : utland.flokker) if (f.sett && f.til == nabo::VI) varslet.insert(f.id); // de som er sett på veien, kommer ikke uventet
+	const nabo::Bygda vi = Vi(); for (const Folk& f : folk) if (nabo::Vekk(utland, *startkart, vi, f.x - HjorneX(), f.y - HjorneY())) break; // høyst én rute om dagen, for hver tar litt tid
+	std::map<int, nabo::Aerend> reiser; for (const nabo::Flokk& f : utland.flokker) if (f.fra == nabo::VI) reiser[f.id] = f.aerend;
+	std::map<int, std::set<int>> reist; for (const Ferd& q : ferder) for (const Folk& f : q.folk) reist[q.flokk].insert(f.id);
+	const std::vector<Nyhet> nytt = nabo::NyMorgen(utland, vi); std::vector<int> forlikt; for (const Nyhet& n : nytt)
+	{
+		if (n.slag == Nyhet::Hjem || n.slag == Nyhet::Fred) KomHjem(n.flokk, n.tall);
+		if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) { int faar[GODS], tar[GODS]; for (int g = 0; g < GODS; ++g) { faar[g] = std::max(0, n.gods[g]); tar[g] = std::max(0, -n.gods[g]); } Motta(faar); Betal(tar); }
+		if (n.slag == Nyhet::Fred) forlikt.push_back(n.by);
+		if (const auto r = reiser.find(n.flokk); n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || r->second != nabo::Aerend::Bud) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		if (n.slag == Nyhet::Flyktninger) Flyktninger(n.hvem);
+	}
+	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
+	Alliansemorgen(nytt, reiser, reist); Krigsmorgen(); Slagstart(varslet); RyddByer();
+}
+
+// Byer og flokker noen ser akkurat nå. En by er sett når noen ser torget eller nabotomtene
+void Bygd::SeByer()
+{
+	const int hx = HjorneX(), hy = HjorneY(); const auto naer = [&](int x, int y) { if (!Alle(Slag::Baal).empty()) if (const Ting& b = ting.at(Alle(Slag::Baal)[0]); std::abs(b.x - x) < 80 && std::abs(b.y - y) < 80) return true; for (const Folk& f : folk) if (std::abs(f.x - x) < 40 && std::abs(f.y - y) < 40) return true; return false; };
+	for (int i = 0; i < int(utland.byer.size()); ++i)
+	{
+		const int x = utland.byer[size_t(i)].x + hx, y = utland.byer[size_t(i)].y + hy; if (!naer(x, y)) continue;
+		bool ser = false; for (int b = -1; b < 2; ++b) for (int a = -1; a < 2; ++a) ser = ser || Synlig(x + a * byplan::TOMT, y + b * byplan::GATE);
+		if (ser && nabo::Se(utland, i, Dag())) { Nyhet n; n.by = i; n.dag = Dag(); Fortell(n); }
+	}
+	const nabo::Bygda vi = Vi(); std::vector<Nyhet> nytt;
+	for (const nabo::Flokk& f : utland.flokker)
+	{
+		if (f.sett || (f.aerend == nabo::Aerend::Angrep && Natt())) continue; /* om natten sover alle, og ingen ser dem som vil bygda vondt */ int x = 0, y = 0; nabo::Hvor(utland, f, vi, tikk % DOGN * 1000 / DOGN, x, y); if (!naer(x + hx, y + hy) || !Synlig(x + hx, y + hy)) continue;
+		Nyhet n; n.slag = Nyhet::Paavei; n.by = f.fra; n.dag = Dag(); n.tall = f.folk; n.flokk = f.id; n.annen = f.hjem ? f.fra : f.til; nytt.push_back(n);
+	}
+	for (const Nyhet& n : nytt) if (nabo::SeFlokk(utland, n.flokk) && n.annen == nabo::VI) Fortell(n); // andre på veien synes, men er ikke noen nyhet
+}
+
+void Bygd::Gjennomfor(const byskjerm::Svar& s)
+{
+	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;
+	if (s.hva == Svar::Byttet) ++teller.handler;
+	Betal(s.tar); Motta(s.faar); if (s.hva != Svar::Sendt) return;
+	int helst = -1; if (const krigsfolk::Venn* w = allianse::Vennene(krigsfolk, s.by)) for (const nabo::Flokk& f : utland.flokker) if (f.id == s.flokk && f.aerend == nabo::Aerend::Bud) helst = w->hvem; // den som har en venn der, går med budet
+	SendUt(s.flokk, s.folk, helst);
+}
+}

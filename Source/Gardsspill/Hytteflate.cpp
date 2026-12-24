@@ -105,13 +105,13 @@ void ASkog::TegnHyttepanel()
 }
 
 // ------------------------------------------------ nivåene
-FString ASkog::Byggbildet(Slag S, int32 Nivaa) const { const FString N = FString::Printf(TEXT("%s_%d"), Byggbilde(S), Nivaa); return P->Finnes(N) ? N : FString(Byggbilde(S)); }
-double ASkog::Bygghoyde(const Ting& T) const { return P->Finn(Byggbildet(T.slag, Bygd.Trinnet(T.id).nivaa)).Fot.Y; }
+FString ASkog::Byggbildet(Slag S, int32 Nivaa, int32 Id) const { if (S == Slag::Lager) return FHusbilde::Lager(Id, Nivaa); const FString N = FString::Printf(TEXT("%s_%d"), Byggbilde(S), Nivaa); return P->Finnes(N) ? N : FString(Byggbilde(S)); }
+double ASkog::Bygghoyde(const Ting& T) const { return P->Finn(Byggbildet(T.slag, Bygd.Trinnet(T.id).nivaa, T.id)).Fot.Y; }
 void ASkog::TegnBygning(const Ting& T, FVector2D Fot, const FStil& S, bool bV, double Rist)
 {
-	const gard::Trinn& N = Bygd.Trinnet(T.id); P->Figur(*Byggbildet(T.slag, N.nivaa), bV, Fot, S); if (!N.bygger) return;
+	const gard::Trinn& N = Bygd.Trinnet(T.id); P->Figur(*Byggbildet(T.slag, N.nivaa, T.id), bV, Fot, S); if (!N.bygger) return;
 	// det nye reiser seg nedenfra foran det gamle, bak et stillas. Materialene ligger ved siden av til arbeidet begynner
-	const FString Ny = Byggbildet(T.slag, N.nivaa + 1); const double Alt = Bygd.Trengs(T).arbeid, Gjort = Alt > 0.0 ? 1.0 - N.igjen / Alt : 0.0, Ho = P->Finn(Ny).Fot.Y; if (Gjort > 0.0) { FStil K = S; K.Topp = static_cast<float>(1.0 - Gjort); P->Figur(*Ny, bV, Fot + FVector2D(Rist * 0.2, 0), K); }
+	const FString Ny = Byggbildet(T.slag, N.nivaa + 1, T.id); const double Alt = Bygd.Trengs(T).arbeid, Gjort = Alt > 0.0 ? 1.0 - N.igjen / Alt : 0.0, Ho = P->Finn(Ny).Fot.Y; if (Gjort > 0.0) { FStil K = S; K.Topp = static_cast<float>(1.0 - Gjort); P->Figur(*Ny, bV, Fot + FVector2D(Rist * 0.2, 0), K); }
 	const FLinearColor Tre = Gang(Farge(0xb88452), S.Tone), Kant = Gang(Farge(0x3c2434), S.Tone); const double Planke = FMath::Clamp(Ho * Gjort, 20.0, Ho - 4.0);
 	for (const double X : {-52.0, 48.0}) { P->Flate(Fot + FVector2D(X - 1.0, -Ho - 1.0), FVector2D(6, Ho + 3.0), Kant); P->Flate(Fot + FVector2D(X, -Ho), FVector2D(4, Ho + 1.0), Tre); }
 	P->Flate(Fot + FVector2D(-57, -Planke - 1.0), FVector2D(114, 6), Kant); P->Flate(Fot + FVector2D(-56, -Planke), FVector2D(112, 4), Tre);
@@ -125,7 +125,7 @@ void ASkog::TegnOppgradering(const Ting& T)
 	if (N.bygger) { const int32 Har[2] = {Bygd.Kommet(T, VED), Bygd.Kommet(T, STEIN)}; Tegnframdrift(Navnet, Bygd.Trengs(T), Har, N.igjen, A, Br); }
 	else
 	{
-		const FString Bilde = Byggbildet(T.slag, N.nivaa + 1); const FVector2f M = P->Finn(Bilde).Storrelse; const FString Gir = Neste->folk ? FString::Printf(TEXT("Room for %d, %d workers"), Neste->rom, Neste->folk) : FString::Printf(TEXT("Room for %d of each"), Neste->rom);
+		const FString Bilde = Byggbildet(T.slag, N.nivaa + 1, T.id); const FVector2f M = P->Finn(Bilde).Storrelse; const FString Gir = Neste->folk ? FString::Printf(TEXT("Room for %d, %d workers"), Neste->rom, Neste->folk) : FString::Printf(TEXT("Room for %d of each"), Neste->rom);
 		Tegnrad({husbygg::Del::Ingen, Navnet, Gir, true, *Bilde, FMath::Min(46.0 / FMath::Max(1.0, static_cast<double>(M.X)), 38.0 / FMath::Max(1.0, static_cast<double>(M.Y))), Neste->kost, Farge(0x8ff0b4)}, {A, FVector2D(Br, VALGH)}, false, false);
 	}
 	FLinearColor Tone = Svak; const FString Hjelp = Byggetid(N.bygger ? N.igjen : Neste->kost.arbeid, Tone); P->Tekst(Hjelp, A + FVector2D(2, (N.bygger ? GANGH : VALGH) + 6.0), Tone);

@@ -20,7 +20,7 @@ const struct { Grunn G; const TCHAR* Tekst; int32 Fane; } Hinder[] =
 	{Grunn::IngenVann, TEXT("No path to the water"), -1}, {Grunn::IngenTraer, TEXT("No trees within reach"), -1}, {Grunn::IngenStein, TEXT("No rocks within reach"), -1}, {Grunn::ManglerVed, TEXT("Waiting for wood"), -1}, {Grunn::ManglerStein, TEXT("Waiting for stone"), -1},
 	{Grunn::Innestengt, TEXT("Can't get out"), -1}, {Grunn::IngenHytte, TEXT("No hut with room"), -1}, {Grunn::VenterBud, TEXT("Hut is full, needs a courier"), -1}, {Grunn::FaaTraer, TEXT("Too few trees by the hut"), -1}, {Grunn::IngenBaer, TEXT("Nothing to gather in winter"), -1}, {Grunn::AltSett, TEXT("Nothing new to explore"), -1},
 };
-constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADER = 8; // panelet over dem som står stille: bredden, en rad og toppen
+constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADER = 8, FLOKK = 2, VARTE = 8 /* sekunder */; // panelet over dem som står stille: bredden, en rad og toppen
 }
 
 // ------------------------------------------------ hvor alt står
@@ -155,7 +155,7 @@ void ASkog::Folkeknapp(int32 Nr)
 	// Free og det røde feltet går til den neste det gjelder, så hvert klikk viser en ny
 	for (const FFelt& F : Folkefelt()) if (F.Slag == Nr) { const int32 Id = F.Hvem[(F.Hvem.Find(Sistvist) + 1) % F.Hvem.Num()]; Sistvist = Id; Velg(Id, true); if (const FVis* V = Vis.Find(Id)) Kameramal = V->Sted - FVector2D(0, 20); return; }
 }
-void ASkog::Apne(EPanel Nytt) { Apent = Nytt; Valgt = 0; bFraListe = false; Rull = 0.0; Lyd->Spill(Nytt == EPanel::Ingen ? ELyd::Slipp : ELyd::Klikk); }
+void ASkog::Apne(EPanel Nytt) { Apent = Nytt; if (Nytt != EPanel::Ingen) Verktoy = EVerktoy::Ingen; Valgt = 0; bFraListe = false; Rull = 0.0; Lyd->Spill(Nytt == EPanel::Ingen ? ELyd::Slipp : ELyd::Klikk); }
 
 // ------------------------------------------------ pluss og minus
 ASkog::FBoks ASkog::Trinn(const FListerad& Rd, bool bPluss) { return {Rd.Boks.Sted + FVector2D(Rd.Boks.Str.X - (bPluss ? 22.0 : 43.0), 4.0), FVector2D(18.0, 18.0)}; }
@@ -181,6 +181,19 @@ TArray<ASkog::FStille> ASkog::Stillefolk() const
 	}
 	return Ut;
 }
+// Når flere har stått stille av samme grunn en stund, kommer det én rolig beskjed om dagen, og ikke et tegn over hver av dem
+void ASkog::MeldStille()
+{
+	if (Tid - Stillesett < 1.0) return;
+	Stillesett = Tid; const TArray<FStille> S = Stillefolk(); const int32 Dag = Bygd.Dag();
+	for (int32 I = 0; I < UE_ARRAY_COUNT(Hinder); ++I)
+	{
+		int32 N = 0; for (const FStille& Q : S) if (Q.Hinder == I) N += Q.Hvem.Num();
+		FStilletid& M = Stillemeldt.FindOrAdd(I); M.Siden = N >= FLOKK ? M.Siden + 1 : 0; if (M.Siden < VARTE || M.Dag == Dag) continue;
+		M.Dag = Dag; Meld({FString::Printf(TEXT("%s: %d people can't do their jobs"), Hinder[I].Tekst, N), nullptr, Farge(Krem)});
+	}
+}
+
 ASkog::FBoks ASkog::Stilleboks() const { const double H = STOPP + FMath::Min(STILLERADER, Stillefolk().Num()) * SH + 5.0; return {FVector2D(MARG, 540.0 - MARG - KH - 6.0 - H), FVector2D(SB, H)}; }
 ASkog::FBoks ASkog::Stilleknapp(int32 I) const { return {Stilleboks().Sted + FVector2D(SB - 52.0, STOPP + I * SH + 1.0), FVector2D(43.0, 18.0)}; }
 void ASkog::Hjelp(int32 I)
@@ -349,7 +362,8 @@ void ASkog::TegnJobbpanel()
 	if (bMange) { const int32 N = FMath::Min(6, Flere.Num()); for (int32 I = 0; I < N; ++I) if (const Folk* F = Bygd.Finn(Flere[I])) Ansikt(*F, H + FVector2D(7 + I * 25, 6), 23, Farge(0x3a4f86)); P->Tekst(FString::Printf(TEXT("%d people"), Flere.Num()), H + FVector2D(13 + N * 25, 13), Farge(Gull)); }
 	else Ansikt(*A, H + FVector2D(7, 6), 23, Farge(0x3a4f86));
 	const FYrke* Naa = Yrke(A->jobb); const FString Eget(UTF8_TO_TCHAR(A->navn.c_str())), Make = Navn(A->partner), Gjor1(UTF8_TO_TCHAR(Bygd.Gjoremaal(*A).c_str())); if (!bMange) P->Tekst(Eget, H + FVector2D(36, 7), Farge(Gull)); if (!bMange && !Make.IsEmpty()) { const double Nb = P->Bredde(Eget); Hjerte(H + FVector2D(46 + Nb, 12), 1.0); if (56 + Nb + P->Bredde(Make) < Str.X - (Trenger(*A) ? 154.0 : 110.0)) P->Tekst(Make, H + FVector2D(56 + Nb, 7), Farge(0xff9ab8)); } // er det trangt, står bare hjertet
-	if (!bMange) P->Tekst(Naa ? FString(Naa->Navn) + TEXT(": ") + Gjor1 : Gjor1, H + FVector2D(36, 19), Svak);
+	if (const FString R1 = bMange ? FString() : Rykte(*A); !R1.IsEmpty()) P->Tekst(R1, H + FVector2D(36, 19), Farge(0xff8a7c)); // det folk snakker om, går foran det personen gjør
+	else if (!bMange) P->Tekst(Naa ? FString(Naa->Navn) + TEXT(": ") + Gjor1 : Gjor1, H + FVector2D(36, 19), Svak);
 	if (!bMange && Trenger(*A)) P->Tekst(A->sult < SULTEN ? TEXT("Hungry") : TEXT("Cold"), H + FVector2D(Str.X - 110, 7), A->sult < SULTEN ? Farge(0xff8a7c) : Farge(0x9fd4ff), 1.0, 1.0);
 	if (!bMange) { const FBoks K = Folgknapp(); const bool bO = K.Har(TilFlate(Mus)); P->Panel(K.Sted + Inn, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(TEXT("Follow"), K.Sted + Inn + FVector2D(K.Str.X * 0.5, 5), bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5); }
 	if (!bMange) { FBoks K = Tallsnarvei(); K.Sted += Inn; const bool bO = K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); Sylen(K, bO ? FLinearColor::White : Farge(Krem)); if (bO) Hint(TEXT("Statistics"), K.Sted.X + 10.0, 0.0, K.Sted.Y - 20.0); }

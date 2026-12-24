@@ -1,6 +1,8 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
 // Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter, Slaglytter og Flokk ser på bygda, et angrep og dyrene og sier hva som skal høres.
+#include "Kart.h"
+#include "Landskap.h"
 #include "Stemme.h"
 
 #include <cstdint>
@@ -35,6 +37,10 @@ enum class Effekt : int
 	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
 	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
 	Handel, Vogn, Reisende,                     // varer bytter eier, en kjerre som ruller, og bjella til noen som kommer
+	TegnFugl, TegnDrom, TegnIld, Tolket,        // tegnene fra ånden, og en som tror på det hen så. De tre første har den samme lille melodien
+	Allianse, Brutt, Sendebud,                  // en by har sagt ja, løftet er brutt, og en som står og venter på svar
+	PortOpp, PortIgjen, Murbrudd,               // porten åpnes, stenges, og et stykke av muren som gir etter. Gjennom er når porten ryker
+	Morter, Frisk,                              // legen knuser urter, og en som er frisk igjen
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -45,8 +51,8 @@ int Utgaver(Effekt e);
 std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
-constexpr int BIOMSLAG = 11; // som gard::Biom
-struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
+constexpr int BIOMSLAG = gard::ALLE_BIOMER;
+struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ Omland land; /* se Landskap.h */ };
 
 enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Fest, Antall };
 
@@ -82,6 +88,7 @@ private:
 	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, REGN, STORM, FOLKELIV, LAGENE };
 	float maal[LAGENE] = {}, naa[LAGENE] = {};
 	float maalNatur = 0.0f, maalMusikk = 0.0f, natur = 0.0f, musikk = 0.0f;
+	Landskapslyd land;
 	Stykke maalStykke = Stykke::Dag, stykke = Stykke::Dag;
 	Tilfeldig r;
 	Tone toner[28];

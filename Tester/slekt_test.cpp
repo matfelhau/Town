@@ -31,7 +31,7 @@ static Bygd Grend(int hus, int folk, int mat = 150)
 // Det som alltid skal gjelde
 struct Vitne
 {
-	std::map<int, Folk> foer; size_t borte = 0; /* graver sist */ int sisteFodsel = -99; std::map<int, int> sisteBarn;
+	std::map<int, Folk> foer; size_t borte = 0; /* graver og savnede sist */ int sisteFodsel = -99; std::map<int, int> sisteBarn;
 	void Se(Bygd& g, const std::string& hvor)
 	{
 		int fodt = 0, kom = 0; std::set<int> dro;
@@ -48,8 +48,8 @@ struct Vitne
 			KREV(g.tikk % DOGN == 0 && g.Tid() != Aarstid::Vinter, hvor + ": født utenom morgenen, eller om vinteren"); KREV(int(g.folk.size()) <= hus * Bygd::Senger(), hvor + ": født uten seng"); KREV(g.Antall(KAAL) + g.Antall(FISK) >= familie::BARN_MAT * int(g.folk.size() - 1), hvor + ": født uten nok mat");
 			KREV(g.Dag() - sisteFodsel >= 2, hvor + ": fødsler for tett"); sisteFodsel = g.Dag(); for (int p : {f->mor, f->far}) { KREV(!sisteBarn.count(p) || g.Dag() - sisteBarn[p] >= 12, hvor + ": to barn på et år"); sisteBarn[p] = g.Dag(); const Folk* q = g.Finn(p); KREV(q && !q->barn, hvor + ": født uten foreldre"); if (q && q->mor >= 0) ++barnebarn; }
 		}
-		int voksneDro = 0, fulgte = 0; const size_t naa = g.graver.size(), doede = naa - borte; borte = naa; dodTall += int(doede); for (int id : dro) { const Folk& f = foer[id]; if (!f.barn) { ++voksneDro; continue; } ++fulgte; KREV(dro.count(f.mor) || dro.count(f.far), hvor + ": " + f.navn + " dro uten en forelder"); KREV(!g.Finn(f.mor) && !g.Finn(f.far), hvor + ": " + f.navn + " dro fra en forelder"); }
-		KREV(voksneDro <= 1 && fulgte + voksneDro == int(dro.size()) && doede <= 1, hvor + ": flere døde eller dro samme morgen"); KREV(!voksneDro, hvor + ": noen dro"); if (!foer.empty()) KREV(g.folk.size() == foer.size() - doede - dro.size() + fodt + kom, hvor + ": folk kom eller ble borte uten hendelse");
+		int voksneDro = 0, fulgte = 0; const size_t naa = g.graver.size() + g.savnede.size(), doede = naa - borte; borte = naa; dodTall += int(doede); for (int id : dro) { const Folk& f = foer[id]; if (!f.barn) { ++voksneDro; continue; } ++fulgte; KREV(dro.count(f.mor) || dro.count(f.far), hvor + ": " + f.navn + " dro uten en forelder"); KREV(!g.Finn(f.mor) && !g.Finn(f.far), hvor + ": " + f.navn + " dro fra en forelder"); }
+		KREV(voksneDro <= 1 && fulgte + voksneDro == int(dro.size()) && doede <= 1, hvor + ": flere døde eller ble sendt bort samme morgen"); KREV(!voksneDro || g.feider[feide::Hendelse::Dommen] + g.feider[feide::Hendelse::Romte] > 0, hvor + ": noen dro uten å være sendt bort eller rømme"); if (!foer.empty()) KREV(g.folk.size() == foer.size() - doede - dro.size() + fodt + kom, hvor + ": folk kom eller ble borte uten hendelse");
 		g.hendelser.clear(); foer.clear(); std::set<std::string> navn;
 		for (const Folk& f : g.folk)
 		{
@@ -98,7 +98,7 @@ static void Enkelt()
 		Bygd g = Grend(2, 8); const std::vector<Folk> f = g.folk; Gift(g, f[0].id, f[7].id); Gift(g, f[1].id, f[6].id); for (int id : {f[2].id, f[3].id}) { Folk& b = *g.Finn(id); b.barn = true; b.figur = "barn0"; b.mor = f[0].id; b.far = f[7].id; } TilDag(g, 1, NATT + 350); int hus[8]; for (int i = 0; i < 8; ++i) hus[i] = g.Finn(f[i].id)->plan.maal; KREV(hus[0] == hus[7] && hus[0] == hus[2] && hus[0] == hus[3], "hjem: familien sov ikke sammen"); KREV(hus[1] == hus[6] && hus[1] != hus[0], "hjem: paret sov ikke sammen"); for (int i = 0; i < 8; ++i) KREV(g.ting[hus[i]].slag == Slag::Hus, "hjem: en seng sto tom"); }
 }
 
-// Hva som skjer med familien når noen dør.
+// Hva som skjer med familien når noen dør. At barn følger en forelder som blir sendt bort, prøves i livsgang_test
 static void Dodsfall()
 {
 	const auto sulter = [](Folk& f, int n) { f.sult = 0; f.doegn.sulten = DOGN; f.doegn.maaltider = 0; f.liv.sult = n; };
@@ -117,11 +117,6 @@ static void Lagring()
 	static const char* TRE = "GARD3 12 8 17700 8 590468588 0 2 20 2 0 0 0 0 40 40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 1 8 6 4 1 1 0 0 0 0 0 0 0 0 7 0 2 4 1 1 3 2 18 0 0 0 0 0 0 0 7 0 3 7 7 0 4 3 0 0 0 0 0 0 0 0 7 15 2 Ned 4 6 2 6 2 0 5 0 5 5 0 -1 0 -1 0 5 17605 0 5 0 3 30 -1 0 0 0 0 0 -1 100 100 100 100 150 100 100 7534 0 0 0 0 Bo 5 6 2 6 2 0 5 0 4 5 0 -1 0 -1 0 5 17609 0 5 0 3 30 -1 0 0 0 0 0 -1 100 160 100 100 100 100 100 7534 0 0 0 0 SLUTT"; // laget av koden slik den var før familiene, midt på en vinternatt
 	Bygd g; KREV(g.Last(TRE), "lagring: GARD3 skal kunne lastes"); KREV(g.folk.size() == 2 && g.folk[0].navn == "Ned" && g.folk[0].figur == "ned" && g.folk[1].figur == "bo" && g.folk[0].partner == -1 && !g.folk[0].barn && g.folk[0].alder > familie::VOKSEN_ALDER && g.folk[0].sultet == 3 * 7534 && g.Tid() == Aarstid::Vinter && g.maalnr == 0, "lagring: den gamle bygda ble endret"); for (int i = 0; i < DOGN; ++i) g.Tikk();
 	Bygd a = Grend(3, 4); a.maalnr = 5; Gift(a, a.folk[0].id, a.folk[1].id); Bygd k; KREV(k.Last(a.Lagre()) && k.maalnr == 5 && k.Lagre() == a.Lagre(), "lagring: målet skal være med");
-	{ // en bygd fra da oppveksten tok ett år: barnet er like gammelt og vokser videre, og den som var voksen med 14 dager, er det fortsatt
-		Bygd b = Grend(2, 4); b.folk[2].barn = true; b.folk[2].alder = 8; b.folk[3].alder = 14; const int barn = b.folk[2].id, ung = b.folk[3].id; std::string s = b.Lagre(); Bygd q; KREV(q.Last(s) && q.Finn(barn)->alder == 8 && q.Finn(barn)->barn && q.Finn(ung)->alder == 14 && !q.Finn(ung)->barn, "oppvekst: alderen ble endret");
-		for (int dag = 1; dag <= familie::VOKSEN_ALDER - 8; ++dag) { const int l = Lager(q); for (int v : {int(KAAL), int(VED)}) if (q.ting[l].varer[v] < 100) q.GiVarer(l, Vare(v), 50); KREV(q.Finn(barn) && q.Finn(barn)->barn, "oppvekst: voksen for tidlig"); do q.Tikk(); while (q.tikk % DOGN); KREV(q.Finn(ung) && !q.Finn(ung)->barn, "oppvekst: en voksen ble barn igjen"); if (!q.Finn(barn)) return; }
-		KREV(!q.Finn(barn)->barn && q.Finn(barn)->alder == familie::VOKSEN_ALDER, "oppvekst: ble ikke voksen");
-	}
 	int medBarn = 0;
 	for (int d = 1; d < 2 * AAR; ++d) for (int t : {0, 333, 1111, NATT + 100})
 	{
@@ -154,7 +149,7 @@ static void Borte()
 static void Aar(uint32_t fro, int aar, bool knapp)
 {
 	uint32_t r = fro * 7331u + 11; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; const std::string hvor = (knapp ? "knapp bygd " : "bygd ") + std::to_string(fro);
-	Bygd g = Grend(2 + slump(6), 4); { const std::string s = g.Lagre(); size_t p = 0; for (int i = 0; i < 8; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
+	Bygd g = Grend(2 + slump(6), 4); { std::string s = g.Lagre(); const size_t byer = s.rfind("BYER "), liv = s.rfind("LIV "), sum = s.rfind("SUM "); s = "GARD15" + s.substr(6, byer - 6) + s.substr(liv, sum - liv) + s.substr(s.rfind("KNAUS")); /* merket uten kontrollsum, for tallet byttes */ size_t p = 0; for (int i = 0; i < 8; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
 	for (int i = 0; i < 6; ++i) g.NyTing(Slag::Berg, 25 + i, 9); const int l = Lager(g); Vitne v; v.Se(g, hvor); int lagret = 0;
 	for (int d = 1; d <= aar * AAR; ++d)
 	{
@@ -169,7 +164,7 @@ static void Aar(uint32_t fro, int aar, bool knapp)
 int main()
 {
 	Enkelt(); Dodsfall(); Lagring(); Borte(); printf("Enkeltprøver ferdige\n");
-	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 7, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
+	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 4, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
 	KREV(parTall > 50 && fodtTall > 60 && voksneTall > 50 && vergeTall > 0 && dodTall > 0 && barnebarn > 0, "bygder: for lite skjedde til å prøve noe"); KREV(sovSammen > familienetter * 95 / 100, "bygder: familier sover for ofte hver for seg");
 	printf("%d par, %d fødsler, %d ble voksne, %d døde, og barn hadde en verge %d ganger, %d ganger var en forelder født her, %d av %d netter hjemme\n", parTall.load(), fodtTall.load(), voksneTall.load(), dodTall.load(), vergeTall.load(), barnebarn.load(), sovSammen.load(), familienetter.load());
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;

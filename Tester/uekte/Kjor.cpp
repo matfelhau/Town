@@ -1,5 +1,6 @@
 // Kjører spillet uten Unreal: innholdet i den uekte motoren, og et program som åpner spillet, teller bilder og tar skjermbilder.
 // Bygges av Tester/skjerm.sh. Tiden går med faste steg på et sekstidels sekund, så samme prøve gir samme bilder hver gang. Se Dokumenter/Uekte-unreal.md.
+#include "HAL/PlatformApplicationMisc.h"
 #include "Spill.h"
 #include "Utvikler.h"
 
@@ -133,7 +134,7 @@ double FPlatformTime::Seconds() { return Klokka += 2e-5; }
 uint32 FPlatformTime::Cycles() { return uint32(Seconds() * 1e6); }
 float FPlatformTime::ToMilliseconds(uint32 C) { return float(C) / 1000.0f; }
 double FApp::GetDeltaTime() { return STEG; }
-uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; uint32 RHIGetGPUFrameCycles(uint32) { return 0; }
+uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; int32 GMaxTextureDimensions = 16384; uint32 RHIGetGPUFrameCycles(uint32) { return 0; }
 FPlatformMemoryStats FPlatformMemory::GetStats() { FPlatformMemoryStats M{}; M.UsedPhysical = 500u << 20; return M; } // ikke målt
 void FPlatformMisc::RequestExitWithStatus(bool, uint8 Kode) { bSlutt = true; Svar = Kode; }
 void FPlatformProcess::ExploreFolder(const TCHAR*) {}
@@ -250,6 +251,8 @@ FSlateApplication& FSlateApplication::Get() { static FSlateApplication A; return
 struct FPekerbilde { TArray<FColor> F; int32 B, H; FIntPoint Spiss; }; const FPekerbilde* Pekere[EMouseCursor::TotalCursorCount] = {};
 void ICursor::SetTypeShape(EMouseCursor::Type Slag, void* H) { Pekere[Slag] = static_cast<const FPekerbilde*>(H); }
 void* ICursor::CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D S) { return new FPekerbilde{TArray<FColor>(P, B * H), B, H, FIntPoint(FMath::RoundToInt(S.X * B), FMath::RoundToInt(S.Y * H))}; }
+float FPlatformApplicationMisc::GetDPIScaleFactorAtPoint(float, float) { return 1.0f; }
+FVector2D FSlateApplication::GetCursorPos() const { return FVector2D(); }
 TSharedPtr<ICursor> FSlateApplication::GetPlatformCursor() const { static const TSharedPtr<ICursor> C = MakeShared<ICursor>(); return C; }
 template <auto M> struct TNokkel { friend auto Musfelt() { return M; } }; auto Musfelt(); template struct TNokkel<&ASkog::Mus>; // feltet er privat i spillet
 void MedPeker(TArray<FColor>& Ut, FVector2D Mus, EMouseCursor::Type Slag)

@@ -1,6 +1,7 @@
 // Prøver forsiden, menyen og lagringene med en liksommus, slik en spiller klikker. Kjøres med -Selvtest -Forside, og bruker bare filer i bildemappen sin
 // Med -Gammel=<mappe> hentes også gamle lagringer derfra, så en kopi av en ekte bygd kan prøves
 #include "Meny.h"
+#include "Peker.h"
 #include "Utvikler.h"
 
 #include "GameFramework/GameUserSettings.h"
@@ -34,7 +35,7 @@ void FMeny::LagTest()
 	const auto Like = [](const FFiler& A, const FFiler& B) { if (A.Num() != B.Num()) return false; for (const auto& [N, I] : A) if (const TArray<uint8>* J = B.Find(N); !J || *J != I) return false; return true; };
 	const auto Bygden = [this](const std::string& F) { arkiv::Fil U; TArray<uint8> A; FFileHelper::LoadFileToArray(A, *(S.Lagring->Mappe / Ord8(F) + TEXT(".town")), FILEREAD_Silent); return arkiv::Pakkut(std::string(reinterpret_cast<const char*>(A.GetData()), A.Num()), U) == Svar::Hel ? U.deler["bygd"] : std::string(); };
 	const auto Nr = [this](const std::string& F) { return Liste.IndexOfByPredicate([&](const FLagret& L) { return L.Fil == F; }); };
-	const auto Gaa = [this](int32 Dager) { S.Start = 0.0; S.Fart = 0; const int32 Til = S.Bygd.Dag() + Dager; while (S.Bygd.Dag() < Til) { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); } };
+	const auto Gaa = [this](int32 Dager) { S.Start = 0.0; S.Fart = 0; const int32 Til = S.Bygd.Dag() + Dager; while (S.Bygd.Dag() < Til) { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); } };
 	// bygda er den som ble lagret, og har bare gått videre de tikkene som er gått siden den ble åpnet
 	const auto Fortsatt = [=, this](const std::string& Fra) { Bygd N; if (!N.Last(Fra) || S.Bygd.tikk - N.tikk > 300) return false; while (N.tikk < S.Bygd.tikk) N.Tikk(); return N.Lagre() == Naa(); };
 	// det som huskes fra steg til steg
@@ -55,6 +56,9 @@ void FMeny::LagTest()
 		Sjekk(TEXT("alle valgene huskes"), Lyddel(0).bAv && !Lyddel(1).bAv && Lyddel(2).bAv && FMath::IsNearlyEqual(Lyddel(0).Volum, 0.3f) && FMath::IsNearlyEqual(Lyddel(1).Volum, 0.4f) && FMath::IsNearlyEqual(Lyddel(2).Volum, 0.5f) && S.Autodager == 0 && S.Vindusvalg == FIntPoint(1600, 900)); }); Ta1(TEXT("89_flere_innstillinger"));
 	Steg1([=, this] { TArray<int32> B; FIntPoint N(960, 540); for (int32 I = 0; I < 5; ++I) { N = Storre(N, FIntPoint(2560, 1440)); B.Add(N.X); } Sjekk(TEXT("størrelsene på vinduet går i ring, og alle er mindre enn skjermen"), B == TArray<int32>({1280, 1600, 1920, 960, 1280}) && Storre(FIntPoint(1000, 600), FIntPoint(1366, 768)) == FIntPoint(1280, 720) && Storre(FIntPoint(1280, 720), FIntPoint(1366, 768)) == FIntPoint(960, 540)); });
 	Steg1([=, this] { FFileHelper::SaveStringToFile(TEXT("7 1"), *S.Fil(TEXT("lyd.txt"))); S.LesValg(); Sjekk(TEXT("lydvalget fra forrige utgave gjelder fortsatt"), FMath::IsNearlyEqual(S.Lyd->Volum, 0.7f) && S.Lyd->bStille && S.Autodager == 1 && !Lyddel(0).bAv && FMath::IsNearlyEqual(Lyddel(0).Volum, 1.0f)); FFileHelper::SaveStringToFile(TEXT("tull -5 x 99"), *S.Fil(TEXT("lyd.txt"))); S.LesValg(); Sjekk(TEXT("en ødelagt fil gir vanlige valg"), FMath::IsNearlyEqual(S.Lyd->Volum, 1.0f) && S.Autodager == 1 && S.Vindusvalg == FIntPoint(1280, 720)); S.Lyd->bStille = false; S.LagreValg(); Tast1(EKeys::Escape); });
+
+	Steg1([=, this] { Paa(VALG); const bool bFor = S.Musepeker->Stor(); const bool bByttet = Paa(PEKER) && S.Musepeker->Stor() != bFor; S.Musepeker->Hent(); Sjekk(TEXT("størrelsen på musepekeren kan endres, og huskes"), !bFor && bByttet && S.Musepeker->Stor()); }); Vent(0.2);
+	Steg1([=, this] { const int32 Stor1 = S.Musepeker->Skala(); Paa(PEKER); S.Musepeker->Steg(); Sjekk(TEXT("musepekeren blir større, og liten igjen"), Stor1 == S.Musepeker->Skala() + 1 && !S.Musepeker->Stor()); Tast1(EKeys::Escape); });
 
 	// versjonshistorikken. Den som aldri har spilt før, får ikke beskjed om noe nytt
 	Steg1([=, this] { Sjekk(TEXT("versjonshistorikken er lest, og alt i den kan vises"), !Utgaver.empty()); bool bTegn = true; for (const auto& U : Utgaver) for (const auto& L : U.linjer) for (const TCHAR C : Ord8(L.tekst)) bTegn &= C == ' ' || S.P->Har(C); Sjekk(TEXT("skriften har alle tegnene i den"), bTegn); Sjekk(TEXT("første gang er ingenting merket som nytt"), !Usett() && Finnes(NYTT, true)); Sett = "0.1"; Sjekk(TEXT("er det kommet en ny utgave, er knappen merket"), Usett()); }); Ta1(TEXT("87_noe_nytt"));
@@ -108,7 +112,7 @@ void FMeny::LagTest()
 	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Main menu» kan trykkes"), Paa(HJEM)); }); Vent(0.4);
 	Steg1([=, this] { Sjekk(TEXT("bygda ble lagret på vei til forsiden, og ligger bak den"), bFramside && Side == ESide::Hjem && !S.bSpiller && Bygden(H->A) == H->C && Naa() == H->C); Sjekk(TEXT("«Continue» er øverst"), Finnes(FORTSETT, true) && Finnes(HENT, true)); Sjekk(TEXT("den automatiske lagringen fikk et bilde"), IFileManager::Get().FileSize(*S.Lagring->Bildefil(H->A)) > 1000); }); Vent(1.0); Ta1(TEXT("81_forside"));
 	Steg1([=, this] { H->F = Filer(); Paa(NY); Paa(VINTER + 2); Skriv(TEXT("Foxhollow")); Tast1(EKeys::Enter); Sjekk(TEXT("Foxhollow får hard vinter, og første vinter kommer den dagen menyen sa"), S.Bygd.vanskelighet == Vanskelighet::Hard && S.Bygd.DagerTilVinter() == 4 * AARSDAGER - tall::VINTERDAGER[2]); Gaa(1); S.Lagre(); const std::string A = S.Lagring->Autofil(); Sjekk(TEXT("et nytt spill lar alle de andre bygdene ligge"), A != H->A && Like(H->F, Filer(A)) && Bygden(A) == Naa()); }); Vent(1.2);
-	Steg1([=, this] { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); H->C = Naa(); H->Tall = S.Tall.Lagre(); Tast1(EKeys::Escape); Paa(HJEM); }); Vent(0.4); Steg1([=, this] { Sjekk(TEXT("«Continue» åpner den siste bygda, helt lik"), Paa(FORTSETT) && S.bSpiller && !S.bMeny && Naa() == H->C && Ord8(S.Lagring->Naa.by) == TEXT("Foxhollow")); Sjekk(TEXT("statistikken følger med bygda"), S.Tall.Lagre() == H->Tall && H->Tall.size() > 1000); S.Fart = 0; });
+	Steg1([=, this] { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); H->C = Naa(); H->Tall = S.Tall.Lagre(); Tast1(EKeys::Escape); Paa(HJEM); }); Vent(0.4); Steg1([=, this] { Sjekk(TEXT("«Continue» åpner den siste bygda, helt lik"), Paa(FORTSETT) && S.bSpiller && !S.bMeny && Naa() == H->C && Ord8(S.Lagring->Naa.by) == TEXT("Foxhollow")); Sjekk(TEXT("statistikken følger med bygda"), S.Tall.Lagre() == H->Tall && H->Tall.size() > 1000); S.Fart = 0; });
 
 	// ------------------------------------------------ prøvebygda fra utviklerverktøyet
 	Steg1([=, this] { S.Lagre(); H->F = Filer(); Sjekk(TEXT("prøvebygda ble laget"), S.Utvikler->TilProve()); S.Bygd.folk.resize(2); S.Lagre(); Tast1(EKeys::Escape); Sjekk(TEXT("en prøvebygd kan ikke lagres som en vanlig"), Finnes(LAGRE, false) && !Paa(LAGRE) && Side == ESide::Pause); Lagre(std::string()); Sjekk(TEXT("prøvebygda har ikke rørt de vanlige lagringene"), Like(H->F, Filer())); }); Ta1(TEXT("82_provebygd"));

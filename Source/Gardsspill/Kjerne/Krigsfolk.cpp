@@ -262,7 +262,7 @@ std::string Tekst(const H& h, const std::string& a, const std::string& b, const 
 	case H::Funnet: return b + " found the letter " + a + " had been hiding";
 	case H::Hjelper: return a + " tends to " + fange + " of " + by + ". Not everyone likes it";
 	case H::VilIkke: return a + " will not help " + fange + " of " + by;
-	case H::Dode: return fange + " of " + by + " died of the wounds";
+	case H::Dode: return fange + " of " + by + " died of their wounds";
 	case H::Rommer: return fange + " of " + by + " has run away";
 	case H::Blir: return fange + " of " + by + " wants to stay with us";
 	case H::Hjem: return fange + " went home to " + by;
