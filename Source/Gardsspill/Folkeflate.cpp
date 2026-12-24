@@ -25,17 +25,17 @@ constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADE
 }
 
 // ------------------------------------------------ hvor alt står
-bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE && Kortsted(static_cast<int32>(Bygd.folk.size())).X <= Verktoyknapp(0).Sted.X; } // på en smal skjerm må det også være plass ved siden av verktøylinjen
+bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE && Kortsted(static_cast<int32>(Bygd.folk.size())).X + MELLOM + STILLEB <= Verktoyknapp(0).Sted.X; } // på en smal skjerm må raden og Stuck få plass ved siden av verktøylinjen. Plassen til Stuck er alltid med, så raden ikke skifter når noen blir stående
 
 TArray<ASkog::FFelt> ASkog::Folkefelt() const
 {
 	TArray<FFelt> Ut; double X = MARG; const auto Legg = [&](FFelt& F, double Bredde) { F.Boks = {FVector2D(X, 540.0 - MARG - KH), FVector2D(Bredde, KH)}; X += Bredde + 2 * MELLOM; Ut.Add(MoveTemp(F)); };
 	FFelt Fast{STILLE, TEXT("Stuck"), {}, {}}; for (const FStille& S : Stillefolk()) Fast.Hvem.Append(S.Hvem);
-	if (Kortrad()) { X = Kortsted(static_cast<int32>(Bygd.folk.size())).X + MELLOM; if (Fast.Hvem.Num()) Legg(Fast, 50.0); return Ut; }
+	if (Kortrad()) { X = Kortsted(static_cast<int32>(Bygd.folk.size())).X + MELLOM; if (Fast.Hvem.Num()) Legg(Fast, STILLEB); return Ut; }
 	FFelt Alle{FOLK, TEXT("People"), {}, {}}, Ledige{LEDIGE, TEXT("Free"), {}, {}}, Nod{NOD, nullptr, {}, {}}; bool bSulten = false, bKald = false, bSyk = false;
 	for (const Folk& F : Bygd.folk) { Alle.Hvem.Add(F.id); if (!F.barn && F.jobb == Jobb::Ingen) Ledige.Hvem.Add(F.id); if (Trenger(F)) { Nod.Hvem.Add(F.id); bSulten |= F.sult < SULTEN; bKald |= F.kald(); bSyk |= Syk(F); } }
 	Nod.Navn = bSulten + bKald + bSyk > 1 ? TEXT("In need") : bKald ? TEXT("Cold") : bSyk ? TEXT("Sick") : TEXT("Hungry");
-	Legg(Alle, 58.0); if (Ledige.Hvem.Num()) Legg(Ledige, 50.0); if (Nod.Hvem.Num()) Legg(Nod, 62.0); if (Fast.Hvem.Num()) Legg(Fast, 50.0); // de tre siste finnes bare når de gjelder noen
+	Legg(Alle, 58.0); if (Ledige.Hvem.Num()) Legg(Ledige, 50.0); if (Nod.Hvem.Num()) Legg(Nod, 62.0); if (Fast.Hvem.Num()) Legg(Fast, STILLEB); // de tre siste finnes bare når de gjelder noen
 	return Ut;
 }
 

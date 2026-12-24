@@ -13,7 +13,7 @@ const TCHAR* const SMAA[] = {TEXT("ild_s0"), TEXT("ild_s1"), TEXT("ild_s2")};
 }
 using namespace plassbilde;
 
-void FPlassbilde::Bunn(UPensel& P, FVector2D Baal, int32 Trinn, bool bVinter, const FStil& Stil) { P.Figur(BUNNEN[FMath::Clamp(Trinn, 0, TRINN - 1)], bVinter, Baal, Stil); }
+void FPlassbilde::Bunn(UPensel& P, FVector2D Baal, int32 Trinn, bool bVinter, TFunctionRef<FLinearColor(double, double)> Lys) { P.Paabakken(BUNNEN[FMath::Clamp(Trinn, 0, TRINN - 1)], bVinter, Baal, Lys); }
 
 bool FPlassbilde::Dekker(FVector2D Baal, FVector2D Sted, int32 Trinn)
 {

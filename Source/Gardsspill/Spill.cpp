@@ -42,6 +42,7 @@ void ASkog::BeginPlay()
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest")); if (bTest && !FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
 	P = NewObject<UPensel>(this); bool bBilder = P->Start(); const auto Deler = P->LesFolk(); bBilder &= Deler != nullptr; const bool bGamle = bTest && !FParse::Param(FCommandLine::Get(), TEXT("Forside")) && !FParse::Param(FCommandLine::Get(), TEXT("Byer")); if (!bGamle) Bygd::Deler = Deler; Lyd->Start(); if (!bTest) LesValg();
 	Lyd->Forhold = [this](int32 A, int32 B) { const Folk* F = Bygd.Finn(A); return F ? static_cast<int32>(person::Til(F->person, B)) * 0.5f : 0.0f; }; // venner prater mykt, uvenner skarpt
+	Lyd->Underlag = [this](int32 X, int32 Y) { return Underlaget(X, Y); }; // skrittene følger veien
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
 	if (bTest) { IFileManager::Get().DeleteDirectory(*Fil(TEXT("Saves")), false, true); IFileManager::Get().Delete(*Fil(TEXT("whatsnew_seen.txt")), false, false, true); } // testens egne, fra forrige kjøring
@@ -97,7 +98,7 @@ void ASkog::NyttSpill(gard::Vanskelighet Vinter)
 void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring->Sisttall, Bygd, Bygd.teller); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Lagerbrann.Nullstill(); Brygga.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Lagerbrann.Nullstill(); Bytrinnet.Nullstill(); Brygga.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Verktoy = EVerktoy::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0; Veidag = -1; Vegonske = Bruonske = {};
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -190,7 +191,7 @@ void ASkog::Oppdater(double Dt)
 				case Jobb::Gruve: Stov(M - FVector2D(0, 20), TEXT("prikk"), 6, Farge(0xc9d6e0), 80, 280); Lyd->Spill(I != Bygd.ting.end() && I->second.slag == Slag::Gruvehus ? ELyd::Gruvehakke : ELyd::Hakke, 0.6f * Naer); break;
 				case Jobb::Fiske: { auto Vann = [&](int32 X, int32 Y) { return X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && (Landet(X, Y) & FLand::VANN); }; V.bSpeil = !Vann(F.x + 1, F.y) && Vann(F.x - 1, F.y); Stov(V.Sted + FVector2D(V.bSpeil ? -36 : 36, -4), TEXT("prikk"), 4, Farge(0xc8f4f0), 34, 160); Lyd->Spill(ELyd::Plask, 0.5f * Naer); break; }
 				case Jobb::Dyrk: Stov(M, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Grav, 0.5f * Naer); break;
-				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); Lyd->Spill(ELyd::Hamre, 0.5f * Naer); break;
+				case Jobb::Bygg: Stov(M - FVector2D(0, 10), TEXT("prikk"), 5, Farge(0xffd890), 60, 240); if (!LeggerStein(F)) Lyd->Spill(ELyd::Hamre, 0.5f * Naer); else if ((static_cast<int32>(Tid * 1.7 + F.id * 0.37) & 1) == 0) Lyd->Spill(ELyd::Brostein, 0.5f * Naer); break; // hver stein er to bank, så den kommer annethvert slag
 				case Jobb::Smi: Stov(M - FVector2D(0, 16), TEXT("prikk"), 5, Farge(0xffb23c), 70, 240); Lyd->Spill(static_cast<int32>(Tid * 1.7) % 6 == 5 ? ELyd::Blasebelg : ELyd::Ambolt, 0.5f * Naer); if (I != Bygd.ting.end()) Stov(FVector2D((I->second.x + I->second.b * 0.5) * R + 55.0, (I->second.y + I->second.h) * R - 146.0), TEXT("poff"), 1, Farge(0x9aa4bc, 0.6f), 10, -40); break; // gnister, og røyk fra pipa
 				case Jobb::Sank: Lyd->Spill(ELyd::Kurv, 0.5f * Naer); break;
 				case Jobb::Skog: if (F.plan.sted >= 0) { Stov(Ny, TEXT("prikk"), 4, Farge(0x9c6a44), 36, 200); Lyd->Spill(ELyd::Planting, 0.5f * Naer); } else { Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Lyd->Spill(ELyd::Hogg, 0.5f * Naer); } break;
@@ -226,6 +227,8 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
 	Brygga.Stell(Bygd, bMeny ? 0.0 : Dt * Fart); if (Nattgrad > 0.0) for (const FVector2D& L : Brygga.Lykter()) Lamper.Add({L, 150.0 + 4.0 * FMath::Sin(Tid * 5.7), static_cast<float>(0.95 * Nattgrad)});
+	Bytrinnet.Stell(Bygd, Tid, [this](int32 X, int32 Y) { return (Landet(X, Y) & (FLand::VANN | FLand::VAD)) != 0; }, [this](int32 X, int32 Y) { return static_cast<int32>(Tun.Paa(X, Y)); });
+	if (Nattgrad > 0.0) for (const FPlassbilde::FTing* Q : Bytrinnet.Tingene()) if (Q->Flamme > 0.0) Lamper.Add({FPlassbilde::Fot(*Q, Bytrinnet.Midt()) - FVector2D(0, 6), 96.0 + 3.0 * FMath::Sin(Tid * 8.0 + Q->X), static_cast<float>(0.55 * Nattgrad)}); // fakler, gryte og lykter
 	Lagerbrann.Stell(Bygd); float Lagerild = 0.0f; if (const double Q = Lagerbrann.Ild(); Q > 0.0) { const Ting& T = Bygd.ting.at(Lagerbrann.Id()); const FVector2D Hvor = FVector2D(T.x + T.b * 0.5, T.y + T.h - 0.5) * R; Lamper.Add({Hvor, 90.0 + 300.0 * Q, 1.0f}); Lagerild = static_cast<float>(Q * FMath::Clamp(1.2 - FVector2D::Distance(Kamera, Hvor) / (16.0 * R), 0.0, 1.0)); }
 	Lyd->Brann(bMeny ? 0.0f : Lagerild);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }

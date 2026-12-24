@@ -60,6 +60,9 @@ static void Raadene()
 	const Bygda rik{6, 2, 200, 28, 3}, knapp{6, 2, 40, 28, 3}, tom{6, 2, 10, 28, 3}, sommer{6, 2, 70, 5, 0}; const Rasjon full, halv{Porsjon::Halv, 27};
 	KREV(Raadet(full, rik) == Raad::Ingen && Raadet(full, knapp) == Raad::Spar && Raadet(halv, knapp) == Raad::Ingen && Raadet(halv, rik) == Raad::Nok && Raadet(full, sommer) == Raad::Ingen && Raadet(full, {}) == Raad::Ingen, "råd: feil");
 	KREV(Forslag(rik) == Porsjon::Full && Forslag(knapp) == Porsjon::BarnaForst && Forslag(tom) == Porsjon::Halv && Forslag({6, 0, 40, 28, 3}) == Porsjon::Halv, "forslag: den mildeste som holder");
+	// Vintermeldingen: bare når maten ikke rekker til våren, også når det er mindre enn LITE dager mat, og én gang til det blir nok igjen
+	for (int mat = 0; mat < 300; ++mat) { const Bygda b{6, 2, mat, 28, 3}; bool m = false; const bool ny = NyVintermangel(full, b, m); KREV(ny == (DagerMat(Porsjon::Full, b) < 3) && m == ny && !NyVintermangel(full, b, m), "vintermangel: feil ved " + std::to_string(mat)); }
+	{ bool m = false; KREV(!NyVintermangel(full, {6, 2, 0, 28, 0}, m) && NyVintermangel(full, {6, 2, 0, 28, 3}, m) && !NyVintermangel(full, {6, 2, 299, 28, 3}, m) && NyVintermangel(full, {6, 2, 0, 28, 3}, m), "vintermangel: skal komme igjen når det først har vært nok"); }
 	for (int mat = 0; mat < 300; ++mat) { const Bygda b{6, 2, mat, 28, 3}; KREV(Raadet(full, b) != Raad::Spar || Raadet(halv, b) != Raad::Nok, "råd: skifter fram og tilbake"); }
 	// Tilbake av seg selv: først etter en hel dag med nok, ikke når det var lite en stund, og ikke like før en vinter maten ikke rekker gjennom
 	const auto etter = [](Porsjon p, Bygda b, int lite) { Rasjon r{p, 5}; for (int n = 1; n <= 60; ++n) { b.dag = 5 + n / TRYGT; Bygda x = b; if (n == lite) x.mat = 0; if (SeEtter(r, x)) return r == Rasjon{Porsjon::Full, b.dag} ? n : -1; } return 0; };

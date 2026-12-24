@@ -40,6 +40,7 @@ struct FNabosyn
 	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
 	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
 	TFunction<gard::byskjerm::Handelsside(int32, const gard::byhandel::Vilkaar&, bool)> Handel; // Bygd::Handelssiden
+	TFunction<std::vector<gard::reisende::Side>()> Reisende; // Bygd::Reisesider
 	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
 	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
 	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene
@@ -55,7 +56,8 @@ public:
 	FVector2D Tettest(int32 By, FVector2D Str) const; // midten av den delen av byen, Str ruter stor, som viser flest hus, regnet fra byens egen rute
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
-	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Til gjør ruter på skjermens kart om til et punkt på flaten
+	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, const TArray<FBox2D>& Eget, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Eget er der navnet på bygda vår og husene under det står, om det vises. Til gjør ruter på skjermens kart om til et punkt på flaten
+	const TArray<FBox2D>& Kartnavn() const { return Navnene; } // der bygda vår, byene, pilene og navnene sto da kartet sist ble tegnet
 	bool Ryddet(int32 X, int32 Y) const;  // i ruter på skjermens kart, for byene i bildet. Her tegnes verken trær eller småplanter
 
 	// flaten
@@ -63,7 +65,7 @@ public:
 	void Flate(const FNabosyn& S);
 	int32 Bildet(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = Bildested; Storrelse = Bildestr; return Apent() ? Bildeby : -1; } // byen det er plass til et bilde av i panelet, eller -1. Tegnes av Bybilde.cpp
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
-	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
+	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav && Valg.side != gard::byskjerm::Ark::Reisende; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
 	bool Pekes() const { return Apent() && bPekes; } // over en knapp som virker, så musepekeren blir en hånd
 	float Naer(const FNabosyn& S, FVector2D Kamera) const; // hvor sterkt livet i en by høres, fra 0 til 1. Bare byer noen ser nå. Kamera er i ruter
@@ -74,6 +76,7 @@ public:
 	int32 Uro(const FNabosyn& S) const;   // tallet på knappen: krav og tilbud som venter på svar
 
 private:
+	TArray<FBox2D> Navnene; // se Kartnavn
 	struct FSynligby { int32 By = -1; bool bSer = false; gard::byplan::Plan Plan; };
 	struct FTing { enum ESlag : uint8 { Sted, Person, Vogn, Flagg } Slag = Sted; int32 A = 0, B = 0; gard::byplan::Figur Hvem; FVector2D Fot = FVector2D::ZeroVector; bool bFull = false; };
 	void FinnByer(const FNabosyn& S);

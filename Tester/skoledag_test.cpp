@@ -1,7 +1,9 @@
 // Skolen i bygda: læreren og barna går dit om dagen, spilleren kan velge læreren, og alt overlever lagring.
 //   g++ -std=c++20 -O2 -pthread Tester/skoledag_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/skoledag && /tmp/skoledag
 #include "../Source/Gardsspill/Kjerne/Juks.h"
+#include "../Source/Gardsspill/Kjerne/Deler.h"
 #include <algorithm>
+#include <sstream>
 #include <cstdio>
 #include <string>
 using namespace gard;
@@ -138,6 +140,32 @@ static void Gammelelev()
 	int ferdig = 0; const int gikk = k.Finn(b)->skolegang.dager; for (int d = 0; d < 3; ++d) { Mett(k); k.hendelser.clear(); Morgen(k); ferdig += Sagt(k, " finished school after "); } const Folk& f = *k.Finn(b); KREV(ferdig == 1 && f.skolegang.dager == gikk + 1, "avslutningen kom " + std::to_string(ferdig) + " ganger"); KREV(f.skoledag.gjor == skole::Gjor::Prover && f.skoledag.vil == skole::Vil::Selv, "og hen prøver jobber");
 }
 
+// I SKOLE 1 kunne en nesten voksen elev ha gått én dag og fortsatt ha plass i klassen.
+static void JobbFoerKvelden()
+{
+	Bygd g; g.NyVerden(14); Mett(g);
+	const int skole = Skolen(g), l = g.folk[1].id, b = Barn(g, familie::NESTEN_VOKSEN);
+	KREV(g.VelgLaerer(skole, l), "lærer på plass");
+	const std::string rad = "1 " + std::to_string(b) + " 1 1 0 0 " + std::to_string(l) + " 0 2 " + std::to_string(l) + " 0 0 1 0 6";
+	std::istringstream inn("SKOLE 1 " + std::to_string(rad.size()) + " " + rad + " SUM"); std::string neste;
+	KREV(Deler::Les(g, inn, neste) && neste == "SUM" && g.Elever(skole) == std::vector<int>{b}, "elev fra SKOLE 1");
+	KREV(g.GiJobb(b, Jobb::Hogg) && g.Elever(skole).empty(), "eleven slutter i klassen med en gang");
+	Bygd kopi; KREV(kopi.Last(g.Lagre()), "lagret etter jobbvalget"); if (!kopi.Finn(b)) return;
+	for (Bygd* by : {&g, &kopi})
+	{
+		KREV(by->GiJobb(b, Jobb::Hogg), "samme jobb en gang til før kvelden");
+		for (int dag = 0; dag < 6; ++dag)
+		{
+			Mett(*by); by->hendelser.clear(); Morgen(*by);
+			const auto antall = std::count_if(by->hendelser.begin(), by->hendelser.end(), [](const Hendelse& h) { return h.slag == Hendelse::Skole && h.tekst.find(" finished school after ") != std::string::npos; });
+			KREV(antall == (dag == 0), "avslutning bare første kveld, fikk " + std::to_string(antall) + " på kveld " + std::to_string(dag + 1));
+			KREV(by->Finn(b)->skolegang.dager == 1, "arbeidsdagen teller ikke som skole");
+			if (!dag) KREV(by->Finn(b)->skoledag.onske == Jobb::Hogg && by->Finn(b)->skoledag.vil == skole::Vil::Arbeid, "beholder jobbvalget");
+		}
+	}
+	KREV(g.Lagre() == kopi.Lagre(), "lik fortsettelse til voksen alder");
+}
+
 // Et barn som bærer en haug inn, tar halvparten av det en voksen tar
 static void Baerer()
 {
@@ -189,6 +217,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Ledigfavoritt(); Bytte(); Gammelelev(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Ledigfavoritt(); Bytte(); Gammelelev(); JobbFoerKvelden(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }

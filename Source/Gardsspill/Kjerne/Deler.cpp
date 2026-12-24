@@ -50,6 +50,8 @@ const std::vector<Del>& Deler::Alle()
 		{"KRO", 1, [](const Bygd& g) { return !g.kroer.Tom(); }, [](const Bygd& g, std::ostream& o) { vertshus::Skriv(o, g.kroer); }, [](Bygd& g, std::istream& i, int) { return vertshus::Les(i, g.kroer); }},
 		{"BAAT", 1, [](const Bygd& g) { return g.baat.dager > 0; }, [](const Bygd& g, std::ostream& o) { handelsbaat::Skriv(o, g.baat); }, [](Bygd& g, std::istream& i, int) { return g.LesBaat(i); }},
 		{"KUNNEN", 1, [](const Bygd& g) { return !g.fordeler.folk.empty(); }, [](const Bygd& g, std::ostream& o) { kunnenkobling::Skriv(o, g.fordeler); }, [](Bygd& g, std::istream& i, int) { return kunnenkobling::Les(i, g.fordeler); }},
+		{"HUSVALG", 1, [](const Bygd& g) { return !g.hus.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.stelt.size(); for (const int id : g.stelt) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { g.stelt.clear(); size_t n = 0; if (!(i >> n) || n > g.hus.size()) return false; while (n--) { int id = 0; i >> id; if (!i || !g.hus.count(id) || !g.stelt.insert(id).second) return false; } return true; }},
+		{"REISENDE", 1, [](const Bygd& g) { return !g.reisen.Tom(); }, [](const Bygd& g, std::ostream& o) { reisende::Skriv(o, g.reisen); }, [](Bygd& g, std::istream& i, int) { return reisende::Les(i, g.reisen, g.Dag(), int(g.utland.byer.size())); }},
 	};
 	return D;
 }

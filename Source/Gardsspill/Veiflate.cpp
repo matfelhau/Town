@@ -79,6 +79,14 @@ void ASkog::TegnVeier(const FIntRect& O)
 }
 
 // ------------------------------------------------ det folk ønsker seg
+// Lyden: hva skrittene går på, og om den som bygger, legger en stein i en vei. Bruer hamres som alt annet
+EUnderlag ASkog::Underlaget(int32 X, int32 Y) const { const veinett::Slag* S = Bygd.veier.lagt.empty() ? nullptr : Bygd.Veien(X, Y); return !S ? EUnderlag::Mark : *S == veinett::Slag::Bru ? EUnderlag::Planke : EUnderlag::Stein; }
+bool ASkog::LeggerStein(const Folk& F) const
+{
+	if (F.plan.gjor != Gjor::Arbeid || F.plan.jobb != Jobb::Bygg || F.plan.sted < 0) return false;
+	const auto I = Bygd.veier.bestilt.find({F.plan.sted % Bygd.B - Bygd.HjorneX(), F.plan.sted / Bygd.B - Bygd.HjorneY()}); return I != Bygd.veier.bestilt.end() && I->second.slag == veinett::Slag::Vei;
+}
+
 int32 ASkog::FVeiplan::Bruruter() const { int32 N = 0; for (const Bygd::Brusted& B : Bruer) N += FMath::Abs(B.x1 - B.x0) + FMath::Abs(B.y1 - B.y0) - 1; return N; }
 int32 ASkog::FVeiplan::Paa(int32 X, int32 Y) const
 {
