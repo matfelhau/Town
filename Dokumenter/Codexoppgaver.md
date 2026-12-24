@@ -19,9 +19,10 @@ Mathias skriver bare «ta neste oppgave». Da gjør du dette. C28 til C34 har in
 
 1. Hent siste `claude/project-thread-fu2nlc`, og les denne filen på nytt.
 2. Har du en åpen pull request med en ubesvart kommentar, gjør den ferdig først. Det gjelder ikke oppgaver som er merket «Claude tar den».
-3. Ta den øverste oppgaven som er **ledig**. Lag en ny gren fra samlegrenen, og åpne pull requesten som utkast mot samlegrenen.
-4. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
-5. Begynn på punkt 1 igjen med en gang, uten å vente på svar. Slås pull requestene dine sammen sakte, gjør ikke det noe. Start alltid neste gren fra samlegrenen, ikke fra den forrige oppgaven.
+3. Se etter åpne saker på GitHub med merkelappen `codex`, laget av `matfelhau`. Er noen av dem ikke tatt, ta en av dem først, slik [AGENTS.md](../AGENTS.md) sier under «Saker til Codex».
+4. Ellers ta den øverste oppgaven som er **ledig**. Lag en ny gren fra samlegrenen, og åpne pull requesten som utkast mot samlegrenen.
+5. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
+6. Begynn på punkt 1 igjen med en gang, uten å vente på svar. Slås pull requestene dine sammen sakte, gjør ikke det noe. Start alltid neste gren fra samlegrenen, ikke fra den forrige oppgaven.
 
 ### Velg selv, ikke spør
 
@@ -38,7 +39,7 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C27 er ferdige. De står i pull requestene sine.
+C1 til C27 er ferdige, og C39 er rettet av Claude i PR 161. De står i pull requestene sine.
 
 **Ledig** kan tas. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
@@ -55,7 +56,6 @@ C1 til C27 er ferdige. De står i pull requestene sine.
 | C36 | Tekst som ikke får plass | `codex/tekstplass` | ledig |
 | C37 | Nye hull i prøvene | `codex/hull-3` | ledig |
 | C38 | Velg frø til prøvene | `codex/proev-froe` | ledig |
-| C39 | Leveringer i statistikken | `codex/leveringer` | ledig |
 | C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | ledig |
 | C41 | Startkartene | `codex/startkart` | ledig |
 | C42 | Andre byer gjennom femti år | `codex/byer-over-tid` | ledig |
@@ -142,9 +142,7 @@ En «gjennomgang som C26» tar bare med feil du har gjenskapt, med den minste ko
 
 **C38: velg frø til prøvene** (`codex/proev-froe`). La `tilfeldig_test`, `lik_test`, `generasjon_test` og `vei_test` ta første frø og antall som argumenter. Uten argumenter skal de gjøre akkurat det samme som før. Reserven nederst bruker dette. **Ferdig når:** en runde med minst 1000 nye frø per prøve er kjørt, og funnene står i pull requesten.
 
-**C39: leveringer i statistikken** (`codex/leveringer`). Rett funnet fra PR 150 i `Kjerne/Statistikk.cpp`: to som leverer i samme tikk, skal få hver sin leveranse. Legg prøven i `Tester/levering_test.cpp`. Lagringen skal ikke endres. **Ferdig når:** programmet i `Gjennomgang/kart.md` skriver `6 6 3 3` to ganger, og `statistikk_test` er grønn.
-
-**C40: engelsken i reglene** (`codex/engelsk-i-reglene`). Rett forslagene fra PR 149 som gjelder filer i `Kjerne/`. La skjermfilene stå, for andre team bygger på dem nå. Hopp over et forslag når prøver eller lagringer bruker teksten som nøkkel, og skriv hvilke det gjaldt. **Ferdig når:** `spilltekst.js`, `replikker.js` og prøvene som leser tekstene, er grønne.
+**C40: engelsken i reglene** (`codex/engelsk-i-reglene`, en del av sak 199). Rett forslagene fra PR 149 som gjelder filer i `Kjerne/`. La skjermfilene stå, for andre team bygger på dem nå. Hopp over et forslag når prøver eller lagringer bruker teksten som nøkkel, og skriv hvilke det gjaldt. **Ferdig når:** `spilltekst.js`, `replikker.js` og prøvene som leser tekstene, er grønne.
 
 **C41: startkartene** (`codex/startkart`). Lag `Verktoy/startkart.cpp`, som lager minst 500 startkart og måler avstand til nærmeste vann, stein, bær og skog, og hvor mye plass det er til hus. Skriv de ti dårligste frøene og hva som er galt med dem. **Ferdig når:** fordelingen og de ti dårligste står i pull requesten.
 
