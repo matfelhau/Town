@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include "Hjelpere.h"
 
 #include <algorithm>
 #include <cmath>
@@ -32,7 +33,7 @@ std::vector<hevn::En> Bygd::Krigerne()
 	for (Folk* f : l)
 	{
 		hevn::En e; e.id = f->id; e.navn = f->navn; e.hvem = &f->person; e.voksen = !f->barn; e.partner = f->partner; for (const int p : {f->mor, f->far}) if (p >= 0) e.foreldre.push_back(p);
-		for (const Folk* q : l) if (q != f) { if (q->mor == f->id || q->far == f->id) e.barn.push_back(q->id); else if ((f->mor >= 0 && q->mor == f->mor) || (f->far >= 0 && q->far == f->far)) e.familie.push_back(q->id); }
+		for (const Folk* q : l) if (q != f) { if (q->mor == f->id || q->far == f->id) e.barn.push_back(q->id); else if (familie::Sosken(f->mor, f->far, q->mor, q->far)) e.familie.push_back(q->id); }
 		alle.push_back(std::move(e));
 	}
 	return alle;
@@ -127,6 +128,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 		k.nekter = std::find(nekter.begin(), nekter.end(), id) != nekter.end(); k.hjem = Hjem(q); if (std::none_of(s.hus.begin(), s.hus.end(), [&](const auto& g) { return g.id == k.hjem; })) k.hjem = -1;
 		s.folk.push_back(k);
 	}
+	HjelpereInn(plass, mx - x0, my - y0);
 	// fienden kommer fra den kanten byen ligger
 	const double vx = by.x + HjorneX() - mx, vy = by.y + HjorneY() - my, l = std::max(1.0, std::max(std::abs(vx) / b, std::abs(vy) / h)), kx = b / 2.0 + vx / l / 2, ky = h / 2.0 + vy / l / 2; int port = -1; double pd = 1e18;
 	for (int r = 0; r < b * h; ++r) if ((r % b == 0 || r / b == 0 || r % b == b - 1 || r / b == h - 1) && kost[size_t(r)] < 1 << 29) if (const double d = kost[size_t(r)] * 1e6 + (r % b - kx) * (r % b - kx) + (r / b - ky) * (r / b - ky); d < pd) { pd = d; port = r; }
@@ -204,12 +206,12 @@ void Bygd::Slagslutt()
 		if (fremmed(d.av).nr) { auto& g = gjort[d.av]; g.hvem = hvem[size_t(d.av)]; ++g.drap; g.uskyldige += d.uskyldig; }
 	}
 	for (const auto& g : gjort) ut.gjort.push_back(g.second);
-	ut.vant = u.vant; ut.vaare = int(falt.size()); ut.saarede = int(u.saaredeB.size()); n.doede = ut.vaare; n.skadde = ut.saarede; n.brent = ut.brent; for (int g = 0; g < GODS; ++g) n.gods[g] = -ut.gods[g];
+	ut.vant = u.vant; ut.vaare = int(falt.size()); ut.saarede = int(std::count_if(u.saaredeB.begin(), u.saaredeB.end(), [](int i) { return i < herjing::GJEST; })); n.doede = ut.vaare; n.skadde = ut.saarede; n.brent = ut.brent; for (int g = 0; g < GODS; ++g) n.gods[g] = -ut.gods[g];
 	for (const int i : u.fanger) if (i >= 0 && i < int(hvem.size())) { ut.fanger.push_back(hvem[size_t(i)]); fanger.push_back(hvem[size_t(i)]); krigsfolk::NyFange(krigsfolk, fremmed(i), navnet(i), by, true, Dag()); }
 	teller.vunnet += !u.vant; teller.fiender += (long long)(ut.doede.size());
 	if (by >= 0) { Fortell(n); nabo::Avgjort(utland, Vi(), id, ut); }
 	Fortell(hevn::EtterSlag(hevner, alle, tap, by, Dag())); Fortell(krigsfolk::EtterSlag(krigsfolk, alle, opplevd, falt, by, Dag()));
-	HuskSlag(s, by, tap);
+	HuskSlag(s, by, tap); HjelpereUt(u);
 	for (const int q : falt) Gravlegg(Bort(q, person::Dodsfall::Angrep)); Verger();
 }
 
@@ -228,7 +230,7 @@ bool Bygd::LesKrig(std::istream& i)
 		if (!(i >> strid.x >> strid.y) || !herjing::Les(i, strid.slag)) return false;
 		const auto f = std::find_if(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == strid.flokk && q.slaass && q.til == nabo::VI; }); if (f == utland.flokker.end()) return false;
 		if (StridX() < 0 || StridY() < 0 || StridX() + strid.slag.B > B || StridY() + strid.slag.H > H) return false;
-		for (const Kar& k : strid.slag.folk) { if (k.angriper ? k.id < 0 || k.id >= int(f->hvem.size()) : !Finn(k.id)) return false; for (int g = 0; g < herjing::SLAG; ++g) if (k.gods[g] < 0 || (g >= TAR && k.gods[g])) return false; }
+		for (const Kar& k : strid.slag.folk) { if (k.angriper ? k.id < 0 || k.id >= int(f->hvem.size()) : !Finn(k.id) && !hjelpere::Hvem(utland, k.id)) return false; for (int g = 0; g < herjing::SLAG; ++g) if (k.gods[g] < 0 || (g >= TAR && k.gods[g])) return false; }
 		for (const auto& h : strid.slag.hauger) for (int g = 0; g < herjing::SLAG; ++g) if (h.gods[g] < 0 || (g >= TAR && h.gods[g])) return false;
 		for (const auto& l : strid.slag.lager) if (const auto t = ting.find(l.id); t == ting.end() || t->second.slag != Slag::Lager) return false;
 		if (!MurStemmer()) return false;

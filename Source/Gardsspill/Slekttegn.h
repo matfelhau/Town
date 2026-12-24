@@ -51,6 +51,17 @@ inline void Tegnmerke(UPensel& P, const FSmaamerke& M, FVector2D Midt, double St
 }
 
 
+// Pergamentet livshistorien og krøniken står på: lyst på midten, mørkere og mer slitt mot kantene, med korn som alltid er det samme
+inline constexpr uint32 Blekk = 0x3a2a26, Blekksvak = 0x7d684e, Blekkrod = 0x9c3830, Blekkstrek = 0x4a352c, Tidsfarge[] = {0x4a7a3c, 0x96701c, 0xa85428, 0x4a6a94};
+inline const TCHAR* const Tidsnavn[] = {TEXT("Spring"), TEXT("Summer"), TEXT("Autumn"), TEXT("Winter")};
+inline void Pergament(UPensel& P, FVector2D H, FVector2D St)
+{
+	P.Flate(H + FVector2D(-1, 3), St + FVector2D(2, 0), Farge(0x0a0e1e, 0.6f)); P.Flate(H, St, Farge(0x8a7450)); P.Flate(H + FVector2D(1, 1), St - FVector2D(2, 2), Farge(0xd2be94));
+	for (int32 I = 0; I < 260; ++I) { const FVector2D S(Slump(I, 1) * (St.X - 16.0) + 4.0, Slump(I, 2) * (St.Y - 8.0) + 3.0); P.Flate(H + FVector2D(FMath::RoundToDouble(S.X), FMath::RoundToDouble(S.Y)), FVector2D(1.0 + FMath::FloorToDouble(Slump(I, 3) * 8.0), 1), Farge(I % 2 ? 0xe6d6b0 : 0xb49c70, 0.28f)); }
+	for (int32 I = 0; I < 12; ++I) { const double D = 1.0 + I; const FLinearColor C = Farge(0x6e5530, 0.24f * static_cast<float>(FMath::Exp(-I / 4.5))); const FVector2D S = H + FVector2D(D, D), B = St - FVector2D(D, D) * 2.0; P.Flate(S, FVector2D(B.X, 1), C); P.Flate(S + FVector2D(0, B.Y - 1.0), FVector2D(B.X, 1), C); P.Flate(S + FVector2D(0, 1), FVector2D(1, B.Y - 2.0), C); P.Flate(S + FVector2D(B.X - 1.0, 1), FVector2D(1, B.Y - 2.0), C); }
+}
+inline void Blekkors(UPensel& P, FVector2D Midt) { P.Flate(Midt + FVector2D(-1, -6), FVector2D(1.5, 12), Farge(Blekkstrek)); P.Flate(Midt + FVector2D(-4, -3), FVector2D(7.5, 1.5), Farge(Blekkstrek)); }
+
 inline FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 inline FString Dager(int32 N) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("day") : TEXT("days")); }
 inline FString Alderen(int32 N) { const int32 A = N / (4 * AARSDAGER); return A < 1 ? Dager(N) : FString::Printf(TEXT("%d %s"), A, A == 1 ? TEXT("year") : TEXT("years")); } // en på under et år er så mange dager

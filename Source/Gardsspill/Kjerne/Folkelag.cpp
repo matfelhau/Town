@@ -53,7 +53,7 @@ static void Laer(Menneske& m, const Preg& s, uint32_t fro)
 	for (int f : {p.liker[0], p.liker[1], ande}) if (f != p.misliker) Kan(f, n / 3);
 }
 
-std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by)
+std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool barn, uint32_t fro, const std::string& by, const std::string& grunn)
 {
 	std::string ut; const auto Med = [&](const char* slag, auto&& ok) { std::vector<const Tekst*> l; for (const Tekst& t : k.tekster) if (t.slag == slag && ok(t)) l.insert(l.end(), t.trekk.empty() ? 1 : 3, &t); if (!l.empty()) ut += (ut.empty() ? "" : " ") + l[Terning{Bland(fro, Tall(slag))}.Neste() % l.size()]->tekst; };
 	const auto Har = [](const auto& l, auto v) { return std::find(l.begin(), l.end(), v) != l.end(); }; const auto Alle = [](const Tekst&) { return true; };
@@ -61,7 +61,7 @@ std::string Bakgrunn(const Katalog& k, const Person& p, Fag yrke, int biom, bool
 	if (barn) { Med("barn", Alle); Med("saer", Passer); return ut; }
 	if (biom == HER) Med("fodt", Alle); else if (!by.empty()) { Med("by", Alle); if (const size_t n = ut.find('*'); n != std::string::npos) ut.replace(n, 1, by); } else Med("hjem", [&](const Tekst& t) { return Har(t.biom, Biom(biom)); });
 	if (yrke != Fag::Ingen && biom != HER) Med("laert", [&](const Tekst& t) { return Har(t.fag, yrke); });
-	if (biom == HER) Med("saer", Passer); else Med("kom", Passer); return ut;
+	if (biom == HER) Med("saer", Passer); else if (!grunn.empty()) ut += (ut.empty() ? "" : " ") + grunn; else Med("kom", Passer); return ut;
 }
 
 static Menneske Fullfor(const Katalog& k, Menneske m, const Preg& s, uint32_t fro) { m.utseende.stil = Stilen(k, m.person, m.hjem.biom, Bland(fro, 5), s.stil); Laer(m, s, Bland(fro, 6)); m.bakgrunn = Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), m.Barn(), m.utseende.fro); return m; }
@@ -96,10 +96,15 @@ std::vector<Menneske> Husstand(const Katalog& k, uint32_t fro, const Hjem& hjem,
 {
 	std::vector<Menneske> ut; Navneliste l = tatt; Terning t{Bland(fro, 11)}; voksne = std::clamp(voksne, 1, 2); barn = std::clamp(barn, 0, 4);
 	std::vector<int> aar(size_t(barn), t.Kast(4)); for (int i = barn - 2; i >= 0; --i) aar[size_t(i)] = std::min(VOKSEN - 1, aar[size_t(i + 1)] + 2 + t.Kast(2)); const int eldst = barn ? aar[0] : 0; // eldste først, og alle er fortsatt barn
-	const int alder = VOKSEN + 6 + eldst + t.Kast(12); const bool forst = Kjonn(fro), like = t.Prosent(10); // noen par er av samme kjønn
+	const int alder = VOKSEN + 6 + eldst + t.Kast(12); const bool forst = Kjonn(fro); familie::Legning foerste = familie::Legning::Andre;
 	for (int i = 0; i < voksne; ++i)
 	{
-		const uint32_t f = Bland(fro, uint32_t(20 + i)); const bool kv = i == 0 || like ? forst : !forst; Menneske m = Ny(k, f, hjem, alder + (i ? t.Kast(7) : 0), kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); l.push_back(m.navn); if (voksne == 2) m.partner = 1 - i; ut.push_back(m);
+		const int alderen = alder + (i ? t.Kast(7) : 0); const bool kv = !i || foerste == familie::Legning::Samme || (foerste == familie::Legning::Begge && t.Prosent(50)) ? forst : !forst; Menneske m;
+		for (uint32_t n = 0; n < 300; ++n) // de to er glade i hverandre
+		{
+			const uint32_t f = Bland(fro, n ? 100 + n : uint32_t(20 + i)); m = Ny(k, f, hjem, alderen, kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); if (!i || familie::Tiltrekkes(kv, familie::Legningen(m.utseende.fro), forst)) break;
+		}
+		if (!i) foerste = familie::Legningen(m.utseende.fro); l.push_back(m.navn); if (voksne == 2) m.partner = 1 - i; ut.push_back(m);
 	}
 	// en som er alene med barna, var en gang to. Den andre lages også, så barna ikke bare ligner på den ene
 	const Menneske annen = voksne == 2 ? ut[1] : Ny(k, Bland(fro, 30), hjem, alder, !forst, "-"); const bool bytt = !ut[0].kvinne && annen.kvinne; const Menneske a = ut[0]; const int A = 0, B = voksne == 2 ? 1 : -1;

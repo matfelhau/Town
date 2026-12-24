@@ -8,6 +8,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
+| Kroa: krus, benker, skål og peis | `Source/Gardsspill/Kjerne/Stedlyd.*`, prøvd i `Tester/lyd_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*`, målt i `Tester/miks_test.cpp` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -94,11 +95,14 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | K12, ordre | `Lyd->Svar(Folk, bJa)` i `ASkog::Kortsvar`, når personkortet er inne |
 | K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
+| Folk samler seg (0.10) | Koblet til i `Lytter`. Ved en begravelse slår `Sorgklokke` én gang, stille, når den første er framme ved graven, og den stille melodien spilles så lenge kameraet er i nærheten (`Lytter::Avskjed()`). På markedsdagen høres `ELyd::Handel` ved bålet hvert 2,5 til 5,3 sekund. Ingen stemmer |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
 | 0.9, allianser | `ELyd::Allianse` når en by sier ja, `ELyd::Brutt` når det blir kjent at den er slutt, og `ELyd::Sendebud` én gang når noen fra en annen by står og venter på svar |
 | 0.9, mur og port | `ELyd::PortOpp` og `PortIgjen` når den åpnes og stenges, ganget med `Naer`. `ELyd::Murbrudd` når et stykke av muren gir etter. Når selve porten ryker, brukes `Gjennom`. I et angrep spiller `Slaglytter` `Gjennom` for begge, så spill ikke `Murbrudd` i tillegg der |
 | 0.9, legehytta | `ELyd::Morter` hvert andre til fjerde sekund mens legen arbeider, ganget med `Naer`, og `ELyd::Frisk` når noen er blitt frisk |
+| 0.10, kroa | `Lyd->Kro(Id, Bygd.Kroa(Id), Sted)` hvert bilde for hver kro nær kameraet, også når den er tom, før `Lyd->Folg(...)`. Krus, benker, skålen når det kommer noen til, og peisen kommer av seg selv (`Kjerne/Stedlyd`), så `ELyd::Skaal` skal ikke spilles i tillegg. Ingen stemmer |
+| W6, veier og bruer | `Lyd->Underlag = [this](int32 X, int32 Y) { … }` én gang, der `Forhold` settes. Svar `EUnderlag::Stein` på vei, `Planke` på bru og ellers `Mark`, så følger skrittene med. `ELyd::Brostein` når en stein legges, ganget med `Naer`, og `Hamre` for plankene |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
 Tabellene har plass til 15 biomer (`BIOMPLASS`). Kommer det et biom til, stopper byggingen til tallet er økt og det har fått en kolonne i `Lydbilde::Sett` og `Landskap.cpp`.

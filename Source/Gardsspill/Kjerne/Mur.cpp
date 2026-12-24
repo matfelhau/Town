@@ -35,6 +35,7 @@ Byggfeil Bygd::Murplass(int x, int y, bool overMur) const
 	if (strid.flokk) return Byggfeil::Angrep;
 	if (x < 0 || y < 0 || x >= B || y >= H || !kjent[size_t(y) * B + x] || vann[size_t(y) * B + x] || vad[size_t(y) * B + x]) return Byggfeil::Opptatt;
 	if (const Ting* t = Paa(x, y); t && t->slag != Slag::Spire && t->slag != Slag::Plante && !(overMur && (t->slag == Slag::Mur || (t->slag == Slag::Tomt && t->blir == Slag::Mur)))) return Byggfeil::Opptatt;
+	if (const Ting* t = Paa(x, y); Grav(x, y) && !(t && t->slag != Slag::Spire && t->slag != Slag::Plante)) return Byggfeil::Grav; // står det alt en mur oppå graven fra før, kan den bli en port
 	for (int by = Byen(x, y, 1, 1); by >= 0; by = Byen(x, y, 1, 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt;
 	return Byggfeil::Ingen;
 }
@@ -97,7 +98,7 @@ int Bygd::RivMur(const std::vector<std::pair<int, int>>& ruter, bool paa)
 
 // ------------------------------------------------ de som bygger
 // Mange ruter mur er ikke mye arbeid, så de skal ikke dra alle bort fra det andre
-int Bygd::Byggverk() const { int n = 0, mur = 0; for (const int id : Byggeplasser()) { const Ting& t = ting.at(id); if (ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir))) ++mur; else n += t.slag == Slag::Tomt; } return n + (mur + tall::MUR_LAG - 1) / tall::MUR_LAG; }
+int Bygd::Byggverk() const { int n = 0, mur = 0; for (const int id : Byggeplasser()) { const Ting& t = ting.at(id); if (ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir))) ++mur; else ++n; } return n + (mur + tall::MUR_LAG - 1) / tall::MUR_LAG; }
 
 int Bygd::NesteMur(const Folk& f, int x, int y) const
 {
