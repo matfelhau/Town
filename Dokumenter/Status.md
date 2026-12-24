@@ -190,6 +190,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `5b980c5` | Testpanelet: handelsfolk kan sendes hjemmefra, og kameraet finner dem | 0.10 |
 | `39de25d` | PR 602: «Find the travellers» i testpanelet viser de reisende hele veien | 0.10 |
 | `119f602` | Skiltet med lengde og pris på veier er lett å lese i små vinduer | 0.10 |
+| `ab87433` | PR 600: drap og angrep mellom innbyggere rundt hvert 4,6. år på vanlig og hvert 3,6. på hard, målt på det store kartet | 0.10 |
 
 ## Slik låses en utgave
 

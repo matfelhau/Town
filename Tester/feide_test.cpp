@@ -110,6 +110,10 @@ static void Pressene()
 	// jo mer press, jo flere av de samme feidene ender ille, også når venner prøver å snakke
 	const auto ille = [&](auto endre, int knapp) { int n = 0; for (uint32_t i = 0; i < 600; ++i) { Gjeng g(7); g.Hat(1, 2); g.E(1).humor = 45; for (int v : {3, 4}) { person::Endre(*g.E(1).hvem, v, "V", 60, Aarsak::Ingen, 1); person::Endre(*g.E(v).hvem, 1, "N1", 60, Aarsak::Ingen, 1); } endre(g.E(1)); for (int d = 0; d < 40; ++d) if (dag(g, Tall(i + 40, d), knapp); g.Naar(H::Angrep) >= 0 || g.Naar(H::Mord) >= 0) { ++n; break; } } return n; };
 	const int rolig = ille([](En&) {}, 0), tomt = ille([](En&) {}, 100), sulten = ille([](En& e) { e.sulten = true; }, 0), alt = ille([](En& e) { e.sulten = e.fryser = e.farlig = true; }, 0); printf("Av 600 like feider ender %d ille uten nød, %d med tomt lager, %d når hen sulter, og %d når alt er galt\n", rolig, tomt, sulten, alt); KREV(rolig < tomt && tomt < sulten && sulten <= alt, "press: mer nød skal gi flere som ender ille");
+	// i en stor by når en venn man ikke møter, dårligere inn. I en liten ser alle hverandre
+	const auto med = [&](int voksne, bool naer, int knapp) { int n = 0; for (uint32_t i = 0; i < 400; ++i) { Gjeng g(voksne); g.Hat(1, 2); g.E(1).humor = 45; for (int v : {3, 4}) { if (naer) g.E(1).naer.push_back(v); person::Endre(*g.E(1).hvem, v, "V", 60, Aarsak::Ingen, 1); person::Endre(*g.E(v).hvem, 1, "N1", 60, Aarsak::Ingen, 1); } for (int d = 0; d < 40; ++d) if (dag(g, Tall(i + 70, d), knapp); g.Naar(H::Angrep) >= 0 || g.Naar(H::Mord) >= 0) { ++n; break; } } return n; };
+	const int liten = med(LITEN_BY, false, 0), stor = med(60, false, 0), storNaer = med(60, true, 0); printf("Av 400 feider der hen har to venner, ender %d ille i en liten by, %d i en stor der de ikke møtes, og %d i en stor der de er sammen\n", liten, stor, storNaer);
+	KREV(liten == med(LITEN_BY, true, 0), "venner: i en liten by når alle inn"); KREV(stor > storNaer * 11 / 10, "venner: i en stor by må de møtes");
 	KREV(Tekst({H::Uro, 1}, "Mira", "") == "People go quiet when Mira walks by" && Tekst({H::Uro, 1, 2}, "Mira", "Bo") == "Mira was seen standing outside Bo's door in the night", "uro: teksten");
 }
 
