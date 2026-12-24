@@ -26,7 +26,7 @@ FColor Blandet(FColor A, FColor B, double T) { const auto En = [T](uint8 P, uint
 
 bool FBakke::Start(const FString& Mappe)
 {
-	static const TCHAR* Navn[ARTER] = {TEXT("skog"), TEXT("eng"), TEXT("fjell"), TEXT("myr"), TEXT("lauvskog"), TEXT("kyst"), TEXT("tundra"), TEXT("blomst"), TEXT("kloft"), TEXT("aske"), TEXT("kjempe"), TEXT("vann")}; // samme rekkefølge som Biom
+	static const TCHAR* Navn[ARTER] = {TEXT("skog"), TEXT("eng"), TEXT("fjell"), TEXT("myr"), TEXT("lauvskog"), TEXT("kyst"), TEXT("tundra"), TEXT("blomst"), TEXT("kloft"), TEXT("aske"), TEXT("kjempe"), TEXT("orken"), TEXT("vann")}; // samme rekkefølge som Biom
 	bool bAlle = true;
 	for (int32 V = 0; V < 2; ++V) for (int32 I = 0; I < ARTER; ++I)
 	{
@@ -53,7 +53,7 @@ uint8 FBakke::Strand(const FLand& L, int32 X, int32 Y) const
 	if (const int32 Bredt = L.Strand(X, Y); Bredt > 0)
 	{
 		int32 D = 99; for (int32 J = -5; J <= 5; ++J) for (int32 I = -5; I <= 5; ++I) if (I * I + J * J < D && Vaat(X + I, Y + J)) D = I * I + J * J;
-		const double Igjen = Bredt / 100.0 + 0.5 - FMath::Sqrt(static_cast<double>(D)); bool bStort = false; // et stort vann har en åpen flate på 9 x 9 ruter i nærheten
+		const double Igjen = Bredt / 100.0 + 0.5 - FMath::Sqrt(static_cast<double>(D)); bool bStort = (L.Paa(X, Y) & FLand::BIOM) == 11; // i ørkenen er det grønt rundt alt vann. Ellers: et stort vann har en åpen flate på 9 x 9 ruter i nærheten
 		if (Igjen > 0.0) for (int32 J = -9; J <= 9 && !bStort; J += 3) for (int32 I = -9; I <= 9 && !bStort; I += 3) if (I * I + J * J < 100) { bStort = true; for (int32 Q = 0; Q < 9 && bStort; ++Q) bStort = Vaat(X + I + (Q % 3 - 1) * 4, Y + J + (Q / 3 - 1) * 4); }
 		if (bStort) Svar = FMath::Clamp(FMath::RoundToInt32(Igjen * 110.0), 1, 255);
 	}
@@ -165,6 +165,7 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 		for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X) { int32 Sum = 0; for (int32 Q = -V; Q <= V; ++Q) Sum += Rad[Kant(Y + Q) * SIDE + X] * (V + 1 - FMath::Abs(Q)); D[Y * SIDE + X] = static_cast<uint8>(Sum * 255 / 1296); }
 	}
 	TArray<FVannpiksel> Alle; if (bVaat) Alle.SetNumZeroed(FVannbilde::SIDE * FVannbilde::SIDE); static_assert(FVannbilde::SIDE == SIDEN / 2);
+	const auto Bredden = [&](double A, double B) { return U.Biom[FMath::FloorToInt32(B + RAND) * SIDE + FMath::FloorToInt32(A + RAND)] == 11 ? 4 : 5; }; // rundt vannet i ørkenen er det grønt som i løvskogen, ellers sand
 	ParallelFor(SIDEN / 2, [&](int32 J)
 	{
 		for (int32 I = 0; I < SIDEN / 2; ++I)
@@ -175,8 +176,8 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 			if (V < 0.5)
 			{
 				if (V > 0.46) { bFast = true; F = bVinter ? FColor(0xd4, 0xeb, 0xf2) : FColor(0x5f, 0xb3, 0xc4); } // skum langs bredden
-				else if (V > 0.18 + 0.06 * (Dryss - 0.5)) { bFast = true; if (Sand > 0.4 && !bVinter) F = Vaatsand[V > 0.36 ? 0 : V > 0.27 + 0.04 * Dryss ? 1 : 2]; else { const int32 T = FMath::FloorToInt32((V - 0.18) / 0.28 * 2.2 + Dryss * 1.3); F = bVinter ? Snostrand[FMath::Clamp(T, 0, 2)] : Bredd[FMath::Clamp(T, 0, 3)]; } }
-				else if (Sand > 0.5) Art = 5; // kysten har sand
+				else if (V > 0.18 + 0.06 * (Dryss - 0.5)) { bFast = true; if (Sand > 0.4 && !bVinter && Bredden(A, B) == 5) F = Vaatsand[V > 0.36 ? 0 : V > 0.27 + 0.04 * Dryss ? 1 : 2]; else { const int32 T = FMath::FloorToInt32((V - 0.18) / 0.28 * 2.2 + Dryss * 1.3); F = bVinter ? Snostrand[FMath::Clamp(T, 0, 2)] : Bredd[FMath::Clamp(T, 0, 3)]; } }
+				else if (Sand > 0.5) Art = Bredden(A, B); // kysten har sand
 				else if (bEtt) Art = U.Biom[0];
 				else
 				{
@@ -185,7 +186,7 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 					if (Best - Nest < 0.2) Til = Andre;
 				}
 			}
-			if (!bFast && Art < VANNART && Sand > 0.32 && Sand < 0.5) Til = 5; // stranden går over i gresset
+			if (!bFast && Art < VANNART && Sand > 0.32 && Sand < 0.5) Til = Bredden(A, B); // stranden går over i gresset
 			// vadested: klart, grunt vann over grus, med store steiner å gå på. På land fører en opptråkket sti ned til det
 			const double G = bVad && !(bFast && V > 0.42) ? Myk(U.Vad, A + RAND, B + RAND) + (Fbm(X, Y, 231, 1.2) - 0.5) * 0.24 : 0.0; double Grunt = 0.0;
 			if (Art == VANNART && !bFast && G > 0.2)

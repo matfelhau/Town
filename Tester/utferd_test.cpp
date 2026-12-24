@@ -40,8 +40,13 @@ int main()
 			if (t == 6 * DOGN + 777) { const std::string s = g.Lagre(); Krev(to.Last(s) && to.Lagre() == s, hvor + ": lagringen endret bygda"); harTo = true; }
 		}
 		Krev(harTo && to.Lagre() == g.Lagre(), hvor + ": en lastet bygd spiller annerledes"); for (const int n : g.funnet) funnet += n;
+		// en lagring fra før ørkenen kom: den får ørken bare langt unna alt land som er laget, og beholder det etterpå
+		{
+			std::string s = g.Lagre(); const size_t fra = s.find("ORKEN "), til = s.find("SLUTT", fra); Krev(fra != std::string::npos, hvor + ": ørkenen er ikke lagret"); s.erase(fra, til - fra); Bygd c, d; Krev(g.Startkart()->orkenfra == 0 && c.Last(s) && c.Startkart()->orkenfra >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->orkenfra;
+			for (int f = 0; f < g.ramme * g.rammeH; ++f) if (g.Laget(f)) Krev(std::max(std::abs(f % g.ramme - g.ramme / 2), std::abs(f / g.ramme - g.rammeH / 2)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
+		}
 		// en lagring fra før stedene kom: samme bygd uten dem
-		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD SLUTT"); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
+		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD ORKEN "); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
 		if (g.Alle(Slag::Sted).empty()) { s.erase(fra, til - fra); Bygd c; Krev(c.Last(s) && c.steder.fro == g.steder.fro, hvor + ": en eldre lagring lar seg ikke laste"); }
 		else { s.erase(fra, til - fra); Bygd c; Krev(!c.Last(s), hvor + ": et sted uten nummer ble godtatt"); }
 	}

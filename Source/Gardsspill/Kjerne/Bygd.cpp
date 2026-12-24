@@ -1068,7 +1068,8 @@ std::string Bygd::Lagre() const
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
 	{ std::ostringstream l; SkrivLiv(l); o << "LIV " << l.str(); }
 	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
-	o << "BREDD SLUTT"; return std::move(o.s);
+	o << "BREDD "; if (ramme) { o << "ORKEN " << startkart->orkenfra << ' '; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) o << int(steder.bok[b]) << ' ' << steder.tegnet[b] << ' '; }
+	o << "SLUTT"; return std::move(o.s);
 }
 
 // Før kunne trær og berg stå helt inntil hverandre. Berg side ved side blir ett, med all steinen fra begge, og trær og spirer tett på et berg blir borte.
@@ -1092,6 +1093,11 @@ void Bygd::Luft()
 bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
 
 // Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
+int Bygd::Orkenfra() const
+{
+	int langt = 0; for (int f = 0; f < ramme * rammeH; ++f) if (laget_[size_t(f)]) langt = std::max({langt, std::abs(f % ramme - ramme / 2), std::abs(f / ramme - rammeH / 2)});
+	for (const auto& [nr, p] : steder.poster) langt = std::max({langt, std::abs(p.sted.x) / FELTB, std::abs(p.sted.y) / FELTH}); return std::min(langt + 6, int(STOR));
+}
 void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
 
 bool Bygd::Last(const std::string& s)
@@ -1183,7 +1189,11 @@ bool Bygd::Last(const std::string& s)
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
-	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
+	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; int orkenfra = 0;
+	if (m == "ORKEN") { if (!n.ramme) return false; i >> orkenfra; if (!i || orkenfra < 0 || orkenfra > STOR) return false; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> n.steder.bok[b] >> n.steder.tegnet[b]; if (!i || n.steder.bok[b] >= 1u << steder::SIDER) return false; } i >> m; }
+	else if (n.ramme) orkenfra = n.Orkenfra(); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg
+	if (n.ramme && orkenfra) { Kart k = *n.startkart; k.orkenfra = orkenfra; n.startkart = std::make_shared<const Kart>(std::move(k)); }
+	if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
 	if (!bredd) n.Bredd();
