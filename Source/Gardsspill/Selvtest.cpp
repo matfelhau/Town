@@ -26,8 +26,8 @@ void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bil
 
 void ASkog::LagTest()
 {
-	IFileManager::Get().Delete(*(Bildemappe / TEXT("selvtest.txt")), false, false, true); // fra forrige kjøring
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
+	IFileManager::Get().Delete(*(Bildemappe / TEXT("selvtest.txt")), false, false, true); // fra forrige kjøring
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
 	const auto Skjerm = [this](double X, double Y) { return (FVector2D(X, Y) * R - Kamera) * Zoom + Vindu * 0.5; };
