@@ -1,6 +1,7 @@
 // Folk samler seg når noe har skjedd: først reglene alene, så begravelser og markedsdager i en bygd.
 //   g++ -std=c++20 -O2 -pthread Tester/samling_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/samling && /tmp/samling
 #include "../Source/Gardsspill/Kjerne/Juks.h"
+#include "../Source/Gardsspill/Kjerne/Klang.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <cstdio>
 #include <set>
@@ -28,13 +29,14 @@ static int Hus(Bygd& g, int n)
 }
 
 /** Spiller en dag og teller hvem som var på hver samling. */
-struct Dagen { std::set<int> farvel, marked; int meldt = 0, prater = 0; std::string tekst; };
+struct Dagen { std::set<int> farvel, marked; int meldt = 0, prater = 0, klokker = 0, handler = 0; bool stille = false; std::string tekst; };
 static Dagen Spill(Bygd& g, bool mat, const std::string& hvor)
 {
+	klang::Lytter l; std::vector<klang::Lytter::Hendelse> h2; const double kx = g.folk[0].x, ky = g.folk[0].y; double tid = 0;
 	Dagen ut; const int d = g.Dag(); std::map<std::pair<int, int>, int> trangt; if (mat) { Juks::Mat(g, 20); Juks::Ved(g, 5); }
 	while (g.Dag() == d)
 	{
-		g.Tikk(); std::set<std::pair<int, int>> ruter;
+		g.Tikk(); std::set<std::pair<int, int>> ruter; h2.clear(); l.Folg(g, kx, ky, 0.1, tid += 0.1, h2); for (const auto& e : h2) { ut.klokker += e.lyd == klang::Effekt::Sorgklokke; ut.handler += e.lyd == klang::Effekt::Handel; Krev(e.styrke > 0 && e.styrke <= 1.5f, "rar styrke på en lyd"); } ut.stille |= l.Avskjed() > 0.3f;
 		for (const Folk& f : g.folk) if (const Samling* s = g.Samlingen(f))
 		{
 			const bool farvel = s->slag == samling::Slag::Begravelse; (farvel ? ut.farvel : ut.marked).insert(f.id); ut.prater += f.fritid == Fritid::Prat;
@@ -55,8 +57,8 @@ static void Begravelsen()
 	for (Folk& f : g.folk) { f.person.kjente.erase(a); if (f.id == andre[0]) { f.person.kjente[a].nivaa = person::Forhold::Venn; f.person.kjente[a].tall = 60; } if (f.id == andre[1]) { f.person.kjente[a].nivaa = person::Forhold::Uvenn; f.person.kjente[a].tall = -60; } }
 	Krev(Juks::Do(g, a, person::Dodsfall::Alder), "døde ikke"); const Dagen naa = Spill(g, true, "dødsdagen"); Krev(naa.farvel.empty() && !naa.meldt, "begravelse før neste dag"); // de som dør om dagen, begraves dagen etter
 	Krev(g.samlinger.liste.size() >= 1 && g.samlinger.liste[0].hvem == std::vector<int>{a} && g.samlinger.sett == 1, "ingen begravelse"); std::vector<int> skal{b, barn, andre[0]}; std::sort(skal.begin(), skal.end()); Krev(g.samlinger.liste[0].kommer == skal, "feil folk skal komme");
-	const Dagen d = Spill(g, true, "begravelsen"); Krev(d.farvel == std::set<int>(skal.begin(), skal.end()), "ikke alle kom: " + std::to_string(d.farvel.size())); Krev(d.meldt == 1 && d.tekst == "People gather at the grave to say goodbye to " + navn, "beskjeden: " + d.tekst);
-	const Dagen e = Spill(g, true, "dagen etter"); Krev(e.farvel.empty() && !e.meldt, "begravelsen varte for lenge");
+	const Dagen d = Spill(g, true, "begravelsen"); Krev(d.farvel == std::set<int>(skal.begin(), skal.end()), "ikke alle kom: " + std::to_string(d.farvel.size())); Krev(d.klokker == 1 && d.stille && !d.handler, "klokken og musikken ved graven"); Krev(d.meldt == 1 && d.tekst == "People gather at the grave to say goodbye to " + navn, "beskjeden: " + d.tekst);
+	const Dagen e = Spill(g, true, "dagen etter"); Krev(e.farvel.empty() && !e.meldt && !e.klokker && !e.stille, "begravelsen varte for lenge");
 	// i en eldre lagring er delen borte, og gamle graver får ingen begravelse
 	g.samlinger = {}; Krev(g.Lagre().find("DEL SAMLING ") == std::string::npos, "lagrer noe den ikke har"); Spill(g, true, "eldre"); Krev(g.samlinger.sett == 1 && (g.samlinger.liste.empty() || g.samlinger.liste[0].slag == samling::Slag::Marked), "en gammel grav fikk en begravelse");
 	// er det nesten tomt for mat, går de som skaffer den, på arbeid
@@ -68,9 +70,9 @@ static void Markedet()
 {
 	Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 16; ++i) g.NyFolk("F" + std::to_string(i), x, y); Hus(g, 10);
 	std::vector<int> v; for (const Folk& f : g.folk) if (!f.barn) v.push_back(f.id); for (const int id : v) if (g.Finn(id)->partner < 0) Juks::FinnPartner(g, id);
-	int dager = 0, kom = 0, skulle = 0, prater = 0;
-	for (int dag = 0; dag < person::AAR + 3; ++dag) { const Tilstand t = g.samlinger; const Dagen d = Spill(g, true, "marked, dag " + std::to_string(g.Dag())); prater += d.prater; const Samling* s = nullptr; for (const auto& q : t.liste) if (q.slag == samling::Slag::Marked) s = &q; Krev(s || d.marked.empty(), "marked på feil dag"); if (s) { ++dager; skulle += int(s->kommer.size()); kom += int(d.marked.size()); } }
-	printf("  %d markedsdager: %d av %d kom, og de pratet i %d tikk\n", dager, kom, skulle, prater); Krev(dager >= 2 && kom * 4 >= skulle * 3 && prater > 0, "for få kom til markedet");
+	int dager = 0, kom = 0, skulle = 0, prater = 0, handler = 0;
+	for (int dag = 0; dag < person::AAR + 3; ++dag) { const Tilstand t = g.samlinger; const Dagen d = Spill(g, true, "marked, dag " + std::to_string(g.Dag())); prater += d.prater; const Samling* s = nullptr; for (const auto& q : t.liste) if (q.slag == samling::Slag::Marked) s = &q; Krev(s || d.marked.empty(), "marked på feil dag"); handler += d.handler; Krev((d.handler > 0) == !d.marked.empty() && !d.klokker, "lydene på markedet"); if (s) { ++dager; skulle += int(s->kommer.size()); kom += int(d.marked.size()); } }
+	printf("  %d markedsdager: %d av %d kom, de pratet i %d tikk, og %d lyder av varer\n", dager, kom, skulle, prater, handler); Krev(dager >= 2 && kom * 4 >= skulle * 3 && prater > 0, "for få kom til markedet");
 }
 
 int main() { Reglene(); Begravelsen(); Markedet(); printf("SAMLING: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

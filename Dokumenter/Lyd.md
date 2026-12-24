@@ -92,6 +92,7 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | K12, ordre | `Lyd->Svar(Folk, bJa)` i `ASkog::Kortsvar`, når personkortet er inne |
 | K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
+| Folk samler seg (0.10) | Koblet til i `Lytter`. Ved en begravelse slår `Sorgklokke` én gang, stille, når den første er framme ved graven, og den stille melodien spilles så lenge kameraet er i nærheten (`Lytter::Avskjed()`). På markedsdagen høres `ELyd::Handel` ved bålet hvert 2,5 til 5,3 sekund. Ingen stemmer |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
