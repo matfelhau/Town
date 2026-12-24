@@ -105,6 +105,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `6ec0b3e` | Sak 337, 338 og 339: skoleklasser og innflytelse, og skolen gir ferdigheten til riktig fag (smaafeil) | 0.9 |
 | `90950a9` | Noen kan fødes eller flytte inn også dagen noen dør (dodsmorgen) | 0.9 |
 | `8694bb2` | PR 399: større musepeker i en farge som er lett å se | 0.9 |
+| `105ca61` | PR 412: folk på reise går rundt dypt vann eller over vadesteder | 0.9 |
 
 ## Slik låses en utgave
 
