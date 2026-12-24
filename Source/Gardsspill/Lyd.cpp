@@ -11,6 +11,7 @@
 #include "Kjerne/Herjing.h"
 #include "Kjerne/Klang.h"
 #include "Kjerne/Miks.h"
+#include "Kjerne/Farelyd.h"
 #include "Kjerne/Stedlyd.h"
 
 static_assert(static_cast<int32>(ELyd::Antall) == static_cast<int32>(klang::Effekt::Antall), "ELyd og klang::Effekt skal ha de samme lydene");
@@ -26,6 +27,7 @@ struct FLydbilde
 	std::vector<klang::Hverdag::En> Dagen;
 	klang::Kroliv Kroliv;
 	std::vector<klang::Kroliv::Kro> Kroene;
+	klang::Farelyd Farelyd;
 	klang::Miks Miks;
 	std::vector<klang::Lytter::Hendelse> Hendelser;
 };
@@ -89,6 +91,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	L.Dagen.clear();
 	if (Fart > 0 && !bMeny) L.Kroliv.Folg(L.Kroene, Kamera.X, Kamera.Y, Dt, L.Hendelser);
 	L.Kroene.clear();
+	if (Fart > 0 && !bMeny) L.Farelyd.Folg(Bygd, Kamera.X, Kamera.Y, Dt, L.Hendelser);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
 	if (bSnakk && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
@@ -96,7 +99,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	}
 	klang::Omgivelser Rundt = L.Lytter.Rundt();
 	Rundt.regn = Regn;
-	Rundt.storm = Storm;
+	Rundt.storm = FMath::Max(Storm, L.Farelyd.Storm());
 	Rundt.folkeliv = Byliv;
 	Rundt.baal = FMath::Max(Rundt.baal, L.Kroliv.Ild());
 	Rundt.brann = FMath::Max(Lagerild, bSlag ? L.Slaglytter.Brann() : 0.0f);
@@ -166,6 +169,7 @@ void ULyd::Nullstill()
 	L.Flokk = klang::Flokk();
 	L.Hverdag = klang::Hverdag();
 	L.Kroliv = klang::Kroliv();
+	L.Farelyd = klang::Farelyd();
 	L.Dyrene.clear();
 	L.Dagen.clear();
 	L.Kroene.clear();

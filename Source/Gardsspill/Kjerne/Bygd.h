@@ -173,6 +173,7 @@ public:
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
 	std::map<int, husbygg::Hus> hus;          // hvert hus med id-en til tingen. En tomt står her bare når den er fra før husene kunne bygges ut, og blir da et hus som før
+	std::set<int> stelt;                       // husene spilleren har valgt utseendet på. Endrer ingenting i reglene, men skjermen lar dem være når byens trinn ellers bestemmer hvordan hus ser ut
 	std::map<int, Trinn> trinn;               // lagrene og hyttene som er oppgradert eller holder på. Står en ikke her, er den på nivå 1
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};

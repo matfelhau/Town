@@ -102,7 +102,7 @@ static void Slitasje()
 	{ // folk merker hvordan de bor
 		Prove p = Lag(); Bygd& g = p.g; const int to = g.NyFolk("Bo", 16, 12); g.Finn(to)->partner = p.bygger; g.Finn(p.bygger)->partner = to; g.hus[p.hus].slitt = husbygg::LEKK; bool lekk = false; for (auto& x : g.Grunner(*g.Finn(to))) lekk |= x.tekst == "The roof leaks"; KREV(lekk && g.Bor(p.hus) == 2, "trivsel: taket lekker, og ingen sier fra");
 	}
-	{ Prove p = Lag(); KREV(p.g.Stell(p.hus, husbygg::Tak::Rosa, husbygg::Dor::Lilla, 7, true) && p.g.Huset(p.hus).tak == husbygg::Tak::Rosa && Lik(p.g), "utseende: skal kunne velges og lagres"); KREV(!p.g.Stell(p.hus, husbygg::Tak::Antall, husbygg::Dor::Rod, 0, false) && !p.g.Stell(p.hus, husbygg::Tak::Rod, husbygg::Dor::Rod, 8, false) && !p.g.Stell(p.lager, husbygg::Tak::Rod, husbygg::Dor::Rod, 0, false), "utseende: godtok noe som ikke finnes"); }
+	{ Prove p = Lag(); KREV(p.g.Stell(p.hus, husbygg::Tak::Rosa, husbygg::Dor::Lilla, 7, true) && p.g.Huset(p.hus).tak == husbygg::Tak::Rosa && Lik(p.g), "utseende: skal kunne velges og lagres"); KREV(p.g.stelt == std::set<int>{p.hus}, "utseende: valget skal huskes"); { const int to = p.g.NyTing(Slag::Hus, 30, 18, 4, 3); p.g.hus[to] = husbygg::Nytt(0); Bygd k; KREV(k.Last(p.g.Lagre()) && k.stelt == p.g.stelt, "utseende: valget skal lagres, og andre hus er ikke valgt"); std::string s = p.g.Lagre(); const size_t a = s.find("DEL HUSVALG"); KREV(a != std::string::npos, "utseende: delen mangler"); } KREV(!p.g.Stell(p.hus, husbygg::Tak::Antall, husbygg::Dor::Rod, 0, false) && !p.g.Stell(p.hus, husbygg::Tak::Rod, husbygg::Dor::Rod, 8, false) && !p.g.Stell(p.lager, husbygg::Tak::Rod, husbygg::Dor::Rod, 0, false), "utseende: godtok noe som ikke finnes"); }
 }
 
 // Veden til nettene går foran nye rom om høsten og vinteren
@@ -139,7 +139,7 @@ static void Gamle()
 		const int id = g.Alle(Slag::Hus)[0]; KREV(g.Huset(id) == husbygg::Gammelt() && g.Sengene() == 4 && husbygg::VedPerNatt(g.Huset(id)) == tall::VED_HUS && g.ting[id].b == 4, hvor + ": huset er ikke som før"); KREV(g.ByggUt(id, Del::Etasje) && Lik(g), hvor + ": gamle hus skal også kunne bygges ut");
 	}
 	// en bygd med to fulle hus og en tomt som var i gang
-	Bygd g; const bool ok = g.Last(Fil("GARD12-tomt.txt")); KREV(ok && g.Alle(Slag::Hus).size() == 2 && g.Alle(Slag::Tomt).size() == 1 && g.folk.size() == 8, "gammel bygd: kan ikke lastes"); if (!ok) return;
+	Bygd g; const bool ok = g.Last(Fil("GARD12-tomt.txt")); KREV(!ok || g.stelt.size() == g.hus.size(), "gammel bygd: husene skal se ut som før"); KREV(ok && g.Alle(Slag::Hus).size() == 2 && g.Alle(Slag::Tomt).size() == 1 && g.folk.size() == 8, "gammel bygd: kan ikke lastes"); if (!ok) return;
 	Uovd(g); const int tomt = g.Alle(Slag::Tomt)[0]; const auto k = g.Trengs(g.ting[tomt]); KREV(k.ved == tall::HUS_VED && k.stein == tall::HUS_STEIN && Lik(g), "gammel bygd: tomta skal koste det den kostet"); KREV(g.Sengene() == 8, "gammel bygd: noen mistet sengen");
 	const auto iSeng = [&] { int n = 0; for (auto& f : g.folk) if (f.plan.gjor == Gjor::Sov && g.ting.count(f.plan.maal)) n += g.ting[f.plan.maal].slag == Slag::Hus; return n; };
 	while (g.tikk % DOGN != NATT + 600) { g.Tikk(); if (g.tikk % 100 == 0) Hel(g, "gammel bygd"); } KREV(iSeng() == 8, "gammel bygd: bare " + std::to_string(iSeng()) + " av 8 sover i en seng"); KREV(g.ting[tomt].slag == Slag::Hus && husbygg::Senger(g.Huset(tomt)) == 4 && g.brukt[STEIN] == tall::HUS_STEIN, "gammel bygd: tomta skal bli et hus med fire senger");

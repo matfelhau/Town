@@ -61,6 +61,9 @@ public:
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
 	void Figur(const TCHAR* Navn, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn), Sted, Stil); }
 	void Figur(const TCHAR* Navn, bool bVinter, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn, bVinter), Sted, Stil); }
+	/** En figur som ligger flatt på bakken og er større enn en rute. Lyset regnes ut i rutehjørnene, som i Land, så den ikke lyser mer enn bakken rundt. */
+	void Paabakken(const FFigur& F, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys);
+	void Paabakken(const TCHAR* Navn, bool bVinter, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys) { Paabakken(Finn(Navn, bVinter), Sted, Lys); }
 	void Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone);
 	void Panel(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone, double Lofting = 3.0);
 	void Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Storrelse = 1.0, double Justering = 0.0, bool bSkygge = true);

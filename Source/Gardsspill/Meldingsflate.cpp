@@ -68,7 +68,11 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || bKart || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
 	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
 	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
-	if (!bOver && bKart) { FVector2D H, S; Kartflate(H, S); Topp = H.Y + 4.0; } // øverst på selve kartet, under topplinja
+	if (!bOver && bKart) // øverst på selve kartet, under topplinja, eller det første stedet lenger ned der den ikke dekker en by, en pil eller et navn
+	{
+		FVector2D H, S; Kartflate(H, S); Topp = H.Y + 4.0; const double Halv = L[Vises[0]] * 0.5 + 1.0; const auto Fritt = [&](double Y) { const FBox2D K(FVector2D(Midt - Halv, Y), FVector2D(Midt + Halv, Y + RADH)); return !Nabotegning.Kartnavn().ContainsByPredicate([&](const FBox2D& A) { return A.Intersect(K); }); };
+		for (double Y = Topp; Y + RADH <= H.Y + S.Y; Y += 4.0) if (Fritt(Y)) { Topp = Y; break; }
+	}
 	else if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
 	else if (Apent != EPanel::Tall && !bKart && !Nabotegning.Midt() && !bLavt)
 	{

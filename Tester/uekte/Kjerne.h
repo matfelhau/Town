@@ -147,11 +147,11 @@ struct FMath
 // ---- punkter og farger. X, Y og Z er double, bortsett fra i typene som slutter på 2f
 struct FIntPoint
 {
-	int32 X, Y; constexpr FIntPoint() : X(0), Y(0) {} constexpr FIntPoint(int32 InX, int32 InY) : X(InX), Y(InY) {}
+	int32 X, Y; FIntPoint() : X(0), Y(0) {} FIntPoint(int32 InX, int32 InY) : X(InX), Y(InY) {}
 	bool operator==(const FIntPoint& O) const { return X == O.X && Y == O.Y; }
 	FIntPoint operator+(const FIntPoint& O) const { return {X + O.X, Y + O.Y}; } FIntPoint operator-(const FIntPoint& O) const { return {X - O.X, Y - O.Y}; } FIntPoint operator*(int32 K) const { return {X * K, Y * K}; } FIntPoint operator/(int32 K) const { return {X / K, Y / K}; }
 };
-struct FIntVector { int32 X, Y, Z; constexpr FIntVector() : X(0), Y(0), Z(0) {} constexpr FIntVector(int32 InX, int32 InY, int32 InZ) : X(InX), Y(InY), Z(InZ) {} bool operator==(const FIntVector& O) const { return X == O.X && Y == O.Y && Z == O.Z; } };
+struct FIntVector { int32 X, Y, Z; FIntVector() : X(0), Y(0), Z(0) {} FIntVector(int32 InX, int32 InY, int32 InZ) : X(InX), Y(InY), Z(InZ) {} bool operator==(const FIntVector& O) const { return X == O.X && Y == O.Y && Z == O.Z; } };
 struct FIntRect
 {
 	FIntPoint Min, Max; FIntRect() {} FIntRect(FIntPoint A, FIntPoint B) : Min(A), Max(B) {} FIntRect(int32 X0, int32 Y0, int32 X1, int32 Y1) : Min(X0, Y0), Max(X1, Y1) {}
@@ -163,8 +163,8 @@ struct FIntRect
 };
 template <class T> struct TVector2
 {
-	T X, Y; constexpr TVector2() : X(0), Y(0) {} constexpr TVector2(T InX, T InY) : X(InX), Y(InY) {} constexpr explicit TVector2(T F) : X(F), Y(F) {} TVector2(const FIntPoint& P) : X(T(P.X)), Y(T(P.Y)) {}
-	template <class U> requires (!std::is_same_v<T, U>) constexpr explicit TVector2(const TVector2<U>& O) : X(T(O.X)), Y(T(O.Y)) {}
+	T X, Y; TVector2() : X(0), Y(0) {} TVector2(T InX, T InY) : X(InX), Y(InY) {} explicit TVector2(T F) : X(F), Y(F) {} TVector2(const FIntPoint& P) : X(T(P.X)), Y(T(P.Y)) {}
+	template <class U> requires (!std::is_same_v<T, U>) explicit TVector2(const TVector2<U>& O) : X(T(O.X)), Y(T(O.Y)) {}
 	static const TVector2 ZeroVector, UnitVector;
 	TVector2 operator+(const TVector2& O) const { return {X + O.X, Y + O.Y}; } TVector2 operator-(const TVector2& O) const { return {X - O.X, Y - O.Y}; } TVector2 operator*(const TVector2& O) const { return {X * O.X, Y * O.Y}; } TVector2 operator/(const TVector2& O) const { return {X / O.X, Y / O.Y}; }
 	TVector2 operator+(T K) const { return {X + K, Y + K}; } TVector2 operator-(T K) const { return {X - K, Y - K}; } TVector2 operator*(T K) const { return {X * K, Y * K}; } TVector2 operator/(T K) const { return {X / K, Y / K}; } TVector2 operator-() const { return {-X, -Y}; } T operator|(const TVector2& O) const { return X * O.X + Y * O.Y; }
@@ -181,7 +181,7 @@ struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& 
 struct FRotator { double Pitch, Yaw, Roll; FRotator() : Pitch(0), Yaw(0), Roll(0) {} FRotator(double P, double Y, double R) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; };
 struct FVector
 {
-	double X, Y, Z; constexpr FVector() : X(0), Y(0), Z(0) {} constexpr FVector(double InX, double InY, double InZ) : X(InX), Y(InY), Z(InZ) {} constexpr explicit FVector(double F) : X(F), Y(F), Z(F) {}
+	double X, Y, Z; FVector() : X(0), Y(0), Z(0) {} FVector(double InX, double InY, double InZ) : X(InX), Y(InY), Z(InZ) {} explicit FVector(double F) : X(F), Y(F), Z(F) {}
 	static const FVector ZeroVector, UpVector, ForwardVector, RightVector, OneVector;
 	FVector operator+(const FVector& O) const { return {X + O.X, Y + O.Y, Z + O.Z}; } FVector operator-(const FVector& O) const { return {X - O.X, Y - O.Y, Z - O.Z}; } FVector operator*(double K) const { return {X * K, Y * K, Z * K}; } FVector operator/(double K) const { return {X / K, Y / K, Z / K}; } FVector operator-() const { return {-X, -Y, -Z}; }
 	FVector& operator+=(const FVector& O) { X += O.X; Y += O.Y; Z += O.Z; return *this; }

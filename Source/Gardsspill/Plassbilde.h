@@ -12,7 +12,7 @@ struct FPlassbilde
 	struct FTing { const TCHAR* Navn; double X, Y; int32 B, H; double Flamme; /* hvor høyt over foten det brenner, eller 0 */ };
 
 	/** Bakken. Tegnes før alt som sorteres. Baal er midten av ruten bålet står i. */
-	static void Bunn(UPensel& P, FVector2D Baal, int32 Trinn, bool bVinter, const FStil& Stil = FStil());
+	static void Bunn(UPensel& P, FVector2D Baal, int32 Trinn, bool bVinter, TFunctionRef<FLinearColor(double, double)> Lys);
 	/** Er det tråkket eller lagt stein her? Da vokser det verken gress eller blomster. Ytterst på jorda i en leir og en landsby får de stå. */
 	static bool Dekker(FVector2D Baal, FVector2D Sted, int32 Trinn);
 	static TArrayView<const FTing> Tingene(int32 Trinn);

@@ -551,9 +551,11 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ### Leir, landsby, by og storby på skjermen
 
-- `Plassbilde.*` tegner plassen rundt bålet. Trinnet er 0 til 3, i samme rekkefølge som `bytrinn::Trinn` (C69). Ingenting er koblet til `Bygd` ennå. Bildene kommer fra `Verktoy/plassen.js`.
+- `Plassbilde.*` tegner plassen rundt bålet. Trinnet er 0 til 3, i samme rekkefølge som `bytrinn::Trinn` (C69). Bildene kommer fra `Verktoy/plassen.js`.
 - `Bunn` er bakken og tegnes før alt som sorteres. Der `Dekker` er sann, skal gress og blomster ikke tegnes.
-- `Tingene(trinn)` er listen over det som står på plassen, med foten i ruter fra bålet og hvor mange ruter hver ting dekker. **Reglene må si hvilke det er plass til**: ingen av dem stenger for noen i dag. Den som kobler dem inn, bør gjøre rutene opptatt, eller la være å tegne en ting der det står noe annet.
+- `Bytrinnbilde.*` (`ASkog::Bytrinnet`) kobler tegningene til `Bygd::bytrinnet`. Plassen skifter samme dag som byen når et nytt trinn, og husene ett og ett de neste seks dagene (`Huset(bygd, id)`). Det huskes bare på skjermen, så etter lasting er alle ferdige. Plassen ligger rundt det eldste bålet, og bare når det ikke er vann der. Selvtesten er `SelvtestTrinn.cpp` (`-Trinn`).
+- `UPensel::Paabakken` tegner en stor figur som ligger flatt, med lyset i hvert rutehjørne, som bakken. Bruk den i stedet for `Figur` når bildet er større enn en rute, ellers lyser hele bildet like sterkt.
+- `Tingene(trinn)` er listen over det som står på plassen, med foten i ruter fra bålet og hvor mange ruter hver ting dekker. `Bytrinnet.Tingene()` er de det er plass til: en ting vises bare der alle rutene er ledige, og der folk sjelden går. De stenger ikke for noen og finnes ikke i reglene, så spilleren kan bygge der, og da blir tingen borte.
 - I storbyen ligger bålet i et fat av stein (`Ildfat`). Tegn `TegnIldfat` i stedet for steinene, og flammene fra `Ildsted`.
 - Fakler, gryte og lykter lyser i mørket med `Natt` fra 0 til 1. Alt lys er ild.
 
@@ -573,7 +575,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ### Husene og lagrene på skjermen
 - **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
-- **Trinnet byen har nådd:** `FNaa::Trinn` er 0 for leir, 1 landsby, 2 by og 3 storby, som i `Plassbilde.h`. Med -1, som er det vanlige, tegnes huset som før trinnene fantes. I en leir er huset av tømmer med tak av halm, torv eller spon, bordlem og små vinduer, uansett hvilken takfarge som er valgt, så gi 0 bare til hus der spilleren ikke har valgt noe selv. Fra landsbyen av er formen og fargene de samme, og huset får heller, trapp, tak over døra og klipte trær. Ikke koblet ennå: `ASkog::Tegnhus` må sette trinnet, og husene bør skifte på hver sin dag.
+- **Trinnet byen har nådd:** `FNaa::Trinn` er 0 for leir, 1 landsby, 2 by og 3 storby, som i `Plassbilde.h`. Med -1, som er det vanlige, tegnes huset som før trinnene fantes. I en leir er huset av tømmer med tak av halm, torv eller spon, bordlem og små vinduer, uansett hvilken takfarge som er valgt. Derfor er et hus der spilleren har valgt utseendet selv, som før (-1) så lenge byen er en leir. `Bygd::stelt` husker hvilke det er (delen `HUSVALG`). Mangler delen, er lagringen eldre, og alle husene regnes som valgt. Fra landsbyen av er formen og fargene de samme, og huset får heller, trapp, tak over døra og klipte trær. `ASkog::Tegnhus` setter trinnet.
 - **Ny variant:** tegn delen i `Verktoy/husformer.js`, og legg navnet i tabellen øverst i `Husbilde.cpp`. `Tester/bildenavn.js` sjekker alle kombinasjonene. Snøen er egne bilder (`_sno`) som legges oppå, og er lik for alle slags tak.
 - **Røyk og lys:** husene har ikke strøm. `ASkog::Folgehus` følger `ting.varme`: brenner det ved, ryker det fra pipa, og det skinner fra rommet ved siden av den. Et stearinlys er tent en stund etter at noen har lagt seg inne. Alle andre vinduer er mørke.
 - **Lageret:** `FHusbilde::Lager(id, trinn)` gir ett av tre utseender på hvert trinn. Trinnet er `Trinnet(id).nivaa`.
