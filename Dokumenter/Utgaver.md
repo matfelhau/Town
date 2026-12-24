@@ -23,18 +23,19 @@ Versjonene har samme tall som i spillet. Etter 0.9 kommer 0.10. Det gamle tallet
 | --- | --- | --- |
 | **0.7 og 0.8** (før: utgave 4 og 5) | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
 | **0.9 Krig og allianser** (før: utgave 6) | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke. Folk husker det som skjedde, og sier ja eller nei til krig. En side med oversikt over byen, og den første innflytelsen | andre byer, våpen fra smia og vakt fra versjon 0.8 |
-| **0.10 Fra leir til by** (før: utgave 7) | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
+| **0.10 Fra leir til by** (før: utgave 7) | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Familier eier huset sitt. Flere avlinger og ferdigheter i jobbene, veier, bruer, brygge, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
 | **0.11 En leder styrer byen** (før: utgave 8) | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør. Innflytelsen kan brukes på lover og ledere | avgjørelser (0.9), bytrinn og meninger om byen (0.10), og krigen gir høvdingen en grunn |
 | **0.12 Forbrytelser** (før: utgave 9) | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | minner (0.9), folk som eier og handler (0.10), en leder å bestikke (0.11), og drap (0.8) |
 | **0.13 Politi, dommer og fengsel** (før: utgave 10) | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (0.12), og lovene fra versjon 0.11 |
 | **0.14 Minner, slekter og skikker** (før: utgave 11) | Byens historie, livsdrømmer, familier med makt og egne skikker | flere generasjoner og hendelser å huske, og en leder å få makt over |
 | **0.15 Ta over verden** (før: utgave 12) | Beleiring, spioner, svik og erkefiender. Styre en by dere har tatt, eller leve under en mektig herre | krig (0.9), leder (0.11), rykter (0.12) og minner (0.14) |
 | **0.16 Sykdom og gjenreising** (før: utgave 13) | Smitte som sprer seg i trange byer, sykehus, tunge tider, og bygder som krymper og reiser seg | legehytta (0.9) og bytrinnene (0.10) |
-| **0.17 Åker, mat og dyr** (før: utgave 14) | Høner, sauer, hest og hund, frukthage, tørket mat, rotter og katt | flere avlinger (0.10) |
-| **0.18 Vær og natur** (før: utgave 15) | Uvær, lyn, tørke og flom, og dyr og skog i balanse | brann og bøttekjede (0.9), og åker og dyr som kan rammes (0.17) |
-| **0.19 Ut i verden** (før: utgave 16) | Ekspedisjoner, båt til øyene, utposter, og funn i hvert landskap | veier (0.10), og vær som gjør turen farlig (0.18) |
+| **0.17 Åker, mat og dyr** (før: utgave 14) | Høner, sauer, hest og hund, frukthage, tørket mat, rotter og katt. Små båter og fiske til havs | flere avlinger og brygga (0.10) |
+| **0.18 Vær og natur** (før: utgave 15) | Uvær, lyn, tørke og flom, storm på sjøen, og dyr og skog i balanse | brann og bøttekjede (0.9), og åker, dyr og båter som kan rammes (0.17) |
+| **0.19 Ut i verden** (før: utgave 16) | Ekspedisjoner, seilas til øyene, handel over vannet, fyrtårn, dykking, utposter, og funn i hvert landskap | veier (0.10), båter (0.17), og vær som gjør turen farlig (0.18) |
 | **0.20 Håndverk og arbeidsliv** (før: utgave 17) | Nye fag, lærlinger, mesterstykker, rivaler og oppfinnelser | smia (0.8), og råvarer fra andre land (0.19) |
 | **0.21 Familie og hverdagsliv** (før: utgave 18) | Bryllup, søsken, skolehverdag, barnestreker, naboer og gjester | skolen (0.8) og slektene (0.14) |
+| **0.22 Krig til sjøs** (ny) | Angrep som kommer fra havet, kamp mellom båter, og vern av havna | krig (0.9), båter (0.17) og reiser over vannet (0.19) |
 
 ## Grunnsystemene
 
@@ -54,6 +55,7 @@ Sett i koden på samlegrenen (`c0a50ec`) og i de åpne pull requestene 24. desem
 | Eierskap og verdier | **Mangler** | Ingen eier hus, mat eller penger. Bare byer regner verdi, og bare for mat, ved og stein (`nabo::Verdi`) | 0.10, 0.11, 0.12, 0.14, 0.15 |
 | Bygging og oppgradering | **Synes**, utbygging i PR 145 | Et felles nivå for bygninger som ikke er hus (H7, lageret først) | 0.10 |
 | Kart og utforsking | **Synes** | Høydeforskjeller, og veier | 0.9, 0.10, 0.19 |
+| Hav og båter | **Synes** for hav og kyst, **i reglene** for båtturer | Brygge, og båter som flytter seg på vannet. `Seilas` er ikke koblet til, og båten er tegnet, men ikke brukt | 0.10, 0.17, 0.19, 0.22 |
 | Andre byer og handel | **I reglene**, kobling i PR 162 | Forbund. I dag finnes bare tillit, fred og skatt | 0.9, 0.10, 0.15 |
 | Kamp | **I reglene** | `Herjing`, `Krigsfolk` og `Hevn` er ikke koblet til (N5) | 0.9, 0.15 |
 | Lover og styre | **Mangler** | Leder, lover, bytrinn og en felles måte å avgjøre noe på. Drap og flyktninger har hver sin avstemning | 0.9, 0.10, 0.11, 0.13 |
@@ -100,6 +102,27 @@ Mathias spurte 24. desember om det blir kjedelig når spilleren styrer mindre, o
 | **0.15** | Styre en by dere har tatt, eller gi den fri og få en venn |
 
 Fra 0.16 bestemmes valgene når versjonen planlegges.
+
+## Livet på sjøen
+
+Mathias ønsket 24. desember «sjø også med mulighet for båter, fisking, dykking osv». Det meste var alt godkjent. Nytt er brygga som eget bygg, handel med egne båter og krig til sjøs. Mathias har ikke sett inndelingen ennå.
+
+**Laget:** hav, kyst og øyer ligger i kartet. `Kjerne/Seilas.*` har reglene for fisketurer, seilas til øyene, mat og vann, sjøsyke, lekkasje, storm, sjøkart og hvalen. Folk kan alt fiske fra land.
+
+| Trinn | Versjon | Det som kommer | Bygger på |
+| --- | --- | --- | --- |
+| 1. Grunnlaget | **0.10** | Hvilket vann en båt kan ferdes på, både hav og store elver, og en båt som følger en rute der. Uten dette kan ikke handelsbåten legge til | havet i kartet |
+| 2. Brygge og fiske fra land | **0.10** | Brygga er en arbeidsplass for fiskere, og handelsbåten (`handelsbaat`) legger til der. Garn som må bøtes (`r6-045`) | trinn 1 |
+| 3. Små båter | **0.17** | Båtbyggeriet (`r6-038`), fiske til havs med `Seilas`, Mannskapet deler fangsten (`r6-037`), Vente på bryggen (`r6-039`), Sjøsyk (`r6-044`), Selene på skjæret (`r6-047`), Nattfiske med fakkel (`r7-035`), Blåskjellbanker (`r1-175`) | brygga |
+| 4. Været på sjøen | **0.18** | Tordenvær på sjøen (`r2-091`), Drivgods etter uvær (`r6-042`), Tidevann og farvann (`r6-046`) | båtene |
+| 5. Over havet | **0.19** | Seil til øyene (`seil-til-oyer`), handel med egne båter, Fyrtårn (`fyrtarn`), Sjøkart (`r6-048`), Hvalen (`r6-041`), Bygdas varehus i havnen (`r3-077`) | båter og vær |
+| 6. Dykking | **0.19** | Dykke etter perler (`r6-040`), fra en liten båt nær land. Drukning (`r2-097`) i 0.16 har alt gjort svømming til noe folk kan lære | båter og svømming |
+| 7. Krig til sjøs | **0.22** | Angrep fra havet, kamp mellom båter, og vern av havna | krig og reiser |
+
+- `Seilas` har egne værtrinn. Fram til 0.18 er det bare stille eller vind, ikke storm.
+- Båtene i 0.17 bygges av ved. Tauverk (`r1-134`) og tjære (`r10-038`) i 0.20 gir bedre båter, og er ikke et krav for de første.
+- Perler finnes i `Seilas` bare på øyene. Når dykking kommer, må det samme varetallet brukes, så det ikke blir to slags perler.
+- Trinn 3 kan flyttes fram uten å vente på resten av 0.17, for det trenger bare trinn 1 og 2.
 
 ## Innenfor utgavene
 
@@ -175,6 +198,7 @@ Bygges én gang, med det beste fra begge. Ingenting er endret i idékontrollpane
 | Valgets kveld (`r1-152`) | Løfter før valget (`r9-011`) | 0.11 |
 | Familiens faste plass (`r3-016`) | Fast plass ved bålet (`r5-016`) | 0.14 |
 | Sjanse nummer to (`r13-042`) | Gammel kjærlighet (`r4-018`) | 0.21 |
+| Kompost (`r1-023`) | Tang til åkeren (`r6-043`) | 0.17 |
 
 ## Idéer som sier imot noe nyere
 
