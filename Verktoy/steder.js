@@ -68,10 +68,10 @@ const TING = {
   skjell: [22, 20, u => form(u, K([[11, 18], [2, 11], [4, 4], [11, 1], [18, 4], [20, 11]]), KIRSE, { rund: 5, lys: 0.04, tekst: (x, y) => Math.sin(Math.atan2(x - 11, 20 - y) * 13) > 0.4 ? -0.2 : 0 })],
   verktoy: [24, 22, u => { form(u, stav(3, 18, 17, 6, 1.6), F.tre, { rund: 2 }); form(u, K([[12, 3], [16, 1], [22, 8], [19, 11]]), F.kobber, { rund: 3 }); form(u, stav(20, 19, 8, 8, 1.4), F.jern, { rund: 2, lys: 0.08 }); form(u, E(6, 6, 3.4, 3.4), F.jern, { rund: 2 }); u.p(6, 5, INK); u.p(5, 5, INK); }],
   bein: [24, 18, u => form(u, [stav(6, 12, 18, 6, 2.2), E(5, 10, 3), E(6, 14, 3), E(18, 3.6, 3), E(20, 7, 3)], BEIN, { rund: 3 })],
-  fjellkrystall: [20, 24, u => { form(u, P([[5, 21], [5, 8], [10, 1], [14, 8], [14, 21]]), LYNG, { rund: 4, lys: 0.1 }); u.flate(7, 8, 1, 12, LYNG[6]); u.flate(11, 9, 1, 11, LYNG[2]); form(u, P([[12, 21], [14, 13], [18, 10], [18, 21]]), TURKIS, { rund: 2, lys: 0.08 }); }],
+  lyskrystall: [20, 24, u => { form(u, P([[5, 21], [5, 8], [10, 1], [14, 8], [14, 21]]), LYNG, { rund: 4, lys: 0.1 }); u.flate(7, 8, 1, 12, LYNG[6]); u.flate(11, 9, 1, 11, LYNG[2]); form(u, P([[12, 21], [14, 13], [18, 10], [18, 21]]), TURKIS, { rund: 2, lys: 0.08 }); }],
   perler: [22, 18, u => { form(u, K([[2, 11], [11, 6], [20, 11], [17, 16], [5, 16]]), STEIN, { rund: 4 }); [[7, 9], [15, 9], [11, 6]].forEach(([x, y]) => { form(u, E(x, y, 3.4), rampe('#8c80a8', '#d0c8e0', '#ffffff'), { rund: 3 }); u.p(x - 1, y - 1, W); }); }],
   krydder: [20, 22, u => { form(u, K([[3, 19], [2, 12], [7, 7], [13, 7], [18, 12], [17, 19]]), F.oransje, { rund: 6, lys: -0.02 }); form(u, K([[6, 7], [4, 2], [10, 4], [16, 2], [14, 7]]), F.oransje, { rund: 2, lys: 0.06 }); u.flate(6, 7, 9, 1, F.rod[2]); form(u, E(10, 14, 3, 3.4), F.rod, { rund: 2, lys: 0.06 }); }],
-  steinegg: [18, 22, u => { form(u, K([[9, 1], [15, 9], [15, 16], [9, 20], [3, 16], [3, 9]]), TURKIS, { rund: 7, lys: 0.08 }); [[6, 10], [11, 7], [12, 14], [7, 16], [9, 12]].forEach(([x, y]) => u.flate(x, y, 2, 1, TURKIS[1])); }],
+  dyreegg: [18, 22, u => { form(u, K([[9, 1], [15, 9], [15, 16], [9, 20], [3, 16], [3, 9]]), TURKIS, { rund: 7, lys: 0.08 }); [[6, 10], [11, 7], [12, 14], [7, 16], [9, 12]].forEach(([x, y]) => u.flate(x, y, 2, 1, TURKIS[1])); }],
   klokke: [22, 24, u => { form(u, K([[3, 18], [6, 13], [7, 6], [11, 3], [15, 6], [16, 13], [19, 18]]), F.messing, { rund: 6 }); form(u, E(11, 18, 8.6, 2.2), F.messing, { rund: 2, lys: 0.12 }); form(u, E(11, 21, 2, 1.8), F.jern, { rund: 1 }); u.flate(10, 1, 3, 2, F.messing[3]); u.flate(8, 8, 1, 5, W); }],
 };
 
