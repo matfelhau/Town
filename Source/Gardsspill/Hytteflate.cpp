@@ -56,7 +56,7 @@ FString ASkog::Hyttestatus(const Ting& T, FLinearColor& Tone)
 	if (Bygd.VenterBud(T.id)) { bool bBud = false; for (const Folk& F : Bygd.folk) bBud |= F.jobb == Jobb::Baer; return bBud ? TEXT("Full. Waiting for a courier") : TEXT("Full. Give someone the job Courier"); }
 	Tone = Farge(Gull); if (Hvem.empty()) return T.slag == Slag::Gruvehus ? TEXT("Click someone, then click the mine") : T.slag == Slag::Smie ? TEXT("Click someone, then click the smithy") : T.slag == Slag::Vakttaarn ? TEXT("Click someone, then the tower") : TEXT("Click someone, then click the hut");
 	// står alle, er grunnen den samme som arbeiderne selv sier
-	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? TEXT("Working. Room for more") : TEXT("Working"); }
+	for (const int Id : Hvem) if (const Folk* F = Bygd.Finn(Id); F && F->plan.gjor != Gjor::Ingenting) { Tone = Farge(0x8ff0b4); return static_cast<int32>(Hvem.size()) < Bygd.Folkeplass(T.id) ? (T.slag == Slag::Legehytte ? TEXT("Working. Room for one more healer") : TEXT("Working. Room for more")) : TEXT("Working"); }
 	const Folk* F = Bygd.Finn(Hvem[0]); return F && F->grunn != Grunn::Ingen ? Ord(Bygd::Tekst(F->grunn)) : FString(TEXT("Taking a break"));
 }
 FString ASkog::Skogtekst(Slag S, int32 X, int32 Y, FLinearColor& Tone) const

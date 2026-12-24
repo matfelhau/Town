@@ -230,7 +230,7 @@ private:
 	void TegnGruvepanel(const gard::Ting& T, FVector2D H); void TegnSmiepanel(const gard::Ting& T, FVector2D H); void TegnLegepanel(const gard::Ting& T, FVector2D H); FVector2D Legemaal() const; FBoks Sengeboks(int32 I) const; FLinearColor Saarfarge(const gard::Folk& F) const; FString Legelinje(const gard::Ting& T, FLinearColor& Tone) const; bool Sengeklikk(); bool IHuset(const gard::Folk& F) const; double Korull = 0.0; // så langt køen i smia er rullet, i rader
 	void TegnBygning(gard::Slag S, bool bVinter, FVector2D Fot, const FStil& K); void TegnVerksted(const gard::Ting& T, bool bVinter, FVector2D Fot, const FStil& S);
 	const gard::Ting* Taarnet(const gard::Folk& F) const; FVector2D Taarnplass(const gard::Ting& T, const gard::Folk& F) const; // tårnet en vakt står i nå
-	struct FUlv { FVector2D Sted; bool bSpeil = false; double Skritt = 0.0; }; TMap<int32, FUlv> Ulvesteder; void FlyttUlver(double Dt); void TegnUlv(const gard::ulv::Ulv& U); void TegnUlveoyne();
+	struct FUlv { FVector2D Sted; bool bSpeil = false; double Skritt = 0.0; }; TMap<int32, FUlv> Ulvesteder; void FlyttUlver(double Dt); void TegnUlv(const gard::ulv::Ulv& U, bool bForan = false); void TegnUlveoyne();
 	const TArray<int32>& Morkmaten() const; mutable TArray<int32> Morkmat; mutable double Morktid = -10.0;
 	static constexpr double VB = 196.0, VH = 48.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
