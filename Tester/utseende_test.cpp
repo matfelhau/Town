@@ -134,7 +134,7 @@ static void Alder(const Lager& L)
 	{
 		const Utseende u = Fremmed(K, i * 13u); const bool kv = i % 2; int hoyde = 0, graa = 0; Drakt for_;
 		for (int alder : {0, 4, 8}) { Kledning q{kv, true}; q.alder = alder; const Drakt d = Kle(K, u, q); const Bilde b = L.Tegn(d, Stilling::Vanlig); KREV(b.h > hoyde, "alder: barnet vokser ikke"); hoyde = b.h; KREV(b.foty <= 73 && int(b.rgba.size()) == b.b * b.h * 4, "alder: feil størrelse"); if (alder) KREV(d.ansikt == for_.ansikt && d.oye == for_.oye && d.haar == for_.haar && d.foran == for_.foran && d.hud == for_.hud, "alder: barnet fikk andre trekk"); for_ = d; }
-		for (int alder = gard::familie::VOKSEN_ALDER; alder < 100; alder += 4) { Kledning q{kv}; q.alder = alder; const Drakt d = Kle(K, u, q); const int g = d.gammel ? 100 : d.graa; KREV(g >= graa && (alder >= 44 || !g) && (alder < gard::familie::ALDER_GAMMEL) == !d.gammel, "alder: feil hårfarge"); graa = g; if (alder > gard::familie::VOKSEN_ALDER) KREV(d.nese == for_.nese && d.munn == for_.munn && d.iris == for_.iris && d.farge[int(Plass::Topp)] == for_.farge[int(Plass::Topp)], "alder: den voksne ble en annen"); for_ = d; }
+		for (int alder = 12; alder < 100; alder += 4) { Kledning q{kv}; q.alder = alder; const Drakt d = Kle(K, u, q); const int g = d.gammel ? 100 : d.graa; KREV(g >= graa && (alder >= 44 || !g) && (alder < 72) == !d.gammel, "alder: feil hårfarge"); graa = g; if (alder > 12) KREV(d.nese == for_.nese && d.munn == for_.munn && d.iris == for_.iris && d.farge[int(Plass::Topp)] == for_.farge[int(Plass::Topp)], "alder: den voksne ble en annen"); for_ = d; }
 	}
 }
 

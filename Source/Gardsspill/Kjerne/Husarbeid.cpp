@@ -78,7 +78,7 @@ bool Bygd::ByggUt(int id, Del d)
 
 bool Bygd::StansUt(int id)
 {
-	const auto i = ting.find(id); const auto j = hus.find(id); if (i == ting.end() || j == hus.end() || i->second.slag != Slag::Hus) return false;
+	const auto i = ting.find(id); const auto j = hus.find(id); if (strid.flokk || i == ting.end() || j == hus.end() || i->second.slag != Slag::Hus) return false;
 	const Del d = j->second.bygger; if (!husbygg::Stans(j->second)) return false;
 	Ting& t = i->second;
 	if (d == Del::RomHoyre || d == Del::RomVenstre)

@@ -22,6 +22,9 @@ constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 
 // Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
 template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
+// Ved et vadested er det åpent i begge ender, så man ser hvor man kommer over. Gjelder når landet lages; siden kan det vokse til
+template <class V> bool VedVad(const V& vad) { for (int dy = -1; dy <= 2; ++dy) for (int dx = -1; dx <= 1; ++dx) if (dx * dx + dy * dy < 5 && vad(dx, dy)) return true; return false; }
+
 struct Kart
 {
 	struct Punkt { int x = 0, y = 0; };
@@ -63,6 +66,10 @@ struct Oy { int x = 0, y = 0, r = 0; };
 std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
 // Midten av det nærmeste området med biomet, minst saaLangt ruter fra x, y og innenfor a til b. Alle tall er regnet fra hjørnet av startområdet. Lager ikke noe land. false når det ikke finnes så nær som det letes
 bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut);
+
+// Hvor bred stranden er på dette stedet, i hundredels ruter fra vannet, eller 0 der det ikke er strand. Den finnes bare langs havet og store vann, og bare på noen strekninger.
+// x og y er i startområdets egne tall. Trær og stein holder seg unna de tre innerste rutene når landet lages; siden kan det vokse til
+int Strandbredde(uint32_t fro, int x, int y, Biom b);
 
 // Hvilken vei vannet i elvene renner. Alt regnes ut fra startområdet, så ingenting av dette lagres. Til tegningen, reglene bruker det ikke
 struct Elvelop
