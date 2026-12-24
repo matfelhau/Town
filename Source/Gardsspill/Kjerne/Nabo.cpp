@@ -339,6 +339,7 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		if (v.tilbud.by == f.fra) v.tilbud = {};
 		else if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; Nyhet n = Nytt(Nyhet::Besok, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; ut.push_back(n); return true; }
 	}
+	else if (f.aerend == Aerend::Levering) { if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; return true; } } // Byhandel bytter varene. De venter til neste morgen
 	else if (vi.kart) { Angriper(f, vi, f.fra, ut); return true; }
 	else
 	{
@@ -496,6 +497,22 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 
 bool Bud(Verden& v, const Bygda& vi, int by) { if (!Kan(v, vi, by, 1)) return false; Send(v, vi, Aerend::Bud, VI, by, 1); return true; }
 
+int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall)
+{
+	if (!Finnes(v, by) || antall <= 0) return -1; By& b = v.byer[size_t(by)]; const int n = (antall + BAERER - 1) / BAERER;
+	if (!b.lever || b.syk || b.sult || b.tillit <= UVENN || b.Voksne() < n + 4 || b.lager[g] - antall < (g == Mat ? b.MatPerDag() * 3 : 0)) return -1;
+	Flokk& f = Send(v, vi, Aerend::Levering, by, VI, n); Last(b, f, g, antall); return f.id;
+}
+bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall)
+{
+	if (antall <= 0 || vi.lager[gir] < antall) return false;
+	for (Flokk& f : v.flokker) if (f.id == flokk && f.aerend == Aerend::Levering && f.til == VI && !f.hjem && f.vist)
+	{
+		for (int g = 0; g < GODS; ++g) { v.ut[g] += f.gods[g]; f.gods[g] = 0; } f.gods[gir] = antall; v.inn[gir] += antall; By& a = v.byer[size_t(f.fra)]; a.tillit = Klem(a.tillit + 3); Mener(v, f.fra); Snu(v, f, vi); return true;
+	}
+	return false;
+}
+void Mistet(Verden& v, int by, int tillit) { By& b = v.byer[size_t(by)]; b.tillit = Klem(b.tillit - tillit); Mener(v, by); }
 bool TaImot(Verden& v, const Bygda& vi)
 {
 	const Tilbud t = v.tilbud; if (t.by < 0 || vi.dag > t.frist || vi.lager[t.gir] < t.girAntall) return false;
