@@ -242,6 +242,8 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
 	if (t.eget) { int bor = 0; for (const auto& [id, h] : hjem) bor += h == mitt->second; for (auto& x : husbygg::Trivsel(Huset(mitt->second), bor, t.dag)) g.push_back(std::move(x)); }
 	if (auto x = rasjon::Humor(porsjon, f.barn, t.barn > 0, Dag()); x.poeng) g.push_back(std::move(x));
+	for (auto& x : feide::Humor(uvenner, f.id, Dag())) g.push_back(std::move(x));
+	if (const auto x = hevn::Humor(hevner, f.id); x.poeng) g.push_back(x);
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }
 

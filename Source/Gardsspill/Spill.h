@@ -56,8 +56,8 @@ private:
 	struct FFall { FVector2D Sted; int32 Fro; double Tid, Vei; };
 	struct FMelding { FString Tekst; const TCHAR* Ikon; FLinearColor Tone; double Tid = 0.0; bool bIlle = false;
 		int32 Slag = -1; TArray<int32> Folk; TArray<FString> Navn; FString Hale, FlereHale; // hvem det gjelder. Har den en hale, slås den sammen med andre av samme slag, og teksten lages av navnene. Da er Folk og Navn like lange, og 0 er en som ikke finnes
-		FVector2D Sted = FVector2D(-1.0, -1.0); bool bPerson = true; int32 Neste = 0, Nr = 0, Dag = 0, Tikk = 0;
-		TFunction<bool()> Gjelder; }; // for det som kan ta slutt, som et tilbud eller fremmede på vei: svarer den nei, tas beskjeden bort. Den blir stående i What happened // Sted er i verden, eller under 0. bPerson: et klikk går til personen før stedet
+		FVector2D Sted = FVector2D(-1.0, -1.0); bool bPerson = true, bFast = false; int32 Neste = 0, Nr = 0, Dag = 0, Tikk = 0;
+		TFunction<bool()> Gjelder; }; // for det som kan ta slutt, som et tilbud eller fremmede på vei: svarer den nei, tas beskjeden bort. Den blir stående i What happened // Sted er i verden, eller under 0. bPerson: et klikk går til personen før stedet. bFast: haster, og blir stående til den er lest
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart, Velg /* en firkant rundt folk, med Shift */, Tre /* slektstreet */ };
@@ -210,8 +210,8 @@ private:
 	enum EKortfane : int32 { KORT_JOBB, KORT_BEHOV, KORT_VENNER, KORT_OM, KORTFANER };
 	enum EKortslag : int32 { KORT_FANE, KORT_ANSIKT };
 	struct FKortknapp { EKortslag Slag = KORT_FANE; int32 Id = 0; FString Tekst; FBoks Boks; bool bPaa = false; };
-	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false; };
-	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
+	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false, bFare = false; }; // bFare: en av de to er i ferd med å gjøre den andre noe
+	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; FString Rykte(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
 	void Kortklikk(int32 Nr); bool Kortrulling(int32 Vei); void TegnKort(const gard::Folk& A, FVector2D Inn);
 	double Avsnitt(const FString& Tekst, FVector2D Hjorne, double Bredde, const FLinearColor& Tone, int32 Linjer);
 	EKortfane Kortfane = KORT_JOBB; int32 Kortrull = 0;

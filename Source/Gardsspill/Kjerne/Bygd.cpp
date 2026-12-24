@@ -349,6 +349,7 @@ void Bygd::Kjenner(Folk& a, Folk& b, int n, bool prat)
 	auto& [grad, dag] = a.kjent.try_emplace(b.id, 0, 0).first->second; if (prat) { if (dag == Dag()) return; dag = Dag(); }
 	grad = std::min(grad + n, familie::PAR_KJENT); if (grad < familie::PAR_KJENT || !familie::KanBliPar(Liste(), a.id, b.id, Foer())) return;
 	a.partner = b.id; b.partner = a.id; person::Husk(a.person, person::Minne::Par, Dag(), b.navn); person::Husk(b.person, person::Minne::Par, Dag(), a.navn); Meld(Hendelse::Par, &a); Endte(Hendelse::Par, a, b);
+	{ std::vector<feide::En> l; for (Folk& f : folk) { feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.voksen = !f.barn; e.partner = f.partner; l.push_back(std::move(e)); } feide::NyttPar(l, a.id, b.id, Dag(), Kast()); }
 	for (Folk& f : folk) { if (f.id == a.id || f.id == b.id) f.kjent.clear(); f.kjent.erase(a.id); f.kjent.erase(b.id); }
 }
 
@@ -791,6 +792,7 @@ void Bygd::Dra(int id)
 			if (a.partner == n) a.partner = -1;
 			a.kjent.erase(n); a.naer.erase(n); a.pratet.erase(n); a.unna.erase(n);
 		}
+		hevn::Borte(hevner, n);
 	}
 }
 
@@ -845,7 +847,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Uvennskap(dod, natt); Hevnen(); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -885,6 +887,7 @@ void Bygd::Tikk()
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
 	if (tikk % DOGN == 0) NyMorgen();
+	SeHverandre();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (Vokser()) Stedene(Voks());
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
@@ -1023,6 +1026,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
 // Versjon 13: liv og død med graver, og matrasjoner. Versjon 14: foreldrene til dem som har dratt. Versjon 15: husene, som kan bygges ut og må repareres
+// Delen DRAP, som er med når den finnes: uvennskap, mord og hevn
 static const int VERSJON = 15, LIV_FRA = 13, DRATT_FRA = 14, HUS_FRA = 15;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
@@ -1066,7 +1070,7 @@ std::string Bygd::Lagre() const
 	{ std::ostringstream p; p << hus.size() << ' '; for (const auto& [id, h] : hus) { p << id << ' '; husbygg::Skriv(p, h); } o << p.str(); }
 	o << folk.size() << ' ';
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
-	{ std::ostringstream l; SkrivLiv(l); o << "LIV " << l.str(); }
+	{ std::ostringstream l; SkrivLiv(l); l << "DRAP "; SkrivDrap(l); o << "LIV " << l.str(); }
 	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
 	o << "BREDD SLUTT"; return std::move(o.s);
 }
@@ -1180,7 +1184,8 @@ bool Bygd::Last(const std::string& s)
 		n.folk.push_back(f);
 	}
 	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i, versjon >= DRATT_FRA))) return false;
-	i >> m; n.steder.fro = n.landfro;
+	i >> m; if (m == "DRAP") { if (!n.LesDrap(i)) return false; i >> m; } else for (Folk& f : n.folk) f.saaNoen = n.tikk; // ingen feider ennå, og ingen er alene
+	 n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også

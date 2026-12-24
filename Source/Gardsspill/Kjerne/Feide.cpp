@@ -183,6 +183,15 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 		if (v) person::Endre(*e.hvem, v->id, v->navn, -NID, Aarsak::Mat, dag);
 	}
 
+	// den som har det vondt, lar det gå ut over uvennen like ved. Dårlig humør gjør uvenner til fiender, men vekker ikke noe som nettopp har roet seg. Sult og kulde går ut over alle man ikke liker, også fiender
+	for (En& e : alle)
+	{
+		const bool noed = e.sulten || e.fryser; const int skyld = std::max({e.sulten ? SULTEN : 0, e.fryser ? FRYSER : 0, std::min(SKYLD, (MISNOYD - e.humor + 1) / 2)}); if (!e.voksen || skyld <= 0) continue;
+		const En* v = nullptr; int lavest = 0;
+		for (int id : e.naer) if (const auto k = e.hvem->kjente.find(id); k != e.hvem->kjente.end() && k->second.tall < lavest && !Naere(e, id) && (noed || (k->second.nivaa == Forhold::Uvenn && !k->second.hat && !Tungt(k->second.aarsak)))) if (const En* o = Finn(alle, id)) { v = o; lavest = k->second.tall; }
+		if (v) person::Endre(*e.hvem, v->id, v->navn, -skyld * HYPPIGHET / 100, Aarsak::Krangel, dag);
+	}
+
 	const std::vector<Feiden> foer = std::move(f.feider); f.feider.clear(); std::vector<Feiden*> farlige;
 	for (En& e : alle)
 	{
@@ -196,10 +205,12 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 			auto& k = e.hvem->kjente[id];
 			if ((Tungt(k.aarsak) || k.hat >= GAMMEL_FEIDE) && Har(e.naer, id)) person::Endre(*e.hvem, id, o->navn, -HETE, Aarsak::Ingen, dag); // å være nær gjør det verre. Hver for seg går det over
 			// venner snakker med den som er sint
-			if (x.trinn >= Trussel::Nag) for (En& v : alle)
+			if (int forsok = MEGLERE; x.trinn >= Trussel::Nag) for (size_t n = alle.size(), start = size_t(t.Kast(int(n))), j = 0; j < n && forsok > 0; ++j)
 			{
+				En& v = alle[(start + j) % n];
 				if (!v.voksen || v.id == e.id || v.id == id || person::Til(*e.hvem, v.id) < Forhold::Venn || person::Til(*v.hvem, id) <= Forhold::Uvenn) continue;
-				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 14 : 24) + 3 * T(*v.hvem, Akse::Selskap))) continue;
+				--forsok;
+				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 18 : 30) + 3 * T(*v.hvem, Akse::Selskap))) continue;
 				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, e.humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
 			}
 			const Trussel var = x.trinn, naa = std::min(person::Trusselen(*e.hvem, id, e.humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
@@ -210,12 +221,20 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 			f.feider.push_back(x);
 		}
 	}
+	// slagsmål er langt vanligere enn drap, og et tydelig tegn på hva som kan komme. Høyst ett om dagen
+	for (const Feiden& x : f.feider)
+	{
+		En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!Har(a.naer, x.mot) || !t.Pst(x.trinn == Trussel::Nag ? SLAASS : SLAASS_HAT)) continue;
+		for (En* e : {&a, &b}) e->hvem->helse = std::max(std::min(e->hvem->helse, SAAR), e->hvem->helse - BLAMERKER); // ingen dør av det
+		m.hendelser.push_back({Hendelse::Slagsmaal, a.id, b.id, -1, a.hvem->kjente[b.id].aarsak}); person::Endre(*b.hvem, a.id, a.navn, -SLAASS_SINNE, Aarsak::Krangel, dag); break;
+	}
 	for (Feiden& x : f.feider) if (x.trinn == Trussel::Fare && Har(Finn(alle, x.fra)->naer, x.mot) && x.dager > FARE_VENT && x.varslet[1] && x.varslet[2] && dag - x.varslet[3] >= FARE_VENT) farlige.push_back(&x);
 	if (farlige.empty() || natt.rolig || m.forvist >= 0 || !f.saker.empty() || voksne < MINST_VOKSNE || dag - f.sistMord < FRED) return m;
 
 	Feiden& x = *farlige[size_t(t.Kast(int(farlige.size())))]; En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!t.Pst(std::min(90, FARE_SJANSE * HYPPIGHET / 100))) return m;
 	// noen kan gripe inn: en venn av en av dem som er i nærheten, eller en vakt
-	const En* hjelper = nullptr; for (const En& e : alle) if (e.voksen && e.id != a.id && e.id != b.id && (Har(b.naer, e.id) || Har(a.naer, e.id)) && Naere(e, b.id) && t.Pst(40)) { hjelper = &e; break; }
+	std::vector<const En*> kan; for (const En& e : alle) if (e.voksen && e.id != a.id && e.id != b.id && (Har(b.naer, e.id) || Har(a.naer, e.id)) && Naere(e, b.id)) kan.push_back(&e);
+	const En* hjelper = !kan.empty() && t.Pst(GRIPER_INN) ? kan[size_t(t.Kast(int(kan.size())))] : nullptr;
 	const bool stoppet = hjelper || t.Pst(std::min(80, 35 * natt.vakter)); const Aarsak hvorfor = a.hvem->kjente[b.id].aarsak;
 	if (stoppet || !t.Pst(DODELIG))
 	{
@@ -300,6 +319,7 @@ std::string Tekst(const Hendelse& h, const std::string& a_, const std::string& b
 	case Hendelse::Rolig: return a + " no longer hates " + b;
 	case Hendelse::Megling: return a + " talked sense into " + b;
 	case Hendelse::Angrep: return a + " attacked " + b + (c.empty() ? ", who got away" : ", but " + c + " stepped in");
+	case Hendelse::Slagsmaal: return a + " and " + b + " got into a fight" + fordi;
 	case Hendelse::Mord: return h.a < 0 ? b + " was murdered. No one knows who did it" : b + " was murdered by " + a + fordi;
 	case Hendelse::Vitne: return "Someone saw something the night " + b + " died";
 	case Hendelse::Funn: return "A clue was found where " + b + " died";

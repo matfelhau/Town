@@ -1,4 +1,4 @@
-// Prøver liv og død inne i bygda: varsler før døden, varene til den døde, barn som får en verge, matrasjoner, nye om våren, og lagring.
+// Prøver liv, død og uvennskap inne i bygda: varsler før døden, varene til den døde, barn som får en verge, mord fra forhistorie til dom, og lagring midt i alt.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include <cstdio>
 using namespace gard;
@@ -37,6 +37,40 @@ static void Foreldreloes()
 	for (int id : {a, b}) { Folk& f = *g.Finn(id); f.liv.sult = livslop::KRITISK; f.sult = 0; f.doegn.sulten = DOGN; f.doegn.maaltider = 0; f.vare = VED; f.antall = 2; g.laget[VED] += 2; g.tikk = g.tikk / DOGN * DOGN + DOGN - 1; g.Tikk(); KREV(!g.Finn(id), "verge: forelderen skulle dø"); Regnskap(g, "død med varer"); if (id == a) KREV(g.Finn(b)->partner == -1 && person::Sorger(g.Finn(b)->person, g.Dag()), "verge: enken sørger"); }
 	const Folk* p = g.Finn(pip); KREV(p && p->verge >= 0 && g.Finn(p->verge) && !g.Finn(p->verge)->barn, "verge: barnet skal bli, og få en voksen"); KREV(person::Sorger(p->person, g.Dag()), "verge: barnet sørger");
 	const int v = p->verge; g.Finn(v)->liv.kulde = livslop::KRITISK; g.Finn(v)->frost = g.Finn(v)->doegn.kald = tall::KALD_NATT; g.tikk = g.tikk / DOGN * DOGN + DOGN - 1; g.Tikk(); KREV(!g.Finn(v) && g.Finn(pip)->verge != v && g.Finn(pip)->verge >= 0, "verge: får en ny når den første dør");
+}
+
+static void Mord()
+{
+	int mord = 0, savnet = 0, domt = 0, varsel = 0, forvist = 0; for (uint32_t fro = 0; fro < 40; ++fro)
+	{
+		Bygd g; g.NyDal(fro + 1); const int bx = g.folk[0].x, by = g.folk[0].y; for (int i = 0; i < 2; ++i) g.NyFolk("G" + std::to_string(i), bx, by); for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) { g.GiVarer(id, KAAL, 100); g.GiVarer(id, VED, 100); break; }
+		const int a = g.folk[0].id, b = g.folk[1].id; { const int k = g.NyFolk("Pip", bx, by); Folk& f = *g.Finn(k); f.barn = true; f.alder = 0; f.figur = "barn1"; f.mor = a; f.verge = -1; } const int pip = g.folk.back().id; person::Endre(g.folk[0].person, b, g.folk[1].navn, -95, person::Aarsak::Sjalusi, 1);
+		for (int d = 0; d < 34; ++d)
+		{
+			if (Folk *x = g.Finn(a), *y = g.Finn(b); x && y) { x->person.kjente[b].tall = std::min(x->person.kjente[b].tall, -95); x->sult = y->sult = tall::METT; if (d < 25) x->naer[b] = NATT; }
+			for (int t = 0; t < DOGN; ++t) { if (t % 100 == 0) for (Folk& f : g.folk) { f.sult = std::max(f.sult, 9000); if (d < 25 && f.id == a) f.naer[b] = NATT; if (d < 25 && fro % 2 && f.id == b) f.saaNoen = -DOGN; } g.Tikk(); }
+			for (Folk& f : g.folk) { f.liv = {}; if (f.id == pip) f.alder = 0; } // Pip er barn hele tiden
+			if (fro == 3 && d % 4 == 1) { Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s, "lagring: noe ble borte"); for (int t = 0; t < DOGN; ++t) k.Tikk(); Bygd m; m.Last(s); for (int t = 0; t < DOGN; ++t) m.Tikk(); KREV(k.Lagre() == m.Lagre(), "lagring: går annerledes etter lasting"); }
+		}
+		for (auto& h : g.hendelser) if (h.slag == Hendelse::Nytt) { const auto har = [&](const char* o) { return h.tekst.find(o) != std::string::npos; }; KREV(h.alvor == 2 || !(har("something terrible") || har(" attacked ") || har("murder")), "alvor: noe som haster, er meldt som en vanlig nyhet: " + h.tekst); KREV(!har("no longer hates") || !h.alvor, "alvor: godt nytt er ikke et varsel"); }
+		bool nag = false; for (auto& h : g.hendelser) { nag |= h.slag == Hendelse::Nytt && h.tekst.find("holds a grudge") != std::string::npos; varsel += h.slag == Hendelse::Nytt && h.tekst.find("could do something terrible to") != std::string::npos; savnet += h.tekst.find("did not come home") != std::string::npos; domt += h.tekst.find("The town") == 0; }
+		{ bool sendt = false, fulgte = false; for (auto& h : g.hendelser) { sendt |= h.slag == Hendelse::Dro && h.folk == a; fulgte |= h.slag == Hendelse::Dro && h.folk == pip; } forvist += sendt; if (sendt || g.Finn(a)) KREV(sendt == fulgte, "forvist: barnet skal dra med den siste forelderen, og ellers bli"); }
+		bool dro = false; for (auto& h : g.hendelser) dro |= h.slag == Hendelse::Dro && h.folk == b; // sendt bort for noe annet
+		if (!g.Finn(b) && !dro) { ++mord; KREV(nag, "mord: uten forhistorie"); int graver = 0; for (const auto* v : {&g.graver, &g.savnede}) for (auto& x : *v) if (x.hvem.id == b) { ++graver; KREV(x.av == person::Dodsfall::Drap, "mord: graven sier hva som skjedde"); } KREV(graver == 1, "mord: skal få en grav"); long long n = 0; for (long long x : g.dode) n += x; KREV(n == (long long)(g.graver.size()) && Antall(g, Hendelse::Dod) == int(g.graver.size()) && g.feider[int(feide::Hendelse::Nag)] > 0, "tall: statistikken skal stemme"); }
+	}
+	printf("I 40 bygder der én hater en annen: %d mord, %d savnet først, %d dommer eller tanker fra bygda, %d sendt bort\n", mord, savnet, domt, forvist); KREV(forvist > 0, "forvist: ingen ble sendt bort, så det ble ikke prøvd"); KREV(mord > 4 && savnet > 0 && domt > 0 && varsel >= mord, "mord: skal kunne skje i bygda");
+}
+
+static void Krig()
+{
+	Bygd g = Tomt(); const int a = Ny(g, "Ida", 16, 14).id, b = Ny(g, "Bo", 18, 14).id; for (int i = 0; i < 4; ++i) Ny(g, "F" + std::to_string(i), 20 + i, 14); { Folk& k = Ny(g, "Pip", 17, 14); k.barn = true; k.alder = familie::ALDER_VOKSEN - 2; k.figur = "barn1"; k.mor = a; k.far = b; } const int pip = g.folk.back().id;
+	g.Finn(a)->partner = b; g.Finn(b)->partner = a; Folk& f = *g.Finn(a); f.vare = VED; f.antall = 2; g.laget[VED] = 2; g.GiVarer(g.NyTing(Slag::Lager, 4, 4, 3, 2), KAAL, 300); const int foer = g.Humor(*g.Finn(b));
+	const hevn::Fremmed fiende{77, 3}; g.Krigstap({{a, "Ida", false, false, fiende, "Ulf"}, {-9, "Ingen", false, false, fiende, "Ulf"}}, 2, "Ravnby");
+	KREV(!g.Finn(a) && g.graver.size() == 1 && g.graver[0].av == person::Dodsfall::Angrep && g.dode[int(person::Dodsfall::Angrep)] == 1, "krig: grav og teller, og bare for dem som bodde her"); Regnskap(g, "krig");
+	KREV(g.Finn(b)->partner == -1 && hevn::MotFiende(g.hevner, b, fiende) >= hevn::HEVN && g.Humor(*g.Finn(b)) < foer && person::Sorger(g.Finn(b)->person, g.Dag()), "krig: enken sørger og vil ha hevn"); KREV(hevn::MotFiende(g.hevner, pip, fiende) >= hevn::LOFTE, "krig: barnet husker");
+	{ Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s && k.hevner == g.hevner && k.dode[int(person::Dodsfall::Angrep)] == 1, "krig: lagring"); }
+	bool sverget = false; for (int d = 0; d < 4; ++d) { for (int t = 0; t < DOGN; ++t) { if (t % 100 == 0) for (Folk& x : g.folk) x.sult = tall::METT; g.Tikk(); } for (auto& h : g.hendelser) sverget |= h.folk == pip && h.slag == Hendelse::Nytt; } KREV(sverget && !g.Finn(pip)->barn, "krig: barnet sverger hevn som voksen");
+	
 }
 
 static void Maaltider()
@@ -97,4 +131,4 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Sulten(); Foreldreloes(); Krig(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
