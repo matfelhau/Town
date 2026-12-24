@@ -13,7 +13,7 @@ static void Krev(bool b, const std::string& s) { ++sjekker; if (!b && feil++ < 1
 
 static constexpr int AAR = 4 * AARSDAGER, AARENE = 3, DALER = 24, VERDENER = 8; // på det store kartet spilles det bare ett år, så prøven kan kjøres ofte
 
-struct Aarstall { int sult = 0, frost = 0, dro = 0, fodt = 0, kom = 0, folk = 0, barn = 0, mat = 0, ved = 0; };
+struct Aarstall { int sult = 0, frost = 0, dro = 0 /* sult, kulde og alle andre grunner spilleren kunne gjort noe med */, drap = 0 /* drept, eller borte etter et drap */, feber = 0 /* døde av feber */, fodt = 0, kom = 0, folk = 0, barn = 0, mat = 0, ved = 0; };
 struct Resultat { Aarstall aar[AARENE]; int naadd[11] = {}; };
 
 static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verden = false)
@@ -22,7 +22,7 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verd
 	for (int t = 0; t < (verden ? 1 : AARENE) * AAR * DOGN; ++t)
 	{
 		const int a = g.Aar() - 1; if (hver) p.Tikk(g, hver); g.Tikk(); Aarstall& q = r.aar[a];
-		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro || h.slag == Hendelse::Dod; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
+		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; if (h.slag == Hendelse::Dod && g.graver.back().av == person::Dodsfall::Sykdom) ++q.feber; else if (h.slag == Hendelse::Dro || h.slag == Hendelse::Dod) ++((h.slag == Hendelse::Dod ? g.graver.back().av == person::Dodsfall::Drap : g.feider[feide::Hendelse::Mord] > 0) ? q.drap : q.dro); q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
 		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == (AAR - g.Vinterdager()) * DOGN) { q.mat = g.Mat(); q.ved = g.Antall(VED); }
 		if (iaar == AAR * DOGN) { q.folk = int(g.folk.size()); for (auto& f : g.folk) q.barn += f.barn; }
 		if (g.tikk % (5 * DOGN) == 700) { Bygd k; const std::string s = g.Lagre(); const bool ok = k.Last(s) && k.Lagre() == s; Krev(ok, hvor + ": lagringen ble endret dag " + std::to_string(g.Dag())); if (ok) g = k; } // spilles videre fra lagringen
@@ -46,11 +46,13 @@ int main()
 		printf("%s\n", s.navn);
 		for (int a = 0; a < AARENE; ++a)
 		{
-			Aarstall u; int hele = 0, minst = 1 << 30, matmin = 1 << 30; for (auto& r : s.r) { const Aarstall& q = r.aar[a]; u.sult += q.sult; u.frost += q.frost; u.dro += q.dro; u.fodt += q.fodt; u.kom += q.kom; u.folk += q.folk; u.barn += q.barn; u.mat += q.mat; u.ved += q.ved; hele += !q.dro; minst = std::min(minst, q.folk); matmin = std::min(matmin, q.mat); }
+			Aarstall u; int hele = 0, minst = 1 << 30, matmin = 1 << 30; for (auto& r : s.r) { const Aarstall& q = r.aar[a]; u.sult += q.sult; u.frost += q.frost; u.dro += q.dro; u.drap += q.drap; u.feber += q.feber; u.fodt += q.fodt; u.kom += q.kom; u.folk += q.folk; u.barn += q.barn; u.mat += q.mat; u.ved += q.ved; hele += !q.dro; minst = std::min(minst, q.folk); matmin = std::min(matmin, q.mat); }
 			printf("  år %d: %2d av %d uten at noen døde eller dro (%d i alt), sult %d, frost %d. Folk til slutt %.1f (minst %d), av dem %.1f barn. Kom %d, født %d. Ved vinterstart: mat %d (minst %d), ved %d\n", a + 1, hele, DALER, u.dro, u.sult, u.frost, double(u.folk) / DALER, minst, double(u.barn) / DALER, u.kom, u.fodt, u.mat / DALER, matmin, u.ved / DALER);
 		}
 	}
 	// De to første spillemåtene skal klare seg. De trege skrives bare ut, for der er svaret en smakssak
+	// Uvennskap kan ende i drap også i en bygd som har det bra, omtrent hvert 22. år. Her er det 144 år, så flere enn 14 er for mange. Hvor ofte det skjer, prøves nøyere i feide_test
+	int drap = 0, feber = 0; for (int k = 0; k < 2; ++k) for (auto& r : m[k].r) for (auto& q : r.aar) drap += q.drap, feber += q.feber; printf("Drept eller borte etter drap hos dem som følger med: %d\n", drap); Krev(drap <= 14, "for mange drap i bygder som har det bra"); printf("Døde av feber hos dem som følger med: %d\n", feber); Krev(feber <= 14, "for mange dør av feber i bygder som har det bra");
 	for (int k = 0; k < 2; ++k) { int fodt = 0; for (int dal = 0; dal < DALER; ++dal)
 	{
 		const Resultat& r = m[k].r[dal]; const std::string hvor = std::string(m[k].navn) + ", dal " + std::to_string(dal + 1);

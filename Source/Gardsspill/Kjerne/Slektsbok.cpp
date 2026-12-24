@@ -89,7 +89,19 @@ void Bok::Vekk(const Bygd& b, int id)
 	Blad& a = blad[id]; a.skjebne = Skjebne::Dro; a.slutt = b.Dag(); const int fra = naa.count(id) ? b.Dag() - 1 : INT_MIN; naa.erase(id); ++borte;
 	if (const auto* g = Graven(b, id)) { Begravet(a, *g); if (const auto* h = Gravskrift(*g)) Minnene(b, id, person::Person(), *h, fra); }
 	for (Linje& l : a.liv) if (l.slag == Linje::Jobb && l.til < 0) l.til = a.slutt;
-	if (a.skjebne == Skjebne::Dro) { Linje l; l.slag = Linje::Dro; l.dag = a.slutt; Skriv(a, std::move(l)); }
+	if (a.skjebne == Skjebne::Dro) { Linje l; l.slag = Linje::Dro; l.dag = a.slutt; l.tall = std::any_of(b.savnede.begin(), b.savnede.end(), [&](const auto& g) { return g.hvem.id == id; }); Skriv(a, std::move(l)); }
+}
+
+// Den som ikke kom hjem, er bare savnet til noen finner den. Boken sier ikke mer enn det bygda vet, og retter seg når graven kommer
+void Bok::Funnet(const Bygd& b)
+{
+	if (graver == b.graver.size()) return;
+	graver = b.graver.size();
+	for (const auto& g : b.graver)
+	{
+		const auto i = blad.find(g.hvem.id); if (i == blad.end() || i->second.skjebne != Skjebne::Dro) continue;
+		Blad& a = i->second; const int fra = a.slutt - 1; std::erase_if(a.liv, [](const Linje& l) { return l.slag == Linje::Dro; }); Begravet(a, g); Minnene(b, g.hvem.id, person::Person(), g.historie, fra);
+	}
 }
 
 // Når mange er borte, huskes bare det viktigste om dem som har vært borte lengst. Hvem de var, og slekten, glemmes aldri
@@ -122,6 +134,7 @@ void Bok::Folg(const Bygd& b)
 	const int dag = sistDag = b.Dag(); size_t kjent = 0; const auto alle = Bosatte(b); // den som er på reise, bor her fortsatt
 	for (const Folk* p : alle) { const Folk& f = *p; if (const auto i = blad.find(f.id); i == blad.end() || i->second.skjebne != Skjebne::Her) Ny(b, f); else Oppdater(i->second, f, dag); ++kjent; }
 	if (naa.size() > kjent) { std::vector<int> vekk; for (const auto& [id, n] : naa) if (std::none_of(alle.begin(), alle.end(), [&](const Folk* f) { return f->id == id; })) vekk.push_back(id); for (int id : vekk) Vekk(b, id); Spar(); }
+	Funnet(b);
 	for (const Folk* p : alle)
 	{
 		const Folk& f = *p; Naa& n = naa[f.id]; const auto& h = f.person.historie;
@@ -273,7 +286,7 @@ const char* Slektsnavn(Baand b, bool k)
 // ------------------------------------------------ tekst
 std::string Tekst(const Linje& l)
 {
-	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
+	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert", "a tropical rainforest", "the hot springs", "the salt flats"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
 	const std::string n = std::to_string(l.tall);
 	switch (l.slag)
 	{
@@ -287,16 +300,17 @@ std::string Tekst(const Linje& l)
 	case Linje::Felt: return "Had felled " + n + " trees";
 	case Linje::Plantet: return "Had planted " + n + " trees";
 	case Linje::Levert: return "Had carried " + n + " goods home";
-	case Linje::Dro: return "Moved away";
+	case Linje::Dro: return l.tall ? "Went missing" : "Moved away"; // tall: ingen vet hva som hendte
 	default: { if (l.slag < 0 || l.slag >= Minne::Antall) return ""; Minne m; m.slag = Minne::Slag(l.slag); m.dag = l.dag; m.tall = l.tall; m.navn = l.navn; return person::Tekst(m); }
 	}
 }
 
 std::string Skjebnen(const Blad& a, int aar)
 {
-	static const char* const N[] = {"Died of old age", "Died of hunger", "Froze to death", "Died of sickness", "Died in an attack", "Was murdered"}; static_assert(sizeof N / sizeof *N == size_t(person::Dodsfall::Antall));
+	static const char* const N[] = {"Died of old age", "Died of hunger", "Froze to death", "Died of sickness", "Died in an attack", "Was murdered", "Died of thirst", "Died of a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(person::Dodsfall::Antall));
 	if (a.skjebne == Skjebne::Her) return "";
-	return std::string(a.skjebne == Skjebne::Dro ? "Moved away" : a.av < 0 || a.av >= int(person::Dodsfall::Antall) ? "Died" : N[a.av]) + ", year " + std::to_string(aar);
+	const bool savnet = a.skjebne == Skjebne::Dro && std::any_of(a.liv.begin(), a.liv.end(), [](const Linje& l) { return l.slag == Linje::Dro && l.tall; });
+	return std::string(savnet ? "Went missing" : a.skjebne == Skjebne::Dro ? "Moved away" : a.av < 0 || a.av >= int(person::Dodsfall::Antall) ? "Died" : N[a.av]) + ", year " + std::to_string(aar);
 }
 
 // ------------------------------------------------ lagring, som en egen del bak statistikken

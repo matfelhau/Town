@@ -1,6 +1,7 @@
 #include "Person.h"
 #include "Familie.h"
 #include <algorithm>
+#include <tuple>
 #include <cstdlib>
 #include <istream>
 #include <ostream>
@@ -170,7 +171,7 @@ Tid Arbeidstid(const Person& p) { const int n = p.saertrekk == Saer::Sein ? TIME
 bool Tor(const Person& p, const Sted& s) { return p.saertrekk != Saer::Morkredd || !s.ute || s.klokke < 100 || s.venner > 0; }
 bool Sovner(const Person& p, const Sted& s, uint32_t slump) { return p.rytme > 0 && s.klokke > 100 && Terning{slump}.Kast(100) < (s.folk > 0 ? 15 : 35); }
 bool PaaPlass(const Person& p, uint32_t slump) { return p.saertrekk != Saer::Rotete || Terning{slump}.Kast(100) >= 30; }
-bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre) { return (p.saertrekk == Saer::Gavmild || p.deler) && mett >= tall::SULT_SPISER && mettAndre < tall::SULT_SVAK && til > Forhold::Uvenn; }
+bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre) { return (p.saertrekk == Saer::Gavmild || p.deler) && mett >= tall::SULT_SVAK && mettAndre < tall::SULT_SVAK && til > Forhold::Uvenn; }
 
 void Delte(Person& giver, int idG, const std::string& navnG, Person& faar, int idF, const std::string& navnF, int dag)
 {
@@ -292,15 +293,26 @@ bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, i
 		const auto en = [&](Person& p, int id, const std::string& navn) { const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall; Endre(p, id, navn, -std::clamp(naa - KRANGEL_BUNN, 0, KRANGEL), Aarsak::Krangel, dag); };
 		en(a, idB, navnB); en(b, idA, navnA); return true;
 	}
-	const int bonus = t.Kast(5);
+	const int bonus = t.Kast(5); // fiender blir ikke venner av å prate. Det må gå over, eller en venn må megle
 	const auto en = [&](Person& p, int id, const std::string& navn)
 	{
 		const auto i = p.kjente.find(id); const int naa = i == p.kjente.end() ? 0 : i->second.tall, igjen = maal - naa;
-		const int n = igjen > 0 ? std::min(igjen, 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
+		const int n = igjen > 0 ? std::min(igjen, i != p.kjente.end() && i->second.nivaa == Forhold::Fiende ? 0 : 6 + bonus) : -std::min(-igjen, naa > 0 ? 2 : 6 + bonus); if (n) Endre(p, id, navn, n, n < 0 && naa <= 0 ? Aarsak::Ulike : Aarsak::Ingen, dag);
 	};
 	en(a, idB, navnB); en(b, idA, navnA); if (Til(b, idA) >= Forhold::Venn) Takk(a, dag);
 	if (Til(a, idB) >= Forhold::Venn) Takk(b, dag);
 	return false;
+}
+
+bool KanForsones(const Person& p, int id, int dag) { const auto i = p.kjente.find(id); return i != p.kjente.end() && i->second.nivaa == Forhold::Uvenn && i->second.aarsak != Aarsak::Svik && i->second.aarsak != Aarsak::Krig && dag - i->second.sist >= NAG_HVILE; }
+
+bool Forsones(Person& a, int idA, const std::string& navnA, Person& b, int idB, const std::string& navnB, int dag, uint32_t slump)
+{
+	// den ene kan ha gitt seg alt, men begge må være klare
+	const auto klar = [&](const Person& p, int id) { return Til(p, id) > Forhold::Uvenn || KanForsones(p, id, dag); };
+	if (idA == idB || (Til(a, idB) > Forhold::Uvenn && Til(b, idA) > Forhold::Uvenn) || !klar(a, idB) || !klar(b, idA) || Kjemi(a, b) < KAN_GJORE_OPP || Terning{slump}.Kast(100) >= GJOR_OPP) return false;
+	for (auto [p, id, navn] : {std::tuple{&a, idB, &navnB}, std::tuple{&b, idA, &navnA}}) if (const int n = p->kjente[id].tall; n < 0) Endre(*p, id, *navn, 5 - n, Aarsak::Ingen, dag);
+	return true;
 }
 
 bool KanForelske(const Person& a, int idA, const Person& b, int idB, int dag) { return idA != idB && Til(a, idB) >= Forhold::Venn && Til(b, idA) >= Forhold::Venn && !Sorger(a, dag) && !Sorger(b, dag); }
@@ -415,7 +427,7 @@ const char* Aarsaktekst(Aarsak a)
 
 static std::string Dodstekst(int d)
 {
-	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
+	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder", " to thirst", " to a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
 	return d < 0 || d >= int(Dodsfall::Antall) ? "" : N[d];
 }
 

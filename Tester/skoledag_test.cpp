@@ -92,11 +92,20 @@ static void Oppvekst()
 		Bygd g; g.NyVerden(12); const int skole = med ? Skolen(g) : -1; if (med) g.VelgLaerer(skole, g.folk[2].id); const int b = Barn(g, 5);
 		for (int d = 0; d < familie::VOKSEN_ALDER; ++d) { Mett(g); Morgen(g); }
 		Folk* f = g.Finn(b); KREV(f && !f->barn, "barnet blir voksent"); if (!f) return;
-		dager[med] = f->skolegang.dager; std::fill(f->evne + 1, f->evne + int(Jobb::Antall), 100); f->person.misliker = 0; g.GiJobb(b, Jobb::Bygg);
+		dager[med] = f->skolegang.dager; std::fill(f->evne + 1, f->evne + int(Jobb::Antall), 100); for (int j = 1; j < int(Jobb::Antall); ++j) f->person.ferdighet[j] = f->person.topp[j] = 0; f->person.misliker = 0; g.GiJobb(b, Jobb::Bygg);
 		const Ting q = g.ting.at(g.Alle(Slag::Baal)[0]); for (int e = 3, n = 0; e < 25 && n < 6; ++e) for (int x = -e; x <= e && n < 6; ++x) if (const int id = g.Bygg(Slag::Hus, q.x + x, q.y + e); id >= 0) ++n;
 		for (int d = 0; d < 3; ++d) { Mett(g); Juks::Gi(g, STEIN, 150); Morgen(g); } evne[med] = g.Finn(b)->evne[int(Jobb::Bygg)]; tak[med] = skole::Tak(g.Finn(b)->skolegang); Regnskap(g);
 	}
 	KREV(dager[0] == 0 && dager[1] >= skole::SKOLETID - 1, "skoledager: " + std::to_string(dager[1])); KREV(evne[1] - 100 > (evne[0] - 100) * 3 / 2, "skolen skal gi raskere øvelse, " + std::to_string(evne[0]) + " mot " + std::to_string(evne[1])); KREV(tak[0] < tak[1], "uten skole når man ikke helt opp");
+}
+
+// Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
+static void Syke()
+{
+	Bygd g; g.NyVerden(4); const int skole = Skolen(g), frisk = Barn(g, 7), syk = Barn(g, 8), l = g.folk[1].id; g.VelgLaerer(skole, l); for (int id : {frisk, syk}) g.VelgDag(id, skole::Vil::Skole); Mett(g);
+	g.Finn(syk)->syk = {60, 1, 0, 0, true}; Morgen(g); g.Finn(syk)->syk.ligger = true; KREV(!sykdom::Arbeider(g.Finn(syk)->syk, g.sykvalg) && g.Elever(skole) == std::vector<int>{frisk}, "den syke er ikke elev i dag");
+	for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); KREV(g.Finn(syk)->plan.gjor != Gjor::Skole, "et sykt barn går ikke på skolen"); } KREV(!g.VelgDag(syk, skole::Vil::Arbeid) || g.Finn(syk)->jobb == Jobb::Ingen, "og settes ikke i arbeid");
+	Mett(g); g.Finn(l)->syk = {60, 1, 0, 0, true}; Morgen(g); KREV(g.Elever(skole).empty(), "uten en frisk lærer er det ingen skole"); Regnskap(g);
 }
 
 // Å bygge den som spiller: tomta får materialene, og ingenting forsvinner
@@ -110,6 +119,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }

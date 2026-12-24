@@ -45,7 +45,7 @@ std::vector<skole::En> Bygd::Klassen()
 	for (Folk& f : folk)
 	{
 		for (int j = 1; j < int(Jobb::Antall); ++j) { int &n = f.person.ferdighet[j], &t = f.person.topp[j]; n = std::max(n, person::FraEvne(f.evne[j])); t = std::max(t, n); }
-		skole::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.skole = &f.skolegang; e.alder = f.alder; e.barn = f.barn; e.kan = !f.kulde; e.mor = f.mor; e.far = f.far; e.vil = f.skoledag.vil; e.onske = Fag(int(f.skoledag.onske));
+		skole::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.skole = &f.skolegang; e.alder = f.alder; e.barn = f.barn; e.kan = !f.kulde && sykdom::Arbeider(f.syk, sykvalg); e.mor = f.mor; e.far = f.far; e.vil = f.skoledag.vil; e.onske = Fag(int(f.skoledag.onske));
 		if (!f.barn && f.jobb > Jobb::Ingen && f.jobb < Jobb::Utforsk) e.arbeid = Fag(int(f.jobb));
 		if (f.barn) for (const Folk& v : folk) if (!v.barn && v.jobb > Jobb::Ingen && v.jobb < Jobb::Utforsk && std::abs(v.ox - f.ox) <= LEK_RUTER && std::abs(v.oy - f.oy) <= LEK_RUTER) if (const Fag g = Fag(int(v.jobb)); std::find(e.naer.begin(), e.naer.end(), g) == e.naer.end()) e.naer.push_back(g);
 		ut.push_back(std::move(e));
@@ -142,7 +142,7 @@ void Bygd::SettDag(Folk& f, const skole::Plan& p)
 bool Bygd::VelgDag(int id, skole::Vil vil, Jobb j)
 {
 	Folk* f = Finn(id); if (!f || !f->barn || f->alder < skole::SKOLE_FRA || (vil == skole::Vil::Arbeid && j != Jobb::Ingen && (!Gyldig(j) || !skole::Lett(Fag(int(j)))))) return false;
-	auto& d = f->skoledag; d.vil = vil; d.onske = vil == skole::Vil::Arbeid ? j : Jobb::Ingen; if (vil == skole::Vil::Selv || f->kulde) return true;
+	auto& d = f->skoledag; d.vil = vil; d.onske = vil == skole::Vil::Arbeid ? j : Jobb::Ingen; if (vil == skole::Vil::Selv || f->kulde || !sykdom::Arbeider(f->syk, sykvalg)) return true;
 	skole::Plan p; p.id = id; p.hvorfor = skole::Hvorfor::Spilleren;
 	if (vil == skole::Vil::Arbeid) { p.gjor = skole::Gjor::Hjelper; p.fag = Fag(int(j)); if (j == Jobb::Ingen) { const auto l = LettArbeid(); if (l.empty()) return true; p.fag = l[0]; } }
 	else { if (d.gjor == skole::Gjor::Skole) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
@@ -162,17 +162,8 @@ void Bygd::VaerMed(Folk& f)
 	if (f.barn && IKlassen(*hos)) ++f.skoledag.tid;
 }
 
-// Prosent fart, og hvor mye man kan bære. Barn er saktere og bærer halvparten, men alltid nok til at det er til hjelp
-int Bygd::Farten(const Folk& f) const { const int n = f.evne[int(f.plan.jobb)]; return f.barn ? std::max(1, n * skole::Hjelp(f.alder) / 100) : n; }
+// Barn bærer halvparten, men alltid nok til at det er til hjelp
 int Bygd::Baerer(const Folk& f) { return f.barn ? std::max(2, f.plass / 2) : f.plass; }
-
-// Den som har gått på skole, lærer opp til dobbelt så fort. De som vokste opp her uten skole, stopper litt under de beste
-void Bygd::Oevelse(Folk& f, Jobb j)
-{
-	int& e = f.evne[int(j)]; const int tak = std::max(e, 100 + skole::Tak(f.skolegang) / 100); auto& rest = f.skolegang.rest;
-	int n = 1; rest += skole::Skolering(f.skolegang); if (rest >= 100) { rest -= 100; ++n; }
-	e = std::min(tak, e + n);
-}
 
 // Delen SKOLE i lagringen: de som har noe å huske, også når de er ute og reiser. De andre er som nye
 static bool Husker(const Folk& f)

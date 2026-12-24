@@ -16,7 +16,7 @@ Begge prøver først `Tester/uekte/feil.cpp`, som har åtte innlagte feil. Slutt
 
 ## Selvtester og skjermbilder
 
-`Tester/skjerm.sh <mappe>` bygger spillet med g++, kjører selvtestene og legger skjermbildene i mappen. Det tar omtrent halvannet minutt og trenger også zlib (`zlib1g-dev`). Vil du bare ha noen, skriv navnene etterpå: `Vanlig`, `Ekstra`, `Vinter`, `Familie`, `Utvikler`, `Forside`, `Byer` eller `Krig`. På GitHub heter jobben `selvtest`, og bildene ligger som `skjermbilder` nederst på siden til kjøringen i sju dager.
+`Tester/skjerm.sh <mappe>` bygger spillet med g++, kjører selvtestene og legger skjermbildene i mappen. Det tar omtrent halvannet minutt og trenger også zlib (`zlib1g-dev`). Vil du bare ha noen, skriv navnene etterpå: `Vanlig`, `Ekstra`, `Vinter`, `Familie`, `Utvikler`, `Forside`, `Byer`, `Krig`, `Allianse` eller `Fanger`. På GitHub heter jobben `selvtest`, og bildene ligger som `skjermbilder` nederst på siden til kjøringen i sju dager.
 
 - Tiden går med faste steg, så samme kode gir nøyaktig de samme bildene. Er et bilde endret, er det koden som har endret det.
 - `RENS=1 Tester/skjerm.sh <mappe>` leter også etter lesing utenfor lister, bruk av slettede objekter og tall som sprekker. Slike feil kan ellers gå bra på én maskin og krasje på en annen. Det tar noen minutter.

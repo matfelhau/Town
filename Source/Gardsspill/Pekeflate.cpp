@@ -6,7 +6,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 GRAVENE = 1 << 30; // gravene har ikke noe nummer blant tingene, så de får sine egne
+constexpr int32 GRAVENE = 1 << 30, FANGENE = 1 << 29; // graver og fanger har ikke noe nummer blant tingene, så de får sine egne
 constexpr double VENTER = 0.3, PLINJE = 15.0; // så lenge musa må ligge stille før boksen kommer, og høyden på en linje i den
 FString Prosent(int32 Del, int32 Av) { return FString::Printf(TEXT("%d%%"), FMath::Clamp(Del * 100 / FMath::Max(1, Av), 0, 100)); }
 }
@@ -27,8 +27,8 @@ void ASkog::StellPeking(double Dt)
 	if (const FVis* V = Folges && Bygd.Finn(Folges) ? Vis.Find(Folges) : nullptr) Kameramal = V->Sted - FVector2D(0, 20); else Folges = 0;
 	if (Bygd.maalnr != Visermal) Visermal = -1;
 	// boksen kommer når musa har ligget stille på det samme en stund, og regnes ut på nytt to ganger i sekundet
-	const Ting* T = Pekeling(); const int32 Grav = T ? -1 : GravUnder(Mus), Id = T ? T->id : Grav >= 0 ? GRAVENE + Grav : 0; if (Id != Peketing) { Peketing = Id; Peketid = 0.0; Pekelinjer.Reset(); return; }
-	if (!Id) return; const double Foer = Peketid; Peketid += Dt; if (Peketid >= VENTER && (Pekelinjer.IsEmpty() || FMath::FloorToInt(Foer * 2.0) != FMath::FloorToInt(Peketid * 2.0))) { if (T) Beskriv(*T); else Gravboks(Grav); }
+	const int32 Fange = FangeUnder(Mus); const Ting* T = Fange >= 0 ? nullptr : Pekeling(); const int32 Grav = T || Fange >= 0 ? -1 : GravUnder(Mus), Id = Fange >= 0 ? FANGENE + Fange : T ? T->id : Grav >= 0 ? GRAVENE + Grav : 0; if (Id != Peketing) { Peketing = Id; Peketid = 0.0; Pekelinjer.Reset(); return; }
+	if (!Id) return; const double Foer = Peketid; Peketid += Dt; if (Peketid >= VENTER && (Pekelinjer.IsEmpty() || FMath::FloorToInt(Foer * 2.0) != FMath::FloorToInt(Peketid * 2.0))) { if (Fange >= 0) Fangeboks(Fange); else if (T) Beskriv(*T); else Gravboks(Grav); }
 }
 
 // ------------------------------------------------ det man peker på
@@ -61,9 +61,15 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Tre: Peketittel = TEXT("Tree"); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Gives %d wood"), tall::GIR_VED)); break;
 	case Slag::Plante: Peketittel = TEXT("Planted tree"); Si(Varefigur[VED], 0.6, TEXT("Gives wood when it has grown")); break;
 	case Slag::Berg: Peketittel = TEXT("Rock"); Si(Varefigur[STEIN], 0.6, FString::Printf(TEXT("%d stone left"), T.mengde)); break;
-	case Slag::Lager: Peketittel = TEXT("Storage"); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd::Rom()) + (T.varer[V.Vare] >= Bygd::Rom() ? TEXT(", full") : TEXT(""))); break;
+	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); break;
 	case Slag::Haug: Peketittel = TEXT("On the ground"); for (const FVareslag& V : Varer) if (T.varer[V.Vare]) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d"), V.Navn, T.varer[V.Vare])); break;
 	case Slag::Baal: Peketittel = TEXT("Campfire"); Si(Varefigur[VED], 0.6, TEXT("Warms people without a house in winter")); break;
+	case Slag::Mur: case Slag::Port:
+	{
+		const bool bPort = T.slag == Slag::Port; const int32 Liv = Bygd.Murliv(T.id); Peketittel = bPort ? TEXT("Gate") : TEXT("Palisade"); if (Liv < tall::MUR_HEL) { Peketittel += TEXT(", ") + Prosent(Liv, tall::MUR_HEL) + TEXT(" left"); Peketone = Farge(0xffa060); }
+		if (bPort) Si(TEXT("port"), 0.24, TEXT("Your people can always walk through")); else Si(TEXT("mur_10"), 0.3, TEXT("Raiders have to cut through it"));
+		if (Bygd.Rives(T.id)) Si(TEXT("r_hammer"), 0.45, TEXT("Will be taken down")); else if (T.mengde) Si(TEXT("r_hammer"), 0.45, TEXT("Needs a builder to mend it")); break;
+	}
 	case Slag::Tomt: Peketittel = TEXT("Building site"); Si(TEXT("r_hammer"), 0.45, TEXT("Click to see what is missing")); break;
 	default:
 		if (const Arbeidsplass* A = Bygd::Plassen(T.slag)) { TArray<FString> N; for (const int Id : Bygd.Arbeidere(T.id)) N.Add(Navn(Id)); Peketittel = UTF8_TO_TCHAR(A->navn); const FYrke* Y = Yrke(A->jobb); Si(Y ? Y->Ikon : TEXT("r_hammer"), 0.45, N.IsEmpty() ? FString(TEXT("Nobody works here yet")) : Liste(N) + (N.Num() == 1 ? TEXT(" works here") : TEXT(" work here"))); if (N.Num() < A->folk) Si(TEXT("hjerte"), 0.8, FString::Printf(TEXT("Room for %d more"), A->folk - N.Num())); break; }

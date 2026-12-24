@@ -29,6 +29,7 @@ int Fart(const Syk& s);                          // prosent for en syk som arbei
 struct Dogn
 {
 	bool barn = false; int alder = 0, hus = -1, plass = -1; // der man sov, og der man arbeidet. Den som lå hjemme, har plass -1
+	std::vector<int> naer;                       // id-ene til dem man ellers var lenge ved siden av. Brukes når arbeidet ikke har noe felles sted
 	bool kald = false, sulten = false;
 	bool lege = false, urt = false;              // lå i legehytta og ble stelt, og fikk en urt. Bygda har alt tatt urten ut av lageret og ført den som brukt
 	int fare = 100;                              // prosent av vanlig smitte, for eksempel rasjon::Smitte og renslighet ganget sammen
