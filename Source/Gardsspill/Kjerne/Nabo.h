@@ -22,7 +22,7 @@ constexpr int NAERMEST = 300, NAERMEST_MAKS = 500; // den første byen ligger s�
 constexpr int VEKKER = 1500;                    // byene blir til når noen fra bygda er så nær
 constexpr int KANT = 8000;                      // så langt er det fra bygda til enden av verden. Rammen bestemmer, se NyeByer
 constexpr int ALDRE = 145;                      // ingen blir eldre enn dette, i dager
-constexpr int VOKSEN = 12, GAMMEL = 72;         // i andre byer tar oppveksten fortsatt ett år, for fred og krig er balansert etter det. Hos oss: Familie.h
+constexpr int VOKSEN = 12, GAMMEL = 72;         // som i Familie.h
 constexpr int MAT_VOKSEN = 3;                   // måltider om dagen. Barn spiser halvparten
 constexpr int BAERER = 8;                       // så mye bærer hver i en flokk
 constexpr int DAGSREISE = 600;                  // ruter en flokk går på en dag

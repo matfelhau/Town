@@ -116,6 +116,12 @@ static void Problemer()
 		Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Tre, 14, 8); g.NyTing(Slag::Berg, 18, 8); const int a = g.NyFolk("Jo", 13, 9); g.GiOppgave(a, 14, 8); for (int i = 0; i < 400 && !g.Finn(a)->antall; ++i) g.Tikk(); KREV(g.Finn(a)->antall == 4, "ny oppgave: fikk ikke ved"); g.GiOppgave(a, 18, 8); Kjor(g, 500, "ny oppgave"); KREV(g.Antall(VED) == 4 && g.Antall(STEIN) > 0, "ny oppgave: veden skal leveres før steinen"); }
 	{ // tomta fjernes mens materialene er på vei
 		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 30); const int a = g.NyFolk("Jo", 5, 5), h = g.Bygg(Slag::Hus, 14, 6); g.GiOppgave(a, 14, 6); for (int i = 0; i < 300 && !g.ting[h].sum(); ++i) g.Tikk(); KREV(g.Fjern(h), "fjernet tomt: gikk ikke"); Kjor(g, 500, "fjernet tomt"); KREV(g.Antall(VED) == 30, "fjernet tomt: all veden skal tilbake på lager"); }
+	for (Slag s : {Slag::Aaker, Slag::Hus}) // den som er på vei til noe som fjernes, snur med en gang
+	{
+		Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 60); g.GiVarer(l, STEIN, 30); const int a = g.NyFolk("Bo", 5, 5), h = g.Bygg(s, 18, 6); g.GiOppgave(a, 18, 6); const auto paaVei = [&] { const Folk& f = *g.Finn(a); return (f.plan.maal == h || f.tilTomt == h) && f.bane.size() > 4; };
+		for (int i = 0; i < 400 && !paaVei(); ++i) g.Tikk(); KREV(paaVei(), "snur: kom aldri på vei"); const int x = g.Finn(a)->x; KREV(g.Fjern(h), "snur: gikk ikke"); KREV(g.Finn(a)->plan.maal != h && g.Finn(a)->tilTomt != h && g.Finn(a)->bane.empty(), "snur: er fortsatt på vei til det som er borte");
+		for (int i = 0; i < 40; ++i) g.Tikk(); KREV(g.Finn(a)->x <= x + 1, "snur: gikk videre mot det som er borte"); Kjor(g, 300, "snur"); KREV(g.Antall(VED) == 60, "snur: veden skal være på lager");
+	}
 	{ // ingen oppgave: rydder likevel, og spør
 		Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); const int h = g.NyTing(Slag::Haug, 12, 8); g.GiVarer(h, STEIN, 9); const int a = g.NyFolk("Jo", 5, 5); Kjor(g, 400, "uten oppgave"); KREV(g.Antall(STEIN) == 9 && g.Finn(a)->grunn == Grunn::TrengerOppgave, "uten oppgave: skal rydde og så spørre"); g.GiOppgave(a, 20, 12); Kjor(g, 100, "uten oppgave"); KREV(g.Finn(a)->x == 20 && g.Finn(a)->y == 12, "uten oppgave: skal gå dit jeg peker"); }
 	{ Bygd g; KREV(!g.Last("") && !g.Last("GARD1 5 5 tull") && !g.Last("GARD1 9999999 2"), "lagring: ødelagte filer skal avvises"); g.NyDal(3); std::string s = g.Lagre(); KREV(!g.Last(s.substr(0, s.size() / 2)), "lagring: halv fil skal avvises"); }

@@ -37,7 +37,7 @@ enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog,
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, Angrep /* ingen bygger mens fienden er her */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */ };
 
 struct Ting
 {
@@ -94,6 +94,7 @@ struct Folk
 	// Liv og død, se Livsgang.cpp
 	livslop::Liv liv; int verge = -1; // verge er den som passer på et barn uten foreldre
 	int saaFra = -1;                // ruten der man sist så seg om. Lagres ikke
+	struct Utfall { int slag = -1, med = -1, tikk = 0; } utfall; // hva den siste samtalen endte med: et Hendelse::Slag, hvem og når. Bare for snakkeboblene, så den lagres ikke
 };
 
 // En bygning folk har arbeidet sitt i. Alle slag står i én tabell i Arbeidsplass.cpp, så en ny er én linje der og en gren i VelgHytte
@@ -159,6 +160,7 @@ public:
 	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
 	bool VelgPorsjon(rasjon::Porsjon p);       // hvor mye alle får spise, høyst ett nytt valg om dagen. Den som får ordre om å spise, spiser uansett
 	bool HoldUnna(int a, int b, bool paa);     // de to går ikke bort til hverandre, og sover ikke i samme hus når det finnes andre senger
+	bool KanNaas(Slag s, int x, int y) const; // kan noen gå fra bålet og helt fram?
 	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
 	int Bygg(Slag s, int x, int y);            // Lager, Hus, Aaker eller en arbeidsplass
@@ -190,18 +192,24 @@ public:
 	bool Natt() const { return tikk % DOGN >= NATT; }
 	int Dag() const { return tikk / DOGN + 1; }
 	Aarstid Tid() const { return Tid(Dag()); }
+	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
-	int Aar() const { return (Dag() - 1 - nullDag) / (4 * AARSDAGER) + 1; }
+	int Aar() const { return Aar(Dag()); }
+	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt
 	int Hjem(const Folk& f) const;             // huset familien sover i, eller -1 for dem som tar en ledig seng
 	int Antall(Vare v) const;                  // det som ligger på lager
 	int Mat() const { return Antall(KAAL) + Antall(FISK) + Antall(BAER); }
+	int Matfolk() const;                       // voksne med en jobb som gir mat på denne årstiden
+	std::string Matvarsel() const;             // engelsk, når det er lite mat og nesten ingen skaffer mer. Ellers tom
 	rasjon::Bygda Matbod() const;              // det rasjon::Raadet, Forslag og Varer trenger
 	Folk* Finn(int id);
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
+	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
+	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b); } // to voksne som ikke er i slekt, og som ikke har noen
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
@@ -253,7 +261,6 @@ public:
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
-	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
 	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
 	// Leten etter vei, se Vei.cpp. Den går bare så langt ut som den som spør, trenger
@@ -278,7 +285,7 @@ private:
 	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || s == Slag::Sted || Vegger(s); }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); bool Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
-	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgSted(Folk& f, int tid, int mat); void VelgRykte(Folk& f); void Stedene(bool travelt); void SeSteder(Folk& f); bool SettSted(int nr); void Undersok(Folk& f, int nr); bool VelgMat(Folk& f, int langt = 1 << 29); bool FaarMat(const Folk& f) const;
+	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgSted(Folk& f, int tid, int mat); void VelgRykte(Folk& f); void Stedene(bool travelt); void SeSteder(Folk& f); bool SettSted(int nr); void Undersok(Folk& f, int nr); bool VelgMat(Folk& f, int langt = 1 << 29); bool FaarMat(const Folk& f) const; void Matvakt();
 	// Det som synes nå, i grove ruter. Regnes ut når noen spør, og høyst én gang for hvert tikk. Lagres ikke
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
@@ -301,6 +308,8 @@ private:
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
+	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
+	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
 	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
 	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
@@ -320,7 +329,7 @@ private:
 	// Behov og forhold, se Dagligliv.cpp
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
 	void Lev(Folk& f); void SeRundt(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
-	bool Samtale(Folk& a, Folk& b); bool Familie(const Folk& a, const Folk& b) const; void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
+	bool Samtale(Folk& a, Folk& b); void Endte(Hendelse::Slag s, Folk& a, Folk& b); void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);

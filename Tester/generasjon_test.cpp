@@ -46,7 +46,7 @@ static void Dal(Bygd& g)
 	int dybde = 0;
 	for (int d = 0; d < 120 && dybde < 3; ++d)
 	{
-		while (g.folk.size() >= g.Alle(Slag::Hus).size()*Bygd::Senger()) Hus(g);
+		while (int(g.folk.size()) >= g.Sengene()) Hus(g);
 		for (auto v : {KAAL,FISK,VED}) g.GiVarer(lager,v,Bygd::Rom()-g.Antall(v));
 		for (const Folk& f : g.folk) if (f.partner < 0) Juks::FinnPartner(g,f.id);
 		Juks::Fram(g,1);

@@ -55,13 +55,31 @@ static void Matrasjonene()
 		Bygd g = Tomt(); for (int i = 0; i < 6; ++i) Ny(g, "F" + std::to_string(i), 14 + i, 14); { Folk& k = Ny(g, "Pip", 17, 13); k.barn = true; k.alder = 0; k.figur = "barn1"; k.mor = g.folk[0].id; } const int pip = g.folk.back().id;
 		const int l = g.NyTing(Slag::Lager, 14, 10, 3, 2); g.GiVarer(l, KAAL, p == Porsjon::BarnaForst ? 8 : 100); KREV(p == Porsjon::Full || g.VelgPorsjon(p), "rasjon: skal kunne velges"); KREV(p == Porsjon::Full || !g.VelgPorsjon(Porsjon::Full), "rasjon: bare ett valg om dagen");
 		const auto har = [&] { for (auto& x : g.Grunner(g.folk[0])) if (const auto h = rasjon::Humor(g.porsjon, false, true, g.Dag()); x.tekst == h.tekst && x.poeng == h.poeng) return true; return false; }; KREV(har() == (p != Porsjon::Full), "rasjon: skal merkes på humøret");
-		for (int d = 0; d < 4; ++d) { for (int t = 0; t < DOGN - 1; ++t) g.Tikk(); if (!d) barnet[int(p)] += g.Finn(pip) ? g.Finn(pip)->doegn.maaltider : 0; for (Folk& f : g.folk) if (p == Porsjon::Halv) KREV(f.doegn.maaltider >= 1 && f.doegn.maaltider <= rasjon::Maaltider(p, f.barn, f.id, g.Dag()), "rasjon: ett måltid til alle, og ikke mer enn porsjonen"); g.Tikk(); Regnskap(g, "rasjon"); }
+		for (int d = 0; d < 4; ++d) { for (int t = 0; t < DOGN - 1; ++t) { g.porsjon.nok = 0; g.Tikk(); } /* porsjonen skal vare, selv om det er nok mat */ if (!d) barnet[int(p)] += g.Finn(pip) ? g.Finn(pip)->doegn.maaltider : 0; for (Folk& f : g.folk) if (p == Porsjon::Halv) KREV(f.doegn.maaltider >= 1 && f.doegn.maaltider <= rasjon::Maaltider(p, f.barn, f.id, g.Dag()), "rasjon: ett måltid til alle, og ikke mer enn porsjonen"); g.Tikk(); Regnskap(g, "rasjon"); }
 		spist[int(p)] = int(g.brukt[KAAL]);
 		{ Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s && k.porsjon == g.porsjon, "rasjon: lagring"); }
 		if (p == Porsjon::Halv) { g.GiVarer(l, KAAL, 50); Folk& f = g.folk[1]; f.sult = 0; f.doegn.maaltider = 9; const int id = f.id; KREV(g.GiOrdre(id, behov::Ordre::Spis), "rasjon: spilleren kan gi en ekstra mat"); const long long foer = g.brukt[KAAL]; for (int t = 0; t < 3600 && g.Finn(id)->doegn.maaltider == 9; ++t) g.Tikk(); KREV(g.brukt[KAAL] > foer && g.Finn(id)->doegn.maaltider == 10, "rasjon: ordren skal gå foran porsjonen"); }
 	}
 	printf("Fire dager: %d måltider med full porsjon, %d med halv. Med åtte måltider til sju fikk barnet %d den første dagen når barna kom først\n", spist[0], spist[1], barnet[2]); KREV(spist[1] < spist[0] * 3 / 4, "rasjon: halv porsjon skal spare mat"); KREV(barnet[2] >= 1, "rasjon: de voksne tok det barnet trengte");
 	Bygd g = Tomt(); g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(g.Tid() == Aarstid::Vinter && g.Matbod().tilVaar == 1, "rasjon: dager til våren");
+}
+
+// Bygda går selv tilbake til fulle måltider, og sier fra når nesten ingen skaffer mat
+static void Nok()
+{
+	using rasjon::Porsjon; const auto teller = [](Bygd& g, const std::string& s) { int n = 0; for (auto& h : g.hendelser) n += h.slag == Hendelse::Nytt && h.tekst == s; return n; };
+	const std::string FULLT = "There is enough food. Everyone gets full meals again", INGEN = "Nobody is making food", EN = "Only one person is making food";
+	for (Porsjon p : {Porsjon::Halv, Porsjon::BarnaForst})
+	{
+		Bygd g = Tomt(); for (int i = 0; i < 6; ++i) { Ny(g, "F" + std::to_string(i), 16 + i, 14); g.folk.back().barn = i == 5; } g.GiVarer(g.NyTing(Slag::Lager, 14, 10, 3, 2), KAAL, 24); KREV(g.VelgPorsjon(p), "nok: skal kunne velges");
+		for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(g.porsjon.valg == p && !teller(g, FULLT), "nok: ikke mens det er lite"); g.GiVarer(g.Alle(Slag::Lager)[0], KAAL, 126);
+		for (int t = 0; t < DOGN - 700; ++t) g.Tikk(); KREV(g.porsjon.valg == p && g.porsjon.nok > 0, "nok: først etter en hel dag"); { Bygd k; KREV(k.Last(g.Lagre()), "nok: lagring"); for (Bygd* x : {&g, &k}) for (int t = 0; t < 1400; ++t) x->Tikk(); KREV(k.Lagre() == g.Lagre(), "nok: likt etter lasting"); }
+		KREV(g.porsjon.valg == Porsjon::Full && teller(g, FULLT) == 1, "nok: tilbake, og én beskjed"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(g.porsjon.valg == Porsjon::Full && teller(g, FULLT) == 1, "nok: hopper fram og tilbake"); Regnskap(g, "nok");
+	}
+	Bygd g = Tomt(); for (int i = 0; i < 6; ++i) Ny(g, "F" + std::to_string(i), 16 + i, 14); const int l = g.NyTing(Slag::Lager, 14, 10, 3, 2); g.GiVarer(l, KAAL, 60);
+	KREV(g.Matvarsel() == INGEN, "matvarsel: ingen"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(!teller(g, INGEN), "matvarsel: ikke den første dagen"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(teller(g, INGEN) == 1, "matvarsel: én gang om dagen");
+	g.folk[0].jobb = Jobb::Dyrk; KREV(g.Matvarsel() == EN && g.Matfolk() == 1, "matvarsel: én av seks er for lite"); g.folk[1].jobb = Jobb::Sank; KREV(g.Matvarsel().empty() && g.Matfolk() == 2, "matvarsel: to av seks holder"); g.folk[2].barn = true; g.folk[2].jobb = Jobb::Fiske; KREV(g.Matfolk() == 2, "matvarsel: barn teller ikke");
+	g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(!g.Matfolk() && g.Matvarsel() == INGEN, "matvarsel: åkeren gir ingenting om vinteren"); g.folk[0].jobb = g.folk[1].jobb = Jobb::Ingen; g.GiVarer(l, KAAL, 90); KREV(g.Matvarsel().empty(), "matvarsel: ikke når det er nok mat"); KREV(Bygd().Matvarsel().empty(), "matvarsel: tom bygd");
 }
 
 static void Gammel()
@@ -79,4 +97,4 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Gammel(); Vaaren(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

@@ -4,6 +4,7 @@
 #include "Utvikler.h"
 
 #include "GameFramework/GameUserSettings.h"
+#include "HAL/PlatformProcess.h"
 #include "HAL/FileManager.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
@@ -65,6 +66,8 @@ void FMeny::LagTest()
 	Steg1([=, this] { Skriv(TEXT(" Blåbærøya")); Sjekk(TEXT("det første tegnet erstatter forslaget, og æ, ø og å virker"), Navn == TEXT("Blåbærøya")); Tast1(EKeys::BackSpace); Sjekk(TEXT("slettetasten tar én bokstav"), Navn == TEXT("Blåbærøy")); S.Tegnet(TCHAR(0x4e00)); S.Tegnet(TCHAR(10)); Sjekk(TEXT("tegn skriften ikke har, slippes ikke inn"), Navn == TEXT("Blåbærøy"));
 		Skriv(TEXT("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")); Sjekk(TEXT("navnet stopper før det blir for langt til feltet"), Navn.Len() == 22 && S.P->Bredde(Navn) < 180.0); while (!Navn.IsEmpty()) Tast1(EKeys::BackSpace); Tast1(EKeys::Enter); Sjekk(TEXT("uten navn går det ikke an å starte"), Finnes(START, false) && !S.bSpiller && Side == ESide::Ny); Skriv(TEXT("Blåbærøya")); });
 	Ta1(TEXT("73_navn_skrevet"));
+	Steg1([=, this] { Sjekk(TEXT("vinteren er vanlig når ingenting er valgt"), Vinter == Vanskelighet::Vanlig); bool bAlle = true; for (int32 I = 0; I < 3; ++I) bAlle &= Paa(VINTER + I) && static_cast<int32>(Vinter) == I && Navn == TEXT("Blåbærøya"); Sjekk(TEXT("vinteren kan velges, og navnet blir stående"), bAlle); Paa(TILBAKE); Paa(NY); Sjekk(TEXT("valget begynner på nytt når siden åpnes igjen"), Vinter == Vanskelighet::Vanlig); Skriv(TEXT("Blåbærøya")); Paa(VINTER + 2); }); Ta1(TEXT("92_hard_vinter"));
+	Steg1([=, this] { Sjekk(TEXT("bygda får vinteren som er valgt, og den lagres"), [&] { Bygd A, L; A.NyVerden(7, 41); A.vanskelighet = Vinter; return A.Vinterdager() == tall::VINTERDAGER[2] && L.Last(A.Lagre()) && L.vanskelighet == Vanskelighet::Hard; }()); Paa(VINTER + 1); });
 	Steg1([=, this] { Sjekk(TEXT("«Start» lager bygda"), Paa(START) && S.bSpiller && !S.bMeny && Side == ESide::Ingen && !bFramside && S.Bygd.folk.size() == 4 && S.Start > 0.0 && Ord8(S.Lagring->Naa.by) == TEXT("Blåbærøya")); S.Lyd->bStille = true; });
 
 	// ------------------------------------------------ automatisk lagring, og lagre for hånd
@@ -76,14 +79,20 @@ void FMeny::LagTest()
 	Steg1([=, this] { Tast1(EKeys::Escape); Paa(LAGRE); Skriv(TEXT("Second")); Tast1(EKeys::Enter); H->To = S.Lagring->Fillagret; H->B = Naa(); Sjekk(TEXT("Enter lagrer også, i en ny fil"), H->To != H->En && Bygden(H->To) == H->B && Bygden(H->En) == H->A && H->A != H->B); }); Vent(0.3);
 
 	// ------------------------------------------------ lagre over: spør først, og bare den valgte endres
-	Steg1([=, this] { Gaa(1); }); Vent(0.2); Steg1([=, this] { H->C = Naa(); H->F = Filer(); Paa(LAGRE); Sjekk(TEXT("den nyeste står øverst"), Liste.Num() == 2 && Nr(H->To) == 0 && Nr(H->En) == 1); const int32 I = Nr(H->En); Sjekk(TEXT("et klikk på en lagring spør først"), Paa(RAD + I) && Spor == ESpor::Over && Sporrad == I); Paa(JA + I); Klikk(S.Mus); Sjekk(TEXT("et dobbeltklikk er ikke et ja, og ingenting er endret"), Spor == ESpor::Over && Like(H->F, Filer())); }); Ta1(TEXT("77_lagre_over"));
+	Steg1([=, this] { Gaa(1); }); Vent(0.2); Steg1([=, this] { H->C = Naa(); H->F = Filer(); Paa(LAGRE);
+		{
+			// tre lagringer rett etter hverandre, og så den første en gang til. De fleste havner i samme sekund
+			const FString M = FPaths::ProjectSavedDir() / TEXT("Testdata/samme_sekund"); IFileManager::Get().DeleteDirectory(*M, false, true); FLagring L(M); std::string Fil[3]; for (std::string& N : Fil) { L.Lagre("", TEXT("A"), S.Bygd); N = L.Fillagret; FPlatformProcess::Sleep(0.02f); } L.Lagre(Fil[0], TEXT("A"), S.Bygd);
+			const TArray<FLagret> A = L.Alle(); Sjekk(TEXT("lagringer i samme sekund står i riktig rekkefølge"), A.Num() == 3 && A[0].Fil == Fil[0] && A[1].Fil == Fil[2] && A[2].Fil == Fil[1]); IFileManager::Get().DeleteDirectory(*M, false, true);
+		}
+		Sjekk(TEXT("den nyeste står øverst"), Liste.Num() == 2 && Nr(H->To) == 0 && Nr(H->En) == 1); const int32 I = Nr(H->En); Sjekk(TEXT("et klikk på en lagring spør først"), Paa(RAD + I) && Spor == ESpor::Over && Sporrad == I); Paa(JA + I); Klikk(S.Mus); Sjekk(TEXT("et dobbeltklikk er ikke et ja, og ingenting er endret"), Spor == ESpor::Over && Like(H->F, Filer())); }); Ta1(TEXT("77_lagre_over"));
 	Steg1([=, this] { const int32 I = Nr(H->En); Sjekk(TEXT("«No» lar den være"), Paa(NEI + I) && Spor == ESpor::Ingen && Like(H->F, Filer())); Paa(RAD + I); }); Vent(0.6);
 	Steg1([=, this] { const FFiler For = Filer(H->En); const int32 Antall = Liste.Num(); Sjekk(TEXT("«Yes» lagrer over"), Paa(JA + Nr(H->En)) && Bygden(H->En) == H->C); Sjekk(TEXT("alle de andre er like som før"), Like(For, Filer(H->En)) && Antall == 2); }); Vent(0.4);
 	Steg1([=, this] { Paa(LAGRE); const int32 I = Nr(H->En); Sjekk(TEXT("navnet ble beholdt, og den er nå øverst"), I == 0 && Liste[I].Hode.navn == "Before winter" && Liste[I].Hode.dag == S.Bygd.Dag() && Liste[I].Hode.folk == static_cast<int32>(S.Bygd.folk.size())); Tast1(EKeys::Escape); Sjekk(TEXT("Escape går tilbake til menyen"), Side == ESide::Pause); });
 
 	// ------------------------------------------------ hente
 	Steg1([=, this] { Tast1(EKeys::Escape); Gaa(1); }); Vent(1.2);
-	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Load game» viser alle, også den automatiske"), Paa(HENT) && Side == ESide::Hent && Liste.Num() == 3 && Nr(H->A) == 0); }); Ta1(TEXT("78_hente"));
+	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Load game» viser alle, også den automatiske"), Paa(HENT) && Side == ESide::Hent && Liste.FilterByPredicate([](const FLagret& L) { return !Kopi(L); }).Num() == 3 && Nr(H->A) == 0); Sjekk(TEXT("den eldre kopien er med når bygda er gammel nok, og aldri øverst"), Liste.FilterByPredicate([](const FLagret& L) { return Kopi(L); }).Num() == (S.Bygd.Dag() >= arkiv::KOPIDAGER ? 1 : 0)); }); Ta1(TEXT("78_hente"));
 	Steg1([=, this] { Paa(RAD + Nr(H->To)); }); Vent(0.4);
 	Steg1([=, this] { Sjekk(TEXT("en eldre lagring åpnes, helt lik"), Side == ESide::Ingen && S.bSpiller && Fortsatt(H->B)); S.Fart = 0; Gaa(1); S.Lagre(); Sjekk(TEXT("den automatiske lagringen som var kommet lengst, ligger urørt"), S.Lagring->Autofil() != H->A && Bygden(H->A) == H->C && S.Lagring->Lesauto() == Naa()); }); Vent(0.2);
 	Steg1([=, this] { H->A = S.Lagring->Autofil(); H->B = S.Lagring->Lesauto(); for (int32 I = 0; I < 40; ++I) S.Bygd.Tikk(); H->C = Naa(); Tast1(EKeys::Escape); Paa(HENT); const int32 I = Nr(H->A); Sjekk(TEXT("å gå tilbake til den automatiske lagringen av samme bygd spør først"), Paa(RAD + I) && Spor == ESpor::Tilbake && Naa() == H->C && H->C != H->B); }); Ta1(TEXT("79_gaa_tilbake"));
@@ -98,7 +107,7 @@ void FMeny::LagTest()
 	Steg1([=, this] { Tast1(EKeys::Escape); for (int32 I = 0; I < 30; ++I) S.Bygd.Tikk(); }); Vent(1.2);
 	Steg1([=, this] { H->C = Naa(); H->A = S.Lagring->Autofil(); Tast1(EKeys::Escape); Sjekk(TEXT("«Main menu» kan trykkes"), Paa(HJEM)); }); Vent(0.4);
 	Steg1([=, this] { Sjekk(TEXT("bygda ble lagret på vei til forsiden, og ligger bak den"), bFramside && Side == ESide::Hjem && !S.bSpiller && Bygden(H->A) == H->C && Naa() == H->C); Sjekk(TEXT("«Continue» er øverst"), Finnes(FORTSETT, true) && Finnes(HENT, true)); Sjekk(TEXT("den automatiske lagringen fikk et bilde"), IFileManager::Get().FileSize(*S.Lagring->Bildefil(H->A)) > 1000); }); Vent(1.0); Ta1(TEXT("81_forside"));
-	Steg1([=, this] { H->F = Filer(); Paa(NY); Skriv(TEXT("Foxhollow")); Tast1(EKeys::Enter); Gaa(1); S.Lagre(); const std::string A = S.Lagring->Autofil(); Sjekk(TEXT("et nytt spill lar alle de andre bygdene ligge"), A != H->A && Like(H->F, Filer(A)) && Bygden(A) == Naa()); }); Vent(1.2);
+	Steg1([=, this] { H->F = Filer(); Paa(NY); Paa(VINTER + 2); Skriv(TEXT("Foxhollow")); Tast1(EKeys::Enter); Sjekk(TEXT("Foxhollow får hard vinter, og første vinter kommer den dagen menyen sa"), S.Bygd.vanskelighet == Vanskelighet::Hard && S.Bygd.DagerTilVinter() == 4 * AARSDAGER - tall::VINTERDAGER[2]); Gaa(1); S.Lagre(); const std::string A = S.Lagring->Autofil(); Sjekk(TEXT("et nytt spill lar alle de andre bygdene ligge"), A != H->A && Like(H->F, Filer(A)) && Bygden(A) == Naa()); }); Vent(1.2);
 	Steg1([=, this] { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd, S.Bygd.teller); H->C = Naa(); H->Tall = S.Tall.Lagre(); Tast1(EKeys::Escape); Paa(HJEM); }); Vent(0.4); Steg1([=, this] { Sjekk(TEXT("«Continue» åpner den siste bygda, helt lik"), Paa(FORTSETT) && S.bSpiller && !S.bMeny && Naa() == H->C && Ord8(S.Lagring->Naa.by) == TEXT("Foxhollow")); Sjekk(TEXT("statistikken følger med bygda"), S.Tall.Lagre() == H->Tall && H->Tall.size() > 1000); S.Fart = 0; });
 
 	// ------------------------------------------------ prøvebygda fra utviklerverktøyet
@@ -116,7 +125,7 @@ void FMeny::LagTest()
 		S.Lagre(); const FString M = S.Lagring->Mappe; const auto Legg1 = [&](const TCHAR* N, const std::string& T) { FFileHelper::SaveArrayToFile(TArrayView<const uint8>(reinterpret_cast<const uint8*>(T.data()), static_cast<int32>(T.size())), *(M / N)); };
 		arkiv::Fil F; F.hode = S.Lagring->Naa; F.hode.selv = false; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp() - 3000; F.hode.dag = 9; F.hode.folk = 6; F.deler["bygd"] = Naa();
 		F.hode.navn = "Half a file"; const std::string Hel = arkiv::Pakk(F); Legg1(TEXT("save-t1.town"), Hel.substr(0, Hel.size() / 2)); F.hode.navn = "From the future"; std::string Ny = arkiv::Pakk(F); Ny.replace(0, 10, "TOWNSAVE 2"); Legg1(TEXT("save-t2.town"), Ny);
-		F.hode.navn = "Newer rules"; arkiv::Fil G = F; G.deler["bygd"] = "GARD99 1 2 3"; Legg1(TEXT("save-t3.town"), arkiv::Pakk(G)); F.hode.navn = "Has a spare"; Legg1(TEXT("save-t4.town.old"), arkiv::Pakk(F)); Legg1(TEXT("save-t4.town"), "nonsense"); G = F; G.hode.navn = "Broken town"; G.deler["bygd"] = "GARD1 tull"; Legg1(TEXT("save-t5.town"), arkiv::Pakk(G));
+		F.hode.navn = "Newer rules"; arkiv::Fil G = F; G.deler["bygd"] = "GARD99 1 2 3"; Legg1(TEXT("save-t3.town"), arkiv::Pakk(G)); F.hode.navn = "Has a spare"; Legg1(TEXT("save-t4.town.old"), arkiv::Pakk(F)); Legg1(TEXT("save-t4.town"), "nonsense"); G = F; G.hode.navn = "Broken town"; G.deler["bygd"] = "GARD1 tull"; Legg1(TEXT("save-t5.town"), arkiv::Pakk(G)); G.hode.navn = "Broken, with a spare"; Legg1(TEXT("save-t6.town"), arkiv::Pakk(G)); Legg1(TEXT("save-t6.town.old"), arkiv::Pakk(F)); Bygd Q6; const bool bT6 = S.Lagring->Hent("save-t6", Q6) == Svar::Reserve && Q6.Lagre() == F.deler["bygd"]; S.Lagring->Hent(S.Lagring->Autofil(), Q6); Sjekk(TEXT("er filen hel, men bygda i den ødelagt, brukes reserven"), bT6);
 		H->C = Naa(); H->F = Filer(); Tast1(EKeys::Escape); Paa(HENT); const auto Er = [=, this](const char* N, Svar Q) { const int32 I = Nr(N); return I >= 0 && Liste[I].Svar == Q; };
 		Sjekk(TEXT("ødelagte og nyere filer vises som det de er"), Er("save-t1", Svar::Odelagt) && Er("save-t2", Svar::Nyere) && Er("save-t3", Svar::Nyere) && Er("save-t4", Svar::Reserve));
 		for (const char* N : {"save-t1", "save-t2", "save-t3"}) { Rull = FMath::Clamp(Nr(N), 0, FMath::Max(0, Liste.Num() - Synlige())); Sjekk(TEXT("den kan ikke åpnes, og ingenting skjer"), Finnes(RAD + Nr(N), false) && !Paa(RAD + Nr(N)) && Side == ESide::Hent && Naa() == H->C); }
@@ -132,6 +141,20 @@ void FMeny::LagTest()
 	// ------------------------------------------------ autolagring sjeldnere enn hver dag
 	Steg1([=, this] { S.Lagre(); S.Lagretdag = S.Dagvist = S.Bygd.Dag(); S.Autodager = 0; H->A = S.Lagring->Lesauto(); Gaa(1); }); Vent(0.2); Steg1([=, this] { Sjekk(TEXT("«Only when you leave» lagrer ikke underveis"), S.Lagring->Lesauto() == H->A); S.Autodager = 3; Gaa(1); }); Vent(0.2); Steg1([=, this] { Sjekk(TEXT("«Every 3 days» venter til den tredje dagen"), S.Lagring->Lesauto() == H->A); Gaa(1); }); Vent(0.2);
 	Steg1([=, this] { Sjekk(TEXT("og lagrer da"), S.Lagring->Lesauto() == Naa() && Naa() != H->A); S.Autodager = 0; Gaa(1); H->B = Naa(); Tast1(EKeys::Escape); Paa(HJEM); }); Vent(0.4); Steg1([=, this] { Sjekk(TEXT("bygda lagres alltid når spilleren går ut"), bFramside && S.Lagring->Lesauto() == H->B); S.Autodager = 1; Sjekk(TEXT("«Continue» åpner den igjen"), Paa(FORTSETT) && S.bSpiller && Fortsatt(H->B)); S.Fart = 0; });
+
+	// ------------------------------------------------ når det går galt: disken svarer ikke, bygda er ødelagt, og den nyeste lagringen er borte
+	// en mappe med samme navn som filen gjør at den ikke kan skrives, slik en full disk gjør
+	Steg1([=, this] { S.Lagre(); H->A = S.Lagring->Lesauto(); IFileManager::Get().MakeDirectory(*Sti(S.Lagring->Autofil(), TEXT(".town.new"))); S.Meldinger.Reset(); Gaa(1); }); Vent(0.6);
+	Steg1([=, this] { Sjekk(TEXT("kan ikke bygda lagres, sier spillet fra, og den forrige lagringen er hel"), S.Lagring->Lesauto() == H->A && Naa() != H->A && S.Meldinger.ContainsByPredicate([](const auto& M) { return M.Tekst.Contains(TEXT("Could not save")); })); }); Ta1(TEXT("93_ikke_lagret"));
+	Steg1([=, this] { Tast1(EKeys::Escape); Sjekk(TEXT("spillet går ikke ut uten å spørre når bygda ikke er lagret"), Paa(HJEM) && bLikevel && bSagtFeil && Side == ESide::Pause && S.bSpiller); Paa(FORTSETT); IFileManager::Get().DeleteDirectory(*Sti(S.Lagring->Autofil(), TEXT(".town.new")), false, true); Gaa(1); }); Vent(0.4);
+	Steg1([=, this] { Sjekk(TEXT("neste dag prøver spillet igjen, og da går det"), S.Lagring->Lesauto() == Naa() && !S.Lagring->Feilet());
+		Bygd B; B.Last(Naa()); B.folk[0].partner = 999999; const std::string For = S.Lagring->Lesauto(); Sjekk(TEXT("en bygd som ikke kan åpnes igjen, skrives aldri over en hel"), !S.Lagring->Selv(B) && S.Lagring->Lesauto() == For && S.Lagring->Feil.Contains(TEXT("Something is wrong"))); S.Lagring->Selvbak(B); Sjekk(TEXT("heller ikke i bakgrunnen"), S.Lagring->Lesauto() == For && S.Lagring->Feilet() && !S.Lagring->Feilet());
+		// noen dager til, så det finnes en eldre kopi. Så ødelegges både den nyeste og reserven
+		while (S.Bygd.Dag() % arkiv::KOPIDAGER) Gaa(1); S.Lagre(); H->A = Naa(); H->En = arkiv::Kopinavn(S.Lagring->Naa.linje, S.Bygd.Dag()); Sjekk(TEXT("det finnes en eldre kopi av bygda"), Bygden(H->En) == H->A); Gaa(1); S.Lagre(); H->To = S.Lagring->Autofil(); Sjekk(TEXT("kopien blir liggende når bygda lagres igjen"), Bygden(H->En) == H->A && Bygden(H->To) == Naa());
+		Tast1(EKeys::Escape); Paa(HJEM); }); Vent(0.4);
+	Steg1([=, this] { for (const TCHAR* Q : {TEXT(".town"), TEXT(".town.old")}) FFileHelper::SaveStringToFile(TEXT("tull"), *Sti(H->To, Q)); H->C.clear(); for (const FLagret& L : S.Lagring->Alle()) if (L.Fil != H->To && L.Fil != H->En && L.Hode.naar >= FDateTime::UtcNow().ToUnixTimestamp() - 600) { S.Lagring->Slett(L.Fil); }
+		TilForsiden(); Sjekk(TEXT("forsiden sier at den nyeste er ødelagt"), bSagtFeil && Sagt.Contains(TEXT("damaged")) && Finnes(FORTSETT, true)); Paa(HENT); const int32 I = Nr(H->To), K = Nr(H->En); Sjekk(TEXT("listen viser den ødelagte og kopien"), I >= 0 && K >= 0 && !Liste[I].Kan() && Liste[K].Kan() && Kopi(Liste[K]) && HarKopi(Liste[I])); }); Ta1(TEXT("94_kopi"));
+	Steg1([=, this] { Tast1(EKeys::Escape); Sjekk(TEXT("«Continue» åpner kopien"), Paa(FORTSETT) && S.bSpiller && Fortsatt(H->A)); S.Fart = 0; Gaa(1); S.Lagre(); Sjekk(TEXT("spillet fortsetter i en egen lagring, og kopien ligger urørt"), S.Lagring->Autofil() != H->To && Bygden(H->En) == H->A && S.Lagring->Lesauto() == Naa()); });
 
 	// ------------------------------------------------ lagringer fra før denne menyen
 	Steg1([=, this] {

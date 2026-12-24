@@ -13,8 +13,8 @@ function tekst(s) {
         return /[nrt]/.test(t) ? ' ' : t;
     });
 }
-const kode = les('Source/Gardsspill/Replikker.h').replace(/\/\/[^\n]*/g,'');
-for (const [,figur,del] of kode.matchAll(/\{\s*TEXT\("(\w+)"\)\s*,\s*\{([^}]*)\}/g)) {
+const kode = les('Source/Gardsspill/Kjerne/Replikk.cpp').replace(/\/\/[^\n]*/g,'');
+for (const [,figur,del] of kode.matchAll(/\{\s*"(\w+)"\s*,\s*\{([^}]*)\}/g)) {
     const linjer = [...del.matchAll(streng)].map(m => tekst(m[1]));
     if (antall.has(figur)) feil.add('Dobbelt figur ' + figur);
     antall.set(figur, linjer.length);

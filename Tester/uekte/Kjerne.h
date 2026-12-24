@@ -216,7 +216,7 @@ namespace uekte { struct Hash { template <class K> size_t operator()(const K& V)
 
 // ---- lister
 template <int N> struct TInlineAllocator {}; struct FDefaultAllocator {};
-enum class EAllowShrinking : uint8 { No, Yes, Default = Yes };
+enum class EAllowShrinking : uint8 { No, Yes, Default = Yes }; // om minnet kan gis tilbake. Her gjør det ingen forskjell
 template <class T, class S> class TArrayView_
 {
 	T* D = nullptr; S N = 0;
@@ -242,8 +242,8 @@ public:
 	void Append(std::initializer_list<T> I) { for (const T& V : I) Add(V); } void Append(const T* P, S N) { for (S I = 0; I < N; ++I) Add(P[I]); } void Append(const TArray_& O) { Append(O.GetData(), O.Num()); }
 	S Insert(const T& V, S I) { L.insert(L.begin() + I, Celle{V}); return I; } S Insert(T&& V, S I) { L.insert(L.begin() + I, Celle{std::move(V)}); return I; }
 	void Init(const T& V, S N) { L.assign(size_t(N), Celle{V}); } void Reset(S = 0) { L.clear(); } void Empty(S = 0) { L.clear(); } void Reserve(S N) { L.reserve(size_t(N)); }
-	void SetNum(S N) { L.resize(size_t(N)); } void SetNumZeroed(S N) { L.resize(size_t(N)); } void SetNumUninitialized(S N) { L.resize(size_t(N)); }
-	void RemoveAt(S I, S N = 1) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Default) { T V = std::move(Last()); L.pop_back(); return V; }
+	void SetNum(S N, EAllowShrinking = EAllowShrinking::Yes) { L.resize(size_t(N)); } void SetNumZeroed(S N) { L.resize(size_t(N)); } void SetNumUninitialized(S N) { L.resize(size_t(N)); }
+	void RemoveAt(S I, S N = 1, EAllowShrinking = EAllowShrinking::Yes) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I, EAllowShrinking = EAllowShrinking::Yes) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Yes) { T V = std::move(Last()); L.pop_back(); return V; }
 	S Remove(const T& V) { return RemoveAll([&](const T& O) { return O == V; }); } S RemoveSingle(const T& V) { const S I = Find(V); if (I == S(-1)) return 0; RemoveAt(I); return 1; }
 	template <class P> S RemoveAll(P Hva) { const S F = Num(); std::erase_if(L, [&](const Celle& C) { return Hva(C.V); }); return F - Num(); } template <class P> S RemoveAllSwap(P Hva) { return RemoveAll(Hva); }
 	S Find(const T& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } bool Find(const T& V, S& I) const { return (I = Find(V)) != S(-1); } template <class K> S IndexOfByKey(const K& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } template <class K> bool Contains(const K& V) const { return IndexOfByKey(V) != S(-1); }
@@ -293,6 +293,7 @@ public:
 	R operator()(A... V) const { return Kall(Hva, std::forward<A>(V)...); }
 };
 template <class T> class TSharedRef; template <class T> class TWeakPtr;
+template <class E> class TEnumAsByte { uint8 V = 0; public: TEnumAsByte() {} TEnumAsByte(E I) : V(static_cast<uint8>(I)) {} operator E() const { return static_cast<E>(V); } E GetValue() const { return static_cast<E>(V); } };
 template <class T> class TSharedPtr
 {
 	template <class U> friend class TSharedPtr; template <class U> friend class TSharedRef; template <class U> friend class TWeakPtr; std::shared_ptr<T> P;

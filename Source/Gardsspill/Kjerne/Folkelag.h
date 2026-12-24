@@ -13,7 +13,7 @@ namespace gard::folkelag
 {
 using katalog::Katalog; using person::Fag;
 
-constexpr int VOKSEN = 24, GAMMEL = 84;        // dager, som i Familie.h
+constexpr int VOKSEN = 12, GAMMEL = 72;        // dager, som i Familie.h
 constexpr int NYBEGYNNER = 1200, FAGLART = 7000; // ferdigheten i eget yrke når man blir voksen, og det nærmeste en gammel en kommer. Ingen kommer hit som mester
 
 // Et sted folk kommer fra. De derfra ligner litt på hverandre, har ofte samme slags navn og går i klær som passer landskapet

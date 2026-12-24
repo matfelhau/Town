@@ -98,7 +98,7 @@ static void Gamle()
 	Bygd dal; dal.NyDal(1); for (int i = 0; i < 2 * DOGN; ++i) dal.Tikk(); KREV(dal.utland.byer.empty() && dal.bynytt.empty(), "dalen har ingen andre byer"); Bygd liten; liten.NyVerden(3, 5); KREV(liten.utland.byer.empty(), "et lite land har ingen andre byer");
 	Bygd g; g.NyVerden(5, 41); for (int i = 0; i < DOGN; ++i) g.Tikk(); std::string s = g.Lagre(); const size_t fra = s.find(" " + g.folk[0].navn + " "); KREV(fra != std::string::npos, "fant ikke folket");
 	// klipper ut det nye, så den ser ut som en lagring med merket før
-	const size_t a = s.rfind("BYER "), l = s.rfind("LIV "), k = s.rfind("SUM "), b = s.rfind("LUFT"); KREV(a != std::string::npos && l != std::string::npos, "fant ikke byene"); if (a == std::string::npos) return; s = "GARD15" + s.substr(6, a - 6) + s.substr(l, k - l) + s.substr(b);
+	const size_t a = s.rfind("BYER "), l = s.rfind("LIV "), k = s.rfind("SUM "), b = s.rfind("BREDD"); KREV(a != std::string::npos && l != std::string::npos, "fant ikke byene"); if (a == std::string::npos) return; s = "GARD15" + s.substr(6, a - 6) + s.substr(l, k - l) + s.substr(b);
 	Bygd to; KREV(to.Last(s) && to.utland.byer.size() == g.utland.byer.size() && to.folk.size() == g.folk.size(), "en eldre verden skal få byene når den lastes"); for (int i = 0; i < 4 * DOGN; ++i) to.Tikk(); Regnskap(to, "eldre verden"); KREV(!to.dagbok.linjer.empty(), "ingen kom til den eldre verdenen");
 }
 

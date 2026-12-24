@@ -212,9 +212,48 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 | Codex | prøver grenene som venter på å slås sammen, og skriver bare feil som er gjenskapt: PR 158, 155, 154, 145, 136, 156 og 108 | retter engelsk tekst etter PR 149 når skjermene til utgave 4 er inne | C7 |
 | Idéer og forbedringer | se over utgave 3 | se over utgave 4 | ingen nye idéer før listen er spillbar |
 
+### Byoversikten, godkjent av Mathias 24. desember
+
+Mathias: «Ja de ser greie ut, legg dem i utviklingskøen». Skissene ligger i `forbedringer/byoversikt/` i prosjektmappen, med tegnekoden i `kode/c1.py`.
+
+| Fane | Når | Hva |
+| --- | --- | --- |
+| **Now** | 0.9 | Det som venter på et valg, folk og humør, mat og ved til våren, og naboene. Listen øverst er den samme som `saker-som-venter`. Enkel innflytelse |
+| **Chronicle** | 0.10, sammen med bytrinnene | Byens historie år for år, i enkel form. «Town story» fra statistikklisten går inn her |
+| **Byens råd** | 0.11, sammen med ledere og lover | Hvem som har makt, hva folk mener, og saken de avgjør. Spilleren kan overtale, men de kan si nei. Fanen må ikke hete «Council», for det er navnet på en styreform |
+
+Grafene blir i Statistics.
+
+### Svar 24. desember, etter samlingen av 0.7
+
+- **Ledige finner på noe selv (`Kjerne/Paafunn.cpp`, 0.8):** beskrivelsen er grei. Bygg på samlegrenen når 0.7 ligger der, ikke på 539ee93, for `Velg` er endret siden: den som venter på at andre åpner veien ut, velger arbeid mens hen venter (`venter`). Kall `FinnPaa` før `f.grunn` settes til slutt. Legg også fram en prøve som viser at bygda ikke går tom oftere enn før.
+- **Like paneler:** `mat-og-ved-ett-sted` er i 0.7. Så følger `like-paneler` (abeb48f) og `like-paneler-2` (fe46013), i den rekkefølgen, i 0.8.
+- **PR 145:** oppveksten på to år og reglene for oppgradering av lager og hytter venter til balansetråden vet hvorfor bygda går tom oftere. Husutbyggingen til og med 6ccb419 er med i 0.7.
+
+- **Drap (F4) og feber (F3):** ingen av dem trenger et eget GARD-nummer. Vent til O4 er inne, og lagre som egne navngitte deler, `DRAP` og `FEBER`. Da spiller rekkefølgen ingen rolle, og begge kan gå inn i 0.8, drap først. Bytt grunnlag fra PR 163 til samlegrenen, der 163 er med fra 0.7. PC-tråden bygger dem i Unreal før de slås sammen.
+- **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
+
+### Rydding rett etter 0.7, før de store tingene i 0.8
+
+Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave 5 er 0.8, utgave 6 er 0.9 og utgave 7 er 0.10.
+
+«Bare husk å bygg/utvikle slik at vi kan enkelt videreutvikle uten at det er et mareritt» (Mathias, 24. desember). `Selvtest.cpp`, `Verden.cpp`, `Spill.*`, `Flate.cpp` og `Bygd.cpp` endres av nesten alle, og det er der grenene kolliderer. Ingen omskriving av alt på én gang. Hvert trinn er én liten pull request, uten nye regler, og `lik_test` og `avtrykk` i `ytelse_test` skal gi det samme før og etter.
+
+| Trinn | Hva | Når | Hvem |
+| --- | --- | --- | --- |
+| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD16` leses som før. Etterpå trenger ingen et nytt GARD-nummer | rett etter at PR 162 er inne. PR 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
+| **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
+| **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
+| **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
+
+Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
+
 **Svar til teamene 24. desember kl. 04:**
 
 - **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 får `GARD17` for gruve og smie og `GARD18` for ulver, og går inn etter PR 162.
+- **M3 er til 0.8.** PR 108 er erstattet og lukkes når 0.7 er inne. Da kan M3 komme som vanlig pull request oppå samlegrenen.
+- **Gravene i lagringen:** «Liv og død» lagrer gamle graver kortere, så `langtid_test` går hundre år (funn fra Codex, C28).
+- **Minnene (0.9):** det «andre byer» trenger, er minner som også kan gjelde en by eller en fremmed, og oppslag på hva mange voksne husker. `nabo::By::tillit`, `hat` og `fred` får stå.
 - **M3, verktøylinjen:** egen del i lagringen uten merke er riktig, som i U4. Bygg oppå samlegrenen når utgave 4 er inne, for den har PR 163 i seg.
 - **Balanse:** husutbyggingen går inn først. Oppveksten og oppgraderingen av lager og hytter kommer som egne pull requester etterpå.
 - **Pull requester skriver hvilken sak de løser**, for eksempel «Løser #173».

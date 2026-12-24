@@ -217,6 +217,8 @@ bool Bygd::Familie(const Folk& a, const Folk& b) const { return a.mor == b.id ||
 
 void Bygd::MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b) { Meld(s, &a); hendelser.back().med = b.id; hendelser.back().medNavn = b.navn; }
 
+void Bygd::Endte(Hendelse::Slag s, Folk& a, Folk& b) { a.utfall = {int(s), b.id, tikk}; b.utfall = {int(s), a.id, tikk}; } // snakkeboblene viser det, se Replikk.h
+
 // To snakker sammen. Forholdet endrer seg høyst én gang om dagen. true når de kranglet
 bool Bygd::Samtale(Folk& a, Folk& b)
 {
@@ -224,8 +226,9 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 	b.pratet.insert(a.id); const Forhold fa = person::Til(a.person, b.id), fb = person::Til(b.person, a.id);
 	const bool krangel = person::Prat(a.person, a.id, a.navn, Humor(a), b.person, b.id, b.navn, Humor(b), Dag(), Kast()); if (!krangel) Kjenner(a, b, familie::KJENT_PRAT, true);
 	const Forhold na = person::Til(a.person, b.id), nb = person::Til(b.person, a.id); const auto begge = [&](Forhold f, bool opp) { return opp ? na >= f && nb >= f && (fa < f || fb < f) : (na <= f || nb <= f) && fa > f && fb > f; };
-	if (begge(Forhold::Venn, true)) MeldTo(Hendelse::Venner, a, b); else if (begge(Forhold::Uvenn, false)) MeldTo(Hendelse::Uvenner, a, b);
-	else if (na > Forhold::Uvenn && nb > Forhold::Uvenn && (fa <= Forhold::Uvenn || fb <= Forhold::Uvenn)) MeldTo(Hendelse::Forsonet, a, b); else if (krangel) MeldTo(Hendelse::Krangel, a, b);
+	const auto endte = [&](Hendelse::Slag s) { MeldTo(s, a, b); Endte(s, a, b); };
+	if (begge(Forhold::Venn, true)) endte(Hendelse::Venner); else if (begge(Forhold::Uvenn, false)) endte(Hendelse::Uvenner);
+	else if (na > Forhold::Uvenn && nb > Forhold::Uvenn && (fa <= Forhold::Uvenn || fb <= Forhold::Uvenn)) endte(Hendelse::Forsonet); else if (krangel) endte(Hendelse::Krangel);
 	return krangel;
 }
 
@@ -251,7 +254,7 @@ void Bygd::NyttDoegn()
 	for (Folk& f : folk)
 	{
 		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && ting.at(f.plan.maal).slag == Slag::Hus; t.dag = dag;
-		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.barn ? f.alder : std::max(f.alder, familie::VOKSEN_ALDER)); /* den som ble voksen da det tok ett år, er det fortsatt */ if (vaar) person::Vaar(f.person, dag, hard);
+		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.alder); if (vaar) person::Vaar(f.person, dag, hard);
 		f.pratet.clear(); f.naer.clear(); f.doegn = {}; f.doegn.lavest = f.sult;
 	}
 }
