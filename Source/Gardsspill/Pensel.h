@@ -49,6 +49,7 @@ public:
 	void SettKart(const TArray<FColor>& Tall, int32 B, int32 H);
 	void Kart(FVector2D Hjorne, FVector2D Storrelse);
 	const FBakke& Grunnen() const { return Biter; }
+	void SettSlitt(TFunction<uint8(int32, int32)> F) { Biter.Slitt = MoveTemp(F); }
 	FIntRect Synlig() const; // rutehjørnene i utsnittet
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
 	void Figur(const TCHAR* Navn, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn), Sted, Stil); }
