@@ -33,7 +33,7 @@ void ASkog::TegnFlate()
 
 	TegnSaker(); TegnFolkeflate();
 
-	TegnKnapper();
+	TegnKrig(); TegnKnapper(); TegnByknapp();
 	if (Apent == EPanel::Tall) TegnTall();
 	TegnNytt();
 
@@ -73,20 +73,24 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 7 kartet, 8 det som har skjedd. 6 er holdt av til byene. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 7 kartet, 8 det som har skjedd. 6 de andre byene, 10 til 14 det folk blir bedt om når noen angriper. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8;
+	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6;
+	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if (Ordreknapp(I).Har(F)) return 10 + I;
 	return -1;
 }
 
 void ASkog::Knapp(int32 Nr)
 {
+	if (Nr == 6) { Byknapp(); return; }
+	if (Nr >= 10) { Lyd->Spill(ELyd::Klikk); Bygd.GiOrdre(static_cast<herjing::Ordre>(Nr - 10)); return; }
 	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
 }
 

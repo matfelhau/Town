@@ -185,6 +185,18 @@ void ASkog::TegnTing(const Ting& T)
 	}
 }
 
+FKrigsbilde::FNaa ASkog::Krigen(double Dt)
+{
+	FKrigsbilde::FNaa N; N.P = P; N.Slag = Slaget; N.Hjorne = Slaghjorne; N.Tid = Tid; N.Dt = Dt; N.bVinter = Bygd.Tid() == Aarstid::Vinter; N.bGrovt = Zoom < 0.9; N.Lys = [this](double X, double Y) { return Lys(X, Y); };
+	N.Figur = [this](const herjing::Kar& K) -> FString
+	{
+		if (const FVis* V = K.angriper ? nullptr : Vis.Find(K.id); V && !V->Figur.IsEmpty()) return V->Figur;
+		if (K.angriper) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && K.id < static_cast<int32>(F.hvem.size())) return Byfolket(F.hvem[static_cast<size_t>(K.id)]).Figur;
+		static const TCHAR* const FREMMEDE[] = {TEXT("f_tor"), TEXT("f_finn"), TEXT("f_sam"), TEXT("f_jo"), TEXT("f_erik"), TEXT("f_omar"), TEXT("f_nils"), TEXT("f_astrid"), TEXT("f_signe"), TEXT("f_liv")}; return FString(FREMMEDE[static_cast<uint32>(K.id) * 2654435761u % UE_ARRAY_COUNT(FREMMEDE)]).Mid(2); // til de får egne klær, se folkelag::Slagdrakt
+	};
+	return N;
+}
+
 FDagligbilde::FNaa ASkog::Dagligdag()
 {
 	return {P, &Bygd, Tid, Bygd.Tid() == Aarstid::Vinter, [this](double X, double Y) { return Lys(X, Y); }, [this](int32 Id) -> const FVector2D* { const FVis* O = Vis.Find(Id); return O ? &O->Sted : nullptr; }};
@@ -288,6 +300,7 @@ void ASkog::TegnVerden()
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
 	// flate ting på bakken: jorder, og solflekker som driver
 	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd != 0) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
+	Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
 	const FVector2D Luftrute(48 * R, 34 * R); const auto Overalt = [&](int32 Antall, TFunctionRef<void(int32, FVector2D)> F)
@@ -318,7 +331,7 @@ void ASkog::TegnVerden()
 	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
-		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
+		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
 		if (Vann(X, Y))
 		{
 			// siv i grunt vann, i klynger på noen ruter med åpen bredd imellom
@@ -338,9 +351,12 @@ void ASkog::TegnVerden()
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
 	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
-	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
+	const FKrigsbilde::FNaa Striden = Krigen(0.0); TSet<int32> Med; if (Slaget) { for (const herjing::Kar& K : Slaget->folk) if (!K.angriper) Med.Add(K.id); Krig.Samle([&](double Y, int32 Nr) { Q.Add({Y, 8, Nr, 0}); }); } // de som er med i slaget, tegnes av Krigsbilde
+	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Med.Contains(Bygd.folk[I].id) ? nullptr : Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
+	for (int32 I = 0; I < static_cast<int32>(Bygd.branntomter.size()); ++I) { const Bygd::Branntomt& T = Bygd.branntomter[I]; const int32 X = T.x + Bygd.HjorneX(), Y = T.y + Bygd.HjorneY(); if (X + T.b >= X0 && X <= X1 && Y + T.h >= Y0 && Y <= Y1 + 2) Q.Add({(Y + 0.2) * R, 9, I, 0}); } // folk går over dem
+	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)
 	{
@@ -355,11 +371,14 @@ void ASkog::TegnVerden()
 		}
 		else if (S.Slag == 4) { const Folk& F = Bygd.folk[S.A]; TegnFolk(F, Vis.FindOrAdd(F.id)); }
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
+		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
+		else if (S.Slag == 8) Krig.Tegn(Striden, S.A);
+		else if (S.Slag == 9) { const Bygd::Branntomt& T = Bygd.branntomter[S.A]; const FVector2D Fot((T.x + Bygd.HjorneX() + T.b * 0.5) * R, (T.y + Bygd.HjorneY() + T.h) * R); FStil K; K.Tone = Lys(Fot.X, Fot.Y); P->Figur(TEXT("branntomt"), Fot, K); }
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Biomet(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
-	Daglig.Over(Dagligdag());
+	Daglig.Over(Dagligdag()); if (Slaget) Krig.Over(Striden);
 	// den som står bak et hus eller et lager, vises med omrisset sitt. Den som er valgt, får det i gull
-	Bakhus = 0; if (Start <= 0.0) for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id); V && !V->Bilde.IsEmpty() && Sikt(F.x, F.y) == ESikt::Synlig && Skjult(V->Sted)) { FStil K = V->Stil; K.Tone = Valgt == F.id ? Farge(Gull) : Farge(Krem); const FFigur& O = P->Finn(V->Bilde + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) P->Figur(O, V->Bildested + D, K); ++Bakhus; }
+	Bakhus = 0; if (Start <= 0.0) for (const Folk& F : Bygd.folk) if (const FVis* V = Med.Contains(F.id) ? nullptr : Vis.Find(F.id); V && !V->Bilde.IsEmpty() && Sikt(F.x, F.y) == ESikt::Synlig && Skjult(V->Sted)) { FStil K = V->Stil; K.Tone = Valgt == F.id ? Farge(Gull) : Farge(Krem); const FFigur& O = P->Finn(V->Bilde + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) P->Figur(O, V->Bildested + D, K); ++Bakhus; }
 	for (const FFnugg& F : Fnugg) { FStil K; const double A = F.Liv / F.Alt; K.Tone = Gang(F.Tone, F.Alt > 5.0 ? Lys(F.Sted.X, F.Sted.Y) : FLinearColor::White); K.Tone.A *= static_cast<float>(FMath::Min(1.0, A * 2.5)); K.Vinkel = F.Vri * F.Liv; K.Skala = FVector2D(F.Storrelse, F.Storrelse) * (FCString::Strcmp(F.Figur, TEXT("poff")) == 0 ? 0.6 + A * 0.7 : 1.0); P->Figur(F.Figur, F.Sted + FVector2D(F.Alt > 5.0 ? FMath::Sin(F.Liv * 2.0) * 10.0 : 0.0, 0.0), K); }
 
 	FNatur::Tegn(*P, Natur.Luft);
@@ -389,7 +408,7 @@ void ASkog::TegnVerden()
 	const int32 Midtpunkt = Valgt ? Valgt : Dra == EDra::Ingen ? Pekt() : 0; const Folk* Fokus = Midtpunkt ? Bygd.Finn(Midtpunkt) : nullptr;
 	for (const Folk& F : Bygd.folk)
 	{
-		const FVis* V = Vis.Find(F.id); if (!V || (Valgt == F.id && !Alt()) || Sikt(F.x, F.y) != ESikt::Synlig) continue; // panelet sier det samme om den som er valgt
+		const FVis* V = Med.Contains(F.id) ? nullptr : Vis.Find(F.id); if (!V || (Valgt == F.id && !Alt()) || Sikt(F.x, F.y) != ESikt::Synlig) continue; // panelet sier det samme om den som er valgt
 		const bool bHover = Dra == EDra::Ingen && Pekt() == F.id, bVenter = F.plan.gjor == Gjor::Ingenting && F.grunn != Grunn::Ingen && F.fritid != Fritid::Prat; const FVector2D Over = V->Sted - FVector2D(0, (F.fritid == Fritid::Sitt && F.steg == 0 && F.plan.gjor == Gjor::Ingenting ? 47 : 53) - (F.barn ? 9 : 0) - FMath::Sin(Tid * 3.0 + F.id) * 1.5); const double Naa = FMath::Fmod(Tid + F.id * 2.3, 9.0);
 		// til vanlig bare små tegn: ? vil ha en oppgave, ! mangler noe. Teksten kommer når man peker
 		if (Alt()) { const FYrke* Y = Yrke(F.jobb); Bobler.Add({FString(UTF8_TO_TCHAR(F.navn.c_str())) + TEXT(": ") + (F.barn ? TEXT("Child") : Y ? Y->Navn : TEXT("Free")), Over, F.barn ? Farge(0xff9ab8) : Y ? Farge(Grupper[Y->Gruppe].Farge) : Farge(Gull)}); continue; }
