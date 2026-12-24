@@ -50,7 +50,7 @@ std::vector<skole::En> Bygd::Klassen()
 	std::vector<skole::En> ut; ut.reserve(folk.size());
 	for (Folk& f : folk)
 	{
-		for (int j = 1; j < int(Jobb::Antall); ++j) { int &n = f.person.ferdighet[j], &t = f.person.topp[j]; n = std::max(n, person::FraEvne(f.evne[j])); t = std::max(t, n); }
+		for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j)))) { int &n = f.person.ferdighet[fag], &t = f.person.topp[fag]; n = std::max(n, person::FraEvne(f.evne[j])); t = std::max(t, n); }
 		skole::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.skole = &f.skolegang; e.alder = f.alder; e.barn = f.barn; e.kan = !f.kulde && sykdom::Arbeider(f.syk, sykvalg); e.mor = f.mor; e.far = f.far; e.vil = f.skoledag.vil; e.onske = Fag(int(f.skoledag.onske));
 		if (!f.barn && f.jobb > Jobb::Ingen && f.jobb < Jobb::Utforsk) e.arbeid = Fag(int(f.jobb));
 		if (f.barn) for (const Folk& v : folk) if (!v.barn && v.jobb > Jobb::Ingen && v.jobb < Jobb::Utforsk && std::abs(v.ox - f.ox) <= LEK_RUTER && std::abs(v.oy - f.oy) <= LEK_RUTER) if (const Fag g = Fag(int(v.jobb)); std::find(e.naer.begin(), e.naer.end(), g) == e.naer.end()) e.naer.push_back(g);
@@ -79,7 +79,7 @@ void Bygd::Skolekveld()
 	}
 	if (plan.empty()) return;
 	auto alle = Klassen(); std::vector<skole::Hendelse> nytt; skole::Kveld(alle, plan, Dag() - 1, Kast(), nytt);
-	for (Folk& f : folk) if (f.barn) for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[j] / 100);
+	for (Folk& f : folk) if (f.barn) for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j)))) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[fag] / 100);
 	MeldSkole(nytt);
 }
 
