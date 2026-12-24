@@ -17,7 +17,7 @@ void ASkog::LagGravtest()
 	Steg.Add([=, this] { Start = 0.0; Fart = 1; Bort(); return Stegtid > 0.5; });
 	Steg.Add([=, this] { Fart = 0; Folk *Far = Finn("Bo"), *Ida = Finn("Ida"); Ida->far = Far->id; const bool bDod = Dor("Bo", person::Dodsfall::Alder) && Dor("Ned", person::Dodsfall::Kulde); Sjekk(TEXT("to er døde og har hver sin grav"), bDod && Bygd.graver.size() == 2 && Gravsynlig(0) && Gravsynlig(1)); Kameramal = Gravfot(0); Zoommal = 3.0; Fart = 1; return true; }); Vent(0.4); Steg.Add([this] { Fart = 0; return true; }); // boken over livene følger med når tiden går
 	Vent(1.5); Ta(TEXT("g1_graver"));
-	Steg.Add([=, this] { if (Stegtid < 0.1) Pek(0); return Stegtid > 0.8; });
+	Steg.Add([=, this] { Pek(0); return true; }); Vent(0.8);
 	Steg.Add([=, this] { Sjekk(TEXT("boksen sier hvem som ligger der, og at man kan lese om livet"), GravUnder(Mus) == 0 && Peketittel == TEXT("Bo") && Pekelinjer.Num() == 2 && Pekelinjer[0].Tekst.StartsWith(TEXT("Died of old age"))); return true; }); Ta(TEXT("g2_pek"));
 	Steg.Add([=, this] { Klikk(); Sjekk(TEXT("et klikk åpner livshistorien"), Apent == EPanel::Tall && Livssiden() && bHistorie && Tallperson == Bygd.graver[0].hvem.id); return true; }); Vent(0.5); Ta(TEXT("g3_livet"));
 	Steg.Add([=, this] { Apne(EPanel::Ingen); Bort(); return true; });
