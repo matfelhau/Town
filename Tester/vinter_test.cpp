@@ -80,7 +80,7 @@ static void Jordene()
 
 static void Veden()
 {
-	const auto natt = [](int hus, int folk, int ved) { Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, KAAL, 150); for (int i = 0; i < hus; ++i) g.NyTing(Slag::Hus, 6 + 5 * i, 2, 4, 3); for (int i = 0; i < folk; ++i) g.NyFolk("F" + std::to_string(i), 9 + i % 6, 10 + i / 6); TilDag(g, VINTERDAG, NATT - 1); for (auto& [id, h] : g.hus) h.slitt = 0; /* nettopp reparert. Slitte hus prøves i husarbeid_test */ g.GiVarer(l, VED, ved); g.hendelser.clear(); return g; };
+	const auto natt = [](int hus, int folk, int ved) { Bygd g = Tomt(); g.fare = 0; /* ulver prøves i ulv_test */ g.NyTing(Slag::Baal, 12, 8); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, KAAL, 150); for (int i = 0; i < hus; ++i) g.NyTing(Slag::Hus, 6 + 5 * i, 2, 4, 3); for (int i = 0; i < folk; ++i) g.NyFolk("F" + std::to_string(i), 9 + i % 6, 10 + i / 6); TilDag(g, VINTERDAG, NATT - 1); for (auto& [id, h] : g.hus) h.slitt = 0; /* nettopp reparert. Slitte hus prøves i husarbeid_test */ g.GiVarer(l, VED, ved); g.hendelser.clear(); return g; };
 	{ Bygd g = natt(0, 4, 50); KREV(g.VedPerNatt() == tall::VED_BAAL, "veden: feil anslag for bålet"); TilDag(g, VINTERDAG + 1); KREV(g.brukt[VED] == tall::VED_BAAL, "veden: bålet brente " + std::to_string(g.brukt[VED])); KREV(!Antall(g, Hendelse::Kaldt), "veden: ingen skal fryse ved bålet"); }
 	{ Bygd g = natt(1, 4, 50); KREV(g.VedPerNatt() == tall::VED_HUS, "veden: feil anslag for ett hus"); TilDag(g, VINTERDAG + 1); KREV(g.brukt[VED] == tall::VED_HUS, "veden: huset brente " + std::to_string(g.brukt[VED])); KREV(!Antall(g, Hendelse::Kaldt), "veden: ingen skal fryse i huset"); }
 	{ Bygd g = natt(1, 6, 50); KREV(g.VedPerNatt() == tall::VED_HUS + tall::VED_BAAL, "veden: feil anslag for hus og bål"); TilDag(g, VINTERDAG + 1); KREV(g.brukt[VED] == tall::VED_HUS + tall::VED_BAAL, "veden: hus og bål brente " + std::to_string(g.brukt[VED])); }
@@ -139,7 +139,8 @@ static void Spill(uint32_t fro, bool sloes, bool stort = false)
 static void Kalde()
 {
 	// nok mat, men ingen ved: varsel etter første natt, og først natten etter det siste trinnet kan én dø
-	Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10);
+	Bygd g = Tomt(); g.fare = 0; // og ingen ulver, så det bare er kulden som teller
+	g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10);
 	Vitne v; v.TilDag(g, VINTERDAG + 1, "kulde"); KREV(v.kald.size() == 4 && !v.dode, "kulde: alle skal varsle etter første natt"); v.TilDag(g, VINTERDAG + livslop::KRITISK, "kulde"); KREV(!v.dode, "kulde: noen døde for tidlig"); v.TilDag(g, VINTERDAG + livslop::KRITISK + 1, "kulde"); KREV(v.dode == 1 && g.graver[0].av == person::Dodsfall::Kulde, "kulde: én skal dø"); v.TilDag(g, AAR + 3, "kulde"); for (auto& f : g.folk) KREV(!f.kald(), "kulde: skal være varm igjen til våren");
 }
 
