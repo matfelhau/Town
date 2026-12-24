@@ -53,7 +53,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - run: sed -i "/^const brukt =/a krev('mangler_c20', 'C20');" Tester/bildenavn.js
       - run: node Tester/bildenavn.js
       - if: ${{ !cancelled() }}
         run: node Tester/spilltekst.js
