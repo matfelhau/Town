@@ -21,6 +21,9 @@ function utenfor(fil, linje, navn) {
     if (/^Saved\//.test(navn) || /^(?:test_)?skogen(?:_bytte|_forrige)?\.txt$/.test(navn)) return true;
     if (['lyd.txt', 'tips.txt', 'pointer.txt', '_townN.txt', 'bygd-100-fart-1.wav'].includes(navn)) return true;
     if (navn.endsWith('.png') && ['Dokumenter/Gjennomgang/skjerm.md', 'Dokumenter/Utgaver.md'].includes(fil)) return true;
+    // Moduler og ark som ligger på egne grener til de kobles inn.
+    if (fil === 'Dokumenter/Gjennomgang/modultekst.md' && ['Kallenavn.cpp', 'Tvist.cpp', 'Samfunn.cpp', 'Flytting.cpp', 'Innflytter.cpp'].includes(navn)) return true;
+    if (fil === 'Dokumenter/Rekkefolge-0.10.md' && navn === 'LES.md') return true;
     // Oppgavene bestiller nye filer. Kontroller lenker også her, men ikke navnene på leveransene.
     return fil === 'Dokumenter/Codexoppgaver.md' && /^\*\*C\d+:/.test(linje) && /^(?:Dokumenter|Verktoy|Tester)\//.test(navn);
 }
