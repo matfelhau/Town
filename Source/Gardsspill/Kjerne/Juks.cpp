@@ -89,7 +89,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
 }
 
-void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); }
+void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) f->person.ferdighet[j] = f->person.topp[j] = person::FraEvne(f->evne[j]); } }
 
 void Juks::Sett(Bygd& g, int id, Behov b)
 {
@@ -233,7 +233,7 @@ long long Juks::Avvik(const Bygd& g, Vare v)
 }
 int Juks::Gi(Bygd& g, Vare v, int n)
 {
-	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(Bygd::Rom() - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
+	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(g.Rommer(t) - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
 	return alt - n;
 }
 
@@ -343,6 +343,7 @@ int Juks::Ferdigstill(Bygd& g)
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
 	for (auto& [id, h] : g.hus) if (g.ting.at(id).slag == Slag::Hus && h.bygger != husbygg::Del::Ingen) { g.Brukt(g.ting.at(id)); husbygg::Bygg(h, h.igjen, g.Dag()); g.Slepp(id); ++n; }
+	for (const int id : g.Byggeplasser()) { g.ByggOpp(id, g.Trinnet(id).igjen); ++n; } // det som mangler, er gratis, så regnskapet endres ikke
 	return n;
 }
 

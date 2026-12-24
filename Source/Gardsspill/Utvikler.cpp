@@ -20,7 +20,8 @@ using namespace tegning;
 namespace
 {
 constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 270.0, KANTEN = 8.0, RAD = 18.0; // panelet, i samme mål som resten av flaten
-const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Life"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Events"), TEXT("Saved")};
+const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Life"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Events"), TEXT("Story"), TEXT("Saved")};
+const TCHAR* Saksnavn[] = {TEXT("war"), TEXT("peace"), TEXT("an alliance"), TEXT("refugees")}; static_assert(UE_ARRAY_COUNT(Saksnavn) == static_cast<int32>(gard::innflytelse::Sak::Antall));
 // Navn på varene. En ny vare virker med en gang, men heter «Goods 5» til den får navn her
 FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables"), TEXT("Berries")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
 FString Ord(const char* T) { return UTF8_TO_TCHAR(T); }
@@ -78,7 +79,8 @@ void FUtvikler::LagValg()
 	const auto Humor1 = [=, this](const TCHAR* T, int32 N) { Legg1(Si1, TEXT("Mood"), T, [this, N] { int32 Sum = 0; const TArray<int32> H = Hvem(); for (const int32 Id : H) Sum += Juks::Humor(S.Bygd, Id, N); Si(FString::Printf(TEXT("%s: mood is %d now"), *HvemTekst(), Sum / FMath::Max(1, H.Num()))); }); };
 	Humor1(TEXT("As good as it gets"), 100); Humor1(TEXT("Normal"), 50); Humor1(TEXT("Low"), 25); Humor1(TEXT("Terrible"), 5);
 	const auto Foler1 = [=, this](const TCHAR* T, KJ Hva) { Legg1(Si1, TEXT("Feelings, both ways"), T, En([this, T, Hva](int32 Id) { const int32 N = Juks::Foler(S.Bygd, Id, Mot(), Hva); Si(N ? S.Navn(Id) + TEXT(" and ") + (Mot() < 0 ? FString(TEXT("everyone")) : S.Navn(Mot())) + TEXT(": ") + FString(T).ToLower() : FString(TEXT("Parents and children always care")), !N); })); };
-	Legg1(Si1, TEXT("Feelings, both ways"), TEXT("Pick the other person"), [this] { if (S.Bygd.Finn(Andre) || !S.Valgt) { const bool bVar = S.Bygd.Finn(Andre) != nullptr; Andre = 0; Si(bVar ? TEXT("Feelings are about everyone") : TEXT("Click a person first"), !bVar); return; } Andre = S.Valgt; Si(S.Navn(Andre) + TEXT(" is picked. Now click another person")); }, [this] { return S.Bygd.Finn(Andre) != nullptr; }, false);
+	const auto Plukk = [this] { if (S.Bygd.Finn(Andre) || !S.Valgt) { const bool bVar = S.Bygd.Finn(Andre) != nullptr; Andre = 0; Si(bVar ? TEXT("Feelings are about everyone") : TEXT("Click a person first"), !bVar); return; } Andre = S.Valgt; Si(S.Navn(Andre) + TEXT(" is picked. Now click another person")); };
+	Legg1(Si1, TEXT("Feelings, both ways"), TEXT("Pick the other person"), Plukk, [this] { return S.Bygd.Finn(Andre) != nullptr; }, false);
 	Foler1(TEXT("Strangers"), KJ::Fremmed); Foler1(TEXT("Friends"), KJ::Venn); Foler1(TEXT("Close friends"), KJ::NaerVenn); Foler1(TEXT("Rivals"), KJ::Uvenn); Foler1(TEXT("Enemies"), KJ::Fiende); Foler1(TEXT("Dangerous hatred"), KJ::Dodsfiende);
 	Legg1(Si1, TEXT("Knows the others"), TEXT("Not at all"), En([this](int32 Id) { Juks::Kjenn(S.Bygd, Id, 0); Si(S.Navn(Id) + TEXT(" knows nobody")); }));
 	Legg1(Si1, TEXT("Knows the others"), TEXT("Almost a couple"), En([this](int32 Id) { const Folk* F = S.Bygd.Finn(Id); if (F->barn || F->partner >= 0) { Si(TEXT("Pick a single adult"), true); return; } Juks::Kjenn(S.Bygd, Id, familie::PAR_KJENT - 1); Si(S.Navn(Id) + TEXT(" is close to everyone")); }));
@@ -135,7 +137,7 @@ void FUtvikler::LagValg()
 
 	const EFane Ve = EFane::Verden;
 	const auto Avdekk = [=, this](const TCHAR* T, int32 Langt) { Legg1(Ve, TEXT("Unknown land"), T, [=, this] { if (!S.Bygd.Vokser()) { Si(TEXT("Everything here is known"), true); return; } const FIntPoint M = Midten(); Juks::Avdekk(S.Bygd, M.X, M.Y, Langt); Si(TEXT("The land around here is known")); }); }; Avdekk(TEXT("Reveal here"), 40); Avdekk(TEXT("Reveal far"), 150);
-	static const TCHAR* Biomene[] = {TEXT("Forest"), TEXT("Meadow"), TEXT("Mountains"), TEXT("Bog"), TEXT("Leafy wood"), TEXT("Coast"), TEXT("Tundra"), TEXT("Flower grove"), TEXT("Canyon"), TEXT("Ashlands"), TEXT("Giant forest"), TEXT("Desert")}; static_assert(UE_ARRAY_COUNT(Biomene) == ALLE_BIOMER);
+	static const TCHAR* Biomene[] = {TEXT("Forest"), TEXT("Meadow"), TEXT("Mountains"), TEXT("Bog"), TEXT("Leafy wood"), TEXT("Coast"), TEXT("Tundra"), TEXT("Flower grove"), TEXT("Canyon"), TEXT("Ashlands"), TEXT("Giant forest"), TEXT("Desert"), TEXT("Rainforest"), TEXT("Hot springs"), TEXT("Salt flats")}; static_assert(UE_ARRAY_COUNT(Biomene) == ALLE_BIOMER);
 	for (int32 I = 0; I < static_cast<int32>(steder::Slag::Drivgods); ++I) Legg1(Ve, TEXT("Find the nearest rare place"), Ord(steder::Navn(static_cast<steder::Slag>(I))), [this, I]
 	{
 		const FIntPoint M = S.Rute(S.Kamera); const int32 R = Juks::Finn(S.Bygd, static_cast<steder::Slag>(I), M.X, M.Y); if (R < 0) { Si(TEXT("There are no more of them"), true); return; }
@@ -184,6 +186,29 @@ void FUtvikler::LagValg()
 	const auto Hus1 = [=, this](const TCHAR* T, const TCHAR* Gikk, const TCHAR* Ikke, TFunction<bool(int32)> F) { Legg1(He, TEXT("The house nearest the middle"), T, [=, this] { const FIntPoint M = Midten(); const int32 Id = Juks::NaermesteHus(S.Bygd, M.X, M.Y); const bool bOk = Id >= 0 && F(Id); Si(Id < 0 ? TEXT("There are no houses") : bOk ? Gikk : Ikke, !bOk); }); };
 	Hus1(TEXT("Set on fire"), TEXT("It is burning"), TEXT("Fires only start during an attack"), [this](int32 Id) { return Juks::Tenn(S.Bygd, Id); }); Hus1(TEXT("Burned down"), TEXT("The house is gone"), TEXT("The house is gone already"), [this](int32 Id) { return Juks::Brenn(S.Bygd, Id); });
 	Hus1(TEXT("Worn out"), TEXT("The house needs repairs"), TEXT("It is being repaired already"), [this](int32 Id) { return Juks::Slit(S.Bygd, Id, 100); }); Hus1(TEXT("Like new"), TEXT("The house is like new"), TEXT("It is being repaired already"), [this](int32 Id) { return Juks::Slit(S.Bygd, Id, 0); });
+
+	// feber, drap, allianser, fanger og byens ånd
+	const EFane Sa = EFane::Saker; using T1 = sykdom::Trinn; using DR = Juks::Drap;
+	const auto Feber1 = [=, this](const TCHAR* T, T1 Trinn1, bool bImmun) { Legg1(Sa, TEXT("Fever"), T, Alle([this, Trinn1, bImmun](int32 Id) { Juks::Feber(S.Bygd, Id, Trinn1, bImmun); }, T)); };
+	Feber1(TEXT("Fever"), T1::Feber, false); Feber1(TEXT("Very ill"), T1::Verre, false); Feber1(TEXT("Dying"), T1::Kritisk, false); Feber1(TEXT("Well"), T1::Frisk, false); Feber1(TEXT("Immune"), T1::Frisk, true);
+	for (const sykdom::Valg V : {sykdom::Valg::Hjemme, sykdom::Valg::Arbeid}) Legg1(Sa, TEXT("Fever"), Ord(sykdom::Navn(V)), [this, V] { S.Bygd.sykvalg = V; Si(Ord(sykdom::Navn(V))); }, [this, V] { return S.Bygd.sykvalg == V; });
+	Legg1(Sa, TEXT("Murder"), TEXT("Pick the victim"), Plukk, [this] { return S.Bygd.Finn(Andre) != nullptr; }, false);
+	const auto Drap1 = [=, this](const TCHAR* T, const TCHAR* Gikk, TFunction<bool(int32, int32)> F) { Legg1(Sa, TEXT("Murder"), T, En([=, this](int32 Id)
+	{
+		const int32 B1 = Mot() >= 0 ? Mot() : Juks::Offer(S.Bygd, Id); const FString Hvem1 = S.Navn(Id) + Gikk + S.Navn(B1); const bool bOk = B1 >= 0 && F(Id, B1);
+		Si(bOk ? Hvem1 : FString(!S.Bygd.uvenner.saker.empty() ? TEXT("They are still looking for a killer") : TEXT("Needs two adults who are not family, in a bigger town")), !bOk);
+	})); };
+	Drap1(TEXT("Could do it tonight"), TEXT(" could kill "), [this](int32 A, int32 B1) { return Juks::Farlig(S.Bygd, A, B1); });
+	Drap1(TEXT("Seen by others"), TEXT(" killed "), [this](int32 A, int32 B1) { return Juks::Drep(S.Bygd, A, B1, DR::Kjent); }); Drap1(TEXT("Nobody saw it"), TEXT(" killed "), [this](int32 A, int32 B1) { return Juks::Drep(S.Bygd, A, B1, DR::Ukjent); });
+	Drap1(TEXT("Not found yet"), TEXT(" killed "), [this](int32 A, int32 B1) { return Juks::Drep(S.Bygd, A, B1, DR::Skjult); }); Drap1(TEXT("Victim lives"), TEXT(" attacked "), [this](int32 A, int32 B1) { return Juks::Drep(S.Bygd, A, B1, DR::Overlever); });
+	const auto Pakt1 = [=, this](const TCHAR* T, const TCHAR* Ikke, TFunction<bool(int32)> F) { Legg1(Sa, TEXT("Alliance with the nearest town"), T, [=, this] { const int32 B1 = Juks::NaermesteBy(S.Bygd); if (B1 < 0) { Ingen(); return; } const bool bOk = F(B1); Si(bOk ? Navnet(B1) + TEXT(": ") + FString(T).ToLower() : FString(Ikke), !bOk); }); };
+	Pakt1(TEXT("Allied"), TEXT("Already allies"), [this](int32 B1) { return Juks::Allier(S.Bygd, B1); }); Pakt1(TEXT("They ask us"), TEXT("Already allies, or someone is waiting for an answer"), [this](int32 B1) { return Juks::Spor(S.Bygd, B1); }); Pakt1(TEXT("It ends"), TEXT("We are not allies"), [this](int32 B1) { return Juks::Bryt(S.Bygd, B1); });
+	const auto Fange1 = [=, this](const TCHAR* T, int32 Helse, int32 Trives, bool bHjulpet) { Legg1(Sa, TEXT("New prisoner"), T, [=, this] { const int32 B1 = Juks::NaermesteBy(S.Bygd); const bool bOk = B1 >= 0 && Juks::Fange(S.Bygd, B1, Helse, Trives, bHjulpet); if (!bOk) { Ingen(); return; } Si(TEXT("A prisoner from ") + Navnet(B1)); }); };
+	Fange1(TEXT("Healthy"), 100, 40, true); Fange1(TEXT("Wounded"), 30, 30, false); Fange1(TEXT("In care"), 50, 30, true); Fange1(TEXT("Happy here"), 100, 90, true);
+	Legg1(Sa, TEXT("Signs from the spirit"), TEXT("Full influence"), [this] { S.Bygd.aand.konto.poeng = innflytelse::TAK; Si(FString::Printf(TEXT("%d influence"), innflytelse::TAK)); }); Legg1(Sa, TEXT("Signs from the spirit"), TEXT("None"), [this] { S.Bygd.aand.konto.poeng = 0; Si(TEXT("No influence")); });
+	Legg1(Sa, TEXT("Signs from the spirit"), TEXT("Next topic"), [this] { Tegnsak = static_cast<innflytelse::Sak>((static_cast<int32>(Tegnsak) + 1) % static_cast<int32>(innflytelse::Sak::Antall)); Si(FString(TEXT("Signs are about ")) + Saksnavn[static_cast<int32>(Tegnsak)]); }, nullptr, false);
+	const auto Tegn1 = [=, this](const TCHAR* T, aand::Tegn Slag1) { Legg1(Sa, TEXT("Signs from the spirit"), T, [this, Slag1] { const aand::Svar V = S.Bygd.SendTegn(Slag1, Tegnsak); Si(V.nei == aand::Nei::Ingen ? FString::Printf(TEXT("%d saw it. Weight %d"), static_cast<int32>(V.saa.size()), V.vekt) : Ord(aand::Tekst(V.nei)), V.nei != aand::Nei::Ingen); }); };
+	Tegn1(TEXT("Bird"), aand::Tegn::Fugl); Tegn1(TEXT("Dream"), aand::Tegn::Drom); Tegn1(TEXT("Flames"), aand::Tegn::Baal);
 
 	const EFane La = EFane::Lagret;
 	Legg1(La, TEXT("Go back"), TEXT("Undo last change"), [this] { Angre(); }, nullptr, false);
@@ -465,6 +490,13 @@ void FUtvikler::Legg()
 		if (S.Bygd.strid.flokk) { int32 Dem = 0, Brann = 0; for (const herjing::Kar& Q : S.Bygd.strid.slag.folk) Dem += Q.angriper && Q.stand == herjing::Stand::Oppe; for (const herjing::Hus& Q : S.Bygd.strid.slag.hus) Brann += Q.brenner; Linjer.Add(FString::Printf(TEXT("Under attack by %d. %d houses burn"), Dem, Brann)); }
 		else Linjer.Add(FString::Printf(TEXT("Groups on their way here or visiting: %d"), Paavei));
 	}
+	if (Fane == EFane::Saker)
+	{
+		int32 Syke = 0; for (const Folk& F1 : S.Bygd.folk) Syke += sykdom::Trinnet(F1.syk) != sykdom::Trinn::Frisk; if (const Folk* F1 = S.Bygd.Finn(S.Valgt); F1 && !S.Bygd.Feber(*F1).empty()) Linjer.Add(Ord(S.Bygd.Feber(*F1).c_str()));
+		Linjer.Add(FString::Printf(TEXT("Sick: %d. Allies: %d. Prisoners: %d"), Syke, static_cast<int32>(S.Bygd.allianser.pakter.size()), static_cast<int32>(S.Bygd.fanger.size())));
+		if (!S.Bygd.uvenner.saker.empty()) { const feide::Sak& Q = S.Bygd.uvenner.saker[0]; Linjer.Add(FString::Printf(TEXT("%s killed %s%s"), *Ord(Q.skyldigNavn.c_str()), *Ord(Q.navn.c_str()), Q.skjult ? TEXT(". Not found") : Q.avslort ? TEXT(". They know") : TEXT(". Not solved"))); }
+		Linjer.Add(FString::Printf(TEXT("Influence %d. Signs are about %s"), S.Bygd.aand.konto.poeng, Saksnavn[static_cast<int32>(Tegnsak)]));
+	}
 	if (Fane == EFane::Prove && Spillerhver) Linjer.Add(TEXT("Computer: ") + (Spiller.siste.empty() ? FString(TEXT("nothing yet")) : Ord(Spiller.siste.c_str())));
 	Hoyde = Y + Linjer.Num() * 12.0 + 32.0 - Y0;
 }
@@ -637,6 +669,11 @@ void FUtvikler::LagTest()
 	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("Play it to the end")); S.Sjekk(TEXT("slaget er over"), !S.Bygd.strid.flokk && Hel()); const size_t N = S.Bygd.Alle(Slag::Hus).size(), T = S.Bygd.branntomter.size(); Gjor(TEXT("The house nearest the middle"), TEXT("Burned down")); S.Sjekk(TEXT("ett hus er borte, og tomten er svart"), S.Bygd.Alle(Slag::Hus).size() + 1 == N && S.Bygd.branntomter.size() == T + 1 && Hel()); }); Ta(TEXT("81_brent"));
 	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); Gjor(TEXT("Graves"), TEXT("Add 40")); S.Sjekk(TEXT("40 graver, og ingen i bygda ble borte"), S.Bygd.graver.size() == G + 40 && S.Bygd.folk.size() == N && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("82_graver"));
 	Steg1([=, this] { Gjor(TEXT("The nearest town"), TEXT("Go there")); const FIntPoint M = S.Rute(S.Kamera); S.Sjekk(TEXT("kameraet er i en by som er sett"), S.Bygd.Kjent(M.X, M.Y) && S.Bygd.utland.vet[Juks::NaermesteBy(S.Bygd)].sett); }); S.Steg.Add([this] { return S.Stegtid > 1.5; }); Ta(TEXT("83_by"));
+	// feber, drap, allianse, fange og tegn
+	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Valgt = S.Bygd.folk[4].id; Gjor(TEXT("Fever"), TEXT("Very ill")); int32 Syke = 0; for (const Folk& F : S.Bygd.folk) Syke += F.syk.tyngde > 0; S.Sjekk(TEXT("bare den valgte ble syk"), Syke == 1 && !S.Bygd.Feber(*S.Bygd.Finn(S.Valgt)).empty() && Hel()); Kortplass(); }); Ta(TEXT("84_feber"));
+	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); S.Valgt = Juks::Offer(S.Bygd, S.Bygd.folk[0].id); Gjor(TEXT("Murder"), TEXT("Nobody saw it")); S.Sjekk(TEXT("en ble drept, og ingen vet av hvem"), S.Bygd.folk.size() + 1 == N && S.Bygd.graver.size() == G + 1 && S.Bygd.uvenner.saker.size() == 1 && !S.Bygd.uvenner.saker[0].avslort && Hel()); S.Valgt = 0; }); Ta(TEXT("85_drap"));
+	Steg1([=, this] { Gjor(TEXT("Alliance with the nearest town"), TEXT("Allied")); S.Sjekk(TEXT("byen er en alliert"), allianse::Gjelder(S.Bygd.allianser, Juks::NaermesteBy(S.Bygd)) && Hel()); Gjor(TEXT("New prisoner"), TEXT("Wounded")); S.Sjekk(TEXT("bygda har en fange"), S.Bygd.fanger.size() == 1 && Hel()); Gjor(TEXT("Signs from the spirit"), TEXT("Full influence")); Gjor(TEXT("Signs from the spirit"), TEXT("Bird")); S.Sjekk(TEXT("noen så fuglen"), !S.Bygd.aand.sendt.empty() && S.Bygd.aand.konto.poeng < innflytelse::TAK && Hel()); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("86_allianse_og_fange"));
+	Steg1([=, this] { Gjor(TEXT("Alliance with the nearest town"), TEXT("It ends")); S.Sjekk(TEXT("alliansen er slutt"), S.Bygd.allianser.pakter.empty() && Hel()); });
 	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Valgt = S.Bygd.folk[5].id; });
 	TSharedRef<std::string> For = MakeShared<std::string>(), Etter = MakeShared<std::string>(); TSharedRef<int32> Hvemvar = MakeShared<int32>(0);
 	Steg1([=, this] { IFileManager::Get().DeleteDirectory(*S.Fil(TEXT("Moments")), false, true); for (int32 I = 1; I < 4; ++I) IFileManager::Get().Delete(*S.Fil(*FString::Printf(TEXT("test_slot_%d.txt"), I)), false, false, true); Paa(-2 - static_cast<int32>(EFane::Lagret)); S.Sjekk(TEXT("ingenting er lagret ennå"), Situasjoner.IsEmpty()); Paa(FELT); for (const TCHAR* T = TEXT("Test 1/ ab"); *T; ++T) S.Tegnet(*T); S.InputKey(FI::CreateSimulated(EKeys::BackSpace, IE_Pressed, 1.0f)); S.Sjekk(TEXT("navnet kan skrives, uten tegn en fil ikke tåler"), bSkriver && Skrevet == TEXT("Test 1 a"));

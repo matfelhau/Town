@@ -171,8 +171,8 @@ void Bygd::Slagslutt()
 	// alt som ble mistet, bæres inn i det første lageret, også når det ikke er plass. Resten går til de andre lagrene, og ellers i en haug ved siden av
 	for (const int l : Alle(Slag::Lager)) for (int v = 0; v < VARER; ++v)
 	{
-		Ting& t = ting.at(l); int over = t.varer[v] - Rom(); if (over <= 0) continue; t.varer[v] = Rom(); const int x = t.x, y = t.y;
-		for (const int a : Alle(Slag::Lager)) { Ting& q = ting.at(a); const int k = std::clamp(Rom() - q.varer[v], 0, over); q.varer[v] += k; over -= k; }
+		Ting& t = ting.at(l); int over = t.varer[v] - Rommer(t); if (over <= 0) continue; t.varer[v] = Rommer(t); const int x = t.x, y = t.y;
+		for (const int a : Alle(Slag::Lager)) { Ting& q = ting.at(a); const int k = std::clamp(Rommer(q) - q.varer[v], 0, over); q.varer[v] += k; over -= k; }
 		Dropp(x, y, v, over);
 	}
 	for (const auto& h : s.hauger) ned(h.x, h.y, h.gods);
