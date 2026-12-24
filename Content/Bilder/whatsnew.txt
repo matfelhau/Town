@@ -5,6 +5,24 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
+0.9 2026-12-24
+new: Build a wall with gates around the town. Raiders have to cut their way through.
+new: Make an alliance with a friendly town. Allies give better prices and warn you about raids.
+new: Click storage or a hut to upgrade it. Storage holds more, and huts take more workers.
+new: People can catch a fever and pass it on. Rest, warmth and food help them get better.
+new: Rivals can become enemies, and it can end in murder. You see the warnings first.
+new: People remember what happens in town and tell each other about it.
+new: People get better at a job by doing it, and their personality shows in how they work.
+new: Children take two years to grow up.
+new: Rainforest, hot springs and salt flats, far from home.
+new: People wear paths into the ground where they walk.
+new: The map shows trees, rock, houses, paths and names, and you can zoom in on it.
+new: See a picture of the towns you have visited under Other towns.
+new: Prisoners taken in an attack can be seen in town. Point at one to see who it is.
+new: Statistics show what people die of, who likes whom, trade, raids and other towns.
+fix: People no longer walk through the houses in other towns.
+fix: The help text no longer shows over every tree you point at.
+
 0.8 2026-12-24
 new: Other towns live their own lives. Find them, trade with them, make friends or enemies.
 new: Raiders can attack, steal and set fire to houses. Your people fight back.
