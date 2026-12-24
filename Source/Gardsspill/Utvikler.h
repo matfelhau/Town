@@ -24,10 +24,10 @@ struct FUtvikler
 	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
 	void Bygde(gard::Slag Hva);             // spilleren plasserte noe
 	void Slutt() { Data.Slutt(S.Bygd); }    // når spillet lukkes
-	void LagTest();                         // -Selvtest -Utvikler
+	void Kortplass(); void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Sinn, Varer, Tid, Bygg, Verden, Bygd, Prove, Lagret, Antall };
+	enum class EFane : uint8 { Folk, Behov, Sinn, Liv, Varer, Tid, Bygg, Verden, Bygd, Prove, Lagret, Antall };
 	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset

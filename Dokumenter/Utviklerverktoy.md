@@ -1,9 +1,9 @@
 # Utviklerverktøyet (T2)
 
-Trykk **F1** i spillet. Panelet har ti faner: People, Needs, Mind, Goods, Time, Build, World, Town, Test og Saved. Knappen for feilrapport står øverst i alle.
+Trykk **F1** i spillet. Panelet har elleve faner: People, Needs, Mind, Life, Goods, Time, Build, World, Town, Test og Saved. Knappen for feilrapport står øverst i alle.
 
 - **Den vanlige bygda er trygg.** Første endring lagrer bygda, leser filen tilbake og går over i en prøvebygd. Et lilla merke øverst viser det. Prøvebygda bruker `test_skogen.txt` og `test_skogen_forrige.txt`. «Back to my town» åpner den vanlige bygda slik den var. Starter man spillet på nytt, kommer man også dit.
-- **Hvem det gjelder:** er en person valgt, gjelder People, Needs og Mind bare den. Ellers gjelder de alle.
+- **Hvem det gjelder:** er en person valgt, gjelder People, Needs, Mind og Life bare den. Ellers gjelder de alle.
 - **Ready-made** og **New forest** lager samme slags store, ukjente verden som et nytt spill. Landet rundt en ferdig bygd er avdekket. «Unknown land» under World avdekker mer rundt midten av skjermen.
 - **Make it happen** under Test starter ting som ellers skjer av seg selv, med samme beskjed som i spillet: fødsel, innflytter og noen som reiser.
 - **Let the computer play** lar en tenkt spiller styre bygda med de samme grepene som en vanlig spiller, uten gratis varer. Den ser til bygda hvert 10. sekund, hvert minutt eller en gang i døgnet, og virker også sammen med Play fast. Den bruker reglene i `Kjerne/Provespiller.h`, som er de samme som i `Tester/spiller_test.cpp`.
@@ -11,6 +11,7 @@ Trykk **F1** i spillet. Panelet har ti faner: People, Needs, Mind, Goods, Time, 
 - **Needs** setter søvn, toalett, vask, prat og moro til et tall: velg behovet under «Other needs», og så «Set it to». Her er også helse, og «Nearly next age», som setter alderen til dagen før personen blir voksen, gammel eller skrøpelig.
 - **Mind** viser humøret og grunnene til det. «Mood» fjerner det som plager personen selv, og legger på et savn til humøret er så lavt som bestilt. Høyere enn det livet ellers tilsier, blir det ikke. «Feelings» gjelder begge veier, mot alle, eller mot én: velg den ene, trykk «Pick the other person», og klikk så på den andre. «Dangerous hatred» er hatet som må til før noen kan drepe.
 - **In storage, exactly** under Goods legger nøyaktig så mye mat eller ved på lager som bygda bruker på så mange dager eller vinternetter.
+- **Life** er for liv og død. «Dies now» gir et dødsfall med grav, beskjed og sorg som ellers. «First warning» og «Last day» setter hvor nær noen er å sulte eller fryse i hjel. På siste dag dør den neste morgen hvis døgnet ikke blir bedre. «Meals for everyone» bytter matrasjon uten å vente til dagen etter.
 - **World** er for den store verdenen. «Go to the nearest» finner det nærmeste området med et biom, også de sjeldne langt ute, gjør landet der kjent og flytter kameraet dit. Trykk igjen for det neste. «Bring to the middle of the screen» setter den valgte personen der. Andre byer får en knapp når de er koblet inn i bygda.
 - **Skip** hopper i tid uten å spille dagene imellom. **Play fast** spiller dem med alle reglene.
 - **Skip years** hopper til samme dag i et senere år. Folk blir ikke eldre av å hoppe.
