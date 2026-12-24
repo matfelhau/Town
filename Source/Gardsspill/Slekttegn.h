@@ -14,6 +14,8 @@ inline const FLinearColor Svak = Farge(0x8f9cc4);
 inline constexpr uint32 Grenfarge[] = {0xf09a4a, 0x4da6ee, 0xb58af0, 0x3fc9a0, 0xf0788a}; // én for hver gren av slekten
 inline uint32 Grenen(int32 G) { return G ? Grenfarge[(G - 1) % UE_ARRAY_COUNT(Grenfarge)] : Stamme; }
 
+struct FToppnavn { TArray<FString> Linjer; double Str; }; FToppnavn Toppnavn(const UPensel& P, const FString& N, double Rom); // navnet på byen øverst i krøniken, se Kronikeflate.cpp
+
 // Små merker, tegnet piksel for piksel. X er omrisset, a hovedfargen og b den andre
 struct FSmaamerke { const char* Rad[9]; uint32 X, A, B; };
 inline const FSmaamerke Dodsmerke = {{"..XXX..", "..XaX..", "XXXaXXX", "XaaaaaX", "XXXaXXX", "..XaX..", "..XaX..", "..XaX..", "..XXX.."}, 0x10142a, 0xb4bfd2, 0}, Dratt = {{"...XX...", "...XaX..", "XXXXaaX.", "XaaaaaaX", "XXXXaaX.", "...XaX..", "...XX..."}, 0x10142a, 0xd8a878, 0};
