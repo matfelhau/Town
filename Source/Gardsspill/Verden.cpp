@@ -54,7 +54,7 @@ const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 		{TEXT("gress0"), TEXT("bregne1"), TEXT("gress0")},
 		{TEXT("landsiv0"), TEXT("sopp"), TEXT("bregne0"), TEXT("landsiv1"), TEXT("landsiv2")},
 		{TEXT("lovhaug"), TEXT("hvitveis"), TEXT("kantarell"), TEXT("gress2"), TEXT("gress1"), TEXT("hvitveis"), TEXT("gress2"), TEXT("hassel")},
-		{TEXT("strandgress0"), TEXT("strandgress1"), TEXT("skjell"), TEXT("drivved"), TEXT("strandgress0"), TEXT("krabbe"), TEXT("strandgress1"), TEXT("tindved"), TEXT("nype")},
+		{TEXT("strandgress0"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("tindved"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("nype"), TEXT("strandgress1")},
 		{TEXT("vier"), TEXT("myrull"), TEXT("lyng"), TEXT("lyng"), TEXT("myrull")},
 		{TEXT("tulipan0"), TEXT("tulipan1"), TEXT("tulipan2"), TEXT("klokker"), TEXT("bladhaug"), TEXT("gress1"), TEXT("gress1"), TEXT("rosenbusk")},
 		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("leirstein"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk")},
@@ -288,7 +288,7 @@ void ASkog::TegnTaake(double Dt)
 void ASkog::TegnVerden()
 {
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
-	const auto Land = [this](int32 X, int32 Y) { return Landet(X, Y); }; const auto Strom = [this](int32 X, int32 Y) { return Stromen(X, Y); }; const FLand Her{Land, Strom};
+	const auto Land = [this](int32 X, int32 Y) { return Landet(X, Y); }; const auto Strom = [this](int32 X, int32 Y) { return Stromen(X, Y); }; const auto Strand = [this](int32 X, int32 Y) { return Strandbredde(X, Y); }; const FLand Her{Land, Strom, Strand};
 	P->Land(Her, Del, [this](double X, double Y) { return Lys(X, Y); }, Sno, Tid);
 	const FVector2D Halv = P->Vindu * 0.5 / FMath::Max(0.2, Zoom * P->Vindu.Y / FMath::Max(1.0, Vindu.Y)); const int32 X0 = FMath::Max(Del.Min.X, FMath::FloorToInt((Kamera.X - Halv.X) / R) - 3), X1 = FMath::Min(Del.Max.X - 1, FMath::CeilToInt((Kamera.X + Halv.X) / R) + 3), Y0 = FMath::Max(Del.Min.Y, FMath::FloorToInt((Kamera.Y - Halv.Y) / R) - 2), Y1 = FMath::Min(Del.Max.Y - 1, FMath::CeilToInt((Kamera.Y + Halv.Y) / R) + 5);
 	// utenfor kartet fortsetter vannet og biomet som ligger ytterst, akkurat som bakken
@@ -328,7 +328,7 @@ void ASkog::TegnVerden()
 		if (Vann(X, Y))
 		{
 			// siv i grunt vann, i klynger på noen ruter med åpen bredd imellom
-			bool bBredd = false; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bBredd |= (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) == 0; if (!bBredd) continue;
+			bool bBredd = false; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bBredd |= (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) == 0; if (!bBredd || P->Grunnen().Strand(Her, X, Y) > 0) continue;
 			const double Tett = SIVTETT[static_cast<int32>(Biomet(X, Y))] - Slump(FMath::FloorToInt32(X / 4.0) + 700, FMath::FloorToInt32(Y / 4.0) + 900); if (Tett <= 0.0) continue;
 			for (int32 K = 0; K < 3; ++K)
 			{
@@ -340,6 +340,13 @@ void ASkog::TegnVerden()
 		}
 		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y) || Vann(X, Y - 1) || Vann(X, Y + 1); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
+		if (const int32 Sand = P->Grunnen().Strand(Her, X, Y); Sand > 40)
+		{
+			// på stranden: gress innerst, og ute ved vannet skjell i små samlinger, en og annen stokk, stein og krabbe
+			const double H = Slump(X * 3 + 5, Y * 7 + 2), Skjell = FBakke::Stoy(X * 0.45, Y * 0.45, 411); const TCHAR* const Navn = Sand < 130 ? H < 0.4 ? H < 0.2 ? TEXT("strandgress0") : TEXT("strandgress1") : nullptr : H < 0.022 ? TEXT("drivved") : H < 0.05 ? TEXT("strandstein0") : H < 0.075 ? TEXT("strandstein1") : H < 0.09 ? TEXT("krabbe") : Skjell > 0.68 && H > 0.5 ? TEXT("skjell") : nullptr;
+			if (Navn) for (int32 K = 0; K < 3; ++K) { const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, H < 0.022 ? 30.0 : 14.0)) continue; Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break; }
+			continue;
+		}
 		// gress og busker vokser i klynger på noen ruter, med ett eller to slag i hver, og bare en og annen plante imellom
 		const double Tett = FBakke::Stoy(X * 0.23, Y * 0.29, 401) * 0.7 + FBakke::Stoy(X * 0.6, Y * 0.7, 402) * 0.3; const int32 Antall = Tett > 0.7 ? 2 : Tett > 0.57 ? 1 + (Slump(X * 3, Y * 7) < 0.35) : Slump(X * 3, Y * 7) < (Tett > 0.48 ? 0.3 : 0.05);
 		for (int32 N = 0; N < Antall; ++N) for (int32 K = N; K < 9; K += 3)

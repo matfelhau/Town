@@ -247,6 +247,11 @@ FVector2D ASkog::Stromen(int32 X, int32 Y) const
 	if (Elvekart != K) { Elvekart = K; Elvelop = std::make_shared<const gard::Elvelop>(K); }
 	const Kart::Punkt H = Bygd.Starthjorne(), P = Elvelop->Ved(X - H.x, Y - H.y); return FVector2D(P.x, P.y) / 1000.0;
 }
+int32 ASkog::Strandbredde(int32 X, int32 Y) const
+{
+	const std::shared_ptr<const Kart>& K = Bygd.Startkart(); if (!K || !Bygd.Vokser()) return 0; // bare i store verdener
+	const Kart::Punkt H = Bygd.Starthjorne(); return gard::Strandbredde(K->fro, X - H.x, Y - H.y, static_cast<Biom>(Landet(X, Y) & FLand::BIOM));
+}
 uint8 ASkog::Landet(int32 X, int32 Y) const
 {
 	// utenfor kartet fortsetter det som ligger ytterst

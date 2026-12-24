@@ -42,6 +42,7 @@ struct Grunnlag
 		const int o = int(Kryss(a, b, lag)) * (256 - u) + int(Kryss(a + 1, b, lag)) * u, n = int(Kryss(a, b + 1, lag)) * (256 - u) + int(Kryss(a + 1, b + 1, lag)) * u;
 		return (o / 256 * (256 - v) + n / 256 * v) / 256;
 	}
+	int Strand(int x, int y, Biom b) const { return b == Biom::Skog ? 0 : std::clamp((Stoy(x, y, 26, 290) - (b == Biom::Kyst ? 500 : 610)) * 5, 0, b == Biom::Kyst ? 480 : 360); } // skogen går helt ned til vannet
 	int Stoy(int x, int y, int s, uint32_t lag) const { return (EnStoy(x, y, s, lag) * 2 + EnStoy(x, y, std::max(2, s / 2), lag + 50)) / 3; }
 
 	// ------------------------------------------------ biomer
@@ -123,6 +124,17 @@ struct Grunnlag
 		{
 			const int u = (x - s.x) * 100 / s.rx, v = (y - s.y) * 100 / s.ry, kant = 60 + Stoy(x, y, 8, s.lag) * 80 / 1023; const size_t r = size_t(y - y0) * b + x - x0;
 			if (u * u + v * v < kant * kant && FraStart(x, y) > 330) { vann[r] = 1; vad[r] = 0; }
+		}
+	}
+	// Rydder stranden for trær og stein. x0 og y0 er hjørnet av utsnittet, vaat(x, y) sier om det er vann i en rute i det, og et vann må være stort for å ha strand
+	template <class V> void Ryddstrand(int x0, int y0, int b, int h, const std::vector<uint8_t>& biom, const V& vaat, std::vector<uint8_t>& stein, std::vector<uint8_t>& tre) const
+	{
+		for (int r = 0; r < b * h; ++r)
+		{
+			if (!stein[r] && !tre[r]) continue; const int x = r % b, y = r / b, u = x + x0, v = y + y0, bredt = Strand(u, v, Biom(biom[r])); if (!bredt) continue;
+			bool stort = biom[r] == uint8_t(Biom::Kyst); for (const Kart::Sjo& s : k.sjoer) stort |= s.rx >= 6 && std::abs(u - s.x) < s.rx * 3 / 2 + 3 && std::abs(v - s.y) < s.ry * 3 / 2 + 3; if (!stort) continue;
+			const int n = std::min(3, (bredt + 99) / 100); bool ved = false; for (int j = -n; j <= n && !ved; ++j) for (int i = -n; i <= n; ++i) ved |= i * i + j * j <= n * n && vaat(x + i, y + j);
+			if (ved) stein[r] = tre[r] = 0;
 		}
 	}
 	bool Pytt(int x, int y, int myr) const { return myr > 75 && Stoy(x, y, 7, 33) > 690; } // små pytter spredt i myra
@@ -420,6 +432,7 @@ struct Kartlager : Grunnlag
 	Kart Lag()
 	{
 		Biomer(); Vann(); Forbind(); Vekster(); Loesevad(B, H, k.vann, k.vad, k.sti, stein, tre); Stier(); Forbind();
+		Ryddstrand(0, 0, B, H, k.biom, [&](int x, int y) { return Inne(x, y) && k.vann[size_t(y) * B + x]; }, stein, tre);
 		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r] && !VedVann(k.Paa(r % B, r / B), [&](int a, int b) { const int n = r + b * B + a; return Inne(r % B + a, r / B + b) && (k.vann[n] || k.vad[n]); }) && !VedVad([&](int a, int b) { return Inne(r % B + a, r / B + b) && k.vad[r + b * B + a]; })) k.traer.push_back({r % B, r / B}); }
 		return std::move(k);
 	}
@@ -750,6 +763,7 @@ struct Feltlager : Grunnlag
 		Loesevad(FELTB, FELTH, f.vann, f.vad, f.sti, stein, tre);
 		const auto paavad = [&](int x, int y) { return x >= 0 && y >= 0 && x < FELTB && y < FELTH ? f.vad[size_t(y) * FELTB + x] : this->vad[size_t(y + RM) * UB + x + RM]; };
 		const auto vaat = [&](int x, int y) { if (x >= 0 && y >= 0 && x < FELTB && y < FELTH) return f.vann[size_t(y) * FELTB + x] || f.vad[size_t(y) * FELTB + x]; const size_t u = size_t(y + RM) * UB + x + RM; return vann[u] || vad[u]; };
+		Ryddstrand(x0, y0, FELTB, FELTH, f.biom, vaat, stein, tre);
 		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); }) && !VedVad([&](int a, int b) { return paavad(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
 		return std::move(f);
 	}
@@ -786,6 +800,8 @@ Kart::Punkt Elvelop::Ved(int x, int y) const
 	else { const Feltlager& l = *static_cast<const Feltlager*>(lag.get()); dx = l.Linje(x, y - 5) - l.Linje(x, y + 5); dy = l.Linje(x + 5, y) - l.Linje(x - 5, y); if (std::abs(l.Linje(x, y)) * 100 > std::max(20, Feltlager::Rot(dx * dx + dy * dy)) * 60) return {}; }
 	const int n = Feltlager::Rot((dx * dx + dy * dy) * 100); return n ? Punkt{dx * 10000 / n, dy * 10000 / n} : Punkt{0, 1000};
 }
+
+int Strandbredde(uint32_t fro, int x, int y, Biom b) { Grunnlag g; g.k.fro = fro; return g.Strand(x, y, b); }
 
 Felt LagFelt(uint32_t fro, int fx, int fy) { return LagFelt(LagKart(fro), fx, fy); }
 

@@ -65,6 +65,10 @@ Felt LagFelt(uint32_t fro, int fx, int fy);
 struct Oy { int x = 0, y = 0, r = 0; };
 std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
 
+// Hvor bred stranden er på dette stedet, i hundredels ruter fra vannet, eller 0 der det ikke er strand. Den finnes bare langs havet og store vann, og bare på noen strekninger.
+// x og y er i startområdets egne tall. Trær og stein holder seg unna de tre innerste rutene når landet lages; siden kan det vokse til
+int Strandbredde(uint32_t fro, int x, int y, Biom b);
+
 // Hvilken vei vannet i elvene renner. Alt regnes ut fra startområdet, så ingenting av dette lagres. Til tegningen, reglene bruker det ikke
 struct Elvelop
 {
