@@ -128,13 +128,13 @@ static void Fortalt(long long* sett)
 }
 
 // De døde telles rett fra gravene i bygda, også når ingen gir med tellere, og de er ikke dratt
-static void Gravene()
+static void Gravene(long long* sett)
 {
 	Bygd g; g.NyDal(6); while (g.folk.size() < 9) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g);
 	for (int d = 0; d < DODSFALL; ++d) { KREV(Juks::Do(g, g.folk.back().id, person::Dodsfall(d)), "ingen døde"); g.Tikk(); s.Folg(g); KREV(s.Alt(R_DODE + d) == 1 && s.Alt(R_DRO) == 0, "den døde ble telt som en som dro"); }
 	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h), "graver etter lasting"); h.Tikk(); q.Folg(h); for (int d = 0; d < DODSFALL; ++d) KREV(q.Alt(R_DODE + d) == 1, "gamle graver telles på nytt etter lasting");
 	Statistikk n; n.Start(h); h.Tikk(); n.Folg(h); KREV(n.Alt(R_DODE) == 0, "graver fra før statistikken begynte");
-	const int reist = h.folk.back().id; Juks::Reis(h, reist); h.Tikk(); q.Folg(h); KREV(q.Alt(R_DRO) == 1, "den som drar, dør ikke");
+	const int reist = h.folk.back().id; Juks::Reis(h, reist); h.Tikk(); q.Folg(h); KREV(q.Alt(R_DRO) == 1, "den som drar, dør ikke"); Husk(q, sett);
 }
 
 // To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
@@ -185,7 +185,7 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
-	Samtidig(); Gravene();
+	Samtidig();
 	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{
@@ -222,7 +222,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett);
+	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett); Gravene(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
