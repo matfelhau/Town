@@ -583,9 +583,25 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Vakter:** den i tårnet ser lengst, men jager dem ikke lenger unna enn en vakt på bakken. `vaaken` kommer fra `person::Sovner`, og `styrke` fra `smie::Styrke`. En hund hører dem også.
 - **Ikke med:** gauper, bjørn, rev og de andre dyrene i W10, og runder om natten og de andre idéene i W12.
 
+## Kroa (delen `KRO` i lagringen, `Kjerne/Vertshus.*` og `Kjerne/Kro.cpp`)
+- `Kjerne/Vertshus.*` (`gard::vertshus`) kjenner ikke `Bygd`. `Kveld` får gjestene, maten som er til overs og ett tall fra `Slump()`, og sier hvem som spiser, blir kjent og forteller. Tallene står øverst i `Vertshus.h`, og fortellingene i `Historie(nr)`. Nye legges bakerst, for nummeret lagres.
+- **Bygningen** er `Slag::Kro`, 5 x 3 ruter, og er ikke en `Arbeidsplass`. `Kroa(id)` er alle som sitter der nå, også reisende, og 0 når den er tom eller stengt. `Krogjester(id)` er bare de herfra, og `PaaKroa(f)` om noen sitter inne. Da tegnes de ikke.
+- **Folk velger selv**, og spilleren kan ikke sende noen. Kroa er et `behov::Sted` for prat og moro og velges framfor bålet når dagen er på hell. Den som er ledig, går også når hen har lyst (`Krolyst`): oftere for den selskapelige, og når en venn sitter der. Ingen setter seg der det sitter en fiende. Barn går ikke.
+- **Når natten kommer**, gjør `Krokveld` opp. Bare den som har plass til et helt måltid, får mat, og bare av det bygda har ut over `MATDAGER` dager. Maten tas med `TaVare`, så regnskapet stemmer. De som satt ved siden av hverandre, har pratet, og alle får bedre humør til neste dag.
+- **Reisende:** handelsfolk som blir til neste morgen, sover på den første kroa (`Overnatter`), høyst fire. De har med mat selv, og én av dem forteller. `FNabosyn::Paakro` er de som derfor ikke står i leiren.
+- **På skjermen:** `Kroflate.cpp` er panelet. `FHusliv` styrer røyken og `kro_lys`, som bare vises når noen sitter der. Selvtesten er `-Kro`. Lyden får hver kro og antallet gjester hvert bilde (`ULyd::Kro`, kalt i `Spill.cpp` før `Folg`).
+
 ## Hvem som passer til hva (`Kjerne/Jobbvalg.*`)
 - `jobbvalg::Se(f, jobb)` gir smaken, null til tre stjerner og en kort grunn på engelsk. `Beste(b, f, antall)` er det som passer best, først, av det bygda har bygninger til. Den foreslår aldri noe personen misliker, og et talent ingen har oppdaget, røpes ikke. Ingenting lagres.
 - Jobbpanelet viser de tre beste øverst (`Raad`, `Raadboks`), og et fjes og stjerner på hver jobb. Jobbene bytter aldri plass, så man finner dem igjen. En ny jobb trenger ikke noe her så lenge `Faget` kjenner den.
+
+## Bonusene i arbeidet (delen `KUNNEN`, `Kjerne/Kunnen.*` og `Kjerne/Bonus.cpp`)
+- Når `person.ferdighet` i et fag når 3000, 6000 og 9000 (`GRENSER`), velger personen selv én fordel til i faget, etter trekkene sine. Høyst 15 % for én fordel og 30 % til sammen i et fag. Spilleren ser dem, men bestemmer dem ikke, og valget endres aldri.
+- **I arbeidet:** `Bonus(f, slag)` er prosenten. `Fartsbonus` er farten på det personen gjør nå, `Mer` gir flere varer, `Sparer` er en sjanse, og `Spar` legger materialer byggeren sparte, på bakken før `Brukt`, så regnskapet stemmer.
+- **En ny fordel:** legg den bakerst i `Slag` og i tabellen i `Kunnen.cpp`, ta den i bruk der arbeidet blir ferdig, og sett `virker`. Det som ikke virker, velges aldri og vises aldri.
+- `Baerer(f)` er ikke lenger `static`, for den som har valgt tyngre last, bærer mer enn `f.plass`.
+- Prøver som regner ut prisen på noe som bygges, må ta en bygger uten ferdighet (`Uovd`), ellers kan hen spare materialer.
+- **På skjermen:** linjen nederst i fanen Job (`Fordelfag`) viser fagets bonuser for jobben under musa, ellers for den personen er best i. Beskjeden er `Hendelse::Fordel`.
 
 ## Skolen slik reglene er laget (K4, modulen)
 - `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
@@ -643,6 +659,21 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
 - **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
 
+## Steinveier og bruer i bygda (W6)
+- **Reglene:** `Kjerne/Veinett.*` (`gard::veinett`) har prisene, det som er lagt og bestilt, og `Forslag`. Den kjenner ikke `Bygd`. Koblingen er `Kjerne/Veiarbeid.cpp`. Rutene i `Bygd::veier` regnes fra `HjorneX` og `HjorneY`, som i `Sti.h`.
+- **Spilleren bestiller:** `HindringVei(x, y)` og `LeggVei(ruter)` for en vei, `HindringBru(x0, y0, x1, y1)` og `LeggBru(...)` for ei bru. Ei bru går rett fra land til land over høyst ni ruter vann eller vadested. `AngreVei(x, y)` tar bort det som ikke er lagt ennå. Det som er lagt, blir liggende.
+- **Folk legger:** de som har jobben Bygg, tar veiene når det ikke er noe annet å bygge. Bønder som venter, og andre som ikke har noe å gjøre, hjelper til når verken mat eller hus trenger dem, og henter stein når det mangler (`FinnPaa`). De henter på lageret og legger én rute om gangen: tre stein for vei, fire ved for bru. Varene føres som brukt når ruten er ferdig.
+- **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
+- **Ei bru er et vadested i `vad`**, så ingen bygger på den. `Veien(x, y)` sier hva som ligger på ruten.
+- **Folk foreslår:** `Veiforslag()` gir rutene de går mest på, én rute bred. `Bruforslag()` gir stedet nær bålet der ei bru korter mest, og `spart` er 0 når ingen trengs. Ingenting bygges uten at noen bestiller det. Begge tar rundt et millisekund, så spør når panelet åpnes og ikke for hvert bilde.
+- **Lagringen:** delen `VEIER`, bare når det finnes veier. Prøven er `Tester/veinett_test.cpp`, og `Juks::Veiene` gjør alt som er bestilt, ferdig.
+- **Skjermen:** `Veiflate.cpp`, bildene fra `Verktoy/vei.js` og selvtesten `-Vei` (`Veitest.cpp`). Verktøyet heter Road (tast 7), og Remove er flyttet til 8. Draget er `Drarekke()`, det samme som muren bruker. Der det krysser vann fra strand til strand, blir det bru, så ett verktøy er nok. `Veiplan(rekke)` sier hva draget blir til, og hvorfor noe ikke går.
+- **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra når lageret har det som trengs, høyst hver sjette dag. Beskjeden lagres ikke.
+- **Veien på den andre siden** av ei bestilt bru kan bestilles med en gang, selv om ingen kommer dit ennå.
+- **Vannet under ei bru:** `ASkog::Landet` sier vann og ikke vadested der det ligger ei bru, så bakken tegnes som før. Reglene bruker `Vad`.
+- **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
+- **Mangler:** det som er lagt, kan ikke tas bort.
+
 ## Fødsler i store bygder
 
 - `familie::Fodsler(folk)` er hvor mange som kan bli født på to dager: én, og én til for hver `FODSEL_FOLK` (30) folk. `FodslerMorgen` er hvor mange av dem det kan bli samme morgen. Før var det én uansett, og da stoppet bygdene på 40 til 60 folk.
@@ -653,7 +684,8 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 ## Stier som slites og gror igjen
 - **Reglene:** `Kjerne/Sti.*` husker omtrent hvor mange som går på hver rute om dagen (`Slitt`, i `SKRITT`). Hver morgen går tallet en femdel mot det som ble gått dagen før, så bare de faste rutene blir stier, uansett hvor gammel bygda er. Fire skritt om dagen gir tråkk, ti gir sti og 24 gir bar jord (`grenser`).
 - **Gror igjen:** en helt slitt sti som ingen bruker, er borte etter omtrent et år. Om vinteren gror ingenting.
-- **Bygg:** `Sporbart(x, y)` sier hvor folk setter spor: ikke på åker. Når noe bygges, eller dyrkes, forsvinner stien under med en gang (`Sporvekk`).
+- **Smale stier:** er to veier like korte, velger folk den som er mest slitt (`Bygd::Bane`), så de samler seg i samme spor. Skjermen viser bare ryggen av det som er slitt: `sti::Smale` tar bort den minst brukte ruten først, så lenge stien henger sammen uten den. Farten og veiforslagene bruker fortsatt hele kartet.
+- **Bygg:** `Sporbart(x, y)` sier hvor folk setter spor: ikke på åker, steinvei eller bru. Når noe bygges, dyrkes eller legges, forsvinner stien under med en gang (`Sporvekk`).
 - **Målt:** 24 bygder med 10, 40 og 100 folk i 16 dager. Med 100 folk er rundt 230 ruter helt slitt etter ti dager og 270 etter 24. Før ble det over 600 på 16 dager, og det fortsatte å vokse.
 - **Lagringen:** delen `STIER`. Tallene inni er versjon 2, og versjon 1 leses og regnes om (`GAMMEL`).
 - **Skjermen:** `FTun` gjør slitasjen om til en jevn overgang, så gresset kommer tilbake litt for hver dag. Farten til folk er ikke endret av stier. Prøvene er `sti_test` og `stier_test`, og selvtesten heter `-Stier`.
@@ -797,6 +829,7 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Dagboken om andre byer husker 60 nyheter. Angrep som er eldre enn det, faller ut av krøniken, men dødsfallene i dem blir stående.
 - En ny slags hendelse er én verdi i `byhistorie::Slag`, ett tall i `Slagene` (hvor viktig den er) og linjene som finner den. Merket velges i `Hendtmerke()` i `Kronikeflate.cpp`.
 - Hendelser av samme slag i samme årstid blir én linje. Et år viser høyst ni linjer, og de viktigste blir med. Overskriften er den første i `Tittel()` som passer, og aldri den samme to år på rad.
+- Trinnene fra leir til storby og «To become a …» leses fra `bytrinnet` og `TilTrinn()`. Kravene står bare i `Bytrinn.cpp`. Dagen byen gikk opp et trinn, huskes ikke, så den står ikke i historien.
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.

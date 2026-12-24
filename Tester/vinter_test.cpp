@@ -11,7 +11,7 @@ static void Feil(const std::string& s) { if (feil++ < 12) { std::lock_guard l(la
 #define KREV(b, s) do { ++sjekker; if (!(b)) Feil(s); } while (0)
 
 static constexpr int AAR = 4 * AARSDAGER, VINTERDAG = 3 * AARSDAGER + 1; // første vinterdag
-static Bygd Tomt(int b = 24, int h = 16) { Bygd g; g.Start(b, h); return g; }
+static Bygd Tomt(int b = 24, int h = 16) { Bygd g; g.Start(b, h); g.fare = 0; return g; } // ulvene prøves i vakthold_test. Her skal bare sult og kulde kunne ta noen
 static void TilDag(Bygd& g, int dag, int tid = 0) { while (g.tikk < (dag - 1) * DOGN + tid) g.Tikk(); }
 static int Lager(const Bygd& g) { for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) return id; return -1; }
 static int Antall(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g.hendelser) n += h.slag == s; return n; }

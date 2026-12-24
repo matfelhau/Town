@@ -56,6 +56,7 @@ Dekning Dekker(Sted s, Slag b, bool vinter)
 		if (b == Slag::Vask) return {b, 150, 100, Slag::Moro, 40};
 		if (b == Slag::Moro) return {b, 150, 60, Slag::Vask, 60};
 		break;
+	case Sted::Vertshus: if (b == Slag::Moro) return {b, 300, 70, Slag::Prat, 60}; break; // et bord, et glass og noen å snakke med
 	default: break;
 	}
 	return {b, 0, 0};

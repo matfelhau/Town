@@ -8,7 +8,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 ANTALL = 7; // Ingen er ikke på linjen
+constexpr int32 ANTALL = 8; // Ingen er ikke på linjen
 constexpr struct { const TCHAR *Navn, *Hva, *Hjelp; gard::Jobb Arbeid; const TCHAR* Mangler; } Verktoyene[ANTALL] =
 {
 	{TEXT("Select"), TEXT("Select people (1)"), TEXT("Drag around people to select them"), Jobb::Ingen, nullptr},
@@ -17,7 +17,8 @@ constexpr struct { const TCHAR *Navn, *Hva, *Hjelp; gard::Jobb Arbeid; const TCH
 	{TEXT("Field"), TEXT("Mark out a field (4)"), TEXT("Drag to mark out a field"), Jobb::Dyrk, TEXT("Nobody is a farmer yet")},
 	{TEXT("Wall"), TEXT("Build a wall (5)"), TEXT("Drag to build a wall. Leave room for a gate"), Jobb::Bygg, TEXT("Nobody is a builder yet")},
 	{TEXT("Gate"), TEXT("Build a gate (6)"), TEXT("Click in a wall or a gap to put a gate there"), Jobb::Bygg, TEXT("Nobody is a builder yet")},
-	{TEXT("Remove"), TEXT("Remove marks, fields and walls (7)"), TEXT("Drag over marks, unsown fields and walls to remove them"), Jobb::Bygg, nullptr},
+	{TEXT("Road"), TEXT("Build a road or bridge (7)"), TEXT("Drag to lay a stone road. Across water it becomes a bridge"), Jobb::Bygg, TEXT("No builder yet, so people lay it when they have time")},
+	{TEXT("Remove"), TEXT("Remove marks, fields and walls (8)"), TEXT("Drag over marks, unsown fields, walls and planned roads to remove them"), Jobb::Bygg, nullptr},
 };
 constexpr int32 STORST = 20; // ruter til hver kant i ett jorde. Vil man ha større, drar man ett til ved siden av
 }
@@ -54,8 +55,9 @@ void ASkog::BrukVerktoy()
 	const FIntRect O = Omraade(); int32 N = 0;
 	if (Verktoy == EVerktoy::Jorde) { for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) N += Bygd.Bygg(Slag::Aaker, X, Y) >= 0; if (N && Utvikler) Utvikler->Bygde(Slag::Aaker); }
 	else if (Murverktoy()) N = BrukMur();
+	else if (Veiverktoy()) N = BrukVei();
 	else if (Verktoy == EVerktoy::Fjern && bMerkebort) N = Riv(Utpekt(false), false);
-	else if (Verktoy == EVerktoy::Fjern) { const std::vector<int> Hvem = Utpekt(true); N = Bygd.Marker(Hvem, false) + Riv(Hvem, true); for (const int Id : Hvem) if (const auto T = Bygd.ting.find(Id); T != Bygd.ting.end() && T->second.slag == Slag::Aaker) N += Bygd.Fjern(Id); }
+	else if (Verktoy == EVerktoy::Fjern) { const std::vector<int> Hvem = Utpekt(true); N = Bygd.Marker(Hvem, false) + Riv(Hvem, true) + Angrevei(O); for (const int Id : Hvem) if (const auto T = Bygd.ting.find(Id); T != Bygd.ting.end() && T->second.slag == Slag::Aaker) N += Bygd.Fjern(Id); }
 	else N = Bygd.Marker(Utpekt(bMerkebort), !bMerkebort);
 	Lyd->Spill(!N ? ELyd::Feil : Verktoy == EVerktoy::Fjern || (bMerkebort && Verktoy != EVerktoy::Jorde) ? ELyd::Slipp : ELyd::Kort);
 	// står arbeidet uten noen til å gjøre det, sier spillet fra med en gang
@@ -78,7 +80,7 @@ FVector2D ASkog::Merkested(const Ting& T) const { return T.slag == Slag::Tre ? T
 void ASkog::TegnOmraade() // i verden, over tingene
 {
 	for (const int Id : Merkene) if (const auto T = Bygd.ting.find(Id); T != Bygd.ting.end()) TegnMerke(Merkested(T->second), T->second.slag, 1.0f, false);
-	Merketegnet = static_cast<int32>(Merkene.size()); Merkene.clear(); if (!Murverktoy()) { Murruter.clear(); Murfeil.clear(); } if (Verktoy == EVerktoy::Ingen || Verktoy == EVerktoy::Velg || bMeny || (Dra != EDra::Omraade && (Dra != EDra::Ingen || PaaFlate(Mus) || Mus.X < 0.0))) return;
+	Merketegnet = static_cast<int32>(Merkene.size()); Merkene.clear(); if (!Murverktoy()) { Murruter.clear(); Murfeil.clear(); } if (Verktoy == EVerktoy::Ingen || Verktoy == EVerktoy::Velg || bMeny) return; if (Veiverktoy()) { TegnVeiverktoy(); return; } if ((Dra != EDra::Omraade && (Dra != EDra::Ingen || PaaFlate(Mus) || Mus.X < 0.0))) return;
 	if (Murverktoy()) { TegnMurverktoy(); return; }
 	const FIntRect O = Omraade(); const double X0 = O.Min.X * R; int32 Er = 0; Byggfeil Galt = Byggfeil::Ingen;
 	if (Verktoy == EVerktoy::Jorde)
@@ -88,7 +90,7 @@ void ASkog::TegnOmraade() // i verden, over tingene
 	}
 	else
 	{
-		const bool bLa = Verktoy == EVerktoy::Fjern && (Dra == EDra::Omraade ? bMerkebort : PaaMerke()), bBort = !bLa && (Verktoy == EVerktoy::Fjern || (Dra == EDra::Omraade ? bMerkebort : PaaMerke())); const std::vector<int> Hvem = Utpekt(bBort); Er = static_cast<int32>(Hvem.size()); const float Puls = 0.85f + 0.15f * static_cast<float>(FMath::Sin(Tid * 6.0));
+		const bool bLa = Verktoy == EVerktoy::Fjern && (Dra == EDra::Omraade ? bMerkebort : PaaMerke()), bBort = !bLa && (Verktoy == EVerktoy::Fjern || (Dra == EDra::Omraade ? bMerkebort : PaaMerke())); const std::vector<int> Hvem = Utpekt(bBort); Er = static_cast<int32>(Hvem.size()); if (bBort && Verktoy == EVerktoy::Fjern) for (const auto& [X, Y] : Bestiltvei(O)) { ++Er; P->Flate(FVector2D(X, Y) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Rodt, 0.4f)); } const float Puls = 0.85f + 0.15f * static_cast<float>(FMath::Sin(Tid * 6.0));
 		for (const int Id : Hvem) { const Ting& T = Bygd.ting.at(Id); TegnMerke(Merkested(T), T.slag, bBort ? 1.0f : Puls, bBort); }
 		const bool bEn = Er == 1; const int32 Gir = Bygd.Gevinst(Hvem);
 		if (bLa) Omraadetekst = FString::Printf(TEXT("Keep %d"), Er); else if (bBort) Omraadetekst = FString::Printf(TEXT("Remove %d"), Er); else if (Verktoy == EVerktoy::Hogg) Omraadetekst = FString::Printf(TEXT("Cut %d %s: +%d wood"), Er, bEn ? TEXT("tree") : TEXT("trees"), Gir); else Omraadetekst = FString::Printf(TEXT("Mine %d %s: +%d stone"), Er, bEn ? TEXT("rock") : TEXT("rocks"), Gir);
@@ -120,6 +122,7 @@ void ASkog::TegnVerktoyflate()
 		case EVerktoy::Jorde: Ikon(TEXT("v_kal"), M, 0.6); break;
 		case EVerktoy::Mur: Ikon(TEXT("mur_10"), M + FVector2D(0, 1), 0.42); break;
 		case EVerktoy::Port: Ikon(TEXT("port"), M + FVector2D(0, 1), 0.34); break;
+		case EVerktoy::Vei: Ikon(TEXT("vei_10"), M + FVector2D(0, 1), 0.7); break;
 		default: for (int32 X = -6; X <= 6; ++X) for (const int32 Y : {X, -X}) P->Flate(M + FVector2D(X, Y) - 1.5, FVector2D(3, 3), bPaa ? C : Farge(0xff8a7c)); break;
 		}
 	}
