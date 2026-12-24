@@ -5,6 +5,7 @@
 // Liv og død i bygda. Reglene står i Livslop og Rasjon, og her får de vite hva som har hendt, og bygda gjør det de sier.
 namespace gard
 {
+constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
 using person::Dodsfall;
 constexpr int GRAVPLASS = 7, GRAVER_BRED = 6;   // så langt fra bålet ligger gravene, og så mange på rad
 
@@ -69,9 +70,24 @@ rasjon::Bygda Bygd::Matbod() const
 {
 	rasjon::Bygda b; b.mat = Mat(); b.dag = Dag(); for (const Folk& f : folk) ++(f.barn ? b.barn : b.voksne);
 	if (Tid() == Aarstid::Vinter) while (Tid(Dag() + b.tilVaar) == Aarstid::Vinter) ++b.tilVaar;
+	b.overVinter = b.tilVaar ? b.tilVaar : DagerTilVinter() <= AARSDAGER ? DagerTilVinter() + Vinterdager() : 0;
 	return b;
 }
 bool Bygd::VelgPorsjon(rasjon::Porsjon p) { return rasjon::Velg(porsjon, p, Dag()); }
+// Fiske går hele året. Åkeren og skogen gir ingenting om vinteren
+int Bygd::Matfolk() const { int n = 0; for (const Folk& f : folk) n += !f.barn && (f.jobb == Jobb::Fiske || (Tid() != Aarstid::Vinter && (f.jobb == Jobb::Dyrk || f.jobb == Jobb::Sank))); return n; }
+std::string Bygd::Matvarsel() const
+{
+	const rasjon::Bygda b = Matbod(); const int n = Matfolk(); if (!b.voksne || n > 1 || (n && b.voksne < FAA_VOKSNE)) return "";
+	if (rasjon::DagerMat(rasjon::Porsjon::Full, b) >= std::max(b.tilVaar, 2 * rasjon::LITE)) return "";
+	return n ? "Only one person is making food" : "Nobody is making food";
+}
+// Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen har spilleren ikke rukket å gi jobbene
+void Bygd::Matvakt()
+{
+	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
+	if (tikk >= DOGN && tikk % DOGN == DOGN / rasjon::TRYGT) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
+}
 bool Bygd::FaarMat(const Folk& f) const
 {
 	if (porsjon.valg == rasjon::Porsjon::Full) return true;
