@@ -355,6 +355,7 @@ int Juks::Ferdigstill(Bygd& g)
 	return n;
 }
 
+int Juks::Veiene(Bygd& g) { std::vector<int> ruter; for (const auto& [r, p] : g.veier.bestilt) if (const int k = g.Veirute(r); k >= 0 && (p.slag == veinett::Slag::Bru || g.Veigrunn(k % g.B, k / g.B))) ruter.push_back(k); for (const int k : ruter) g.Lagt(k); return int(ruter.size()); }
 int Juks::Modne(Bygd& g) { int n = 0; for (const int id : g.Alle(Slag::Aaker)) { Ting& t = g.ting.at(id); t.saadd = 1; t.mengde = Bygd::Moden(); ++n; } return n; }
 
 // ------------------------------------------------ ferdige bygder
