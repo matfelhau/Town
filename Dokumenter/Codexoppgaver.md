@@ -15,6 +15,10 @@ git config user.email 111960714+matfelhau@users.noreply.github.com
 
 Sjekk adressen før hver push, slik [AGENTS.md](../AGENTS.md) sier.
 
+## Først når du starter igjen
+
+Pull requestene 238, 239, 240, 258 til 267, og utkastene 268, 269 og 270, ble røde av en feil på samlegrenen som nå er rettet. For hver av dem som fortsatt er åpen: flett samlegrenen inn i grenen, kjør oppgavens egen prøve, og push. Ikke bruk tvungen push. Er en av dem slått sammen eller lukket, hopp over den. Fortsett så med listen under.
+
 ## Slik går du fram
 
 Mathias skriver bare «ta neste oppgave». Da gjør du dette. Sier Mathias et nummer, starter du der:
