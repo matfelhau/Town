@@ -340,7 +340,7 @@ public:
 	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h
 	bool KanPlante(int rute) const;            // om et tre kan vokse her
 	villfare::Geysir VedGeysir(int x, int y) const; // om en geysir er nær nok til å brenne den som står der
-	bool Toert(int x, int y) const; bool Stormer(int x, int y, int dag) const; // ikke noe å drikke der, og sandstorm der den dagen
+	bool Toert(int x, int y) const; bool Stormer(int x, int y, int dag) const; bool KjentOrken(villmark::Felt f) const; // ikke noe å drikke der, sandstorm der den dagen, og om noen har sett ørken i feltet
 	bool Fiskevann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x] && Harfisk(BiomPaa(x, y)); }
 	const std::shared_ptr<const Kart>& Startkart() const { return startkart; } // landet rundt start, som resten er laget av
 	Kart::Punkt Starthjorne() const { return {(ramme / 2 - 1) * FELTB, (rammeH / 2 - 1) * FELTH}; } // ruten der startkartet har hjørnet sitt
@@ -377,7 +377,7 @@ public:
 	bytrinn::Tilstand bytrinnet; bytrinn::By TilTrinn() const; // om byen er en leir, landsby, by eller storby, og det reglene teller. Se Bytrinn.h og Samfunn.cpp. Trinnet åpner ingenting ennå
 	std::map<int, eie::Hus> eiere; void SkrivEie(std::ostream& o) const; bool LesEie(std::istream& i); // hvem som eier hvert bolighus, etter id-en til huset. Et hus som ikke står her, er felles. Se Eie.h og Samfunn.cpp
 	std::map<int, mening::Tilstand> meninger; mening::Oversikt Bymening() const; void SkrivMening(std::ostream& o) const; bool LesMening(std::istream& i); // hva hver voksen synes om byen, og hvorfor. Styrer ingenting ennå. Se Mening.h og Samfunn.cpp
-	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const; // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
+	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const { return Markedsnr() >= 0; } int Markedsnr() const; /* løpenummeret for markedet i dag, eller -1 */ // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
 	tegn::Tegnbok tegnbok; struct Tolket { aand::Svar svar; std::vector<tegn::Tolkning> tanker; }; Tolket SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem = aand::ALLE); // sender og lar alle som så det, tolke det. Se Tolkning.cpp
