@@ -32,7 +32,19 @@ static std::vector<int> Gang(const Kart& k, int fra, const std::function<bool(in
 static bool Likt(const std::vector<Kart::Punkt>& a, const std::vector<Kart::Punkt>& b) { return std::equal(a.begin(), a.end(), b.begin(), b.end(), [](auto& p, auto& q) { return p.x == q.x && p.y == q.y; }); }
 static bool Likt(const Kart& a, const Kart& b) { return a.B == b.B && a.H == b.H && a.sx == b.sx && a.sy == b.sy && a.biom == b.biom && a.vann == b.vann && a.vad == b.vad && a.sti == b.sti && Likt(a.traer, b.traer) && Likt(a.berg, b.berg); }
 
-// Hvor mange som står for tett: berg side ved side, og trær oppå, like ved eller foran et berg. Regnet uten hjelp av reglene
+// Berg inntil vann, og hvor stor del av bergene som ligger i en knaus, altså har minst to andre berg inntil seg
+struct Knauser { int vaate = 0, alle = 0, samlet = 0; };
+template <class V> static Knauser Steinene(const std::vector<char>& stein, const V& vann, const V& vad, int b, const auto& unntatt)
+{
+	const int h = int(stein.size()) / b; Knauser k;
+	for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) if (stein[size_t(y) * b + x] && !unntatt(x, y))
+	{
+		int ved = -1; bool vaat = false; for (int v = std::max(0, y - 1); v <= std::min(h - 1, y + 1); ++v) for (int u = std::max(0, x - 1); u <= std::min(b - 1, x + 1); ++u) { ved += stein[size_t(v) * b + u]; vaat |= vann[size_t(v) * b + u] || vad[size_t(v) * b + u]; }
+		++k.alle; k.vaate += vaat; k.samlet += ved >= 2;
+	}
+	return k;
+}
+// Hvor mange som står for tett: trær oppå, like ved eller foran et berg. Regnet uten hjelp av reglene
 // trær som står inntil vann eller et vadested, også på skrå. Kjempetrærne skal ha to ruter fri til siden
 template <class V> static int Vaate(const std::vector<char>& tre, const std::vector<uint8_t>& biom, const V& vann, const V& vad, int b)
 {
@@ -48,7 +60,6 @@ static int Tett(const std::vector<char>& tre, const std::vector<char>& stein, in
 	const int h = int(tre.size()) / b; int n = 0;
 	for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) if (stein[size_t(y) * b + x])
 	{
-		n += (x + 1 < b && stein[size_t(y) * b + x + 1]) + (y + 1 < h && stein[size_t(y + 1) * b + x]);
 		for (int v = std::max(0, y - 1); v <= std::min(h - 1, y + 2); ++v) for (int u = std::max(0, x - 1); u <= std::min(b - 1, x + 1); ++u) n += tre[size_t(v) * b + u];
 	}
 	return n;
@@ -69,6 +80,7 @@ static void Prov(uint32_t fro, int b, int h)
 		const int r = p.y * b + p.x; rent &= !tre[r] && !stein[r] && !k.vann[r] && !k.vad[r] && !k.sti[r]; (*ut)[r] = 1;
 	}
 	{ const int n = Vaate(tre, k.biom, k.vann, k.vad, b); KREV(n == 0, hvor + ": " + std::to_string(n) + " trær står i vannkanten"); }
+	{ const Knauser s = Steinene(stein, k.vann, k.vad, b, [&](int x, int y) { return k.Lysning(x, y); }); KREV(s.vaate == 0, hvor + ": " + std::to_string(s.vaate) + " berg i vannkanten"); KREV(s.samlet * 100 >= s.alle * 70, hvor + ": bare " + std::to_string(s.samlet) + " av " + std::to_string(s.alle) + " berg ligger i en knaus"); }
 	{ const int n = Tett(tre, stein, b); KREV(n == 0, hvor + ": " + std::to_string(n) + " trær og berg står for tett"); }
 	KREV(rent, hvor + ": trær eller berg står i vann, på en sti eller oppå hverandre");
 	int vann = 0, vad = 0, land = 0; bool gyldig = true;
@@ -96,7 +108,7 @@ static void Prov(uint32_t fro, int b, int h)
 	for (int r = 0; r < N; ++r) { const int i = k.biom[r]; ++ruter[i]; t[i] += tre[r]; s[i] += stein[r]; v[i] += k.vann[r]; bool vaat = false; for (int y = std::max(0, r / b - 1); y <= std::min(h - 1, r / b + 1); ++y) for (int x = std::max(0, r % b - 1); x <= std::min(b - 1, r % b + 1); ++x) vaat |= k.vann[y * b + x] || k.vad[y * b + x]; toert[i] += !vaat; } // toert: der et tre kan stå
 	auto del = [&](const int* n, Biom i) { return n[int(i)] * 100 / std::max(1, ruter[int(i)]); };
 	KREV(t[int(Biom::Skog)] * 100 / std::max(1, toert[int(Biom::Skog)]) >= 30 && del(t, Biom::Skog) > 2 * del(t, Biom::Eng), hvor + ": for lite skog i skogen");
-	KREV(del(s, Biom::Fjell) >= 12, hvor + ": for lite stein i fjellet"); KREV(del(t, Biom::Eng) + del(s, Biom::Eng) <= 25, hvor + ": enga er ikke åpen"); KREV(del(v, Biom::Myr) >= 12, hvor + ": for lite vann i myra");
+	KREV(del(s, Biom::Fjell) >= 3, hvor + ": for lite stein i fjellet"); KREV(del(t, Biom::Eng) + del(s, Biom::Eng) <= 25, hvor + ": enga er ikke åpen"); KREV(del(v, Biom::Myr) >= 12, hvor + ": for lite vann i myra");
 
 	// starten: tom lysning i skogen, med ved, stein og fiske i nærheten
 	bool lysning = true, skog = true; int tomme = 0;
@@ -157,6 +169,7 @@ static void ProvLand(uint32_t fro)
 	int rot = 0; for (int r = 0; r < N; ++r) rot += l.biom[r] >= ALLE_BIOMER || l.tre[r] + l.stein[r] > 1 || ((l.vann[r] || l.vad[r] || l.sti[r]) && (l.tre[r] || l.stein[r])) || (l.vann[r] && (l.vad[r] || l.sti[r]));
 	KREV(rot == 0, hvor + ": " + std::to_string(rot) + " ruter har to ting på seg");
 	{ const int n = Vaate(l.tre, l.biom, l.vann, l.vad, l.B); KREV(n == 0, hvor + ": " + std::to_string(n) + " trær står i vannkanten"); }
+	{ const Knauser s = Steinene(l.stein, l.vann, l.vad, l.B, [](int, int) { return false; }); KREV(s.vaate == 0, hvor + ": " + std::to_string(s.vaate) + " berg i vannkanten"); KREV(s.samlet * 100 >= s.alle * 80, hvor + ": bare " + std::to_string(s.samlet) + " av " + std::to_string(s.alle) + " berg ligger i en knaus"); }
 	{ const int n = Tett(l.tre, l.stein, l.B); KREV(n == 0, hvor + ": " + std::to_string(n) + " trær og berg står for tett"); }
 
 	// kantene mellom feltene skal ikke synes: naboruter er like ofte ulike der som ellers, og aldri langs en mye lengre rett strek enn den lengste inne i et felt
@@ -309,13 +322,13 @@ int main(int n, char** a)
 		for (size_t r = 0; r < k.biom.size(); ++r) ta(k.biom[r] + 4 * k.vann[r] + 8 * k.vad[r] + 16 * k.sti[r]);
 		for (auto& p : k.traer) { ta(p.x); ta(p.y); }
 		for (auto& p : k.berg) { ta(p.x); ta(p.y); }
-		KREV(s == 1440061368u, "kart 1 er ikke som før, sjekksum " + std::to_string(s) + "u");
+		KREV(s == 4101022988u, "kart 1 er ikke som før, sjekksum " + std::to_string(s) + "u");
 	}
 	printf("%d øyer, og %d av dem kan nås til fots\n", oyer.load(), gangbare.load()); KREV(oyer >= 40 && gangbare * 4 < oyer, "øyer: for få, eller for mange som henger sammen med land");
 	{ // og fasit for noen felt utenfor, fordi gamle bygder får nytt land fra denne koden
 		for (const bool gammel : {true, false}) { Kart k = LagKart(1); k.orkenfra = gammel ? 9999 : 0; uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; }; // uten ørken er alt som før den kom
 		for (int i = -4; i <= 4; ++i) { const Felt f = LagFelt(k, i * 5, 3 - i * i); for (size_t r = 0; r < f.biom.size(); ++r) ta(f.biom[r] + 16 * f.vann[r] + 32 * f.vad[r] + 64 * f.sti[r]); for (auto& p : f.traer) ta(p.x + 64 * p.y); for (auto& p : f.berg) ta(p.x + 64 * p.y); }
-		KREV(s == (gammel ? 57128389u : 389262341u), "feltene er ikke som før, sjekksum " + std::to_string(s) + "u"); }
+		KREV(s == (gammel ? 1796167770u : 931653117u), "feltene er ikke som før, sjekksum " + std::to_string(s) + "u"); }
 	}
 	printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0;
 }

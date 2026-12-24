@@ -319,7 +319,7 @@ int32 ASkog::Pekt() const { if (PanelUnder(Mus)) return 0; if (const int32 K = K
 FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 {
 	if (const int32 Hy = HytteUnder(Skjerm)) { const Ting& T = Bygd.ting.at(Hy); return FIntPoint(T.x, T.y); } // hele hytta teller, også taket
-	const FVector2D V = TilVerden(Skjerm); const FIntPoint Q = Rute(V); const Ting* Her = Bygd.Paa(Q.X, Q.Y); const Jobb J = Bygd.JobbPaa(Q.X, Q.Y);
+	const FVector2D V = TilVerden(Skjerm); FIntPoint Q = Rute(V); Berget.Treff(V, Q); const Ting* Her = Bygd.Paa(Q.X, Q.Y); const Jobb J = Bygd.JobbPaa(Q.X, Q.Y);
 	const int32 Bolig = BoligUnder(Skjerm); // et hus dekker det som er bak det, men ikke trærne foran
 	if (J != Jobb::Ingen && J != Jobb::Hogg && !Bolig) return Q; // jorder, tomter, stein og vann er flate og går foran trærne
 	FIntPoint Best = Q; double Fremst = Her && Her->slag == Slag::Tre ? -1e8 : -1e9;
@@ -329,10 +329,6 @@ FIntPoint ASkog::Maalrute(FVector2D Skjerm) const
 		{
 			const int32 Fro = T.x * 131 + T.y * 17; const FVector2D F = Trefot(T), D = V - F, M = Tremaal(Planteart(T.x, T.y), Fro); const double S = 1.0 + 0.3 * Slump(Fro, 3);
 			if (D.Y < 4.0 && D.Y > -112.0 * S * M.Y && FMath::Abs(D.X) < (D.Y > -36.0 * S ? 12.0 : 32.0) * S * M.X && F.Y > Fremst) { Fremst = F.Y; Best = FIntPoint(T.x, T.y); }
-		}
-		else if (T.slag == Slag::Berg)
-		{
-			const FVector2D D = V - FVector2D(T.x + 0.5, T.y + 1.0) * R; if (D.Y < 0.0 && D.Y > -42.0 && FMath::Abs(D.X) < 20.0 && (T.y + 0.92) * R > Fremst) { Fremst = (T.y + 0.92) * R; Best = FIntPoint(T.x, T.y); }
 		}
 	}
 	if (Bolig) if (const Ting& T = Bygd.ting.at(Bolig); (T.y + T.h) * R > Fremst) return FIntPoint(T.x, T.y);

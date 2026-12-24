@@ -45,11 +45,8 @@ const FDeler& Delene(const UPensel* P, const FSort& S)
 	TUniquePtr<FDeler> D = MakeUnique<FDeler>(); for (int32 V = 0; V < 2; ++V) { const int32 N = S.Form == EForm::Gran ? 4 : S.Form == EForm::Lauv ? 3 : 1; for (int32 I = 0; I < N; ++I) D->Del[V][I] = P->Finn(N == 1 ? FString(S.Navn) : FString::Printf(TEXT("%s%d"), S.Navn, I), V > 0); if (S.Stamme) D->Stamme[V] = P->Finn(S.Stamme, V > 0); }
 	return *Lest.Add(S.Navn, MoveTemp(D));
 }
-const TCHAR* Bergfigur(Biom B, int32 Fro)
-{
-	static const TCHAR *Berg[] = {TEXT("berg0"), TEXT("berg1"), TEXT("berg2")}, *Mesa[] = {TEXT("mesa0"), TEXT("mesa1"), TEXT("mesa2")}, *Vulkan[] = {TEXT("vulkan0"), TEXT("vulkan1")}, *Is[] = {TEXT("is0"), TEXT("is1")}, *Sandstein[] = {TEXT("sandstein0"), TEXT("sandstein4"), TEXT("sandstein1"), TEXT("sandstein2"), TEXT("sandstein3")};
-	return B == Biom::Orken || B == PALMELAND ? Sandstein[Fro % 5] : B == Biom::Kloft ? Mesa[Fro % 3] : B == Biom::Aske ? Vulkan[Fro % 2] : B == Biom::Tundra ? Is[Fro % 2] : Berg[Fro % 3];
-}
+bergform::Farge Bergfarge(Biom B) { return B == Biom::Kloft ? bergform::Farge::Rod : B == Biom::Aske ? bergform::Farge::Svart : B == Biom::Tundra ? bergform::Farge::Is : bergform::Farge::Graa; }
+const TCHAR* Sandfigur(int32 Fro) { static const TCHAR* S[] = {TEXT("sandstein0"), TEXT("sandstein4"), TEXT("sandstein1"), TEXT("sandstein2"), TEXT("sandstein3")}; return S[Fro % 5]; } // i ørkenen ligger bergene enkeltvis
 const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 {
 	static const TArray<const TCHAR*> Alle[ALLE_BIOMER] = {
@@ -182,8 +179,8 @@ void ASkog::TegnTing(const Ting& T)
 		TegnTre(F, Fro, Planteart(T.x, T.y), Rist + (bMaal ? FMath::Sin(Tid * 22.0) * 1.5 : 0.0), 0.0, static_cast<float>(0.28 + 0.72 * D), true); break;
 	}
 	case Slag::Spire: Skyg(0.6, 0.6, 0.3f); P->Figur(TEXT("stubbe"), bV, Fot, S); break;
-	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så en fjellside ikke ser ut som ruter
-	 S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Bergfigur(Planteart(T.x, T.y), Fro), bV, Fot + FVector2D(Rist * 0.4 + (Slump(Fro, 6) - 0.5) * 14.0, -6.0 * Slump(Fro, 7)), S); break;
+	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så de ikke ser ut som ruter
+	 S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Sandfigur(Fro), bV, Fot + FVector2D(Rist * 0.4 + (Slump(Fro, 6) - 0.5) * 14.0, -6.0 * Slump(Fro, 7)), S); break;
 	case Slag::Haug: { int32 N = 0; Skyg(0.7, 0.7, 0.3f); for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(5, (T.varer[V] + 1) / 2); ++I, ++N) P->Figur(Varefigur[V], Fot + FVector2D((N % 3 - 1) * 9.0 + (N / 3 % 2) * 4.0, -(N / 3) * 6.0), S); break; }
 	case Slag::Lager:
 	{
@@ -304,7 +301,7 @@ bool ASkog::Skjult(FVector2D Fot) const
 		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
 		if (X < 48.0 && Y > 4.0 && Y < (S == Slag::Lager ? 78.0 : 100.0)) return true;
 	}
-	return false;
+	const FIntPoint Q = Rute(Fot); const Ting* T = Bygd.Paa(Q.X, Q.Y + 1); return T && T->slag == Slag::Berg && (Q.Y + 1) * R - Fot.Y < 14.0; // rett bak et berg
 }
 
 void ASkog::TegnTaake(double Dt)
@@ -376,7 +373,7 @@ void ASkog::TegnVerden()
 			}
 			continue;
 		}
-		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->slag == Slag::Hus) continue; if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
+		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->slag == Slag::Hus) continue; if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted && (T->slag != Slag::Berg || Sandstein(X, Y))) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y) || Vann(X, Y - 1) || Vann(X, Y + 1); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
 		if (Biomet(X, Y) == Biom::Orken) { if (const TCHAR* const Navn = Orkenplante(X, Y)) { const FVector2D F((X + 0.35 + 0.3 * Slump(X + 29, Y + 3)) * R, (Y + 0.5 + 0.4 * Slump(X + 31, Y + 5)) * R); if (Toert(F, 14.0)) { Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); } } continue; }
 		if (const int32 Sand = P->Grunnen().Strand(Her, X, Y); Sand > 40)
@@ -410,6 +407,8 @@ void ASkog::TegnVerden()
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
 	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
+	Berget.Samle(FIntRect(X0, Y0, X1 + 1, Y1 + 1), Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H ? Bygd.Paa(X, Y) : nullptr; return T && T->slag == Slag::Berg && !Ukjent(X, Y) && !Sandstein(X, Y) ? FBergbilde::FRute{FMath::Clamp((T->mengde * bergform::FULL + 39) / 40, 1, bergform::FULL), 0} : FBergbilde::FRute(); },
+		[this](int32 X, int32 Y) { return Bergfarge(Bygd.BiomPaa(X, Y)); }, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); }); // malmen er 0 til rutene i reglene har det
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
@@ -425,6 +424,7 @@ void ASkog::TegnVerden()
 			const double A = FMath::Fmod(Tid * 0.45 + Slump(S.A, 83), 1.0), B = 8.0 + G.Bilde * 3.0 + A * 10.0; P->Flate(G.F + FVector2D(-B * 0.5, 2.0 + A * 5.0), FVector2D(B, 1.0), Gang(Farge(0xb8f2f4, static_cast<float>(0.4 * (1.0 - A))), K.Tone)); // en ring som brer seg ut
 		}
 		else if (S.Slag == 4) { const Folk& F = Bygd.folk[S.A]; TegnFolk(F, Vis.FindOrAdd(F.id)); }
+		else if (S.Slag == 7) Berget.Tegn(*P, S.A, [this](double X, double Y) { return Lys(X, Y); });
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Planteart(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}

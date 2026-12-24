@@ -46,7 +46,7 @@ int main()
 			for (int y = 0; y < g.H; y += 8) for (int x = 0; x < g.B; x += 8) if (g.Kjent(x, y)) Krev(std::max(std::abs(x / FELTB - g.Starthjorne().x / FELTB - 1), std::abs(y / FELTH - g.Starthjorne().y / FELTH - 1)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
 		}
 		// en lagring fra før stedene kom: samme bygd uten dem
-		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD ORKEN "); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
+		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("KNAUS ORKEN "); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
 		if (g.Alle(Slag::Sted).empty()) { s.erase(fra, til - fra); Bygd c; Krev(c.Last(s) && c.steder.fro == g.steder.fro, hvor + ": en eldre lagring lar seg ikke laste"); }
 		else { s.erase(fra, til - fra); Bygd c; Krev(!c.Last(s), hvor + ": et sted uten nummer ble godtatt"); }
 	}
