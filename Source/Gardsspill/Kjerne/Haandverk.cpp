@@ -128,4 +128,26 @@ void Bygd::Verkstedet(const smie::Hendelse& h, const std::string& borte)
 	const Folk *a = Finn(h.a), *b = Finn(h.b); Meld(Hendelse::Verksted, a); Hendelse& n = hendelser.back(); n.hva = int(h.slag);
 	n.tekst = smie::Tekst(h, verksted, !borte.empty() && h.slag == smie::Hendelse::Glemt ? borte : a ? a->navn : "Someone", !borte.empty() && h.slag == smie::Hendelse::Arvet ? borte : b ? b->navn : "");
 }
+
+// ------------------------------------------------ lagring
+// Varene som kom med gruven, og hvor flink hver av dem er til å smi, ligger her. Da er resten av filen som før de fantes. Folk står i samme rekkefølge som i filen
+constexpr Vare NYE[] = {JERN, KULL, KRYSTALL};
+void Bygd::SkrivHaandverk(std::ostream& o) const
+{
+	for (const Vare v : NYE) o << laget[v] << ' ' << brukt[v] << ' ';
+	const auto har = [](const Ting& t) { return std::any_of(std::begin(NYE), std::end(NYE), [&](Vare v) { return t.varer[v] != 0; }); };
+	o << std::count_if(ting.begin(), ting.end(), [&](const auto& t) { return har(t.second); }) << ' '; for (const auto& [id, t] : ting) if (har(t)) { o << id << ' '; for (const Vare v : NYE) o << t.varer[v] << ' '; }
+	const auto evner = [&](const std::vector<Folk>& l) { for (const Folk& f : l) o << f.evne[int(Jobb::Smi)] << ' '; }; evner(folk); for (const Ferd& f : ferder) evner(f.folk);
+	o << gruver.size(); for (const auto& [id, g] : gruver) { o << ' ' << id; smie::Skriv(o, g); } smie::Skriv(o, verksted);
+}
+bool Bygd::LesHaandverk(std::istream& i)
+{
+	for (const Vare v : NYE) if (!(i >> laget[v] >> brukt[v]) || laget[v] < 0 || brukt[v] < 0) return false;
+	size_t k = 0; if (!(i >> k) || k > ting.size()) return false;
+	while (k--) { int id = 0; i >> id; const auto t = ting.find(id); if (!i || t == ting.end()) return false; for (const Vare v : NYE) if (!(i >> t->second.varer[v]) || t->second.varer[v] < 0) return false; }
+	for (Folk* f : AlleFolk()) if (!(i >> f->evne[int(Jobb::Smi)])) return false;
+	if (!(i >> k) || k > ting.size()) return false;
+	while (k--) { int id = 0; i >> id; const auto t = ting.find(id); if (!i || t == ting.end() || t->second.slag != Slag::Gruvehus || gruver.count(id) || !smie::Les(i, gruver[id])) return false; }
+	return smie::Les(i, verksted);
+}
 }

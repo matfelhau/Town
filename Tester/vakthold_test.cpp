@@ -73,14 +73,15 @@ static void Netter()
 // Hele år med ulver, vakter som kommer og går, fakler som bygges, og lagring midt på natten
 static void Bygda(uint32_t fro)
 {
-	std::mt19937 r(fro); const auto slump = [&](int n) { return int(r() % uint32_t(n)); }; const std::string hvor = "bygd " + std::to_string(fro); Bygd g = Land(9); g.tikk = 0; for (int i = 0; i < 70; ++i) if (const int x = slump(70), y = slump(50); !g.Paa(x, y) && std::abs(x - 40) + std::abs(y - 25) > 9) g.NyTing(Slag::Tre, x, y); g.NyTing(Slag::Vakttaarn, 45, 18, 2, 2); g.NyTing(Slag::Hus, 44, 28, 4, 3); Teller t; int lagret = 0;
+	std::mt19937 r(fro); const auto slump = [&](int n) { return int(r() % uint32_t(n)); }; const std::string hvor = "bygd " + std::to_string(fro); Bygd g = Land(9); g.tikk = 0; for (int i = 0; i < 70; ++i) if (const int x = slump(70), y = slump(50); !g.Paa(x, y) && std::abs(x - 40) + std::abs(y - 25) > 9) g.NyTing(Slag::Tre, x, y); g.NyTing(Slag::Vakttaarn, 45, 18, 2, 2); g.NyTing(Slag::Hus, 44, 28, 4, 3); Teller t; int lagret = 0; long long mat = 0;
 	for (int i = 0; i < 26 * DOGN; ++i)
 	{
 		if (i % DOGN == 0) { for (Vare v : {KAAL, VED}) if (g.Antall(v) < 80) g.GiVarer(Lager(g), v, 60); for (Folk& f : g.folk) if (!f.barn && slump(3) == 0) { const Jobb J[] = {Jobb::Vakt, Jobb::Vakt, Jobb::Hogg, Jobb::Bygg, Jobb::Baer, Jobb::Ingen}; g.GiJobb(f.id, J[slump(6)]); } g.Bygg(slump(3) ? Slag::Fakkel : Slag::Vakttaarn, 25 + slump(30), 12 + slump(25)); }
 		g.Tikk(); t.Les(g); if (i % 31 == 0) Regnskap(g, hvor);
+		mat = std::max(mat, g.teller.tapt[KAAL] + g.teller.tapt[FISK] + g.teller.tapt[BAER]);
 		if ((g.ulver.ute && i % 97 == 0) || i % 6001 == 0) { const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l) && k.Lagre() == l && k.ulver == g.ulver, hvor + ": lagringen er ikke lik"); if (++lagret % 7 == 0) { Bygd m = g; for (int j = 0; j < 500; ++j) { m.Tikk(); k.Tikk(); } Krev(m.Lagre() == k.Lagre(), hvor + ": går annerledes etter lasting"); } }
 	}
-	Krev(t.n[U::Kommer] > 2 && t.n[U::Kommer] == t.n[U::Slutt] + int(g.ulver.ute), hvor + ": ulvene kom " + std::to_string(t.n[U::Kommer]) + " ganger"); printf("%s: %d netter med ulver, %d varsler, %d ganger mat, %d bitt, %d drept, %d felt, %d jaget, %zu folk igjen\n", hvor.c_str(), t.n[U::Kommer], t.n[U::Varsel], t.n[U::Tok], t.n[U::Bitt], t.n[U::Drept], t.n[U::Felt], t.n[U::Jaget], g.folk.size());
+	Krev((mat > 0) == (t.n[U::Tok] > 0), hvor + ": maten ulvene tok, telles som tapt"); Krev(t.n[U::Kommer] > 2 && t.n[U::Kommer] == t.n[U::Slutt] + int(g.ulver.ute), hvor + ": ulvene kom " + std::to_string(t.n[U::Kommer]) + " ganger"); printf("%s: %d netter med ulver, %d varsler, %d ganger mat, %d bitt, %d drept, %d felt, %d jaget, %zu folk igjen\n", hvor.c_str(), t.n[U::Kommer], t.n[U::Varsel], t.n[U::Tok], t.n[U::Bitt], t.n[U::Drept], t.n[U::Felt], t.n[U::Jaget], g.folk.size());
 }
 
 int main() { Netter(); printf("Enkeltprøver ferdige\n"); for (uint32_t fro = 1; fro <= 8; ++fro) Bygda(fro); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

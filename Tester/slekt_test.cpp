@@ -149,7 +149,7 @@ static void Borte()
 static void Aar(uint32_t fro, int aar, bool knapp)
 {
 	uint32_t r = fro * 7331u + 11; const auto slump = [&](int n) { r = r * 1664525u + 1013904223u; return int((r >> 9) % uint32_t(n)); }; const std::string hvor = (knapp ? "knapp bygd " : "bygd ") + std::to_string(fro);
-	Bygd g = Grend(2 + slump(6), 4); { const std::string s = g.Lagre(); size_t p = 0; for (int i = 0; i < 8; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
+	Bygd g = Grend(2 + slump(6), 4); { std::string s = g.Lagre(); const size_t byer = s.rfind("BYER "), liv = s.rfind("LIV "), sum = s.rfind("SUM "); s = "GARD15" + s.substr(6, byer - 6) + s.substr(liv, sum - liv) + s.substr(s.rfind("BREDD")); /* merket uten kontrollsum, for tallet byttes */ size_t p = 0; for (int i = 0; i < 8; ++i) p = s.find(' ', p) + 1; KREV(g.Last(s.substr(0, p) + std::to_string(fro * 99991u) + s.substr(s.find(' ', p))), hvor + ": kunne ikke lages"); } // hver bygd får sitt eget tilfeldige tall
 	for (int i = 0; i < 6; ++i) g.NyTing(Slag::Berg, 25 + i, 9); const int l = Lager(g); Vitne v; v.Se(g, hvor); int lagret = 0;
 	for (int d = 1; d <= aar * AAR; ++d)
 	{

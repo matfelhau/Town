@@ -15,23 +15,17 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 // Lagringen slik den så ut med en annen lengde på dagen, dagslyset og årstiden. Versjon 6 og eldre hadde ikke med lengdene
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
-	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
-	if (versjon < 17) { std::ostringstream p; p << g.gruver.size(); smie::Skriv(p, g.verksted); ulv::Skriv(p, g.ulver); p << ' ' << g.fare << ' '; const size_t slutt = rest.rfind("BREDD"), n = p.str().size(); KREV(!rest.compare(slutt - n, n, p.str()), "fant ikke gruvene, smien og ulvene i lagringen"); rest.erase(slutt - n, n); } // før de var med
+	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest, '\0');
+	if (const size_t byer = rest.rfind("BYER "), liv = rest.rfind("LIV "), sum = rest.rfind("SUM "); versjon < 16) { rest.erase(sum, rest.rfind("BREDD") - sum); rest.erase(byer, liv - byer); if (const size_t del = rest.find("DEL "); del != std::string::npos) rest.erase(del, rest.rfind("BREDD") - del); } // før de andre byene og de navngitte delene fantes
 	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("BREDD") - liv); // før liv og død var med
-	const int varer = versjon >= 8 ? int(BAER) + 1 : int(BAER); const auto uten = [&](const std::string& s) { std::istringstream r(s); std::string hus, mer; r >> hus; std::getline(r, mer); return (versjon >= 15 ? ' ' + hus : "") + mer; }; // uten husene, for bygder uten hus og folk
-	if (versjon >= 9) // de samme linjene, men uten varene som kom senere
+	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
 	{
-		std::istringstream r(rest); std::ostringstream u; std::string s; for (int k = 0; k < 5 + 2 * VARER && r >> s; ++k) if (k != 4 ? k < 5 + 2 * varer : versjon >= 11) u << ' ' << s;
-		for (int k = 0, like = 0; k < B * H && r >> like >> s; k += like) u << ' ' << like << ' ' << s;
-		int k = 0; r >> k; u << ' ' << k; while (k--) for (int j = 0; j < 12 + VARER && r >> s; ++j) if (j < 6 + varer || j >= 6 + VARER) u << ' ' << s;
-		std::getline(r, s); rest = u.str() + uten(s);
+		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; const bool baer = versjon >= 8;
+		tall(1); tall(4, false); tall(2 * BAER); tall(2, baer); std::string vann, land; for (int n = 0, like = 0, v = 0; n < B * H && r >> like >> v; n += like) for (int q = 0; q < like; ++q) { vann += v & 16 ? " 1" : " 0"; land += ' ' + std::to_string(v % 16 + (v & 32 ? BIOMER : 0)); }
+		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + BAER); tall(1, baer); tall(6); } tall(1, false); /* ingen hus */ tall(-1); rest = u.str();
 	}
-	else // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
-	{
-		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; 
-		tall(1); tall(4, false); tall(2 * varer); tall(2 * (VARER - varer), false); std::string vann, land; for (int n = 0, like = 0, v = 0; n < B * H && r >> like >> v; n += like) for (int q = 0; q < like; ++q) { vann += v & 16 ? " 1" : " 0"; land += ' ' + std::to_string(v % 16 + (v & 32 ? BIOMER : 0)); }
-		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + varer); tall(VARER - varer, false); tall(6); } std::string s; std::getline(r, s); rest = u.str() + uten(s);
-	}
+	else if (versjon < 11) { std::istringstream r(rest); std::string foerst, s; for (int k = 0; k < 4 && r >> s; ++k) foerst += ' ' + s; r >> s; std::getline(r, rest); rest = foerst + rest; } // før det fantes harde og rolige vintre
+	if (versjon >= 9 && versjon < 13) { const std::string slutt = " 0 0 0 BREDD SLUTT"; rest.replace(rest.rfind(slutt), slutt.size(), " 0 0 BREDD SLUTT"); } // og ikke hus som kunne bygges ut. Her er det verken ting, hus eller folk
 	std::ostringstream o; o << "GARD" << versjon << ' ' << B << ' ' << H << ' '; if (versjon >= 7) o << dogn << ' ' << natt << ' ' << aarsdager << ' ';
 	o << tikk << ' ' << id << ' ' << rng << ' ' << nullDag << ' ' << sistKom << rest; return o.str();
 }

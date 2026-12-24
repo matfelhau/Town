@@ -237,6 +237,7 @@ Grafene blir i Statistics.
 - **Regelmodulene til Codex (C68 til C81):** ingen av dem er gitt til andre. De kobles inn når utgaven deres kommer.
 - **Graver på skjermen (0.8):** gravene ligger i `Bygd::graver`, men ingenting tegner dem. Figurtråden tegner graven (vanlig, med snø, og med blomster fra familien). «Liv og død» kobler den inn i `Verden.cpp`, med et klikk som viser hvem som ligger der.
 - **Oppgradering av lager og hytter (`oppgrader-lager-og-hytter`, 3eaef04):** skjermen er ferdig, og bildene (PR 208) er inne. Den har PR 145 i seg, og venter derfor på balansetråden.
+- **Nye hus og lagre (0.8, godkjent av Mathias):** utseendet lagres som den navngitte delen `UTSEENDE` i `Kjerne/Deler.cpp`, med ett tall per bygning. Mangler den, regnes utseendet ut fra id. Tegningen går inn når `Verden.cpp` er delt (O7). Lampene i `Spill.cpp` tennes bare når varmen er over 0, og er svakere. Lys fra ild og stearinlys, og røyk bare når det fyres.
 - **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
 
 ### Rydding rett etter 0.7, før de store tingene i 0.8
@@ -247,16 +248,16 @@ Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave
 
 | Trinn | Hva | Når | Hvem |
 | --- | --- | --- | --- |
-| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD16` leses som før. Etterpå trenger ingen et nytt GARD-nummer | rett etter at PR 162 er inne. PR 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
-| **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
-| **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
-| **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
+| **O4** | Lagringen i navngitte deler: et nytt system får én linje i `Kjerne/Deler.cpp`, og ikke et nytt GARD-nummer. `KRIG` er den første. Oppskriften står i Kontrakt.md | **ferdig**, rett etter PR 162 | planteamet |
+| **O5** | Én fil for hver selvtest (`Selvtest<navn>.cpp`), og hjelperne i `Selvtest.inl`. En ny test er en egen fil, én linje i `Prover` i `Selvtest.cpp`, én i `Spill.h` og én i `Tester/skjerm.sh` | **ferdig** | planteamet |
+| **O6** | Hendelser og beskjeder i `Hendelsesflate.cpp`. En vanlig hendelse er én linje i tabellen `Vanlig` | **ferdig** | planteamet |
+| **O7** | Trærne i `Trebilde.cpp`, tingene i `Tingbilde.cpp` og folkene i `Folkebilde.cpp`. `Verden.cpp` har bakken og rekkefølgen | **ferdig** | planteamet |
 
 Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
 
 **Svar til teamene 24. desember kl. 04:**
 
-- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 får `GARD17` for gruve og smie og `GARD18` for ulver, og går inn etter PR 162.
+- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 har de navngitte delene `GRUVE` og `ULV` i stedet for egne merker.
 - **M3 er til 0.8.** PR 108 er erstattet og lukkes når 0.7 er inne. Da kan M3 komme som vanlig pull request oppå samlegrenen.
 - **Gravene i lagringen:** «Liv og død» lagrer gamle graver kortere, så `langtid_test` går hundre år (funn fra Codex, C28).
 - **Minnene (0.9):** det «andre byer» trenger, er minner som også kan gjelde en by eller en fremmed, og oppslag på hva mange voksne husker. `nabo::By::tillit`, `hat` og `fred` får stå.
@@ -302,7 +303,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 163), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), N3 andre byer `GARD16` (PR 162, etter PR 145), W4 `GARD17` og W5 `GARD18` (PR 136), K2 del 2 `GARD19`, F4 med hevn `GARD20`, K4 skolen `GARD21` og arbeid for barna `GARD22`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 163), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), N3 andre byer `GARD16` (PR 162, etter PR 145), W4 og W5 har delene `GRUVE` og `ULV` (PR 136), K2 del 2 `GARD19`, F4 med hevn `GARD20`, K4 skolen `GARD21` og arbeid for barna `GARD22`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 

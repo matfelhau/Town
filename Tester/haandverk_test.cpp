@@ -1,8 +1,12 @@
 // Gruven og smien i en hel bygd: frakten, regnskapet, verktøyet og lagringen. Fjellet, verktøyet og smeden for seg prøves i smie_test.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Deler.h"
 #include <cstdio>
+#include <fstream>
 #include <functional>
+#include <iterator>
 #include <random>
+#include <sstream>
 
 using namespace gard;
 static long long sjekker = 0; static int feil = 0;
@@ -125,8 +129,16 @@ static void Bygda(uint32_t fro, int dager)
 
 static void Lagringen()
 {
-	Bygd g = Land(); const int h = Gruve(g); Smia(g); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); const std::string l = g.Lagre(); Bygd k; Krev(k.Last(l), "lagring: kan ikke lastes"); const size_t p = l.find(" BREDD"); Krev(p != std::string::npos && !k.Last(l.substr(0, l.rfind(' ', p - 1)) + l.substr(p)), "lagring: en smie som mangler noe, skal avvises");
-	std::string q = l; const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = q.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!k.Last(q), "lagring: en gruve som er et lager, skal avvises"); } Krev(k.Lagre() == l, "lagring: en avvist fil endrer ingenting");
+	// delen i filen leses for seg, for kontrollsummen avviser alt som er rørt
+	const auto delen = [](const Bygd& g) { const std::string l = g.Lagre(); std::istringstream i(l.substr(l.find("DEL GRUVE "))); std::string s; int v = 0; size_t n = 0; i >> s >> s >> v >> n; i.get(); std::string ut(n, ' '); i.read(ut.data(), std::streamsize(n)); return ut; };
+	const auto les = [](Bygd g, const std::string& s) { std::istringstream i("GRUVE 1 " + std::to_string(s.size()) + ' ' + s + " SUM"); std::string neste; g.gruver.clear(); g.verksted = {}; return Deler::Les(g, i, neste) && neste == "SUM"; };
+	Bygd g = Land(); const int h = Gruve(g); Smia(g); g.GiVarer(Lager(g), JERN, 5); g.GiVarer(Lager(g), KRYSTALL, 2); const int a = g.NyFolk("Bo", GX, GY + 3); g.GiOppgave(a, GX, GY); Kjor(g, 500, "lagring"); g.folk[0].evne[int(Jobb::Smi)] = 137; const std::string l = g.Lagre(); Bygd k;
+	Krev(k.Last(l) && k.Lagre() == l && k.Antall(JERN) == 5 && k.Antall(KRYSTALL) == 2 && k.folk[0].evne[int(Jobb::Smi)] == 137 && k.gruver == g.gruver && !k.gruver.empty(), "lagring: varene, evnen eller gruven er ikke lik");
+	const std::string d = delen(g); Krev(les(g, d), "lagring: delen kan ikke leses for seg"); Krev(!les(g, d.substr(0, d.find_last_not_of(' '))) || !les(g, d.substr(0, d.rfind(' ', d.find_last_not_of(' ')))), "lagring: en smie som mangler noe, skal avvises");
+	const std::string nr = " 1 " + std::to_string(h) + " " + std::to_string(smie::DYPEST); const size_t f = d.rfind(nr); Krev(f != std::string::npos, "lagring: fant ikke gruven"); if (f != std::string::npos) { std::string q = d; q.replace(f, nr.size(), " 1 " + std::to_string(Lager(g)) + " " + std::to_string(smie::DYPEST)); Krev(!les(g, q), "lagring: en gruve som er et lager, skal avvises"); } Krev(!les(g, "-1" + d.substr(d.find(' '))), "lagring: negativt regnskap skal avvises");
+	// en bygd fra før gruven kom, har ingen av de nye varene, og alle kan lære å smi
+	std::ifstream fil("Tester/lagringer/GARD16.txt", std::ios::binary); const std::string gammel((std::istreambuf_iterator<char>(fil)), {}); Bygd n; Krev(n.Last(gammel) && !n.laget[JERN] && !n.laget[KULL] && !n.laget[KRYSTALL] && n.gruver.empty() && n.verksted == smie::Smie{}, "lagring: GARD16 skal ikke ha noe håndverk"); for (const Folk& q : n.folk) Krev(q.evne[int(Jobb::Smi)] >= 100, "lagring: evnen til å smi mangler");
+	const auto resten = [](const std::string& q) { const size_t liv = q.find("LIV "); return q.substr(0, q.find("BYER ")) + q.substr(liv, std::min(q.find("DEL "), q.find("SUM ")) - liv); }; Krev(resten(gammel) == resten(n.Lagre()), "lagring: resten av filen skal være som før"); // tellerne i BYER er flere, for det er flere varer
 }
 
 int main()

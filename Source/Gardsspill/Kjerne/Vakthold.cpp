@@ -89,7 +89,7 @@ void Bygd::Ulvene(const std::vector<ulv::Hendelse>& alle)
 		const auto si = [&] { Meld(Hendelse::Ulver, f); Hendelse& n = hendelser.back(); n.hva = int(h.slag); n.tall = h.tall; n.tekst = tekst; n.x = h.x; n.y = h.y; };
 		switch (h.slag)
 		{
-		case U::Tok: { const auto i = ting.find(h.hvem); if (i == ting.end()) break; Ting& t = i->second; int n = h.tall; for (int v : {int(KAAL), int(FISK), int(BAER)}) { const int tar = std::min(n, t.varer[v]); t.varer[v] -= tar; brukt[v] += tar; n -= tar; } si(); hendelser.back().tall -= n; if (t.slag == Slag::Haug && !t.sum()) TaBort(t.id); break; }
+		case U::Tok: { const auto i = ting.find(h.hvem); if (i == ting.end()) break; Ting& t = i->second; int n = h.tall; for (int v : {int(KAAL), int(FISK), int(BAER)}) { const int tar = std::min(n, t.varer[v]); t.varer[v] -= tar; brukt[v] += tar; teller.tapt[v] += tar; n -= tar; } si(); hendelser.back().tall -= n; if (t.slag == Slag::Haug && !t.sum()) TaBort(t.id); break; }
 		case U::Varsel: si(); for (Folk& a : folk) if (a.jobb != Jobb::Vakt && Natt() && a.plan.gjor == Gjor::Arbeid) Avbryt(a, false); for (Folk& a : folk) if (a.jobb == Jobb::Vakt && !IHytte(a) && a.plan.jobb == Jobb::Vakt) Avbryt(a, false); break; // alle inn, og vaktene ut
 		case U::Skremt: if (!f || f->jobb == Jobb::Vakt) break; si(); if (f->plan.gjor != Gjor::Sov) Avbryt(*f, false); break;
 		case U::Bitt: if (!f) break; f->person.helse = std::max(1, f->person.helse - h.tall); si(); if (f->jobb == Jobb::Vakt) smie::Kjempet(verksted, f->id); else Avbryt(*f, false); break; // legger seg et tryggere sted hvis det finnes
@@ -99,5 +99,17 @@ void Bygd::Ulvene(const std::vector<ulv::Hendelse>& alle)
 		default: si(); break; // Kommer og Hyl
 		}
 	}
+}
+
+// ------------------------------------------------ lagring
+void Bygd::SkrivUlver(std::ostream& o) const
+{
+	const auto evner = [&](const std::vector<Folk>& l) { for (const Folk& f : l) o << f.evne[int(Jobb::Vakt)] << ' '; }; evner(folk); for (const Ferd& f : ferder) evner(f.folk);
+	o << fare; ulv::Skriv(o, ulver);
+}
+bool Bygd::LesUlver(std::istream& i)
+{
+	for (Folk* f : AlleFolk()) if (!(i >> f->evne[int(Jobb::Vakt)])) return false;
+	return i >> fare && fare >= 0 && fare <= 1000 && ulv::Les(i, ulver);
 }
 }

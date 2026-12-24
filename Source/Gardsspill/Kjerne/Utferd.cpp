@@ -55,7 +55,7 @@ void Bygd::SeSteder(Folk& f)
 bool Bygd::SettSted(int nr)
 {
 	const auto& s = steder.poster.at(nr).sted; Ting t; t.slag = Slag::Sted; t.mengde = nr; steder::Storrelse(s.slag, t.b, t.h); t.x = s.x + (ramme / 2 - 1) * FELTB; t.y = s.y + (rammeH / 2 - 1) * FELTH;
-	if (!Innenfor(s, ramme, rammeH)) return false;
+	if (!Innenfor(s, ramme, rammeH) || Byen(t.x - 1, t.y - 1, t.b + 2, t.h + 2) >= 0 /* der bor det folk */) return false;
 	LagLand(t.x / FELTB, t.y / FELTH); // hele stedet og ringen rundt ligger i ett felt
 	std::vector<int> bort, rundt; // ringen rundt, i rekkefølge
 	for (int x = t.x - 1; x < t.x + t.b; ++x) rundt.push_back((t.y - 1) * B + x);

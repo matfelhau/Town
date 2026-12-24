@@ -22,9 +22,9 @@ struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0
 enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav };
 struct Valg // det spilleren holder på med. Lagres ikke
 {
-	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true;
+	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
 };
-struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
 
 // Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
 struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };
@@ -32,11 +32,16 @@ struct Dagbok { std::vector<Linje> linjer; void Legg(const Verden& v, const Nyhe
 constexpr int HUSKER = 60;
 
 uint32_t Tone(Nyhet::Slag s);                    // fargen på beskjeden
+bool Gjelder(const Verden& v, const Linje& l);   // om det beskjeden sier, fortsatt er slik. Et tilbud, et krav eller en flokk på vei er over når de har gått eller er kommet fram
 bool Haster(Nyhet::Slag s);                      // skal vises før de andre, og i rødt
 
 struct Forhold { const char* navn; uint32_t farge; };
 Forhold Forholdet(const Verden& v, int by);      // hva de synes om bygda
 std::vector<int> Kjente(const Verden& v, const Bygda& vi); // byene spilleren har hørt om, den nærmeste først
+
+// Radene i listen til venstre: de som venter på svar, så fiender, venner, forsiktige og dem som ikke kjenner oss. Tomme steder ligger i én linje nederst som kan åpnes. Den nærmeste først i hver gruppe
+struct Listerad { enum Slag : int { Tittel, By, Tomme } slag = By; int by = -1, antall = 0; const char* navn = ""; uint32_t farge = 0; double Hoyde() const { return slag == Tittel ? 18 : 24; } };
+std::vector<Listerad> Byliste(const Verden& v, const Bygda& vi, const Valg& q);
 
 Skjerm Lag(const Verden& v, const Bygda& vi, const Dagbok& d, const Valg& q, const Omgivelser& o);
 void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by -1 er den som er valgt, eller den nærmeste

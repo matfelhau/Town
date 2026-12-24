@@ -42,6 +42,7 @@ struct Grunnlag
 		const int o = int(Kryss(a, b, lag)) * (256 - u) + int(Kryss(a + 1, b, lag)) * u, n = int(Kryss(a, b + 1, lag)) * (256 - u) + int(Kryss(a + 1, b + 1, lag)) * u;
 		return (o / 256 * (256 - v) + n / 256 * v) / 256;
 	}
+	int Strand(int x, int y, Biom b) const { return b == Biom::Skog ? 0 : std::clamp((Stoy(x, y, 26, 290) - (b == Biom::Kyst ? 500 : 610)) * 5, 0, b == Biom::Kyst ? 480 : 360); } // skogen går helt ned til vannet
 	int Stoy(int x, int y, int s, uint32_t lag) const { return (EnStoy(x, y, s, lag) * 2 + EnStoy(x, y, std::max(2, s / 2), lag + 50)) / 3; }
 
 	// ------------------------------------------------ biomer
@@ -86,6 +87,16 @@ struct Grunnlag
 		return endret;
 	}
 
+	// ------------------------------------------------ vadesteder: et belte på 2700 tusendels ruter, rett over elven. Da kan man alltid gå over, også når den renner på skrå
+	static constexpr int VADBREDDE = 1350;
+	struct Vadested { int x = 0, y = 0, dx = 0, dy = 0; bool Med(int u, int v) const { u -= x; v -= y; return std::abs(u * dx + v * dy) <= VADBREDDE && u * u + v * v < 100; } }; // dx og dy er elvens retning i tusendeler
+	static Vadested Lagvad(int x, int y, int dx, int dy) { const int n = std::max(1, Rot((dx * dx + dy * dy) * 100)); return {x, y, dx * 10000 / n, dy * 10000 / n}; }
+	static bool Paavad(const Elv& e, int hvor, int mellom, int x, int y) // hvor er punktet på elven som ligger nærmest ruten
+	{
+		const int nr = ((hvor - e.forste) % mellom + mellom) % mellom, i = hvor - nr + (nr > mellom / 2 ? mellom : 0) + 1, sist = int(e.punkter.size()) - 1; if (std::abs(hvor - i) > 6 || i < 0 || i > sist) return false;
+		const Punkt p = e.punkter[size_t(i)], a = e.punkter[size_t(std::max(0, i - 5))], b = e.punkter[size_t(std::min(sist, i + 5))]; return Lagvad(p.x, p.y, b.x - a.x, b.y - a.y).Med(x, y);
+	}
+
 	// ------------------------------------------------ vann, tegnet i et utsnitt på b x h ruter med hjørnet i x0, y0
 	void Grav(const Elv& e, int x0, int y0, int b, int h, std::vector<uint8_t>& vann, std::vector<uint8_t>& vad) const // bred er radius i kvadrat ganger 4
 	{
@@ -103,7 +114,7 @@ struct Grunnlag
 		}
 		for (size_t r = 0; r < naer.size(); ++r) if (naer[r] < LANGT)
 		{
-			const bool grunt = ((hvor[r] - e.forste) % MELLOM + MELLOM) % MELLOM < 4;
+			const bool grunt = Paavad(e, hvor[r], MELLOM, int(r) % b + x0, int(r) / b + y0);
 			if (grunt && !vann[r]) vad[r] = 1; else if (!grunt) { vann[r] = 1; vad[r] = 0; }
 		}
 	}
@@ -115,7 +126,38 @@ struct Grunnlag
 			if (u * u + v * v < kant * kant && FraStart(x, y) > 330) { vann[r] = 1; vad[r] = 0; }
 		}
 	}
+	// Rydder stranden for trær og stein. x0 og y0 er hjørnet av utsnittet, vaat(x, y) sier om det er vann i en rute i det, og et vann må være stort for å ha strand
+	template <class V> void Ryddstrand(int x0, int y0, int b, int h, const std::vector<uint8_t>& biom, const V& vaat, std::vector<uint8_t>& stein, std::vector<uint8_t>& tre) const
+	{
+		for (int r = 0; r < b * h; ++r)
+		{
+			if (!stein[r] && !tre[r]) continue; const int x = r % b, y = r / b, u = x + x0, v = y + y0, bredt = Strand(u, v, Biom(biom[r])); if (!bredt) continue;
+			bool stort = biom[r] == uint8_t(Biom::Kyst); for (const Kart::Sjo& s : k.sjoer) stort |= s.rx >= 6 && std::abs(u - s.x) < s.rx * 3 / 2 + 3 && std::abs(v - s.y) < s.ry * 3 / 2 + 3; if (!stort) continue;
+			const int n = std::min(3, (bredt + 99) / 100); bool ved = false; for (int j = -n; j <= n && !ved; ++j) for (int i = -n; i <= n; ++i) ved |= i * i + j * j <= n * n && vaat(x + i, y + j);
+			if (ved) stein[r] = tre[r] = 0;
+		}
+	}
 	bool Pytt(int x, int y, int myr) const { return myr > 75 && Stoy(x, y, 7, 33) > 690; } // små pytter spredt i myra
+
+	// Der en elv møter et tjern eller en annen elv, kan det ligge et vadested midt ute i vannet som ikke fører noe sted. Det blir vann igjen
+	static void Loesevad(int b, int h, std::vector<uint8_t>& vann, std::vector<uint8_t>& vad, const std::vector<uint8_t>& sti, std::vector<uint8_t>& stein, std::vector<uint8_t>& tre)
+	{
+		std::vector<uint8_t> tatt(size_t(b) * h, 0);
+		for (int r = 0; r < b * h; ++r)
+		{
+			if (!vad[r] || tatt[r]) continue;
+			std::vector<int> flekk{r}, land; tatt[r] = 1; bool kant = false;
+			for (size_t i = 0; i < flekk.size(); ++i) for (int j = 0; j < 9; ++j)
+			{
+				const int x = flekk[i] % b + j % 3 - 1, y = flekk[i] / b + j / 3 - 1; if (x < 0 || y < 0 || x >= b || y >= h) { kant = true; continue; }
+				const int n = y * b + x; if (vad[n]) { if (!tatt[n]) { tatt[n] = 1; flekk.push_back(n); } } else if (!vann[n] && std::find(land.begin(), land.end(), n) == land.end()) land.push_back(n);
+			}
+			for (int n : flekk) kant |= sti[n] != 0;
+			if (kant) continue; // fortsetter kanskje i landet utenfor, eller har en sti som skal et sted
+			size_t naadd = land.empty() ? 0 : 1; for (size_t i = 0; i < naadd; ++i) for (size_t j = naadd; j < land.size(); ++j) if (std::abs(land[i] % b - land[j] % b) + std::abs(land[i] / b - land[j] / b) == 1) std::swap(land[naadd++], land[j]);
+			if (naadd == land.size()) for (int n : flekk) { vad[n] = 0; vann[n] = 1; stein[n] = tre[n] = 0; } // alt land rundt henger sammen, så ingen mister veien
+		}
+	}
 
 	// ------------------------------------------------ sjansen for berg og tre på en rute, i titusendeler
 	void Vekst(int x, int y, const int vekt[ALLE_BIOMER], int loft, int& berg, int& tre) const
@@ -389,8 +431,9 @@ struct Kartlager : Grunnlag
 
 	Kart Lag()
 	{
-		Biomer(); Vann(); Forbind(); Vekster(); Stier(); Forbind();
-		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r] && !VedVann(k.Paa(r % B, r / B), [&](int a, int b) { const int n = r + b * B + a; return Inne(r % B + a, r / B + b) && (k.vann[n] || k.vad[n]); })) k.traer.push_back({r % B, r / B}); }
+		Biomer(); Vann(); Forbind(); Vekster(); Loesevad(B, H, k.vann, k.vad, k.sti, stein, tre); Stier(); Forbind();
+		Ryddstrand(0, 0, B, H, k.biom, [&](int x, int y) { return Inne(x, y) && k.vann[size_t(y) * B + x]; }, stein, tre);
+		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r] && !VedVann(k.Paa(r % B, r / B), [&](int a, int b) { const int n = r + b * B + a; return Inne(r % B + a, r / B + b) && (k.vann[n] || k.vad[n]); }) && !VedVad([&](int a, int b) { return Inne(r % B + a, r / B + b) && k.vad[r + b * B + a]; })) k.traer.push_back({r % B, r / B}); }
 		return std::move(k);
 	}
 };
@@ -511,7 +554,21 @@ struct Feltlager : Grunnlag
 		const int gx = Linje(x + 5, y) - Linje(x - 5, y), gy = Linje(x, y + 5) - Linje(x, y - 5), bratt = std::max(20, Rot(gx * gx + gy * gy)); // endring over ti ruter
 		return n * 100 < bratt * std::min(22, (ut - 14) * 2) + bratt * Stoy(x, y, 12, 7) / 180;
 	}
-	bool Grunt(int x, int y) const { return std::abs(EnStoy(x, y, 30, 223) - 512) < 36; } // der en annen linje krysser elven, kan man vade
+	// Ett sted i hver rute på VADRUTE x VADRUTE flyttes til midten av nærmeste elv, og blir et vadested når det ikke er for langt og ingen andre ligger like ved
+	static constexpr int VADRUTE = 24;
+	std::vector<Vadested> vadesteder;
+	void Vadestedene()
+	{
+		struct Forslag { Vadested v; int kast; }; std::vector<Forslag> alle;
+		for (int cy = Ned(y0 - RM - 40, VADRUTE); cy <= Ned(y0 + FELTH + RM + 40, VADRUTE); ++cy) for (int cx = Ned(x0 - RM - 40, VADRUTE); cx <= Ned(x0 + FELTB + RM + 40, VADRUTE); ++cx)
+		{
+			const int u = cx * VADRUTE + Terning(cx, cy, 280, VADRUTE), v = cy * VADRUTE + Terning(cx, cy, 281, VADRUTE); int x = u, y = v, gx = 0, gy = 0;
+			for (int i = 0; i < 6 && std::abs(x - u) < 20 && std::abs(y - v) < 20; ++i) { gx = Linje(x + 5, y) - Linje(x - 5, y); gy = Linje(x, y + 5) - Linje(x, y - 5); const int l = Linje(x, y) * 10, g = std::max(100, gx * gx + gy * gy), dx = std::clamp(l * gx / g, -8, 8), dy = std::clamp(l * gy / g, -8, 8); if (!dx && !dy) break; x -= dx; y -= dy; }
+			if (std::abs(x - u) < 16 && std::abs(y - v) < 16 && Elven(x, y)) alle.push_back({Lagvad(x, y, -gy, gx), Terning(cx, cy, 282, 1 << 20)});
+		}
+		for (const Forslag& p : alle) { bool best = true; for (const Forslag& q : alle) { const int a = p.v.x - q.v.x, b = p.v.y - q.v.y; best &= &p == &q || a * a + b * b > 14 * 14 || p.kast > q.kast || (p.kast == q.kast && (a ? a : b) > 0); } if (best) vadesteder.push_back(p.v); }
+	}
+	bool Grunt(int x, int y) const { for (const Vadested& v : vadesteder) if (v.Med(x, y)) return true; return false; }
 	bool Eid(int x, int y) const // en tange av sand der enda en linje krysser havet, så det ikke deler verden i to
 	{
 		const int n = std::abs(Linje(x, y, 100, 225)); if (n > 90) return false;
@@ -564,7 +621,7 @@ struct Feltlager : Grunnlag
 			else if ((s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30) || (s.biom == int(Biom::Blomst) && kast < 40) || (s.biom == int(Biom::Aske) && kast < 50) || (s.biom == int(Biom::Kjempe) && kast < 35)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
 		}
 		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - RM, y0 - RM, UB, UH, vann, vad);
-		Oyer();
+		Oyer(); Vadestedene();
 		// startområdet vet ikke hva som ligger utenfor, så det blir ikke vann inntil et tre på kanten av det
 		std::vector<uint8_t> fritt(size_t(UB) * UH, 0); for (const Punkt& p : start.traer) if (!p.x || !p.y || p.x == start.B - 1 || p.y == start.H - 1) for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const int x = p.x + a - x0 + RM, y = p.y + b - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) fritt[size_t(y) * UB + x] = 1;
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
@@ -703,8 +760,11 @@ struct Feltlager : Grunnlag
 		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = size_t(y) * FELTB + x, u = size_t(y + RM) * UB + x + RM; f.vann[r] = vann[u]; f.vad[r] = vad[u]; }
 		for (int side = 0; side < 4; ++side) Port(side);
 		Forbind();
+		Loesevad(FELTB, FELTH, f.vann, f.vad, f.sti, stein, tre);
+		const auto paavad = [&](int x, int y) { return x >= 0 && y >= 0 && x < FELTB && y < FELTH ? f.vad[size_t(y) * FELTB + x] : this->vad[size_t(y + RM) * UB + x + RM]; };
 		const auto vaat = [&](int x, int y) { if (x >= 0 && y >= 0 && x < FELTB && y < FELTH) return f.vann[size_t(y) * FELTB + x] || f.vad[size_t(y) * FELTB + x]; const size_t u = size_t(y + RM) * UB + x + RM; return vann[u] || vad[u]; };
-		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
+		Ryddstrand(x0, y0, FELTB, FELTH, f.biom, vaat, stein, tre);
+		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); }) && !VedVad([&](int a, int b) { return paavad(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
 		return std::move(f);
 	}
 };
@@ -740,6 +800,8 @@ Kart::Punkt Elvelop::Ved(int x, int y) const
 	else { const Feltlager& l = *static_cast<const Feltlager*>(lag.get()); dx = l.Linje(x, y - 5) - l.Linje(x, y + 5); dy = l.Linje(x + 5, y) - l.Linje(x - 5, y); if (std::abs(l.Linje(x, y)) * 100 > std::max(20, Feltlager::Rot(dx * dx + dy * dy)) * 60) return {}; }
 	const int n = Feltlager::Rot((dx * dx + dy * dy) * 100); return n ? Punkt{dx * 10000 / n, dy * 10000 / n} : Punkt{0, 1000};
 }
+
+int Strandbredde(uint32_t fro, int x, int y, Biom b) { Grunnlag g; g.k.fro = fro; return g.Strand(x, y, b); }
 
 Felt LagFelt(uint32_t fro, int fx, int fy) { return LagFelt(LagKart(fro), fx, fy); }
 
