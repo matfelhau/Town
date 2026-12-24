@@ -365,10 +365,10 @@ private:
 	enum EAandknapp : int32 { AANDSEND, AANDFERDIG, AANDBY, AANDHVEM = 4, AANDTEGN = 10, AANDMOTIV = 20 }; struct FAandknapp { int32 Nr; FBoks Boks; }; // etter AANDBY og AANDHVEM kommer pila den andre veien
 	struct FAand
 	{
-		int32 By = -1, Motiv = 0, Hvem = -1 /* den som skal drømme, eller aand::ALLE */, Ja = 0, Nei = 0; double Regnet = -1.0; FString Hinder; TArray<gard::tegn::Sjanse> Sjanser; TArray<int32> Sovende; // det som velges
+		TArray<gard::avgjorelse::Spm> Saker; int32 Sak = -1 /* den valgte av sakene */, Motiv = 0, Hvem = -1 /* den som skal drømme, eller aand::ALLE */, Ja = 0, Nei = 0; double Regnet = -1.0; FString Hinder; TArray<gard::tegn::Sjanse> Sjanser; TArray<int32> Sovende; // det som velges
 		bool bSendt = false; int32 Vist = 0, JaNa = 0, NeiNa = 0, Ild = -1; double Alder = -1.0 /* sekunder siden det siste tegnet, under 0 når det er borte */; FVector2D Sted = FVector2D::ZeroVector; FString Drommer, Annen; TMap<int32, int32> Byttet /* de som skiftet mening, og det de svarer nå */; TArray<gard::tegn::Tolkning> Tanker; // det som er sendt
 	};
-	FAand Aand; void Aapneaand(); void StellAand(double Dt); TArray<int32> Aandbyer() const; double Aandtanker() const; FBoks Aandboks() const; TArray<FAandknapp> Aandknapper() const; int32 AandUnder(FVector2D Skjerm) const; void Aandklikk(int32 Nr); void Sendtegnet(); void TegnAand();
+	FAand Aand; /* ingenting av dette lagres. Reglene husker tegnene selv */ void Aapneaand(); void StellAand(double Dt); void Finnsaker(); FString Aandsak() const; double Aandtanker() const; FBoks Aandboks() const; TArray<FAandknapp> Aandknapper() const; int32 AandUnder(FVector2D Skjerm) const; void Aandklikk(int32 Nr); void Sendtegnet(); void TegnAand();
 	void TegnAandtegn(); bool Aandvarsel(int32 Id, FVector2D Fot); double Aandlys(int32 Id) const; bool Aandtenker() const; double Aandnaar(int32 I) const; bool Aandtanke(int32 Id, FString& Ut, FLinearColor& Tone) const; // på kartet
 	TArray<FMelding> Siste; int32 Meldingsnr = 0; // det som har skjedd siden bygda ble åpnet, nyeste sist. Lagres ikke
 	static constexpr int32 SYNLIG = 3;
