@@ -17,7 +17,7 @@ constexpr struct { const TCHAR *Navn, *Hva, *Hjelp; gard::Jobb Arbeid; const TCH
 	{TEXT("Field"), TEXT("Mark out a field (4)"), TEXT("Drag to mark out a field"), Jobb::Dyrk, TEXT("Nobody is a farmer yet")},
 	{TEXT("Wall"), TEXT("Build a wall (5)"), TEXT("Drag to build a wall. Leave room for a gate"), Jobb::Bygg, TEXT("Nobody is a builder yet")},
 	{TEXT("Gate"), TEXT("Build a gate (6)"), TEXT("Click in a wall or a gap to put a gate there"), Jobb::Bygg, TEXT("Nobody is a builder yet")},
-	{TEXT("Road"), TEXT("Build a road or bridge (7)"), TEXT("Drag to lay a stone road. Across water it becomes a bridge"), Jobb::Bygg, TEXT("Nobody is a builder yet")},
+	{TEXT("Road"), TEXT("Build a road or bridge (7)"), TEXT("Drag to lay a stone road. Across water it becomes a bridge"), Jobb::Bygg, TEXT("No builder yet, so people lay it when they have time")},
 	{TEXT("Remove"), TEXT("Remove marks, fields and walls (8)"), TEXT("Drag over marks, unsown fields, walls and planned roads to remove them"), Jobb::Bygg, nullptr},
 };
 constexpr int32 STORST = 20; // ruter til hver kant i ett jorde. Vil man ha større, drar man ett til ved siden av

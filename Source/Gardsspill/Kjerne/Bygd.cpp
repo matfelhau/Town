@@ -609,7 +609,7 @@ void Bygd::Velg(Folk& f)
 			if (r >= 0 && !Unngaas(f, t.id)) { p.gjor = Gjor::Lever; p.jobb = Jobb::Bygg; p.maal = t.id; p.rute = r; if (Sett(f, p)) return; }
 			f.tilTomt = -1;
 		}
-		if (TilHytta(f) || (f.jobb == Jobb::Bygg && VelgVei(f))) return;
+		if (TilHytta(f) || (!f.barn && f.jobb != Jobb::Hogg && f.jobb != Jobb::Gruve && VelgVei(f))) return; // de to skal hjem med det de har hentet
 		int v = -1; if (f.jobb >= Jobb::Hogg && f.jobb <= Jobb::Dyrk) Gir(f.jobb, v);
 		if (v == f.vare && (!f.barn || Arbeidstid(f)) && VelgJobb(f, f.jobb, true)) return;
 		int bd = UENDELIG;

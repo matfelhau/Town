@@ -14,22 +14,22 @@ void ASkog::LagVeitest()
 	struct FHer { FIntPoint Fra, Til, Inn; int32 Bru = 0; }; TSharedRef<FHer> Q = MakeShared<FHer>(); TSharedRef<int32> Husk = MakeShared<int32>(0); // brua: land, land, og hvor langt draget går videre
 	const auto Drar = [=, this](TFunction<FIntPoint()> Fra, TFunction<FIntPoint()> Til) { Steg.Add([=, this] { Paa(Fra()); Trykk(); return true; }); Steg.Add([=, this] { const FVector2D For = Mus; Paa(Til()); if (Stegtid > 0.8) return true; Mus = FMath::Lerp(For, Mus, 0.12); return false; }); Vent(0.1); };
 	const auto Ved = [this](int32 X, int32 Y) { return [this, X, Y] { return Rute(Hjem()) + FIntPoint(X, Y); }; }; const auto Bestilt = [this](veinett::Slag S) { int32 N = 0; for (const auto& [P1, B] : Bygd.veier.bestilt) N += B.slag == S; return N; };
-	constexpr int32 BREDT = 9, NED = 6;
+	constexpr int32 BREDT = 9, NED = 6; const int32 Rutepris = veinett::Koster(veinett::Slag::Vei).antall;
 
 	Gjor([=, this]
 	{
 		Start = 0.0; Fart = 0; const FIntPoint B = Rute(Hjem()); for (int32 Y = -NED; Y <= NED + 1; ++Y) for (int32 X = -BREDT - 1; X <= BREDT + 1; ++X) if (FMath::Abs(Y) > 3) Juks::Rydd(Bygd, B.X + X, B.Y + Y);
-		for (const Vare V : {VED, STEIN, KAAL, FISK}) Juks::Gi(Bygd, V, 60); for (Folk& F : Bygd.folk) Bygd.GiJobb(F.id, Jobb::Ingen);
+		for (const Vare V : {VED, STEIN, KAAL, FISK}) Juks::Gi(Bygd, V, 100); for (Folk& F : Bygd.folk) Bygd.GiJobb(F.id, Jobb::Ingen);
 		for (int32 X = -BREDT; X <= BREDT; ++X) for (int32 I = 0; I < 60; ++I) Bygd.stier.Gikk(B.X + X - Bygd.HjorneX(), B.Y + NED - Bygd.HjorneY()); Kameramal = Hjem(); Zoommal = 1.35; Bort();
 	});
 	// ønskene
 	Vent(1.0); Gjor([=, this] { Meldinger.Reset(); Veidag = Bygd.Dag(); StellVeionsker(); bool bSagt = false; for (const FMelding& M : Meldinger) bSagt |= M.Tekst.Contains(TEXT("wish for a")) && M.Sted.X >= 0.0; Sjekk(TEXT("spillet sier fra om det folk ønsker seg"), bSagt && Veidag > Bygd.Dag() + 1); Meldinger.Reset(); StellVeionsker(); Sjekk(TEXT("men ikke om igjen med en gang"), Meldinger.IsEmpty()); });
 	Gjor([=, this] { Tast(EKeys::Seven); Sjekk(TEXT("7 tar veien"), Verktoy == EVerktoy::Vei); }); Vent(0.6); Gjor([=, this] { Sjekk(TEXT("folk ønsker seg vei der de går mest"), Vegonske.Vei.size() >= 8 && Bygd.veier.Tom()); }); Ta(TEXT("97_onske"));
-	Gjor([=, this] { Paa(FIntPoint(Vegonske.Vei[2].first, Vegonske.Vei[2].second)); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("skiltet sier hva det koster å si ja"), Veiplanen.bOnske && Omraadetekst.Contains(TEXT("Click to say yes")) && Omraadetekst.Contains(FString::Printf(TEXT("%d stone"), static_cast<int32>(Vegonske.Vei.size())))); }); Ta(TEXT("97b_peker_paa_onsket"));
+	Gjor([=, this] { Paa(FIntPoint(Vegonske.Vei[2].first, Vegonske.Vei[2].second)); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("skiltet sier hva det koster å si ja"), Veiplanen.bOnske && Omraadetekst.Contains(TEXT("Click to say yes")) && Omraadetekst.Contains(FString::Printf(TEXT("%d stone"), static_cast<int32>(Vegonske.Vei.size()) * Rutepris))); }); Ta(TEXT("97b_peker_paa_onsket"));
 	Gjor([=, this] { *Husk = static_cast<int32>(Vegonske.Vei.size()); Trykk(); Slipp(); Sjekk(TEXT("ett klikk bestiller hele ønsket"), Bestilt(veinett::Slag::Vei) == *Husk); Sjekk(TEXT("spillet sier fra når ingen bygger"), Meldinger.Num() == 1); });
 	// draget
 	Drar(Ved(-BREDT, -NED), Ved(BREDT, -4)); Ta(TEXT("97c_drar_vei"));
-	Gjor([=, this] { const int32 Alle = 2 * BREDT + 1 + NED - 4; Sjekk(TEXT("skiltet viser lengden og prisen"), Omraadetekst == FString::Printf(TEXT("Road, %d long: %d stone"), Alle, Alle)); Slipp(); Sjekk(TEXT("veien er bestilt slik den ble vist"), Bestilt(veinett::Slag::Vei) == *Husk + Alle && Verktoy == EVerktoy::Vei); });
+	Gjor([=, this] { const int32 Alle = 2 * BREDT + 1 + NED - 4; Sjekk(TEXT("skiltet viser lengden og prisen"), Omraadetekst == FString::Printf(TEXT("Road, %d long: %d stone"), Alle, Alle * Rutepris)); Slipp(); Sjekk(TEXT("veien er bestilt slik den ble vist"), Bestilt(veinett::Slag::Vei) == *Husk + Alle && Verktoy == EVerktoy::Vei); });
 	// angre noe av den
 	Gjor([=, this] { *Husk = Bestilt(veinett::Slag::Vei); Tast(EKeys::Eight); }); Drar(Ved(-BREDT, -NED), Ved(-BREDT + 4, -NED)); Gjor([=, this] { Sjekk(TEXT("Remove viser hvor mange som tas bort"), Omraadetekst == TEXT("Remove 5")); Slipp(); Sjekk(TEXT("det som er bestilt, kan angres"), Bestilt(veinett::Slag::Vei) == *Husk - 5); Tast(EKeys::Seven); });
 	// på en smal skjerm dekker ikke verktøyene de som bor her
@@ -46,7 +46,7 @@ void ASkog::LagVeitest()
 	});
 	Vent(1.4); Drar([=] { return Q->Fra - Q->Inn; }, [=] { return Q->Fra + Q->Inn / 3 * 2; }); Ta(TEXT("97d_stopper_i_vannet")); Gjor([=, this] { Sjekk(TEXT("stopper draget i vannet, står det hvorfor"), Veiplanen.Bruer.empty() && !Veiplanen.Galt.empty() && Omraadetekst.Contains(TEXT("shore to shore"))); Dra = EDra::Ingen; bNede = false; });
 	Drar([=] { return Q->Fra - Q->Inn; }, [=] { return Q->Til + Q->Inn; }); Ta(TEXT("97e_drar_bru"));
-	Gjor([=, this] { const auto& V = veinett::Koster(veinett::Slag::Bru); Sjekk(TEXT("over vannet blir det bru, og skiltet viser begge prisene"), Omraadetekst == FString::Printf(TEXT("Road and bridge, %d long: 8 stone, %d wood"), 8 + Q->Bru, Q->Bru * V.antall)); Slipp(); Sjekk(TEXT("brua og veien på begge sider er bestilt"), Bestilt(veinett::Slag::Bru) == Q->Bru && Bestilt(veinett::Slag::Vei) == *Husk + 8); Bort(); }); Vent(0.3); Ta(TEXT("97f_bestilt"));
+	Gjor([=, this] { const auto& V = veinett::Koster(veinett::Slag::Bru); Sjekk(TEXT("over vannet blir det bru, og skiltet viser begge prisene"), Omraadetekst == FString::Printf(TEXT("Road and bridge, %d long: %d stone, %d wood"), 8 + Q->Bru, 8 * Rutepris, Q->Bru * V.antall)); Slipp(); Sjekk(TEXT("brua og veien på begge sider er bestilt"), Bestilt(veinett::Slag::Bru) == Q->Bru && Bestilt(veinett::Slag::Vei) == *Husk + 8); Bort(); }); Vent(0.3); Ta(TEXT("97f_bestilt"));
 	Gjor([=, this] { Tast(EKeys::Eight); Paa(Q->Fra + Q->Inn / 3); }); Vent(0.1); Gjor([=, this] { Trykk(); Slipp(); Sjekk(TEXT("Remove på én rute tar bort hele brua"), !Bestilt(veinett::Slag::Bru)); Tast(EKeys::Seven); }); Drar([=] { return Q->Fra; }, [=] { return Q->Til; }); Gjor([=, this] { Sjekk(TEXT("bare brua, når veien alt er bestilt"), Omraadetekst.Contains(TEXT("Bridge, "))); Slipp(); Tast(EKeys::Seven); Sjekk(TEXT("samme tast legger verktøyet bort"), Verktoy == EVerktoy::Ingen && Bestilt(veinett::Slag::Bru) == Q->Bru); Bort(); });
 	// ferdig, sommer og vinter
 	Gjor([=, this] { Juks::Veiene(Bygd); const FIntPoint M = Q->Fra + Q->Inn / 3; Sjekk(TEXT("alt er lagt, og brua kan gås på"), Bygd.veier.bestilt.empty() && Bygd.Fri(M.X, M.Y)); Sjekk(TEXT("vannet synes fortsatt under brua"), (Landet(M.X, M.Y) & FLand::VANN) && !(Landet(M.X, M.Y) & FLand::VAD)); bool bRett = true; for (int32 V = 0; V < VARER; ++V) bRett &= Juks::Avvik(Bygd, static_cast<Vare>(V)) == 0; Sjekk(TEXT("varene stemmer"), bRett); const std::string For = Bygd.Lagre(); Sjekk(TEXT("veiene er med i lagringen"), Bygd.Last(For) && Bygd.Veien(M.X, M.Y)); });
