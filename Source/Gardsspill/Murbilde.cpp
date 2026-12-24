@@ -20,7 +20,13 @@ void FMurbilde::Mur(UPensel& P, int32 X, int32 Y, int32 Maske, double Hel, bool 
 	const FVector2D Fot = Midt(X, Y); const bool bOpp = Oppover(Maske); const uint32 Hvilken = Terning(X, Y);
 	if (Hel <= 0.0) { P.Figur(bOpp ? TEXT("mur_brutt_opp") : TEXT("mur_brutt"), bVinter, Fot, Stil); return; }
 	Skygge(P, Fot, Maske); P.Figur(Maske == 10 ? BORT[Hvilken % 4] : Maske == 5 && Hvilken % 2 ? TEXT("mur_5_1") : RUTEN[Maske & 15], bVinter, Fot, Stil);
-	if (Hel < 0.7) P.Figur(bOpp ? TEXT("mur_hogg3") : Hel < 0.35 ? TEXT("mur_hogg2") : TEXT("mur_hogg1"), Fot, Stil);
+	Skade(P, X, Y, Maske, Hel, Stil);
+}
+
+void FMurbilde::Skade(UPensel& P, int32 X, int32 Y, int32 Maske, double Hel, const FStil& Stil)
+{
+	if (Hel <= 0.0 || Hel >= 0.7) return; const bool bMye = Hel < 0.35;
+	if (Maske & 4) P.Figur(bMye ? TEXT("mur_hogg4") : TEXT("mur_hogg3"), Midt(X, Y), Stil); else P.Figur(bMye ? TEXT("mur_hogg2") : TEXT("mur_hogg1"), Midt(X, Y), Stil);
 }
 
 void FMurbilde::Bygges(UPensel& P, int32 X, int32 Y, int32 Maske, double Ferdig, bool bVinter, const FStil& Stil)

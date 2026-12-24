@@ -94,7 +94,7 @@ public:
 
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
-	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; };
+	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0, tilTomt = -1; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; };
 	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = "", int hvem = 0); void Personrekorder(int id, const Ferd& f, int dag); static void Nydag(Ferd& f);
 	std::map<std::pair<int, int>, int> Parene(const Bygd& b) const; void Forhold(const Bygd& b); void Humoret(const Bygd& b, int fra, int antall);
 	void Tell(int r, long long n = 1) { naa[r] += n; totalt[r] += n; } void Sett(int r, long long tideler) { naa[r] = tideler; }
