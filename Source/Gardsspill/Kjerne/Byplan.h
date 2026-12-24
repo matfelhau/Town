@@ -41,7 +41,8 @@ std::vector<Bit> Husbiter(const Husstil& h, bool lys, bool vinter); // bakerst f
 struct Flekk { int x = 0, y = 0, b = 0, h = 0, tone = 0; };  // i piksler fra hjørnet av ruten, som er 32 bred. tone er 0 jord, 1 lys og 2 mørk
 std::vector<Flekk> Sti(const Plan& p, int rx, int ry); // tråkket i en rute der Gate er sann, med ujevne kanter mot gresset
 
-enum class Gjor : int { Inne, Gaar, Staar, Prater, Sitter, Dyrker, Hogger, Baerer, Leker, Vakt, Antall };
+enum class Gjor : int { Inne, Gaar, Staar, Prater, Sitter, Dyrker, Hogger, Baerer, Leker, Vakt, Sover, Ligger /* såret, uten hjelp */, Baare /* såret, og noen steller dem */, Antall };
+constexpr bool Ligger(Gjor g) { return g == Gjor::Sover || g == Gjor::Ligger || g == Gjor::Baare; }
 struct Figur { Innbygger hvem; double x = 0, y = 0; Gjor gjor = Gjor::Inne; bool mot = false /* ser mot venstre */; }; // x og y er føttene, i ruter
 // Hvor alle er på dette tikket av døgnet. Den som er inne, er med i listen, men skal ikke tegnes
 std::vector<Figur> Folk(const Plan& p, const nabo::Folkeflokk& folk, int dag, int tikk, bool vinter);

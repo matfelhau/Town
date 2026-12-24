@@ -43,6 +43,7 @@ struct Juks
 	static int Innflytter(Bygd& g);
 	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
 	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
+	static bool Fange(Bygd& g, int by, int helse, int trives, bool hjulpet); // en voksen fra byen er fange her
 	static bool Reis(Bygd& g, int id);
 
 	// Varer

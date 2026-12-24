@@ -22,6 +22,7 @@ struct FNabosyn
 	const gard::byskjerm::Dagbok* Dagbok = nullptr;
 	FIntPoint Hjorne = FIntPoint(0, 0);   // ruten på skjermens kart der rute 0, 0 i Verden er
 	FIntPoint Leirplass = FIntPoint(0, 0); // et åpent sted i bygda der besøkende kan stå, i ruter på skjermens kart
+	FIntPoint Fangeplass = FIntPoint(0, 0); std::vector<gard::byplan::Figur> Fanger; // de som er fanger i bygda, i ruter på skjermens kart
 	int32 Tikk = 0;                       // av døgnet
 	double Tid = 0.0;                     // sekunder, til bevegelsene
 	double Bredde = 960.0;                // Flatebredde()
@@ -66,11 +67,12 @@ public:
 
 private:
 	struct FSynligby { int32 By = -1; bool bSer = false; gard::byplan::Plan Plan; };
-	struct FTing { enum ESlag : uint8 { Sted, Person, Vogn } Slag = Sted; int32 A = 0, B = 0; gard::byplan::Figur Hvem; FVector2D Fot = FVector2D::ZeroVector; bool bFull = false; };
+	struct FTing { enum ESlag : uint8 { Sted, Person, Vogn, Flagg } Slag = Sted; int32 A = 0, B = 0; gard::byplan::Figur Hvem; FVector2D Fot = FVector2D::ZeroVector; bool bFull = false; };
 	void FinnByer(const FNabosyn& S);
 	gard::byskjerm::Omgivelser Om(const FNabosyn& S) const;
 	void Hus(const FNabosyn& S, const FSynligby& B, const gard::byplan::Sted& T, FVector2D Fot);
 	void Person(const FNabosyn& S, const gard::byplan::Figur& F, FVector2D Fot);
+	void Liggende(const FNabosyn& S, const gard::byplan::Figur& F, FVector2D Fot, const FLinearColor& L);
 	FString Bilde(const FNabosyn& S, const gard::nabo::Innbygger& Q, const TCHAR* Endelse) const;
 
 	TArray<FSynligby> Byer; TArray<FTing> Ting; FIntPoint Flyttet = FIntPoint(0, 0); // det siste er FNabosyn::Hjorne fra dette bildet
