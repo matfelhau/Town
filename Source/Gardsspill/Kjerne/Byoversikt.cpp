@@ -63,7 +63,12 @@ static void Raadene(const Bygd& b, const Oversikt& o, bool liste, std::vector<Ra
 	if (antall) { const auto flest = std::max_element(grunner.begin(), grunner.end(), [](const auto& a, const auto& c) { return a.second < c.second; }); ut.push_back({Trykk::Person, trist, Tall(antall, "person is unhappy", "people are unhappy"), flest == grunner.end() ? "Click to see why" : "Most of all: " + flest->first, ""}); }
 	if (!b.Alle(Slag::Tomt).empty() && std::none_of(b.folk.begin(), b.folk.end(), [](const Folk& f) { return f.jobb == Jobb::Bygg; })) ut.push_back({liste ? Trykk::Folk : Trykk::Ingen, -1, Tall(int(b.Alle(Slag::Tomt).size()), "building waits", "buildings wait"), "Nobody works as a builder", "r_hammer"});
 	if (const int lagre = int(b.Alle(Slag::Lager).size())) for (const auto& v : FULLE) if (b.Antall(v.vare) >= lagre * Bygd::Rom()) { ut.push_back({Trykk::Bygg, -1, v.tittel, "Nothing more fits. Build another storage", v.ikon}); break; }
-	if (const int n = Ledige(b); n && std::none_of(o.kort.begin(), o.kort.end(), [](const Kort& k) { return k.gjor == Trykk::Hogg || k.gjor == Trykk::Fisk; })) ut.push_back({liste ? Trykk::Folk : Trykk::Ingen, -1, Tall(n, "person has no job", "people have no job"), liste ? "Find something for them to do" : "Click a person to give them one", "r_oks"});
+	if (const int n = Ledige(b); n && std::none_of(o.kort.begin(), o.kort.end(), [](const Kort& k) { return k.gjor == Trykk::Hogg || k.gjor == Trykk::Fisk; })) 
+	{
+		const auto foerst = std::find_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; }); // uten liste åpnes kortet til den første av dem
+		if (liste || foerst == b.folk.end()) ut.push_back({liste ? Trykk::Folk : Trykk::Ingen, -1, Tall(n, "person has no job", "people have no job"), "Find something for them to do", "r_oks"});
+		else ut.push_back({Trykk::Person, foerst->id, Tall(n, "person has no job", "people have no job"), "Pick a job for " + foerst->navn, "r_oks"});
+	}
 	if (int(ut.size()) > RAAD) ut.resize(size_t(RAAD));
 }
 
