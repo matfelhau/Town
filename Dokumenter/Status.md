@@ -146,6 +146,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `4e0c659` | lagerbrann: brannen i lageret synes og høres | 0.10 |
 | `1549e2e` | Resten av PR 465, og fem feil fra gjennomgangen til Codex i 302, 329 og 330: øvelse i feil jobb, skoleavslutning i gamle lagringer, tom favorittjobb, falskt stormvarsel og stein som alt er levert | 0.10 |
 | `9bccd79` | PR 479: 73 leveranser fra Codex (C47 til C179), ingen koblet inn. Regelprøvene kjører færre frø til vanlig. `GARD_ALLE_FRO=1` gir alle, og det kjøres før hver bolk | 0.10 |
+| `54c7406` | PR 436: drap med årsaker (lite mat, nød, sinne), tvister om arv og handel, og noen få som er født farlige | 0.10 |
+| `3f5b9ca` | PR 506: «Build» på linje med de andre knappene, og selvtesten for bobler under beskjeder | 0.10 |
+| `f8d7214` | besok: handelsfolk kommer dobbelt så ofte, også om vinteren, så det blir kortere mellom hvert valg | 0.10 |
 
 ## Slik låses en utgave
 

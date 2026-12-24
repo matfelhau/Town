@@ -25,6 +25,7 @@
 | 12 | PR 403, frøet til kartet i testpanelet | testpaneltråden | **inne** |
 | 13 | E8, ferdigheter med bonuser | avtales med behovstråden | `Folk::evne` og `Person::ferdighet` blir ett sett først |
 | 14 | Rotter, vinterstorm og brann | balansetråden | **inne** |
-| 15 | PR 436, drap med årsaker og tvister | mordtråden | Flettingen med nummer 14 er gjort i `med-pr-436.bundle` (grenen `mordhendelser`). Målt: angrep og drap på hard hvert 15. år for den som svarer på varslene, hvert 4. for den som ikke gjør det |
+| 15 | PR 436, drap med årsaker og tvister | mordtråden | **inne**, med tvistene |
 | 16 | Bygninger kan ikke settes på graver (`gravvern`) | karttråden | **inne** |
 | 17 | PR 302, varer og farer langt ute | karttråden | **inne** |
+| 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
