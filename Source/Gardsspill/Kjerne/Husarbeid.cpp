@@ -12,12 +12,13 @@ int Bygd::Sengene() const { int n = 0; for (int id : Alle(Slag::Hus)) n += husby
 int Bygd::Bor(int id) const { int n = 0; for (const auto& [f, h] : Hjemmene()) n += h == id; return n; }
 
 // ------------------------------------------------ byggeplassene
-bool Bygd::Bygges(const Ting& t) const { return t.slag == Slag::Tomt || (t.slag == Slag::Hus && Huset(t.id).bygger != Del::Ingen) || Murarbeid(t); }
-bool Bygd::Boligarbeid(const Ting& t) const { return t.slag == Slag::Hus || (t.slag == Slag::Tomt && t.blir == Slag::Hus); }
+bool Bygd::Bygges(const Ting& t) const { return t.slag == Slag::Tomt || (t.slag == Slag::Hus && Huset(t.id).bygger != Del::Ingen) || Trinnet(t.id).bygger || Murarbeid(t); }
+bool Bygd::Boligarbeid(const Ting& t) const { return t.slag == Slag::Hus || (t.slag == Slag::Tomt && t.blir == Slag::Hus) || Trinnet(t.id).bygger; } // også et lager eller en hytte som oppgraderes. Ingen fryser for et større lager heller
 std::vector<int> Bygd::Byggeplasser() const
 {
 	std::vector<int> u = Alle(Slag::Tomt); const size_t n = u.size(); for (int id : Alle(Slag::Hus)) if (Huset(id).bygger != Del::Ingen) u.push_back(id);
 	std::inplace_merge(u.begin(), u.begin() + std::ptrdiff_t(n), u.end()); const size_t m = u.size(); for (Slag s : {Slag::Mur, Slag::Port}) for (int id : Alle(s)) if (Murarbeid(ting.at(id))) u.push_back(id);
+	for (const auto& [id, s] : trinn) if (s.bygger) u.push_back(id);
 	if (u.size() > m) std::sort(u.begin(), u.end());
 	return u;
 }
@@ -25,6 +26,7 @@ std::vector<int> Bygd::Byggeplasser() const
 husbygg::Kost Bygd::Trengs(const Ting& t) const
 {
 	if (t.slag == Slag::Hus) return husbygg::Koster(Huset(t.id), Huset(t.id).bygger);
+	if (Trinnet(t.id).bygger) return Tallene(t.slag, Trinnet(t.id).nivaa + 1)->kost;
 	husbygg::Kost k; if (t.slag != Slag::Tomt) return k;
 	Pris(t.blir, k.ved, k.stein); k.arbeid = Arbeid(t.blir); if (t.blir == Slag::Hus && hus.count(t.id)) k = {tall::HUS_VED, tall::HUS_STEIN, tall::ARBEID_HUS}; // satt ned før husene kunne bygges ut
 	return k;
@@ -36,7 +38,7 @@ void Bygd::Brukt(Ting& t) { byggved += t.varer[VED]; for (int v = 0; v < VARER; 
 // Arbeidet på huset er slutt. De som bygde eller bar materialer dit, finner på noe annet
 void Bygd::Slepp(int id)
 {
-	for (Folk& f : folk) { const bool hit = f.tilTomt == id || (f.plan.jobb == Jobb::Bygg && f.plan.maal == id); if (f.tilTomt == id) f.tilTomt = -1; if (hit) Avbryt(f, false); }
+	for (Folk& f : folk) { const bool hit = f.tilTomt == id || (f.plan.jobb == Jobb::Bygg && f.plan.gjor == Gjor::Arbeid && f.plan.maal == id) /* de som bare henter noe på lageret til et annet sted, går videre */; if (f.tilTomt == id) f.tilTomt = -1; if (hit) Avbryt(f, false); }
 }
 
 // Et hus er ikke verdt at noen fryser. Om høsten og vinteren blir det liggende ved til alle nettene fram til våren.
@@ -52,7 +54,7 @@ int Bygd::Vedreserve(const Ting& t) const
 		if (til) for (int d = 0; d < til; ++d) for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, d + 1 == til, false, true);
 		for (int n = 0; n < netter; ++n) { sum += rep ? husbygg::VedPerNatt(siden) : std::max(husbygg::VedPerNatt(naa), husbygg::VedPerNatt(siden)); for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, true, false, true); }
 	}
-	const int plass = int(Alle(Slag::Lager).size()) * Rom(); return til ? std::min(sum, plass * 9 / 10) : sum; // om høsten kan det hogges mer, og et fullt lager skal ikke stoppe arbeidet
+	sum = Vinterved(sum); const int plass = Lagerplass(); return til ? std::min(sum, plass * 9 / 10) : sum; // om høsten kan det hogges mer, og et fullt lager skal ikke stoppe arbeidet
 }
 
 // ------------------------------------------------ det spilleren gjør

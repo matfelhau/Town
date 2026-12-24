@@ -1,4 +1,5 @@
 #include "Juks.h"
+#include <set>
 #include <algorithm>
 #include <cstdlib>
 
@@ -52,9 +53,17 @@ int Juks::NyttBarn(Bygd& g, int forelder, int x, int y)
 	g.folk.push_back(k); return k.id;
 }
 
+// Barn uten andre voksne reiser sammen med den som drar, se Bygd::Dra. Noen må bli igjen
+bool Juks::KanDra(const Bygd& g, int id)
+{
+	const auto her = [&](int i) { return std::any_of(g.folk.begin(), g.folk.end(), [&](const Folk& f) { return f.id == i; }); };
+	const auto med = [&](const Folk& f) { const int annen = f.mor == id ? f.far : f.mor; return f.id == id || (f.barn && (f.mor == id || f.far == id) && !her(annen) && !g.Borte(annen)); };
+	return her(id) && !std::all_of(g.folk.begin(), g.folk.end(), med);
+}
+
 bool Juks::Fjern(Bygd& g, int id)
 {
-	if (!g.Finn(id) || g.folk.size() < 2) return false;
+	Avslutt(g); if (!KanDra(g, id)) return false;
 	const auto h = g.hendelser; g.Dra(id); g.hendelser = h; // ingen beskjed om at noen ga opp
 	return true;
 }
@@ -78,10 +87,10 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 {
 	Folk* f = g.Finn(id); if (!f) return;
 	f->alder += dager; familie::Person p; p.barn = f->barn; p.alder = f->alder; if (!familie::BlirVoksen(p)) return;
-	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
+	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; g.Oppvokst(*f); g.Meld(Hendelse::Voksen, f);
 }
 
-void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); }
+void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Bygd::Faget(Jobb(j)))) f->person.ferdighet[fag] = f->person.topp[fag] = person::FraEvne(f->evne[j]); } }
 
 void Juks::Sett(Bygd& g, int id, Behov b)
 {
@@ -142,7 +151,7 @@ int Juks::Nesten(Bygd& g, int id)
 
 bool Juks::Do(Bygd& g, int id, person::Dodsfall av)
 {
-	if (!g.Finn(id) || g.folk.size() < 2) return false;
+	Avslutt(g); if (!g.Finn(id) || g.folk.size() < 2) return false;
 	g.Gravlegg(g.Bort(id, av)); g.Verger(); return true;
 }
 
@@ -191,7 +200,7 @@ int Juks::Innflytter(Bygd& g)
 	const Ting* b = Baalet(g); if (!b) return -1;
 	const int id = NyVoksen(g, g.Slump(2) == 0, g.Slump(5) == 0, b->x, b->y + 1); if (id >= 0) g.Meld(Hendelse::Kom, g.Finn(id)); return id;
 }
-bool Juks::Reis(Bygd& g, int id) { if (!g.Finn(id) || g.folk.size() < 2) return false; g.Dra(id); return true; }
+bool Juks::Reis(Bygd& g, int id) { Avslutt(g); if (!KanDra(g, id)) return false; g.Dra(id); return true; }
 
 bool Juks::Byvenn(Bygd& g, int by, int tillit)
 {
@@ -213,7 +222,7 @@ int Juks::Angrep(Bygd& g, int antall, bool sett)
 	nabo::Verden& v = g.utland; int by = -1; const nabo::Bygda vi = g.Vi(); const auto langt = [&](int i) { return std::max(std::abs(v.byer[size_t(i)].x - vi.x), std::abs(v.byer[size_t(i)].y - vi.y)); };
 	for (int i = 0; i < int(v.byer.size()); ++i) if (v.byer[size_t(i)].lever && v.byer[size_t(i)].Voksne() > antall && (by < 0 || langt(i) < langt(by))) by = i;
 	if (by < 0 || antall < 1) return -1;
-	nabo::By& b = v.byer[size_t(by)]; nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.fra = by; f.sett = sett; f.gikk = g.Dag(); f.framme = g.Dag() + 1; f.vakter = antall / 2;
+	nabo::KallHjem(v, vi, by); nabo::By& b = v.byer[size_t(by)]; nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.fra = by; f.sett = sett; f.gikk = g.Dag(); f.framme = g.Dag() + 1; f.vakter = antall / 2;
 	for (size_t i = 0; i < b.folk.size() && f.folk < antall;) if (b.folk[i].alder >= nabo::VOKSEN && b.folk[i].alder < nabo::GAMMEL) { f.hvem.push_back(b.folk[i]); b.folk.erase(b.folk.begin() + long(i)); ++f.folk; } else ++i;
 	b.ute += f.folk; b.kjenner = true; b.tillit = std::min(b.tillit, -60); /* bare fiender angriper */ v.flokker.push_back(f); return by;
 }
@@ -226,7 +235,7 @@ long long Juks::Avvik(const Bygd& g, Vare v)
 }
 int Juks::Gi(Bygd& g, Vare v, int n)
 {
-	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(Bygd::Rom() - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
+	const int alt = n; for (const int id : g.Alle(Slag::Lager)) if (n > 0) { const Ting& t = g.ting.at(id); const int k = std::clamp(g.Rommer(t) - t.varer[v], 0, n); g.GiVarer(id, v, k); n -= k; }
 	return alt - n;
 }
 
@@ -239,16 +248,17 @@ int Juks::Ta(Bygd& g, Vare v, int n)
 // ------------------------------------------------ tid
 void Juks::Til(Bygd& g, Klokke k)
 {
+	Avslutt(g);
 	const int til = k == Klokke::Morgen ? 0 : k == Klokke::Middag ? NATT / 2 : k == Klokke::Kveld ? NATT * 7 / 8 : NATT, naa = g.tikk % DOGN;
 	if (naa >= til) { g.tikk += DOGN - naa - 1; g.Tikk(); } // en vanlig ny morgen
 	g.tikk += til - g.tikk % DOGN;
 }
 
-void Juks::Fram(Bygd& g, int dager) { if (dager < 1) return; g.tikk = (g.Dag() - 1 + dager) * DOGN - 1; g.Tikk(); }
+void Juks::Fram(Bygd& g, int dager) { if (dager < 1) return; Avslutt(g); g.tikk = (g.Dag() - 1 + dager) * DOGN - 1; g.Tikk(); }
 
 bool Juks::Til(Bygd& g, Aarstid a)
 {
-	if (g.Tid() == a) return false;
+	if (g.Tid() == a) return false; Avslutt(g);
 	int d = g.tikk / DOGN; do g.tikk = ++d * DOGN; while (g.Tid() != a);
 	--g.tikk; g.Tikk(); return true;
 }
@@ -281,7 +291,8 @@ int Juks::Sett(Bygd& g, Slag s, int x, int y)
 bool Juks::Rydd(Bygd& g, int x, int y)
 {
 	const Ting* p = g.Paa(x, y); if (!p || p->slag == Slag::Baal) return false;
-	const Ting t = *p; g.TaBort(t.id);
+	const Ting t = *p; if ((t.slag == Slag::Hus || t.slag == Slag::Lager) && Avslutt(g)) return Rydd(g, x, y); // huset kan ha brent ned
+	g.TaBort(t.id);
 	if (t.slag == Slag::Haug) { for (int v = 0; v < VARER; ++v) g.brukt[v] += t.varer[v]; return true; } // en haug er bare varer, så den blir helt borte
 	for (int v = 0; v < VARER; ++v) g.Dropp(t.x, t.y, v, t.varer[v]);
 	return true;
@@ -340,6 +351,7 @@ int Juks::Ferdigstill(Bygd& g)
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
 	for (auto& [id, h] : g.hus) if (g.ting.at(id).slag == Slag::Hus && h.bygger != husbygg::Del::Ingen) { g.Brukt(g.ting.at(id)); husbygg::Bygg(h, h.igjen, g.Dag()); g.Slepp(id); ++n; }
+	for (const int id : g.Byggeplasser()) { g.ByggOpp(id, g.Trinnet(id).igjen); ++n; } // det som mangler, er gratis, så regnskapet endres ikke
 	return n;
 }
 
@@ -388,5 +400,16 @@ void Juks::Lag(Bygd& g, Oppsett o, uint32_t fro, int felt)
 	const bool hard = o == Oppsett::HardVinter; for (int v = 0; v < VARER; ++v) { Ta(g, Vare(v), 1 << 20); Gi(g, Vare(v), hard ? 12 : stor ? 250 : 100); }
 	if (hard) Til(g, Aarstid::Vinter); else Modne(g);
 	g.maalnr = 10; g.hendelser.clear(); // målene er for en ny skog
+}
+
+void Juks::Traerne(Bygd& g)
+{
+	std::vector<std::pair<int, int>> alle; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Plante) alle.push_back({t.y * g.B + t.x, id}); std::sort(alle.begin(), alle.end());
+	std::set<int> staar; for (const auto& [r, id] : alle)
+	{
+		const int x = r % g.B, y = r / g.B; bool bort = g.TreVedVann(x, y);
+		for (int b = -ORKENLUFT; b <= 0 && !bort; ++b) for (int a = -ORKENLUFT; a <= ORKENLUFT && !bort; ++a) if (staar.count((y + b) * g.B + x + a)) bort = std::max(std::abs(a), -b) <= std::max(Treluft(g.BiomPaa(x, y)), Treluft(g.BiomPaa(x + a, y + b)));
+		if (bort) g.TaBort(id); else staar.insert(r);
+	}
 }
 }

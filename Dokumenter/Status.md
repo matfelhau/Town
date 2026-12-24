@@ -15,8 +15,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | Utgave | Hva | Stand |
 | --- | --- | --- |
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
-| **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | låst til `08c3362`. Grønn uten Unreal, bygges på PC-en |
-| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | låst til `eaff649`. Alle fem jobbene er grønne, bygges på PC-en |
+| **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
+| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
 | **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
@@ -42,6 +42,47 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `413b492` | PR 290: lyder til allianser, port, mur og legehytte | 0.9 |
 | `8944c6c` | PR 292: fangene synes på skjermen | 0.9 |
 | `d7688e1` | Raskere jobbvalg (744e257). Fem bygder gikk helt likt med og uten, og snittet med 100 folk gikk ned rundt 5 %. **Må måles på nytt på PC-en.** cf2b4f4 fra samme gren er tatt ut igjen, for den er halvferdig og var litt tregere | 0.9 |
+| `cba6b7f` | PR 289: personligheten merkes i arbeidet (delen `VANER`) | 0.9 |
+| `1b2ab26` | PR 145: lager og hytter i tre nivåer (delen `NIVAA`) | 0.9 |
+| `6e54629` | PR 294: feber som smitter (delen `FEBER`) | 0.9 |
+| `7f98a27` | PR 299: regnskog, kildeland og saltslette (delene `NYLAND` og `DODE`). Reglene for varer og farer langt ute (`VILLMARK`) er med, men ikke koblet til spillet | 0.9 |
+| `181f20c` | PR 296: muren og porten på skjermen, med selvtesten `-Mur` | 0.9 |
+| `742a6cc` | Rettelse: PR 296 og 299 brukte de samme tallene i tegnekøen, så spillet krasjet når begge var inne. Tallene har fått navn | 0.9 |
+| `ff90c91` | PR 295: tegne mur og port med verktøylinjen, med selvtesten `-Tegnmur` | 0.9 |
+| `1a2eac6` | PR 300: husene i de andre byene stenger for den som går | 0.9 |
+| `309d5ab` | Rettelse fra testpanelet (2da8ea2): etter et slag blir ikke lageret fullere enn det er plass til | 0.9 |
+| `8c1cff0` | PR 308: oppgradere lager og hytter på skjermen. Bygget i Unreal av lagertråden før flettingen | 0.9 |
+| `4f9aaad` | PR 306: forbedringsrunde 6 til 9, kartzoom, slaget og bilde av byen i Other towns | 0.9 |
+| `85825dd` | Bygder fra 0.7 med et rom, en etasje eller et hus i gang kan åpnes (0553c68 og b4c4332). `Tester/utgaver/` har lagringer fra ferdige utgaver | 0.9 |
+| `675f4d9` | PR 303: folk husker det som skjer (delen `MINNER`) | 0.9 |
+| `6fcee2d` | PR 310: rettet prøve i «Vanlig» | 0.9 |
+| `bf7334f` | PR 311: fanen Events i testpanelet | 0.9 |
+| `20f1d2a` | PR 304: hard vinter, mer ved og færre fisk | 0.9 |
+| `4071090` | PR 309: folk tolker tegnene fra byens ånd (delen `TEGN`). Leser minnene i `minnebok` | 0.9 |
+| `30fb4f2` | Den ferdige 0.8 (7d9b8d3) flettet tilbake. Plassen til folk på bildearket er halvert | 0.9 |
+| `3184471` | Porten i siden av muren henger sammen med muren, og døde trær i fem former (figurer, de04e97) | 0.9 |
+| `97255b4` | PR 314: fire funn fra Unreal. Handelsfolk bytter ikke mens byen deres angriper | 0.9 |
+| `cc7d6f5` | PR 315: byoversikten «Now», med selvtesten `-Byen` | 0.9 |
+| `10770e9` | Teksten under en venn på personkortet klippes ikke lenger (kortfiks, cb64d1c) | 0.9 |
+| `8422508` | PR 212: skolen, læreren, elevene og lett arbeid for barn (delen `SKOLE`) | 0.9 |
+| `4b75980` | Lagringer fra 0.8 i `Tester/utgaver/`, og prøven krever dem for hver ny utgave | 0.9 |
+| `5fa4eba` | Trærne i regnskogen holder seg unna elva (kart, 164f372) | 0.9 |
+| `1a9a44a` | PR 136: gruve, smie, verktøy, ulver, vakt, fakler, sår og legehytte (delene `GRUVE`, `ULV` og `LEGE`). Slagene står etter `Skole` | 0.9 |
+| `8e9b7b2` | PR 316: gamle graver tar mindre plass i lagringen | 0.9 |
+| `f8fae00` | Nye graver får egne plasser utenfor husene og åkrene. Gamle flyttes ikke | 0.9 |
+| `005cb17` | En side med alle tastene under Settings (taster, 35c424c) | 0.9 |
+| `44a635b` | Fanen Story i testpanelet får feber, drap, allianse, fanger, innflytelse og tegn (panel-nytt-09, 0e26218) | 0.9 |
+| `1836be1` | Bildearket er en tredel mindre, og prøven stopper over 2048 rader (tett-ark, figurer) | 0.9 |
+| `17c60be` | PR 317: panelet for tegnene fra ånden, med selvtesten `-Tegn` | 0.9 |
+| `4c2abdd` | Ingen beskjed når to bare ikke kommer overens. Nag, hat og fare meldes fortsatt (stille) | 0.9 |
+| `f9df988` | PR 320: rødt omriss på ulvene, ledige plasser i legehytta, og syke med feber bruker den | 0.9 |
+| `8e9ae74` | Tasten O står på siden med taster (taster-oversikt) | 0.9 |
+| `05bf1f0` | Nye trær i regnskogen og askelandet, og mørkt glass i vinduene (nye-land, figurer) | 0.9 |
+| `38a92b2` | PR 320, siste del: smia viser at skjoldet trenger ett kull | 0.9 |
+| `439abc5` | PR 321: folk fra andre byer beholder fødeby, navn og utseende når de flytter inn | 0.9 |
+| `52c9267` | PR 291: lyder og pekere til gruva, smia, legehytta og ulvene | 0.9 |
+| `834097a` | Alle tastene står på siden Controls, og `Tester/taster.js` passer på (taster-jn) | 0.9 |
+| `8e14eb1` | To krasj i lange bygder: mens en smed arbeider, og når noen bygger en lang mur (langtid, kart) | 0.9 |
 
 ## Slik låses en utgave
 

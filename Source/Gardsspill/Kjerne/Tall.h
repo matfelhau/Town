@@ -20,6 +20,7 @@ constexpr int SULT_SVAK = 1600;        // jobber i halv fart under dette
 constexpr int SULT_DRAR = 5400;        // tikk helt uten metthet før noen kan dra. Går like sakte tilbake når de får mat. Varselet kommer ved det første
 
 // Ved og kulde
+constexpr int VINTERVED[] = {100, 100, 150}; // prosent ved på rolig, vanlig og hard vinter, så den også merkes av dem som planlegger
 constexpr int VED_BAAL = 12, VED_HUS = 16; // ved per vinternatt for bålet, og for hvert hus der noen sover
 constexpr int KALD_NATT = 450;         // tikk uten varme som gjør natten til en kald natt
 constexpr int KULDE_DRAR = 2;          // kalde netter på rad før noen kan dra. Varselet kommer etter den første
@@ -37,6 +38,7 @@ constexpr int ARBEID_SE = 1500;         // å se seg om på et nytt sted
 constexpr int UTFORSK_LUFT = 60;       // tikk til gode når den som utforsker, må snu for å være hjemme før natten
 constexpr int ARBEID_TRE = 14000, ARBEID_BERG = 14000;
 constexpr int GIR_VED = 4, GIR_STEIN = 2, GIR_FISK = 2, GIR_KAAL = 2;
+constexpr int VINTERFISK[] = {GIR_FISK, GIR_FISK, 1}; // fisk i hver fangst om vinteren, på rolig, vanlig og hard
 
 // Lager og bygg
 constexpr int ROM = 150, SENGER = 4;   // plass til hver vare per lager, og senger per hus
@@ -68,6 +70,7 @@ constexpr int SMIE_JERN = 10, SMIE_KULL = 6, SMIE_VEDEN = 8; // det smedene vil 
 // Vakt og fakler. Resten av tallene for ulvene står øverst i Ulv.h
 constexpr int TAARN_FOLK = 2, TAARN_VED = 14, TAARN_STEIN = 6, ARBEID_TAARN = 50000;
 constexpr int LEGE_FOLK = 2, LEGE_VED = 14, LEGE_STEIN = 6, ARBEID_LEGE = 50000, ARBEID_STELL = 30000; // det siste er å stelle én pasient
+constexpr int ULVEFARE[] = {60, 100, 150}; // prosent av sjansen for ulver en natt, på rolig, vanlig og hard. Bygd::fare ganges med dette
 constexpr int FAKKEL_VEDEN = 2, ARBEID_FAKKEL = 3000; // å sette den opp. Den brenner Ulv.h sin FAKKEL_VED hver natt
 constexpr int VAKT_SOVER = 1500;       // tikk en vakt sover om morgenen, etter å ha vært våken hele natten
 
@@ -83,6 +86,6 @@ constexpr int NY_MAT = 4;              // mat på lager per person som alt bor h
 static_assert(SULT_DRAR >= DOGN && KULDE_DRAR >= 2, "noen kan dra mindre enn én dag etter varselet");
 static_assert(VINTERDAGER[1] == AARSDAGER && VINTERDAGER[0] > 0 && VINTERDAGER[0] < VINTERDAGER[1] && VINTERDAGER[1] < VINTERDAGER[2] && VINTERDAGER[2] < 2 * AARSDAGER, "vanlig vinter er som før, og det skal alltid være minst én høstdag");
 static_assert(SULT_DAG % 2 == 0 && SULT_NATT % 2 == 0, "barn skal bli halvparten så fort sultne, også om natten");
-static_assert(VED_BAAL > 0 && VED_HUS >= VED_BAAL && VED_HUS <= DOGN - NATT, "VedPerNatt regner med dette");
+static_assert(VED_BAAL > 0 && VED_HUS >= VED_BAAL && VED_HUS * VINTERVED[2] / 100 <= DOGN - NATT, "VedPerNatt regner med dette");
 }
 }

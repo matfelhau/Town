@@ -1,6 +1,7 @@
 #include "Person.h"
 #include "Familie.h"
 #include <algorithm>
+#include <tuple>
 #include <cstdlib>
 #include <istream>
 #include <ostream>
@@ -170,7 +171,7 @@ Tid Arbeidstid(const Person& p) { const int n = p.saertrekk == Saer::Sein ? TIME
 bool Tor(const Person& p, const Sted& s) { return p.saertrekk != Saer::Morkredd || !s.ute || s.klokke < 100 || s.venner > 0; }
 bool Sovner(const Person& p, const Sted& s, uint32_t slump) { return p.rytme > 0 && s.klokke > 100 && Terning{slump}.Kast(100) < (s.folk > 0 ? 15 : 35); }
 bool PaaPlass(const Person& p, uint32_t slump) { return p.saertrekk != Saer::Rotete || Terning{slump}.Kast(100) >= 30; }
-bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre) { return (p.saertrekk == Saer::Gavmild || p.deler) && mett >= tall::SULT_SPISER && mettAndre < tall::SULT_SVAK && til > Forhold::Uvenn; }
+bool DelerMat(const Person& p, int mett, Forhold til, int mettAndre) { return (p.saertrekk == Saer::Gavmild || p.deler) && mett >= tall::SULT_SVAK && mettAndre < tall::SULT_SVAK && til > Forhold::Uvenn; }
 
 void Delte(Person& giver, int idG, const std::string& navnG, Person& faar, int idF, const std::string& navnF, int dag)
 {
@@ -303,6 +304,17 @@ bool Prat(Person& a, int idA, const std::string& navnA, int humorA, Person& b, i
 	return false;
 }
 
+bool KanForsones(const Person& p, int id, int dag) { const auto i = p.kjente.find(id); return i != p.kjente.end() && i->second.nivaa == Forhold::Uvenn && i->second.aarsak != Aarsak::Svik && i->second.aarsak != Aarsak::Krig && dag - i->second.sist >= NAG_HVILE; }
+
+bool Forsones(Person& a, int idA, const std::string& navnA, Person& b, int idB, const std::string& navnB, int dag, uint32_t slump)
+{
+	// den ene kan ha gitt seg alt, men begge må være klare
+	const auto klar = [&](const Person& p, int id) { return Til(p, id) > Forhold::Uvenn || KanForsones(p, id, dag); };
+	if (idA == idB || (Til(a, idB) > Forhold::Uvenn && Til(b, idA) > Forhold::Uvenn) || !klar(a, idB) || !klar(b, idA) || Kjemi(a, b) < KAN_GJORE_OPP || Terning{slump}.Kast(100) >= GJOR_OPP) return false;
+	for (auto [p, id, navn] : {std::tuple{&a, idB, &navnB}, std::tuple{&b, idA, &navnA}}) if (const int n = p->kjente[id].tall; n < 0) Endre(*p, id, *navn, 5 - n, Aarsak::Ingen, dag);
+	return true;
+}
+
 bool KanForelske(const Person& a, int idA, const Person& b, int idB, int dag) { return idA != idB && Til(a, idB) >= Forhold::Venn && Til(b, idA) >= Forhold::Venn && !Sorger(a, dag) && !Sorger(b, dag); }
 
 Trussel Trusselen(const Person& p, int id, int humor)
@@ -332,12 +344,18 @@ void NyHelse(Person& p, const Tilstand& t, int alder)
 int Kraft(const Person& p, int alder) { return std::max(50, (p.helse >= FRISK ? 100 : 60 + p.helse * 40 / FRISK) * (Fase(p, alder) == Livsfase::Skropelig ? 85 : 100) / 100); }
 
 // ------------------------------------------------ livshistorie
-void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
+// Det som betyr minst, går ut først, og av to like det eldste
+void Forkort(std::vector<Minne>& historie, int antall)
 {
 	//                         Kom Født Voksen Venn Uvenn Fiende Forsont Par Barn Mistet Døde Vinter Hard Mester Død Drepte Meglet Dom Talent Vendte Skam Sverget Hevnet Angret
 	static const int VEKT[] = {9, 9, 5, 2, 1, 6, 2, 8, 7, 3, 7, 3, 5, 6, 10, 9, 4, 9, 5, 5, 8, 9, 7, 6}; static_assert(sizeof VEKT / sizeof *VEKT == Minne::Antall);
+	while (int(historie.size()) > antall) historie.erase(std::min_element(historie.begin(), historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
+}
+
+void Husk(Person& p, Minne::Slag slag, int dag, const std::string& navn, int tall)
+{
 	Minne m; m.slag = slag; m.dag = dag; m.tall = tall; m.navn = navn; p.historie.push_back(m);
-	if (int(p.historie.size()) > MINNER) p.historie.erase(std::min_element(p.historie.begin(), p.historie.end(), [&](const Minne& a, const Minne& b) { return VEKT[a.slag] < VEKT[b.slag]; }));
+	Forkort(p.historie, MINNER);
 }
 
 void Vaar(Person& p, int dag, bool hard)
@@ -415,7 +433,7 @@ const char* Aarsaktekst(Aarsak a)
 
 static std::string Dodstekst(int d)
 {
-	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
+	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder", " to thirst", " to a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
 	return d < 0 || d >= int(Dodsfall::Antall) ? "" : N[d];
 }
 

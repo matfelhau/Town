@@ -23,14 +23,19 @@ for (let y = 0; y < H; y++) {
         alfa[i] = data[rad+4*x+4] + [0,a,b,(a+b)>>1,paeth][filter];
     }
 }
-const navn = new Map(), ruter = [], eier = new Uint32Array(B*H), feil = new Set();
+const HOYEST = 2048; // rader. Arket er det som bruker mest minne på skjermkortet: hver rad koster 0,14 MB. Må grensen opp, så gjør det med vilje, og skriv hvorfor i pull requesten
+const navn = new Map(), ruter = [], steder = new Map(), eier = new Uint32Array(B*H), feil = new Set();
+if (H > HOYEST) feil.add('Arket er ' + H + ' rader høyt, og grensen er ' + HOYEST);
 for (const linje of fs.readFileSync(fil('txt'), 'utf8').trim().split(/\r?\n/)) {
-    const [n,...felt] = linje.trim().split(/\s+/), tall = felt.map(Number), [x,y,b,h] = tall;
+    const [n,...felt] = linje.trim().split(/\s+/), tall = felt.map(Number), [x,y,b,h,fx,fy,kx=0,ky=0,hb=b,hh=h] = tall;
     if (navn.has(n)) feil.add('Dobbelt navn ' + n);
-    if (tall.length !== 6 || !tall.slice(0,4).every(Number.isSafeInteger) || !tall.every(Number.isFinite) || x < 0 || y < 0 || b <= 0 || h <= 0 || x+b > B || y+h > H) {
+    if ((tall.length !== 6 && tall.length !== 10) || ![x,y,b,h,kx,ky,hb,hh].every(Number.isSafeInteger) || !tall.every(Number.isFinite) || x < 0 || y < 0 || b <= 0 || h <= 0 || x+b > B || y+h > H || kx < 0 || ky < 0 || kx+b > hb || ky+h > hh) {
         feil.add('Ugyldig rute ' + linje); continue;
     }
-    navn.set(n, tall.slice(2).join(' '));
+    // Målet og fotpunktet bildet ble tegnet med. Arket har bare det som synes
+    navn.set(n, [hb,hh,fx+kx,fy+ky].join(' '));
+    // Like bilder deler rute
+    const sted = [x,y,b,h].join(' '); if (steder.has(sted)) continue; steder.set(sted, n);
     const id = ruter.push(n);
     let synlig = false;
     for (let j = y; j < y+h; j++) for (let i = j*B+x; i < j*B+x+b; i++) {
@@ -53,6 +58,6 @@ for (const [n, form] of navn) {
     if (n.startsWith('f_') && !n.endsWith('_k')) grunn = n.split('_').slice(0,2).join('_');
     if (navn.get(grunn) !== form) feil.add(n + ' har annet mål eller fotpunkt enn ' + grunn);
 }
-console.log(navn.size + ' ruter, ' + utenfor + ' piksler utenfor, ' + feil.size + ' avvik');
+console.log(navn.size + ' bilder i ' + steder.size + ' ruter, ' + H + ' rader, ' + utenfor + ' piksler utenfor, ' + feil.size + ' avvik');
 for (const f of feil) console.error(f);
 if (feil.size) process.exitCode = 1;

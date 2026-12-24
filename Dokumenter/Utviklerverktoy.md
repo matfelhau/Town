@@ -1,6 +1,6 @@
 # Utviklerverktøyet (T2)
 
-Trykk **F1** i spillet. Panelet har elleve faner: People, Needs, Mind, Life, Goods, Time, Build, World, Town, Test og Saved. Knappen for feilrapport står øverst i alle.
+Trykk **F1** i spillet. Panelet har tretten faner: People, Needs, Mind, Life, Goods, Time, Build, World, Town, Test, Events, Story og Saved. Knappen for feilrapport står øverst i alle.
 
 - **Den vanlige bygda er trygg.** Første endring lagrer bygda, leser filen tilbake og går over i en prøvebygd. Et lilla merke øverst viser det. Prøvebygda bruker `test_skogen.txt` og `test_skogen_forrige.txt`. «Back to my town» åpner den vanlige bygda slik den var. Starter man spillet på nytt, kommer man også dit.
 - **Hvem det gjelder:** er en person valgt, gjelder People, Needs, Mind og Life bare den. Ellers gjelder de alle.
@@ -12,6 +12,16 @@ Trykk **F1** i spillet. Panelet har elleve faner: People, Needs, Mind, Life, Goo
 - **Mind** viser humøret og grunnene til det. «Mood» fjerner det som plager personen selv, og legger på et savn til humøret er så lavt som bestilt. Høyere enn det livet ellers tilsier, blir det ikke. «Feelings» gjelder begge veier, mot alle, eller mot én: velg den ene, trykk «Pick the other person», og klikk så på den andre. «Dangerous hatred» er hatet som må til før noen kan drepe.
 - **In storage, exactly** under Goods legger nøyaktig så mye mat eller ved på lager som bygda bruker på så mange dager eller vinternetter.
 - **Life** er for liv og død. «Dies now» gir et dødsfall med grav, beskjed og sorg som ellers. «First warning» og «Last day» setter hvor nær noen er å sulte eller fryse i hjel. På siste dag dør den neste morgen hvis døgnet ikke blir bedre. «Meals for everyone» bytter matrasjon uten å vente til dagen etter.
+- **Graves** under Life legger til graver uten at noen i bygda dør: folk kommer til og dør med en gang, like mange av hver årsak.
+- **Events** starter det som ellers tar mange dager. Folk kommer fra den nærmeste byen som har nok.
+  - «Attack on the town» setter i gang et angrep nå eller neste morgen. «Play it to the end» spiller slaget ferdig. Et slag spilles også ferdig av seg selv før noen dør, drar eller tiden hoppes fram.
+  - «Visitors» er handelsfolk med et tilbud, eller hjelp med mat. «The nearest town» flytter kameraet dit og setter hva byen synes om bygda.
+  - Husknappene gjelder huset nærmest midten av skjermen. «Set on fire» virker bare under et angrep, for ellers finnes det ikke brann i reglene. Et hus som blir reparert, kan ikke settes mer eller mindre slitt.
+- **Story** er for det som kom i 0.9. Er ingen by nær nok, sier panelet fra.
+  - «Fever» setter hvor syk den valgte er, eller alle. «Immune» er frisk med vern mot ny smitte. «The sick rest» og «The sick work» er spillerens valg for de syke.
+  - «Murder»: den valgte er den skyldige, og offeret er den som er plukket ut, eller nærmeste voksne som ikke er familie. Reglene i `Feide` prøves til natten går slik knappen sier, så mistanke, vitner og oppgjør blir ekte. Bare én sak om gangen. Panelet viser hvem som gjorde det.
+  - «Alliance with the nearest town» gjør oss allierte, lar dem spørre, eller avslutter alliansen. «New prisoner» gir en fange derfra.
+  - «Signs from the spirit» fyller innflytelsen og sender tegnene. «Next topic» bytter hva de handler om.
 - **World** er for den store verdenen. «Go to the nearest» finner det nærmeste området med et biom, også de sjeldne langt ute, gjør landet der kjent og flytter kameraet dit. Trykk igjen for det neste. «Bring to the middle of the screen» setter den valgte personen der. Andre byer får en knapp når de er koblet inn i bygda. «Find the nearest rare place» gjør det samme for de sjeldne stedene, som skuten i isen og de varme kildene, og viser dem på kartet med beskjeden utforskerne ellers får.
 - **Skip** hopper i tid uten å spille dagene imellom. **Play fast** spiller dem med alle reglene.
 - **Skip years** hopper til samme dag i et senere år. Folk blir ikke eldre av å hoppe.
@@ -28,8 +38,6 @@ Trykk **F1** i spillet. Panelet har elleve faner: People, Needs, Mind, Life, Goo
 4. «Undo last change» går tilbake til før siste knapp eller penselstrøk, også til før «Play fast».
 
 Fra kommandolinjen: `-DevRun="Open: navnet;Play fast: 1 day"`. «Open» leter først blant øyeblikkene og så blant feilrapportene, og «Save: navnet» lagrer.
-
-Dødsfall, mord, sykdom, brann og angrep får knapper når reglene for dem er koblet inn i bygda.
 
 ## Fra kommandolinjen
 

@@ -87,9 +87,9 @@ C1 til C43, C62, C68 til C72, C74 til C80, C82 og C90 er ferdige. C55 er tatt ut
 | C95 | Koble stier | `codex/kobl-sti` | ledig |
 | C96 | Koble krøniken | `codex/kobl-kronike` | ledig |
 | C97 | Koble verdi | `codex/kobl-verdi` | ledig |
-| C98 | Bygg: kallenavnet til byen | `codex/kallenavn` | ledig |
-| C99 | Bygg: øyeblikk på torget | `codex/samling` | ledig |
-| C100 | Bygg: innflyttere med bakgrunn | `codex/innflytter` | ledig |
+| C98 | Bygg: kallenavnet til byen | `codex/kallenavn` | Claude tar den (PR 301) |
+| C99 | Bygg: øyeblikk på torget | `codex/samling` | Claude tar den (PR 297) |
+| C100 | Bygg: innflyttere med bakgrunn | `codex/innflytter` | Claude tar den (PR 307) |
 | C101 | Bygg: rotter og katter | `codex/skadedyr` | ledig |
 | C102 | Bygg: frukthagen | `codex/frukthage` | ledig |
 | C103 | Bygg: dyr og fisk i balanse | `codex/bestand` | ledig |

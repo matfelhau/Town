@@ -29,10 +29,10 @@ constexpr int REDD_FOR = 6;                     // en vakt skremmer ulver som er
 constexpr int KOMMER_FRA = 28;                  // skritt fra midten av bygda til der de kommer ut av skogen, eller så langt de kommer
 constexpr int GANG = 5, FLUKT = 3;              // tikk per rute
 constexpr int JAKT = 5;                         // de går mot folk som står mørkt og er så nær
-constexpr int ETE = 60, TAR = 3;                // tikk for å rive til seg mat, og hvor mye hver tar. Hver ulv tar bare én gang
-constexpr int BITT = 60, SKADE = 22;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt
+constexpr int ETE = 60, TAR = 8;                // tikk for å rive til seg mat, og hvor mye hver tar. Hver ulv tar bare én gang. Med 3 merket ingen at maten lå mørkt
+constexpr int BITT = 60, SKADE = 16;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt
 constexpr int LURER = 500;                      // tikk de venter på en vei inn i mørket før de gir opp
-constexpr int MOT_VAKT = 2, MOT_ANDRE = 1;      // mot en ulv mister hvert tikk nær en vakt, og nær en annen modig voksen
+constexpr int MOT_VAKT = 4, MOT_ANDRE = 1;      // mot en ulv mister hvert tikk nær en vakt, og nær en annen modig voksen
 constexpr int MODIG = 60;                       // så modig må man være for å jage dem uten å være vakt
 
 enum class Rolle : uint8_t { Vakt, Voksen, Gammel, Barn };
