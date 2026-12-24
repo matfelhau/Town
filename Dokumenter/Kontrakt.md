@@ -160,7 +160,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
 - **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
-- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` én gang om dagen, og står i vinterpanelet.
+- **`Matvarsel()`** gir teksten når det er lite mat og høyst én voksen skaffer mer. Den kommer som `Nytt` hver morgen, og midt på den første dagen, og står i vinterpanelet.
 - **Når noen spiser:** mat andre er på vei til, er ikke til overs for barna. Spør derfor `Bygd::FaarMat`, ikke `rasjon::FaarSpise` direkte.
 
 ## Folk og jobber på skjermen slik det er laget (L2)
@@ -257,6 +257,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Utland()` kjøres hver morgen, og `SeByer()` hvert tjuende tikk. En by er funnet når noen herfra ser torget eller nabotomtene. Byene kommer i alle verdener som er store nok, også i gamle lagringer når de åpnes. Dalen og små land har ingen.
 - **Varer** går bare gjennom `Betal` og `Motta`, som fører `brukt` og `laget` og teller `solgt` og `kjopt`. Fullt lager: resten legges ved bålet.
 - **Folk som reiser**, er ute av `folk` til de kommer hjem med samme id. `Borte(id)` finner dem. Sengene deres holdes av. Død, sorg og verger gjelder dem også: bruk `AlleFolk()` når noe skal gjelde begge.
+- **Reisende i statistikken:** `slekt::Bosatte(bygd)` er de hjemme og de som er ute. De telles som folk her, verken som flyttet ut eller inn, og beholder tallene og livshistorien sin. Behov, humør og jobber gjelder bare dem som er hjemme.
 - **Landet:** der en by står, ryddes trær og stein, og `Hindring` svarer `Opptatt`. Husene deres stenger ikke for folk som går.
 - **Slag** er `Kjerne/Slagene.cpp`. En flokk som kommer fram for å angripe, gir et utsnitt av landet rundt husene i `strid` (`herjing::Slag`, tomt i fred), og `Tikk` kaller `Strid()`. Folk inne i utsnittet står stille i `folk` og styres av slaget. `Hindring` svarer `Angrep` så lenge det varer.
 - **Varer i slag:** godset er delt mellom lageret og slaget hvert tikk, og `ISlaget(v)` er det som ligger på bakken eller bæres. Regn med det når du teller varer: det som finnes, og `ISlaget`, er `laget` minus `brukt`.

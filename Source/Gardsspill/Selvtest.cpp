@@ -18,16 +18,20 @@
 using namespace gard;
 using namespace tegning;
 
-void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { if (!bOk) ++Feil; UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
+// Den ferdige utgaven skriver ingen logg, og Unreal mister avslutningskoden når spillet går uten vindu. Derfor skrives svaret i selvtest.txt ved siden av bildene.
+// Første linje er antall feil og antall sjekker, og så kommer ett navn på hver linje. Mangler filen, ble ikke testen ferdig
+namespace { TArray<FString> Testfeil; int32 Testantall = 0; }
+void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { ++Testantall; if (!bOk) { ++Feil; Testfeil.Add(Navn); } UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
 void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bildemappe / Navn + TEXT(".png"), true, false); Testpause = 0.35; }
 
 void ASkog::LagTest()
 {
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
+	IFileManager::Get().Delete(*(Bildemappe / TEXT("selvtest.txt")), false, false, true); // fra forrige kjøring
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
 	// en ny selvtest er en egen fil og én linje her, og en linje i Tester/skjerm.sh
-	struct FProve { const TCHAR* Navn; void (ASkog::*Lag)(); }; static const FProve Prover[] = {{TEXT("Byer"), &ASkog::LagBytest}, {TEXT("Krig"), &ASkog::LagKrigstest}, {TEXT("Allianse"), &ASkog::LagAlliansetest}, {TEXT("Pek"), &ASkog::LagPektest}, {TEXT("Husbygg"), &ASkog::LagHusbyggtest}, {TEXT("Rasjon"), &ASkog::LagRasjontest}, {TEXT("Familie"), &ASkog::LagFamilietest}, {TEXT("Vinter"), &ASkog::LagVintertest}, {TEXT("Steder"), &ASkog::LagStedertest}, {TEXT("Hytter"), &ASkog::LagHyttertest}, {TEXT("Ekstra"), &ASkog::LagEkstratest}};
+	struct FProve { const TCHAR* Navn; void (ASkog::*Lag)(); }; static const FProve Prover[] = {{TEXT("Byer"), &ASkog::LagBytest}, {TEXT("Krig"), &ASkog::LagKrigstest}, {TEXT("Allianse"), &ASkog::LagAlliansetest}, {TEXT("Pek"), &ASkog::LagPektest}, {TEXT("Husbygg"), &ASkog::LagHusbyggtest}, {TEXT("Rasjon"), &ASkog::LagRasjontest}, {TEXT("Familie"), &ASkog::LagFamilietest}, {TEXT("Vinter"), &ASkog::LagVintertest}, {TEXT("Steder"), &ASkog::LagStedertest}, {TEXT("Hytter"), &ASkog::LagHyttertest}, {TEXT("Ekstra"), &ASkog::LagEkstratest}, {TEXT("Graver"), &ASkog::LagGravtest}};
 	for (const FProve& Q : Prover) if (FParse::Param(FCommandLine::Get(), Q.Navn)) { (this->*Q.Lag)(); return; }
 #include "Selvtest.inl"
 	Vent(3.2); Ta(TEXT("01_mork")); Steg.Add([this] { return Start < 4.7; }); Ta(TEXT("02_vaakner")); Steg.Add([this] { return Start <= 0.0; }); Vent(0.8); Ta(TEXT("03_lysningen"));
@@ -47,14 +51,14 @@ void ASkog::LagTest()
 	Gi("Bo", [=] { const Ting* T = Naer(Slag::Tre, Sted(27, 18)); return FVector2D(T->x + 0.5, T->y + 0.5); }, Jobb::Hogg, TEXT("04_klikk_tre"));
 	Sett(Slag::Aaker, [=] { return Sted(17.5, 21); }, TEXT("05_dra_jorde")); Gi("Ned", [=] { return Sted(17.5, 20.5); }, Jobb::Dyrk, nullptr); GiIkon("Ada", Jobb::Gruve, TEXT("05b_jobbpanel"));
 	Vent(5.0); Naermere([](const Folk& F) { return F.navn == "Bo"; }); Ta(TEXT("06_arbeid")); Steg.Add([this] { Zoommal = UTSIKT; Kameramal = Hjem(); return true; }); Steg.Add([this] { Fart = 1; return !Fall.IsEmpty() && Fall[0].Tid > 0.55; }); Ta(TEXT("07_treet_faller"));
-	TilDet(TEXT("Bo skaffet ved"), 20, [this] { return Bygd.laget[VED] >= 22; });
+	TilDet(TEXT("Bo skaffet ved"), 20, [this] { return Bygd.laget[VED] >= tall::START_VED + 12; });
 	Sett(Slag::Hus, [=] { return Plass(Slag::Hus); }, TEXT("08_dra_hus")); Gi("Ida", [Hus] { return *Hus; }, Jobb::Bygg, nullptr);
 	TilDet(TEXT("byggingen kom i gang"), 40, [this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Tomt && T.arbeid < 24000) return true; return false; }); Ta(TEXT("09_bygger"));
 	TilDet(TEXT("huset ble ferdig"), 30, [this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Hus) return true; return false; }); Vent(0.5); Ta(TEXT("10_huset_ferdig"));
 	TilDet(TEXT("det ble natt"), 30, [this] { return Bygd.tikk % DOGN > NATT + 170; }); Vent(1.0); Ta(TEXT("11_natt"));
 	TilDet(TEXT("ny dag"), 20, [this] { return Bygd.tikk % DOGN < 300 && Bygd.Dag() > 1; });
 	Sett(Slag::Hus, [=] { return Plass(Slag::Hus); }, nullptr); GiIkon("Ida", Jobb::Bygg, nullptr);
-	TilDet(TEXT("grønnsakene ble høstet"), 60, [this] { return Bygd.laget[KAAL] >= 16 + 18; }); TilDet(TEXT("hus nummer to"), 90, [this] { int32 N = 0; for (auto& [Id, T] : Bygd.ting) N += T.slag == Slag::Hus; return N > 1; });
+	TilDet(TEXT("grønnsakene ble høstet"), 60, [this] { return Bygd.laget[KAAL] >= tall::START_KAAL + 18; }); TilDet(TEXT("hus nummer to"), 90, [this] { int32 N = 0; for (auto& [Id, T] : Bygd.ting) N += T.slag == Slag::Hus; return N > 1; });
 	GiIkon("Ada", Jobb::Hogg, nullptr);
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, KAAL, 40); break; } return true; }); // hvor lett det er å skaffe maten, prøves i vinter_test
 	// to små hus har bare senger til de fire, så det trengs en etasje før noen flytter inn
@@ -186,7 +190,8 @@ void ASkog::LagTest()
 		Valgt = *Dit; Mus = Skjerm(Q.X - 5.5, Q.Y + 0.5); return Stegtid > 1.4; }); Ta(TEXT("18d_klikk_i_taaken"));
 	Steg.Add([=, this] { const FIntPoint Q = Rute(TilVerden(Mus)); Klikk(); const Folk* F = Bygd.Finn(*Dit); Sjekk(TEXT("et klikk i tåken gir jobben som utforsker, og målet er der det ble klikket"), F && F->jobb == Jobb::Utforsk && F->gaaDit && F->ox == Q.X && F->oy == Q.Y); for (int32 I = 1; I < 3; ++I) Bygd.GiJobb(Bygd.folk[I].id, Jobb::Utforsk); return true; });
 	TilDet(TEXT("noen fant et nytt biom"), 400, [this] { return Skjedd.Contains(Hendelse::Land); });
-	Steg.Add([=, this] { Fart = 1; Sjekk(TEXT("det nye landet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); Sjekk(TEXT("det kjente landet har vokst"), Kjentland.Area() > *Stort); if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; return true; }); Vent(1.0); Ta(TEXT("18e_nytt_land"));
+	Steg.Add([=, this] { Fart = 1; Sjekk(TEXT("det nye landet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; return true; });
+	TilDet(TEXT("det kjente landet har vokst"), 400, [=, this] { return Kjentland.Area() > *Stort; }); Vent(1.0); Ta(TEXT("18e_nytt_land")); // biomet kan være sett før noen har gått et skritt
 	Steg.Add([=, this] { Aapnekart(true); return true; }); Vent(0.4); Ta(TEXT("18f_kart")); Steg.Add([=, this] { Aapnekart(false); Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; });
 	// land som er sett før: kjent, men uten noen i nærheten
 	Steg.Add([=, this] { FIntPoint Best(-1, -1); double Naer = 1e9; const FIntPoint B = Rute(Hjem()); for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) if (Sikt(X, Y) == ESikt::Husket) if (const double D = FVector2D::Distance(FVector2D(X, Y), FVector2D(B)); D < Naer) { Naer = D; Best = FIntPoint(X, Y); }
@@ -269,7 +274,7 @@ void ASkog::LagTest()
 	Vent(0.5); Ta(TEXT("19t_slekt_stor")); Steg.Add([this] { Trezoom = 0; Treflytt = FVector2D::ZeroVector; return true; }); Vent(0.4); Ta(TEXT("19t_slekt_stor_langt")); Steg.Add([this] { for (const FSlektskort& K : Slektskort()) if (K.Ledd == 1) { Tallknapp(PERSONEN + K.Id); break; } Folk& F = *Bygd.Finn(Tallperson); for (int32 I = 0; I < 30; ++I) { person::Husk(F.person, I % 3 ? person::Minne::Venn : person::Minne::Fiende, Bygd.Dag(), Bygd.folk[static_cast<size_t>(I)].navn, 2); Tall.Folg(Bygd); } Mus = (Livsboken().Sted + FVector2D(200, 200)) * Flateskala(); for (int32 I = 0; I < 40; ++I) Tallhjul(1); const int32 Nederst = Livsrull; Tallhjul(-1); Sjekk(TEXT("en lang livshistorie kan rulles"), Nederst > 5 && Nederst == Livsmaks() && Livsrull < Nederst); Mus = FVector2D(4, Vindu.Y - 4); return true; }); Vent(0.4); Ta(TEXT("19t_slekt_lang_historie")); Steg.Add([this] { Tallknapp(TILBAKE); Tallknapp(FANEN + 1); Tallknapp(SIDEN + 6); Sjekk(TEXT("de som er borte, har sin egen liste"), Tallslag() == TALL_MINNER && Tallrader().Num() >= 2); return true; }); Vent(0.3); Ta(TEXT("19t_borte"));
 	Steg.Add([=, this] { Tallknapp(FANEN); bPersontall = true; Bygd.Last(TCHAR_TO_UTF8(**Bygdafoer)); Tall.Last(TCHAR_TO_UTF8(**Boken), Bygd); Velg(Bygd.folk[0].id, true); const int32 Hvem = Valgt; Mus = (Slektsnarvei().Sted + Slektsnarvei().Str * 0.5) * Flateskala(); return Hvem != 0; }); Vent(0.3); Ta(TEXT("19t_knappen")); Steg.Add([=, this] { const int32 Hvem = Valgt; Klikk(); Sjekk(TEXT("knappen i jobbpanelet åpner familien"), Hvem && Tallperson == Hvem && Livssiden() && !bHistorie); Mus = FVector2D(4, Vindu.Y - 4); return true; }); Vent(0.3); Ta(TEXT("19t_slekt_liten")); Steg.Add([this] { Tallknapp(TILBAKE); bPersontall = true; return true; });
 	// sidene som forklarer. Siden med årene krever et år å sammenligne med, så det spilles fram her
-	Steg.Add([=, this] { Sjekk(TEXT("årene vises først når det finnes et år før"), !Harfjoraar()); const Jobb J[] = {Jobb::Hogg, Jobb::Fiske, Jobb::Dyrk, Jobb::Baer, Jobb::Gruve, Jobb::Dyrk}; int32 Nr = 0; TArray<int32> Voksne; for (const Folk& F : Bygd.folk) if (!F.barn) Voksne.Add(F.id); for (const int32 Id : Voksne) Bygd.GiJobb(Id, J[Nr++ % UE_ARRAY_COUNT(J)]); for (int32 I = 0; I < 4 * AARSDAGER * DOGN + 2 * DOGN; ++I) { if (I % DOGN == 0) for (const int Id : Bygd.Alle(Slag::Lager)) if (Bygd.Mat() < 60) { Bygd.GiVarer(Id, KAAL, 40); break; } Bygd.Tikk(); Tall.Folg(Bygd); } Bygd.hendelser.clear(); Tallknapp(FANEN); Tallknapp(SIDEN + 4); Sjekk(TEXT("spådommen er en egen side"), Tallslag() == TALL_PROGNOSE); return true; }); Vent(0.3); Ta(TEXT("19u_forecast"));
+	Steg.Add([=, this] { Sjekk(TEXT("årene vises først når det finnes et år før"), !Harfjoraar()); Bygd.utland = {}; /* uten nabobyer, så ingen angriper midt i året. Bygda lastes på nytt etterpå */ const Jobb J[] = {Jobb::Hogg, Jobb::Fiske, Jobb::Dyrk, Jobb::Baer, Jobb::Gruve, Jobb::Dyrk}; int32 Nr = 0; TArray<int32> Voksne; for (const Folk& F : Bygd.folk) if (!F.barn) Voksne.Add(F.id); for (const int32 Id : Voksne) Bygd.GiJobb(Id, J[Nr++ % UE_ARRAY_COUNT(J)]); for (int32 I = 0; I < 4 * AARSDAGER * DOGN + 2 * DOGN; ++I) { if (I % DOGN == 0) for (const int Id : Bygd.Alle(Slag::Lager)) if (Bygd.Mat() < 60) { Bygd.GiVarer(Id, KAAL, 40); break; } Bygd.Tikk(); Tall.Folg(Bygd); } Bygd.hendelser.clear(); Tallknapp(FANEN); Tallknapp(SIDEN + 4); Sjekk(TEXT("spådommen er en egen side"), Tallslag() == TALL_PROGNOSE); return true; }); Vent(0.3); Ta(TEXT("19u_forecast"));
 	Steg.Add([this] { Tallknapp(FANEN + 2); Tallknapp(SIDEN + 3); Sjekk(TEXT("det som sinker, er en egen side"), Tallslag() == TALL_FLASKEHALS); return true; }); Vent(0.3); Ta(TEXT("19u_bottlenecks"));
 	Steg.Add([=, this]
 	{
@@ -289,5 +294,6 @@ void ASkog::KjorTest(double Dt)
 {
 	Stegtid += Dt; if (Testpause > 0.0) { Testpause -= Dt; return; }
 	if (Stegnr < Steg.Num()) { if (Steg[Stegnr]()) { ++Stegnr; Stegtid = 0.0; } return; }
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d errors, %d checks\n"), Feil, Testantall) + FString::Join(Testfeil, TEXT("\n")), *(Bildemappe / TEXT("selvtest.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	UE_LOG(LogTemp, Display, TEXT("SELVTEST FERDIG %d feil"), Feil); FPlatformMisc::RequestExitWithStatus(false, Feil ? 1 : 0); bTest = Stegnr == 0; Steg.Reset(); Stegnr = 0;
 }
