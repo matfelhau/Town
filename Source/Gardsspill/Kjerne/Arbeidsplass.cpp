@@ -96,7 +96,7 @@ bool Bygd::PaaStranden(int x, int y) const
 // Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, ikke tett på et berg eller vannet, og ikke på en strand
 bool Bygd::KanPlante(int r) const
 {
-	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
+	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y) || Gravmark(x, y)) return false;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
 	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
 	const int luft = Treluft(BiomPaa(x, y));
