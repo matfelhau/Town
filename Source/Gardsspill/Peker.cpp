@@ -102,7 +102,7 @@ EPeker FPeker::Velg()
 	if (S.bKart) { FVector2D H, B; S.Kartflate(H, B); return ASkog::FBoks{H, B}.Har(S.TilFlate(M)) ? EPeker::Haand : EPeker::Pil; }
 	if (S.Dra == ASkog::EDra::Kart || S.Dra == ASkog::EDra::Tre) return EPeker::Grep;
 	if (S.Dra == ASkog::EDra::Velg) return EPeker::Pil;
-	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
+	static const EPeker Verktoyet[] = {EPeker::Pil, EPeker::Pil, EPeker::Oks, EPeker::Hakke, EPeker::Hammer, EPeker::Hammer, EPeker::Hammer, EPeker::Kryss}; // i samme rekkefølge som EVerktoy
 	if (S.Dra == ASkog::EDra::Omraade) return Verktoyet[static_cast<int32>(S.Verktoy)];
 	if (S.Utvikler && S.Utvikler->Over(M) && !S.PanelUnder(M)) return S.Utvikler->Pekes() ? EPeker::Haand : EPeker::Pil;
 	if (S.PaaFlate(M)) return Knapp() ? EPeker::Haand : EPeker::Pil;
