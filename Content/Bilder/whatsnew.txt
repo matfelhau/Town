@@ -5,11 +5,23 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
-0.6 2026-12-24
+0.7 2026-12-24
 new: Choose a gentle, normal or hard winter when you start a new town.
 new: The game keeps older backups of your town. You find them under Load game.
+new: Statistics show what people spend the day on, how they feel and who their friends are.
 fix: The game no longer stops for a moment when a big town saves by itself.
 fix: If a save is damaged, the game tells you and opens the one before it.
+
+0.6 2026-12-24
+new: Everyone looks different, and people dress for their job, their age and the season.
+new: Wild animals. Look for ducks, frogs, hedgehogs, foxes and small birds.
+new: Leaves fall in autumn, and people leave footprints in the snow.
+new: New forests are much, much bigger.
+new: Click in the fog to send someone there.
+new: Add or remove workers with plus and minus, and see who is standing still.
+new: Choose many people at once. Hold Shift and click, or drag a box around them.
+new: Press F to follow a person, and hold Alt to see names and jobs.
+new: The view zooms in on the mouse, and a marker shows where your goal is.
 
 0.5 2026-12-24
 new: A main menu with new game, load game and settings.
