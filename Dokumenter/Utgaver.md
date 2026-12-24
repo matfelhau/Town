@@ -20,7 +20,7 @@ Utgave 6 til 10 er en fast rekkefølge. Fra 11 og utover er det et utkast som se
 | **4 og 5** | Som avtalt i utviklingsplanen: personkort, husutbygging, død, og så gruve, smie, ulver, andre byer, drap og skole | i gang |
 | **6. Krig og allianser** | Fiender går inn i bygda, stjeler og brenner. Mur, port og vaktlag. Sendebud, fred og forbund. Legehytte til sårede og syke | andre byer, våpen fra smia og vakt fra utgave 5 |
 | **7. Fra leir til by** | Leir, landsby, by og storby, der hvert trinn åpner noe nytt. Flere avlinger og ferdigheter i jobbene, veier, bruer, kro, markedsdag og innflyttere | andre byer som reisende kommer fra, og husutbygging |
-| **8. En leder styrer byen** | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene, og folk kan protestere eller gjøre opprør | byen har trinn og er stor nok, og krigen gir høvdingen en grunn |
+| **8. En leder styrer byen** | De eldste, høvding, ordfører, råd eller krone. Lederen tar hverdagsvalgene. Byen får lover, og i et demokrati stemmer innbyggerne over dem. Folk kan protestere eller gjøre opprør | byen har trinn og er stor nok, og krigen gir høvdingen en grunn |
 | **9. Forbrytelser** | Tyveri, ran, svindel, smugling og bestikkelser, alltid med en grunn: sult, gjeld, sjalusi eller urett. Rykter og vitner | folk som eier og handler (7), en leder å bestikke (8), og drap (5) |
 | **10. Politi, dommer og fengsel** | Politiet etterforsker og kan ta feil, dommeren dømmer, og straffen følger byens lover. Noen angrer og får en ny sjanse | forbrytelser og vitner (9), og lovene til lederen (8) |
 | **11. Minner, slekter og skikker** | Byens historie, livsdrømmer, familier med makt og egne skikker | flere generasjoner og hendelser å huske, og en leder å få makt over |
@@ -37,8 +37,12 @@ Utgave 6 til 10 er en fast rekkefølge. Fra 11 og utover er det et utkast som se
 - **6:** Høydeforskjellene legges først, for murer og angrep må følge klippene. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og forbund. Feberen er i arbeid og kan komme før hvis den er klar.
 - **7:** Trinnene først, siden alt annet får et trinn.
 - **8:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd.
+  - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
+  - Matrasjonene fra utgave 4 blir en lov her. Til da virker de som før.
+  - Til byen har en lov om ekteskap, kan par gifte seg uansett kjønn, som i dag.
+  - Straffelover, også dødsstraff, kommer til avstemning først i utgave 10, når det finnes politi, dommer og fengsel.
 - **9:** Minner og rykter starter her, som en enkel del: hvem så hva, og hvem fortalte det videre. Uten det har ikke politiet noe å undersøke. Resten av de fem nye idéene kommer i utgave 11. Før politiet finnes, reagerer folk selv med avstand, sinne eller tilgivelse.
-- **10:** Drap og tyveri først, så de andre forbrytelsene.
+- **10:** Drap og tyveri først, så de andre forbrytelsene. Straffelovene legges til blant lovene fra utgave 8.
 
 ## De fem nye idéene og det som alt var godkjent
 
