@@ -57,4 +57,6 @@ Felt LagFelt(uint32_t fro, int fx, int fy);
 // Øyene i havet som har midten i dette feltet, i startområdets egne tall. r er omtrent hvor mange ruter det er fra midten til stranden
 struct Oy { int x = 0, y = 0, r = 0; };
 std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
+// Midten av det nærmeste området med biomet, minst saaLangt ruter fra x, y og innenfor a til b. Alle tall er regnet fra hjørnet av startområdet. Lager ikke noe land. false når det ikke finnes så nær som det letes
+bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut);
 }

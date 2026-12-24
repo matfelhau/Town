@@ -410,7 +410,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	return Super::InputKey(A);
 }
 
-void ASkog::Tegnet(TCHAR C) { if (Meny) Meny->Tegnet(C); }
+void ASkog::Tegnet(TCHAR C) { if (Utvikler && Utvikler->Tegnet(C)) return; if (Meny) Meny->Tegnet(C); }
 bool USkogvindu::InputChar(FViewport* InViewport, int32 ControllerId, TCHAR Tegn)
 {
 	if (UWorld* W = GetWorld()) if (ASkog* S = Cast<ASkog>(W->GetFirstPlayerController())) S->Tegnet(Tegn);
