@@ -29,7 +29,7 @@
 | 16 | Bygninger kan ikke settes på graver (`gravvern`) | karttråden | **inne** |
 | 17 | PR 302, varer og farer langt ute | karttråden | **inne** |
 | 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
-| 19 | En alliert som er truet, ber oss om folk (allianser, trinn 2, andre halvdel) | byertråden | **Ja, til 0.10**, slik Utgaver.md sier. Egen prøve og selvtest. Rekker den ikke resten, går den til 0.11 |
+| 19 | En alliert som er truet, ber oss om folk (PR 544) | byertråden | **Til 0.11**, så 0.10 ikke vokser mer. Slås sammen når 0.10 er låst |
 | 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin | lydtråden | **Turen er kommet** når femte bolk er sendt. Bare kallene, ikke reglene for veiene |
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen | figurteamet | **I gang.** Ja, ta den til 0.10 |
-| 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | Rett etter 20. Den skal ikke stenge en vei eller et felt som er i bruk |
+| 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
