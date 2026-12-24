@@ -4,11 +4,26 @@
 namespace gard
 {
 static_assert(int(aand::Tegn::Fugl) == int(tegn::Slag::Fugl) && int(aand::Tegn::Drom) == int(tegn::Slag::Drom) && int(aand::Tegn::Baal) == int(tegn::Slag::Baal) && int(aand::Tegn::Antall) == int(tegn::Slag::Antall), "tegnene skal ha samme tall");
+static_assert(krigsfolk::RAAD == tegn::MEST, "det sterkeste tegnet er det sterkeste rådet");
 
-static innflytelse::Sak Saken(avgjorelse::Slag s)
+innflytelse::Sak Bygd::Saken(avgjorelse::Slag s)
 {
 	switch (s) { case avgjorelse::Slag::Krig: return innflytelse::Sak::Krig; case avgjorelse::Slag::Fred: return innflytelse::Sak::Fred; case avgjorelse::Slag::Flyktninger: return innflytelse::Sak::Flyktninger; default: return innflytelse::Sak::Allianse; }
 }
+
+// Bare det som kan bli avgjort snart, og bare det bygda vet: byer som truer den eller er på vei hit, sultne byer folk kan flykte fra, og byer den kan bli alliert med
+std::vector<avgjorelse::Spm> Bygd::Tegnsaker() const
+{
+	using avgjorelse::Slag; std::vector<avgjorelse::Spm> ut; std::vector<bool> truer(utland.byer.size());
+	if (utland.krav.by >= 0) truer[size_t(utland.krav.by)] = true;
+	for (const nabo::Flokk& f : utland.flokker) if (f.sett && !f.hjem && f.til == nabo::VI && f.fra >= 0 && f.aerend == nabo::Aerend::Angrep) truer[size_t(f.fra)] = true;
+	for (const Slag s : {Slag::Krig, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
+	{
+		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && !v.alliert) ut.push_back(Om(s, int(i)));
+	}
+	return ut;
+}
+int Bygd::Tegnraad(avgjorelse::Slag sak, int by, int id) const { const tegn::Raad r = tegn::Raadet(tegnbok, id, Om(sak, by)); return r.valg < 0 ? 0 : r.valg == 1 ? r.poeng : -r.poeng; }
 
 std::vector<tegn::Sjanse> Bygd::Tankene(tegn::Motiv m, const avgjorelse::Spm& s, int id) const
 {
