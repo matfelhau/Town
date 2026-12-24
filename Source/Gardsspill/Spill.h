@@ -142,7 +142,7 @@ private:
 	struct FHusrad { gard::husbygg::Del Slag; FString Navn, Gir; bool bKan; const TCHAR* Bilde; double Skala; gard::husbygg::Kost Pris; FLinearColor Tone; }; // alt som skal til for å tegne raden, så andre bygninger kan bruke den samme
 	struct FHusknapp { int32 Nr; FBoks Boks; };
 	enum EHusfane : int32 { HUSVEGGER = 1, HUSTAK, HUSPYNT }; // 0 er rom og etasje
-	enum EHusnr : int32 { HUSRAD = 0, HUSFANEN = 10, HUSTAKET = 20, HUSDOREN = 30, HUSPYNTEN = 40, HUSLUKK = 50, HUSBYGG = 51 }; // de fem første er den første av flere
+	enum EHusnr : int32 { HUSRAD = 0, HUSFANEN = 10, HUSTAKET = 20, HUSDOREN = 30, HUSPYNTEN = 40, HUSLUKK = 50, HUSBYGG = 51, HUSENDRE = 52, HUSTILBAKE = 53, HUSBEBOER = 60 }; // de fem første og den siste er den første av flere
 	bool Husdata(int32 Id, FHusdata& Ut) const;
 	bool Husarbeid(int32 Id, gard::husbygg::Del D);
 	void Husutseende(int32 Id, const gard::husbygg::Hus& H);
@@ -159,7 +159,11 @@ private:
 	void Husklikk(int32 Nr);
 	void TegnHuspanel();
 	int32 Husid = 0;
-	TArray<int32> Husbor; // de som bor i huset som er åpent
+	TArray<int32> Husbor, Husgjester; // de som bor i huset som er åpent, og de uten hjem som sover der nå
+	bool bHusbygg = false; // siden med utbygging, farger og pynt. Først vises de som bor der
+	void Folgebor();
+	FBoks Husbeboer(int32 I) const; // raden til en beboer eller gjest
+	double Husbunn(const FHusdata& D) const; // der knappen på siden med beboerne står
 	int32 Husborid = 0;
 	double Hussett = 0.0;
 	int32 Husfane = 0;
