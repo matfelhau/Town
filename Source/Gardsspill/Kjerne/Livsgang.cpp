@@ -154,7 +154,7 @@ void Bygd::EtterFeide(const feide::Morgen& m)
 rasjon::Bygda Bygd::Matbod() const
 {
 	rasjon::Bygda b; b.mat = Mat(); b.dag = Dag(); for (const Folk& f : folk) ++(f.barn ? b.barn : b.voksne);
-	if (Tid() == Aarstid::Vinter) while (Tid(Dag() + b.tilVaar) == Aarstid::Vinter) ++b.tilVaar;
+	const int foer = DagerTilVinter(); if (foer <= rasjon::VARSEL) for (b.tilVaar = foer; Tid(Dag() + b.tilVaar) == Aarstid::Vinter; ++b.tilVaar) {}
 	b.overVinter = b.tilVaar ? b.tilVaar : DagerTilVinter() <= AARSDAGER ? DagerTilVinter() + Vinterdager() : 0;
 	return b;
 }
@@ -172,6 +172,7 @@ void Bygd::Matvakt()
 {
 	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
 	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
+	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && Tid() != Tid(Dag() - 1)) if (const std::string s = Skogvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr); // den første dagen i årstiden, så lenge det kan plantes
 }
 bool Bygd::FaarMat(const Folk& f) const
 {
