@@ -7,6 +7,11 @@
 
 0.9 2026-12-24
 new: Build a wall with gates around the town. Raiders have to cut their way through.
+new: Build a mine and a smithy. The smith turns iron into tools that make people work faster.
+new: Wolves come for your food at night. Keep them away with torches, a watchtower and guards.
+new: Wounds need rest and care. Build a healer's hut, so a healer can look after the wounded.
+new: Build a school. Children choose between learning there and helping out with light work.
+new: Overview shows how the town is doing and what is waiting for you. Press O to open it.
 new: Make an alliance with a friendly town. Allies give better prices and warn you about raids.
 new: Click storage or a hut to upgrade it. Storage holds more, and huts take more workers.
 new: People can catch a fever and pass it on. Rest, warmth and food help them get better.
@@ -14,6 +19,7 @@ new: Rivals can become enemies, and it can end in murder. You see the warnings f
 new: People remember what happens in town and tell each other about it.
 new: People get better at a job by doing it, and their personality shows in how they work.
 new: Children take two years to grow up.
+new: Hard winters are harder. People burn more firewood and catch fewer fish.
 new: Rainforest, hot springs and salt flats, far from home.
 new: People wear paths into the ground where they walk.
 new: The map shows trees, rock, houses, paths and names, and you can zoom in on it.
