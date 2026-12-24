@@ -210,7 +210,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 				En& v = alle[(start + j) % n];
 				if (!v.voksen || v.id == e.id || v.id == id || person::Til(*e.hvem, v.id) < Forhold::Venn || person::Til(*v.hvem, id) <= Forhold::Uvenn) continue;
 				--forsok;
-				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 18 : 30) + 3 * T(*v.hvem, Akse::Selskap))) continue;
+				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 21 : 34) + 3 * T(*v.hvem, Akse::Selskap))) continue;
 				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, e.humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
 			}
 			const Trussel var = x.trinn, naa = std::min(person::Trusselen(*e.hvem, id, e.humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
