@@ -41,6 +41,17 @@ Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
 - **Bare egne filer.** C68 til C107 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
 - Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
+### Skån PC-en til Mathias
+
+Prøvene dine kjører på PC-en Mathias bruker og spiller på. Dette gjelder alle agentene til sammen:
+
+- **Én tung prøve om gangen.** Tung er alt som tar over ett minutt eller bruker mer enn to kjerner: lange simuleringer, `bygg.sh`, `innlagte_feil.js` og store bygg. Hovedagenten holder rekkefølgen. Skriving, lesing og korte prøver kan gå samtidig.
+- **Høyst to kjerner**, også når du bygger, og lav prioritet. I PowerShell: `$p = Start-Process <program> -PassThru; $p.PriorityClass = 'BelowNormal'`.
+- **Aldri flere frø samtidig** i lange løp. Start med en kort utgave, og regn ut hvor lenge den lange tar. Tar den over 20 minutter, kort den ned og skriv det i pull requesten.
+- **Sett en tidsgrense** på alt du starter. Et langt løp skriver en linje underveis. Kommer det ingen ny på ti minutter, regnes det som hengt.
+- **Rydd etter deg.** Avslutt dine egne prosesser når oppgaven er ferdig, avbrutt eller har hengt seg opp. Avslutt etter prosessnummeret du startet, aldri etter navn, og rør aldri spillet, Unreal eller noe du ikke startet selv.
+- GitHub kjører alle prøvene på pull requesten, så la de lange kjøre der når du kan.
+
 ### Når du ser etter nye oppgaver
 
 Codex ser etter nye oppgaver hvert tiende minutt, også når køen er tom. Hver gang, i denne rekkefølgen:
@@ -248,7 +259,7 @@ Disse krever mest omtanke, og passer for én egen økt med den sterkeste modelle
 
 **C88: finn den minste feilen** (`codex/krymp`). Når `tilfeldig_test` eller `lik_test` feiler, er rekken av handlinger lang. Lag `Verktoy/krymp.cpp`, som tar et frø som feiler, og fjerner handlinger så lenge feilen består, til bare de nødvendige er igjen. **Ferdig når:** en innlagt feil i en kopi krymper fra minst hundre handlinger til under ti, og resultatet kan limes inn som en prøve.
 
-**C89: hundre år i en stor by** (`codex/storby-hundre-aar`). Lag `Verktoy/storby.cpp`, som spiller 200 folk i hundre år på minst fem frø. Se etter tall som vokser uten grense, slekter som dør ut, alder som samler seg, jobber ingen velger, og en by som låser seg. **Ferdig når:** `Dokumenter/Gjennomgang/storby.md` forklarer de tre viktigste mønstrene med årsak i koden, ikke bare tall.
+**C89: hundre år i en stor by** (`codex/storby-hundre-aar`). Lag `Verktoy/storby.cpp`, som spiller 200 folk i tjue år på tre frø, ett frø om gangen, og hundre år på ett frø til slutt hvis PC-en er ledig. Se etter tall som vokser uten grense, slekter som dør ut, alder som samler seg, jobber ingen velger, og en by som låser seg. **Ferdig når:** `Dokumenter/Gjennomgang/storby.md` forklarer de tre viktigste mønstrene med årsak i koden, ikke bare tall.
 
 ### C91 til C97: koble modulene til bygda, uten å endre bygda
 
