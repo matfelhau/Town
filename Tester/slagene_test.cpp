@@ -24,6 +24,7 @@ int main()
 	for (uint32_t fro = 1; fro <= 14; ++fro) for (const int antall : {4, 10})
 	{
 		const std::string hvor = "bygd " + std::to_string(fro) + " mot " + std::to_string(antall); Bygd g = Bygda(fro, 6 + int(fro % 3) * 4, 3 + int(fro % 3)); while (g.tikk % DOGN != DOGN - 30) g.Tikk();
+		if (fro % 4 == 0) for (int v = 0; v < VARER; ++v) Juks::Gi(g, Vare(v), 9999); // fulle lagre
 		const int by = Juks::Angrep(g, antall, fro % 2 == 0); if (by < 0) continue;
 		while (!g.strid.flokk && g.tikk % DOGN != 5) g.Tikk(); KREV(g.strid.flokk, hvor + ": ingen kom"); if (!g.strid.flokk) continue;
 		++slag; const int foer = int(g.folk.size()) + g.Ute(); int voksne = 0; for (const Folk& f : g.folk) voksne += !f.barn; const size_t hus = g.Alle(Slag::Hus).size(), graver = g.graver.size(); const int start = g.tikk;
@@ -35,6 +36,7 @@ int main()
 			if (g.strid.flokk && (g.tikk - start) == 150) { const std::string l = g.Lagre(); har = to.Last(l); KREV(har && to.Lagre() == l, hvor + ": en lagring midt i slaget er ikke lik"); Bygd w; KREV(!w.Last(l.substr(0, l.size() / 2)), hvor + ": en halv fil skal avvises"); }
 		}
 		KREV(!g.strid.flokk && g.tikk % DOGN, hvor + ": slaget ble ikke ferdig før neste dag"); lengst = std::max(lengst, (long long)(g.tikk) - start); Regnskap(g, hvor); if (har) KREV(to.Lagre() == g.Lagre(), hvor + ": et lagret slag går ikke likt videre");
+		for (const int id : g.Alle(Slag::Lager)) for (int v = 0; v < VARER; ++v) KREV(g.ting.at(id).varer[v] <= g.Rommer(g.ting.at(id)), hvor + ": et lager er fullere enn det er plass til");
 		const int igjen = int(g.folk.size()) + g.Ute(), falt = int(g.graver.size() - graver); int v = 0; for (const Folk& f : g.folk) v += !f.barn; KREV(foer == igjen + falt, hvor + ": noen forsvant uten grav"); KREV(v >= std::min(voksne, 2), hvor + ": bygda døde ut");
 		KREV(g.dagbok.linjer.size() && g.teller.angrep == 1, hvor + ": ingen skrev det ned"); KREV(hus - g.Alle(Slag::Hus).size() == size_t(g.teller.husbrent), hvor + ": feil antall hus");
 		{ auto& m = maal[antall]; ++m[0]; m[1] += int(g.folk.size()) + falt; m[2] += falt; m[3] += int(g.teller.fiender); m[4] += int(g.teller.husbrent); m[5] += g.teller.vunnet > 0; } vunnet += g.teller.vunnet > 0; doede += falt; fiender += int(g.teller.fiender); brent += int(g.teller.husbrent); fanger += int(g.fanger.size()); KREV(g.fanger.size() == g.krigsfolk.fanger.size(), hvor + ": fangene stemmer ikke"); for (const long long t : g.teller.tapt) stjaalet += t; hevnere += !g.hevner.folk.empty(); plaget += int(g.krigsfolk.minner.size());
