@@ -112,7 +112,7 @@ void FUtvikler::LagValg()
 	const EFane To = EFane::Bygd; using O = Juks::Oppsett;
 	const auto Ferdig = [=, this](const TCHAR* T, O Hva) { Legg1(To, TEXT("Ready-made"), T, [this, T, Hva] { NyBygd([this, Hva](Bygd& N) { Juks::Lag(N, Hva, Fro); }); Si(FString::Printf(TEXT("%s, forest %u"), T, Fro)); }); };
 	Ferdig(TEXT("Small town"), O::Liten); Ferdig(TEXT("Big town"), O::Stor); Ferdig(TEXT("Hard winter"), O::HardVinter);
-	const auto Skog = [=, this](const TCHAR* T, TFunction<uint32()> Velg) { Legg1(To, TEXT("New forest"), T, [this, Velg] { Fro = Velg(); NyBygd([this](Bygd& N) { N.NyVerden(Fro, 41); }); Si(FString::Printf(TEXT("Forest %u"), Fro)); }); };
+	const auto Skog = [=, this](const TCHAR* T, TFunction<uint32()> Velg) { Legg1(To, TEXT("New forest"), T, [this, Velg] { Fro = Velg(); NyBygd([this](Bygd& N) { N.NyVerden(Fro, gard::Bygd::STOR); }); Si(FString::Printf(TEXT("Forest %u"), Fro)); }); };
 	Skog(TEXT("Random"), [] { return static_cast<uint32>(FMath::RandRange(1, 9999)); }); Skog(TEXT("Same again"), [this] { return Fro; }); Skog(TEXT("Previous"), [this] { return Fro > 1 ? Fro - 1 : 1u; }); Skog(TEXT("Next"), [this] { return Fro + 1; });
 	Legg1(To, TEXT("Goal"), TEXT("Skip goal"), [this] { int32 A = 0, C = 0; if (S.Mal(A, C).IsEmpty()) { Si(TEXT("No goals left"), true); return; } ++S.Bygd.maalnr; Si(TEXT("Goal skipped")); });
 	Legg1(To, TEXT("Goal"), TEXT("First goal"), [this] { S.Bygd.maalnr = 0; Si(TEXT("Back to the first goal")); });
