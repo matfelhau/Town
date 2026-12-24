@@ -15,8 +15,8 @@ constexpr double RUTE = 32.0, STR = 0.7; // dyrene er tegnet i samme mål som fo
 double Opp(double V, double Fra, double Til) { return FMath::Clamp((V - Fra) / (Til - Fra), 0.0, 1.0); }
 int32 K8(int32 K, int32 Slag) { return (K * 8 + Slag) | 1 << 30; } // id til et dyr når det lager lyd: aldri 0, og aldri den samme som en person
 double Glatt(double V) { V = FMath::Clamp(V, 0.0, 1.0); return V * V * (3.0 - 2.0 * V); }
-// Hvor glad dyrene er i hvert biom, fra 0 til 1: skog, eng, fjell, myr, lauvskog, kyst, tundra, blomstereng, kløft, aske og kjempeskog
-constexpr double SOMMERFUGLER[] = {0.15, 0.5, 0.0, 0.2, 0.25, 0.1, 0.0, 0.9, 0.0, 0.0, 0.2}, SMAAFUGLER[] = {0.35, 0.45, 0.2, 0.25, 0.45, 0.3, 0.15, 0.45, 0.1, 0.0, 0.35}, REVER[] = {0.4, 0.3, 0.3, 0.1, 0.4, 0.0, 0.4, 0.2, 0.0, 0.0, 0.3}, PINNSVIN[] = {0.25, 0.2, 0.0, 0.0, 0.35, 0.0, 0.0, 0.3, 0.0, 0.0, 0.2}, FROSKER[] = {0.25, 0.25, 0.0, 0.7, 0.3, 0.0, 0.0, 0.3, 0.0, 0.0, 0.3}, LILJER[] = {0.3, 0.3, 0.0, 0.7, 0.35, 0.0, 0.0, 0.5, 0.0, 0.0, 0.4}, LOVET[] = {0.45, 0.15, 0.0, 0.0, 0.8, 0.0, 0.0, 0.4, 0.0, 0.0, 0.3};
+// Hvor glad dyrene er i hvert biom, fra 0 til 1: skog, eng, fjell, myr, lauvskog, kyst, tundra, blomstereng, kløft, aske, kjempeskog og ørken
+constexpr double SOMMERFUGLER[] = {0.15, 0.5, 0.0, 0.2, 0.25, 0.1, 0.0, 0.9, 0.0, 0.0, 0.2, 0.05}, SMAAFUGLER[] = {0.35, 0.45, 0.2, 0.25, 0.45, 0.3, 0.15, 0.45, 0.1, 0.0, 0.35, 0.1}, REVER[] = {0.4, 0.3, 0.3, 0.1, 0.4, 0.0, 0.4, 0.2, 0.0, 0.0, 0.3, 0.1}, PINNSVIN[] = {0.25, 0.2, 0.0, 0.0, 0.35, 0.0, 0.0, 0.3, 0.0, 0.0, 0.2, 0.0}, FROSKER[] = {0.25, 0.25, 0.0, 0.7, 0.3, 0.0, 0.0, 0.3, 0.0, 0.0, 0.3, 0.0}, LILJER[] = {0.3, 0.3, 0.0, 0.7, 0.35, 0.0, 0.0, 0.5, 0.0, 0.0, 0.4, 0.15}, LOVET[] = {0.45, 0.15, 0.0, 0.0, 0.8, 0.0, 0.0, 0.4, 0.0, 0.0, 0.3, 0.0};
 static_assert(UE_ARRAY_COUNT(SOMMERFUGLER) == ALLE_BIOMER && UE_ARRAY_COUNT(SMAAFUGLER) == ALLE_BIOMER && UE_ARRAY_COUNT(REVER) == ALLE_BIOMER && UE_ARRAY_COUNT(PINNSVIN) == ALLE_BIOMER && UE_ARRAY_COUNT(FROSKER) == ALLE_BIOMER && UE_ARRAY_COUNT(LILJER) == ALLE_BIOMER && UE_ARRAY_COUNT(LOVET) == ALLE_BIOMER);
 }
 

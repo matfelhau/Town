@@ -77,7 +77,7 @@ static void Nok()
 		KREV(g.porsjon.valg == Porsjon::Full && teller(g, FULLT) == 1, "nok: tilbake, og én beskjed"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(g.porsjon.valg == Porsjon::Full && teller(g, FULLT) == 1, "nok: hopper fram og tilbake"); Regnskap(g, "nok");
 	}
 	Bygd g = Tomt(); for (int i = 0; i < 6; ++i) Ny(g, "F" + std::to_string(i), 16 + i, 14); const int l = g.NyTing(Slag::Lager, 14, 10, 3, 2); g.GiVarer(l, KAAL, 60);
-	KREV(g.Matvarsel() == INGEN, "matvarsel: ingen"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(!teller(g, INGEN), "matvarsel: ikke den første dagen"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(teller(g, INGEN) == 1, "matvarsel: én gang om dagen");
+	KREV(g.Matvarsel() == INGEN, "matvarsel: ingen"); for (int t = 0; t < DOGN / 2; ++t) g.Tikk(); KREV(!teller(g, INGEN), "matvarsel: ikke før spilleren har rukket å gi jobber"); for (int t = 0; t < DOGN / 2; ++t) g.Tikk(); KREV(teller(g, INGEN) == 1 && g.Mat() > 0, "matvarsel: den første dagen, mens det er mat igjen"); for (int t = 0; t < DOGN; ++t) g.Tikk(); KREV(teller(g, INGEN) == 2, "matvarsel: én gang om dagen");
 	g.folk[0].jobb = Jobb::Dyrk; KREV(g.Matvarsel() == EN && g.Matfolk() == 1, "matvarsel: én av seks er for lite"); g.folk[1].jobb = Jobb::Sank; KREV(g.Matvarsel().empty() && g.Matfolk() == 2, "matvarsel: to av seks holder"); g.folk[2].barn = true; g.folk[2].jobb = Jobb::Fiske; KREV(g.Matfolk() == 2, "matvarsel: barn teller ikke");
 	g.tikk = (4 * AARSDAGER - 1) * DOGN; KREV(!g.Matfolk() && g.Matvarsel() == INGEN, "matvarsel: åkeren gir ingenting om vinteren"); g.folk[0].jobb = g.folk[1].jobb = Jobb::Ingen; g.GiVarer(l, KAAL, 90); KREV(g.Matvarsel().empty(), "matvarsel: ikke når det er nok mat"); KREV(Bygd().Matvarsel().empty(), "matvarsel: tom bygd");
 }

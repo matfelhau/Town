@@ -76,14 +76,14 @@ void Lydbilde::Sett(const Omgivelser& o, float nyNatur, float nyMusikk, Stykke n
 {
 	maalNatur = Klem(nyNatur, 0.0f, 1.0f); maalMusikk = Klem(nyMusikk, 0.0f, 1.0f); maalStykke = nytt;
 	// Hvor mye som høres av hvert lag i hvert biom. Rekkefølgen er som i gard::Biom:
-	//                            Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe
-	constexpr float vind[] = {    0.00f, 0.10f, 0.30f, 0.05f, 0.00f, 0.20f, 0.35f, 0.05f, 0.30f, 0.20f, 0.00f};
-	constexpr float hul[] = {     0.00f, 0.00f, 0.55f, 0.00f, 0.00f, 0.10f, 0.90f, 0.00f, 1.00f, 0.45f, 0.00f};
-	constexpr float fugl[] = {    1.00f, 0.75f, 0.30f, 0.55f, 1.15f, 0.25f, 0.06f, 1.10f, 0.15f, 0.00f, 0.80f};
-	constexpr float frosk[] = {   0.00f, 0.00f, 0.00f, 1.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.10f};
-	constexpr float insekt[] = {  0.10f, 0.70f, 0.00f, 0.45f, 0.15f, 0.00f, 0.00f, 1.00f, 0.45f, 0.00f, 0.05f};
-	constexpr float siriss[] = {  1.00f, 1.20f, 0.20f, 0.60f, 1.00f, 0.25f, 0.00f, 1.20f, 0.70f, 0.00f, 0.70f};
-	constexpr float ugle[] = {    1.00f, 0.15f, 0.20f, 0.30f, 1.00f, 0.00f, 0.00f, 0.30f, 0.10f, 0.00f, 1.20f};
+	//                            Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken
+	constexpr float vind[] = {    0.00f, 0.10f, 0.30f, 0.05f, 0.00f, 0.20f, 0.35f, 0.05f, 0.30f, 0.20f, 0.00f, 0.45f};
+	constexpr float hul[] = {     0.00f, 0.00f, 0.55f, 0.00f, 0.00f, 0.10f, 0.90f, 0.00f, 1.00f, 0.45f, 0.00f, 0.50f};
+	constexpr float fugl[] = {    1.00f, 0.75f, 0.30f, 0.55f, 1.15f, 0.25f, 0.06f, 1.10f, 0.15f, 0.00f, 0.80f, 0.08f};
+	constexpr float frosk[] = {   0.00f, 0.00f, 0.00f, 1.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.00f, 0.10f, 0.00f};
+	constexpr float insekt[] = {  0.10f, 0.70f, 0.00f, 0.45f, 0.15f, 0.00f, 0.00f, 1.00f, 0.45f, 0.00f, 0.05f, 0.20f};
+	constexpr float siriss[] = {  1.00f, 1.20f, 0.20f, 0.60f, 1.00f, 0.25f, 0.00f, 1.20f, 0.70f, 0.00f, 0.70f, 0.60f};
+	constexpr float ugle[] = {    1.00f, 0.15f, 0.20f, 0.30f, 1.00f, 0.00f, 0.00f, 0.30f, 0.10f, 0.00f, 1.20f, 0.05f};
 	float sum = 0.0f; for (const float x : o.biom) sum += x;
 	const auto her = [&](const float (&tall)[BIOMSLAG]) { if (sum <= 0.0f) return tall[0]; float x = 0.0f; for (int i = 0; i < BIOMSLAG; ++i) x += tall[i] * o.biom[i]; return x / sum; };
 	const auto del = [&](gard::Biom b) { return sum > 0.0f ? o.biom[int(b)] / sum : 0.0f; };
