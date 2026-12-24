@@ -1,0 +1,33 @@
+name: Sno
+on:
+  push:
+    branches: [maal-sno]
+permissions:
+  contents: read
+jobs:
+  sno:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        del: [etter, foer]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - if: matrix.del == 'foer'
+        run: sed -i 's/if (bBytter && (Sno/if (false \&\& bBytter \&\& (Sno/' Source/Gardsspill/Pensel.cpp && grep -c "if (false" Source/Gardsspill/Pensel.cpp
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Vinter Sjeldent Stier || true
+      - run: grep -ah "SELVTEST TALL sn\|SELVTEST FEIL" "$RUNNER_TEMP"/bilder/*/logg.txt | cut -c1-300 | head -60 || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bilder-${{ matrix.del }}
+          path: ${{ runner.temp }}/bilder/*/3*.png
+          retention-days: 2
+  alle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Vanlig Ekstra Byer Krig Utvikler Forside
