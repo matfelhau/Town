@@ -29,7 +29,8 @@ double Avstand(Effekt e)
 	case Effekt::Stoet: case Effekt::Falt: return 0.14;
 	case Effekt::Klinge: return 0.16;
 	case Effekt::Ramme: case Effekt::Boette: case Effekt::Doer: case Effekt::Skje: case Effekt::Vask: return 0.30;
-	case Effekt::Feil: case Effekt::Knak: case Effekt::Trefall: case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::And: case Effekt::Frosk: case Effekt::Kvitter: case Effekt::Vinger: case Effekt::Rev: return 0.25;
+	case Effekt::Knak: case Effekt::Trefall: return 1.5; // lange og tunge. I rask fart faller det flere trær i sekundet
+	case Effekt::Feil: case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::And: case Effekt::Frosk: case Effekt::Kvitter: case Effekt::Vinger: case Effekt::Rev: return 0.25;
 	case Effekt::Velkommen: case Effekt::Maal: case Effekt::Ferdig: case Effekt::Tent: case Effekt::Raser: case Effekt::Uhell: case Effekt::Venner: case Effekt::Uvenner: return 0.60;
 	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: case Effekt::Vogn: case Effekt::Handel: return 0.80;
 	case Effekt::Jubel: case Effekt::Klokker: case Effekt::Spedbarn: case Effekt::Reisende: return 2.00;

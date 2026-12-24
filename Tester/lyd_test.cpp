@@ -128,6 +128,7 @@ static void Hverdagen()
 static void Miksen(const std::string& mappe, const std::vector<std::vector<std::vector<float>>>& lyder)
 {
 	std::vector<std::vector<float>> sekunder; for (const auto& e : lyder) { sekunder.emplace_back(); for (const auto& u : e) sekunder.back().push_back(float(u.size()) / float(TAKT)); }
+	{ Miks m(sekunder); int falt = 0; for (int n = 0; n < 600; ++n) falt += m.Spill(Effekt::Trefall, 0.8f, n * 0.05).stemme >= 0; Krev(falt >= 10 && falt <= 21, "mange trær som faller, skal verken bråke eller bli borte"); } // tretti sekunder
 	for (const int mange : {8, 100}) for (const int tikkfart : {1, 3})
 	{
 		gard::Bygd b; b.NyDal(7); int bx = 0, by = 0; for (auto& [id, t] : b.ting) if (t.slag == gard::Slag::Baal) { bx = t.x; by = t.y; }
