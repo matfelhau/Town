@@ -117,6 +117,18 @@ static void Ledige(uint32_t fro, Jobb jobb, int stein)
 	Krev(int(g.veier.lagt.size()) == n, hvor + ": la bare " + std::to_string(g.veier.lagt.size())); Varene(g, hvor);
 }
 
+// Den som går på en steinvei, tråkker ikke en sti i den
+static void Traakk()
+{
+	for (const bool vei : {false, true})
+	{
+		Bygd g; g.Start(36, 22); g.fare = 0; g.NyTing(Slag::Baal, 8, 3); const int l = g.NyTing(Slag::Lager, 4, 3, 3, 2); { Bygd k; Krev(k.Last(g.Lagre()), "tråkk: kartet kan ikke åpnes"); g = std::move(k); } g.GiVarer(l, KAAL, 40);
+		std::vector<std::pair<int, int>> r; for (int x = 4; x < 32; ++x) r.push_back({x, 12}); if (vei) { Krev(g.LeggVei(r) == int(r.size()), "tråkk: veien kan ikke bestilles"); Juks::Veiene(g); }
+		const int id = g.NyFolk("Bo", 4, 12); for (int i = 0; i < 16; ++i) { Krev(g.GiOrdre(id, behov::Ordre::Gaa, 12 * g.B + (i % 2 ? 4 : 31)), "tråkk: får ikke gå"); for (int t = 0; t < 400; ++t) g.Tikk(); }
+		int spor = 0; for (const auto& [x, y] : r) spor += g.stier.Slitt(x - g.HjorneX(), y - g.HjorneY()) > 0; Krev(vei ? spor == 0 : spor > 20, "tråkk: " + std::to_string(spor) + " spor" + (vei ? " på veien" : " uten vei"));
+	}
+}
+
 // Ei bru som avbestilles halvveis, kan bestilles på nytt, og det som er lagt, koster ikke en gang til
 static void Halvbru()
 {
@@ -149,6 +161,6 @@ static void Fart()
 int main()
 {
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
-	Nettet(); Halvbru(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
+	Nettet(); Halvbru(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
