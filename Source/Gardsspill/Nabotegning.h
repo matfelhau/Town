@@ -43,6 +43,7 @@ class FNabotegning
 {
 public:
 	// verdenen. Bakke tegner tråkk og jorder, rett etter bakken i spillet. Samle legger det som står, i den samme sorterte listen som trærne, og Tegn tegner nummer Nr
+	void Gater(const FNabosyn& S, TFunctionRef<void(int32, int32, int32)> Legg) const; // rutene med gate i byene i nærheten. Tegnes sammen med bakken, se Tun.h
 	void Bakke(const FNabosyn& S);
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
