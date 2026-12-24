@@ -34,6 +34,17 @@ void FNabotegning::FinnByer(const FNabosyn& S)
 	Byer = MoveTemp(Nye);
 }
 
+float FNabotegning::Naer(const FNabosyn& S, FVector2D Kamera) const
+{
+	constexpr double NOK = 6.0, LANGT = 26.0; constexpr float FULLT = 30.0f; double Mest = 0.0; // ruter fra kanten av byen, og så mange folk at det er fullt liv
+	for (const FSynligby& B : Byer) if (B.bSer && B.Plan.av.lever)
+	{
+		const FVector2D Q = Kamera - FVector2D(S.Hjorne); const double Dx = FMath::Max(FMath::Max(B.Plan.x0 - Q.X, Q.X - B.Plan.x1), 0.0), Dy = FMath::Max(FMath::Max(B.Plan.y0 - Q.Y, Q.Y - B.Plan.y1), 0.0);
+		Mest = FMath::Max(Mest, FMath::Clamp((LANGT - FMath::Sqrt(Dx * Dx + Dy * Dy)) / (LANGT - NOK), 0.0, 1.0) * FMath::Clamp(B.Plan.av.folk / FULLT, 0.25f, 1.0f));
+	}
+	return static_cast<float>(Mest);
+}
+
 bool FNabotegning::Ryddet(int32 X, int32 Y) const { for (const FSynligby& B : Byer) if (B.Plan.Ryddet(X - Flyttet.X, Y - Flyttet.Y)) return true; return false; }
 
 // ------------------------------------------------ verdenen
@@ -222,7 +233,8 @@ byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 void FNabotegning::Flate(const FNabosyn& S)
 {
 	if (!Apent() || !S.P || !S.Verden || !S.Vi || !S.Dagbok) return;
-	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
+	const byskjerm::Skjerm Sk = byskjerm::Lag(*S.Verden, *S.Vi, *S.Dagbok, Valg, Om(S)); bPekes = false; if (Sk.deler.empty()) { Lukk(); return; } // de som kom, har gått igjen
+	for (const byskjerm::Knapp& K : Sk.knapper) bPekes |= K.kan && K.Har(S.Mus.X, S.Mus.Y);
 	for (const byskjerm::Del& D : Sk.deler)
 	{
 		const FLinearColor F = UPensel::Farge(D.farge, D.dekning); const FVector2D H(D.x, D.y), Str(D.b, D.h);
