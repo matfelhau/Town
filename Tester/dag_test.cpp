@@ -16,7 +16,7 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
 	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
-	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("LUFT") - liv); // før liv og død var med
+	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("BREDD") - liv); // før liv og død var med
 	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
 	{
 		std::istringstream r(rest); std::ostringstream u; const auto tall = [&](int hvor_mange, bool med = true) { for (std::string s; hvor_mange-- && r >> s;) if (med) u << ' ' << s; }; const bool baer = versjon >= 8;
