@@ -1,6 +1,7 @@
 // Fast ytelsesprøve av selve spillet: store, utforskede verdener med mange folk, sett fra flere avstander. Kjøres med -Selvtest -Ytelse
 // Skriver tid per bilde og hvor tiden går. Loggen har linjer som begynner med YTELSE. Se Verktoy/ytelse.sh og Dokumenter/Ytelse.md
 #include "Spill.h"
+#include "Lagring.h"
 #include "Kjerne/Juks.h"
 
 #if !UE_BUILD_SHIPPING
@@ -54,6 +55,28 @@ struct FYtelse
 					if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) { const double M = U.Zoom > 1.0 ? 8.3 : 16.7; S.Sjekk(*FString::Printf(TEXT("%s, %d folk, %s: under %.1f ms per bilde, 99%% under %.1f"), W.Navn, W.Folk, U.Navn, M, M * 2.0), Bilde->Snitt() < M && Bilde->Del(0.99) < M * 2.0); }
 					return true; });
 				if (W.Folk == 30 && U.Klokke == 500) S.Steg.Add([&S, U] { S.Bilde(*FString::Printf(TEXT("ytelse_%.0f_%d"), U.Zoom * 100.0, U.Sno > 0.0)); return true; });
+			}
+			// statistikken åpen, med noen dagers historie. Musa står på en graf eller en rad, for det koster mest
+			if (W.Folk == 100)
+			{
+				S.Steg.Add([&S] { S.Sno = 0.0; S.Zoommal = ASkog::UTSIKT; S.Tall.Start(S.Bygd); for (int32 I = 0; I < 4 * DOGN; ++I) { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); } S.Dagvist = S.Bygd.Dag(); S.SeEtterEndringer(); S.Bygd.hendelser.clear(); S.Apne(ASkog::EPanel::Tall); return true; });
+				struct FFane { const TCHAR* Navn; int32 Nr; double Rull; bool bPerson; };
+				for (const FFane& Q : {FFane{TEXT("Goods"), 0, 0.0, false}, FFane{TEXT("Work"), 4, 0.0, false}, FFane{TEXT("Everyone"), 7, 0.0, false}, FFane{TEXT("Everyone, nederst"), 7, 1.0, false}, FFane{TEXT("en person"), 7, 0.0, true}, FFane{TEXT("Records"), 9, 0.0, false}})
+				{
+					S.Steg.Add([&S, Q] { if (S.Stegtid <= 0.0) return false; S.Tallknapp(Q.Nr); S.Tallknapp(ASkog::ROMMET + 1); if (Q.bPerson) S.Tallknapp(ASkog::PERSONEN + S.Bygd.folk[50].id); S.Rull = Q.Rull * S.Tallmaks(); S.Mus = S.Vindu * FVector2D(0.3, 0.45); return true; });
+					TSharedRef<FTall> Bilde = MakeShared<FTall>(), Flate = MakeShared<FTall>(); S.Steg.Add([=, &S] {
+						if (S.Stegtid < 0.3) return false; if (S.Stegtid < 2.5) { if (!S.Bildetid.IsEmpty()) Bilde->Add(S.Bildetid.Last() * 1000.0); return false; }
+						if (Flate->V.Num() < 60) { const double K = S.P->Vindu.Y / FMath::Max(1.0, S.Vindu.Y); S.P->Kamera(S.P->Vindu * 0.5 / (S.Flateskala() * K), S.Flateskala() * K); Flate->Add(Tid([&S] { S.TegnFlate(); })); return false; }
+						UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, statistikken, %s: bilde %.1f ms (99%% %.1f, verst %.1f) | flate %.2f"), W.Navn, W.Folk, Q.Navn, Bilde->Snitt(), Bilde->Del(0.99), Bilde->Del(1.0), Flate->Del(0.5));
+						if (FParse::Param(FCommandLine::Get(), TEXT("Krav"))) S.Sjekk(*FString::Printf(TEXT("statistikken, %s: under 8.3 ms per bilde, 99%% under 16.7"), Q.Navn), Bilde->Snitt() < 8.3 && Bilde->Del(0.99) < 16.7);
+						S.Bilde(*FString::Printf(TEXT("ytelse_tall_%d_%d_%d"), Q.Nr, Q.Rull > 0.0, Q.bPerson)); return true; });
+				}
+				S.Steg.Add([&S] { S.Apne(ASkog::EPanel::Ingen); return true; });
+				// lagringen, med fire dagers statistikk: hvor lenge spillet står, hvor lenge disken arbeider, og hvor lang tid det tar å åpne den igjen
+				S.Steg.Add([&S, W] {
+					FTall Staar, Hele, Aapne, Liste; for (int32 I = 0; I < 10; ++I) { S.Bygd.Tikk(); S.Tall.Folg(S.Bygd); const double A = FPlatformTime::Seconds(); S.Lagring->Selvbak(S.Bygd); Staar.Add((FPlatformTime::Seconds() - A) * 1000.0); S.Lagring->Vent(); Hele.Add((FPlatformTime::Seconds() - A) * 1000.0); Bygd B; Aapne.Add(Tid([&] { S.Lagring->Hent(S.Lagring->Autofil(), B); })); Liste.Add(Tid([&S] { S.Lagring->Alle(); })); }
+					S.Sjekk(TEXT("den store bygda ble lagret og kan åpnes"), !S.Lagring->Feilet() && S.Lagring->Lesauto() == S.Bygd.Lagre());
+					UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, lagring: spillet står %.1f ms (verst %.1f), ferdig på disken etter %.1f (verst %.1f), åpne %.1f, listen %.1f, bygda er %.0f kB og statistikken %.0f"), W.Navn, W.Folk, Staar.Snitt(), Staar.Del(1.0), Hele.Snitt(), Hele.Del(1.0), Aapne.Snitt(), Liste.Snitt(), S.Bygd.Lagre().size() / 1024.0, S.Tall.Lagre().size() / 1024.0); return true; });
 			}
 			// en lang, jevn tur med kameraet, like fort som med piltastene: fram og tilbake over hele landet
 			if (W.Folk == 30) for (const double Z : {ASkog::UTSIKT, 1.0})

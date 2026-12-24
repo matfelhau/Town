@@ -58,8 +58,8 @@ private:
 	struct FListerad { FString Navn; const TCHAR* Ikon = nullptr; double Skala = 1.0; uint32 Farge = 0; bool bTittel = false, bBred = false; int32 Yrke = -1; TArray<int32> Hvem; FBoks Boks; };
 	struct FListe { TArray<FListerad> Rader; FBoks Boks; double Maks = 0.0, Synlig = 1.0; }; // Maks: hvor langt den kan rulles
 
-	void NyttSpill();
-	bool Lagre(); // den automatiske lagringen, se Lagring.h. En prøvebygd fra utviklerverktøyet lagres for seg selv
+	void NyttSpill(gard::Vanskelighet Vinter = gard::Vanskelighet::Vanlig);
+	bool Lagre(bool bBak = false); // bBak: uten å vente på disken. Da sier Lagring->Feilet() fra om det gikk galt. den automatiske lagringen, se Lagring.h. En prøvebygd fra utviklerverktøyet lagres for seg selv
 	FString Fil(const TCHAR* Navn) const; // lydvalget og prøvebygdene. Lagringene ligger i Saves. Selvtesten bruker bildemappen sin, så den aldri rører spillerens filer
 	void LesTall(); // statistikken til bygda som nettopp ble åpnet, rett etter Nullstill
 	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
