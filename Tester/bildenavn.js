@@ -28,7 +28,7 @@ if (!deler.size) throw Error('Fant ingen tredeler i Trebilde.cpp');
 // I skjermkoden har også tabeller, partikler og ikoner bildenavn med små bokstaver.
 // Hjerte tegnes for hånd. De øvrige unntakene er ord, figurvalg og testnøkler.
 const skjerm = /^(Verden|Flate|Folkeflate|Byggflate|Haandverkflate|Tegnehjelp|Spill|Pensel|Utvikler|Tegning|Oversikt|Natur|Husbilde|Husvalg|Dagligbilde|Krigsbilde|Trebilde|Tingbilde|Folkebilde|Hendelsesflate)\.(cpp|h)$/;
-const unntak = new Set('day days night nights hjerte ida ada ned bo barn z alle x skogen test_ dev selftest normal build yes bug_report time_ someone everyone spring summer autumn winter c tool tools coal materials'.split(' '));
+const unntak = new Set('day days night nights hjerte ida ada ned bo barn z alle x skogen test_ dev selftest normal build yes bug_report time_ someone everyone spring summer autumn winter c tool tools coal materials war peace refugees'.split(' '));
 for (const [fil, tekst] of kode) {
     for (const [i, linje] of tekst.split('\n').entries()) {
         const sted = fil + ':' + (i + 1);
