@@ -56,6 +56,7 @@ struct Juks
 	static int Ferdigstill(Bygd& g);                          // alle tomter
 	static int Modne(Bygd& g);                                // alle jorder
 	static int Finn(Bygd& g, Biom b, int x, int y, int saaLangt = 60); // ruten midt i det nærmeste området med biomet, minst saaLangt unna, og gjør landet der kjent. -1 når det ikke finnes, eller når landet ikke vokser
+	static int Finn(Bygd& g, steder::Slag s, int x, int y);   // det nærmeste sjeldne stedet av det slaget som ingen har sett. Det blir sett nå, med beskjeden som ellers. Ruten foran det, eller -1
 	static bool Flytt(Bygd& g, int id, int x, int y);         // setter personen på nærmeste ledige rute, også der ingen kan gå hjem fra. Det den bar, blir liggende igjen
 	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 

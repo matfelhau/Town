@@ -71,6 +71,16 @@ int main(int n, char** arg)
 				const int neste = Juks::Finn(k, Biom(bi), x, y); KREV(neste >= 0 && neste != r && k.BiomPaa(neste % k.B, neste / k.B) == Biom(bi), h + ": fant ikke den neste");
 				Folk& ute = k.folk[0]; KREV(Juks::Flytt(k, ute.id, x, y) && k.Fri(ute.x, ute.y) && std::abs(ute.x - x) + std::abs(ute.y - y) < 60, h + ": kunne ikke settes ut"); for (int i = 0; i < 50; ++i) k.Tikk();
 			}
+			for (int s = 0; s < int(steder::Slag::Drivgods); ++s)
+			{ // to av hvert slag: på kartet, sett, nærmest først, og med beskjed
+				const std::string h = "sted " + std::to_string(s) + " i verden " + std::to_string(f); long long sist = -1;
+				for (int nr = 0; nr < 2; ++nr)
+				{
+					const int r = Juks::Finn(k, steder::Slag(s), ild.x, ild.y); KREV(r >= 0, h + ": ble ikke funnet"); if (r < 0) break; const int x = r % k.B, y = r / k.B; const Ting* t = k.Paa(x, y - 1);
+					KREV(t && t->slag == Slag::Sted && k.steder.poster.at(t->mengde).sted.slag == steder::Slag(s) && k.steder.poster.at(t->mengde).sett == k.Dag() && k.Kjent(x, y), h + ": står ikke på kartet"); if (!t) break;
+					const long long d = 1LL * (t->x - ild.x) * (t->x - ild.x) + 1LL * (t->y - ild.y) * (t->y - ild.y); KREV(d > sist, h + ": den neste var nærmere"); sist = d; k.hendelser.clear(); k.Tikk(); bool sagt = false; for (const auto& e : k.hendelser) sagt |= e.slag == Hendelse::Sted && e.sted == s; KREV(sagt, h + ": ingen beskjed");
+				}
+			} Hel(k, "steder i verden " + std::to_string(f));
 			KREV(Juks::Flytt(k, k.folk[0].id, ild.x, ild.y + 2), "kom ikke hjem"); Hel(k, "langt ute i verden " + std::to_string(f)); Bygd dal; dal.NyDal(1); KREV(Juks::Finn(dal, Biom::Fjell, 20, 17) < 0, "fant et nytt biom i dalen");
 		}
 		for (uint32_t f = 1; f < 9; ++f)
