@@ -60,6 +60,7 @@ void ASkog::LesHendelser()
 		const FVanlig* V = Vanlig(H.slag); if (V && V->Styrke > 0.0f) Lyd->Spill(V->Lyd, V->Styrke);
 		if (H.slag == Hendelse::Talent || H.slag == Hendelse::Mester) { Meld({N + (H.slag == Hendelse::Talent ? TEXT(" has a gift for ") : TEXT(" has mastered ")) + FString(UTF8_TO_TCHAR(person::Fagnavn(static_cast<person::Fag>(H.fag)))).ToLower(), nullptr, Farge(Gull)}); continue; }
 		if (H.slag == Hendelse::Delte) { Meld({N + TEXT(" gave a meal to ") + UTF8_TO_TCHAR(H.medNavn.c_str()), nullptr, Farge(0x8ff0b4)}); continue; }
+		if (H.slag == Hendelse::Fordel) { Meld(Om({FString(UTF8_TO_TCHAR(H.tekst.c_str())), nullptr, Farge(Gull)})); continue; }
 		if (H.slag == Hendelse::Vendte) { Meld({N + TEXT(" has turned over a new leaf"), nullptr, Farge(0x8ff0b4)}); continue; }
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));

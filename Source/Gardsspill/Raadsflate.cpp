@@ -36,7 +36,7 @@ int32 ASkog::Raadsvalgt() { const raadsside::Sak* S = Raadsak(); if (!S) return 
 // ------------------------------------------------ hvor alt står. Tegningen og klikkene bruker de samme plassene
 ASkog::FRaadplass ASkog::Raadsplass()
 {
-	const raadsside::Side& S = Raadstall(); FRaadplass U; const FBoks M = Byplass().Boks; const double L = M.Str.X, Sp = FMath::FloorToDouble((L - 16.0 - 2.0 * ROM) / 3.0), Y = M.Sted.Y + TOPPEN + SAKH + ROM, H = M.Sted.Y + M.Str.Y - 8.0 - Y;
+	const raadsside::Side& S = Raadstall(); FRaadplass U; const FBoks M = Byboks(); const double L = M.Str.X, Sp = FMath::FloorToDouble((L - 16.0 - 2.0 * ROM) / 3.0), Y = M.Sted.Y + TOPPEN + SAKH + ROM, H = M.Sted.Y + M.Str.Y - 8.0 - Y;
 	U.Sak = {M.Sted + FVector2D(8, TOPPEN), FVector2D(L - 16.0, SAKH)}; const auto Del = [&](int32 I) { return FBoks{FVector2D(M.Sted.X + 8.0 + I * (Sp + ROM), Y), FVector2D(Sp, H)}; }; U.Makt = Del(0); U.Syn = Del(1); U.Hjelp = Del(2); const double Bred = U.Sak.Str.X - 2.0 * KANTEN;
 	double X = U.Sak.Sted.X + U.Sak.Str.X - 8.0; const auto Side1 = [&](int32 Nr, const FString& T) { const double B = P->Bredde(T) + 14.0; X -= B; U.Sider.Add({RAADSIDE + Nr, {FVector2D(X, U.Sak.Sted.Y + 5.0), FVector2D(B, 17.0)}}); X -= 4.0; }; // fra høyre
 	Side1(FORMENE, TEXT("All ways to rule")); Side1(LOVENE, TEXT("All laws")); for (int32 I = static_cast<int32>(S.saker.size()) - 1; I >= 0; --I) Side1(S.saker[static_cast<size_t>(I)].styreform ? STYRESAK : RAADSSAK, Ord8(S.saker[static_cast<size_t>(I)].kort));
@@ -160,7 +160,7 @@ void ASkog::TegnFormene(const FRaadplass& U, int32 Over)
 
 void ASkog::TegnRaadet(int32 Over)
 {
-	const raadsside::Side& S = Raadstall(); const FRaadplass U = Raadsplass(); const FVector2D Pek = TilFlate(Mus); Paneltopp(Byplass().Boks, TEXT("Overview"), Farge(Gull), FString(), TEXT("O"), 0.0); TegnByfaner(Over);
+	const raadsside::Side& S = Raadstall(); const FRaadplass U = Raadsplass(); const FVector2D Pek = TilFlate(Mus); Paneltopp(Byboks(), TEXT("Overview"), Farge(Gull), FString(), TEXT("O"), 0.0); TegnByfaner(Over);
 	const auto Felt = [&](const FBoks& K, uint32 Bunn, uint32 C) { P->Panel(K.Sted, K.Str, Farge(Bunn), 0.0); P->Flate(K.Sted + FVector2D(0, 1), FVector2D(4, K.Str.Y - 2), Farge(C)); };
 	const auto Hode = [&](int32 Id, const FBoks& M) { const Folk* A = Bygd.Finn(Id); if (!A) A = Bygd.Borte(Id); if (A) Ansikt(*A, M.Sted, M.Str.X, Farge(LYST)); };
 	const int32 Vist = Raadside(); Felt(U.Sak, SAKEN, LILLA); for (const auto& [Nr, K] : U.Sider) { const int32 N = Nr - RAADSIDE; FString T = N == LOVENE ? TEXT("All laws") : TEXT("All ways to rule"); if (N < LOVENE) for (const raadsside::Sak& Q : S.saker) if (Q.styreform == (N == STYRESAK)) T = Ord8(Q.kort); const bool bPaa = N == Vist; P->Panel(K.Sted, K.Str, Farge(bPaa ? Gull : Over == Nr ? LYSKNAPP : KNAPPEN), 0.0); P->Tekst(T, K.Sted + FVector2D(K.Str.X * 0.5, 4), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); }

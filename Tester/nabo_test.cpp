@@ -258,4 +258,17 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge, Etterpaa}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+// Handelsfolk er det vanligste nye spilleren får å velge. De skal komme flere ganger i året, også om vinteren, men ikke hver dag
+static void Besokene()
+{
+	int kom = 0, vinter = 0; constexpr int FRO = 24, AARENE = 5;
+	for (uint32_t fro = 1; fro <= FRO; ++fro)
+	{
+		const Kart k = LagKart(fro); Bygda vi = Vi(k); Verden v = NyeByer(k, fro, vi);
+		for (int d = 0; d < AARENE * AAR; ++d) { Sett(vi, d); NyMorgen(v, vi); if (v.tilbud.by >= 0 && v.tilbud.frist == d + 1) { ++kom; vinter += vi.tid == 3; } }
+	}
+	printf("  handelsfolk: %.1f i året, og %.1f av dem om vinteren\n", double(kom) / FRO / AARENE, double(vinter) / FRO / AARENE);
+	KREV(kom > 3 * FRO * AARENE && kom < 7 * FRO * AARENE, "handelsfolk: for få eller for mange"); KREV(vinter * 9 > kom * 2, "handelsfolk: skal også komme om vinteren");
+}
+
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge, Etterpaa, Besokene}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

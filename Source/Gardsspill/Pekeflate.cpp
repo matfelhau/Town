@@ -55,7 +55,7 @@ void ASkog::Beskriv(const Ting& T)
 	}
 	case Slag::Aaker:
 	{
-		const TArray<FString> B = Medjobb(Jobb::Dyrk); const bool bModen = T.mengde >= Bygd::Moden(); Peketittel = !T.saadd ? FString(TEXT("Empty plot")) : bModen ? FString(TEXT("Cabbage, ready to harvest")) : TEXT("Cabbage, ") + Prosent(T.mengde, Bygd::Moden()) + TEXT(" grown"); if (T.saadd) Peketone = Farge(0x8ff0b4);
+		const TArray<FString> B = Medjobb(Jobb::Dyrk); const bool bModen = T.mengde >= Bygd::Moden(); Peketittel = !T.saadd ? FString(T.mengde == Bygd::STUBB ? TEXT("Harvested plot") : T.mengde == Bygd::VISNET ? TEXT("The frost killed this crop") : TEXT("Empty plot")) : bModen ? FString(TEXT("Cabbage, ready to harvest")) : TEXT("Cabbage, ") + Prosent(T.mengde, Bygd::Moden()) + TEXT(" grown"); if (T.saadd) Peketone = Farge(0x8ff0b4);
 		if (T.saadd && !bModen) Si(TEXT("draape"), 0.8, Bygd.Tid() == Aarstid::Vinter ? TEXT("Too cold to grow") : T.vaat ? TEXT("Watered and growing") : TEXT("Dry. Needs water to grow")); if (T.saadd) Si(Varefigur[KAAL], 0.6, FString::Printf(TEXT("Gives %d food when harvested"), tall::GIR_KAAL));
 		Si(TEXT("r_kanne"), 0.45, B.IsEmpty() ? FString(TEXT("Nobody is a farmer yet")) : Liste(B) + (B.Num() == 1 ? TEXT(" is the farmer") : TEXT(" are farmers"))); break;
 	}
@@ -128,7 +128,7 @@ FVector2D ASkog::Pekested(FVector2D M, FVector2D Str) const
 void ASkog::TegnPeking()
 {
 	// over raden med hint nederst, så varslene øverst er fri. Skjult når Esc lukker noe annet først
-	const double B = Flatebredde(); if (Folges && !Valgt && !Hytta() && !Skolen() && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
+	const double B = Flatebredde(); if (Folges && !Valgt && !Hytta() && !Skolen() && !Kroen() && Apent == EPanel::Ingen && Dra == EDra::Ingen && !bKart) if (const FString N = Navn(Folges); !N.IsEmpty())
 	{
 		const FString S = TEXT("Following ") + N; const double Br = P->Bredde(S) + 78.0; const FVector2D H((B - Br) * 0.5, 540.0 - MARG - KH - 53.0); P->Panel(H, FVector2D(Br, 22), Farge(Morkt, 0.92f), 2.0); P->Tekst(S, H + FVector2D(10, 7), Farge(Krem)); P->Panel(H + FVector2D(Br - 62, 3), FVector2D(26, 16), Farge(Krem), 0.0); P->Tekst(TEXT("Esc"), H + FVector2D(Br - 49, 7), Farge(Morkt), 1.0, 0.5, false); P->Tekst(TEXT("stop"), H + FVector2D(Br - 9, 7), Farge(0x8f9cc4), 1.0, 1.0);
 	}

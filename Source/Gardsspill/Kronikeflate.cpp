@@ -69,9 +69,9 @@ int32 ASkog::Kronikemaks() // der den siste linjen så vidt er med
 	int32 Lav = 0, Hoy = FMath::Max(0, Alle - 1); while (Lav < Hoy) { const int32 K = (Lav + Hoy) / 2; if (K + Kronikerader(K).Num() >= Alle) Hoy = K; else Lav = K + 1; } return Lav;
 }
 
-TArray<ASkog::FTallsted> ASkog::Byfaner()
+TArray<ASkog::FTallsted> ASkog::Byfaner() const
 {
-	TArray<FTallsted> Ut; const FBoks M = Byplass().Boks; double X = M.Sted.X + 12.0 + P->Bredde(TEXT("Overview")) + 14.0;
+	TArray<FTallsted> Ut; const FBoks M = Byboks(); double X = M.Sted.X + 12.0 + P->Bredde(TEXT("Overview")) + 14.0;
 	const auto Fane = [&](int32 Nr, const TCHAR* T) { const double B = P->Bredde(T) + 18.0; Ut.Add({Nr, {FVector2D(X, M.Sted.Y + 5.0), FVector2D(B, 20.0)}}); X += B + 4.0; }; Fane(BYNAA, TEXT("Now")); if (Raadsreglene()) Fane(BYRAADET, TEXT("Council")); Fane(BYKRONIKE, TEXT("Chronicle")); return Ut;
 }
 void ASkog::Kronikefelter(TArray<FTallsted>& Ut)

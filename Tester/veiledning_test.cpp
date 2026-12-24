@@ -80,9 +80,43 @@ static void Vinterlengden()
 	}
 }
 
+static void Matraad()
+{
+	Bygd b; b.NyVerden(1);
+	for (const int id : b.Alle(Slag::Lager)) for (Vare v : {FISK, KAAL, BAER})
+	{
+		int& n = b.ting.at(id).varer[v]; b.brukt[v] += n; n = 0;
+	}
+	b.GiVarer(b.Alle(Slag::Lager).front(), KAAL, 5);
+	for (auto& f : b.folk) b.GiJobb(f.id, Jobb::Ingen);
+	const int a = b.folk.front().id;
+	const auto raad = [&](Tips t)
+	{
+		Veileder v;
+		for (int i = 0; i < 3000; ++i) { v.Folg(b, 1.0); if (const Linje* q = v.Naa(); q && q->tips == t) return q->tekst; }
+		return std::string();
+	};
+	Krev(raad(Tips::Mat) == "Only 5 food left. Let someone fish or farm", "mangler vårrådet");
+	b.GiJobb(a, Jobb::Dyrk);
+	Krev(raad(Tips::Mat).empty() && !raad(Tips::Kaal).empty(), "bonden må få råd om ventetiden på kål om våren");
+	b.tikk = (4 * AARSDAGER - b.Vinterdager()) * DOGN;
+	Krev(b.Tid() == Aarstid::Vinter, "skulle vært vinter");
+	Veileder v; b.GiJobb(a, Jobb::Ingen);
+	for (int i = 0; i < 3000 && (!v.Naa() || v.Naa()->tips != Tips::Mat); ++i) v.Folg(b, 1.0);
+	for (Jobb j : {Jobb::Ingen, Jobb::Dyrk, Jobb::Sank})
+	{
+		b.GiJobb(a, j); v.Folg(b, 0.5);
+		Krev(v.Naa() && v.Naa()->tips == Tips::Mat && v.Naa()->tekst == "Only 5 food left. Let someone fish", "fem mat om vinteren skal gi råd om fiske");
+		Krev(raad(Tips::Kaal).empty(), "kål vokser ikke om vinteren");
+	}
+	b.GiJobb(a, Jobb::Fiske); v.Folg(b, 0.5);
+	Krev(!v.Naa() || v.Naa()->tips != Tips::Mat, "fiskeren skaffer mat også om vinteren");
+}
+
+
 int main()
 {
-	Vinterlengden();
+	Vinterlengden(); Matraad();
 	// Den som ikke gjør noe: får det første tipset fort, og beskjed om maten når den tar slutt. Folk fisker litt av seg selv, så her blir maten borte
 	const auto tom = [](Spill& s) { for (const int id : s.b.Alle(Slag::Lager)) for (Vare v : {FISK, KAAL, BAER}) { int& n = s.b.ting.at(id).varer[v]; s.b.brukt[v] += n; n = 0; } };
 	for (uint32_t fro = 1; fro <= 2; ++fro)
