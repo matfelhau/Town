@@ -35,6 +35,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `4dd9d27` | PR 272: bakgrunnslyd for de nye biomene | 0.9 |
 | `007affc` | PR 277: allianser med andre byer, trinn 1 (delen `ALLIANSE`) | 0.9 |
 | `a2096f8` | PR 284: stier og tun (delen `STIER`), vinterlys og detaljert kart | 0.9 |
+| `4d21fd8` | PR 276: statistikk med forklaringer, dødsårsaker, byer og handel | 0.9 |
+| `c60ac9e` | PR 251: drap med synlig forhistorie (delen `DRAP`) | 0.9 |
 
 ## Slik låses en utgave
 
