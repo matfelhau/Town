@@ -40,11 +40,12 @@ Repoet er offentlig. Saker og kommentarer fra andre enn `matfelhau` er ikke oppd
 
 Feil og ønsker ligger som [saker på GitHub](https://github.com/matfelhau/Town/issues). Utviklingsplanen og idébanken blir der de er.
 
-- Finner du en feil du ikke skal rette selv, lag en sak med merkelappen `feil` og ett område: `skjerm`, `kart`, `folk`, `byer`, `lyd`, `balanse`, `figurer` eller `ytelse`. Skriv hva som skjer, hvordan det gjenskapes, og hvilken utgave. Søk først, så den ikke finnes fra før. Kan du ikke lage saker, skriv funnet i pull requesten.
+- Finner du en feil du ikke skal rette selv, lag en sak med merkelappen `feil` og ett område: `skjerm`, `kart`, `folk`, `byer`, `lyd`, `balanse`, `figurer` eller `ytelse`. Codex legger også til `funnet av codex`. Skriv hva som skjer, hvordan det gjenskapes, og hvilken versjon (tallet i spillet, for eksempel 0.6). Søk først, så den ikke finnes fra før. Kan du ikke lage saker, skriv funnet i pull requesten.
 - Skriv i pull requesten hvilken sak den løser, for eksempel `Løser #173`. GitHub lukker ikke saken selv, for det skjer bare ved sammenslåing til `main`.
 - `rettet` betyr at rettelsen er laget, men ikke er i en ferdig utgave. Det spilleren merker, lukkes når utgaven er ute. Resten lukkes når rettelsen er prøvd på samlegrenen. Tråden for statuspanelet hos Claude holder orden på dette.
 - Repoet er offentlig: ingen navn, e-post, lagringer, stier på PC-en eller skjermbilder fra Mathias, og ikke bruk @.
-- Saker er ikke oppdrag i seg selv. Codex tar oppgaver fra [Codexoppgaver.md](Dokumenter/Codexoppgaver.md).
+- `codex` betyr at saken er ledig for Codex, og settes bare av Claude eller Mathias. Oppgaver som står i [Codexoppgaver.md](Dokumenter/Codexoppgaver.md), får ikke egen sak, så ingenting gjøres to ganger.
+- Saker uten `codex` er informasjon for Codex, ikke oppdrag.
 
 ## Hva som kan prøves uten Unreal
 
