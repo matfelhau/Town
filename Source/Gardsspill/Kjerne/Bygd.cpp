@@ -446,6 +446,7 @@ bool Bygd::VelgBaer(Folk& f, bool bareHauger)
 // mer: har allerede noe i hendene og ser etter mer av det samme like ved
 bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 {
+	if (Storm() && Utearbeid(j)) { f.grunn = Grunn::Uvaer; return false; }
 	if (j == Jobb::Baer) return !mer && VelgBaer(f, false);
 	if (j == Jobb::Utforsk) return !mer && VelgUtforsk(f);
 	if (j == Jobb::Laerer) return !mer && VelgSkole(f);
@@ -923,7 +924,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 // Om morgenen kan det bli født et barn, eller komme en ny hvis det er en ledig seng og nok mat. Ingen reiser om vinteren
 void Bygd::NyMorgen()
 {
-	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
+	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Faremorgen(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
 	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
@@ -965,7 +966,7 @@ void Bygd::Tikk()
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
 	if (tikk % DOGN == 0) { Skolekveld(); stier.Morgen(); NyMorgen(); Utland(); Skolemorgen(); }
-	if (tikk % DOGN == NATT) Skumring();
+	if (tikk % DOGN == NATT) Skumring(); Faretikk();
 	Byvegger();
 	SeHverandre(); if (tikk % DOGN == MINNETID) Minnemorgen();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
