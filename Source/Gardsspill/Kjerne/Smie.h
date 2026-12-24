@@ -75,7 +75,7 @@ struct Redskap
 };
 
 struct Bestilling { enum Hva : int { Smi, Lapp, Slip, Smelt } hva = Smi; Slag slag = Slag::Oks; int til = -1, redskap = -1; bool operator==(const Bestilling&) const = default; }; // til er den det lages til, eller -1. redskap gjelder de tre siste
-struct Smed { int id = 0; std::string navn; int ferdighet = 0; }; // Person::ferdighet for Fag::Smi
+struct Smed { int id = 0; std::string navn; int ferdighet = 0, godt = 0; }; // Person::ferdighet for Fag::Smi, og poeng ekstra i kvalitet
 struct Raad { int jern = 0, kull = 0, ved = 0, godt = 0; }; // det som ligger i smien, og hvor godt jernet er. Skrapet står i Smie
 struct Kost { int jern = 0, skrap = 0, kull = 0, ved = 0; bool nok = false; }; // jern og skrap er til sammen det som trengs. Skrapet brukes først
 

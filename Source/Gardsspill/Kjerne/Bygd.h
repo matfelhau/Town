@@ -23,6 +23,7 @@
 #include "Husbygg.h"
 #include "Innflytter.h"
 #include "Krigsfolk.h"
+#include "Kunnenkobling.h"
 #include "Skole.h"
 #include "Vinterfare.h"
 #include "Reisende.h"
@@ -39,6 +40,8 @@
 #include "Sykdom.h"
 #include "Tall.h"
 #include "Ulv.h"
+#include "Veinett.h"
+#include "Vertshus.h"
 #include "Tellere.h"
 #include "Vare.h"
 #include <algorithm>
@@ -55,7 +58,7 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */, Mur /* én rute, og mengde er skaden */, Port /* to ruter. Alle herfra går gjennom, se Mur.cpp */, Skole, Gruvehus, Smie, Vakttaarn, Fakkel, Legehytte };
+enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */, Mur /* én rute, og mengde er skaden */, Port /* to ruter. Alle herfra går gjennom, se Mur.cpp */, Skole, Gruvehus, Smie, Vakttaarn, Fakkel, Legehytte, Kro /* se Kro.cpp */, Antall };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Smi, Vakt, Lege, Antall, Laerer = 100 /* har ingen evne og intet person::Fag, så den står utenfor tabellene. Se Gyldig */ }; // Bygd::Faget gir faget. Den som jobber i en gruve, har Jobb::Gruve og gruven i hytte
@@ -149,7 +152,7 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, eller et lager eller en hytte som er oppgradert, med folk = -1 og stedet i x og y */, Sted /* fant et sjeldent sted */, Undersokt, Kart /* et gammelt kart viser vei */, Bok /* boken om et biom er full */, Talent, Mester, Delte /* ga måltidet sitt til en som sultet */, Vendte /* en bedagelig ble flittig */, Skole /* tekst sier hva */, Verksted /* fra smien, se tekst */, Ulver /* om natten, se tekst */, Trinn /* leiren er blitt en landsby, eller mer. tekst sier hva */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, eller et lager eller en hytte som er oppgradert, med folk = -1 og stedet i x og y */, Sted /* fant et sjeldent sted */, Undersokt, Kart /* et gammelt kart viser vei */, Bok /* boken om et biom er full */, Talent, Mester, Delte /* ga måltidet sitt til en som sultet */, Vendte /* en bedagelig ble flittig */, Skole /* tekst sier hva */, Verksted /* fra smien, se tekst */, Ulver /* om natten, se tekst */, Trinn /* leiren er blitt en landsby, eller mer. tekst sier hva */, Fordel /* har valgt en fordel i arbeidet sitt, se tekst */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // for Land og Bok
 	int fag = 0;   // person::Fag, bare for Talent og Mester
@@ -225,6 +228,10 @@ public:
 	bool Markert(int id) const { return merket.count(id) != 0; }
 	const std::set<int>& Markerte() const { return merket; }
 	void SkrivMerker(std::ostream& o) const; bool LesMerker(std::istream& i); // delen MERKET, se Deler.cpp
+	int Bonus(const Folk& f, kunnen::Slag s) const; // prosent, 0 for den som ikke har valgt fordelen
+	int Fartsbonus(const Folk& f, const Ting* t) const; int Mer(const Folk& f, kunnen::Slag s, int n); bool Sparer(const Folk& f, kunnen::Slag s); // for arbeidet personen holder på med nå, og for det som blir til
+	std::vector<std::string> Bonusene(const Folk& f, person::Fag fag) const; // de valgte fordelene i ett fag, på engelsk
+	person::Fag Bestefag(const Folk& f) const; // det faget personen har flest fordeler i, eller Ingen
 	void SkrivVaner(std::ostream& o) const; bool LesVaner(std::istream& i); // delen VANER: hvor fort hver person arbeider nå
 	int Gevinst(const std::vector<int>& hvem) const; // veden eller steinen de gir til sammen
 
@@ -269,7 +276,7 @@ public:
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
 	static const Arbeidsplass* Plassen(Jobb j);
-	static bool Vegger(Slag s) { return s == Slag::Hus || s == Slag::Skole || s == Slag::Mur || Plassen(s); } // bygninger ingen går gjennom
+	static bool Vegger(Slag s) { return s == Slag::Hus || s == Slag::Skole || s == Slag::Kro || s == Slag::Mur || Plassen(s); } // bygninger ingen går gjennom
 	static bool Rekker(Slag s, int x, int y, int a, int b); // er ruten a,b i sirkelen til en hytte på x,y?
 	Skogtall Skogen(Slag s, int x, int y) const; // trærne i sirkelen, også før hytta er bygget
 	std::vector<int> Arbeidere(int id) const;  // hvem som jobber i hytta
@@ -289,6 +296,14 @@ public:
 	std::vector<int> Pasienter(int hytte) const; // de som ligger der, eller er på vei dit for å legge seg. Den som har det verst først
 	std::string Saartekst(const Folk& f) const; // såret og hva som hjelper, eller tomt for en hel
 
+	// Kroa, se Kro.cpp. Folk går dit selv om kvelden, for selskap og moro
+	vertshus::Kroer kroer;                     // hvem som er innom i kveld, og hvordan den siste kvelden ble
+	static bool PaaKroa(const Folk& f);        // sitter inne på kroa nå
+	bool Kroaapen() const { return Klokke() >= behov::KVELD && !Natt(); } // for dem som kommer. De som sitter der, blir til de er ferdige
+	std::vector<int> Krogjester(int id) const; // de herfra som sitter der nå
+	int Kroa(int id) const;                    // alle som sitter der nå, også de reisende. 0 når den er tom eller stengt
+	struct Krogjest { int by = -1; const nabo::Innbygger* hvem = nullptr; }; std::vector<Krogjest> Overnatter(int id) const; // folk fra andre byer som sover der i natt
+
 	// Gruven og smien, se Haandverk.cpp
 	bool OnskeGruve(int id, int stoff);        // smie::Stoff de skal lete mest etter, eller -1
 	bool Bestill(const smie::Bestilling& b);   // spilleren vil ha noe laget, lappet, slipt eller smeltet. Går foran det smeden finner på selv
@@ -298,7 +313,7 @@ public:
 	// Skolen, se Skoledag.cpp
 	bool VelgLaerer(int skole, int folkId);     // spilleren velger. Den som hadde jobben, blir ledig
 	bool VelgDag(int barn, skole::Vil vil, Jobb j = Jobb::Ingen); // spilleren bestemmer skole, lett arbeid eller at barnet velger selv. false for de minste, og for arbeid som bare er for voksne
-	static int Baerer(const Folk& f);          // så mye kan hen bære. Barn bærer halvparten, og nesten voksne litt mindre enn de voksne
+	int Baerer(const Folk& f) const;           // så mye kan hen bære. Barn bærer halvparten, og nesten voksne litt mindre enn de voksne
 	static bool Kan(const Folk& f, Jobb j);    // om et barn i den alderen kan ha den jobben
 	static bool Ung(const Folk& f) { return f.barn && skole::Ung(f.alder); }              // nesten voksen: prøver jobber
 	static bool Skolebarn(const Folk& f) { return f.barn && skole::Skolealder(f.alder); } // velger mellom skole og lett arbeid
@@ -339,7 +354,7 @@ public:
 	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
 	static familie::Legning Legningen(const Folk& f) { return familie::Legningen(f.utseende.fro ? f.utseende.fro : uint32_t(f.id)); }
 	static bool Passer(const Folk& a, const Folk& b) { return familie::Passer(a.kvinne, Legningen(a), b.kvinne, Legningen(b)); } // om begge kan bli glade i den andre
-	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b); } // to voksne som ikke er i slekt, og som ikke har noen
+	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b, Foer()); } // to voksne som ikke er i slekt, og som ikke har noen
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h
 	bool KanPlante(int rute) const;            // om et tre kan vokse her
@@ -372,8 +387,19 @@ public:
 	allianse::Allianser allianser;             // se Forbund.cpp
 	byhandel::Byhandel byhandel; byskjerm::Handelsside Handelssiden(int by, const byhandel::Vilkaar& v, bool stemmer) const; // fast handel med andre byer, se Fasthandel.cpp
 	avgjorelse::Utfall Stemmer(int by) const { return Stemmer(avgjorelse::Slag::Allianse, by); } avgjorelse::Utfall Stemmer(avgjorelse::Slag sak, int by, bool maten = true /* om det gjelder maten i lageret */) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
+	kunnenkobling::Tilstand fordeler;            // fordelene hver person har valgt i fagene sine, se Bonus.cpp
 	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
-	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker); } // folk setter ikke spor på åker
+	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker) && !(harVei && dekke[size_t(y) * B + x]); } // folk setter ikke spor på åker, vei eller bru
+	// Steinveier og bruer, se Veiarbeid.cpp. Prisene står i Veinett.h
+	veinett::Nett veier;                       // det som er lagt og bestilt, regnet fra HjorneX og HjorneY. Endres bare med funksjonene under
+	Byggfeil HindringVei(int x, int y) const;  // hvorfor det ikke kan legges stein på ruten
+	int LeggVei(const std::vector<std::pair<int, int>>& ruter); // bestiller det som går. Gir antallet
+	Byggfeil HindringBru(int x0, int y0, int x1, int y1) const; // rett fra en rute på land til en annen, med bare vann mellom
+	bool LeggBru(int x0, int y0, int x1, int y1);
+	int AngreVei(int x, int y);                // bare det som ikke er lagt. For ei bru resten av den
+	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
+	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
+	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
 	bool GiOrdre(herjing::Ordre o);            // folk gjør det hvis de tør
@@ -432,9 +458,13 @@ private:
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
 	mutable Flis<int> omr; mutable std::vector<int> omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
 	std::set<int> merket; bool MerketTil(const Folk& f, Jobb j) const; // det spilleren har merket, og om noe av det er ledig for f
-	std::vector<int> etter[int(Slag::Legehytte) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
+	std::vector<int> etter[int(Slag::Antall)]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
+	Flis<uint8_t> dekke; bool harVei = false; void Veikart(); // 1 der det er lagt vei eller bru. Tom når bygda ikke har noen, så den koster ingenting
+	int Skrittpris(int fra, int til, bool skraa) const { return (skraa ? veinett::SKRAA : veinett::RETT) - (harVei && dekke[size_t(fra)] && dekke[size_t(til)] ? veinett::SPARER : 0); } // lik begge veier
+	int Minst(int u, int v) const { return (veinett::RETT - (harVei ? veinett::SPARER : 0)) * std::max(u, v) + (veinett::SKRAA - veinett::RETT) * std::min(u, v); } // det det minst koster å gå så langt bort og ned
+	int Veirute(veinett::Rute r) const; veinett::Rute Veisted(int r) const; bool Veigrunn(int x, int y) const; bool FraBaalet(int r) const; static bool Legger(const Folk& f); bool VelgVei(Folk& f); void Veiarbeid(Folk& f, int fart); void Lagt(int r); void SkrivVeier(std::ostream& o) const; bool LesVeier(std::istream& i);
 	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
 	// Leten til noe langt borte går rett mot målet i stedet for ut i alle retninger. fraRot er avstandene fra bålet, og sier hvor langt det minst er igjen. De endrer bare farten, aldri svaret, og lagres ikke
 	mutable Flis<int> fraRot, langs, langsFra; mutable std::vector<int> langsRort, langsKoe[16], nyAapne, kanter; mutable std::unordered_map<int, int> fjern; mutable int rotVed = -1, iFjern = 0; // iFjern: hvor mange slike søk som er gjort for vandretFra. langs: avstandene i det siste slike søket. fjern: svarene som gjelder for vandretFra. kanter: ruter med noe ukjent like ved
@@ -477,6 +507,7 @@ private:
 	reisende::Bygda Reisebygda(int fag) const; void Reiseutfall(const reisende::Utfall& u); void Reisemorgen(); void Laanetikk(); void Faa(int v, int n);
 	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Markedsmorgen(); void Samlingsmorgen(); std::vector<tvist::En> Tvistfolk(); void Tvistnytt(const std::vector<tvist::Hendelse>& nytt); bool LesTvist(std::istream& i); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
 	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; void Tvistmorgen(const Doegnet& natt); bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
+	void Spar(const Folk& f, Ting& t); void NyeFordeler(); // se Bonus.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f, int alvor = 0); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt); void SkrivDode(std::ostream& o) const; bool LesDode(std::istream& i); void SkrivDrap(std::ostream& o) const; bool LesDrap(std::istream& i, int versjon); void SkrivFeber(std::ostream& o) const; bool LesFeber(std::istream& i, int versjon);
 	Gravplass NyGravplass(bool synlig) const; bool Gravrute(int x, int y, bool synlig) const; bool Gravsted(int& x, int& y); void SkrivGravplass(std::ostream& o) const; bool LesGravplass(std::istream& i); // Gravplass.cpp
 	void HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>& tap); void SkrivMinner(std::ostream& o) const; bool LesMinner(std::istream& i); // Husker.cpp
@@ -521,6 +552,8 @@ private:
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
 	void Lev(Folk& f); void SeRundt(Folk& f); void Ov(Folk& f, Jobb j); bool GirBort(Folk& f); void Preges(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
 	bool Samtale(Folk& a, Folk& b); void Endte(Hendelse::Slag s, Folk& a, Folk& b); void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
+	// Kroa, se Kro.cpp
+	bool Krolyst(const Folk& f) const; bool VelgKro(Folk& f); void InnPaaKroa(const Folk& f); void Krokveld(); void Krokveld(int id, vertshus::Hus& h);
 	// Skolen, se Skoledag.cpp
 	void Skolekveld(); void Skolemorgen(); void FerdigPaaSkolen(Folk& f); bool VelgSkole(Folk& f); bool Arbeidstid(const Folk& f) const; void VaerMed(Folk& f); std::vector<person::Fag> Arbeidet(bool lett) const; bool HarSkolegang() const; void SkrivSkole(std::ostream& o) const; bool LesSkole(std::istream& i, int versjon); void SettDag(Folk& f, const skole::Plan& p); static void Oppvokst(Folk& f);
 	int LedigSkole(const Folk& f) const; std::vector<skole::En> Klassen(); void MeldSkole(const std::vector<skole::Hendelse>& nytt);

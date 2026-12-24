@@ -7,7 +7,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 LENGST = 60;   // ruter mur i ett drag. Reglene ser på alle sammen, så en lengre rekke ville merkes på farten
+constexpr int32 LENGST = 60;   // ruter mur eller vei i ett drag. Reglene ser på alle sammen, så en lengre rekke ville merkes på farten
 constexpr int32 RETT = 4;      // fra så mange ruter blir en liten skjevhet i draget rettet ut
 constexpr const TCHAR* TRENGERPORT = TEXT("Nobody could get out. Leave room for a gate");
 constexpr const TCHAR* SETTPORT = TEXT("The wall is not closed yet. Put a gate in the gap");
@@ -19,16 +19,17 @@ Slag Muren(const Ting* T) { return !T ? Slag::Tre : T->slag == Slag::Tomt ? T->b
 bool ASkog::Murverktoy() const { return Verktoy == EVerktoy::Mur || Verktoy == EVerktoy::Port; }
 
 // Rekken følger musa som en vinkel: først den lengste veien, så den korteste. To drag blir en ring. Ruter som alt har mur, hoppes over, så man kan begynne på en som står
-std::vector<std::pair<int, int>> ASkog::Murrekke() const
+std::vector<std::pair<int, int>> ASkog::Drarekke() const
 {
 	const FIntPoint Til = Rute(TilVerden(Mus)), Fra = Dra == EDra::Omraade ? Omraadefra : Til; int32 DX = Til.X - Fra.X, DY = Til.Y - Fra.Y;
 	if (FMath::Abs(DY) == 1 && FMath::Abs(DX) >= RETT) DY = 0;
 	if (FMath::Abs(DX) == 1 && FMath::Abs(DY) >= RETT) DX = 0;
 	const bool bBort = FMath::Abs(DX) >= FMath::Abs(DY); const int32 Forst = bBort ? FMath::Abs(DX) : FMath::Abs(DY), Alt = FMath::Min(FMath::Abs(DX) + FMath::Abs(DY), LENGST - 1), SX = DX < 0 ? -1 : 1, SY = DY < 0 ? -1 : 1;
 	std::vector<std::pair<int, int>> Ut;
-	for (int32 I = 0; I <= Alt; ++I) { const int32 A = FMath::Min(I, Forst), C = I - A, X = Fra.X + SX * (bBort ? A : C), Y = Fra.Y + SY * (bBort ? C : A); if (!Bygd::ErMur(Muren(Bygd.Paa(X, Y)))) Ut.push_back({X, Y}); }
+	for (int32 I = 0; I <= Alt; ++I) { const int32 A = FMath::Min(I, Forst), C = I - A, X = Fra.X + SX * (bBort ? A : C), Y = Fra.Y + SY * (bBort ? C : A); Ut.push_back({X, Y}); }
 	return Ut;
 }
+std::vector<std::pair<int, int>> ASkog::Murrekke() const { std::vector<std::pair<int, int>> Ut = Drarekke(); std::erase_if(Ut, [this](const auto& Q) { return Bygd::ErMur(Muren(Bygd.Paa(Q.first, Q.second))); }); return Ut; }
 
 // Reglene spørres bare når rekken er en annen, ikke i hvert bilde
 void ASkog::SeMur()
