@@ -16,7 +16,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | --- | --- | --- |
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | låst til `08c3362`. Grønn uten Unreal, bygges på PC-en |
-| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | låst når verktøylinjen og knausene er inne. Commiten står i loggen under |
+| **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | låst til `eaff649`. Alle fem jobbene er grønne, bygges på PC-en |
 | **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
@@ -27,6 +27,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | --- | --- | --- |
 | `c385fc8` | PR 256 og 253: ørken, isflak og bredere bildeark (4096). Det brede arket er **ikke sett i Unreal** | 0.8 |
 | `4aeeb29` | PR 273, 257 og 278: forbedringsrunde 1, lyd for andre byer, lydmiks | 0.8 |
+| `eaff649` | PR 281 og 280: steinknauser og verktøylinje, og raskere `bygg.sh`. **0.8 er låst her** | 0.8 |
+| 24. des. kl. 08.20 | PR 279: tolv regelmoduler fra Codex, uten kobling til spillet | 0.9 |
 
 ## Slik låses en utgave
 
