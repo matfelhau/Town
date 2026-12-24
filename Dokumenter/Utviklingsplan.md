@@ -212,6 +212,18 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 | Codex | prøver grenene som venter på å slås sammen, og skriver bare feil som er gjenskapt: PR 158, 155, 154, 145, 136, 156 og 108 | retter engelsk tekst etter PR 149 når skjermene til utgave 4 er inne | C7 |
 | Idéer og forbedringer | se over utgave 3 | se over utgave 4 | ingen nye idéer før listen er spillbar |
 
+### Byoversikten, godkjent av Mathias 24. desember
+
+Mathias: «Ja de ser greie ut, legg dem i utviklingskøen». Skissene ligger i `forbedringer/byoversikt/` i prosjektmappen, med tegnekoden i `kode/c1.py`.
+
+| Fane | Når | Hva |
+| --- | --- | --- |
+| **Now** | 0.9 | Det som venter på et valg, folk og humør, mat og ved til våren, og naboene. Listen øverst er den samme som `saker-som-venter`. Enkel innflytelse |
+| **Chronicle** | 0.10, sammen med bytrinnene | Byens historie år for år, i enkel form. «Town story» fra statistikklisten går inn her |
+| **Byens råd** | 0.11, sammen med ledere og lover | Hvem som har makt, hva folk mener, og saken de avgjør. Spilleren kan overtale, men de kan si nei. Fanen må ikke hete «Council», for det er navnet på en styreform |
+
+Grafene blir i Statistics.
+
 ### Rydding rett etter 0.7, før de store tingene i 0.8
 
 Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave 5 er 0.8, utgave 6 er 0.9 og utgave 7 er 0.10.
@@ -220,12 +232,12 @@ Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave
 
 | Trinn | Hva | Når | Hvem |
 | --- | --- | --- | --- |
-| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD15` leses som før. Etterpå trenger ingen et nytt GARD-nummer | først, og PR 162, 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
+| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD16` leses som før. Etterpå trenger ingen et nytt GARD-nummer | rett etter at PR 162 er inne. PR 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
 | **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
 | **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
 | **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
 
-Når O4 er inne, får andre byer, gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD16` og oppover.
+Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
 
 **Svar til teamene 24. desember kl. 04:**
 
