@@ -240,7 +240,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
 			}
 			const Trussel var = x.trinn; Trussel naa = std::min(person::Trusselen(*e.hvem, id, humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
-			if (var == Trussel::Fare && naa == Trussel::Hat && humor < person::FARE_HUMOR && k.tall <= person::FARE_TALL + press / PRESS_SITTER) naa = var; // en som har mye å bære på, roer seg ikke av én samtale
+			if (var == Trussel::Fare && naa == Trussel::Hat && humor < person::FARE_HUMOR && k.tall <= person::FARE_TALL + std::min(PRESS_MEST, press / PRESS_SITTER)) naa = var; // en som har mye å bære på, roer seg ikke av én samtale
 			x.dager = naa == var ? x.dager + 1 : 1; x.trinn = naa;
 			const auto varsle = [&](Hendelse::Slag s) { m.hendelser.push_back({s, e.id, id, -1, k.aarsak}); };
 			if (naa > var && (!x.varslet[int(naa)] || dag - x.varslet[int(naa)] >= person::AAR / 2)) { x.varslet[int(naa)] = dag; varsle(naa == Trussel::Nag ? Hendelse::Nag : naa == Trussel::Hat ? Hendelse::Hat : Hendelse::Fare); }

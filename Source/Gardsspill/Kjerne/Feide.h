@@ -20,11 +20,11 @@ constexpr int SLAASS = 8, SLAASS_HAT = 16, BLAMERKER = 10, SLAASS_SINNE = 10; //
 constexpr int FARE_VENT = 2;                    // dager med det siste varselet før noe kan skje
 constexpr int FARE_SJANSE = 75, DODELIG = 65;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
 // PRESSET på en som bærer på hat: 0 til 100. Jo høyere, jo mindre skal til før det blir farlig, og jo mer skal til for å roe seg igjen. Uten press er alt som før
-constexpr int PRESS_SULT = 40, PRESS_FRYS = 25, PRESS_SINNE = 25, PRESS_SORG = 10, PRESS_KNAPP = 20, PRESS_FARLIG = 45, PRESS_HUMOR = 3, PRESS_SITTER = 4; // de to siste: så mye press skal til for å telle som ett dårligere humør, og for at faren sitter i ett poeng lenger
-constexpr int KNAPP_DAGER = 10, KNAPP_KRANGEL = 6, KNAPP_VONDT = 20; // under så mange dager med mat blir folk urolige. Prosent om dagen for å ryke sammen om maten når lageret er tomt, og det det koster
+constexpr int PRESS_SULT = 40, PRESS_FRYS = 25, PRESS_SINNE = 25, PRESS_SORG = 10, PRESS_KNAPP = 30, PRESS_FARLIG = 45, PRESS_HUMOR = 3, PRESS_SITTER = 2, PRESS_MEST = 10; // de tre siste: så mye press skal til for å telle som ett dårligere humør, og for at faren sitter i ett poeng lenger, men høyst så mange. Ellers kunne ikke venner roe noen
+constexpr int KNAPP_DAGER = 10, KNAPP_KRANGEL = 10, KNAPP_VONDT = 25; // under så mange dager med mat blir folk urolige. Prosent om dagen for å ryke sammen om maten når lageret er tomt, og det det koster
 // NOEN FÅ ER FØDT FARLIGE. De trenger ingen god grunn, men varsles som alle andre, og folk merker det på dem lenge før
-constexpr int FARLIGE = 30;                     // av tusen
-constexpr int NYKK = 4, NYKK_VONDT = 85, URO = 3; // prosent om dagen for at en slik person henger seg opp i en som er i nærheten, det det gjør med forholdet, og prosent om dagen for at noen merker noe
+constexpr int FARLIGE = 35;                     // av tusen
+constexpr int NYKK = 6, NYKK_VONDT = 85, URO = 3; // prosent om dagen for at en slik person henger seg opp i en som er i nærheten, det det gjør med forholdet, og prosent om dagen for at noen merker noe
 constexpr int MEGLERE = 2, GRIPER_INN = 50;      // så mange venner prøver å snakke med den sinte om dagen, og prosent for at en som er glad i offeret og er i nærheten, stopper et angrep. Ikke flere i en stor bygd
 constexpr int FRED = person::AAR;               // minst så mange dager mellom to mord i bygda
 constexpr int MINST_VOKSNE = tall::MINST_FOLK + 2; // offeret kan dø og den skyldige sendes bort, og bygda lever fortsatt
