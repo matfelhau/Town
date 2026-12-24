@@ -45,7 +45,7 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - **Regnskogen:** `Biom::Regnskog` ligger i varmt og vått land, tidligst åtte felt ute. Trærne har `JUNGELLUFT` ruter mellom seg og to ruter fri til vann, som kjempetrærne. `Treluft(biom)` sier luften mellom trær i alle biomer. Det er varmt, så snøen ligger bare i flekker. De brede plantene på bunnen (`ASkog::Jungelplante`) er bare tegnet.
 - **Kildelandet og saltsletta:** `Biom::Kilder` ligger høyt, og `Biom::Salt` lavt og tørt, begge tidligst åtte felt ute. Som i ørkenen står hvert berg for seg selv (`Enkeltberg(biom)`): terrasser, geysirer og svovel, og saltkrystaller. Reglene ser vanlig stein. Fargene i vannet og flekkene på bakken (`FBakke::Flekk`) er bare tegnet.
 - **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
-- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. I regnskogen er det i tillegg fem ruter til vannet når det er nord for treet (`KRONEHOYDE`), så kronen ikke skjuler elva. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -170,7 +170,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 ### Liv, død og matrasjoner i bygda (GARD13)
 - Koblingen ligger i `Kjerne/Livsgang.cpp`. Ingen drar lenger av sult eller kulde. `Hendelse::Dro` og `Dra` står igjen til F4, der noen kan bli sendt bort.
 - **Hendelser:** `Varsel` (noen kan dø, eller faren er over) og `Dod`. Den ferdige teksten på engelsk ligger i `Hendelse::tekst`. Begge må vises på skjermen, ellers blir folk borte uten forklaring. `Nytt` er andre nyheter med tekst, for eksempel hvem som tar seg av et barn.
-- **Graver:** `Bygd::graver` har navn, årsak, dag, historien til personen og ruten graven ligger på. Ruten er bare til tegning, og sperrer ingenting. `dode` teller etter årsak, til statistikken.
+- **Graver:** `Bygd::graver` har navn, årsak, dag, historien til personen og ruten graven ligger på. Ruten er bare til tegning, og sperrer ingenting. Nye graver legges på `Bygd::gravplasser` (`Kjerne/Gravplass.cpp`, delen `GRAVPLASS`): en firkant utenfor hus og åkrer, og en ny når den er full eller bygd på. Gamle graver flyttes aldri, og skogvokteren planter ikke der (`Gravmark`). `dode` teller etter årsak, til statistikken.
 - **Barn uten foreldre** har `Folk::verge`, og bor hos den voksne.
 - **Matrasjoner:** `VelgPorsjon` er spillerens valg, `porsjon` det som gjelder, og `Matbod()` det `rasjon::Raadet`, `Forslag` og `Varer` trenger. En ordre om å spise går foran porsjonen.
 - **Tilbake til fulle måltider:** `Matvakt` ser etter ni ganger i døgnet. Har `Raadet` vært `Nok` i én hel dag, får alle full porsjon igjen, og det kommer én `Nytt`. Nær vinteren må maten også rekke gjennom den. Bygda begynner aldri å spare av seg selv.
@@ -445,6 +445,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
+### Gruve og smie i bygda (W4, koblingen)
+- Varene `JERN`, `KULL` og `KRYSTALL` ligger sist i `Vare`. `Slag::Gruvehus` og `Slag::Smie` er arbeidsplasser i `Arbeidsplass.cpp`. Gruven må stå ved berg, ellers sier `Hindring` `Byggfeil::IngenBerg`. Reglene står i `Kjerne/Haandverk.cpp`.
+- **Gruvearbeideren har `Jobb::Gruve` og gruven i `hytte`.** Jobben alene gir den nærmeste gruven med plass og noe igjen, ellers bergene ute. Smeden har `Jobb::Smi`. `Bygd::Faget(jobb)` gir faget, for numrene er ikke like for alle jobbene.
+- **Skjermen** leser `gruver` og `verksted`, og kaller `OnskeGruve`, `Bestill`, `Avbestill` og `GiRedskap`. Uten bestillinger lager smeden selv det `smie::Forslag` sier. `Arbeidsplass` kan nå gi flere varer, se `Gir(v)`.
+- `Hendelse::Verksted` har en ferdig engelsk setning i `tekst`. Er den tom, er det bare en lyd. `hva` er `smie::Hendelse::Slag`.
+
 ## Husutbygging slik reglene er laget (H1)
 - `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
 - **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
@@ -509,13 +515,58 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Vakter:** den i tårnet ser lengst, men jager dem ikke lenger unna enn en vakt på bakken. `vaaken` kommer fra `person::Sovner`, og `styrke` fra `smie::Styrke`. En hund hører dem også.
 - **Ikke med:** gauper, bjørn, rev og de andre dyrene i W10, og runder om natten og de andre idéene i W12.
 
+## Skolen slik reglene er laget (K4, modulen)
+- `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
+- **Barna:** fra tre dager leker de, og fra seks går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
+- **Hver morgen:** `Morgen` med lærerne og hvor mange dager maten rekker, og det lette arbeidet som finnes. Planen sier hvem som leker, går på skole eller arbeider, og hvorfor (`Hvorfor`, med `Tekst`). `TilSkolen` er det barnet velger selv, etter lærelyst, flid og hvor lenge maten rekker. `En::vil` er det spilleren har bestemt, og går foran. Hver lærer trenger sin egen skole og har plass til `PLASSER`. Er det lite mat, arbeider alle som ikke er bedt om noe annet. `Hjelp(alder)` er farten i prosent av en voksen.
+- **Når dagen er over:** `Kveld` med den samme planen. Elevene lærer det læreren kan, og velger etter talent, det de liker, og det foreldrene er flinke til.
+- **Når et barn blir voksent:** `BlirVoksen`, samtidig med `Minne::Voksen`.
+- **All øvelse:** kall `skole::Ov` i stedet for `person::Ov`. Full skolegang gir dobbel fart og ingen grense. Den som vokste opp her uten skole, stopper på `UTEN_TAK`. Folk som flyttet inn som voksne, er som før.
+- **Læreren** er ikke et fag i `person::Fag`. Spilleren velger, og `BesteLaerer` gir et forslag. Gamle og de som kan mange ting, passer best.
+- `SKOLE_VED`, `SKOLE_STEIN` og `ARBEID_SKOLE` er forslag til balanseteamet.
+
+### Skolen i bygda (delen `SKOLE` i lagringen, `Kjerne/Skoledag.cpp`)
+- **Bygningen** er `Slag::Skole`, 5 x 3 ruter. Den er ikke en `Arbeidsplass`, for den har ingen varer. `Laereren(id)` og `Elever(id)` sier hvem som er der i dag, og `IKlassen(f)` om noen er inne nå. Da tegnes de ikke.
+- **Læreren** har `Jobb::Laerer`, som er 100 og står utenfor `Antall`. Bruk `Gyldig(jobb)`, og slå aldri opp i `evne[int(jobb)]` uten å ha sett at jobben er under `Antall`. `Folk::hytte` er skolen.
+- **Hvem underviser:** spilleren velger med `VelgLaerer`, `GiOppgave` på skolen eller `GiJobb`. Mangler det en lærer, melder den ledige voksne som passer best, seg selv om morgenen (`skoledag.meldte`), og blir ledig igjen når det ikke er noen elever. Den som har en jobb, slutter aldri av seg selv.
+- **Dagen:** `Skolemorgen` legger planen etter `NyMorgen`, og `Skolekveld` gjør opp før den. Et barn må ha vært der en fjerdedel av skoledagen for at dagen teller. Etter skolen er alle fri. De som arbeider, holder på litt lenger.
+- **Lett arbeid:** barnet får `Folk::jobb` for dagen, og arbeider som en voksen, men saktere (`skole::Hjelp` ganges inn i `Folk::fart`) og med halvparten i hendene. Bruk `Baerer(f)`, ikke `f.plass`. `VelgDag` er spillerens valg, gjelder fra nå og til noe annet er valgt, og ligger i `skoledag.vil` og `skoledag.onske`. Tell derfor aldri `jobb` uten å se på `barn`.
+- **Øvelse:** `Bygd::Ov` går gjennom `skole::Ov`, som legger på `skole::Skolering` og `skole::Tak`. Barn øver ikke mens de arbeider. De får det de har lært i `Skolekveld`. Syke barn og lærere er hjemme (`sykdom::Arbeider`).
+- **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
+- **Lagring:** `SkrivSkole` og `LesSkole`, bare for dem som har noe å huske, også de som er ute og reiser. Et nytt felt i `Skolegang` eller `Skoledag` må med der, i `Husker`, og med ny versjon på delen.
+- **Skjermen:** `Skoleflate.cpp`. Valget for et barn er fanen Day på personkortet. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
+### Ulver og vakt i bygda (W5, koblingen)
+- `Bygd::ulver` er ulvene, og `fare` er hvor ofte de kommer i prosent. 0 er aldri, og 100 er vanlig. `Vanskelighet` styrer ikke `fare` ennå. Reglene står i `Kjerne/Vakthold.cpp`.
+- `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.
+- `Slag::Fakkel` tennes i skumringen for én ved, men ikke for veden som trengs mot kulden. `Lyser(t)` sier om noe lyser nå, og `Utsatt()` gir maten som ligger mørkt.
+- `Hendelse::Ulver` har `tekst` og `hva`, som er `ulv::Hendelse::Slag`. `tall` er maten som ble tatt, eller skaden av et bitt. Maten føres i `brukt`.
+- Den ulvene dreper, får en grav (`Dodsfall::Angrep`), og meldingen om graven sier hva som hendte. Verktøyet går i arv i `Verktoyarv`, uansett hvordan noen dør. Maten ulvene tar, føres også i `Tellere::tapt`.
+- Ulvene hviler mens bygda blir angrepet. Spyd og skjold fra smia gir mer styrke i slaget (`smie::Styrke`), og slites av det. Fienden tar mat, ved og stein, men ikke jern, kull eller krystaller.
+- **Lagringen:** gruven og smien ligger i delen `GRUVE`, også de tre nye varene og evnen til å smi. Ulvene, `fare` og evnen til å holde vakt ligger i `ULV`. Resten av filen er som i `GARD16`. En ny vare eller jobb må lagres i sin egen del på samme måte, for listene i selve filen har fortsatt fem varer og ti jobber.
+
+### Gruve, smie, vakttårn, fakler og ulver på skjermen
+- Tegningen, og det som er deres eget i panelet, ligger i `Haandverkflate.cpp`. Panelet åpnes med et klikk på bygningen, som for hyttene (`Hytteflate.cpp`), og størrelsen kommer fra `Hyttemaal`.
+- Smia: et klikk på et verktøy bestiller ett til (`Bygd::Bestill` uten navn), og krysset på raden tar det bort. Spilleren velger ikke hvem som får det, for folk deler verktøyet mellom seg selv. Gruven: et klikk på et stoff gir `OnskeGruve`, og et klikk til tar ønsket bort.
+- `TegnBygning` tegner en bygning som består av flere bilder. Vakten som står i tårnet, tegnes av `TegnVerksted` mellom de to bildene, og `Taarnet(F)` sier om noen står der.
+- Ulvene er bare øyne til noen har sett dem (`ulver.varslet`), og de vises aldri der ingen ser. `Morkmaten()` er `Utsatt()`, regnet ut to ganger i sekundet.
+- På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
+- Bildene av ulvene er i `Verktoy/farlig.js`: `ulv_j` jakter, `ulv_f` flykter, `ulv_b` flykter med mat, `ulv_bit`, `ulv_r` viker for lyset, `ulv_e` spiser og `ulv_d` er død.
+
+## Sår og legehytta i bygda (F3, uten feber)
+- **Reglene:** `Kjerne/Lege.*` (`gard::lege`) kjenner ikke `Bygd`. Koblingen er `Kjerne/Legevakt.cpp`. `Bygd::Saare(f, skade)` kalles ved ulvebitt og etter slag, og gir et sår like dypt som helsen det tok. Andre som skader folk, bruker den samme.
+- **Forløpet:** alt avgjøres om morgenen i `Saarene`. Et lett sår gror alltid. Et dypt kan bli betent når ingen steller det. Da kan man dø, men aldri uten et varsel dagen før, og aldri de to siste voksne. Den som blir stelt, blir alltid bedre: et sår på 80 tar omtrent 3 dager, mot 10 med bare hvile.
+- **Folk velger selv:** `Holdersengen(f)` sier om noen er for såret til å arbeide. De flittige holder ut lenger. Er det en lege i hytta, legger de seg der, ellers hjemme. `Pasienter(hytte)` er de som ligger der, det verste først.
+- **Legen:** `Slag::Legehytte` har fire senger og plass til to med `Jobb::Lege` («Healer»). En lege rekker fire om dagen, og `Folk::stelt` er sann til neste morgen. `Ting::mengde` på hytta teller dagens stell. Det koster ingen varer.
+- **Når feberen kobles på:** legg tyngden av feberen inn i `Pleiebehov`, og `!sykdom::Arbeider(...)` i `Holdersengen`. Sett `Dogn::lege = f.stelt`, og kall `Feberen` før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
+- **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
+- **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 ## Byggemenyen slik den er laget (L2, trinn 2)
 - En ny bygning er én linje i `Byggverk` i `Tegnehjelp.h`: slag, fane, navn, bilde og en setning om nytten på høyst rundt 45 tegn. Prisen kommer fra `Bygd::Pris`. Fanene ligger i `Byggfaner`, og en fane uten bygninger vises ikke.
-- Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
 - Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
 - Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.
 

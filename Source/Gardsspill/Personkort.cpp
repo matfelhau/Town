@@ -20,8 +20,8 @@ static_assert(UE_ARRAY_COUNT(Rader) == behov::SLAG, "et behov mangler på person
 FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 }
 
-// et barn har ingen jobb, og viser hvem det er i stedet. Er flere valgt, er det bare jobben de har felles
-ASkog::EKortfane ASkog::Kortside() const { return Flere.Num() > 1 ? KORT_JOBB : Barn(Valgt) && Kortfane == KORT_JOBB ? KORT_OM : Kortfane; }
+// et barn som er stort nok, har valget mellom skole og lett arbeid der de voksne har jobben. De minste viser hvem de er i stedet. Er flere valgt, er det bare jobben de har felles
+ASkog::EKortfane ASkog::Kortside() const { return Flere.Num() > 1 ? KORT_JOBB : Kortfane == KORT_JOBB && Barn(Valgt) && !Skolebarn(Valgt) ? KORT_OM : Kortfane; }
 
 // Det folk sier om personen nå. Den skyldige vises aldri før bygda selv har funnet det ut
 FString ASkog::Rykte(const Folk& A) const
@@ -65,7 +65,7 @@ TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
 	const FVector2D H = Panelsted; const double Bredde = Panelmaal().X; const EKortfane Side = Kortside();
 	const auto Legg = [&](EKortslag Slag, int32 Id, const TCHAR* Tekst, double X, double Y, double B, bool bPaa) { FKortknapp K; K.Slag = Slag; K.Id = Id; K.Tekst = Tekst; K.Boks = {H + FVector2D(X, Y), FVector2D(B, 18.0)}; K.bPaa = bPaa; Ut.Add(K); };
 	static const TCHAR* const Navn1[] = {TEXT("Job"), TEXT("Needs"), TEXT("Friends"), TEXT("About")}; static_assert(UE_ARRAY_COUNT(Navn1) == KORTFANER, "en fane mangler navn");
-	const int32 Forste = A->barn ? 1 : 0; const double Fb = (Bredde - 2 * KANTEN + MELLOM) / (KORTFANER - Forste); for (int32 I = Forste; I < KORTFANER; ++I) Legg(KORT_FANE, I, Navn1[I], KANTEN + (I - Forste) * Fb, FANEY, Fb - MELLOM, Side == I);
+	const int32 Forste = A->barn && A->alder < skole::SKOLE_FRA ? 1 : 0; const double Fb = (Bredde - 2 * KANTEN + MELLOM) / (KORTFANER - Forste); for (int32 I = Forste; I < KORTFANER; ++I) Legg(KORT_FANE, I, A->barn && I == KORT_JOBB ? TEXT("Day") : Navn1[I], KANTEN + (I - Forste) * Fb, FANEY, Fb - MELLOM, Side == I);
 	if (Side == KORT_VENNER)
 	{
 		const TArray<FKjent> K = Kjente(*A); const int32 Fra = FMath::Clamp(Kortrull, 0, FMath::Max(0, K.Num() - VENNRADER));
@@ -108,6 +108,7 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 {
 	const FVector2D H = Panelsted + Inn, I0 = H + FVector2D(KANTEN, INNHOLD); const double Bredde = Panelmaal().X, Indre = Bredde - 2 * KANTEN; const EKortfane Side = Kortside(); const int32 Over = Dra == EDra::Ingen ? KortknappUnder(Mus) : -1;
 	bool bHaster = false; for (int32 I = 0; I < behov::SLAG; ++I) bHaster |= behov::Nivaaet(A.behov, static_cast<behov::Slag>(I), A.sult) <= behov::Nivaa::Kritisk;
+	bHaster |= lege::Trinnet(A.saar) >= lege::Trinn::Dypt;
 	bHaster |= sykdom::Trinnet(A.syk) >= sykdom::Trinn::Verre;
 
 	bool bUro = !Rykte(A).IsEmpty(); for (const FKjent& N : Kjente(A)) bUro |= N.bFare;
@@ -124,7 +125,8 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		}
 		// nederst: hjelp til raden under musa, eller humøret og de tre viktigste grunnene
 		const FVector2D Q = I0 + FVector2D(0, FELT);
-		if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
+		const FString Saaret = Pekt1 >= 0 ? FString() : Ord(Bygd.Saartekst(A)); if (!Saaret.IsEmpty()) P->Tekst(Saaret, Q, Saarfarge(A)); // et sår går foran humøret
+		else if (Pekt1 >= 0) Avsnitt(Ord(behov::Hjelp(Rader[Pekt1].Slag)), Q, Indre, Farge(Svakt), 2);
 		else
 		{
 			const std::vector<person::Grunn> G = Bygd.Grunner(A); const int32 Hu = person::Humor(G); const FString T = Ord(person::Humornavn(Hu)); P->Tekst(T, Q, Hu < 40 ? Farge(Ille) : Farge(Gull));

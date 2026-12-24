@@ -34,7 +34,8 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 {
 	const FString Vesen = UTF8_TO_TCHAR(F.figur.c_str()); // måten å gå, prate og bruke fritiden på
 	V.Bilde.Reset(); const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0, bGaar = F.steg > 0 && Fart > 0;
-	if (bSover && Bygd.ting.count(F.plan.maal) && Bygd.ting[F.plan.maal].slag == Slag::Hus) return; // ligger inne i huset
+	if (IHuset(F)) return; // ligger inne i huset eller i legehytta
+	if (Bygd::IKlassen(F)) return; // sitter inne på skolen
 	const FVector2D Fot = V.Sted; FLinearColor L = Lys(Fot.X, Fot.Y); L = FMath::Lerp(L, FLinearColor::White, 0.18f); L.A = 1.0f; FStil S; S.Tone = L; S.bSpeil = V.bSpeil;
 	if (F.kald()) S.Tone = L = Gang(L, FLinearColor(0.72f, 0.88f, 1.0f)); // blå av kulde
 	if (Valgt == F.id) { FStil K; const double Q = 1.0 + 0.05 * FMath::Sin(Tid * 6.0); K.Skala = FVector2D(1.05, 0.6) * Q; K.Tone = Farge(Gull); P->Figur(TEXT("ring"), Fot, K); }
@@ -64,9 +65,10 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	else if (V.Vaakn > 0.0) { const double Q = FMath::Sin(FMath::Min(1.0, V.Vaakn) * UE_DOUBLE_PI); Bilde = V.Vaakn > 0.5 ? TEXT("_o") : TEXT("_b"); Sk = FVector2D(1.0 - Q * 0.05, 1.0 + Q * 0.09); Vinkel = Q * (bMot ? 5.0 : -5.0); } // strekker seg om morgenen
 	else if (F.plan.gjor == Gjor::Arbeid && bStille)
 	{
-		const TCHAR* N[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr, TEXT("r_kurv"), F.plan.sted >= 0 ? TEXT("r_spade") : TEXT("r_oks"), TEXT("r_kikkert")}; const int32 Nr = static_cast<int32>(F.plan.jobb); Redskap = Nr < static_cast<int32>(UE_ARRAY_COUNT(N)) ? N[Nr] : nullptr; const double Vei = bMot ? -1.0 : 1.0;
+		const TCHAR* N[] = {nullptr, TEXT("r_oks"), TEXT("r_hakke"), TEXT("r_stang"), TEXT("r_kanne"), TEXT("r_hammer"), nullptr, TEXT("r_kurv"), F.plan.sted >= 0 ? TEXT("r_spade") : TEXT("r_oks"), TEXT("r_kikkert"), TEXT("r_hammer_jern"), TEXT("r_spyd")}; const int32 Nr = static_cast<int32>(F.plan.jobb); Redskap = Nr < static_cast<int32>(UE_ARRAY_COUNT(N)) ? N[Nr] : nullptr; const double Vei = bMot ? -1.0 : 1.0;
 		if (F.plan.jobb == Jobb::Fiske) { const double Napp = FMath::Fmod(Puls, 5.0); Sving = FMath::Sin(Tid * 1.5) * 4.0 + 12.0 - (Napp < 0.5 ? FMath::Sin(Napp * 2.0 * UE_DOUBLE_PI) * 26.0 : 0.0); Bilde = TEXT("_f"); }
 		else if (F.plan.jobb == Jobb::Dyrk) { Sving = 26.0 + FMath::Sin(Tid * 5.0) * 16.0; Vinkel = Vei * (7.0 + FMath::Sin(Tid * 2.5) * 3.0); Bilde = TEXT("_f"); if (F.plan.antall > 0) { Redskap = nullptr; Y = FMath::Abs(FMath::Sin(Tid * 6.0)) * 3.0; } }
+		else if (F.plan.jobb == Jobb::Vakt) { Sving = 6.0 + FMath::Sin(Tid * 1.1 + F.id) * 3.0; Bilde = Blunk < 0.13 ? TEXT("_b") : TEXT("_f"); } // står stille med spydet og ser seg om
 		else { Sving = St < 0.65 ? FMath::Lerp(30.0, -48.0, FMath::SmoothStep(0.0, 0.65, St)) : St < 0.78 ? FMath::Lerp(-48.0, 66.0, (St - 0.65) / 0.13) : FMath::Lerp(66.0, 30.0, (St - 0.78) / 0.22); Vinkel = Vei * Sving * 0.13; Bilde = Sving < -4.0 ? TEXT("_o") : TEXT("_f"); const double Slag1 = St > 0.75 ? FMath::Exp(-(St - 0.75) * 14.0) : 0.0; Sk = FVector2D(1.0 + Slag1 * 0.06, 1.0 - Slag1 * 0.08); }
 	}
 	else if (F.plan.gjor == Gjor::Spis && F.plan.begynt) { bMat = true; Bilde = FMath::Fmod(Puls, 0.5) < 0.25 ? TEXT("_m") : TEXT(""); }
@@ -97,10 +99,10 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 
 bool ASkog::Skjult(FVector2D Fot) const
 {
-	for (const Slag S : {Slag::Hus, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (const int Id : Bygd.Alle(S))
+	for (const Slag S : {Slag::Hus, Slag::Skole, Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte}) for (const int Id : Bygd.Alle(S))
 	{
 		const Ting& T = Bygd.ting.at(Id); if (T.slag == Slag::Hus) { if (Fot.Y < Husfot(T).Y - 4.0 && Ihus(T, Fot)) return true; continue; } const double X = FMath::Abs(Fot.X - (T.x + T.b * 0.5) * R), Y = (T.y + T.h) * R - 4.0 - Fot.Y;
-		if (X < 48.0 && Y > 4.0 && Y < Bygghoyde(T) - 6.0) return true;
+		const bool bNiva = Bygd::Tallene(S, 1) != nullptr; if (X < (bNiva ? 48.0 : Byggmaal(S).X - 4.0) && Y > 4.0 && Y < (bNiva ? Bygghoyde(T) - 6.0 : Byggmaal(S).Y)) return true; // det som kan bygges ut, er så høyt som bildet av nivået
 	}
 	const FIntPoint Q = Rute(Fot); if (Q.X >= 0 && Q.Y >= 0 && Q.X < Bygd.B && Q.Y + 1 < Bygd.H && !Sandstein(Q.X, Q.Y + 1)) if (const Ting* T = Bygd.Paa(Q.X, Q.Y + 1); T && T->slag == Slag::Berg) return true; // rett bak en knaus
 	return false;

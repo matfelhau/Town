@@ -25,7 +25,7 @@ void Sinke::Folg(const Bygd& b)
 		if (f.barn) continue; const Plan& p = f.plan; int t = -1;
 		if (p.gjor == Gjor::Arbeid) t = p.begynt || p.jobb == Jobb::Utforsk ? JOBBET : GIKK; else if (p.gjor == Gjor::Gaa && p.jobb == Jobb::Utforsk) t = JOBBET; else if (p.gjor == Gjor::Hent || p.gjor == Gjor::Lever) t = BAR;
 		else if (p.gjor == Gjor::Ingenting && !b.Natt() && f.jobb != Jobb::Ingen && f.grunn != Grunn::Ingen && int(f.grunn) < GRUNNER) { t = VENTET; ++d.grunn[size_t(f.grunn)]; }
-		if (const bool hjelper = Hjelper(f); t >= 0 && (hjelper || f.jobb != Jobb::Ingen)) ++d.jobb[hjelper ? 0 : size_t(f.jobb)][size_t(t)];
+		if (const bool hjelper = Hjelper(f); t >= 0 && (hjelper || (f.jobb != Jobb::Ingen && f.jobb < Jobb::Antall))) ++d.jobb[hjelper ? 0 : size_t(f.jobb)][size_t(t)];
 		const auto i = sist.find(f.id); const int foer = i == sist.end() ? -1 : i->second, naa = Paavei(b, f); if (naa >= 0) { Vei& v = d.sted[naa]; ++v.tid; v.turer += naa != foer; sist[f.id] = naa; } else if (i != sist.end()) sist.erase(i);
 	}
 	if (b.tikk % 100 == 0) { for (Dag& q : dager) std::erase_if(q.sted, [&](const auto& s) { return !b.ting.count(s.first); }); std::erase_if(sist, [&](const auto& s) { return std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == s.first; }); }); }
