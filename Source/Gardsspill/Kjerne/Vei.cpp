@@ -11,7 +11,7 @@
 namespace gard
 {
 static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
-static const int UENDELIG = 1 << 29, LANGT = 60; // LANGT: ruter. Nærmere enn dette er det like raskt å gå ut i alle retninger, og da deler flere mål den samme leten
+static const int UENDELIG = 1 << 29, LANGT = 60, MANGE = 8; // MANGE: spør noen om flere mål enn dette fra samme sted, er det raskere å gå ut i alle retninger én gang. LANGT: ruter. Nærmere enn dette er det like raskt å gå ut i alle retninger, og da deler flere mål den samme leten
 
 // ------------------------------------------------ tingene på kartet
 void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { endret.erase(endret.begin(), endret.begin() + 2000); endretNr += 2000; } endret.push_back({t.id, fra, til, t.x, t.y}); }
@@ -122,7 +122,7 @@ void Bygd::Vandre(const Folk& f)
 {
 	const int s = f.ty * B + f.tx; if (s == vandretFra) return; // ingenting er flyttet siden sist
 	for (const int r : rort) avst[r] = UENDELIG;
-	rort.clear(); fjern.clear(); for (auto& k : koe) k.clear();
+	rort.clear(); fjern.clear(); iFjern = 0; for (auto& k : koe) k.clear();
 	avst[s] = 0; vandretFra = s; rort.push_back(s); koe[0].push_back(s); iKoe = 1; ferdig = -1;
 }
 
@@ -208,6 +208,7 @@ void Bygd::Fjern(const std::vector<int>& maal, bool alle) const
 	int lav = UENDELIG, hoy = 0, x0 = B, y0 = H, x1 = 0, y1 = 0, igjen = 0; std::unordered_map<int, bool> er;
 	for (const int r : maal) if (!sperret[r] && fraRot[r] < UENDELIG && KanNaa(r) && er.emplace(r, true).second) { ++igjen; lav = std::min(lav, fraRot[r]); hoy = std::max(hoy, fraRot[r]); x0 = std::min(x0, r % B); x1 = std::max(x1, r % B); y0 = std::min(y0, r / B); y1 = std::max(y1, r / B); }
 	if (!igjen) return;
+	++iFjern;
 	int stopp = UENDELIG; const auto rest = [&](int r)
 	{
 		const int x = r % B, y = r / B, u = std::max({x0 - x, x - x1, 0}), v = std::max({y0 - y, y - y1, 0}), h = fraRot[r]; return std::max({5 * std::max(u, v) + 2 * std::min(u, v), lav - h, h - hoy});
@@ -257,16 +258,17 @@ bool Bygd::KanNaa(int r) const
 	const int her = Omraade(vandretFra); return her < 0 || her == Omraade(r); // står man på en sperret rute, må det letes
 }
 
-int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; if (Langt(r % B, r / B, r % B, r / B)) { if (!fjern.count(r)) Fjern({r}, true); return Til(r); } while (iKoe && avst[r] > ferdig) Utover(); return avst[r]; }
+int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; if (avst[r] <= ferdig) return avst[r]; if (fjern.count(r)) return Til(r); if (iFjern < MANGE && Langt(r % B, r / B, r % B, r / B)) { Fjern({r}, true); return Til(r); } while (iKoe && avst[r] > ferdig) Utover(); return avst[r]; }
 
 bool Bygd::KanNaa(const Ting& t) const { bool kan = false; Ved(t, B, H, [&](int r) { kan = kan || KanNaa(r); }); return kan; }
 
 int Bygd::Naa(const Ting& t) const
 {
 	if (!KanNaa(t)) return -1;
-	if (Langt(t.x - 1, t.y - 1, t.x + t.b, t.y + t.h))
+	bool vet = false; Ved(t, B, H, [&](int r) { vet |= avst[r] <= ferdig; });
+	if (!vet && iFjern < MANGE && Langt(t.x - 1, t.y - 1, t.x + t.b, t.y + t.h))
 	{
-		std::vector<int> maal; bool vet = false; Ved(t, B, H, [&](int r) { maal.push_back(r); vet |= fjern.count(r) > 0; }); if (!vet) Fjern(maal, false);
+		std::vector<int> maal; Ved(t, B, H, [&](int r) { maal.push_back(r); vet |= fjern.count(r) > 0; }); if (!vet) Fjern(maal, false);
 		int best = -1, d = UENDELIG; for (const int r : maal) if (Til(r) < d) { d = Til(r); best = r; } return best;
 	}
 	for (;; Utover())
@@ -279,7 +281,7 @@ int Bygd::Naa(const Ting& t) const
 bool Bygd::Bane(Folk& f, int rute)
 {
 	Vandre(f); f.bane.clear(); if (rute < 0) return false;
-	const bool langt = Langt(rute % B, rute / B, rute % B, rute / B); if (langt) { if (!KanNaa(rute)) return false; Fjern({rute}, true); } if (Avstand(rute) >= UENDELIG) return false;
+	const bool langt = Langt(rute % B, rute / B, rute % B, rute / B); if (langt) { if (!KanNaa(rute)) return false; Fjern({rute}, true); } if ((langt ? Til(rute) : Avstand(rute)) >= UENDELIG) return false;
 	const Flis<int>& til = langt ? langs : avst;
 	// følg avstandene tilbake til start. Er flere like korte, velges den nærmeste start, og så den første på kartet
 	for (int r = rute; til[r];)
