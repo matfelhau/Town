@@ -6,9 +6,20 @@
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
 0.7 2026-12-24
+new: Houses can grow. Click a house to add rooms, a floor, better walls, a new roof and flowers.
+new: Many more clothes and hairstyles, and hair turns grey with age.
+new: People eat, sleep, wash and look for company on their own, and you can see what they are doing.
+new: People can die of old age, hunger and cold. You get a warning first, and there are graves.
+new: Choose how much everyone eats when food is short.
+new: Click a person to see needs, friends, life story and family tree.
 new: Choose a gentle, normal or hard winter when you start a new town.
+new: Statistics show what people spend the day on and how they feel.
+new: Rare places to find while exploring, and islands out at sea.
+new: Speech bubbles are about what is really happening.
+new: The mouse pointer shows what a click will do.
 new: The game keeps older backups of your town. You find them under Load game.
-new: Statistics show what people spend the day on, how they feel and who their friends are.
+fix: You can no longer build where no one can walk.
+fix: Big trees no longer stand in the water's edge.
 fix: The game no longer stops for a moment when a big town saves by itself.
 fix: If a save is damaged, the game tells you and opens the one before it.
 
