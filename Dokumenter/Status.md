@@ -33,6 +33,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `ef407e6` | PR 274: bilder av mur, port, fugl, drøm og bål | 0.9 |
 | `25dd74f` | PR 275: lydene til tegnene | 0.9 |
 | `4dd9d27` | PR 272: bakgrunnslyd for de nye biomene | 0.9 |
+| `007affc` | PR 277: allianser med andre byer, trinn 1 (delen `ALLIANSE`) | 0.9 |
+| `a2096f8` | PR 284: stier og tun (delen `STIER`), vinterlys og detaljert kart | 0.9 |
 
 ## Slik låses en utgave
 
