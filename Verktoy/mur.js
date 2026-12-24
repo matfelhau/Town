@@ -18,8 +18,12 @@ const tau = (u, x, b, y) => { u.flate(x, y, b, 3, LAER[2]); u.flate(x, y, b, 1, 
 
 // veggen bortover fra x til X, med foten på y. fro bestemmer hvor høye stokkene er
 function vegg(u, x, X, y, fro, sno) { for (let i = 0, a = x; a < X; a += 8, i++) stokk(u, a + 4, y, 8.6, 47 + Math.round((stoy(Math.floor(a / 8) & 3, fro, 3) - 0.5) * 6), fro * 9 + (a >> 3), sno); tau(u, x, X - x, y - 30); tau(u, x, X - x, y - 13); }
-// veggen oppover: én tykk stokk for hver åttende piksel, den nærmeste foran
-function rad(u, x, y, Y, fro, sno) { for (let c = y; c <= Y; c += 8) stokk(u, x + (((c >> 3) & 1) ? 0.6 : -0.6), c, 14, 45 + Math.round((stoy(c >> 3, fro, 4) - 0.5) * 5), fro * 5 + (c >> 3), sno); }
+// veggen oppover: én tykk stokk for hver halve rute, den nærmeste foran, så det synes en spiss og et stykke stamme med tau av hver
+function rad(u, x, y, Y, fro, sno) {
+  for (let c = y; c <= Y; c += 16) {
+    const n = c >> 4, X = x + (stoy(n, fro, 6) - 0.5) * 1.6; stokk(u, X, c, 16, 46 + Math.round((stoy(n, fro, 4) - 0.5) * 3), fro * 5 + n, sno); tau(u, Math.round(X - 8), 17, c - 32);
+  }
+}
 function stolpe(u, x, y, h, sno, b = 13) {
   form(u, P([[x - b / 2, y], [x - b / 2, y - h], [x + b / 2, y - h], [x + b / 2, y]]), F.tre, { rund: 5, lys: -0.02, tekst: (a, c) => Math.sin(a * 1.3 + Math.sin(c * 0.2 + x) * 1.2) > 0.7 ? -0.14 : 0 }); form(u, P([[x - b / 2 - 1.5, y - h + 1], [x, y - h - 9], [x + b / 2 + 1.5, y - h + 1]]), F.tre, { rund: 4, lys: 0.14 });
   tau(u, Math.round(x - b / 2), Math.round(b) + 1, y - h + 12); if (sno) form(u, K([[x - b / 2 - 1.5, y - h + 1], [x - 2, y - h - 9], [x + 2, y - h - 9], [x + b / 2 + 1.5, y - h + 1], [x, y - h - 1]]), SNO, { rund: 3, lys: 0.12, kant: null });
@@ -32,7 +36,7 @@ function ruten(maske, v, sno) {
     if (maske & NORD) rad(u, m, FY - 16, FY, fro, sno);
     if (bort) { vegg(u, maske & VEST ? x - R : m, maske & OST ? x + 2 * R : m, FY, fro, sno); fot(u, maske === 10 ? m : maske & OST ? m + 10 : m - 10, FY, maske === 10 ? 26 : 14, sno, v + maske); }
     if (midt) stolpe(u, m, FY + 1, 50, sno);
-    if (maske & SOR) rad(u, m, FY + 8, FY + 16, fro, sno);
+    if (maske & SOR) rad(u, m, FY + 16, FY + 16, fro, sno);
     if (maske === 10 && v === 1 && !sno) lov(u, [[M + 7, FY, 6, 4]], EIK, 3); if (!bort && !(maske & SOR)) fot(u, m, FY + 1, 16, sno, maske);
   }); u.kontur(KANT);
   return skjaer(u, maske & VEST ? M : M - 2, maske & OST ? M + R : M + R + 2);
