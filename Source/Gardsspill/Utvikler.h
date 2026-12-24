@@ -22,6 +22,7 @@ struct FUtvikler
 	bool Pekes() const { return KnappUnder(S.Mus) != MIN_int32; } // musa er over noe som kan trykkes på
 	bool Over(FVector2D Skjerm) const;      // over panelet, så klikket ikke gjelder verden
 	FString Filnavn(const TCHAR* Navn) const { return bProve && FCString::Strncmp(Navn, TEXT("skogen"), 6) == 0 ? FString(TEXT("test_")) + Navn : FString(Navn); }
+	int32 Folges() const { return bProve ? Fulgt : 0; } // flokken «Find the travellers» viste sist, se FNabosyn
 	void Bygde(gard::Slag Hva);             // spilleren plasserte noe
 	void Slutt() { Data.Slutt(S.Bygd); }    // når spillet lukkes
 	void Kortplass(); void LagTest();                         // -Selvtest -Utvikler
@@ -85,7 +86,7 @@ private:
 	gard::behov::Slag Behovvalg = gard::behov::Slag::Sovn; int32 Andre = 0; gard::innflytelse::Sak Tegnsak = gard::innflytelse::Sak::Krig;
 	bool bRekker = false, bGjor = false; gard::Provespiller Spiller; int32 Spillerhver = 0; // tikk mellom hver gang den tenkte spilleren ser til bygda, 0 når den er av
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;
-	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
+	int32 Fulgt = 0, Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
 	std::string Egen, Egentall; // den vanlige bygda og statistikken dens, mens en prøvebygd er åpen
 	FString Sagt, Framnavn, Feilmappe; FIntPoint Sistmalt = FIntPoint(-1, -1), Merket = FIntPoint(-1, -1); // Merket: ruten som sist ble klikket på

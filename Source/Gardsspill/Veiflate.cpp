@@ -175,5 +175,5 @@ void ASkog::TegnVeiverktoy() // i verden, over tingene
 	if (Vei || Bru) { Omraadetekst = V.bOnske ? FString(Bru ? VILBRU : VILVEI) + TEXT(". Click to say yes: ") : Bru && Vei ? FString::Printf(TEXT("Road and bridge, %d long: "), Vei + Bru) : FString::Printf(TEXT("%s, %d long: "), Bru ? TEXT("Bridge") : TEXT("Road"), Vei + Bru); Omraadetekst += Pris(Vei, Bru); }
 	else if (V.Feil) Omraadetekst = V.Feil; else return; // alt er lagt fra før
 	if ((Vei || Bru) && V.Feil && !V.bOnske) Omraadetekst += FString(TEXT(". ")) + V.Feil; // noe av draget går ikke, og da skal det stå hvorfor
-	Boble(Omraadetekst, Midt(Veiruter.back().first, Veiruter.back().second) - FVector2D(0, 34), Farge(!Vei && !Bru ? Rodt : V.Feil || V.bOnske ? Gull : Gront));
+	Skilt(Omraadetekst, Midt(Veiruter.back().first, Veiruter.back().second) - FVector2D(0, 34), Farge(!Vei && !Bru ? Rodt : V.Feil || V.bOnske ? Gull : Gront));
 }
