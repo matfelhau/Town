@@ -216,6 +216,23 @@ static int Bilde(const char* fil, uint32_t fro, int ut)
 	f[size_t((l.R - 1) * FELTH + k.sy) * l.B + (l.R - 1) * FELTB + k.sx] = 0xff3c00; return Tegn(fil, ut ? 3 : 8, l.B, f);
 }
 
+// Strømmen i elvene: samme svar hver gang, aldri brå sving, og langs elven og ikke på tvers
+static void Stroemmen(uint32_t fro)
+{
+	const auto start = std::make_shared<const Kart>(LagKart(fro)); const Elvelop e(start), f(start); const std::string hvor = "strøm " + std::to_string(fro); int brudd = 0, par = 0, stille = 0, vaate = 0, langs = 0;
+	for (int fy = -4; fy <= 4; ++fy) for (int fx = -4; fx <= 4; ++fx)
+	{
+		const Felt q = LagFelt(*start, fx, fy); for (int y = 4; y < FELTH - 4; y += 2) for (int x = 4; x < FELTB - 4; x += 2)
+		{
+			if (!q.vann[size_t(y) * FELTB + x] || q.Paa(x, y) == Biom::Kyst) continue; const int u = x + (fx + 1) * FELTB, v = y + (fy + 1) * FELTH; const auto p = e.Ved(u, v), r = e.Ved(u + 1, v), s = f.Ved(u, v);
+			++vaate; if (!p.x && !p.y) { ++stille; continue; } const int l = p.x * p.x + p.y * p.y; KREV(l > 900000 && l < 1100000 && s.x == p.x && s.y == p.y, hvor + ": feil lengde, eller ikke samme svar to ganger");
+			if (r.x || r.y) { ++par; brudd += p.x * r.x + p.y * r.y < 0; }
+			int med = 0, mot = 0; for (int k = -4; k <= 4; ++k) { const auto vaat = [&](int dx, int dy) { const int a = x + (dx * k + (dx * k < 0 ? -500 : 500)) / 1000, b = y + (dy * k + (dy * k < 0 ? -500 : 500)) / 1000; return q.vann[size_t(b) * FELTB + a] || q.vad[size_t(b) * FELTB + a]; }; med += vaat(p.x, p.y); mot += vaat(-p.y, p.x); } langs += med >= mot;
+		}
+	}
+	KREV(par > 100 && brudd * 100 <= par, hvor + ": strømmen snur " + std::to_string(brudd) + " av " + std::to_string(par) + " steder"); KREV(langs * 100 >= (vaate - stille) * 80, hvor + ": strømmen går på tvers " + std::to_string(vaate - stille - langs) + " av " + std::to_string(vaate - stille) + " steder");
+}
+
 int main(int n, char** a)
 {
 	if (n == 4 && !strcmp(a[1], "--bilde")) return Bilde(a[2], uint32_t(strtoul(a[3], nullptr, 10)), 0);
@@ -229,6 +246,7 @@ int main(int n, char** a)
 	for (auto& t : traader) t.join();
 	for (int i = 0; i < ALLE_BIOMER; ++i) KREV(sett[i] * 10 >= verdener * 9, "land: biom " + std::to_string(i) + " finnes bare i " + std::to_string(sett[i]) + " av " + std::to_string(verdener) + " verdener");
 	{ std::set<std::vector<uint8_t>> ulike; for (uint32_t i = 0; i < 100; ++i) ulike.insert(LagKart(i).biom); KREV(ulike.size() == 100, "ulike tall ga like kart"); }
+	for (uint32_t i = 1; i <= 8; ++i) Stroemmen(i);
 	{ const Kart k = LagKart(1, 10, 10); KREV(k.B == 120 && k.H == 85, "for små kart skal rundes opp"); }
 	{ // fasit for kart 1. Endres den, får spillere et annet kart enn før for samme tall
 		const Kart k = LagKart(1); uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; };

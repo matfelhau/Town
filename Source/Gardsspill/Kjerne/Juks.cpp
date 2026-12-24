@@ -265,6 +265,31 @@ int Juks::Finn(Bygd& g, Biom b, int x, int y, int saaLangt)
 	Avdekk(g, p.x + ox, p.y + oy, 40); return (p.y + oy) * g.B + p.x + ox;
 }
 
+int Juks::Finn(Bygd& g, steder::Slag s, int x, int y)
+{
+	if (!g.Vokser() || s < steder::Slag::Bier || s >= steder::Slag::Drivgods) return -1; // drivgods kommer med uvær, ikke med landet
+	const int ox = (g.ramme / 2 - 1) * FELTB, oy = (g.rammeH / 2 - 1) * FELTH; x -= ox; y -= oy; auto& alle = g.steder; // herfra i startkartets egne tall
+	const auto ned = [](int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }; const int cx = ned(ned(x, FELTB) - 1, steder::CELLE), cy = ned(ned(y, FELTH) - 1, steder::CELLE);
+	const auto ko = std::move(alle.ko); const int forsok = alle.forsok; alle.ko.clear(); alle.forsok = 0; int ut = -1;
+	// én ring med celler om gangen. Det som er funnet, er sikkert nærmest når alle celler så nær er sett etter
+	const int ringer = std::max(g.ramme, g.rammeH) / steder::CELLE + 1;
+	for (int ring = 0; ring <= ringer && ut < 0; ++ring)
+	{
+		for (int b = -ring; b <= ring; ++b) for (int a = -ring; a <= ring; a += std::abs(b) == ring || !ring ? 1 : 2 * ring) if (const steder::Celle c{cx + a, cy + b}; steder::Mulig(c.first, c.second) && !alle.celler.count(c)) alle.ko.push_back(c);
+		while (!alle.ko.empty()) alle.Steg(*g.startkart, g.Dag());
+		for (;;)
+		{
+			long long best = 1LL << 60; int nr = 0; for (const auto& [n, p] : alle.poster) if (p.sett < 0 && p.sted.slag == s) { const long long dx = p.sted.x - x, dy = p.sted.y - y; if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; nr = n; } }
+			const long long sikkert = 1LL * ring * steder::CELLE * std::min(FELTB, FELTH); if (!nr || (ring < ringer && best > sikkert * sikkert)) break;
+			if (!g.SettSted(nr)) { alle.Finnes(nr, false); continue; } // ikke plass her likevel, prøv det neste
+			alle.poster.at(nr).sett = g.Dag(); alle.nyheter.push_back({steder::Nyhet::Sett, nr, alle.poster.at(nr).sted.biom}); const Ting t = g.ting.at(g.nesteId - 1);
+			Avdekk(g, t.x + t.b / 2, t.y + t.h / 2, 20); ut = std::min(g.H - 1, t.y + t.h) * g.B + t.x; break;
+		}
+	}
+	alle.forsok = forsok; for (const auto& c : ko) if (!alle.celler.count(c)) alle.ko.push_back(c); else if (c == ko[0]) alle.forsok = 0; // det som ventet fra før
+	return ut;
+}
+
 bool Juks::Flytt(Bygd& g, int id, int x, int y)
 {
 	Folk* f = g.Finn(id); const int r = f ? g.NaermesteFri(x, y, true) : -1; if (r < 0) return false;
