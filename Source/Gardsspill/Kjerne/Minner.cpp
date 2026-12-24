@@ -189,7 +189,7 @@ void Skriv(std::ostream& o, const Minnebok& b)
 	for (const auto& [nr, h] : b.hendt)
 	{
 		o << nr << ' ' << int(h.slag) << ' ' << h.dag << ' ' << h.x << ' ' << h.y << ' '; Ut(o, h.av); Ut(o, h.mot);
-		o << std::quoted(h.avNavn) << ' ' << std::quoted(h.motNavn) << ' ' << (h.skjult | h.fortalt << 1 | h.oppdiktet << 2) << ' ';
+		o << std::quoted(h.avNavn) << ' ' << std::quoted(h.motNavn) << ' ' << (int(h.skjult) | int(h.fortalt) << 1 | int(h.oppdiktet) << 2) << ' ';
 	}
 	o << b.folk.size() << ' ';
 	for (const auto& [id, l] : b.folk)
