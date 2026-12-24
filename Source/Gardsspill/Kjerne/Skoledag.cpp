@@ -151,7 +151,7 @@ bool Bygd::VelgDag(int id, skole::Vil vil, Jobb j)
 	auto& d = f->skoledag; d.vil = vil; d.onske = vil == skole::Vil::Arbeid ? j : Jobb::Ingen; if (vil == skole::Vil::Selv || f->kulde || !sykdom::Arbeider(f->syk, sykvalg)) return true;
 	skole::Plan p; p.id = id; p.hvorfor = skole::Hvorfor::Spilleren;
 	if (vil == skole::Vil::Arbeid) { p.gjor = skole::Gjor::Hjelper; p.fag = Fag(int(j)); if (j == Jobb::Ingen) { const auto l = LettArbeid(); if (l.empty()) return true; p.fag = l[0]; } }
-	else { if (d.gjor == skole::Gjor::Skole) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
+	else { const Folk* hos = Finn(d.hos); if (d.gjor == skole::Gjor::Skole && hos && hos->jobb == Jobb::Laerer && hos->hytte >= 0) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
 	if (d.gjor != p.gjor) d.tid = 0;
 	SettDag(*f, p); if (f->plan.gjor != Gjor::Sov && !(f->plan.gjor == Gjor::Spis && f->plan.begynt)) Avbryt(*f, false);
 	return true;

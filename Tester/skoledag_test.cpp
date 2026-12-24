@@ -118,6 +118,13 @@ static void Laererbytte()
 	Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt"); g.VelgLaerer(b, x); KREV(g.VelgDag(siste, skole::Vil::Skole) && g.Elever(b) == std::vector<int>{siste}, "og kan gå på den andre når den får en lærer");
 }
 
+// Dør læreren, kommer barnet til den nye når skolen velges igjen samme dag
+static void NyLaerer()
+{
+	Bygd g; g.NyVerden(4); Mett(g); const int a = Skolen(g), x = g.folk[1].id, y = g.folk[2].id; g.VelgLaerer(a, x); const int b = Barn(g, STOR + 1); KREV(g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == x, "elev"); KREV(Juks::Do(g, x, person::Dodsfall::Sykdom), "læreren dør");
+	KREV(g.VelgDag(b, skole::Vil::Skole) && g.Elever(a).empty(), "uten lærer er det ingen klasse"); KREV(g.VelgLaerer(a, y) && g.VelgDag(b, skole::Vil::Skole) && g.Finn(b)->skoledag.hos == y && g.Elever(a) == std::vector<int>{b}, "barnet går hos den nye læreren"); Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre(), "lagres likt");
+}
+
 // Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
 static void Syke()
 {
@@ -138,6 +145,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Laererbytte(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }
