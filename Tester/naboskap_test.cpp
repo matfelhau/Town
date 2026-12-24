@@ -28,6 +28,46 @@ static bool Send(Bygd& g, int by, int slag, const int gods[nabo::GODS], int folk
 }
 static bool Bytt(Bygd& g) { const nabo::Tilbud t = g.utland.tilbud; if (t.by < 0 || !nabo::TaImot(g.utland, g.Vi())) return false; Svar s; s.hva = Svar::Byttet; s.tar[t.gir] = t.girAntall; s.faar[t.faar] = t.faarAntall; g.Gjennomfor(s); return true; }
 
+static void VentPaaBud()
+{
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 2, 41);
+	KREV(g.utland.byer.size() >= 2, "trenger to byer"); if (g.utland.byer.size() < 2) return;
+	for (int by : {0, 1}) nabo::Se(g.utland, by, g.Dag());
+	Svar bud; bud.hva = Svar::Sendt; bud.by = 0; bud.folk = 1; bud.flokk = g.utland.nesteFlokk;
+	KREV(nabo::Bud(g.utland, g.Vi(), 0), "send bud til den første byen"); g.Gjennomfor(bud);
+	const auto gave = [](Bygd& b, int by)
+	{
+		byskjerm::Valg q; byskjerm::Omgivelser o; const auto vi = b.Vi();
+		byskjerm::Apne(b.utland, vi, q, byskjerm::Ark::Gave, by); q.folk = 2; q.gods[nabo::Mat] = 8;
+		for (const auto& k : byskjerm::Lag(b.utland, vi, b.dagbok, q, o).knapper)
+			if (k.nr == 10 && k.kan) { o.musx = k.x + 3; o.musy = k.y + 3; }
+		const auto s = byskjerm::Klikk(b.utland, vi, b.dagbok, q, o);
+		KREV(s.hva == Svar::Sendt && s.tar[nabo::Mat] == 8, "klikket la gaven i utland"); b.Gjennomfor(s);
+	};
+	const auto stanset = [&](Bygd& b)
+	{
+		const auto fil = b.Lagre(); const auto n = b.hendelser.size();
+		gave(b, 0);
+		KREV(b.hendelser.size() == n + 1 && b.hendelser.back().slag == Hendelse::Nytt && b.hendelser.back().tekst.find("messenger") != std::string::npos &&
+			b.hendelser.back().tekst.find(b.utland.byer[0].navn) != std::string::npos, "svaret forteller hvilket bud vi venter på");
+		KREV(b.Ute() == 1 && b.Lagre() == fil, "bare budet er ute, ingen mat, flokknummer eller annen tilstand er endret"); Regnskap(b, "gaven ble hjemme");
+	};
+	stanset(g);
+	Bygd last; if (!last.Last(g.Lagre())) { KREV(false, "last med bud ute"); return; } stanset(last);
+	const int mat = g.Mat(); gave(g, 1);
+	KREV(g.Ute() == 3 && g.Mat() == mat - 8, "en annen by kan få gave"); Regnskap(g, "gave til den andre byen");
+	bool paaRetur = false;
+	for (int i = 0; i < 20 * DOGN && last.Ute(); ++i)
+	{
+		last.Tikk();
+		if (!paaRetur && last.tikk % DOGN == 0 && std::any_of(last.utland.flokker.begin(), last.utland.flokker.end(), [&](const nabo::Flokk& f) { return f.id == bud.flokk && f.hjem; }))
+		{ stanset(last); paaRetur = true; }
+	}
+	KREV(paaRetur, "budet ble også prøvd på vei tilbake med svaret");
+	KREV(last.Ute() == 0, "budet kom hjem"); const int igjen = last.Mat(); gave(last, 0);
+	KREV(last.Ute() == 2 && last.Mat() == igjen - 8, "nå kan den første byen også få gave"); Regnskap(last, "gave etter svaret");
+}
+
 // Fire uker med tilfeldige reiser og bytter. En lagret bygd skal gå helt likt videre
 static void Uker()
 {
@@ -117,5 +157,5 @@ static void Gamle()
 int main()
 {
 	std::ifstream i("Content/Bilder/folk.txt"); std::stringstream s; s << i.rdbuf(); auto k = std::make_shared<katalog::Katalog>(); if (k->Les(s.str())) Bygd::Deler = k; else KREV(false, "fant ikke folk.txt. Kjør fra prosjektroten");
-	Uker(); Stedet(); Flukt(); Gamle(); printf("naboskap: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
+	VentPaaBud(); Uker(); Stedet(); Flukt(); Gamle(); printf("naboskap: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }
