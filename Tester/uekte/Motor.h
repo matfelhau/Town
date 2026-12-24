@@ -164,7 +164,7 @@ namespace uekte { template <class W> struct Nyflate { TSharedRef<W> operator<<=(
 class SLeafWidget : public SWidget {};
 //@ HAL/PlatformApplicationMisc.h
 #include "CoreMinimal.h"
-struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); };
+struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); static void ClipboardCopy(const TCHAR* Str); static void ClipboardPaste(FString& Dest); };
 //@ GenericPlatform/ICursor.h
 #include "CoreMinimal.h"
 namespace EMouseCursor { enum Type { None, Default, TextEditBeam, ResizeLeftRight, ResizeUpDown, ResizeSouthEast, ResizeSouthWest, CardinalCross, Crosshairs, Hand, GrabHand, GrabHandClosed, SlashedCircle, EyeDropper, Custom, TotalCursorCount }; }

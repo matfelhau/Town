@@ -16,7 +16,7 @@ static void Alle(const Bygd& g, const std::string& hvor)
 	std::set<std::string> navn; for (const Folk& f : g.folk)
 	{
 		const std::string h = hvor + ", " + f.navn + ": "; KREV(navn.insert(f.navn).second, h + "to heter det samme"); KREV(f.hjem != Folk::UKJENT && K->FinnStil(f.utseende.stil), h + "mangler utseende"); KREV(!f.figur.empty(), h + "mangler figur"); KREV(g.Bakgrunn(f).size() > 10, h + "mangler bakgrunn");
-		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == f.barn && d.gammel == (f.gammel || f.alder >= familie::ALDER_GAMMEL), h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
+		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == (f.barn && !Bygd::Ung(f)) /* nesten voksne har fått voksne klær */ && d.gammel == (f.gammel || f.alder >= familie::ALDER_GAMMEL), h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
 	}
 	const std::string s = g.Lagre(); Bygd n; KREV(n.Last(s) && n.Lagre() == s, hvor + ": lagringen ble ikke lik"); for (size_t i = 0; i < g.folk.size() && i < n.folk.size(); ++i) KREV(n.folk[i].utseende == g.folk[i].utseende && n.folk[i].person == g.folk[i].person, hvor + ": noen ble en annen");
 }

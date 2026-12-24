@@ -25,6 +25,7 @@ public:
 	{
 		n = antall; skift = Skift(n); d.assign(skift ? RUTER : n, v); side.clear(); if (skift) side.assign(n >> (2 * S), 0);
 	}
+	bool delt() const { return skift > 0; } static constexpr int SIDE = 1 << S; // er rutene rundt i den samme siden, ligger raden under SIDE plasser lenger ut
 	size_t size() const { return n; } bool empty() const { return !n; }
 	const T& operator[](size_t r) const { return skift ? d[size_t(side[Side(r)]) << (2 * S) | Paa(r)] : d[r]; }
 	T& operator[](size_t r) // å skrive i en side som ikke finnes, lager den. Referansen gjelder bare til neste gang en side lages
