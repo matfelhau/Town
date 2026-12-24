@@ -45,12 +45,11 @@ struct FYtelse
 		return (FVector2D(Best) + 0.5) * ASkog::R;
 	}
 
-	// et døgn i en kopi av bygda der alle de voksne er utforskere, så letingen etter nytt land er det som koster
-	static void Leting0(ASkog&) {}
+	// et døgn i en kopi av bygda der minst hver sjette voksne er utforsker, og resten har det arbeidet de hadde
 	static void Leting(ASkog& S, const TCHAR* Navn, int32 Folkene)
 	{
 		Bygd N; if (!N.Last(S.Bygd.Lagre())) { S.Sjekk(TEXT("bygda kan kopieres til letingen"), false); return; }
-		int32 Ute = 0; std::vector<int> Alle; for (const Folk& F : N.folk) if (!F.barn) Alle.push_back(F.id); for (const int Id : Alle) Ute += N.GiJobb(Id, Jobb::Utforsk);
+		int32 Ute = 0; std::vector<int> Alle; for (const Folk& F : N.folk) if (!F.barn) Alle.push_back(F.id); for (size_t I = 0; I < Alle.size(); I += 6) N.GiJobb(Alle[I], Jobb::Utforsk); for (const Folk& F : N.folk) Ute += F.jobb == Jobb::Utforsk;
 		extern bool EkteKlokke; EkteKlokke = true; const int64 For = N.Sett(); FTall Tikk; for (int32 I = 0; I < DOGN; ++I) { Tikk.Add(Tid([&N] { N.Tikk(); })); N.hendelser.clear(); }
 		UE_LOG(LogTemp, Display, TEXT("YTELSE %s, %d folk, leting: %d utforskere, ett tikk %.3f ms (99%% %.2f, verst %.1f), %lld nye ruter sett på et døgn"), Navn, Folkene, Ute, Tikk.Snitt(), Tikk.Del(0.99), Tikk.Del(1.0), static_cast<int64>(N.Sett()) - For);
 		EkteKlokke = false;
