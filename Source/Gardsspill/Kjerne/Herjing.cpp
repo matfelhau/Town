@@ -28,7 +28,7 @@ void Start(Slag& s, bool varslet)
 	for (const Hus& h : s.hus) steng(h.x, h.y, h.b, h.h);
 	for (const Lager& l : s.lager) steng(l.x, l.y, l.b, l.h);
 	int nr = 0; for (Kar& k : s.folk) { k.sistX = k.x; k.sistY = k.y; if (!k.angriper) continue; k.vent = Slump(s.rng, 15); k.vil = nr % 5 == 1 ? 1 : nr % 5 == 0 || nr % 5 == 3 ? 0 : 2; ++nr; } // en femdel tenner på, to femdeler slåss og resten bærer
-	Plasser(s); if (varslet) Alarm(s);
+	s.varslet = varslet; Plasser(s); if (varslet) Alarm(s);
 }
 
 // ------------------------------------------------ veien
@@ -96,12 +96,15 @@ static void Falle(Slag& s, Kar& k)
 	}
 	if (Slump(s.rng, 100) < 25) Doer(s, k); else Meld(s, Hendelse::Falt, k.id, k.x, k.y);
 }
+static bool Tor(const Slag& s, const Kar& k) { return k.rolle == Rolle::Vakt || k.mot >= (s.varslet ? TOR_VARSLET : TOR); }
+static bool Vern(const Slag& s, const Kar& k) { if (!k.angriper) for (int j = -2; j < 3; ++j) for (int i = -2; i < 3; ++i) if (s.Inne(k.x + i, k.y + j) && s.mur[size_t(k.y + j) * s.B + k.x + i] > 0) return true; return false; } // står i ly av muren
+static bool Uvillig(const Slag& s, const Kar& k) { return !k.angriper && s.ordre == Ordre::Kjemp && !Tor(s, k); } // slåss bare fordi hen er blitt bedt om det
 static void Hogg(Slag& s, Kar& k, Kar& m)
 {
 	k.gjor = Gjor::Slaass; k.bane.clear(); k.vent = 9 + Slump(s.rng, 6);
-	const auto kraft = [](const Kar& a) { return a.styrke * (a.rolle == Rolle::Vakt ? 2 : 1) * (a.liv < 50 ? 2 : 3) / 3 + 1; }; // en vakt teller som to, som i Nabo
+	const auto kraft = [&](const Kar& a) { return a.styrke * (Uvillig(s, a) ? UVILLIG : 100) / 100 * (Vern(s, a) ? VERN : 100) / 100 * (a.rolle == Rolle::Vakt ? 2 : 1) * (a.liv < 50 ? 2 : 3) / 3 + 1; }; // en vakt teller som to, som i Nabo
 	const int mot = Voksen(m) ? kraft(m) : kraft(k); // den som ikke kan slåss, prøver bare å komme unna
-	if (Slump(s.rng, kraft(k) + mot) < kraft(k) && (m.liv -= (15 + Slump(s.rng, 25)) * (Voksen(m) ? 1 : 2)) <= 0) { m.av = k.id; Falle(s, m); }
+	if (Slump(s.rng, kraft(k) + mot) < kraft(k) && (m.liv -= (15 + Slump(s.rng, 25)) * (!Voksen(m) ? 4 : Uvillig(s, m) ? 3 : 2) / 2) <= 0) { m.av = k.id; Falle(s, m); }
 }
 // Nærmeste på den andre siden som kan slåss, innen r ruter
 static Kar* Mot(Slag& s, const Kar& k, int r, bool baerer = false)
@@ -189,8 +192,8 @@ static void Beboer(Slag& s, Kar& k)
 	if (!s.alarm) { k.gjor = Gjor::Staar; return; }
 	bool noen = false; for (const Kar& m : s.folk) noen |= m.angriper && m.stand == Stand::Oppe; // alt er rolig når de er borte
 	if (!Voksen(k)) { if (noen) Gjemme(s, k); else if (k.inne >= 0) Gjemme(s, k); else k.gjor = Gjor::Staar; return; }
-	const bool slaass = !k.nekter && s.ordre != Ordre::Gjem && s.ordre != Ordre::GiOpp && (s.ordre == Ordre::Kjemp ? k.mot >= 15 || k.rolle == Rolle::Vakt : k.rolle == Rolle::Vakt || k.mot >= 55) && k.liv >= 30;
-	Kar* m = Mot(s, k, 1);
+	const bool slaass = !k.nekter && s.ordre != Ordre::Gjem && s.ordre != Ordre::GiOpp && (s.ordre == Ordre::Kjemp ? k.mot >= 15 || k.rolle == Rolle::Vakt : Tor(s, k)) && k.liv >= 30;
+	Kar* m = Mot(s, k, 1); if (!m && slaass) if (Kar* q = Mot(s, k, 2); q && q->gjor == Gjor::River) m = q; // spyd over muren
 	if (k.inne >= 0 && noen && !slaass) { bool trygt = false; for (const Hus& h : s.hus) trygt |= h.id == k.inne && !h.brenner && !h.brutt; if (trygt) { bool naer = false; for (const Kar& q : s.folk) naer |= q.angriper && Slaass(q) && Fra(k.x, k.y, q.x, q.y) < 8; bool ild = false; for (const Hus& h : s.hus) ild |= h.brenner; if (naer || !ild || k.mot < 25 || s.ordre == Ordre::Gjem || s.ordre == Ordre::GiOpp) { k.gjor = Gjor::Gjemt; return; } } }
 	if (k.inne >= 0) { k.inne = -1; ++s.tatt[size_t(k.y) * s.B + k.x]; }
 	if (m && !k.nekter && s.ordre != Ordre::GiOpp && (slaass || k.mot >= 20 || k.liv >= 80)) { Hogg(s, k, *m); return; } // den som blir tatt igjen, verger seg
@@ -203,7 +206,7 @@ static void Beboer(Slag& s, Kar& k)
 			if (s.lager.empty() || Fra(k, s.lager[0]) <= 4) { k.gjor = Gjor::Staar; return; }
 			if (Gaa(s, k, [&](int x, int y) { Kar q; q.x = x; q.y = y; return Fra(q, s.lager[0]) <= 4; })) return;
 		}
-		if (t) { Kar& f = *t; if (Gaa(s, k, [&](int x, int y) { return Fra(x, y, f.x, f.y) <= 1; })) { if (k.gjor == Gjor::Gaar) k.gjor = Gjor::Slaass; return; } }
+		if (t) { Kar& f = *t; const int rekk = f.gjor == Gjor::River ? 2 : 1; if (Gaa(s, k, [&](int x, int y) { return Fra(x, y, f.x, f.y) <= rekk; })) { if (k.gjor == Gjor::Gaar) k.gjor = Gjor::Slaass; return; } }
 	}
 	if (noen && Berge(s, k)) return; // barna først, også for dem som ellers ville gjemt seg
 	Kar* naer = noen ? Mot(s, k, 5) : nullptr;
@@ -275,7 +278,7 @@ static void Tall(std::istream& i, int* t) { for (int g = 0; g < SLAG; ++g) i >> 
 constexpr int UTGAVE = 3;
 void Skriv(std::ostream& o, const Slag& s)
 {
-	o << "HERJING " << UTGAVE << ' ' << s.rng << ' ' << s.B << ' ' << s.H << ' ' << s.tikk << ' ' << s.slukk << ' ' << s.ovd << ' ' << s.minst << ' ' << s.faller << ' ' << int(s.ordre) << ' ' << s.skaan << ' ' << s.alarm << ' ' << s.snur << ' ' << s.ferdig << '\n';
+	o << "HERJING " << UTGAVE << ' ' << s.rng << ' ' << s.B << ' ' << s.H << ' ' << s.tikk << ' ' << s.slukk << ' ' << s.ovd << ' ' << s.minst << ' ' << s.faller << ' ' << int(s.ordre) << ' ' << s.varslet << ' ' << s.skaan << ' ' << s.alarm << ' ' << s.snur << ' ' << s.ferdig << '\n';
 	for (size_t r = 0; r < s.flate.size();) { size_t e = r; while (e < s.flate.size() && s.flate[e] == s.flate[r] && s.mur[e] == s.mur[r]) ++e; o << e - r << ' ' << int(s.flate[r]) << ' ' << s.mur[r] << ' '; r = e; }
 	o << '\n' << s.folk.size() << '\n';
 	for (const Kar& k : s.folk) { o << k.id << ' ' << k.angriper << ' ' << int(k.rolle) << ' ' << k.x << ' ' << k.y << ' ' << k.styrke << ' ' << k.mot << ' ' << k.grusom << ' ' << k.av << ' ' << k.nekter << ' ' << k.hjem << ' ' << k.liv << ' ' << int(k.stand) << ' ' << int(k.gjor) << ' ' << k.vil << ' ' << k.mot2 << ' ' << k.vent << ' ' << k.tid << ' ' << k.nede << ' ' << k.inne << ' ' << k.sistX << ' ' << k.sistY << ' '; Tall(o, k.gods); o << k.bane.size(); for (int r : k.bane) o << ' ' << r; o << '\n'; }
@@ -286,7 +289,7 @@ void Skriv(std::ostream& o, const Slag& s)
 }
 bool Les(std::istream& i, Slag& ut)
 {
-	ut = {}; Slag s; std::string t; int u = 0, ordre = 0; i >> t >> u >> s.rng >> s.B >> s.H >> s.tikk >> s.slukk >> s.ovd >> s.minst >> s.faller >> ordre >> s.skaan >> s.alarm >> s.snur >> s.ferdig;
+	ut = {}; Slag s; std::string t; int u = 0, ordre = 0; i >> t >> u >> s.rng >> s.B >> s.H >> s.tikk >> s.slukk >> s.ovd >> s.minst >> s.faller >> ordre >> s.varslet >> s.skaan >> s.alarm >> s.snur >> s.ferdig;
 	if (!i || t != "HERJING" || u != UTGAVE || s.B < 1 || s.H < 1 || s.B > 4096 || s.H > 4096 || ordre < 0 || ordre > int(Ordre::GiOpp)) return false;
 	s.ordre = Ordre(ordre); const size_t N = size_t(s.B) * s.H; const auto antall = [&](int hoyst) { int n = -1; i >> n; return i && n >= 0 && n <= hoyst ? n : -1; };
 	while (s.flate.size() < N) { size_t n = 0; int f = 0, m = 0; i >> n >> f >> m; if (!i || !n || n > N - s.flate.size() || f < 0 || f > int(Flate::Port) || m < 0) return false; s.flate.insert(s.flate.end(), n, Flate(f)); s.mur.insert(s.mur.end(), n, m); }
