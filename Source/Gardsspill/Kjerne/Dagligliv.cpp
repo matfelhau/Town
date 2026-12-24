@@ -50,13 +50,17 @@ void Bygd::Lev(Folk& f)
 		else if (f.fritid == Fritid::Laer) Laer(f);
 		else if (f.barn && (tikk + f.id) % 2) behov::Dekk(f.behov, {Trang::Moro, 200, 50, Trang::Prat, f.selskap ? 25 : 0}, 1); // barn leker
 	}
-	switch (behov::Tikk(f.behov, f.person, s))
+	const int skjedde = int(behov::Tikk(f.behov, f.person, s));
+	const bool sovnet = (skjedde & int(behov::Skjedde::Sovnet)) != 0;
+	if (skjedde & int(behov::Skjedde::Uhell))
 	{
-	case behov::Skjedde::Uhell: Meld(Hendelse::Uhell, &f); if (f.plan.gjor == Gjor::Dekk && f.plan.behov == int(Trang::Do)) Avbryt(f, false); break;
-	case behov::Skjedde::Sovnet:
+		Meld(Hendelse::Uhell, &f);
+		if (!sovnet && f.plan.gjor == Gjor::Dekk && f.plan.behov == int(Trang::Do)) Avbryt(f, false);
+	}
+	if (sovnet)
+	{
 		// legger seg der man står, og sover til man klarer å stå på beina
-		Avbryt(f, false); LeggNed(f); f.ordre = Ordre::Ingen; f.plan.gjor = Gjor::Sov; f.plan.rute = f.ty * B + f.tx; f.plan.igjen = 2; f.grunn = Grunn::Ingen; Meld(Hendelse::Sovnet, &f); break;
-	default: break;
+		Avbryt(f, false); LeggNed(f); f.ordre = Ordre::Ingen; f.plan.gjor = Gjor::Sov; f.plan.rute = f.ty * B + f.tx; f.plan.igjen = 2; f.grunn = Grunn::Ingen; Meld(Hendelse::Sovnet, &f);
 	}
 }
 
