@@ -56,8 +56,41 @@ static void Proev(int slag)
 	Morgen(knapp, {{0, 1}, {0, 2}});
 	Krev(knapp.antall[0] == s.reserve && Sum(knapp) == s.reserve + 1, "tok av reserven");
 }
+static void Grenser()
+{
+	for (int slag = 0; slag < int(std::size(SLAG)); ++slag)
+	{
+		const auto s = SLAG[slag];
+		const int lik = s.reserve - s.vekst;
+		Bestand a{slag, {lik, 0, lik + 1, 0}};
+		Morgen(a, {{0,1}, {2,3}});
+		Krev(a.antall == std::vector<int>({s.reserve,0,s.reserve,1}), "reserven etter vekst");
+		// Rikeste nabo avgir først. Ved likhet beholder laveste nummer plikten.
+		for (int ekstra : {-1, 0, 1})
+		{
+			Bestand b{slag, {lik + 2, 0, lik + 2 + ekstra}};
+			auto c = b;
+			Morgen(b, {{0,1}, {2,1}}); Morgen(c, {{2,1}, {0,1}});
+			Krev(b == c && b.antall[0] == s.reserve + 2 - (ekstra <= 0) && b.antall[1] == 1 &&
+				b.antall[2] == s.reserve + 2 + ekstra - (ekstra > 0), "valg av kilde");
+		}
+		Bestand feil{slag, {-1, s.tak + 1}};
+		Krev(!Ta(feil, 0, 1) && !Ta(feil, 1, 1), "ugyldig bestand");
+		Morgen(feil, {});
+		Krev(feil.antall == std::vector<int>({-1,s.tak + 1}), "vekst utenfor gyldig omraade");
+	}
+	Krev(Last({VILT,{}}).antall.empty(), "tomt kart");
+	Krev(Last({VILT, std::vector<int>(1000000)}).antall.size() == 1000000, "maksimalt kart");
+	for (int slag : {-1, int(std::size(SLAG))})
+	{
+		std::istringstream inn("1 " + std::to_string(slag) + " 0"); Bestand b;
+		Krev(!Les(inn, b), "ugyldig slag med tomt kart");
+	}
+}
+
 int main()
 {
+	Grenser();
 	for (int slag = 0; slag < int(std::size(SLAG)); ++slag) Proev(slag);
 	const Bestand foer{FISK, {1, 2}}; Bestand b = foer;
 	for (const char* s : {"2 0 1 1", "1 -1 0", "1 999 0", "1 0 -1", "1 0 99999999", "1 0 1 -1", "1 0 1 999", "1 0 2 1"})

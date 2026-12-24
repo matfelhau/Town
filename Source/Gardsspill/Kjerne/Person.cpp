@@ -427,7 +427,7 @@ const char* Trusseltekst(Trussel t) { return t == Trussel::Nag ? "Holds a grudge
 
 const char* Aarsaktekst(Aarsak a)
 {
-	static const char* const N[] = {"", "over nothing at all", "after a quarrel", "out of jealousy", "over food", "after a betrayal", "after getting help", "after working together", "for what they did in the war"}; static_assert(sizeof N / sizeof *N == size_t(Aarsak::Antall));
+	static const char* const N[] = {"", "over nothing at all", "after a quarrel", "out of jealousy", "over food", "after a betrayal", "after getting help", "after working together", "for what they did in the war", "over a house", "over a bad trade", "and no one knows why"}; static_assert(sizeof N / sizeof *N == size_t(Aarsak::Antall));
 	return a < Aarsak::Ingen || a >= Aarsak::Antall ? "" : N[int(a)];
 }
 
