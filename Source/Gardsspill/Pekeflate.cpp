@@ -37,7 +37,7 @@ const Ting* ASkog::Pekeling() const
 	if (Start > 0.0 || bMeny || bKart || Valgt || Dra != EDra::Ingen || Verktoy > EVerktoy::Velg || Mus.X < 0.0 || Fjerntid > 0.0 || Apent == EPanel::Tall || Nabotegning.Midt() || PaaFlate(Mus) || FolkUnder(Mus)) return nullptr;
 	const FIntPoint Q = Maalrute(Mus); if (!Bygd.Kjent(Q.X, Q.Y)) return nullptr; const Ting* T = Bygd.Paa(Q.X, Q.Y); if (T && T->slag == Slag::Tomt && Apent == EPanel::Plass && Plassvalgt == T->id) return nullptr; if (T && (Hytte == T->id || (Apent == EPanel::Hus && Husid == T->id))) return nullptr; if (T && T->slag != Slag::Tre) return T; // panelet til plassen sier alt
 	for (int32 I = 1; I < 3; ++I) if (const Ting* H = Bygd.Paa(Q.X, Q.Y + I); !T && H && Bygd::Vegger(H->slag)) return H; // taket står høyere enn ruten huset ligger på
-	return T;
+	return nullptr; // et tre sier ingenting nytt, og står over nesten hele kartet. Cut-verktøyet viser hvor mye ved det gir
 }
 void ASkog::Beskriv(const Ting& T)
 {
@@ -59,7 +59,6 @@ void ASkog::Beskriv(const Ting& T)
 		if (T.saadd && !bModen) Si(TEXT("draape"), 0.8, Bygd.Tid() == Aarstid::Vinter ? TEXT("Too cold to grow") : T.vaat ? TEXT("Watered and growing") : TEXT("Dry. Needs water to grow")); if (T.saadd) Si(Varefigur[KAAL], 0.6, FString::Printf(TEXT("Gives %d food when harvested"), tall::GIR_KAAL));
 		Si(TEXT("r_kanne"), 0.45, B.IsEmpty() ? FString(TEXT("Nobody is a farmer yet")) : Liste(B) + (B.Num() == 1 ? TEXT(" is the farmer") : TEXT(" are farmers"))); break;
 	}
-	case Slag::Tre: Peketittel = TEXT("Tree"); Si(Varefigur[VED], 0.6, FString::Printf(TEXT("Gives %d wood"), tall::GIR_VED)); break;
 	case Slag::Plante: Peketittel = TEXT("Planted tree"); Si(Varefigur[VED], 0.6, TEXT("Gives wood when it has grown")); break;
 	case Slag::Berg: Peketittel = TEXT("Rock"); Si(Varefigur[STEIN], 0.6, FString::Printf(TEXT("%d stone left"), T.mengde)); break;
 	case Slag::Lager: Peketittel = UTF8_TO_TCHAR(Bygd.Navnet(T)); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd.Rommer(T)) + (T.varer[V.Vare] >= Bygd.Rommer(T) ? TEXT(", full") : TEXT(""))); Oppgradering(); break;
