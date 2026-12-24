@@ -52,6 +52,13 @@ TArray<ASkog::FKjent> ASkog::Kjente(const Folk& A) const
 	Ut.Sort([](const FKjent& X, const FKjent& Y) { return X.Vekt != Y.Vekt ? X.Vekt > Y.Vekt : X.Id < Y.Id; }); return Ut;
 }
 
+// Under navnet, og ved siden av det: er linjen for lang for kortet, står grunnen på linjen med navnet
+double ASkog::Vennlinje(const FKjent& K, FString& Under, FString& Ved) const
+{
+	const double Plass = Panelmaal().X - 2 * KANTEN - 34.0; Under = K.Tekst; Ved.Reset(); if (int32 I; P->Bredde(Under) > Plass && Under.FindChar(TEXT(','), I)) { Ved = Under.Mid(I + 2); Under = Under.Left(I); }
+	return Plass - FMath::Max(P->Bredde(Under), Ved.IsEmpty() ? 0.0 : 22.0 + P->Bredde(Navn(K.Id)) + P->Bredde(Ved)); // det som er igjen
+}
+
 TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
 {
 	TArray<FKortknapp> Ut; if (Flere.Num() > 1) return Ut; const Folk* A = nullptr; for (const Folk& F : Bygd.folk) if (Valgt && F.id == Valgt) A = &F; if (!A) return Ut;
@@ -130,9 +137,9 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		if (!K.Num()) P->Tekst(Navn(A.id) + TEXT(" does not know anyone yet"), I0 + FVector2D(0, 4), Farge(Svakt));
 		for (int32 I = Fra; I < FMath::Min(K.Num(), Fra + VENNRADER); ++I)
 		{
-			const FVector2D Q = I0 + FVector2D(0, (I - Fra) * VENNH); const FString N = Navn(K[I].Id); if (K[I].bFare) P->Panel(Q - FVector2D(2, 2), FVector2D(Indre + 2, VENNH - 1), Farge(Rodt, 0.35f), 0.0); P->Tekst(N, Q + FVector2D(30, 0), FLinearColor::White);
-			if (K[I].bUvenn) Ikon(TEXT("uvenn"), Q + FVector2D(40 + P->Bredde(N), 5), 0.7); else if (A.partner == K[I].Id) Hjerte(Q + FVector2D(38 + P->Bredde(N), 5), 1.0); else if (K[I].bVenn) Ikon(TEXT("venn"), Q + FVector2D(40 + P->Bredde(N), 5), 0.7);
-			P->Tekst(K[I].Tekst, Q + FVector2D(30, 12), K[I].bUvenn ? Farge(Ille) : K[I].bFamilie ? Farge(Rosa) : K[I].bVenn ? Farge(Bra) : Farge(Svakt));
+			const FVector2D Q = I0 + FVector2D(0, (I - Fra) * VENNH); const FString N = Navn(K[I].Id); if (K[I].bFare) P->Panel(Q - FVector2D(2, 2), FVector2D(Indre + 2, VENNH - 1), Farge(Rodt, 0.35f), 0.0); P->Tekst(N, Q + FVector2D(30, -2), FLinearColor::White);
+			if (K[I].bUvenn) Ikon(TEXT("uvenn"), Q + FVector2D(40 + P->Bredde(N), 3), 0.7); else if (A.partner == K[I].Id) Hjerte(Q + FVector2D(38 + P->Bredde(N), 3), 1.0); else if (K[I].bVenn) Ikon(TEXT("venn"), Q + FVector2D(40 + P->Bredde(N), 3), 0.7);
+			const FLinearColor C = K[I].bUvenn ? Farge(Ille) : K[I].bFamilie ? Farge(Rosa) : K[I].bVenn ? Farge(Bra) : Farge(Svakt); FString Under, Ved; Vennlinje(K[I], Under, Ved); P->Tekst(Under, Q + FVector2D(30, 10), C); P->Tekst(Ved, Q + FVector2D(52 + P->Bredde(N), -2), C);
 		}
 		if (Maks) { const double Hh = VENNRADER * VENNH - 6.0, Del = static_cast<double>(VENNRADER) / K.Num(); P->Flate(H + FVector2D(Bredde - 5, INNHOLD), FVector2D(2, Hh), Farge(0x3a4a78)); P->Flate(H + FVector2D(Bredde - 5, INNHOLD + Hh * (1.0 - Del) * Fra / Maks), FVector2D(2, Hh * Del), Farge(Svakt)); }
 	}
