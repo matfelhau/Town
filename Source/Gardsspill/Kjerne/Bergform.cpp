@@ -18,8 +18,9 @@ template <size_t N> constexpr Rampe Lag(const uint32_t (&f)[N]) { Rampe ut{}; fo
 constexpr Rampe STEIN[] = {Lag({0x141731, 0x39425f, 0x7a879f, 0xdce5dc}), Lag({0x3a1424, 0x7c2c2c, 0xc0563a, 0xec9a5a, 0xffd49a}), Lag({0x08070f, 0x211c2c, 0x3f394b, 0x706878}), Lag({0x1c3f78, 0x4a8fc4, 0xa4dcf0, 0xeefcff})};
 constexpr Rampe GRESS = Lag({0x0c1f35, 0x12474f, 0x2a8450, 0x8ccc48, 0xf0f58c}), SNO = Lag({0x5870b4, 0x93abdc, 0xcfdef5, 0xffffff});
 struct Aare { Rampe farge; double bredde, glimt; };
-constexpr Aare AARER[] = {{}, {Lag({0x3a1420, 0x8a3a24, 0xd8742c, 0xffc878}), 0.085, 0.97}, {Lag({0x05050c, 0x0c0d18, 0x1a1d30, 0x5a688c}), 0.13, 0.99}, {Lag({0x0e3a5c, 0x1f86a8, 0x5ad8dc, 0xe8fffa}), 0.12, 0.97}, {Lag({0x4a2418, 0x96571f, 0xdc9d2e, 0xfff0a4}), 0.05, 0.96}};
-static_assert(std::size(AARER) == size_t(Malm::Antall));
+constexpr Aare AARER[] = {{}, {Lag({0x3a1420, 0x8a3a24, 0xd8742c, 0xffc878}), 0.085, 0.97}, {Lag({0x05050c, 0x0c0d18, 0x1a1d30, 0x5a688c}), 0.13, 0.99}, {Lag({0x0e3a5c, 0x1f86a8, 0x5ad8dc, 0xe8fffa}), 0.12, 0.97}, {Lag({0x4a2418, 0x96571f, 0xdc9d2e, 0xfff0a4}), 0.05, 0.96},
+	{Lag({0x1c2036, 0x4c5a74, 0x93a6bc, 0xeef6f8}), 0.085, 0.97}, {Lag({0x10163a, 0x2a3a78, 0x5c7cc0, 0xc4dcfc}), 0.13, 0.99}}; // jern i rød stein og kull i svart stein ville ellers ikke synes
+static_assert(std::size(AARER) == size_t(Malm::Antall) + 2);
 
 double Tall(int x, int y, int fro) { uint32_t n = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + uint32_t(fro) * 2246822519u; n = (n ^ (n >> 13)) * 1274126177u; n = (n ^ (n >> 16)) * 2654435761u; return ((n ^ (n >> 15)) >> 8) / 16777216.0; }
 double Stoy(double x, double y, int fro)
@@ -64,7 +65,7 @@ struct Tegner
 			double inn = 99; for (int q = -3; q <= 3; ++q) for (int p = -3; p <= 3; ++p) if (!Er(rx + p, ry + q)) { const double X = std::max({(rx + p) * double(R) - b.x, 0.0, b.x - (rx + p + 1) * R}), Y = std::max({(ry + q) * double(R) - b.y, 0.0, b.y - (ry + q + 1) * R}); inn = std::min(inn, std::hypot(X, Y)); }
 			const double rest = r.Rest(rx, ry) / double(FULL); double h = 21 + std::min(inn, 80.0) * 0.8 * (0.35 + Stoy(b.x / 64, b.y / 50, 41) * 1.1) + (Tall(i, j, 33) - 0.5) * 8;
 			h *= std::min(1.08, 0.4 + b.plass * 0.85) * (0.4 + 0.6 * rest); if (rundt < 3) h = std::min(h, 25.0); // en enslig stein blir lav
-			b.hoyde = std::min(HOYDE - 8, std::max(rest > 0.3 ? 1 : 0, int(std::lround(h / TRINN))) * TRINN + 7 + int(std::lround((Tall(i, j, 37) - 0.5) * 5)));
+			b.hoyde = std::clamp(std::max(rest > 0.3 ? 1 : 0, int(std::lround(h / TRINN))) * TRINN + 7 + int(std::lround((Tall(i, j, 37) - 0.5) * 5 - (1 - rest) * 17)), 4, HOYDE - 8); // også den laveste steinen skal synke litt for hvert hogg
 		}
 	}
 	void LagHoyder()
@@ -92,6 +93,7 @@ struct Tegner
 	// sprekker og lag i steinen går tvers over blokkene
 	static double Lagene(int X, double s) { const double t = s + Stoy(X / 19.0, s / 30, 7) * 13 + X * 0.16; const int n = int(std::floor(t / 11)); const double d = t - n * 11; const bool sprekk = d < 2.4 && Stoy(X / 12.0, n, 8) > 0.38; return (sprekk ? d < 1.2 ? -0.24 : 0.1 : 0.0) + (Tall(n, 3, 9) - 0.5) * 0.1; }
 	static double Tuene(double X, double Y) { return Stoy(X / 3.4, Y / 2.6, 23) + Stoy(X / 1.6, Y / 1.4, 27) * 0.35; }
+	const Rampe* Aarefarge(int malm) const { const int nr = malm == int(Malm::Jern) && &stein == &STEIN[int(Farge::Rod)] ? int(Malm::Antall) : malm == int(Malm::Kull) && &stein == &STEIN[int(Farge::Svart)] ? int(Malm::Antall) + 1 : malm; return &AARER[nr].farge; }
 	// åren der den går gjennom dette punktet: hvor nær midten, fra 0 til 1, eller -1. Den smalner av ut mot vanlig stein
 	double Aaren(int X, double Y, int& malm) const
 	{
@@ -111,7 +113,7 @@ struct Tegner
 			double l = 0.7 + (v - 0.5) * 0.16 + (Stoy(X / 6.0, Y / 4.0, 5) - 0.5) * 0.2 + (bak > 4 ? -0.26 : 0.0) + (vest > 4 ? -0.2 : vest < -4 ? 0.12 : 0.0) + (ost < -4 ? -0.08 : 0.0) + (kant ? 0.16 : 0.0); const Rampe* f = &stein;
 			const double g = Stoy(X / 24.0, Y / 17.0, 21) * 0.72 + Stoy(X / 6.0, Y / 5.0, 22) * 0.28 + std::min(h, 60.0) / 330 - (kant ? 0.05 : 0.0) + (vinter ? 0.24 : 0.0);
 			if ((vinter || !bart) && g > 0.655) { gress = true; f = dekke; l = (vinter ? 0.82 : 0.5) + (Tuene(X, Y) - Tuene(X + 1.6, Y + 1.6)) * (vinter ? 0.3 : 0.62) + (Tall(X, Y, 26) > 0.95 ? 0.18 : 0.0) + (g < 0.68 ? -0.14 : 0.0) + (bak > 4 ? -0.22 : 0.0) + (kant ? 0.12 : 0.0) + (vest < -4 ? 0.1 : 0.0); }
-			else if (const double a = Aaren(X, Y - h, malm); a >= 0) { f = &AARER[malm].farge; l = 0.85 - a * 0.35; }
+			else if (const double a = Aaren(X, Y - h, malm); a >= 0) { f = Aarefarge(malm); l = 0.85 - a * 0.35; }
 			Sett(x, s0, Y, l, f); if (const double b = Hoyden(x, y - 1); b < h) for (int s = s0 + 1; s < int(std::lround(y - 1 - b)) + HOYDE; ++s) Sett(x, s, Y, l, f);
 			if (n >= h) continue;
 			// siden: hvor den vender, avgjør lyset
@@ -121,7 +123,7 @@ struct Tegner
 			{
 				const double z = Y - h + k; double t = 0.5 + vend * 0.25 + (v - 0.5) * 0.1 + Lagene(X, z) + (k < 2 ? 0.16 : 0.0) - std::min(0.24, k / 105.0) + (Stoy(X / 4.0, z / 9, 6) - 0.5) * 0.16 - sprekk - (n < 1 && lengde - k < 4 ? 0.1 : 0.0); const Rampe* c = &stein;
 				if (k <= heng && lengde > 5) { c = dekke; t = (vinter ? 0.8 : 0.5) - k * 0.07 + (Tall(X, k, 25) - 0.5) * 0.2; } else if (gress && k == int(std::ceil(heng)) + 1) t -= 0.2;
-				if (c == &stein) if (const double a = Aaren(X, z, malm); a >= 0) { c = &AARER[malm].farge; t = 0.72 + vend * 0.14 - a * 0.32; }
+				if (c == &stein) if (const double a = Aaren(X, z, malm); a >= 0) { c = Aarefarge(malm); t = 0.72 + vend * 0.14 - a * 0.32; }
 				Sett(x, s0 + k, Y, t, c);
 			}
 		}
