@@ -40,7 +40,7 @@ void ASkog::BeginPlay()
 {
 	Super::BeginPlay();
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest")); if (bTest && !FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
-	P = NewObject<UPensel>(this); bool bBilder = P->Start(); const auto Deler = P->LesFolk(); bBilder &= Deler != nullptr; const bool bGamle = bTest && !FParse::Param(FCommandLine::Get(), TEXT("Forside")); if (!bGamle) Bygd::Deler = Deler; Lyd->Start(); if (!bTest) LesValg();
+	P = NewObject<UPensel>(this); bool bBilder = P->Start(); const auto Deler = P->LesFolk(); bBilder &= Deler != nullptr; const bool bGamle = bTest && !FParse::Param(FCommandLine::Get(), TEXT("Forside")) && !FParse::Param(FCommandLine::Get(), TEXT("Byer")); if (!bGamle) Bygd::Deler = Deler; Lyd->Start(); if (!bTest) LesValg();
 	Lyd->Forhold = [this](int32 A, int32 B) { const Folk* F = Bygd.Finn(A); return F ? static_cast<int32>(person::Til(F->person, B)) * 0.5f : 0.0f; }; // venner prater mykt, uvenner skarpt
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
@@ -94,10 +94,10 @@ void ASkog::NyttSpill(gard::Vanskelighet Vinter)
 {
 	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), gard::Bygd::STOR); Bygd.vanskelighet = Vinter; Nullstill(true); bSpiller = true;
 }
-void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring->Sisttall, Bygd); }
+void ASkog::LesTall() { Slektsnokkel = FIntVector(-1, -1, -1); Tall.Last(Lagring->Sisttall, Bygd, Bygd.teller); }
 void ASkog::Nullstill(bool bAapning)
 {
-	Lyd->Nullstill(); Praten.Nullstill(); Vis.Reset(); Daglig = FDagligbilde(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
+	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Kartby = -1; Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
@@ -118,12 +118,12 @@ void ASkog::Oppdater(double Dt)
 	if (!bMeny && Start <= 0.0)
 	{
 		const FTidtaker T(Utvikler ? &Utvikler->Maaler : nullptr, EDel::Regler); Rest += Dt * TIKK * Fart; int32 Vern = 0;
-		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); Tall.Folg(Bygd); }
+		while (Rest >= 1.0 && ++Vern < 200) { Rest -= 1.0; Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); }
 		if (Vern >= 200) Rest = 0.0;
 	}
 	if (Utvikler) Utvikler->Steg(Dt);
 	{ const FTidtaker T(Utvikler ? &Utvikler->Maaler : nullptr, EDel::Endringer); SeEtterEndringer(); }
-	LesHendelser(); StellMeldinger(Dt);
+	LesHendelser(); LesBynytt(); StellMeldinger(Dt); StellKrig(Dt); Krig.Steg(Krigen(bMeny ? 0.0 : Dt * FMath::Min(Fart, 4))); Bygd.strid.slag.hendelser.clear();
 	Sno = FMath::FInterpConstantTo(Sno, Bygd.Tid() == Aarstid::Vinter ? 1.0 : 0.0, Dt, bMeny ? 0.0 : 0.25 * FMath::Min(Fart, 4)); if (Sno < 0.001) Sno = 0.0;
 	if (Lagring->Feilet()) { Meld({Lagring->Feil, nullptr, Farge(0xff8a7c), 0.0, true}); Lagretdag = Dagvist - Autodager; } // prøver igjen neste dag
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); const bool bTid = Dagvist < Lagretdag || (Autodager && Dagvist - Lagretdag >= Autodager); if (bTid) Lagretdag = Dagvist; if (bTid && !Lagre(true)) Meld({TEXT("Could not save the test town"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
@@ -218,6 +218,7 @@ void ASkog::Oppdater(double Dt)
 		else if (T.slag == Slag::Baal) Lamper.Add({FVector2D(T.x + 0.5, T.y + 0.6) * R, 300.0 + 12.0 * FMath::Sin(Tid * 9.0) + 8.0 * FMath::Sin(Tid * 23.0), 1.0f});
 		if (T.slag == Slag::Hus && !Slukket(T)) Lamper.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h + 0.2) * R, 150.0, static_cast<float>(0.25 + 0.65 * Nattgrad)});
 	}
+	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
 	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
@@ -312,7 +313,7 @@ void ASkog::Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor 
 int32 ASkog::FolkUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double D = -1e9;
-	for (const Folk& F : Bygd.folk) if (const FVis* S = Vis.Find(F.id)) if (FMath::Abs(V.X - S->Sted.X) < 17.0 && V.Y < S->Sted.Y + 6.0 && V.Y > S->Sted.Y - 52.0 && S->Sted.Y > D) { D = S->Sted.Y; Best = F.id; }
+	for (const Folk& F : Bygd.folk) if (const FVis* S = Slaass(F.id) ? nullptr : Vis.Find(F.id)) if (FMath::Abs(V.X - S->Sted.X) < 17.0 && V.Y < S->Sted.Y + 6.0 && V.Y > S->Sted.Y - 52.0 && S->Sted.Y > D) { D = S->Sted.Y; Best = F.id; }
 	return Best;
 }
 int32 ASkog::Pekt() const { if (PanelUnder(Mus)) return 0; if (const int32 K = KortUnder(Mus)) return K; return PaaFlate(Mus) ? 0 : FolkUnder(Mus); }
@@ -343,6 +344,7 @@ void ASkog::Trykk()
 {
 	bNede = true; Trykket = Mus; if (Dra != EDra::Bygg || !bBaerer) Dra = EDra::Ingen;
 	if (Start > 1.5) { Start = 1.5; bNede = false; return; } // hopp over åpningen
+	SettNabosyn(); if (Nabotegning.Over(Nabosyn)) { bNede = false; Byklikk(); }
 }
 void ASkog::Velg(int32 Id, bool bFraKort)
 {
@@ -399,6 +401,8 @@ void ASkog::Slipp()
 		if (const int32 F = FolkUnder(Mus)) { if (F != Valgt) Velg(F, false); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); } return; }
 		if (!Valgt && (Apneplass(Mus) || Apnehus(Mus))) return;
 		if (Apent != EPanel::Ingen) { Apne(EPanel::Ingen); return; } // et klikk utenfor lukker bare panelet
+		if (Nabotegning.Apent()) { Nabotegning.Lukk(); Lyd->Spill(ELyd::Slipp); return; }
+		if (!Valgt && !HytteUnder(Mus) && KlikkBy(Rute(TilVerden(Mus)))) return;
 		if (!Valgt) { if (const int32 H = HytteUnder(Mus); H != Hytte) VelgHytte(H); else if (H) VelgHytte(0); return; }
 		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager
 		const FIntPoint Q = Maalrute(Mus); bool bFikk = false;
@@ -423,6 +427,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (Meny && Meny->Tast(A)) return true;
 	if (Utvikler && Utvikler->Tast(A)) return true;
 	const bool bNed = A.Event == IE_Pressed || A.Event == IE_DoubleClick;
+	if (bNed && Start <= 0.0 && !bMeny && !Bygd.utland.byer.empty()) { if (A.Key == EKeys::T) { Byknapp(); return true; } SettNabosyn(); if (!bKart && Nabotegning.Tast(Nabosyn, A.Key)) return true; }
 	if (A.Key == EKeys::LeftMouseButton && (bNed || A.Event == IE_Released))
 	{
 		if (UGameViewportClient* V = GetWorld()->GetGameViewport(); V && !bTest) { FVector2D M; if (V->GetMousePosition(M)) Mus = M; }

@@ -15,7 +15,8 @@ static const char* SEKS = "GARD6 12 8 4117 7 2875564381 0 -2 0 30 0 0 0 28 0 63 
 // Lagringen slik den så ut med en annen lengde på dagen, dagslyset og årstiden. Versjon 6 og eldre hadde ikke med lengdene
 static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aarsdager, int tikk, int nullDag, int sistKom)
 {
-	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest);
+	std::istringstream i(g.Lagre()); std::string m, ledd, rest; int B, H, d, n, a, t, id, nd, sk; uint32_t rng; i >> m >> B >> H >> d >> n >> a >> t >> id >> rng >> nd >> sk; std::getline(i, rest, '\0');
+	if (const size_t byer = rest.rfind("BYER "), liv = rest.rfind("LIV "), sum = rest.rfind("SUM "); versjon < 16) { rest.erase(sum, rest.rfind("KNAUS") - sum); rest.erase(byer, liv - byer); } // før de andre byene fantes
 	if (versjon < 13) if (const size_t liv = rest.rfind("LIV "); liv != std::string::npos) rest.erase(liv, rest.rfind("KNAUS") - liv); // før liv og død var med
 	if (versjon < 9) // da var alt land kjent og skrevet rute for rute, og før versjon 8 fantes ikke bær. Bare for bygder uten folk
 	{
