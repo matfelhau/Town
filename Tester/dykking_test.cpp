@@ -6,8 +6,50 @@ using namespace gard::dykking;
 #define PROV(...) do { if (!(__VA_ARGS__)) { std::cerr << "Feil på linje " << __LINE__ << ": " << #__VA_ARGS__ << '\n'; return 1; } } while (false)
 static_assert(VARE == gard::seilas::Perler);
 
+static bool Grenser()
+{
+	const Folk null{0, true}, en{1, true};
+	for (bool forst : {false, true})
+	{
+		Dykk d;
+		if (!Start(d, forst ? null : en, forst ? en : null, 1, 0, false, false)) return false;
+		std::stringstream s; Skriv(s, d); Dykk lest;
+		if (!Les(s, lest) || lest != d || Start(d, en, null, 1, 0, true, true)) return false;
+		if (Let(d, 0).oppe || d.luft != PUST-SOK) return false;
+	}
+	Dykk tom;
+	std::stringstream s; Skriv(s, tom);
+	if (!Les(s, tom) || tom != Dykk{}) return false;
+	for (int luft : {SOK, 2*SOK})
+	{
+		Dykk d;
+		if (!Start(d, null, en, 1, 0, false, false)) return false;
+		d.luft = luft;
+		const auto n = Let(d, 0);
+		if (!n.varsel || n.oppe || d.luft != SOK || d.skjell != (luft == 2*SOK ? 1 : 0)) return false;
+	}
+	// Ett tall på hver side av grensene for skjell og perle ved én meters dybde.
+	const int sjanse = SKJELL + PER_METER;
+	for (int a : {sjanse-1, sjanse}) for (int b : {PERLE-1, PERLE})
+	{
+		Dykk d;
+		if (!Start(d, en, null, 1, 0, false, false)) return false;
+		Let(d, uint32_t(b*PROSENT+a));
+		if (d.skjell != int(a < sjanse) || d.perler != int(a < sjanse && b < PERLE)) return false;
+	}
+	Dykk full;
+	if (!Start(full, en, null, 1, 0, false, false)) return false;
+	full.skjell = MAKS_SKJELL;
+	std::stringstream fil; Skriv(fil, full);
+	Dykk lest;
+	if (!Les(fil, lest)) return false;
+	Let(lest, 0);
+	return lest.skjell == MAKS_SKJELL && !lest.perler;
+}
+
 int main()
 {
+	PROV(Grenser());
 	const Folk a{1, true}, b{2, true}, barn{3, false};
 	Dykk d;
 	PROV(!Start(d, a, {}, 1, 0, false, false));
