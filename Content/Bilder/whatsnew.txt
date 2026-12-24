@@ -7,6 +7,9 @@
 
 0.6 2026-12-24
 new: Choose a gentle, normal or hard winter when you start a new town.
+new: The game keeps older backups of your town. You find them under Load game.
+fix: The game no longer stops for a moment when a big town saves by itself.
+fix: If a save is damaged, the game tells you and opens the one before it.
 
 0.5 2026-12-24
 new: A main menu with new game, load game and settings.

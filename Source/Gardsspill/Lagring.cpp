@@ -59,12 +59,13 @@ Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)
 	Naa = F.hode; Naa.linje = Linje; Sist = T; Sisttall = F.deler["tall"]; Ut = MoveTemp(N); return S;
 }
 
-TSharedPtr<FLagring::FJobb> FLagring::Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B, std::string&& S) const
+TSharedPtr<FLagring::FJobb> FLagring::Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B) const
 {
-	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); F.deler["bygd"] = MoveTemp(S); if (Tall) F.deler["tall"] = Tall(); return J;
+	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
 }
 void FLagring::Utfor(arkiv::Disk& Dd, FJobb& J)
 {
+	if (J.Bygd1) { J.Hva.deler["bygd"] = J.Bygd1->Lagre(); J.Bygd1.Reset(); }
 	if (Bygd T; !T.Last(J.Hva.deler["bygd"])) { J.Utfall = EUtfall::Bygd; return; }
 	J.Utfall = arkiv::Lagre(Dd, J.Fil, J.Hva) ? EUtfall::Lagret : EUtfall::Disk; if (J.Utfall == EUtfall::Lagret && J.Hva.hode.selv) arkiv::Kopier(Dd, J.Hva); // går kopien galt, er bygda likevel lagret
 }
@@ -78,11 +79,11 @@ void FLagring::Vent() { if (!Bak) return; Arbeid.Wait(); const TSharedPtr<FJobb>
 bool FLagring::Feilet() { if (Bak && Arbeid.IsReady()) Vent(); const bool b = bFeilet; bFeilet = false; return b; }
 void FLagring::Selvbak(const Bygd& B)
 {
-	Vent(); std::string S = B.Lagre(); if (S == Sist) return;
-	Bak = Jobb(Autofil(), Ord8(Naa.by), true, B, MoveTemp(S)); Arbeid = Async(EAsyncExecution::ThreadPool, [Dd = D, J = Bak] { Utfor(*Dd, *J); });
+	// å kopiere bygda går fortere enn å skrive den ut, så resten gjøres på den andre tråden
+	Vent(); Bak = Jobb(Autofil(), Ord8(Naa.by), true, B); Bak->Bygd1 = MakeUnique<Bygd>(B); Arbeid = Async(EAsyncExecution::ThreadPool, [Dd = D, J = Bak] { Utfor(*Dd, *J); });
 }
-bool FLagring::Selv(const Bygd& B) { Vent(); std::string S = B.Lagre(); if (S == Sist) return true; const TSharedPtr<FJobb> J = Jobb(Autofil(), Ord8(Naa.by), true, B, MoveTemp(S)); Utfor(*D, *J); return Avslutt(*J); }
-bool FLagring::Lagre(const std::string& Fil, const FString& Navn, const Bygd& B) { Vent(); const TSharedPtr<FJobb> J = Jobb(Fil.empty() ? "save-" + Nummer() : Fil, Navn, false, B, B.Lagre()); Utfor(*D, *J); return Avslutt(*J); }
+bool FLagring::Selv(const Bygd& B) { Vent(); std::string S = B.Lagre(); if (S == Sist) return true; const TSharedPtr<FJobb> J = Jobb(Autofil(), Ord8(Naa.by), true, B); J->Hva.deler["bygd"] = MoveTemp(S); Utfor(*D, *J); return Avslutt(*J); }
+bool FLagring::Lagre(const std::string& Fil, const FString& Navn, const Bygd& B) { Vent(); const TSharedPtr<FJobb> J = Jobb(Fil.empty() ? "save-" + Nummer() : Fil, Navn, false, B); J->Hva.deler["bygd"] = B.Lagre(); Utfor(*D, *J); return Avslutt(*J); }
 bool FLagring::Slett(const std::string& Fil) { Vent(); const bool bOk = arkiv::Slett(*D, Fil); Darlige.erase(Fil); if (bOk) IFileManager::Get().Delete(*Bildefil(Fil), false, false, true); return bOk; }
 std::string FLagring::Lesauto() { Vent(); arkiv::Fil F; const Svar S = arkiv::Hent(*D, Autofil(), F); return S == Svar::Hel ? F.deler["bygd"] : std::string(); }
 

@@ -47,8 +47,8 @@ public:
 
 private:
 	enum class EUtfall { Lagret, Disk, Bygd /* den kunne ikke åpnes igjen, så den fikk ikke ta plassen til en som kan */ };
-	struct FJobb { std::string Fil; gard::arkiv::Fil Hva; EUtfall Utfall = EUtfall::Lagret; };
-	TSharedPtr<FJobb> Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const gard::Bygd& B, std::string&& S) const;
+	struct FJobb { std::string Fil; gard::arkiv::Fil Hva; EUtfall Utfall = EUtfall::Lagret; TUniquePtr<gard::Bygd> Bygd1; /* bygda som skal skrives, når delen «bygd» ikke er laget ennå */ };
+	TSharedPtr<FJobb> Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const gard::Bygd& B) const;
 	static void Utfor(gard::arkiv::Disk& D, FJobb& J); // kan gå på en annen tråd
 	bool Avslutt(const FJobb& J);
 	static std::string Nummer();
