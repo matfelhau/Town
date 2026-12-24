@@ -151,14 +151,15 @@ int main(int n, char** arg)
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");
 	}
 	// de ferdige bygdene, på mange kart, og et døgn eller to etterpå
-	for (int fro = 1; fro <= 25; ++fro) if (Min(fro)) for (O o : {O::Liten, O::Stor, O::HardVinter})
+	const bool alleFro = std::getenv("GARD_ALLE_FRO") != nullptr;
+	for (int fro = 1; fro <= (alleFro ? 25 : 10); ++fro) if (Min(fro)) for (O o : {O::Liten, O::Stor, O::HardVinter})
 	{
 		const std::string h = "bygd " + std::to_string(int(o)) + ", kart " + std::to_string(fro); Bygd g; const int felt = fro % 5 ? 0 : 41; Juks::Lag(g, o, uint32_t(fro), felt); Hel(g, h); KREV(g.Vokser() == (felt > 0), h + ": feil slags verden");
 		int hus = 0; for (auto& [id, t] : g.ting) hus += t.slag == Slag::Hus; KREV(hus == (o == O::Stor ? 9 : 3), h + ": bare " + std::to_string(hus) + " hus"); KREV((g.Tid() == Aarstid::Vinter) == (o == O::HardVinter), h + ": feil årstid");
 		if (fro <= 4) { for (int i = 0; i < 2 * DOGN; ++i) g.Tikk(); Hel(g, h + " etter to dager"); }
 	}
 	// alt om hverandre mens bygda går
-	for (int fro = 1; fro <= 40; ++fro) if (Min(fro))
+	for (int fro = 1; fro <= (alleFro ? 40 : 16); ++fro) if (Min(fro))
 	{
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre

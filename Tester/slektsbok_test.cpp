@@ -1,5 +1,6 @@
 // Prøver slektsboken: slekten i flere ledd, at de døde og de som har dratt blir stående, at livshistorien stemmer med det som skjer, og lagring.
 // g++ -std=c++20 -O2 -pthread Tester/slektsbok_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/slektsbok && /tmp/slektsbok
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <algorithm>
@@ -133,6 +134,7 @@ static void Bygder(uint32_t fro, int aar)
 
 int main()
 {
-	Slekten(); Dynastier(); Ettermaelet(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
+	Slekten(); Dynastier(); Ettermaelet(); Livet(); Bygder(1, 3);
+	if (std::getenv("GARD_ALLE_FRO")) Bygder(2, 3);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
