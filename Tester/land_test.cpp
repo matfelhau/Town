@@ -66,7 +66,7 @@ static void Ferdig(uint32_t fro)
 	while (g.Natt() || g.tikk % DOGN < 200) g.Tikk();
 	Rutene(g, hvor); Regnskap(g, hvor);
 	// alt er kjent: en utforsker skal ha en grunn til å stå stille
-	Bygd h; h.NyVerden(fro, 5); Juks::Avdekk(h, h.B / 2, h.H / 2, h.B); KREV(Kjente(h) == size_t(h.B) * h.H, hvor + ": ikke alt ble kjent"); h.GiJobb(h.folk[0].id, Jobb::Utforsk); for (int t = 0; t < 40; ++t) h.Tikk();
+	Bygd h; h.NyVerden(fro, 5); Juks::Avdekk(h, h.B / 2, h.H / 2, h.B); KREV(Kjente(h) == size_t(h.B) * h.H, hvor + ": ikke alt ble kjent"); h.GiVarer(h.Alle(Slag::Lager)[0], KAAL, 60); /* med nok mat finner ingen på å fiske i stedet */ h.GiJobb(h.folk[0].id, Jobb::Utforsk); for (int t = 0; t < 40; ++t) h.Tikk();
 	KREV(h.folk[0].grunn == Grunn::AltSett && h.Gjoremaal(h.folk[0]) == "Nothing new I can reach", hvor + ": sier ikke at alt er sett, men " + h.Gjoremaal(h.folk[0])); Rutene(h, hvor);
 }
 

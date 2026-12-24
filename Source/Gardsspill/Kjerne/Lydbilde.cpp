@@ -66,7 +66,7 @@ const Takten& Takt(Stykke s, int nr, int& del)
 }
 }
 
-Lydbilde::Lydbilde(uint32_t fro) : r(fro * 747796405u + 3u), ekkoV(size_t(EKKO), 0.0f), ekkoH(size_t(EKKO), 0.0f)
+Lydbilde::Lydbilde(uint32_t fro) : land(fro * 2654435761u + 11u), r(fro * 747796405u + 3u), ekkoV(size_t(EKKO), 0.0f), ekkoH(size_t(EKKO), 0.0f)
 {
 	pause = TAKT * 2; ugleVent = TAKT * 6;
 	for (int i = 0; i < 3; ++i) fuglVent[i] = int(T * r.Mellom(0.5f, 5.0f));
@@ -104,7 +104,7 @@ void Lydbilde::Sett(const Omgivelser& o, float nyNatur, float nyMusikk, Stykke n
 	maal[FOLKELIV] = Klem(o.folkeliv, 0.0f, 1.0f) * (1.0f - 0.75f * o.natt);
 	maal[REGN] = Klem(o.regn, 0.0f, 1.0f); maal[STORM] = Klem(o.storm, 0.0f, 1.0f); const float uvaer = std::max(maal[REGN], maal[STORM]);
 	for (int i : {FUGLER, INSEKT, SIRISS, UGLE}) maal[i] *= 1.0f - std::min(1.0f, uvaer * 1.25f);
-	maal[MAAKER] *= 1.0f - 0.6f * uvaer; maal[FROSK] *= 1.0f - maal[STORM]; maal[VIND] += 1.3f * maal[STORM] + 0.2f * maal[REGN]; maal[HUL] = std::min(1.2f, maal[HUL] + 0.55f * maal[STORM]); maal[BOLGER] *= 1.0f + 0.7f * maal[STORM]; maal[BEKK] *= 1.0f + 0.4f * maal[REGN];
+	land.Sett(o.land, o.natt, o.vinter, uvaer); maal[MAAKER] *= 1.0f - 0.6f * uvaer; maal[FROSK] *= 1.0f - maal[STORM]; maal[VIND] += 1.3f * maal[STORM] + 0.2f * maal[REGN]; maal[HUL] = std::min(1.2f, maal[HUL] + 0.55f * maal[STORM]); maal[BOLGER] *= 1.0f + 0.7f * maal[STORM]; maal[BEKK] *= 1.0f + 0.4f * maal[REGN];
 }
 
 // ------------------------------------------------ musikken
@@ -220,7 +220,7 @@ void Lydbilde::Musikken(float& v, float& h)
 // ------------------------------------------------ naturen
 void Lydbilde::Naturen(float& v, float& h)
 {
-	v = h = 0.0f; const auto legg = [&](float x, float side) { v += x * (1.0f - side); h += x * (1.0f + side); };
+	v = h = 0.0f; land.Neste(v, h); const auto legg = [&](float x, float side) { v += x * (1.0f - side); h += x * (1.0f + side); };
 	// vind i løvet: mykt sus i to lag, og kast som kommer og går
 	if (--kastIgjen <= 0) { kastMaal = r.Mellom(0.15f, 1.0f); kastIgjen = int(T * r.Mellom(2.0f, 6.0f)); hulMaal = r.Mellom(300.0f, 620.0f); }
 	kast += (kastMaal - kast) * (1.0f / (1.8f * T));
@@ -237,7 +237,7 @@ void Lydbilde::Naturen(float& v, float& h)
 	if (naa[BEKK] > 0.002f)
 	{
 		bekkV += (r.Stoy() - bekkV) * 0.16f; bekkH += (r.Stoy() - bekkH) * 0.16f; bekkBunn += ((bekkV + bekkH) * 0.5f - bekkBunn) * 0.045f;
-		v += (bekkV - bekkBunn) * naa[BEKK] * 0.115f; h += (bekkH - bekkBunn) * naa[BEKK] * 0.115f;
+		v += (bekkV - bekkBunn) * naa[BEKK] * 0.115f * (1.0f - 0.6f * land.ElvSide()); h += (bekkH - bekkBunn) * naa[BEKK] * 0.115f * (1.0f + 0.6f * land.ElvSide());
 		if (boble < 0.01f && r.Null1() < 14.0f / T) { boble = r.Mellom(0.3f, 1.0f); bobleHz = r.Mellom(420.0f, 1150.0f); bobleSide = r.Mellom(-0.7f, 0.7f); bobleFase = 0.0; }
 		if (boble >= 0.01f) { bobleFase += double(bobleHz) / TAKT; bobleFase -= std::floor(bobleFase); bobleHz *= 1.00009f; boble *= 0.9988f; legg(std::sin(float(bobleFase) * RUNDTF) * boble * naa[BEKK] * 0.050f, bobleSide); }
 	}
@@ -247,7 +247,7 @@ void Lydbilde::Naturen(float& v, float& h)
 		bolgeTid += 1.0 / TAKT; if (bolgeTid >= 7.4) bolgeTid -= 7.4; const float t = float(bolgeTid) / 7.4f; const auto bolge = [](float x) { x -= std::floor(x); return x < 0.38f ? (x / 0.38f) * (x / 0.38f) : std::exp(-(x - 0.38f) * 4.6f); };
 		const float a = bolge(t), b = bolge(t + 0.43f) * 0.7f, f = 0.02f + 0.13f * std::max(a, b);
 		bolgeV += (sv - bolgeV) * f; bolgeH += (sh - bolgeH) * f; bolgeMyk += ((bolgeV + bolgeH) * 0.5f - bolgeMyk) * 0.008f;
-		v += (bolgeV - bolgeMyk) * (0.10f + a + 0.4f * b) * naa[BOLGER] * 0.20f; h += (bolgeH - bolgeMyk) * (0.10f + 0.4f * a + b) * naa[BOLGER] * 0.20f;
+		v += (bolgeV - bolgeMyk) * (0.10f + a + 0.4f * b) * naa[BOLGER] * 0.20f * (1.0f - 0.5f * land.HavSide()); h += (bolgeH - bolgeMyk) * (0.10f + 0.4f * a + b) * naa[BOLGER] * 0.20f * (1.0f + 0.5f * land.HavSide());
 	}
 	// bålet: dyp glo, og knitring i små smell. Et hus som brenner, er det samme, bare mye større
 	const float varme = std::max(naa[BAAL], naa[BRANN]);

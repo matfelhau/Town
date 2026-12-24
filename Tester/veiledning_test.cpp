@@ -83,10 +83,11 @@ static void Vinterlengden()
 int main()
 {
 	Vinterlengden();
-	// Den som ikke gjør noe: får det første tipset fort, og beskjed om maten før den er slutt
+	// Den som ikke gjør noe: får det første tipset fort, og beskjed om maten når den tar slutt. Folk fisker litt av seg selv, så her blir maten borte
+	const auto tom = [](Spill& s) { for (const int id : s.b.Alle(Slag::Lager)) for (Vare v : {FISK, KAAL, BAER}) { int& n = s.b.ting.at(id).varer[v]; s.b.brukt[v] += n; n = 0; } };
 	for (uint32_t fro = 1; fro <= 2; ++fro)
 	{
-		Spill s(fro); s.Kjor(fro == 1 ? 25 * 60 : 6 * 60); if (fro == 1) s.Skriv("gjør ingenting"); s.Rolig("gjør ingenting"); Krev(!s.alle.empty() && s.alle[0].t == Tips::Velg && s.alle[0].fra > 8 && s.alle[0].fra < 25, "det første tipset kommer feil");
+		Spill s(fro); s.Kjor(100); tom(s); s.Kjor(fro == 1 ? 25 * 60 - 100 : 6 * 60 - 100, tom); if (fro == 1) s.Skriv("gjør ingenting"); s.Rolig("gjør ingenting"); Krev(!s.alle.empty() && s.alle[0].t == Tips::Velg && s.alle[0].fra > 8 && s.alle[0].fra < 25, "det første tipset kommer feil");
 		Krev(fro > 1 || s.Antall(Tips::Mat) == 2, "maten nevnes ikke to ganger"); bool tidlig = false; for (const Vist& q : s.alle) tidlig |= q.t == Tips::Mat && q.fra < 5 * 60; Krev(tidlig, "tipset om mat kommer for sent");
 	}
 	// Den som bare følger tipsene: ingen sulter de første 30 minuttene, og det er både mat, folk i arbeid og et jorde

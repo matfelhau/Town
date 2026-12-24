@@ -59,7 +59,8 @@ void FVannbilde::Tegn(const TArray<FVannpiksel>& Vann, int32 Hx, int32 Hy, doubl
 			const int32 K = (P.Bolge + Dra + A / 16) & 31; if (P.Bolge < 40 && K < 6 && B > 40 + P.Bolge * 4) L += (K < 2 ? 40 : 18) + (40 - P.Bolge) * 2;
 		}
 		else { const bool bStryk = P.Slag == Stryk; L += (A - 128) * (bStryk ? 84 : 66) / 256; if (B > 188) L += 30; if (B > (bStryk ? 222 : 238) && A > (bStryk ? 90 : 120)) L = 232; }
+		if (P.Klart > 80 && B > 214) L = 225; // vannet bruser over grusen
 		if (P.Kant < 4 + (A >> 5) + (P.Slag == Stryk ? 3 : 0)) L = 225; else if (P.Kant < 12) L = FMath::Max(L, 150); // skummet langs bredden puster med strømmen
-		Ut[P.Plass] = Trapp[bVinter][FMath::Clamp(L, 0, 255)][((Y + Hy) & 3) * 4 + ((X + Hx) & 3)]; Ut[P.Plass].A = 255;
+		Ut[P.Plass] = Trapp[bVinter][FMath::Clamp(L, 0, 255)][((Y + Hy) & 3) * 4 + ((X + Hx) & 3)]; Ut[P.Plass].A = P.Klart == 0 ? 255 : L >= 200 ? 235 : 255 - P.Klart * 185 / 255;
 	} });
 }
