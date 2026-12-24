@@ -13,6 +13,7 @@
 #include "Marked.h"
 #include "Tvist.h"
 #include "Samling.h"
+#include "Selvstyre.h"
 #include "Byskjerm.h"
 #include "Familie.h"
 #include "Folkelag.h"
@@ -211,6 +212,13 @@ public:
 	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber, og for en hytte som har folk nok
 	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten, eller den nærmeste hytta med plass
 	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
+	selvstyre::Valg selvstyre = selvstyre::Vanlig(); // hvem som bestemmer hva. Spilleren kan endre det når som helst
+	bool Folkene(selvstyre::Omraade o) const { return selvstyre[size_t(o)]; } // bestemmer folkene dette selv? Spør om området, aldri om nivået
+	bool Selvhjulpen(const Folk& f) const { return Folkene(selvstyre::Omraade::Behov) || f.barn || Sengeliggende(f); } // spiser og legger seg uten å bli bedt. Barn og syke gjør alltid det
+	struct Nod { int id = -1; behov::Ordre ordre = behov::Ordre::Ingen; bool haster = false; }; // hva som hjelper, og om det er like før det går galt
+	std::vector<Nod> Trenger() const;          // de som må ha beskjed om å ta seg av et behov, det verste først. Høyst én linje for hver, og tom når folk gjør det selv
+	bool HarNoeAGjore(const Folk& f) const { return f.ordre != behov::Ordre::Ingen && f.ordre != behov::Ordre::Arbeid; } // følger en ordre nå
+	int GiOrdre(const std::vector<int>& folk, behov::Ordre o); // den samme ordren til flere. Gir hvor mange som kunne gjøre det
 	bool VelgPorsjon(rasjon::Porsjon p);       // hvor mye alle får spise, høyst ett nytt valg om dagen. Den som får ordre om å spise, spiser uansett
 	bool HoldUnna(int a, int b, bool paa);     // de to går ikke bort til hverandre, og sover ikke i samme hus når det finnes andre senger
 	bool KanNaas(Slag s, int x, int y) const; // kan noen gå fra bålet og helt fram?
@@ -514,6 +522,7 @@ private:
 	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
 	void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
 	// Behov og forhold, se Dagligliv.cpp
+	void Bystyre(); // det folkene gjør når de bestemmer over byen, se Bystyre.cpp
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
 	void Lev(Folk& f); void SeRundt(Folk& f); void Ov(Folk& f, Jobb j); bool GirBort(Folk& f); void Preges(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
 	bool Samtale(Folk& a, Folk& b); void Endte(Hendelse::Slag s, Folk& a, Folk& b); void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
