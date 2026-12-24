@@ -17,7 +17,8 @@ class FSlateWindowElementList;
 struct FGeometry;
 class UTexture2D;
 
-struct FFigur { FVector2f Hjorne, Storrelse, Fot; };
+// Storrelse og Fot er slik bildet ble tegnet. På arket er tomme kanter klippet bort: bare det mellom Fra og Til hører til bildet, og resten av ruten eies av andre
+struct FFigur { FVector2f Hjorne, Storrelse, Fot, Fra = FVector2f(-1.0e6f, -1.0e6f), Til = FVector2f(1.0e6f, 1.0e6f); };
 
 /** Hvordan en figur skal stå. Sted er føttene. */
 struct FStil
