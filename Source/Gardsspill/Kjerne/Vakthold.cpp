@@ -65,7 +65,8 @@ bool Bygd::VelgVakt(Folk& f, const Ting* taarn)
 		if (p.rute < 0 && !Alle(Slag::Baal).empty()) p.rute = Leie(ting.at(Alle(Slag::Baal)[0]), f);
 		if (p.rute >= 0 && tatt(p.rute)) { const int x = p.rute % B, y = p.rute / B; p.rute = -1; ved(x, y, 3); }
 	}
-	return p.rute >= 0 && Sett(f, p);
+	if (p.rute >= 0 && Sett(f, p)) return true;
+	f.grunn = Alle(Slag::Baal).empty() ? Grunn::TrengerOppgave : Grunn::Innestengt; return false; // ingen vei til bålet, for eksempel når noe stenger
 }
 
 // Når natten kommer: faklene tennes, og kanskje er ulvene på vei
