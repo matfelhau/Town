@@ -34,7 +34,7 @@ Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
 - **Én oppgave, én agent, én gren og én egen kopi av repoet**, for eksempel med `git worktree add ../c69 -b codex/bytrinn origin/claude/project-thread-fu2nlc`. To agenter arbeider aldri i samme mappe. Midlertidige filer legges i en mappe fra `mktemp -d`.
 - **Ta oppgaven synlig:** åpne pull requesten som utkast med nummeret i tittelen før arbeidet begynner. Finnes grenen på GitHub fra før, er oppgaven tatt.
 - **Ingen agent endrer denne filen, `AGENTS.md`, `Utviklingsplan.md` eller `Kontrakt.md`.** Statuslisten holdes av Claude. Skriv resultatet i pull requesten.
-- **Bare egne filer.** C82 til C89 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
+- **Bare egne filer.** C82 til C90 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
 - Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
 ### Velg selv, ikke spør
@@ -58,7 +58,8 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C82 | Hvorfor bygdene vokser saktere | `codex/tomme-bygder` | tatt, PR 236 |
+| C82 | Hvorfor flere bygder går tomme | `codex/tomme-bygder` | levert, PR 236 |
+| C90 | Sterk modell: hvorfor bygdene vokser saktere | `codex/saktere-vekst` | ledig |
 | C68 | Bygg: innflytelse | `codex/innflytelse` | tatt, PR 238 |
 | C69 | Bygg: fra leir til by | `codex/bytrinn` | tatt, PR 239 |
 | C70 | Bygg: hvem som eier | `codex/eie` | tatt, PR 240 |
@@ -82,7 +83,7 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 | C89 | Sterk modell: hundre år i en stor by | `codex/storby-hundre-aar` | ledig |
 | C35 | Prøv alt som venter, samlet | `codex/flett` | ferdig |
 | C36 | Tekst som ikke får plass | `codex/tekstplass` | ferdig |
-| C37 | Nye hull i prøvene | `codex/hull-3` | levert, PR 217 |
+| C37 | Nye hull i prøvene | `codex/hull-3` | ferdig |
 | C38 | Velg frø til prøvene | `codex/proev-froe` | levert, PR 226 |
 | C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | levert, PR 229 |
 | C41 | Startkartene | `codex/startkart` | levert, PR 230 |
@@ -210,18 +211,18 @@ Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Math
 - `Gjest { id, reisende, humor; }`. `Kveld(gjester, mat, plasser, slump)` returnerer måltider brukt, hvem som ble bedre kjent, hvem som fikk bedre humør, og én historie de reisende forteller. Tekstene er en tabell på minst 30.
 - **Prøv:** aldri flere gjester enn plasser, aldri flere måltider enn mat, og ingen møter seg selv.
 
-### C82: hvorfor bygdene vokser saktere (`codex/tomme-bygder`)
+### C90: hvorfor bygdene vokser saktere (`codex/saktere-vekst`)
 
-Balanseteamet har funnet hvorfor flere bygder går tomme tidlig: det første huset ble dyrere, og byggingen tar folk vekk fra maten. Det rettes i PR 145, så ikke let etter det på nytt.
+C82 fant hvorfor flere bygder går tomme tidlig: to små hus krever mer arbeid enn det gamle, og byggingen tar folk vekk fra maten. Det rettes i PR 145, så ikke let etter det på nytt.
 
 Det som gjenstår: med en ryddig spiller har bygda 6,9 folk på dag 12 i 0.7 (`1649790`), mot 10,3 i 0.6 (`6ca8d3f`). Med hard vinter er det 4,9 mot 8,7. Uten husutbyggingen er det 8,2 og 5,8, så noe annet tar resten.
 
 - Bygg `Kjerne/` fra begge i hver sin mappe utenfor repoet, og spill de samme 240 frøene i tolv og 36 dager med samme spiller. Finnes ikke `6ca8d3f` på GitHub, bruk `539ee93`. Halver lista med commiter mellom dem, og ta også ut én regel om gangen i en kopi, for flere kan virke sammen.
-- **Ferdig når:** `Dokumenter/Gjennomgang/tomme-bygder.md` sier hvor mye hver regel tar, med fil og linje, og hva som bør endres. Endre ingen regler.
+- **Ferdig når:** `Dokumenter/Gjennomgang/saktere-vekst.md` sier hvor mye hver regel tar, med fil og linje, og hva som bør endres. Endre ingen regler.
 
 ### C83 til C89: oppgaver for en sterk modell
 
-Disse krever mest omtanke, og passer for én egen økt med den sterkeste modellen. Ta dem i denne rekkefølgen, og gjerne C62 etter C82. De andre agentene tar C68 til C81.
+Disse krever mest omtanke, og passer for én egen økt med den sterkeste modellen. Ta dem i denne rekkefølgen, og gjerne C90 og C62 først. De andre agentene tar C68 til C81.
 
 **Felles:** bruk tid på å forstå før du skriver. Et funn teller bare når det kan gjenskapes med frø og en liten prøve, og når du kan forklare hva spilleren merker. Skriv også hva du prøvde uten å finne noe. Endre ingen regler i filer som finnes. Skriv heller forslaget som en liten diff i dokumentet.
 
