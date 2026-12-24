@@ -5,8 +5,32 @@
 using namespace gard::tidevann;
 #define KREV(x) do { if (!(x)) { std::cerr << "Linje " << __LINE__ << ": " #x "\n"; std::exit(1); } } while (false)
 
+static void Grenser()
+{
+	KREV(!Lavvann(LAVT-1) && Lavvann(LAVT));
+	KREV(Lavvann(PERIODE-1) && !Lavvann(PERIODE));
+	Strand s, kopi;
+	std::stringstream tom; Skriv(tom,s); KREV(Les(tom,kopi) && kopi == s);
+	EtterStorm(s,1,PLASSER-1);
+	KREV(Sank(s,0) == Funn::Planke && Sank(s,1) == Funn::Planke);
+	const auto full = s;
+	for (int i : {-1,PLASSER}) KREV(Sank(s,i) == Funn::Tom && s == full);
+	KREV(Sank(s,PLASSER-1) == Funn::Planke);
+	s.plass[0] = Funn::Ukjent;
+	std::stringstream fil; Skriv(fil,s); KREV(Les(fil,kopi) && kopi == s);
+	KREV(Sank(kopi,0) == Funn::Ukjent);
+	for (int n : {-1,int(Funn::Ukjent)+1})
+	{
+		std::stringstream feil; feil << 1 << ' ' << 1 << ' ' << n;
+		for (int j = 1; j < PLASSER; ++j) feil << " 0";
+		const auto foer = s;
+		KREV(!Les(feil,s) && s == foer);
+	}
+}
+
 int main()
 {
+	Grenser();
 	int lav = 0, flo = 0, ventet = 0;
 	Strand tom;
 	for (int t = 0; t < gard::DOGN; ++t)
