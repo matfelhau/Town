@@ -485,6 +485,12 @@ bool Betal(Verden& v, const Bygda& vi)
 	const Krav k = v.krav; if (k.by < 0 || k.svart) return false; for (int g = 0; g < GODS; ++g) if (vi.lager[g] < k.gods[g]) return false;
 	By& a = v.byer[size_t(k.by)]; for (int g = 0; g < GODS; ++g) { a.lager[g] += k.gods[g]; v.inn[g] += k.gods[g]; } a.fred = vi.dag + FRED; a.tillit = Klem(a.tillit + 5); v.krav = {}; return true;
 }
+bool Unnskyld(Verden& v, const Bygda& vi, int by)
+{
+	if (by < 0 || by >= int(v.byer.size())) return false;
+	By& b = v.byer[size_t(by)]; if (!b.lever || !b.kjenner || b.hat >= 50 || b.tillit <= -90) return false; // så mye kan ikke ett vennskap rette opp
+	b.tillit = Klem(b.tillit + 15); b.hat = std::max(0, b.hat - 10); b.fred = std::max(b.fred, vi.dag + FRED); if (v.krav.by == by) v.krav = {}; return true;
+}
 bool Nekt(Verden& v) { if (v.krav.by < 0 || v.krav.svart) return false; v.krav.svart = true; return true; } // fristen gjelder fortsatt, så det er tid til å gjøre seg klar
 
 // ------------------------------------------------ steder å bo

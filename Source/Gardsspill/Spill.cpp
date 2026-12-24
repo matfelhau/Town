@@ -94,7 +94,7 @@ void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
 {
 	Lyd->Nullstill(); Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
-	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = 0; Apent = EPanel::Ingen; bFraListe = bBaerer = false;
+	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0;
 	Kamera = Kameramal = Hjem();
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
@@ -126,7 +126,8 @@ void ASkog::Oppdater(double Dt)
 	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
 	if (!bTest && !bMeny) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
-	if (Dra == EDra::Kart) { Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
+	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); // den som flytter bildet selv, slutter å følge
+	if (Dra == EDra::Kart) { Folges = 0; Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
 	// kameraet går fritt over ukjent land også, og stopper ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
 	UtvidKjentland(); const FVector2D Land(Bygd.B * R, Bygd.H * R); const double Minst = FMath::Max(Vindu.X / (Land.X + 2 * KANT * R), Vindu.Y / (Land.Y + 2 * KANT * R)), Zoomet = FMath::Max(Minst, Zoommal * Vindu.Y / 1080.0);
 	const auto Innenfor = [&](FVector2D K, double Z) { const auto En = [&](double V, double L, double Halv) { const double Ut = FMath::Max(0.0, Halv - KANT * R); return Ut * 2.0 >= L ? L * 0.5 : FMath::Clamp(V, Ut, L - Ut); }; return FVector2D(En(K.X, Land.X, Vindu.X * 0.5 / Z), En(K.Y, Land.Y, Vindu.Y * 0.5 / Z)); };
@@ -136,9 +137,10 @@ void ASkog::Oppdater(double Dt)
 	{
 		Dragsted = Trykket;
 		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
-		else if (!PaaFlate(Trykket)) Dra = EDra::Kart;
+		else if (!PaaFlate(Trykket)) Dra = Skift() ? EDra::Velg : EDra::Kart;
 	}
-	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || !Hytta()) Hytte = 0; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
+	Paneltid += Dt; Fjerntid = FMath::Max(0.0, Fjerntid - Dt); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Flere.RemoveAll([this](int32 Id) { return !Bygd.Finn(Id); }); if (!Valgt) Flere.Reset(); else if (Flere.Num() && !Flere.Contains(Valgt)) Valgt = Flere[0]; if (Valgt || Apent != EPanel::Ingen || Dra == EDra::Bygg || !Hytta()) Hytte = 0;
+	if ((Apent == EPanel::Plass && !Plassen()) || (Apent == EPanel::Stille && Stillefolk().IsEmpty())) Apent = EPanel::Ingen; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
 	// folk glir mellom rutene, og blir litt klemt når de lander
@@ -306,7 +308,7 @@ void ASkog::Trykk()
 }
 void ASkog::Velg(int32 Id, bool bFraKort)
 {
-	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Paneltid = 0.0; Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
+	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Flere.Reset(); Paneltid = 0.0; Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
 	if (bFraKort) { if (Kortrad()) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == Id) S.X = Kortsted(I).X + (KB - M.X) * 0.5; }
 	else if (const FVis* V = Vis.Find(Id))
 	{
@@ -331,25 +333,32 @@ void ASkog::Slipp()
 		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus) || ByggUnder(Trykket) != ByggUnder(Mus) || TallUnder(Trykket) != TallUnder(Mus)) return;
 		if (JobbUnder(Mus) < 0 && !PanelUnder(Mus)) if (const int32 K = KnappUnder(Mus); K >= 0) { Knapp(K); return; }
 		if (bMeny) return;
-		if (const int32 J = JobbUnder(Mus); J >= 0) { const int32 Hvem = Valgt; if (Bygd.GiJobb(Hvem, Jobbvalg(J))) Kvitter(Hvem, Vis.FindOrAdd(Hvem).Sted); return; }
-		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Tallsnarvei().Har(TilFlate(Mus))) { Apne(EPanel::Tall); Tallknapp(PERSONEN + Hvem); } return; }
+		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
+		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
+		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && Tallsnarvei().Har(TilFlate(Mus))) { Apne(EPanel::Tall); Tallknapp(PERSONEN + Hvem); } return; }
+		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
 		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }
 		if (const int32 K = ByggUnder(Mus); K >= 0) { Byggvalg(K); return; }
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
 		if (const int32 K = TallUnder(Mus); K >= 0) { Tallknapp(K); return; }
+		if (const int32 F = KortUnder(Mus); F && Skift()) { Veksle(F, true); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
+		if (Plassen() && Plassknapp().Har(TilFlate(Mus))) { if (Plassknapp().Har(TilFlate(Trykket)) && Bygd.Fjern(Plassvalgt)) { Apent = EPanel::Ingen; Lyd->Spill(ELyd::Slipp); } return; }
 		if (HyttepanelUnder(Mus)) { Hytteklikk(); return; }
 		if (PaaFlate(Mus)) return;
+		if (const int32 F = FolkUnder(Mus); F && Skift()) { Veksle(F, false); return; }
 		if (const int32 F = FolkUnder(Mus)) { if (F != Valgt) Velg(F, false); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); } return; }
+		if (!Valgt && Apneplass(Mus)) return;
 		if (Apent != EPanel::Ingen) { Apne(EPanel::Ingen); return; } // et klikk utenfor lukker bare panelet
 		if (!Valgt) { if (const int32 H = HytteUnder(Mus); H != Hytte) VelgHytte(H); else if (H) VelgHytte(0); return; }
 		// snarveien: rett på et tre, en stein, et jorde, vannet, en tomt eller et lager
-		const FIntPoint Q = Maalrute(Mus); const int32 Hvem = Valgt;
-		if (Bygd.JobbPaa(Q.X, Q.Y) != Jobb::Ingen && Bygd.GiOppgave(Hvem, Q.X, Q.Y)) Kvitter(Hvem, TilVerden(Mus)); else if (const int32 H = HytteUnder(Mus)) VelgHytte(H); /* full av folk, og panelet viser hvem */ else { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
+		const FIntPoint Q = Maalrute(Mus); bool bFikk = false;
+		if (Bygd.JobbPaa(Q.X, Q.Y) != Jobb::Ingen) GiAlle([&](int32 Id) { const bool bGitt = Bygd.GiOppgave(Id, Q.X, Q.Y); bFikk |= bGitt; return bGitt; }); else if (!HytteUnder(Mus)) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
+		if (const int32 H = HytteUnder(Mus); H && !bFikk) VelgHytte(H); // full av folk, og panelet viser hvem
 		return;
 	}
-	if (D == EDra::Kart) return;
+	if (D == EDra::Kart) return; if (D == EDra::Velg) { VelgFirkant(); return; }
 	const bool bFlate = TilFlate(Mus).Y > 450.0 && (KortUnder(Mus) || FolkeknappUnder(Mus) >= 0 || ByggUnder(Mus) >= 0);
 	if (D == EDra::Bygg && !bFlate)
 	{
@@ -357,7 +366,7 @@ void ASkog::Slipp()
 		if (DraSlag == Slag::Aaker) { for (int32 I = 0; I < 6; ++I) bGikk |= Bygd.Bygg(DraSlag, Q.X + I % 3, Q.Y + I / 3) >= 0; } else bGikk = Bygd.Bygg(DraSlag, Q.X, Q.Y) >= 0;
 		Lyd->Spill(bGikk ? ELyd::Kort : ELyd::Feil); if (bGikk && Utvikler) Utvikler->Bygde(DraSlag);
 		// var det ikke plass, kan man prøve et annet sted. Holder man Shift, får man en ny av samme slag
-		const bool bFlere = bTest ? bTestshift : IsInputKeyDown(EKeys::LeftShift) || IsInputKeyDown(EKeys::RightShift); if (bFlere || (!bGikk && bBaerer)) { Dra = EDra::Bygg; bBaerer = true; }
+		if (Skift() || (!bGikk && bBaerer)) { Dra = EDra::Bygg; bBaerer = true; }
 	}
 }
 
@@ -378,17 +387,18 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 		else if (Valgt && !bMeny) { Valgt = 0; Lyd->Spill(ELyd::Slipp); }
 		else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen);
 		else if (Hytte && !bMeny) VelgHytte(0);
-		else if (!bMeny) { const FIntPoint Q = Rute(TilVerden(Mus)); if (const Ting* T = Bygd.Paa(Q.X, Q.Y)) if (Bygd.Fjern(T->id)) Lyd->Spill(ELyd::Slipp); }
+		else if (!bMeny && !PaaFlate(Mus)) { if (Fjern(Mus)) Lyd->Spill(ELyd::Slipp); }
 		return true;
 	}
 	if (bNed && Start <= 0.0 && !bMeny && A.Key == EKeys::M) { Aapnekart(!bKart); return true; }
-	if (bNed && Start <= 0.0 && !bMeny && (A.Key == EKeys::H || A.Key == EKeys::Home)) { Aapnekart(false); Valgt = 0; Kameramal = Hjem(); Lyd->Spill(ELyd::Klikk); return true; }
-	if (bNed && A.Key == EKeys::Escape) { if (bKart) Aapnekart(false); else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (Hytte && !bMeny) VelgHytte(0); else Meny->Apne(FMeny::ESide::Pause); return true; }
+	if (bNed && Start <= 0.0 && !bMeny && (A.Key == EKeys::H || A.Key == EKeys::Home)) { Aapnekart(false); Valgt = Folges = 0; Kameramal = Hjem(); Lyd->Spill(ELyd::Klikk); return true; }
+	if (bNed && Start <= 0.0 && !bMeny && !bKart && A.Key == EKeys::F && (Folges || (Valgt && Flere.Num() < 2))) { if (Valgt) Folg(Valgt); else { Folges = 0; Lyd->Spill(ELyd::Slipp); } return true; }
+	if (bNed && A.Key == EKeys::Escape) { if (bKart) Aapnekart(false); else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (Hytte && !bMeny) VelgHytte(0); else if (Folges && !bMeny) Folges = 0; else Meny->Apne(FMeny::ESide::Pause); return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && A.Key == EKeys::P && !bMeny && Start <= 0.0) { Knapp(5); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && ListeUnder(Mus)) { Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -29.0 : 29.0), 0.0, Folkeliste().Maks); return true; }
-	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoommal = T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]; return true; }
+	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoomtil(T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]); return true; }
 	return Super::InputKey(A);
 }
 
