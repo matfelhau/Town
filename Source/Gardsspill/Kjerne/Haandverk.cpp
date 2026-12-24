@@ -85,13 +85,14 @@ void Bygd::Haandverk(Folk& f, Ting& t, int fart)
 		else if (p.igjen > 0) return;
 		else f.kurv = 0;
 		const smie::Funn u = smie::Ferdig(g, t.varer[VED], Kast()); t.varer[VED] -= u.ved; brukt[VED] += u.ved;
-		if (u.antall) Faa(f, t.x, t.y, VARENE[int(u.stoff)], u.antall);
+		if (u.antall) Faa(f, t.x, t.y, VARENE[int(u.stoff)], Mer(f, kunnen::Slag::MerMalm, u.antall));
 		p.begynt = false; Avbryt(f, false); return;
 	}
 	if (p.igjen > 0) return;
 	const smie::Raad r = Raadet(t); int nr = -1; for (int k = 0; k < 2 && nr < 0; ++k) for (size_t i = 0; i < verksted.ko.size() && nr < 0; ++i) if (const int a = smie::Arbeid(verksted.ko[i]); (k ? a < p.antall : a == p.antall) && smie::Koster(verksted, verksted.ko[i], r).nok) nr = int(i);
 	p.begynt = false; if (nr < 0) { Avbryt(f, false); return; } // bestillingen er trukket tilbake
-	const smie::Utfall u = smie::Smi(verksted, {f.id, f.navn, person::FraEvne(f.evne[int(Jobb::Smi)])}, nr, r, Dag(), Kast());
+	smie::Utfall u = smie::Smi(verksted, {f.id, f.navn, f.person.ferdighet[int(person::Fag::Smi)], Bonus(f, kunnen::Slag::Kvalitet)}, nr, r, Dag(), Kast());
+	if (u.brukt.kull && Sparer(f, kunnen::Slag::SparKull)) --u.brukt.kull;
 	for (const auto& [v, n] : {std::pair{JERN, u.brukt.jern}, std::pair{KULL, u.brukt.kull}, std::pair{VED, u.brukt.ved}}) { t.varer[v] -= n; brukt[v] += n; }
 	if (u.hendelse.slag == smie::Hendelse::Laget) { Verkstedet(u.hendelse); if (u.hendelse.b >= 0) GiRedskap(u.redskap, u.hendelse.b); }
 	Avbryt(f, false);
@@ -113,7 +114,7 @@ void Bygd::SmieMorgen()
 	for (int id : Alle(Slag::Smie))
 	{
 		std::vector<smie::Smed> smeder; std::vector<int> ledig; Ting& t = ting.at(id); const bool stille = smie::Velg(verksted, Raadet(t)) < 0;
-		for (const Folk& f : folk) if (f.hytte == id && f.jobb == Jobb::Smi) { smeder.push_back({f.id, f.navn, person::FraEvne(f.evne[int(Jobb::Smi)])}); if (stille) ledig.push_back(f.id); }
+		for (const Folk& f : folk) if (f.hytte == id && f.jobb == Jobb::Smi) { smeder.push_back({f.id, f.navn, f.person.ferdighet[int(person::Fag::Smi)]}); if (stille) ledig.push_back(f.id); }
 		if (smeder.empty()) continue;
 		const int foer = t.varer[JERN]; const auto nytt = smie::NyDag(verksted, smeder, ledig, t.varer[JERN], Dag(), Kast()); brukt[JERN] += foer - t.varer[JERN];
 		for (const smie::Hendelse& h : nytt) Verkstedet(h);

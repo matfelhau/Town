@@ -60,7 +60,7 @@ static void Steder()
 	for (int s = 0; s < int(Sted::Antall); ++s) for (int k = 0; k < SLAG; ++k) for (bool v : {false, true})
 	{
 		const Dekning d = Dekker(Sted(s), Slag(k), v); if (!d.tikk) continue;
-		KREV(d.slag == Slag(k) && d.gir > 0 && d.gir <= 100 && d.tikk <= 200, "stedet gir feil"); Behov b = Bare(Slag(k), 0); if (d.gir2 > 0) b.tall[int(d.ogsaa)] = 0; Behov c = b; for (int i = 0; i < d.tikk; ++i) Dekk(b, d, 1); Dekk(c, d, d.tikk);
+		KREV(d.slag == Slag(k) && d.gir > 0 && d.gir <= 100 && d.tikk <= (Sted(s) == Sted::Vertshus ? 300 : 200) /* på kroa blir man en hel kveld */, "stedet gir feil"); Behov b = Bare(Slag(k), 0); if (d.gir2 > 0) b.tall[int(d.ogsaa)] = 0; Behov c = b; for (int i = 0; i < d.tikk; ++i) Dekk(b, d, 1); Dekk(c, d, d.tikk);
 		KREV(std::abs(b.tall[k] - Prosent(d.gir)) <= d.tikk && c.tall[k] == Prosent(d.gir), "å dekke litt om gangen skal bli det samme");
 	}
 	for (Slag s : {Slag::Do, Slag::Vask, Slag::Moro}) { bool uten = false; for (Sted t : {Sted::Skog, Sted::Elv, Sted::Baal}) uten |= Dekker(t, s, true).tikk > 0; KREV(uten, std::string(Navn(s)) + ": må kunne dekkes uten å bygge noe, også om vinteren"); }

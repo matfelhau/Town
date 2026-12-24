@@ -23,6 +23,7 @@ struct FNabosyn
 	FIntPoint Hjorne = FIntPoint(0, 0);   // ruten på skjermens kart der rute 0, 0 i Verden er
 	FIntPoint Leirplass = FIntPoint(0, 0); // et åpent sted i bygda der besøkende kan stå, i ruter på skjermens kart
 	FIntPoint Fangeplass = FIntPoint(0, 0); std::vector<gard::byplan::Figur> Fanger; // de som er fanger i bygda, i ruter på skjermens kart
+	std::vector<gard::nabo::Innbygger> Paakro; // de reisende som sitter eller sover på kroa, og ikke står i leiren
 	int32 Tikk = 0;                       // av døgnet
 	double Tid = 0.0;                     // sekunder, til bevegelsene
 	double Bredde = 960.0;                // Flatebredde()

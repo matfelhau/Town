@@ -131,7 +131,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 		const bool bVern = F.aerend == nabo::Aerend::Vern && !F.hjem && F.vist; if (bVern && bSlag) continue; // allierte som slåss, tegnes av Krigsbilde
 		if (bVern || ((F.aerend == nabo::Aerend::Handel || F.aerend == nabo::Aerend::Levering) && F.til == nabo::VI && !F.hjem && F.framme <= S.Vi->dag + 1 && (S.Verden->tilbud.by == F.fra || F.vist)))
 		{
-			const byplan::Leir L = byplan::Besok(F, S.Leirplass.X, S.Leirplass.Y, [&S](int X, int Y) { return S.Fri(X, Y); }); Alle(L.folk, FVector2D::ZeroVector);
+			byplan::Leir L = byplan::Besok(F, S.Leirplass.X, S.Leirplass.Y, [&S](int X, int Y) { return S.Fri(X, Y); }); std::erase_if(L.folk, [&S](const byplan::Figur& Q) { return std::any_of(S.Paakro.begin(), S.Paakro.end(), [&Q](const nabo::Innbygger& I) { return I.fro == Q.hvem.fro && I.nr == Q.hvem.nr; }); }); Alle(L.folk, FVector2D::ZeroVector);
 			if (!bVern && Ser(L.x, L.y, 3)) { FTing V; V.Slag = FTing::Vogn; V.bFull = F.gods[nabo::Mat] + F.gods[nabo::Ved] + F.gods[nabo::Stein] > 0; V.Fot = FVector2D(L.x, L.y) * RUTEN; Inn(MoveTemp(V)); }
 			continue;
 		}
