@@ -929,6 +929,7 @@ void Bygd::Tikk()
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
 	if (tikk % DOGN == 0) { stier.Morgen(); NyMorgen(); Utland(); }
+	Byvegger();
 	SeHverandre();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
 	if (tikk % 20 == 0 && !utland.byer.empty()) SeByer();
@@ -1300,6 +1301,6 @@ bool Bygd::Last(const std::string& s)
 	if (ryddig < 3) n.Samle();
 	n.Kjennetegn(); for (Folk* f : n.AlleFolk()) if (!f->fart) { Husker(*f); Vis(*f); f->fart = 100; } // øvelsen sto bare i evne
 	if (versjon < 12) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
-	n.Oppdater(); if (versjon < BYER_FRA && n.ramme) n.NyeNaboer(); n.RyddByer(); n.Rotfeste(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
+	n.Oppdater(); if (versjon < BYER_FRA && n.ramme) n.NyeNaboer(); n.RyddByer(); n.Byvegger(); n.Rotfeste(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;
 }
 }
