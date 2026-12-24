@@ -25,6 +25,7 @@ struct Juks
 
 	// For å komme rett til en tilstand det ellers tar lang tid å spille seg fram til
 	static void Behovet(Bygd& g, int id, behov::Slag s, int prosent);
+	static void Traerne(Bygd& g);                            // tynner ut trærne slik de står i det biomet som er der nå. Til prøver som bytter biom uten å lage landet på nytt
 	static int Humor(Bygd& g, int id, int maal);              // alt som plager personen selv, blir borte, og savnet etter en gammel venn drar humøret ned til maal. Gir det humøret ble, for høyere enn det livet tilsier, går ikke
 	static int Foler(Bygd& g, int id, int med, Kjensle k);    // begge veier. med er -1 for alle. Foreldre og barn er ikke med. Gir hvor mange det gjaldt
 	static void Helse(Bygd& g, int id, int prosent);
