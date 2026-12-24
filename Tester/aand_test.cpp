@@ -66,6 +66,16 @@ static void Vondt()
 	for (Folk& f : g.folk) f.sult = 0; g.Tikk(); Krev(morgen() == 0, "poeng etter et døgn med sult"); int igjen = 0; for (int i = 0; i < 5; ++i) igjen += morgen(); Krev(igjen > 0, "bygda får aldri poeng igjen");
 }
 
+// Den som dør det første døgnet, teller like mye som senere
+static void Foerstedoegn()
+{
+	for (int dag = 1; dag <= 2; ++dag) for (const bool dod : {false, true})
+	{
+		Bygd g; Juks::Lag(g, Juks::Oppsett::Stor, 1, 0); for (int i = 0; i < dag * DOGN - 1; ++i) g.Tikk(); const int foer = g.aand.konto.poeng; const size_t graver = g.graver.size();
+		if (dod) Krev(Juks::Do(g, g.folk.front().id, person::Dodsfall::Angrep), "en dør"); g.Tikk(); const int fikk = g.aand.konto.poeng - foer; Krev(g.graver.size() == graver + size_t(dod) && g.aand.graver == int(g.graver.size()), "gravene"); Krev(dod ? fikk == 0 : fikk > 0, "døgn " + std::to_string(dag) + (dod ? " med" : " uten") + " dødsfall ga " + std::to_string(fikk));
+	}
+}
+
 static void Lagringen()
 {
 	Bygd g; g.NyDal(3); const std::string uten = g.Lagre(); Krev(uten.find("DEL AAND") == std::string::npos, "en ny bygd lagrer ikke noe den ikke har"); Bygd k; k.aand.konto.poeng = 9; Krev(k.Last(uten) && k.aand == aand::Aand(), "en gammel lagring begynner på null");
@@ -76,5 +86,5 @@ static void Lagringen()
 
 int main()
 {
-	Opptjening(); Tegnene(); Vondt(); Lagringen(); printf("AAND: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
+	Opptjening(); Tegnene(); Vondt(); Foerstedoegn(); Lagringen(); printf("AAND: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }

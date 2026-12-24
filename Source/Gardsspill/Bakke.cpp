@@ -1,7 +1,7 @@
 #include "Bakke.h"
 
 #include "Async/ParallelFor.h"
-#include "Engine/Texture2D.h"
+#include "Sendbilde.h"
 #include "Hash/CityHash.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -110,9 +110,10 @@ const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter,
 	if (!Ny)
 	{
 		Ny = MakeUnique<FBit>(); UTexture2D* T = UTexture2D::CreateTransient(SIDEN, SIDEN, PF_B8G8R8A8); if (!T) return nullptr;
-		T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); Ny->Bilde.Reset(T); Ny->Pensel.SetResourceObject(T); Ny->Pensel.DrawAs = ESlateBrushDrawType::Image; Ny->Pensel.ImageSize = FVector2D(SIDEN, SIDEN);
+		T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T); Ny->Bilde.Reset(T); Ny->Pensel.SetResourceObject(T); Ny->Pensel.DrawAs = ESlateBrushDrawType::Image; Ny->Pensel.ImageSize = FVector2D(SIDEN, SIDEN);
 	}
-	FColor* Data = static_cast<FColor*>(FMemory::Malloc(SIDEN * SIDEN * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data, Ny->Vann); if (!Ny->Vann.IsEmpty()) Vannet(U, L, Bx, By, Ny->Vann); Ny->Vanntid = Ny->Nestetid = -1;
+	FColor* Data = static_cast<FColor*>(FMemory::Malloc(SIDEN * SIDEN * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data, Ny->Vann); if (!Ny->Vann.IsEmpty()) Vannet(U, L, Bx, By, Ny->Vann); Ny->Vanntid = Ny->Nestetid = -1; Ny->Neste.Empty();
+	if (Ny->Vann.IsEmpty() && Ny->Vannbilde) { Ny->Vannpensel.SetResourceObject(nullptr); Ny->Vannbilde.Reset(); } // en bit som er blitt tørr, trenger ikke bildet av vannet
 	Ny->Bilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, SIDEN, SIDEN), SIDEN * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
 	Ny->Merke = Merke; Ny->Brukt = Bildenr; return &Biter.Add(Plass, MoveTemp(Ny))->Pensel;
 }
@@ -126,10 +127,10 @@ const FSlateBrush* FBakke::Vann(int32 Bx, int32 By, bool bVinter, double Tid)
 	if (!B.Vannbilde)
 	{
 		UTexture2D* T = UTexture2D::CreateTransient(S, S, PF_B8G8R8A8); if (!T) return nullptr;
-		T->SRGB = true; T->Filter = TF_Nearest; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); B.Vannbilde.Reset(T); B.Vannpensel.SetResourceObject(T); B.Vannpensel.DrawAs = ESlateBrushDrawType::Image; B.Vannpensel.ImageSize = FVector2D(S, S);
+		T->SRGB = true; T->Filter = TF_Nearest; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T); B.Vannbilde.Reset(T); B.Vannpensel.SetResourceObject(T); B.Vannpensel.DrawAs = ESlateBrushDrawType::Image; B.Vannpensel.ImageSize = FVector2D(S, S);
 	}
-	if (B.Nestetid != Nr) Lag(Nr); B.Vanntid = Nr; FColor* Data = static_cast<FColor*>(FMemory::Malloc(S * S * sizeof(FColor))); FMemory::Memcpy(Data, B.Neste.GetData(), S * S * sizeof(FColor));
-	B.Vannbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, S, S), S * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
+	if (B.Nestetid != Nr) Lag(Nr); B.Vanntid = Nr; B.Nestetid = -1; TArray<FColor>* Data = new TArray<FColor>(MoveTemp(B.Neste)); // skjermkortet får selve bildet, så det ikke ligger igjen for biter ingen ser
+	B.Vannbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, S, S), S * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data->GetData()), [Data](uint8*, const FUpdateTextureRegion2D* Q) { delete Data; delete Q; });
 	return &B.Vannpensel;
 }
 
