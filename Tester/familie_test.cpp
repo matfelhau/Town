@@ -25,12 +25,25 @@ static void Voksenlisten()
 	KREV(!FinnVoksen("Pip") && !FinnVoksen(""), "de voksne: fant en som ikke finnes");
 }
 
+static void Legninger()
+{
+	int n[3] = {}, par = 0, like = 0; for (uint32_t i = 0; i < 60000; ++i) ++n[int(Legningen(i * 2654435761u))];
+	KREV(n[0] > 54000 && n[1] > 1800 && n[2] > 1800, "legning: feil andeler");
+	// to tilfeldige som passer sammen, er nesten alltid mann og kvinne. Den som er alene, leter lenger, så blant par som faktisk finnes, er det flere (se folkelag_test)
+	for (uint32_t i = 0; i < 60000; ++i) { const bool a = i & 1, b = i & 2; if (Passer(a, Legningen(i * 7919u + 1), b, Legningen(i * 104729u + 5))) { ++par; like += a == b; } }
+	KREV(like > 0 && like * 100 < par * 5, "legning: feil andel par av samme kjønn");
+	for (int i = 0; i < 12; ++i) { const bool a = i & 1, b = i & 2; const Legning l = Legning(i / 4); KREV(Passer(a, l, b, l) == (l == Legning::Begge || (l == Legning::Samme) == (a == b)), "legning: feil svar"); }
+	KREV(!Passer(true, Legning::Samme, true, Legning::Andre) && !Passer(true, Legning::Samme, false, Legning::Begge) && Passer(true, Legning::Samme, true, Legning::Begge), "legning: begge må ville");
+	Folkeliste l = {Ny(1, "A", true), Ny(2, "B", false), Ny(3, "C", true)}; for (Person& p : l) p.legning = Legning::Andre; KREV(KanBliPar(l, 1, 2) && !KanBliPar(l, 1, 3), "legning: KanBliPar følger den ikke");
+	for (Person& p : l) p.legning = Legning::Samme; KREV(!KanBliPar(l, 1, 2) && KanBliPar(l, 1, 3), "legning: par av samme kjønn skal gå");
+}
+
 static void Parregler()
 {
 	// 1+2 fikk 3 og 4. 3+5 fikk 6, 4+7 fikk 8, 1+9 fikk 10 (halvsøsken av 3 og 4), 6+11 fikk 12
 	Folkeliste l = {Ny(1, "A", true), Ny(2, "B", false), Ny(3, "C", true, 1, 2), Ny(4, "D", false, 1, 2), Ny(5, "E", false), Ny(6, "F", true, 3, 5), Ny(7, "G", true), Ny(8, "H", false, 7, 4), Ny(9, "I", false), Ny(10, "J", false, 1, 9), Ny(11, "K", false), Ny(12, "L", false, 6, 11)};
 	auto kan = [&](int a, int b) { KREV(KanBliPar(l, a, b) == KanBliPar(l, b, a), "par: svaret avhenger av rekkefølgen"); return KanBliPar(l, a, b); };
-	KREV(kan(1, 5), "par: to ubeslektede voksne skal kunne bli par"); KREV(kan(2, 5) && kan(1, 7), "par: kjønn skal ikke ha noe å si"); KREV(kan(2, 10), "par: 2 og 10 er ikke i slekt");
+	KREV(kan(1, 5), "par: to ubeslektede voksne skal kunne bli par"); KREV(kan(2, 5) && kan(1, 7), "par: når begge kan bli glade i begge, har kjønn ikke noe å si"); KREV(kan(2, 10), "par: 2 og 10 er ikke i slekt");
 	KREV(!kan(1, 1), "par: ingen er par med seg selv"); KREV(!kan(1, 3) && !kan(2, 4), "par: forelder og barn"); KREV(!kan(3, 4), "par: søsken"); KREV(!kan(3, 10), "par: halvsøsken");
 	KREV(!kan(1, 6), "par: besteforelder"); KREV(!kan(4, 6), "par: onkel og niese"); KREV(!kan(6, 8), "par: søskenbarn"); KREV(!kan(1, 12), "par: oldeforelder"); KREV(kan(5, 8), "par: inngiftet er ikke slekt");
 	KREV(!kan(1, 99) && !kan(-1, 1) && !kan(-1, -1), "par: noen som ikke finnes");
@@ -161,7 +174,7 @@ static void Slekter(uint32_t fro, bool noenDrar)
 
 int main()
 {
-	Voksenlisten(); Parregler(); Barneregler(); Arv(); Oppvekst(); printf("Enkeltprøver ferdige\n");
+	Voksenlisten(); Legninger(); Parregler(); Barneregler(); Arv(); Oppvekst(); printf("Enkeltprøver ferdige\n");
 	for (uint32_t i = 1; i <= 200; ++i) Slekter(i, i % 2 == 0);
 	KREV(storstLedd >= 4 && fodt > 1000, "slekter: for få generasjoner til å prøve noe");
 	printf("%lld par, %lld barn, opptil %d generasjoner etter de første\n", parTall, fodt, storstLedd);
