@@ -28,7 +28,11 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `c385fc8` | PR 256 og 253: ørken, isflak og bredere bildeark (4096). Det brede arket er **ikke sett i Unreal** | 0.8 |
 | `4aeeb29` | PR 273, 257 og 278: forbedringsrunde 1, lyd for andre byer, lydmiks | 0.8 |
 | `eaff649` | PR 281 og 280: steinknauser og verktøylinje, og raskere `bygg.sh`. **0.8 er låst her** | 0.8 |
-| 24. des. kl. 08.20 | PR 279: tolv regelmoduler fra Codex, uten kobling til spillet | 0.9 |
+| `3c252cf` | PR 279: tolv regelmoduler fra Codex, uten kobling til spillet | 0.9 |
+| `e4cd9e0` | PR 282: innflytelsen til byens ånd (delen `AAND`), uten skjerm | 0.9 |
+| `ef407e6` | PR 274: bilder av mur, port, fugl, drøm og bål | 0.9 |
+| `25dd74f` | PR 275: lydene til tegnene | 0.9 |
+| `4dd9d27` | PR 272: bakgrunnslyd for de nye biomene | 0.9 |
 
 ## Slik låses en utgave
 
