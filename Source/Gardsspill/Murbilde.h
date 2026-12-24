@@ -13,6 +13,7 @@ struct FMurbilde
 	static int32 Maske(int32 X, int32 Y, TFunctionRef<bool(int32, int32)> Paa);
 	/** Én rute mur. Hel er fra 1 (ny) til 0 (revet ned). Sorter den etter Midt(X, Y).Y. */
 	static void Mur(UPensel& P, int32 X, int32 Y, int32 Maske, double Hel, bool bVinter, const FStil& Stil = FStil());
+	static void Skade(UPensel& P, int32 X, int32 Y, int32 Maske, double Hel, const FStil& Stil); // bare hoggene. Ruten sør for en skadet rute dekker dem, så den tegner dem en gang til etter seg selv
 	/** Mens muren bygges. Ferdig er fra 0 til 1. */
 	static void Bygges(UPensel& P, int32 X, int32 Y, int32 Maske, double Ferdig, bool bVinter, const FStil& Stil = FStil());
 	/** Porten er to ruter: X, Y er den vestligste, eller den nordligste når muren går oppover (bOpp). Del 0 og 1 er de to rutene, og tegnes hver for seg, så den som går gjennom, kommer riktig. */

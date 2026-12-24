@@ -383,7 +383,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Rive:** `RivMur(ruter)`, og `RivMur(ruter, false)` for å la den stå likevel. `Rives(id)` sier hva som er merket. Halve veden kommer tilbake og føres i `laget`.
 - **Arbeidet:** jobben Bygg bygger, lapper og river, med én på hver rute. Muren tar ikke av veden som trengs til vinternettene.
 - **Angrep:** `Slagstart` legger muren inn i slaget, og `Slagslutt` fører skaden tilbake. Porten er stengt for fienden når bygda var varslet, eller når en våken voksen er nærmere enn `tall::PORTVAKT` ruter. Ellers er den åpen.
-- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`. Koblingen mellom dem og reglene kommer i en egen pull request.
+- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`, og `Murflate.cpp` kobler dem til reglene (`ASkog::TegnMur`). `Skade` tegnes en gang til av ruten sør for en skadet rute, som ellers ville dekket hoggene. En port som går oppover, tegnes i to deler, så folk kommer mellom stolpene. Selvtesten `-Mur` bygger en ring med to porter og angriper den.
 - **Ikke med:** vakter som har porten som jobb, skyttergang, ulver, og `nabo::Bygda::vern`, som fortsatt er 0. Andre byer vet altså ikke at bygda har mur når de velger hvem de angriper.
 
 ## Gruve og smie slik reglene er laget (W4 og W13, modulen)
