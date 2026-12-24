@@ -62,6 +62,12 @@ std::vector<Fangst> Trekk(Kobling& k, const Bygd& b, const Foer& foer)
 			ut.push_back({r, onsket, tatt, igjen}); break;
 		}
 	}
+	// Den som har en fordel i faget, får mer enn planen sier. Blir flere ferdige i samme tikk, regnes det overskytende til den siste
+	if (ny > 0 && !ut.empty())
+	{
+		Fangst& siste = ut.back(); int& igjen = k.fisk.at(siste.omraade); Bestand fisk{FISK, {igjen}};
+		siste.onsket += int(ny); siste.tatt += Ta(fisk, 0, int(ny)); siste.igjen = igjen = fisk.antall.front();
+	}
 	return ut;
 }
 

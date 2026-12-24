@@ -16,7 +16,7 @@ struct Kort { Trykk gjor = Trykk::Ingen; int antall = 0 /* så mange av de ledig
 struct Raad { Trykk gjor = Trykk::Ingen; int folk = -1; std::string tittel, linje, ikon; }; // folk er den som vises med ansikt, eller -1
 struct Hode { int id = 0, humor = 1; };          // humor er 0 misfornøyd, 1 helt greit og 2 glad
 struct Gruppe { const char* navn = ""; std::vector<Hode> folk; };
-struct Lagerlinje { int klarer = 0, av = 0; bool nok = false; std::string tekst; }; // klarer så mange av de dagene eller nettene det skal vare
+struct Lagerlinje { int klarer = 0, av = 0; bool nok = false; std::string tekst, kort; }; // klarer så mange av de dagene eller nettene det skal vare. kort er det som mangler, der hele teksten ikke får plass
 struct Naboby { int by = -1; uint32_t farge = 0; std::string navn, sett, forhold; };
 struct Oversikt
 {
