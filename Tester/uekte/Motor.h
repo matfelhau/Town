@@ -166,7 +166,7 @@ struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X,
 //@ GenericPlatform/ICursor.h
 #include "CoreMinimal.h"
 namespace EMouseCursor { enum Type { None, Default, TextEditBeam, ResizeLeftRight, ResizeUpDown, ResizeSouthEast, ResizeSouthWest, CardinalCross, Crosshairs, Hand, GrabHand, GrabHandClosed, SlashedCircle, EyeDropper, Custom, TotalCursorCount }; }
-class ICursor { public: virtual ~ICursor() {} virtual void SetTypeShape(EMouseCursor::Type Slag, void* Haandtak); virtual void* CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D Spiss); };
+class ICursor { public: virtual ~ICursor() {} virtual bool IsCreateCursorFromRGBABufferSupported() const { return true; } virtual void SetTypeShape(EMouseCursor::Type Slag, void* Haandtak); virtual void* CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D Spiss); };
 //@ Framework/Application/SlateApplication.h
 #include "Widgets/SWidget.h"
 #include "GenericPlatform/ICursor.h"
