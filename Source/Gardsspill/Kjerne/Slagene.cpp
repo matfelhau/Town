@@ -160,6 +160,13 @@ void Bygd::Slagslutt()
 	// varene: det de fikk med seg, er borte. Det som ligger igjen, havner i en haug der det ligger
 	nabo::Utfall ut; Nyhet n; n.slag = Nyhet::Angrepet; n.by = by; n.dag = Dag(); n.flokk = id; n.tall = int(hvem.size()); n.vant = !u.vant; n.hvem = hvem;
 	const auto ned = [&](int x, int y, const int* gods) { for (int g = 0; g < VARER; ++g) Dropp(x0 + x, y0 + y, GODSET[g], gods[g]); };
+	// alt som ble mistet, bæres inn i det første lageret, også når det ikke er plass. Resten går til de andre lagrene, og ellers i en haug ved siden av
+	for (const int l : Alle(Slag::Lager)) for (int v = 0; v < VARER; ++v)
+	{
+		Ting& t = ting.at(l); int over = t.varer[v] - Rom(); if (over <= 0) continue; t.varer[v] = Rom(); const int x = t.x, y = t.y;
+		for (const int a : Alle(Slag::Lager)) { Ting& q = ting.at(a); const int k = std::clamp(Rom() - q.varer[v], 0, over); q.varer[v] += k; over -= k; }
+		Dropp(x, y, v, over);
+	}
 	for (const auto& h : s.hauger) ned(h.x, h.y, h.gods);
 	for (const Kar& k : s.folk) if (!k.angriper || k.stand != Stand::Ute) ned(k.x, k.y, k.gods);
 	for (int g = 0; g < VARER; ++g) { const int v = GODSET[g]; brukt[v] += u.stjaalet[g]; teller.tapt[v] += u.stjaalet[g]; ut.gods[v == VED ? nabo::Ved : v == STEIN ? nabo::Stein : nabo::Mat] += u.stjaalet[g]; }
