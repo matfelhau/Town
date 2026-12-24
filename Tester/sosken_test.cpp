@@ -72,8 +72,29 @@ static Bok Spill(bool last)
 	return bok;
 }
 
+static void Grenser()
+{
+	const auto a = Folk(0,8,9,SKOLE_FRA), b = Folk(1,8,10,SKOLE_FRA), voksen = Folk(2,8,9,VOKSEN_ALDER);
+	const Arbeid verksted{0,Fag::Smi};
+	KREV(Sosken(a,b) && Sosken(b,a));
+	KREV(Passe({},voksen,Folk(1,8,10,0),false) == Pass::Alene);
+	KREV(Passe({},voksen,b,true) == Pass::Nei);
+	KREV(Fart({},a,verksted,b,verksted) == SAMMEN);
+	for (Fag fag : {Fag::Ingen,Fag::Antall}) KREV(Fart({},a,{0,fag},b,{0,fag}) == PROSENT);
+	Bok bok;
+	KREV(!Krangle(bok,a,b,Grunn::Antall,0));
+	KREV(Krangle(bok,a,b,Grunn::Mat,NAG_SJANSE));
+	KREV(Last(bok).uenige.size() == 1);
+	Bok tom; KREV(Last(tom) == tom);
+	for (const char* feil : {"1 0 1 0 1 0 -1 1","1 0 1 0 1 0 1 -1","1 0 1 0 1 0 1 2"})
+	{
+		std::istringstream s(feil); KREV(!Les(s,bok));
+	}
+}
+
 int main()
 {
+	Grenser();
 	Familie();
 	Bok b; Morgen(b,3);
 	for (const char* feil : {"2 1 0","1 -1 0","1 1 -1","1 1 1 0 0 1 1 1","1 1 1 2 1 0 1 0","1 1 1 0 1 3 1 0",
