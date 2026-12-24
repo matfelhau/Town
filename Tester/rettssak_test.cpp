@@ -15,8 +15,29 @@ static Sak Last(const Sak& s)
 	return kopi;
 }
 
+static void Grenseverdier()
+{
+	// Begge sider kan ha null tillit. Da er de likevel hørt, og får ikke forklare seg på nytt.
+	for (int tillit : {0,MAKS})
+	{
+		Sak s{0,1};
+		KREV(Hor(s,Side::Klager,tillit) && Hor(s,Side::Anklaget,tillit,true));
+		KREV(!Hor(s,Side::Klager,1) && !Hor(s,Side::Anklaget,1));
+		KREV(Vurder(Last(s),{1,0,0},false) == Svar{Utfall::Unnskyldning});
+	}
+	// Ved største mulige bevisvekt kan den strengeste loven akkurat gi dom.
+	Sak s{MAKS,MAKS};
+	KREV(Hor(s,Side::Klager,MAKS) && Hor(s,Side::Anklaget,0) && Hor(s,Side::Vitne,MAKS));
+	const Lov streng{3*MAKS,MAKS,MAKS};
+	KREV(Vurder(Last(s),streng,false) == Svar{Utfall::Dom});
+	KREV(Vurder(s,streng,true) == Svar{Utfall::Fri,MAKS});
+	for (Lov feil : {Lov{3*MAKS+1,0,0},Lov{1,-1,0},Lov{1,MAKS+1,0},Lov{1,0,-1},Lov{1,0,MAKS+1}})
+		KREV(Vurder(s,feil,false) == Svar{});
+}
+
 int main()
 {
+	Grenseverdier();
 	const Lov lov{50,10,7};
 	for (int bevis = -MAKS; bevis <= MAKS; ++bevis)
 	{
