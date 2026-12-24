@@ -15,7 +15,7 @@
 using namespace klang;
 static int feil = 0;
 static void Krev(bool b, const std::string& s) { if (!b) { ++feil; printf("  FEIL: %s\n", s.c_str()); } }
-static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn", "snork", "gjesp", "skje", "vask", "doer", "vinsj", "uhell", "venner", "uvenner", "klokker", "jubel", "frieri", "spedbarn", "handel", "vogn", "reisende"};
+static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn", "and", "frosk", "kvitter", "vinger", "rev", "snork", "gjesp", "skje", "vask", "doer", "vinsj", "uhell", "venner", "uvenner", "klokker", "jubel", "frieri", "spedbarn", "handel", "vogn", "reisende"};
 static_assert(sizeof(NAVN) / sizeof(*NAVN) == size_t(Effekt::Antall));
 
 static void Skriv(const std::string& fil, const std::vector<float>& d, int kanaler)
@@ -111,6 +111,7 @@ static void Dyrene()
 {
 	const auto tell = [](bool uro, bool natt, double borte) { Flokk f; std::vector<Flokk::Dyr> d; for (int i = 0; i < 12; ++i) d.push_back({i, i < 6 ? Effekt::Hone : i < 10 ? Effekt::Sau : i == 10 ? Effekt::Hund : Effekt::Hane, 20.0 + i % 4 + borte, 20.0 + i / 4, uro}); std::vector<Lytter::Hendelse> h; int n = 0, hane = 0; for (int t = 0; t < 6000; ++t) { h.clear(); f.Folg(d, 20, 20, 0.02, natt, h); for (auto& e : h) { ++n; hane += e.lyd == Effekt::Hane; Krev(e.styrke > 0 && e.styrke <= 1, "rar styrke på et dyr"); } } Krev(hane == 0, "hanen galer midt på dagen eller natten"); return n; };
 	const int rolig = tell(false, false, 0), uro = tell(true, false, 0), natt = tell(false, true, 0); printf("  tolv dyr i to minutter: %d lyder, %d når de er urolige, %d om natten\n", rolig, uro, natt); Krev(rolig > 8 && rolig < 90, "flokken er stum eller bråker"); Krev(uro > rolig * 2, "urolige dyr skal høres mer"); Krev(natt < rolig / 2, "dyrene skal sove om natten"); Krev(tell(false, false, 60) == 0, "dyr høres langt borte");
+	{ const auto alene = [](Effekt e, bool natt) { Flokk f; std::vector<Lytter::Hendelse> h; int n = 0; for (int t = 0; t < 12000; ++t) { h.clear(); f.Folg({{7, e, 21, 20, false}}, 20, 20, 0.02, natt, h); n += int(h.size()); } return n; }; for (Effekt e : {Effekt::And, Effekt::Frosk, Effekt::Kvitter}) Krev(alene(e, false) >= 3 && alene(e, false) < 45, std::string(NAVN[int(e)]) + " høres for ofte eller for sjelden"); Krev(alene(Effekt::Frosk, true) > alene(Effekt::Kvitter, true) * 2, "frosken skal høres om natten, og småfuglene sove"); }
 	Flokk f; std::vector<Lytter::Hendelse> h; const std::vector<Flokk::Dyr> d = {{1, Effekt::Hane, 20, 20, false}}; for (int t = 0; t < 1000; ++t) f.Folg(d, 20, 20, 0.02, t % 500 < 250, h); Krev(h.size() == 2, "hanen skal gale én gang hver morgen");
 }
 
@@ -127,6 +128,7 @@ static void Hverdagen()
 static void Miksen(const std::string& mappe, const std::vector<std::vector<std::vector<float>>>& lyder)
 {
 	std::vector<std::vector<float>> sekunder; for (const auto& e : lyder) { sekunder.emplace_back(); for (const auto& u : e) sekunder.back().push_back(float(u.size()) / float(TAKT)); }
+	{ Miks m(sekunder); int falt = 0; for (int n = 0; n < 600; ++n) falt += m.Spill(Effekt::Trefall, 0.8f, n * 0.05).stemme >= 0; Krev(falt >= 10 && falt <= 21, "mange trær som faller, skal verken bråke eller bli borte"); } // tretti sekunder
 	for (const int mange : {8, 100}) for (const int tikkfart : {1, 3})
 	{
 		gard::Bygd b; b.NyDal(7); int bx = 0, by = 0; for (auto& [id, t] : b.ting) if (t.slag == gard::Slag::Baal) { bx = t.x; by = t.y; }

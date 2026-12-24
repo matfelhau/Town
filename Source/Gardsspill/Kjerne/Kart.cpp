@@ -390,7 +390,7 @@ struct Kartlager : Grunnlag
 	Kart Lag()
 	{
 		Biomer(); Vann(); Forbind(); Vekster(); Stier(); Forbind();
-		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r]) k.traer.push_back({r % B, r / B}); }
+		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r] && !VedVann(k.Paa(r % B, r / B), [&](int a, int b) { const int n = r + b * B + a; return Inne(r % B + a, r / B + b) && (k.vann[n] || k.vad[n]); })) k.traer.push_back({r % B, r / B}); }
 		return std::move(k);
 	}
 };
@@ -565,6 +565,8 @@ struct Feltlager : Grunnlag
 		}
 		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - RM, y0 - RM, UB, UH, vann, vad);
 		Oyer();
+		// startområdet vet ikke hva som ligger utenfor, så det blir ikke vann inntil et tre på kanten av det
+		std::vector<uint8_t> fritt(size_t(UB) * UH, 0); for (const Punkt& p : start.traer) if (!p.x || !p.y || p.x == start.B - 1 || p.y == start.H - 1) for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const int x = p.x + a - x0 + RM, y = p.y + b - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) fritt[size_t(y) * UB + x] = 1;
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
 		{
 			const int u = x0 - RM + x, v = y0 - RM + y; const size_t r = size_t(y) * UB + x;
@@ -572,6 +574,7 @@ struct Feltlager : Grunnlag
 			int d[ALLE_BIOMER], w[ALLE_BIOMER]; Avstander(u, v, d); const int best = Best(d); Vekter(d, best, w);
 			if (best == int(Biom::Kyst) && Havet(d, u, v)) { vann[r] = !Oya(u, v); vad[r] = 0; }
 			else if (!vann[r] && !vad[r]) { if (Elven(u, v)) (Grunt(u, v) ? vad : vann)[r] = 1; else vann[r] = Pytt(u, v, w[int(Biom::Myr)]); }
+			if (fritt[r]) vann[r] = vad[r] = 0;
 			{ // og hva som vokser her
 				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); const int lykke = Terning(u, v, 204, 10000);
 				if (vann[r] || vad[r]) continue;
@@ -681,16 +684,16 @@ struct Feltlager : Grunnlag
 		for (int r = 0; r < FELTB * FELTH; ++r)
 		{
 			if (naadd[r] || !gaar(r)) continue;
-			const auto lomme = Flom(r, naadd, gaar); bool kant = false; int vaatt = 0, kyst = 0, naermest = r;
+			const auto lomme = Flom(r, naadd, gaar); bool kant = false, smalt = false; int vaatt = 0, kyst = 0, naermest = r;
 			for (int n : lomme)
 			{
-				const int x = n % FELTB, y = n / FELTB; kant |= !x || !y || x == FELTB - 1 || y == FELTH - 1; kyst += f.biom[n] == uint8_t(Biom::Kyst); if (avst[n] < avst[naermest]) naermest = n;
+				const int x = n % FELTB, y = n / FELTB; kant |= !x || !y || x == FELTB - 1 || y == FELTH - 1; smalt |= x == 1 || x == FELTB - 2; kyst += f.biom[n] == uint8_t(Biom::Kyst); if (avst[n] < avst[naermest]) naermest = n;
 				for (int j = 0; j < 4; ++j) { const int u = x + KDX[j], v = y + KDY[j]; if (u >= 0 && v >= 0 && u < FELTB && v < FELTH) vaatt += f.vann[v * FELTB + u] ? 1 : stein[v * FELTB + u] ? -1 : 0; }
 			}
 			if (kyst * 2 > int(lomme.size()) && lomme.size() >= 14) continue; // en øy i havet får være en øy
 			if (lomme.size() >= 14) { Bryt(naermest, fra, false); continue; }
 			if (kant) continue; // henger trolig sammen med land i nabofeltet
-			if (vaatt > 0) for (int n : lomme) { tre[n] = 0; f.vann[n] = 1; f.vad[n] = 0; } else Bryt(naermest, fra, false); // inne i berget hugges den fri
+			if (vaatt > 0 && !smalt) for (int n : lomme) { tre[n] = 0; f.vann[n] = 1; f.vad[n] = 0; } else Bryt(naermest, fra, false); // inne i berget hugges den fri, og helt inntil nabofeltet også: kjempetrærne der vet ikke om nytt vann her
 		}
 	}
 
@@ -700,7 +703,8 @@ struct Feltlager : Grunnlag
 		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x) { const size_t r = size_t(y) * FELTB + x, u = size_t(y + RM) * UB + x + RM; f.vann[r] = vann[u]; f.vad[r] = vad[u]; }
 		for (int side = 0; side < 4; ++side) Port(side);
 		Forbind();
-		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r]) f.traer.push_back({r % FELTB, r / FELTB}); }
+		const auto vaat = [&](int x, int y) { if (x >= 0 && y >= 0 && x < FELTB && y < FELTH) return f.vann[size_t(y) * FELTB + x] || f.vad[size_t(y) * FELTB + x]; const size_t u = size_t(y + RM) * UB + x + RM; return vann[u] || vad[u]; };
+		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
 		return std::move(f);
 	}
 };
@@ -723,6 +727,25 @@ std::vector<Oy> LagOyer(const Kart& start, int fx, int fy)
 	return ut;
 }
 Felt LagFelt(uint32_t fro, int fx, int fy) { return LagFelt(LagKart(fro), fx, fy); }
+
+bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut)
+{
+	Feltlager l(start, 0, 0); l.Lunden(); long long best = 1LL << 60; const auto se = [&](const Kart::Sted& s)
+	{
+		if (s.biom != int(hva) || s.x < a.x || s.y < a.y || s.x > b.x || s.y > b.y) return;
+		const long long dx = s.x - x, dy = s.y - y, d = dx * dx + dy * dy; if (d < (long long)(saaLangt) * saaLangt || d >= best) return;
+		const Felt f = LagFelt(start, Feltlager::Ned(s.x, FELTB) - 1, Feltlager::Ned(s.y, FELTH) - 1); if (f.Paa(s.x - (f.fx + 1) * FELTB, s.y - (f.fy + 1) * FELTH) != hva) return; // små flekker blir ryddet bort
+		best = d; ut = {s.x, s.y};
+	};
+	for (const Kart::Sted& s : start.steder) se(s);
+	const int cx = Feltlager::Ned(x, Feltlager::CB), cy = Feltlager::Ned(y, Feltlager::CH);
+	for (int k = 0; k <= 160; ++k)
+	{
+		if (const long long naer = (long long)(k - 1) * Feltlager::CH; k > 1 && naer * naer > best) break; // alt lenger ute er lenger unna
+		for (int j = cy - k; j <= cy + k; ++j) for (int i = cx - k; i <= cx + k; i += j == cy - k || j == cy + k ? 1 : 2 * std::max(k, 1)) if (Kart::Sted s; l.Celle(i, j, s)) se(s);
+	}
+	return best < 1LL << 60;
+}
 
 Kart LagKart(uint32_t fro, int b, int h) { return Kartlager(fro, std::max(b, 120), std::max(h, 85)).Lag(); }
 }
