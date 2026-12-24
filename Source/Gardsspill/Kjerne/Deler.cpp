@@ -45,6 +45,7 @@ const std::vector<Del>& Deler::Alle()
 		{"KALLENAVN", 1, [](const Bygd& g) { return g.rykte.dag > 0; }, [](const Bygd& g, std::ostream& o) { kallenavn::Skriv(o, g.rykte); }, [](Bygd& g, std::istream& i, int) { return kallenavn::Les(i, g.rykte) && g.rykte.dag <= g.Dag(); }},
 		{"INNFLYTTER", 1, [](const Bygd& g) { return !g.innflyttere.sist.empty(); }, [](const Bygd& g, std::ostream& o) { innflytter::Skriv(o, g.innflyttere); }, [](Bygd& g, std::istream& i, int) { return innflytter::Les(i, g.innflyttere) && std::all_of(g.innflyttere.sist.begin(), g.innflyttere.sist.end(), [&](const auto& s) { return s.first < int(g.utland.byer.size()) && s.second <= g.Dag(); }); }},
 		{"TEGN", 1, [](const Bygd& g) { return !g.tegnbok.l.empty(); }, [](const Bygd& g, std::ostream& o) { tegn::Skriv(o, g.tegnbok); }, [](Bygd& g, std::istream& i, int) { return tegn::Les(i, g.tegnbok); }},
+		{"STYRE", 1, [](const Bygd& g) { return g.styret.dag > 0; }, [](const Bygd& g, std::ostream& o) { styre::Skriv(o, g.styret); }, [](Bygd& g, std::istream& i, int) { return styre::Les(i, g.styret) && g.styret.dag <= g.Dag(); }},
 		{"BYHANDEL", 1, [](const Bygd& g) { return !g.byhandel.Tom(); }, [](const Bygd& g, std::ostream& o) { byhandel::Skriv(o, g.byhandel); }, [](Bygd& g, std::istream& i, int) { return byhandel::Les(i, g.byhandel, int(g.utland.byer.size())); }},
 	};
 	return D;

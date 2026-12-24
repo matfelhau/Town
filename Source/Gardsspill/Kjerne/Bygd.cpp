@@ -759,7 +759,7 @@ void Bygd::Utfor(Folk& f)
 	if (!p.begynt) { p.begynt = true; SeRundt(f); }
 	int fart = f.fart; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
 	if (const int v = Villfart(f); v < 100) fart = std::max(1, fart * v / 100);
-	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * sykdom::Fart(f.syk) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
+	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * sykdom::Fart(f.syk) / 100 * styre::Arbeid(styret, f.id, Dag()) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
 	if (!verksted.ting.empty()) fart = fart * smie::Fart(verksted, f.id, Faget(p.jobb)) / 100;
 	p.igjen -= fart; if (tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) Ov(f, p.jobb);
 	if (!verksted.ting.empty() && tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) if (const smie::Redskap* r = smie::Med(verksted, f.id, Faget(p.jobb))) { const int id = r->id; if (smie::Bruk(verksted, f.id, Faget(p.jobb), Kast())) Verkstedet({smie::Hendelse::Brakk, f.id, -1, id}); }
@@ -967,7 +967,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Faremorgen(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Vaarfolk();
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Vaarfolk(); Styremorgen();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;

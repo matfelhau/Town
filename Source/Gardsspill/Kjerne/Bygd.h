@@ -36,6 +36,7 @@
 #include "Rasjon.h"
 #include "Smie.h"
 #include "Sykdom.h"
+#include "Styre.h"
 #include "Tall.h"
 #include "Ulv.h"
 #include "Tellere.h"
@@ -379,6 +380,7 @@ public:
 	std::map<int, eie::Hus> eiere; void SkrivEie(std::ostream& o) const; bool LesEie(std::istream& i); // hvem som eier hvert bolighus, etter id-en til huset. Et hus som ikke står her, er felles. Se Eie.h og Samfunn.cpp
 	std::map<int, mening::Tilstand> meninger; mening::Oversikt Bymening() const; void SkrivMening(std::ostream& o) const; bool LesMening(std::istream& i); // hva hver voksen synes om byen, og hvorfor. Styrer ingenting ennå. Se Mening.h og Samfunn.cpp
 	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const { return Markedsnr() >= 0; } int Markedsnr() const; /* løpenummeret for markedet i dag, eller -1 */ // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
+	styre::Tilstand styret; std::vector<styre::Borger> Borgerne() const; styre::Byen Styrebyen() const; // hvem som styrer, og det reglene får vite om byen. Se Styre.h og Styringen.cpp
 	tvist::Tilstand tvister;                    // de som krangler om arven eller et bytte på markedet. De ordner opp selv, se Tvist.h
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
@@ -471,7 +473,7 @@ private:
 	void Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& reist); void Fortell(const allianse::Nytt& n); void Alliansemorgen(const std::vector<nabo::Nyhet>& nytt, const std::map<int, nabo::Aerend>& reiser, const std::map<int, std::set<int>>& reist); void SkrivAllianser(std::ostream& o) const; bool LesAllianser(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
-	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Markedsmorgen(); void Samlingsmorgen(); std::vector<tvist::En> Tvistfolk(); void Tvistnytt(const std::vector<tvist::Hendelse>& nytt); bool LesTvist(std::istream& i); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
+	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Styremorgen(); avgjorelse::Utfall Avgjort(avgjorelse::Utfall u) const; const char* SierNei() const; void Markedsmorgen(); void Samlingsmorgen(); std::vector<tvist::En> Tvistfolk(); void Tvistnytt(const std::vector<tvist::Hendelse>& nytt); bool LesTvist(std::istream& i); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
 	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; void Tvistmorgen(const Doegnet& natt); bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); void Reisefeber(); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f, int alvor = 0); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt); void SkrivDode(std::ostream& o) const; bool LesDode(std::istream& i); void SkrivDrap(std::ostream& o) const; bool LesDrap(std::istream& i, int versjon); void SkrivFeber(std::ostream& o) const; bool LesFeber(std::istream& i, int versjon);
 	Gravplass NyGravplass(bool synlig) const; bool Gravrute(int x, int y, bool synlig) const; bool Gravsted(int& x, int& y); void SkrivGravplass(std::ostream& o) const; bool LesGravplass(std::istream& i); // Gravplass.cpp

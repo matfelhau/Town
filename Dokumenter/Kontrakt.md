@@ -263,13 +263,15 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
-### Den som styrer byen (0.11, ikke koblet)
+### Den som styrer byen (0.11)
 - **`Kjerne/Styre.*` (`gard::styre`)** avgjør hvem som er leder, hvordan makten skifter, hva lederen velger i hverdagen, og hva misfornøyde folk gjør. Modulen kjenner ikke bygda: den som kobler, fyller ut `Borger` og `Byen` og kaller `Morgen` én gang i døgnet. Det som hendte, kommer tilbake i `Dagen`, og `Tekst` lager linjen.
 - **Hvem som bestemmer:** `Hvem(t, voksne, emne)` gir en liste med id-er og en `avgjorelse::Bestemmer`. Under de eldste og ordføreren avgjør alle voksne om krig, fred, allianser og flyktninger, som før. Rådet trenger tre av fem, og høvding og krone bestemmer alene. En tom liste betyr at ingenting endres.
 - **`avgjorelse::Tell`** tar nå `naa`, det som gjelder i dag. Det blir stående når ingen vinner.
 - **Hverdagsvalg:** `Tilstand::valg` har ett tall for hvert `Omraade`. Bygda skal bare bruke det der området står på folkene, og sette det samme i `Byen::folkene`. Matvalget gjelder bare så lenge loven om mat står på «som før» (`rasjon::Porsjon::Full`). Har byen vedtatt noe annet, går loven foran.
 - **Styreformen:** byen begynner med de eldste. De andre åpner etter hvor mange folk byen har hatt (`AAPNER`), og byen kan ta opp et bytte selv. Spilleren kan bare `Foresla` og `Stott`.
 - **Misnøye:** `Motstand` går trinn for trinn etter dager med lite tillit. `Arbeid` er prosenten det koster. `VilFlytte` er et ønske, og bygda avgjør om det kan skje. Ingen dør i modulen.
+- **Koblingen** er `Kjerne/Styringen.cpp`: `Bygd::styret` er tilstanden (delen `STYRE`), `Borgerne` og `Styrebyen` er det reglene får vite, og `Styremorgen` kalles sist om morgenen. `Bygd::Stemmer` lar rådet, høvdingen eller kongen avgjøre alene (`Avgjort`), og viser da bare svarene deres. Er ingen av dem hjemme, avgjør alle. Krig er unntatt, for der er svaret hvem som er klare.
+- `Styrebyen().folkene` står tom til Selvstyre er koblet, så `styret.valg` brukes ikke til noe ennå.
 - **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
 
 ### Tolkningen av tegnene
