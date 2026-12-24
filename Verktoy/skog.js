@@ -12,6 +12,8 @@ const { hyttetrinn } = require('./hyttetrinn.js');
 const { farlig } = require('./farlig.js');
 const pakking = require('./pakking.js');
 const { mur } = require('./mur.js'), { aand } = require('./aand.js');
+const { brygge } = require('./brygge.js'); // dekket ute i vannet, robåtene, handelsbåten og det som hører til
+const { plassen } = require('./plassen.js'); // plassen rundt bålet i leir, landsby, by og storby
 const { aker } = require('./aker.js');
 const UT = path.join(__dirname, '..', 'Content', 'Bilder'), ark = [], legg = (navn, u, fx = u.b / 2, fy = u.h) => ark.push({ navn, u, fx, fy });
 const fbm = (x, y, s) => mykstoy(x, y, s) * 0.55 + mykstoy(x * 2.1, y * 2.1, s + 1) * 0.3 + mykstoy(x * 4.3, y * 4.3, s + 2) * 0.15;
@@ -93,7 +95,7 @@ lager(legg); // lageret i tre nivåer
 husformer(legg, brukte); lagerformer(legg); // flere utseender på hus og lager, og røyken fra pipa
 hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
 farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
-mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
+plassen(legg); brygge(legg); mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
 
 // omriss av alle figurene og ulvene, så folk synes bak hus og ulvene i mørket: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
 for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_') || (/^ulv(_|$)/.test(s.navn) && s.navn !== 'ulv_oyne'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
@@ -102,6 +104,8 @@ for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_') || (/^
 let skrift; { // skriften fra Card Wardens
   const d = fs.readFileSync(path.join(__dirname, 'skrift.png')), b = d.readUInt32BE(16), h = d.readUInt32BE(20), k = d[25] === 6 ? 4 : 3, z = []; for (let i = 8; i < d.length;) { const n = d.readUInt32BE(i); if (d.toString('latin1', i + 4, i + 8) === 'IDAT') z.push(d.subarray(i + 8, i + 8 + n)); i += n + 12; } const r = zlib.inflateSync(Buffer.concat(z)), l = b * k; if (k !== 4) throw Error('skriften mangler gjennomsiktighet'); let f = Buffer.alloc(l); skrift = new Bilde(b, h);
   for (let y = 0; y < h; y++) { const t = r[y * (l + 1)], c = Buffer.from(r.subarray(y * (l + 1) + 1, (y + 1) * (l + 1))); for (let x = 0; x < l; x++) { const a = x >= 4 ? c[x - 4] : 0, o = f[x], e = x >= 4 ? f[x - 4] : 0; let v = 0; if (t === 1) v = a; else if (t === 2) v = o; else if (t === 3) v = (a + o) >> 1; else if (t === 4) { const p = a + o - e, A1 = Math.abs(p - a), O = Math.abs(p - o), C = Math.abs(p - e); v = A1 <= O && A1 <= C ? a : O <= C ? o : e; } c[x] = (c[x] + v) & 255; } for (let x = 0; x < l; x++) skrift.d[y * l + x] = c[x]; f = c; } }
+// Tegnet, men ikke brukt i spillet ennå. De holdes utenfor arket, for hver rad koster minne på skjermkortet. Ta bort navnet her når koden begynner å bruke bildet; bildenavn.js sier fra hvis det er glemt
+const VENTER = new Set('hest esel okse foll hund valp due dueslag plog slede stokkdrag krybbe hoyball hoystakk hone hane kylling sau lam geit bie honsehus gjerde hesje bikube korntonne bjorn bjornehi villsvin gaupe graarev bever beverdemning grevling huggorm veps vepsebol ulvevalp'.split(' ')), paaArket = s => !VENTER.has(s.navn.split(/[_\d]/)[0]); for (let i = ark.length; i--;) if (!paaArket(ark[i])) ark.splice(i, 1);
 // pakk arket. Det er AB bredt og så høyt som det trengs, for spillet leser størrelsen fra bildet
 const AB = 4096, AH = pakking.legg(ark.concat(skrift = { navn: '#', u: skrift }), AB, new Set(['#', 'hvit', 'panel'])); // panel deles i ni av spillet, og hvit er bare én farge
 if ((AH + 800) * 3 > 16384 || AB * 3 > 16384) throw Error('arket er for stort for skjermkortet: ' + AB + ' x ' + AH); // spillet legger til FOLKEPLASS (800) rader og gjør det tre ganger så stort, se Pensel.cpp, og 16384 er grensen
