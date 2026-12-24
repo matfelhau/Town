@@ -35,15 +35,19 @@ static std::string Ferd(unsigned fro, bool baklengs)
 int main()
 {
 	Kart k; const auto tom = Lagre(k);
-	for (int i = 0; i <= 150; ++i)
+	// så mange skritt om dagen, dag etter dag, gir det trinnet de skal. Det blir aldri mer av å vente
+	const auto gaa = [](Kart& q, int skritt, int dager, bool vinter = false) { for (int d = 0; d < dager; ++d) { for (int i = 0; i < skritt; ++i) q.Gikk(-5,7); q.Morgen(vinter); } };
+	for (const auto& [skritt, trinn] : {std::pair{1,Nivaa::Ingen}, {3,Nivaa::Ingen}, {4,Nivaa::Trakk}, {9,Nivaa::Trakk}, {10,Nivaa::Sti}, {23,Nivaa::Sti}, {24,Nivaa::Vei}, {500,Nivaa::Vei}})
 	{
-		const auto n = i < 4 ? Nivaa::Ingen : i < 16 ? Nivaa::Trakk : i < 48 ? Nivaa::Sti : Nivaa::Vei;
-		KREV(k.Trinn(-5,7) == n && Fart(n) == (i < 4 ? 100 : i < 16 ? 105 : i < 48 ? 110 : 120));
-		k.Gikk(-5,7);
+		Kart q; gaa(q,skritt,60); KREV(q.Trinn(-5,7) == trinn && q.Slitt(-5,7) == std::min(skritt,MEST) * SKRITT); gaa(q,skritt,60); KREV(q.Slitt(-5,7) == std::min(skritt,MEST) * SKRITT); Last(q);
 	}
-	k.Morgen();
-	for (int i = 0; i < 119; ++i) k.Morgen();
-	KREV(k.Antall() == 1); k.Morgen(); KREV(Lagre(k) == tom);
+	KREV(Fart(Nivaa::Ingen) == 100 && Fart(Nivaa::Trakk) == 105 && Fart(Nivaa::Sti) == 110 && Fart(Nivaa::Vei) == 120);
+	gaa(k,40,1); KREV(k.Trinn(-5,7) == Nivaa::Trakk); gaa(k,40,1); KREV(k.Trinn(-5,7) == Nivaa::Sti); gaa(k,40,30); KREV(k.Trinn(-5,7) == Nivaa::Vei);
+	const int full = k.Slitt(-5,7); gaa(k,0,3,true); KREV(k.Slitt(-5,7) == full); // ingenting gror om vinteren
+	int borte = 0; while (k.Trinn(-5,7) != Nivaa::Ingen) { gaa(k,0,1); ++borte; } KREV(borte >= 8 && borte <= 12); // et år har ni dager uten vinter
+	gaa(k,0,40); KREV(Lagre(k) == tom);
+	gaa(k,40,5); k.Gikk(1,1); k.Glem(-5,7); k.Glem(1,1); k.Glem(2,2); KREV(Lagre(k) == tom); gaa(k,40,5); k.Rydd([](int x, int) { return x < 0; }); KREV(Lagre(k) == tom);
+	{ std::istringstream v1("1 3 1 1 120 1 0 2 1 48 0 0 3 1 1 1 1"); Kart g; KREV(Les(v1,g) && g.Antall() == 3 && g.Trinn(1,1) == Nivaa::Vei && g.Trinn(2,1) == Nivaa::Trakk && g.Trinn(3,1) == Nivaa::Ingen); Last(g); }
 	Kart a,b;
 	for (Kart* p : {&a,&b}) { p->Gikk(99999,1); p->Morgen(); }
 	for (int i = 0; i < 21000; ++i)
@@ -52,9 +56,9 @@ int main()
 		if (i == 20001) Last(b);
 	}
 	KREV(a.Antall() == 20000 && Lagre(a) == Lagre(b));
-	a.Morgen(); KREV(a.Antall() == 19999);
+	a.Morgen(); KREV(a.Antall() == 20000); a.Morgen();
 	const auto forrige = Lagre(a);
-	for (const char* feil : {"2 0","1 20001","1 1 5","1 1 1 1 4 0 1","1 2 1 2 3 0 0 1 2 3 0 0"})
+	for (const char* feil : {"3 0","0 0","2 1 5","2 1 1 1 0 0","2 1 1 1 3201 0","2 1 1 1 5 10000","2 2 1 2 3 0 1 2 3 0","1 20001","1 1 5","1 1 1 1 4 0 1","1 2 1 2 3 0 0 1 2 3 0 0"})
 	{
 		std::istringstream inn(feil); KREV(!Les(inn,a) && Lagre(a) == forrige);
 	}
