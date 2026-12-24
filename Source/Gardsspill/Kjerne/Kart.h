@@ -53,4 +53,8 @@ struct Felt
 // i startområdets egne tall. start er LagKart(fro) i vanlig størrelse; ta vare på den når det skal lages flere felt.
 Felt LagFelt(const Kart& start, int fx, int fy);
 Felt LagFelt(uint32_t fro, int fx, int fy);
+
+// Øyene i havet som har midten i dette feltet, i startområdets egne tall. r er omtrent hvor mange ruter det er fra midten til stranden
+struct Oy { int x = 0, y = 0, r = 0; };
+std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
 }

@@ -24,7 +24,7 @@ void Bygd::Ramme(int felt) // den store verdenen er like bred som den er høy i 
 
 void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
 {
-	const int n = felt >= STOR ? STOR : std::min(felt, 85) | 1; const bool stor = n == STOR; Start(stor ? STORB : n * FELTB, stor ? STORB : n * FELTH); Ramme(n); landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro));
+	const int n = felt >= STOR ? STOR : std::min(felt, 85) | 1; const bool stor = n == STOR; Start(stor ? STORB : n * FELTB, stor ? STORB : n * FELTH); Ramme(n); landfro = fro; startkart = std::make_shared<const Kart>(LagKart(fro)); steder.fro = fro;
 	// ingenting er kjent, så alt er stengt til noen ser det
 	kjent.assign(size_t(B) * H, 0); sperret.assign(size_t(B) * H, 1); omrFeil = true;
 }
@@ -50,13 +50,14 @@ void Bygd::LagLand(int fx, int fy)
 }
 
 // Lager land foran dem som er på vei utover. Høyst ett felt i hvert tikk, for det tar et par millisekunder
-void Bygd::Voks()
+bool Bygd::Voks()
 {
 	for (const Folk& f : folk)
 	{
 		const int a = std::max(0, f.x - FORAN) / FELTB, b = std::min(ramme - 1, (f.x + FORAN) / FELTB), c = std::max(0, f.y - FORAN) / FELTH, d = std::min(rammeH - 1, (f.y + FORAN) / FELTH);
-		for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) if (!laget_[size_t(y) * ramme + x]) { LagLand(x, y); return; }
+		for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) if (!laget_[size_t(y) * ramme + x]) { LagLand(x, y); return true; }
 	}
+	return false;
 }
 
 // Alt innenfor langt ruter blir kjent. f er den som ser det, eller ingen når bygda settes opp
@@ -77,7 +78,7 @@ void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
 	if (nytt) vandretFra = -1;
 }
 
-void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; Avdekk(f.x, f.y, SYN, &f); }
+void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; Avdekk(f.x, f.y, SYN, &f); SeSteder(f); }
 
 // Er det noe ukjent like ved?
 bool Bygd::VedKanten(int x, int y) const
@@ -94,14 +95,15 @@ bool Bygd::VelgUtforsk(Folk& f)
 	if (Unngaas(f, IKKE_NAA)) { if (f.grunn < Grunn::AltSett) f.grunn = tikk % DOGN < NATT / 3 ? Grunn::ForLangt : Grunn::ForSent; return false; }
 	if (lette == tikk) { f.grunn = Grunn::Opptatt; return false; } // høyst én leter i hvert tikk, for det kan bli langt
 	lette = tikk;
-	if (f.gaaDit && Kjent(f.ox, f.oy)) f.gaaDit = false; // målet er sett, gå videre på egen hånd
 	if (f.sult < tall::METT - tall::MAALTID && VelgMat(f, 200)) return true; // spis før turen, ikke midt i den
 	int hjem = Hjem(f), dit = -1, langt = 0; if (hjem < 0 && !Alle(Slag::Baal).empty()) hjem = Alle(Slag::Baal)[0];
 	if (hjem >= 0) { dit = Naa(ting.at(hjem)); if (dit >= 0) langt = avst[dit]; }
 	// Et skritt rett fram koster 5 og tar 4 tikk. Tur og retur er aldri lenger enn ut, samme vei tilbake og så hjem
 	const auto rekker = [&](int t) { return (t * 5 / 4 - langt) / 2; };
 	const int tid = rekker(NATT - tikk % DOGN - tall::UTFORSK_LUFT), mat = rekker((f.sult - tall::SULT_SVAK) / (tall::SULT_DAG * (f.kulde ? tall::KULDE_SULT : 1)));
-	int best = -1, bd = UENDELIG, sulten = -1; bool finnes = false;
+	if (VelgSted(f, tid, mat)) return true;
+	if (f.gaaDit && Kjent(f.ox, f.oy)) if (const Ting* t = Paa(f.ox, f.oy); !t || t->slag != Slag::Sted || KanNaa(*t) || !steder.Nytt(t->mengde, Dag(), f.id)) f.gaaDit = false; // målet er sett, gå videre på egen hånd. Et sted som er sett på langt hold, må de finne veien til
+	VelgRykte(f); int best = -1, bd = UENDELIG, sulten = -1; bool finnes = false;
 	const auto se = [&](int r)
 	{
 		const int x = r % B, y = r / B; if (avst[r] > tid || !VedKanten(x, y)) return;
