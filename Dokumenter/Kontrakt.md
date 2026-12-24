@@ -591,6 +591,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 ## Stier som slites og gror igjen
 - **Reglene:** `Kjerne/Sti.*` husker omtrent hvor mange som går på hver rute om dagen (`Slitt`, i `SKRITT`). Hver morgen går tallet en femdel mot det som ble gått dagen før, så bare de faste rutene blir stier, uansett hvor gammel bygda er. Fire skritt om dagen gir tråkk, ti gir sti og 24 gir bar jord (`grenser`).
 - **Gror igjen:** en helt slitt sti som ingen bruker, er borte etter omtrent et år. Om vinteren gror ingenting.
+- **Smale stier:** er to veier like korte, velger folk den som er mest slitt (`Bygd::Bane`), så de samler seg i samme spor. Skjermen viser bare ryggen av det som er slitt: `sti::Smale` tar bort den minst brukte ruten først, så lenge stien henger sammen uten den. Farten og veiforslagene bruker fortsatt hele kartet.
 - **Bygg:** `Sporbart(x, y)` sier hvor folk setter spor: ikke på åker, steinvei eller bru. Når noe bygges, dyrkes eller legges, forsvinner stien under med en gang (`Sporvekk`).
 - **Målt:** 24 bygder med 10, 40 og 100 folk i 16 dager. Med 100 folk er rundt 230 ruter helt slitt etter ti dager og 270 etter 24. Før ble det over 600 på 16 dager, og det fortsatte å vokse.
 - **Lagringen:** delen `STIER`. Tallene inni er versjon 2, og versjon 1 leses og regnes om (`GAMMEL`).
