@@ -256,11 +256,22 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
+### Tolkningen av tegnene
+- **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.
+- **Skjermen kaller `Bygd::SendTegn(motiv, spm, hvem)`** (`Kjerne/Tolkning.cpp`). Den sender tegnet, trekker prisen og lar alle som så det, tolke det med en gang. `tanker` er det hver av dem tenkte, `tegn::Tekst` er linjen til kortet, og en med `poeng` over 0 tror på det (lyden `Tolket`).
+- **Det bygger på** motivet, det personen husker om dem det gjelder (`minner::Mener`), trekkene, og `Tro`, som er et fast tall for hver person. Noen bryr seg ikke, og to kan forstå det samme motsatt.
+- **`Bygd::Tankene(motiv, spm, id)`** gir sjansen for hver tanke i prosent, til kortet, før tegnet sendes. Den endrer ingenting, og bruker de samme tallene som `Tolk`.
+- **`tegn::Avgjor`** brukes i stedet for `avgjorelse::Avgjor` når tegnene skal telle. Hver får sitt eget råd. Et tegn teller høyst `MEST` poeng, gjelder bare den ene saken, og er borte etter `BLEKNER` dager. `tegn::Hvorfor` sier hvilket tegn det var.
+- **Et nytt motiv eller en ny tanke** er én linje i `Tegn.h` (sist, tallet lagres) og én i tabellen i `Tegn.cpp`. En ny sak er en kolonne i tabellen over tanker. Motivene har samme rekkefølge som bildene i `Aandbilde.h`.
+- **Lagring:** `Bygd::tegnbok` i delen `TEGN`. Den som dør eller flytter, tar tolkningene med seg.
+- **I bruk:** stemmene om allianser (`Bygd::Stemmer`) teller med tegnene. Send tegnet med `OmAllianse(by)` som sak. Siden om alliansen viser hvilket tegn det var.
+- **Igjen:** `Krigsfolk::Kalt` og `Flukt` må over på `tegn::Avgjor`. Tolkningen leser minnene i `Bygd::minnebok`.
+
 ## Byens ånd: innflytelse og tegn i bygda (0.9)
 
 - **`Bygd::aand` (`Kjerne/Aand.*`)** har kontoen (`aand.konto.poeng`, 0 til 30) og tegnene fra de siste fire dagene. Bygda gjør den opp én gang hver morgen: ett poeng for hver tredel av de voksne som er «Happy», og ingen etter sult eller dødsfall. En by som går godt, får rundt to om dagen.
 - **`Bygd::SendTegn(tegn, sak, hvem)`** trekker prisen og gir `Svar`: vekten uten retning, og id-ene til de voksne som så tegnet. Går det ikke, sier `nei` hvorfor, og ingenting er trukket. `aand::Tekst(nei)` er teksten til skjermen.
-- **Tolkningen er ikke her.** Den som lager den, tar `vekt` og `saa` rett etter `SendTegn`, lagrer hva hver person mener, og gir det til `Avgjorelse` som `Raad`.
+- **Tolkningen** ligger i `Tegn.*`, se «Tolkningen av tegnene». Skjermen bruker `SendTegn` med motiv, ikke denne.
 - **Til skjermen:** `aand::Hindring` sier om knappen skal være grå og hvorfor, `aand::Pris` hva tegnet koster, og `aand::Mulige` hvem som kan få se det. Ingen av dem endrer noe.
 - Fuglen ses av omtrent en tredel av de våkne, og aldri om natten. Drømmen går til én som sover, og bålet til alle våkne innen fem ruter. Barn ser ikke tegn.
 - Egen del `AAND` i lagringen. Gamle lagringer begynner på 0.
@@ -562,3 +573,13 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **Lagring:** delen `MERKET` i `Kjerne/Deler.cpp`, og bare når noe er merket. Eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
 - **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
 - **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.
+
+## Byoversikten, siden «Now», slik den er laget (0.9)
+
+- `Kjerne/Byoversikt.*` regner ut hva som skal stå der, og `Tester/byoversikt_test.cpp` prøver det. `Byflate.cpp` har plassene, tegningen og klikkene. Ingenting lagres. Selvtesten er `SelvtestByen.cpp` (`-Byen`).
+- `Byen()` gir tallene og regner dem ut på nytt hvert halve sekund. Sett `Bysett = -1` når noe må synes med en gang.
+- Siden er `EPanel::Byen`, åpnes med O eller skjoldet (knapp 4), og dekker hele skjermen. Klikk og musehjul når ikke det som ligger bak.
+- `Byfelter()` er alt som kan klikkes, og `Byvalg()` sier hva det gjør. Et nytt felt får et tall ved siden av `BYKORT` i `Spill.h`.
+- Et nytt kort eller råd legges til i `Byoversikt.cpp`. Trengs det en ny handling, får den en verdi i `byoversikt::Trykk` og en gren i `Bytrykk()`.
+- «Send 4 to fish» gir jobb bare til voksne som ikke har noen.
+- Innflytelsen vises bare. Knappen som sender et tegn, kobles på sammen med skjermen for byens ånd.
