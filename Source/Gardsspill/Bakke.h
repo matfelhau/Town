@@ -23,6 +23,8 @@ public:
 	const FSlateBrush* Bit(const FLand& L, int32 Bx, int32 By, bool bVinter, bool bVent = false);
 	/** Middelfargen til et biom, eller til vannet når Art er ARTER - 1. Til oversiktskartet. */
 	FColor Farge(int32 Art, bool bVinter) const { return Middel[bVinter][FMath::Clamp(Art, 0, ARTER - 1)]; }
+	/** Hvor vått det er i et punkt målt i ruter: 0 er land, bredden går ved 0.5, og 1 er ute i vannet. Samme regnestykke som bildet av bakken, så planter kan holde seg på riktig side. */
+	static double Vaat(const FLand& L, double X, double Y);
 	int32 Antall() const { return Biter.Num(); }
 	int32 Nye() const { return Laget; } // laget i dette bildet
 
