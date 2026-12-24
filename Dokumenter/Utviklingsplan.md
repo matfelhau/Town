@@ -67,7 +67,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **M2** | Pluss og minus på jobber, hvorfor folk står stille, byggeplassen, og én jobb til flere | `jobber-og-bygg` | kan starte nå | «Bygg ryddigere skjerm med kategorier», på PC-en |
 | **M3** | Merk skog for hogst, og tegn opp jorder | `dra-ut-omraader` | U2 og M1 | bestemmes senere |
 | **S4** | Forsidemeny, lagring med flere navngitte bygder, og versjonshistorikk | `forsidemeny` | ferdig, PR 89. Må prøves med resten i Unreal | «Lag forsidemeny med lagring», på PC-en |
-| **S5** | Statistikk med levende grafer | `statistikk` | skjermen er skrevet, PR 96, og skal bygges i Unreal | «Lag statistikk med levende grafer», i skyen |
+| **S5** | Statistikk med levende grafer | `statistikk` | ferdig, PR 96 og 116 | «Lag statistikk med levende grafer», i skyen |
 | **M4** | Innstillinger og vanskelighet | `nytt-spill-og-valg` | vinteren er laget i reglene, PR 84. Valget på forsiden kan lages nå | «Lag forsidemeny med lagring», og tallene fra balanseteamet |
 | **T3** | Natta går fort når alle sover | `rask-natt` | T1 og L2 | utvikler på PC-en |
 | **W8** | Skog med årstider, og soveplasser rundt bålet | `aarstider` | bildene er ferdige, PR 85. Skjermen kan lages nå | Claude i skyen (figurer) |
@@ -78,7 +78,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **E2** | Frukthage | `frukthage` | U2 og K2 | bestemmes senere |
 | **E3** | Isfiske | `isfiske` | U2 og F2 | bestemmes senere |
 | **N2** | Andre byer med eget liv: modul som vokser og krymper av seg selv | `claude/project-thread-l0repx` | ferdig, PR 53. Byer i alle retninger, PR 58 | Claude i skyen (andre byer) |
-| **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | W4 i `Bygd.*`, og U8 | Claude i skyen (andre byer) |
+| **N3** | Andre byer koblet inn i verdenen og lagringen, med forhold og handel i reglene | `byer-i-bygda` | bygges nå | Claude i skyen (andre byer) |
 | **N4** | Andre byer på kartet, og panel for handel | `byer-paa-kartet` | ferdig i egne filer, PR 94. Koblingen venter på N3 | Claude i skyen (andre byer) |
 | **N5** | Angrep og krig på kartet, med brann og plyndring | `krig` | modulen er ferdig, PR 63 og 69. Koblingen venter på N4 og W5, ikke på W9 | Claude i skyen (andre byer) |
 | **U6** | Tåke i to trinn: ukjent land, og land man ikke ser akkurat nå | `taake-i-to-trinn` | reglene er inne, PR 93. Skjermen gjenstår | Claude i skyen (kart) |
@@ -108,7 +108,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **H4** | Langhuset | `langhus` | H3 | bestemmes senere |
 | **H5** | Når bygda blir by | `by` | H3 og W6 | bestemmes senere |
 | **N6** | Mer handel og samarbeid med andre byer | `byhandel` | N4 | bestemmes senere |
-| **N7** | Folk i krig | `folk-i-krig` | N5 | Claude i skyen (andre byer) |
+| **N7** | Folk i krig | `folk-i-krig` | modulen er inne, PR 107. Koblingen venter på N5 | Claude i skyen (andre byer) |
 | **U10** | Livet på sjøen | `sjoen` | U7 | bestemmes senere |
 | **V3** | Vær og naturkrefter: 22 godkjente idéer | `naturkrefter` | V1 og F1 | bestemmes senere |
 | **H6** | Hus og hjem: 17 godkjente idéer | `hus-og-hjem` | H3 | bestemmes senere |
@@ -136,13 +136,31 @@ Mathias sa 23. desember at ting kommer til å endre seg når han har fått spilt
 | Utgave | Det Mathias merker | Oppgaver |
 | --- | --- | --- |
 | **1, den neste** | Lengre dager og år. Sankerhytte, skogvokterhytte og bud, i en ryddig byggemeny. Kartet vokser når folk utforsker. Trær og malm står ikke oppå hverandre. Spillet går raskere, og folk har stemmer | O3, T1, R8, W1, W2, W3, L2, B7, Y1, T2, U2, B4 |
-| **2** | Forsidemeny, flere lagrede bygder og versjonshistorikk. Jobber med pluss og minus, hvorfor folk står stille, zoom mot musa og pek på ting. En enda større verden med tåke | S4, M2, M1, og U6, U8 og U9 hvis de er klare |
-| **3** | Folk som er laget av løse deler, arver utseende og har en personlighet man merker. Behov, vennskap og uvennskap. Statistikk med grafer | A2, A3, K12, K2, K3, S5 |
-| **4** | Folk kan dø, og uvennskap kan ende i mord | F1, F2, F4 |
-| **5** | Gruve, smie og verktøy. Andre byer på kartet, med handel | W4, N3, N4 |
+| **2** | Forsidemeny, flere lagrede bygder, versjonshistorikk, innstillinger, statistikk med grafer, og lyd i hvert landskap. Ligger i `Ferdig` | S4, S5, W3, lyd |
+| **3** | Nye folk laget av løse deler, dyr og løv, klær og alder. Jobber med pluss og minus, zoom mot musa og pek på ting. Valg av vanskelighet. Folk kan dø, med varsler man ser og kan klikke på | A2, V2, M2, M1, M4, F1, F2, R6 |
+| **4** | Byer, reisende og handelsfolk man møter i landet. Den store verdenen med tåke, og personkortet | N3, N4, U6, U8, K3 |
+| **5** | Uvennskap som kan ende i mord, hus som bygges ut, gruve og smie | F4, F6, H1, H3, W4 |
+| **6** | De store grepene Mathias godkjente 24. desember, se under | se under |
 
 - Etter hver utgave leses det Mathias sier, før neste utgave låses. Mathias sa samme kveld at alle teamene skal jobbe hele tiden. Nye regelmoduler kan derfor lages i egne filer med egne prøver, men det som skal **kobles inn**, følger utgavene over.
-- De godkjente gruppene fra idébanken tas litt etter litt etter utgave 4. **Mord og etterforskning (F6) kommer først**, for modulen for uvennskap er laget og Mathias har bedt om mord flere ganger.
+- De godkjente gruppene fra idébanken tas litt etter litt etter utgave 5. Mord og etterforskning (F6) kommer først.
+
+### De store grepene fra 24. desember
+
+Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer til, så det er 999 i alt. De korte ligger i [Godkjent-fra-idebanken-2.md](Godkjent-fra-idebanken-2.md) som et lager å hente fra. Bare disse grepene planlegges nå, i denne rekkefølgen:
+
+| Grep | Forslag i panelet | Oppgave | Hva vi tar først |
+| --- | --- | --- | --- |
+| **Fra leir til by** | `fra-leir-til-by` | H5 | Fire trinn: leir, landsby, by og storby. Hvert trinn krever folk, gode hus og mat til vinteren, og åpner nye bygninger. Dette blir ryggraden i spillet, så nye bygninger får et trinn når de lages |
+| **Liv langs veien** | `kro-for-reisende`, `marked-pa-torget`, `handelsbaat` | N1, N6 | Kroa gir reisende en grunn til å stoppe, og nyheter fra andre byer. Så markedsdagen, og så båten. Alt handler med de samme byene som N3 |
+| **Mat som må tas vare på** | `torkestativ`, `fugleskremsel` | E4, E5 | Fersk fisk og grønt blir dårlig, tørket mat holder vinteren. Balanseteamet setter tallene |
+| **Naturen slår tilbake** | `torke-og-flom` | V3 | Tørke og flom oppå `Vaer`-modulen |
+| **Utpost i nytt land** | `utpost-i-nytt-land` | U3 | En liten bosetting som sender hjem varer og trenger mat |
+| **Livet i bygda** | `badstue`, `forsvunnet-barn`, `fyrtarn` | K12, K10, U10 | Badstua dekker varme og humør. Leteaksjonen går av seg selv, foreldrene først |
+
+**Skjermen**, også godkjent: `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` kommer først og hører til utgave 3. Så `like-paneler`, `knapp-til-kartet`, `saker-som-venter` og `byer-i-grupper` hos skjermteamet, `faerre-faner-i-statistikken` hos statistikkteamet, og til slutt `kart-med-forklaring`.
+
+**Sagt nei til**, og skal ikke bygges: bygdefest, bygdemøte, kjempen som sover, fart som går ned når noe er galt, bilde av bygda uten skjerm, velkommen tilbake, årstidskort, piler på varene, lakseåret, hulemalerier, den stille byen, klokketårnet, snøskred, kullmile, og lyd fra riktig sted. **Tipsene til nye spillere er også ute:** «Man trenger ikke støttehjul». `Kjerne/Veiledning.*` kobles ikke inn.
 
 ### Køen til hvert team
 
@@ -150,41 +168,40 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Utvikler på PC-en | liten regel i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram | F2 | W4 på skjermen |
-| Skjerm på PC-en | varsler og dødsfall på skjermen, sammen med PR 115 | M2 og M1 flettet på nytt | knapper for matrasjoner (R6) |
-| Optimalisering på PC-en | måle utgave 1 med 81 felt | U6 og U8 på skjermen | G1 |
-| Testpanelet på PC-en | bygge og prøve PR 88, 96 og 92 | T3 | verktøy for behov og andre byer |
-| Forsiden på PC-en | valget av vanskelighet når en ny bygd startes (M4) | T3 | ny linje i «What's new» før hver utgave |
-| Test på PC-en | utgave 1 | utgave 2 | utgave 3 |
-| Kart | U4 (`Kjerne/Steder`) og så U7 (`Kjerne/Seilas`) som hver sin pull request | koble U4 til `Bygd.*`: utforskere finner stedene, og folk kan gå dit | koble U7 når det er tur |
-| Utseende | rette det PC-en finner i PR 92 | flere klær, så alder og bakgrunn, så forbildet (`r4-005`), når PR 92 er inne. Ingen av dem trenger nytt merke | klær til folk fra andre byer, vakter og krig |
-| Behov | personkortet, PR 108 (også K3) | K2 del 2: fart, kraft og vaner fra personligheten | utedo, brønn og badehus |
-| Liv og død | barndom (K10) som egen modul | F1 med matrasjoner | koble F4 med hevn |
-| Håndverk | naturkrefter (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 trinn 2 |
-| Andre byer | N7 som egen modul, `Krigsfolk` | N6 som egen modul | N3, når det er tur i `Bygd.*` |
-| Balanse | koble H1 til `Bygd.*`, med `GARD16` | tall for vanskelighet til M4 | den tenkte spilleren bruker hyttene |
-| Statistikk | bygdeboka (P1) som egen modul | grafer for behov og humør | Nabo får vinterlengden, så andre byer tåler hard vinter |
-| Figurer | bilder til E1 til E4 | `Husbilde.*` som pull request, og så koblingene av årstider, natur og hus når PR 92 er inne | bilder til W10 |
-| Lyd | rette det PC-en finner i PR 88 | tekstene i tabellen nederst i [Sprak.md](Sprak.md), når skjermene er inne | samlet miks når utgave 2 er pakket |
-| Codex | C8 | C10 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 når S4 er inne |
-| Idéer og forbedringer | fast runde i panelet | nye skjermer i utgave 1 | nye skjermer i utgave 2 |
+| Optimalisering på PC-en | nye folk og dyr (`folk-og-dyr`) oppå utgave 2 | den store verdenen og tåken (`stor-paa-skjermen`) | måle med 100 folk, så G1 |
+| Skjerm på PC-en | M2 og M1 med stilguiden oppå utgave 2 | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108), så de andre godkjente skjermforslagene |
+| Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
+| Utvikler på PC-en | en hytte kan ikke settes der byggmesteren aldri kommer fram, uten nytt merke | H3 når H1 er inne | W4 på skjermen |
+| Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
+| Test på PC-en | utgave 2 | utgave 3 | utgave 4 |
+| Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | kro for reisende (N1) som egen modul |
+| Liv og død | F1 med PR 115, sammen med skjermteamet | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
+| Behov | K2 del 2: fart, kraft og vaner | badstua | K8 |
+| Balanse | tall for F1 og matrasjoner | H1 i `Bygd.*` | tørkestativet og mat som blir dårlig, som egen modul |
+| Kart | U4 og U7 som hver sin pull request | utposten, som egen modul | U9 på skjermen |
+| Utseende | klær og alder når de nye folkene er inne | forbildet (`r4-005`) | klær til folk fra andre byer, vakter og krig |
+| Figurer | `Husbilde.*`, og så årstider, natur og hus koblet inn når de nye folkene er inne | bilder til kro, tørkestativ, badstue og fyrtårn | bilder til trinnene fra leir til by |
+| Håndverk | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 i `Bygd.*` |
+| Statistikk | fem faner i statistikken | `Kjerne/Trinn.*`: fra leir til by som egen modul | grafer for behov og humør, og Nabo med vinterlengden |
+| Lyd | nye stemmeprøver som Mathias velger mellom | tekstene nederst i [Sprak.md](Sprak.md) | lyd til kro, marked og flom |
+| Codex | rette det Codex-tråden finner i de elleve åpne | nye oppgaver i [Codexoppgaver.md](Codexoppgaver.md) | C7 |
+| Idéer og forbedringer | se over utgave 2 og 3 | skisser av de store grepene over | ingen nye korte idéer før Mathias ber om det |
 
 ### Skjermen: hvem som fletter når
 
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
-1. **W3, hyttene** (PR 112), og så **S5, statistikken med innstillingene** (PR 116).
-2. **Den store verdenen på skjermen** (grenen `nytt-land`). Reglene for U6 og U8 er inne.
-3. **F1 på skjermen**, varsler og dødsfall, sammen med PR 115.
-4. **M2 og M1**, jobber, byggeplasser, mus og oversikt (PR 100, så PR 101).
-5. **Lyden** (PR 88, som også har PR 76, 81 og 87 i seg).
-6. **A2, de nye folkene** (PR 92). `ASkog::Mal` nevner Bo, Ned, Ida og Ada ved navn. Det må bort her.
-7. **Årstider, levende natur og egne hus**, i `Verden.cpp`. Koblingene ligger klare hos figurteamet.
-8. **Personkortet** (PR 108), og så valget av vanskelighet (M4).
+1. **De nye folkene og dyrene** (`folk-og-dyr`, PR 92). Så klær og alder.
+2. **M2 og M1** (PR 100 og 101) med stilguiden.
+3. **M4**, valget av vanskelighet (`vanskelighet`).
+4. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
+5. **Den store verdenen** (`stor-paa-skjermen`, som også har `nytt-land` i seg).
+6. **Personkortet** (PR 108), så andre byer på kartet (N3 og N4).
+7. **Årstider, levende natur og egne hus**, i `Verden.cpp`.
+
+De fire første er utgave 3. Hyttene, statistikken, innstillingene og lyden er inne.
 
 Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester/uekte.sh` etter hver fletting. Den finner de fleste byggefeilene på noen sekunder. `Tester/skjerm.sh <mappe>` kjører selvtestene uten Unreal og lagrer skjermbilder.
-
-**Tips til nye spillere** (`Kjerne/Veiledning.*`, PR 95) kobles inn når Mathias har godkjent `tips-nar-du-trenger-dem` i panelet, og hyttene er inne. Oppskriften står i [Veiledning.md](Veiledning.md).
 
 ### Rekkefølgen
 
@@ -206,7 +223,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), K2 del 2 `GARD14`, F4 med hevn `GARD15`, H1 `GARD16`, U4 `GARD17`, W4 `GARD18`, W5 `GARD19` og N3 `GARD20`. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), N3 `GARD14`, K2 del 2 `GARD15`, F4 med hevn `GARD16`, H1 `GARD17`, U4 `GARD18`, W4 `GARD19` og W5 `GARD20`. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
@@ -262,7 +279,7 @@ Bare eieren endrer filen. Trenger du noe i en annens fil, skriv det i pull reque
 
 **Nye regler i bygda** legges i en egen fil, som `Arbeidsplass.cpp`, som medlemmer av `Bygd`. Endringene i `Bygd.cpp` er korte kall.
 
-**Lagringen** øker med ett for hver oppgave som endrer den, i rekkefølgen over. På grenen nå: `GARD11`. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
+**Lagringen** øker med ett for hver oppgave som endrer den, i rekkefølgen over. På grenen nå: `GARD12`. Blir rekkefølgen en annen, bytter dere tall, for merkene må komme på samlegrenen i stigende rekkefølge. Alle eldre merker fra `GARD2` skal fortsatt kunne lastes.
 
 `ark.png` kan ikke flettes. Kommer det konflikt, kjør `node Verktoy/skog.js` på nytt.
 
@@ -533,7 +550,7 @@ Mathias, kl. 20.31: «andre byer med folk i seg. de kan vi gå til krig med, de 
 
 - **N2, modulen:** `Kjerne/Nabo.*` og `Tester/nabo_test.cpp`, uten `Bygd.h`. Folketall, mat, ved og naturlig vekst og krymping. Den skiller mellom det som er sant om en by, og det spilleren sist fikk vite.
 - **N3, koblingen:** byene får plass i verdenen og lagres. Forhold, hjelp, giftemål og handel i reglene. Dette tar også med `nabobygder` i panelet. Varer som handles, føres i regnskapet som `laget` og `brukt`.
-- **N4, skjermen:** byene på kartet, og et panel for forhold og handel. En handelsbåt, hvis den godkjennes, er en måte å handle med de samme byene på, ikke et eget system.
+- **N4, skjermen:** byene på kartet, og et panel for forhold og handel. Handelsbåten er en måte å handle med de samme byene på, ikke et eget system.
 - **N5, angrep og krig:** Mathias vil at angriperne går inn i byen, brenner hus og stjeler som vikinger, på liv og død. Slaget skjer derfor på kartet med `Kjerne/Herjing.*`. Bare slag ingen ser, regnes ut. Vernet i «Liv og død» gjelder til Mathias svarer på det i panelet.
   - **Brann** er felles med V1: samme brann, slukking og kjede med bøtter. Et nedbrent hus blir en ruin som må ryddes eller bygges opp igjen, og tapet av materialer føres som `brukt`.
   - **Folk uten hus** finner seg ledig seng, ellers sover de ved bålet og fryser som andre uten seng.
@@ -692,14 +709,13 @@ Starter når S4 er slått sammen. Prøven skal se at hver utgave har dato og min
 - Forslag i panelet som ikke er godkjent. Alt som var godkjent 23. desember kl. 21.13, står i planen.
 - Ny skisse av krig. Mathias vil at angripere går inn i byen, brenner hus og stjeler som vikinger, på liv og død.
 - Arket med genererte folk. Koblingen venter ikke på svaret, for utseendet styres av `folk.txt` og er lett å endre.
-- Ny godkjenning av `bygdemote`, der folkene velger selv.
 
 ## Valg som er tatt i planen
 
 Mathias kan endre alle disse senere:
 
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
-- Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn og bygdemøte.
+- Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn.
 - To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
