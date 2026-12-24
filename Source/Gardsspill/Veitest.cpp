@@ -51,4 +51,6 @@ void ASkog::LagVeitest()
 	// ferdig, sommer og vinter
 	Gjor([=, this] { Juks::Veiene(Bygd); const FIntPoint M = Q->Fra + Q->Inn / 3; Sjekk(TEXT("alt er lagt, og brua kan gås på"), Bygd.veier.bestilt.empty() && Bygd.Fri(M.X, M.Y)); Sjekk(TEXT("vannet synes fortsatt under brua"), (Landet(M.X, M.Y) & FLand::VANN) && !(Landet(M.X, M.Y) & FLand::VAD)); bool bRett = true; for (int32 V = 0; V < VARER; ++V) bRett &= Juks::Avvik(Bygd, static_cast<Vare>(V)) == 0; Sjekk(TEXT("varene stemmer"), bRett); const std::string For = Bygd.Lagre(); Sjekk(TEXT("veiene er med i lagringen"), Bygd.Last(For) && Bygd.Veien(M.X, M.Y)); });
 	Vent(0.6); Ta(TEXT("97g_brua_ferdig")); Gjor([=, this] { Kameramal = Hjem(); }); Vent(1.4); Ta(TEXT("97h_veiene_ferdig")); Gjor([=, this] { Juks::Til(Bygd, Aarstid::Vinter); Sno = 1.0; }); Vent(1.0); Ta(TEXT("97i_vinter")); Gjor([=, this] { Kameramal = FVector2D(Q->Fra + Q->Til) * 0.5 * R; }); Vent(1.4); Ta(TEXT("97j_brua_vinter"));
+	// på kartet, vinter og sommer
+	Gjor([=, this] { Tast(EKeys::M); Sjekk(TEXT("kartet viser veiene og bruene"), bKart && Kartbilde.Veistreker() > Q->Bru); }); Vent(0.3); Ta(TEXT("97k_kart_vinter")); Gjor([=, this] { Tast(EKeys::M); Juks::Til(Bygd, Aarstid::Sommer); Sno = 0.0; Tast(EKeys::M); }); Vent(0.3); Ta(TEXT("97l_kart")); Gjor([=, this] { Tast(EKeys::M); });
 }

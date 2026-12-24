@@ -578,7 +578,8 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra når lageret har det som trengs, høyst hver sjette dag. Beskjeden lagres ikke.
 - **Veien på den andre siden** av ei bestilt bru kan bestilles med en gang, selv om ingen kommer dit ennå.
 - **Vannet under ei bru:** `ASkog::Landet` sier vann og ikke vadested der det ligger ei bru, så bakken tegnes som før. Reglene bruker `Vad`.
-- **Mangler:** det som er lagt, kan ikke tas bort. Veiene synes ikke på kartet.
+- **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
+- **Mangler:** det som er lagt, kan ikke tas bort.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
