@@ -86,4 +86,4 @@ Når bygda blir varslet, tør flere å forsvare den. For en vanlig voksen som se
 
 Folk kan allerede lære på jobb og få venner og uvenner. Egne valg av jobbbonuser, en samlet mening om byen og formelt eierskap til hus venter på å bli koblet til bygda. At en familie får sove sammen i et hus, betyr derfor ikke at den eier huset.
 
-[Jobbbonuser](../Source/Gardsspill/Kjerne/Kunnen.h) · [Mening om byen](../Source/Gardsspill/Kjerne/Mening.h) · [Eierskap](../Source/Gardsspill/Kjerne/Eie.h) · [Oppgaver for å koble inn reglene](Codexoppgaver.md#L264-L276)
+[Jobbbonuser](../Source/Gardsspill/Kjerne/Kunnen.h) · [Mening om byen](../Source/Gardsspill/Kjerne/Mening.h) · [Eierskap](../Source/Gardsspill/Kjerne/Eie.h) · [Oppgaver for å koble inn reglene](Codexoppgaver.md)
