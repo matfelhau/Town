@@ -230,6 +230,9 @@ Grafene blir i Statistics.
 - **Like paneler:** `mat-og-ved-ett-sted` er i 0.7. Så følger `like-paneler` (abeb48f) og `like-paneler-2` (fe46013), i den rekkefølgen, i 0.8.
 - **PR 145:** oppveksten på to år og reglene for oppgradering av lager og hytter venter til balansetråden vet hvorfor bygda går tom oftere. Husutbyggingen til og med 6ccb419 er med i 0.7.
 
+- **Drap (F4) og feber (F3):** ingen av dem trenger et eget GARD-nummer. Vent til O4 er inne, og lagre som egne navngitte deler, `DRAP` og `FEBER`. Da spiller rekkefølgen ingen rolle, og begge kan gå inn i 0.8, drap først. Bytt grunnlag fra PR 163 til samlegrenen, der 163 er med fra 0.7. PC-tråden bygger dem i Unreal før de slås sammen.
+- **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
+
 ### Rydding rett etter 0.7, før de store tingene i 0.8
 
 Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave 5 er 0.8, utgave 6 er 0.9 og utgave 7 er 0.10.
