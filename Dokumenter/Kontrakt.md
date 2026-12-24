@@ -562,6 +562,14 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `jobbvalg::Se(f, jobb)` gir smaken, null til tre stjerner og en kort grunn på engelsk. `Beste(b, f, antall)` er det som passer best, først, av det bygda har bygninger til. Den foreslår aldri noe personen misliker, og et talent ingen har oppdaget, røpes ikke. Ingenting lagres.
 - Jobbpanelet viser de tre beste øverst (`Raad`, `Raadboks`), og et fjes og stjerner på hver jobb. Jobbene bytter aldri plass, så man finner dem igjen. En ny jobb trenger ikke noe her så lenge `Faget` kjenner den.
 
+## Bonusene i arbeidet (delen `KUNNEN`, `Kjerne/Kunnen.*` og `Kjerne/Bonus.cpp`)
+- Når `person.ferdighet` i et fag når 3000, 6000 og 9000 (`GRENSER`), velger personen selv én fordel til i faget, etter trekkene sine. Høyst 15 % for én fordel og 30 % til sammen i et fag. Spilleren ser dem, men bestemmer dem ikke, og valget endres aldri.
+- **I arbeidet:** `Bonus(f, slag)` er prosenten. `Fartsbonus` er farten på det personen gjør nå, `Mer` gir flere varer, `Sparer` er en sjanse, og `Spar` legger materialer byggeren sparte, på bakken før `Brukt`, så regnskapet stemmer.
+- **En ny fordel:** legg den bakerst i `Slag` og i tabellen i `Kunnen.cpp`, ta den i bruk der arbeidet blir ferdig, og sett `virker`. Det som ikke virker, velges aldri og vises aldri.
+- `Baerer(f)` er ikke lenger `static`, for den som har valgt tyngre last, bærer mer enn `f.plass`.
+- Prøver som regner ut prisen på noe som bygges, må ta en bygger uten ferdighet (`Uovd`), ellers kan hen spare materialer.
+- **På skjermen:** linjen nederst i fanen Job (`Fordelfag`) viser fagets bonuser for jobben under musa, ellers for den personen er best i. Beskjeden er `Hendelse::Fordel`.
+
 ## Skolen slik reglene er laget (K4, modulen)
 - `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
 - **Barna:** fra fire dager leker de, og fra `SKOLE_FRA` går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.

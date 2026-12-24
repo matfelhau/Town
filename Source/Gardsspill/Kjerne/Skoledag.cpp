@@ -176,7 +176,7 @@ void Bygd::VaerMed(Folk& f)
 }
 
 // Barn og nesten voksne bærer mindre, men alltid nok til at det er til hjelp
-int Bygd::Baerer(const Folk& f) { return !f.barn ? f.plass : std::max(2, Ung(f) ? f.plass * 4 / 5 : f.plass / 2); }
+int Bygd::Baerer(const Folk& f) const { return !f.barn ? f.plass + (f.jobb == Jobb::Baer ? (f.plass * Bonus(f, kunnen::Slag::MerLast) + 99) / 100 : 0) : std::max(2, Ung(f) ? f.plass * 4 / 5 : f.plass / 2); }
 
 // Delen SKOLE i lagringen: de som har noe å huske, også når de er ute og reiser. De andre er som nye
 static bool Husker(const Folk& f)
