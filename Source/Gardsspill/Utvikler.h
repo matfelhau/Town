@@ -27,7 +27,7 @@ struct FUtvikler
 	void Kortplass(); void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Sinn, Liv, Varer, Tid, Bygg, Verden, Bygd, Prove, Lagret, Antall };
+	enum class EFane : uint8 { Folk, Behov, Sinn, Liv, Varer, Tid, Bygg, Verden, Bygd, Prove, Hendelser, Lagret, Antall };
 	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
