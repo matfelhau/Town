@@ -36,7 +36,15 @@ const std::vector<Del>& Deler::Alle()
 		{"DODE", 1, [](const Bygd& g) { return std::any_of(std::begin(g.dode) + person::FORSTE_DODSFALL, std::end(g.dode), [](long long n) { return n > 0; }); }, [](const Bygd& g, std::ostream& o) { g.SkrivDode(o); }, [](Bygd& g, std::istream& i, int) { return g.LesDode(i); }},
 		{"VILLMARK", 1, [](const Bygd& g) { return !g.villmark.Tom(); }, [](const Bygd& g, std::ostream& o) { villmark::Skriv(o, g.villmark); }, [](Bygd& g, std::istream& i, int) { return villmark::Les(i, g.villmark); }},
 		{"VINTERFARE", 1, [](const Bygd& g) { return !vinterfare::Tom(g.farer); }, [](const Bygd& g, std::ostream& o) { vinterfare::Skriv(o, g.farer); }, [](Bygd& g, std::istream& i, int) { return vinterfare::Les(i, g.farer); }},
+		{"BYTRINN", 1, [](const Bygd& g) { return g.bytrinnet.trinn != bytrinn::Trinn::Leir || g.bytrinnet.dager; }, [](const Bygd& g, std::ostream& o) { bytrinn::Skriv(o, g.bytrinnet); }, [](Bygd& g, std::istream& i, int) { return bytrinn::Les(i, g.bytrinnet) && g.bytrinnet.dag <= g.Dag(); }},
+		{"EIE", 1, [](const Bygd& g) { return !g.eiere.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivEie(o); }, [](Bygd& g, std::istream& i, int) { return g.LesEie(i); }},
+		{"MENING", 1, [](const Bygd& g) { return !g.meninger.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMening(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMening(i); }},
+		{"MARKED", 1, [](const Bygd& g) { return g.marked != marked::Tilstand(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMarked(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMarked(i); }},
+		{"SAMLING", 1, [](const Bygd& g) { return g.samlinger.sett || !g.samlinger.liste.empty(); }, [](const Bygd& g, std::ostream& o) { samling::Skriv(o, g.samlinger); }, [](Bygd& g, std::istream& i, int) { return samling::Les(i, g.samlinger) && g.samlinger.sett <= int(g.graver.size()); }},
+		{"KALLENAVN", 1, [](const Bygd& g) { return g.rykte.dag > 0; }, [](const Bygd& g, std::ostream& o) { kallenavn::Skriv(o, g.rykte); }, [](Bygd& g, std::istream& i, int) { return kallenavn::Les(i, g.rykte) && g.rykte.dag <= g.Dag(); }},
+		{"INNFLYTTER", 1, [](const Bygd& g) { return !g.innflyttere.sist.empty(); }, [](const Bygd& g, std::ostream& o) { innflytter::Skriv(o, g.innflyttere); }, [](Bygd& g, std::istream& i, int) { return innflytter::Les(i, g.innflyttere) && (g.innflyttere.sist.empty() || g.innflyttere.sist.rbegin()->first < int(g.utland.byer.size())); }},
 		{"TEGN", 1, [](const Bygd& g) { return !g.tegnbok.l.empty(); }, [](const Bygd& g, std::ostream& o) { tegn::Skriv(o, g.tegnbok); }, [](Bygd& g, std::istream& i, int) { return tegn::Les(i, g.tegnbok); }},
+		{"BYHANDEL", 1, [](const Bygd& g) { return !g.byhandel.Tom(); }, [](const Bygd& g, std::ostream& o) { byhandel::Skriv(o, g.byhandel); }, [](Bygd& g, std::istream& i, int) { return byhandel::Les(i, g.byhandel, int(g.utland.byer.size())); }},
 	};
 	return D;
 }
