@@ -78,10 +78,10 @@ TArray<ASkog::FTallsted> ASkog::Tallknapper() const
 	TArray<FTallsted> Ut; if (Livssiden()) { Livsknapper(Ut); return Ut; } const FBoks M = Tallboks(); double X = 24.0 + P->Bredde(Navnet);
 	for (int32 I = 0; I < FANER; ++I) { const double B = P->Bredde(Faner[I]) + 20.0; Ut.Add({FANEN + I, {M.Sted + FVector2D(X, 8.0), FVector2D(B, FANEH)}}); X += B + 4.0; }
 	Ut.Add({LUKK, {M.Sted + FVector2D(M.Str.X - 28.0, 8.0), FVector2D(FANEH, FANEH)}});
-	const bool bGrafer = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag == GRAFER; if (bGrafer) for (int32 I = 0; I < TIDSROM; ++I) Ut.Add({ROMMET + I, {M.Sted + FVector2D(M.Str.X - 8.0 - (TIDSROM - I) * 56.0, 34.0), FVector2D(53.0, 18.0)}});
+	const bool bGrafer = Aapen(Tallfane, Tallside, Tall, Harfjoraar()).Slag == GRAFER; if (bGrafer) for (int32 I = 0; I < TIDSROM; ++I) Ut.Add({ROMMET + I, {M.Sted + (M.Str.X < BREDDE ? FVector2D(M.Str.X - 56.0 - (TIDSROM - I) * 54.0, 9.0) : FVector2D(M.Str.X - 8.0 - (TIDSROM - I) * 56.0, 34.0)), FVector2D(M.Str.X < BREDDE ? 51.0 : 53.0, 18.0)}}); // i et smalt vindu står de ved fanene, så sidene får hele linjen under
 	if (const TArray<FSide> Alle = Sidene(Tallfane, Tall, Harfjoraar()); Alle.Num() > 1 && !Bladet())
 	{
-		double Sum = 0.0; for (const FSide& Q : Alle) Sum += P->Bredde(Q.Navn); const double Luft = FMath::Min(18.0, (M.Str.X - 16.0 - static_cast<double>(TIDSROM) * 56.0 - Sum) / Alle.Num()); /* smalere på en smal skjerm */ X = 8.0;
+		double Sum = 0.0; for (const FSide& Q : Alle) Sum += P->Bredde(Q.Navn); const double Luft = FMath::Min(18.0, (M.Str.X - 16.0 - (M.Str.X < BREDDE ? 0.0 : static_cast<double>(TIDSROM) * 56.0) - Sum) / Alle.Num()); /* smalere på en smal skjerm */ X = 8.0;
 		for (const FSide& Q : Alle) { const double B = P->Bredde(Q.Navn) + Luft; Ut.Add({SIDEN + Q.Nr, {M.Sted + FVector2D(X, 34.0), FVector2D(B, 18.0)}}); X += B; }
 	}
 	Analyseknapper(Ut); if (Tallslag() == NETTET) Nettknapper(Ut);
@@ -236,9 +236,9 @@ void ASkog::TegnTall()
 	const FVector2D Tast = M.Sted + FVector2D(M.Str.X - 49.0, 10.0); P->Panel(Tast, FVector2D(15, 16), Farge(Krem), 0.0); P->Tekst(TEXT("P"), Tast + FVector2D(7.5, 3), Farge(Morkt), 1.0, 0.5, false);
 	if (Her.Slag == REKORDENE) { TegnRekorder(); return; } if (Bladet()) { TegnPersontopp(M.Sted + FVector2D(8, 34)); TegnPerson(Over); return; } if (Her.Slag == MINNENE) { TegnMinner(Over); return; } if (Her.Slag == PROGNOSEN) { TegnPrognose(); return; } if (Her.Slag == FLASKEHALSEN) { TegnFlaskehals(); return; } if (Her.Slag == AARENE) { TegnAarene(Over); return; } if (Her.Slag == DODEN) { TegnDoden(); return; } if (Her.Slag == NETTET) { TegnNettet(Over); return; } if (Her.Slag == BYENE) { TegnByene(Over); return; } if (Her.Slag != GRAFER) { TegnTabell(Over); return; }
 	// til høyre for fanene: hva skyggene i grafene betyr, når de finnes i tidsrommet, og et råd hvis det er plass
-	const double Y = M.Sted.Y + 13.0; const auto Merke = [&](uint32 C, const TCHAR* T) { P->Flate(FVector2D(X, Y + 0.5), FVector2D(9, 9), Farge(C, 0.55f)); P->Tekst(T, FVector2D(X + 13, Y), Svak); X += P->Bredde(T) + 26.0; };
+	const bool bSmal = M.Str.X < BREDDE; if (bSmal) X = M.Sted.X + M.Str.X - 124.0; const double Y = M.Sted.Y + (bSmal ? 38.0 : 13.0); const auto Merke = [&](uint32 C, const TCHAR* T) { P->Flate(FVector2D(X, Y + 0.5), FVector2D(9, 9), Farge(C, 0.55f)); P->Tekst(T, FVector2D(X + 13, Y), Svak); X += P->Bredde(T) + 26.0; };
 	if (Tallrom <= AARSTIDEN) Merke(0x7d4cc0, TEXT("Night")); if (Tallrom <= TI_AAR) for (const double V : Tall.Kurve(R_VINTER, Tallrom)) if (V > 0.5) { Merke(0x8fc4ff, TEXT("Winter")); break; }
-	const TCHAR* const Raad = TEXT("Click a name to hide or show its line"); if (X + P->Bredde(Raad) < Tast.X - 8.0) P->Tekst(Raad, FVector2D(Tast.X - 8.0, Y), Svak, 1.0, 1.0);
+	const TCHAR* const Raad = TEXT("Click a name to hide or show its line"); if (!bSmal && X + P->Bredde(Raad) < Tast.X - 8.0) P->Tekst(Raad, FVector2D(Tast.X - 8.0, Y), Svak, 1.0, 1.0);
 	for (const FTallrute& T : Tallruter()) TegnRute(T, Over);
 }
 
