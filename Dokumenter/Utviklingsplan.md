@@ -8,6 +8,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 
 **Mer Banished enn Stardew Valley, men med dype karakterer** (Mathias, 23. desember). Knapphet, arbeidsplasser, frakt og planlegging går foran koselige småting. Folk skal være noen man kjenner, og hvem de er, skal virkelig bety noe for arbeidet og valgene deres.
 
+**Folkene styrer livene sine selv** (Mathias, 24. desember): «NPC gjør dette dynamisk, spiller skal ha lite kontroll i hvordan livene til folkene utvikler seg, det eneste de kan overstyre er jobben». Dette går foran eldre tekst i planen og i de godkjente idéene. Skjermen skal fortsatt vise behov, humør, venner og grunner, men ingen knapper for å sove, spise, prate, gå et sted eller holde folk fra hverandre. Spilleren former bygda med jobber, bygninger, mat, veier og hytter. Valg som gjelder hele bygda, som matrasjoner, handel og alarm ved angrep, er fortsatt spillerens.
+
 ## Oversikt
 
 **Ferdig og slått sammen:** klikk på folk og større lager (P1), lagerstrek og kartkant (O1), tryggere meny (O2), figurer (F1), vinterbilder og omriss (F2), vinterregler (R1), familieregler (R2, R3), replikker (C2), kart på 144 x 102 i reglene (B1, B2), bakkebilder (B3), vinteren på skjermen (S1), lyd, og en fast prøve med en tenkt spiller.
@@ -171,11 +173,11 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Optimalisering på PC-en | nye folk og dyr (`folk-og-dyr`) oppå utgave 2 | den store verdenen og tåken (`stor-paa-skjermen`) | måle med 100 folk, så G1 |
 | Skjerm på PC-en | M2 og M1 med stilguiden oppå utgave 2 | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108), så de andre godkjente skjermforslagene |
 | Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
-| Utvikler på PC-en | en hytte kan ikke settes der byggmesteren aldri kommer fram, uten nytt merke | H3 når H1 er inne | W4 på skjermen |
+| Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | W4 på skjermen |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
 | Test på PC-en | utgave 2 | utgave 3 | utgave 4 |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | kro for reisende (N1) som egen modul |
-| Liv og død | F1 med PR 115, sammen med skjermteamet | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
+| Liv og død | F1 med PR 115, sammen med skjermteamet. Sjekk at de døde ikke gjør lagringen større for alltid (`langtid_test`), og la `Familie::Slekt` huske slekten når mellomleddet har flyttet, i samme `GARD13` | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
 | Behov | K2 del 2: fart, kraft og vaner | badstua | K8 |
 | Balanse | tall for F1 og matrasjoner | H1 i `Bygd.*` | tørkestativet og mat som blir dårlig, som egen modul |
 | Kart | U4 og U7 som hver sin pull request | utposten, som egen modul | U9 på skjermen |
@@ -184,7 +186,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Håndverk | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 i `Bygd.*` |
 | Statistikk | fem faner i statistikken | `Kjerne/Trinn.*`: fra leir til by som egen modul | grafer for behov og humør, og Nabo med vinterlengden |
 | Lyd | nye stemmeprøver som Mathias velger mellom | tekstene nederst i [Sprak.md](Sprak.md) | lyd til kro, marked og flom |
-| Codex | rette det Codex-tråden finner i de elleve åpne | nye oppgaver i [Codexoppgaver.md](Codexoppgaver.md) | C7 |
+| Codex | C20 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 | nye oppgaver fra Codex-tråden |
 | Idéer og forbedringer | se over utgave 2 og 3 | skisser av de store grepene over | ingen nye korte idéer før Mathias ber om det |
 
 ### Skjermen: hvem som fletter når
@@ -506,7 +508,7 @@ Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jo
 
 Mathias godkjente disse 23. desember. Forslagene med bilder ligger i panelet, og det er teksten der som gjelder. Hver oppgave deles i regler, bilder og skjerm når runden nærmer seg.
 
-- **W4, gruve og smie:** en stige fører ned til en gruve i flere nivåer med stein, jern og krystaller. Jo dypere, desto flere fakler og støttebjelker. Smeden gjør jern og ved til bedre økser, hakker og hammere. Spilleren velger hvem som får verktøyet, og den personen jobber raskere. Begge er arbeidsplasser fra W1. Første utgave av gruven er en inngang med dybde og regnskap, uten eget kart under bakken.
+- **W4, gruve og smie:** en stige fører ned til en gruve i flere nivåer med stein, jern og krystaller. Jo dypere, desto flere fakler og støttebjelker. Smeden gjør jern og ved til bedre økser, hakker og hammere. Folk får verktøyet jobben deres trenger, og den som har det, jobber raskere. Folkene fordeler det selv. Begge er arbeidsplasser fra W1. Første utgave av gruven er en inngang med dybde og regnskap, uten eget kart under bakken.
 - **W5, ulver:** noen netter kommer ulver. De holder seg unna lys fra bål og fakler. Er det mørkt, tar de mat og skremmer folk fra arbeidet. En vakt i et vakttårn ser dem tidlig. Angrep kan skade og drepe, se «Liv og død». Første ulvenatt tar de bare mat, så spilleren lærer hva lyset gjør.
 - **D1, høner og sauer:** gjerde, hønsehus og en gjeter. Høner gir egg, og sauer gir ull til varme klær. Dyrene må ha fôr, også om vinteren.
 - **V1, uvær og brann:** regn vanner jordene. Lyn kan tenne et tak, og folk lager en kjede med bøtter fra brønnen. Ligger brønnen langt unna, kan huset gå tapt.
@@ -587,11 +589,11 @@ Skisser av personkortet, sorg og forhold, og livsløpet: `/mnt/project-files/ide
 
 ### K12: behov og vennskap
 
-Bestilt av Mathias 23. desember: behov som i The Sims 4 for alle, blant annet mat, søvn, sosialt, hygiene og toalett. Folk dekker dem selv, men spilleren kan overstyre hver person. Noen jobber påvirker behovene, for eksempel når noen er langt unna byen. Folk får vennskap og uvennskap av seg selv.
+Bestilt av Mathias 23. desember: behov som i The Sims 4 for alle, blant annet mat, søvn, sosialt, hygiene og toalett. Folk dekker dem selv. Spilleren kunne først overstyre hver person, men det er tatt bort: bare jobben kan overstyres. Noen jobber påvirker behovene, for eksempel når noen er langt unna byen. Folk får vennskap og uvennskap av seg selv.
 
 1. `Kjerne/Behov.*` med egen prøve, uten å endre `Bygd.*`. Egen pull request.
 2. Koblingen, sammen med K2 og etter A2, i `Kjerne/Dagligliv.cpp`. Lagres som `GARD12`.
-3. Behov, forhold og knapper for å overstyre på personkortet, i en egen flatefil. Sammen med K3.
+3. Behov og forhold på personkortet, uten knapper for å overstyre, i en egen flatefil. Sammen med K3.
 
 Utedo, brønn og badehus kommer etterpå, som egne bygninger. Prøven med den tenkte spilleren skal fortsatt klare vinteren.
 
@@ -633,13 +635,13 @@ Mathias bestemte 23. desember at folk skal kunne dø: av alder, sult, kulde, syk
 - Graver man kan peke på og lese, varsler i to trinn, sørgende med eget ikon, og en stille beskjed når noen dør. Lydteamet lager en rolig lyd.
 
 ### F3: sykdom og legehytte
-- Følg `sykdom-og-lege` i panelet: feber om høsten, legehytte, og spilleren velger om syke skal hjem eller fortsette å jobbe.
+- Følg `sykdom-og-lege` i panelet: feber om høsten, legehytte, og syke går hjem selv når de er dårlige nok.
 - Sykdom smitter mellom folk som bor eller jobber tett, og kommer oftere om vinteren og hos kalde og sultne. En lege steller syke i en egen hytte og bruker urter fra skogen. De fleste blir friske av hvile. Urter og pleie avgjør for de svake.
 
 ### F4: uvennskap og mord
 - Mathias minnet om mord 23. desember kl. 20.36. Modulen lages nå uten `Bygd.h`, og kobles inn rett etter F1 og K2. Personkortet (K3), vakter (W5) og tyveri kommer til etterpå, og skal ikke holde den tilbake. Til K3 er inne, må beskjedene alene vise forhistorien.
 - **Sjeldent, og aldri ut av ingenting.** Et drap krever en lang forhistorie spilleren kan se: uvennskap, sjalusi eller desperasjon som øker over mange dager, med beskjeder og grunner på personkortet.
-- **Spilleren kan påvirke:** skille de to i arbeid og bolig, og gi dem mat. Venner og senere vakter griper inn selv. De fleste konflikter skal ende godt eller i en krangel.
+- **Spilleren kan påvirke:** gi dem ulike jobber, nok hus og nok mat. Venner og senere vakter griper inn selv. De fleste konflikter skal ende godt eller i en krangel.
 - **Hvor ofte:** `HYPPIGHET` i `Feide.h`. Nå blir det omtrent ett mord på sju år i en bygd med dårlige hus og sult, og svært sjelden i gode år.
 - Etterpå reagerer bygda. Folkene avgjør selv hva som skjer med den skyldige, ut fra personlighet og forhold.
 - Bare voksne kan være med. Ingen detaljer vises.
