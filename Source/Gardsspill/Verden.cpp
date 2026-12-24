@@ -462,9 +462,10 @@ void ASkog::TegnVerden()
 		default: Bobler.Add({TEXT("!"), Over, Farge(Rodt)}); break;
 		}
 	}
-	// bobler som ville dekket hverandre, stables oppover
+	// bobler som ville dekket hverandre, stables oppover. Den som ville havnet bak en beskjed, står rett under beskjeden i stedet (sak 174)
 	Bobler.Sort([](const FBoble& A, const FBoble& B) { return A.Over.Y != B.Over.Y ? A.Over.Y > B.Over.Y : A.Over.X < B.Over.X; }); TArray<FBox2D> Opptatt;
-	for (const FBoble& O : Bobler) { const double H = P->Bredde(O.Ord) * 0.5 + 8.0; FVector2D Pl = O.Over; for (int32 I = 0; I < 12; ++I) { bool bDekker = false; for (const FBox2D& A : Opptatt) if (Pl.X + H > A.Min.X && Pl.X - H < A.Max.X && Pl.Y > A.Min.Y && Pl.Y - 22.0 < A.Max.Y) { Pl.Y = A.Min.Y - 1.0; bDekker = true; } if (!bDekker) break; } Opptatt.Add(FBox2D(Pl - FVector2D(H, 22.0), Pl + FVector2D(H, 0.0))); Boble(O.Ord, Pl, O.Tone, O.Ikon); }
+	for (const FMeldeboks& M : Meldebokser()) { const FBoks& B = M.Boks; Opptatt.Add(FBox2D(TilVerden((B.Sted - 3.0) * Flateskala()), TilVerden((B.Sted + B.Str + 3.0) * Flateskala()))); } const int32 Beskjeder = Opptatt.Num();
+	for (FBoble& O : Bobler) { const double H = P->Bredde(O.Ord) * 0.5 + (O.Ikon >= 0 ? 15.5 : 8.0); FVector2D Pl = O.Over; bool bNed = false; for (int32 I = 0; I < 12; ++I) { bool bDekker = false; for (int32 K = 0; K < Opptatt.Num(); ++K) if (const FBox2D& A = Opptatt[K]; Pl.X + H > A.Min.X && Pl.X - H < A.Max.X && Pl.Y > A.Min.Y && Pl.Y - 22.0 < A.Max.Y) { bNed |= K < Beskjeder; Pl.Y = bNed ? A.Max.Y + 23.0 : A.Min.Y - 1.0; bDekker = true; } if (!bDekker) break; } Opptatt.Add(FBox2D(Pl - FVector2D(H, 22.0), Pl + FVector2D(H, 0.0))); O.Over = Pl; Boble(O.Ord, Pl, O.Tone, O.Ikon); }
 	for (const FOppsprett& O : Oppsprett) { const double Y = -26.0 * (1.0 - FMath::Exp(-O.Tid * 4.0)), S = 1.0 + 0.5 * FMath::Exp(-O.Tid * 9.0); const float A = static_cast<float>(FMath::Clamp((1.3 - O.Tid) * 3.0, 0.0, 1.0)); FStil K; K.Tone.A = A; if (O.Vare >= 0) P->Figur(Varefigur[O.Vare], O.Sted + FVector2D(14, Y + 13), K); P->Tekst(O.Tekst, O.Sted + FVector2D(O.Vare >= 0 ? -8 : 0, Y), Farge(Gull, A), S, 0.5); }
 
 	// det man peker på mens noen er valgt: ring rundt, og hva et klikk vil bety

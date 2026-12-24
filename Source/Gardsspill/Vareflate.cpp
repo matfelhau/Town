@@ -8,7 +8,7 @@ using namespace tegning;
 namespace
 {
 constexpr int32 PER_LINJE = 3;                                                    // varer ved siden av hverandre
-constexpr double VB1 = 92.0, VH1 = 26.0, HODE = 16.0, LUFT = 6.0, KANT1 = 9.0;    // en vare, overskriften til en gruppe, mellom gruppene, og over den første
+constexpr double VB1 = 92.0, VH1 = 26.0, HODE = 16.0, LUFT = 6.0, KANT1 = 30.0;    // en vare, overskriften til en gruppe, mellom gruppene, og over den første
 const FLinearColor Svak = Farge(0x8f9cc4), Strek = Farge(0x3a4a78);
 FLinearColor Fylt(double F) { return Farge(F > 0.9 ? Rodt : F > 0.6 ? Gull : Gront); } // grønn, gul over 60 prosent og rød når det nesten er fullt
 }
@@ -47,7 +47,7 @@ void ASkog::TegnVarer(const FString& Ml, const FString& Antall, double Andel)
 	if (!bApen) return;
 
 	// alle varene bygda har hatt, i gruppene sine. Til høyre står det hvor lenge de varer
-	const FBoks M = Varemeny(); const FForraad Fo = Forraad(); double Y = KANT1; P->Panel(M.Sted, M.Str, Farge(Morkt, 0.94f), 2.0);
+	const FBoks M = Varemeny(); const FForraad Fo = Forraad(); double Y = KANT1; P->Panel(M.Sted, M.Str, Farge(Morkt, 0.94f), 2.0); Paneltopp(M, TEXT("Goods"), Farge(Gull), FString(), nullptr, 0.0);
 	const auto Varer1 = [](const TCHAR* Hva, int32 N, const TCHAR* En) { return FString::Printf(TEXT("%s %s %s%s"), Hva, N ? *FString::FromInt(N) : TEXT("less than 1"), En, N > 1 ? TEXT("s") : TEXT("")); };
 	for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G)
 	{
