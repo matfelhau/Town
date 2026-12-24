@@ -63,7 +63,7 @@ void Bygd::Gravlegg(livslop::Grav g)
 {
 	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
 	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
-	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
+	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
 
@@ -193,16 +193,24 @@ static bool Lesliste(std::istream& i, std::vector<livslop::Grav>& v) { int n = 0
 void Bygd::SkrivLiv(std::ostream& o) const
 {
 	const auto en = [&](const Folk& f) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }; for (const Folk& f : folk) en(f); for (const Ferd& q : ferder) for (const Folk& f : q.folk) en(f);
-	Skrivliste(o, graver); rasjon::Skriv(o, porsjon); for (long long n : dode) o << n << ' ';
+	Skrivliste(o, graver); rasjon::Skriv(o, porsjon); for (int d = 0; d < person::FORSTE_DODSFALL; ++d) o << dode[d] << ' ';
 	o << dratt.size() << ' '; for (const auto& [id, over] : dratt) o << id << ' ' << over.first << ' ' << over.second << ' ';
 }
 
+// Hvor mange som døde av det som er kommet til siden. Antallet står først, så det kan komme flere
+void Bygd::SkrivDode(std::ostream& o) const { constexpr int F = person::FORSTE_DODSFALL, N = int(person::Dodsfall::Antall); o << N - F << ' '; for (int d = F; d < N; ++d) o << dode[d] << ' '; }
+bool Bygd::LesDode(std::istream& i)
+{
+	int n = 0; i >> n; if (!i || n < 0 || n > int(person::Dodsfall::Antall) - person::FORSTE_DODSFALL) return false;
+	for (int d = 0; d < n; ++d) { long long& x = dode[person::FORSTE_DODSFALL + d]; i >> x; if (!i || x < 0) return false; }
+	return true;
+}
 bool Bygd::LesLiv(std::istream& i, bool slekt)
 {
 	int n = 0;
 	for (Folk* f : AlleFolk()) { if (!livslop::Les(i, f->liv)) return false; i >> f->verge; }
 	if (!Lesliste(i, graver) || !rasjon::Les(i, porsjon)) return false;
-	for (long long& x : dode) i >> x;
+	for (int d = 0; d < person::FORSTE_DODSFALL; ++d) i >> dode[d];
 	if (slekt) { i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { int id = 0, mor = 0, far = 0; i >> id >> mor >> far; if (!i || id < 0 || mor < -1 || far < -1) return false; dratt[id] = {mor, far}; } }
 	return bool(i);
 }

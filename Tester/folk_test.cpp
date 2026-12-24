@@ -24,7 +24,7 @@ static std::vector<char> Naabart(const Bygd& g, const Folk& f)
 static void Regnskap(const Bygd& g, const std::string& hvor)
 {
 	long long n[VARER] = {};
-	for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": negativt antall"); } if (t.slag == Slag::Lager) for (int m : t.varer) KREV(m <= Bygd::Rom(), hvor + ": lageret er overfylt"); if (t.slag == Slag::Haug) KREV(t.sum() > 0, hvor + ": tom haug"); }
+	for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": negativt antall"); } if (t.slag == Slag::Lager) for (int m : t.varer) KREV(m <= g.Rommer(t), hvor + ": lageret er overfylt"); if (t.slag == Slag::Haug) KREV(t.sum() > 0, hvor + ": tom haug"); }
 	for (auto& f : g.folk) { if (f.antall) n[f.vare] += f.antall; KREV(f.antall >= 0 && f.antall <= f.plass, hvor + ": " + f.navn + " bærer for mye"); }
 	for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": vare " + std::to_string(v) + " stemmer ikke, finnes " + std::to_string(n[v]) + ", skal være " + std::to_string(g.laget[v] - g.brukt[v]));
 	std::set<std::pair<int, int>> tatt;
@@ -42,7 +42,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn) continue; // barn leker
 		bool unngaar = false; for (auto [k, t] : f.unngaa) unngaar |= t > g.tikk; if (unngaar) continue;
 		const auto s = Naabart(g, f); auto ved = [&](const Ting& t, bool oppaa) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if (oppaa ? !(ix && iy) : ix == iy) continue; if (x >= 0 && y >= 0 && x < g.B && y < g.H && s[y * g.B + x]) return true; } return false; };
-		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += Bygd::Rom() - t.varer[v]; paaLager[v] += t.varer[v]; } }
+		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += g.Rommer(t) - t.varer[v]; paaLager[v] += t.varer[v]; } }
 		for (auto& a : g.folk) { if (a.antall) rom[a.vare] -= a.antall; if (a.id != f.id && a.plan.vare >= 0) rom[a.plan.vare] -= a.plan.antall; if (a.plan.gjor == Gjor::Hent || a.plan.gjor == Gjor::Spis) paaLager[a.plan.vare] -= a.plan.antall; }
 		std::set<int> tatt; for (auto& a : g.folk) if (a.id != f.id) tatt.insert(a.plan.maal);
 		std::string kan; const int gir = f.jobb == Jobb::Hogg ? 4 : f.jobb == Jobb::Dyrk ? 3 : 2;

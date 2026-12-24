@@ -13,7 +13,7 @@ Prognose Spaa(const Bygd& b, const Statistikk& s)
 	Prognose p; const Dager v = Aarstiden(b, b.Aar(), int(Aarstid::Vinter)); const double naa = double(b.tikk) / DOGN; p.vinter = std::max(0.0, v.fra - 1 - naa); p.vaar = v.til - naa;
 	const std::vector<double> vinter = s.Kurve(R_VINTER, AARSTIDEN); const double fulgt = s.Siden(AARSTIDEN, int(vinter.size()) - 1); p.kjent = fulgt >= 0.5;
 	double kaldt = 0.0; for (double k : vinter) kaldt += k > 0.5; kaldt /= double(std::max<size_t>(1, vinter.size()));
-	double lager[VARER] = {}, takt[VARER] = {}; const double rom = double(Bygd::Rom()) * double(b.Alle(Slag::Lager).size());
+	double lager[VARER] = {}, takt[VARER] = {}; const double rom = b.Lagerplass();
 	for (int q = 0; q < VARER; ++q) { lager[q] = b.Antall(Vare(q)); const double god = 1.0 - kaldt + kaldt * Vinteren(q); if (p.kjent && god > 0.05) takt[q] = s.Verdi(R_LAGET + q, AARSTIDEN) / fulgt / god; } // per dag når det ikke er vinter
 	const double mett = double(NATT) * tall::SULT_DAG + double(DOGN - NATT) * tall::SULT_NATT, steg = double(DOGN) / PR_SPAADAG;
 	const auto regn = [&](Spaadd& u, bool mat, bool arbeid, std::vector<double>& ut, double& tomt)
