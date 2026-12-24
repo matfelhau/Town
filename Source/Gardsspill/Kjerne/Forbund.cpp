@@ -26,7 +26,6 @@ void Bygd::Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& r
 // Hva hver voksen mener. Samme dag gir samme svar, så skjermen kan vise det før noen spør
 avgjorelse::Utfall Bygd::Stemmer(int by, avgjorelse::Slag om, bool maten) const
 {
-	minner::Minnebok bok; minner::FraHevn(bok, hevner, Dag()); // sinnet er det folk husker til minnene er koblet inn i bygda. Da byttes bare denne linjen
 	avgjorelse::Spm s; s.slag = om; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag();
 	std::vector<avgjorelse::Velger> voksne; for (const Folk& f : folk) if (!f.barn)
 	{
@@ -34,7 +33,7 @@ avgjorelse::Utfall Bygd::Stemmer(int by, avgjorelse::Slag om, bool maten) const
 		for (const auto& w : krigsfolk.venner) v.venn |= w.hvem == f.id && w.by == by && w.tall >= allianse::VENNSKAP; voksne.push_back(v);
 	}
 	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	return avgjorelse::Avgjor(s, voksne, bok, b, {1, allianse::RAAD});
+	return avgjorelse::Avgjor(s, voksne, minnebok, b, {1, allianse::RAAD});
 }
 
 // Det siden på skjermen viser. Bare det bygda vet
@@ -63,7 +62,7 @@ std::vector<byskjerm::Byvenn> Bygd::Byvenner(int by) const // den beste først
 
 void Bygd::Fortell(const allianse::Nytt& n)
 {
-	byskjerm::Linje l; l.dag = Dag(); l.hendte = n.dag; l.by = n.by; l.slag = allianse::Slaget(n); l.ord = allianse::Tekst(utland, n); dagbok.Legg(l); bynytt.push_back(l);
+	byskjerm::Linje l; l.dag = Dag(); l.hendte = n.dag; l.by = n.by; l.slag = allianse::Slaget(n); l.ord = allianse::Tekst(utland, n); dagbok.Legg(l); bynytt.push_back(l); Husk(n);
 }
 
 // Etter at byene har sagt sitt. reiser er ærendet til de flokkene herfra som var ute i går
