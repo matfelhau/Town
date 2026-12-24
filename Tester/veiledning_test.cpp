@@ -86,8 +86,8 @@ int main()
 	// Den som ikke gjør noe: får det første tipset fort, og beskjed om maten før den er slutt
 	for (uint32_t fro = 1; fro <= 2; ++fro)
 	{
-		Spill s(fro); s.Kjor(fro == 1 ? 25 * 60 : 6 * 60); if (fro == 1) s.Skriv("gjør ingenting"); s.Rolig("gjør ingenting"); Krev(!s.alle.empty() && s.alle[0].t == Tips::Velg && s.alle[0].fra > 8 && s.alle[0].fra < 25, "det første tipset kommer feil");
-		Krev(fro > 1 || s.Antall(Tips::Mat) == 2, "maten nevnes ikke to ganger"); bool tidlig = false; for (const Vist& q : s.alle) tidlig |= q.t == Tips::Mat && q.fra < 5 * 60; Krev(tidlig, "tipset om mat kommer for sent");
+		Spill s(fro); s.Kjor(fro == 1 ? 25 * 60 : 11 * 60); if (fro == 1) s.Skriv("gjør ingenting"); s.Rolig("gjør ingenting"); Krev(!s.alle.empty() && s.alle[0].t == Tips::Velg && s.alle[0].fra > 8 && s.alle[0].fra < 25, "det første tipset kommer feil");
+		Krev(fro > 1 || s.Antall(Tips::Mat) == 2, "maten nevnes ikke to ganger"); bool tidlig = false; for (const Vist& q : s.alle) tidlig |= q.t == Tips::Mat && q.fra < 10 * 60 /* maten i starten holder i 21 minutter */; Krev(tidlig, "tipset om mat kommer for sent");
 	}
 	// Den som bare følger tipsene: ingen sulter de første 30 minuttene, og det er både mat, folk i arbeid og et jorde
 	for (uint32_t fro = 1; fro <= 4; ++fro)
