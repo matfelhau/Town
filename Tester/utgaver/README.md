@@ -9,6 +9,8 @@ Hver fil er en hel lagringsfil (`TOWNSAVE`) laget av reglene i utgaven, med `lag
 | 0.7.1-bygger.town | 0.7.1, med `-DBYGGER`: en etasje, et rom og et nytt hus er akkurat satt i gang | 1642081 | GARD15 |
 | 0.8.town | 0.8 | 7d9b8d3 | GARD16 |
 | 0.8-bygger.town | 0.8, med `-DBYGGER` | 7d9b8d3 | GARD16 |
+| 0.9.town | 0.9 | 9f87ccea | GARD17 |
+| 0.9-bygger.town | 0.9, med `-DBYGGER` | 9f87ccea | GARD17 |
 
 Den 0.7.1 som ble gitt ut, er pakket fra 08c3362. Den har samme merke, men mindre arbeid på rom, etasjer og hus enn 1642081, som er en tidligere 0.7.1. Filene her er fra 1642081 fordi de har mest arbeid igjen.
 
