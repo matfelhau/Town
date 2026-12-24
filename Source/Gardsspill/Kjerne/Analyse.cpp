@@ -94,4 +94,16 @@ Sammenligning Sammenlign(const Bygd& b, int aarstid)
 	Sammenligning s; s.aar = b.Aar(); s.naa = Aarstiden(b, s.aar, aarstid); if (s.naa.fra > b.Dag() && s.aar > 1) s.naa = Aarstiden(b, --s.aar, aarstid);
 	s.ferdig = s.naa.til < b.Dag(); s.naa.til = std::min(s.naa.til, b.Dag()); const int fjor = s.aar > 1 ? Aarstiden(b, s.aar - 1, aarstid).fra : 1; s.i_fjor = {fjor, s.aar > 1 ? fjor + s.naa.til - s.naa.fra : 0}; return s;
 }
+
+int Doeden::Mest() const { int m = -1; bool likt = false; for (int s = 0; s < SLAG; ++s) if (const int n = av[size_t(s)].antall; n) { if (m < 0 || n > av[size_t(m)].antall) { m = s; likt = false; } else likt |= n == av[size_t(m)].antall; } return likt ? -1 : m; }
+Doeden Doedsfallene(const Bygd& b, const slekt::Bok& bok)
+{
+	Doeden d; const int foerste = Aarstiden(b, 1, -1).fra; int fra[4]; for (int a = 0; a < 4; ++a) fra[a] = Aarstiden(b, 1, a).fra - foerste; // årene er like lange, så det holder å se på det første
+	for (const auto& [id, a] : bok.Alle())
+	{
+		if (a.skjebne != slekt::Skjebne::Dod || a.av < 0 || a.av >= Doeden::SLAG) continue; Doeden::Slag& s = d.av[size_t(a.av)]; ++s.antall; s.alder += a.Alder(a.slutt); s.sist = std::max(s.sist, a.slutt); ++d.antall;
+		const int i = ((a.slutt - foerste) % AARET_ER + AARET_ER) % AARET_ER; int t = 3; while (t > 0 && i < fra[t]) --t; ++d.tid[size_t(t)]; ++d.hvem[size_t(a.barn ? Doeden::BARN : a.gammel ? Doeden::GAMLE : Doeden::VOKSNE)]; ++d.aar[b.Aar(a.slutt)][size_t(a.av)];
+	}
+	return d;
+}
 }

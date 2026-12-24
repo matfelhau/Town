@@ -315,6 +315,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Analyse.*` (`gard::stat`) har `Sinke` (hvor arbeidstiden blir av, de siste tre dagene og i dag) og `Aarbok` (18 tall for hver dag, 20 år tilbake). Statistikken eier dem (`Tall.sinke` og `Tall.aarbok`), så `Start`, `Folg` og lagring går av seg selv. Lagringsnummeret endres ikke, og gamle filer begynner tomme.
 - `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
 - **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
+- **Dødsfall:** `Doedsfallene(bygd, bok)` teller årsaker, alder, årstid og år på nytt fra slektsboken, så ingenting lagres to steder. En ny `person::Dodsfall` må ha en rad i `Dodene` i `Analyseflate.cpp`; bygget stopper hvis den mangler.
 - **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)

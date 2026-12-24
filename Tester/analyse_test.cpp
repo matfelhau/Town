@@ -51,9 +51,26 @@ static void Bygda(uint32_t fro, int dager)
 	for (size_t n : {5u, 60u, 400u}) { Aarbok b; Sinke k; Bygd h; h.Last(g.Lagre()); const std::string x = s.aarbok.Lagre(), y = s.sinke.Lagre(); KREV(!b.Last(std::string_view(x).substr(0, std::min(n, x.size() - 3))) && b.Dager().empty() && !k.Last(std::string_view(y).substr(0, std::min(n, y.size() - 3)), h) && k.Sum().dag == 0, hvor + ": en halv del"); }
 }
 
+// Hva folk dør av, talt på nytt fra det prøven selv gjorde. De som drar, er ikke med
+static void Doedsfall()
+{
+	for (int v = 0; v < 3; ++v)
+	{
+		Bygd g; g.NyDal(7); g.vanskelighet = decltype(g.vanskelighet)(v); while (g.folk.size() < 40) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g); std::mt19937 r{unsigned(v)}; Doeden m; KREV(Doedsfallene(g, s.bok).antall == 0 && Doedsfallene(g, s.bok).Mest() == -1, "ingen er døde");
+		for (int i = 0; i < 30; ++i)
+		{
+			const Folk f = g.folk[r() % g.folk.size()]; const int av = int(r() % Doeden::SLAG); const auto dode = [&] { int n = 0; for (long long d : g.dode) n += int(d); return n; }; const int alder = s.bok.Finn(f.id)->Alder(g.Dag());
+			if (i % 7 == 6) Juks::Reis(g, f.id); else { KREV(Juks::Do(g, f.id, person::Dodsfall(av)), "døde ikke"); ++m.av[size_t(av)].antall; m.av[size_t(av)].alder += alder; m.av[size_t(av)].sist = g.Dag(); ++m.antall; ++m.tid[size_t(g.Tid())]; ++m.hvem[size_t(f.barn ? Doeden::BARN : f.gammel ? Doeden::GAMLE : Doeden::VOKSNE)]; ++m.aar[g.Aar()][size_t(av)]; } s.Folg(g);
+			const Doeden d = Doedsfallene(g, s.bok); KREV(d.antall == m.antall && d.antall == dode() && d.tid == m.tid && d.hvem == m.hvem && d.aar == m.aar, "dødsfallene"); int mest = 0, like = 0; for (const auto& q : m.av) mest = std::max(mest, q.antall); for (int k = 0; k < Doeden::SLAG; ++k) { const auto &a = d.av[size_t(k)], &b = m.av[size_t(k)]; KREV(a.antall == b.antall && a.alder == b.alder && a.sist == b.sist, "årsaken"); like += b.antall == mest; } KREV(like == 1 ? d.Mest() >= 0 && m.av[size_t(d.Mest())].antall == mest : d.Mest() == -1, "den vanligste");
+			while (g.folk.size() < 12) g.NyFolk("Test", 20, 20); for (int k = 0; k < DOGN; ++k) { for (Folk& q : g.folk) { q.sult = tall::METT; q.liv = {}; } g.Tikk(); s.Folg(g); } for (const auto& gr : g.graver) if (gr.dag == g.Dag() && dode() > m.antall) { const auto* a = s.bok.Finn(gr.hvem.id); auto& q = m.av[size_t(gr.av)]; ++q.antall; q.alder += a->Alder(a->slutt); q.sist = gr.dag; ++m.antall; ++m.tid[size_t(g.Tid())]; ++m.hvem[size_t(a->barn ? Doeden::BARN : a->gammel ? Doeden::GAMLE : Doeden::VOKSNE)]; ++m.aar[g.Aar()][size_t(gr.av)]; }
+		}
+		KREV(m.aar.size() > 1 && s.Alt(R_DRO) >= 4, "prøven skal vare i mer enn ett år");
+	}
+}
+
 int main()
 {
-	Aarene(); { Aarbok b; std::array<long long, AARSTALL> t{}; for (int d = 1; d <= 900; ++d) b.Legg(d, t); KREV(b.Dager().size() == size_t(AARSDAGER_HUSKET) && b.Dager().front().dag == 900 - AARSDAGER_HUSKET + 1, "boken vokser"); }
+	Aarene(); Doedsfall(); { Aarbok b; std::array<long long, AARSTALL> t{}; for (int d = 1; d <= 900; ++d) b.Legg(d, t); KREV(b.Dager().size() == size_t(AARSDAGER_HUSKET) && b.Dager().front().dag == 900 - AARSDAGER_HUSKET + 1, "boken vokser"); }
 	for (uint32_t f : {1u, 2u, 3u}) Bygda(f, 27);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

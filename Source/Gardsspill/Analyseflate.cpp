@@ -1,4 +1,4 @@
-// De tre sidene i statistikken som forklarer: om forrådet varer til våren, hva som sinker arbeidet, og et år mot året før. Tallene kommer fra Kjerne/Prognose og Kjerne/Analyse.
+// De fire sidene i statistikken som forklarer: om forrådet varer til våren, hva som sinker arbeidet, et år mot året før, og hva folk dør av. Tallene kommer fra Kjerne/Prognose og Kjerne/Analyse.
 // Alt man kan klikke på, kommer fra Analyseknapper(), så det som tegnes og det musa treffer, alltid er det samme
 #include "Tegnehjelp.h"
 #include "Kjerne/Prognose.h"
@@ -22,6 +22,10 @@ const struct { Grunn G; const TCHAR* Navn; } Aarsaker[] =
 	{Grunn::IngenTomt, TEXT("Nothing to build")}, {Grunn::IngentingAaBaere, TEXT("Nothing to carry")}, {Grunn::IngenAaker, TEXT("No field within reach")}, {Grunn::Vokser, TEXT("The crops are growing")}, {Grunn::SkogVokser, TEXT("The trees are growing")}, {Grunn::FaaTraer, TEXT("Too few trees by the hut")}, {Grunn::IngenTraer, TEXT("No trees within reach")}, {Grunn::IngenStein, TEXT("No rocks within reach")},
 	{Grunn::IngenVann, TEXT("No path to the water")}, {Grunn::IngenBaer, TEXT("Nothing to gather in winter")}, {Grunn::ForKaldt, TEXT("The ground is frozen")}, {Grunn::AltSett, TEXT("Nothing new to explore")}, {Grunn::ForLangt, TEXT("Too far to go")}, {Grunn::ForSent, TEXT("Too late in the day")}, {Grunn::Innestengt, TEXT("Can't get out")}, {Grunn::TrengerOppgave, TEXT("Needs something to do")},
 };
+// I samme rekkefølge som person::Dodsfall. Fargen er den samme på hele siden
+const struct { const TCHAR* Navn; const TCHAR* Setning; uint32 Farge; } Dodene[] = {{TEXT("Old age"), TEXT("Most of them died of old age"), 0x338ced}, {TEXT("Hunger"), TEXT("Most of them starved"), 0xe76624}, {TEXT("Cold"), TEXT("Most of them froze to death"), 0x00a888}, {TEXT("Sickness"), TEXT("Most of them died of sickness"), 0xd28e05}, {TEXT("Attacks"), TEXT("Most of them died in attacks"), 0xe24d8b}, {TEXT("Murder"), TEXT("Most of them were murdered"), 0x9887ef}};
+static_assert(UE_ARRAY_COUNT(Dodene) == Doeden::SLAG);
+const TCHAR* const Alderne[] = {TEXT("Children"), TEXT("Adults"), TEXT("Old people")};
 FString Tall1(double V) { return FMath::Abs(V) < 10.0 && FMath::Abs(V - FMath::RoundToDouble(V)) > 0.05 ? FString::Printf(TEXT("%.1f"), V) : FString::Printf(TEXT("%.0f"), V); }
 FString Dager1(double D) { const FString T = Tall1(D); return T + (T == TEXT("1") ? TEXT(" day") : TEXT(" days")); }
 FString Timer(double Tikk) { const double T = Tikk * 24.0 / DOGN; if (T < 1.0) { const int32 M = FMath::Max(1, FMath::RoundToInt(T * 60.0)); return FString::Printf(TEXT("%d %s"), M, M == 1 ? TEXT("minute") : TEXT("minutes")); } return T < 10.0 ? FString::Printf(TEXT("%.1f h"), T) : FString::Printf(TEXT("%.0f h"), T); }
@@ -122,4 +126,34 @@ void ASkog::TegnAarene(int32 Over)
 		const double Tykk = A ? 1.5 : 2.4; bool bFor = false; double Xf = 0.0, Yf = 0.0; for (int32 I = 0; I < AARET_ER; ++I) { double V = 0.0; if (!Dagtall(Bygd.Aar() - A, I, V)) { bFor = false; continue; } const double X1 = G.Sted.X + (I + 0.5) * Kb, Y1 = Y(V); if (bFor) for (int32 Q = 0; Q < 16; ++Q) { const double A0 = FMath::Lerp(Yf, Y1, Q / 16.0), A1 = FMath::Lerp(Yf, Y1, (Q + 1) / 16.0); P->Flate(FVector2D(Xf + (X1 - Xf) * Q / 16.0, FMath::Min(A0, A1) - Tykk * 0.5), FVector2D((X1 - Xf) / 16.0, FMath::Abs(A1 - A0) + Tykk), Farge(C[A])); } P->Flate(FVector2D(X1 - 2, Y1 - 2), FVector2D(4, 4), Farge(C[A])); bFor = true; Xf = X1; Yf = Y1; }
 		FString T = FString::Printf(TEXT("Year %d"), Bygd.Aar() - A); if (Paa >= 0) { double V = 0.0; T += Dagtall(Bygd.Aar() - A, Paa, V) ? TEXT(": ") + Tall1(V) : FString(TEXT(": -")); } P->Flate(Hoyreb + FVector2D(Tx, 31), FVector2D(10, 3), Farge(C[A])); P->Tekst(T, Hoyreb + FVector2D(Tx + 15, 28), FLinearColor::White); Tx += P->Bredde(T) + 30.0;
 	}
+}
+
+// ------------------------------------------------ hva folk dør av
+void ASkog::TegnDoden()
+{
+	const FBoks M = Tallboks(); const Doeden D = Doedsfallene(Bygd, Tall.bok); const FVector2D S = M.Sted + FVector2D(8, TOPPEN); const double H = M.Str.Y - TOPPEN - 8.0, Vb = AARB, Hb = M.Str.X - 16.0 - Vb - 8.0, H1 = 196.0, H2 = H - H1 - 8.0;
+	const auto Rad = [&](FVector2D Hj, double Bredden, const TCHAR* Navn, int32 N, int32 Mest, uint32 C) { const double Fra = 74.0, B = Bredden - Fra - 26.0; P->Tekst(Navn, Hj + FVector2D(0, 2), N ? FLinearColor::White : Svak); P->Flate(Hj + FVector2D(Fra, 3), FVector2D(B, 9), Farge(0x3a4a78, 0.45f)); if (N) P->Flate(Hj + FVector2D(Fra, 3), FVector2D(FMath::Max(2.0, B * N / FMath::Max(1, Mest)), 9), Farge(C)); P->Tekst(FString::FromInt(N), Hj + FVector2D(Fra + B + 22, 2), N ? FLinearColor::White : Svak, 1.0, 1.0); };
+
+	// svaret først, så hver årsak som har hendt, den vanligste øverst
+	P->Panel(S, FVector2D(Vb, H1), Farge(Bunnen), 0.0); P->Tekst(TEXT("What people die of"), S + FVector2D(8, 9), Farge(Gull)); P->Tekst(TEXT("Average age"), S + FVector2D(Vb - 10, 9), Svak, 1.0, 1.0); const int32 Mest = D.Mest();
+	P->Tekst(D.antall == 1 ? FString(TEXT("One person has died here")) : FString::Printf(TEXT("%d people have died here"), D.antall) + (Mest >= 0 && D.av[static_cast<size_t>(Mest)].antall * 2 > D.antall ? FString(TEXT(". ")) + Dodene[Mest].Setning : FString()), S + FVector2D(8, 28), Farge(Krem));
+	TArray<int32> Slagene; for (int32 I = 0; I < Doeden::SLAG; ++I) if (D.av[static_cast<size_t>(I)].antall) Slagene.Add(I); Slagene.StableSort([&](int32 A, int32 B) { return D.av[static_cast<size_t>(A)].antall > D.av[static_cast<size_t>(B)].antall; });
+	for (int32 I = 0; I < Slagene.Num(); ++I) { const Doeden::Slag& Q = D.av[static_cast<size_t>(Slagene[I])]; const FVector2D Hj = S + FVector2D(8, 48 + I * 24.0); Rad(Hj, Vb - 94.0, Dodene[Slagene[I]].Navn, Q.antall, D.av[static_cast<size_t>(Slagene[0])].antall, Dodene[Slagene[I]].Farge); P->Tekst(Dager1(static_cast<double>(Q.alder) / Q.antall / AARET_ER).Replace(TEXT("day"), TEXT("year")), Hj + FVector2D(Vb - 18, 2), Farge(Krem), 1.0, 1.0); }
+
+	// hvem de var, og når på året det skjedde
+	const double Halv = (Vb - 8.0) * 0.5; const FVector2D S2 = S + FVector2D(0, H1 + 8.0), S3 = S2 + FVector2D(Halv + 8.0, 0); P->Panel(S2, FVector2D(Halv, H2), Farge(Bunnen), 0.0); P->Tekst(TEXT("Who they were"), S2 + FVector2D(8, 9), Farge(Gull)); P->Panel(S3, FVector2D(Halv, H2), Farge(Bunnen), 0.0); P->Tekst(TEXT("When it happened"), S3 + FVector2D(8, 9), Farge(Gull));
+	for (int32 I = 0; I < Doeden::HVEM; ++I) Rad(S2 + FVector2D(8, 30 + I * 22.0), Halv - 12.0, Alderne[I], D.hvem[static_cast<size_t>(I)], *std::max_element(D.hvem.begin(), D.hvem.end()), 0x8f9cc4); for (int32 I = 0; I < 4; ++I) Rad(S3 + FVector2D(8, 30 + I * 22.0), Halv - 12.0, Tidene[I + 1], D.tid[static_cast<size_t>(I)], *std::max_element(D.tid.begin(), D.tid.end()), 0x8f9cc4);
+
+	// til høyre: hvert år for seg, delt opp etter årsak. Er det mange år, vises de siste
+	const FVector2D S4 = S + FVector2D(Vb + 8.0, 0); P->Panel(S4, FVector2D(Hb, H), Farge(Bunnen), 0.0); P->Tekst(TEXT("Year by year"), S4 + FVector2D(8, 9), Farge(Gull)); double X = 8.0; for (const int32 I : Slagene) { const double B = P->Bredde(Dodene[I].Navn) + 26.0; P->Flate(S4 + FVector2D(X, 30), FVector2D(8, 8), Farge(Dodene[I].Farge)); P->Tekst(Dodene[I].Navn, S4 + FVector2D(X + 12, 29), Svak); X += B; }
+	constexpr int32 FLEST = 20; const int32 Naa1 = Bygd.Aar(), Fra1 = FMath::Max(1, Naa1 - FLEST + 1), N = Naa1 - Fra1 + 1; const FBoks G{S4 + FVector2D(30, 52), FVector2D(Hb - 42, H - 52 - 40)}; const auto Aaret = [&](int32 A) { const auto I = D.aar.find(A); return I == D.aar.end() ? std::array<int, static_cast<size_t>(Doeden::SLAG)>{} : I->second; }; const auto Sum = [&](int32 A) { int32 V = 0; for (const int Q : Aaret(A)) V += Q; return V; };
+	double Hoyest = 0.0; for (int32 A = Fra1; A <= Naa1; ++A) Hoyest = FMath::Max(Hoyest, static_cast<double>(Sum(A))); const double Topp = Pent(Hoyest), Kb = FMath::Min(60.0, G.Str.X / N); for (int32 I = 0; I <= 2; ++I) { const double V = Topp * I / 2.0, Y = G.Sted.Y + G.Str.Y * (1.0 - I / 2.0); P->Flate(FVector2D(G.Sted.X, Y), FVector2D(G.Str.X, 0.7), Farge(Skille, I ? 0.45f : 0.9f)); P->Tekst(FString::Printf(TEXT("%.0f"), V), FVector2D(G.Sted.X - 5, Y - 5), Svak, 1.0, 1.0); }
+	const FVector2D Pek = TilFlate(Mus); const int32 Paa = Dra == EDra::Ingen && G.Har(Pek) && Pek.X < G.Sted.X + N * Kb ? Fra1 + FMath::FloorToInt((Pek.X - G.Sted.X) / Kb) : 0;
+	for (int32 A = Fra1; A <= Naa1; ++A)
+	{
+		const double X0 = G.Sted.X + (A - Fra1) * Kb, B = FMath::Min(26.0, Kb - 3.0); double Y = G.Sted.Y + G.Str.Y; if (A == Paa) P->Flate(FVector2D(X0, G.Sted.Y), FVector2D(Kb, G.Str.Y), Farge(Krem, 0.10f)); const auto Q = Aaret(A);
+		for (int32 I = 0; I < Doeden::SLAG; ++I) if (const int V = Q[static_cast<size_t>(I)]) { const double Hoy = G.Str.Y * V / Topp; Y -= Hoy; P->Flate(FVector2D(X0 + (Kb - B) * 0.5, Y), FVector2D(B, FMath::Max(1.0, Hoy - 1.0)), Farge(Dodene[I].Farge)); }
+		if (N <= 10 || (A - Fra1) % 2 == 0) P->Tekst(FString::FromInt(A), FVector2D(X0 + Kb * 0.5, G.Sted.Y + G.Str.Y + 5), A == Paa ? FLinearColor::White : Svak, 1.0, 0.5);
+	}
+	FString T = TEXT("Year"); if (Paa) { T = FString::Printf(TEXT("Year %d: "), Paa); const auto Q = Aaret(Paa); bool bNoe = false; for (int32 I = 0; I < Doeden::SLAG; ++I) if (Q[static_cast<size_t>(I)]) { T += FString::Printf(TEXT("%s%s %d"), bNoe ? TEXT(", ") : TEXT(""), Dodene[I].Navn, Q[static_cast<size_t>(I)]); bNoe = true; } if (!bNoe) T += TEXT("nobody died"); } P->Tekst(T, S4 + FVector2D(8, H - 16), Paa ? Farge(Krem) : Svak);
 }

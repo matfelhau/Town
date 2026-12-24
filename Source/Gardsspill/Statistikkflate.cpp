@@ -9,14 +9,14 @@ using namespace tegning;
 namespace
 {
 constexpr double BREDDE = 880.0, HOYDE = 408.0, FANEH = 20.0, INNTOPP = 58.0, RADH = 17.0, TABELLH = 24.0, NAVNEB = 150.0, AKSE = 30.0, STOLPE = 96.0; // stolpen i hver rad under grafen
-enum { GRAFER, FOLKENE, BYGNINGENE, REKORDENE, MINNENE, PROGNOSEN, FLASKEHALSEN, AARENE }; // som ETallslag
+enum { GRAFER, FOLKENE, BYGNINGENE, REKORDENE, MINNENE, PROGNOSEN, FLASKEHALSEN, AARENE, DODEN }; // som ETallslag
 const TCHAR* const Faner[] = {TEXT("Goods"), TEXT("People"), TEXT("Work"), TEXT("Town"), TEXT("Records")}; // høyst fem, se Stilguide.md
 // Sidene i hver fane, i den rekkefølgen de står. En side med grafer vises når noe på den har skjedd, og navnene når det er mer enn én
 struct FSide { int32 Fane; const TCHAR* Navn; int32 Slag; Kort A = Kort::Skjult, B = Kort::Skjult; int32 Nr = 0; /* plassen i fanen, også når andre er skjult */ };
 const FSide Sider[] =
 {
 	{0, TEXT("In town"), GRAFER, Kort::Laget, Kort::Brukt}, {0, TEXT("Storage"), GRAFER, Kort::Lager, Kort::Rekker}, {0, TEXT("Trade"), GRAFER, Kort::Kjopt, Kort::Solgt}, {0, TEXT("Losses"), GRAFER, Kort::Tapt}, {0, TEXT("Forecast"), PROGNOSEN},
-	{1, TEXT("Who lives here"), GRAFER, Kort::Folket, Kort::Kommer}, {1, TEXT("Needs"), GRAFER, Kort::Velferd, Kort::Noed}, {1, TEXT("Daily life"), GRAFER, Kort::Hverdag, Kort::Uhell}, {1, TEXT("Friends"), GRAFER, Kort::Forhold, Kort::Vennskap}, {1, TEXT("Deaths"), GRAFER, Kort::Dode, Kort::Strid}, {1, TEXT("Everyone"), FOLKENE}, {1, TEXT("Remembered"), MINNENE},
+	{1, TEXT("Who lives here"), GRAFER, Kort::Folket, Kort::Kommer}, {1, TEXT("Needs"), GRAFER, Kort::Velferd, Kort::Noed}, {1, TEXT("Daily life"), GRAFER, Kort::Hverdag, Kort::Uhell}, {1, TEXT("Friends"), GRAFER, Kort::Forhold, Kort::Vennskap}, {1, TEXT("Deaths"), DODEN}, {1, TEXT("Everyone"), FOLKENE}, {1, TEXT("Remembered"), MINNENE}, {1, TEXT("Crime"), GRAFER, Kort::Strid},
 	{2, TEXT("Jobs"), GRAFER, Kort::Jobber, Kort::Tiden}, {2, TEXT("Work done"), GRAFER, Kort::Utfoert}, {2, TEXT("Huts"), GRAFER, Kort::Hyttene, Kort::Hyttelager}, {2, TEXT("Bottlenecks"), FLASKEHALSEN},
 	{3, TEXT("Overview"), GRAFER, Kort::Bygg, Kort::Land}, {3, TEXT("Weather"), GRAFER, Kort::Vaeret}, {3, TEXT("War"), GRAFER, Kort::Krig}, {3, TEXT("Every building"), BYGNINGENE}, {3, TEXT("Compare years"), AARENE}, {4, TEXT("Records"), REKORDENE},
 };
@@ -57,7 +57,7 @@ const struct { int32 Tall; const TCHAR* Navn; const TCHAR* Tittel; bool bProsent
 bool Finnes(Kort K, const Statistikk& T) { if (K != Kort::Skjult) for (int32 I = 0; I < REKKER; ++I) if (Rk(I).kort == K && T.Hendt(I)) return true; return false; }
 TArray<FSide> Sidene(int32 Fane, const Statistikk& T, bool bFjoraar)
 {
-	TArray<FSide> Ut; int32 Nr = 0; for (FSide Q : Sider) if (Q.Fane == Fane) { Q.Nr = Nr++; if (Q.Slag == GRAFER) { const bool bA = Finnes(Q.A, T), bB = Finnes(Q.B, T); if (!bA && !bB) continue; if (!bA) Q.A = Q.B; if (!bA || !bB) Q.B = Kort::Skjult; } else if (Q.Slag == AARENE && !bFjoraar) continue; else if (Q.Slag == MINNENE && std::none_of(T.bok.Alle().begin(), T.bok.Alle().end(), [](const auto& A) { return A.second.skjebne != slekt::Skjebne::Her; })) continue; Ut.Add(Q); } return Ut;
+	TArray<FSide> Ut; int32 Nr = 0; for (FSide Q : Sider) if (Q.Fane == Fane) { Q.Nr = Nr++; if (Q.Slag == GRAFER) { const bool bA = Finnes(Q.A, T), bB = Finnes(Q.B, T); if (!bA && !bB) continue; if (!bA) Q.A = Q.B; if (!bA || !bB) Q.B = Kort::Skjult; } else if (Q.Slag == AARENE && !bFjoraar) continue; else if (Q.Slag == DODEN && std::none_of(T.bok.Alle().begin(), T.bok.Alle().end(), [](const auto& A) { return A.second.skjebne == slekt::Skjebne::Dod; })) continue; else if (Q.Slag == MINNENE && std::none_of(T.bok.Alle().begin(), T.bok.Alle().end(), [](const auto& A) { return A.second.skjebne != slekt::Skjebne::Her; })) continue; Ut.Add(Q); } return Ut;
 }
 FSide Aapen(int32 Fane, int32 Nr, const Statistikk& T, bool bFjoraar) { const TArray<FSide> Alle = Sidene(Fane, T, bFjoraar); for (const FSide& Q : Alle) if (Q.Nr == Nr) return Q; return Alle.Num() ? Alle[0] : FSide{Fane, TEXT(""), GRAFER}; } // den åpne siden, eller den første
 double Pent(double V) // det første runde tallet som er stort nok til toppen av en akse
@@ -219,7 +219,7 @@ void ASkog::TegnTall()
 		P->Tekst(Nr == LUKK ? TEXT("x") : Nr == TILBAKE ? TEXT("All people") : Nr == VISDEM ? TEXT("Show in town") : Nr == FORRIGE ? TEXT("<") : Nr == NESTE ? TEXT(">") : Nr >= DAGTALLET ? Dagvalg[Nr - DAGTALLET].Navn : Nr >= ROMMET ? Romnavn[Nr - ROMMET] : Faner[Nr], K.Sted + FVector2D(K.Str.X * 0.5, K.Str.Y * 0.5 - 5.0), bPaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem), 1.0, 0.5, !bPaa);
 	}
 	const FVector2D Tast = M.Sted + FVector2D(M.Str.X - 49.0, 10.0); P->Panel(Tast, FVector2D(15, 16), Farge(Krem), 0.0); P->Tekst(TEXT("P"), Tast + FVector2D(7.5, 3), Farge(Morkt), 1.0, 0.5, false);
-	if (Her.Slag == REKORDENE) { TegnRekorder(); return; } if (Bladet()) { TegnPersontopp(M.Sted + FVector2D(8, 34)); TegnPerson(Over); return; } if (Her.Slag == MINNENE) { TegnMinner(Over); return; } if (Her.Slag == PROGNOSEN) { TegnPrognose(); return; } if (Her.Slag == FLASKEHALSEN) { TegnFlaskehals(); return; } if (Her.Slag == AARENE) { TegnAarene(Over); return; } if (Her.Slag != GRAFER) { TegnTabell(Over); return; }
+	if (Her.Slag == REKORDENE) { TegnRekorder(); return; } if (Bladet()) { TegnPersontopp(M.Sted + FVector2D(8, 34)); TegnPerson(Over); return; } if (Her.Slag == MINNENE) { TegnMinner(Over); return; } if (Her.Slag == PROGNOSEN) { TegnPrognose(); return; } if (Her.Slag == FLASKEHALSEN) { TegnFlaskehals(); return; } if (Her.Slag == AARENE) { TegnAarene(Over); return; } if (Her.Slag == DODEN) { TegnDoden(); return; } if (Her.Slag != GRAFER) { TegnTabell(Over); return; }
 	// til høyre for fanene: hva skyggene i grafene betyr, når de finnes i tidsrommet, og et råd hvis det er plass
 	const double Y = M.Sted.Y + 13.0; const auto Merke = [&](uint32 C, const TCHAR* T) { P->Flate(FVector2D(X, Y + 0.5), FVector2D(9, 9), Farge(C, 0.55f)); P->Tekst(T, FVector2D(X + 13, Y), Svak); X += P->Bredde(T) + 26.0; };
 	if (Tallrom <= AARSTIDEN) Merke(0x7d4cc0, TEXT("Night")); if (Tallrom <= TI_AAR) for (const double V : Tall.Kurve(R_VINTER, Tallrom)) if (V > 0.5) { Merke(0x8fc4ff, TEXT("Winter")); break; }

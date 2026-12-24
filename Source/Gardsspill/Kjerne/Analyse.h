@@ -2,7 +2,7 @@
 // Det statistikken husker for å svare på hvorfor: hva som sinker arbeidet de siste dagene, og hvordan hver dag i året var, så et år kan sammenlignes med året før.
 // Leser bare, som Statistikk, som eier begge og kaller dem. Ingen av dem vokser med tiden.
 // En ny linje i sammenligningen er ett tall i Aarstall, én linje i Aarslinjer og ett tall i Statistikk::Prove.
-#include "Bygd.h"
+#include "Slektsbok.h"
 #include <array>
 #include <string_view>
 
@@ -46,4 +46,14 @@ private:
 struct Dager { int fra = 0, til = 0; }; Dager Aarstiden(const Bygd& b, int aar, int aarstid);
 // Det nyeste året der årstiden har begynt, og dagene som skal sammenlignes: er den ikke ferdig, bare like langt inn i den. i_fjor er tom (til < fra) i det første året
 struct Sammenligning { int aar = 1; Dager naa, i_fjor; bool ferdig = true; }; Sammenligning Sammenlign(const Bygd& b, int aarstid);
+
+// Hva folk her har dødd av. Telles på nytt fra slektsboken hver gang, så det finnes bare ett sted å huske det
+struct Doeden
+{
+	enum Hvem : int { BARN, VOKSNE, GAMLE, HVEM }; static constexpr int SLAG = int(person::Dodsfall::Antall);
+	struct Slag { int antall = 0, sist = 0; long long alder = 0; /* dager, lagt sammen */ }; std::array<Slag, size_t(SLAG)> av{};
+	int antall = 0; std::array<int, 4> tid{}; std::array<int, size_t(HVEM)> hvem{}; std::map<int, std::array<int, size_t(SLAG)>> aar; // for hver årstid, og for hvert år noen døde
+	int Mest() const; // det flest har dødd av, eller -1 når det er likt eller ingen er døde
+};
+Doeden Doedsfallene(const Bygd& b, const slekt::Bok& bok);
 }
