@@ -27,6 +27,8 @@ struct Person
 	int alder = 0;                       // dager. Øker hver morgen, også etter at man er voksen
 	int partner = -1, mor = -1, far = -1; // id eller -1
 };
+// Søsken eller halvsøsken. Den felles forelderen kan stå som mor hos den ene og far hos den andre, og den som mangler, er ingens
+inline bool Sosken(int morA, int farA, int morB, int farB) { return (morA >= 0 && (morA == morB || morA == farB)) || (farA >= 0 && (farA == farB || farA == morB)); }
 using Folkeliste = std::vector<Person>;
 
 struct Voksen { const char* navn; const char* figur; bool kvinne, gammel; };

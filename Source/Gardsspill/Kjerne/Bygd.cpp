@@ -896,7 +896,7 @@ void Bygd::Dra(int id)
 		Verktoyarv(borte);
 		for (Folk* p : AlleFolk())
 		{
-			Folk& a = *p; person::Dro(a.person, n, borte.navn, a.partner == n ? person::Baand::Partner : borte.mor == a.id || borte.far == a.id ? person::Baand::Barn : a.mor == n || a.far == n || (a.mor >= 0 && a.mor == borte.mor) || (a.far >= 0 && a.far == borte.far) ? person::Baand::Familie : person::Baand::Ingen, Dag());
+			Folk& a = *p; person::Dro(a.person, n, borte.navn, a.partner == n ? person::Baand::Partner : borte.mor == a.id || borte.far == a.id ? person::Baand::Barn : a.mor == n || a.far == n || familie::Sosken(a.mor, a.far, borte.mor, borte.far) ? person::Baand::Familie : person::Baand::Ingen, Dag());
 			if (a.partner == n) a.partner = -1;
 			a.kjent.erase(n); a.naer.erase(n); a.pratet.erase(n); a.unna.erase(n);
 		}
