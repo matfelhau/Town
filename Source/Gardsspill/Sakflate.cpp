@@ -47,10 +47,13 @@ ASkog::FBoks ASkog::Sakboks(int32 I) const
 	return {H + FVector2D(0, I * (SAKH + SAKMELLOM)), FVector2D(B, SAKH)};
 }
 
+// Statistikken ligger over lappene. En lapp som havner bak den, tegnes ikke, så den ikke stikker fram ved kanten
+bool ASkog::Sakskjult(int32 I) const { return Apent == EPanel::Tall && Sakboks(I).Treffer(Tallboks()); }
+
 int32 ASkog::SakUnder(FVector2D Skjerm) const // -1 når det ikke er noen lapp der, eller når noe annet ligger over
 {
-	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || Nabotegning.Midt() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || KropanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || (Apent == EPanel::Tall && Tallboks().Har(F))) return -1;
-	for (int32 I = 0; I < Saker.Num(); ++I) if (Sakboks(I).Har(F)) return I;
+	const FVector2D F = TilFlate(Skjerm); if (Saker.IsEmpty() || Nabotegning.Midt() || bMeny || bKart || Start > 0.0 || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || KropanelUnder(Skjerm) || ListeUnder(Skjerm) || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Stille && Stilleboks().Har(F))) return -1;
+	for (int32 I = 0; I < Saker.Num(); ++I) if (!Sakskjult(I) && Sakboks(I).Har(F)) return I;
 	return -1;
 }
 
@@ -66,7 +69,7 @@ void ASkog::TegnSaker()
 	const int32 Over = Dra == EDra::Ingen ? SakUnder(Mus) : -1;
 	for (int32 I = 0; I < Saker.Num(); ++I)
 	{
-		const saker::Sak& S = Saker[I]; const FBoks K = Sakboks(I); const FLinearColor Kant = Farge(S.fare ? Rodt : 0x9fd4ff), Tone = Farge(S.fare ? 0xff8a7c : 0x9fd4ff); const FVector2D H = K.Sted;
+		if (Sakskjult(I)) continue; const saker::Sak& S = Saker[I]; const FBoks K = Sakboks(I); const FLinearColor Kant = Farge(S.fare ? Rodt : 0x9fd4ff), Tone = Farge(S.fare ? 0xff8a7c : 0x9fd4ff); const FVector2D H = K.Sted;
 		P->Panel(H - FVector2D(1.5, 1.5), K.Str + FVector2D(3, 3), Kant, 2.0); P->Panel(H, K.Str, Farge(Over == I ? Panelfarge : Morkt), 0.0);
 		if (S.fare) { P->Panel(H + FVector2D(9, 9), FVector2D(14, 14), Farge(Rodt), 0.0); P->Tekst(TEXT("!"), H + FVector2D(16, 11), FLinearColor::White, 1.0, 0.5); } else if (S.ikon.empty()) { P->Panel(H + FVector2D(9, 9), FVector2D(14, 14), Farge(0x9fd4ff), 0.0); P->Tekst(TEXT("?"), H + FVector2D(16, 11), Farge(Morkt), 1.0, 0.5, false); } else Ikon(UTF8_TO_TCHAR(S.ikon.c_str()), H + FVector2D(16, 16), 0.9);
 		P->Tekst(UTF8_TO_TCHAR(S.tittel.c_str()), H + FVector2D(INN, 5), Tone); P->Tekst(UTF8_TO_TCHAR(S.frist.c_str()), H + FVector2D(K.Str.X - 9.0, 5), S.dager <= 1 ? Farge(Gull) : FLinearColor::White, 1.0, 1.0); P->Tekst(UTF8_TO_TCHAR(S.linje.c_str()), H + FVector2D(INN, 18), Farge(0x8f9cc4));

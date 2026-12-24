@@ -110,7 +110,7 @@ static void Virkene(long long* sett)
 	Bygd g; g.Start(60, 50); g.fare = 0; g.NyTing(Slag::Baal, 30, 25); const int l = g.NyTing(Slag::Lager, 22, 22, 3, 2), smia = g.NyTing(Slag::Smie, 36, 20, 4, 3), hytta = g.NyTing(Slag::Legehytte, 18, 28, 3, 2); const Vare gods[] = {KAAL, VED, JERN, KULL}; for (Vare v : gods) g.GiVarer(l, v, 120); const int ute = g.NyTing(Slag::Lager, 46, 25, 3, 2); // og et som ligger mørkt
 	for (int i = 0; i < 12; ++i) { const int id = g.NyFolk("V" + std::to_string(i), 28 + i % 6, 28 + i / 6); if (i == 0) g.GiOppgave(id, 37, 21); else if (i == 1) g.GiOppgave(id, 19, 28); else g.GiJobb(id, i < 5 ? Jobb::Vakt : i < 9 ? Jobb::Hogg : Jobb::Baer); }
 	// en skole med lærer, og barn i alle aldre. Dagene leses fra barna selv
-	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = 4 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
+	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = skole::SKOLE_FRA - 2 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
 	Statistikk s; s.Start(g, g.teller); std::map<int, long long> smidd, ulv; long long saar = 0, stelt = 0, netter = 0; std::set<int> var; std::map<int, int> lapper; (void)smia; (void)hytta;
 	for (int i = 0; i < 24 * DOGN; ++i)
 	{

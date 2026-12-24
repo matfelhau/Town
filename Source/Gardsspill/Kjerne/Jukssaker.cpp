@@ -41,12 +41,12 @@ bool Juks::Drep(Bygd& g, int id, int mot, Drap d)
 	using feide::Hendelse; Avslutt(g); int voksne = 0; for (const Folk& f : g.folk) voksne += !f.barn;
 	if (voksne < feide::MINST_VOKSNE || !g.uvenner.saker.empty() || d < Drap::Kjent || d >= Drap::Antall) return false;
 	const std::vector<Folk> foer = g.folk; const feide::Feider feider = g.uvenner; if (!Farlig(g, id, mot)) return false;
-	const auto natt = g.Natten();
+	const auto natt = g.Natten(); feide::Natt rolig; rolig.borte = g.Reisende();
 	for (int runde = 0; runde < 500; ++runde) // hver runde er en mulig natt, på kopier av folkene
 	{
 		std::vector<person::Person> hvem; for (const Folk& f : g.folk) hvem.push_back(f.person); feide::Feider f = g.uvenner; auto l = g.Uvennene(natt);
 		for (size_t i = 0; i < l.size(); ++i) { feide::En& e = l[i]; e.hvem = &hvem[i]; if (e.id == id) { e.humor = 0; e.naer.push_back(mot); } if (e.id == mot) { e.naer.push_back(id); e.ute = d == Drap::Skjult; } }
-		const feide::Morgen m = feide::NyMorgen(f, l, g.Dag(), {}, g.Kast()); bool rett = false;
+		const feide::Morgen m = feide::NyMorgen(f, l, g.Dag(), rolig, g.Kast()); bool rett = false;
 		if (d == Drap::Overlever) for (const Hendelse& h : m.hendelser) rett |= h.slag == Hendelse::Angrep && h.a == id && h.b == mot;
 		if (d != Drap::Overlever && m.dod == mot) { bool sett = false; for (const Hendelse& h : m.hendelser) sett |= h.slag == Hendelse::Mord && h.a >= 0; rett = d == Drap::Skjult ? m.savnet : !m.savnet && sett == (d == Drap::Kjent); }
 		if (!rett) continue;

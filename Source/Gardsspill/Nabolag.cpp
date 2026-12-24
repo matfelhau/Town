@@ -27,7 +27,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool 
 	if (Naa != Gjestenaa || Byfolk.IsEmpty()) { Gjestenaa = Naa; Byfolk.Reset(); Gjestene->Oppdater(Bygd.utland, Bygd.Hjemsted()); }
 	const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d %d"), Q.fro, Q.nr, Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0), Vil, bForer ? 1 : 0); if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
 	const gjester::Gjest& G = bFange ? Gjestene->Finn(Q, bVinter, gjester::Rolle::Fange, nabo::VI) : Gjestene->Finn(Q, bVinter); FByfolk N; N.Navn = UTF8_TO_TCHAR(G.navn.c_str());
-	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
+	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, nabo::Levd(Q.alder)), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()
@@ -40,6 +40,7 @@ void ASkog::SettNabosyn()
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
 		S.Sikt = [this](int32 X, int32 Y) { const ESikt V = Sikt(X, Y); return V == ESikt::Ukjent ? ENabosikt::Ukjent : V == ESikt::Husket ? ENabosikt::Husket : ENabosikt::Synlig; };
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
+		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Underveis(F, Nabovi, Dogn, Bak); };
 		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };

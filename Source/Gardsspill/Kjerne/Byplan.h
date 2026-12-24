@@ -2,6 +2,7 @@
 // Hvor hus, jorder og folk i en annen by står. Regnes ut av byen hver gang og lagres aldri: samme by gir alltid samme gater, og et hus som er bygget, flytter seg ikke når byen vokser.
 // Byen har en hovedgate nord og sør og tverrgater med tomter på nordsiden, så det alltid går en fri vei fra dør til dør. Kjenner verken Bygd eller Unreal.
 // Rutene regnes som i Nabo.h, fra hjørnet av startområdet. Gir bare det skjermen trenger, og endrer ingenting i Verden.
+#include "Ferdsel.h"
 #include "Nabo.h"
 #include <functional>
 
@@ -50,5 +51,5 @@ std::vector<Figur> Folk(const Plan& p, const nabo::Folkeflokk& folk, int dag, in
 // Handelsfolk og andre på besøk: de slår leir ved x, y og blir stående til de går. x og y i Leir er vogna
 struct Leir { double x = 0, y = 0; std::vector<Figur> folk; };
 Leir Besok(const nabo::Flokk& f, int x, int y, const Fri& fri);
-std::vector<Figur> Rekke(const nabo::Flokk& f, double x, double y, double dx, double dy); // en flokk på vei: to og to, med den første foran. dx, dy er veien de går
+std::vector<Figur> Rekke(const nabo::Flokk& f, const std::function<ferdsel::Punkt(double)>& ved, const Fri& vann); // en flokk på vei: to og to, med den første foran. ved er midten av ruten et stykke bak den første, og ingen settes ut i vannet
 }

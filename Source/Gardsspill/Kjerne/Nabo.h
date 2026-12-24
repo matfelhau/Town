@@ -22,7 +22,7 @@ constexpr int NAERMEST = 300, NAERMEST_MAKS = 500; // den første byen ligger s�
 constexpr int VEKKER = 1500;                    // byene blir til når noen fra bygda er så nær
 constexpr int KANT = 8000;                      // så langt er det fra bygda til enden av verden. Rammen bestemmer, se NyeByer
 constexpr int ALDRE = 145;                      // ingen blir eldre enn dette, i dager
-constexpr int VOKSEN = 12, GAMMEL = 72;         // som i Familie.h
+constexpr int VOKSEN = 12, GAMMEL = 72;         // i andre byer tar oppveksten fortsatt ett år, for fred og krig er balansert etter det. Hos oss: Familie.h, og se Levd
 constexpr int MAT_VOKSEN = 3;                   // måltider om dagen. Barn spiser halvparten
 constexpr int BAERER = 8;                       // så mye bærer hver i en flokk
 constexpr int DAGSREISE = 600;                  // ruter en flokk går på en dag
@@ -41,6 +41,7 @@ constexpr int OFTERE = 60;                      // så mye oftere kommer de alli
 
 // En innbygger er alltid den samme: fro er byen personen er født i, og nr er nummeret der. Navn, utseende og resten regnes ut av dem når noen skal vises
 struct Innbygger { uint32_t fro = 0; int nr = 0, alder = 0; Biom biom = Biom::Skog; bool operator==(const Innbygger&) const = default; }; // alder i dager, biom er der personen er født
+constexpr int Levd(int alder) { return alder < VOKSEN ? alder * 2 : alder + VOKSEN; } // alderen slik vi regner den hos oss, der oppveksten tar to år. Brukes når noen derfra skal ses eller flytte hit
 using Folkeflokk = std::vector<Innbygger>;
 
 struct By
@@ -159,15 +160,14 @@ void KallHjem(Verden& v, const Bygda& vi, int by); // handelsfolk og hjelp fra b
 bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
 
 // Bare for testpanelet: folk fra byen er framme i bygda akkurat nå, uten å ha gått hele veien. false når byen ikke har nok folk, eller når noen alt er her for å handle
-bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut);
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut, bool underveis = false); // underveis: de går hjemmefra nå, og må gå hele veien
 
 const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
 int Verdi(const By& b, Gods g, int vinter = tall::AARSDAGER);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig
 int Vanlig(Gods g);                              // det samme når byen har passe mye. Spilleren kan regne med dette uten å vite hva de har
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y); // hvor flokken er nå. promille av døgnet
-void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y); // det samme for skjermen, uten å runde av til hele ruter. dogn er fra 0 til 1
+double Gaatt(const Flokk& f, const Bygda& vi, double dogn); // hvor stor del av veien flokken har gått, fra 0 til 1. Hvor det er, står i Bygd::Underveis, for bare bygda kjenner landet
 
 // Et slag. Den som angriper, snur når en tredel er ute av kampen. Den som forsvarer seg, gir opp etter halvparten
 struct Side { int folk = 0, vakter = 0, vern = 0 /* mur, tårn eller utstyr, i prosent */, tapbare = 1 << 20; }; // aldri flere døde enn tapbare
