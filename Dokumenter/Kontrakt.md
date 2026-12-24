@@ -195,6 +195,8 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Gamle lagringer** (`skogen.txt`, `skogen_bytte.txt` og `skogen_forrige*.txt`) kopieres inn første gang spillet starter. Originalene røres ikke.
 - Åpnes en egen lagring som er eldre enn den automatiske, får spillet en ny linje, så den automatiske blir liggende.
 - **Ny side eller knapp:** ett valg i `ESide` eller `EKnapp`, plassen i `Legg()` og det den gjør i `Trykk()`. Prøven ligger i `Menytest.cpp` og kjøres med `-Selvtest -Forside`.
+- **Innstillinger:** `Saved/lyd.txt` er én linje med tall: hovedstyrke, stille, så styrke og av for musikk, stemmer og lyder, så dager mellom autolagringene (0 er bare når spilleren går ut) og bredde og høyde på vinduet. Nye valg legges bakerst, så gamle filer fortsatt virker. `ULyd::FDel` holder styrken til hver del.
+- **Skjermbytte:** prøves med `-Selvtest -Forside -Skjermbytte`. Det virker bare i spillet uten synlig vindu, og innstillingene i Unreal lagres ikke.
 - **Versjonshistorikken** på forsiden leses fra `Content/Bilder/whatsnew.txt`, og det øverste tallet er versjonen spillet viser. Før hver pakking legges en ny utgave øverst, med `<tall> <år-måned-dag>` og linjer som begynner med `new:` eller `fix:`. Teksten er på engelsk, i spillerens ord, og bare om det som er med i pakken. `Tester/nyheter_test.cpp` prøver filen, også på Linux.
 - Navnet «Clockwork Acres» på skiltet er tegnet av `Verktoy/forside.js`. Byttes navnet, endres teksten der og bildet lages på nytt.
 

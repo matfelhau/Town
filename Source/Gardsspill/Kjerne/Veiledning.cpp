@@ -86,7 +86,7 @@ bool Veileder::Gjelder(Tips t, const Bygd& b, Linje& l) const
 	case Tips::Utforsk: return b.Dag() >= 3 && mat >= perDag * 2 && !vinter && b.Vokser() && si("Beyond the fog is new land. Send an explorer", Fri(b));
 	case Tips::Vinter:
 	{
-		const int dager = b.DagerTilVinter(), m = AARSDAGER * b.MatPerDag() - mat, v = AARSDAGER * b.VedPerNatt() - b.Antall(VED); if (vinter || dager > AARSDAGER || (m <= 0 && v <= 0)) return false;
+		const int dager = b.DagerTilVinter(), m = b.Vinterdager() * b.MatPerDag() - mat, v = b.Vinterdager() * b.VedPerNatt() - b.Antall(VED); if (vinter || dager > AARSDAGER || (m <= 0 && v <= 0)) return false;
 		return si("Winter comes in " + Tall(dager, "day", "days") + ". Store " + (m > 0 ? std::to_string(m) + " more food" : "") + (m > 0 && v > 0 ? " and " : "") + (v > 0 ? std::to_string(v) + " more wood" : ""));
 	}
 	case Tips::ForKaldt: { const Folk* f = Med(b, Grunn::ForKaldt); return f && si("Nothing grows in winter. " + f->navn + " can fish or chop wood", f); }
