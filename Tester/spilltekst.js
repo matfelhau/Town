@@ -43,7 +43,7 @@ function les(fil) {
         if (/^[\w%]*_[\w%]*$|^\w+%d$/.test(s)) continue;
         // Katalogens feltnavn og lesefeil, draktdeler, figurkoder og statistikkens lagringsnøkler.
         if (/^(Katalog|Drakt|Utseende)\./.test(navn) && !kall.includes('TEXT')) continue;
-        if (/^[a-z]+$/.test(s) && (/^(Replikk|Familie|Person|Verden|Byplan)\./.test(navn) || kall.includes('en'))) continue;
+        if (/^[a-z]+$/.test(s) && (/^(Replikk|Familie|Person|Verden|Byplan|Husbilde)\./.test(navn) || kall.includes('en'))) continue;
         sett.add(s);
         const sted = fil + ':' + linje;
         console.log(sted, t);

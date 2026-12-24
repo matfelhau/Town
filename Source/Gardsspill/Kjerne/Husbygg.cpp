@@ -12,7 +12,7 @@ static_assert(VED + VED_ROM < 2 * VED && (BYGGERE - 1) * FELLES < 100, "å bygge
 static int Opp(long long n, long long d) { return int((n + d - 1) / d); }
 static int Rom(const Hus& h) { return h.hoyre + h.venstre; }
 
-Hus Nytt(uint32_t slump) { Hus h; h.tak = Tak(slump % 4); h.dor = Dor(slump / 4 % uint32_t(Dor::Antall)); h.speilvendt = slump / 16 % 3 == 0; return h; } // lilla og rosa må velges
+Hus Nytt(uint32_t slump) { Hus h; const uint32_t t = slump % 5; h.tak = t < 4 ? Tak(t) : Tak::Brun; h.dor = Dor(slump / 5 % uint32_t(Dor::Antall)); h.speilvendt = slump / 35 % 3 == 0; return h; } // lilla og rosa må velges
 Hus Gammelt() { Hus h; h.gammelt = true; return h; }
 
 int Senger(const Hus& h) { return (h.gammelt ? SENGER_GAMMELT : SENGER) + Rom(h) * SENGER_ROM + h.etasje * SENGER_ETASJE; }
