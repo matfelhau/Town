@@ -478,6 +478,16 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - `Samlingen(f)` gir samlingen en person står på nå, så skjermen kan vise det. `Gjoremaal` er da «Saying goodbye» eller «At the market». Når den første er framme ved graven, kommer `Hendelse::Nytt`: «People gather at the grave to say goodbye to Ada», med stedet i `x` og `y`.
 - Et nytt slag, for eksempel bryllup, får én linje i `REGLER` i `Samling.cpp` og en gren i `Samlingsmorgen()`. Tidene kan ikke overlappe, så ingen kan være to steder. Egen del `SAMLING` i lagringen.
 
+### Hva byen er kjent som
+
+`Kallenavn.*` er reglene, og `Ryktet()` og `Ryktemorgen()` i `Samfunn.cpp` gir dem tallene. Prøven er `kallenavn_test`. Navnet påvirker ingenting ennå.
+
+- `Bygd::rykte.kjent` er `Ingen`, `Storst`, `Tryggest`, `Rikest` eller `Fryktet`. `kallenavn::Navn(byen, kjent)` gir «Oakrest the Great», «the Safe», «the Rich» eller «the Feared», og `kallenavn::Linje(kjent)` gir en setning til oversikten. Bygda til spilleren har ikke noe navn ennå, og uten navn blir det bare «the Safe».
+- `kallenavn::Maal(g.rykte, g.Ryktet(), hva)` gir hvert mål i prosent, der 100 er som en vanlig by. Folk og varer per person måles mot den midterste av de andre byene. Trygghet er dager uten drap og tapte angrep. Frykt kommer av angrep som er slått tilbake, fiender som falt, og hat, og går ned med én om dagen.
+- Et navn kommer etter fire morgener på rad med minst 150 og klart forsprang på det nest beste. Det varer minst et år, og glemmes når målet faller under 110. Leirer med under åtte folk, og bygder ingen andre byer kjenner til, får ikke noe navn. Uten andre byer telles det ikke.
+- Et drap telles først når det er oppdaget, så navnet røper ingenting.
+- Egen del `KALLENAVN`. Grensene står øverst i `Kallenavn.cpp`.
+
 ## Bergknauser på skjermen
 
 - `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.

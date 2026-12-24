@@ -5,7 +5,7 @@
 #include <istream>
 #include <ostream>
 
-// Kobler reglene om samfunnet til bygda: Bytrinn, Eie, Mening, Marked og Samling. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
+// Kobler reglene om samfunnet til bygda: Bytrinn, Eie, Mening, Marked, Samling og Kallenavn. Reglene kjenner ikke Bygd, så her får de vite hvordan det står til.
 namespace gard
 {
 constexpr int SORG_DAGER = person::AAR / 2; // så lenge et dødsfall trekker ned det naboene synes om byen
@@ -188,4 +188,15 @@ bool Bygd::VelgSamling(Folk& f)
 	}
 	return true;
 }
+
+// ------------------------------------------------ hva byen er kjent som
+kallenavn::Dagen Bygd::Ryktet() const
+{
+	kallenavn::Dagen d; d.dag = Dag(); d.vi.folk = int(folk.size()) + Ute(); const auto verdi = [](const int* lager) { long long n = 0; for (int g = 0; g < nabo::GODS; ++g) n += 1LL * lager[g] * nabo::Vanlig(nabo::Gods(g)); return n; };
+	const nabo::Bygda vi = Vi(); d.vi.varer = verdi(vi.lager);
+	for (const nabo::By& b : utland.byer) if (b.lever) { d.andre.push_back({b.Folk() + b.ute, verdi(b.lager)}); d.kjent |= b.kjenner; d.hat = std::max(d.hat, b.hat); }
+	d.vold = dode[int(person::Dodsfall::Angrep)] + dode[int(person::Dodsfall::Drap)] + (teller.angrep - teller.vunnet); d.seire = teller.vunnet; d.fiender = teller.fiender; return d;
+}
+
+void Bygd::Ryktemorgen() { if (!utland.byer.empty() && !strid.flokk) kallenavn::Morgen(rykte, Ryktet()); } // et angrep som ikke er avgjort, er verken tapt eller vunnet
 }

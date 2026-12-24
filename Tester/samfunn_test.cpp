@@ -9,7 +9,7 @@ static int feil = 0; static long long sjekker = 0;
 static void Krev(bool ok, const std::string& s) { ++sjekker; if (!ok && feil++ < 12) printf("  FEIL: %s\n", s.c_str()); }
 static bool Likt(const Bygd& g) { Bygd k; const std::string s = g.Lagre(); return k.Last(s) && k.Lagre() == s; }
 static bool Har(const Bygd& g, const char* del) { return g.Lagre().find(std::string("DEL ") + del + " ") != std::string::npos; }
-static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); g.meninger.clear(); g.marked = {}; g.samlinger = {}; } // som om systemene ikke fantes
+static void Glem(Bygd& g) { g.trinn = {}; g.eiere.clear(); g.meninger.clear(); g.marked = {}; g.samlinger = {}; g.rykte = {}; } // som om systemene ikke fantes
 
 /** Ingen døde eller borte eier noe, og bare ferdige hus har en eier. */
 static void Eierne(Bygd& g, const std::string& hvor)
