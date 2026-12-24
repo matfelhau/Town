@@ -73,6 +73,7 @@ void Bygd::Krigsmorgen()
 	for (const Fange& f : std::vector<Fange>(krigsfolk.fanger))
 	{
 		int best = -1, sint = 1 << 30; for (const Folk& q : folk) if (!q.barn) if (const int n = std::max(hevn::MotBy(hevner, q.id, f.by), hevn::MotFiende(hevner, q.id, f.hvem)); n < sint) { sint = n; best = q.id; }
+		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Holdersengen(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
 		if (best >= 0) for (auto& h : krigsfolk::Lege(krigsfolk, alle, hevner, f.hvem, best, Dag())) l.push_back(std::move(h));
 		const bool mat = Mat() > 0; if (mat) for (const Vare v : {KAAL, FISK, BAER}) if (Antall(v)) { TaVare(v, 1, false); break; }
 		krigsfolk::Behandle(krigsfolk, f.hvem, mat, Tid() != Aarstid::Vinter || Antall(VED) > 0);
@@ -174,7 +175,7 @@ void Bygd::Slagslutt()
 	std::vector<hevn::Tap> tap; std::vector<krigsfolk::Opplevd> opplevd; std::vector<int> falt; std::map<int, nabo::Gjerning> gjort; auto alle = Krigerne();
 	for (const Kar& k : s.folk) if (!k.angriper && k.stand != Stand::Dod) if (Folk* q = Finn(k.id))
 	{
-		int r = NaermesteUte(x0 + k.x, y0 + k.y); if (r < 0) r = q->y * B + q->x; q->x = q->tx = r % B; q->y = q->ty = r / B; q->steg = 0; q->bane.clear(); q->neste = tikk; q->person.helse = std::min(q->person.helse, std::max(person::KRITISK, k.liv));
+		int r = NaermesteUte(x0 + k.x, y0 + k.y); if (r < 0) r = q->y * B + q->x; q->x = q->tx = r % B; q->y = q->ty = r / B; q->steg = 0; q->bane.clear(); q->neste = tikk; { const int var = q->person.helse; q->person.helse = std::min(var, std::max(person::KRITISK, k.liv)); Saare(*q, var - q->person.helse); }
 		krigsfolk::Opplevd o; o.hvem = k.id; o.saaret = k.liv < 50; o.gjemte = k.inne >= 0; for (const auto& d : u.drap) o.drepte += d.angriper && d.av == k.id; if (!q->barn) opplevd.push_back(o); if (!o.gjemte && !k.nekter) smie::Kjempet(verksted, k.id);
 	}
 	for (const auto& d : u.drap)

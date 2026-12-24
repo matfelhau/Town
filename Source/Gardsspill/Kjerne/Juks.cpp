@@ -130,6 +130,7 @@ int Juks::Foler(Bygd& g, int id, int med, Kjensle k)
 	return n;
 }
 
+void Juks::Saar(Bygd& g, int id, int skade) { Folk* f = g.Finn(id); if (!f) return; if (skade <= 0) { f->saar = {}; return; } f->person.helse = std::max(1, f->person.helse - skade); g.Saare(*f, skade); }
 void Juks::Helse(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) f->person.helse = std::clamp(prosent, 0, 100); }
 
 int Juks::Nesten(Bygd& g, int id)

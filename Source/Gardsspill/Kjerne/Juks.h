@@ -28,6 +28,7 @@ struct Juks
 	static int Humor(Bygd& g, int id, int maal);              // alt som plager personen selv, blir borte, og savnet etter en gammel venn drar humøret ned til maal. Gir det humøret ble, for høyere enn det livet tilsier, går ikke
 	static int Foler(Bygd& g, int id, int med, Kjensle k);    // begge veier. med er -1 for alle. Foreldre og barn er ikke med. Gir hvor mange det gjaldt
 	static void Helse(Bygd& g, int id, int prosent);
+	static void Saar(Bygd& g, int id, int skade); // et sår som tar så mye helse. 0 gjør hen hel igjen
 	static int Nesten(Bygd& g, int id);                       // dagen før personen blir voksen, gammel eller skrøpelig. Gir alderen, eller -1 for den som alt er skrøpelig
 	static bool Do(Bygd& g, int id, person::Dodsfall av);     // dør nå, med grav, beskjed og sorg som ellers. Den siste kan ikke dø
 	static bool Fare(Bygd& g, int id, person::Dodsfall av, int trinn); // alder, sult eller kulde. 0 er trygt, og livslop::KRITISK dør neste morgen hvis døgnet ikke blir bedre. Alder gjør personen skrøpelig med en gang

@@ -8,7 +8,7 @@
 
 namespace gard::stat
 {
-constexpr int SINKEDAGER = 3, GRUNNER = int(Grunn::VenterNatt) + 1, AARET_ER = 4 * tall::AARSDAGER, AARSDAGER_HUSKET = 20 * AARET_ER; // hele dager som teller med, dager i et år, og så mange dager boken husker
+constexpr int SINKEDAGER = 3, GRUNNER = int(Grunn::IngenSyke) + 1, AARET_ER = 4 * tall::AARSDAGER, AARSDAGER_HUSKET = 20 * AARET_ER; // hele dager som teller med, dager i et år, og så mange dager boken husker
 
 // Hvor arbeidstiden blir av. Bare voksne, om dagen, mens de er i gang med jobben eller vil være det. Behovene deres er ikke med
 class Sinke

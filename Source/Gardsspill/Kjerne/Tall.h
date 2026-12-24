@@ -63,6 +63,7 @@ constexpr int SMIE_JERN = 10, SMIE_KULL = 6, SMIE_VEDEN = 8; // det smedene vil 
 
 // Vakt og fakler. Resten av tallene for ulvene står øverst i Ulv.h
 constexpr int TAARN_FOLK = 2, TAARN_VED = 14, TAARN_STEIN = 6, ARBEID_TAARN = 50000;
+constexpr int LEGE_FOLK = 2, LEGE_VED = 14, LEGE_STEIN = 6, ARBEID_LEGE = 50000, ARBEID_STELL = 30000; // det siste er å stelle én pasient
 constexpr int FAKKEL_VEDEN = 2, ARBEID_FAKKEL = 3000; // å sette den opp. Den brenner Ulv.h sin FAKKEL_VED hver natt
 constexpr int VAKT_SOVER = 1500;       // tikk en vakt sover om morgenen, etter å ha vært våken hele natten
 

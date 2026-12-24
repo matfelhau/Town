@@ -32,7 +32,7 @@ void Bygd::Lev(Folk& f)
 {
 	if ((tikk + f.id) % SE_HVER == 0) SeRundt(f);
 	behov::Stund s; s.selskap = f.selskap; s.hjemmefra = f.hjemmefra;
-	if (Sover(f)) { const auto t = ting.find(f.plan.maal); s.leie = t == ting.end() ? behov::Leie::Bakke : t->second.slag == Slag::Hus ? behov::Leie::Seng : behov::Leie::Baal; }
+	if (Sover(f)) { const auto t = ting.find(f.plan.maal); s.leie = t == ting.end() ? behov::Leie::Bakke : t->second.slag == Slag::Hus || t->second.slag == Slag::Legehytte ? behov::Leie::Seng : behov::Leie::Baal; }
 	else if (f.plan.gjor == Gjor::Arbeid && f.plan.begynt)
 	{
 		const Jobb j = f.plan.jobb; s.arbeider = true; s.smak = Smaken(f);
@@ -254,7 +254,7 @@ void Bygd::NyttDoegn()
 	for (size_t i = 0; i < folk.size(); ++i) for (const auto& [id, n] : std::map<int, int>(folk[i].naer)) if (n >= NAER_TID && id > folk[i].id) if (Folk* m = Finn(id)) Samtale(folk[i], *m);
 	for (Folk& f : folk)
 	{
-		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && ting.at(f.plan.maal).slag == Slag::Hus; t.dag = dag;
+		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && (ting.at(f.plan.maal).slag == Slag::Hus || ting.at(f.plan.maal).slag == Slag::Legehytte); t.dag = dag;
 		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.alder); if (vaar) person::Vaar(f.person, dag, hard);
 		f.pratet.clear(); f.naer.clear(); f.doegn = {}; f.doegn.lavest = f.sult;
 	}

@@ -138,7 +138,7 @@ static const char* const ARBEID[int(Jobb::Antall)][3] = {
 	{"", "", ""}, {"I love chopping wood.", "I hate chopping wood.", "I'd love to chop wood."}, {"I love mining.", "I hate mining.", "I'd love to mine."}, {"I love fishing.", "I hate fishing.", "I'd love to fish."},
 	{"I love farming.", "I hate farming.", "I'd love to farm."}, {"I love building.", "I hate building.", "I'd love to build."}, {"I love carrying.", "I hate carrying.", "I'd love courier work."},
 	{"I love gathering.", "I hate gathering.", "I'd love to gather."}, {"I love forest work.", "I hate forest work.", "I'd love forest work."}, {"I love exploring.", "I hate exploring.", "I'd love to explore."},
-	{"I love smithing.", "I hate smithing.", "I'd love to smith."}, {"I love guard duty.", "I hate guard duty.", "I'd love guard duty."}};
+	{"I love smithing.", "I hate smithing.", "I'd love to smith."}, {"I love guard duty.", "I hate guard duty.", "I'd love guard duty."}, {"I love healing.", "I hate healing.", "I'd love to heal."}};
 
 static const char* Fast(Grunn g) // hvorfor man ikke kommer videre
 {
@@ -187,7 +187,7 @@ std::vector<Linje> Alle()
 	for (const char* t : KALDT_SVAR) l.push_back({Emne::Fryser, true, t});
 	for (const Figur& f : Figurer()) for (const char* t : f.linjer) l.push_back({Emne::Smaaprat, false, t});
 	for (int j = 1; j < int(Jobb::Antall); ++j) { l.push_back({Emne::LikerJobb, false, ARBEID[j][0]}); l.push_back({Emne::MislikerJobb, false, ARBEID[j][1]}); l.push_back({Emne::VilHa, false, ARBEID[j][2]}); }
-	for (int g = 0; g <= int(Grunn::VenterNatt); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
+	for (int g = 0; g <= int(Grunn::IngenSyke); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
 	for (int a = 0; a < int(person::Aarsak::Antall); ++a) l.push_back({Emne::Rival, false, Rivaltekst(person::Aarsak(a))});
 	return l;
 }

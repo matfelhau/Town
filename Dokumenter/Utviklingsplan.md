@@ -53,7 +53,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K3** | Personkortet på skjermen | `personkort` | PR 108 | Claude i skyen (behov) |
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen kommer etter K12 og K2 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
-| **F3** | Sykdom, urter og legehytte | `sykdom` | modulen er ferdig, PR 98. Kobles etter F1 og K2 | bestemmes senere |
+| **F3** | Sykdom, urter og legehytte | `sykdom` | hytta, legen og sårene er koblet til oppå PR 136 (delen `LEGE`). Feberen (delen `FEBER`) kommer etter PR 251. Urter gjenstår | håndverk (hytta), liv og død (feberen) |
 | **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55, 56 og 66 (sorg og hevn). Koblingen kommer rett etter F1 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | modulen `Smie` er ferdig, PR 83. Koblingen kommer etter F4 | Claude i skyen (håndverk) |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | modulen er ferdig, PR 86. Koblingen kommer etter W4 | bestemmes senere |
