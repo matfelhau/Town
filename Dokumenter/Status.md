@@ -115,6 +115,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
 | `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
 | `828e83a` | What's new for 0.9. **0.9 er låst** på commiten rett etter denne. Rettelser til 0.9 går på grenen `utgave-0.9`, og alt annet følger Rekkefolge-0.10.md | 0.9 |
+| `b0e9857` | PR 388: 35 leveranser fra Codex, uten kobling til spillet | 0.10 |
 
 ## Slik låses en utgave
 
