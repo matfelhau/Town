@@ -17,9 +17,9 @@ void ASkog::TegnFlate()
 
 	// øverst til høyre: dagen, døgnet og farten, og på linjen under hvor lenge maten og veden varer
 	{
-		static const TCHAR* Tegn[] = {TEXT("t_vaar"), TEXT("t_sommer"), TEXT("t_host"), TEXT("t_vinter")}; const FForraad Fo = Forraad(); const auto Dager = [](int32 N, const TCHAR* En, const TCHAR* Flere) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? En : Flere); };
+		static const TCHAR* Tegn[] = {TEXT("t_vaar"), TEXT("t_sommer"), TEXT("t_host"), TEXT("t_vinter")}; const FForraad Fo = Forraad(); const auto Dager = [](int32 N, const TCHAR* En, const TCHAR* Mange) { return FString::Printf(TEXT("%d %s"), N, N == 1 ? En : Mange); };
 		const FString Dag = FString::Printf(TEXT("Day %d"), Bygd.Dag()), Aarstekst = Fo.bVinter ? TEXT("Winter: ") + Dager(Fo.Dager, TEXT("day left"), TEXT("days left")) : TEXT("Winter in ") + Dager(Bygd.DagerTilVinter(), TEXT("day"), TEXT("days"));
-		const auto Varer1 = [&](const TCHAR* Hva, int32 N, const TCHAR* En, const TCHAR* Flere) { return FString(Hva) + (N ? Dager(N, En, Flere) : FString(TEXT("under 1 ")) + En); }; const FString Mt = Varer1(TEXT("Food: "), Fo.Mat / Fo.MatPerDag, TEXT("day"), TEXT("days")), Vt = Varer1(TEXT("Firewood: "), Fo.Ved / Fo.VedPerNatt, TEXT("night"), TEXT("nights"));
+		const auto Varer1 = [&](const TCHAR* Hva, int32 N, const TCHAR* En, const TCHAR* Mange) { return FString(Hva) + (N ? Dager(N, En, Mange) : FString(TEXT("under 1 ")) + En); }; const FString Mt = Varer1(TEXT("Food: "), Fo.Mat / Fo.MatPerDag, TEXT("day"), TEXT("days")), Vt = Varer1(TEXT("Firewood: "), Fo.Ved / Fo.VedPerNatt, TEXT("night"), TEXT("nights"));
 		const double Ab = P->Bredde(Aarstekst), Db = P->Bredde(Dag) + Ab + 32.0, Smaa = P->Bredde(Mt) + P->Bredde(Vt) + 88.0, Alt = FMath::Max(Smaa, Db + 40.0 + 3 * KNAPP + 32.0), X = B - MARG - Alt, Dg = static_cast<double>(Bygd.tikk % DOGN) / DOGN; Hoyre = Alt; P->Panel(FVector2D(X, MARG), FVector2D(Alt, DAGH), Bunn, 2.0); P->Tekst(Dag, FVector2D(X + 10, MARG + 7), FLinearColor::White);
 		{ FStil S; S.Skala = FVector2D(0.7, 0.7); P->Figur(Tegn[static_cast<int32>(Bygd.Tid())], FVector2D(X + Db - Ab - 1.0, MARG + 12), S); P->Tekst(Aarstekst, FVector2D(X + 10 + Db - Ab, MARG + 7), Fo.bVinter || Bygd.DagerTilVinter() <= AARSDAGER ? Farge(0xcfe6ff) : Svak); }
 		const double Bx = X + Db + 19.0; P->Flate(FVector2D(Bx, MARG + 11), FVector2D(40, 2), Farge(0x4a5c90)); P->Flate(FVector2D(Bx + 40.0 * NATT / DOGN, MARG + 11), FVector2D(40.0 * (DOGN - NATT) / DOGN, 2), Farge(0x7d4cc0)); P->Flate(FVector2D(Bx - 2.5 + 40 * Dg, MARG + 9.5), FVector2D(5, 5), Bygd.Natt() ? Farge(0xdfe8ff) : Farge(Gull));
@@ -128,7 +128,7 @@ bool ASkog::Vinterpanel() const
 void ASkog::LesHendelser()
 {
 	// flere av samme slag blir til én beskjed, se Meld
-	bool bVondt = false, bSorg = false; TMap<int32, TArray<FVector2D>> Husene; for (const Hendelse& H : Bygd.hendelser)
+	bool bVondt = false, bSorg = false; TMap<int32, TArray<FVector2D>> Slitte; for (const Hendelse& H : Bygd.hendelser)
 	{
 		const auto Om = [&H](FMelding M, bool bPerson = true) { M.Slag = H.slag; if (H.folk > 0) M.Folk.Add(H.folk); if (H.folk > 0 || H.x || H.y) M.Sted = (FVector2D(H.x, H.y) + 0.5) * R; M.bPerson = bPerson; return M; }; // hvem og hvor, så et klikk kan gå dit
 		Daglig.Hendt(H, Tid); Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
@@ -177,7 +177,7 @@ void ASkog::LesHendelser()
 		}
 		else
 		{
-			const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c), Gul = Farge(0xffd9a0); FMelding Ny{FString(), nullptr, God}; const auto Sett = [&Ny](const TCHAR* En, const TCHAR* Flere, const TCHAR* Ikon, FLinearColor Tone) { Ny.Hale = En; Ny.FlereHale = Flere; Ny.Ikon = Ikon; Ny.Tone = Tone; };
+			const FLinearColor God = Farge(0x8ff0b4), Ille = Farge(0xff8a7c), Gul = Farge(0xffd9a0); FMelding Ny{FString(), nullptr, God}; const auto Sett = [&Ny](const TCHAR* En, const TCHAR* Mange, const TCHAR* Ikon, FLinearColor Tone) { Ny.Hale = En; Ny.FlereHale = Mange; Ny.Ikon = Ikon; Ny.Tone = Tone; };
 			switch (H.slag)
 			{
 			case Hendelse::Par: Sett(TEXT(" fell in love"), TEXT(" fell in love"), nullptr, God); break;
@@ -187,7 +187,7 @@ void ASkog::LesHendelser()
 			case Hendelse::Dro: Sett(TEXT(" gave up and left"), TEXT(" gave up and left"), nullptr, Ille); break;
 			case Hendelse::Vinter: Ny = {TEXT("Winter is here. Nothing grows now"), TEXT("t_vinter"), Farge(0xcfe6ff)}; break;
 			case Hendelse::Vaar: Ny = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
-			case Hendelse::Slitt: case Hendelse::Lekk: { TArray<FVector2D>& S = Husene.FindOrAdd(H.slag); S.Add((FVector2D(H.x, H.y) + 0.5) * R); break; } // hus har ikke navn, så de telles og meldes samlet under
+			case Hendelse::Slitt: case Hendelse::Lekk: { TArray<FVector2D>& S = Slitte.FindOrAdd(H.slag); S.Add((FVector2D(H.x, H.y) + 0.5) * R); break; } // hus har ikke navn, så de telles og meldes samlet under
 			case Hendelse::Kaldt: Sett(TEXT(" froze last night"), TEXT(" froze last night"), TEXT("t_kald"), Ille); break;
 			case Hendelse::Sulten: Sett(TEXT(" is starving"), TEXT(" are starving"), nullptr, Ille); break;
 			case Hendelse::Uhell: Sett(TEXT(" did not make it to the toilet"), TEXT(" did not make it to the toilet"), TEXT("behov_do"), Gul); break;
@@ -199,7 +199,7 @@ void ASkog::LesHendelser()
 			Ny.bIlle = Ny.Tone == Ille; bVondt |= Ny.bIlle; Meld(Ny);
 		}
 	}
-	for (const auto& [Slag, Steder] : Husene)
+	for (const auto& [Slag, Steder] : Slitte)
 	{
 		const int32 N = Steder.Num(); const bool bLekk = Slag == Hendelse::Lekk; FMelding Ny{bLekk ? N > 1 ? FString::Printf(TEXT("%d roofs leak. Builders can repair them"), N) : FString(TEXT("A roof leaks. A builder can repair it")) : N > 1 ? FString::Printf(TEXT("%d houses are worn"), N) : FString(TEXT("A house is worn")), TEXT("r_hammer"), Farge(bLekk ? 0xff8a7c : 0xffd9a0)};
 		Ny.Slag = Slag; Ny.Sted = Steder[0]; Ny.bPerson = false; Ny.bIlle = bLekk; bVondt |= bLekk; Meld(Ny);
