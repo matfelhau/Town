@@ -81,8 +81,47 @@ static void IkkeVerre(const Brann& foer, const Brann& etter)
 	}
 }
 
+static void Grenser()
+{
+	Brann b = Lyn({{-1,1,1},{0,0,0},{2,1,0}},1,0,0);
+	KREV(b.hus.size() == 2 && !b.hus.contains(-1));
+	auto to = b;
+	const auto par = Steg(to, {{0,4,{1,2}}}, false);
+	KREV(par.size() == 2 && par[0].rute == 0 && par[1].rute == 4);
+	auto rekke = Steg(b, {{3,1,{0}}, {0,1,{-1,0}}}, false);
+	KREV(rekke.size() == 1 && rekke[0].id == 0 && rekke[0].rute == 0);
+	// Vann akkurat lik veksten lar flammen stå ved grensen for gnister.
+	b = Lyn({{0,0,0},{1,NAER,0}},1,0,0);
+	for (int i = 0; i < GNISTER; ++i) Steg(b, {{0,VANN/VEKST,{1}}}, false);
+	KREV(b.hus.at(0).flamme == START && b.hus.at(1).flamme == START);
+	// Ved lik avstand skjermer laveste nummer, uansett hvilken side det ligger på.
+	for (int y : {-1,1})
+	{
+		b = Lyn({{0,0,y},{1,0,-y},{2,1,0}},1,0,0);
+		for (int i = 0; i < GNISTER; ++i) Steg(b, {}, false);
+		KREV(b.hus.at(2).flamme == START);
+	}
+	KREV(Last({}) == Brann{});
+	// Ett tak mer enn grensen. Bare de første skal tas med, også etter lasting.
+	std::vector<Tak> mange;
+	for (int i = 0; i <= 100000; ++i) mange.push_back({i,i,0});
+	auto stor = Lyn(mange,0,0,0);
+	KREV(stor.hus.size() == 100000 && !stor.hus.contains(100000));
+	Last(stor);
+	for (int x : {-1,1}) for (int y : {-1,1}) Last(Lyn({{0,0,0}},x,y,0));
+	const auto foer = b;
+	for (auto feil : {"1 -2 0 0", "1 0 -2 0", "1 0 2 0", "1 0 0 1 -1 1 1 0 0 0 0", "1 0 0 1 0 1 1 0 -1 0 0",
+		"1 0 0 1 0 1 1 -1 1 12 0", "1 0 0 1 0 1 1 13 1 12 0", "1 0 0 1 0 1 1 0 1 12 -1",
+		"1 0 0 1 0 1 1 0 1 12 2", "1 0 0 1 0 1 1 0 1 12 1", "1 0 0 1 0 1 1 0 13 12 0",
+		"1 0 0 1 0 1 1 0 0 12 0", "1 0 0 1 0 1 1 0 1 11 0"})
+	{
+		std::istringstream fil(feil); KREV(!Les(fil,b) && b == foer);
+	}
+}
+
 int main()
 {
+	Grenser();
 	Naboer();
 	KREV(Tid(3,6,false) < Tid(2,6,false) && Tid(2,6,false) < Tid(2,12,false));
 	KREV(Tid(0,1,true) < Tid(0,1,false));
