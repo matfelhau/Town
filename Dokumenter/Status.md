@@ -173,6 +173,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `67379be` | Kartbilde bygger i Unreal igjen, og den uekte motoren oppdager samme slags feil | 0.10 |
 | `a7844fa` | `folkerad-smaa-vinduer`: raden med folk går ikke inn under verktøylinjen | 0.10 |
 | `0.10-tre-rettelser` | Bynavn og beskjeder dekker ikke hverandre på kartet, og panelet for mat og ved vises ikke bak det | 0.10 |
+| `955e086` | PR 483: ingen kan bygge oppå en steinvei | 0.10 |
+| `1ac8f19` | PR 585: skritt på stein og planker, og lyden når noen legger vei | 0.10 |
+| `39b8622` | Reisende som vil noe: en mester, en bestilling, varer på krita, værfaste folk og bytte av arbeidskraft | 0.10 |
 
 ## Slik låses en utgave
 

@@ -290,6 +290,11 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		{
 			if (!b.lever) { Snu(v, f, vi); return true; } // tomme hus. Det får man vite når de kommer hjem
 			b.kjenner = true; if (f.aerend == Aerend::Bud) { Snu(v, f, vi); return true; }
+			if (f.aerend == Aerend::Laan)
+			{
+				if (!f.vist) { f.vist = true; f.framme = vi.dag + LAAN_DAGER; return true; }
+				const int n = f.folk * LAAN_MAT * LAAN_DAGER; b.lager[Mat] += n; v.laget[Mat] += n; b.tillit = Klem(b.tillit + LAAN_TILLIT); Snu(v, f, vi); return true;
+			}
 			if (f.aerend == Aerend::Hjelp) { long long verdi = 0; for (int g = 0; g < GODS; ++g) { verdi += 1LL * f.gods[g] * Verdi(b, Gods(g), vi.vinter); b.lager[g] += f.gods[g]; f.gods[g] = 0; } b.tillit = Klem(b.tillit + int(std::min(40LL, verdi / (20LL * std::max(10, b.Folk())))) + 2); }
 			else if (f.aerend == Aerend::Fred) // de vil ha mer jo sintere og sterkere de er. Sier de nei, tar flokken varene med hjem
 			{
@@ -340,6 +345,7 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 		else if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; Nyhet n = Nytt(Nyhet::Besok, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; ut.push_back(n); return true; }
 	}
 	else if (f.aerend == Aerend::Levering) { if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; return true; } } // Byhandel bytter varene. De venter til neste morgen
+	else if (f.aerend == Aerend::Laan) { if (!f.vist) { f.vist = true; f.framme = vi.dag + LAAN_DAGER; return true; } }
 	else if (f.aerend == Aerend::Vern) { if (std::any_of(v.flokker.begin(), v.flokker.end(), [](const Flokk& q) { return q.aerend == Aerend::Angrep && q.til == VI && !q.hjem; })) { f.vist = true; f.framme = vi.dag + 1; return true; } } // de blir til det er over
 	else if (vi.kart) { Angriper(f, vi, f.fra, ut); return true; }
 	else
@@ -504,6 +510,12 @@ int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall)
 	if (!b.lever || b.syk || b.sult || b.tillit <= UVENN || b.Voksne() < n + 4 || b.lager[g] - antall < (g == Mat ? b.MatPerDag() * 3 : 0)) return -1;
 	Flokk& f = Send(v, vi, Aerend::Levering, by, VI, n); Last(b, f, g, antall); return f.id;
 }
+int SendLaan(Verden& v, const Bygda& vi, int by, int antall)
+{
+	if (!Finnes(v, by) || antall <= 0) return 0; const By& b = v.byer[size_t(by)]; if (!b.lever || b.Voksne() < antall + 4) return 0;
+	Flokk& f = Send(v, vi, Aerend::Laan, by, VI, antall); f.sett = true; return f.folk;
+}
+bool SendArbeid(Verden& v, const Bygda& vi, int by, int antall) { if (!Kan(v, vi, by, antall)) return false; Send(v, vi, Aerend::Laan, VI, by, antall); return true; }
 int SendVern(Verden& v, const Bygda& vi, int by, int antall)
 {
 	if (!Finnes(v, by) || antall <= 0 || !v.byer[size_t(by)].lever || antall > v.byer[size_t(by)].Krigere()) return 0;

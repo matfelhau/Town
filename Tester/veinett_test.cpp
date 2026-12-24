@@ -144,6 +144,14 @@ static void Halvbru()
 	}
 }
 
+// Ingen hus eller jorder oppå en steinvei, men en mur kan gå over den
+static void Oppaa()
+{
+	Bygd g; g.Start(36, 30); g.NyTing(Slag::Baal, 8, 10); g.fare = 0; Krev(g.Hindring(Slag::Hus, 18, 14) == Byggfeil::Ingen && g.LeggVei({{20, 15}, {20, 16}}) == 2 && g.Hindring(Slag::Hus, 18, 14) == Byggfeil::Ingen, "oppå vei: en bestilt vei stenger ikke"); Juks::Veiene(g);
+	for (Slag s : {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Fakkel}) { int b, h; g.Storrelse(s, b, h); for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) Krev(g.Hindring(s, 20 - x, 15 - y) == Byggfeil::Vei && g.Bygg(s, 20 - x, 15 - y) < 0, "oppå vei: bygg nummer " + std::to_string(int(s))); Krev(g.Hindring(s, 21, 14) == Byggfeil::Ingen, "oppå vei: ved siden av skal det gå"); }
+	Krev(g.HindringMur({{20, 15}})[0] == Byggfeil::Ingen && std::string(Bygd::Tekst(Byggfeil::Vei)) == "There is a road here", "oppå vei: mur og tekst");
+}
+
 // Åtte ruter vei på feil side av ei bru som er avbestilt, skal ikke stoppe den ene som kan nås
 static void Feilside()
 {
@@ -188,6 +196,6 @@ int main()
 {
 	for (uint32_t f = 1; f <= 3; ++f) Kanten(f);
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
-	Nettet(); Halvbru(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
+	Nettet(); Halvbru(); Oppaa(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
