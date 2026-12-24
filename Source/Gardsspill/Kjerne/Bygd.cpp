@@ -925,7 +925,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
