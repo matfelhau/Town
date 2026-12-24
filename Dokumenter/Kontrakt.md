@@ -238,22 +238,40 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Senere:** `Fred` når det blir fred med en by, og `FiendeDod` når en navngitt fiende dør.
 - **Spør:** `Mot` legges til `herjing::Kar::mot`, `Humor` til `person::Grunner`, `Stemning` sier hvor sint bygda er på en by, og `Erkefienden` hvem alle hater mest.
 
-## Minner og avgjørelser (modulene, ikke koblet til ennå)
+## Minner og avgjørelser
 
 - **`Kjerne/Minner.*` (`gard::minner`) er det eneste stedet som vet hvem som så eller hørte noe.** Bygda melder med `Skjedde` og vitnene, og kaller `NyMorgen` én gang i døgnet. Åpne hendelser når alle voksne neste morgen, skjulte bare med `Fortell`.
 - **Sannheten og det folk tror, er skilt.** `Hendelse::av` er sannheten, og `Minne::tror` er det personen tror. Skjermen skal bruke `Vet`, `HvemVet` og `Hva`, aldri `Sannhet`.
 - **`Mener(b, id, hvem, dag)`** er det alle skal spørre om når de lurer på hva noen mener om en by eller en fremmed: -100 til 100, med hendelsen som veide tyngst. For folk som bor her, er svaret `person::kjente`.
+- **I bygda:** `Bygd::minnebok`, og alt som melder til den, står i `Kjerne/Husker.cpp`. Noe nytt meldes med `Bygd::Husk(slag, av, navn, mot, navn, vitner)`. Uten vitner vet alle voksne det neste morgen. `Bygd::Naerheten` finner hvor nær noen sto den det gikk ut over, også når den er død.
+- **Et drap røper ingen.** Drapet kommer i boken når bygda vet om det (`Mord` eller `Funnet`), og den skyldige husker det samme som alle andre til `Avslort`. Hemmelige vitner og den skyldige står bare i `feide::Sak`.
+- **Praten:** i `Samtale` sier hver av dem det sterkeste den andre ikke vet (`Bygd::Fortell`). Det som er eldre enn ett år, går ikke rundt lenger. Det hver morgen regner ut om folk som var nær hverandre, er ikke en prat.
+- **Skjermen:** `Bygd::Husker(f, antall)` gir ferdig tekst, slik personen tror det var. `Minnemorgen` går 40 tikk ut i døgnet (`MINNETID`), så det tyngste tikket ikke blir tyngre.
+- **To tall om andre byer:** `Mener` er det folk vet og stemmer etter. `Hevn` er følelsen, og styrer humør og mot i kamp. De skal ikke legges sammen.
+- `Hendelse::x` og `y` fylles ikke ut ennå.
+- **Lagringen:** delen `MINNER`: boken, og de som har sultet denne vinteren. Mangler den, lager `LesKrig` boken av sinnet i `hevner`.
 - Et nytt slag hendelse er én linje i `Slag` (sist) og én i tabellen i `Minner.cpp`. Et drap på en i familien blekner aldri.
 - Gamle lagringer: `FraHevn` gjør sinnet i `hevn::Hevner` om til minner. Løftene til barna og erkefienden blir i `Hevn`.
 - **`Kjerne/Avgjorelse.*` (`gard::avgjorelse`)** er måten folk sier ja eller nei på. Et nytt spørsmål er én linje i tabellen og én funksjon som gir poeng. `Mener` er én persons svar med grunn, `Avgjor` teller. Hvem som bestemmer, er `Bestemmer`, og rådet fra spilleren er `Raad`.
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
+### Tolkningen av tegnene
+- **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.
+- **Skjermen kaller `Bygd::SendTegn(motiv, spm, hvem)`** (`Kjerne/Tolkning.cpp`). Den sender tegnet, trekker prisen og lar alle som så det, tolke det med en gang. `tanker` er det hver av dem tenkte, `tegn::Tekst` er linjen til kortet, og en med `poeng` over 0 tror på det (lyden `Tolket`).
+- **Det bygger på** motivet, det personen husker om dem det gjelder (`minner::Mener`), trekkene, og `Tro`, som er et fast tall for hver person. Noen bryr seg ikke, og to kan forstå det samme motsatt.
+- **`Bygd::Tankene(motiv, spm, id)`** gir sjansen for hver tanke i prosent, til kortet, før tegnet sendes. Den endrer ingenting, og bruker de samme tallene som `Tolk`.
+- **`tegn::Avgjor`** brukes i stedet for `avgjorelse::Avgjor` når tegnene skal telle. Hver får sitt eget råd. Et tegn teller høyst `MEST` poeng, gjelder bare den ene saken, og er borte etter `BLEKNER` dager. `tegn::Hvorfor` sier hvilket tegn det var.
+- **Et nytt motiv eller en ny tanke** er én linje i `Tegn.h` (sist, tallet lagres) og én i tabellen i `Tegn.cpp`. En ny sak er en kolonne i tabellen over tanker. Motivene har samme rekkefølge som bildene i `Aandbilde.h`.
+- **Lagring:** `Bygd::tegnbok` i delen `TEGN`. Den som dør eller flytter, tar tolkningene med seg.
+- **I bruk:** stemmene om allianser (`Bygd::Stemmer`) teller med tegnene. Send tegnet med `OmAllianse(by)` som sak. Siden om alliansen viser hvilket tegn det var.
+- **Igjen:** `Krigsfolk::Kalt` og `Flukt` må over på `tegn::Avgjor`. Tolkningen leser minnene i `Bygd::minnebok`.
+
 ## Byens ånd: innflytelse og tegn i bygda (0.9)
 
 - **`Bygd::aand` (`Kjerne/Aand.*`)** har kontoen (`aand.konto.poeng`, 0 til 30) og tegnene fra de siste fire dagene. Bygda gjør den opp én gang hver morgen: ett poeng for hver tredel av de voksne som er «Happy», og ingen etter sult eller dødsfall. En by som går godt, får rundt to om dagen.
 - **`Bygd::SendTegn(tegn, sak, hvem)`** trekker prisen og gir `Svar`: vekten uten retning, og id-ene til de voksne som så tegnet. Går det ikke, sier `nei` hvorfor, og ingenting er trukket. `aand::Tekst(nei)` er teksten til skjermen.
-- **Tolkningen er ikke her.** Den som lager den, tar `vekt` og `saa` rett etter `SendTegn`, lagrer hva hver person mener, og gir det til `Avgjorelse` som `Raad`.
+- **Tolkningen** ligger i `Tegn.*`, se «Tolkningen av tegnene». Skjermen bruker `SendTegn` med motiv, ikke denne.
 - **Til skjermen:** `aand::Hindring` sier om knappen skal være grå og hvorfor, `aand::Pris` hva tegnet koster, og `aand::Mulige` hvem som kan få se det. Ingen av dem endrer noe.
 - Fuglen ses av omtrent en tredel av de våkne, og aldri om natten. Drømmen går til én som sover, og bålet til alle våkne innen fem ruter. Barn ser ikke tegn.
 - Egen del `AAND` i lagringen. Gamle lagringer begynner på 0.
@@ -263,7 +281,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
 - **Innbyggerne er bestemte personer:** `Innbygger` har fødebyen (`fro` og `biom`), et nummer som aldri brukes om igjen, og alder. De beholder det når de flytter, reiser eller blir med i en flokk. Navn, utseende og personlighet regnes ut av `Kjerne/Folkelag.*` når noen skal vises. `Nyhet::hvem` sier hvem som kom.
 - **Klærne deres:** hjemme i byen `Kle(k, m.utseende, Klaer(m, fag, vinter))`, der `m` er `Innbygger(k, {q.fro, q.biom}, q.nr, q.alder)`. På reise `Reisedrakt`, og i kamp `Slagdrakt`. Begge bruker fargen til byen fra `Merke(k, hjem, opptatt)`, der fargen til bygda står først i `opptatt`. `Slagdrakt` velges én gang når slaget starter, og våpen, skjold og fane tegnes utenpå.
-- **Navn, klær og bakgrunn samlet:** `Kjerne/Gjester.*` (`gard::gjester`) gjør linjen over for skjermen. Ha én `Gjestebok`, og kall `Oppdater(verden, {landfro, biom})` hver morgen etter `NyMorgen`, når en flokk drar, og etter lasting. `Finn(q, vinter)` gir navn, drakt og bakgrunn for alle i `Verden`. For flyktningene i `Nyhet::hvem` og for fanger brukes `Finn(q, vinter, Rolle::Flyktning, nyhet.by)`. `FNabosyn::Navn` er `Finn(q, vinter).navn`, og `Figur` er `Pensel.Person(Finn(q, vinter).drakt)` med endelsen bak. `Merke(by)` er fargen til skjold, faner og kart. Ingenting lagres.
+- **Navn, klær og bakgrunn samlet:** `Kjerne/Gjester.*` (`gard::gjester`) gjør linjen over for skjermen. Ha én `Gjestebok`, og kall `Oppdater(verden, {landfro, biom})` hver morgen etter `NyMorgen`, når en flokk drar, og etter lasting. `Finn(q, vinter)` gir navn, drakt og bakgrunn for alle i `Verden`. For flyktningene i `Nyhet::hvem` brukes `Finn(q, vinter, Rolle::Flyktning, nyhet.by)`, og for fangene `Rolle::Fange`, som gir grå klær uten pynt. `FNabosyn::Navn` er `Finn(q, vinter).navn`, og `Figur` er `Pensel.Person(Finn(q, vinter).drakt)` med endelsen bak. `Merke(by)` er fargen til skjold, faner og kart. Ingenting lagres.
 - **Når noen flytter inn:** `Innflytter(q, Navnene())` gir mennesket til `Bygd::NyttMenneske`, og navnet er ledig i bygda. `Folk::fodeby` og `Folk::bynr` er `q.fro` og `q.nr`, så slekta i byen fortsatt vet hvem det er. `bynr` er 0 for alle andre. `Fodebyen(f)` gir byen, og bakgrunnen på kortet nevner den. De lagres i delen `FODEBY`.
 - **Sant og kjent:** `By` er det som er sant, og `Vet` er det spilleren sist fikk vite, med dagen. Skjermen viser bare `Vet`, nyhetene og flokker der `sett` er sann. Kall `Se` når byen er synlig, og `SeFlokk` når en flokk er det. De gir `true` første gang, og da lager bygda selv `Funnet` eller `Paavei`.
 - **Varer:** `Mat` er fisk og kål under ett. `Nyhet::gods` er det bygda får, eller mister når tallet er under 0, og bygda fører det som `laget` og `brukt`. `Handler` og `Krever` er bare spørsmål: der flyttes ingenting før `TaImot` eller `Betal` gir `true`. Da, og når `Gave`, `Handle` eller `SluttFred` gir `true`, tar bygda varene ut av lageret.
@@ -290,6 +308,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 | `TegnVerden`, rett før `Q.Sort` | `Nabotegning.Samle(S, [&](double Y, int32 Nr) { Q.Add({Y, 6, Nr, 0}); })` |
 | `TegnVerden`, i løkken over køen | `else if (S.Slag == 6) Nabotegning.Tegn(Syn, S.A);` før den siste `else` |
 | `TegnFlate`, sist | `Nabotegning.Flate(S)` |
+| rett etter `Nabotegning.Flate` | `TegnBybilde()` i `Bybilde.cpp`: et utsnitt av byen der panelet har plass. `UPensel::Kutt` skjærer alt som tegnes, langs en rute, til `Slutt()` |
 | `TegnKart`, før rammen | `Nabotegning.Kart(S, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); })` |
 | `InputKey`, etter `Utvikler->Tast` | `if (bNed && Start <= 0.0 && !bMeny && !bKart && Nabotegning.Tast(S, A.Key)) return true;` |
 | `Trykk`, først | er `Apent()` sann, går klikket til `Klikk(S)` og ikke til verden |
@@ -313,6 +332,11 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
 
 #**Hus i andre byer** stenger for den som går, der noen bor. `Bygd::Byvegger` i `Naboskap.cpp` regner ut rutene når en by eller landet er endret, og ser på dem hver tikk, så også et hus noen nettopp har oppdaget, stenger. Det lagres ikke. Står det noe av bygda sitt på ruten, gjelder det i stedet.
+
+## Angrep og besøk fra samme by (0.9)
+- **`nabo::KallHjem`** snur alle som er på vei hit fra byen, eller er her, med varene sine. Den kalles når byen går til angrep, også fra testpanelet. En by som krever noe, sender ingen nye handelsfolk så lenge kravet står.
+- **Beskjeden `Angriper`** gjelder bare så lenge en flokk fra eller til byen slåss, se `byskjerm::Gjelder`.
+- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren.
 
 ## Allianser, første trinn (0.9)
 - **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
@@ -573,3 +597,13 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **Lagring:** delen `MERKET` i `Kjerne/Deler.cpp`, og bare når noe er merket. Eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
 - **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
 - **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.
+
+## Byoversikten, siden «Now», slik den er laget (0.9)
+
+- `Kjerne/Byoversikt.*` regner ut hva som skal stå der, og `Tester/byoversikt_test.cpp` prøver det. `Byflate.cpp` har plassene, tegningen og klikkene. Ingenting lagres. Selvtesten er `SelvtestByen.cpp` (`-Byen`).
+- `Byen()` gir tallene og regner dem ut på nytt hvert halve sekund. Sett `Bysett = -1` når noe må synes med en gang.
+- Siden er `EPanel::Byen`, åpnes med O eller skjoldet (knapp 4), og dekker hele skjermen. Klikk og musehjul når ikke det som ligger bak.
+- `Byfelter()` er alt som kan klikkes, og `Byvalg()` sier hva det gjør. Et nytt felt får et tall ved siden av `BYKORT` i `Spill.h`.
+- Et nytt kort eller råd legges til i `Byoversikt.cpp`. Trengs det en ny handling, får den en verdi i `byoversikt::Trykk` og en gren i `Bytrykk()`.
+- «Send 4 to fish» gir jobb bare til voksne som ikke har noen.
+- Innflytelsen vises bare. Knappen som sender et tegn, kobles på sammen med skjermen for byens ånd.

@@ -44,6 +44,12 @@ int main()
 			} }
 		}
 		for (size_t b = 0; b < v.byer.size(); ++b) for (const Innbygger& q : v.byer[b].folk) if (q.fro != v.byer[b].fro) { const Gjest& g = bok.Finn(q, false); ++flyttet; KREV(g.by == int(b) && g.rolle == Rolle::Hjemme, "en som har flyttet, bor i den nye byen"); }
+		// en fange går i grått, også om vinteren, og er ellers den samme
+		for (const nabo::By& b : v.byer) for (const Innbygger& q : b.folk) for (const bool vinter : {false, true})
+		{
+			const Gjest hjem = bok.Finn(q, vinter), g = bok.Finn(q, vinter, Rolle::Fange, nabo::VI); KREV(g.navn == hjem.navn, "en fange beholder navnet"); KREV(g.drakt.pynt.empty(), "en fange har ikke pynt");
+			for (const drakt::Plass p : {drakt::Plass::Topp, drakt::Plass::Arm, drakt::Plass::Lag, drakt::Plass::Bunn}) KREV(g.drakt.farge[int(p)] == drakt::Graatre, "en fange går i grått");
+		}
 		// en som heter det samme som en i bygda, får et annet navn, men er ellers den samme
 		for (const nabo::By& b : v.byer) if (!b.folk.empty())
 		{

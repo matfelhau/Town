@@ -29,6 +29,11 @@ const Gjest& Gjestebok::Finn(const Innbygger& q, bool vinter, Rolle rolle, int b
 	g.bakgrunn = folkelag::Bakgrunn(*k, m.person, m.yrke, int(q.biom), m.Barn(), m.utseende.fro, Bynavn(q));
 	if (s.rolle == Rolle::Hjemme) g.drakt = utseende::Kle(*k, m.utseende, folkelag::Klaer(m, m.yrke, vinter));
 	else if (s.rolle == Rolle::Handler) { g.drakt = utseende::Kle(*k, m.utseende, folkelag::Klaer(m, person::Fag::Ingen, vinter, "handler", Merke(s.by))); g.drakt.hals = {"skjerf"}; g.drakt.farge[int(drakt::Plass::Skjerf)] = Merke(s.by); }
+	else if (s.rolle == Rolle::Fange)
+	{
+		g.drakt = utseende::Kle(*k, m.utseende, folkelag::Klaer(m, person::Fag::Ingen, vinter, "fange")); g.drakt.pynt.clear();
+		for (const drakt::Plass p : {drakt::Plass::Topp, drakt::Plass::Arm, drakt::Plass::Lag, drakt::Plass::Bunn}) g.drakt.farge[int(p)] = drakt::Graatre; // også kåpa om vinteren, så de aldri ligner bygdas egne
+	}
 	else g.drakt = folkelag::Reisedrakt(*k, m, Merke(s.by), vinter, s.rolle == Rolle::Flyktning);
 	return sett[n] = std::move(g);
 }
