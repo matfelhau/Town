@@ -73,8 +73,8 @@ void ASkog::LagTest()
 	// alle biomene på det samme stedet: bakken byttes ut under trærne, og så tilbake
 	const auto Biomer = [=, this](const TCHAR* Fornavn)
 	{
-		TSharedRef<std::vector<uint8_t>> Spart = MakeShared<std::vector<uint8_t>>(); Steg.Add([=, this] { *Spart = Bygd.biom; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
-		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([this, I] { std::fill(Bygd.biom.begin(), Bygd.biom.end(), static_cast<uint8_t>(I)); return Stegtid > 0.6; }); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
+		TSharedRef<Flis<uint8_t>> Spart = MakeShared<Flis<uint8_t>>(); Steg.Add([=, this] { *Spart = Bygd.biom; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
+		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([this, I] { for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) Bygd.biom[static_cast<size_t>(Y) * Bygd.B + X] = static_cast<uint8_t>(I); return Stegtid > 0.6; }); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
 		Steg.Add([=, this] { Bygd.biom = *Spart; Kameramal = Hjem(); return Stegtid > 0.6; });
 	};
 	if (FParse::Param(FCommandLine::Get(), TEXT("Pek")))
@@ -199,7 +199,7 @@ void ASkog::LagTest()
 	{
 		// fiske ved elven, og menyen: når den er åpen, skal ingenting bak den kunne endres
 		TSharedRef<FVector2D> Elv = MakeShared<FVector2D>(0, 0); // nærmeste vann, og et åpent tråkk dit
-		Steg.Add([=, this] { Start = 0.0; const FVector2D Fra = Hjem() / R; double Best = 1e9; for (int32 Y = 0; Y < Bygd.H; ++Y) for (int32 X = 0; X < Bygd.B; ++X) if (Bygd.vann[Y * Bygd.B + X]) if (const double D = FVector2D::Distance(Fra, FVector2D(X + 0.5, Y + 0.5)); D < Best) { Best = D; *Elv = FVector2D(X + 0.5, Y + 0.5); }
+		Steg.Add([=, this] { Start = 0.0; const FVector2D Fra = Hjem() / R; double Best = 1e9; for (int32 Y = Rute(Hjem()).Y - 60; Y < Rute(Hjem()).Y + 60; ++Y) for (int32 X = Rute(Hjem()).X - 60; X < Rute(Hjem()).X + 60; ++X) if (Bygd.Vann(X, Y)) if (const double D = FVector2D::Distance(Fra, FVector2D(X + 0.5, Y + 0.5)); D < Best) { Best = D; *Elv = FVector2D(X + 0.5, Y + 0.5); }
 			std::erase_if(Bygd.ting, [&](auto& Q) { const FVector2D V(Q.second.x + 0.5, Q.second.y + 0.5), E = *Elv - Fra; const double L = FMath::Clamp(((V - Fra) | E) / FMath::Max(1.0, E.SizeSquared()), 0.0, 1.0); return (Q.second.slag == Slag::Tre || Q.second.slag == Slag::Berg) && FVector2D::Distance(V, Fra + E * L) < 1.8; }); Sjekk(TEXT("veien til elven er ryddet"), Bygd.Last(Bygd.Lagre())); Kameramal = FMath::Lerp(Fra, *Elv, 0.75) * R; return true; }); Vent(1.0);
 		Gi("Ada", [Elv] { return *Elv; }, Jobb::Fiske, TEXT("20_dra_ada_til_elven"));
 		TilDet(TEXT("Ada begynte å fiske"), 30, [Finn] { const Folk* F = Finn("Ada"); return F->plan.jobb == Jobb::Fiske && F->plan.begynt; }); Steg.Add([this] { Zoommal = 4.0; for (const Folk& F : Bygd.folk) if (F.navn == "Ada") Kameramal = FVector2D(F.x + 0.5, F.y - 0.3) * R; return Stegtid > 1.0; }); Ta(TEXT("21_fisker"));
@@ -358,7 +358,19 @@ void ASkog::LagTest()
 	Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; }); Steg.Add([=, this] { Tast(EKeys::M); Sjekk(TEXT("M åpner kartet"), bKart); return true; }); Vent(0.3); Ta(TEXT("17_kart"));
 	Steg.Add([=, this] { FVector2D H, S; Kartflate(H, S); Mus = (H + S * FVector2D(0.7, 0.3)) * Flateskala(); Klikk(); const FVector2D V = FVector2D(Kjentland.Min) * R + FVector2D(Kjentland.Size()) * R * FVector2D(0.7, 0.3); Sjekk(TEXT("et klikk på kartet flytter kameraet dit og lukker kartet"), !bKart && !Valgt && FVector2D::Distance(Kameramal, V) < R); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Vent(1.0); Ta(TEXT("18_fra_kartet")); Steg.Add([=, this] { Tast(EKeys::H); return true; }); Steg.Add([=, this] { if (Stegtid < 1.0) return false; Sjekk(TEXT("H går hjem"), FVector2D::Distance(Kamera, Hjem()) < R); return true; });
-	Steg.Add([this] { bProvesikt = true; return Stegtid > 2.0; }); Ta(TEXT("18b_husket_land")); Steg.Add([this] { bProvesikt = false; return true; });
+	// et klikk i tåken sender noen dit, og nytt land lages, vises og meldes
+	TSharedRef<int32> Dit = MakeShared<int32>(0); TSharedRef<int32> Stort = MakeShared<int32>(0);
+	Steg.Add([this] { Zoommal = 1.0; Mus = FVector2D(Vindu.X * 0.5, 4); return Stegtid > 1.0; }); Ta(TEXT("18c_taake")); TilDet(TEXT("det ble morgen"), 60, [this] { const int32 T = Bygd.tikk % DOGN; return T > 60 && T < 300; });
+	Steg.Add([=, this] { *Stort = Kjentland.Area(); const FIntPoint B = Rute(Hjem()); FIntPoint Q = B; while (Bygd.Kjent(Q.X, Q.Y)) --Q.X; Kameramal = FVector2D(Q) * R; *Dit = Bygd.folk[0].id; if (Stegtid < 1.0) return false;
+		Valgt = *Dit; Mus = Skjerm(Q.X - 5.5, Q.Y + 0.5); return Stegtid > 1.4; }); Ta(TEXT("18d_klikk_i_taaken"));
+	Steg.Add([=, this] { const FIntPoint Q = Rute(TilVerden(Mus)); Klikk(); const Folk* F = Bygd.Finn(*Dit); Sjekk(TEXT("et klikk i tåken gir jobben som utforsker, og målet er der det ble klikket"), F && F->jobb == Jobb::Utforsk && F->gaaDit && F->ox == Q.X && F->oy == Q.Y); for (int32 I = 1; I < 3; ++I) Bygd.GiJobb(Bygd.folk[I].id, Jobb::Utforsk); return true; });
+	TilDet(TEXT("noen fant et nytt biom"), 400, [this] { return Skjedd.Contains(Hendelse::Land); });
+	Steg.Add([=, this] { Fart = 1; Sjekk(TEXT("det nye landet meldes"), Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Tekst.Contains(TEXT(" found ")); })); Sjekk(TEXT("det kjente landet har vokst"), Kjentland.Area() > *Stort); if (const FVis* V = Vis.Find(Bygd.folk[0].id)) Kameramal = V->Sted; return true; }); Vent(1.0); Ta(TEXT("18e_nytt_land"));
+	Steg.Add([=, this] { Aapnekart(true); return true; }); Vent(0.4); Ta(TEXT("18f_kart")); Steg.Add([=, this] { Aapnekart(false); Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; });
+	// land som er sett før: kjent, men uten noen i nærheten
+	Steg.Add([=, this] { FIntPoint Best(-1, -1); double Naer = 1e9; const FIntPoint B = Rute(Hjem()); for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) if (Sikt(X, Y) == ESikt::Husket) if (const double D = FVector2D::Distance(FVector2D(X, Y), FVector2D(B)); D < Naer) { Naer = D; Best = FIntPoint(X, Y); }
+		if (Best.X < 0 && Stegtid < 60.0) { Fart = 24; return false; } Fart = 1; Sjekk(TEXT("noe land er sett før, men ikke nå"), Best.X >= 0); if (Best.X >= 0) Kameramal = FVector2D(Best) * R; return true; }); Vent(2.5); Ta(TEXT("18b_husket_land"));
+	Steg.Add([=, this] { const FIntRect For = Kjentland; const double T0 = FPlatformTime::Seconds(); FinnKjentland(); const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0; Sjekk(*FString::Printf(TEXT("det kjente landet finnes igjen på %.1f ms, %d x %d ruter av %d"), Ms, Kjentland.Width(), Kjentland.Height(), Bygd.B), Ms < 50.0 && FMath::Abs(For.Width() - Kjentland.Width()) < 12 && FMath::Abs(For.Height() - Kjentland.Height()) < 12); return true; });
 	// statistikken: alle fanene, en linje som skjules, folk i tabellen, og at den følger med i lagringen
 	Steg.Add([=, this]
 	{
