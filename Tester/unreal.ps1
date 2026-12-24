@@ -68,7 +68,7 @@ try
 	$filer = node Tester/uekte.js $uekte
 	if ($LASTEXITCODE) { Write-Host 'Tester/uekte.js fant feil i overskriftene. Se over.'; exit 1 }
 	$flagg += "/external:I `"$uekte`"", '/ISource\Gardsspill'
-	foreach ($nr in 0..8) # 0 er riktig kode. Resten er feil som skal oppdages
+	foreach ($nr in 0..9) # 0 er riktig kode. Resten er feil som skal oppdages
 	{
 		$svar = (Kompiler "/DFEIL=$nr Tester\uekte\feil.cpp") -join "`n"
 		if (($LASTEXITCODE -ne 0) -ne ($nr -gt 0)) { Write-Host "Tester/uekte/feil.cpp med FEIL=$nr ga ikke det den skulle. Svaret var:`n$svar"; exit 1 }
