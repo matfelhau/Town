@@ -68,5 +68,33 @@ int main()
 		const auto foer = s;
 		std::istringstream f(tekst); KREV(!Les(f,s) && s == foer);
 	}
+	std::vector<int> alle;
+	for (int id = 0; id < MAKS_STEDER; ++id) alle.push_back(id);
+	Sok fullt;
+	KREV(Start(fullt,0,alle,MAKS_STEDER-1) && Last(fullt) == fullt);
+	KREV(!Start(fullt,1,{2},0) && fullt.barn == 0);
+	std::vector<Nabo> folk;
+	for (int id = MAKS_LETERE+1; id >= 1; --id) folk.push_back({id,true,true,false,true,0});
+	folk.front().omsorg = 1;
+	const auto r = Steg(fullt,folk,false,true,true);
+	KREV(r.leter.size() == MAKS_LETERE && r.leter.front() == MAKS_LETERE+1);
+	for (int j = 1; j < MAKS_LETERE; ++j) KREV(r.leter[j] == j);
+	KREV(fullt.undersokt == (MAKS_LETERE+SAMMEN-1)/SAMMEN+HUND && Last(fullt) == fullt);
+	fullt.runder = ROP-1;
+	KREV(Last(fullt) == fullt && Steg(fullt,{},true,false,false).sted == MAKS_STEDER-1);
+	alle.push_back(MAKS_STEDER);
+	KREV(!Start(fullt,0,alle,0) && fullt == Sok{});
+	auto avvis = [&](const Sok& feil) {
+		std::stringstream f; Skriv(f,feil);
+		const auto foer = s;
+		KREV(!Les(f,s) && s == foer);
+	};
+	avvis({0,0,0,0,alle});
+	avvis({-1,0,0,0,{1}});
+	avvis({0,-1,0,0,{1}});
+	avvis({0,ROP,0,0,{1}});
+	avvis({0,1,-1,0,{1}});
+	avvis({0,1,1,0,{1}});
+	avvis({0,0,0,0,{-1}});
 	std::cout << "OK 100 frø, raskere med hund i " << raskere << "\n";
 }

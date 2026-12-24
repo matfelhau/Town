@@ -9,8 +9,9 @@ namespace
 {
 constexpr float T = 44100.0f, RUNDT = 6.2831853f;
 constexpr int GLI = 32; // som i Landskap.cpp
+constexpr float GEYSIR_LENGST = 14.0f; // sekunder. Rumlingen og utbruddet varer elleve i vanlig fart
 // Hvor sterkt hvert lag er. Alt skal ligge under arbeidet i bygda
-constexpr float STYRKE_DYNE = 0.022f, STYRKE_SIKADE = 0.0105f, STYRKE_FUGL = 0.020f, STYRKE_FROSK = 0.012f, STYRKE_DRYPP = 0.016f, STYRKE_BOBLE = 0.040f, STYRKE_PUST = 0.020f, STYRKE_GEYSIR = 0.075f, STYRKE_PLYST = 0.010f, STYRKE_KNITTER = 0.014f;
+constexpr float STYRKE_DYNE = 0.022f, STYRKE_SIKADE = 0.0105f, STYRKE_FUGL = 0.020f, STYRKE_FROSK = 0.012f, STYRKE_DRYPP = 0.016f, STYRKE_BOBLE = 0.040f, STYRKE_PUST = 0.020f, STYRKE_GEYSIR = 0.060f, STYRKE_PLYST = 0.010f, STYRKE_KNITTER = 0.014f;
 }
 
 int Biomlyd::Sekunder(float a, float b) { return int(T * Mellom(a, b)); }
@@ -25,7 +26,7 @@ void Biomlyd::Sett(const Fjernland& o, float natt, float vinter, float uvaer)
 {
 	const float dag = 1.0f - natt, ro = 1.0f - std::min(1.0f, uvaer * 1.25f), liv = 1.0f - 0.5f * vinter;
 	maal[DYNE] = o.orken * ro; maal[SIKADE] = o.regnskog * (0.35f + 0.65f * dag) * ro * liv; maal[FUGL] = o.regnskog * dag * dag * ro * liv; maal[FROSK] = o.regnskog * natt * natt * liv;
-	maal[DRYPP] = o.regnskog; maal[BOBLER] = o.kilder; maal[GEYSIR] = o.kilder; maal[SALT] = o.salt; maalSide = o.kildeSide;
+	maal[DRYPP] = o.regnskog; maal[BOBLER] = o.kilder; maal[GEYSIR] = o.geysir; geyMaalSide = o.geysirSide; maal[SALT] = o.salt; maalSide = o.kildeSide;
 }
 
 void Biomlyd::Neste(float& v, float& h)
@@ -33,8 +34,9 @@ void Biomlyd::Neste(float& v, float& h)
 	if (teller-- <= 0)
 	{
 		teller = GLI - 1; constexpr float sakte = GLI / (1.6f * T);
-		for (int i = 0; i < LAGENE; ++i) { naa[i] += (maal[i] - naa[i]) * sakte; if (naa[i] < 0.0005f && maal[i] <= 0.0f) naa[i] = 0.0f; }
-		side += (maalSide - side) * sakte;
+		geyTid = maal[GEYSIR] > 0.0f ? geyTid + GLI / T : 0.0f; const float gey = maal[GEYSIR] * std::min(1.0f, std::max(0.0f, (GEYSIR_LENGST - geyTid) / 2.0f)); // står spillet stille midt i et utbrudd, dør lyden ut
+		for (int i = 0; i < LAGENE; ++i) { naa[i] += i == GEYSIR ? (gey - naa[i]) * 3.0f * sakte : (maal[i] - naa[i]) * sakte; if (naa[i] < 0.0005f && maal[i] <= 0.0f) naa[i] = 0.0f; }
+		side += (maalSide - side) * sakte; geySide += (geyMaalSide - geySide) * sakte;
 	}
 	const auto legg = [&](float x, float hvor) { v += x * (1.0f - hvor); h += x * (1.0f + hvor); };
 	const auto lyder = [&](Lag l) { return naa[l] > 0.004f; };
@@ -72,18 +74,16 @@ void Biomlyd::Neste(float& v, float& h)
 		if (--drypp.vent <= 0) { drypp.vent = Sekunder(0.12f, 1.5f); drypp.side = Mellom(-0.9f, 0.9f); const float x = Null1(); Start(drypp, Mellom(900.0f, 2100.0f), 0.2f + 0.8f * x * x, 1.00012f); }
 		legg(Spill(drypp, 1.0f / 60.0f, 0.99840f) * naa[DRYPP] * STYRKE_DRYPP, drypp.side);
 	}
-	// kildelandet: vann som koker, damp som siver, og en geysir som bygger seg opp og spruter
+	// kildelandet: vann som koker, og damp som siver
 	if (lyder(BOBLER))
 	{
 		const float g = naa[BOBLER], hvor = side * 0.7f; float x = 0.0f;
 		for (Tone& b : boble) { if (--b.vent <= 0) { b.vent = Sekunder(0.05f, 0.42f); const float y = Null1(); Start(b, Mellom(130.0f, 420.0f), 0.25f + 0.75f * y * y, 1.00022f); } x += Spill(b, 1.0f / 220.0f, 0.99890f); }
 		legg(x * g * STYRKE_BOBLE, hvor); pust += (Stoy() - pust) * 0.30f; pustBunn += (pust - pustBunn) * 0.10f;
-		if (geyTid <= 0.0f) { if (--geyVent <= 0) { geyVent = Sekunder(20.0f, 48.0f); geyTid = 1.0f; } }
-		else geyTid -= 1.0f / (5.5f * T);
-		const float t = geyTid > 0.0f ? 1.0f - geyTid : 0.0f, trykk = t <= 0.0f ? 0.0f : t < 0.22f ? t / 0.22f : (1.0f - t) / 0.78f; // opp på litt over ett sekund, og sakte ned
 		legg((pust - pustBunn) * g * STYRKE_PUST, hvor);
-		if (trykk > 0.0f) { geyLav += (Stoy() - geyLav) * (0.05f + 0.20f * trykk); geyBunn += (geyLav - geyBunn) * 0.012f; legg((geyLav - geyBunn) * trykk * trykk * naa[GEYSIR] * STYRKE_GEYSIR, hvor); }
 	}
+	// den nærmeste geysiren: en dyp rumling som varsler, og så et brus. Følger klokka i bygda, så det som høres, er det som synes
+	if (lyder(GEYSIR)) { const float trykk = std::min(1.0f, naa[GEYSIR]); geyLav += (Stoy() - geyLav) * (0.05f + 0.20f * trykk); geyBunn += (geyLav - geyBunn) * 0.012f; legg((geyLav - geyBunn) * trykk * STYRKE_GEYSIR, geySide * 0.7f); }
 	// saltsletta: nesten stille. Et tynt plystr i krystallene når vinden tar tak, og salt som sprekker i varmen
 	if (lyder(SALT))
 	{

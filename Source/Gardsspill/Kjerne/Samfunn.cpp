@@ -244,7 +244,7 @@ bool Bygd::VelgSamling(Folk& f)
 	if (valgt >= 0) { Plan p; p.gjor = Gjor::Gaa; p.rute = valgt; return Sett(f, p); }
 	if (!ledig(f.tx, f.ty))
 	{
-		int best = -1; const int igjen = (samling::Regelen(s->slag).til - Klokke()) * NATT / 100, bredde = samling::Regelen(s->slag).bredde;
+		int best = -1; const int igjen = (samling::Regelen(s->slag).til * NATT + 99) / 100 - tikk % DOGN, /* på tikket, for klokka runder av */ bredde = samling::Regelen(s->slag).bredde;
 		for (int d = 1; d <= bredde && best < 0; ++d) for (int y = s->y - d; y <= s->y + d; ++y) for (int x = s->x - d; x <= s->x + d; ++x) // innerst først
 			if (std::max(std::abs(x - s->x), std::abs(y - s->y)) == d && ledig(x, y)) if (const int r = y * B + x; Avstand(r) / 5 * 7 < igjen && (best < 0 || avst[r] < avst[best])) best = r;
 		Plan p; p.gjor = Gjor::Gaa; p.rute = best; return best >= 0 && Sett(f, p); // for langt unna eller ingen vei: som en vanlig dag

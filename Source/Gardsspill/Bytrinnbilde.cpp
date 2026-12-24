@@ -24,7 +24,7 @@ void FBytrinnbilde::Stell(const Bygd& G, double Tid, TFunctionRef<bool(int32, in
 	for (const FPlassbilde::FTing& Q : FPlassbilde::Tingene(Naa))
 	{
 		const FVector2D F = FPlassbilde::Fot(Q, Sted) / R; const int32 Y1 = FMath::FloorToInt32(F.Y - 0.1), X0 = FMath::FloorToInt32(F.X - Q.B * 0.5 + 0.2), X1 = FMath::FloorToInt32(F.X + Q.B * 0.5 - 0.2); bool bPlass = true;
-		for (int32 Y = Y1 - Q.H + 1; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) bPlass &= G.Fri(X, Y) && !G.Paa(X, Y) && !Vann(X, Y) && Slitt(X, Y) < GANGVEI && !Bod(X, Y);
+		for (int32 Y = Y1 - Q.H + 1; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) bPlass &= G.Fri(X, Y) && !G.Paa(X, Y) && !G.Veien(X, Y) && !Vann(X, Y) && Slitt(X, Y) < GANGVEI && !Bod(X, Y);
 		if (bPlass) Staar.Add(&Q);
 	}
 }

@@ -4,6 +4,7 @@
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include "../Source/Gardsspill/Kjerne/Kart.h"
 #include "../Source/Gardsspill/Kjerne/Klang.h"
+#include "../Source/Gardsspill/Kjerne/Villfare.h"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -41,6 +42,14 @@ static void Lagene()
 	};
 	for (const Prove& p : PROVER) { Omland o; o.*p.lag = 1.0f; prov(p.navn, o, p.natt, p.vinter, p.alltid); }
 	for (const Fjern& p : FJERNE) { Omland o; o.fjernt.*p.land = 1.0f; prov(p.navn, o, p.natt, 0, p.alltid); }
+	// geysiren: rumler svakt, bruser, og dør ut om spillet står stille midt i utbruddet
+	{
+		const auto trykk = [](Landskapslyd& l, float p, double s) { Omland o; o.fjernt.geysir = p; o.fjernt.geysirSide = 0.6f; l.Sett(o, 0, 0, 0); return Spill(l, s); };
+		Landskapslyd l(5); const Lyd rumler = trykk(l, 0.35f, 5), sprut = trykk(l, 1, 6), ut = trykk(l, 0, 12); const double r = Db(Snitt(rumler, rumler.size() / 2)), p = Db(Snitt(sprut, sprut.size() / 2)); printf("  geysiren: rumler %.1f dB, spruter %.1f dB, topp %.3f\n", r, p, Topp(sprut));
+		Krev(r > -62 && r < p - 6 && p < -36 && Topp(sprut) < 0.15f, "geysiren er for svak eller for høy"); Krev(Topp(Lyd(ut.end() - TAKT, ut.end())) == 0.0f, "geysiren blir hengende igjen"); Landskapslyd m(5); Krev(Snitt(trykk(m, 1, 40), size_t(TAKT) * 2 * 30) < 0.0003, "geysiren bruser mens spillet står stille");
+	}
+	// sandstormen: sanden visler tydelig mer i ørkenen, og ikke andre steder
+	{ const auto sand = [](float orken, float uvaer) { Omland o; o.sand = 1; o.fjernt.orken = orken; Landskapslyd l(9); l.Sett(o, 0, 0, uvaer); Spill(l, 4); return Db(Snitt(Spill(l, 30))); }; const double foer = sand(1, 0), storm = sand(1, 1); printf("  sanden: %.1f dB til vanlig, %.1f dB i sandstorm\n", foer, storm); Krev(storm > foer + 5 && storm < -36, "sandstormen mangler sand, eller er for høy"); Krev(std::abs(sand(0, 1) - sand(0, 0)) < 0.5, "det fyker sand uten ørken"); }
 	const auto snitt = [](float Omland::* lag, float natt, float vinter, float uvaer) { Omland o; o.*lag = 1; Landskapslyd l(9); l.Sett(o, natt, vinter, uvaer); Spill(l, 4); return Snitt(Spill(l, 30)); };
 	Krev(snitt(&Omland::ovn, 0, 1, 0) == 0.0, "ovnene høres om dagen"); Krev(snitt(&Omland::eng, 1, 0, 0) == 0.0, "lerka synger om natten"); Krev(snitt(&Omland::eng, 0, 0, 1) == 0.0, "lerka synger i uvær"); Krev(snitt(&Omland::sjo, 0, 1, 0) < 0.3 * snitt(&Omland::sjo, 0, 0, 0), "innsjøen klukker under isen");
 	{ Omland o; o.stryk = 1; o.strykSide = 0.8f; Landskapslyd l(4); l.Sett(o, 0, 0, 0); Spill(l, 6); const Lyd d = Spill(l, 5); double v = 0, h = 0; for (size_t i = 0; i < d.size(); i += 2) { v += d[i] * d[i]; h += d[i + 1] * d[i + 1]; } Krev(h > 2.0 * v, "stryket til høyre høres ikke fra høyre"); }
@@ -78,6 +87,13 @@ static void Verden(const std::string& mappe)
 	for (int i = 0; i < 8; ++i) { printf("  %-10s %.2f i verden %u, %d felt unna, ved %.0f, %.0f\n", navn[i], double(topp[i]), hvor[i].first, hvor[i].second, best[i].x, best[i].y); Krev(topp[i] > 0.4f, std::string(navn[i]) + " finnes ikke i noen verden"); }
 	printf("  å se seg rundt tar %.3f ms, fire ganger i sekundet\n", ms / leste); Krev(ms / leste < 2.0, "å se seg rundt tar for lang tid");
 	{ gard::Bygd g; g.NyVerden(3, 8); const Omland o = SeOmland(g, 3, 3); Krev(!g.Kjent(3, 3) && o.hav + o.elv + o.stryk + o.sjo + o.dyp + o.tinde + o.sand + o.eng == 0.0f, "ukjent land høres"); }
+	// en ekte geysir: lyden følger den når kameraet er ved den, og høres aldri langt unna
+	{
+		using namespace gard; Bygd g; g.NyDal(4); const uint32_t fro = g.Startkart() ? g.Startkart()->fro : 0; const Kart::Punkt h = g.Starthjorne(); int gx = -1, gy = -1; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Baal) { gx = t.x; gy = t.y; }
+		for (int y = gy - 12; y <= gy + 12 && gy > 0; ++y) for (int x = gx - 12; x <= gx + 12; ++x) if (g.Kjent(x, y) && !g.Vann(x, y)) if (const Ting* t = g.Paa(x, y); !t && villfare::Steinen(fro, x - h.x, y - h.y) == villfare::Kildestein::Geysir) { g.NyTing(Slag::Berg, x, y, 1, 1); g.biom[size_t(y) * g.B + x] = uint8_t(Biom::Kilder); gx = x; gy = y; y = 1 << 20; break; }
+		Krev(SeOmland(g, gx, gy).fjernt.kilder > 0.9f, "fant ikke plass til en geysir"); int sprut = 0, rumlet = 0; for (int i = 0; i < 3000; ++i, ++g.tikk) { const float p = SeOmland(g, gx + 0.5, gy + 0.5).fjernt.geysir; Krev(p >= 0 && p <= 1, "rart trykk"); if (p > 0.0f && p <= 0.36f) ++rumlet; if (p > 0.9f) ++sprut; const auto n = villfare::Geysiren(fro, gx - h.x, gy - h.y, g.tikk); Krev(n == villfare::Geysir::Rolig ? p == 0.0f : n == villfare::Geysir::Rumler ? p > 0.0f && p < 0.4f : p > 0.0f, "lyden følger ikke geysiren"); if (i % 50 == 0) Krev(SeOmland(g, gx + 25, gy).fjernt.geysir == 0.0f, "geysiren høres langt borte"); }
+		Krev(sprut > 60 && rumlet > 60, "geysiren spruter aldri");
+	}
 	// et hus som fyrer om vinteren
 	{
 		gard::Bygd g; g.NyDal(4); const gard::Folk& f = g.folk.front(); const int id = g.NyTing(gard::Slag::Hus, f.x, f.y, 2, 2); const double x = f.x + 1.0, y = f.y + 1.0;

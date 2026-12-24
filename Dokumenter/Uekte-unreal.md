@@ -12,7 +12,7 @@ I tillegg kan spillets egne selvtester kjøres mot den, med skjermbilder.
 - Windows: `Tester/unreal.ps1`, med flaggene Unreal selv bruker. Den tar også `Kjerne/`.
 - På GitHub kjører de ved hver pull request som `skjerm` og `msvc`.
 
-Begge prøver først `Tester/uekte/feil.cpp`, som har åtte innlagte feil. Slutter en av dem å bli oppdaget, blir jobben rød.
+Begge prøver først `Tester/uekte/feil.cpp`, som har ni innlagte feil. Slutter en av dem å bli oppdaget, blir jobben rød.
 
 ## Selvtester og skjermbilder
 

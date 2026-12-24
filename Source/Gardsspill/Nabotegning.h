@@ -55,7 +55,8 @@ public:
 	FVector2D Tettest(int32 By, FVector2D Str) const; // midten av den delen av byen, Str ruter stor, som viser flest hus, regnet fra byens egen rute
 	void Samle(const FNabosyn& S, TFunctionRef<void(double Y, int32 Nr)> Legg);
 	void Tegn(const FNabosyn& S, int32 Nr);
-	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Til gjør ruter på skjermens kart om til et punkt på flaten
+	int32 Kart(const FNabosyn& S, FVector2D Hjorne, FVector2D Storrelse, const TArray<FBox2D>& Eget, TFunctionRef<FVector2D(double X, double Y)> Til); // på oversiktskartet. Eget er der navnet på bygda vår og husene under det står, om det vises. Til gjør ruter på skjermens kart om til et punkt på flaten
+	const TArray<FBox2D>& Kartnavn() const { return Navnene; } // der bygda vår, byene, pilene og navnene sto da kartet sist ble tegnet
 	bool Ryddet(int32 X, int32 Y) const;  // i ruter på skjermens kart, for byene i bildet. Her tegnes verken trær eller småplanter
 
 	// flaten
@@ -74,6 +75,7 @@ public:
 	int32 Uro(const FNabosyn& S) const;   // tallet på knappen: krav og tilbud som venter på svar
 
 private:
+	TArray<FBox2D> Navnene; // se Kartnavn
 	struct FSynligby { int32 By = -1; bool bSer = false; gard::byplan::Plan Plan; };
 	struct FTing { enum ESlag : uint8 { Sted, Person, Vogn, Flagg } Slag = Sted; int32 A = 0, B = 0; gard::byplan::Figur Hvem; FVector2D Fot = FVector2D::ZeroVector; bool bFull = false; };
 	void FinnByer(const FNabosyn& S);
