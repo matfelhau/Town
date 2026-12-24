@@ -435,3 +435,12 @@ Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik
 4. Endrer du innholdet senere, øker du versjonen til delen, og leser den gamle måten når `versjon` er lavere.
 
 I filen står en del som `DEL navn versjon lengde innhold`, etter `LANGT` og foran `SUM`. Ukjente deler, en nyere versjon, to like navn og feil lengde avvises. Tider i tikk regnes ikke om hvis lengden på dagen endres, så lagre helst dager. `Tester/deler_test.cpp` prøver reglene.
+
+## Varer og farer langt ute
+
+Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Villvarer.*` og `Kjerne/Villfare.*`, og prøves i `villmark_test`. De kjenner ikke `Bygd` og er **ikke koblet inn**. Slagene og tallene er kartrådens forslag, og Mathias har ikke sett dem.
+
+- **Varer:** dadler, kaktusfrukt, bananer, legeplanter, svovel og salt. `Stedene(fro, fx, fy, ruter)` sier hva som vokser i et felt. `Bod` har sitt eget regnskap, så `enum Vare` er urørt til det er bestemt hvor varene skal ligge. Salt holder mat frisk, og svovelrøyk holder myggen borte.
+- **Farer:** `Kropp` er vannet, giften og brannsårene til en person. `Gaa` kalles hver `DEL` tikk, og `NyMorgen` hver morgen etter `livslop` og `sykdom`, med `dodAlt` hvis noen alt er død. `Snu` sier når en person må gå hjem, og skal spørres før alt annet arbeid langt ute. Mygg gir feberen i `Sykdom.h`.
+- **Ved kobling:** en egen del i `Deler.cpp` for `Sted`, `Bod` og `Kropp`, og `person::Dodsfall` trenger tørst og slangebitt sist i listen. Tegningen av geysirene i `Tingbilde.cpp` har sin egen takt, og skal bruke `Geysiren` i stedet.
+- **Fisk og trær:** `Bygd::Fiskevann` sier hvor det er fisk; det er det ikke i de varme kildene og saltsjøene. `Bygd::PaaStranden` sier hvor ingenting skal plantes.
