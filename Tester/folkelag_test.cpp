@@ -34,7 +34,7 @@ static void Byer()
 		{
 			const Menneske m = Innbygger(K, by, nr, 30); Hel(m, "by"); KREV(m == Innbygger(K, by, nr, 30), "by: samme nummer skal gi samme person"); KREV(navn.insert(m.navn + (m.kvinne ? "k" : "m")).second, "by: to heter " + m.navn); l.push_back(m); natt += m.person.trekk[0];
 			// hele livet
-			int forr = 0; for (int alder : {0, 6, 11, 12, 20, 40, 71, 72, 110}) { const Menneske n = Innbygger(K, by, nr, alder); KREV(n.navn == m.navn && n.kvinne == m.kvinne && n.utseende == m.utseende && std::equal(n.person.trekk, n.person.trekk + person::AKSER, m.person.trekk), "liv: blir en annen med årene"); if (alder >= 12) { KREV(n.yrke == m.yrke, "liv: bytter yrke"); const int kan = n.person.ferdighet[int(n.yrke)]; KREV(kan >= forr && kan > 500, "liv: blir dårligere med årene"); forr = kan; } if (nr < 5) Hel(n, "liv"); }
+			int forr = 0; for (int alder : {0, 12, VOKSEN - 1, VOKSEN, 32, 52, GAMMEL - 1, GAMMEL, 122}) { const Menneske n = Innbygger(K, by, nr, alder); KREV(n.navn == m.navn && n.kvinne == m.kvinne && n.utseende == m.utseende && std::equal(n.person.trekk, n.person.trekk + person::AKSER, m.person.trekk), "liv: blir en annen med årene"); if (alder >= VOKSEN) { KREV(n.yrke == m.yrke, "liv: bytter yrke"); const int kan = n.person.ferdighet[int(n.yrke)]; KREV(kan >= forr && kan > 500, "liv: blir dårligere med årene"); forr = kan; } if (nr < 5) Hel(n, "liv"); }
 		}
 		// folk fra samme by ligner mer på hverandre enn på andre
 		for (int i = 0; i < 59; ++i) { const Menneske x = Innbygger(K, annen, i, 30); inne += std::abs(utseende::Hud(l[size_t(i)].utseende.g) - utseende::Hud(l[size_t(i + 1)].utseende.g)); ute += std::abs(utseende::Hud(l[size_t(i)].utseende.g) - utseende::Hud(x.utseende.g)); ++par; }
@@ -99,7 +99,7 @@ static void Fremmede()
 	{
 		std::vector<int> tatt; for (int b = 0; b < 12; ++b) { const Hjem h{i * 40 + uint32_t(b), Biom(b % ALLE_BIOMER)}; const int m = Merke(K, h, tatt); KREV(m == Merke(K, h, tatt) && m >= 0 && m < gard::drakt::TOYER, "merke: ikke fast"); KREV(tatt.empty() || m != tatt[0], "merke: samme farge som bygda"); if (b < 8) KREV(std::find(tatt.begin(), tatt.end(), m) == tatt.end(), "merke: to byer har samme farge"); tatt.push_back(m); }
 		const Hjem h{i * 40 + 1, Biom(i % ALLE_BIOMER)}; const int m = tatt[1]; const auto Baerer = [&](const gard::drakt::Drakt& d) { for (int f : d.farge) if (f == m) return true; return false; };
-		for (int alder : {7, 30, 80}) for (bool vinter : {false, true})
+		for (int alder : {7, 30, GAMMEL + 8}) for (bool vinter : {false, true})
 		{
 			const Menneske p = Innbygger(K, h, int(i), alder); const gard::drakt::Drakt r = Reisedrakt(K, p, m, vinter); KREV(!r.hals.empty() && r.farge[int(gard::drakt::Plass::Skjerf)] == m, "reise: mangler skjerfet"); KREV(r == Reisedrakt(K, p, m, vinter), "reise: ikke likt"); KREV(!Reisedrakt(K, p, m, vinter, true).hals.empty(), "flukt: mangler sjal");
 			for (int vil = 0; vil < 3; ++vil) for (bool forer : {false, true}) { const gard::drakt::Drakt d = Slagdrakt(K, p, m, vinter, vil, forer); KREV(d.rygg.empty(), "slag: skjold på ryggen"); const bool brynje = std::any_of(d.liv.begin(), d.liv.end(), [](const gard::drakt::Plagg& q) { return q.navn == "laerbrynje" || q.navn == "ringbrynje" || q.navn == "vaapenkjole"; }); KREV(brynje == (alder == 30), "slag: feil klær for alderen"); if (alder == 30) KREV(Baerer(d), "slag: mangler fargen til byen"); }

@@ -31,11 +31,11 @@ Skogtall Bygd::Skogen(Slag s, int x, int y) const
 }
 
 std::vector<int> Bygd::Arbeidere(int id) const { std::vector<int> ut; for (const Folk& f : folk) if (f.hytte == id) ut.push_back(f.id); return ut; }
-bool Bygd::VenterBud(int id) const { const auto i = ting.find(id); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); return a && a->rom - i->second.sum() < a->gir; }
+bool Bygd::VenterBud(int id) const { const auto i = ting.find(id); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); return a && Rommer(i->second) - i->second.sum() < a->gir; }
 
 int Bygd::IHytta(const Ting& h, const Folk& f) const
 {
-	const Arbeidsplass& a = *Plassen(h.slag); int n = a.rom - h.sum();
+	const Arbeidsplass& a = *Plassen(h.slag); int n = Rommer(h) - h.sum();
 	for (const Folk& q : folk) if (q.hytte == h.id) { if (q.vare == a.vare) n -= q.antall; if (q.id != f.id && q.plan.gjor == Gjor::Arbeid) n -= q.plan.antall; }
 	return n;
 }
@@ -44,7 +44,7 @@ int Bygd::IHytta(const Ting& h, const Folk& f) const
 int Bygd::FinnHytte(const Folk& f) const
 {
 	const Arbeidsplass* a = Plassen(f.jobb); int best = -1, bd = UENDELIG; if (!a) return best;
-	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && avst[r] < bd && int(Arbeidere(id).size()) < a->folk) { bd = avst[r]; best = id; }
+	for (int id : Alle(a->slag)) if (const int r = Naa(ting.at(id)); r >= 0 && avst[r] < bd && int(Arbeidere(id).size()) < Folkeplass(id)) { bd = avst[r]; best = id; }
 	return best;
 }
 
@@ -129,7 +129,7 @@ bool Bygd::TilHytta(Folk& f)
 {
 	const auto i = ting.find(f.hytte); const Arbeidsplass* a = i == ting.end() ? nullptr : Plassen(i->second.slag); if (!a || a->jobb != f.jobb || a->vare != f.vare || f.tilTomt >= 0) return false;
 	if (VelgHytte(f, true)) return true;
-	const Ting& h = i->second; const int r = Naa(h); if (r < 0 || Unngaas(f, h.id) || a->rom <= h.sum()) return false;
+	const Ting& h = i->second; const int r = Naa(h); if (r < 0 || Unngaas(f, h.id) || Rommer(h) <= h.sum()) return false;
 	Plan p; p.gjor = Gjor::Lever; p.jobb = f.jobb; p.maal = h.id; p.rute = r; return Sett(f, p);
 }
 
@@ -143,10 +143,10 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 	for (const Arbeidsplass& p : PLASSER) for (int id : Alle(p.slag))
 	{
 		const Arbeidsplass* a = &p; const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
-		const int l = Ledig(t, a->vare, f), r = Naa(t); if (l <= 0 || r < 0 || (bareFulle && a->rom - l >= a->gir)) continue;
+		const int l = Ledig(t, a->vare, f), r = Naa(t); if (l <= 0 || r < 0 || (bareFulle && Rommer(t) - l >= a->gir)) continue;
 		if (l < std::min(f.plass, tall::BUD_MINST) && !Arbeidere(id).empty() && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter)) continue; // vent til turen er verdt det
 		const int n = std::min({l, f.plass, Plass(f, a->vare)}); if (n <= 0) { noe = true; continue; }
-		const int full = l * 100 / a->rom; if (full < fullest || (full == fullest && avst[r] >= bd)) continue;
+		const int full = l * 100 / Rommer(t); if (full < fullest || (full == fullest && avst[r] >= bd)) continue;
 		fullest = full; bd = avst[r]; best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = a->vare; best.antall = n;
 	}
 	return fullest >= 0 && Sett(f, best);

@@ -117,6 +117,11 @@ static void Lagring()
 	static const char* TRE = "GARD3 12 8 17700 8 590468588 0 2 20 2 0 0 0 0 40 40 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 3 1 8 6 4 1 1 0 0 0 0 0 0 0 0 7 0 2 4 1 1 3 2 18 0 0 0 0 0 0 0 7 0 3 7 7 0 4 3 0 0 0 0 0 0 0 0 7 15 2 Ned 4 6 2 6 2 0 5 0 5 5 0 -1 0 -1 0 5 17605 0 5 0 3 30 -1 0 0 0 0 0 -1 100 100 100 100 150 100 100 7534 0 0 0 0 Bo 5 6 2 6 2 0 5 0 4 5 0 -1 0 -1 0 5 17609 0 5 0 3 30 -1 0 0 0 0 0 -1 100 160 100 100 100 100 100 7534 0 0 0 0 SLUTT"; // laget av koden slik den var før familiene, midt på en vinternatt
 	Bygd g; KREV(g.Last(TRE), "lagring: GARD3 skal kunne lastes"); KREV(g.folk.size() == 2 && g.folk[0].navn == "Ned" && g.folk[0].figur == "ned" && g.folk[1].figur == "bo" && g.folk[0].partner == -1 && !g.folk[0].barn && g.folk[0].alder > familie::VOKSEN_ALDER && g.folk[0].sultet == 3 * 7534 && g.Tid() == Aarstid::Vinter && g.maalnr == 0, "lagring: den gamle bygda ble endret"); for (int i = 0; i < DOGN; ++i) g.Tikk();
 	Bygd a = Grend(3, 4); a.maalnr = 5; Gift(a, a.folk[0].id, a.folk[1].id); Bygd k; KREV(k.Last(a.Lagre()) && k.maalnr == 5 && k.Lagre() == a.Lagre(), "lagring: målet skal være med");
+	{ // en bygd fra da oppveksten tok ett år: barnet er like gammelt og vokser videre, og den som var voksen med 14 dager, er det fortsatt
+		Bygd b = Grend(2, 4); b.folk[2].barn = true; b.folk[2].alder = 8; b.folk[3].alder = 14; const int barn = b.folk[2].id, ung = b.folk[3].id; std::string s = b.Lagre(); Bygd q; KREV(q.Last(s) && q.Finn(barn)->alder == 8 && q.Finn(barn)->barn && q.Finn(ung)->alder == 14 && !q.Finn(ung)->barn, "oppvekst: alderen ble endret");
+		for (int dag = 1; dag <= familie::VOKSEN_ALDER - 8; ++dag) { const int l = Lager(q); for (int v : {int(KAAL), int(VED)}) if (q.ting[l].varer[v] < 100) q.GiVarer(l, Vare(v), 50); KREV(q.Finn(barn) && q.Finn(barn)->barn, "oppvekst: voksen for tidlig"); do q.Tikk(); while (q.tikk % DOGN); KREV(q.Finn(ung) && !q.Finn(ung)->barn, "oppvekst: en voksen ble barn igjen"); if (!q.Finn(barn)) return; }
+		KREV(!q.Finn(barn)->barn && q.Finn(barn)->alder == familie::VOKSEN_ALDER, "oppvekst: ble ikke voksen");
+	}
 	int medBarn = 0;
 	for (int d = 1; d < 2 * AAR; ++d) for (int t : {0, 333, 1111, NATT + 100})
 	{
@@ -164,7 +169,7 @@ static void Aar(uint32_t fro, int aar, bool knapp)
 int main()
 {
 	Enkelt(); Dodsfall(); Lagring(); Borte(); printf("Enkeltprøver ferdige\n");
-	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 4, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
+	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 7, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
 	KREV(parTall > 50 && fodtTall > 60 && voksneTall > 50 && vergeTall > 0 && dodTall > 0 && barnebarn > 0, "bygder: for lite skjedde til å prøve noe"); KREV(sovSammen > familienetter * 95 / 100, "bygder: familier sover for ofte hver for seg");
 	printf("%d par, %d fødsler, %d ble voksne, %d døde, og barn hadde en verge %d ganger, %d ganger var en forelder født her, %d av %d netter hjemme\n", parTall.load(), fodtTall.load(), voksneTall.load(), dodTall.load(), vergeTall.load(), barnebarn.load(), sovSammen.load(), familienetter.load());
 	alle += sjekker; printf("%lld sjekker, %d feil\n", alle.load(), feil.load()); return feil ? 1 : 0;
