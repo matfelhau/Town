@@ -15,12 +15,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 0
       - if: matrix.del == 'foer'
-        run: sed -i 's/if (bBytter && (Sno/if (false \&\& bBytter \&\& (Sno/' Source/Gardsspill/Pensel.cpp && grep -c "if (false" Source/Gardsspill/Pensel.cpp
-      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Vinter || true
+        run: git show 66927317~2:Source/Gardsspill/Bakke.cpp > Source/Gardsspill/Bakke.cpp; git show 66927317~2:Source/Gardsspill/Bakke.h > Source/Gardsspill/Bakke.h; sed -i 's/if (bBytter && (Sno/if (false \&\& bBytter \&\& (Sno/' Source/Gardsspill/Pensel.cpp; git diff --stat
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Vinter Sjeldent Stier Vanlig Ekstra Byer Utvikler Hytter Tegn || true
       - run: grep -ah "SELVTEST TALL sn\|SELVTEST FEIL" "$RUNNER_TEMP"/bilder/*/logg.txt | cut -c1-300 | head -60 || true
       - uses: actions/upload-artifact@v7
         with:
           name: bilder-${{ matrix.del }}
-          path: ${{ runner.temp }}/bilder/*/3*.png
+          path: ${{ runner.temp }}/bilder/*/*.png
           retention-days: 2

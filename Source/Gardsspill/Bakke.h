@@ -42,9 +42,9 @@ public:
 
 private:
 	static constexpr int32 RAND = 6, SIDE = RUTER + 2 * RAND, LANGT = 9, VIDT = 16, MAKS = 96; // så langt utenfor biten naboene kan synes, så langt innsjøer merkes, og så mange biter som tas vare på. Helt ute med snø på vei ned er rundt 80 i bruk
-	struct FUtsnitt { uint8 Vann[SIDE * SIDE], Vad[SIDE * SIDE], Biom[SIDE * SIDE], Rundt[VIDT * VIDT], Sand[SIDE * SIDE], Slitt[SIDE * SIDE]; };
+	struct FUtsnitt { uint8 Vann[SIDE * SIDE], Vad[SIDE * SIDE], Biom[SIDE * SIDE], Rundt[VIDT * VIDT], Sand[SIDE * SIDE], Slitt[SIDE * SIDE]; }; // Slitt må stå sist, for Bit ser på det for seg
 	static constexpr double BILDER = 12.0;
-	struct FBit { TStrongObjectPtr<UTexture2D> Bilde, Vannbilde; FSlateBrush Pensel, Vannpensel; uint64 Merke = 0; uint32 Brukt = 0; TArray<FVannpiksel> Vann; int64 Vanntid = -1, Nestetid = -1; TArray<FColor> Neste; }; // Neste er vannet slik det blir ved Nestetid, til det er tatt i bruk
+	struct FBit { TStrongObjectPtr<UTexture2D> Bilde, Vannbilde; FSlateBrush Pensel, Vannpensel; uint64 Merke = 0, Slittmerke = 0; uint32 Brukt = 0; TArray<FVannpiksel> Vann; int64 Vanntid = -1, Nestetid = -1; TArray<FColor> Neste; }; // Neste er vannet slik det blir ved Nestetid, til det er tatt i bruk
 	void Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* Ut, TArray<FVannpiksel>& Vann) const;
 	void Vannet(const FUtsnitt& U, const FLand& L, int32 Bx, int32 By, TArray<FVannpiksel>& Vann) const;
 
