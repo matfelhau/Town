@@ -377,6 +377,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
 
+## Mur og port i bygda slik reglene er laget (W9)
+- `Kjerne/Mur.cpp`. Hver rute mur er en `Ting` med `Slag::Mur`, og en port er én `Ting` med `Slag::Port` på to ruter. `mengde` er skaden, fra 0 til `tall::MUR_HEL`. På en tomt som blir mur eller port, betyr `mengde` 1 at det ligger en ødelagt mur der. Det som skal rives, ligger i delen `MUR` i lagringen.
+- **Bygge:** `HindringMur(ruter)` gir svaret for hver rute når alle settes ned sammen, og `ByggMur(ruter)` setter ned dem som går. Verktøyet samler rutene musa går over, og kaller dem med hele rekken. Spør bare når rekken har endret seg, ikke i hvert bilde: 150 ruter i tett skog tar rundt 90 ms.
+- **Port:** `HindringPort(x, y, opp)` og `ByggPort(x, y, opp)`. `opp` er sann når muren går nord og sør. Porten kan settes rett i en mur, og stokkene derfra brukes i den. En rute som får `Byggfeil::Stenger`, er stedet å foreslå en port.
+- **Ingen stenges inne:** den ruten som ville lukket ringen uten port, blir nektet. Det samme gjelder hus, hytter og trær foran den siste utgangen. Høyst 200 ruter kan gjerdes bort uten port, så en liten lomme ved et hus er lov.
+- **Rive:** `RivMur(ruter)`, og `RivMur(ruter, false)` for å la den stå likevel. `Rives(id)` sier hva som er merket. Halve veden kommer tilbake og føres i `laget`.
+- **Arbeidet:** jobben Bygg bygger, lapper og river, med én på hver rute. Muren tar ikke av veden som trengs til vinternettene.
+- **Angrep:** `Slagstart` legger muren inn i slaget, og `Slagslutt` fører skaden tilbake. Porten er stengt for fienden når bygda var varslet, eller når en våken voksen er nærmere enn `tall::PORTVAKT` ruter. Ellers er den åpen.
+- **Skjermen** spør `Murliv(id, del)`, som også gjelder midt i et slag, og `PortStengt(port)`. Bildene er i `Murbilde.*`. Koblingen mellom dem og reglene kommer i en egen pull request.
+- **Ikke med:** vakter som har porten som jobb, skyttergang, ulver, og `nabo::Bygda::vern`, som fortsatt er 0. Andre byer vet altså ikke at bygda har mur når de velger hvem de angriper.
+
 ## Gruve og smie slik reglene er laget (W4 og W13, modulen)
 - `Kjerne/Smie.*` (`gard::smie`) kjenner ikke `Bygd`. Bygda lagrer én `Gruve` per gruve og én `Smie` for hele bygda med `Skriv` og `Les`. Tallene står øverst i `Smie.h`.
 - **Gruven:** seks nivåer med `Stein`, `Jern`, `Kull` fra det andre og `Krystall` fra det fjerde. `Nest` sier hva som skal gjøres, hvor mye arbeid det er, og veden til bjelker og fakler som må være der først. `Ferdig` gir varene, som føres i `laget`. `onske` er det spilleren helst vil ha. Når alle nivåene er tomme, er gruven brukt opp.
@@ -476,6 +487,8 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - Klikk på berg går gjennom `Berget.Treff`, som treffer det man ser og ikke ruten bak. Prøvetegningen er `node Verktoy/berg.js`, som også tegner klipper.
 
 ## Nytt i lagringen: navngitte deler (O4)
+
+`GARD`-nummeret går opp én gang for hver utgave av spillet, og planteamet gjør det når samlegrenen åpner (0.8 er `GARD16`, 0.9 er `GARD17`). Da sier en eldre utgave at lagringen er laget av en nyere, og ikke at den er ødelagt. Teamene rører det ikke.
 
 Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
 

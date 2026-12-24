@@ -90,7 +90,7 @@ static void Lagring()
 	KREV(g.folk.size() == 2 && g.maalnr == 3 && g.biom.size() == 96 && std::count(g.biom.begin(), g.biom.end(), uint8_t(Biom::Skog)) == 96 && std::count(g.vad.begin(), g.vad.end(), 1) == 0, "lagring: en gammel bygd skal være ren skog");
 	KREV(g.Dag() == 2 && g.tikk % DOGN == 500 * NATT / 1400 && g.folk[0].navn == "Ned" && g.folk[0].evne[int(Jobb::Hogg)] == 102 && g.folk[1].sult == 2 * 4800 && g.folk[1].plan.igjen == 11639 && g.folk[1].alder == 25 && g.Antall(VED) == 24 && g.Antall(KAAL) == 26 && g.Antall(FISK) == 16, "lagring: den gamle bygda ble endret");
 	const int fisk = int(g.laget[FISK]); for (int i = 0; i < 3000; ++i) g.Tikk(); KREV(g.laget[FISK] > fisk && g.folk.size() == 2, "lagring: den gamle bygda lever ikke videre");
-	KREV(g.Lagre().compare(0, 7, "GARD16 ") == 0, "lagring: feil merke");
+	KREV(g.Lagre().compare(0, 7, "GARD17 ") == 0, "lagring: feil merke");
 	Bygd v, k; v.NyVerden(2); const std::string s = v.Lagre(); KREV(!k.Last(s.substr(0, s.size() / 2)), "lagring: halv fil skal avvises");
 	v.biom[5] = ALLE_BIOMER; KREV(!k.Last(v.Lagre()), "lagring: et biom som ikke finnes, skal avvises"); KREV(k.BiomPaa(-1, 0) == Biom::Skog && k.BiomPaa(0, 9999) == Biom::Skog, "utenfor kartet skal telle som skog");
 }

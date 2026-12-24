@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 79 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 87 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
@@ -94,6 +94,9 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
+| 0.9, allianser | `ELyd::Allianse` når en by sier ja, `ELyd::Brutt` når det blir kjent at den er slutt, og `ELyd::Sendebud` én gang når noen fra en annen by står og venter på svar |
+| 0.9, mur og port | `ELyd::PortOpp` og `PortIgjen` når den åpnes og stenges, ganget med `Naer`. `ELyd::Murbrudd` når et stykke av muren gir etter. Når selve porten ryker, brukes `Gjennom`. I et angrep spiller `Slaglytter` `Gjennom` for begge, så spill ikke `Murbrudd` i tillegg der |
+| 0.9, legehytta | `ELyd::Morter` hvert andre til fjerde sekund mens legen arbeider, ganget med `Naer`, og `ELyd::Frisk` når noen er blitt frisk |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
 Tabellene har plass til 15 biomer (`BIOMPLASS`). Kommer det et biom til, stopper byggingen til tallet er økt og det har fått en kolonne i `Lydbilde::Sett` og `Landskap.cpp`.
