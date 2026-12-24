@@ -72,7 +72,7 @@ C1 til C43, C62, C68 til C72, C74 til C80, C82 og C90 er ferdige. C55 er tatt ut
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C73 | Bygg: markedsdag, etter C72 | `codex/marked` | ledig |
+| C73 | Bygg: markedsdag, etter C72 | `codex/marked` | Claude tar den (PR 293) |
 | C81 | Bygg: vertshuset | `codex/vertshus` | påbegynt, PR 268 |
 | C83 | Sterk modell: feiljakt i det nye siden 0.7 | `codex/feiljakt-0-8` | påbegynt, PR 270 |
 | C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | påbegynt, PR 269 |
