@@ -39,6 +39,8 @@
 
 ## Før 0.10 låses
 
+**Status 25. desember:** alle radene er flettet. Siste bolk har også «What's new» og de to lagringene fra 0.9, så siste prøvebygg er det samme som blir låst. Nå tas bare rettelser av feil prøvebygget finner. Alt annet går til 0.11.
+
 Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye funksjoner går til 0.11.
 
 | Hva | Hvem | Merknad |
