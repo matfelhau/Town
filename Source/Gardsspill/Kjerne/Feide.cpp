@@ -19,7 +19,7 @@ struct Terning
 static En* Finn(std::vector<En>& alle, int id) { for (En& e : alle) if (e.id == id && e.voksen) return &e; return nullptr; }
 static bool Har(const std::vector<int>& v, int id) { return std::find(v.begin(), v.end(), id) != v.end(); }
 static int T(const Person& p, Akse a) { return p.trekk[int(a)]; }
-static bool Tungt(Aarsak a) { return a == Aarsak::Sjalusi || a == Aarsak::Mat || a == Aarsak::Svik; } // en krangel er ikke nok før feiden er gammel
+static bool Tungt(Aarsak a) { return a == Aarsak::Sjalusi || a == Aarsak::Mat || a == Aarsak::Svik || a == Aarsak::Arv; } // en krangel er ikke nok før feiden er gammel
 static bool Naere(const En& e, int id) { return e.partner == id || Har(e.familie, id) || person::Til(*e.hvem, id) >= Forhold::Venn; }
 
 void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump)

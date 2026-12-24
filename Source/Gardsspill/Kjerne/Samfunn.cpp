@@ -53,7 +53,13 @@ void Bygd::Arves(const Folk& f, const std::vector<int>& med, bool dod)
 		if (samme(f.mor, p->id) || samme(f.far, p->id)) s.foreldre.push_back(p->id);
 		if (p->id != f.id && (samme(p->mor, f.mor) || samme(p->far, f.far))) s.sosken.push_back(p->id);
 	}
-	for (auto i = eiere.begin(); i != eiere.end();) { (dod ? eie::Dod : eie::Dro)(i->second, s, her, Dag()); i = i->second.eiere.empty() ? eiere.erase(i) : std::next(i); }
+	const auto foer = eiere; for (auto i = eiere.begin(); i != eiere.end();) { (dod ? eie::Dod : eie::Dro)(i->second, s, her, Dag()); i = i->second.eiere.empty() ? eiere.erase(i) : std::next(i); }
+	if (!dod) return;
+	const auto hjemme = Hjemmene(); for (const auto& [id, h] : eiere) if (!eie::EierAv(foer.at(id), f.id)) continue; else // søsken som arver sammen, kan bli uenige om hvem huset er for
+	{
+		auto alle = Tvistfolk(); std::vector<tvist::En> arvinger; for (tvist::En& e : alle) if (eie::EierAv(h, e.id) && !eie::EierAv(foer.at(id), e.id) && e.id != f.partner) { const auto b = hjemme.find(e.id); e.bor = b != hjemme.end() && b->second == id; arvinger.push_back(std::move(e)); }
+		if (arvinger.size() > 1) Tvistnytt(tvist::Arvet(tvister, arvinger, id, Dag(), tvist::Overflod(Mat() / std::max(1, MatPerDag())), Kast()));
+	}
 }
 
 void Bygd::SkrivEie(std::ostream& o) const { o << eiere.size() << ' '; for (const auto& [id, h] : eiere) eie::Skriv(o, h); }
@@ -117,6 +123,27 @@ void Bygd::Markedsmorgen()
 	}
 	if (Tid() == Aarstid::Vinter && Tid(Dag() - 1) != Aarstid::Vinter) marked::Slit(marked);
 	for (const marked::Bod& b : boder) for (const Folk* f : bor.at(b.hus)) if (!f->barn && (Dag() + f->id) % marked::HVER == 0) marked::Lag(marked, b, f->id);
+}
+
+// ------------------------------------------------ tvister om arv og handel
+// De voksne som er i bygda nå
+std::vector<tvist::En> Bygd::Tvistfolk() { std::vector<tvist::En> l; for (Folk& f : folk) if (!f.barn) { tvist::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; l.push_back(std::move(e)); } return l; }
+
+void Bygd::Tvistnytt(const std::vector<tvist::Hendelse>& nytt) { for (const auto& h : nytt) Si(Hendelse::Nytt, tvist::Tekst(h), Finn(h.t.fra)); }
+
+void Bygd::Tvistmorgen(const Doegnet& natt)
+{
+	const bool handlet = marked.dag == Dag() && !marked.sist.empty(); if (tvister.empty() && !handlet) return;
+	auto l = Tvistfolk(); for (tvist::En& e : l) if (const auto n = natt.find(e.id); n != natt.end()) e.naer = n->second.naer;
+	if (!tvister.empty()) Tvistnytt(tvist::Morgen(tvister, l, Dag(), Kast()));
+	if (const int o = tvist::Overflod(Mat() / std::max(1, MatPerDag())); handlet && o) { std::vector<tvist::Bytte> b; for (const marked::Bytte& x : marked.sist) b.push_back({x.hvem, x.tilHvem, int(x.gir), int(x.faar)}); Tvistnytt(tvist::Handlet(tvister, l, b, Dag(), o, Kast())); }
+}
+
+bool Bygd::LesTvist(std::istream& i)
+{
+	if (!tvist::Les(i, tvister)) return false;
+	std::set<int> her; for (const Folk* f : AlleFolk()) if (!f->barn) her.insert(f->id);
+	return std::all_of(tvister.begin(), tvister.end(), [&](const tvist::Tvist& t) { return her.count(t.fra) && her.count(t.mot) && t.dag <= Dag(); });
 }
 
 void Bygd::SkrivMarked(std::ostream& o) const { marked::Skriv(o, marked); }
