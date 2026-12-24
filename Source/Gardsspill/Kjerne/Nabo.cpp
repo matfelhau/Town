@@ -10,7 +10,7 @@ static_assert(FRIST >= 2 && RO_START >= AAR, "bygda skal alltid få tid til å g
 
 // Hvor mange som får god jord, og hvor lett det er å finne ved og stein, i prosent. Samme rekkefølge som Biom
 struct Land { int jord, ved, stein; };
-static const Land LAND[ALLE_BIOMER] = {{13, 120, 80}, {20, 60, 70}, {9, 70, 220}, {10, 80, 50}, {16, 110, 80}, {18, 60, 90}, {7, 35, 110}, {18, 70, 70}, {8, 40, 200}, {6, 40, 180}, {13, 170, 70}, {7, 30, 150}};
+static const Land LAND[ALLE_BIOMER] = {{13, 120, 80}, {20, 60, 70}, {9, 70, 220}, {10, 80, 50}, {16, 110, 80}, {18, 60, 90}, {7, 35, 110}, {18, 70, 70}, {8, 40, 200}, {6, 40, 180}, {13, 170, 70}, {7, 30, 150}, {15, 160, 50}, {10, 60, 160}, {6, 25, 170}};
 constexpr int GIR_MAT = 8, GIR_VED = 28, GIR_STEIN = 8; // per arbeider om dagen
 constexpr int SESONG[4] = {95, 125, 150, 35};   // hvor mye mat årstiden gir, i prosent
 constexpr int MAT_MAAL = 9;                     // så mange dager med mat vil byen ha liggende
@@ -527,7 +527,7 @@ bool Unnskyld(Verden& v, const Bygda& vi, int by)
 bool Nekt(Verden& v) { if (v.krav.by < 0 || v.krav.svart) return false; v.krav.svart = true; return true; } // fristen gjelder fortsatt, så det er tid til å gjøre seg klar
 
 // ------------------------------------------------ steder å bo
-static const char* NAVN[ALLE_BIOMER][3] = {{"Alderholt", "Fernwick", "Oakrest"}, {"Barleyford", "Larkfield", "Haymoor"}, {"Stonegarth", "Highcairn", "Greyledge"}, {"Reedwater", "Mistfen", "Heronsedge"}, {"Birchley", "Amberwood", "Hazelcombe"}, {"Saltmouth", "Gullhaven", "Shellwick"}, {"Frostholm", "Whitemere", "Coldharbour"}, {"Lilac Hollow", "Bloomstead", "Honeydale"}, {"Redgate", "Copperfall", "Dustwell"}, {"Cinderhope", "Emberfall", "Ashwick"}, {"Greatroot", "Mossgate", "Tallbarrow"}, {"Sandhaven", "Palmwell", "Sunrest"}};
+static const char* NAVN[ALLE_BIOMER][3] = {{"Alderholt", "Fernwick", "Oakrest"}, {"Barleyford", "Larkfield", "Haymoor"}, {"Stonegarth", "Highcairn", "Greyledge"}, {"Reedwater", "Mistfen", "Heronsedge"}, {"Birchley", "Amberwood", "Hazelcombe"}, {"Saltmouth", "Gullhaven", "Shellwick"}, {"Frostholm", "Whitemere", "Coldharbour"}, {"Lilac Hollow", "Bloomstead", "Honeydale"}, {"Redgate", "Copperfall", "Dustwell"}, {"Cinderhope", "Emberfall", "Ashwick"}, {"Greatroot", "Mossgate", "Tallbarrow"}, {"Sandhaven", "Palmwell", "Sunrest"}, {"Vinehollow", "Rainmere", "Parrotwood"}, {"Warmwell", "Steamford", "Sulphur Springs"}, {"Whitepan", "Saltwick", "Flamingo Flats"}};
 static const char* FORST[] = {"East", "North", "Kettle", "Wren", "Marl", "Thorn", "Winter", "Long", "Mill", "Fox", "Dun", "Crow", "Elm", "Raven", "Hollow", "Bright", "Goose", "Iron", "Willow", "Stag", "Candle", "Badger", "Clover", "Harrow", "Silver", "Tinder", "Otter", "Bramble", "Quarry", "Summer"};
 static const char* SIST[] = {"mere", "wold", "brook", "field", "stead", "by", "bourne", "ford", "ridge", "ley", "marsh", "hurst", "worth", "gate", "well", "bridge", "combe", "holm", "den", "cross"};
 
