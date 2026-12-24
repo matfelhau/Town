@@ -169,7 +169,7 @@ private:
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
-	FString Mal(int32& Ferdig, int32& Trengs);
+	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
 	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
 	struct FTallsted { int32 Nr; FBoks Boks; };
