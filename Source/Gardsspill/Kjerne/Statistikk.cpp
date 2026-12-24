@@ -273,9 +273,9 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 	// de som er borte for godt. Den som er ute og reiser, hører til her, og får fortsette med tallene sine etterpå
 	if (folk.size() != b.folk.size())
 	{
-		std::vector<int> her, borte; for (const Folk* f : slekt::Bosatte(b)) her.push_back(f->id); std::sort(her.begin(), her.end()); for (const auto& [id, f] : folk) if (!std::binary_search(her.begin(), her.end(), id)) borte.push_back(id);
-		const auto grav = [&](int id) { return std::any_of(b.graver.begin(), b.graver.end(), [&](const livslop::Grav& g) { return g.hvem.id == id; }); }; std::stable_partition(borte.begin(), borte.end(), grav); // de med grav først, så en som drar i samme tikk, ikke regnes som død
-		for (int id : borte) { if (dode > 0) --dode; else Tell(R_DRO); Personrekorder(folk[id], b.Dag()); folk.erase(id); }
+		std::vector<int> her, vekk; for (const Folk* f : slekt::Bosatte(b)) her.push_back(f->id); std::sort(her.begin(), her.end()); for (const auto& [id, f] : folk) if (!std::binary_search(her.begin(), her.end(), id)) vekk.push_back(id);
+		const auto grav = [&](int id) { return std::any_of(b.graver.begin(), b.graver.end(), [&](const livslop::Grav& g) { return g.hvem.id == id; }); }; std::stable_partition(vekk.begin(), vekk.end(), grav); // de med grav først, så en som drar i samme tikk, ikke regnes som død
+		for (int id : vekk) { if (dode > 0) --dode; else Tell(R_DRO); Personrekorder(folk[id], b.Dag()); folk.erase(id); }
 	}
 	if (const size_t n = Pratet(b); n != pratet || b.Dag() != dag) { pratet = n; Forhold(b); } // forholdene endres bare når noen prater, og om morgenen
 	Fest(b, te);
