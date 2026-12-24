@@ -10,6 +10,8 @@ Hver fil er en hel lagringsfil (`TOWNSAVE`) laget av reglene i utgaven, med `lag
 | 0.8.town | 0.8 | 7d9b8d3 | GARD16 |
 | 0.8-bygger.town | 0.8, med `-DBYGGER` | 7d9b8d3 | GARD16 |
 
+Den 0.7.1 som ble gitt ut, er pakket fra 08c3362. Den har samme merke, men mindre arbeid på rom, etasjer og hus enn 1642081, som er en tidligere 0.7.1. Filene her er fra 1642081 fordi de har mest arbeid igjen.
+
 Slik lages de: hent `Source/Gardsspill/Kjerne` fra committen med `git archive`, bygg `lag.cpp` mot den, og skriv utdata til filen.
 
 Når en utgave er ute, lages to filer fra committen den ble pakket fra: `<utgave>.town` og `<utgave>-bygger.town` (med `-DBYGGER`). Prøven feiler hvis de mangler når neste utgave er kommet øverst i `whatsnew.txt`. Gamle filer fjernes aldri.
