@@ -120,7 +120,7 @@ int Bygd::MatPerDag() const
 int Bygd::VedPerNatt() const
 {
 	std::vector<int> v; for (int id : Alle(Slag::Hus)) v.push_back(Vinterved(husbygg::VedPerNatt(Huset(id))));
-	if (!Alle(Slag::Legehytte).empty() && std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return Holdersengen(f); })) for (int id : Alle(Slag::Legehytte)) if (!Leger(id).empty() || !Pasienter(id).empty()) v.push_back(Vinterved(tall::VED_BAAL)); // legehytta varmes når noen ligger der
+	if (!Alle(Slag::Legehytte).empty() && std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return Sengeliggende(f); })) for (int id : Alle(Slag::Legehytte)) if (!Leger(id).empty() || !Pasienter(id).empty()) v.push_back(Vinterved(tall::VED_BAAL)); // legehytta varmes når noen ligger der
 	const size_t n = folk.size(); if (v.size() > n) { std::sort(v.rbegin(), v.rend()); v.resize(n); } // flere hus enn folk: de som bruker mest
 	int sum = int(n) > Sengene() ? Vinterved(tall::VED_BAAL) : 0; for (int k : v) sum += k; return sum;
 }
