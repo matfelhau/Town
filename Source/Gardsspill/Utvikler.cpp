@@ -20,7 +20,7 @@ using namespace tegning;
 namespace
 {
 constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 270.0, KANTEN = 8.0, RAD = 18.0; // panelet, i samme mål som resten av flaten
-const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Life"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Saved")};
+const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Life"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Events"), TEXT("Saved")};
 // Navn på varene. En ny vare virker med en gang, men heter «Goods 5» til den får navn her
 FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables"), TEXT("Berries")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
 FString Ord(const char* T) { return UTF8_TO_TCHAR(T); }
@@ -85,13 +85,14 @@ void FUtvikler::LagValg()
 
 	const EFane Li = EFane::Liv; using D1 = person::Dodsfall;
 	const auto Do1 = [=, this](const TCHAR* T, D1 Av) { Legg1(Li, TEXT("Dies now"), T, En([this, Av](int32 Id) { const FString N = S.Navn(Id); const bool bOk = Juks::Do(S.Bygd, Id, Av); if (bOk) S.Valgt = 0; Si(bOk ? N + TEXT(" died") : FString(TEXT("The last person has to stay")), !bOk); })); };
-	Do1(TEXT("Of old age"), D1::Alder); Do1(TEXT("Of hunger"), D1::Sult); Do1(TEXT("Of cold"), D1::Kulde); Do1(TEXT("Of illness"), D1::Sykdom);
+	Do1(TEXT("Of old age"), D1::Alder); Do1(TEXT("Of hunger"), D1::Sult); Do1(TEXT("Of cold"), D1::Kulde); Do1(TEXT("Of illness"), D1::Sykdom); Do1(TEXT("In an attack"), D1::Angrep); Do1(TEXT("Murdered"), D1::Drap);
 	const auto Fare1 = [=, this](const TCHAR* G, const TCHAR* T, D1 Av, int32 Trinn) { Legg1(Li, G, T, [=, this] { int32 N = 0; for (const int32 Id : Hvem()) N += Juks::Fare(S.Bygd, Id, Av, Trinn); Si(N ? HvemTekst() + TEXT(": ") + FString(G).ToLower() + TEXT(", ") + FString(T).ToLower() : FString(TEXT("Children do not die of old age")), !N); }); };
 	Fare1(TEXT("Hunger"), TEXT("Safe"), D1::Sult, 0); Fare1(TEXT("Hunger"), TEXT("First warning"), D1::Sult, livslop::VARSLET); Fare1(TEXT("Hunger"), TEXT("Last day"), D1::Sult, livslop::KRITISK);
 	Fare1(TEXT("Cold"), TEXT("Safe"), D1::Kulde, 0); Fare1(TEXT("Cold"), TEXT("First warning"), D1::Kulde, livslop::VARSLET); Fare1(TEXT("Cold"), TEXT("Last day"), D1::Kulde, livslop::KRITISK);
 	Fare1(TEXT("Old age"), TEXT("Safe"), D1::Alder, 0); Fare1(TEXT("Old age"), TEXT("Frail"), D1::Alder, livslop::VARSLET); Fare1(TEXT("Old age"), TEXT("Any day now"), D1::Alder, livslop::KRITISK);
 	for (int32 I = 0; I < static_cast<int32>(rasjon::Porsjon::Antall); ++I) { const rasjon::Porsjon V = static_cast<rasjon::Porsjon>(I); Legg1(Li, TEXT("Meals for everyone"), Ord(rasjon::Navn(V)), [this, V] { Juks::Porsjon(S.Bygd, V); Si(Ord(rasjon::Navn(V))); }, [this, V] { return S.Bygd.porsjon.valg == V; }); }
 	Legg1(Li, TEXT("Graves"), TEXT("Go to the newest"), [this] { if (S.Bygd.graver.empty()) { Si(TEXT("Nobody has died here"), true); return; } const auto& G = S.Bygd.graver.back(); GaaTil(FIntPoint(G.x, G.y)); Si(Ord(livslop::Tekst(G).c_str())); }, nullptr, false);
+	for (const int32 N : {5, 40}) Legg1(Li, TEXT("Graves"), FString::Printf(TEXT("Add %d"), N), [this, N] { int32 K = 0; for (int32 I = 0; I < 5; ++I) K += Juks::Graver(S.Bygd, N / 5, static_cast<D1>(I)); Si(K ? FString::Printf(TEXT("%d new graves. Nobody here died"), K) : FString(TEXT("The town is full")), !K); });
 
 	const EFane Va = EFane::Varer;
 	for (int32 V = 0; V < VARER; ++V)
@@ -165,6 +166,25 @@ void FUtvikler::LagValg()
 	Legg1(Pr, TEXT("Something wrong?"), TEXT("Check this town"), [this] { const bool bOk = Hel(); Si(bOk ? TEXT("Goods add up, and it saves and loads") : TEXT("Something is wrong with this town"), !bOk); }, nullptr, false);
 	Legg1(Pr, TEXT("Test data"), TEXT("Record"), [this] { Data.bPaa = !Data.bPaa; Si(Data.bPaa ? TEXT("Recording numbers on this computer") : TEXT("Recording is off")); }, [this] { return Data.bPaa; }, false);
 	Legg1(Pr, TEXT("Test data"), TEXT("Open folder"), [this] { if (!S.bTest) FPlatformProcess::ExploreFolder(*FPaths::ConvertRelativePathToFull(Data.Mappe)); Si(TEXT("The numbers are in Testdata")); }, nullptr, false);
+
+	// det som ellers kommer av seg selv etter mange dager: folk fra andre byer, og brann
+	const EFane He = EFane::Hendelser; const auto Navnet = [this](int32 By1) { return Ord(S.Bygd.utland.byer[By1].navn.c_str()); };
+	const auto Ingen = [this] { Si(S.Bygd.strid.flokk ? TEXT("The attack is not over yet") : Juks::NaermesteBy(S.Bygd) < 0 ? TEXT("There are no other towns in this land") : TEXT("No town can send that many now"), true); };
+	for (const int32 N : {3, 10}) Legg1(He, TEXT("Attack on the town"), FString::Printf(TEXT("%d now"), N), [=, this] { const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Angrep, N); if (B1 < 0) { Ingen(); return; } Si(FString::Printf(TEXT("%d from %s attack"), N, *Navnet(B1))); });
+	for (const bool bSett : {false, true}) Legg1(He, TEXT("Attack on the town"), bSett ? TEXT("10 tomorrow, seen") : TEXT("10 tomorrow"), [=, this] { const int32 B1 = Juks::Angrep(S.Bygd, 10, bSett); if (B1 < 0) { Ingen(); return; } Si(FString::Printf(TEXT("10 from %s come in the morning"), *Navnet(B1))); });
+	Legg1(He, TEXT("Attack on the town"), TEXT("Play it to the end"), [this] { const bool bOk = Juks::Avslutt(S.Bygd); Si(bOk ? TEXT("The attack is over") : TEXT("Nobody is attacking"), !bOk); });
+	Legg1(He, TEXT("Visitors"), TEXT("Traders now"), [=, this]
+	{
+		if (S.Bygd.utland.tilbud.by >= 0) { Si(TEXT("Traders are already here"), true); return; }
+		const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Handel, 3); if (B1 < 0) { Ingen(); return; } Si(TEXT("Traders from ") + Navnet(B1) + (S.Bygd.utland.tilbud.by >= 0 ? TEXT(" have an offer") : TEXT(" found nothing to buy")));
+	});
+	Legg1(He, TEXT("Visitors"), TEXT("Help with food now"), [=, this] { const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Hjelp, 3); if (B1 < 0) { Ingen(); return; } Si(TEXT("Food came from ") + Navnet(B1)); });
+	Legg1(He, TEXT("The nearest town"), TEXT("Go there"), [=, this] { const int32 R1 = Juks::FinnBy(S.Bygd); if (R1 < 0) { Ingen(); return; } GaaTil(FIntPoint(R1 % S.Bygd.B, R1 / S.Bygd.B)); Si(TEXT("This is ") + Navnet(Juks::NaermesteBy(S.Bygd))); });
+	const auto Synes = [=, this](const TCHAR* T, int32 N) { Legg1(He, TEXT("The nearest town"), T, [=, this] { const int32 B1 = Juks::Tillit(S.Bygd, N); if (B1 < 0) { Ingen(); return; } Si(Navnet(B1) + TEXT(": ") + FString(T).ToLower()); }); }; Synes(TEXT("Friends"), 80); Synes(TEXT("Strangers"), 0); Synes(TEXT("Enemies"), -80);
+	const auto Hus1 = [=, this](const TCHAR* T, const TCHAR* Gikk, const TCHAR* Ikke, TFunction<bool(int32)> F) { Legg1(He, TEXT("The house nearest the middle"), T, [=, this] { const FIntPoint M = Midten(); const int32 Id = Juks::NaermesteHus(S.Bygd, M.X, M.Y); const bool bOk = Id >= 0 && F(Id); Si(Id < 0 ? TEXT("There are no houses") : bOk ? Gikk : Ikke, !bOk); }); };
+	Hus1(TEXT("Set on fire"), TEXT("It is burning"), TEXT("Fires only start during an attack"), [this](int32 Id) { return Juks::Tenn(S.Bygd, Id); }); Hus1(TEXT("Burned down"), TEXT("The house is gone"), TEXT("The house is gone already"), [this](int32 Id) { return Juks::Brenn(S.Bygd, Id); });
+	Hus1(TEXT("Worn out"), TEXT("The house needs repairs"), TEXT("Not possible here"), [this](int32 Id) { return Juks::Slit(S.Bygd, Id, 100); }); Hus1(TEXT("Like new"), TEXT("The house is like new"), TEXT("Not possible here"), [this](int32 Id) { return Juks::Slit(S.Bygd, Id, 0); });
+
 	const EFane La = EFane::Lagret;
 	Legg1(La, TEXT("Go back"), TEXT("Undo last change"), [this] { Angre(); }, nullptr, false);
 	Legg1(La, TEXT("Save this moment"), TEXT("Save"), [this] { LagreSituasjon(Skrevet); }, nullptr, false);
@@ -438,6 +458,13 @@ void FUtvikler::Legg()
 	}
 	if (Fane == EFane::Liv) { const auto& N = S.Bygd.dode; Linjer.Add(FString::Printf(TEXT("%d graves. Died of age %d, hunger %d, cold %d"), static_cast<int32>(S.Bygd.graver.size()), static_cast<int32>(N[0]), static_cast<int32>(N[1]), static_cast<int32>(N[2]))); const auto M = S.Bygd.Matbod(); Linjer.Add(Ord(rasjon::Varer(S.Bygd.porsjon, M).c_str())); }
 	if (Fane == EFane::Verden) { const FIntPoint M = S.Rute(S.Kamera), H = S.Rute(S.Hjem()); Linjer.Add(FString::Printf(TEXT("At %d, %d. The fire is %d squares away"), M.X, M.Y, FMath::RoundToInt32((FVector2D(M) - FVector2D(H)).Size()))); }
+	if (Fane == EFane::Hendelser)
+	{
+		const nabo::Verden& V = S.Bygd.utland; const int32 B1 = Juks::NaermesteBy(S.Bygd); int32 Paavei = 0; for (const nabo::Flokk& F1 : V.flokker) Paavei += F1.til == nabo::VI && !F1.hjem;
+		if (B1 >= 0) { const nabo::By& Q = V.byer[B1]; Linjer.Add(FString::Printf(TEXT("%s: %d people, trust %d"), *Ord(Q.navn.c_str()), Q.Folk(), Q.tillit)); }
+		if (S.Bygd.strid.flokk) { int32 Dem = 0, Brann = 0; for (const herjing::Kar& Q : S.Bygd.strid.slag.folk) Dem += Q.angriper && Q.stand == herjing::Stand::Oppe; for (const herjing::Hus& Q : S.Bygd.strid.slag.hus) Brann += Q.brenner; Linjer.Add(FString::Printf(TEXT("Under attack by %d. %d houses burn"), Dem, Brann)); }
+		else Linjer.Add(FString::Printf(TEXT("Groups on their way here or visiting: %d"), Paavei));
+	}
 	if (Fane == EFane::Prove && Spillerhver) Linjer.Add(TEXT("Computer: ") + (Spiller.siste.empty() ? FString(TEXT("nothing yet")) : Ord(Spiller.siste.c_str())));
 	Hoyde = Y + Linjer.Num() * 12.0 + 32.0 - Y0;
 }
@@ -604,6 +631,13 @@ void FUtvikler::LagTest()
 	// liv og død: varselet, graven og matrasjonene
 	Steg1([=, this] { S.Valgt = S.Bygd.folk[3].id; const int32 Id = S.Valgt; Gjor(TEXT("Hunger"), TEXT("Last day")); S.Sjekk(TEXT("én er i ferd med å sulte i hjel, og ingen andre"), livslop::Trinn(S.Bygd.Finn(Id)->liv, person::Dodsfall::Sult) == livslop::KRITISK && !S.Bygd.folk[0].liv.sult); Gjor(TEXT("Meals for everyone"), TEXT("Half rations")); S.Sjekk(TEXT("alle er på halv porsjon"), S.Bygd.porsjon.valg == rasjon::Porsjon::Halv); }); Ta(TEXT("76_liv"));
 	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); const int32 Id = S.Valgt; Gjor(TEXT("Dies now"), TEXT("Of hunger")); S.Sjekk(TEXT("personen er død og har fått en grav"), !S.Bygd.Finn(Id) && S.Bygd.folk.size() + 1 == N && S.Bygd.graver.size() == G + 1 && !S.Valgt && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); Gjor(TEXT("Meals for everyone"), TEXT("Full meals")); }); Ta(TEXT("77_grav")); Steg1([this] { S.Valgt = S.Bygd.folk[5].id; });
+	// andre byer: et tilbud, et angrep med brann, og et hus som er brent ned
+	Steg1([=, this] { S.Valgt = 0; Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; Gjor(TEXT("Visitors"), TEXT("Traders now")); S.Sjekk(TEXT("handelsfolkene har et tilbud"), S.Bygd.utland.tilbud.by >= 0 && Hel()); }); Ta(TEXT("79_handel"));
+	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("10 now")); S.Sjekk(TEXT("slaget er i gang med en gang"), S.Bygd.strid.flokk != 0 && Hel()); Gjor(TEXT("The house nearest the middle"), TEXT("Set on fire")); bool bBrenner = false; for (const herjing::Hus& Q : S.Bygd.strid.slag.hus) bBrenner |= Q.brenner; S.Sjekk(TEXT("et hus brenner"), bBrenner && Hel()); for (int32 I = 0; I < 250; ++I) S.Bygd.Tikk(); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("80_angrep"));
+	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("Play it to the end")); S.Sjekk(TEXT("slaget er over"), !S.Bygd.strid.flokk && Hel()); const size_t N = S.Bygd.Alle(Slag::Hus).size(), T = S.Bygd.branntomter.size(); Gjor(TEXT("The house nearest the middle"), TEXT("Burned down")); S.Sjekk(TEXT("ett hus er borte, og tomten er svart"), S.Bygd.Alle(Slag::Hus).size() + 1 == N && S.Bygd.branntomter.size() == T + 1 && Hel()); }); Ta(TEXT("81_brent"));
+	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); Gjor(TEXT("Graves"), TEXT("Add 40")); S.Sjekk(TEXT("40 graver, og ingen i bygda ble borte"), S.Bygd.graver.size() == G + 40 && S.Bygd.folk.size() == N && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("82_graver"));
+	Steg1([=, this] { Gjor(TEXT("The nearest town"), TEXT("Go there")); const FIntPoint M = S.Rute(S.Kamera); S.Sjekk(TEXT("kameraet er i en by som er sett"), S.Bygd.Kjent(M.X, M.Y) && S.Bygd.Byen(M.X, M.Y, 1, 1) >= 0 && S.Bygd.utland.vet[Juks::NaermesteBy(S.Bygd)].dag >= 0); }); S.Steg.Add([this] { return S.Stegtid > 1.5; }); Ta(TEXT("83_by"));
+	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; S.Valgt = S.Bygd.folk[5].id; });
 	TSharedRef<std::string> For = MakeShared<std::string>(), Etter = MakeShared<std::string>(); TSharedRef<int32> Hvemvar = MakeShared<int32>(0);
 	Steg1([=, this] { IFileManager::Get().DeleteDirectory(*S.Fil(TEXT("Moments")), false, true); for (int32 I = 1; I < 4; ++I) IFileManager::Get().Delete(*S.Fil(*FString::Printf(TEXT("test_slot_%d.txt"), I)), false, false, true); Paa(-2 - static_cast<int32>(EFane::Lagret)); S.Sjekk(TEXT("ingenting er lagret ennå"), Situasjoner.IsEmpty()); Paa(FELT); for (const TCHAR* T = TEXT("Test 1/ ab"); *T; ++T) S.Tegnet(*T); S.InputKey(FI::CreateSimulated(EKeys::BackSpace, IE_Pressed, 1.0f)); S.Sjekk(TEXT("navnet kan skrives, uten tegn en fil ikke tåler"), bSkriver && Skrevet == TEXT("Test 1 a"));
 		const int32 F = S.Fart; for (const FKey& T : {EKeys::SpaceBar, EKeys::One, EKeys::Two}) S.InputKey(FI::CreateSimulated(T, IE_Pressed, 1.0f)); S.Sjekk(TEXT("bokstavene styrer ikke spillet"), S.Fart == F); *For = S.Bygd.Lagre(); *Hvemvar = S.Valgt; S.InputKey(FI::CreateSimulated(EKeys::Enter, IE_Pressed, 1.0f)); S.Sjekk(TEXT("øyeblikket ble lagret"), !bSkriver && Situasjoner.Num() == 1 && Situasjoner[0].Navn == TEXT("Test 1 a")); Gjor(TEXT("Save this moment"), TEXT("Save")); S.Sjekk(TEXT("uten navn får det dagen som navn"), Situasjoner.Num() == 2 && Situasjoner.ContainsByPredicate([](const FSituasjon& V) { return V.Navn.StartsWith(TEXT("Year ")); })); }); Ta(TEXT("74_lagret"));

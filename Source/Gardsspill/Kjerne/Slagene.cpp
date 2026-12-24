@@ -152,6 +152,14 @@ void Bygd::Strid()
 }
 
 // ------------------------------------------------ og etterpå
+// Huset er borte, og det som lå der til en utbygging, ligger igjen på tomten
+void Bygd::Nedbrent(int id)
+{
+	const Ting t = ting.at(id); branntomter.push_back({t.x - HjorneX(), t.y - HjorneY(), t.b, t.h, Dag()}); Slepp(id); TaBort(id);
+	for (int v = 0; v < VARER; ++v) Dropp(t.x, t.y, v, t.varer[v]);
+	++teller.husbrent;
+}
+
 void Bygd::Slagslutt()
 {
 	const herjing::Slag s = std::move(strid.slag); const int id = strid.flokk, x0 = StridX(), y0 = StridY(); strid = {}; const herjing::Utfall u = herjing::Resultat(s);
@@ -166,7 +174,7 @@ void Bygd::Slagslutt()
 	for (const auto& h : s.hus)
 	{
 		const auto t = ting.find(h.id); if (t == ting.end() || !h.verst) continue;
-		if (h.nede) { int varer[VARER]; std::copy_n(t->second.varer, int(VARER), varer); const int x = t->second.x, y = t->second.y; branntomter.push_back({x - HjorneX(), y - HjorneY(), t->second.b, t->second.h, Dag()}); Slepp(h.id); TaBort(h.id); for (int v = 0; v < VARER; ++v) Dropp(x, y, v, varer[v]); ++ut.brent; ++teller.husbrent; }
+		if (h.nede) { Nedbrent(h.id); ++ut.brent; }
 		else hus.at(h.id).slitt = std::min(husbygg::HELT, hus.at(h.id).slitt + husbygg::HELT * h.verst / herjing::NEDBRENT);
 	}
 	// folk
