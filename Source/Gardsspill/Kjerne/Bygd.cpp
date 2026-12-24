@@ -320,7 +320,7 @@ int Bygd::Ledig(const Ting& l, int v, const Folk& f) const
 int Bygd::Plass(const Folk& f, int v) const
 {
 	int n = 0;
-	for (int id : Alle(Slag::Lager)) if (const Ting& t = ting.at(id); KanNaa(t)) n += Rom() - t.varer[v];
+	for (int id : Alle(Slag::Lager)) if (const Ting& t = ting.at(id); KanNaa(t)) n += Rommer(t) - t.varer[v];
 	for (const Folk& a : folk)
 	{
 		if (a.id == f.id) continue;
@@ -335,7 +335,7 @@ int Bygd::Plass(const Folk& f, int v) const
 
 int Bygd::Mangler(const Ting& t, int v, const Folk& f) const
 {
-	const auto k = Trengs(t); int n = (v == VED ? k.ved : v == STEIN ? k.stein : 0) - t.varer[v];
+	const auto k = Trengs(t); int n = (v == VED ? k.ved : v == STEIN ? k.stein : 0) - Kommet(t, v);
 	for (const Folk& a : folk) if (a.id != f.id && a.tilTomt == t.id) { if (a.vare == v) n -= a.antall; if (a.plan.gjor == Gjor::Hent && a.plan.vare == v) n -= a.plan.antall; }
 	return n;
 }
@@ -455,7 +455,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 		{
 			const Ting& t = ting.at(id); if (Unngaas(f, id)) continue;
 			const int r = Naa(t); if (r < 0) continue;
-			tomt = true; if (const auto k = Trengs(t); t.varer[VED] < k.ved || t.varer[STEIN] < k.stein) continue;
+			tomt = true; if (const auto k = Trengs(t); Kommet(t, VED) < k.ved || Kommet(t, STEIN) < k.stein) continue;
 			if (const bool mur = ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir)); (mur || Boligarbeid(t)) && Byggere(id, &f) >= (mur ? t.b * t.h : husbygg::BYGGERE)) continue; // én på hver rute av muren
 			const int d = Til(r) + 4 * (std::abs(t.x - f.ox) + std::abs(t.y - f.oy)) - (Reparasjon(t) ? HASTER : 0);
 			if (d < bd) { bd = d; p.gjor = Gjor::Arbeid; p.jobb = j; p.maal = id; p.rute = r; p.igjen = 4000; }
@@ -604,7 +604,7 @@ void Bygd::Velg(Folk& f)
 		int bd = UENDELIG;
 		for (int id : Alle(Slag::Lager))
 		{
-			const Ting& t = ting.at(id); if (t.varer[f.vare] >= Rom() || Unngaas(f, id)) continue;
+			const Ting& t = ting.at(id); if (t.varer[f.vare] >= Rommer(t) || Unngaas(f, id)) continue;
 			const int r = Naa(t); if (r >= 0 && Til(r) < bd) { bd = Til(r); p.gjor = Gjor::Lever; p.jobb = f.jobb; p.maal = id; p.rute = r; }
 		}
 		if (bd < UENDELIG && Sett(f, p)) return;
@@ -681,9 +681,10 @@ void Bygd::Utfor(Folk& f)
 	case Gjor::Lever:
 	{
 		int n = f.antall;
-		if (t->slag == Slag::Tomt || t->slag == Slag::Hus) { const auto k = Trengs(*t); n = std::min(n, (f.vare == VED ? k.ved : f.vare == STEIN ? k.stein : 0) - t->varer[f.vare]); }
-		else if (const Arbeidsplass* a = Plassen(t->slag)) n = std::min(n, f.vare == a->vare ? a->rom - t->sum() : 0);
-		else n = std::min(n, Rom() - t->varer[f.vare]);
+		if (f.tilTomt == t->id && Tallene(t->slag, 1)) { f.antall -= TilOppgradering(t->id, f.vare, n); n = 0; }
+		else if (t->slag == Slag::Tomt || t->slag == Slag::Hus) { const auto k = Trengs(*t); n = std::min(n, (f.vare == VED ? k.ved : f.vare == STEIN ? k.stein : 0) - t->varer[f.vare]); }
+		else if (const Arbeidsplass* a = Plassen(t->slag)) n = std::min(n, f.vare == a->vare ? Rommer(*t) - t->sum() : 0);
+		else n = std::min(n, Rommer(*t) - t->varer[f.vare]);
 		// den rotete slipper det av og til ved døra, og da må noen bære det inn
 		if (n > 0 && t->slag == Slag::Lager && f.person.saertrekk == person::Saer::Rotete && !person::PaaPlass(f.person, Kast())) { LeggNed(f); Avbryt(f, false); return; }
 		if (n > 0) { t->varer[f.vare] += n; f.antall -= n; }
@@ -702,6 +703,7 @@ void Bygd::Utfor(Folk& f)
 	if (p.jobb == Jobb::Bygg)
 	{
 		if (Boligarbeid(*t)) fart = std::max(1, fart * husbygg::Fart(Byggere(t->id, nullptr)) / 100);
+		if (Trinnet(t->id).bygger) { ByggOpp(t->id, fart); if (p.igjen <= 0 && f.plan.gjor == Gjor::Arbeid) Avbryt(f, false); return; }
 		if (t->slag == Slag::Hus)
 		{
 			husbygg::Hus& h = hus.at(t->id); const bool rep = h.bygger == husbygg::Del::Reparasjon;
@@ -976,7 +978,7 @@ Jobb Bygd::JobbPaa(int x, int y) const
 bool Bygd::GiOppgave(int id, int x, int y)
 {
 	Folk* f = Finn(id); if (!f || f->barn || x < 0 || y < 0 || x >= B || y >= H) return false;
-	const Ting* h = Paa(x, y); const Arbeidsplass* a = h ? Plassen(h->slag) : nullptr; if (a && f->hytte != h->id && int(Arbeidere(h->id).size()) >= a->folk) return false;
+	const Ting* h = Paa(x, y); const Arbeidsplass* a = h ? Plassen(h->slag) : nullptr; if (a && f->hytte != h->id && int(Arbeidere(h->id).size()) >= Folkeplass(h->id)) return false;
 	f->ordre = behov::Ordre::Ingen; f->hytte = a ? h->id : -1; f->jobb = JobbPaa(x, y); f->ox = x; f->oy = y; f->gaaDit = f->jobb == Jobb::Ingen || f->jobb == Jobb::Utforsk || (h && h->slag == Slag::Tre); f->unngaa.clear(); f->tilTomt = -1;
 	if (f->jobb == Jobb::Ingen && !Fri(x, y)) { const int r = NaermesteFri(x, y, false); if (r >= 0) { f->ox = r % B; f->oy = r / B; } }
 	if (f->plan.gjor != Gjor::Sov && !(f->plan.gjor == Gjor::Spis && f->plan.begynt)) Avbryt(*f, false);

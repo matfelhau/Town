@@ -67,7 +67,8 @@ static void Skogen(long long* sett)
 	KREV(s.steder[Lager(g)].inn - s.steder[Lager(g)].ut == g.ting.at(Lager(g)).sum() - start, "lageret: inn minus ut er ikke det som ligger der");
 	for (int id : {hytte, sank}) { const Ting& t = g.ting.at(id); const Sted& q = s.steder[id]; KREV(q.inn > 0 && q.inn - q.ut == t.sum(), "hytta: inn " + std::to_string(q.inn) + ", ut " + std::to_string(q.ut) + ", ligger der " + std::to_string(t.sum())); }
 	KREV(s.Alt(R_LAGET + BAER) == g.laget[BAER] && s.Alt(R_LAGET + BAER) > 0, "bær");
-	for (Folk& q : g.folk) if (!q.barn) g.GiJobb(q.id, Jobb::Ingen); g.GiVarer(sank, BAER, Bygd::Plassen(Slag::Sankerhytte)->rom - g.ting.at(sank).sum()); for (int i = 0; i < 2 * STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } KREV(s.Hendt(R_FULLHYTTE), "en full hytte telles ikke"); Husk(s, sett);
+	for (Folk& q : g.folk) if (!q.barn) g.GiJobb(q.id, Jobb::Ingen); g.GiVarer(sank, BAER, g.Rommer(g.ting.at(sank)) - g.ting.at(sank).sum()); for (int i = 0; i < 2 * STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } KREV(s.Hendt(R_FULLHYTTE), "en full hytte telles ikke"); Husk(s, sett);
+	{ const Ting h = g.ting.at(sank); KREV(Juks::Rydd(g, h.x, h.y) && !g.Alle(Slag::Haug).empty(), "bærene ligger ikke igjen på bakken"); s.Folg(g); for (int i = 0; i < STEG; ++i) { g.Tikk(); g.hendelser.clear(); s.Folg(g); } Husk(s, sett); }
 }
 
 // Hver person, talt på nytt her: skritt, mat, sult, kulde og sykdom dag for dag

@@ -8,6 +8,7 @@
 #include <set>
 #include <stdexcept>
 #include "provefro.h"
+#include <vector>
 using namespace gard;
 
 static bool SettHus(Bygd& g)
