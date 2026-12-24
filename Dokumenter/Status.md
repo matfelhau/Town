@@ -40,6 +40,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `f53bd13` | `GARD17` for hele 0.9 | 0.9 |
 | `c058bf6` | PR 288: reglene for mur og port (delen `MUR`) | 0.9 |
 | `413b492` | PR 290: lyder til allianser, port, mur og legehytte | 0.9 |
+| `8944c6c` | PR 292: fangene synes på skjermen | 0.9 |
+| `d7688e1` | Raskere jobbvalg (744e257). Fem bygder gikk helt likt med og uten, og snittet med 100 folk gikk ned rundt 5 %. **Må måles på nytt på PC-en.** cf2b4f4 fra samme gren er tatt ut igjen, for den er halvferdig og var litt tregere | 0.9 |
 
 ## Slik låses en utgave
 

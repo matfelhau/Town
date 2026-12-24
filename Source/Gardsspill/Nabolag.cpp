@@ -9,11 +9,12 @@ using namespace tegning;
 
 
 // Et åpent sted ved bålet der de som kommer, kan slå leir. Ses på én gang om dagen, så leiren ikke flytter seg mens de står der
-static FIntPoint Finnleir(const Bygd& B)
+FIntPoint ASkog::Aapenplass(FIntPoint Ikke) const // Ikke er en plass som er tatt, eller 0, 0
 {
+	const gard::Bygd& B = Bygd;
 	if (B.Alle(Slag::Baal).empty()) return FIntPoint(0, 0);
 	const Ting& T = B.ting.at(B.Alle(Slag::Baal)[0]); const auto Aapent = [&](int32 X, int32 Y) { for (int32 J = -2; J <= 2; ++J) for (int32 I = -3; I <= 3; ++I) if (B.Paa(X + I, Y + J) || !B.Fri(X + I, Y + J) || !B.Tomtegrunn(X + I, Y + J)) return false; return true; };
-	for (int32 D = 4; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
+	for (int32 D = 4; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && (Ikke == FIntPoint(0, 0) || FMath::Abs(T.x + I - Ikke.X) > 7 || FMath::Abs(T.y + J - Ikke.Y) > 5) && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
 	return FIntPoint(T.x, T.y + 3);
 }
 
@@ -31,7 +32,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
 
 void ASkog::SettNabosyn()
 {
-	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Finnleir(Bygd); }
+	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Aapenplass(FIntPoint(0, 0)); }
 	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Spor = Bygd.allianser.tilbud;
 	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); }; } // lappene under dagen
 	if (!S.Lys)
@@ -43,6 +44,7 @@ void ASkog::SettNabosyn()
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
 	}
+	StellFanger();
 	// bare ett panel er åpent om gangen
 	if (Nabotegning.Apent() && (bMeny || bKart || Valgt || Hytte || Apent != EPanel::Ingen || Dra == EDra::Bygg)) Nabotegning.Lukk();
 	Lyd->Folkeliv(Nabotegning.Naer(S, Kamera / R));
