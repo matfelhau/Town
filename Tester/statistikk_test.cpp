@@ -259,6 +259,11 @@ int main()
 
 		// ødelagte og gamle filer
 		if (fro > 3) continue;
+		{
+			// rekordene vet hvem som satte dem, og en fil fra før det ble lagret, finner fram på navnet
+			int satt = 0; for (int k = 0; k < REKORDER; ++k) { const Rekord& R1 = s.rekorder[k]; KREV((R1.hvem > 0) == !R1.navn.empty() && (!R1.hvem || (s.bok.Finn(R1.hvem) && s.bok.Finn(R1.hvem)->navn == R1.navn)), hvor + ": rekorden peker på feil person"); satt += R1.hvem > 0; } KREV(satt > 3, hvor + ": ingen har satt rekorder");
+			std::string X = g.Lagre() + s.Lagre(); const size_t p = X.find("\nREKHVEM1 "), e = X.find("\nTALL2 "); KREV(p != std::string::npos && p < e, hvor + ": delen mangler"); X.erase(p, e - p); Statistikk q; KREV(q.Last(X, g), hvor + ": filen uten hvem"); for (int k = 0; k < REKORDER; ++k) { int like = 0; for (const auto& [id, a] : s.bok.Alle()) like += a.navn == s.rekorder[k].navn; KREV(q.rekorder[k].hvem == (like == 1 ? s.rekorder[k].hvem : 0), hvor + ": feil person ut fra navnet"); }
+		}
 		const std::string B = g.Lagre(), L = B + s.Lagre(); { Statistikk q; KREV(!q.Last(B, g), hvor + ": en fil uten statistikk"); g.Tikk(); q.Folg(g); KREV(q.folk.size() == g.folk.size(), hvor + ": begynner ikke på nytt"); }
 		{ std::string X = L; const size_t p = X.find(" skritt "); X.replace(p, 8, " gammel "); Statistikk q; KREV(q.Last(X, g) && q.Alt(R_SKRITT) == 0 && q.Alt(R_MAALTID) == s.Alt(R_MAALTID) && q.Kurve(R_FOLK, AARET) == s.Kurve(R_FOLK, AARET), hvor + ": en rekke som er borte eller ny, ødelegger de andre"); }
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }

@@ -65,8 +65,8 @@ struct Sted { long long inn = 0, ut = 0, netter = 0, hostet = 0; bool operator==
 
 // Rekordene blir stående også når den som satte dem, har dratt
 enum : int { REK_DAG = 0 /* mest laget på én dag, per vare */, REK_MEST = REK_DAG + VARER /* mest laget av én person */, REK_FOLK = REK_MEST + VARER, REK_MAT, REK_VED, REK_DAGSKRITT, REK_SKRITT, REK_LEVERT, REK_ARBEID, REK_MAALTID, REK_PRAT, REK_FELT, REK_KALDE, REK_PLANTET, REK_LENGST, REK_LAND /* mest nytt land på én dag */, REK_VENNER, REK_LEDIG, REKORDER };
-struct Rekord { long long tall = 0; int dag = 0; std::string navn; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas
-std::string Rekordnavn(int nr); const char* Rekordenhet(int nr); // enheten er tom for varer. REK_ARBEID og REK_LEDIG er i tikk
+struct Rekord { long long tall = 0; int dag = 0; std::string navn; int hvem = 0; bool operator==(const Rekord&) const = default; }; // navn er tomt når rekorden er bygdas. hvem er nummeret i slektsboken, 0 når det ikke er kjent
+std::string Rekordnavn(int nr); const char* Rekordenhet(int nr, long long tall = 2); // enheten er tom for varer. REK_ARBEID og REK_LEDIG er i tikk
 
 class Statistikk
 {
@@ -95,7 +95,7 @@ public:
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
 	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; };
-	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = ""); void Personrekorder(const Ferd& f, int dag); static void Nydag(Ferd& f);
+	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = "", int hvem = 0); void Personrekorder(int id, const Ferd& f, int dag); static void Nydag(Ferd& f);
 	std::map<std::pair<int, int>, int> Parene(const Bygd& b) const; void Forhold(const Bygd& b); void Humoret(const Bygd& b, int fra, int antall);
 	void Tell(int r, long long n = 1) { naa[r] += n; totalt[r] += n; } void Sett(int r, long long tideler) { naa[r] = tideler; }
 	int32_t& P(Historie& h, int r, int i) { return h.p[size_t(r) * PUNKTER + i]; } int32_t P(const Historie& h, int r, int i) const { return h.p[size_t(r) * PUNKTER + (&h == &hist[ALT] || h.n < PUNKTER ? i : (h.n + i) % PUNKTER)]; }

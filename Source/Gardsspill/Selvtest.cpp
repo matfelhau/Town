@@ -221,6 +221,11 @@ void ASkog::LagTest()
 	{
 		const int32 En = Tallperson; Tallknapp(VISDEM); const bool bPanel = Valgt == En && Apent == EPanel::Ingen; Mus = (Tallsnarvei().Sted + Tallsnarvei().Str * 0.5) * Flateskala(); Klikk(); Sjekk(TEXT("jobbpanelet og statistikken åpner hverandre"), bPanel && !Valgt && Apent == EPanel::Tall && Tallperson == En); Tallknapp(TILBAKE); Sjekk(TEXT("tilbake til alle"), !Tallperson && Apent == EPanel::Tall); return true;
 	});
+	Steg.Add([=, this]
+	{
+		// et klikk på en rekord går til den som satte den
+		Tallknapp(FANEN + 4); const FVector2D Forst = Tallboks().Sted + FVector2D(60, 48); int32 Hvem = 0; for (double Y = 0.0; !Hvem && Y < 360.0; Y += 9.0) { Mus = (Forst + FVector2D(0, Y)) * Flateskala(); if (const int32 K = TallUnder(Mus); K >= PERSONEN) Hvem = K - PERSONEN; } Klikk(); Sjekk(TEXT("et klikk på en rekord åpner livshistorien til den som satte den"), Hvem && Tallperson == Hvem && bHistorie && Livssiden()); Tallknapp(TILBAKE); bHistorie = false; Tallknapp(FANEN + 1); return true;
+	});
 	// slektstreet: fire ledd, der én er død og én har dratt, og bygda settes tilbake etterpå
 	const TSharedRef<FString> Bygdafoer = MakeShared<FString>(), Boken = MakeShared<FString>();
 	Steg.Add([=, this]
