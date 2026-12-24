@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 70 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 75 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*` |
@@ -34,6 +34,7 @@ Prøven spiller en hel bygd med 8 og 100 folk og feiler hvis miksen sprenger, br
 - Forsiden spiller `Lyd->Forside()` i stedet for `Lyd->Folg(...)`.
 - `ASkog::Nullstill` kaller `Lyd->Nullstill()`, så fest, sorg, vær og ventende lyder ikke følger med til en annen bygd eller til forsiden.
 - Folk vasker seg med lyd, og døra på utedoen høres. Den som får en jobb, svarer med sin egen stemme.
+- Dyrene i `Natur.*`: ender snadrer, frosker kvekker, småfugler kvitrer og letter, reven bjeffer når den setter seg, og det plasker når en fisk eller frosk treffer vannet. `FNatur::Laater` sier hva som er der, og `TegnVerden` gir det til lyden.
 - Venner prater mykt og uvenner skarpt (`Lyd->Forhold`).
 - Hendelsene i `ASkog::LesHendelser`: nytt par, fødsel, noen som kommer, venner, forsoning, uvenner, krangel, uhell og den som sovner av utmattelse.
 - Sankeren og skogvokteren har lyd når de sanker, planter og hogger.

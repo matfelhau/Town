@@ -13,6 +13,7 @@ new: Statistics with graphs, and a page for every person.
 new: See how many days your food and firewood will last.
 new: Goods are sorted into groups you can open.
 new: Sound settings for music, and for nature and work. You can also choose the window size.
+new: Music on the main menu, and more sounds from nature and work.
 fix: The voices are turned off until better ones are ready.
 
 0.4 2026-12-23
