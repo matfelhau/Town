@@ -317,6 +317,7 @@ public:
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
 	vinterfare::Farene farer;                  // rotter, storm og brann denne vinteren, også før de er varslet. Se Vinterfarene.cpp
 	bool Storm() const; static bool Utearbeid(Jobb j); int Farehjelp(vinterfare::Slag s) const; // hvor mange som holder rottene unna eller slukker nå
+	int Brannlager() const;                  // lageret det brenner i: det med mest mat og ved. -1 uten lager
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt

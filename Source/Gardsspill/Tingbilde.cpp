@@ -52,6 +52,7 @@ void ASkog::TegnTing(const Ting& T)
 	{
 		Skyg(2.3, 1.2, 0.4f); TegnBygning(T, Fot, S, bV, Rist); FStil K; K.Tone = L; K.Skala = FVector2D(0.92, 0.92);
 		for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(20, FMath::CeilToInt(20.0 * FMath::Sqrt(static_cast<double>(T.varer[V]) / Bygd.Rommer(T)))); ++I) P->Figur(Varefigur[V], Fot + FVector2D(-33.0 + V * 66.0 / (VARER - 1) + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K);
+		if (Lagerbrann.Id() == T.id) Lagerbrann.Tegn(*P, Fot, Bygd.Trinnet(T.id).nivaa, Tid, L);
 		break;
 	}
 	case Slag::Sted:

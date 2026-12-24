@@ -62,6 +62,8 @@ public:
 	void Fest(bool bBryllup, float Sekunder = 90.0f);
 	/** Hvor nær kameraet er en annen by, fra 0 til 1. Gir et sorl av folk. Holder seg til det settes på nytt. */
 	void Folkeliv(float Naer) { Byliv = Naer; }
+	/** Hvor mye det brenner i et lager nær kameraet, fra 0 til 1. */
+	void Brann(float Naer) { Lagerild = Naer; }
 	/** Været, fra 0 til 1. Holder seg til det settes på nytt. Snø har ingen lyd, så da er Regn 0. Torden spilles for seg, når lynet vises. */
 	void Vaer(float NyttRegn, float NyStorm) { Regn = NyttRegn; Storm = NyStorm; }
 	/** Ett dyr som er der nå. Kalles hvert bilde for hvert dyr, før Folg, som bestemmer når det sier noe. Sted er i ruter. bUro: redd, sulten eller varsler. */
@@ -93,6 +95,6 @@ private:
 	UPROPERTY() TObjectPtr<UAudioComponent> Bakgrunnstemme;
 	UPROPERTY() TObjectPtr<USoundWaveProcedural> Bakgrunnbolge;
 	TSharedPtr<FLydbilde> Bakgrunn;
-	float Regn = 0.0f, Storm = 0.0f, Sorgtid = 0.0f, Festtid = 0.0f, Byliv = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
+	float Regn = 0.0f, Storm = 0.0f, Sorgtid = 0.0f, Festtid = 0.0f, Byliv = 0.0f, Lagerild = 0.0f; bool bSlag = false; // bSlag: Angrep er kalt siden forrige Folg
 	TArray<TArray<TArray<int16>>> Ferdige; // utgavene av hver lyd
 };
