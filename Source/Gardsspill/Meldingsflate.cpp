@@ -43,6 +43,8 @@ void ASkog::StellMeldinger(double Dt)
 {
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Gjelder && !M.Gjelder(); }); // saken er over
 	if (Slaget) Meldinger.RemoveAll([](const FMelding& M) { return !M.bIlle; }); // mens de slåss, vises bare det som haster. Resten står i What happened
+	// handelsfolk som venter på svar, har sin egen lapp under dagen med det samme tilbudet. Da sies det ikke to steder
+	if (!bKart && !Nabotegning.Midt() && Apent != EPanel::Byen) for (int32 I = 0; I < Saker.Num(); ++I) if (!Saker[I].fare && !Sakskjult(I)) { const FString Lapp = FString(UTF8_TO_TCHAR(Saker[I].tittel.c_str())) + TEXT(" "); Meldinger.RemoveAll([&Lapp](const FMelding& M) { return !M.bIlle && M.Tekst.StartsWith(Lapp); }); }
 	const int32 Maks = Maksmeldinger(); if (MeldingUnder(Mus)) return; // den man peker på, blir stående
 	for (int32 I = 0; I < FMath::Min(Maks, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE && !M.bFast; });
