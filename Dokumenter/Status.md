@@ -170,6 +170,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `4b69c47` | PR 562: skoleavslutningen blir med når jobben velges etter lasting | 0.10 |
 | `17b1e37` | Siste del av PR 483: halve bruer kan bestilles på nytt, angring tar bare den ene brua, og en stanset bru stenger ikke for annet veiarbeid | 0.10 |
 | `d09b805` | PR 563: byoversikten sier hvor mange som er på reise | 0.10 |
+| `67379be` | Kartbilde bygger i Unreal igjen, og den uekte motoren oppdager samme slags feil | 0.10 |
+| `a7844fa` | `folkerad-smaa-vinduer`: raden med folk går ikke inn under verktøylinjen | 0.10 |
+| `0.10-tre-rettelser` | Bynavn og beskjeder dekker ikke hverandre på kartet, og panelet for mat og ved vises ikke bak det | 0.10 |
 
 ## Slik låses en utgave
 
