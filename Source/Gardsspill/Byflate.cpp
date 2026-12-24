@@ -89,7 +89,7 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 	{
 	case Bygjor::Svar: if (K) ApneByer(K->ark, K->by); break;
 	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
-	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : LAGRE; break;
+	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : Q && Q->ikon == "legehytte" ? VAKTBYGG : LAGRE; break;
 	case Bygjor::Folk: Apne(EPanel::Folk); break;
 	case Bygjor::Person: if (Q) Byvalg(BYPERSON + Q->folk); break;
 	case Bygjor::Byer: ApneByer(byskjerm::Ark::Byer); break;
@@ -172,7 +172,7 @@ void ASkog::TegnByen()
 	for (int32 I = 0; I < U.Raad.Num(); ++I)
 	{
 		const byoversikt::Raad& Q = O.raad[I]; const FBoks& M = U.Raad[I]; const bool bKan = Q.gjor != Bygjor::Ingen, bO = Over == BYRAAD + I; const FVector2D Midt = M.Sted + FVector2D(22, M.Str.Y * 0.5); P->Panel(M.Sted, M.Str, Farge(bO ? LYSRAD : RAD), 0.0);
-		if (const Folk* A = Q.folk >= 0 ? Bygd.Finn(Q.folk) : nullptr) Ansikt(*A, Midt - 13.0, 26.0, Farge(LYSRAD)); else if (Q.ikon == "hus") Ikon(TEXT("hus"), Midt, 0.2); else Ikon(Ord8(Q.ikon), Midt, Q.ikon[0] == 'i' ? 1.0 : 0.6);
+		if (const Folk* A = Q.folk >= 0 ? Bygd.Finn(Q.folk) : nullptr) Ansikt(*A, Midt - 13.0, 26.0, Farge(LYSRAD)); else if (Q.ikon == "hus" || Q.ikon == "legehytte") Ikon(Ord8(Q.ikon), Midt, 0.2); else Ikon(Ord8(Q.ikon), Midt, Q.ikon[0] == 'i' ? 1.0 : 0.6);
 		const double Rom = M.Str.X - 44.0 - (bKan ? 18.0 : 6.0); P->Tekst(Kutt(*P, Ord8(Q.tittel), Rom), M.Sted + FVector2D(44, 8), Farge(Krem)); P->Tekst(Kutt(*P, Ord8(Q.linje), Rom), M.Sted + FVector2D(44, 21), Svak); if (bKan) Pil(*P, M.Sted + FVector2D(M.Str.X - 13.0, M.Str.Y * 0.5 - 3.5), bO ? FLinearColor::White : Svak);
 	}
 

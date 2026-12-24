@@ -5,7 +5,7 @@
 namespace gard::byoversikt
 {
 static const char* const AARSTIDER[] = {"Spring", "Summer", "Autumn", "Winter"};
-static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}};
+static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
 
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static int Ledige(const Bygd& b) { return int(std::count_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; })); }
@@ -39,6 +39,9 @@ static void ForLite(const Bygd& b, const Forraad& f, bool liste, std::vector<Kor
 // ------------------------------------------------ det som kunne vært bedre, det viktigste først
 static void Raadene(const Bygd& b, const Oversikt& o, bool liste, std::vector<Raad>& ut)
 {
+	// de som er for såret til å bli friske av seg selv, og ingen steller dem. Et lett sår gror alltid
+	const int saaret = int(std::count_if(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return b.Holdersengen(f) || lege::Trinnet(f.saar) >= lege::Trinn::Dypt; })); const bool hytte = !b.Alle(Slag::Legehytte).empty();
+	if (saaret && std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.jobb == Jobb::Lege && b.ting.count(f.hytte) && !b.Sengeliggende(f); })) ut.push_back({!hytte ? Trykk::Bygg : liste ? Trykk::Folk : Trykk::Ingen, -1, Tall(saaret, "person is badly wounded", "people are badly wounded"), hytte ? "Nobody works as a healer" : "Build a healer's hut", "legehytte"});
 	if (const int ute = o.folk - o.senger; ute > 0) ut.push_back({Trykk::Bygg, -1, Tall(ute, "person has no bed", "people have no bed"), "Build a house for them", "hus"});
 	// de misfornøyde, og det som plager flest av dem
 	std::map<std::string, int> grunner; int trist = -1, lavest = 101, antall = 0;

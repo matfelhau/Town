@@ -41,6 +41,9 @@ void ASkog::LagByentest()
 		if (Byen().byer) { Sjekk(TEXT("Towns åpner de andre byene"), Velger(BYNABOER) && Nabotegning.Apent() && Apent == EPanel::Ingen); if (Byen().naboer.size()) Sjekk(TEXT("en by åpner sin egen side"), Velger(BYNABO) && Nabotegning.Apent()); Nabotegning.Lukk(); }
 		Knapp(4); Bort();
 	});
+	// noen er hardt såret, og det er ingen lege
+	Gjor([=, this] { Juks::Saar(Bygd, Bygd.folk[5].id, 60); Bysett = -1.0; Apne(EPanel::Ingen); Knapp(4); Bort(); Sjekk(TEXT("de sårede står først"), !Byen().raad.empty() && Byen().raad[0].ikon == "legehytte"); }); Vent(0.3); Ta(TEXT("97f_en_er_saaret"));
+	Gjor([=, this] { Sjekk(TEXT("rådet åpner legehytta i byggemenyen"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == VAKTBYGG); Knapp(4); Bort(); });
 	// veldig mange: ansiktene blir mindre, og ingenting går utenfor
 	Gjor([=, this] { for (int32 I = 0; I < 90; ++I) Juks::NyVoksen(Bygd, I % 2 != 0, I % 7 == 6, 0, 0); SeEtterEndringer(); Bysett = -1.0; Sjekk(TEXT("det er plass til 120"), Ryddig() && Byplass().Hoder.Num() == static_cast<int32>(Bygd.folk.size())); }); Vent(1.5); Ta(TEXT("97d_120_folk"));
 	Gjor([=, this] { Juks::Til(Bygd, Aarstid::Vinter); Sno = 1.0; Bysett = -1.0; }); Vent(1.0); Ta(TEXT("97e_om_vinteren"));
