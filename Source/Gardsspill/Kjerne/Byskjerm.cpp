@@ -40,7 +40,7 @@ bool Gjelder(const Verden& v, const Linje& l)
 	default: return true;
 	}
 }
-void Dagbok::Legg(const Verden& v, const Nyhet& n, int dag) { Legg({dag, n.dag, n.by, n.slag, Tekst(v, n)}); }
+void Dagbok::Legg(const Verden& v, const Nyhet& n, int dag) { if (n.slag != Nyhet::Hosdem) Legg({dag, n.dag, n.by, n.slag, Tekst(v, n)}); } // utfallet hos en alliert er det ingen her som vet før noen kommer hjem
 void Dagbok::Legg(const Linje& l) { linjer.push_back(l); if (linjer.size() > size_t(HUSKER)) linjer.erase(linjer.begin(), linjer.end() - HUSKER); }
 void Dagbok::Skriv(std::ostream& o) const { o << linjer.size() << '\n'; for (const Linje& l : linjer) o << l.dag << ' ' << l.hendte << ' ' << l.by << ' ' << int(l.slag) << ' ' << l.ord << '\n'; }
 bool Dagbok::Les(std::istream& i)
