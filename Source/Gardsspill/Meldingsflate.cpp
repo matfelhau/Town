@@ -69,7 +69,7 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	else if (!bOver)
 	{
 		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
-		TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
+		TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
 		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
 		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
 		{
@@ -95,7 +95,7 @@ TArray<ASkog::FKantpil> ASkog::Kantpiler() const
 		FKantpil K; K.Nr = M->Nr; K.Folk = Id; K.Retning = Q.X < 0.0 ? 0 : Q.X > B ? 1 : Q.Y < 0.0 ? 2 : 3; const double Ut1 = MARG + 8.0;
 		K.Boks = {FVector2D(FMath::Clamp(Q.X - ANSIKT * 0.5, Ut1, B - Ut1 - ANSIKT), FMath::Clamp(Q.Y - ANSIKT * 0.5, LISTETOPP + 3 * HOPP + 14.0, 440.0)), FVector2D(ANSIKT, ANSIKT)};
 		// ligger noe annet der, flyttes ansiktet nedover til det er fritt
-		const auto Opptatt = [&] { if ((Vinterpanel() && K.Boks.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) || (Apent == EPanel::Bygg && K.Boks.Treffer(Byggmeny())) || (Apent == EPanel::Folk && K.Boks.Treffer(Folkeliste().Boks)) || (Apent == EPanel::Varer && K.Boks.Treffer(Varemeny())) || (Apent == EPanel::Stille && K.Boks.Treffer(Stilleboks())) || (Apent == EPanel::Nytt && K.Boks.Treffer(Nyttboks())) || (Valgt && K.Boks.Treffer({Panelsted, Panelmaal()}))) return true; for (int32 I = 0; I < Saker.Num(); ++I) if (K.Boks.Treffer(Sakboks(I))) return true; for (const FKantpil& A : Ut) if (K.Boks.Treffer(A.Boks)) return true; return false; };
+		const auto Opptatt = [&] { if ((Vinterpanel() && K.Boks.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) || (Apent == EPanel::Bygg && K.Boks.Treffer(Byggmeny())) || (Apent == EPanel::Folk && K.Boks.Treffer(Folkeliste().Boks)) || (Apent == EPanel::Varer && K.Boks.Treffer(Varemeny())) || (Apent == EPanel::Stille && K.Boks.Treffer(Stilleboks())) || (Apent == EPanel::Nytt && K.Boks.Treffer(Nyttboks())) || (Apent == EPanel::Aand && K.Boks.Treffer(Aandboks())) || (Valgt && K.Boks.Treffer({Panelsted, Panelmaal()}))) return true; for (int32 I = 0; I < Saker.Num(); ++I) if (K.Boks.Treffer(Sakboks(I))) return true; for (const FKantpil& A : Ut) if (K.Boks.Treffer(A.Boks)) return true; return false; };
 		while (K.Boks.Sted.Y <= 448.0 && Opptatt()) K.Boks.Sted.Y += 8.0;
 		if (K.Boks.Sted.Y <= 448.0) Ut.Add(K); break;
 	}

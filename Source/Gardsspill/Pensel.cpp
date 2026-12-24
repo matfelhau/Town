@@ -43,9 +43,10 @@ bool UPensel::Start()
 	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
 	for (const FString& L : Linjer)
 	{
-		TArray<FString> D; L.ParseIntoArray(D, TEXT(" ")); if (D.Num() != 7) continue;
+		TArray<FString> D; L.ParseIntoArray(D, TEXT(" ")); if (D.Num() != 7 && D.Num() != 11) continue;
 		const auto Tall = [&D](int32 I) { return FCString::Atof(*D[I]); };
-		const FFigur F{FVector2f(Tall(1), Tall(2)), FVector2f(Tall(3), Tall(4)), FVector2f(Tall(5), Tall(6))};
+		FFigur F{FVector2f(Tall(1), Tall(2)), FVector2f(Tall(3), Tall(4)), FVector2f(Tall(5), Tall(6))};
+		if (D.Num() == 11) { const FVector2f Klipt(Tall(7), Tall(8)); F.Fra = F.Hjorne; F.Til = F.Hjorne + F.Storrelse; F.Hjorne = F.Hjorne - Klipt; F.Fot = F.Fot + Klipt; F.Storrelse = FVector2f(Tall(9), Tall(10)); }
 		if (D[0].StartsWith(TEXT("#"))) Bokstaver[FMath::Clamp(FCString::Atoi(*D[0].Mid(1)), 0, 255)] = F;
 		else { Figurer.Add(D[0], F); if (D[0].EndsWith(TEXT("_v"))) Vinterfigurer.Add(D[0].LeftChop(2), F); }
 	}
@@ -191,13 +192,15 @@ void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
 	const FVector2f M = Pa(Sted); const float Rom = static_cast<float>((B + H) * Skala);
 	if (M.X < -Rom || M.Y < -Rom || M.X > Vindu.X + Rom || M.Y > Vindu.Y + Rom || S.Tone.A <= 0.003f) return;
 	double Si, Co; FMath::SinCos(&Si, &Co, FMath::DegreesToRadians(S.Vinkel));
+	// det som vises av ruten, i andeler av bredden og høyden. Bare den delen som hører til bildet, tegnes
+	const FVector2f A = (F.Fra - F.Hjorne) / F.Storrelse, E = (F.Til - F.Hjorne) / F.Storrelse; const float X0 = FMath::Max(0.0f, A.X), X1 = FMath::Min(1.0f, E.X), Y0 = FMath::Max(S.Topp, A.Y), Y1 = FMath::Min(S.Bunn, E.Y); if (X0 >= X1 || Y0 >= Y1) return;
 	FVector2f P[4], U[4]; const FColor K = S.Tone.GetClamped().ToFColor(false); const FColor C[4] = {K, K, K, K};
 	for (int32 I = 0; I < 4; ++I)
 	{
-		const bool bHoyre = I == 1 || I == 2; const float V = I > 1 ? S.Bunn : S.Topp;
-		const double X = (bHoyre ? B : 0.0) - Fx + S.Svai * (1.0 - V), Y = V * H - Fy;
+		const float H1 = (I == 1 || I == 2) != S.bSpeil ? X1 : X0, V = I > 1 ? Y1 : Y0;
+		const double X = (S.bSpeil ? 1.0 - H1 : H1) * B - Fx + S.Svai * (1.0 - V), Y = V * H - Fy;
 		P[I] = Pa(Sted + FVector2D(X * Co - Y * Si, X * Si + Y * Co));
-		U[I] = (F.Hjorne + FVector2f((bHoyre != S.bSpeil ? 1.0f : 0.0f) * F.Storrelse.X, V * F.Storrelse.Y)) / Arkmaal;
+		U[I] = (F.Hjorne + FVector2f(H1, V) * F.Storrelse) / Arkmaal;
 	}
 	Kvad(Bunke(Ark), P, U, C);
 }

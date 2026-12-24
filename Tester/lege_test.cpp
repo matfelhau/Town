@@ -67,6 +67,17 @@ static void Bygdene()
 		}
 		printf("sår på 80 i bygda: %d dager uten lege, %d med\n", dager[0], dager[1]); Krev(dager[1] * 2 < dager[0] && dager[1] <= 4, "legen hjelper ikke");
 	}
+	{ // feber: en skrøpelig gammel blir ikke frisk av hvile alene, men av stell. Og den som er sykest, går foran i samme hytte som de sårede
+		for (int m = 0; m < 2; ++m)
+		{
+			Bygd g = Land(); Hytta(g); const int syk = g.folk[0].id; if (m) g.GiJobb(g.folk[1].id, Jobb::Lege); for (auto& f : g.folk) f.syk.immun = 999; Folk& s = *g.Finn(syk); s.alder = person::Skropelig(s.person); s.syk = {60, 1, 0, 0, false};
+			Krev(g.Sengeliggende(s) && !g.Holdersengen(s) && g.Pleiebehov(s) == 60, "den syke holder sengen"); bool laa = false, stelt = false, frisk = false;
+			for (int i = 0; i < 6 * DOGN && g.Finn(syk) && !frisk; ++i) { g.Tikk(); if (const Folk* f = g.Finn(syk)) { const auto t = g.ting.find(f->plan.maal); laa |= f->plan.gjor == Gjor::Sov && t != g.ting.end() && t->second.slag == Slag::Legehytte; stelt |= f->stelt; frisk = !f->syk.tyngde; } if (i % 211 == 0) Regnskap(g, "feber"); }
+			Krev(laa == (m == 1) && stelt == (m == 1), m ? "legen skal stelle den syke i hytta" : "uten lege går ingen syke til hytta"); Krev(frisk == (m == 1), m ? "stell skal gjøre den gamle frisk" : "uten lege blir den gamle ikke frisk");
+		}
+		Bygd g = Land(9); const int h = Hytta(g); g.GiJobb(g.folk[0].id, Jobb::Lege); for (int i = 1; i <= 4; ++i) Juks::Saar(g, g.folk[size_t(i)].id, 35); for (int i = 5; i <= 6; ++i) g.folk[size_t(i)].syk = {80, 2, 0, 0, true}; std::set<int> laa; int flest = 0;
+		for (int i = 0; i < NATT; ++i) { g.Tikk(); const auto p = g.Pasienter(h); flest = std::max(flest, int(p.size())); for (int id : p) laa.insert(id); } Krev(flest <= lege::SENGER && laa.count(g.folk[5].id) && laa.count(g.folk[6].id), "de sykeste skal ha senger ved siden av de sårede");
+	}
 	{ // flere sårede enn senger: de som har det verst, får plass
 		Bygd g = Land(9); const int h = Hytta(g); g.GiJobb(g.folk[0].id, Jobb::Lege); for (int i = 1; i <= 6; ++i) Juks::Saar(g, g.folk[size_t(i)].id, 35 + 8 * i); std::set<int> laa; int flest = 0;
 		for (int i = 0; i < NATT; ++i) { g.Tikk(); const auto p = g.Pasienter(h); flest = std::max(flest, int(p.size())); for (int id : p) laa.insert(id); if (i % 50 == 0) Regnskap(g, "fullt"); }

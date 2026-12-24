@@ -22,10 +22,11 @@ void ASkog::TegnKnapper()
 		const FBoks K = Oversiktikon(); const FLinearColor C = Bunn(K, Apent == EPanel::Byen, 4); static const int32 Inn1[] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 5}; for (int32 I = 0; I < 12; ++I) P->Flate(K.Sted + FVector2D(7.0 + Inn1[I], 6.0 + I), FVector2D(12.0 - 2 * Inn1[I], 1.0), C);
 		const FLinearColor M = Apent == EPanel::Byen ? Farge(Gull) : Farge(Morkt); for (int32 I = 0; I < 4; ++I) P->Flate(K.Sted + FVector2D(12.5 - I, 8.0 + I), FVector2D(1.0 + 2 * I, 1.0), M); P->Flate(K.Sted + FVector2D(10.5, 12.0), FVector2D(5.0, 3.0), M);
 	}
-	if ((Over == 4 && Apent != EPanel::Byen) || (Over == 5 && Apent != EPanel::Tall) || (Over == 7 && !bKart) || (Over == 8 && Apent != EPanel::Nytt)) // navnet, og tasten som gjør det samme
+	if (!Bygd.utland.byer.empty()) { const FBoks K = Aandikon(); Bunn(K, Apent == EPanel::Aand, 9); FStil S; S.Skala = FVector2D(0.42, 0.42); P->Figur(TEXT("tegnfugl_hvit"), K.Sted + FVector2D(K.Str.X * 0.5, 19.5), S); } // den hvite fuglen
+	if ((Over == 4 && Apent != EPanel::Byen) || (Over == 5 && Apent != EPanel::Tall) || (Over == 7 && !bKart) || (Over == 8 && Apent != EPanel::Nytt) || (Over == 9 && Apent != EPanel::Aand)) // navnet, og tasten som gjør det samme
 	{
-		const FBoks K = Over == 4 ? Oversiktikon() : Over == 5 ? Tallikon() : Over == 7 ? Kartikon() : Nyttikon(); const double Y = MARG + TOPP + 6.0, X = Knapphint(Over == 4 ? TEXT("Overview") : Over == 5 ? TEXT("Statistics") : Over == 7 ? TEXT("Map") : TEXT("What happened"), K.Sted.X + K.Str.X * 0.5);
-		P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(Over == 4 ? TEXT("O") : Over == 5 ? TEXT("P") : Over == 7 ? TEXT("M") : TEXT("N"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false);
+		const FBoks K = Over == 4 ? Oversiktikon() : Over == 5 ? Tallikon() : Over == 7 ? Kartikon() : Over == 8 ? Nyttikon() : Aandikon(); const double Y = MARG + TOPP + 6.0, X = Knapphint(Over == 4 ? TEXT("Overview") : Over == 5 ? TEXT("Statistics") : Over == 7 ? TEXT("Map") : Over == 8 ? TEXT("What happened") : TEXT("Send a sign"), K.Sted.X + K.Str.X * 0.5);
+		P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(Over == 4 ? TEXT("O") : Over == 5 ? TEXT("P") : Over == 7 ? TEXT("M") : Over == 8 ? TEXT("N") : TEXT("G"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false);
 	}
 }
 
@@ -41,6 +42,7 @@ ASkog::FBoks ASkog::Sakboks(int32 I) const
 	double B = 180.0; for (const saker::Sak& S : Saker) B = FMath::Max3(B, INN + P->Bredde(UTF8_TO_TCHAR(S.tittel.c_str())) + 10.0 + P->Bredde(UTF8_TO_TCHAR(S.frist.c_str())) + 9.0, INN + P->Bredde(UTF8_TO_TCHAR(S.linje.c_str())) + 9.0);
 	const double Alle = Saker.Num() * (SAKH + SAKMELLOM); FVector2D H(Flatebredde() - MARG - B, MARG + DAGH + 6.0);
 	// under forrådet når det vises, eller ved siden av når det ikke er plass over byggemenyen
+	if (Apent == EPanel::Aand) H = FVector2D(Aandboks().Sted.X - 6.0 - B, Aandboks().Sted.Y); // tegnene fra ånden står der
 	if (Vinterpanel()) { const double Under = Vintersted().Y + VH + Rasjonh + 6.0; if (Under + Alle <= (Apent == EPanel::Bygg ? Byggmeny() : Byggknapp()).Sted.Y) H.Y = Under; else H = FVector2D(Vintersted().X - 6.0 - B, Vintersted().Y); }
 	return {H + FVector2D(0, I * (SAKH + SAKMELLOM)), FVector2D(B, SAKH)};
 }
