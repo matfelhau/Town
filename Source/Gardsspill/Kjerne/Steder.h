@@ -55,6 +55,7 @@ struct Verden
 	std::map<Celle, int> celler;                 // cellene som er sett etter: nummeret på stedet, eller 0 når det ikke er noe der
 	std::vector<Celle> ko; int forsok = 0;       // cellene som venter, og hvor langt den første er kommet
 	std::vector<Celle> leter;                    // et gammelt kart leter etter det nærmeste ukjente stedet i disse, nærmest først
+	static constexpr int BOKBIOMER = 11; // biomene som lagres sammen med stedene. De som er kommet siden, lagres for seg, se ORKEN i Bygd.cpp
 	uint32_t bok[ALLE_BIOMER] = {}; int tegnet[ALLE_BIOMER] = {}; // én bit for hver side, og dagen det sist ble tegnet noe
 	std::vector<Nyhet> nyheter;                  // tømmes av den som viser dem, og lagres ikke
 
