@@ -583,9 +583,25 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Vakter:** den i tårnet ser lengst, men jager dem ikke lenger unna enn en vakt på bakken. `vaaken` kommer fra `person::Sovner`, og `styrke` fra `smie::Styrke`. En hund hører dem også.
 - **Ikke med:** gauper, bjørn, rev og de andre dyrene i W10, og runder om natten og de andre idéene i W12.
 
+## Kroa (delen `KRO` i lagringen, `Kjerne/Vertshus.*` og `Kjerne/Kro.cpp`)
+- `Kjerne/Vertshus.*` (`gard::vertshus`) kjenner ikke `Bygd`. `Kveld` får gjestene, maten som er til overs og ett tall fra `Slump()`, og sier hvem som spiser, blir kjent og forteller. Tallene står øverst i `Vertshus.h`, og fortellingene i `Historie(nr)`. Nye legges bakerst, for nummeret lagres.
+- **Bygningen** er `Slag::Kro`, 5 x 3 ruter, og er ikke en `Arbeidsplass`. `Kroa(id)` er alle som sitter der nå, også reisende, og 0 når den er tom eller stengt. `Krogjester(id)` er bare de herfra, og `PaaKroa(f)` om noen sitter inne. Da tegnes de ikke.
+- **Folk velger selv**, og spilleren kan ikke sende noen. Kroa er et `behov::Sted` for prat og moro og velges framfor bålet når dagen er på hell. Den som er ledig, går også når hen har lyst (`Krolyst`): oftere for den selskapelige, og når en venn sitter der. Ingen setter seg der det sitter en fiende. Barn går ikke.
+- **Når natten kommer**, gjør `Krokveld` opp. Bare den som har plass til et helt måltid, får mat, og bare av det bygda har ut over `MATDAGER` dager. Maten tas med `TaVare`, så regnskapet stemmer. De som satt ved siden av hverandre, har pratet, og alle får bedre humør til neste dag.
+- **Reisende:** handelsfolk som blir til neste morgen, sover på den første kroa (`Overnatter`), høyst fire. De har med mat selv, og én av dem forteller. `FNabosyn::Paakro` er de som derfor ikke står i leiren.
+- **På skjermen:** `Kroflate.cpp` er panelet. `FHusliv` styrer røyken og `kro_lys`, som bare vises når noen sitter der. Selvtesten er `-Kro`. Lyden får hver kro og antallet gjester hvert bilde (`ULyd::Kro`, kalt i `Spill.cpp` før `Folg`).
+
 ## Hvem som passer til hva (`Kjerne/Jobbvalg.*`)
 - `jobbvalg::Se(f, jobb)` gir smaken, null til tre stjerner og en kort grunn på engelsk. `Beste(b, f, antall)` er det som passer best, først, av det bygda har bygninger til. Den foreslår aldri noe personen misliker, og et talent ingen har oppdaget, røpes ikke. Ingenting lagres.
 - Jobbpanelet viser de tre beste øverst (`Raad`, `Raadboks`), og et fjes og stjerner på hver jobb. Jobbene bytter aldri plass, så man finner dem igjen. En ny jobb trenger ikke noe her så lenge `Faget` kjenner den.
+
+## Bonusene i arbeidet (delen `KUNNEN`, `Kjerne/Kunnen.*` og `Kjerne/Bonus.cpp`)
+- Når `person.ferdighet` i et fag når 3000, 6000 og 9000 (`GRENSER`), velger personen selv én fordel til i faget, etter trekkene sine. Høyst 15 % for én fordel og 30 % til sammen i et fag. Spilleren ser dem, men bestemmer dem ikke, og valget endres aldri.
+- **I arbeidet:** `Bonus(f, slag)` er prosenten. `Fartsbonus` er farten på det personen gjør nå, `Mer` gir flere varer, `Sparer` er en sjanse, og `Spar` legger materialer byggeren sparte, på bakken før `Brukt`, så regnskapet stemmer.
+- **En ny fordel:** legg den bakerst i `Slag` og i tabellen i `Kunnen.cpp`, ta den i bruk der arbeidet blir ferdig, og sett `virker`. Det som ikke virker, velges aldri og vises aldri.
+- `Baerer(f)` er ikke lenger `static`, for den som har valgt tyngre last, bærer mer enn `f.plass`.
+- Prøver som regner ut prisen på noe som bygges, må ta en bygger uten ferdighet (`Uovd`), ellers kan hen spare materialer.
+- **På skjermen:** linjen nederst i fanen Job (`Fordelfag`) viser fagets bonuser for jobben under musa, ellers for den personen er best i. Beskjeden er `Hendelse::Fordel`.
 
 ## Skolen slik reglene er laget (K4, modulen)
 - `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
@@ -813,6 +829,7 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Dagboken om andre byer husker 60 nyheter. Angrep som er eldre enn det, faller ut av krøniken, men dødsfallene i dem blir stående.
 - En ny slags hendelse er én verdi i `byhistorie::Slag`, ett tall i `Slagene` (hvor viktig den er) og linjene som finner den. Merket velges i `Hendtmerke()` i `Kronikeflate.cpp`.
 - Hendelser av samme slag i samme årstid blir én linje. Et år viser høyst ni linjer, og de viktigste blir med. Overskriften er den første i `Tittel()` som passer, og aldri den samme to år på rad.
+- Trinnene fra leir til storby og «To become a …» leses fra `bytrinnet` og `TilTrinn()`. Kravene står bare i `Bytrinn.cpp`. Dagen byen gikk opp et trinn, huskes ikke, så den står ikke i historien.
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.

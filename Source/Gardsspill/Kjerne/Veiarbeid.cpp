@@ -105,7 +105,7 @@ bool Bygd::VelgVei(Folk& f)
 		if (q.slag == veinett::Slag::Vei) prov(r); else for (int i = 0; i < 4; ++i) { const int x = r % B + DX[i], y = r / B + DY[i]; if (Fri(x, y)) prov(y * B + x); }
 	};
 	for (size_t i = 0; i < n; ++i) se(naer[i].second);
-	if (bd >= UENDELIG) for (const auto& [d, r] : naer) if (veier.bestilt.at(Veisted(r)).slag == veinett::Slag::Bru) { se(r); if (bd < UENDELIG) break; } // midten av ei bru kan være nærmest uten at noen kommer dit
+	if (bd >= UENDELIG && naer.size() > n) { std::sort(naer.begin(), naer.end()); for (size_t i = n; i < naer.size() && bd >= UENDELIG; ++i) se(naer[i].second); } // de nærmeste kan ligge på feil side av vannet, eller midt i ei bru uten at noen kommer dit
 	if (bd >= UENDELIG) return false;
 	const auto& k = veinett::Koster(slag); p.jobb = Jobb::Bygg;
 	if (f.antall >= k.antall && f.vare == k.vare) { p.gjor = Gjor::Arbeid; return Sett(f, p); }

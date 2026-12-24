@@ -144,6 +144,15 @@ static void Halvbru()
 	}
 }
 
+// Åtte ruter vei på feil side av ei bru som er avbestilt, skal ikke stoppe den ene som kan nås
+static void Feilside()
+{
+	Bygd g; g.Start(36, 64); for (int y = 0; y < 64; ++y) for (int x = 14; x <= 16; ++x) g.vann[size_t(y) * 36 + size_t(x)] = 1; g.NyTing(Slag::Baal, 8, 10); const int l = g.NyTing(Slag::Lager, 4, 5, 3, 2); g.fare = 0;
+	{ Bygd k; Krev(k.Last(g.Lagre()), "feil side: kartet kan ikke åpnes"); g = std::move(k); } g.GiVarer(l, STEIN, 30); g.GiVarer(l, KAAL, 40); const int id = g.NyFolk("Bo", 9, 10); g.GiJobb(id, Jobb::Bygg);
+	std::vector<std::pair<int, int>> v; for (int y = 10; y < 18; ++y) v.push_back({17, y}); Krev(g.LeggBru(13, 10, 17, 10) && g.LeggVei(v) == 8 && g.AngreVei(15, 10) == 3 && g.LeggVei({{9, 55}}) == 1, "feil side: bestillingene");
+	for (int t = 0; t < 3000 && g.veier.lagt.empty(); ++t) g.Tikk(); Krev(g.Veien(9, 55) && g.veier.bestilt.size() == 8, "feil side: veien som kan nås, blir ikke lagt"); Varene(g, "feil side");
+}
+
 // 30 folk og mange veier. Tallene skrives ut, og kravet er det samme som i land_test
 static void Fart()
 {
@@ -179,6 +188,6 @@ int main()
 {
 	for (uint32_t f = 1; f <= 3; ++f) Kanten(f);
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
-	Nettet(); Halvbru(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
+	Nettet(); Halvbru(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }

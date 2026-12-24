@@ -207,6 +207,7 @@ void FKartbilde::Sett(const FStaar& A, bool bVinter)
 	case EKarttegn::Hus: STEMPLE(T_HUS, Tone(0xa8392e), bVinter ? Sno : Tone(0xe0563c), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Hytte: STEMPLE(T_HUS, Tone(0x2f6a48), bVinter ? Sno : Tone(0x4d9a5c), Tone(0xb88858), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Skole: STEMPLE(T_HUS, Tone(0x33588c), bVinter ? Sno : Tone(0x4f80bd), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Kro: STEMPLE(T_HUS, Tone(0x8a5f24), bVinter ? Sno : Tone(0xd9a441), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x2a8450)) break;
 	case EKarttegn::Lager: STEMPLE(T_LAGER, Tone(0xa87a34), bVinter ? Sno : Tone(0xdcb050), Tone(0x8a5a38)) break;
 	case EKarttegn::Baal: STEMPLE(T_BAAL, Tone(0xe0563c), Tone(0xff9a3c), Tone(0xffe07a)) break;
 	default: break;
