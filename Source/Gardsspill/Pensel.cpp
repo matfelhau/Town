@@ -92,7 +92,7 @@ FIntRect UPensel::Synlig() const
 	return FIntRect(FMath::FloorToInt32((Midt.X - Halv.X) / R), FMath::FloorToInt32((Midt.Y - Halv.Y) / R), FMath::CeilToInt32((Midt.X + Halv.X) / R), FMath::CeilToInt32((Midt.Y + Halv.Y) / R));
 }
 
-void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno)
+void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid)
 {
 	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty()) return;
 	// lyset regnes ut én gang i hvert rutehjørne
@@ -101,13 +101,18 @@ void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColo
 	for (int32 V = Sno >= 1.0 ? 1 : 0; V < (Sno > 0.0 ? 2 : 1); ++V) for (int32 By = Y0; By <= Y1; ++By) for (int32 Bx = X0; Bx <= X1; ++Bx)
 	{
 		const FSlateBrush* Bilde = Biter.Bit(L, Bx, By, V > 0); if (!Bilde) continue;
-		FBunke& B = Bunke(*Bilde); FIntRect D(Bx * N, By * N, (Bx + 1) * N, (By + 1) * N); D.Clip(S); const SlateIndex Forst = B.Punkter.Num(); const int32 Mx = D.Width() + 1;
-		for (int32 Y = D.Min.Y; Y <= D.Max.Y; ++Y) for (int32 X = D.Min.X; X <= D.Max.X; ++X)
+		// bakken, og så vannet som renner oppå den, i det samme lyset
+		for (const FSlateBrush* Lag : {Bilde, Biter.Vann(Bx, By, V > 0, Tid)})
 		{
-			FLinearColor F = Lysnett[(Y - S.Min.Y) * Nx + X - S.Min.X]; if (V > 0 && Sno < 1.0) { const double U = FMath::Frac(FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453); F.A *= static_cast<float>(FMath::Clamp(Sno * 1.6 - U * 0.6, 0.0, 1.0)); } // snøen legger seg ujevnt
-			B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Pa(FVector2D(X, Y) * R), FVector2f(static_cast<float>(X - Bx * N) / N, static_cast<float>(Y - By * N) / N), FVector2f(1.0f, 1.0f), F.GetClamped().ToFColor(false)));
+			if (!Lag) continue;
+			FBunke& B = Bunke(*Lag); FIntRect D(Bx * N, By * N, (Bx + 1) * N, (By + 1) * N); D.Clip(S); const SlateIndex Forst = B.Punkter.Num(); const int32 Mx = D.Width() + 1;
+			for (int32 Y = D.Min.Y; Y <= D.Max.Y; ++Y) for (int32 X = D.Min.X; X <= D.Max.X; ++X)
+			{
+				FLinearColor F = Lysnett[(Y - S.Min.Y) * Nx + X - S.Min.X]; if (V > 0 && Sno < 1.0) { const double U = FMath::Frac(FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453); F.A *= static_cast<float>(FMath::Clamp(Sno * 1.6 - U * 0.6, 0.0, 1.0)); } // snøen legger seg ujevnt
+				B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Pa(FVector2D(X, Y) * R), FVector2f(static_cast<float>(X - Bx * N) / N, static_cast<float>(Y - By * N) / N), FVector2f(1.0f, 1.0f), F.GetClamped().ToFColor(false)));
+			}
+			for (int32 Y = 0; Y < D.Height(); ++Y) for (int32 X = 0; X < D.Width(); ++X) { const SlateIndex P = Forst + Y * Mx + X; B.Tall.Append({P, P + 1, P + Mx + 1, P, P + Mx + 1, P + Mx}); }
 		}
-		for (int32 Y = 0; Y < D.Height(); ++Y) for (int32 X = 0; X < D.Width(); ++X) { const SlateIndex P = Forst + Y * Mx + X; B.Tall.Append({P, P + 1, P + Mx + 1, P, P + Mx + 1, P + Mx}); }
 	}
 	// én bit rett utenfor utsnittet lages på forhånd, så det ikke hakker når kameraet flytter seg
 	FIntRect Ut(FMath::Max(X0 - 1, Ned(Del.Min.X)), FMath::Max(Y0 - 1, Ned(Del.Min.Y)), FMath::Min(X1 + 1, Ned(Del.Max.X - 1)), FMath::Min(Y1 + 1, Ned(Del.Max.Y - 1)));
