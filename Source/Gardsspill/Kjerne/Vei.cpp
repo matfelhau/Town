@@ -52,7 +52,7 @@ int Bygd::SettInn(Ting t)
 void Bygd::TaBort(int id)
 {
 	const auto i = ting.find(id); if (i == ting.end()) return;
-	const Ting t = i->second; ting.erase(i); hus.erase(id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
+	const Ting t = i->second; ting.erase(i); hus.erase(id); eiere.erase(id); marked::Mist(marked, id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 
@@ -137,12 +137,26 @@ void Bygd::Vandre(const Folk& f)
 // Går én avstand lenger ut. Etterpå er alle avstander til og med ferdig endelige, og siste er rutene som ble det nå
 void Bygd::Utover() const
 {
-	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear();
+	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear(); constexpr int KANT = Flis<int>::SIDE - 1; const bool delt = avst.delt(); const int ned = delt ? KANT + 1 : B;
 	for (const int r : na) // de nye havner alltid i en annen bunke
 	{
 		if (avst[r] != d) continue; // kom hit kortere en annen vei
 		siste.push_back(r); const int x = r % B, y = r / B; const bool v = x > 0, h = x + 1 < B, o = y > 0, n = y + 1 < H;
 		const bool vei = harVei && dekke[size_t(r)]; const auto til = [&](int k, int pris) { if (vei && dekke[size_t(k)]) pris -= veinett::SPARER; if (d + pris < avst[k]) { if (avst[k] == UENDELIG) rort.push_back(k); avst[k] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+		if (v && h && o && n && (!delt || ((x & KANT) && (x & KANT) < KANT && (y & KANT) && (y & KANT) < KANT))) // naboene ligger i den samme siden, så ingen må slås opp for seg. Det gjelder nesten alle
+		{
+			const uint8_t* const s = &std::as_const(sperret)[r]; int* const a = &avst[r]; const auto naer = [&](int k, int i, int pris) { if (vei && dekke[size_t(k)]) pris -= veinett::SPARER; if (d + pris < a[i]) { if (a[i] == UENDELIG) rort.push_back(k); a[i] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+			const bool fv = !s[-1], fh = !s[1], fo = !s[-ned], fn = !s[ned];
+			if (fh) naer(r + 1, 1, 5);
+			if (fv) naer(r - 1, -1, 5);
+			if (fn) naer(r + B, ned, 5);
+			if (fo) naer(r - B, -ned, 5);
+			if (fh && fn && !s[ned + 1]) naer(r + B + 1, ned + 1, 7);
+			if (fh && fo && !s[1 - ned]) naer(r - B + 1, 1 - ned, 7);
+			if (fv && fn && !s[ned - 1]) naer(r + B - 1, ned - 1, 7);
+			if (fv && fo && !s[-ned - 1]) naer(r - B - 1, -ned - 1, 7);
+			continue;
+		}
 		const bool fv = v && !sperret[r - 1], fh = h && !sperret[r + 1], fo = o && !sperret[r - B], fn = n && !sperret[r + B];
 		if (fh) til(r + 1, 5);
 		if (fv) til(r - 1, 5);
@@ -176,7 +190,8 @@ void Bygd::FraRot(std::vector<std::pair<int, int>>& ko) const
 		std::pop_heap(ko.begin(), ko.end(), senere); const auto [d, r] = ko.back(); ko.pop_back(); if (d > fraRot[r]) continue;
 		const int x = r % B, y = r / B; for (int i = 0; i < 8; ++i)
 		{
-			const int a = x + DX[i], b = y + DY[i], k = b * B + a, n = d + Skrittpris(r, k, i > 3); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b) || fraRot[k] <= n) continue;
+			const int a = x + DX[i], b = y + DY[i], k = b * B + a; if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
+			const int n = d + Skrittpris(r, k, i > 3); if (fraRot[k] <= n) continue; // utenfor kartet finnes ikke k
 			if (fraRot[k] == UENDELIG && VedKanten(a, b)) kanter.push_back(k);
 			fraRot[k] = n; ko.push_back({n, k}); std::push_heap(ko.begin(), ko.end(), senere);
 		}
@@ -246,8 +261,8 @@ int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
 			if (r == s) { verdi = std::min(verdi, g); continue; }
 			const int x = r % B, y = r / B; for (int j = 0; j < 8; ++j)
 			{
-				const int a = x + DX[j], b = y + DY[j], k = b * B + a, ny = g + Skrittpris(r, k, j > 3); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
-				const int foer = langs[k]; if (ny > foer || (ny == foer && hvem >= langsFra[k])) continue;
+				const int a = x + DX[j], b = y + DY[j], k = b * B + a; if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
+				const int ny = g + Skrittpris(r, k, j > 3), foer = langs[k]; if (ny > foer || (ny == foer && hvem >= langsFra[k])) continue;
 				if (foer == UENDELIG) langsRort.push_back(k);
 				langs[k] = ny; langsFra[k] = hvem; langsKoe[(ny + igjen(k)) & 15].push_back(k); ++antall;
 			}

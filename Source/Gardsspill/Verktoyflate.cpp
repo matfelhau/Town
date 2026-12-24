@@ -113,13 +113,13 @@ void ASkog::TegnVerktoyflate()
 	for (int32 I = 0; I < ANTALL; ++I)
 	{
 		const FBoks K = Verktoyknapp(I); const bool bPaa = static_cast<int32>(Verktoy) == I + 1; const FVector2D H = K.Sted - FVector2D(0, O == I && !bPaa ? 3 : 0), M = H + FVector2D(20, 15); const FLinearColor C = bPaa ? Farge(Morkt) : Farge(Krem);
-		P->Panel(H, K.Str, bPaa ? Farge(Gull) : O == I ? Farge(0x3a4f86) : Farge(Panelfarge, 0.97f), 2.0); P->Tekst(Verktoyene[I].Navn, H + FVector2D(20, 28), C, 1.0, 0.5, !bPaa);
+		P->Panel(H, K.Str, bPaa ? Farge(Gull) : O == I ? Farge(0x3a4f86) : Farge(Panelfarge, 0.97f), 2.0); P->Tekst(Verktoyene[I].Navn, H + FVector2D(20, 29.5), C, 1.0, 0.5, !bPaa);
 		switch (static_cast<EVerktoy>(I + 1))
 		{
 		case EVerktoy::Velg: for (int32 X = 0; X < 3; ++X) for (const double Y : {-8.0, 6.5}) P->Flate(M + FVector2D(-10.0 + X * 7.5, Y), FVector2D(5, 1.5), C); for (int32 Y = 0; Y < 2; ++Y) for (const double X : {-10.0, 8.5}) P->Flate(M + FVector2D(X, -5.0 + Y * 6.5), FVector2D(1.5, 4), C); break;
 		case EVerktoy::Hogg: Ikon(TEXT("r_oks"), M, 0.6); break;
 		case EVerktoy::Gruve: Ikon(TEXT("r_hakke"), M, 0.6); break;
-		case EVerktoy::Jorde: Ikon(TEXT("v_kal"), M, 0.7); break;
+		case EVerktoy::Jorde: Ikon(TEXT("v_kal"), M, 0.6); break;
 		case EVerktoy::Mur: Ikon(TEXT("mur_10"), M + FVector2D(0, 1), 0.42); break;
 		case EVerktoy::Port: Ikon(TEXT("port"), M + FVector2D(0, 1), 0.34); break;
 		case EVerktoy::Vei: Ikon(TEXT("vei_10"), M + FVector2D(0, 1), 0.7); break;

@@ -11,7 +11,7 @@ void ASkog::StellRasjoner()
 {
 	Rasjonrader.Reset(); Rasjonh = 0.0; const rasjon::Rasjon& Ra = Bygd.porsjon;
 	Matbygd = Bygd.Matbod(); if (bForraadbort && !Forraadhaster()) bForraadbort = false;
-	const bool bSpar = rasjon::Raadet(Ra, Matbygd) == rasjon::Raad::Spar; if (bSpar && !bSparte && Matbygd.tilVaar) Meld({TEXT("The food will not last until spring"), TEXT("i_3"), Farge(0xffd9a0)}); bSparte = bSpar;
+	const bool bSpar = rasjon::Raadet(Ra, Matbygd) == rasjon::Raad::Spar; if (bSpar && !bSparte && Matbygd.tilVaar) Meld({TEXT("Food will not last until spring. Put more people on fishing"), TEXT("i_3"), Farge(0xffd9a0)}); bSparte = bSpar;
 	if (!bSpar && Ra.valg == rasjon::Porsjon::Full) return; // det er nok mat, og ingenting å velge
 	Rasjonrader.Add(rasjon::Porsjon::Full); if (Matbygd.barn || Ra.valg == rasjon::Porsjon::BarnaForst) Rasjonrader.Add(rasjon::Porsjon::BarnaForst); Rasjonrader.Add(rasjon::Porsjon::Halv);
 	Rasjonh = OVER + Rasjonrader.Num() * (RADH + MELLOM) + HJELPH;

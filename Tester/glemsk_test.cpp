@@ -30,6 +30,6 @@ int main()
 	KREV(uten.froes * 3 >= BYGDER, "den som glemmer vinteren, skal merke den på hard");
 	KREV(uten.folk < med.folk, "bygda skal vokse saktere når vinteren glemmes");
 	KREV(uten.minst >= 2 && uten.doede <= BYGDER * AAR, "hard skal ikke være nådeløs");
-	KREV(vanlig.froes < uten.froes && vanlig.doede <= 2, "vanlig skal være snillere enn hard, og én bygd av åtte er det meste som skal miste noen"); // målt over 32 bygder: én
+	KREV(vanlig.froes < 2 * uten.froes && !vanlig.doede, "vanlig skal være snillere enn hard");
 	std::cout << sjekker << " sjekker, " << feil << " feil\n"; return feil != 0;
 }

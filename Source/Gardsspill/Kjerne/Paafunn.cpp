@@ -17,7 +17,7 @@ constexpr int NAERT = 110;                     // så langt går man for moro sk
 }
 
 // Hvor mye bygda mangler av det jobben gir, i prosent av det den burde ha. Det andre alt er i gang med, er regnet med. 0: ingenting
-int Bygd::Trengs(Jobb j, const Folk& f) const
+int Bygd::Savnes(Jobb j, const Folk& f) const
 {
 	int gir[VARER] = {}, hjelpere = 0; // det andre har i hendene eller er i gang med
 	for (const Folk& a : folk) if (a.id != f.id)
@@ -34,7 +34,7 @@ int Bygd::Trengs(Jobb j, const Folk& f) const
 	case Jobb::Gruve: // bare stein til en tomt eller en vei som venter på det
 	{
 		int vil = 0;
-		for (int id : Alle(Slag::Tomt)) { const Ting& q = ting.at(id); int pr[VARER] = {}; Pris(q.blir, pr[VED], pr[STEIN]); vil += std::max(0, pr[STEIN] - q.varer[STEIN]); }
+		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - q.varer[STEIN]); }
 		for (const auto& [r, q] : veier.bestilt) if (const auto& k = veinett::Koster(q.slag); k.vare == STEIN) vil += k.antall;
 		return del(Antall(STEIN) + gir[STEIN], vil);
 	}
@@ -52,7 +52,7 @@ bool Bygd::FinnPaa(Folk& f)
 	for (Jobb j : {Jobb::Bygg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve})
 	{
 		if (j == f.jobb || (f.barn && !skole::Lett(person::Fag(int(j))))) continue; // barn hjelper bare med lett arbeid
-		const int t = Trengs(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
+		const int t = Savnes(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
 		if (t) l[n++] = {t * f.evne[k] / 100 * (100 + smak) / 100, j};
 	}
 	std::stable_sort(l, l + n, [](const auto& a, const auto& b) { return a.first > b.first; });

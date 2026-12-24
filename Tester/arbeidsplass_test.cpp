@@ -161,7 +161,7 @@ static void Rot(uint32_t fro)
 		for (auto& f : g.folk)
 		{
 			const bool ventet = f.plan.gjor == Gjor::Ingenting && !g.Natt() && f.grunn == Grunn::VenterBud; if (ventet) { const auto h = g.ting.find(f.hytte); if (h == g.ting.end()) continue; /* har nettopp fått en ny jobb */ int paa = h->second.sum(); for (auto& a : g.folk) if (a.hytte == f.hytte) paa += a.antall + (a.plan.gjor == Gjor::Arbeid ? a.plan.antall : 0); const Arbeidsplass& p = *Bygd::Plassen(h->second.slag); stille[f.id] = paa + p.gir <= p.rom ? stille[f.id] + 1 : 0; Krev(stille[f.id] < 10, hvor + ": venter på bud selv om det er plass"); }
-			Krev(f.grunn != Grunn::Ingen || f.plan.gjor != Gjor::Ingenting || f.neste <= g.tikk + 1, hvor + ": står stille uten å si hvorfor");
+			Krev(g.Samlingen(f) || f.grunn != Grunn::Ingen || f.plan.gjor != Gjor::Ingenting || f.neste <= g.tikk + 1, hvor + ": står stille uten å si hvorfor");
 		}
 		if (t % 3001 == 3000) { Bygd k, o = g; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s, hvor + ": lagring endrer noe"); for (int i = 0; i < 400; ++i) { k.Tikk(); o.Tikk(); } Krev(k.Lagre() == o.Lagre(), hvor + ": går annerledes etter lasting"); }
 	}
