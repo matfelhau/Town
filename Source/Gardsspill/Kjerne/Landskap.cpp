@@ -7,17 +7,19 @@
 
 namespace klang
 {
+static_assert(gard::ALLE_BIOMER <= BIOMPLASS, "et nytt biom trenger lyd her og i Lydbilde.cpp");
 namespace
 {
 constexpr float T = 44100.0f, RUNDT = 6.2831853f;
+constexpr int ORKEN = 11, REGNSKOG = 12, KILDER = 13, SALT = 14; // som i gard::Biom. De tre siste er ikke på kartet ennå
 constexpr int SER = 14, BRED = 4; // hvor mange ruter unna noe høres, og hvor langt fra land en rute må ligge for å høre til en innsjø
 constexpr int GLI = 32;           // styrken flyttes for hver 32. prøve. Det er tett nok til at ingen hører trinnene
 // Hvor sterkt hvert lag er. Alt skal ligge under arbeidet i bygda
 constexpr float STYRKE_HAV = 0.55f, STYRKE_DRAG = 0.030f, STYRKE_STRYK = 0.070f, STYRKE_OVN = 0.60f, STYRKE_SMELL = 0.30f, STYRKE_KLUKK = 0.030f, STYRKE_KRONE = 0.16f, STYRKE_SPETT = 0.050f, STYRKE_KNIRK = 0.012f, STYRKE_STEIN = 0.024f, STYRKE_SAND = 0.020f, STYRKE_LERKE = 0.012f;
-//                                 Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken
-constexpr float TINDE_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.0f, 0.6f, 0.3f, 0.0f, 0.0f};
-constexpr float SAND_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 1.0f, 0.5f, 0.0f, 1.0f}; // kløften og ørkenen er det tørreste landet i spillet
-constexpr float ENG_I[gard::ALLE_BIOMER] = {0.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//                                 Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken  Regnsk Kilder Salt
+constexpr float TINDE_I[BIOMPLASS] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.0f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f};
+constexpr float SAND_I[BIOMPLASS] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 1.0f, 0.5f, 0.0f, 1.0f, 0.0f, 0.15f, 0.35f}; // kløften og ørkenen er det tørreste landet i spillet
+constexpr float ENG_I[BIOMPLASS] = {0.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 float Klem(float x, float a, float b) { return std::min(b, std::max(a, x)); }
 float Naer(double avstand) { const float x = Klem(float((SER - avstand) / (SER - 1.0)), 0.0f, 1.0f); return x * x; }
 
@@ -34,7 +36,7 @@ struct Funn
 Omland SeOmland(const gard::Bygd& b, double kx, double ky)
 {
 	using namespace gard;
-	Omland o; Funn hav, elv, stryk, sjo, ovn; int vidt = 0, traer = 0, kjent = 0; float tinde = 0.0f, sand = 0.0f, eng = 0.0f;
+	Omland o; Funn hav, elv, stryk, sjo, ovn, kilde; int av[BIOMPLASS] = {}; int vidt = 0, traer = 0, kjent = 0; float tinde = 0.0f, sand = 0.0f, eng = 0.0f;
 	const int x0 = std::max(0, int(kx) - SER), x1 = std::min(b.B - 1, int(kx) + SER), y0 = std::max(0, int(ky) - SER), y1 = std::min(b.H - 1, int(ky) + SER);
 	for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x)
 	{
@@ -46,12 +48,14 @@ Omland SeOmland(const gard::Bygd& b, double kx, double ky)
 			else { const bool bred = b.Vann(x - BRED, y) && b.Vann(x + BRED, y) && b.Vann(x, y - BRED) && b.Vann(x, y + BRED); vidt += bred; (bred ? sjo : elv).Ta(x + 0.5 - kx, y + 0.5 - ky); }
 			continue;
 		}
+		const int i = int(b.BiomPaa(x, y)); const Ting* her = b.Paa(x, y); if (i == KILDER && her && her->slag == Slag::Berg) kilde.Ta(x + 0.5 - kx, y + 0.5 - ky); // terrassene og geysirene
 		if ((x + y) % 2) continue; // annenhver rute er nok til å kjenne landet
-		const int i = int(b.BiomPaa(x, y)); ++kjent; tinde += TINDE_I[i]; sand += SAND_I[i]; eng += ENG_I[i]; if (const Ting* t = b.Paa(x, y); t && t->slag == Slag::Tre) ++traer;
+		++kjent; ++av[i]; tinde += TINDE_I[i]; sand += SAND_I[i]; eng += ENG_I[i]; if (her && her->slag == Slag::Tre) ++traer;
 	}
 	// kanten av en innsjø er smal som en elv, men den renner ikke
 	const float stille = std::min(1.0f, float(vidt) / 12.0f); o.hav = hav.Styrke(); o.havSide = hav.Side(); o.elv = elv.Styrke() * (1.0f - 0.85f * stille); o.elvSide = elv.Side(); o.stryk = stryk.Styrke(); o.strykSide = stryk.Side(); o.sjo = std::max(elv.Styrke(), sjo.Styrke()) * stille;
 	const float del = kjent ? 1.0f / float(kjent) : 0.0f; o.tinde = tinde * del; o.sand = sand * del; o.eng = b.Tid() == Aarstid::Vaar ? eng * del : 0.0f; o.dyp = Klem((float(traer) * del - 0.10f) / 0.16f, 0.0f, 1.0f);
+	o.fjernt.orken = float(av[ORKEN]) * del; o.fjernt.regnskog = float(av[REGNSKOG]) * del; o.fjernt.salt = float(av[SALT]) * del; o.fjernt.kilder = std::max(0.45f * float(av[KILDER]) * del, kilde.Styrke()); o.fjernt.kildeSide = kilde.Side(); o.dyp *= 1.0f - o.fjernt.regnskog; // ingen hakkespett i regnskogen
 	if (b.Tid() == Aarstid::Vinter) for (const int id : b.Alle(Slag::Hus)) if (const Ting& t = b.ting.at(id); t.varme > 0) ovn.Ta(t.x + t.b * 0.5 - kx, t.y + t.h * 0.5 - ky);
 	o.ovn = std::min(1.0f, ovn.sum); o.ovnSide = ovn.Side(); return o;
 }
@@ -60,13 +64,14 @@ int Landskapslyd::Sekunder(float a, float b) { return int(T * Mellom(a, b)); }
 
 void Landskapslyd::Sett(const Omland& o, float natt, float vinter, float uvaer)
 {
-	const float dag = 1.0f - natt, ro = 1.0f - 0.7f * uvaer;
+	const float dag = 1.0f - natt, ro = 1.0f - 0.7f * uvaer; fjernt.Sett(o.fjernt, natt, vinter, uvaer);
 	maal[HAV] = o.hav; maalSide[HAV] = o.havSide; maal[STRYK] = o.stryk * (1.0f - 0.5f * vinter); maalSide[STRYK] = o.strykSide; maalSide[ELV] = o.elvSide; maal[SJO] = o.sjo * (1.0f - 0.9f * vinter) * ro;
 	maal[OVN] = o.ovn * natt; maalSide[OVN] = o.ovnSide; maal[DYP] = o.dyp; maalDag = dag * (1.0f - uvaer); maal[TINDE] = o.tinde; maal[SAND] = o.sand * (1.0f - 0.6f * vinter); maal[ENG] = o.eng * dag * dag * (1.0f - std::min(1.0f, uvaer * 1.5f));
 }
 
 void Landskapslyd::Neste(float& v, float& h)
 {
+	fjernt.Neste(v, h);
 	if (teller-- <= 0)
 	{
 		teller = GLI - 1; constexpr float sakte = GLI / (1.6f * T), sidelengs = GLI / (1.0f * T);

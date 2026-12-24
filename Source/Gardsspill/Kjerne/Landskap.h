@@ -1,12 +1,15 @@
 #pragma once
 // Lyden av landskapet kameraet ser på: hav, elv, stryk, innsjø, dyp skog, fjell, tørr vind, blomstereng om våren, og ovnene i husene en vinternatt.
 // SeOmland leser bygda og sier hva som er der. Landskapslyd lager lyden, og Lydbilde blander den inn i naturen. Et nytt lag er ett tall i Omland, ett i Lag og en linje i Sett og Neste.
+#include "Biomlyd.h"
+
 #include <cstdint>
 
 namespace gard { class Bygd; }
 
 namespace klang
 {
+constexpr int BIOMPLASS = 15; // så mange biomer lyden er klar for. Tabellene her og i Lydbilde.cpp har tall for regnskogen, kildelandet og saltsletta før de er på kartet
 /** Hva som finnes nær kameraet, fra 0 til 1. Side er hvor det ligger, fra -1 (venstre) til 1 (høyre). */
 struct Omland
 {
@@ -14,6 +17,7 @@ struct Omland
 	float havSide = 0.0f, elvSide = 0.0f, strykSide = 0.0f;
 	float dyp = 0.0f, tinde = 0.0f, sand = 0.0f, eng = 0.0f; // tett skog, fjell, tørt land og blomstereng om våren
 	float ovn = 0.0f, ovnSide = 0.0f;                        // hus som fyrer
+	Fjernland fjernt;                                        // ørken, regnskog, kildeland og saltslette, se Biomlyd.h
 };
 /** Leser bare det noen har sett, så lyden aldri røper hva som ligger i tåken. kx og ky er midten av kameraet i ruter. */
 Omland SeOmland(const gard::Bygd& b, double kx, double ky);
@@ -21,7 +25,7 @@ Omland SeOmland(const gard::Bygd& b, double kx, double ky);
 class Landskapslyd
 {
 public:
-	explicit Landskapslyd(uint32_t fro) : s(fro ? fro : 1u) {}
+	explicit Landskapslyd(uint32_t fro) : fjernt(fro ^ 0x5bd1e995u), s(fro ? fro : 1u) {}
 	/** natt, vinter og uvaer fra 0 til 1. Alt glir mykt dit. */
 	void Sett(const Omland& o, float natt, float vinter, float uvaer);
 	/** Legger neste prøve til i venstre og høyre. */
@@ -34,7 +38,7 @@ public:
 	float HavSide() const { return side[HAV]; }
 private:
 	float maal[LAGENE] = {}, naa[LAGENE] = {}, maalSide[LAGENE] = {}, side[LAGENE] = {}, maalDag = 1.0f, dagen = 1.0f; int teller = 0;
-	uint32_t s;
+	Biomlyd fjernt; uint32_t s;
 	float Null1() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return float(s >> 8) / 16777216.0f; }
 	float Stoy() { return Null1() * 2.0f - 1.0f; }
 	float Mellom(float a, float b) { return a + (b - a) * Null1(); }
