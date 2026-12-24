@@ -201,6 +201,7 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 		// fire takter: høyt på beinet, ned, andre beinet, ned
 		const int32 Takt = static_cast<int32>(V.Hopp / (UE_DOUBLE_PI * 0.5)) % 4; Bilde = Takt == 0 ? TEXT("_1") : Takt == 2 ? TEXT("_2") : TEXT(""); const double H = FMath::Abs(FMath::Cos(V.Hopp - UE_DOUBLE_PI * 0.25)); Y = -H * 2.5; Vinkel = FMath::Sin(V.Hopp) * 2.4 + (bMot ? -2.0 : 2.0) * (F.stegAlt < 6 ? 1.0 : 0.3); Sk = FVector2D(1.0, 1.0 + H * 0.02);
 		if (Vesen == TEXT("ned")) Vinkel *= 1.7; if (Vesen == TEXT("ada")) Y *= 0.4; if (Vesen == TEXT("bo")) Vinkel += FMath::Sin(V.Hopp) * 2.5; // hver sin måte å gå på
+		if (!F.barn && (F.gammel || F.alder >= familie::ALDER_GAMMEL)) { Y *= 0.4; Vinkel = Vinkel * 0.5 + (bMot ? -4.0 : 4.0); } else if (F.barn && F.alder < 4) { Y *= 0.7; Vinkel *= 1.7; } // gamle går rolig og litt bøyd, og de minste vagger
 	}
 	else if (V.Vaakn > 0.0) { const double Q = FMath::Sin(FMath::Min(1.0, V.Vaakn) * UE_DOUBLE_PI); Bilde = V.Vaakn > 0.5 ? TEXT("_o") : TEXT("_b"); Sk = FVector2D(1.0 - Q * 0.05, 1.0 + Q * 0.09); Vinkel = Q * (bMot ? 5.0 : -5.0); } // strekker seg om morgenen
 	else if (F.plan.gjor == Gjor::Arbeid && bStille)
