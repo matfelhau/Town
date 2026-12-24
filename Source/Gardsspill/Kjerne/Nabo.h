@@ -99,7 +99,7 @@ struct Nyhet
 };
 
 // Det byene trenger å vite om bygda denne morgenen. vern er mur, tårn og lys i prosent ekstra styrke, og varslet er om noen holdt utkikk
-struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
+struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; int vinter = tall::AARSDAGER /* dager vinteren varer, Bygd::Vinterdager */; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
 
 struct Verden
 {
@@ -146,7 +146,7 @@ bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false n
 const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
-int Verdi(const By& b, Gods g);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig
+int Verdi(const By& b, Gods g, int vinter = tall::AARSDAGER);                  // hva byen synes en vare er verdt. Mye av noe gjør det billig
 int Vanlig(Gods g);                              // det samme når byen har passe mye. Spilleren kan regne med dette uten å vite hva de har
 void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, int promille, int& x, int& y); // hvor flokken er nå. promille av døgnet
 void Hvor(const Verden& v, const Flokk& f, const Bygda& vi, double dogn, double& x, double& y); // det samme for skjermen, uten å runde av til hele ruter. dogn er fra 0 til 1

@@ -1,6 +1,11 @@
 name: Regelprøver
 on: pull_request
 
+# Et nytt push stopper prøvene av det forrige, så køen ikke fylles av gamle utgaver
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -47,3 +52,16 @@ jobs:
           persist-credentials: false
       - run: Tester/unreal.ps1
         shell: pwsh
+  innhold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node Tester/bildenavn.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/spilltekst.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/bildeark.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/replikker.js
