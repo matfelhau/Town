@@ -190,6 +190,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 ## Uvennskap, mord og hevn i bygda (F4)
 - **Lagringen:** uvennskap og drap ligger i delen `DRAP` i `Kjerne/Deler.cpp` (`Bygd::SkrivDrap` og `LesDrap`). Mangler den, er det ingen feider ennå. Hevnen ligger i `KRIG`.
 - `Livsgang.cpp` kaller `feide::NyMorgen` hver morgen. Feidene ligger i `Bygd::uvenner`. Hevnen mot andre byer tar `Slagene.cpp` seg av.
+- `feide::Natt::borte` er de som er på reise (`Bygd::Reisende`). Er den skyldige eller den dømte blant dem, venter saken til de er hjemme, høyst til `SAK_DAGER`. En feide der den ene er på reise, står stille og glemmes ikke. Den som har dratt for godt, står ikke i listen.
 - Alt spilleren får vite, kommer som `Hendelse::Nytt` med ferdig tekst i `tekst`. `Hendelse::alvor` er 0 for en vanlig nyhet, 1 for et varsel, og 2 for det som haster og blir stående.
 - **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
 - `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
@@ -336,12 +337,16 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
 
+**Veien flokkene går** (`Kjerne/Ferdsel.*`): rett fram mellom byene, men rundt dypt vann eller over et vadested. `Bygd::Underveis(flokk, vi, dogn, bak)` sier hvor de er, og både reglene (hvem som ser dem) og skjermen bruker den. `nabo::Gaatt` er bare hvor stor del av veien de har gått. Det letes bare i land som er laget, og veien regnes ut på nytt når det kommer nytt land der den går, så ingenting lagres. Finnes det ingen tørr vei, tegnes og ses de ikke mens de er på vannet. Trær, berg og hus tas ikke hensyn til. Med `Juks::Besok(..., true)` går de hjemmefra nå. Prøver: `Tester/ferdsel_test.cpp` og `-Selvtest -Ferdsel`.
+
 #**Hus i andre byer** stenger for den som går, der noen bor. `Bygd::Byvegger` i `Naboskap.cpp` regner ut rutene når en by eller landet er endret, og ser på dem hver tikk, så også et hus noen nettopp har oppdaget, stenger. Det lagres ikke. Står det noe av bygda sitt på ruten, gjelder det i stedet.
 
 ## Angrep og besøk fra samme by (0.9)
 - **`nabo::KallHjem`** snur alle som er på vei hit fra byen, eller er her, med varene sine. Den kalles når byen går til angrep, også fra testpanelet. En by som krever noe, sender ingen nye handelsfolk så lenge kravet står.
+- **Det de voksne sier om en allianse** kan rulles med `byskjerm::Rull` og knappen «Show more». `Valg::stemme` er den første som vises.
 - **Beskjeden `Angriper`** gjelder bare så lenge en flokk fra eller til byen slåss, se `byskjerm::Gjelder`.
-- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren.
+- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren. Hver av dem har et lite hvitt flagg over seg.
+- **Etter et angrep** husker byen dagen i `By::angrep`, og sender ingen handelsfolk på `ETTER_ANGREP` dager. Fred eller en unnskyldning nuller den. Tilliten er som før, så det blir ikke flere angrep. `nabo::Verden` lagres som utgave 5, og utgave 4 kan fortsatt leses.
 
 ## Allianser, første trinn (0.9)
 - **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
@@ -524,7 +529,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ## Skolen slik reglene er laget (K4, modulen)
 - `Kjerne/Skole.*` (`gard::skole`) kjenner ikke `Bygd`. Bygda lagrer én `Skolegang` for hver person med `Skriv` og `Les`. Gamle bygder starter med `Skolegang{}`, og da er alt som før for dem. Tallene står øverst i `Skole.h`.
-- **Barna:** fra tre dager leker de, og fra seks går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
+- **Barna:** fra `LEKER_FRA` (4 dager) leker de, og fra `SKOLE_FRA` (14 dager) går de på skole eller har lett arbeid (`Lett(fag)`: dyrke, bære og sanke). Alt annet er bare for voksne. Leken gir litt ferdighet i arbeid som finnes der de er (`En::naer`), og kommer i tillegg til skolen.
 - **Hver morgen:** `Morgen` med lærerne og hvor mange dager maten rekker, og det lette arbeidet som finnes. Planen sier hvem som leker, går på skole eller arbeider, og hvorfor (`Hvorfor`, med `Tekst`). `TilSkolen` er det barnet velger selv, etter lærelyst, flid og hvor lenge maten rekker. `En::vil` er det spilleren har bestemt, og går foran. Hver lærer trenger sin egen skole og har plass til `PLASSER`. Er det lite mat, arbeider alle som ikke er bedt om noe annet. `Hjelp(alder)` er farten i prosent av en voksen.
 - **Når dagen er over:** `Kveld` med den samme planen. Elevene lærer det læreren kan, og velger etter talent, det de liker, og det foreldrene er flinke til.
 - **Når et barn blir voksent:** `BlirVoksen`, samtidig med `Minne::Voksen`.
