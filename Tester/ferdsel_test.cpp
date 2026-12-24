@@ -45,7 +45,7 @@ static void Handelsfolk()
 		for (int i = 0; i <= 12000; ++i)
 		{
 			const double del = i / 12000.0; gammel |= g.Vann(Hel(ax + (vi.x - ax) * del) + hx, Hel(ay + (vi.y - ay) * del) + hy); const Punkt p = g.Underveis(f, vi, del * dager); ny |= g.Vann(Hel(p.x) + hx, Hel(p.y) + hy); over |= g.Vad(Hel(p.x) + hx, Hel(p.y) + hy); langt += std::hypot(p.x - sist.x, p.y - sist.y); sist = p;
-			if (i % 40 == 0) { const auto r = byplan::Rekke(f, [&](double bak) { Punkt q = g.Underveis(f, vi, del * dager, bak); q.x += hx + 0.5; q.y += hy + 0.5; return q; }, [&](int x, int y) { return g.Vann(x, y); }); KREV(r.size() == f.hvem.size(), hvor + ": en i flokken er borte"); for (const auto& q : r) KREV(!g.Vann(int(std::floor(q.x)), int(std::floor(q.y))), hvor + ": en bak i flokken går på vannet"); }
+			if (i % 40 == 0) { const auto r = byplan::Rekke(f, [&](double bak) { Punkt q = g.Underveis(f, vi, del * dager, bak); q.x += hx + 0.5; q.y += hy + 0.5; return q; }, [&](int x, int y) { return g.Vann(x, y); }, [](int, int) { return false; }); KREV(r.size() == f.hvem.size(), hvor + ": en i flokken er borte"); for (const auto& q : r) KREV(!g.Vann(int(std::floor(q.x)), int(std::floor(q.y))), hvor + ": en bak i flokken går på vannet"); }
 		}
 		KREV(std::hypot(sist.x - vi.x, sist.y - vi.y) < 1e-6, hvor + ": de kommer ikke fram"); if (!nr) KREV(gammel && over, "på en rett strek går de over elven, og nå over vadestedet"); foer += gammel; naa += ny; vad += over; lengst = std::max(lengst, langt / rett); KREV(!ny, hvor + ": handelsfolk går på dypt vann");
 		// samme vei hjem igjen, og den som får se mer av landet eller åpner bygda på nytt, ser det samme
@@ -55,4 +55,25 @@ static void Handelsfolk()
 	KREV(hjem == bygder * 101, "ikke samme vei hjem"); printf("  %d bygder. På dypt vann: %d før og %d nå. %d går over et vadested. Lengste omvei %.2f ganger så langt, og den tyngste veien tok %.1f ms\n", bygder, foer, naa, vad, lengst, ms); KREV(bygder >= 50 && foer >= 15 && vad >= 10, "for få elver i prøven");
 }
 
-int main() { Kart1(); Handelsfolk(); printf("ferdsel: %lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+// På skjermen går de også utenom trær, stein og hus, og helst på stier. Reglene bruker fortsatt bare Underveis
+static void Utenom()
+{
+	int bygder = 0; long long skritt = 0, foer = 0, naa = 0; double ms = 0, fortest = 0, lengstborte = 0;
+	for (uint32_t fro = 1; fro <= 40; ++fro)
+	{
+		const std::string hvor = "bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); Juks::Avdekk(g, b.x, b.y, 90); const int by = Juks::Besok(g, nabo::Aerend::Handel, 6, true); if (by < 0) continue; ++bygder;
+		const std::string lagret = g.Lagre(); const nabo::Flokk& f = g.utland.flokker.back(); const nabo::Bygda vi = g.Vi(); const int hx = g.HjorneX(), hy = g.HjorneY(), dager = f.framme - f.gikk; const double langt = std::hypot(g.utland.byer[size_t(by)].x - vi.x, g.utland.byer[size_t(by)].y - vi.y); const int steg = int(langt * 8); Punkt sist; bool har = false;
+		for (int i = 0; i <= steg; ++i)
+		{
+			const double dogn = double(i) / steg * dager; const Punkt u = g.Underveis(f, vi, dogn); if (std::hypot(u.x + hx - b.x, u.y + hy - b.y) > 80 || std::hypot(u.x - vi.x, u.y - vi.y) < 4) { har = false; continue; }
+			const auto start = std::chrono::steady_clock::now(); const Punkt p = g.Utenom(f, vi, dogn); ms = std::max(ms, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+			++skritt; foer += g.Grunnen(Hel(u.x) + hx, Hel(u.y) + hy) == ferdsel::Grunn::Stengt; naa += g.Grunnen(Hel(p.x) + hx, Hel(p.y) + hy) == ferdsel::Grunn::Stengt; KREV(!g.Vann(Hel(p.x) + hx, Hel(p.y) + hy), hvor + ": på vannet for å komme utenom et tre"); lengstborte = std::max(lengstborte, std::hypot(p.x - u.x, p.y - u.y));
+			if (har) fortest = std::max(fortest, std::hypot(p.x - sist.x, p.y - sist.y) * steg / langt); sist = p; har = true;
+		}
+		KREV(g.Lagre() == lagret, hvor + ": det skjermen spør om, endret bygda");
+	}
+	printf("  utenom trær i %d bygder: %.1f %% av skrittene i et tre eller en stein før, %.2f %% nå. Høyst %.1f ruter fra den rette veien, og %.2f ganger så fort. Det tyngste stykket tok %.1f ms\n", bygder, 100.0 * foer / skritt, 100.0 * naa / skritt, lengstborte, fortest, ms);
+	KREV(foer * 20 > skritt && naa * 100 < skritt, "de går fortsatt gjennom trær"); KREV(fortest < 2.5, "de løper eller hopper");
+}
+
+int main() { Kart1(); Handelsfolk(); Utenom(); printf("ferdsel: %lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

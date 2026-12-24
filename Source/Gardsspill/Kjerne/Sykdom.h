@@ -41,6 +41,7 @@ struct Nytt { int id = 0; Trinn trinn = Trinn::Feber; bool bedre = false; int fr
 struct Morgen { std::vector<Nytt> nytt; bool utbrudd = false; int dod = -1; };
 // Kalles én gang hver morgen, etter person::NyHelse og livslop::NyMorgen. Høyst én dør, og aldri når det bare er tall::MINST_FOLK voksne igjen
 Morgen NyMorgen(std::vector<En>& alle, const Bygda& b, uint32_t slump);
+bool Stikk(Syk& s, int dag);                      // feber av mygg. false når hen alt er syk eller immun
 bool Svak(const Dogn& d, const person::Person& p); // trenger lege eller urt for å bli bedre
 int Endring(const Syk& s, const Dogn& d, const person::Person& p); // hvor mye tyngden endres til i morgen. Under 0 er bedre
 int Smittefare(const En& e, const std::vector<En>& alle, const Bygda& b); // prosent sjanse for å bli smittet i natt

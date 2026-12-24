@@ -115,6 +115,15 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
 | `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
 | `828e83a` | What's new for 0.9. **0.9 er låst** på commiten rett etter denne. Rettelser til 0.9 går på grenen `utgave-0.9`, og alt annet følger Rekkefolge-0.10.md | 0.9 |
+| `b0e9857` | PR 388: 35 leveranser fra Codex, uten kobling til spillet | 0.10 |
+| `1794ac8` | To feil fra gjennomgangen til Codex (PR 432): sengeliggende sendes ikke som bud, og halvsøsken får sorg og minner | 0.10 |
+| `4655ef6` | legning: de fleste par er mann og kvinne | 0.10 |
+| `d975c95` | PR 451: reisende går utenom trær, stein og hus på skjermen | 0.10 |
+| `145e54e` | gravvern: ingen bygger på en grav | 0.10 |
+| `8f24738` | PR 302: varer og farer langt ute (delen VILLMARK) | 0.10 |
+| `9efd4fb` | vinterfare: rotter, storm og brann i lageret, med varsel (delen VINTERFARE). Brannen mangler flammer | 0.10 |
+| `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
+| `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
 
 ## Slik låses en utgave
 

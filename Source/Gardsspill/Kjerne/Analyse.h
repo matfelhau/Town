@@ -8,7 +8,7 @@
 
 namespace gard::stat
 {
-constexpr int SINKEDAGER = 3, GRUNNER = int(Grunn::IngenSyke) + 1, AARET_ER = 4 * tall::AARSDAGER, AARSDAGER_HUSKET = 20 * AARET_ER; // hele dager som teller med, dager i et år, og så mange dager boken husker
+constexpr int SINKEDAGER = 3, GRUNNER = int(Grunn::Uvaer) + 1, AARET_ER = 4 * tall::AARSDAGER, AARSDAGER_HUSKET = 20 * AARET_ER; // hele dager som teller med, dager i et år, og så mange dager boken husker
 
 inline bool Hjelper(const Folk& f) { return !f.barn && f.plan.gjor == Gjor::Arbeid && f.plan.jobb != Jobb::Ingen && f.plan.jobb != f.jobb; } // gjør noe annet enn sin egen jobb, se Paafunn.cpp
 
