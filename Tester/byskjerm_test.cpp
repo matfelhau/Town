@@ -52,7 +52,7 @@ static void Plass(const Skjerm& s, const Omgivelser& o, const std::string& hvor)
 int main()
 {
 	{ std::ifstream f("Content/Bilder/ark.txt"); std::string l; while (std::getline(f, l)) if (l[0] == '#' && l.size() > 2 && l[1] >= '0' && l[1] <= '9') { int c, x, y, b; char k; std::istringstream i(l); i >> k >> c >> x >> y >> b; if (c > 0 && c < 256) BOKSTAV[c] = b; } if (!BOKSTAV['a']) { printf("FEIL: fant ikke bokstavene\n"); return 1; } }
-	std::map<int, int> gjort; std::set<int> sider; long long klikk = 0; int flest = 0, rullet = 0, besokt = 0;
+	std::map<int, int> gjort; std::set<int> sider; long long klikk = 0; int flest = 0, rullet = 0, mange = 0, besokt = 0;
 	for (uint32_t fro = 1; fro <= 24; ++fro)
 	{
 		uint32_t rng = fro * 7919; const Kart k = LagKart(fro); Bygda vi; vi.dag = 1; vi.x = k.B / 2; vi.y = k.H / 2; vi.folk = 12 + Slump(rng, 30); vi.voksne = vi.folk * 2 / 3; vi.vakter = Slump(rng, 6); for (int& g : vi.lager) g = 60 + Slump(rng, 400);
@@ -76,6 +76,12 @@ int main()
 				KREV(int(sett.size()) == int(Kjente(v, vi).size()) - (l.tomme ? 0 : tomme), "listen mangler en by, eller viser tomme steder som er lukket"); KREV(titler <= 6, "for mange grupper"); KREV(int(grupper.size()) == titler, "samme gruppe står to ganger"); if (venter >= 0) KREV(venter <= 2 && std::string(k[0].navn) == "Waiting for an answer", "en by som venter på svar, står ikke øverst");
 				std::set<int> naadd; for (int i = 0, foer1 = -1; l.rull != foer1; ++i) { foer1 = l.rull; for (const Knapp& kn : Lag(v, vi, dagbok, l, o).knapper) if (kn.nr >= 100) naadd.insert(kn.nr - 100); Rull(v, vi, dagbok, l, 1); } KREV(naadd == sett, "en by kan ikke nås ved å rulle"); flest = std::max(flest, int(sett.size())); rullet += l.rull > 0;
 			}
+			if (dag % 9 == 0 && !Kjente(v, vi).empty()) // alle de voksne kan ses, både med knappen og med musehjulet
+			{
+				Valg a; Apne(v, vi, a, Ark::Allianse); const size_t alle = o.pakt(a.by).stemmer.size(); Omgivelser m = o; m.bredde = 960; const auto navn = [&] { size_t n = 0; for (const Del& d : Lag(v, vi, dagbok, a, m).deler) n += d.slag == Del::Tekst && (d.ord == "Bartholomew" || d.ord == "Wilhelmina"); return n; };
+				size_t sett = navn(); int trykk = 0; for (int sist = 0; trykk < 20; ++trykk) { const Skjerm s = Lag(v, vi, dagbok, a, m); const Knapp* f = nullptr; for (const Knapp& kn : s.knapper) if (kn.nr == 90) f = &kn; if (!f) break; m.musx = f->x + 5; m.musy = f->y + 5; Klikk(v, vi, dagbok, a, m); if (a.stemme <= sist) break; sett += size_t(a.stemme - sist); sist = a.stemme; }
+				KREV(sett == alle && a.stemme == 0, "ikke alle de voksne kan ses på siden om alliansen"); Rull(v, vi, dagbok, a, 1000, m); KREV(navn() + size_t(a.stemme) == alle, "rullet forbi den siste"); Rull(v, vi, dagbok, a, -1000, m); KREV(a.stemme == 0, "rullet ikke tilbake"); mange += trykk > 1;
+			}
 			o.bredde = Slump(rng, 3) ? 960 : 720 + Slump(rng, 500); o.utstyr = Slump(rng, 60); for (int& r : o.rom) r = Slump(rng, 2) ? 0 : Slump(rng, 40);
 			for (const Linje& l : dagbok.linjer) KREV(l.slag == Nyhet::Handler ? Gjelder(v, l) == (v.tilbud.by == l.by) : l.slag == Nyhet::Krever ? Gjelder(v, l) == (v.krav.by == l.by && !v.krav.svart) : true, "en beskjed blir stående etter at saken er over"); for (const Linje& l : dagbok.linjer) if (l.slag == Nyhet::Angriper) KREV(Gjelder(v, l) == std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& f) { return f.slaass && (f.fra == l.by || f.til == l.by); }), "angriperne er her bare så lenge slaget varer"); if (v.flokker.empty()) for (const Linje& l : dagbok.linjer) KREV(!Gjelder(v, l) || (l.slag != Nyhet::Paavei && l.slag != Nyhet::Truer && l.slag != Nyhet::Besok), "noen er på vei, men det finnes ingen flokk");
 			for (int i = 0; i < 12; ++i)
@@ -86,12 +92,12 @@ int main()
 				const bool kan = kn.kan; const std::string hvorfor = kn.hvorfor; Bygda da = vi; const Svar u = Klikk(v, vi, dagbok, q, o); ++klikk; ++gjort[u.hva]; if (u.hva == Svar::Ingen && o.musx == kn.x + kn.b / 2) KREV(!kan, "en knapp som kan brukes, gjorde ingenting"); 
 				for (int g = 0; g < GODS; ++g) { KREV(u.tar[g] >= 0 && u.faar[g] >= 0 && u.tar[g] <= da.lager[g], "tar mer enn det finnes"); vi.lager[g] += u.faar[g] - u.tar[g]; laget[g] += u.faar[g]; brukt[g] += u.tar[g]; }
 				if (u.hva == Svar::Sendt) { bool finnes = false; for (const Flokk& f : v.flokker) finnes |= f.id == u.flokk && f.folk == u.folk && f.fra == VI; KREV(finnes, "flokken finnes ikke"); vi.voksne -= u.folk; KREV(vi.voksne > 0, "alle dro"); vi.vakter = std::min(vi.vakter, vi.voksne); }
-				if (Slump(rng, 5) == 0) Rull(v, vi, dagbok, q, Slump(rng, 7) - 3); KREV(q.rull >= 0, "rullet for langt opp"); if (q.side == Ark::Lukket) break;
+				if (Slump(rng, 5) == 0) Rull(v, vi, dagbok, q, Slump(rng, 7) - 3, o); KREV(q.rull >= 0 && q.stemme >= 0, "rullet for langt opp"); if (q.side == Ark::Lukket) break;
 			}
 			for (int g = 0; g < GODS; ++g) { KREV(vi.lager[g] == foer[g] + laget[g] - brukt[g] && vi.lager[g] >= 0, "varer ble borte eller doblet i bygda"); KREV(v.inn[g] == brukt[g] && v.ut[g] == laget[g], "Verden og bygda er ikke enige om varene"); }
 		}
 		std::stringstream f; dagbok.Skriv(f); Dagbok inn; KREV(inn.Les(f) && inn.linjer == dagbok.linjer, "nyhetene ble ikke like etter lasting"); std::istringstream galt("3\n1 1 0 2 x\n"); KREV(!inn.Les(galt) && inn.linjer == dagbok.linjer, "tok imot en ødelagt liste");
 	}
-	KREV(besokt > 0, "ingen allierte kom på besøk"); KREV(flest > 8 && rullet > 0, "listen ble aldri lang nok til å rulle"); KREV(sider.size() == 10, "ikke alle sidene ble prøvd"); KREV(bilder > 0, "det ble aldri plass til et bilde av byen"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis, Svar::Enig, Svar::Avslutt}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));
+	KREV(mange > 20, "aldri flere voksne enn det er plass til"); KREV(besokt > 0, "ingen allierte kom på besøk"); KREV(flest > 8 && rullet > 0, "listen ble aldri lang nok til å rulle"); KREV(sider.size() == 10, "ikke alle sidene ble prøvd"); KREV(bilder > 0, "det ble aldri plass til et bilde av byen"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis, Svar::Enig, Svar::Avslutt}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));
 	printf("byskjerm: %lld sjekker, %d feil. %lld klikk, %d flokker sendt, %d bytter, %d krav betalt og %d avslått, %d bilder av byer\n", sjekker, feil, klikk, gjort[Svar::Sendt], gjort[Svar::Byttet], gjort[Svar::Betalt], gjort[Svar::Nektet], bilder); return feil ? 1 : 0;
 }

@@ -32,7 +32,7 @@ struct Byhandel                                 // det bygda må lagre
 	bool operator==(const Byhandel&) const = default;
 };
 
-enum class Hinder : int { Ingen, Ukjent, Langt, Tillit, Mistenksom, Underveis, Avtale, Antall };
+enum class Hinder : int { Ingen, Ukjent, Langt, Tillit, Mistenksom, Angrep /* de har nettopp angrepet oss */, Underveis, Avtale, Antall };
 enum class Avslag : int { Ingen, Borte /* ingen bor der */, Tillit, Lager /* de har ikke nok */, Pris, Antall };
 struct Nytt { enum Slag : int { Ja, Nei, Byttet, Venter, Sviktet, Krig /* vi angrep dem */, Uteble, Over /* de sluttet å komme */, Ferdig /* vi ville slutte */, Mangler } slag = Ja; int by = -1, dag = 0; Vilkaar v; Avslag hvorfor = Avslag::Ingen; };
 

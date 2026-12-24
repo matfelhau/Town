@@ -30,6 +30,7 @@ Hinder Hindrer(const Byhandel& b, const Verden& v, const Bygda& vi, int by)
 	if (!Finnes(v, by) || !v.vet[size_t(by)].lever || !v.vet[size_t(by)].kjenner) return Hinder::Ukjent;
 	if (b.avtaler.count(by)) return Hinder::Avtale; if (b.spurt.count(by)) return Hinder::Underveis; if (nabo::Reise(v, VI, by, vi) > LANGT) return Hinder::Langt;
 	if (const auto i = b.mistenksom.find(by); i != b.mistenksom.end() && i->second > vi.dag) return Hinder::Mistenksom;
+	if (v.byer[size_t(by)].Angrepnylig(vi.dag)) return Hinder::Angrep;
 	return v.vet[size_t(by)].tillit < TILLIT ? Hinder::Tillit : Hinder::Ingen;
 }
 bool KanGi(const Bygda& vi, const Vilkaar& v) { return vi.lager[v.gir] - (v.gir == nabo::Mat ? vi.folk * nabo::MAT_VOKSEN : 0) >= v.girAntall; }
@@ -41,7 +42,7 @@ Nytt Svaret(Byhandel& b, Verden& v, int by, int dag)
 {
 	const auto i = b.spurt.find(by); Nytt n; n.slag = Nytt::Nei; n.by = by; n.dag = dag; if (i == b.spurt.end()) return n;
 	n.v = i->second.v; b.spurt.erase(i); const nabo::By& q = v.byer[size_t(by)]; const Vilkaar& k = n.v; const auto m = b.mistenksom.find(by);
-	n.hvorfor = !q.lever ? Avslag::Borte : q.tillit < TILLIT || (m != b.mistenksom.end() && m->second > dag) ? Avslag::Tillit
+	n.hvorfor = !q.lever ? Avslag::Borte : q.tillit < TILLIT || q.Angrepnylig(dag) || (m != b.mistenksom.end() && m->second > dag) ? Avslag::Tillit
 		: q.lager[k.faar] - (k.faar == nabo::Mat ? q.MatPerDag() * 3 : 0) < k.faarAntall ? Avslag::Lager
 		: 100LL * nabo::Verdi(q, k.gir) * k.girAntall < 1LL * GODTAR * nabo::Verdi(q, k.faar) * k.faarAntall ? Avslag::Pris : Avslag::Ingen;
 	if (n.hvorfor == Avslag::Ingen) { n.slag = Nytt::Ja; Avtale a; a.v = k; a.siden = dag; a.neste = dag + HVER; b.avtaler[by] = a; } return n;
@@ -82,7 +83,7 @@ std::vector<Nytt> NyMorgen(Byhandel& b, Verden& v, const Bygda& vi)
 		if (vi_angrep) { Svik(b, v, by, dag); ut.push_back(Lag(Nytt::Krig, by, dag, a.v)); i = b.avtaler.erase(i); continue; }
 		const Flokk* f = a.flokk >= 0 ? Flokken(v, a.flokk) : nullptr; if (!f || f->hjem) { a.flokk = a.venter = -1; f = nullptr; }
 		if (f && f->vist && a.venter < 0) a.venter = dag;
-		bool over = de_angriper && !f; if (!f && dag >= a.neste) { while (a.neste <= dag) a.neste += HVER; ut.push_back(Lag(Nytt::Uteble, by, dag, a.v)); over |= ++a.uteblitt >= UTEBLIR; }
+		bool over = (de_angriper || v.byer[size_t(by)].Angrepnylig(dag)) && !f; if (!f && dag >= a.neste) { while (a.neste <= dag) a.neste += HVER; ut.push_back(Lag(Nytt::Uteble, by, dag, a.v)); over |= ++a.uteblitt >= UTEBLIR; }
 		if (over) { ut.push_back(Lag(Nytt::Over, by, dag, a.v)); i = b.avtaler.erase(i); continue; }
 		if (!f && dag + nabo::Reise(v, by, VI, vi) == a.neste) a.flokk = nabo::SendAvtalt(v, vi, by, a.v.faar, a.v.faarAntall);
 		++i;
@@ -139,7 +140,7 @@ std::string Tekst(const Verden& v, const Nytt& n)
 }
 const char* Tekst(Hinder h)
 {
-	switch (h) { case Hinder::Ukjent: return "They must know us first"; case Hinder::Langt: return "They live too far away to come every season"; case Hinder::Tillit: return "They must trust us more"; case Hinder::Mistenksom: return "They have heard that we broke a deal"; case Hinder::Underveis: return "Our messenger is on the way"; case Hinder::Avtale: return "We have a deal already"; default: return ""; }
+	switch (h) { case Hinder::Ukjent: return "They must know us first"; case Hinder::Langt: return "They live too far away to come every season"; case Hinder::Tillit: return "They must trust us more"; case Hinder::Angrep: return "They attacked us not long ago. Make peace first"; case Hinder::Mistenksom: return "They have heard that we broke a deal"; case Hinder::Underveis: return "Our messenger is on the way"; case Hinder::Avtale: return "We have a deal already"; default: return ""; }
 }
 nabo::Nyhet::Slag Slaget(const Nytt& n)
 {

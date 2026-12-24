@@ -23,17 +23,19 @@ void Bygd::Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& r
 	krigsfolk::Mottok(krigsfolk, alle, hevner, by, l);
 }
 
+avgjorelse::Spm Bygd::OmAllianse(int by) const { avgjorelse::Spm s; s.slag = avgjorelse::Slag::Allianse; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag(); return s; }
+
 // Hva hver voksen mener. Samme dag gir samme svar, så skjermen kan vise det før noen spør
 avgjorelse::Utfall Bygd::Stemmer(int by, avgjorelse::Slag om, bool maten) const
 {
-	avgjorelse::Spm s; s.slag = om; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag();
+	avgjorelse::Spm s = OmAllianse(by); s.slag = om;
 	std::vector<avgjorelse::Velger> voksne; for (const Folk& f : folk) if (!f.barn)
 	{
 		avgjorelse::Velger v; v.id = f.id; v.hvem = &f.person; v.gammel = f.gammel; for (const Folk& q : folk) v.barn |= q.barn && (q.mor == f.id || q.far == f.id);
 		for (const auto& w : krigsfolk.venner) v.venn |= w.hvem == f.id && w.by == by && w.tall >= allianse::VENNSKAP; voksne.push_back(v);
 	}
 	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	return avgjorelse::Avgjor(s, voksne, minnebok, b, {1, allianse::RAAD});
+	return tegn::Avgjor(tegnbok, s, voksne, minnebok, b, {1, allianse::RAAD});
 }
 
 // Det siden på skjermen viser. Bare det bygda vet
@@ -45,7 +47,7 @@ byskjerm::Paktside Bygd::Pakten(int by) const
 	for (const nabo::Flokk& f : utland.flokker) p.underveis |= f.fra == nabo::VI && f.til == by && f.aerend == nabo::Aerend::Bud && !byhandel::ErSpurt(byhandel, f.id);
 	for (const int i : allianse::Uvenner(utland, by)) p.uvenner.push_back(utland.byer[size_t(i)].navn);
 	const avgjorelse::Utfall u = Stemmer(by); p.ja = u.stemmer[1]; p.nei = u.stemmer[0];
-	for (const avgjorelse::Svar& s : u.svar) for (const Folk& f : folk) if (f.id == s.id) p.stemmer.push_back({f.navn, s.valg == 1, s.poeng, avgjorelse::Hvorfor(s.grunn)});
+	for (const avgjorelse::Svar& s : u.svar) for (const Folk& f : folk) if (f.id == s.id) p.stemmer.push_back({f.navn, s.valg == 1, s.poeng, tegn::Hvorfor(tegnbok, s, OmAllianse(by))});
 	std::stable_sort(p.stemmer.begin(), p.stemmer.end(), [](const auto& a, const auto& b) { return a.ja != b.ja ? !a.ja : a.poeng > b.poeng; }); // de som er imot først, for det er dem spilleren må forstå
 	p.kjenner = k.kjenner; p.hvorfor = h != Hinder::Ingen && !(h == Hinder::Tillit && p.tilbud) ? allianse::Tekst(h) : p.underveis ? "Our messenger is on the way" : u.valg != 1 ? "Most of the adults say no" : ""; return p;
 }

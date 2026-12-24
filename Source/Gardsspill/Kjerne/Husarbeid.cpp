@@ -54,7 +54,7 @@ int Bygd::Vedreserve(const Ting& t) const
 		if (til) for (int d = 0; d < til; ++d) for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, d + 1 == til, false, true);
 		for (int n = 0; n < netter; ++n) { sum += rep ? husbygg::VedPerNatt(siden) : std::max(husbygg::VedPerNatt(naa), husbygg::VedPerNatt(siden)); for (auto* h : {&naa, &siden}) husbygg::NyDag(*h, true, false, true); }
 	}
-	const int plass = Lagerplass(); return til ? std::min(sum, plass * 9 / 10) : sum; // om høsten kan det hogges mer, og et fullt lager skal ikke stoppe arbeidet
+	sum = Vinterved(sum); const int plass = Lagerplass(); return til ? std::min(sum, plass * 9 / 10) : sum; // om høsten kan det hogges mer, og et fullt lager skal ikke stoppe arbeidet
 }
 
 // ------------------------------------------------ det spilleren gjør

@@ -12,8 +12,8 @@ byskjerm::Handelsside Bygd::Handelssiden(int by, const byhandel::Vilkaar& v, boo
 	else if (const auto s = byhandel.spurt.find(by); s != byhandel.spurt.end()) p.v = s->second.v;
 	else p.v.faarAntall = byhandel::Pris(byhandel, utland, by, v.gir, v.girAntall, v.faar, Dag());
 	p.kan = byhandel::KanGi(Vi(), p.v); p.hvorfor = byhandel::Tekst(h); if (!stemmer) return p;
-	const avgjorelse::Utfall u = Stemmer(by, avgjorelse::Slag::Handel, p.v.gir == nabo::Mat); p.ja = u.stemmer[1]; p.nei = u.stemmer[0]; if (h == Hinder::Ingen && u.valg != 1) p.hvorfor = "Most of the adults say no";
-	for (const avgjorelse::Svar& s : u.svar) for (const Folk& f : folk) if (f.id == s.id) p.stemmer.push_back({f.navn, s.valg == 1, s.poeng, avgjorelse::Hvorfor(s.grunn)});
+	avgjorelse::Spm om = OmAllianse(by); om.slag = avgjorelse::Slag::Handel; const avgjorelse::Utfall u = Stemmer(by, avgjorelse::Slag::Handel, p.v.gir == nabo::Mat); p.ja = u.stemmer[1]; p.nei = u.stemmer[0]; if (h == Hinder::Ingen && u.valg != 1) p.hvorfor = "Most of the adults say no";
+	for (const avgjorelse::Svar& s : u.svar) for (const Folk& f : folk) if (f.id == s.id) p.stemmer.push_back({f.navn, s.valg == 1, s.poeng, tegn::Hvorfor(tegnbok, s, om)});
 	std::stable_sort(p.stemmer.begin(), p.stemmer.end(), [](const auto& a, const auto& b) { return a.ja != b.ja ? !a.ja : a.poeng > b.poeng; }); return p; // de som er imot først, som for alliansene
 }
 

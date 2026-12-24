@@ -10,7 +10,7 @@ constexpr uint32_t MORKT = 0x18213f, FLATE = 0x2b3d68, LYS = 0x3a4f86, STREK = 0
 constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, LISTEH = 308, BILDEH = 64; // panelet, listen til venstre, og hvor lavt et bilde av byen kan være
 constexpr int VENLIG = 10; // fra så mye tillit er fred ikke noe å spørre om, og knappen gjelder en allianse
 static const char* const IKON[GODS] = {"i_3", "i_0", "i_1"};
-enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, ALLIANSE, BUD, ENIG, FAST, FAST_SEND, FAST_SLUTT, FAST_GIR, FAST_FAAR = FAST_GIR + GODS, FAST_ANTALL = FAST_FAAR + GODS, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
+enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, ALLIANSE, BUD, ENIG, FAST, FAST_SEND, FAST_SLUTT, FAST_GIR, FAST_FAAR = FAST_GIR + GODS, FAST_ANTALL = FAST_FAAR + GODS, FLERE = 90, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
 
 static std::string Antall(int n, const char* en, const char* flere) { return std::to_string(n) + " " + (n == 1 ? en : flere); }
 static std::string Dager(int n) { return Antall(n, "day", "days"); }
@@ -152,6 +152,7 @@ static std::vector<std::pair<std::string, uint32_t>> Fakta(const Verden& v, cons
 	if (!k.kjenner) { f.push_back({"They don't know us. A trade or a gift is a good way to meet", KREM}); return f; }
 	if (k.sett) f.push_back({"About " + std::to_string(k.krigere) + " of them" + " can fight", KREM}); if (k.forraad != 1) f.push_back({k.forraad ? "They have plenty of food, and sell it for little" : "They are short of food, and will pay well for it", k.forraad ? BRA : GULL});
 	if (vet.mangler > Mat) f.push_back({std::string("They are short of ") + Tekst(Gods(vet.mangler)) + ", and will pay well for it", GULL}); if (vet.mye > Mat) f.push_back({std::string("They have plenty of ") + Tekst(Gods(vet.mye)) + ", and sell it for little", BRA});
+	if (b.Angrepnylig(dag)) f.push_back({"They attacked us not long ago. No traders will come from there for " + Dager(b.angrep + ETTER_ANGREP - dag), ROSA});
 	if (k.hat) f.push_back({"They have not forgotten the children and elders who died", ROSA}); if (b.skatt > dag) f.push_back({"They pay us tribute for " + Dager(b.skatt - dag) + " more", BRA}); if (k.tillit <= UVENN && b.fred > dag && b.skatt <= dag) f.push_back({"They will leave us alone for now", KREM});
 	std::string venner, uvenner; int nv = 0, nu = 0; if (dag - k.dag <= 2 * tall::AARSDAGER) for (int i : b.naboer) if (v.vet[size_t(i)].dag >= 0 && v.vet[size_t(i)].lever) { const auto w = v.vennskap.find({std::min(i, by), std::max(i, by)}); if (w == v.vennskap.end()) continue; const std::string& n = v.byer[size_t(i)].navn; if (w->second >= VENN && nv < 2) venner += (nv++ ? " and " : "") + n; if (w->second <= UVENN && nu < 2) uvenner += (nu++ ? " and " : "") + n; }
 	if (nu) f.push_back({"At odds with " + uvenner, ORANSJE}); if (nv) f.push_back({"Friends with " + venner, BRA}); if (k.tillit < VENN && !k.hat) f.push_back({k.tillit <= UVENN ? "Gifts can calm them, and so can asking for peace" : "Every trade and gift makes them trust us more. Friends send help when we go hungry", SVAK}); return f;
@@ -253,17 +254,22 @@ static void Kravet(Tegner& t, const Verden& v, const Bygda& vi)
 
 // En allianse: hva som skal til og hva den gir til venstre, og hva hver voksen mener til høyre
 constexpr double PAKTB = 580, PAKTH = 320; constexpr int STEMMER = 13;
+static int Stemmeplass(int n) { return n > STEMMER ? STEMMER - 1 : n; } // den siste linjen går til knappen når det er flere
 // hva hver voksen mener, til høyre på siden
-static void Stemmene(Tegner& t, double xh, double brh, const std::vector<Paktside::Stemme>& stemmer, int ja, int nei_)
+static void Stemmene(Tegner& t, double xh, double brh, const std::vector<Paktside::Stemme>& stemmer, int ja, int nei_, int stemme)
 {
 	t.Flate(xh - 10, t.s.y + 38, 1, t.s.h - 84, STREK); double y = t.s.y + 38; t.Ord("What the adults say", xh, y, GULL); t.Ord(std::to_string(ja) + " yes, " + std::to_string(nei_) + " no", xh + brh, y, ja > nei_ ? BRA : ROSA, 1); y += 13;
 	if (const int alle = ja + nei_) { t.Flate(xh, y, brh, 3, ROSA); t.Flate(xh, y, brh * ja / alle, 3, GRONN); } y += 9;
 	// er de for mange, vises de som er imot først, men også noen av dem som er for
-	const int n = int(stemmer.size()), plass = n > STEMMER ? STEMMER - 1 : n, nei = std::min(nei_, std::max(plass - ja, plass * 2 / 3)); for (int i = 0; i < plass; ++i, y += 15)
+	const int n = int(stemmer.size()), plass = Stemmeplass(n), nei = std::min(nei_, std::max(plass - ja, plass * 2 / 3)), foerste = std::clamp(stemme, 0, n - plass); std::vector<int> rekke; for (int i = 0; i < nei; ++i) rekke.push_back(i); for (int i = nei_; i < nei_ + plass - nei; ++i) rekke.push_back(i); for (int i = nei; i < nei_; ++i) rekke.push_back(i); for (int i = nei_ + plass - nei; i < n; ++i) rekke.push_back(i);
+	for (int i = 0; i < plass; ++i, y += 15)
 	{
-		const Paktside::Stemme& s = stemmer[size_t(i < nei ? i : nei_ + i - nei)]; t.Flate(xh, y + 3, 3, 7, s.ja ? GRONN : ROSA); t.Ord(s.navn, xh + 8, y, KREM); t.Ord(s.hvorfor, xh + brh, y, s.ja ? BRA : ROSA, 1);
+		const Paktside::Stemme& s = stemmer[size_t(rekke[size_t(foerste + i)])]; t.Flate(xh, y + 3, 3, 7, s.ja ? GRONN : ROSA); t.Ord(s.navn, xh + 8, y, KREM); t.Ord(s.hvorfor, xh + brh, y, s.ja ? BRA : ROSA, 1);
 	}
-	if (n > plass) t.Ord("and " + std::to_string(n - plass) + " more", xh + 8, y, SVAK);
+	if (const int igjen = n - plass - foerste; n > plass) // knappen eller musehjulet viser resten
+	{
+		t.Knapp(FLERE, igjen ? "Show " + std::to_string(std::min(igjen, plass)) + " more" : "Back to the first", xh, y, 110, 18, true); const double h = plass * 15 - 4, del = h * plass / n; t.Flate(xh + brh + 5, y - plass * 15, 2, h, STREK); t.Flate(xh + brh + 5, y - plass * 15 + (h - del) * foerste / (n - plass), 2, del, SVAK);
+	}
 }
 static void Alliansen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q, const Paktside& p)
 {
@@ -288,7 +294,7 @@ static void Alliansen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q
 	}
 	y += 5; t.Ord("What it gives", x, y, GULL); y += 16; punkt("Their traders come more often, and both sides give a better price", KREM); punkt("They tell us how the towns around them are doing, and warn us when someone is coming to attack", KREM);
 	y += 5; t.Ord("What we promise", x, y, GULL); y += 16; punkt("Not to attack them or their friends", KREM); punkt(liste.empty() ? "Not to trade with their enemies. We know of none now" : "Not to trade with their enemies: " + liste, liste.empty() ? KREM : ORANSJE);
-	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei);
+	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme);
 	const double bunn = t.s.y + t.s.h - 32; t.Knapp(TILBAKE, "Back", x, bunn, 70, 22); if (p.alliert) return;
 	const std::string nei_ = !p.hvorfor.empty() ? p.hvorfor : !p.tilbud && vi.voksne < 2 ? "Someone has to stay at home" : ""; const int reise = Reise(v, VI, q.by, vi);
 	t.Ord(!nei_.empty() ? nei_ : p.tilbud ? (p.frist ? "They wait " + Dager(p.frist) + " for our answer" : "They want an answer today") : "One of us goes to ask. Back in " + Dager(reise * 2), x + 82, bunn + 6, nei_.empty() ? SVAK : GULL);
@@ -324,7 +330,7 @@ static void Fasthandel(Tegner& t, const Verden& v, const Bygda& vi, const Valg& 
 		if (p.vet.mye >= 0) punkt(std::string(siden > 0 ? "They had" : "They have") + " plenty of " + Tekst(Gods(p.vet.mye)) + naar + ", so it is worth less there", p.vet.mye == p.v.faar ? BRA : p.vet.mye == p.v.gir ? GULL : KREM);
 	}
 	y += 5; t.Ord("What we promise", x, y, GULL); y += 16; punkt("To have " + gir + " ready every time they come", KREM); punkt("If we break the deal, they and their friends will not trust us for a long time", ORANSJE);
-	t.Flate(xh - 10, t.s.y + 38, 1, t.s.h - 84, STREK); Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei); t.Knapp(TILBAKE, "Back", x, bunn, 70, 22);
+	t.Flate(xh - 10, t.s.y + 38, 1, t.s.h - 84, STREK); Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme); t.Knapp(TILBAKE, "Back", x, bunn, 70, 22);
 	if (p.avtale) { t.Knapp(FAST_SLUTT, p.slutt ? "Keep the deal" : "End the deal", t.s.x + t.s.b - 114, bunn, 100, 22, true, p.slutt ? JA_ : FLATE); t.Ord(p.slutt ? "They will be told when they come" : "It can end after the next trade", x + 82, bunn + 6, SVAK); return; }
 	const std::string nei = !p.hvorfor.empty() ? p.hvorfor : vi.voksne < 2 ? "Someone has to stay at home" : ""; t.Ord(nei.empty() ? "One of us goes to ask. Back in " + Dager(reise * 2) : nei, x + 82, bunn + 6, nei.empty() ? SVAK : GULL); t.Knapp(FAST_SEND, "Ask them", t.s.x + t.s.b - 114, bunn, 100, 22, nei.empty(), JA_, nei);
 }
@@ -344,7 +350,7 @@ Skjerm Lag(const Verden& v, const Bygda& vi, const Dagbok& d, const Valg& q, con
 // ------------------------------------------------ det spilleren gjør
 void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by)
 {
-	const auto kjent = [&](int b) { return b >= 0 && b < int(v.byer.size()) && v.vet[size_t(b)].dag >= 0; }; const std::vector<int> k = Kjente(v, vi); const int foer = q.by; q.side = s; q.rull = 0; q.by = kjent(by) ? by : kjent(foer) ? foer : k.empty() ? -1 : k[0];
+	const auto kjent = [&](int b) { return b >= 0 && b < int(v.byer.size()) && v.vet[size_t(b)].dag >= 0; }; const std::vector<int> k = Kjente(v, vi); const int foer = q.by; q.side = s; q.rull = q.stemme = 0; q.by = kjent(by) ? by : kjent(foer) ? foer : k.empty() ? -1 : k[0];
 	if (s == Ark::Byer && q.by >= 0) // den valgte skal synes
 	{
 		if (!v.vet[size_t(q.by)].lever) q.tomme = true; const std::vector<Listerad> l = Byliste(v, vi, q); int her = 0; while (her < int(l.size()) && l[size_t(her)].by != q.by) ++her;
@@ -365,9 +371,9 @@ Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelse
 	if (nr == FANE_BYER || nr == TILBAKE) { Apne(v, vi, q, Ark::Byer, q.by); return u; } if (nr == FANE_NYTT) { q.side = Ark::Nytt; q.rull = 0; return u; }
 	if (nr == KART) { const By& b = v.byer[size_t(q.by)]; u.hva = Svar::Vis; u.x = b.x; u.y = b.y; q.side = Ark::Lukket; return u; }
 	if (nr >= HANDEL && nr <= ANGREP) { Apne(v, vi, q, nr == HANDEL ? Ark::Handel : nr == GAVE ? Ark::Gave : nr == FRED_ ? Ark::Fred : Ark::Angrep, q.by); return u; }
-	if (nr == ALLIANSE) { q.side = Ark::Allianse; return u; } if (nr == ENIG) { u.hva = Svar::Enig; return u; }
+	if (nr == ALLIANSE) { q.side = Ark::Allianse; q.stemme = 0; return u; } if (nr == FLERE) { const int foer = q.stemme; Rull(v, vi, d, q, STEMMER - 1, o); if (q.stemme == foer) q.stemme = 0; return u; } if (nr == ENIG) { u.hva = Svar::Enig; return u; }
 	if (nr == BUD) { const int id = v.nesteFlokk; if (!Bud(v, vi, q.by)) return u; u.hva = Svar::Sendt; u.flokk = id; u.folk = 1; q.side = Ark::Lukket; return u; }
-	if (nr == FAST) { q.side = Ark::Fast; const byhandel::Mangel m = o.handel(q.by, q.fast, false).vet; q.fast.gir = m.mangler >= 0 ? Gods(m.mangler) : vi.lager[Ved] >= vi.lager[Stein] ? Ved : Stein; q.fast.faar = q.fast.gir != Mat ? Mat : Ved; q.fast.girAntall = 2 * byhandel::STEG; return u; } // det de mangler, er det første forslaget
+	if (nr == FAST) { q.side = Ark::Fast; q.stemme = 0; const byhandel::Mangel m = o.handel(q.by, q.fast, false).vet; q.fast.gir = m.mangler >= 0 ? Gods(m.mangler) : vi.lager[Ved] >= vi.lager[Stein] ? Ved : Stein; q.fast.faar = q.fast.gir != Mat ? Mat : Ved; q.fast.girAntall = 2 * byhandel::STEG; return u; } // det de mangler, er det første forslaget
 	if (nr == FAST_ANTALL || nr == FAST_ANTALL + 1) { q.fast.girAntall = std::clamp(q.fast.girAntall + (nr == FAST_ANTALL ? -byhandel::STEG : byhandel::STEG), byhandel::MINST, byhandel::MEST); return u; }
 	if (nr >= FAST_FAAR && nr < FAST_ANTALL) { q.fast.faar = Gods(nr - FAST_FAAR); return u; } if (nr >= FAST_GIR && nr < FAST_FAAR) { const Gods g = Gods(nr - FAST_GIR); if (g == q.fast.faar) q.fast.faar = q.fast.gir; q.fast.gir = g; return u; }
 	if (nr == FAST_SLUTT) { u.hva = Svar::Avslutt; return u; }
@@ -386,5 +392,9 @@ Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelse
 	}
 	return u;
 }
-void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer) { q.rull = std::clamp(q.rull + linjer, 0, std::max(0, q.side == Ark::Nytt ? int(d.linjer.size()) - 1 : q.side == Ark::Byer ? Nederst(Byliste(v, vi, q)) : 0)); }
+void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer, const Omgivelser& o)
+{
+	if (q.side == Ark::Allianse || q.side == Ark::Fast) { const int n = q.by < 0 ? 0 : q.side == Ark::Fast ? (o.handel ? int(o.handel(q.by, q.fast, true).stemmer.size()) : 0) : o.pakt ? int(o.pakt(q.by).stemmer.size()) : 0; q.stemme = std::clamp(q.stemme + linjer, 0, n - Stemmeplass(n)); return; }
+	q.rull = std::clamp(q.rull + linjer, 0, std::max(0, q.side == Ark::Nytt ? int(d.linjer.size()) - 1 : q.side == Ark::Byer ? Nederst(Byliste(v, vi, q)) : 0));
+}
 }

@@ -29,6 +29,7 @@ static void Reglene()
 	{
 		Byhandel b; Verden v = To(); const Bygda vi = Vi(1); KREV(Hindrer(b, v, vi, 0) == Hinder::Ingen, "alt er i orden"); v.vet[0].tillit = TILLIT - 1; KREV(Hindrer(b, v, vi, 0) == Hinder::Tillit, "de må stole på oss"); v.vet[0].kjenner = false; KREV(Hindrer(b, v, vi, 0) == Hinder::Ukjent, "de må kjenne oss"); v = To();
 		v.byer[0].x = (LANGT + 1) * nabo::DAGSREISE; KREV(Hindrer(b, v, vi, 0) == Hinder::Langt, "for langt"); v = To(); Spoer(b, 0, 7, VED_FOR_MAT); KREV(Hindrer(b, v, vi, 0) == Hinder::Underveis && ErSpurt(b, 7) && !ErSpurt(b, 8), "noen er på vei"); b = {}; b.mistenksom[0] = 2; KREV(Hindrer(b, v, vi, 0) == Hinder::Mistenksom && Hindrer(b, v, Vi(2), 0) == Hinder::Ingen, "mistenksomheten går over");
+		b = {}; v = To(); v.byer[0].angrep = 1; KREV(Hindrer(b, v, vi, 0) == Hinder::Angrep && Hindrer(b, v, Vi(1 + nabo::ETTER_ANGREP), 0) == Hinder::Ingen, "de som nettopp har angrepet, får ingen avtale"); b.avtaler[0].v = VED_FOR_MAT; b.avtaler[0].neste = 20; int over = 0; for (const Nytt& n : NyMorgen(b, v, Vi(2))) over += n.slag == Nytt::Over && n.by == 0; KREV(over == 1 && b.avtaler.empty() && b.mistenksom.empty(), "avtalen er over når de har angrepet, og det er ikke vår skyld");
 		for (int h = 1; h < int(Hinder::Antall); ++h) KREV(*Tekst(Hinder(h)), "et hinder uten tekst");
 	}
 	{

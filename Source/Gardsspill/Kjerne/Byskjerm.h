@@ -22,7 +22,7 @@ struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0
 enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse, Fast /* handel hver årstid */ };
 struct Valg // det spilleren holder på med. Lagres ikke
 {
-	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
+	Ark side = Ark::Lukket; int by = -1, rull = 0, stemme = 0 /* den første av de voksne som vises på siden om en allianse eller fast handel */; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
 	byhandel::Vilkaar fast;                      // det spilleren vil foreslå
 };
 // Alt siden om en allianse viser. Bygda fyller den ut, se Forbund.cpp, og bare med det den vet
@@ -69,5 +69,5 @@ struct Svar
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0; bool fast = false; byhandel::Vilkaar v; // fast: den som ble sendt, spør om handel hver årstid
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå
-void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer);
+void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer, const Omgivelser& o = {}); // o trengs bare for å rulle i det de voksne sier
 }

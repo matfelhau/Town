@@ -96,6 +96,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | M | Kart |
 | N | Det som har skjedd |
 | P | Statistikk |
+| O | Byoversikten |
 | T | Andre byer |
 | H, Home | Hjem til bygda |
 | Shift | Sett ned flere på rad, eller velg flere folk (klikk, eller dra en firkant) |
