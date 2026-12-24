@@ -24,7 +24,8 @@ const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk"), TEXT("torrgress")},
 		{TEXT("askegress"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
 		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), TEXT("sopp"), TEXT("bregne0"), TEXT("gress1")},
-		{TEXT("sandgress0"), TEXT("opuntia"), TEXT("orkenbusk"), TEXT("agave"), TEXT("sandgress1"), TEXT("opuntia"), TEXT("tonnekaktus"), TEXT("orkenbusk"), TEXT("agave"), TEXT("tonnekaktus")}};
+		{TEXT("sandgress0"), TEXT("opuntia"), TEXT("orkenbusk"), TEXT("agave"), TEXT("sandgress1"), TEXT("opuntia"), TEXT("tonnekaktus"), TEXT("orkenbusk"), TEXT("agave"), TEXT("tonnekaktus")},
+		{TEXT("bregne0"), TEXT("gress2"), TEXT("bregne1"), TEXT("gress3"), TEXT("bregne0"), TEXT("gress1")}};
 	const TArray<const TCHAR*>& S = Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)]; return S[FMath::Clamp(FMath::FloorToInt32(A * S.Num()), 0, S.Num() - 1)];
 }
 // Ville blomster, se blomster.js. Eng sier hvor mye av landet som er blomstereng, fra 0 til 1
@@ -43,7 +44,8 @@ const FEng& Blomsten(Biom B)
 		{0.35, {TEXT("v_solhatt0"), TEXT("v_solhatt1"), TEXT("v_pensel0"), TEXT("v_pensel1")}},
 		{0.3, {TEXT("v_geitrams0"), TEXT("v_geitrams1")}},
 		{0.5, {TEXT("v_maaneklokke0"), TEXT("v_maaneklokke1"), TEXT("v_skyggelilje0"), TEXT("v_skyggelilje1")}},
-		{0.0, {TEXT("v_solhatt0"), TEXT("v_solhatt1")}}};
+		{0.0, {TEXT("v_solhatt0"), TEXT("v_solhatt1")}},
+		{0.4, {TEXT("v_orkide0"), TEXT("v_orkide1"), TEXT("v_ildlilje0"), TEXT("v_ildlilje1")}}};
 	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)];
 }
 }
@@ -101,6 +103,14 @@ const TCHAR* ASkog::Orkenplante(int32 X, int32 Y) const
 	return A < 0.03 ? TEXT("hodeskalle") : Smaatt(Biom::Orken, Slump(X + 13, Y * 5));
 }
 
+// de brede plantene på bunnen i regnskogen, monstera og helikonia, med luft mellom hver
+const TCHAR* ASkog::Jungelplante(int32 X, int32 Y) const
+{
+	const auto Kast = [](int32 I, int32 J) { return Slump(I * 5 + 3, J * 11 + 7); }; const double Her = Kast(X, Y); if (Her < 0.6) return nullptr;
+	for (int32 J = -1; J <= 1; ++J) for (int32 I = -2; I <= 2; ++I) if (((I || J) && Kast(X + I, Y + J) > Her) || (X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H && FMath::Abs(I) < 2 && Bygd.Paa(X + I, Y + J))) return nullptr;
+	return FBakke::Stoy(X * 0.16, Y * 0.2, 431) + 0.3 * Slump(X + 13, Y * 5) > 0.72 ? TEXT("helikonia") : TEXT("monstera");
+}
+
 void ASkog::TegnVerden()
 {
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
@@ -141,7 +151,7 @@ void ASkog::TegnVerden()
 	struct FSiv { FVector2D F; int32 Bilde; double Skala; bool bSpeil; }; TArray<FSiv> Siv; struct FSmaa { FVector2D F; const TCHAR* Navn; int32 X, Y; }; TArray<FSmaa> Smaa;
 	const double Naer = FMath::Clamp(Zoom * 1.1, 0.4, 1.0); // langt unna tegnes færre av de minste plantene, litt etter litt, så det ikke koster mer enn det synes
 	const double Blomstring = Bygd.Tid() == Aarstid::Vaar ? 1.0 : Bygd.Tid() == Aarstid::Sommer ? 0.8 : Bygd.Tid() == Aarstid::Host ? 0.16 : 0.0; // hvor mange av blomstene som står
-	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32, 0.3}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
+	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32, 0.3, 0.22}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
 		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
@@ -168,6 +178,7 @@ void ASkog::TegnVerden()
 			if (Navn) for (int32 K = 0; K < 3; ++K) { const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, H < 0.022 ? 30.0 : 14.0)) continue; Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break; }
 			continue;
 		}
+		if (const TCHAR* const Navn = Planteart(X, Y) == Biom::Regnskog ? Jungelplante(X, Y) : nullptr) { const FVector2D F((X + 0.3 + 0.4 * Slump(X + 37, Y + 3)) * R, (Y + 0.6 + 0.3 * Slump(X + 41, Y + 5)) * R); if (Toert(F, 22.0)) { Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); continue; } }
 		// blomsterenger: store flekker med ett slag blomster som råder, og litt av de andre. Flest om våren, noen få om høsten, og ingen der snøen ligger
 		const Biom Art = Planteart(X, Y); const FEng& Eng = Blomsten(Art); const double Enga = FBakke::Stoy(X * 0.11, Y * 0.14, 421) * 0.72 + FBakke::Stoy(X * 0.37, Y * 0.43, 422) * 0.28 - 0.86 + 0.36 * Eng.Eng; const bool bEng = Enga > 0.0;
 		if ((bEng || Slump(X * 9 + 1, Y * 5) < 0.03 * Eng.Eng) && Blomstring > 0.0 && Sno <= 0.1 + 0.5 * Slump(X, Y + 9))

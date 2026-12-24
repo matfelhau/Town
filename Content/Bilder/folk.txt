@@ -12,7 +12,7 @@
 stil gard biom=Eng,Skog,Lauvskog trekk=Flid+,Ute+,Kropp+
 stil pen biom=Lauvskog,Kloft trekk=Laere+,Ute-
 stil lun biom=Tundra,Fjell,Kyst trekk=Selskap-,Flid-,Ute-
-stil fri biom=Blomst,Eng,Kjempe trekk=Selskap+,Laere+,Flid-
+stil fri biom=Blomst,Eng,Kjempe,Regnskog trekk=Selskap+,Laere+,Flid-
 stil enkel biom=Myr,Aske,Kloft,Orken trekk=Laere-,Flid+
 stil barsk biom=Fjell,Kjempe,Aske,Skog trekk=Mot+,Ute+
 # egne drakter fra hvert landskap. bare=1: bare folk derfra går slik
@@ -22,7 +22,7 @@ stil rodberg biom=Kloft,Orken bare=1
 stil hage biom=Blomst bare=1
 stil siv biom=Myr bare=1
 stil sot biom=Aske bare=1
-stil lovtak biom=Kjempe bare=1
+stil lovtak biom=Kjempe,Regnskog bare=1
 stil sete biom=Fjell bare=1
 stil naver biom=Skog,Lauvskog bare=1
 stil marked biom=Eng bare=1
@@ -327,6 +327,9 @@ tekst hjem biom=Kjempe : Comes from a village built around one giant tree.
 tekst hjem biom=Orken : Grew up by a green spring in the middle of the sand.
 tekst hjem biom=Orken : Comes from a family that travelled by the stars.
 tekst hjem biom=Orken : Has walked for days without seeing a tree.
+tekst hjem biom=Regnskog : Grew up where it rains almost every afternoon.
+tekst hjem biom=Regnskog : Comes from a village where parrots wake everyone at dawn.
+tekst hjem biom=Regnskog : Could climb a vine before learning to walk.
 tekst fodt : Was born right here in town.
 tekst fodt : Took the first steps next to the campfire here.
 tekst fodt : Has never lived anywhere else.

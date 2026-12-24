@@ -318,8 +318,8 @@ private:
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt
-	int Orkenfra() const;                      // hvor mange felt ute det tidligst kan være ørken i en bygd fra før den fantes
-	void SettOrkenfra(int felt); void SkrivOrken(std::ostream& o) const; bool LesOrken(std::istream& i);
+	int Nyttfra() const;                       // hvor mange felt ute et nytt biom tidligst kan ligge i en bygd fra før det fantes
+	void SettLandfra(const std::array<int, ALLE_BIOMER>& felt); void SkrivBiom(std::ostream& o, int b) const; bool LesBiom(std::istream& i, int b); void SkrivNyland(std::ostream& o) const; bool LesNyland(std::istream& i);
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
 	void Samle();                              // og berg som ligger strødd, blir til noen få i hver knaus

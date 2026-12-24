@@ -39,7 +39,7 @@ FColor Blandet(FColor A, FColor B, double T) { const auto En = [T](uint8 P, uint
 
 bool FBakke::Start(const FString& Mappe)
 {
-	static const TCHAR* Navn[ARTER] = {TEXT("skog"), TEXT("eng"), TEXT("fjell"), TEXT("myr"), TEXT("lauvskog"), TEXT("kyst"), TEXT("tundra"), TEXT("blomst"), TEXT("kloft"), TEXT("aske"), TEXT("kjempe"), TEXT("orken"), TEXT("vann")}; // samme rekkefølge som Biom
+	static const TCHAR* Navn[ARTER] = {TEXT("skog"), TEXT("eng"), TEXT("fjell"), TEXT("myr"), TEXT("lauvskog"), TEXT("kyst"), TEXT("tundra"), TEXT("blomst"), TEXT("kloft"), TEXT("aske"), TEXT("kjempe"), TEXT("orken"), TEXT("regnskog"), TEXT("vann")}; // samme rekkefølge som Biom
 	bool bAlle = true;
 	for (int32 V = 0; V < 2; ++V) for (int32 I = 0; I < ARTER; ++I)
 	{

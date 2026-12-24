@@ -46,7 +46,7 @@ int Utgaver(Effekt e);
 std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
-constexpr int BIOMSLAG = 12; // som gard::Biom
+constexpr int BIOMSLAG = 13; // som gard::Biom
 struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ Omland land; /* se Landskap.h */ };
 
 enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Fest, Antall };
