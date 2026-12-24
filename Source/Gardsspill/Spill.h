@@ -96,7 +96,8 @@ private:
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
 	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
-	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald(); }
+	static bool Syk(const gard::Folk& F) { return gard::sykdom::Trinnet(F.syk) != gard::sykdom::Trinn::Frisk; }
+	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald() || Syk(F); }
 	bool Kortrad() const;
 	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	TArray<FFelt> Folkefelt() const;
@@ -245,9 +246,9 @@ private:
 	FLinearColor Lys(double X, double Y) const; // dagslys, skygge under trærne og skinn fra bål og vinduer
 	double Skygge(double X, double Y) const;
 	void Stov(FVector2D Sted, const TCHAR* Figur, int32 Antall, FLinearColor Tone, double Fart, double Tyngde);
-	bool Oase(int32 X, int32 Y) const; const TCHAR* Orkenplante(int32 X, int32 Y) const;
+	bool Oase(int32 X, int32 Y) const; const TCHAR* Orkenplante(int32 X, int32 Y) const; const TCHAR* Jungelplante(int32 X, int32 Y) const; void Damp(FVector2D Fot, int32 Fro, int32 Antall, double Bredde, FLinearColor L);
 	gard::Biom Planteart(int32 X, int32 Y) const; // biomet en plante eller stein ser ut som. Nær en grense blandes de
-	bool Sandstein(int32 X, int32 Y) const { return Bygd.BiomPaa(X, Y) == gard::Biom::Orken; } // berg i ørkenen er egne figurer, ikke en del av en knaus
+	bool Sandstein(int32 X, int32 Y) const { return gard::Enkeltberg(Bygd.BiomPaa(X, Y)); } // berg i ørkenen, kildelandet og på saltsletta er egne figurer, ikke en del av en knaus
 	void TegnTre(FVector2D Fot, int32 Fro, gard::Biom Biom, double Rist, double Vinkel, float Dekning, bool bSkygge);
 	static FVector2D Tremaal(gard::Biom Biom, int32 Fro); // hvor bredt og høyt treet er, regnet i vanlige trær
 	// Kartet kan være stort og ukjent, så skjermen spør bare om rutene den viser
@@ -269,7 +270,7 @@ private:
 	FKrigsbilde Krig; const gard::herjing::Slag* Slaget = nullptr; FIntPoint Slaghjorne = FIntPoint(0, 0); // slaget som pågår, eller nullptr når det er fred. Settes hvert bilde når bygda utkjemper slag (N5). Slaghjorne er ruten i bygda der rute 0, 0 i slaget er
 	FKrigsbilde::FNaa Krigen(double Dt);
 	bool Slaass(int32 Id) const { if (Slaget) for (const gard::herjing::Kar& K : Slaget->folk) if (!K.angriper && K.id == Id) return true; return false; } // tegnes av Krigsbilde så lenge slaget varer
-	void TegnTing(const gard::Ting& T);
+	void TegnTing(const gard::Ting& T); void TegnMur(const gard::Ting& T, int32 Del, const FStil& Stil); // muren, se Murflate.cpp
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
 	void TegnVerden(); void TegnFlate(); void TegnStart();
@@ -337,7 +338,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagEkstratest(); void LagGravtest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagEkstratest(); void LagGravtest(); void LagMurtest();
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 

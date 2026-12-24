@@ -117,7 +117,7 @@ bool ASkog::Gaatil(FMelding& M)
 	if (M.Sted.X < 0.0 || M.bPerson) for (int32 K = 0; K < N; ++K) // gjelder den flere, går neste klikk til neste person
 	{
 		const int32 I = (M.Neste + K) % N, Id = M.Folk[I]; const FVis* V = Den(Id) ? Vis.Find(Id) : nullptr; if (!V) continue;
-		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); if (M.bFast) Kortfane = KORT_VENNER; return true;
+		M.Neste = M.Neste + K + 1; Apent = EPanel::Ingen; Hytte = Folges = 0; Kameramal = V->Sted - FVector2D(0, 20); Velg(Id, true); if (M.bFast) Kortfane = sykdom::Trinnet(Den(Id)->syk) >= sykdom::Trinn::Verre ? KORT_BEHOV : KORT_VENNER; return true;
 	}
 	M.Neste = N; if (M.Sted.X < 0.0) return false;
 	// ingen å vise fram: stedet, og det som står der. Huspanelet kobles inn her når det kommer

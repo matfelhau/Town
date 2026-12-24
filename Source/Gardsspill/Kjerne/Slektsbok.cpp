@@ -286,7 +286,7 @@ const char* Slektsnavn(Baand b, bool k)
 // ------------------------------------------------ tekst
 std::string Tekst(const Linje& l)
 {
-	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
+	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert", "a tropical rainforest", "the hot springs", "the salt flats"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
 	const std::string n = std::to_string(l.tall);
 	switch (l.slag)
 	{
@@ -307,7 +307,7 @@ std::string Tekst(const Linje& l)
 
 std::string Skjebnen(const Blad& a, int aar)
 {
-	static const char* const N[] = {"Died of old age", "Died of hunger", "Froze to death", "Died of sickness", "Died in an attack", "Was murdered"}; static_assert(sizeof N / sizeof *N == size_t(person::Dodsfall::Antall));
+	static const char* const N[] = {"Died of old age", "Died of hunger", "Froze to death", "Died of sickness", "Died in an attack", "Was murdered", "Died of thirst", "Died of a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(person::Dodsfall::Antall));
 	if (a.skjebne == Skjebne::Her) return "";
 	const bool savnet = a.skjebne == Skjebne::Dro && std::any_of(a.liv.begin(), a.liv.end(), [](const Linje& l) { return l.slag == Linje::Dro && l.tall; });
 	return std::string(savnet ? "Went missing" : a.skjebne == Skjebne::Dro ? "Moved away" : a.av < 0 || a.av >= int(person::Dodsfall::Antall) ? "Died" : N[a.av]) + ", year " + std::to_string(aar);
