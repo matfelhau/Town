@@ -42,5 +42,5 @@ private:
 	void Land(const FKartland& L, int32 Rad); void Farg(const FKartland& L, int32 Rad); void Tegnene(const FKartland& L); void FinnNavn(const FKartland& L);
 	void Stempel(const TCHAR* const* Rader, int32 H, FIntPoint Fot, const FColor* Toner);
 
-	TArray<uint8> Slag; TArray<FColor> Farger; TArray<FNavn> Navn; FBox2D Syn = FBox2D(FVector2D::ZeroVector, FVector2D(1.0, 1.0)), Vist = Syn; FIntPoint Storrelse = FIntPoint(0, 0); double Punkt = 1.0; int32 Rad = -1;
+	TArray<uint8> Slag; TArray<FColor> Farger; TArray<FNavn> Navn; FBox2D Syn = FBox2D(FVector2D::ZeroVector, FVector2D(1.0, 1.0)), Vist = Syn; FIntPoint Storrelse = FIntPoint(0, 0); double Punkt = 1.0; int32 Rad = -1, Forstorr = 1;
 };

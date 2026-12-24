@@ -99,6 +99,14 @@ static void Oppvekst()
 	KREV(dager[0] == 0 && dager[1] >= skole::SKOLETID - 1, "skoledager: " + std::to_string(dager[1])); KREV(evne[1] - 100 > (evne[0] - 100) * 3 / 2, "skolen skal gi raskere øvelse, " + std::to_string(evne[0]) + " mot " + std::to_string(evne[1])); KREV(tak[0] < tak[1], "uten skole når man ikke helt opp");
 }
 
+// Et barn som bærer en haug inn, tar halvparten av det en voksen tar
+static void Baerer()
+{
+	Bygd g; g.NyVerden(9); for (Folk& f : g.folk) g.GiJobb(f.id, Jobb::Fiske); Mett(g); const int b = Barn(g, 9); g.Finn(b)->plass = 8; Juks::Ta(g, VED, 1000); g.VelgDag(b, skole::Vil::Arbeid, Jobb::Baer); Morgen(g); Mett(g); Juks::Ta(g, VED, 1000); Fram(g, NATT / 8);
+	const Ting q = g.ting.at(g.Alle(Slag::Baal)[0]); int lager = -1; for (int d = 3; d < 20 && lager < 0; ++d) for (int x = -d; x <= d && lager < 0; ++x) lager = g.Bygg(Slag::Lager, q.x + x, q.y + d); KREV(lager >= 0, "en tomt"); if (lager < 0) return; g.GiVarer(lager, VED, 30); KREV(g.Fjern(lager) && !g.Alle(Slag::Haug).empty(), "varene på en tomt som tas bort, ligger igjen i en haug");
+	int mest = 0; bool holder = true; for (int i = 0; i < NATT / 2; ++i) { g.Tikk(); const Folk& f = *g.Finn(b); mest = std::max(mest, f.antall); holder &= f.plan.gjor != Gjor::Hent || f.plan.antall <= Bygd::Baerer(f); } KREV(holder, "holder av mer enn hen kan bære"); KREV(mest == Bygd::Baerer(*g.Finn(b)) && mest == 4, "bar " + std::to_string(mest)); Regnskap(g);
+}
+
 // Den som har feber, holder sengen, også om hen er elev eller lærer. Den andre eleven går som før
 static void Syke()
 {
@@ -119,6 +127,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Oppvekst(); Baerer(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }

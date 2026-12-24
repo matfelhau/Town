@@ -11,7 +11,7 @@ namespace gard::gjester
 {
 using nabo::Innbygger; using folkelag::Hjem; using folkelag::Menneske;
 
-enum class Rolle : int { Hjemme, Reisende, Handler, Flyktning, Antall }; // de som angriper, er reisende til slaget starter. Da kles de med folkelag::Slagdrakt
+enum class Rolle : int { Hjemme, Reisende, Handler, Flyktning, Fange, Antall }; // de som angriper, er reisende til slaget starter. Da kles de med folkelag::Slagdrakt
 constexpr size_t HUSKER = 600;                   // så mange tas vare på. Blir det flere, begynner den på nytt
 
 struct Gjest

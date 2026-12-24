@@ -15,7 +15,7 @@ static bool Min(int fro) { return fro % av == del; }
 static void Hel(Bygd& g, const std::string& hvor)
 {
 	long long n[VARER] = {}; for (auto& [id, t] : g.ting) for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": mindre enn ingenting"); if (t.slag == Slag::Lager) KREV(t.varer[v] <= g.Rommer(t), hvor + ": for mye på lageret"); if (t.slag == Slag::Hus && !g.Bygges(t)) KREV(!t.varer[v], hvor + ": varer inne i et hus"); }
-	for (const Folk& f : g.folk) if (f.antall) n[f.vare] += f.antall;
+	for (const Folk& f : g.folk) if (f.antall) n[f.vare] += f.antall; for (int v = 0; v < VARER; ++v) n[v] += g.ISlaget(v);
 	for (int v = 0; v < VARER; ++v) KREV(Juks::Avvik(g, Vare(v)) == 0, hvor + ": Avvik er ikke 0"); for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
 	std::set<std::string> navn; for (const Folk& f : g.folk) { KREV(navn.insert(f.navn).second, hvor + ": to heter " + f.navn); KREV((f.figur.rfind("barn", 0) == 0) == f.barn && !f.figur.empty(), hvor + ": " + f.navn + " har feil figur"); if (f.barn) KREV(f.jobb == Jobb::Ingen || (f.alder >= skole::SKOLE_FRA && skole::Lett(person::Fag(int(f.jobb)))), hvor + ": et barn har tungt arbeid, eller er for lite"); }
 	int baal = 0; for (auto& [id, t] : g.ting) baal += t.slag == Slag::Baal; KREV(baal == 1, hvor + ": bålet er borte");
@@ -109,6 +109,20 @@ int main(int n, char** arg)
 			KREV(Juks::Do(k, id, slik) && !k.Finn(id) && k.folk.size() + 1 == folk && k.graver.size() == 1 && k.graver[0].av == slik && k.dode[int(slik)] == 1 && k.hendelser.back().slag == Hendelse::Dod, h + ": ingen grav"); Hel(k, h + ", død");
 		}
 		{ Bygd k; Juks::Lag(k, O::Liten, 6, 0); KREV(Juks::Porsjon(k, rasjon::Porsjon::Halv) && !Juks::Porsjon(k, rasjon::Porsjon::Halv) && Juks::Porsjon(k, rasjon::Porsjon::Full), "matrasjonene kan ikke settes to ganger samme dag"); Hel(k, "matrasjoner"); }
+		for (uint32_t f = 1; f < 5; ++f)
+		{ // folk fra andre byer, brann og graver
+			using nabo::Aerend; Bygd k; Juks::Lag(k, O::Stor, f); const std::string h = "hendelser i skog " + std::to_string(f); Hel(k, h); const int by = Juks::NaermesteBy(k); KREV(by >= 0, h + ": ingen by"); if (by < 0) continue;
+			KREV(Juks::Besok(k, Aerend::Fred, 3) < 0 && Juks::Besok(k, Aerend::Handel, 1000) < 0 && !Juks::Avslutt(k), h + ": gjorde noe som ikke går"); const size_t linjer = k.dagbok.linjer.size();
+			KREV(Juks::Besok(k, Aerend::Handel, 3) >= 0 && k.utland.tilbud.by >= 0 && k.dagbok.linjer.size() > linjer, h + ": ingen tilbød noe"); KREV(Juks::Besok(k, Aerend::Handel, 3) < 0, h + ": to tilbud på en gang"); Hel(k, h + ", handel"); KREV(nabo::TaImot(k.utland, k.Vi()), h + ": tilbudet kan ikke tas imot");
+			const int mat = k.Mat(); KREV(Juks::Besok(k, Aerend::Hjelp, 2) >= 0 && k.Mat() >= mat, h + ": hjelpen kom ikke"); Hel(k, h + ", hjelp");
+			const size_t folk = k.folk.size(), graver = k.graver.size(); KREV(!Juks::Tenn(k, Juks::NaermesteHus(k, 0, 0)), h + ": brann uten slag"); KREV(Juks::Besok(k, Aerend::Angrep, 8) >= 0 && k.strid.flokk && !k.strid.slag.varslet && Juks::Besok(k, Aerend::Angrep, 3) < 0, h + ": ingen angrep"); Hel(k, h + ", angrep");
+			const int hus = Juks::NaermesteHus(k, k.folk[0].x, k.folk[0].y); KREV(Juks::Tenn(k, hus) && !Juks::Tenn(k, hus), h + ": huset brenner ikke"); for (int i = 0; i < 300; ++i) k.Tikk(); Hel(k, h + ", brann");
+			if (f % 2) KREV(Juks::Avslutt(k) || !k.strid.flokk, h + ": slaget tok ikke slutt"); else Juks::Fram(k, 1); KREV(!k.strid.flokk && k.folk.size() + k.graver.size() >= folk + graver - 1, h + ": noen forsvant"); Hel(k, h + ", etter slaget");
+			const int id = Juks::NaermesteHus(k, 0, 0); const size_t hn = k.Alle(Slag::Hus).size(), t = k.branntomter.size(); if (id >= 0) { KREV(Juks::Slit(k, id, 100) && k.hus.at(id).slitt == husbygg::HELT && Juks::Slit(k, id, 0), h + ": huset ble ikke slitt"); { Bygd w = k; Juks::Slit(w, id, 100); KREV(husbygg::Start(w.hus.at(id), husbygg::Del::Reparasjon) && !Juks::Slit(w, id, 0), h + ": et hus under reparasjon ble endret"); Hel(w, h + ", reparasjon"); } KREV(Juks::Brenn(k, id) && !Juks::Brenn(k, id) && k.Alle(Slag::Hus).size() + 1 == hn && k.branntomter.size() == t + 1, h + ": huset brant ikke ned"); } Hel(k, h + ", brent ned");
+			const size_t na = k.folk.size(), gr = k.graver.size(); KREV(Juks::Graver(k, 40, person::Dodsfall::Angrep) == 40 && k.graver.size() == gr + 40 && k.folk.size() == na, h + ": feil antall graver"); Hel(k, h + ", graver");
+			const int r = Juks::FinnBy(k); KREV(r >= 0 && k.Kjent(r % k.B, r / k.B) && k.utland.vet[size_t(Juks::NaermesteBy(k))].sett, h + ": byen er ikke sett"); const int b2 = Juks::Tillit(k, -80); KREV(b2 >= 0 && k.utland.byer[size_t(b2)].tillit == -80 && k.utland.vet[size_t(b2)].tillit == -80, h + ": byen er ikke en fiende"); Hel(k, h + ", byen"); for (int i = 0; i < DOGN; ++i) k.Tikk(); Hel(k, h + ", dagen etter");
+		}
+		{ Bygd k; Juks::Lag(k, O::Liten, 6, 0); KREV(Juks::NaermesteBy(k) < 0 && Juks::Besok(k, nabo::Aerend::Handel, 1) < 0 && Juks::FinnBy(k) < 0 && Juks::Tillit(k, 0) < 0, "fant en by i den lille dalen"); }
 		while (g.folk.size() > 1) KREV(Juks::Fjern(g, g.folk[0].id), "kunne ikke fjerne"); KREV(!Juks::Fjern(g, g.folk[0].id), "den siste ble fjernet"); Hel(g, "nesten tom");
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");
 	}
@@ -125,7 +139,8 @@ int main(int n, char** arg)
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre
 		{
-			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(34);
+			if (g.folk.empty()) KREV(Juks::Innflytter(g) >= 0, "ingen kunne komme til en tom bygd"); // alle kan sulte eller dra mens bygda går
+			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(38);
 			switch (hva)
 			{
 			case 0: Juks::NyVoksen(g, T(2) == 0, T(4) == 0, x, y); break;
@@ -161,8 +176,12 @@ int main(int n, char** arg)
 			case 31: if (T(3) == 0) Juks::Do(g, id, person::Dodsfall(T(int(person::Dodsfall::Antall)))); break;
 			case 32: Juks::Fare(g, id, person::Dodsfall(T(3)), T(3)); break;
 			case 33: Juks::Porsjon(g, rasjon::Porsjon(T(int(rasjon::Porsjon::Antall)))); break;
+			case 34: Juks::Besok(g, nabo::Aerend(T(int(nabo::Aerend::Antall))), 1 + T(10)); break;
+			case 35: if (const int hus = Juks::NaermesteHus(g, x, y); hus >= 0 && !Juks::Tenn(g, hus)) { if (T(3)) Juks::Slit(g, hus, T(101)); else Juks::Brenn(g, hus); } break;
+			case 36: Juks::Graver(g, 1 + T(5), person::Dodsfall(T(int(person::Dodsfall::Antall)))); break;
+			case 37: if (T(2)) Juks::Avslutt(g); else Juks::Tillit(g, T(201) - 100); break;
 			}
-			Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
+			KREV(!g.folk.empty(), "kart " + std::to_string(fro) + ", valg " + std::to_string(hva) + ": knappen tømte bygda"); Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
 		}
 	}
 	printf("juks_test %d av %d: %lld sjekker, %d feil\n", del + 1, av, sjekker, feil); return feil ? 1 : 0;
