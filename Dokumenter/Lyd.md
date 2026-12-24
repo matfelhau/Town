@@ -8,7 +8,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
-| Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*` |
+| Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*`, målt i `Tester/miks_test.cpp` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
 | Prøven, som også skriver lydene som WAV | `Tester\lyd.bat Saved\Lyd` |
 
@@ -37,6 +37,12 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 - Spillet har ingen fosser og ingen ørken ennå. En foss skal føres som `stryk` i `SeOmland`, og en ørken får en kolonne i `SAND_I`.
 - Alt glir over på omtrent halvannet sekund. Land ingen har sett, høres aldri.
 - Ingenting lagres. Lagene bruker 416 byte, og ingen lydklipp.
+
+## Styrkene
+
+`Tester/miks_test.cpp` måler lydstyrken slik øret hører den (LUFS), og sier fra når noe havner på feil plass. Rekkefølgen, fra svakest til sterkest: det folk gjør hele dagen (-34 til -24), knappene (-27 til -21), dyrene (-25 til -20), nyheter (-23 til -16) og alarmen (-13,5). Naturen ligger rundt -30, uvær og brann rundt -20 og musikken rundt -23.
+
+Er en ny lyd for høy eller for lav, får den en linje i `Nivaa` i `Miks.cpp`. Ikke endre selve lyden, og ikke styrken der den spilles. Det som gjentas, skal høyst komme to ganger i sekundet; det styres i `Avstand`.
 
 ## Kobling i Spill.cpp
 

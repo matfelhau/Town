@@ -9,6 +9,8 @@ enum class Vekt : int { Smaa, Vanlig, Varsel };
 Vekt Vekten(Effekt e);
 /** Sekunder det minst går mellom to like lyder. */
 double Avstand(Effekt e);
+/** Hvor mye lyden skrus opp eller ned, i desibel, så den ligger der den skal i forhold til de andre. Målt i Tester/miks_test.cpp. */
+float Nivaa(Effekt e);
 
 class Miks
 {
