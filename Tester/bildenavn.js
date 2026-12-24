@@ -27,13 +27,13 @@ if (!deler.size) throw Error('Fant ingen tredeler i Verden.cpp');
 
 // I skjermkoden har også tabeller, partikler og ikoner bildenavn med små bokstaver.
 // Hjerte tegnes for hånd. De øvrige unntakene er ord, figurvalg og testnøkler.
-const skjerm = /^(Verden|Flate|Folkeflate|Byggflate|Tegnehjelp|Spill|Pensel|Utvikler|Tegning|Oversikt|Natur|Husbilde|Husvalg)\.(cpp|h)$/;
+const skjerm = /^(Verden|Flate|Folkeflate|Byggflate|Tegnehjelp|Spill|Pensel|Utvikler|Tegning|Oversikt|Natur)\.(cpp|h)$/;
 const unntak = new Set('day days night nights hjerte ida ada ned bo barn z alle x skogen test_ dev selftest normal build yes bug_report time_ someone c'.split(' '));
 for (const [fil, tekst] of kode) {
     for (const [i, linje] of tekst.split('\n').entries()) {
         const sted = fil + ':' + (i + 1);
         for (const [, navn] of linje.matchAll(/(?:Figur|Finn)\s*\(\s*TEXT\("([^"]+)"\)(?!\s*\+)/g)) krev(navn, sted);
-        if (!skjerm.test(sti.basename(fil))) continue;
+        if (!skjerm.test(sti.basename(fil)) && !/^(Husbilde|Husvalg|Dagligbilde)\./.test(sti.basename(fil))) continue;
         for (const [, navn] of linje.matchAll(/TEXT\("([a-z][a-z0-9_]*(?:%d)?)"\)/g)) {
             if (unntak.has(navn) || navn === 'f_') continue;
             if (deler.has(navn)) {
