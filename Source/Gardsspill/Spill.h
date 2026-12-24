@@ -108,6 +108,7 @@ private:
 	int32 Mangler(gard::Jobb J) const; // hvor mange det er plass til eller bruk for nå, ut over dem som har jobben
 	bool Endre(gard::Jobb J, bool bPluss); // den ledige som er best, får jobben, eller den svakeste blir ledig
 	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; };
+	void MeldStille(); struct FStilletid { int32 Siden = 0, Dag = 0; }; TMap<int32, FStilletid> Stillemeldt; double Stillesett = 0.0; // hvor lenge hver grunn har vart, og dagen den sist ble meldt
 	TArray<FStille> Stillefolk() const; FBoks Stilleboks() const; FBoks Stilleknapp(int32 I) const;
 	void Hjelp(int32 I);
 	bool Skift() const; void Veksle(int32 Id, bool bFraKort); void VelgFlere(const TArray<int32>& Hvem, bool bFraKort); void VelgFirkant();
@@ -162,6 +163,7 @@ private:
 	int32 BoligUnder(FVector2D Skjerm) const;
 	void Tegnhus(const gard::Ting& T, const FLinearColor& Lyset);
 	FHusbilde Husene;
+	struct FHusliv { double Ild = 0.0, Vaken = 0.0; int32 Inne = 0, Kom = 0; }; TMap<int32, FHusliv> Husliv; void Folgehus(double Dt); // se Husflate.cpp
 	TSet<int32> Bebodd; // hus med noen i. Det er tungt å finne, så det regnes bare ut når dagen, folketallet eller antall hus er endret
 	FIntVector Beboddnaa = FIntVector(-1, 0, 0);
 	mutable gard::husbygg::Hus Husromhus; // plassen til nye rom er tung å finne, så svaret huskes litt

@@ -218,8 +218,8 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
-	Samtidig();
-	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
+	size_t stoerst = 0; long long sett[REKKER] = {}; Samtidig();
+	double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{
 		const std::string hvor = "dal " + std::to_string(fro); std::mt19937 t(static_cast<unsigned>(fro)); Bygd g; g.NyDal(uint32_t(fro)); Statistikk s; s.Start(g); Regnskap r(g); Bygd uten = g; std::mt19937 t2(static_cast<unsigned>(fro)); Regnskap r2(g);
