@@ -66,6 +66,19 @@ static void Begravelsen()
 	Folk f; f.jobb = Jobb::Fiske; Bygd t; t.NyVerden(7919u); Juks::Mat(t, 20); Krev(!t.Haster(f), "haster med full bod"); for (auto& [id, q] : t.ting) for (const Vare m : {FISK, KAAL, BAER}) { t.brukt[m] += q.varer[m]; q.varer[m] = 0; } Krev(t.Haster(f), "tom bod haster ikke"); f.jobb = Jobb::Bygg; Krev(!t.Haster(f), "en byggmester skaffer ikke mat");
 }
 
+/** Et skjult drap: familien tar avskjed når graven er funnet, ikke når det skjedde. */
+static void Funnet()
+{
+	for (int fro = 1; fro <= 3; ++fro)
+	{
+		Bygd g; g.NyVerden(7919u * uint32_t(fro)); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 8; ++i) g.NyFolk("F" + std::to_string(i), x, y); Hus(g, 4); Spill(g, true, "før");
+		std::vector<int> v; for (const Folk& f : g.folk) if (!f.barn) v.push_back(f.id); int a = -1, b = -1; for (const int id : v) { a = id; if ((b = Juks::FinnPartner(g, a)) >= 0) break; } int c = -1; for (const int id : v) if (id != a && id != b) c = id;
+		const std::string hvor = "skjult drap " + std::to_string(fro); Krev(b >= 0 && c >= 0 && Juks::Drep(g, c, a, Juks::Drap::Skjult) && !g.Finn(a) && g.graver.empty(), hvor + ": drapet"); int funnet = 0, tok = 0;
+		for (int i = 0; i < 40 && !funnet; ++i) { const Dagen d = Spill(g, true, hvor); if (g.graver.empty()) Krev(d.farvel.empty() && !d.meldt, hvor + ": begravelse før noen vet det"); else { funnet = g.Dag(); Krev(g.graver[0].dag < funnet, hvor + ": graven har feil dag"); } }
+		Krev(funnet > 0, hvor + ": aldri funnet"); for (int i = 0; i < 2; ++i) { const Dagen d = Spill(g, true, hvor); tok += d.meldt; if (d.meldt) Krev(d.farvel.count(b) && d.klokker == 1, hvor + ": partneren kom ikke"); } Krev(tok == 1, hvor + ": " + std::to_string(tok) + " begravelser");
+	}
+}
+
 /** Husstandene som bytter, møtes ved bålet på markedsdagen og snakker sammen. */
 static void Markedet()
 {
@@ -76,4 +89,4 @@ static void Markedet()
 	printf("  %d markedsdager: %d av %d kom, de pratet i %d tikk, og %d lyder av varer\n", dager, kom, skulle, prater, handler); Krev(dager >= 2 && kom * 4 >= skulle * 3 && prater > 0, "for få kom til markedet");
 }
 
-int main() { Reglene(); Begravelsen(); Markedet(); printf("SAMLING: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main() { Reglene(); Begravelsen(); Funnet(); Markedet(); printf("SAMLING: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
