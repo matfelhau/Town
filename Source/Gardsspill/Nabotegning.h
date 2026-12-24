@@ -46,6 +46,7 @@ public:
 	bool Ryddet(int32 X, int32 Y) const;  // i ruter på skjermens kart, for byene i bildet. Her tegnes verken trær eller småplanter
 
 	// flaten
+	void Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D Verden)> Til); // under knappene. Til gjør et sted i verden om til et punkt på flaten
 	void Flate(const FNabosyn& S);
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden

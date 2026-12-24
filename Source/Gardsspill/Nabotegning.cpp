@@ -162,8 +162,7 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 		{ static const TCHAR* const V[] = {TEXT("i_0"), TEXT("i_1"), TEXT("i_3")}; const int32 Fullt = S.Verden->vet[B.By].forraad; const int32 N[] = {8, 6, 2 + Fullt * 6}; for (int32 A = 0; A < 3; ++A) for (int32 I = 0; I < N[A]; ++I) S.P->Figur(V[A], Fot + FVector2D(-26.0 + A * 26.0 + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K); }
 		break;
 	case byplan::Slag::Baal:
-		if (B.bSer) K.Tone = FLinearColor::White; S.P->Figur(TEXT("baal"), S.bVinter, Fot, K);
-		if (!B.bSer) { uint32 Tone; const FString Naar = Alder(S, B.By, TEXT("Last seen "), Tone); S.P->Tekst(TilFString(S.Verden->byer[B.By].navn), Fot + FVector2D(0, 8), UPensel::Farge(0xfff6dc), 1.0, 0.5); S.P->Tekst(Naar, Fot + FVector2D(0, 20), UPensel::Farge(Tone), 1.0, 0.5); break; } // slik så den ut sist, og dette er hvor gammelt bildet er
+		if (B.bSer) K.Tone = FLinearColor::White; S.P->Figur(TEXT("baal"), S.bVinter, Fot, K); if (!B.bSer) break;
 		{ FStil G; G.Skala = FVector2D(1.6, 1.2); G.Tone = UPensel::Farge(0xff9a3c, 0.32f); S.P->Figur(TEXT("glod"), Fot - FVector2D(0, 20), G); for (int32 I = 0; I < 3; ++I) for (int32 J = -1; J < 2; ++J) { FStil F; const double Fa = S.Tid * (9.0 + I * 2.0) + J * 2.1 + I; F.Skala = FVector2D(0.62 + 0.08 * FMath::Sin(Fa), (J ? 0.62 : 1.0) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))); F.Svai = FMath::Sin(Fa * 0.7) * 4.0; S.P->Figur(*FString::Printf(TEXT("flamme%d"), I), Fot + FVector2D(J * 9.0, -8.0 + I), F); } }
 		break;
 	case byplan::Slag::Taarn: Skyggen(S.P, Fot, 2.0, 1.1, 0.45f); S.P->Figur(TEXT("taarn"), S.bVinter, Fot, K); break;
@@ -190,6 +189,18 @@ int32 FNabotegning::Kart(const FNabosyn& S, FVector2D H, FVector2D Str, TFunctio
 }
 
 // ------------------------------------------------ flaten
+// Over en by ingen ser nå, står navnet og hvor gammelt bildet er
+void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> Til)
+{
+	if (!S.P || !S.Verden || !S.Vi) return;
+	for (const FSynligby& B : Byer)
+	{
+		if (B.bSer) continue; const nabo::By& Q = S.Verden->byer[B.By]; const FVector2D M = Til(FVector2D(Q.x + S.Hjorne.X + 0.5, Q.y + S.Hjorne.Y + 0.5) * RUTEN); if (M.X < -80.0 || M.X > S.Bredde + 80.0 || M.Y < -40.0 || M.Y > 580.0) continue;
+		uint32 Tone; const FString Navn = TilFString(Q.navn), Naar = Alder(S, B.By, TEXT("Last seen "), Tone); const double L = FMath::Max(S.P->Bredde(Navn), S.P->Bredde(Naar)) + 20.0; const FVector2D H(FMath::RoundToDouble(M.X - L * 0.5), FMath::RoundToDouble(M.Y - 17.0));
+		S.P->Panel(H, FVector2D(L, 34), UPensel::Farge(0x18213f, 0.88f), 2.0); S.P->Tekst(Navn, H + FVector2D(L * 0.5, 6), UPensel::Farge(0xfff6dc), 1.0, 0.5); S.P->Tekst(Naar, H + FVector2D(L * 0.5, 19), UPensel::Farge(Tone), 1.0, 0.5);
+	}
+}
+
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
