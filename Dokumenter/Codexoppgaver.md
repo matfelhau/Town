@@ -62,7 +62,7 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 ## Status
 
-C1 til C43, C62 og C82 er ferdige, og C55 er tatt ut. De står i pull requestene sine.
+C1 til C43, C62 og C82 er ferdige. C55 er tatt ut, og C87 lages av Claude. De står i pull requestene sine.
 
 **Ledig** kan tas. **Påbegynt** er ditt eget utkast som skal gjøres ferdig først. **Tatt** har en gren eller en pull request som utkast. **Levert** venter på gjennomgang. **Ferdig** er slått sammen. Codex-tråden hos Claude holder tabellen ved like, men GitHub gjelder hvis de er uenige: finnes grenen eller en pull request med nummeret, er oppgaven tatt. Køen fylles på før den er tom, og ferdige oppgaver tas ut.
 
@@ -87,10 +87,9 @@ C1 til C43, C62 og C82 er ferdige, og C55 er tatt ut. De står i pull requestene
 | C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | påbegynt, PR 269 |
 | C85 | Sterk modell: fart ved 200 folk | `codex/fart-200` | ledig |
 | C86 | Sterk modell: hvordan andre byer tenker | `codex/byraad` | ledig |
-| C87 | Sterk modell: tolk tegnene fra byens ånd | `codex/tegn` | ledig |
 | C88 | Sterk modell: finn den minste feilen | `codex/krymp` | ledig |
 | C89 | Sterk modell: hundre år i en stor by | `codex/storby-hundre-aar` | ledig |
-| C91 | Koble mening og innflytelse | `codex/kobl-mening` | ledig |
+| C91 | Koble hva folk synes om byen | `codex/kobl-mening` | ledig |
 | C92 | Koble bytrinn | `codex/kobl-bytrinn` | ledig |
 | C93 | Koble hvem som eier | `codex/kobl-eie` | ledig |
 | C94 | Koble flinkere på jobben | `codex/kobl-kunnen` | ledig |
@@ -165,7 +164,7 @@ Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Math
 **C68: innflytelse** (`codex/innflytelse`, versjon 0.9). `Innflytelse.*`. Spilleren er byens ånd og får litt innflytelse hver dag folk har det bra.
 - `Konto { int poeng; int dag; }` og `Dag { int voksne, fornoyde, sultne, dode; }`. `Morgen(Konto&, const Dag&)` gir 0 til 3 poeng, aldri to ganger samme dag. Høyst 30 kan spares.
 - Innflytelsen brukes på tegn: fugl, drøm og bål, med styrke og pris 1, 2 og 3. `enum class Sak { Krig, Fred, Allianse, Flyktninger, Antall }` har prisen i en tabell, og den er lik for alle saker nå.
-- `Kan` og `Gi(Konto&, Sak, int styrke, int nylig)`. `Gi` trekker prisen og returnerer hvor mye tegnet teller, ikke i hvilken retning, for folk kan tolke det motsatt (C87). `nylig` er antall tegn de siste dagene, og gjør virkningen mindre. Poengene er brukt også når folk sier nei.
+- `Kan` og `Gi(Konto&, Sak, int styrke, int nylig)`. `Gi` trekker prisen og returnerer hvor mye tegnet teller, ikke i hvilken retning, for folk kan tolke det motsatt. `nylig` er antall tegn de siste dagene, og gjør virkningen mindre. Poengene er brukt også når folk sier nei.
 - **Prøv:** poeng går aldri under null eller over taket, sult gir ingen poeng, et sterkere tegn koster mer og teller mer, mange tegn teller mindre, og ett tegn avgjør aldri alene.
 
 **C69: fra leir til by** (`codex/bytrinn`, versjon 0.10). `Bytrinn.*`. Fire trinn: Camp, Village, Town og City.
@@ -255,11 +254,6 @@ Disse krever mest omtanke, og passer for én egen økt med den sterkeste modelle
 - `Hvorfor(Plan)` gir en setning på engelsk som spilleren kan få vite, som «Oakrest is arming because they fear you».
 - **Prøv:** en sulten by angriper ikke den sterkeste, en by med samme lynne og forhold gir samme svar, planen varer minst tre dager, og ingen plan tar over 60 prosent av tiden i 100 byer gjennom 50 år.
 
-**C87: tolk tegnene fra byens ånd** (`codex/tegn`). Lag `Kjerne/Tegn.*` og `Tester/tegn_test.cpp`, etter fellesreglene for C68 til C81. Reglene står under «Tegnene fra byens ånd» i [Utgaver.md](Utgaver.md). Spilleren sender en fugl, en drøm eller et bål, og folk tolker det selv.
-- `Seer { person, trekk, tro, minner; }`, der minnene er enkle tall: hvor gode eller vonde de er, og hvor sterke. `Tolk(tegn, motiv, Seer, slump)` gir hvilket valg det teller for, hvor mye, og en tanke på engelsk. Den avgjøres én gang og lagres.
-- `HvemSer` velger fra en liste over folk: fugl gir noen få, drøm én som sover, og bål alle som er der.
-- **Prøv:** to personer kan tolke det samme motsatt, et tegn er aldri nok til å avgjøre alene, tro null gir ingen virkning, og mange tegn på kort tid virker mindre.
-
 **C88: finn den minste feilen** (`codex/krymp`). Når `tilfeldig_test` eller `lik_test` feiler, er rekken av handlinger lang. Lag `Verktoy/krymp.cpp`, som tar et frø som feiler, og fjerner handlinger så lenge feilen består, til bare de nødvendige er igjen. **Ferdig når:** en innlagt feil i en kopi krymper fra minst hundre handlinger til under ti, og resultatet kan limes inn som en prøve.
 
 **C89: hundre år i en stor by** (`codex/storby-hundre-aar`). Lag `Verktoy/storby.cpp`, som spiller 200 folk i hundre år på minst fem frø. Se etter tall som vokser uten grense, slekter som dør ut, alder som samler seg, jobber ingen velger, og en by som låser seg. **Ferdig når:** `Dokumenter/Gjennomgang/storby.md` forklarer de tre viktigste mønstrene med årsak i koden, ikke bare tall.
@@ -268,9 +262,9 @@ Disse krever mest omtanke, og passer for én egen økt med den sterkeste modelle
 
 Modulene fra C68 til C81 kjenner ikke `Bygd`. Disse oppgavene lager broen, så planteamet bare trenger å legge til noen få linjer i `Bygd`.
 
-**Felles:** lag bare `Kjerne/<Navn>kobling.h`, `.cpp` og `Tester/<navn>kobling_test.cpp`. Koblingen tar inn `const Bygd&` og leser det som er offentlig. Den endrer aldri bygda, bruker aldri `Slump()` i `Bygd`, og endrer ikke modulen. Trenger den noe som ikke kan leses, skriv nøyaktig hvilken linje `Bygd` mangler i pull requesten, og gjør resten. Vent hvis modulen ikke er slått sammen, og ta neste oppgave. **Ferdig når:** prøven spiller en vanlig bygd i to år på minst ti frø med koblingen ved siden av, bygda går helt likt med og uten, lagring midt i gir samme fortsettelse, og pull requesten viser de linjene `Bygd` trenger, og tallene som ser feil ut i en ekte bygd.
+**Felles:** lag bare `Kjerne/<Navn>kobling.h`, `.cpp` og `Tester/<navn>kobling_test.cpp`. Koblingen tar inn `const Bygd&` og leser det som er offentlig. Den endrer aldri bygda, bruker aldri `Slump()` i `Bygd`, og endrer ikke modulen. Trenger den noe som ikke kan leses, skriv nøyaktig hvilken linje `Bygd` mangler i pull requesten, og gjør resten. Lagringen skal få sin egen navngitte del i `Deler.cpp`. Endre ikke den filen, men skriv linjene i pull requesten. Vent hvis modulen ikke er slått sammen, og ta neste oppgave. **Ferdig når:** prøven spiller en vanlig bygd i to år på minst ti frø med koblingen ved siden av, bygda går helt likt med og uten, lagring midt i gir samme fortsettelse, og pull requesten viser de linjene `Bygd` trenger, og tallene som ser feil ut i en ekte bygd.
 
-- **C91: mening og innflytelse** (`codex/kobl-mening`). Fyll `mening::Forhold` for hver voksen hver morgen, og `innflytelse::Dag` av svarene. Vis fordelingen gjennom året, hvor mange som vil dra, og hvor fort innflytelsen fylles.
+- **C91: hva folk synes om byen** (`codex/kobl-mening`). Fyll `mening::Forhold` for hver voksen hver morgen. Vis fordelingen gjennom året, og hvor mange som vil dra. Innflytelsen kobles av Claude (`Aand.*`), så la den være.
 - **C92: bytrinn** (`codex/kobl-bytrinn`). Fyll `bytrinn::By`. Vis hvilken dag bygdene når Village og Town, og hva de venter på.
 - **C93: hvem som eier** (`codex/kobl-eie`). Lag eierlister av hvem som bor sammen, og følg dødsfall, utflytting og nye hus. Vis hvor ofte et hus blir felles.
 - **C94: flinkere på jobben** (`codex/kobl-kunnen`). La folk velge når ferdigheten passerer en grense. Vis hvilke bonuser som velges, og hvor lenge det tar.
