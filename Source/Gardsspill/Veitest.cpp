@@ -28,7 +28,7 @@ void ASkog::LagVeitest()
 	Gjor([=, this] { Paa(FIntPoint(Vegonske.Vei[2].first, Vegonske.Vei[2].second)); }); Vent(0.2); Gjor([=, this] { Sjekk(TEXT("skiltet sier hva det koster å si ja"), Veiplanen.bOnske && Omraadetekst.Contains(TEXT("Click to say yes")) && Omraadetekst.Contains(FString::Printf(TEXT("%d stone"), static_cast<int32>(Vegonske.Vei.size()) * Rutepris))); }); Ta(TEXT("97b_peker_paa_onsket"));
 	Gjor([=, this] { *Husk = static_cast<int32>(Vegonske.Vei.size()); Trykk(); Slipp(); Sjekk(TEXT("ett klikk bestiller hele ønsket"), Bestilt(veinett::Slag::Vei) == *Husk); Sjekk(TEXT("spillet sier fra når ingen bygger"), Meldinger.Num() == 1); });
 	// draget
-	Drar(Ved(-BREDT, -NED), Ved(BREDT, -4)); Ta(TEXT("97c_drar_vei"));
+	Gjor([=, this] { Sisteskilt = {}; }); Drar(Ved(-BREDT, -NED), Ved(BREDT, -4)); Ta(TEXT("97c_drar_vei")); Gjor([=, this] { Sjekk(TEXT("skiltet er like stort som annen tekst, og inne i bildet"), Sisteskilt.Str.X > 0.0 && Sisteskilt.Sted.X >= MARG && Sisteskilt.Sted.X + Sisteskilt.Str.X <= Flatebredde() - MARG); });
 	Gjor([=, this] { const int32 Alle = 2 * BREDT + 1 + NED - 4; Sjekk(TEXT("skiltet viser lengden og prisen"), Omraadetekst == FString::Printf(TEXT("Road, %d long: %d stone"), Alle, Alle * Rutepris)); Slipp(); Sjekk(TEXT("veien er bestilt slik den ble vist"), Bestilt(veinett::Slag::Vei) == *Husk + Alle && Verktoy == EVerktoy::Vei); });
 	// angre noe av den
 	Gjor([=, this] { *Husk = Bestilt(veinett::Slag::Vei); Tast(EKeys::Eight); }); Drar(Ved(-BREDT, -NED), Ved(-BREDT + 4, -NED)); Gjor([=, this] { Sjekk(TEXT("Remove viser hvor mange som tas bort"), Omraadetekst == TEXT("Remove 5")); Slipp(); Sjekk(TEXT("det som er bestilt, kan angres"), Bestilt(veinett::Slag::Vei) == *Husk - 5); Tast(EKeys::Seven); });
