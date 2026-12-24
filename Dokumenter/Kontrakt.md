@@ -715,7 +715,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 `Samling.*` er regelen for å samle seg, og `Samlingsmorgen()` og `VelgSamling()` i `Samfunn.cpp` kobler den til bygda. Prøven er `samling_test`. Spilleren kan ikke kalle noen inn.
 
 - `Bygd::samlinger.liste` er dagens samlinger: slaget, stedet, hvem det gjelder (`hvem`), og hvem som vil komme (`kommer`). Den lages på nytt hver morgen.
-- **Begravelse** ved graven, fra 55 til 70 på klokka (`Klokke()`). De som er døde siden forrige morgen, får én begravelse sammen. Familie og venner kommer, det vil si de som husker dødsfallet i livshistorien. Bekjente og uvenner blir hjemme.
+- **Begravelse** ved graven, fra 55 til 70 på klokka (`Klokke()`). De som er meldt døde siden forrige morgen, også når et skjult drap først er funnet nå, får én begravelse sammen. Familie og venner kommer, det vil si de som husker dødsfallet i livshistorien. Bekjente og uvenner blir hjemme.
 - **Markedsdag** ved bålet, fra 25 til 45. Alle i husstandene som byttet noe, kommer, og de som står ved siden av hverandre, slår av en prat.
 - Ordre, natt, sult, egne behov og det man bærer på, går foran. Er det mindre enn en dags mat, blir de som skaffer mat, på jobb, og det samme gjelder ved om vinteren (`Haster`). Under et angrep samler ingen seg.
 - Arbeid som er begynt, gjøres ferdig først. De som ikke rekker fram, eller ikke har noen vei, har en vanlig dag.

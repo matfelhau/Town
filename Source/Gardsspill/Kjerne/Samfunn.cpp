@@ -135,10 +135,12 @@ bool Bygd::LesMarked(std::istream& i)
 // Hvem som kommer, bestemmes om morgenen. De går når tiden er inne, hvis ikke noe haster mer
 void Bygd::Samlingsmorgen()
 {
+	// familie og venner husker dødsfallet fra dagen de fikk vite om det, se person::Dode. Et skjult drap kan være funnet lenge etterpå. Bekjente og uvenner blir hjemme
+	const auto sorger = [&](const Folk& f, const livslop::Grav& g) { return std::any_of(f.person.historie.begin(), f.person.historie.end(), [&](const person::Minne& m) { return m.slag == person::Minne::Dode && m.dag >= std::max(g.dag, Dag() - 1) && m.navn == g.hvem.navn; }); };
 	samlinger.liste.clear(); samling::Samling farvel; std::vector<const livslop::Grav*> doede;
-	for (size_t n = size_t(std::max(0, samlinger.sett)); n < graver.size(); ++n) if (graver[n].dag >= Dag() - 1) doede.push_back(&graver[n]); // de som er døde siden i går morges. Gamle graver i en eldre lagring får ingen begravelse nå
+	for (size_t n = size_t(std::max(0, samlinger.sett)); n < graver.size(); ++n) if (std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return sorger(f, graver[n]); })) doede.push_back(&graver[n]); // de noen fikk vite om siden i går morges. Gamle graver i en eldre lagring får ingen begravelse nå
 	samlinger.sett = int(graver.size());
-	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return std::any_of(f.person.historie.begin(), f.person.historie.end(), [&](const person::Minne& m) { return m.slag == person::Minne::Dode && m.dag == g->dag && m.navn == g->hvem.navn; }); })) farvel.kommer.push_back(f.id); // familie og venner husker dødsfallet, se person::Dode. Bekjente og uvenner blir hjemme
+	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return sorger(f, *g); })) farvel.kommer.push_back(f.id);
 	if (!farvel.kommer.empty()) { farvel.x = doede[0]->x; farvel.y = doede[0]->y; for (const auto* g : doede) farvel.hvem.push_back(g->hvem.id); std::sort(farvel.hvem.begin(), farvel.hvem.end()); std::sort(farvel.kommer.begin(), farvel.kommer.end()); samlinger.liste.push_back(std::move(farvel)); }
 	if (const auto baal = Alle(Slag::Baal); marked.dag == Dag() && !marked.sist.empty() && !baal.empty())
 	{
