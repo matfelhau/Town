@@ -24,6 +24,20 @@ static void Regnskap(const Verden& v, const std::string& hvor)
 	KREV(folk == v.fodt - v.doede + v.kom - v.dro, hvor + ": folk stemmer ikke, " + std::to_string(folk) + " mot " + std::to_string(v.fodt - v.doede + v.kom - v.dro));
 }
 
+// Vinteren varer 2, 3 eller 5 dager etter vanskelighet. Byene skal klare alle, og fryse lite
+static void Vinteren()
+{
+	int folk[3] = {}, kulde[3] = {}; const int dager[] = {2, 3, 5};
+	for (int n = 0; n < 3; ++n) for (uint32_t fro = 1; fro <= 24; ++fro)
+	{
+		const Kart k = LagKart(fro); Bygda vi = Vi(k); vi.vinter = dager[n]; Verden v = NyeByer(k, fro, vi);
+		for (int d = 0; d < 30 * AAR; ++d) { const int q = d % AAR; vi.dag = d; vi.tid = q >= AAR - vi.vinter ? 3 : std::min(q / tall::AARSDAGER, 2); NyMorgen(v, vi); for (const By& b : v.byer) kulde[n] += b.kulde >= 2; }
+		Regnskap(v, "vinter"); for (const By& b : v.byer) folk[n] += b.Folk();
+	}
+	printf("  folk etter 30 år med kort, vanlig og lang vinter: %d, %d og %d. Frosne dager: %d, %d og %d\n", folk[0], folk[1], folk[2], kulde[0], kulde[1], kulde[2]);
+	KREV(folk[2] * 10 > folk[1] * 6 && folk[2] < folk[1], "en lang vinter skal koste, men ikke tømme landet"); KREV(folk[0] * 10 > folk[1] * 8, "en kort vinter skal ikke være verre"); KREV(kulde[2] < 400, "byene skal spare ved til en lang vinter");
+}
+
 // 60 år uten at spilleren gjør noe
 static void EgetLiv()
 {
@@ -185,4 +199,4 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag, Selv, Hevn}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 8; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Handling, Slag, Selv, Hevn, Vinteren}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < 9; ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
