@@ -300,6 +300,15 @@ bool Juks::Rydd(Bygd& g, int x, int y)
 
 void Juks::Avdekk(Bygd& g, int x, int y, int langt) { if (g.Vokser()) g.Avdekk(x, y, langt, nullptr); }
 
+kartlapp::Lapp Juks::Lapp(const Bygd& g, int x, int y, const std::string& versjon) { kartlapp::Lapp l; l.fro = g.landfro; l.felt = g.ramme; l.x = x; l.y = y; l.dag = g.Dag(); l.versjon = versjon; return l; }
+bool Juks::FraLapp(Bygd& g, const kartlapp::Lapp& l)
+{
+	const int felt = l.felt ? l.felt : Bygd::STOR; constexpr int RUNDT = 40, STORST = 85; if (!l.fro || felt <= 3 || felt % 2 == 0 || (felt != Bygd::STOR && felt > STORST)) return false; // de samme størrelsene som NyttLand lager
+	Bygd n; n.NyVerden(l.fro, felt); if (l.x >= n.B || l.y >= n.H) return false;
+	if (l.x >= 0 && l.y >= 0) Avdekk(n, l.x, l.y, RUNDT);
+	g = std::move(n); return true;
+}
+
 int Juks::Finn(Bygd& g, Biom b, int x, int y, int saaLangt)
 {
 	if (!g.Vokser()) return -1;
