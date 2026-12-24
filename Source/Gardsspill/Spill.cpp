@@ -88,7 +88,7 @@ void ASkog::LesValg()
 
 void ASkog::NyttSpill()
 {
-	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), 41); Nullstill(true); bSpiller = true;
+	Bygd.NyVerden(bTest ? 7u : static_cast<uint32>(FDateTime::Now().GetTicks() / 10000), gard::Bygd::STOR); Nullstill(true); bSpiller = true;
 }
 void ASkog::LesTall() { Tall.Last(Lagring->Sisttall, Bygd); }
 void ASkog::Nullstill(bool bAapning)
@@ -239,17 +239,21 @@ void ASkog::SeEtterEndringer()
 }
 
 FVector2D ASkog::Hjem() const { for (const int Id : Bygd.Alle(Slag::Baal)) { const Ting& T = Bygd.ting.at(Id); return FVector2D(T.x + 0.5, T.y + 0.8) * R; } return FVector2D(Kjentland.Min + Kjentland.Max) * 0.5 * R; }
-// Reglene kjenner bare ukjent og kjent ennå. Når de sier hva folk ser akkurat nå, svares det med Husket her, og resten av skjermen følger med
-ASkog::ESikt ASkog::Sikt(int32 X, int32 Y) const { if (!Bygd.Kjent(X, Y)) return ESikt::Ukjent; return bProvesikt && FVector2D::Distance(FVector2D(X + 0.5, Y + 0.5) * R, Hjem()) > 12.0 * R ? ESikt::Husket : ESikt::Synlig; }
+// Synlig er det noen ser nå, Husket er sett før, og Ukjent har ingen sett
+ASkog::ESikt ASkog::Sikt(int32 X, int32 Y) const { return !Bygd.Kjent(X, Y) ? ESikt::Ukjent : Bygd.Synlig(X, Y) ? ESikt::Synlig : ESikt::Husket; }
 uint8 ASkog::Landet(int32 X, int32 Y) const
 {
 	// utenfor kartet fortsetter det som ligger ytterst
-	const int32 A = FMath::Clamp(X, 0, Bygd.B - 1), C = FMath::Clamp(Y, 0, Bygd.H - 1), I = C * Bygd.B + A; return (Bygd.biom[I] & FLand::BIOM) | (Bygd.vann[I] ? FLand::VANN : 0) | (Bygd.vad[I] ? FLand::VAD : 0) | (Bygd.Kjent(A, C) ? 0 : FLand::UKJENT);
+	const int32 A = FMath::Clamp(X, 0, Bygd.B - 1), C = FMath::Clamp(Y, 0, Bygd.H - 1); return (static_cast<uint8>(Bygd.BiomPaa(A, C)) & FLand::BIOM) | (Bygd.Vann(A, C) ? FLand::VANN : 0) | (Bygd.Vad(A, C) ? FLand::VAD : 0) | (Bygd.Kjent(A, C) ? 0 : FLand::UKJENT);
 }
 void ASkog::FinnKjentland()
 {
-	// grovt over hele rammen når en bygd åpnes. Siden følger området med folkene
-	constexpr int32 Steg1 = 6; bUkjent = false; Kjentland = FIntRect(Bygd.B, Bygd.H, 0, 0); for (int32 Y = 0; Y < Bygd.H; Y += Steg1) for (int32 X = 0; X < Bygd.B; X += Steg1) if (Bygd.Kjent(X, Y)) { Kjentland.Include(FIntPoint(X, Y)); Kjentland.Include(FIntPoint(FMath::Min(X + Steg1, Bygd.B), FMath::Min(Y + Steg1, Bygd.H))); } else bUkjent = true;
+	// når en bygd åpnes. Det kjente landet henger sammen, så det følges i grove steg ut fra folk og bygninger, og resten av verdenen blir aldri sett på. Siden følger området med folkene
+	bUkjent = Bygd.Vokser(); Kjentland = FIntRect(0, 0, Bygd.B, Bygd.H); if (!bUkjent) return;
+	constexpr int32 Steg1 = 4; Kjentland = FIntRect(Bygd.B, Bygd.H, 0, 0); TSet<FIntPoint> Sett; TArray<FIntPoint> Ko;
+	const auto Ta = [&](int32 X, int32 Y) { const FIntPoint Q(X / Steg1, Y / Steg1); if (X < 0 || Y < 0 || !Bygd.Kjent(Q.X * Steg1, Q.Y * Steg1) || Sett.Contains(Q)) return; Sett.Add(Q); Ko.Add(Q); Kjentland.Include(Q * Steg1); Kjentland.Include(FIntPoint(FMath::Min((Q.X + 1) * Steg1, Bygd.B), FMath::Min((Q.Y + 1) * Steg1, Bygd.H))); };
+	for (const Folk& F : Bygd.folk) Ta(F.x, F.y); for (const Slag Hva : {Slag::Baal, Slag::Hus, Slag::Lager}) for (const int Id : Bygd.Alle(Hva)) Ta(Bygd.ting.at(Id).x, Bygd.ting.at(Id).y);
+	while (!Ko.IsEmpty()) { const FIntPoint Q = Ko.Pop(EAllowShrinking::No) * Steg1; Ta(Q.X + Steg1, Q.Y); Ta(Q.X - Steg1, Q.Y); Ta(Q.X, Q.Y + Steg1); Ta(Q.X, Q.Y - Steg1); }
 	if (Kjentland.IsEmpty()) Kjentland = FIntRect(0, 0, Bygd.B, Bygd.H);
 }
 void ASkog::UtvidKjentland()

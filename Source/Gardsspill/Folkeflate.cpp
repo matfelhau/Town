@@ -278,7 +278,7 @@ void ASkog::TegnFolkeflate()
 		const bool bO = Knapp == F.Slag, bPaa = (F.Slag == FOLK && Apent == EPanel::Folk) || (F.Slag == STILLE && Apent == EPanel::Stille); const FVector2D H = F.Boks.Sted - FVector2D(0, bO && !bPaa ? 3 : 0); const double Br = F.Boks.Str.X, M = Br * 0.5; const FString N = FString::FromInt(F.Hvem.Num());
 		P->Panel(H, F.Boks.Str, bPaa ? Farge(Gull) : F.Slag == NOD ? Farge(bO ? 0xa83a3e : 0x8e2f33, 0.97f) : bO ? Farge(0x3a4f86) : Farge(Panelfarge, 0.97f), 2.0);
 		if (F.Slag == LEDIGE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(Gull), 1.0); P->Tekst(TEXT("?"), H + FVector2D(M - 9, 9), Farge(0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(Gull)); }
-		else if (F.Slag == STILLE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(Gull), 1.0); P->Tekst(TEXT("!"), H + FVector2D(M - 9, 9), Farge(0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(Gull)); }
+		else if (F.Slag == STILLE) { P->Panel(H + FVector2D(M - 17, 7), FVector2D(16, 16), Farge(bPaa ? Morkt : Gull), 1.0); P->Tekst(TEXT("!"), H + FVector2D(M - 9, 9), Farge(bPaa ? Gull : 0x22264a), 1.0, 0.5, false); P->Flate(H + FVector2D(6, KH - 4), FVector2D(Br - 12, 2), Farge(Gull)); }
 		else if (const Folk* A = Bygd.Finn(F.Hvem[0])) Ansikt(*A, H + FVector2D(6, 5), 20, Farge(bPaa ? 0xd9a62c : F.Slag == NOD ? 0xb8444a : 0x3a4f86));
 		P->Tekst(N, H + FVector2D(Br - 8, 11), bPaa ? Farge(Morkt) : FLinearColor::White, 1.0, 1.0, !bPaa); P->Tekst(F.Navn, H + FVector2D(M, 28), bPaa ? Farge(Morkt) : F.Slag == NOD ? Farge(0xffd0c8) : F.Slag == LEDIGE ? Farge(Gull) : Farge(Krem), 1.0, 0.5, !bPaa);
 	}

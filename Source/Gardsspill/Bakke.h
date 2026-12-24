@@ -24,6 +24,7 @@ public:
 	/** Middelfargen til et biom, eller til vannet når Art er ARTER - 1. Til oversiktskartet. */
 	FColor Farge(int32 Art, bool bVinter) const { return Middel[bVinter][FMath::Clamp(Art, 0, ARTER - 1)]; }
 	int32 Antall() const { return Biter.Num(); }
+	int32 Nye() const { return Laget; } // laget i dette bildet
 
 private:
 	static constexpr int32 RAND = 4, SIDE = RUTER + 2 * RAND, MAKS = 160; // så langt utenfor biten naboene kan synes, og så mange biter som tas vare på
