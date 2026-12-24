@@ -137,7 +137,7 @@ std::vector<Fag> Bygd::Arbeidet(bool lett) const
 	if (Plass(Jobb::Skog)) ut.push_back(Fag::Skogvokt);
 	return ut;
 }
-bool Bygd::Kan(const Folk& f, Jobb j) { return Gyldig(j) && j != Jobb::Laerer && (Ung(f) ? skole::KanProve(Fag(int(j))) : skole::Lett(Fag(int(j)))); }
+bool Bygd::Kan(const Folk& f, Jobb j) { return Gyldig(j) && (Ung(f) ? skole::KanProve(Faget(j)) : skole::Lett(Faget(j))); }
 
 void Bygd::SettDag(Folk& f, const skole::Plan& p)
 {
