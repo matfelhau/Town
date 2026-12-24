@@ -1,7 +1,6 @@
 // Verdenen under flaten: bakken, lyset, trærne, bygningene og folkene
 #include "Tegnehjelp.h"
 #include "Natur.h"
-#include "Replikker.h"
 
 using namespace gard;
 using namespace tegning;
@@ -234,7 +233,7 @@ void ASkog::TegnFolk(const Folk& F, FVis& V)
 	else if (bFri && F.fritid == Fritid::Prat)
 	{
 		const bool bSnakker = (static_cast<int32>(Tid / 2.4) + (F.id < F.med ? 1 : 0)) % 2 == 0;
-		if (bSnakker) { Bilde = FMath::Fmod(Puls, 1.9) > 1.3 ? TEXT("_f") : FMath::Fmod(Tid * 6.0, 2.0) < 1.0 ? TEXT("_m") : TEXT(""); Y = -FMath::Abs(FMath::Sin(Tid * 6.0)) * 1.5; if (!Bobler.ContainsByPredicate([](const FBoble& O) { return O.Ord.Len() > 4; })) Bobler.Add({Replikk(Vesen, static_cast<int32>(Tid / 4.8) + F.id), Fot - FVector2D(0, F.barn ? 44 : 53), Farge(Krem), F.partner >= 0 && F.partner == F.med ? HJERTE : -1}); }
+		if (bSnakker) { Bilde = FMath::Fmod(Puls, 1.9) > 1.3 ? TEXT("_f") : FMath::Fmod(Tid * 6.0, 2.0) < 1.0 ? TEXT("_m") : TEXT(""); Y = -FMath::Abs(FMath::Sin(Tid * 6.0)) * 1.5; }
 		else Vinkel = FMath::Sin(Tid * 4.0) * FMath::Max(0.0, FMath::Sin(Tid * 0.8 + F.id)) * 4.0; // nikker
 	}
 	else if (bFri && F.fritid == Fritid::Egen)
@@ -350,6 +349,14 @@ void ASkog::TegnVerden()
 	if (Dagslys < 0.6 && Sno < 0.5) Overalt(90, [&](int32 I, FVector2D O) { const FVector2D S = O + FVector2D(Slump(I, 41) * Luftrute.X + FMath::Sin(Tid * 0.5 + I) * 30.0, Slump(I, 42) * Luftrute.Y + FMath::Cos(Tid * 0.4 + I * 3) * 22.0); if (!Ser(S)) return; const float A = static_cast<float>(FMath::Max(0.0, FMath::Sin(Tid * 1.4 + I * 2.7)) * (1.0 - Dagslys / 0.6)); FStil K; K.Skala = FVector2D(0.14, 0.14); K.Tone = Farge(0xd8ff7a, A * 0.8f); P->Figur(TEXT("glod"), S, K); K.Skala = FVector2D(0.6, 0.6); K.Tone = Farge(0xf6ffd0, A); P->Figur(TEXT("prikk"), S, K); });
 	TegnTaake(FMath::Clamp(Tid - Sisttegnet, 0.0, 0.1)); Sisttegnet = Tid;
 	if (Start > 0.0) { Bobler.Reset(); return; }
+
+	// det folk sier til hverandre, se Kjerne/Replikk.h. Bare én boble om gangen, så det kan leses: den som betyr mest av dem som er i bildet
+	{
+		const int32 Tur = static_cast<int32>(Tid / 2.4); const replikk::Ord* Best = nullptr; const Folk* Hvem = nullptr;
+		for (const Folk& F : Bygd.folk) if (const Folk* M = replikk::Snakker(Bygd, F); M && (Tur + (F.id < M->id ? 1 : 0)) % 2 == 0)
+			if (const FVis* V = Vis.Find(F.id); V && FMath::Abs(V->Sted.X - Kamera.X) < Halv.X && FMath::Abs(V->Sted.Y - Kamera.Y) < Halv.Y && Sikt(F.x, F.y) == ESikt::Synlig) if (const replikk::Ord* O = Praten.Si(Bygd, F, Tur); O && (!Best || O->vekt > Best->vekt)) { Best = O; Hvem = &F; }
+		if (Best) Bobler.Add({UTF8_TO_TCHAR(Best->tekst.c_str()), Vis[Hvem->id].Sted - FVector2D(0, Hvem->barn ? 44 : 53), Farge(Best->vondt() ? 0xffc4b0 : Krem), Best->kjaert() ? HJERTE : -1});
+	}
 
 	// hva de sier, og hva de fikk tak i. Pekes det på noen, vises familien med navn og hjerte
 	const int32 Midtpunkt = Valgt ? Valgt : Dra == EDra::Ingen ? Pekt() : 0; const Folk* Fokus = Midtpunkt ? Bygd.Finn(Midtpunkt) : nullptr;

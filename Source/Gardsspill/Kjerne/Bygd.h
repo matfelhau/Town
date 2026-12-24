@@ -87,6 +87,7 @@ struct Folk
 	// Liv og død, se Livsgang.cpp
 	livslop::Liv liv; int verge = -1; // verge er den som passer på et barn uten foreldre
 	int saaFra = -1;                // ruten der man sist så seg om. Lagres ikke
+	struct Utfall { int slag = -1, med = -1, tikk = 0; } utfall; // hva den siste samtalen endte med: et Hendelse::Slag, hvem og når. Bare for snakkeboblene, så den lagres ikke
 };
 
 // En bygning folk har arbeidet sitt i. Alle slag står i én tabell i Arbeidsplass.cpp, så en ny er én linje der og en gren i VelgHytte
@@ -170,6 +171,7 @@ public:
 	bool Natt() const { return tikk % DOGN >= NATT; }
 	int Dag() const { return tikk / DOGN + 1; }
 	Aarstid Tid() const { return Tid(Dag()); }
+	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return Aar(Dag()); }
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
@@ -183,6 +185,8 @@ public:
 	Folk* Finn(int id);
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
+	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
+	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b); } // to voksne som ikke er i slekt, og som ikke har noen
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
 	bool Kjent(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && kjent[size_t(y) * B + x]; } // om noen har sett ruten. Tegn og klikk bare på det som er kjent
@@ -213,7 +217,6 @@ public:
 
 	friend struct Juks; // utviklerverktøyet, se Juks.h
 private:
-	Aarstid Tid(int dag) const { const int d = (dag - 1 - nullDag) % (4 * AARSDAGER); return d >= 4 * AARSDAGER - Vinterdager() ? Aarstid::Vinter : Aarstid(std::min(d / AARSDAGER, int(Aarstid::Host))); }
 	Flis<uint8_t> sperret; Flis<int> oppslag; int nesteId = 1; uint32_t rng = 1;
 	Flis<uint8_t> dekket;               // hvor mange ting som ligger på ruten
 	// Leten etter vei, se Vei.cpp. Den går bare så langt ut som den som spør, trenger
@@ -274,7 +277,7 @@ private:
 	// Behov og forhold, se Dagligliv.cpp
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
 	void Lev(Folk& f); void SeRundt(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;
-	bool Samtale(Folk& a, Folk& b); bool Familie(const Folk& a, const Folk& b) const; void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
+	bool Samtale(Folk& a, Folk& b); void Endte(Hendelse::Slag s, Folk& a, Folk& b); void NyttDoegn(); void MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b);
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
