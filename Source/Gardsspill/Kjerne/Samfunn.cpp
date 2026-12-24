@@ -100,17 +100,21 @@ bool Bygd::LesMening(std::istream& i)
 
 // ------------------------------------------------ markedsdagen
 // Midt i hver årstid utenom vinteren. En husstand er de som bor i ett hus, og de som ikke har noe hjem, har ingen bod
-bool Bygd::Markedsdag() const { return Tid() != Aarstid::Vinter && (Dag() - 1 - nullDag) % AARSDAGER == AARSDAGER / 2; }
+int Bygd::Markedsnr() const
+{
+	const int tid = int(Tid()), dag = (Dag() - 1 - nullDag) % (4 * AARSDAGER) - tid * AARSDAGER, lengde = Tid() == Aarstid::Host ? 2 * AARSDAGER - Vinterdager() : AARSDAGER; // vinteren tar av høsten, så den er kortere på hard og lengre på rolig
+	return Tid() != Aarstid::Vinter && dag == (lengde - 1) / 2 ? (Aar() - 1) * 3 + tid : -1;
+}
 
 void Bygd::Markedsmorgen()
 {
 	std::map<int, std::vector<Folk*>> bor; const auto hjemme = Hjemmene(); for (Folk& f : folk) if (const auto h = hjemme.find(f.id); h != hjemme.end()) bor[h->second].push_back(&f);
-	std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
+	const int nr = Markedsnr(); std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
 	{
 		std::vector<int> voksne; for (const Folk* f : inne) if (!f->barn) voksne.push_back(f->id);
-		if (!voksne.empty()) boder.push_back({id, voksne[size_t(Dag()) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden
+		if (!voksne.empty()) boder.push_back({id, voksne[size_t(std::max(0, nr)) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden, og alle får sin tur
 	}
-	if (Markedsdag() && marked::Marked(marked, boder, Dag()))
+	if (nr >= 0 && marked::Marked(marked, boder, Dag()))
 	{
 		std::set<int> med; for (const marked::Bytte& b : marked.sist) { med.insert({b.hus, b.tilHus}); if (Folk *a = Finn(b.hvem), *c = Finn(b.tilHvem); a && c) Samtale(*a, *c); } // høyst én prat om dagen for hvert par
 		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr);
