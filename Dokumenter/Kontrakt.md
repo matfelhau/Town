@@ -40,10 +40,10 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
-- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
-- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Trær og berg der har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og berg ligger samlet i knauser (`Knauser` i `Kart.cpp`) med åpent land mellom, aldri inntil vann. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Ørkenen:** `Biom::Orken` ligger i varmt og tørt land, tidligst seks felt ute. Bergene der ligger enkeltvis og er egne figurer, ikke knauser. Trær og berg har `ORKENLUFT` ruter mellom seg (palmene `PALMELUFT`), og `KanPlante` følger det samme. Ruter høyst `OASE` ruter fra vann er oase, med palmer og grønn bakke. Bygder fra før ørkenen kom, får den bare i land minst seks felt utenfor alt som er laget: `Kart::orkenfra`, som lagres i delen `ORKEN` (se `Deler.cpp`). Boken om dyr og planter for biomer fra og med nummer 11 lagres samme sted.
 - **Et nytt biom** trenger en plass sist i `Biom`, en linje i hver tabell med `ALLE_BIOMER` (kompilatoren sier fra), bakkebilder i `Verktoy/bakke.js`, og minst to `tekst hjem` i `folk.txt`. Det er plass til 16.
-- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `BREDD SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -414,6 +414,14 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
+
+## Bergknauser på skjermen
+
+- `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.
+- `rest` går fra 1 til `FULL` (4) og kommer av `mengde`, så knausen krymper der det hugges. Et nytt bilde lages bare når en rute går ned et trinn eller forsvinner, årstiden skifter eller knausen endrer form.
+- Fargen følger biomet: rød i kløften, svart i asken, is på tundraen og ellers grå med mose. Om vinteren ligger det snø oppå.
+- Malmen er klar til å tegnes, men er 0 til rutene i reglene har den: `Malm` er jern, kull, krystall og gull. Lambdaen i kallet til `Berget.Samle` i `Verden.cpp` er stedet å koble den til.
+- Klikk på berg går gjennom `Berget.Treff`, som treffer det man ser og ikke ruten bak. Prøvetegningen er `node Verktoy/berg.js`, som også tegner klipper.
 
 ## Nytt i lagringen: navngitte deler (O4)
 

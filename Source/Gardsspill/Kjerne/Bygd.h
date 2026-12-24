@@ -322,6 +322,7 @@ private:
 	void SettOrkenfra(int felt); void SkrivOrken(std::ostream& o) const; bool LesOrken(std::istream& i);
 	void Luft();                               // rydder tett skog og stein i gamle lagringer, se ForNaer i Kart.h
 	void Bredd();                              // og trær i vannkanten, se VedVann i Kart.h
+	void Samle();                              // og berg som ligger strødd, blir til noen få i hver knaus
 	bool TreVedVann(int x, int y) const;       // om et tre her ville stått for nær vannet
 	int SettInn(Ting t); void TaBort(int id); void Byttet(const Ting& t, Slag fra); // én ting: ny, borte, eller med nytt slag
 	void Vandre(const Folk& f);                // begynner å lete fra f
