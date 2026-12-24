@@ -9,7 +9,7 @@ I tillegg kan spillets egne selvtester kjøres mot den, med skjermbilder.
 ## Slik kjøres den
 
 - Linux: `Tester/uekte.sh`, eller bare noen filer: `Tester/uekte.sh Verden.cpp Flate.cpp`. Den bruker omtrent femten sekunder og trenger `g++` og `node`.
-- Windows: `Tester/unreal.ps1`, med flaggene Unreal selv bruker. Den tar også `Kjerne/`.
+- Windows: `Tester/unreal.ps1`, med flaggene Unreal selv bruker. Den tar også `Kjerne/`, og lenker og kjører `sanne_meldinger_test` med hele `Kjerne/`. Da oppdages navn som MSVC ikke finner (LNK2019), og som g++ godtar.
 - På GitHub kjører de ved hver pull request som `skjerm` og `msvc`.
 
 Begge prøver først `Tester/uekte/feil.cpp`, som har ni innlagte feil. Slutter en av dem å bli oppdaget, blir jobben rød.
