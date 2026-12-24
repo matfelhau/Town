@@ -24,7 +24,7 @@ const FIntPoint Klynge[] = {{-11, -3}, {12, -6}, {2, -13}, {-15, 10}, {14, 9}, {
 // Hele landet slik det vises, se Kartbilde.h. Lages når kartet åpnes, og så litt om gangen så lenge det er åpent
 void ASkog::LagKartbilde(bool bNaa)
 {
-	FVector2D H, S; Kartflate(H, S); const FBox2D Syn = Kartsyn(); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
+	FVector2D H, S; Kartflate(H, S); const FBox2D Syn = FKartbilde::Utsnitt(Kjentland, S); const FIntPoint Str(FMath::RoundToInt32(S.X), FMath::RoundToInt32(S.Y)); const double Rute1 = (Syn.Max.X - Syn.Min.X) / S.X; TArray<FKarthus> Hus;
 	for (const auto& Q : {TPair<Slag, EKarttegn>(Slag::Hus, EKarttegn::Hus), {Slag::Lager, EKarttegn::Lager}, {Slag::Sankerhytte, EKarttegn::Hytte}, {Slag::Skogvokterhytte, EKarttegn::Hytte}, {Slag::Baal, EKarttegn::Baal}}) for (const int Id : Bygd.Alle(Q.Key)) { const Ting& T = Bygd.ting.at(Id); Hus.Add({FVector2D(T.x + T.b * 0.5, T.y + T.h), Q.Value}); }
 	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (const nabo::Vet& V = Bygd.utland.vet[I]; V.sett && V.lever) for (int32 K = 0; K < FMath::Clamp(V.folk / 3, 2, static_cast<int32>(UE_ARRAY_COUNT(Klynge))); ++K) Hus.Add({FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) + FVector2D(Klynge[K]) * Rute1, EKarttegn::Hus});
 	const auto Paa = [this](int32 X, int32 Y) { return bUkjent && Ukjent(X, Y) ? FLand::UKJENT : Landet(X, Y); }; const auto Slitt = [this](int32 X, int32 Y) { return Tun.Paa(X, Y); };
@@ -33,7 +33,7 @@ void ASkog::LagKartbilde(bool bNaa)
 }
 
 void ASkog::Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = FVector2D(60.0, 62.0); Storrelse = FVector2D(Flatebredde() - 120.0, 540.0 - 130.0 - BUNN); }
-FBox2D ASkog::Kartsyn() const { FVector2D H, S; Kartflate(H, S); return FKartbilde::Utsnitt(Kjentland, S); }
+FBox2D ASkog::Kartsyn() const { return Kartbilde.Vises(); }
 
 void ASkog::TegnKart()
 {

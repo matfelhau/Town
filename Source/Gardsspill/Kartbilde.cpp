@@ -50,16 +50,20 @@ void FKartbilde::Start(const FBox2D& Utsnitt_, FIntPoint Str)
 
 void FKartbilde::Lag(UPensel& P, const FKartland& L, const FBox2D& Utsnitt_, FIntPoint Str)
 {
-	Start(Utsnitt_, Str); for (int32 Y = 0; Y < Str.Y; ++Y) Land(L, Y); for (int32 Y = 0; Y < Str.Y; ++Y) Farg(L, Y); Tegnene(L); FinnNavn(L); P.SettKart(Farger, Str.X, Str.Y); Rad = -1;
+	Start(Utsnitt_, Str); for (int32 Y = 0; Y < Str.Y; ++Y) Land(L, Y); for (int32 Y = 0; Y < Str.Y; ++Y) Farg(L, Y); Ferdig(P, L);
 }
 
 void FKartbilde::Videre(UPensel& P, const FKartland& L, const FBox2D& Utsnitt_, FIntPoint Str)
 {
-	// et større land eller et nytt vindu vises med en gang, for prikkene følger utsnittet
-	if (Str != Storrelse || !Utsnitt_.Min.Equals(Syn.Min) || !Utsnitt_.Max.Equals(Syn.Max)) { Lag(P, L, Utsnitt_, Str); return; }
-	if (Rad < 0) Rad = 0;
+	if (Str != Storrelse) { Lag(P, L, Utsnitt_, Str); return; }
+	if (Rad < 0) Start(Utsnitt_, Str); // landet kan ha vokst siden sist
 	for (int32 I = 0; I < RADER && Rad < Str.Y * 2; ++I, ++Rad) { if (Rad < Str.Y) Land(L, Rad); else Farg(L, Rad - Str.Y); }
-	if (Rad >= Str.Y * 2) { Tegnene(L); FinnNavn(L); P.SettKart(Farger, Str.X, Str.Y); Rad = -1; }
+	if (Rad >= Str.Y * 2) Ferdig(P, L);
+}
+
+void FKartbilde::Ferdig(UPensel& P, const FKartland& L)
+{
+	Tegnene(L); FinnNavn(L); P.SettKart(Farger, Storrelse.X, Storrelse.Y); Vist = Syn; Rad = -1;
 }
 
 // Hva slags land hvert punkt er. Grensene bølger litt, så rutene ikke synes
