@@ -1,0 +1,31 @@
+name: Fullt lager
+on:
+  push:
+    branches: [maal-fullt]
+permissions:
+  contents: read
+jobs:
+  regler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rm Tester/lang_test.cpp; Tester/bygg.sh
+  lang:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        fro: [4, 1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p b; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/lang_test.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o b/$(basename {} .cpp).o'
+          g++ b/*.o -o b/lang -pthread
+          ./b/lang ny 13 spill 0 ${{ matrix.fro }} > ny.txt; UTEN=1 ./b/lang ny 13 spill 0 ${{ matrix.fro }} > gml.txt
+          grep HASH ny.txt > a; grep HASH gml.txt > b.txt; cmp a b.txt && echo "LIKT alle aar"; wc -l < a
+          for f in ny gml; do echo "== $f"; grep -E '^[0-9]+;' $f.txt | awk -F';' '{print "AAR " $1 " folk " $2 " us/tikk " $(NF-2) " verst " $(NF-1)}'; done
