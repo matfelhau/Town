@@ -8,7 +8,8 @@
 //   kaal<6-7>_<0-2>              stubben etter innhøstingen, og planten frosten tok
 // Alt finnes også med _v for vinteren. Alle jordbitene har fotpunkt midt i ruten.
 'use strict';
-const { Bilde, E, P, K, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form } = require('./kunst.js');
+const { Bilde, E, P, K, F, PI, INK, W, bland, rampe, tone, stoy, mykstoy, ny, form } = require('./kunst.js'); // de andre avlingene er tegnet i avlinger.js
+const { AVLINGER, IKON } = require('./avlinger.js');
 const T = 32, BR = 128, HO = 64, rund = (a, n) => ((a % n) + n) % n;
 const GRESS = rampe('#0c1f35', '#12474f', '#2a8450', '#8ccc48', '#f0f58c'), GRONN = rampe('#0f3040', '#1f6a5c', '#4fae72', '#c8ee9c'), LILLA = rampe('#1c1444', '#54308a', '#b04cae', '#f58cb4', '#ffe2dc'), HALM = rampe('#4a3a3c', '#8a7050', '#c4a870', '#f0e2b4'), STEIN = rampe('#171a36', '#3f4a70', '#8492a8', '#dfe8dc'), SNO = rampe('#5870b4', '#93abdc', '#cfdef5', '#ffffff');
 const farge = (u, x, y) => { const k = (y * u.b + x) * 4; return '#' + [0, 1, 2].map(e => u.d[k + e].toString(16).padStart(2, '0')).join(''); };
@@ -88,5 +89,8 @@ function aker(legg) {
   }
   const plante = (t, f, vin) => { const u = ny(44, 48, c => { kaal(c, 22, 38, t, f, vin); if (t > 1) c.kontur('#0a1424'); }); return vin && t > 2 ? nedsnodd(u, t === 7 ? 0.05 : 0.4) : u; };
   for (let t = 1; t < 8; t++) for (let f = 0; f < 3; f++) par(legg, `kaal${t}_${f}`, plante(t, f, false), plante(t, f, true), 22, 44);
+  const annen = (tegn, t, f, vin) => { const u = ny(56, 64, c => { tegn(c, 28, 54, t, f, vin); if (t > 1) c.kontur('#0a1424'); if (tegn.under) { const p = new Bilde(56, 64); tegn.under(p, 28, 54, t, vin); p.legg(c, 0, 0); c.legg(p, 0, 0); } }); return vin && t > 1 ? nedsnodd(u, t === 7 ? 0.05 : 0.4) : u; };
+  for (const [navn, tegn] of Object.entries(AVLINGER)) for (let t = 1; t < 8; t++) for (let f = 0; f < 3; f++) par(legg, `${navn}${t}_${f}`, annen(tegn, t, f, false), annen(tegn, t, f, true), 28, 60);
+  for (const [navn, tegn] of Object.entries(IKON)) legg('v_' + navn, ny(38, 46, u => { tegn(u); u.kontur(INK); }), 19, 42);
 }
 module.exports = { aker };
