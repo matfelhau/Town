@@ -22,6 +22,7 @@ void Bygd::Oppdater()
 	const size_t n = size_t(B) * H; if (sperret.size() != n) { sperret.assign(n, 1); oppslag.assign(n, 0); dekket.assign(n, 0); avst.assign(n, UENDELIG); rort.clear(); }
 	HverRute([&](int r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = 0; dekket[r] = 0; });
 	for (auto& l : etter) l.clear();
+	Veikart();
 	for (const int r : rort) avst[r] = UENDELIG;
 	rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true; rotVed = -1;
 	for (auto& [id, t] : ting)
@@ -44,18 +45,23 @@ int Bygd::SettInn(Ting t)
 	t.id = nesteId++; ting[t.id] = t; vandretFra = -1; Merk(t); Logg(t, -1, int(t.slag)); bool stengt = false;
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; oppslag[r] = t.id; if (dekket[r] < 255) ++dekket[r]; if (Hindrer(t.slag)) { stengt |= !sperret[r]; sperret[r] = 1; } }
 	if (stengt) Stengt(t);
+	Sporvekk(t);
 	return t.id;
 }
 
 void Bygd::TaBort(int id)
 {
 	const auto i = ting.find(id); if (i == ting.end()) return;
-	const Ting t = i->second; ting.erase(i); hus.erase(id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
+	const Ting t = i->second; ting.erase(i); hus.erase(id); stelt.erase(id); eiere.erase(id); marked::Mist(marked, id); gruver.erase(id); trinn.erase(id); merket.erase(id); rives.erase(id); vandretFra = -1; Glem(id); Logg(t, int(t.slag), -1);
 	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) { const int r = y * B + x; if (dekket[r] != 1) { Oppdater(); return; } oppslag[r] = dekket[r] = 0; if (sperret[r] && !vann[r] && kjent[r]) { sperret[r] = 0; Aapnet(r); } }
 }
 
+// Stien forsvinner under det som bygges eller dyrkes
+void Bygd::Sporvekk(const Ting& t) { if (stier.Antall() && (Hindrer(t.slag) || t.slag == Slag::Aaker)) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) stier.Glem(x - HjorneX(), y - HjorneY()); }
+
 void Bygd::Byttet(const Ting& t, Slag fra)
 {
+	Sporvekk(t);
 	if (t.slag == Slag::Hus && !hus.count(t.id)) hus[t.id] = husbygg::Nytt(Kast());
 	if (t.slag != Slag::Tre && t.slag != Slag::Berg) merket.erase(t.id);
 	vandretFra = -1; Glem(t.id); Merk(t); Logg(t, int(fra), int(t.slag)); bool stengt = false;
@@ -119,7 +125,7 @@ void Bygd::Stengt(const Ting& t)
 }
 
 // ------------------------------------------------ avstander
-// Alle skritt koster 5 eller 7, så rutene kan ligge i åtte bunker etter avstand i stedet for i en sortert kø
+// Alle skritt koster 5 eller 7, og ett mindre på vei, så rutene kan ligge i åtte bunker etter avstand i stedet for i en sortert kø
 void Bygd::Vandre(const Folk& f)
 {
 	const int s = f.ty * B + f.tx; if (s == vandretFra) return; // ingenting er flyttet siden sist
@@ -131,12 +137,26 @@ void Bygd::Vandre(const Folk& f)
 // Går én avstand lenger ut. Etterpå er alle avstander til og med ferdig endelige, og siste er rutene som ble det nå
 void Bygd::Utover() const
 {
-	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear();
+	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear(); constexpr int KANT = Flis<int>::SIDE - 1; const bool delt = avst.delt(); const int ned = delt ? KANT + 1 : B;
 	for (const int r : na) // de nye havner alltid i en annen bunke
 	{
 		if (avst[r] != d) continue; // kom hit kortere en annen vei
 		siste.push_back(r); const int x = r % B, y = r / B; const bool v = x > 0, h = x + 1 < B, o = y > 0, n = y + 1 < H;
-		const auto til = [&](int k, int pris) { if (d + pris < avst[k]) { if (avst[k] == UENDELIG) rort.push_back(k); avst[k] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+		const bool vei = harVei && dekke[size_t(r)]; const auto til = [&](int k, int pris) { if (vei && dekke[size_t(k)]) pris -= veinett::SPARER; if (d + pris < avst[k]) { if (avst[k] == UENDELIG) rort.push_back(k); avst[k] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+		if (v && h && o && n && (!delt || ((x & KANT) && (x & KANT) < KANT && (y & KANT) && (y & KANT) < KANT))) // naboene ligger i den samme siden, så ingen må slås opp for seg. Det gjelder nesten alle
+		{
+			const uint8_t* const s = &std::as_const(sperret)[r]; int* const a = &avst[r]; const auto naer = [&](int k, int i, int pris) { if (vei && dekke[size_t(k)]) pris -= veinett::SPARER; if (d + pris < a[i]) { if (a[i] == UENDELIG) rort.push_back(k); a[i] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
+			const bool fv = !s[-1], fh = !s[1], fo = !s[-ned], fn = !s[ned];
+			if (fh) naer(r + 1, 1, 5);
+			if (fv) naer(r - 1, -1, 5);
+			if (fn) naer(r + B, ned, 5);
+			if (fo) naer(r - B, -ned, 5);
+			if (fh && fn && !s[ned + 1]) naer(r + B + 1, ned + 1, 7);
+			if (fh && fo && !s[1 - ned]) naer(r - B + 1, 1 - ned, 7);
+			if (fv && fn && !s[ned - 1]) naer(r + B - 1, ned - 1, 7);
+			if (fv && fo && !s[-ned - 1]) naer(r - B - 1, -ned - 1, 7);
+			continue;
+		}
 		const bool fv = v && !sperret[r - 1], fh = h && !sperret[r + 1], fo = o && !sperret[r - B], fn = n && !sperret[r + B];
 		if (fh) til(r + 1, 5);
 		if (fv) til(r - 1, 5);
@@ -170,7 +190,8 @@ void Bygd::FraRot(std::vector<std::pair<int, int>>& ko) const
 		std::pop_heap(ko.begin(), ko.end(), senere); const auto [d, r] = ko.back(); ko.pop_back(); if (d > fraRot[r]) continue;
 		const int x = r % B, y = r / B; for (int i = 0; i < 8; ++i)
 		{
-			const int a = x + DX[i], b = y + DY[i], k = b * B + a, n = d + (i > 3 ? 7 : 5); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b) || fraRot[k] <= n) continue;
+			const int a = x + DX[i], b = y + DY[i], k = b * B + a; if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
+			const int n = d + Skrittpris(r, k, i > 3); if (fraRot[k] <= n) continue; // utenfor kartet finnes ikke k
 			if (fraRot[k] == UENDELIG && VedKanten(a, b)) kanter.push_back(k);
 			fraRot[k] = n; ko.push_back({n, k}); std::push_heap(ko.begin(), ko.end(), senere);
 		}
@@ -213,7 +234,7 @@ void Bygd::Fjern(const std::vector<int>& maal, bool alle) const
 	++iFjern;
 	int stopp = UENDELIG; const auto rest = [&](int r)
 	{
-		const int x = r % B, y = r / B, u = std::max({x0 - x, x - x1, 0}), v = std::max({y0 - y, y - y1, 0}), h = fraRot[r]; return std::max({5 * std::max(u, v) + 2 * std::min(u, v), lav - h, h - hoy});
+		const int x = r % B, y = r / B, u = std::max({x0 - x, x - x1, 0}), v = std::max({y0 - y, y - y1, 0}), h = fraRot[r]; return std::max({Minst(u, v), lav - h, h - hoy});
 	};
 	Langs(UENDELIG, stopp, rest, [&](int r, int g) { if (const auto i = er.find(r); i != er.end() && i->second) { i->second = false; fjern[r] = g; if (!alle || !--igjen) stopp = g + rest(r); } });
 }
@@ -226,7 +247,7 @@ int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
 	if (langsFra.size() != avst.size()) langsFra.assign(avst.size(), -1);
 	for (const int r : langsRort) langs[r] = UENDELIG;
 	langsRort.clear(); for (auto& k : langsKoe) k.clear();
-	const int s = vandretFra, hs = fraRot[s], sx = s % B, sy = s / B; const auto igjen = [&](int r) { const int u = std::abs(r % B - sx), v = std::abs(r / B - sy); return std::max(5 * std::max(u, v) + 2 * std::min(u, v), std::abs(fraRot[r] - hs)); };
+	const int s = vandretFra, hs = fraRot[s], sx = s % B, sy = s / B; const auto igjen = [&](int r) { const int u = std::abs(r % B - sx), v = std::abs(r / B - sy); return std::max(Minst(u, v), std::abs(fraRot[r] - hs)); };
 	for (auto& [r, d] : fra) { langs[r] = d; langsFra[r] = r; langsRort.push_back(r); d += igjen(r); }
 	std::sort(fra.begin(), fra.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
 	size_t neste = 0; int antall = 0;
@@ -240,8 +261,8 @@ int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
 			if (r == s) { verdi = std::min(verdi, g); continue; }
 			const int x = r % B, y = r / B; for (int j = 0; j < 8; ++j)
 			{
-				const int a = x + DX[j], b = y + DY[j], k = b * B + a, ny = g + (j > 3 ? 7 : 5); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
-				const int foer = langs[k]; if (ny > foer || (ny == foer && hvem >= langsFra[k])) continue;
+				const int a = x + DX[j], b = y + DY[j], k = b * B + a; if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
+				const int ny = g + Skrittpris(r, k, j > 3), foer = langs[k]; if (ny > foer || (ny == foer && hvem >= langsFra[k])) continue;
 				if (foer == UENDELIG) langsRort.push_back(k);
 				langs[k] = ny; langsFra[k] = hvem; langsKoe[(ny + igjen(k)) & 15].push_back(k); ++antall;
 			}
@@ -299,15 +320,17 @@ bool Bygd::Bane(Folk& f, int rute)
 	Vandre(f); f.bane.clear(); if (rute < 0) return false;
 	const bool langt = Langt(rute % B, rute / B, rute % B, rute / B); if (langt) { if (!KanNaa(rute)) return false; Fjern({rute}, true); } if ((langt ? Til(rute) : Avstand(rute)) >= UENDELIG) return false;
 	const Flis<int>& til = langt ? langs : avst;
-	// følg avstandene tilbake til start. Er flere like korte, velges den nærmeste start, og så den første på kartet
+	// følg avstandene tilbake til start. Er flere like korte, velges den som er mest slitt, så folk samler seg i smale stier. Så den nærmeste start, og så den første på kartet
+	const bool harSti = stier.Antall() > 0;
 	for (int r = rute; til[r];)
 	{
-		f.bane.push_back(r); const int x = r % B, y = r / B; int best = -1;
+		f.bane.push_back(r); const int x = r % B, y = r / B; int best = -1, mest = -1;
 		for (int i = 0; i < 8; ++i)
 		{
 			const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H) continue;
-			const int k = b * B + a; if (til[k] + (i > 3 ? 7 : 5) != til[r] || (i > 3 && (!Fri(a, y) || !Fri(x, b)))) continue;
-			if (best < 0 || til[k] < til[best] || (til[k] == til[best] && k < best)) best = k;
+			const int k = b * B + a; if (til[k] + Skrittpris(k, r, i > 3) != til[r] || (i > 3 && (!Fri(a, y) || !Fri(x, b)))) continue;
+			const int slitt = harSti ? stier.Slitt(a - HjorneX(), b - HjorneY()) : 0;
+			if (slitt > mest || (slitt == mest && (til[k] < til[best] || (til[k] == til[best] && k < best)))) { best = k; mest = slitt; }
 		}
 		r = best;
 	}

@@ -39,7 +39,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 	if (g.Natt()) return;
 	for (auto& f : g.folk)
 	{
-		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn) continue; // barn leker
+		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn || g.Samlingen(f)) continue; // barn leker, og den som er på en begravelse eller et marked, skal stå der. Teksten om hva hen gjør, sier hvorfor
 		bool unngaar = false; for (auto [k, t] : f.unngaa) unngaar |= t > g.tikk; if (unngaar) continue;
 		const auto s = Naabart(g, f); auto ved = [&](const Ting& t, bool oppaa) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if (oppaa ? !(ix && iy) : ix == iy) continue; if (x >= 0 && y >= 0 && x < g.B && y < g.H && s[y * g.B + x]) return true; } return false; };
 		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += g.Rommer(t) - t.varer[v]; paaLager[v] += t.varer[v]; } }
@@ -74,7 +74,7 @@ struct Vakt // slår ut hvis noen har en plan som ikke kommer videre
 		sist.resize(g.folk.size()); tid.resize(g.folk.size(), g.tikk); tomt.resize(g.folk.size()); sett.resize(g.folk.size()); bar.resize(g.folk.size());
 		for (size_t i = 0; i < g.folk.size(); ++i)
 		{
-			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting; 
+			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting && !g.Samlingen(f);
 			if (f.antall != bar[i]) { bar[i] = f.antall; sett[i] = 0; } // hentet eller leverte noe nå: det er framgang, også når lageret og tomta ligger inntil hverandre
 			// å bytte plan hele tiden uten å si hvorfor er også å stå fast
 			tomt[i] = uten && f.grunn == Grunn::Ingen ? tomt[i] + 10 : tomt[i] > 0 ? tomt[i] - 1 : 0; KREV(tomt[i] < 300, hvor + ": " + f.navn + " bytter plan uten å få gjort noe"); if (tomt[i] >= 300) tomt[i] = 0;
@@ -88,13 +88,15 @@ static bool Mistenkt(const Vakt& v) { for (int n : v.sett) if (n) return true; r
 static void Kjor(Bygd& g, int tikk, const std::string& hvor) { Vakt v; for (int i = 0; i < tikk; ++i) { g.Tikk(); Regnskap(g, hvor); v.Se(g, hvor); if (i % 7 == 0 || Mistenkt(v)) IngenLater(g, hvor, v); } }
 static Bygd Tomt(int b = 24, int h = 16) { Bygd g; g.Start(b, h); return g; }
 
+static void Uovd(Bygd& g) { for (Folk& f : g.folk) { f.person.ferdighet[int(person::Fag::Bygg)] = 0; Bygd::Vis(f); } } // ingen kan bygge, så de rekker ikke å lære å spare materialer. Da kan prisen regnes ut. Sparingen prøves i bonus_test
+
 static void Hver()
 {
 	{ Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); for (int i = 0; i < 6; ++i) g.NyTing(Slag::Tre, 15 + i, 8); const int a = g.NyFolk("Bo", 5, 5); KREV(g.GiOppgave(a, 16, 8), "hogst: fikk ikke oppgaven"); KREV(g.Finn(a)->jobb == Jobb::Hogg, "hogst: feil jobb"); Kjor(g, 1300, "hogst"); KREV(g.Antall(VED) == 24, "hogst: ventet 24 ved, fikk " + std::to_string(g.Antall(VED))); KREV(g.Finn(a)->grunn == Grunn::IngenTraer, "hogst: skal si at trærne er borte"); }
 	{ Bygd g = Tomt(); g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Berg, 12, 8); const int a = g.NyFolk("Mira", 5, 5); g.GiOppgave(a, 12, 8); Kjor(g, 1300, "gruve"); KREV(g.Antall(STEIN) >= 10, "gruve: for lite stein"); }
 	{ Bygd g = Tomt(); for (int x = 0; x < 24; ++x) g.vann[15 * 24 + x] = 1; g.NyTing(Slag::Lager, 2, 2, 3, 2); int a = g.NyFolk("Ada", 5, 5), b = g.NyFolk("Tor", 6, 5); g.GiOppgave(a, 9, 15); g.GiOppgave(b, 9, 15); Kjor(g, 2600, "fiske"); KREV(g.Antall(FISK) >= 10, "fiske: for lite fisk"); }
 	{ Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.NyTing(Slag::Lager, 6, 2, 3, 2); g.GiVarer(l, KAAL, 10); for (int i = 0; i < 8; ++i) g.Bygg(Slag::Aaker, 8 + i % 4, 8 + i / 4); const int a = g.NyFolk("Ned", 5, 5); g.GiOppgave(a, 9, 8); Kjor(g, DOGN * 6, "dyrking"); KREV(g.laget[KAAL] >= 10 + 48, "dyrking: for små avlinger, " + std::to_string(g.laget[KAAL])); KREV(g.Finn(a)->sult > 0, "dyrking: Ned sulter selv om det finnes mat"); }
-	{ Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 40); const int a = g.NyFolk("Ida", 5, 5), b = g.NyFolk("Jo", 6, 5), h = g.Bygg(Slag::Hus, 12, 6); g.GiOppgave(a, 12, 6); g.GiOppgave(b, 13, 7); Kjor(g, 1000, "bygging"); KREV(g.ting[h].slag == Slag::Tomt && g.Finn(a)->grunn == Grunn::ManglerStein, "bygging: skal si at det mangler stein"); g.GiVarer(l, STEIN, husbygg::HUS_STEIN); Kjor(g, 1700, "bygging"); KREV(g.ting[h].slag == Slag::Hus, "bygging: huset ble ikke ferdig"); KREV(g.brukt[VED] == husbygg::HUS_VED && g.brukt[STEIN] == husbygg::HUS_STEIN, "bygging: feil pris"); Kjor(g, NATT + 300 - g.tikk, "bygging"); KREV(g.Finn(a)->plan.gjor == Gjor::Sov && g.Finn(a)->plan.maal == h, "bygging: skal sove i huset"); }
+	{ Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, VED, 40); const int a = g.NyFolk("Ida", 5, 5), b = g.NyFolk("Jo", 6, 5), h = g.Bygg(Slag::Hus, 12, 6); Uovd(g); g.GiOppgave(a, 12, 6); g.GiOppgave(b, 13, 7); Kjor(g, 1000, "bygging"); KREV(g.ting[h].slag == Slag::Tomt && g.Finn(a)->grunn == Grunn::ManglerStein, "bygging: skal si at det mangler stein"); g.GiVarer(l, STEIN, husbygg::HUS_STEIN); Kjor(g, 1700, "bygging"); KREV(g.ting[h].slag == Slag::Hus, "bygging: huset ble ikke ferdig"); KREV(g.brukt[VED] == husbygg::HUS_VED && g.brukt[STEIN] == husbygg::HUS_STEIN, "bygging: feil pris"); Kjor(g, NATT + 300 - g.tikk, "bygging"); KREV(g.Finn(a)->plan.gjor == Gjor::Sov && g.Finn(a)->plan.maal == h, "bygging: skal sove i huset"); }
 }
 
 static void Problemer()
@@ -136,6 +138,7 @@ static void Panel()
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Dyrk); Kjor(g, 1500, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Aaker && t.saadd; KREV(n == 5, "panel: jordene ble ikke sådd"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Bygg); Kjor(g, 3300, "panel"); int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Hus; KREV(n == 1, "panel: huset ble ikke bygget"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5), h = g.NyTing(Slag::Haug, 20, 8); g.GiVarer(h, STEIN, 9); g.GiJobb(a, Jobb::Baer); Kjor(g, 600, "panel"); KREV(!g.ting.count(h), "panel: haugen ble ikke båret bort"); }
+	for (const bool baal : {false, true}) { Bygd g = dal(); if (baal) { for (int y = 0; y < 16; ++y) g.vann[y * 24 + 14] = 1; g.NyTing(Slag::Baal, 20, 8); } const int a = g.NyFolk("Jo", 6, 5); g.GiJobb(a, Jobb::Vakt); g.tikk = DOGN + NATT + 10; Kjor(g, 100, "panel, vakt uten post"); KREV(g.Finn(a)->plan.gjor == Gjor::Arbeid, "panel: vakten som ikke når bålet, holder ikke vakt der den står"); }
 	{ // ny jobb med noe i hendene, så fri: ingenting blir borte, og personen slutter å jobbe
 		Bygd g = dal(); const int a = g.NyFolk("Jo", 14, 5); g.GiJobb(a, Jobb::Hogg); for (int i = 0; i < 400 && !g.Finn(a)->antall; ++i) g.Tikk(); KREV(g.Finn(a)->antall > 0, "panel: fikk ikke ved"); g.GiJobb(a, Jobb::Gruve); Kjor(g, 300, "panel"); g.GiJobb(a, Jobb::Ingen); Kjor(g, 200, "panel"); const long long n = g.laget[STEIN]; Kjor(g, 300, "panel"); KREV(g.laget[STEIN] == n && g.Finn(a)->jobb == Jobb::Ingen && g.Finn(a)->grunn == Grunn::TrengerOppgave, "panel: den som er fri, skal ikke jobbe"); }
 	{ Bygd g = dal(); const int a = g.NyFolk("Jo", 6, 5); KREV(!g.GiJobb(a + 99, Jobb::Hogg) && !g.GiJobb(a, Jobb::Antall) && !g.GiJobb(a, Jobb(-1)) && g.Finn(a)->jobb == Jobb::Ingen, "panel: ugyldige valg skal avvises"); }

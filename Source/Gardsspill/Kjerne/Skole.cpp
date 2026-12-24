@@ -14,7 +14,9 @@ struct Terning
 	int Kast(int n) { s += 0x9E3779B9u; uint32_t z = s; z = (z ^ (z >> 16)) * 0x85EBCA6Bu; z = (z ^ (z >> 13)) * 0xC2B2AE35u; z ^= z >> 16; return int(z % uint32_t(n)); }
 };
 static En* Finn(std::vector<En>& alle, int id) { for (En& e : alle) if (e.id == id) return &e; return nullptr; }
-static bool Skolebarn(const En& e) { return e.barn && e.alder >= SKOLE_FRA; }
+static bool Skolebarn(const En& e) { return e.barn && Skolealder(e.alder); }
+bool Skolealder(int alder) { return alder >= SKOLE_FRA && alder < UNG_FRA; }
+bool Ung(int alder) { return alder >= UNG_FRA && alder < familie::VOKSEN_ALDER; }
 
 // ------------------------------------------------ læreren
 int Laererevne(const person::Person& p, const Skolegang& s, bool gammel)
@@ -54,7 +56,32 @@ static Fag VelgArbeid(const En& e, const En* mor, const En* far, const std::vect
 	}
 	return best;
 }
-std::vector<Plan> Morgen(std::vector<En>& alle, const std::vector<int>& laerere, int matdager, const std::vector<Fag>& lett, std::vector<Hendelse>& nytt)
+// ------------------------------------------------ nesten voksen
+bool KanProve(Fag f) { return f > Fag::Ingen && f < Fag::Utforsk; }
+static bool Passer(const person::Person& p, Fag f) { const int n = int(f); return p.misliker != n && (p.talent == n || p.liker[0] == n || p.liker[1] == n); }
+int Best(const En& e)
+{
+	const Skolegang& s = *e.skole; if (s.passer != Fag::Ingen) return int(s.passer);
+	int best = 0; for (int f = 1; f < FAG; ++f) if ((s.provd >> f & 1) && e.hvem->misliker != f && (!best || person::Egnet(*e.hvem, Fag(f)) > person::Egnet(*e.hvem, Fag(best)))) best = f; return best;
+}
+// Det som passet, eller det som prøves nå, eller noe nytt. Mange begynner med det en av foreldrene gjør
+static Fag VelgProve(const En& e, const En* mor, const En* far, const std::vector<Fag>& alt, Hvorfor& h)
+{
+	const Skolegang& s = *e.skole; const auto Finnes = [&](Fag f) { return std::find(alt.begin(), alt.end(), f) != alt.end(); };
+	if (e.vil == Vil::Arbeid && KanProve(e.onske)) { h = Hvorfor::Spilleren; return e.onske; }
+	const bool tomt = s.passer != Fag::Ingen && s.prover == Fag::Ingen; // det var ingenting å gjøre der i går, så i dag prøves noe annet
+	h = Hvorfor::Passer; if (Finnes(s.passer) && !tomt) return s.passer;
+	h = Hvorfor::Prover; if (Finnes(s.prover) && s.provdager < PROVE_DAGER) return s.prover;
+	Fag best = Fag::Ingen; int bp = 0;
+	for (Fag f : alt) if (const int n = int(f); KanProve(f))
+	{
+		Terning t{uint32_t(e.id) * 0x9E3779B1u ^ uint32_t(n) * 0x85EBCA6Bu}; const int poeng = t.Kast(4) + ((mor && mor->arbeid == f) || (far && far->arbeid == f) ? 2 : 0) + Passer(*e.hvem, f) - (s.provd >> n & 1) * 10 - (e.hvem->misliker == n) * 5 - (tomt && f == s.passer) * 40;
+		if (best == Fag::Ingen || poeng > bp) { best = f; bp = poeng; }
+	}
+	return best;
+}
+
+std::vector<Plan> Morgen(std::vector<En>& alle, const std::vector<int>& laerere, int matdager, const std::vector<Fag>& lett, const std::vector<Fag>& alt, std::vector<Hendelse>& nytt)
 {
 	std::vector<En*> barn; for (En& e : alle) if (e.barn) { if (e.alder <= SKOLE_FRA) e.skole->her = true; barn.push_back(&e); }
 	// de spilleren har sendt på skolen, får plass først, og så de som har gått lengst. Ellers går de eldste foran, for de har kortest tid igjen
@@ -64,7 +91,12 @@ std::vector<Plan> Morgen(std::vector<En>& alle, const std::vector<int>& laerere,
 	for (En* e : barn)
 	{
 		Plan p; p.id = e->id; p.gjor = e->alder >= LEKER_FRA && e->kan ? Gjor::Leker : Gjor::Ingenting;
-		if (Skolebarn(*e) && e->kan)
+		if (e->kan && Ung(e->alder))
+		{
+			Skolegang& s = *e->skole; Hvorfor h; const Fag f = VelgProve(*e, Finn(alle, e->mor), Finn(alle, e->far), alt, h);
+			if (f != s.prover) { s.prover = f; s.provdager = 0; } if (f != Fag::Ingen) { p.gjor = Gjor::Prover; p.fag = f; p.hvorfor = h; }
+		}
+		else if (Skolebarn(*e) && e->kan)
 		{
 			Hvorfor h = Hvorfor::Spilleren; const bool vil = e->vil == Vil::Selv ? TilSkolen(*e, matdager, h) : e->vil == Vil::Skole;
 			int hos = -1; if (vil) for (int id : l) if (elever[id] < PLASSER && (hos < 0 || id == e->skole->laerer || (hos != e->skole->laerer && elever[id] < elever[hos]))) hos = id; // helst den samme læreren, ellers den med færrest
@@ -112,15 +144,21 @@ void Kveld(std::vector<En>& alle, const std::vector<Plan>& plan, int dag, uint32
 			std::fill(vekt, vekt + FAG, 0);
 		}
 		else if (d.gjor == Gjor::Hjelper) { ++e->skole->hjalp; if (Lett(d.fag)) Laer(*e, d.fag, HJELP, HJELP_TAK, dag, nytt); continue; } // sliten etterpå
+		else if (d.gjor == Gjor::Prover && KanProve(d.fag))
+		{
+			Skolegang& s = *e->skole; Laer(*e, d.fag, PROVE, PROVE_TAK, dag, nytt); if (d.fag != s.prover || ++s.provdager < PROVE_DAGER) continue;
+			const bool ny = !(s.provd >> int(d.fag) & 1); s.provd |= 1 << int(d.fag); if (s.passer == d.fag || !ny || !Passer(p, d.fag)) continue; // det passer, og da merkes også talentet
+			s.passer = d.fag; if (p.talent == int(d.fag) && !p.talentKjent) { p.talentKjent = true; person::Husk(p, person::Minne::Talent, dag, "", int(d.fag)); } nytt.push_back({Hendelse::Fant, e->id, -1, 0, d.fag}); continue;
+		}
 		// leken kommer i tillegg til skolen
 		if (d.gjor == Gjor::Leker || d.gjor == Gjor::Skole) { for (Fag f : e->naer) if (f > Fag::Ingen && f < Fag::Antall) vekt[int(f)] = std::max(1, 2 + Lyst(int(f))); if (const int f = Velg(vekt, t)) Laer(*e, Fag(f), LEK, LEK_TAK, dag, nytt); }
 	}
 	for (int id : undervist) if (En* l = Finn(alle, id)) { ++l->skole->undervist; person::Takk(*l->hvem, dag); }
 }
 
-int Hjelp(int alder) { return alder < SKOLE_FRA ? 0 : HAND_MIN + (HAND_MAKS - HAND_MIN) * (std::min(alder, familie::VOKSEN_ALDER - 1) - SKOLE_FRA) / (SKOLETID - 1); }
+int Hjelp(int alder) { return alder < SKOLE_FRA ? 0 : alder >= UNG_FRA ? UNG_FART : HAND_MIN + (HAND_MAKS - HAND_MIN) * (alder - SKOLE_FRA) / (SKOLETID - 1); }
 
-Hendelse BlirVoksen(En& ny, En* laerer, int dag)
+Hendelse FerdigPaaSkolen(En& ny, En* laerer, int dag)
 {
 	const Skolegang& s = *ny.skole; if (!s.dager) return {Hendelse::Antall, ny.id, -1, 0, Fag::Ingen};
 	int f = 1; for (int g = 2; g < FAG; ++g) if (ny.hvem->ferdighet[g] > ny.hvem->ferdighet[f]) f = g;
@@ -150,16 +188,18 @@ std::string Tekst(const Hendelse& h, const std::string& a, const std::string& b)
 	case Hendelse::Hjemme: return h.tall == 1 ? "Food is short, so a child is kept home from school to help" : "Food is short, so " + std::to_string(h.tall) + " children are kept home from school to help";
 	case Hendelse::Talent: return a + " has a gift for " + person::Fagnavn(h.fag);
 	case Hendelse::Ferdig: return a + " finished school after " + Dager(h.tall) + (h.fag == Fag::Ingen ? "" : std::string(". Best at ") + person::Fagnavn(h.fag));
+	case Hendelse::Fant: return a + " tried " + person::Fagnavn(h.fag) + " and wants to keep doing it";
 	default: return "";
 	}
 }
-const char* Tekst(Hvorfor h) { static const char* T[] = {"", "Goes along to school", "Loves to learn", "Helps because food is short", "Would rather work than study", "No place at a school", "You decided this"}; static_assert(sizeof(T) / sizeof(*T) == int(Hvorfor::Antall)); return T[int(h)]; }
+const char* Tekst(Hvorfor h) { static const char* T[] = {"", "Goes along to school", "Loves to learn", "Helps because food is short", "Would rather work than study", "No place at a school", "You decided this", "Trying this out for two days", "Found something that fits"}; static_assert(sizeof(T) / sizeof(*T) == int(Hvorfor::Antall)); return T[int(h)]; }
 std::string Tekst(const Skolegang& s, bool barn)
 {
 	if (s.undervist) return "Has taught for " + Dager(s.undervist);
 	if (barn) return s.dager ? "At school for " + Dager(s.dager) : s.hjalp ? "Has worked for " + Dager(s.hjalp) : "";
 	return s.dager >= SKOLETID ? "Finished school and learns fast" : s.dager ? "Went to school for " + Dager(s.dager) : s.her ? "Never went to school" : "";
 }
-void Skriv(std::ostream& o, const Skolegang& s) { o << s.her << ' ' << s.dager << ' ' << s.hjalp << ' ' << s.undervist << ' ' << s.laerer << ' ' << s.rest << ' '; }
-bool Les(std::istream& i, Skolegang& ut) { Skolegang s; i >> s.her >> s.dager >> s.hjalp >> s.undervist >> s.laerer >> s.rest; if (!i || s.dager < 0 || s.hjalp < 0 || s.undervist < 0 || s.laerer < -1 || s.rest < 0 || s.rest >= 100) return false; ut = s; return true; }
+void Skriv(std::ostream& o, const Skolegang& s) { o << s.her << ' ' << s.dager << ' ' << s.hjalp << ' ' << s.undervist << ' ' << s.laerer << ' ' << s.rest << ' ' << s.provd << ' ' << int(s.prover) << ' ' << s.provdager << ' ' << int(s.passer) << ' '; }
+bool Les(std::istream& i, Skolegang& ut) { Skolegang s; int p = 0, q = 0; i >> s.her >> s.dager >> s.hjalp >> s.undervist >> s.laerer >> s.rest >> s.provd >> p >> s.provdager >> q; s.prover = Fag(p); s.passer = Fag(q); if (!i || !Gyldig(s)) return false; ut = s; return true; }
+bool Gyldig(const Skolegang& s) { return !(s.dager < 0 || s.hjalp < 0 || s.undervist < 0 || s.laerer < -1 || s.rest < 0 || s.rest >= 100 || s.provd < 0 || s.provd >= 1 << FAG || s.provdager < 0 || (s.prover != Fag::Ingen && !KanProve(s.prover)) || (s.passer != Fag::Ingen && !KanProve(s.passer))); }
 }

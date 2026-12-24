@@ -58,6 +58,8 @@ const tabell = navn => { const m = husbilde.match(new RegExp('char\\* const ' + 
     for (const k of tabell('Dorfarger')) hus('d_bue_' + k);
     for (const k of tabell('Pipene')) { hus('p_' + k); hus(`p_${k}_k`); }
     for (const k of tabell('Skoddene')) hus('d_skodder_' + k);
+    for (const k of tabell('Trappene')) hus('d_trapp_' + k);
+    for (const k of tabell('Dortakene')) hus('d_tak_' + k);
     for (const k of tabell('Tingene')) hus('u_' + k);
     for (const k of ['h', 'd', 's']) for (const l of ['ild', 'stearin']) for (const n of [0, 1]) hus(`d_${l}_${k}${n}`);
 }

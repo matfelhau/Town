@@ -40,6 +40,10 @@ private:
 	int32 KnappUnder(FVector2D Skjerm) const;
 	void Trykk(int32 Valg);
 	void GaaTil(FIntPoint Rute);            // kameraet flytter seg dit med en gang
+	FString Kartlinje(FIntPoint Rute) const; // frøet, ruten, dagen og utgaven på én linje, se Kjerne/Kartlapp.h. Tom når kartet ikke har noe frø
+	bool Inne(FIntPoint Q) const { return Q.X >= 0 && Q.Y >= 0 && Q.X < S.Bygd.B && Q.Y < S.Bygd.H; }
+	void Kopier(FIntPoint Rute);            // legger linjen på utklippstavlen
+	bool ApneLapp(const FString& Tekst);    // nytt kart fra en linje eller bare et frø, i en prøvebygd
 	void Meldfeil();                        // samler alt som trengs for å finne en feil, i én mappe
 	bool Hel() const;                       // regnskapet går opp, og bygda er lik etter lagring og lasting
 	void TegnRekker();                      // rutene folk kan gå til
@@ -82,5 +86,6 @@ private:
 	int32 Trykket = MIN_int32, Fram = 0, Framalt = 0; uint32 Fro = 1;
 	double Hoyde = 0.0, Bunnlinje = 0.0, Sagttid = 1e9, Framtid = 0.0, Kovent = 0.0, Bildetid = 0.016;
 	std::string Egen, Egentall; // den vanlige bygda og statistikken dens, mens en prøvebygd er åpen
-	FString Sagt, Framnavn, Feilmappe; FIntPoint Sistmalt = FIntPoint(-1, -1);
+	FString Sagt, Framnavn, Feilmappe; FIntPoint Sistmalt = FIntPoint(-1, -1), Merket = FIntPoint(-1, -1); // Merket: ruten som sist ble klikket på
+	FString Utgave, Klipp; // Klipp: det selvtesten kopierte, så den ikke rører utklippstavlen
 };

@@ -17,7 +17,7 @@ static void Hel(Bygd& g, const std::string& hvor)
 	long long n[VARER] = {}; for (auto& [id, t] : g.ting) for (int v = 0; v < VARER; ++v) { n[v] += t.varer[v]; KREV(t.varer[v] >= 0, hvor + ": mindre enn ingenting"); if (t.slag == Slag::Lager) KREV(t.varer[v] <= g.Rommer(t), hvor + ": for mye på lageret"); if (t.slag == Slag::Hus && !g.Bygges(t)) KREV(!t.varer[v], hvor + ": varer inne i et hus"); }
 	for (const Folk& f : g.folk) if (f.antall) n[f.vare] += f.antall; for (int v = 0; v < VARER; ++v) n[v] += g.ISlaget(v);
 	for (int v = 0; v < VARER; ++v) KREV(Juks::Avvik(g, Vare(v)) == 0, hvor + ": Avvik er ikke 0"); for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
-	std::set<std::string> navn; for (const Folk& f : g.folk) { KREV(navn.insert(f.navn).second, hvor + ": to heter " + f.navn); KREV((f.figur.rfind("barn", 0) == 0) == f.barn && !f.figur.empty(), hvor + ": " + f.navn + " har feil figur"); if (f.barn) KREV(f.jobb == Jobb::Ingen || (f.alder >= skole::SKOLE_FRA && skole::Lett(person::Fag(int(f.jobb)))), hvor + ": et barn har tungt arbeid, eller er for lite"); }
+	std::set<std::string> navn; for (const Folk& f : g.folk) { KREV(navn.insert(f.navn).second, hvor + ": to heter " + f.navn); KREV((f.figur.rfind("barn", 0) == 0) == f.barn && !f.figur.empty(), hvor + ": " + f.navn + " har feil figur"); if (f.barn) KREV(f.jobb == Jobb::Ingen || ((Bygd::Skolebarn(f) || Bygd::Ung(f)) && Bygd::Kan(f, f.jobb)), hvor + ": et barn har tungt arbeid, eller er for lite"); }
 	int baal = 0; for (auto& [id, t] : g.ting) baal += t.slag == Slag::Baal; KREV(baal == 1, hvor + ": bålet er borte");
 	const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s, hvor + ": kan ikke lagres og lastes");
 }
@@ -147,18 +147,27 @@ int main(int n, char** arg)
 			k.aand.konto.poeng = innflytelse::TAK; const auto svar = k.SendTegn(aand::Tegn::Fugl, innflytelse::Sak::Allianse); KREV(svar.nei == aand::Nei::Ingen && !svar.saa.empty(), h + ": ingen så fuglen"); Hel(k, h + ", tegn");
 		}
 		{ Bygd k; Juks::Lag(k, O::Liten, 6, 0); KREV(Juks::NaermesteBy(k) < 0 && Juks::Besok(k, nabo::Aerend::Handel, 1) < 0 && Juks::FinnBy(k) < 0 && Juks::Tillit(k, 0) < 0, "fant en by i den lille dalen"); }
+		// folk settes der det pekes, også der ingen herfra kan gå, og også når ingen har sett stedet. Før havnet de ved bålet eller i skogen på veien dit
+		for (const uint32_t fro : {7u, 3131835183u}) for (const bool sett : {true, false})
+		{
+			Bygd k; k.NyVerden(fro, Bygd::STOR); const nabo::By& b = k.utland.byer[size_t(Juks::NaermesteBy(k))]; const int x = b.x + k.HjorneX(), y = b.y + k.HjorneY(); if (sett) Juks::Avdekk(k, x, y, 30);
+			for (int i = 0; i < 4; ++i) { const int id = i < 3 ? Juks::NyVoksen(k, i % 2 == 0, false, x, y) : Juks::NyttBarn(k, -1, x, y); const Folk* f = k.Finn(id); KREV(f && std::max(std::abs(f->x - x), std::abs(f->y - y)) <= 12 && k.Fri(f->x, f->y), "noen ble ikke satt der det ble pekt"); }
+			for (int i = 0; i < 41; ++i) k.Tikk(); KREV(k.utland.vet[size_t(Juks::NaermesteBy(k))].sett, "de som ble satt ut i en by, ser den ikke");
+			const int id = Juks::NyVoksen(k, true, false, 0, 0); const Ting& baal = k.ting.at(k.Alle(Slag::Baal)[0]); KREV(std::abs(k.Finn(id)->x - baal.x) < 60 && std::abs(k.Finn(id)->y - baal.y) < 60, "0, 0 er hjemme");
+		}
 		while (g.folk.size() > 1) KREV(Juks::Fjern(g, g.folk[0].id), "kunne ikke fjerne"); KREV(!Juks::Fjern(g, g.folk[0].id), "den siste ble fjernet"); Hel(g, "nesten tom");
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");
 	}
 	// de ferdige bygdene, på mange kart, og et døgn eller to etterpå
-	for (int fro = 1; fro <= 25; ++fro) if (Min(fro)) for (O o : {O::Liten, O::Stor, O::HardVinter})
+	const bool alleFro = std::getenv("GARD_ALLE_FRO") != nullptr;
+	for (int fro = 1; fro <= (alleFro ? 25 : 10); ++fro) if (Min(fro)) for (O o : {O::Liten, O::Stor, O::HardVinter})
 	{
 		const std::string h = "bygd " + std::to_string(int(o)) + ", kart " + std::to_string(fro); Bygd g; const int felt = fro % 5 ? 0 : 41; Juks::Lag(g, o, uint32_t(fro), felt); Hel(g, h); KREV(g.Vokser() == (felt > 0), h + ": feil slags verden");
 		int hus = 0; for (auto& [id, t] : g.ting) hus += t.slag == Slag::Hus; KREV(hus == (o == O::Stor ? 9 : 3), h + ": bare " + std::to_string(hus) + " hus"); KREV((g.Tid() == Aarstid::Vinter) == (o == O::HardVinter), h + ": feil årstid");
 		if (fro <= 4) { for (int i = 0; i < 2 * DOGN; ++i) g.Tikk(); Hel(g, h + " etter to dager"); }
 	}
 	// alt om hverandre mens bygda går
-	for (int fro = 1; fro <= 40; ++fro) if (Min(fro))
+	for (int fro = 1; fro <= (alleFro ? 40 : 16); ++fro) if (Min(fro))
 	{
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre

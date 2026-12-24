@@ -7,7 +7,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 LENGST = 60;   // ruter mur i ett drag. Reglene ser på alle sammen, så en lengre rekke ville merkes på farten
+constexpr int32 LENGST = 60;   // ruter mur eller vei i ett drag. Reglene ser på alle sammen, så en lengre rekke ville merkes på farten
 constexpr int32 RETT = 4;      // fra så mange ruter blir en liten skjevhet i draget rettet ut
 constexpr const TCHAR* TRENGERPORT = TEXT("Nobody could get out. Leave room for a gate");
 constexpr const TCHAR* SETTPORT = TEXT("The wall is not closed yet. Put a gate in the gap");
@@ -19,16 +19,17 @@ Slag Muren(const Ting* T) { return !T ? Slag::Tre : T->slag == Slag::Tomt ? T->b
 bool ASkog::Murverktoy() const { return Verktoy == EVerktoy::Mur || Verktoy == EVerktoy::Port; }
 
 // Rekken følger musa som en vinkel: først den lengste veien, så den korteste. To drag blir en ring. Ruter som alt har mur, hoppes over, så man kan begynne på en som står
-std::vector<std::pair<int, int>> ASkog::Murrekke() const
+std::vector<std::pair<int, int>> ASkog::Drarekke() const
 {
 	const FIntPoint Til = Rute(TilVerden(Mus)), Fra = Dra == EDra::Omraade ? Omraadefra : Til; int32 DX = Til.X - Fra.X, DY = Til.Y - Fra.Y;
 	if (FMath::Abs(DY) == 1 && FMath::Abs(DX) >= RETT) DY = 0;
 	if (FMath::Abs(DX) == 1 && FMath::Abs(DY) >= RETT) DX = 0;
 	const bool bBort = FMath::Abs(DX) >= FMath::Abs(DY); const int32 Forst = bBort ? FMath::Abs(DX) : FMath::Abs(DY), Alt = FMath::Min(FMath::Abs(DX) + FMath::Abs(DY), LENGST - 1), SX = DX < 0 ? -1 : 1, SY = DY < 0 ? -1 : 1;
 	std::vector<std::pair<int, int>> Ut;
-	for (int32 I = 0; I <= Alt; ++I) { const int32 A = FMath::Min(I, Forst), C = I - A, X = Fra.X + SX * (bBort ? A : C), Y = Fra.Y + SY * (bBort ? C : A); if (!Bygd::ErMur(Muren(Bygd.Paa(X, Y)))) Ut.push_back({X, Y}); }
+	for (int32 I = 0; I <= Alt; ++I) { const int32 A = FMath::Min(I, Forst), C = I - A, X = Fra.X + SX * (bBort ? A : C), Y = Fra.Y + SY * (bBort ? C : A); Ut.push_back({X, Y}); }
 	return Ut;
 }
+std::vector<std::pair<int, int>> ASkog::Murrekke() const { std::vector<std::pair<int, int>> Ut = Drarekke(); std::erase_if(Ut, [this](const auto& Q) { return Bygd::ErMur(Muren(Bygd.Paa(Q.first, Q.second))); }); return Ut; }
 
 // Reglene spørres bare når rekken er en annen, ikke i hvert bilde
 void ASkog::SeMur()
@@ -80,7 +81,7 @@ void ASkog::TegnMurverktoy() // i verden, over tingene
 	{
 		const FPortsted S = Portsted(); if (S.bFinnes) return; const bool bOk = S.Feil == Byggfeil::Ingen; if (!bOk) for (int32 I = 0; I < 2; ++I) Rod(S.X + (S.bOpp ? 0 : I), S.Y + (S.bOpp ? I : 0));
 		FStil K; K.Tone = Tone(bOk); for (int32 Del = S.bOpp ? 0 : 1; Del < 2; ++Del) FMurbilde::Port(*P, S.X, S.Y, S.bOpp, Del, FMurbilde::EPort::Aapen, bV, K);
-		Bygd::Pris(Slag::Port, V, St); Omraadetekst = bOk ? FString::Printf(TEXT("Gate: %d wood"), V) : Hindret(S.Feil); Boble(Omraadetekst, FVector2D(S.X + (S.bOpp ? 0.5 : 1.0), S.Y - 1.6) * R, Farge(bOk ? Gront : Rodt)); return;
+		Bygd::Pris(Slag::Port, V, St); Omraadetekst = bOk ? FString::Printf(TEXT("Gate: %d wood"), V) : Hindret(S.Feil); Skilt(Omraadetekst, FVector2D(S.X + (S.bOpp ? 0.5 : 1.0), S.Y - 1.6) * R, Farge(bOk ? Gront : Rodt)); return;
 	}
 	SeMur(); if (Murruter.empty()) return;
 	const auto Staar = [this](int32 X, int32 Y) { if (Bygd::ErMur(Muren(Bygd.Paa(X, Y)))) return true; for (size_t I = 0; I < Murruter.size(); ++I) if (Murruter[I] == std::pair<int, int>(X, Y)) return Murfeil[I] == Byggfeil::Ingen; return false; };
@@ -94,5 +95,5 @@ void ASkog::TegnMurverktoy() // i verden, over tingene
 	}
 	for (size_t I = 0; I < Murruter.size(); ++I) if (Murfeil[I] == Byggfeil::Stenger) P->Flate(FVector2D(Murruter[I].first, Murruter[I].second) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Gull, 0.75f + 0.2f * static_cast<float>(FMath::Sin(Tid * 6.0)))); // sist, så muren ved siden av ikke dekker den
 	Bygd::Pris(Slag::Mur, V, St); Omraadetekst = Er ? FString::Printf(TEXT("Wall, %d long: %d wood"), Er, Er * V) : Hindret(Feil1); if (Er && Feil1 == Byggfeil::Stenger) Omraadetekst += FString(TEXT(". ")) + TRENGERPORT;
-	Boble(Omraadetekst, FVector2D(Murruter.back().first + 0.5, Murruter.back().second - 1.1) * R, Farge(!Er ? Rodt : Feil1 == Byggfeil::Stenger ? Gull : Gront));
+	Skilt(Omraadetekst, FVector2D(Murruter.back().first + 0.5, Murruter.back().second - 1.1) * R, Farge(!Er ? Rodt : Feil1 == Byggfeil::Stenger ? Gull : Gront));
 }

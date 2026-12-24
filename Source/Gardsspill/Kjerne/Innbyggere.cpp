@@ -1,4 +1,5 @@
 #include "Bygd.h"
+#include <algorithm>
 #include <numeric>
 
 // Hvem folkene i bygda er: de første, de som flytter hit, og hva barna arver. Selve reglene står i Folkelag, Utseende og Person.
@@ -6,10 +7,17 @@ namespace gard
 {
 using person::Fag;
 std::shared_ptr<const katalog::Katalog> Bygd::Deler;
+constexpr int KANDIDATER = 8;                      // så mange prøves når noen i bygda er alene
 constexpr int REIST_SAMMEN = familie::PAR_KJENT * 7 / 10; // de første har reist hit sammen, så de har alt et forhold til hverandre
-constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
+constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; constexpr size_t NAVN_HOLDER = 160; /* så mange navn kan være opptatt før noen må hete Pip2 */ // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
 
 folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.navn); return l; }
+// Den som er død, er alene om navnet sitt, så graven og historien ikke ser ut til å gjelde en nyinnflyttet. Er bygda stor, glemmes de eldste først, så det alltid er navn igjen
+folkelag::Navneliste Bygd::Opptattenavn() const
+{
+	folkelag::Navneliste l = Navnene(); const size_t rom = l.size() < NAVN_HOLDER ? NAVN_HOLDER - l.size() : 0; std::vector<const livslop::Grav*> d; for (const auto* v : {&graver, &savnede}) for (const livslop::Grav& g : *v) d.push_back(&g);
+	std::stable_sort(d.begin(), d.end(), [](const livslop::Grav* a, const livslop::Grav* b) { return a->dag > b->dag; }); for (size_t i = 0; i < std::min(rom, d.size()); ++i) l.push_back(d[i]->hvem.navn); return l;
+}
 
 static void TilFerdighet(Folk& f) { std::vector<int> e(size_t(person::FAG), 100); for (int j = 1; j < int(Jobb::Antall); ++j) e[size_t(Bygd::Faget(Jobb(j)))] = f.evne[j]; person::SettEvner(f.person, e); }
 static_assert(int(Jobb::Sank) == int(Fag::Sank) && int(Jobb::Skog) == int(Fag::Skogvokt) && int(Jobb::Utforsk) == int(Fag::Utforsk) && int(Jobb::Baer) == int(Fag::Baer), "jobbene skal ha samme tall som fagene");
@@ -40,7 +48,12 @@ void Bygd::Startfolk(int cx, int cy)
 int Bygd::Innflytter(int x, int y)
 {
 	const uint32_t sted = landfro ? katalog::Bland(landfro, uint32_t(Slump(NABOSTEDER))) : Kast(); /* den faste dalen har ikke noe eget land rundt seg */ const folkelag::Hjem hjem{sted, Biom(katalog::Bland(sted, 1) % uint32_t(ALLE_BIOMER))};
-	return NyttMenneske(folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, Navnene()), x, y);
+	// er noen alene uten at noen her passer for dem, prøves flere, og den første som kan bli glad i en av dem, kommer. Ellers kunne de første i bygda blitt gående alene
+	const auto alle = Liste(), foer = Foer(); std::vector<const Folk*> ledige, alene; for (const Folk& f : folk) if (!f.barn && !f.gammel && f.partner < 0) ledige.push_back(&f);
+	for (const Folk* f : ledige) if (std::none_of(ledige.begin(), ledige.end(), [&](const Folk* g) { return familie::KanBliPar(alle, f->id, g->id, foer); })) alene.push_back(f);
+	const auto tatt = Opptattenavn(); folkelag::Menneske m = folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, tatt);
+	for (int n = 1; n < KANDIDATER && !alene.empty() && std::none_of(alene.begin(), alene.end(), [&](const Folk* f) { return familie::Passer(f->kvinne, Legningen(*f), m.kvinne, familie::Legningen(m.utseende.fro)); }); ++n) m = folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, tatt);
+	return NyttMenneske(m, x, y);
 }
 
 // Et barn født i bygda. Har den ene forelderen dratt, kommer den andre halvdelen fra en vi ikke vet hvem var. navn er om barnet også skal få et navn
@@ -48,7 +61,7 @@ void Bygd::Arv(Folk& k, uint32_t slump, bool navn)
 {
 	const katalog::Katalog& d = *Deler; const Folk *m = Finn(k.mor), *q = Finn(k.far); const Biom her = BiomPaa(k.x, k.y); const auto Tall = [&](uint32_t n) { return katalog::Bland(slump, n); };
 	const utseende::Utseende ukjent = utseende::Fremmed(d, Tall(1)); const person::Person fremmed = person::FraFigur("", std::to_string(Tall(2)));
-	if (navn) k.navn = folkelag::LedigNavn(d, k.kvinne, {landfro, her}, Tall(3), Navnene());
+	if (navn) k.navn = folkelag::LedigNavn(d, k.kvinne, {landfro, her}, Tall(3), Opptattenavn());
 	k.utseende = utseende::NyttBarn(d, m ? m->utseende : ukjent, q ? q->utseende : ukjent, Tall(4)); k.person = person::NyttBarn(m ? m->person : fremmed, q ? q->person : fremmed, k.navn, Tall(5));
 	k.utseende.stil = folkelag::Stilen(d, k.person, her, Tall(6)); k.hjem = folkelag::HER; TilFerdighet(k);
 }
@@ -74,6 +87,12 @@ void Bygd::Kjennetegn()
 	}
 }
 
-std::string Bygd::Bakgrunn(const Folk& f) const { const nabo::By* by = Fodebyen(f); return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, by ? by->navn : "") : ""; }
+std::string Bygd::Bakgrunn(const Folk& f) const
+{
+	if (!Deler) return "";
+	const auto i = innflyttere.kom.find(f.id); const bool vet = i != innflyttere.kom.end(); const nabo::By* by = Fodebyen(f); const std::string fra = vet ? i->second.fra : ""; // den som flyttet hit, vet vi både hvor kom fra og hvorfor
+	const std::string ut = folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, by ? by->navn : fra, vet ? innflytter::Setning(i->second.grunn) : "");
+	return !f.barn && by && !fra.empty() && fra != by->navn ? ut + " Moved here from " + fra + "." : ut; // født i én by, men bodde i en annen
+}
 drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, f.jobb == Jobb::Laerer ? 0 : int(f.jobb), Tid() == Aarstid::Vinter, f.jobb == Jobb::Laerer ? "laerer" : "", -1, f.alder}); }
 }

@@ -97,7 +97,7 @@ bool Bygd::Stell(int id, husbygg::Tak tak, husbygg::Dor dor, int pynt, bool spei
 {
 	const auto i = ting.find(id); const auto j = hus.find(id); if (i == ting.end() || j == hus.end() || i->second.slag != Slag::Hus) return false;
 	if (int(tak) < 0 || tak >= husbygg::Tak::Antall || int(dor) < 0 || dor >= husbygg::Dor::Antall || pynt < 0 || pynt > husbygg::ALL_PYNT) return false;
-	husbygg::Hus& h = j->second; h.tak = tak; h.dor = dor; h.pynt = pynt; h.speilvendt = speilvendt; return true;
+	husbygg::Hus& h = j->second; h.tak = tak; h.dor = dor; h.pynt = pynt; h.speilvendt = speilvendt; stelt.insert(id); return true;
 }
 
 Del Bygd::Raad(int id) const

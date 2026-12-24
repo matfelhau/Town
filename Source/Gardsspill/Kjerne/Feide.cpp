@@ -19,8 +19,16 @@ struct Terning
 static En* Finn(std::vector<En>& alle, int id) { for (En& e : alle) if (e.id == id && e.voksen) return &e; return nullptr; }
 static bool Har(const std::vector<int>& v, int id) { return std::find(v.begin(), v.end(), id) != v.end(); }
 static int T(const Person& p, Akse a) { return p.trekk[int(a)]; }
-static bool Tungt(Aarsak a) { return a == Aarsak::Sjalusi || a == Aarsak::Mat || a == Aarsak::Svik; } // en krangel er ikke nok før feiden er gammel
+static bool Tungt(Aarsak a) { return a == Aarsak::Sjalusi || a == Aarsak::Mat || a == Aarsak::Svik || a == Aarsak::Arv || a == Aarsak::Mork; } // en krangel er ikke nok før feiden er gammel
 static bool Naere(const En& e, int id) { return e.partner == id || Har(e.familie, id) || person::Til(*e.hvem, id) >= Forhold::Venn; }
+
+int Knapphet(int matdager) { return std::clamp((KNAPP_DAGER - matdager) * 100 / KNAPP_DAGER, 0, 100); }
+bool Farlig(uint32_t dal, int id) { return Terning{dal * 31u ^ uint32_t(id) * 2654435761u}.Kast(1000) < FARLIGE; }
+int Press(const En& e, int dag, int knapp)
+{
+	const Person& p = *e.hvem; const bool sorg = p.tap > 0 && p.tapDod && dag - p.tapDag < person::SORG;
+	return std::min(100, (e.sulten ? PRESS_SULT : knapp * PRESS_KNAPP / 100) + (e.fryser ? PRESS_FRYS : 0) + std::clamp(MISNOYD - e.humor, 0, PRESS_SINNE) + (sorg ? PRESS_SORG : 0) + (e.farlig ? PRESS_FARLIG : 0));
+}
 
 void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump)
 {
@@ -30,7 +38,7 @@ void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump)
 		if (!e.voksen || e.id == a || e.id == b || e.partner >= 0) continue;
 		for (auto [kjaer, rival] : {std::pair{x, y}, {y, x}})
 		{
-			const auto k = e.hvem->kjente.find(kjaer->id); if (k == e.hvem->kjente.end() || k->second.nivaa < Forhold::Venn || Har(e.familie, kjaer->id) || Har(e.familie, rival->id)) continue;
+			const auto k = e.hvem->kjente.find(kjaer->id); if (k == e.hvem->kjente.end() || k->second.nivaa < Forhold::Venn || Har(e.aldri, kjaer->id) || Har(e.familie, kjaer->id) || Har(e.familie, rival->id)) continue;
 			if (t.Pst(std::min(90, (k->second.nivaa == Forhold::NaerVenn ? 75 : 40) * HYPPIGHET / 100))) person::Endre(*e.hvem, rival->id, rival->navn, -(80 + t.Kast(30)), Aarsak::Sjalusi, dag);
 		}
 	}
@@ -108,11 +116,13 @@ static bool Etterforsk(Feider& f, Sak& s, std::vector<En>& alle, int dag, const 
 	if (s.avslort)
 	{
 		if (dag <= s.avslortDag) return true;
+		if (Har(natt.borte, s.domt >= 0 ? s.domt : s.skyldig)) return true; // ingen dømmes før de er hjemme
 		if (Finn(alle, s.domt >= 0 ? s.domt : s.skyldig)) Oppgjor(f, s, alle, dag, m);
 		if (s.domt >= 0) f.gamle.push_back(s);
 		return false;
 	}
 	En* skyldig = Finn(alle, s.skyldig);
+	if (!skyldig && dag - s.dag < SAK_DAGER && Har(natt.borte, s.skyldig)) { s.snoBorte |= natt.sno != Sno::Ligger || dag - s.dag > SNOSPOR; return true; } // den skyldige er på reise. Bygda vet det ikke, men leter videre når alle er hjemme
 	if (!skyldig || dag - s.dag >= SAK_DAGER) { m.hendelser.push_back(Om(s, Hendelse::Uoppklart)); f.gamle.push_back(s); return false; }
 	const auto legg = [&](int id, int n)
 	{
@@ -153,8 +163,9 @@ static bool Etterforsk(Feider& f, Sak& s, std::vector<En>& alle, int dag, const 
 }
 
 // Et gammelt spor kan gi svaret lenge etterpå, også når alle det gjaldt, er borte
-static bool Gammelt(Feider& f, Sak& s, std::vector<En>& alle, int dag, Morgen& m, Terning& t) // true når saken har fått svar
+static bool Gammelt(Feider& f, Sak& s, std::vector<En>& alle, int dag, const Natt& natt, Morgen& m, Terning& t) // true når saken har fått svar
 {
+	if (Har(natt.borte, s.skyldig)) return false; // svaret kommer når den skyldige er hjemme og kan dømmes
 	if (dag - s.dag < SAK_DAGER + person::AAR || t.Kast(100 * person::AAR) >= (s.domt >= 0 ? GAMMELT_FEIL : GAMMELT_SPOR)) return false;
 	m.hendelser.push_back(Om(s, Hendelse::Gammelt, s.skyldig, s.aarsak));
 	if (s.domt >= 0)
@@ -173,7 +184,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 	Morgen m; Terning t{slump}; int voksne = 0; for (const En& e : alle) voksne += e.voksen;
 	std::vector<Sak> aapne; for (Sak& s : f.saker) if (Etterforsk(f, s, alle, dag, natt, m, t)) aapne.push_back(s);
 	f.saker = std::move(aapne);
-	for (size_t i = 0; i < f.gamle.size();) { Sak s = f.gamle[i]; if (Gammelt(f, s, alle, dag, m, t)) f.gamle.erase(f.gamle.begin() + long(i)); else ++i; }
+	for (size_t i = 0; i < f.gamle.size();) { Sak s = f.gamle[i]; if (Gammelt(f, s, alle, dag, natt, m, t)) f.gamle.erase(f.gamle.begin() + long(i)); else ++i; }
 
 	// den som sulter, ser hvem som er mett, og legger det på den han liker dårligst. Bare en han alt er på kant med, får skylden
 	for (En& e : alle)
@@ -181,6 +192,20 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 		if (!e.voksen || !e.sulten) continue;
 		const En* v = nullptr; int lavest = -1; for (const En& o : alle) if (o.voksen && o.mett && !o.sulten && o.id != e.id && !Naere(e, o.id)) { const auto k = e.hvem->kjente.find(o.id); const int n = k == e.hvem->kjente.end() ? 0 : k->second.tall; if (n < lavest || (!v && n == lavest)) { v = &o; lavest = n; } }
 		if (v) person::Endre(*e.hvem, v->id, v->navn, -NID, Aarsak::Mat, dag);
+	}
+
+	// er det lite igjen på lageret, ryker de som alt misliker hverandre, sammen om maten før noen sulter
+	if (natt.knapp > 0) for (En& e : alle)
+	{
+		if (!e.voksen || e.sulten || !t.Pst((KNAPP_KRANGEL * natt.knapp + 99) / 100)) continue;
+		const En* v = nullptr; int lavest = 0; for (int id : e.naer) if (const auto k = e.hvem->kjente.find(id); k != e.hvem->kjente.end() && k->second.tall < lavest && !Naere(e, id)) if (const En* o = Finn(alle, id)) { v = o; lavest = k->second.tall; }
+		if (v) person::Endre(*e.hvem, v->id, v->navn, -KNAPP_VONDT, Aarsak::Mat, dag);
+	}
+	// de få som er født farlige, henger seg opp i noen uten at noen skjønner hvorfor. Bare én om gangen
+	for (En& e : alle) if (e.voksen && e.farlig && t.Pst(NYKK) && std::none_of(f.feider.begin(), f.feider.end(), [&](const Feiden& x) { return x.fra == e.id; }))
+	{
+		std::vector<const En*> naer; for (int id : e.naer) if (const En* o = Finn(alle, id); o && !Naere(e, id)) naer.push_back(o);
+		if (!naer.empty()) { const En* v = naer[size_t(t.Kast(int(naer.size())))]; person::Endre(*e.hvem, v->id, v->navn, -NYKK_VONDT, Aarsak::Mork, dag); }
 	}
 
 	// den som har det vondt, lar det gå ut over uvennen like ved. Dårlig humør gjør uvenner til fiender, men vekker ikke noe som nettopp har roet seg. Sult og kulde går ut over alle man ikke liker, også fiender
@@ -204,6 +229,7 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 			Feiden x; x.fra = e.id; x.mot = id; for (const Feiden& y : foer) if (y.fra == x.fra && y.mot == x.mot) x = y;
 			auto& k = e.hvem->kjente[id];
 			if ((Tungt(k.aarsak) || k.hat >= GAMMEL_FEIDE) && Har(e.naer, id)) person::Endre(*e.hvem, id, o->navn, -HETE, Aarsak::Ingen, dag); // å være nær gjør det verre. Hver for seg går det over
+			const int press = Press(e, dag, natt.knapp), humor = e.humor - press / PRESS_HUMOR;
 			// venner snakker med den som er sint
 			if (int forsok = MEGLERE; x.trinn >= Trussel::Nag) for (size_t n = alle.size(), start = size_t(t.Kast(int(n))), j = 0; j < n && forsok > 0; ++j)
 			{
@@ -211,9 +237,10 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 				if (!v.voksen || v.id == e.id || v.id == id || person::Til(*e.hvem, v.id) < Forhold::Venn || person::Til(*v.hvem, id) <= Forhold::Uvenn) continue;
 				--forsok;
 				if (!t.Pst((x.trinn == Trussel::Nag ? 3 : x.trinn == Trussel::Hat ? 21 : 34) + 3 * T(*v.hvem, Akse::Selskap))) continue;
-				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, e.humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
+				person::Endre(*e.hvem, id, o->navn, 15 + t.Kast(11), Aarsak::Hjelp, dag); if (x.trinn >= Trussel::Hat && person::Trusselen(*e.hvem, id, humor) < x.trinn) { m.hendelser.push_back({Hendelse::Megling, v.id, e.id}); person::Husk(*v.hvem, Minne::Meglet, dag); } break;
 			}
-			const Trussel var = x.trinn, naa = std::min(person::Trusselen(*e.hvem, id, e.humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
+			const Trussel var = x.trinn; Trussel naa = std::min(person::Trusselen(*e.hvem, id, humor), Trussel(std::min(int(var) + 1, int(Trussel::Fare)))); // ett trinn om dagen, så ingen varsler hoppes over
+			if (var == Trussel::Fare && naa == Trussel::Hat && humor < person::FARE_HUMOR && k.tall <= person::FARE_TALL + std::min(PRESS_MEST, press / PRESS_SITTER)) naa = var; // en som har mye å bære på, roer seg ikke av én samtale
 			x.dager = naa == var ? x.dager + 1 : 1; x.trinn = naa;
 			const auto varsle = [&](Hendelse::Slag s) { m.hendelser.push_back({s, e.id, id, -1, k.aarsak}); };
 			if (naa > var && (!x.varslet[int(naa)] || dag - x.varslet[int(naa)] >= person::AAR / 2)) { x.varslet[int(naa)] = dag; varsle(naa == Trussel::Nag ? Hendelse::Nag : naa == Trussel::Hat ? Hendelse::Hat : Hendelse::Fare); }
@@ -221,14 +248,24 @@ Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uin
 			f.feider.push_back(x);
 		}
 	}
+	// er den ene på reise, blir det ikke verre, men heller ikke glemt
+	const auto finnes = [&](int id) { return Finn(alle, id) || Har(natt.borte, id); };
+	for (Feiden x : foer) if ((Har(natt.borte, x.fra) || Har(natt.borte, x.mot)) && finnes(x.fra) && finnes(x.mot)) { x.dager = 0; f.feider.push_back(x); }
+	// folk merker noe ved den som er farlig, og mest når det alt er noen hen har hengt seg opp i
+	for (const En& e : alle) if (e.voksen && e.farlig)
+	{
+		const auto x = std::find_if(f.feider.begin(), f.feider.end(), [&](const Feiden& q) { return q.fra == e.id && Finn(alle, q.mot); });
+		if (t.Pst(x != f.feider.end() ? 5 * URO : URO)) { m.hendelser.push_back({Hendelse::Uro, e.id, x != f.feider.end() ? x->mot : -1}); break; }
+	}
 	// slagsmål er langt vanligere enn drap, og et tydelig tegn på hva som kan komme. Høyst ett om dagen
 	for (const Feiden& x : f.feider)
 	{
+		if (Har(natt.borte, x.fra) || Har(natt.borte, x.mot)) continue;
 		En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!Har(a.naer, x.mot) || !t.Pst(x.trinn == Trussel::Nag ? SLAASS : SLAASS_HAT)) continue;
 		for (En* e : {&a, &b}) e->hvem->helse = std::max(std::min(e->hvem->helse, SAAR), e->hvem->helse - BLAMERKER); // ingen dør av det
 		m.hendelser.push_back({Hendelse::Slagsmaal, a.id, b.id, -1, a.hvem->kjente[b.id].aarsak}); person::Endre(*b.hvem, a.id, a.navn, -SLAASS_SINNE, Aarsak::Krangel, dag); break;
 	}
-	for (Feiden& x : f.feider) if (x.trinn == Trussel::Fare && Har(Finn(alle, x.fra)->naer, x.mot) && x.dager > FARE_VENT && x.varslet[1] && x.varslet[2] && dag - x.varslet[3] >= FARE_VENT) farlige.push_back(&x);
+	for (Feiden& x : f.feider) if (x.trinn == Trussel::Fare && x.dager > FARE_VENT && Har(Finn(alle, x.fra)->naer, x.mot) && x.varslet[1] && x.varslet[2] && dag - x.varslet[3] >= FARE_VENT) farlige.push_back(&x);
 	if (farlige.empty() || natt.rolig || m.forvist >= 0 || !f.saker.empty() || voksne < MINST_VOKSNE || dag - f.sistMord < FRED) return m;
 
 	Feiden& x = *farlige[size_t(t.Kast(int(farlige.size())))]; En &a = *Finn(alle, x.fra), &b = *Finn(alle, x.mot); if (!t.Pst(std::min(90, FARE_SJANSE * HYPPIGHET / 100))) return m;
@@ -320,6 +357,7 @@ std::string Tekst(const Hendelse& h, const std::string& a_, const std::string& b
 	case Hendelse::Megling: return a + " talked sense into " + b;
 	case Hendelse::Angrep: return a + " attacked " + b + (c.empty() ? ", who got away" : ", but " + c + " stepped in");
 	case Hendelse::Slagsmaal: return a + " and " + b + " got into a fight" + fordi;
+	case Hendelse::Uro: return h.b < 0 ? "People go quiet when " + a + " walks by" : a + " was seen standing outside " + b + "'s door in the night";
 	case Hendelse::Mord: return h.a < 0 ? b + " was murdered. No one knows who did it" : b + " was murdered by " + a + fordi;
 	case Hendelse::Vitne: return "Someone saw something the night " + b + " died";
 	case Hendelse::Funn: return "A clue was found where " + b + " died";

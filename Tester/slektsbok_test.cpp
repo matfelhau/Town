@@ -1,5 +1,6 @@
 // Prøver slektsboken: slekten i flere ledd, at de døde og de som har dratt blir stående, at livshistorien stemmer med det som skjer, og lagring.
 // g++ -std=c++20 -O2 -pthread Tester/slektsbok_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/slektsbok && /tmp/slektsbok
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <algorithm>
@@ -20,11 +21,11 @@ static bool Lik(const Bok& a, const Bok& b) { return a.Alle() == b.Alle() && a.L
 // Fire ledd, der noen faller fra underveis
 static void Slekten()
 {
-	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); for (Folk& f : g.folk) f.mor = f.far = -1; Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
 	for (Folk& f : g.folk) { f.partner = -1; f.barn = false; f.alder = std::max(f.alder, 40); } const int mor = g.folk[0].id, far = g.folk[1].id, ny = g.folk[2].id, andre = g.folk[3].id; Gift(g, mor, far); b.Folg(g);
 	const int en = Juks::NyttBarn(g, mor, 12, 12), to = Juks::NyttBarn(g, mor, 12, 12); Voksen(g, en); Voksen(g, to); Gift(g, en, ny); b.Folg(g); const int barnebarn = Juks::NyttBarn(g, en, 12, 12); b.Folg(g);
 	KREV(en >= 0 && to >= 0 && barnebarn >= 0, "slekten: familien ble ikke laget");
-	Tre t = b.Slekten(en); KREV((t.foreldre == std::vector<int>{g.Finn(en)->mor, g.Finn(en)->far}) && t.sosken == std::vector<int>{to} && t.partnere == std::vector<int>{ny} && t.barn == std::vector<int>{barnebarn} && t.besteforeldre.empty() && t.barnebarn.empty(), "slekten: treet til den i midten");
+	Tre t = b.Slekten(en); KREV((t.foreldre == std::vector<int>{g.Finn(en)->mor, g.Finn(en)->far}) && std::count(t.sosken.begin(), t.sosken.end(), to) == 1 && std::all_of(t.sosken.begin(), t.sosken.end(), [&](int q) { return b.Hva(en, q) == (q == to ? Baand::Sosken : Baand::Halvsosken); }) && t.partnere == std::vector<int>{ny} && t.barn == std::vector<int>{barnebarn} && t.besteforeldre.empty() && t.barnebarn.empty(), "slekten: treet til den i midten");
 	t = b.Slekten(barnebarn); KREV(t.foreldre.size() == 2 && t.besteforeldre.size() == 2 && t.sosken.empty(), "slekten: besteforeldrene"); t = b.Slekten(mor); KREV(t.barn.size() == 2 && t.barnebarn == std::vector<int>{barnebarn}, "slekten: barnebarna");
 	// den som er borte, blir stående, også når partneren finner en ny og får flere barn
 	const Blad foer = *b.Finn(far); const std::string navn = g.Finn(far)->navn; Juks::Reis(g, far); b.Folg(g); KREV(!g.Finn(far) && b.Finn(far) && b.Finn(far)->skjebne == Skjebne::Dro && b.Finn(far)->navn == navn && b.Finn(far)->utseende == foer.utseende, "slekten: den som dro, er glemt"); KREV(Antall(*b.Finn(far), Linje::Dro) == 1 && b.Borte() == std::vector<int>{far}, "slekten: den som dro, mangler i listen");
@@ -87,6 +88,9 @@ static void Livet()
 	jobb(Jobb::Hogg); jobb(Jobb::Dyrk); gaa(2); KREV(jobber().size() == for1 + 1 && jobber().back().til < 0, "livet: en kort tur innom en annen jobb skal ikke stå der"); jobb(Jobb::Fiske); const int d1 = g.Dag(); gaa(2);
 	KREV(jobber().size() == for1 + 2 && jobber()[for1].til == d1 && Tekst(jobber()[for1]) == "Farming for " + std::to_string(d1 - d0) + " days", "livet: hvor lenge jobben varte");
 	person::Husk(g.Finn(id)->person, Minne::Venn, g.Dag(), g.folk[1].navn); b.Folg(g); const Linje l = b.Finn(id)->liv.back(); KREV(l.slag == Minne::Venn && l.hvem == g.folk[1].id && Tekst(l) == "Became friends with " + g.folk[1].navn, "livet: vennen"); const size_t n = b.Finn(id)->liv.size(); for (int k = 0; k < 50; ++k) b.Folg(g); KREV(b.Finn(id)->liv.size() == n, "livet: samme minne to ganger");
+	// alle jobbene har navn i boken, og hver av dem tåler lagring og lasting. Læreren står utenfor tabellen over jobber
+	const std::pair<Jobb, const char*> navn[] = {{Jobb::Hogg, "Took up woodcutting"}, {Jobb::Vakt, "Took up guarding"}, {Jobb::Lege, "Took up healing"}, {Jobb::Laerer, "Took up teaching"}}; for (const auto& [j, t] : navn) { Linje q; q.slag = Linje::Jobb; q.tall = int(j); KREV(Tekst(q) == t, "livet: " + Tekst(q)); }
+	{ Bygd h; KREV(h.Last(g.Lagre()), "livet: bygda"); h.GiJobb(id, Jobb::Laerer); Bok q = b; q.Folg(h); Bok m; KREV(h.Finn(id)->jobb == Jobb::Laerer && m.Last(q.Lagre(), h) && m.Lagre() == q.Lagre() && m.Alle().size() == q.Alle().size(), "livet: en bygd med lærer mister boken ved lasting"); }
 	// reglene glemmer etter 20 linjer. Boken husker flere, men ikke uten grense, og aldri færre av de viktige
 	for (int k = 0; k < 60; ++k) { person::Husk(g.Finn(id)->person, k == 5 ? Minne::Mester : Minne::Uvenn, g.Dag(), k == 5 ? "" : "Navn" + std::to_string(k), 1); b.Folg(g); } KREV(int(b.Finn(id)->liv.size()) == LINJER && int(b.Finn(id)->liv.size()) > person::MINNER, "livet: taket"); KREV(Antall(*b.Finn(id), Minne::Mester) == 1 && Antall(*b.Finn(id), Minne::Kom) == kom, "livet: det viktige ble glemt");
 	KREV(std::is_sorted(b.Finn(id)->liv.begin(), b.Finn(id)->liv.end(), [](const Linje& x, const Linje& y) { return x.dag < y.dag; }), "livet: rekkefølgen");
@@ -130,6 +134,7 @@ static void Bygder(uint32_t fro, int aar)
 
 int main()
 {
-	Slekten(); Dynastier(); Ettermaelet(); Livet(); for (uint32_t f : {1u, 2u}) Bygder(f, 3);
+	Slekten(); Dynastier(); Ettermaelet(); Livet(); Bygder(1, 3);
+	if (std::getenv("GARD_ALLE_FRO")) Bygder(2, 3);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

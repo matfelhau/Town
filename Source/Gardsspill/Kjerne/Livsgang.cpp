@@ -10,7 +10,7 @@ constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
 constexpr int GRAVSKRIFT = 3, GAMMEL_GRAV = 2 * person::AAR; // så mange linjer av livet er igjen på graven etter så mange dager. Slektsboken har resten, og uten dette vokser lagringen for alltid
 
-static person::Baand Baandet(const familie::Person& den, const Folk& f) { return f.partner == den.id ? person::Baand::Partner : den.mor == f.id || den.far == f.id ? person::Baand::Barn : f.mor == den.id || f.far == den.id || (f.mor >= 0 && f.mor == den.mor) || (f.far >= 0 && f.far == den.far) ? person::Baand::Familie : person::Baand::Ingen; }
+static person::Baand Baandet(const familie::Person& den, const Folk& f) { return f.partner == den.id ? person::Baand::Partner : den.mor == f.id || den.far == f.id ? person::Baand::Barn : f.mor == den.id || f.far == den.id || familie::Sosken(f.mor, f.far, den.mor, den.far) ? person::Baand::Familie : person::Baand::Ingen; }
 static familie::Person Slekt(const Folk& f) { familie::Person p; p.id = f.id; p.navn = f.navn; p.figur = f.figur; p.kvinne = f.kvinne; p.gammel = f.gammel; p.barn = f.barn; p.alder = f.alder; p.partner = f.partner; p.mor = f.mor; p.far = f.far; return p; }
 static familie::Folkeliste Gravlagte(const std::vector<livslop::Grav>& g) { familie::Folkeliste l; for (const auto& x : g) l.push_back(x.hvem); return l; }
 
@@ -27,6 +27,7 @@ static int Alvor(FH::Slag s)
 familie::Folkeliste Bygd::Foer() const
 {
 	auto l = Gravlagte(graver); for (const auto& x : savnede) l.push_back(x.hvem); // slekten gjelder også før noen har funnet dem
+	for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(Slekt(f)); // foreldre på reise binder fortsatt slekten sammen
 	for (const auto& [id, over] : dratt) { familie::Person p; p.id = id; p.mor = over.first; p.far = over.second; l.push_back(p); }
 	return l;
 }
@@ -52,9 +53,9 @@ Bygd::Doegnet Bygd::Natten() const
 // Legger ned det personen bar, og rydder alt som peker på den. Den som er borte, får grav nå, eller når noen finner den
 livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
-	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
+	Folk& f = *Finn(id); Arves(f, {id}, true); LeggNed(f); Villbort(id); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
+	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); tvist::Borte(tvister, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
@@ -98,7 +99,7 @@ sykdom::Dogn Bygd::Sykdogn(const Folk& f) const
 }
 std::string Bygd::Feber(const Folk& f) const
 {
-	const auto t = sykdom::Trinnet(f.syk); if (t == sykdom::Trinn::Frisk) return "";
+	const auto t = sykdom::Trinnet(f.syk); if (t == sykdom::Trinn::Frisk) return Bitt(f) ? std::string("Snakebite: ") + (sykvalg == sykdom::Valg::Hjemme ? "resting helps" : "should rest") : ""; // se Villmarken.cpp
 	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
 }
 
@@ -111,6 +112,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 		const Natta& n = natt.at(f.id); sykdom::Dogn d = Sykdogn(f); d.hus = n.hus;
 		for (int id : n.naer) if (n.hus < 0 || natt.at(id).hus != n.hus) d.naer.push_back(id);
 		d.fare = rasjon::Smitte(porsjon, f.barn, Dag()) * behov::Smittefare(f.behov) / 100;
+		if (sykdom::Trinnet(f.syk) >= sykdom::Trinn::Verre && villmark.bod.Inne(villvarer::Slag::Legeplante) > int(std::count_if(folk.begin(), folk.end(), [&](const Folk& q) { return Bitt(q); }))) { d.urt = villvarer::Ta(villmark.bod, villvarer::Slag::Legeplante, 1, villvarer::Til::Brukt) > 0; Si(Hendelse::Nytt, f.navn + " was given a healing plant for the fever", &f); } // de som er bitt, går foran
 		l.push_back({f.id, &f.syk, &f.person, std::move(d)});
 	}
 	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; for (int id : Alle(Slag::Legehytte)) if (b.lege < 0 && ting.at(id).mengde) if (const auto hos = Leger(id); !hos.empty()) b.lege = hos[0]; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
@@ -125,7 +127,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 	std::vector<feide::En> l;
 	for (Folk& f : folk)
 	{
-		feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.humor = Humor(f); e.voksen = !f.barn; e.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0; e.fryser = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; e.mett = f.sult > tall::METT / 2; e.partner = f.partner; e.naer = natt.at(f.id).naer; e.ute = tikk - f.saaNoen > DOGN / 4;
+		feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.humor = Humor(f); e.voksen = !f.barn; e.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0; e.fryser = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; e.mett = f.sult > tall::METT / 2; e.partner = f.partner; e.farlig = Farlig(f); e.naer = natt.at(f.id).naer; e.ute = tikk - f.saaNoen > DOGN / 4;
 		for (const Folk& a : folk) if (a.id != f.id && a.id != f.partner && (Baandet(Slekt(a), f) != person::Baand::Ingen || Baandet(Slekt(f), a) != person::Baand::Ingen)) e.familie.push_back(a.id);
 		l.push_back(std::move(e));
 	}
@@ -133,7 +135,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 }
 void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 {
-	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; n.knapp = feide::Knapphet(Mat() / std::max(1, MatPerDag())); n.borte = Reisende(); if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
 	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
 }
 void Bygd::EtterFeide(const feide::Morgen& m)
@@ -153,7 +155,7 @@ void Bygd::EtterFeide(const feide::Morgen& m)
 rasjon::Bygda Bygd::Matbod() const
 {
 	rasjon::Bygda b; b.mat = Mat(); b.dag = Dag(); for (const Folk& f : folk) ++(f.barn ? b.barn : b.voksne);
-	if (Tid() == Aarstid::Vinter) while (Tid(Dag() + b.tilVaar) == Aarstid::Vinter) ++b.tilVaar;
+	const int foer = DagerTilVinter(); if (foer <= rasjon::VARSEL) for (b.tilVaar = foer; Tid(Dag() + b.tilVaar) == Aarstid::Vinter; ++b.tilVaar) {}
 	b.overVinter = b.tilVaar ? b.tilVaar : DagerTilVinter() <= AARSDAGER ? DagerTilVinter() + Vinterdager() : 0;
 	return b;
 }
@@ -171,6 +173,18 @@ void Bygd::Matvakt()
 {
 	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
 	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
+	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && (Dag() == 1 || Tid() != Tid(Dag() - 1)))
+	{
+		std::string Vedvarsel(const Bygd&);
+		const std::string ved = Vedvarsel(*this), skog = Skogvarsel();
+		// På første spilledag samles rådene så de ikke skyver ut hverandre.
+		if (Dag() == 1 && !ved.empty() && !skog.empty()) Si(Hendelse::Nytt, skog + ". " + ved, nullptr);
+		else
+		{
+			if (!skog.empty()) Si(Hendelse::Nytt, skog, nullptr);
+			if (!ved.empty()) Si(Hendelse::Nytt, ved, nullptr);
+		}
+	}
 }
 bool Bygd::FaarMat(const Folk& f) const
 {
@@ -223,17 +237,18 @@ bool Bygd::LesLiv(std::istream& i, bool slekt)
 }
 
 // Delen DRAP i lagringen: uvennskap og mord. Hevnen ligger i KRIG
+constexpr int FEIDETALL_V1 = 26; // så mange slag hendelser fantes før Uro
 void Bygd::SkrivDrap(std::ostream& o) const
 {
 	for (const Folk& f : folk) o << f.saaNoen << ' ';
 	for (const Ferd& q : ferder) for (const Folk& f : q.folk) o << f.saaNoen << ' ';
 	Skrivliste(o, savnede); feide::Skriv(o, uvenner); for (long long n : feider) o << n << ' ';
 }
-bool Bygd::LesDrap(std::istream& i, int)
+bool Bygd::LesDrap(std::istream& i, int v)
 {
 	for (Folk* f : AlleFolk()) i >> f->saaNoen;
 	if (!Lesliste(i, savnede) || !feide::Les(i, uvenner)) return false;
-	for (long long& x : feider) i >> x;
+	for (int k = 0; k < (v < 2 ? FEIDETALL_V1 : int(feide::Hendelse::Antall)); ++k) i >> feider[k];
 	return bool(i);
 }
 

@@ -1,4 +1,5 @@
 #include "Replikk.h"
+#include "Jobbvalg.h"
 
 namespace gard::replikk
 {
@@ -163,6 +164,7 @@ static const char* Fast(Grunn g) // hvorfor man ikke kommer videre
 	case Grunn::GruveTom: return "The mine is empty.";
 	case Grunn::ManglerJern: return "We need iron.";
 	case Grunn::ManglerKull: return "We need coal.";
+	case Grunn::Uvaer: return "Not in this storm.";
 	case Grunn::TrengerOppgave: return "I need a job.";
 	default: return nullptr;
 	}
@@ -176,6 +178,9 @@ static const char* Rivaltekst(person::Aarsak a)
 	case person::Aarsak::Sjalusi: return "I'm jealous of @.";
 	case person::Aarsak::Mat: return "@ and I fought. Food.";
 	case person::Aarsak::Svik: return "@ betrayed me.";
+	case person::Aarsak::Arv: return "@ took our house.";
+	case person::Aarsak::Handel: return "@ cheated me.";
+	case person::Aarsak::Mork: return "@ looks at me. Always.";
 	default: return "I don't like @.";
 	}
 }
@@ -187,7 +192,7 @@ std::vector<Linje> Alle()
 	for (const char* t : KALDT_SVAR) l.push_back({Emne::Fryser, true, t});
 	for (const Figur& f : Figurer()) for (const char* t : f.linjer) l.push_back({Emne::Smaaprat, false, t});
 	for (int j = 1; j < int(Jobb::Antall); ++j) { l.push_back({Emne::LikerJobb, false, ARBEID[j][0]}); l.push_back({Emne::MislikerJobb, false, ARBEID[j][1]}); l.push_back({Emne::VilHa, false, ARBEID[j][2]}); }
-	for (int g = 0; g <= int(Grunn::IngenSyke); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
+	for (int g = 0; g <= int(Grunn::Uvaer); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
 	for (int a = 0; a < int(person::Aarsak::Antall); ++a) l.push_back({Emne::Rival, false, Rivaltekst(person::Aarsak(a))});
 	return l;
 }
@@ -207,12 +212,6 @@ const Folk* Snakker(const Bygd& b, const Folk& f)
 
 // Bare om noe som har hendt de siste dagene
 static const Minne* Nylig(const Folk& f, Minne::Slag s, int dag, int dager) { for (size_t i = f.person.historie.size(); i-- > 0;) if (const Minne& h = f.person.historie[i]; h.slag == s && dag - h.dag < dager) return &h; return nullptr; }
-static bool KanVelge(const Bygd& b, Jobb j) // om spilleren kan gi noen denne jobben nå
-{
-	if (j == Jobb::Utforsk) return b.Vokser();
-	const Arbeidsplass* a = Bygd::Plassen(j); return !a || !b.Alle(a->slag).empty();
-}
-
 std::vector<Sak> Saker(const Bygd& b, const Folk& f, const Folk& m)
 {
 	std::vector<Sak> s; const int dag = b.Dag(); const auto ny = [&](Emne e, int vekt, const std::string& navn = "", int tall = 0) { s.push_back({e, vekt, navn.empty() ? m.navn : navn, tall}); };
@@ -265,7 +264,7 @@ std::vector<Sak> Saker(const Bygd& b, const Folk& f, const Folk& m)
 	{
 		const auto liker = [&](int fag) { return fag > 0 && (f.person.liker[0] == fag || f.person.liker[1] == fag); }; const int naa = int(f.jobb), faget = int(Bygd::Faget(f.jobb)); // numrene er ikke like for alle jobbene
 		if (liker(faget)) ny(Emne::LikerJobb, 25, "", naa); else if (naa && f.person.misliker == faget) ny(Emne::MislikerJobb, 40, "", naa);
-		if (!liker(faget)) { int vil = 0; for (int fag : f.person.liker) for (int j = 1; !vil && j < int(Jobb::Antall); ++j) if (fag == int(Bygd::Faget(Jobb(j))) && KanVelge(b, Jobb(j))) vil = j; if (vil) ny(Emne::VilHa, 30, "", vil); }
+		if (!liker(faget)) { int vil = 0; for (int fag : f.person.liker) for (int j = 1; !vil && j < int(Jobb::Antall); ++j) if (fag == int(Bygd::Faget(Jobb(j))) && jobbvalg::Finnes(b, Jobb(j))) vil = j; if (vil) ny(Emne::VilHa, 30, "", vil); }
 	}
 
 	if (f.partner == m.id) ny(Emne::Kjaereste, 35); else if (person::KanForelske(f.person, f.id, m.person, m.id, dag) && b.KanBliPar(f.id, m.id)) ny(Emne::Flort, 45);

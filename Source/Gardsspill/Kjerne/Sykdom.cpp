@@ -57,6 +57,8 @@ std::vector<int> Pasienter(const std::vector<En>& alle, int leger)
 	return ut;
 }
 
+bool Stikk(Syk& s, int dag) { if (s.tyngde > 0 || s.immun >= dag) return false; s = {START, 0, 0, 0, false}; return true; }
+
 Morgen NyMorgen(std::vector<En>& alle, const Bygda& b, uint32_t slump)
 {
 	Morgen m; Terning t{slump}; int voksne = 0; bool noen = false; for (const En& e : alle) { voksne += !e.dogn.barn; noen |= e.syk->tyngde > 0; }

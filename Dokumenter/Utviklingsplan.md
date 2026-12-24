@@ -44,7 +44,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | kan starte nå | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
 | **H7** | Trykk på en bygning og oppgrader den, lageret først, bestilt av Mathias. Bygningen ser litt annerledes ut etterpå | `oppgraderinger` | H1 og H3 | regler: balanse. Bilder: figurer. Panel: skjerm |
-| **E8** | Flere avlinger, og ferdigheter i jobben som gir fordeler, som raskere vanning, bedre kvalitet og mer av hver plante. Bestilt av Mathias | `avlinger-og-ferdigheter` | utgave 4, og svar fra Mathias på om folk velger ferdighetene selv | **ikke start ennå** |
+| **E8** | Flere avlinger, og ferdigheter i jobben som gir fordeler, som raskere vanning, bedre kvalitet og mer av hver plante. Bestilt av Mathias. Folk velger bonusene selv. Bygger på C74 og C94. `Folk::evne` og `Person::ferdighet` må være ett sett først | `avlinger-og-ferdigheter` | 0.9 er låst. Avtal med behovstråden, som lager jobblisten med hva folk liker og er flinke til | klar til 0.10 |
+| **E9** | Stier som blir til der folk går mye, og gror igjen når de ikke brukes. Bestilt av Mathias | `stier` | ingen | ferdig i 0.9 |
 | **U11** | Høydeforskjeller: platåer med klippekant, trapper, ramper, foss og hule. Godkjent av Mathias 24. desember. Små trinn: høyde i kartet, gange og rampe, bygging, tåke og utsikt, så forsvar. Gamle bygder forblir flate, og folk bak en klippekant må kunne ses. Skisser i `ideer/hoyder/` i prosjektmappen | `hoyder` | etter utgave 5 | regler: kart. Klipper: figurer, i samme berg som bergknausene. **Ikke start ennå** |
 | **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
@@ -62,7 +63,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
 | **E1** | Barna plukker bær og sopp, kokk og jeger | `barna-plukker` | W3 | bestemmes senere |
 | **R6** | Matrasjoner når det er lite igjen | `matrasjoner` | modulen er ferdig, PR 82. Kobles sammen med F1 | bestemmes senere |
-| **W6** | Steinveier og bruer | `veier` | W3 og B4 | bestemmes senere |
+| **W6** | Steinveier og bruer | `veier-og-bruer` | regler og skjerm er laget oppå PR 136 og PR 295. Ikke bygget i Unreal | «Lag gruve, smie og håndverk» |
 | **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
 | **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |
@@ -591,7 +592,7 @@ Skisser av hyttene, frakten og jobbene som figurer: `/mnt/project-files/ideer/jo
 - **Ferdig når:** prøver viser at varene stemmer i regnskapet, at skogen holder seg i fem år rundt en skogvokter, og at arbeidet stopper når hytta er full, og starter igjen når et bud har hentet.
 
 ### W6: steinveier og bruer
-- Vei legges rute for rute og koster stein. Folk går raskere der, så budene rekker flere turer. Bru gir vei over elven. Veifinningen må ta hensyn til farten. De nedslitte stiene i G1 er fortsatt bare pynt.
+- Vei legges rute for rute og koster stein. Folk går raskere der, så budene rekker flere turer. Bru gir vei over elven. Veifinningen må ta hensyn til farten. De nedslitte stiene i G1 er fortsatt bare pynt. Reglene er laget, se Kontrakt.md.
 
 ### W2: bilder til hytter og jobber (ferdig)
 - Navnene, og hvor varene skal ligge på benken, står i pull request 27. Tegnene er `r_kurv`, `r_plante`, `r_kikkert`, `r_ambolt`, `r_gryte`, `r_bue` og `r_skjold`.
@@ -816,7 +817,7 @@ Mathias kan endre alle disse senere:
 
 - Til F1 er ferdig, drar folk som sulter eller fryser lenge. Deretter kan de dø, med vernet som står i «Liv og død»: varsel først, høyst ett dødsfall av sult eller kulde om dagen, og aldri de to siste voksne.
 - Folkene avgjør selv straffen etter et drap, slik Mathias har bestemt for foreldreløse barn.
-- To voksne kan bli par uansett kjønn, og alle par kan få barn. Barn blir voksne etter ett år.
+- Hver person har en fast legning (`familie::Legningen`, regnet ut fra `Utseende::fro`, ikke lagret). De fleste blir glade i det andre kjønnet, og rundt ett av tjue par er av samme kjønn (ønsket av Mathias 24. desember). Flørt og sjalusi følger samme regel. Par som alt finnes, består, og alle par kan få barn. Barn blir voksne etter ett år.
 - Vedforbruket er doblet, så et fullt lager holder til tre hus gjennom vinteren.
 - Man utforsker med en egen jobb og ved å klikke i tåken. De første nye biomene er blomsterlund, kyst og isvidde.
 - Startområdet ligger i tåke til noen har vært der. Bygder på det gamle, lille kartet får ikke tåke og vokser ikke.

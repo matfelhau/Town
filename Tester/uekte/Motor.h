@@ -118,7 +118,9 @@ struct FImageUtils { static bool LoadImage(const TCHAR* F, FImage& Ut); static b
 #include "UObject/Object.h"
 enum TextureFilter { TF_Nearest, TF_Bilinear, TF_Trilinear, TF_Default }; enum TextureAddress { TA_Wrap, TA_Clamp, TA_Mirror }; enum EPixelFormat : uint8 { PF_Unknown, PF_B8G8R8A8, PF_G8 };
 struct FUpdateTextureRegion2D { uint32 DestX, DestY; int32 SrcX, SrcY; uint32 Width, Height; FUpdateTextureRegion2D() {} FUpdateTextureRegion2D(uint32 Dx, uint32 Dy, int32 Sx, int32 Sy, uint32 B, uint32 H) : DestX(Dx), DestY(Dy), SrcX(Sx), SrcY(Sy), Width(B), Height(H) {} };
-enum { LOCK_READ_ONLY = 1, LOCK_READ_WRITE = 2 }; struct FByteBulkData { std::vector<uint8> D; void* Lock(uint32) { return D.data(); } void Unlock() {} }; struct FTexture2DMipMap { FByteBulkData BulkData; int32 SizeX, SizeY; };
+enum { LOCK_READ_ONLY = 1, LOCK_READ_WRITE = 2 }; enum { BULKDATA_SingleUse = 8 };
+// Som i Unreal: Unlock tømmer et bilde som er merket som engangsbruk
+struct FByteBulkData { std::vector<uint8> D; uint32 Merker = 0; void* Lock(uint32) { return D.data(); } void SetBulkDataFlags(uint32 M) { Merker |= M; } void Unlock() { if (Merker & BULKDATA_SingleUse) std::fill(D.begin(), D.end(), uint8(0)); } }; struct FTexture2DMipMap { FByteBulkData BulkData; int32 SizeX, SizeY; };
 struct FTexturePlatformData { TArray64<FTexture2DMipMap> Mips; };
 class UTexture : public UObject { public: uint8 SRGB : 1; uint8 NeverStream : 1; TextureFilter Filter; virtual void UpdateResource(); static UClass* StaticClass(); };
 class UTexture2D : public UTexture { public: TextureAddress AddressX, AddressY; static UTexture2D* CreateTransient(int32 B, int32 H, EPixelFormat F = PF_B8G8R8A8, const FName Navn = NAME_None); FTexturePlatformData Innhold; FTexturePlatformData* GetPlatformData(); int32 GetSizeX() const; int32 GetSizeY() const; void UpdateTextureRegions(int32 Nivaa, uint32 Antall, const FUpdateTextureRegion2D* R, uint32 Radlengde, uint32 Bildepunkt, uint8* D, TFunction<void(uint8*, const FUpdateTextureRegion2D*)> Rydd = [](uint8*, const FUpdateTextureRegion2D*) {}); static UClass* StaticClass(); };
@@ -162,7 +164,7 @@ namespace uekte { template <class W> struct Nyflate { TSharedRef<W> operator<<=(
 class SLeafWidget : public SWidget {};
 //@ HAL/PlatformApplicationMisc.h
 #include "CoreMinimal.h"
-struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); };
+struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); static void ClipboardCopy(const TCHAR* Str); static void ClipboardPaste(FString& Dest); };
 //@ GenericPlatform/ICursor.h
 #include "CoreMinimal.h"
 namespace EMouseCursor { enum Type { None, Default, TextEditBeam, ResizeLeftRight, ResizeUpDown, ResizeSouthEast, ResizeSouthWest, CardinalCross, Crosshairs, Hand, GrabHand, GrabHandClosed, SlashedCircle, EyeDropper, Custom, TotalCursorCount }; }

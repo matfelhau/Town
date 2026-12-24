@@ -174,7 +174,7 @@ Tre Bok::Slekten(int id) const
 	Tre t; const Blad* a = Finn(id); if (!a) return t; t.hvem = id;
 	for (int f : {a->mor, a->far}) if (const Blad* q = Finn(f); q && f != id) { Legg(t.foreldre, f); for (int g : {q->mor, q->far}) if (Finn(g) && g != id) Legg(t.besteforeldre, g); }
 	for (auto i = a->partnere.rbegin(); i != a->partnere.rend(); ++i) if (Finn(*i) && *i != id) Legg(t.partnere, *i);
-	for (const auto& [k, q] : blad) { if (k == id) continue; if (q.mor == id || q.far == id) t.barn.push_back(k); else if ((q.mor >= 0 && q.mor == a->mor) || (q.far >= 0 && q.far == a->far)) t.sosken.push_back(k); }
+	for (const auto& [k, q] : blad) { if (k == id) continue; if (q.mor == id || q.far == id) t.barn.push_back(k); else if (familie::Sosken(q.mor, q.far, a->mor, a->far)) t.sosken.push_back(k); }
 	Eldst(blad, t.barn); Eldst(blad, t.sosken);
 	for (int f : t.barn) { std::vector<int> l; for (const auto& [k, q] : blad) if ((q.mor == f || q.far == f) && k != id) l.push_back(k); Eldst(blad, l); for (int k : l) Legg(t.barnebarn, k); }
 	return t;
@@ -256,7 +256,7 @@ Baand Bok::Hva(int fra, int til) const
 	if (til == a->mor || til == a->far) return Baand::Forelder;
 	if (fra == b->mor || fra == b->far) return Baand::Barn;
 	if (std::find(a->partnere.begin(), a->partnere.end(), til) != a->partnere.end()) return Baand::Partner;
-	const bool mor = a->mor >= 0 && a->mor == b->mor, far = a->far >= 0 && a->far == b->far; if (mor || far) return mor && far ? Baand::Sosken : Baand::Halvsosken;
+	const auto felles = [&](int f) { return f >= 0 && (f == b->mor || f == b->far); }; const bool mor = felles(a->mor), far = felles(a->far); if (mor || far) return mor && far ? Baand::Sosken : Baand::Halvsosken;
 	for (int f : {a->mor, a->far}) if (const Blad* q = Finn(f); q && (q->mor == til || q->far == til)) return Baand::Besteforelder;
 	for (int f : {b->mor, b->far}) if (const Blad* q = Finn(f); q && (q->mor == fra || q->far == fra)) return Baand::Barnebarn;
 	return Baand::Ingen;
@@ -292,7 +292,7 @@ std::string Tekst(const Linje& l)
 	{
 	case Linje::Jobb:
 	{
-		std::string fag = person::Fagnavn(person::Fag(l.tall)); if (l.til < 0) { if (!fag.empty()) fag[0] = char(std::tolower((unsigned char)(fag[0]))); return "Took up " + fag; }
+		const Jobb j = Jobb(l.tall); std::string fag = j == Jobb::Lege ? "Healing" : j == Jobb::Laerer ? "Teaching" : Gyldig(j) ? person::Fagnavn(Bygd::Faget(j)) : ""; /* de to har ikke noe fag */ if (l.til < 0) { if (!fag.empty()) fag[0] = char(std::tolower((unsigned char)(fag[0]))); return "Took up " + fag; }
 		const int d = std::max(1, l.til - l.dag); return fag + " for " + std::to_string(d) + (d == 1 ? " day" : " days");
 	}
 	case Linje::Land: return l.tall < 0 || l.tall >= ALLE_BIOMER ? "" : std::string("Discovered ") + FUNN[l.tall];
@@ -346,7 +346,7 @@ bool Bok::Last(std::string_view fil, const Bygd& b)
 		n.borte += a.skjebne != Skjebne::Her; n.blad[id] = std::move(a);
 	}
 	if (!Les(i, antall, 0, 100000)) return false;
-	while (antall--) { int id = 0; Naa q; if (!Les(i, id, 0) || !Les(i, q.jobb, 0, int(Jobb::Antall) - 1) || !Les(i, q.fra, 0) || !n.blad.count(id)) return false; n.naa[id] = q; }
+	while (antall--) { int id = 0; Naa q; if (!Les(i, id, 0) || !Les(i, q.jobb) || !Gyldig(Jobb(q.jobb)) || !Les(i, q.fra, 0) || !n.blad.count(id)) return false; n.naa[id] = q; }
 	std::string slutt; i >> slutt; if (slutt != "SLUTT") return false;
 	// boken må være om denne bygda. Alle som bor her, må stå i den som de er
 	const auto alle = Bosatte(b); for (const Folk* p : alle) { const Folk& f = *p; const Blad* a = n.Finn(f.id); if (!a || a->skjebne != Skjebne::Her || a->navn != f.navn || a->mor != f.mor || a->far != f.far || !n.naa.count(f.id)) return false; Naa& q = n.naa[f.id]; q.antall = f.person.historie.size(); if (q.antall) q.sist = f.person.historie.back(); }

@@ -6,9 +6,10 @@ using namespace gard;
 
 namespace
 {
-constexpr int32 RADER = 24;                  // rader om gangen når kartet står åpent
+constexpr double TID = 0.0007;               // sekunder av hvert bilde som går til kartet når det står åpent
 constexpr double MINST_RUTER = 78.0;         // bredden på utsnittet når bygda er ny
-constexpr double LUFT = 5.0;                 // ruter ukjent land rundt det kjente
+constexpr double LUFT = 10.0, VEKST = 0.08;  // ruter ukjent land rundt det kjente, og hvor stor del av bredden det minst er. Kartet står stille mens det er åpent, så nytt land skal ha plass
+constexpr int32 G = 6;                       // punkter mellom hvert sted der et navn prøves
 constexpr int32 NAVN_PLASS = 48;              // punkter et område må ha hver vei for å få navnet sitt på kartet
 
 enum EForm : uint8 { GRAN, LOV, PALME, KAKTUS, DAUD };
@@ -40,7 +41,7 @@ double Terning(int32 X, int32 Y, uint32 Fro) { uint32 H = static_cast<uint32>(X)
 
 FBox2D FKartbilde::Utsnitt(const FIntRect& Kjent, FVector2D Ramme)
 {
-	const FVector2D Midt = FVector2D(Kjent.Min + Kjent.Max) * 0.5; const double B = FMath::Max3(MINST_RUTER, Kjent.Width() + 2.0 * LUFT, (Kjent.Height() + 2.0 * LUFT) * Ramme.X / Ramme.Y); const FVector2D Halv(B * 0.5, B * 0.5 * Ramme.Y / Ramme.X);
+	const FVector2D Midt = FVector2D(Kjent.Min + Kjent.Max) * 0.5; const double Luft = FMath::Max(LUFT, VEKST * FMath::Max(Kjent.Width(), Kjent.Height())), B = FMath::Max3(MINST_RUTER, Kjent.Width() + 2.0 * Luft, (Kjent.Height() + 2.0 * Luft) * Ramme.X / Ramme.Y); const FVector2D Halv(B * 0.5, B * 0.5 * Ramme.Y / Ramme.X);
 	return FBox2D(Midt - Halv, Midt + Halv);
 }
 
@@ -49,22 +50,33 @@ void FKartbilde::Start(const FBox2D& Utsnitt_, FIntPoint Str)
 	Syn = Utsnitt_; Storrelse = Str; Punkt = Str.X / (Syn.Max.X - Syn.Min.X); Slag.SetNumUninitialized(Str.X * Str.Y); Farger.SetNumUninitialized(Str.X * Str.Y); Rad = 0;
 }
 
+FIntPoint FKartbilde::Punktet(FVector2D V) const { return FIntPoint(FMath::FloorToInt32((V.X - Syn.Min.X) * Punkt), FMath::FloorToInt32((V.Y - Syn.Min.Y) * Punkt)); }
+
+bool FKartbilde::Kjent(FIntPoint Rute) const { const FIntPoint F = Punktet(FVector2D(Rute) + 0.5); return F.X >= 0 && F.Y >= 0 && F.X < Storrelse.X && F.Y < Storrelse.Y && !(Slag[F.Y * Storrelse.X + F.X] & FLand::UKJENT); }
+
 void FKartbilde::Lag(UPensel& P, const FKartland& L, const FBox2D& Utsnitt_, FIntPoint Str)
 {
-	Start(Utsnitt_, Str); for (int32 Y = 0; Y < Str.Y; ++Y) Land(L, Y); for (int32 Y = 0; Y < Str.Y; ++Y) Farg(L, Y); Ferdig(P, L);
+	Start(Utsnitt_, Str); while (!Ett(P, L)) {}
 }
 
 void FKartbilde::Videre(UPensel& P, const FKartland& L, const FBox2D& Utsnitt_, FIntPoint Str)
 {
 	if (Str != Storrelse) { Lag(P, L, Utsnitt_, Str); return; }
 	if (Rad < 0) Start(Utsnitt_, Str); // landet kan ha vokst siden sist
-	for (int32 I = 0; I < RADER && Rad < Str.Y * 2; ++I, ++Rad) { if (Rad < Str.Y) Land(L, Rad); else Farg(L, Rad - Str.Y); }
-	if (Rad >= Str.Y * 2) Ferdig(P, L);
+	const double Slutt = FPlatformTime::Seconds() + TID; while (!Ett(P, L) && FPlatformTime::Seconds() < Slutt) {}
 }
 
-void FKartbilde::Ferdig(UPensel& P, const FKartland& L)
+// Først landet rad for rad, så fargene, tegnene og navnene, og til slutt byttes bildet. Ingen av delene tar lang tid alene, uansett hvor mye land som er kjent
+bool FKartbilde::Ett(UPensel& P, const FKartland& L)
 {
-	Tegnene(L); FinnNavn(L); P.SettKart(Farger, Storrelse.X, Storrelse.Y); Vist = Syn; Rad = -1;
+	const int32 H = Storrelse.Y, Tegn = FMath::DivideAndRoundUp(H, Tegnrute().Y), Navner = H / G; int32 I = Rad++;
+	if (I < H) { Land(L, I); return false; }
+	if ((I -= H) < H) { Farg(L, I); return false; }
+	if ((I -= H) == 0) { Veiene(L); Tegnstart(L); return false; }
+	if ((I -= 1) < Tegn) { Tegnrad(L, I); return false; }
+	if ((I -= Tegn) == 0) { Tegnhus(L, MAX_int32); Navnstart(); return false; }
+	if ((I -= 1) < Navner) { Navnrad(I); return false; }
+	Navnslutt(); P.SettKart(Farger, Storrelse.X, Storrelse.Y); Vist = Syn; Rad = -1; return true;
 }
 
 // Hva slags land hvert punkt er. Grensene bølger litt, så rutene ikke synes
@@ -123,38 +135,80 @@ void FKartbilde::Stempel(const TCHAR* const* Rader, int32 Hoyde, FIntPoint Fot, 
 	}
 }
 
-// Trær og berg står for flere av dem i landet når det er langt ut, så det er like luftig uansett hvor mye kartet viser
-void FKartbilde::Tegnene(const FKartland& L)
+// Steinveier og bruer er sammenhengende streker med mørk kant, fra midten av en rute til midten av den neste
+void FKartbilde::Veiene(const FKartland& L)
 {
-	const auto Til = [this](FVector2D V) { return FIntPoint(FMath::FloorToInt32((V.X - Syn.Min.X) * Punkt), FMath::FloorToInt32((V.Y - Syn.Min.Y) * Punkt)); };
-	const bool bSmaa = Punkt < 3.0; Forstorr = Punkt < 8.0 ? 1 : 2; /* tegnene blir dobbelt så store når man er tett på */ const int32 Cx = bSmaa ? 5 : 9 * Forstorr, Cy = bSmaa ? 4 : 7 * Forstorr; const FColor Kant = Tone(0x141a34), Sno = Tone(0xeef4ff);
-	const auto Farget = [&](FIntPoint F) { return F.X >= 0 && F.Y >= 0 && F.X < Storrelse.X && F.Y < Storrelse.Y ? Slag[F.Y * Storrelse.X + F.X] : FLand::UKJENT; };
+	struct FStrek { FVector2D Fra, Til; bool bBru; }; TArray<FStrek> Alle; const FIntPoint NABOER[] = {{1, 0}, {0, 1}, {1, 1}, {-1, 1}};
+	const auto Er = [&L](int32 X, int32 Y) { return L.Paa(X, Y) & FLand::UKJENT ? EKartvei::Ingen : L.Lagt(X, Y); }; const auto Til = [this](int32 X, int32 Y) { return (FVector2D(X + 0.5, Y + 0.5) - Syn.Min) * Punkt; };
+	TArray<FIntPoint> Ruter; L.Lagteruter(Ruter); const FBox2D Rundt(Syn.Min - FVector2D(2.0, 2.0), Syn.Max + FVector2D(1.0, 1.0));
+	for (const FIntPoint P : Ruter)
+	{
+		if (P.X < Rundt.Min.X || P.Y < Rundt.Min.Y || P.X > Rundt.Max.X || P.Y > Rundt.Max.Y) continue;
+		const int32 X = P.X, Y = P.Y; const EKartvei Her = Er(X, Y); if (Her == EKartvei::Ingen) continue; Alle.Add({Til(X, Y), Til(X, Y), Her == EKartvei::Bru});
+		for (const FIntPoint D : NABOER)
+		{
+			const EKartvei Der = Er(X + D.X, Y + D.Y); if (Der == EKartvei::Ingen || (D.X && D.Y && (Er(X + D.X, Y) != EKartvei::Ingen || Er(X, Y + D.Y) != EKartvei::Ingen))) continue; // ikke på skrå der veien går rundt hjørnet
+			Alle.Add({Til(X, Y), Til(X + D.X, Y + D.Y), Her == EKartvei::Bru || Der == EKartvei::Bru});
+		}
+	}
+	Streker = Alle.Num(); const double Halv = FMath::Clamp(Punkt * 0.2, 0.8, 4.0); const FColor Kant = Tone(0x2a2c3c), Stein = Tone(L.bVinter ? 0xa3abc0 : 0xc9c4b8), Tre = Tone(0xb87840), Sprekk = Tone(0x7c4a28);
+	for (const bool bFyll : {false, true}) for (const FStrek& S : Alle)
+	{
+		const double H = Halv + (bFyll ? 0.0 : 1.0); const FVector2D D = S.Til - S.Fra; const double Lang = D.SizeSquared();
+		for (int32 Y = FMath::Max(0, FMath::FloorToInt32(FMath::Min(S.Fra.Y, S.Til.Y) - H)); Y < FMath::Min(Storrelse.Y, FMath::CeilToInt32(FMath::Max(S.Fra.Y, S.Til.Y) + H)); ++Y) for (int32 X = FMath::Max(0, FMath::FloorToInt32(FMath::Min(S.Fra.X, S.Til.X) - H)); X < FMath::Min(Storrelse.X, FMath::CeilToInt32(FMath::Max(S.Fra.X, S.Til.X) + H)); ++X)
+		{
+			const FVector2D Q = FVector2D(X + 0.5, Y + 0.5) - S.Fra; const double T = Lang > 0.0 ? FMath::Clamp((Q.X * D.X + Q.Y * D.Y) / Lang, 0.0, 1.0) : 0.0; if ((Q - D * T).SizeSquared() > H * H) continue;
+			FColor& F = Farger[Y * Storrelse.X + X]; F = !bFyll ? Kant : !S.bBru ? Stein : (FMath::Abs(D.X) >= FMath::Abs(D.Y) ? X : Y) % 3 == 0 ? Sprekk : Tre; F.A = 255;
+		}
+	}
+}
+
+// Trær og berg står for flere av dem i landet når det er langt ut, så det er like luftig uansett hvor mye kartet viser
+FIntPoint FKartbilde::Tegnrute() const { const int32 Z = Punkt < 8.0 ? 1 : 2; return Punkt < 3.0 ? FIntPoint(5, 4) : FIntPoint(9 * Z, 7 * Z); }
+
+void FKartbilde::Tegnstart(const FKartland& L)
+{
+	Forstorr = Punkt < 8.0 ? 1 : 2; /* tegnene blir dobbelt så store når man er tett på */
 	// jordene ligger flatt, under alt annet
-	const int32 X0 = FMath::FloorToInt32(Syn.Min.X), Y0 = FMath::FloorToInt32(Syn.Min.Y), X1 = FMath::CeilToInt32(Syn.Max.X), Y1 = FMath::CeilToInt32(Syn.Max.Y);
-	for (int32 Y = Y0; Y < Y1; ++Y) for (int32 X = X0; X < X1; ++X) if (L.Staar(X, Y) == EKarttegn::Aaker)
+	for (const FIntRect& T : L.Aakre) for (int32 Y = T.Min.Y; Y < T.Max.Y; ++Y) for (int32 X = T.Min.X; X < T.Max.X; ++X)
 	{
-		const FIntPoint A = Til(FVector2D(X, Y)), C = Til(FVector2D(X + 1, Y + 1)); for (int32 J = FMath::Max(0, A.Y); J < FMath::Min(C.Y, Storrelse.Y); ++J) for (int32 I = FMath::Max(0, A.X); I < FMath::Min(C.X, Storrelse.X); ++I) { FColor& Q = Farger[J * Storrelse.X + I]; Q = Tone(J % 3 == 0 ? 0x4c2f2c : I % 4 == 1 && J % 3 == 1 ? 0x6fa04c : 0x7a5040); Q.A = 255; }
+		const FIntPoint A = Punktet(FVector2D(X, Y)), C = Punktet(FVector2D(X + 1, Y + 1)); for (int32 J = FMath::Max(0, A.Y); J < FMath::Min(C.Y, Storrelse.Y); ++J) for (int32 I = FMath::Max(0, A.X); I < FMath::Min(C.X, Storrelse.X); ++I) { FColor& Q = Farger[J * Storrelse.X + I]; Q = Tone(J % 3 == 0 ? 0x4c2f2c : I % 4 == 1 && J % 3 == 1 ? 0x6fa04c : 0x7a5040); Q.A = 255; }
 	}
-	struct FStaar { FIntPoint Fot; EKarttegn Hva; int32 Art; }; TArray<FStaar> Alle;
-	for (int32 J = 0; J * Cy < Storrelse.Y; ++J) for (int32 I = 0; I * Cx < Storrelse.X; ++I)
+	Husene.Reset(); Nestehus = 0; for (const FKarthus& Q : L.Hus) Husene.Add({Punktet(Q.Fot), Q.Hva, 0}); Husene.StableSort([](const FStaar& A, const FStaar& C) { return A.Fot.Y < C.Fot.Y; });
+}
+
+// Husene som står lenger bak enn Til
+void FKartbilde::Tegnhus(const FKartland& L, int32 Til) { for (; Nestehus < Husene.Num() && Husene[Nestehus].Fot.Y < Til; ++Nestehus) Sett(Husene[Nestehus], L.bVinter); }
+
+// Ingen rad med trær når ned i den neste, så alt settes bakfra selv om det tas en rad om gangen
+void FKartbilde::Tegnrad(const FKartland& L, int32 J)
+{
+	const FIntPoint C = Tegnrute(); TArray<FStaar> Alle;
+	for (int32 I = 0; I * C.X < Storrelse.X; ++I)
 	{
-		const FIntPoint F(FMath::FloorToInt32((I + 0.25 + 0.5 * Terning(I, J, 21) + (J % 2) * 0.5) * Cx), FMath::FloorToInt32((J + 0.3 + 0.6 * Terning(I, J, 22)) * Cy)); const uint8 N = Farget(F); if (N & (FLand::UKJENT | FLand::VANN | FLand::VAD)) continue;
-		const EKarttegn H = L.Staar(FMath::FloorToInt32(Syn.Min.X + (F.X + 0.5) / Punkt), FMath::FloorToInt32(Syn.Min.Y + (F.Y + 0.5) / Punkt)); if (H == EKarttegn::Tre || H == EKarttegn::Berg) Alle.Add({F, H, FMath::Min(N & FLand::BIOM, ALLE_BIOMER - 1)});
+		const FIntPoint F(FMath::FloorToInt32((I + 0.25 + 0.5 * Terning(I, J, 21) + (J % 2) * 0.5) * C.X), FMath::FloorToInt32((J + 0.3 + 0.6 * Terning(I, J, 22)) * C.Y)); if (F.X >= Storrelse.X || F.Y >= Storrelse.Y) continue;
+		const uint8 N = Slag[F.Y * Storrelse.X + F.X]; if (N & (FLand::UKJENT | FLand::VANN | FLand::VAD)) continue;
+		const EKarttegn H = L.Staar(FMath::FloorToInt32(Syn.Min.X + (F.X + 0.5) / Punkt), FMath::FloorToInt32(Syn.Min.Y + (F.Y + 0.5) / Punkt)); if (H != EKarttegn::Tre && H != EKarttegn::Berg) continue;
+		if (Husene.ContainsByPredicate([&](const FStaar& Q) { const FIntPoint D = Q.Fot - F; return FMath::Abs(D.X) < 10 * Forstorr && D.Y > -4 * Forstorr && D.Y < 13 * Forstorr; })) continue; // husene skal synes
+		Alle.Add({F, H, FMath::Min(N & FLand::BIOM, ALLE_BIOMER - 1)});
 	}
-	for (const FKarthus& Q : L.Hus) Alle.Add({Til(Q.Fot), Q.Hva, 0});
-	const auto Hytte = [](EKarttegn H) { return H == EKarttegn::Hus || H == EKarttegn::Lager || H == EKarttegn::Hytte || H == EKarttegn::Baal || H == EKarttegn::Skole; };
-	Alle.RemoveAll([&](const FStaar& A) { return !Hytte(A.Hva) && L.Hus.ContainsByPredicate([&](const FKarthus& Q) { const FIntPoint F = Til(Q.Fot) - A.Fot; return FMath::Abs(F.X) < 10 * Forstorr && F.Y > -4 * Forstorr && F.Y < 13 * Forstorr; }); }); // husene skal synes
-	Alle.StableSort([](const FStaar& A, const FStaar& C) { return A.Fot.Y < C.Fot.Y; });
+	Alle.StableSort([](const FStaar& A, const FStaar& B) { return A.Fot.Y < B.Fot.Y; }); for (const FStaar& A : Alle) { Tegnhus(L, A.Fot.Y); Sett(A, L.bVinter); }
+}
+
+void FKartbilde::Sett(const FStaar& A, bool bVinter)
+{
+	const bool bSmaa = Punkt < 3.0; const FColor Kant = Tone(0x141a34), Sno = Tone(0xeef4ff);
 #define STEMPLE(T, ...) { const FColor F[] = {Kant, __VA_ARGS__}; Stempel(T, UE_ARRAY_COUNT(T), A.Fot, F); }
-	for (const FStaar& A : Alle) switch (A.Hva)
+	switch (A.Hva)
 	{
-	case EKarttegn::Tre: { const FArt& K = ARTENE[A.Art]; const FColor M = Tone(K.Krone), S = L.bVinter && K.Form != KAKTUS ? Sno : Tone(K.Lys), O = Gang(M, 0.45); const FColor F[] = {O, M, S, Tone(0x7a5236)};
+	case EKarttegn::Tre: { const FArt& K = ARTENE[A.Art]; const FColor M = Tone(K.Krone), S = bVinter && K.Form != KAKTUS ? Sno : Tone(K.Lys), O = Gang(M, 0.45); const FColor F[] = {O, M, S, Tone(0x7a5236)};
 		if (bSmaa && K.Form == GRAN) Stempel(T_SMAAGRAN, UE_ARRAY_COUNT(T_SMAAGRAN), A.Fot, F); else if (bSmaa) Stempel(T_SMAA, UE_ARRAY_COUNT(T_SMAA), A.Fot, F); else if (K.Form == GRAN) Stempel(T_GRAN, UE_ARRAY_COUNT(T_GRAN), A.Fot, F); else if (K.Form == LOV) Stempel(T_LOV, UE_ARRAY_COUNT(T_LOV), A.Fot, F); else if (K.Form == PALME) Stempel(T_PALME, UE_ARRAY_COUNT(T_PALME), A.Fot, F); else if (K.Form == KAKTUS) Stempel(T_KAKTUS, UE_ARRAY_COUNT(T_KAKTUS), A.Fot, F); else Stempel(T_DAUD, UE_ARRAY_COUNT(T_DAUD), A.Fot, F); break; }
-	case EKarttegn::Berg: if (bSmaa) { const FColor F[] = {Tone(0x39415c), Tone(0x7c86a4), L.bVinter ? Sno : Tone(0xb8c2d8)}; Stempel(T_SMAA, UE_ARRAY_COUNT(T_SMAA), A.Fot, F); } else { const FColor F[] = {Tone(0x2a3150), Tone(0x6e7898), L.bVinter ? Sno : Tone(0xb4bed6)}; Stempel(T_BERG, UE_ARRAY_COUNT(T_BERG), A.Fot, F); } break;
-	case EKarttegn::Hus: STEMPLE(T_HUS, Tone(0xa8392e), L.bVinter ? Sno : Tone(0xe0563c), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
-	case EKarttegn::Hytte: STEMPLE(T_HUS, Tone(0x2f6a48), L.bVinter ? Sno : Tone(0x4d9a5c), Tone(0xb88858), Tone(0xffc83d), Tone(0x5a3428)) break;
-	case EKarttegn::Skole: STEMPLE(T_HUS, Tone(0x33588c), L.bVinter ? Sno : Tone(0x4f80bd), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
-	case EKarttegn::Lager: STEMPLE(T_LAGER, Tone(0xa87a34), L.bVinter ? Sno : Tone(0xdcb050), Tone(0x8a5a38)) break;
+	case EKarttegn::Berg: if (bSmaa) { const FColor F[] = {Tone(0x39415c), Tone(0x7c86a4), bVinter ? Sno : Tone(0xb8c2d8)}; Stempel(T_SMAA, UE_ARRAY_COUNT(T_SMAA), A.Fot, F); } else { const FColor F[] = {Tone(0x2a3150), Tone(0x6e7898), bVinter ? Sno : Tone(0xb4bed6)}; Stempel(T_BERG, UE_ARRAY_COUNT(T_BERG), A.Fot, F); } break;
+	case EKarttegn::Hus: STEMPLE(T_HUS, Tone(0xa8392e), bVinter ? Sno : Tone(0xe0563c), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Hytte: STEMPLE(T_HUS, Tone(0x2f6a48), bVinter ? Sno : Tone(0x4d9a5c), Tone(0xb88858), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Skole: STEMPLE(T_HUS, Tone(0x33588c), bVinter ? Sno : Tone(0x4f80bd), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Kro: STEMPLE(T_HUS, Tone(0x8a5f24), bVinter ? Sno : Tone(0xd9a441), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x2a8450)) break;
+	case EKarttegn::Lager: STEMPLE(T_LAGER, Tone(0xa87a34), bVinter ? Sno : Tone(0xdcb050), Tone(0x8a5a38)) break;
 	case EKarttegn::Baal: STEMPLE(T_BAAL, Tone(0xe0563c), Tone(0xff9a3c), Tone(0xffe07a)) break;
 	default: break;
 	}
@@ -162,15 +216,17 @@ void FKartbilde::Tegnene(const FKartland& L)
 }
 
 // Navnet står der den største ledige firkanten av samme land er, og bare når det er plass til det
-void FKartbilde::FinnNavn(const FKartland& L)
+void FKartbilde::Navnstart() { Side.Init(0, (Storrelse.X / G) * (Storrelse.Y / G)); Best.Init(0, ALLE_BIOMER); Midt.Init(FVector2D::ZeroVector, ALLE_BIOMER); }
+
+void FKartbilde::Navnrad(int32 Y)
 {
-	Navn.Reset(); constexpr int32 G = 6; const int32 B = Storrelse.X / G, H = Storrelse.Y / G; TArray<int32> Side; Side.SetNumZeroed(B * H); TArray<FVector2D> Husene; for (const FKarthus& Q : L.Hus) Husene.Add((Q.Fot - Syn.Min) * Punkt); int32 Best[ALLE_BIOMER] = {}; FVector2D Midt[ALLE_BIOMER];
-	for (int32 Y = 0; Y < H; ++Y) for (int32 X = 0; X < B; ++X)
+	const int32 B = Storrelse.X / G; for (int32 X = 0; X < B; ++X)
 	{
 		const uint8 N = Slag[(Y * G + G / 2) * Storrelse.X + X * G + G / 2]; if (N & (FLand::UKJENT | FLand::VANN | FLand::VAD) || (N & FLand::BIOM) >= ALLE_BIOMER) continue;
-		const FVector2D Her = FVector2D(X + 0.5, Y + 0.5) * G; if (Husene.ContainsByPredicate([&](const FVector2D& Q) { return FMath::Abs(Q.X - Her.X) < 22.0 && FMath::Abs(Q.Y - 8.0 - Her.Y) < 22.0; })) continue; // navnet skal ikke stå oppå husene
+		const FVector2D Her = FVector2D(X + 0.5, Y + 0.5) * G; if (Husene.ContainsByPredicate([&](const FStaar& Q) { return FMath::Abs(Q.Fot.X - Her.X) < 22.0 && FMath::Abs(Q.Fot.Y - 8.0 - Her.Y) < 22.0; })) continue; // navnet skal ikke stå oppå husene
 		const auto Samme = [&](int32 I, int32 J) { return I >= 0 && J >= 0 && (Slag[(J * G + G / 2) * Storrelse.X + I * G + G / 2] & ~FLand::VAD) == N ? Side[J * B + I] : 0; };
 		const int32 S = Side[Y * B + X] = 1 + FMath::Min3(Samme(X - 1, Y), Samme(X, Y - 1), Samme(X - 1, Y - 1)); if (const int32 A = N & FLand::BIOM; S > Best[A]) { Best[A] = S; Midt[A] = FVector2D(X + 1 - S * 0.5, Y + 1 - S * 0.5) * G; }
 	}
-	for (int32 A = 0; A < ALLE_BIOMER; ++A) if (Best[A] * G >= NAVN_PLASS) Navn.Add({Midt[A], ARTENE[A].Navn});
 }
+
+void FKartbilde::Navnslutt() { Navn.Reset(); for (int32 A = 0; A < ALLE_BIOMER; ++A) if (Best[A] * G >= NAVN_PLASS) Navn.Add({Midt[A], ARTENE[A].Navn}); }

@@ -1,7 +1,7 @@
 #include "Pensel.h"
 
 #include "Async/ParallelFor.h"
-#include "Engine/Texture2D.h"
+#include "Sendbilde.h"
 #include "Framework/Application/SlateApplication.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -27,7 +27,7 @@ UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32
 		if (T) { FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); ParallelFor(Y * Ganger, [&](int32 J) { for (int32 I = 0; I < X * Ganger; ++I) Ut[static_cast<int64>(J) * X * Ganger + I] = K[J / Ganger * X + I / Ganger]; }); FMemory::Memzero(Ut + static_cast<int64>(Y) * Ganger * X * Ganger, static_cast<int64>(Ekstra) * Ganger * X * Ganger * sizeof(FColor)); M.BulkData.Unlock(); T->SRGB = true; }
 	}
 	if (!T) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Navn); return nullptr; }
-	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource();
+	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T);
 	Pensel.SetResourceObject(T); Pensel.DrawAs = ESlateBrushDrawType::Image; Pensel.ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
 	return T;
 }
@@ -166,7 +166,7 @@ void UPensel::SettKart(const TArray<FColor>& Tall, int32 B, int32 H)
 	if (!Kartbilde || Kartbilde->GetSizeX() != B || Kartbilde->GetSizeY() != H)
 	{
 		Kartbilde = UTexture2D::CreateTransient(B, H, PF_B8G8R8A8); if (!Kartbilde) return;
-		Kartbilde->SRGB = true; Kartbilde->Filter = TF_Nearest; Kartbilde->AddressX = Kartbilde->AddressY = TA_Clamp; Kartbilde->UpdateResource(); Kartpensel.SetResourceObject(Kartbilde); Kartpensel.DrawAs = ESlateBrushDrawType::Image; Kartpensel.ImageSize = FVector2D(B, H);
+		Kartbilde->SRGB = true; Kartbilde->Filter = TF_Nearest; Kartbilde->AddressX = Kartbilde->AddressY = TA_Clamp; SendBilde(Kartbilde); Kartpensel.SetResourceObject(Kartbilde); Kartpensel.DrawAs = ESlateBrushDrawType::Image; Kartpensel.ImageSize = FVector2D(B, H);
 	}
 	FColor* Data = static_cast<FColor*>(FMemory::Malloc(Tall.Num() * sizeof(FColor))); FMemory::Memcpy(Data, Tall.GetData(), Tall.Num() * sizeof(FColor));
 	Kartbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, B, H), B * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
@@ -205,6 +205,22 @@ void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
 	Kvad(Bunke(Ark), P, U, C);
 }
 
+void UPensel::Paabakken(const FFigur& F, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys)
+{
+	constexpr double R = 32.0; const FVector2D Null = Sted - FVector2D(F.Fot), A(FMath::Max(F.Fra.X - F.Hjorne.X, 0.0f), FMath::Max(F.Fra.Y - F.Hjorne.Y, 0.0f)), E(FMath::Min(F.Til.X - F.Hjorne.X, F.Storrelse.X), FMath::Min(F.Til.Y - F.Hjorne.Y, F.Storrelse.Y));
+	const FVector2D V0 = Null + A, V1 = Null + E; FIntRect S(FMath::FloorToInt32(V0.X / R), FMath::FloorToInt32(V0.Y / R), FMath::CeilToInt32(V1.X / R), FMath::CeilToInt32(V1.Y / R)); S.Clip(Synlig()); if (S.IsEmpty()) return;
+	for (int32 Y = S.Min.Y; Y < S.Max.Y; ++Y) for (int32 X = S.Min.X; X < S.Max.X; ++X)
+	{
+		FVector2f P[4], U[4]; FColor C[4]; FLinearColor L[4]; for (int32 I = 0; I < 4; ++I) L[I] = Lys((X + (I == 1 || I == 2)) * R, (Y + (I > 1)) * R);
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const FVector2D V(FMath::Clamp((X + (I == 1 || I == 2)) * R, V0.X, V1.X), FMath::Clamp((Y + (I > 1)) * R, V0.Y, V1.Y)); const float Fx = static_cast<float>(V.X / R - X), Fy = static_cast<float>(V.Y / R - Y); // ruter i kanten er klippet, og lyset er da et sted mellom hjørnene
+			P[I] = Pa(V); U[I] = (F.Hjorne + FVector2f(V - Null)) / Arkmaal; C[I] = FMath::Lerp(FMath::Lerp(L[0], L[1], Fx), FMath::Lerp(L[3], L[2], Fx), Fy).GetClamped().ToFColor(false);
+		}
+		Kvad(Bunke(Ark), P, U, C);
+	}
+}
+
 void UPensel::Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone)
 {
 	static const FString Hvit(TEXT("hvit")); const FFigur& F = Finn(Hvit); const FVector2f M = (F.Hjorne + F.Storrelse * 0.5f) / Arkmaal;
@@ -238,13 +254,15 @@ double UPensel::Bredde(const FString& Ord, double Storrelse) const
 
 void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Str, double Justering, bool bSkygge)
 {
+	Sted.Y -= 1.5 * Str; // bokstavene har luft over seg i arket, til prikker og ringer. Uten dette står all tekst for lavt i knapper og rader
 	for (int32 Lag = bSkygge ? 0 : 1; Lag < 2; ++Lag)
 	{
-		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
+		const double Y = Sted.Y + (Lag ? 0.0 : Str), Yp = Pa(FVector2D(0.0, Y)).Y, Yhel = Y + (FMath::RoundToDouble(Yp) - Yp) / Skala; // på en hel piksel, så bokstavene blir like skarpe overalt
+		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); /* bokstavene ligger tett i arket. Den øverste raden er tom, og halve klippes bort, så bunnen av den over ikke blir med som en tynn strek */ S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
 		for (const TCHAR C : Ord)
 		{
 			if (C == ' ') { X += 4.0 * Str; continue; }
-			const FFigur& F = Bokstaver[C < 256 ? C : '?']; Figur(F, FVector2D(X, Sted.Y + (Lag ? 0.0 : Str)), S); X += (F.Storrelse.X + 1.0) * Str;
+			const FFigur& F = Bokstaver[C < 256 ? C : '?']; S.Topp = 0.5f / F.Storrelse.Y; Figur(F, FVector2D(X, Yhel), S); X += (F.Storrelse.X + 1.0) * Str;
 		}
 	}
 }

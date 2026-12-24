@@ -18,13 +18,16 @@ void ASkog::LagByentest()
 	// alt skal stå inni siden, og ingen felter skal ligge over hverandre
 	const auto Ryddig = [this] { const FBoks B = Byplass().Boks; const TArray<FTallsted> L = Byfelter(); for (int32 I = 0; I < L.Num(); ++I) { if (!B.Har(L[I].Boks.Sted) || !B.Har(L[I].Boks.Sted + L[I].Boks.Str - 0.5)) return false; for (int32 J = 0; J < I; ++J) if (L[I].Boks.Treffer(L[J].Boks)) return false; } return true; };
 
-	Gjor([=, this] { Start = 0.0; Fart = 0; Bort(); Tast(EKeys::O); Sjekk(TEXT("O åpner oversikten"), Apent == EPanel::Byen && Byen().folk == 4 && Ryddig()); }); Vent(0.4); Ta(TEXT("97_den_forste_dagen"));
+	Gjor([=, this] { Start = 0.0; Fart = 0; Bort(); Tast(EKeys::O); Sjekk(TEXT("O åpner oversikten"), Apent == EPanel::Byen && Byen().folk == 4 && Ryddig()); }); Vent(0.4); Gjor([this] { Sjekk(TEXT("det som mangler til våren får plass i feltet"), bVaarrom); }); Ta(TEXT("97_den_forste_dagen"));
 	Gjor([=, this] { const double Z = Zoommal; Tast(EKeys::MouseScrollUp); Sjekk(TEXT("hjulet zoomer ikke kartet bak"), Zoommal == Z); Mus = (Kartikon().Sted + Kartikon().Str * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("knappene bak får ingen klikk"), !bKart && Apent == EPanel::Byen); Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker den"), Apent == EPanel::Ingen && !bMeny);
 		Mus = (Oversiktikon().Sted + Oversiktikon().Str * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("knappen åpner den"), Apent == EPanel::Byen); Sjekk(TEXT("krysset lukker den"), Velger(BYLUKK) && Apent == EPanel::Ingen);
-		Sjekk(TEXT("rådet om senger åpner boligene"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == BOLIGER); });
+		Sjekk(TEXT("rådet om senger åpner boligene"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == BOLIGER);
+		Apne(EPanel::Ingen); Knapp(4); Kortfane = KORT_OM; Sjekk(TEXT("rådet om jobb åpner jobbene til en som ikke har noen"), Velger(BYRAAD + 1) && Bygd.Finn(Valgt) && Bygd.Finn(Valgt)->jobb == Jobb::Ingen && Kortside() == KORT_JOBB); Bort(); });
+	// en beskjed står i toppen, og dekker verken fanene, krysset eller navnet på bygda
+	Gjor([=, this] { Apne(EPanel::Ingen); Knapp(4); Meldinger.Reset(); { FMelding Ny{TEXT("Bo is starving"), nullptr, tegning::Farge(0xff8a7c)}; Ny.Folk = {Bygd.folk[0].id}; Ny.bIlle = true; Meld(Ny); } const TArray<FMeldeboks> M = Meldebokser(); bool bFri = M.Num() == 1; for (const FMeldeboks& Q : M) { bFri &= !Q.Boks.Treffer(Byplass().Banner); for (const FTallsted& F : Byfelter()) bFri &= !Q.Boks.Treffer(F.Boks); } Sjekk(TEXT("beskjeden dekker ikke noe i oversikten"), bFri); Mus = FVector2D(-1, -1); }); Vent(0.3); Ta(TEXT("97g_beskjed_i_toppen")); Gjor([=, this] { Meldinger.Reset(); Bort(); });
 	// lite mat: kortet gir de ledige jobb, og siden blir stående
 	Gjor([=, this] { Juks::Ta(Bygd, KAAL, 100000); Juks::Ta(Bygd, BAER, 100000); Juks::Ta(Bygd, FISK, 100000); Apne(EPanel::Ingen); Knapp(4); Sjekk(TEXT("uten mat er det en sak"), Byen().kort.size() == 1 && Ledige() == 4); Pa(BYKORT); }); Vent(0.3); Ta(TEXT("97b_ingen_mat"));
-	Gjor([=, this] { Sjekk(TEXT("knappen sender de ledige på fiske"), Velger(BYKORT) && !Ledige() && Apent == EPanel::Byen && Bygd.folk[0].jobb == Jobb::Fiske); Bort(); });
+	Gjor([=, this] { const int32 N = Byen().kort[0].antall; Sjekk(TEXT("knappen sender så mange som trengs på fiske"), N > 0 && Velger(BYKORT) && Ledige() == 4 - N && Apent == EPanel::Byen && Bygd.folk[0].jobb == Jobb::Fiske); Bort(); });
 	// en stor bygd med familier, hus, byer og innflytelse, rett før vinteren
 	Gjor([=, this]
 	{
@@ -41,6 +44,9 @@ void ASkog::LagByentest()
 		if (Byen().byer) { Sjekk(TEXT("Towns åpner de andre byene"), Velger(BYNABOER) && Nabotegning.Apent() && Apent == EPanel::Ingen); if (Byen().naboer.size()) Sjekk(TEXT("en by åpner sin egen side"), Velger(BYNABO) && Nabotegning.Apent()); Nabotegning.Lukk(); Sjekk(TEXT("Send a sign åpner panelet for tegnene"), Velger(BYAAND) && Apent == EPanel::Aand); }
 		Knapp(4); Bort();
 	});
+	// noen er hardt såret, og det er ingen lege
+	Gjor([=, this] { Juks::Saar(Bygd, Bygd.folk[5].id, 60); Bysett = -1.0; Apne(EPanel::Ingen); Knapp(4); Bort(); Sjekk(TEXT("de sårede står først"), !Byen().raad.empty() && Byen().raad[0].ikon == "legehytte"); }); Vent(0.3); Ta(TEXT("97f_en_er_saaret"));
+	Gjor([=, this] { Sjekk(TEXT("rådet åpner legehytta i byggemenyen"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == VAKTBYGG); Knapp(4); Bort(); });
 	// veldig mange: ansiktene blir mindre, og ingenting går utenfor
 	Gjor([=, this] { for (int32 I = 0; I < 90; ++I) Juks::NyVoksen(Bygd, I % 2 != 0, I % 7 == 6, 0, 0); SeEtterEndringer(); Bysett = -1.0; Sjekk(TEXT("det er plass til 120"), Ryddig() && Byplass().Hoder.Num() == static_cast<int32>(Bygd.folk.size())); }); Vent(1.5); Ta(TEXT("97d_120_folk"));
 	Gjor([=, this] { Juks::Til(Bygd, Aarstid::Vinter); Sno = 1.0; Bysett = -1.0; }); Vent(1.0); Ta(TEXT("97e_om_vinteren"));

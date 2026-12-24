@@ -10,8 +10,6 @@ using namespace slekttegn;
 namespace
 {
 constexpr double VENSTREB = 322.0, TOPPY = 46.0, KJENTY = 222.0, SLEKTY = 304.0, BUNNH = 28.0, TITTELH = 40.0, AARLUFT = 9.0, LKB = 46.0, LKH = 64.0; // venstre side, toppen av de tre rutene der, knappen nederst, og kortene til familien
-constexpr uint32 Blekk = 0x3a2a26, Blekksvak = 0x7d684e, Blekkrod = 0x9c3830, Blekkstrek = 0x4a352c, Tidsfarge[] = {0x4a7a3c, 0x96701c, 0xa85428, 0x4a6a94};
-const TCHAR* const Tidsnavn[] = {TEXT("Spring"), TEXT("Summer"), TEXT("Autumn"), TEXT("Winter")};
 int32 Tiden(const Bygd& G, int32 Dag) { int32 N = 1; while (N < 4 * AARSDAGER && G.Aar(Dag + N) == G.Aar(Dag)) ++N; return N <= G.Vinterdager() ? 3 : FMath::Min((4 * AARSDAGER - N) / AARSDAGER, 2); } // årstiden på en dag, talt fra slutten av året
 // Vennskap og uvennskap kommer ofte mange om gangen. De i samme årstid står på én linje, så det andre i livet synes. Resten av hendelsene står hver for seg
 constexpr int32 NAVN = 3, ANSIKTER = 5; constexpr double ANSIKTB = 30.0; // så mange navn før det blir «and 4 others», så mange ansikter på linjen, og bredden på hvert
@@ -122,10 +120,7 @@ void ASkog::TegnLivet(int32 Over)
 	}
 	for (const auto& [Nr, K] : Tallknapper()) if (Nr == PERSONTALL || Nr == VISDEM || Nr == EGNE || Nr == TILTREET) { const bool bO = Over == Nr; P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(Nr == PERSONTALL ? TEXT("In numbers") : Nr == VISDEM ? TEXT("Show in town") : Nr == EGNE ? TEXT("Own family") : TEXT("Back to the tree"), K.Sted + FVector2D(K.Str.X * 0.5, K.Str.Y * 0.5 - 5.0), bO ? FLinearColor::White : Nr == TILTREET ? Farge(Gull) : Farge(Krem), 1.0, 0.5); }
 
-	// pergamentet: lyst på midten, mørkere og mer slitt mot kantene, med korn som alltid er det samme
-	P->Flate(M.Sted + FVector2D(-1, 3), M.Str + FVector2D(2, 0), Farge(0x0a0e1e, 0.6f)); P->Flate(M.Sted, M.Str, Farge(0x8a7450)); P->Flate(M.Sted + FVector2D(1, 1), M.Str - FVector2D(2, 2), Farge(0xd2be94));
-	for (int32 I = 0; I < 260; ++I) { const FVector2D S(Slump(I, 1) * (M.Str.X - 16.0) + 4.0, Slump(I, 2) * (M.Str.Y - 8.0) + 3.0); P->Flate(M.Sted + FVector2D(FMath::RoundToDouble(S.X), FMath::RoundToDouble(S.Y)), FVector2D(1.0 + FMath::FloorToDouble(Slump(I, 3) * 8.0), 1), Farge(I % 2 ? 0xe6d6b0 : 0xb49c70, 0.28f)); }
-	for (int32 I = 0; I < 12; ++I) { const double D = 1.0 + I; const FLinearColor C = Farge(0x6e5530, 0.24f * static_cast<float>(FMath::Exp(-I / 4.5))); const FVector2D S = M.Sted + FVector2D(D, D), B = M.Str - FVector2D(D, D) * 2.0; P->Flate(S, FVector2D(B.X, 1), C); P->Flate(S + FVector2D(0, B.Y - 1.0), FVector2D(B.X, 1), C); P->Flate(S + FVector2D(0, 1), FVector2D(1, B.Y - 2.0), C); P->Flate(S + FVector2D(B.X - 1.0, 1), FVector2D(1, B.Y - 2.0), C); }
+	Pergament(*P, M.Sted, M.Str);
 	P->Tekst(TEXT("The life of ") + Navn, M.Sted + FVector2D(20, 12), Farge(Blekk), 2.0, 0.0, false); const TArray<FLivslinje> L = Livslinjer(); const int32 Mest = Livsmaks(), Fra = FMath::Min(Livsrull, Mest); const TArray<FLivsrad> Rader = Livsrader(L, Fra); const bool bSmal = M.Str.X < 460.0; const double Tx = bSmal ? 90.0 : 154.0, Ix = bSmal ? 78.0 : 135.0; // på en smal skjerm står ikke årstiden der
 	if (!L.Num()) P->Tekst(TEXT("Nothing has happened yet"), M.Sted + FVector2D(20, 50), Farge(Blekksvak), 1.0, 0.0, false);
 	for (const FLivsrad& R1 : Rader)
@@ -134,8 +129,10 @@ void ASkog::TegnLivet(int32 Over)
 		if (R1.bAar) { P->Flate(FVector2D(S.X, S.Y - 4.0), FVector2D(B, 1), Farge(Blekkstrek, 0.6f)); if (Q.bEtter) { P->Tekst(TEXT("Since"), FVector2D(S.X + 4.0, Y - 8.0), Farge(Blekksvak), 1.0, 0.0, false); P->Tekst(TEXT("then"), FVector2D(S.X + 4.0, Y + 3.0), Farge(Blekksvak), 1.0, 0.0, false); } else { P->Tekst(TEXT("Year"), FVector2D(S.X + 4.0, Y - 5.0), Farge(Blekkrod), 1.0, 0.0, false); P->Tekst(FString::FromInt(Q.Aar), FVector2D(S.X + 32.0, Y - 11.0), Farge(Blekkrod), 2.0, 0.0, false); } }
 		else P->Flate(FVector2D(S.X + 66.0, S.Y), FVector2D(B - 66.0, 0.5), Farge(Blekksvak, 0.4f));
 		if (R1.bTid && !bSmal) P->Tekst(Tidsnavn[Q.Tid], FVector2D(S.X + 72.0, Y - 5.0), Farge(Tidsfarge[Q.Tid]), 1.0, 0.0, false); const bool bDod = Q.Slag == person::Minne::Dod;
-		if (Q.Slag == person::Minne::Dode || bDod) { P->Flate(FVector2D(S.X + Ix - 1.0, Y - 6.0), FVector2D(1.5, 12), Farge(Blekkstrek)); P->Flate(FVector2D(S.X + Ix - 4.0, Y - 3.0), FVector2D(7.5, 1.5), Farge(Blekkstrek)); } else if (const FSmaamerke* Tegnet = Merkefor(Q.Slag)) Tegnmerke(*P, *Tegnet, FVector2D(S.X + Ix, Y)); else P->Flate(FVector2D(S.X + Ix - 1.5, Y - 1.5), FVector2D(3, 3), Farge(Blekksvak));
-		P->Tekst(Q.Tekst, FVector2D(S.X + Tx, Y - 5.0), Farge(bDod ? Blekkrod : Q.bEtter ? Blekksvak : Blekk), 1.0, 0.0, false); if (Q.Hvem) Slektsfigur(Q.Hvem, {FVector2D(S.X + B - 38.0, S.Y + 2.0), FVector2D(28, Hh - 3.0)}, 1.0, 4.0);
+		if (Q.Slag == person::Minne::Dode || bDod) Blekkors(*P, FVector2D(S.X + Ix, Y)); else if (const FSmaamerke* Tegnet = Merkefor(Q.Slag)) Tegnmerke(*P, *Tegnet, FVector2D(S.X + Ix, Y)); else P->Flate(FVector2D(S.X + Ix - 1.5, Y - 1.5), FVector2D(3, 3), Farge(Blekksvak));
+		int32 Fjes = Q.Hvem ? 1 : 0; for (const int32 Id : Q.Flere) Fjes += !Q.Hvem && Id && Fjes < ANSIKTER; const double Rom = B - Tx - (Fjes ? 12.0 + Fjes * ANSIKTB : 6.0); FString T1 = Q.Tekst, T2; // aldri under ansiktene: er linjen for lang, deles den i to
+		if (P->Bredde(T1) > Rom) { int32 Del = T1.Len(); while (Del > 0 && (T1[Del - 1] != TCHAR(' ') || P->Bredde(T1.Left(Del - 1)) > Rom)) --Del; if (Del > 1) { T2 = T1.Mid(Del); T1 = T1.Left(Del - 1); } }
+		const FLinearColor Skrift = Farge(bDod ? Blekkrod : Q.bEtter ? Blekksvak : Blekk); P->Tekst(T1, FVector2D(S.X + Tx, Y - (T2.IsEmpty() ? 5.0 : 11.0)), Skrift, 1.0, 0.0, false); if (!T2.IsEmpty()) P->Tekst(T2, FVector2D(S.X + Tx, Y), Skrift, 1.0, 0.0, false); if (Q.Hvem) Slektsfigur(Q.Hvem, {FVector2D(S.X + B - 38.0, S.Y + 2.0), FVector2D(28, Hh - 3.0)}, 1.0, 4.0);
 		else { int32 K = 0; for (const int32 Id : Q.Flere) if (Id && K < ANSIKTER) { const FBoks F = Ansiktet(R1.Boks, K++); if (F.Har(Pek)) P->Flate(F.Sted, F.Str, Farge(0xb08a50, 0.35f)); Slektsfigur(Id, F, 1.0, 4.0); } }
 	}
 	if (Mest) { const double Hr = M.Str.Y - TITTELH - 12.0, Del = static_cast<double>(Rader.Num()) / L.Num(); const FVector2D S = M.Sted + FVector2D(M.Str.X - 9.0, TITTELH); P->Flate(S, FVector2D(2, Hr), Farge(Blekksvak, 0.35f)); P->Flate(S + FVector2D(0, (Hr - Hr * Del) * Fra / Mest), FVector2D(2, Hr * Del), Farge(Blekkstrek, 0.8f)); }

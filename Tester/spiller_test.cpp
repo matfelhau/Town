@@ -1,6 +1,7 @@
 // En tenkt spiller som følger målene og rådet på skjermen, med de samme grepene som i spillet og uten gratis varer.
 // Prøver at den som følger med, klarer vinteren og får en by som vokser, og skriver tallene balansen kan leses av.
 // g++ -std=c++20 -O2 -pthread Tester/spiller_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/spiller && /tmp/spiller
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <algorithm>
 #include <atomic>
@@ -33,21 +34,23 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verd
 int main()
 {
 	struct { const char* navn; int hver; std::vector<Resultat> r; } m[] = {{"ser til bygda hvert 10. sekund", 100, {}}, {"hvert 30. sekund", 300, {}}, {"hvert 60. sekund", 600, {}}, {"en gang i døgnet", DOGN, {}}, {"gjør ingenting", 0, {}}};
-	constexpr int MAATER = 5; for (auto& s : m) s.r.resize(DALER); constexpr int STORE[] = {0, 2}; std::vector<Resultat> stor(2 * VERDENER);
+	// Bare midterste to spillemåter er rene målinger. Alle krav bruker fortsatt alle daler.
+	for (int k = 0; k < 5; ++k) m[k].r.resize((k == 2 || k == 3) && !std::getenv("GARD_ALLE_FRO") ? 4 : DALER);
+	constexpr int MAATER = 5; constexpr int STORE[] = {0, 2}; std::vector<Resultat> stor(2 * VERDENER);
 	std::vector<std::thread> t; std::atomic<int> n{0}; const int traader = std::max(2, int(std::thread::hardware_concurrency()) / 2);
 	for (int i = 0; i < traader; ++i) t.emplace_back([&] { for (int k; (k = n++) < MAATER * DALER + 2 * VERDENER;) {
 		if (const int v = k - MAATER * DALER; v >= 0) { auto& s = m[STORE[v % 2]]; stor[v] = Spill(uint32_t(v / 2 + 1), s.hver, std::string(s.navn) + ", verden " + std::to_string(v / 2 + 1), true); continue; }
-		 auto& s = m[k % MAATER]; const int dal = k / MAATER; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
+		 auto& s = m[k % MAATER]; const int dal = k / MAATER; if (dal >= int(s.r.size())) continue; s.r[dal] = Spill(uint32_t(dal + 1), s.hver, std::string(s.navn) + ", dal " + std::to_string(dal + 1)); } });
 	for (auto& q : t) q.join();
 
 	printf("%d daler i %d år. Vanlig fart er %d sekunder per døgn\n", DALER, AARENE, DOGN / TIKK);
 	for (auto& s : m)
 	{
-		printf("%s\n", s.navn);
+		const int antall = int(s.r.size()); printf("%s, %d daler\n", s.navn, antall);
 		for (int a = 0; a < AARENE; ++a)
 		{
 			Aarstall u; int hele = 0, minst = 1 << 30, matmin = 1 << 30; for (auto& r : s.r) { const Aarstall& q = r.aar[a]; u.sult += q.sult; u.frost += q.frost; u.dro += q.dro; u.drap += q.drap; u.feber += q.feber; u.fodt += q.fodt; u.kom += q.kom; u.folk += q.folk; u.barn += q.barn; u.mat += q.mat; u.ved += q.ved; hele += !q.dro; minst = std::min(minst, q.folk); matmin = std::min(matmin, q.mat); }
-			printf("  år %d: %2d av %d uten at noen døde eller dro (%d i alt), sult %d, frost %d. Folk til slutt %.1f (minst %d), av dem %.1f barn. Kom %d, født %d. Ved vinterstart: mat %d (minst %d), ved %d\n", a + 1, hele, DALER, u.dro, u.sult, u.frost, double(u.folk) / DALER, minst, double(u.barn) / DALER, u.kom, u.fodt, u.mat / DALER, matmin, u.ved / DALER);
+			printf("  år %d: %2d av %d uten at noen døde eller dro (%d i alt), sult %d, frost %d. Folk til slutt %.1f (minst %d), av dem %.1f barn. Kom %d, født %d. Ved vinterstart: mat %d (minst %d), ved %d\n", a + 1, hele, antall, u.dro, u.sult, u.frost, double(u.folk) / antall, minst, double(u.barn) / antall, u.kom, u.fodt, u.mat / antall, matmin, u.ved / antall);
 		}
 	}
 	// De to første spillemåtene skal klare seg. De trege skrives bare ut, for der er svaret en smakssak

@@ -44,7 +44,7 @@ void ASkog::Skoleklikk()
 // ------------------------------------------------ det skolen trenger nå, og fargen på setningen
 FString ASkog::Skolestatus(const Ting& T, FLinearColor& Tone) const
 {
-	const Folk* L = Bygd.Laereren(T.id); int32 Barn = 0; for (const Folk& F : Bygd.folk) Barn += F.barn && F.alder >= skole::SKOLE_FRA;
+	const Folk* L = Bygd.Laereren(T.id); int32 Barn = 0; for (const Folk& F : Bygd.folk) Barn += Bygd::Skolebarn(F);
 	Tone = Farge(Gull); if (!L) return Barn ? TEXT("The children need a teacher") : TEXT("No teacher, and no children to teach");
 	if (!Barn) return FString::Printf(TEXT("Children start school when they are %d days old"), skole::SKOLE_FRA);
 	const std::vector<int> E = Bygd.Elever(T.id); if (E.empty()) { if (Bygd.Mat() < skole::NOD * Bygd.MatPerDag()) { Tone = Daarlig; return TEXT("Food is short, so the children help at home"); } for (const Folk& F : Bygd.folk) if (F.barn && F.skoledag.gjor == skole::Gjor::Hjelper) return TEXT("The children are working today"); return TEXT("Class starts tomorrow morning"); }
@@ -62,11 +62,11 @@ bool Valgt1(const Folk& F, const FBarnevalg& V) { return F.skoledag.vil == V.Vil
 }
 TArray<ASkog::FBoks> ASkog::Barneknapper() const
 {
-	TArray<FBoks> Ut; const Folk* F = nullptr; for (const Folk& A : Bygd.folk) if (A.id == Valgt) F = &A; if (!F || !F->barn || F->alder < skole::SKOLE_FRA) return Ut;
+	TArray<FBoks> Ut; const Folk* F = nullptr; for (const Folk& A : Bygd.folk) if (A.id == Valgt) F = &A; if (!F || !Bygd::Skolebarn(*F)) return Ut;
 	const double Bredde = (Panelmaal().X - 12.0) / 3.0; for (int32 I = 0; I < UE_ARRAY_COUNT(Barnevalg); ++I) Ut.Add({Panelsted + FVector2D(8.0 + (I % 3) * Bredde, KORTHODE + 22.0 + (I / 3) * 40.0), FVector2D(Bredde - 4.0, 36.0)}); return Ut;
 }
 int32 ASkog::BarneknappUnder(FVector2D Skjerm) const { if (!Valgt || Kortside() != KORT_JOBB) return -1; const TArray<FBoks> K = Barneknapper(); for (int32 I = 0; I < K.Num(); ++I) if (K[I].Har(TilFlate(Skjerm))) return I; return -1; }
-bool ASkog::Skolebarn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return F.barn && F.alder >= skole::SKOLE_FRA; return false; }
+bool ASkog::Skolebarn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return Bygd::Skolebarn(F); return false; }
 void ASkog::Barneknapp(int32 I)
 {
 	if (!Bygd.VelgDag(Valgt, Barnevalg[I].Vil, Barnevalg[I].J)) { Lyd->Spill(ELyd::Feil); return; }
@@ -90,7 +90,7 @@ void ASkog::TegnSkolepanel()
 {
 	const Ting* T = Skolen(); if (!T) return;
 	const FBoks Boks = Skoleboks(); const FVector2D H = Boks.Sted, M = TilFlate(Mus); P->Panel(H - FVector2D(1.5, 1.5), Boks.Str + FVector2D(3, 3), Farge(Gull, 0.9f), 2.0); P->Panel(H, Boks.Str, Farge(Morkt), 0.0);
-	P->Tekst(TEXT("School"), H + FVector2D(10, 7), Farge(Gull)); const std::vector<int> E = Bygd.Elever(T->id); P->Tekst(FString::Printf(TEXT("%d of %d places"), static_cast<int32>(E.size()), skole::PLASSER), H + FVector2D(BR - 10, 7), Svak, 1.0, 1.0);
+	P->Tekst(TEXT("School"), H + FVector2D(10, 7), Farge(Gull)); const std::vector<int> E = Bygd.Elever(T->id); P->Tekst(FString::Printf(TEXT("%d of %d places"), static_cast<int32>(E.size()), skole::PLASSER), H + FVector2D(BR - 30, 7), Svak, 1.0, 1.0); Tegnkryss(Kryss(Boks));
 
 	// læreren. Et klikk viser hvem andre som kan ta jobben
 	const Folk* L = Bygd.Laereren(T->id); { const FBoks K = Laererboks(); const bool bO = K.Har(M); P->Panel(K.Sted, K.Str, bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0);

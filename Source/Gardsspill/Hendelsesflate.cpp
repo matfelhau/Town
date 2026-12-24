@@ -29,6 +29,7 @@ const FVanlig* Vanlig(int32 Slag)
 		{Hendelse::Forsonet, ELyd::Venner, 0.6f, nullptr, nullptr, nullptr, GOD},
 		{Hendelse::Uvenner, ELyd::Uvenner, 0.6f, nullptr, nullptr, nullptr, GUL},
 		{Hendelse::Krangel, ELyd::Uvenner, 0.6f, nullptr, nullptr, nullptr, GUL},
+		{Hendelse::Trinn, ELyd::Ferdig, 0.8f, nullptr, nullptr, nullptr, GOD},
 		{Hendelse::Varsel, ELyd::Farvel, 0.7f, nullptr, nullptr, nullptr, ILLE},
 	};
 	for (const FVanlig& V : Alle) if (V.Slag == Slag) return &V;
@@ -59,16 +60,17 @@ void ASkog::LesHendelser()
 		const FVanlig* V = Vanlig(H.slag); if (V && V->Styrke > 0.0f) Lyd->Spill(V->Lyd, V->Styrke);
 		if (H.slag == Hendelse::Talent || H.slag == Hendelse::Mester) { Meld({N + (H.slag == Hendelse::Talent ? TEXT(" has a gift for ") : TEXT(" has mastered ")) + FString(UTF8_TO_TCHAR(person::Fagnavn(static_cast<person::Fag>(H.fag)))).ToLower(), nullptr, Farge(Gull)}); continue; }
 		if (H.slag == Hendelse::Delte) { Meld({N + TEXT(" gave a meal to ") + UTF8_TO_TCHAR(H.medNavn.c_str()), nullptr, Farge(0x8ff0b4)}); continue; }
+		if (H.slag == Hendelse::Fordel) { Meld(Om({FString(UTF8_TO_TCHAR(H.tekst.c_str())), nullptr, Farge(Gull)})); continue; }
 		if (H.slag == Hendelse::Vendte) { Meld({N + TEXT(" has turned over a new leaf"), nullptr, Farge(0x8ff0b4)}); continue; }
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld(Om({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa}));
 		// liv og død: reglene har skrevet teksten, og ingen skal bli borte uten at det sies. bIlle gjør at de går foran i køen
-		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
+		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt || H.slag == Hendelse::Trinn || (H.slag == Hendelse::Kom && !H.tekst.empty()))
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
-			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = H.slag != Hendelse::Nytt || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
-			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
+			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = (H.slag != Hendelse::Nytt && H.slag != Hendelse::Trinn && H.slag != Hendelse::Kom) || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
+			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4).Replace(TEXT(" and needs "), TEXT(" and need ")); } // dødsfall slås aldri sammen
 			Meld(Ny);
 		}
 		else if (H.slag == Hendelse::Utbygd)

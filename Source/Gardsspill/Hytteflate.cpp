@@ -18,7 +18,7 @@ const Ting* ASkog::Hytta() const { const auto I = Bygd.ting.find(Hytte); return 
 int32 ASkog::HytteUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0; double Fremst = -1e9;
-	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole || Bygd::Plassen(B.Slag)) for (const int Id : Bygd.Alle(B.Slag))
+	for (const FByggverk& B : Byggverk) if (Bygd::Tallene(B.Slag, 1) || B.Slag == Slag::Skole || B.Slag == Slag::Kro || Bygd::Plassen(B.Slag)) for (const int Id : Bygd.Alle(B.Slag))
 	{
 		const Ting& T = Bygd.ting.at(Id); const double Bunn = (T.y + T.h) * R; const FVector2D M = Bygd::Tallene(T.slag, 1) ? FVector2D(52.0, Bygghoyde(T) - 4.0) : Byggmaal(T.slag); if (FMath::Abs(V.X - (T.x + T.b * 0.5) * R) < M.X && V.Y < Bunn && V.Y > Bunn - M.Y && Bunn > Fremst) { Fremst = Bunn; Best = Id; }
 	}
@@ -74,7 +74,7 @@ void ASkog::TegnSirkel(Slag S, int32 X, int32 Y)
 	for (double D = -Ra; D < Ra; D += 8.0) { const double Br = FMath::Sqrt(FMath::Max(0.0, Ra * Ra - (D + 4.0) * (D + 4.0))); P->Flate(M + FVector2D(-Br, D), FVector2D(2.0 * Br, 8.0), Farge(Krem, 0.10f)); }
 	const int32 N = 72; for (int32 I = 0; I < N; ++I) { const double V = (I + Tid * 0.6) * 2.0 * UE_DOUBLE_PI / N; P->Flate(M + FVector2D(FMath::Cos(V), FMath::Sin(V)) * Ra - 2.0, FVector2D(4, 4), Farge(I % 2 ? Gull : Krem, 0.9f)); }
 	if (Dra != EDra::Bygg) return; if (S == Slag::Fakkel || S == Slag::Vakttaarn) { for (const int32 Id : Morkmaten()) if (const auto I = Bygd.ting.find(Id); I != Bygd.ting.end()) Bobler.Add({TEXT("Food in the dark"), FVector2D((I->second.x + I->second.b * 0.5) * R, I->second.y * R - 26.0), Farge(Gull)}); return; }
-	if (S == Slag::Gruvehus) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Boble(T, FVector2D(M.X, (Y + H) * R + 26.0), Farge(Morkt), -1); // under hytta, for over står det som er galt med stedet
+	if (S == Slag::Gruvehus) return; FLinearColor Tone; const FString T = Skogtekst(S, X, Y, Tone); Skilt(T, FVector2D(M.X, (Y + H) * R + 8.0 + 18.0 * Skiltskala()), Farge(Morkt)); // under hytta, for over står det som er galt med stedet
 }
 void ASkog::TegnHyttevarer(const Ting& T, FVector2D Fot, const FStil& S)
 {

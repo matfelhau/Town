@@ -2,6 +2,7 @@
 // Endringer i bygda som bare utviklerverktøyet og prøvene får gjøre. Regnskapet for varer stemmer etter hver av dem, og bygda kan alltid lagres og lastes.
 // Vanlige regler skal aldri kalle noe herfra. Ny oppgave med nye regler? Legg til en funksjon her og en knapp i Utvikler.cpp.
 #include "Bygd.h"
+#include "Kartlapp.h"
 
 namespace gard
 {
@@ -49,7 +50,7 @@ struct Juks
 
 	// Andre byer, slag og brann, se Jukshendelser.cpp. Et slag peker på folk og hus, så det som tar bort noen av dem, spiller slaget ferdig først
 	static int NaermesteBy(const Bygd& g);                    // en som lever, eller -1
-	static int Besok(Bygd& g, nabo::Aerend a, int antall);    // folk fra den nærmeste byen som har nok, er her nå. Angrep, Handel eller Hjelp. Byen, eller -1
+	static int Besok(Bygd& g, nabo::Aerend a, int antall, bool underveis = false); // folk fra den nærmeste byen som har nok, er her nå, eller går hjemmefra nå. Angrep, Handel eller Hjelp. Byen, eller -1
 	static bool Avslutt(Bygd& g);                             // spiller slaget til det er over. false når det er fred
 	static int FinnBy(Bygd& g);                               // gjør landet ved den nærmeste byen kjent. Ruten midt i den, eller -1
 	static int Tillit(Bygd& g, int tillit);                   // det den nærmeste byen synes om bygda, og hatet er glemt. Byen, eller -1
@@ -88,10 +89,13 @@ struct Juks
 	static int Sett(Bygd& g, Slag s, int x, int y);           // ferdig med en gang og uten kostnad: Hus, Lager, Aaker, en arbeidsplass, Tre, Plante eller Berg
 	static bool Rydd(Bygd& g, int x, int y);                  // alt unntatt bålet. Varene som lå der, blir liggende på bakken
 	static int Ferdigstill(Bygd& g);                          // alle tomter
+	static int Veiene(Bygd& g);                               // alt som er bestilt av veier og bruer, og som kan legges. Gir antallet ruter
 	static int Modne(Bygd& g);                                // alle jorder
 	static int Finn(Bygd& g, Biom b, int x, int y, int saaLangt = 60); // ruten midt i det nærmeste området med biomet, minst saaLangt unna, og gjør landet der kjent. -1 når det ikke finnes, eller når landet ikke vokser
 	static int Finn(Bygd& g, steder::Slag s, int x, int y);   // det nærmeste sjeldne stedet av det slaget som ingen har sett. Det blir sett nå, med beskjeden som ellers. Ruten foran det, eller -1
 	static bool Flytt(Bygd& g, int id, int x, int y);         // setter personen på nærmeste ledige rute, også der ingen kan gå hjem fra. Det den bar, blir liggende igjen
+	static kartlapp::Lapp Lapp(const Bygd& g, int x, int y, const std::string& versjon); // hvilket kart dette er, og hvor. fro er 0 når kartet ikke har noe frø
+	static bool FraLapp(Bygd& g, const kartlapp::Lapp& l);    // en ny bygd på det samme kartet, der stedet på lappen er kjent. false, og g er urørt, når kartet ikke kan lages
 	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 	static bool Henger(const Bygd& b, int x0, int y0, int x1, int y1) { const int o = b.Omraade(y0 * b.B + x0); return o >= 0 && o == b.Omraade(y1 * b.B + x1); } // om det går an å gå fra det ene stedet til det andre
 
@@ -101,7 +105,7 @@ struct Juks
 	static void Lag(Bygd& g, Oppsett o, uint32_t fro, int felt = 41); // en ferdig bygd å prøve ting i, i samme slags verden som et nytt spill. 0 felt gir den lille dalen
 
 private:
-	static int Sted(const Bygd& g, int x, int y);
+	static int Sted(const Bygd& g, int x, int y); static int Settes(Bygd& g, int x, int y);
 	static bool Nabolag(Bygd& g, Slag s, int b, int h);
 };
 }

@@ -52,6 +52,7 @@ void ASkog::TegnTing(const Ting& T)
 	{
 		Skyg(2.3, 1.2, 0.4f); TegnBygning(T, Fot, S, bV, Rist); FStil K; K.Tone = L; K.Skala = FVector2D(0.92, 0.92);
 		for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(20, FMath::CeilToInt(20.0 * FMath::Sqrt(static_cast<double>(T.varer[V]) / Bygd.Rommer(T)))); ++I) P->Figur(Varefigur[V], Fot + FVector2D(-33.0 + V * 66.0 / (VARER - 1) + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K);
+		if (Lagerbrann.Id() == T.id) Lagerbrann.Tegn(*P, Fot, Bygd.Trinnet(T.id).nivaa, Tid, L);
 		break;
 	}
 	case Slag::Sted:
@@ -71,6 +72,7 @@ void ASkog::TegnTing(const Ting& T)
 	case Slag::Fakkel: Skyg(0.4, 0.4, 0.3f); TegnVerksted(T, bV, Fot, S); break;
 	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
 	case Slag::Skole: Skyg(4.3, 1.9, 0.45f); S.Skala = FVector2D(HS, HS); P->Figur(TEXT("skole"), bV, Fot + FVector2D(0, 2), S); break;
+	case Slag::Kro: Skyg(4.3, 1.9, 0.45f); TegnKro(T, bV, Fot + FVector2D(0, 2), L); break;
 	case Slag::Hus: Skyg(0.9 * T.b, 1.9, 0.45f); Tegnhus(T, L); break;
 	case Slag::Mur: case Slag::Port: TegnMur(T, 1, S); break;
 	case Slag::Tomt:
@@ -78,19 +80,20 @@ void ASkog::TegnTing(const Ting& T)
 		if (Bygd::ErMur(T.blir)) { TegnMur(T, 1, S); if (T.arbeid == Bygd::Arbeid(T.blir)) for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), Fot + FVector2D((I % 2) * 10.0 - 5.0, -2.0 - (I / 2) * 5.0), S); break; }
 		const double Gjort = 1.0 - T.arbeid / static_cast<double>(FMath::Max(1, Bygd.Trengs(T).arbeid));
 		const FVector2D H(T.x * R + 3, T.y * R + 3), B(T.b * R - 6, T.h * R - 6); P->Flate(H, B, Gang(Farge(0x5a3a2c, 0.75f), L)); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X : 0, I / 2 ? B.Y : 6), S); P->Flate(H - FVector2D(0, 6), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L)); P->Flate(H + FVector2D(0, B.Y - 12), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L));
-		FStil K; if (T.blir == Slag::Hus || T.blir == Slag::Skole) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); const auto Tegn = [&](FVector2D F) { if (T.blir == Slag::Vakttaarn) TegnBygning(T.blir, false, F, K); else P->Figur(*Byggbildet(T.blir, 1, T.id), false, F, K); }; Tegn(Fot); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); Tegn(Fot + FVector2D(Rist * 0.2, 0)); } // reiser seg nedenfra
+		FStil K; if (T.blir == Slag::Hus || T.blir == Slag::Skole || T.blir == Slag::Kro) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); const auto Tegn = [&](FVector2D F) { if (T.blir == Slag::Vakttaarn) TegnBygning(T.blir, false, F, K); else P->Figur(*Byggbildet(T.blir, 1, T.id), false, F, K); }; Tegn(Fot); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); Tegn(Fot + FVector2D(Rist * 0.2, 0)); } // reiser seg nedenfra
 		if (Gjort <= 0.0) { for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), H + FVector2D(18 + (I % 2) * 22.0, B.Y - 8 - (I / 2) * 6.0), S); for (int32 I = 0; I < T.varer[STEIN]; ++I) P->Figur(TEXT("i_1"), H + FVector2D(B.X - 14 - (I % 2) * 18.0, B.Y - 8 - (I / 2) * 8.0), S); }
 		break;
 	}
 	case Slag::Baal:
 	{
-		if (!Slukket(T)) S.Tone = FLinearColor::White; P->Figur(TEXT("baal"), bV, Fot, S); if (Slukket(T) || Aandvarsel(T.id, Fot)) break; FStil G; G.Skala = FVector2D(1.6, 1.2); G.Tone = Farge(0xff9a3c, 0.32f); P->Figur(TEXT("glod"), Fot - FVector2D(0, 20), G);
-		const uint32 F[] = {0, 1, 2}; for (const uint32 I : F) for (int32 J = -1; J < 2; ++J) { FStil K; const double Fa = Tid * (9.0 + I * 2.0) + J * 2.1 + I; K.Skala = FVector2D(0.62 + 0.08 * FMath::Sin(Fa), (J ? 0.62 : 1.0) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))); K.Svai = FMath::Sin(Fa * 0.7) * 4.0; P->Figur(*FString::Printf(TEXT("flamme%d"), I), Fot + FVector2D(J * 9.0, -8 + I * 1.0), K); }
+		if (!Slukket(T)) S.Tone = FLinearColor::White; const bool bFat = Bytrinnet.Baalet() == T.id && Bytrinnet.HarBunn() && FPlassbilde::Ildfat(Bytrinnet.Trinn()); if (bFat) { S.Tone = L; FPlassbilde::TegnIldfat(*P, Bytrinnet.Midt(), bV, S); } else P->Figur(TEXT("baal"), bV, Fot, S);
+		const FVector2D Ild = bFat ? FPlassbilde::Ildsted(Bytrinnet.Midt(), Bytrinnet.Trinn()) : Fot; if (Slukket(T) || Aandvarsel(T.id, Ild)) break; FStil G; G.Skala = FVector2D(1.6, 1.2); G.Tone = Farge(0xff9a3c, 0.32f); P->Figur(TEXT("glod"), Ild - FVector2D(0, 20), G);
+		const uint32 F[] = {0, 1, 2}; for (const uint32 I : F) for (int32 J = -1; J < 2; ++J) { FStil K; const double Fa = Tid * (9.0 + I * 2.0) + J * 2.1 + I; K.Skala = FVector2D(0.62 + 0.08 * FMath::Sin(Fa), (J ? 0.62 : 1.0) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))); K.Svai = FMath::Sin(Fa * 0.7) * 4.0; P->Figur(*FString::Printf(TEXT("flamme%d"), I), Ild + FVector2D(J * 9.0, -8 + I * 1.0), K); }
 		break;
 	}
 	case Slag::Aaker:
 	{
-		if (!T.saadd) break;
+		if (!T.saadd) { if (T.mengde) aaker::Plante(*P, T.x, T.y, T.mengde == Bygd::STUBB ? aaker::STUBB : aaker::VISSEN, bV, Fot + FVector2D(0, 2), S); break; }
 		const bool bModen = T.mengde >= Bygd::Moden(); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden()); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S);
 		if (bModen && Slump(T.x, static_cast<int32>(Tid * 2.0) + T.y) > 0.9) P->Figur(TEXT("prikk"), Fot + FVector2D(6, -26));
 		break;

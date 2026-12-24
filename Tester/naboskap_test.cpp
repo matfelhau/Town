@@ -1,4 +1,5 @@
 // Prøver koblingen mellom bygda og de andre byene, se Naboskap.cpp: varer og folk som reiser, handelsfolk som kommer, landet under byene, og lagring.
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <cstdio>
@@ -33,7 +34,7 @@ static void Uker()
 	int kom = 0, sendt = 0, hjemme = 0, byttet = 0, tidlig = 0, sett = 0;
 	for (uint32_t fro = 1; fro <= 24; ++fro) // etter de seks første er det bare det første besøket som telles
 	{
-		const std::string hvor = "bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, fro % 3 ? 41 : int(Bygd::STOR)); terning = fro; KREV(g.utland.byer.size() > 1, hvor + ": ingen byer"); int forst = 0;
+		const std::string hvor = "bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, fro % 3 || (fro > 6 && !std::getenv("GARD_ALLE_FRO")) ? 41 : int(Bygd::STOR)); terning = fro; KREV(g.utland.byer.size() > 1, hvor + ": ingen byer"); int forst = 0;
 		for (int i = 0; i < 6; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0); { const Ting& b = g.ting.at(g.Alle(Slag::Baal)[0]); for (int r = 3, n = 0; r < 12 && n < 3; ++r) for (int x = -r; x <= r && n < 3; x += 5) if (Juks::Sett(g, Slag::Hus, b.x + x, b.y + r) >= 0) ++n; }
 		for (Folk& f : g.folk) g.GiJobb(f.id, f.id % 3 == 0 ? Jobb::Hogg : f.id % 3 == 1 ? Jobb::Fiske : Jobb::Dyrk);
 		Bygd to; bool har = false; std::string for1;

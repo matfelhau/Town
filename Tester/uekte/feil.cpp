@@ -31,6 +31,8 @@ FString Prov(const FString& Navn, int32 Antall, int64 Mange, double Sted)
 	TUniquePtr<int32> Q = P; L.Add(FString::FromInt(*Q)); // kan ikke kopieres
 #elif FEIL == 8
 	if (FFileHelper::SaveStringToFile(Navn, Navn)) L.Reset(); // navnet på filen skal ha stjerne
+#elif FEIL == 9
+	constexpr FIntPoint Naboer[] = {{1, 0}, {0, 1}}; L.Add(FString::FromInt(Naboer[0].X)); // punktene i Unreal kan ikke lages før spillet kjører
 #endif
 	L.Add(FString::Printf(TEXT("%s, %d, %lld, %.1f%%, %s"), *Navn, Antall + *P, Mange, Sted, Antall > 1 ? TEXT("ja") : TEXT("nei"))); UE_LOG(LogTemp, Display, TEXT("%s"), *L.Last());
 	return L[0] + FString::FromInt(FMath::RoundToInt32(FMath::Max(Sted, 0.5f)));

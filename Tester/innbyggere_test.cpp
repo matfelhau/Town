@@ -16,7 +16,7 @@ static void Alle(const Bygd& g, const std::string& hvor)
 	std::set<std::string> navn; for (const Folk& f : g.folk)
 	{
 		const std::string h = hvor + ", " + f.navn + ": "; KREV(navn.insert(f.navn).second, h + "to heter det samme"); KREV(f.hjem != Folk::UKJENT && K->FinnStil(f.utseende.stil), h + "mangler utseende"); KREV(!f.figur.empty(), h + "mangler figur"); KREV(g.Bakgrunn(f).size() > 10, h + "mangler bakgrunn");
-		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); KREV((d.kropp == 'c') == f.barn && d.gammel == (f.gammel || f.alder >= familie::ALDER_GAMMEL), h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
+		int trekk = 0; for (int t : f.person.trekk) trekk += t != 0; KREV(trekk >= 2, h + "mangler personlighet"); const auto d = g.Klaer(f); const bool nesten = Bygd::Ung(f); KREV((d.kropp == 'c') == (f.barn && !nesten) && (!nesten || (d.vekst == 0 && d.skjegg.empty())) && d.gammel == (f.gammel || f.alder >= familie::ALDER_GAMMEL), h + "kledd feil for alderen"); if (g.Tid() == Aarstid::Vinter) KREV(d.erme == 't', h + "fryser");
 	}
 	const std::string s = g.Lagre(); Bygd n; KREV(n.Last(s) && n.Lagre() == s, hvor + ": lagringen ble ikke lik"); for (size_t i = 0; i < g.folk.size() && i < n.folk.size(); ++i) KREV(n.folk[i].utseende == g.folk[i].utseende && n.folk[i].person == g.folk[i].person, hvor + ": noen ble en annen");
 }
@@ -80,5 +80,23 @@ int main()
 	}
 	std::cout << fodt << " født, " << kom << " flyttet hit, " << voksne << " ble voksne\n"; KREV(fodt > 5 && kom > 10 && voksne > 0, "liv: det skjer for lite");
 	{ Bygd g; g.NyDal(1); for (int i = 0; i < 60; ++i) Juks::NyVoksen(g, i % 2 == 0, i % 5 == 0, 21, 17); for (int i = 0; i < 8; ++i) Juks::NyttBarn(g, i % 2 ? g.folk[size_t(i)].id : -1, 21, 17); KREV(g.folk.size() == 72, "juks: kom ikke alle"); Alle(g, "juks"); }
+	// den som er død, skal være alene om navnet sitt så lenge det finnes andre navn, både blant dem som flytter hit og dem som fødes
+	{
+		int like = 0, nye = 0, tall = 0; for (uint32_t fro = 1; fro <= 20; ++fro)
+		{
+			Bygd g; g.NyVerden(fro); std::set<std::string> doede; for (int i = 0; i < 30; ++i) { const int id = i % 3 ? Juks::Innflytter(g) : Juks::NyttBarn(g, -1, 21, 17); if (id < 0) continue; livslop::Grav q; q.hvem.id = id; q.hvem.navn = g.Finn(id)->navn; doede.insert(q.hvem.navn); (i % 5 ? g.graver : g.savnede).push_back(q); g.folk.pop_back(); }
+			for (int i = 0; i < 30; ++i) { const int id = i % 3 ? Juks::Innflytter(g) : Juks::NyttBarn(g, -1, 21, 17); if (id < 0) continue; const std::string& n = g.Finn(id)->navn; ++nye; like += doede.count(n) > 0; tall += n.back() >= '0' && n.back() <= '9'; }
+		}
+		std::cout << like << " av " << nye << " nye fikk navnet til en som er død\n"; KREV(nye > 400 && like == 0 && tall == 0, "navn: en ny fikk navnet til en som er død");
+	}
+	// legning: ikke noe nytt felt i lagringen, gamle par består, og den som er alene, får oftere noen å bli glad i
+	{
+		Bygd g; g.NyVerden(3); Folk &a = g.folk[0], *b = nullptr; for (Folk& f : g.folk) if (f.id != a.id && f.kvinne == a.kvinne) b = &f; KREV(b, "legning: fant ikke to av samme kjønn"); uint32_t fro = 1; while (familie::Legningen(fro) != familie::Legning::Andre) ++fro;
+		a.utseende.fro = b->utseende.fro = fro; KREV(!g.KanBliPar(a.id, b->id), "legning: skulle ikke kunne bli par"); a.partner = b->id; b->partner = a.id; const int ai = a.id, bi = b->id; Bygd n; const std::string s = g.Lagre(); KREV(n.Last(s) && n.Lagre() == s && n.Finn(ai)->partner == bi && Bygd::Legningen(*n.Finn(ai)) == familie::Legning::Andre, "legning: et gammelt par ble borte");
+		for (int i = 0; i < 3 * DOGN; ++i) n.Tikk(); KREV(n.Finn(ai) && n.Finn(bi) && n.Finn(ai)->partner == bi, "legning: et gammelt par gikk fra hverandre");
+		int passer = 0, flyttet = 0; for (uint32_t i = 1; i <= 60; ++i) { Bygd h; h.NyVerden(i); while (h.folk.size() > 1) h.folk.pop_back(); const int den = h.folk[0].id; auto t = h.tikk; const auto naar = [&](auto q) { h.tikk = q; return h.Tid(); }; do t += DOGN; while (!(naar(t / DOGN * DOGN - 1) == Aarstid::Vinter && naar(t / DOGN * DOGN) == Aarstid::Vaar)); h.tikk = t / DOGN * DOGN - 1; h.Tikk(); // om våren kommer det folk til en nesten tom bygd
+			for (const Folk& f : h.folk) if (f.id > den && h.Finn(den)) { ++flyttet; passer += Bygd::Passer(*h.Finn(den), f); break; } }
+		std::cout << passer << " av " << flyttet << " innflyttere passer til den som er alene\n"; KREV(flyttet >= 50 && passer * 10 >= flyttet * 9, "legning: innflytterne jevner ikke ut");
+	}
 	std::cout << (feil ? "FEIL: " + std::to_string(feil) : std::string("INNBYGGERE OK")) << "\n"; return feil != 0;
 }

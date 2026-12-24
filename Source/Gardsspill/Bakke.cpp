@@ -1,7 +1,7 @@
 #include "Bakke.h"
 
 #include "Async/ParallelFor.h"
-#include "Engine/Texture2D.h"
+#include "Sendbilde.h"
 #include "Hash/CityHash.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -22,6 +22,13 @@ double Fbm(double X, double Y, uint32 Fro, double Tett) { X *= Tett; Y *= Tett; 
 // bredden bølger litt, men bare der det er vann ved siden av land
 double Bredde(double W, double X, double Y) { return W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; }
 FColor Blandet(FColor A, FColor B, double T);
+// hvor mye folk har tråkket i et punkt. Hver rute er en rund flekk, og flekkene flyter sammen, så tunet ikke får spisser der én rute stikker ut
+double Traakk(const uint8* F, int32 Side, double A, double B)
+{
+	const int32 I = FMath::Clamp(static_cast<int32>(A), 1, Side - 2), J = FMath::Clamp(static_cast<int32>(B), 1, Side - 2); double Sum = 0.0;
+	for (int32 N = -1; N <= 1; ++N) for (int32 M = -1; M <= 1; ++M) if (const uint8 Q = F[(J + N) * Side + I + M]) { const double X = A - I - M - 0.5, Y = B - J - N - 0.5, K = FMath::Max(0.0, 1.0 - (X * X + Y * Y) / 2.25), D = Q / 255.0 * K * K; Sum += D * D * D * D; }
+	return FMath::Sqrt(FMath::Sqrt(Sum));
+}
 // hvor slitt det er i et punkt, med ujevn kant. Over 0.5 er det jord
 double Slitasjen(double Mye, double X, double Y) { return Mye * 0.92 + (Fbm(X, Y, 277, 1.1) - 0.5) * 0.52; }
 FColor Jorda(double X, double Y, int32 Px, int32 Py, double T, bool bSkygge, bool bVinter, FColor Rundt)
@@ -110,9 +117,10 @@ const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter,
 	if (!Ny)
 	{
 		Ny = MakeUnique<FBit>(); UTexture2D* T = UTexture2D::CreateTransient(SIDEN, SIDEN, PF_B8G8R8A8); if (!T) return nullptr;
-		T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); Ny->Bilde.Reset(T); Ny->Pensel.SetResourceObject(T); Ny->Pensel.DrawAs = ESlateBrushDrawType::Image; Ny->Pensel.ImageSize = FVector2D(SIDEN, SIDEN);
+		T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T); Ny->Bilde.Reset(T); Ny->Pensel.SetResourceObject(T); Ny->Pensel.DrawAs = ESlateBrushDrawType::Image; Ny->Pensel.ImageSize = FVector2D(SIDEN, SIDEN);
 	}
-	FColor* Data = static_cast<FColor*>(FMemory::Malloc(SIDEN * SIDEN * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data, Ny->Vann); if (!Ny->Vann.IsEmpty()) Vannet(U, L, Bx, By, Ny->Vann); Ny->Vanntid = Ny->Nestetid = -1;
+	FColor* Data = static_cast<FColor*>(FMemory::Malloc(SIDEN * SIDEN * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data, Ny->Vann); if (!Ny->Vann.IsEmpty()) Vannet(U, L, Bx, By, Ny->Vann); Ny->Vanntid = Ny->Nestetid = -1; Ny->Neste.Empty();
+	if (Ny->Vann.IsEmpty() && Ny->Vannbilde) { Ny->Vannpensel.SetResourceObject(nullptr); Ny->Vannbilde.Reset(); } // en bit som er blitt tørr, trenger ikke bildet av vannet
 	Ny->Bilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, SIDEN, SIDEN), SIDEN * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
 	Ny->Merke = Merke; Ny->Brukt = Bildenr; return &Biter.Add(Plass, MoveTemp(Ny))->Pensel;
 }
@@ -126,10 +134,10 @@ const FSlateBrush* FBakke::Vann(int32 Bx, int32 By, bool bVinter, double Tid)
 	if (!B.Vannbilde)
 	{
 		UTexture2D* T = UTexture2D::CreateTransient(S, S, PF_B8G8R8A8); if (!T) return nullptr;
-		T->SRGB = true; T->Filter = TF_Nearest; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); B.Vannbilde.Reset(T); B.Vannpensel.SetResourceObject(T); B.Vannpensel.DrawAs = ESlateBrushDrawType::Image; B.Vannpensel.ImageSize = FVector2D(S, S);
+		T->SRGB = true; T->Filter = TF_Nearest; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T); B.Vannbilde.Reset(T); B.Vannpensel.SetResourceObject(T); B.Vannpensel.DrawAs = ESlateBrushDrawType::Image; B.Vannpensel.ImageSize = FVector2D(S, S);
 	}
-	if (B.Nestetid != Nr) Lag(Nr); B.Vanntid = Nr; FColor* Data = static_cast<FColor*>(FMemory::Malloc(S * S * sizeof(FColor))); FMemory::Memcpy(Data, B.Neste.GetData(), S * S * sizeof(FColor));
-	B.Vannbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, S, S), S * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
+	if (B.Nestetid != Nr) Lag(Nr); B.Vanntid = Nr; B.Nestetid = -1; TArray<FColor>* Data = new TArray<FColor>(MoveTemp(B.Neste)); // skjermkortet får selve bildet, så det ikke ligger igjen for biter ingen ser
+	B.Vannbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, S, S), S * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data->GetData()), [Data](uint8*, const FUpdateTextureRegion2D* Q) { delete Data; delete Q; });
 	return &B.Vannpensel;
 }
 
@@ -229,10 +237,10 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 			}
 			else if (bVad && V < 0.42) if (const double T = Myk(Tramp, A + RAND, B + RAND) / 255.0 + (Fbm(X, Y, 233, 1.6) - 0.5) * 0.5 + (Dryss - 0.5) * 0.22; T > 0.5) { const int32 Fa = bFarget ? Fargen(A, B, X, Y) : -1; bFast = true; F = Fa == 1 ? (Dryss > 0.75 ? FColor(0xc6, 0xb2, 0xcc) : FColor(0xdc, 0xce, 0xdc)) : Fa == 0 ? (Dryss > 0.75 ? FColor(0xb4, 0x98, 0x70) : FColor(0xcc, 0xb2, 0x88)) : bVinter ? Snostrand[Dryss > 0.6] : Bredd[T > 0.62 ? 2 + (Dryss > 0.8) : 1 + (Dryss > 0.6)]; }
 			// slitt bakke: først flekker av jord i gresset, så en sti, og til slutt bar jord. Kanten øverst ligger i skygge, for stien er tråkket litt ned
-			if (bSlitt && !bFast && Art < VANNART && V < 0.3) if (const double Mye = Myk(U.Slitt, A + RAND, B + RAND) / 255.0; Mye > 0.1)
+			if (bSlitt && !bFast && Art < VANNART && V < 0.3) if (const double Mye = Traakk(U.Slitt, SIDE, A + RAND, B + RAND); Mye > 0.1)
 			{
 				const double T = Slitasjen(Mye, X, Y) + (Dryss - 0.5) * 0.05;
-				if (T > 0.5) { bFast = true; F = Jorda(X, Y, Px, Py, T, Slitasjen(Myk(U.Slitt, A + RAND, B + RAND - 0.14) / 255.0, X, Y - 0.14) < 0.5, bVinter, Middel[bVinter][Art]); }
+				if (T > 0.5) { bFast = true; F = Jorda(X, Y, Px, Py, T, Slitasjen(Traakk(U.Slitt, SIDE, A + RAND, B + RAND - 0.14), X, Y - 0.14) < 0.5, bVinter, Middel[bVinter][Art]); }
 				else if (T > 0.455) { bFast = true; F = Blandet(K[Art][J * 2 * SIDEN + I * 2], bVinter ? FColor(0x8f, 0xac, 0xce) : FColor(0x12, 0x2c, 0x22), bVinter ? 0.4 : 0.42); } // en mørk kant, så gresset står litt høyere enn jorda
 				else if (T > 0.41 && Rutetall(Px, Py >> 1, 287) > 0.5) { bFast = true; F = Blandet(K[Art][J * 2 * SIDEN + I * 2], bVinter ? FColor(0xf6, 0xfa, 0xff) : FColor(0xa8, 0xc8, 0x4c), 0.3); } // og lyse strå over kanten
 			}

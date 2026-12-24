@@ -6,7 +6,10 @@
 #include "../Source/Gardsspill/Kjerne/Klang.h"
 #include "../Source/Gardsspill/Kjerne/Herjing.h"
 #include "../Source/Gardsspill/Kjerne/Miks.h"
+#include "../Source/Gardsspill/Kjerne/Stedlyd.h"
+#include "../Source/Gardsspill/Kjerne/Farelyd.h"
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -15,7 +18,7 @@
 using namespace klang;
 static int feil = 0;
 static void Krev(bool b, const std::string& s) { if (!b) { ++feil; printf("  FEIL: %s\n", s.c_str()); } }
-static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "smidd", "brakk", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "knurr", "klynk", "varsko", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn", "and", "frosk", "kvitter", "vinger", "rev", "snork", "gjesp", "skje", "vask", "doer", "vinsj", "uhell", "venner", "uvenner", "klokker", "jubel", "frieri", "spedbarn", "handel", "vogn", "reisende", "tegn-fugl", "tegn-drom", "tegn-ild", "tolket", "allianse", "brutt", "sendebud", "port-opp", "port-igjen", "murbrudd", "morter", "frisk"};
+static const char* NAVN[] = {"klikk", "loft", "slipp", "kort", "feil", "hogg", "hakke", "hamre", "plask", "grav", "knak", "trefall", "plukk", "spis", "fottrinn", "maal", "ferdig", "ny-dag", "kveld", "velkommen", "kurv", "planting", "gruvehakke", "ambolt", "blasebelg", "smidd", "brakk", "horn", "klinge", "stoet", "ramme", "gjennom", "falt", "trygt", "tent", "boette", "raser", "farvel", "sorgklokke", "ulvehyl", "knurr", "klynk", "varsko", "torden", "lynnedslag", "hone", "hane", "sau", "lam", "geit", "ku", "hest", "hov", "hund", "katt", "rotte", "gaas", "orn", "bjorn", "and", "frosk", "kvitter", "vinger", "rev", "snork", "gjesp", "skje", "vask", "doer", "vinsj", "uhell", "venner", "uvenner", "klokker", "jubel", "frieri", "spedbarn", "handel", "vogn", "reisende", "tegn-fugl", "tegn-drom", "tegn-ild", "tolket", "allianse", "brutt", "sendebud", "port-opp", "port-igjen", "murbrudd", "morter", "frisk", "skaal", "krus", "benk", "skritt-stein", "skritt-planke", "brostein", "gnag", "hjelpere"};
 static_assert(sizeof(NAVN) / sizeof(*NAVN) == size_t(Effekt::Antall));
 
 static void Skriv(const std::string& fil, const std::vector<float>& d, int kanaler)
@@ -124,6 +127,52 @@ static void Hverdagen()
 	const int vask = S(Effekt::Vask); kjor({}, 100, 20); Krev(S(Effekt::Doer) == 2 && S(Effekt::Vask) == vask + 1, "døra ut, eller vannet opp av brønnen, mangler");
 }
 
+/** Kroa: stille når den er tom, benk og skål når noen kommer til, tettere krus med flere gjester, og ingenting langt borte. */
+static void Kroa()
+{
+	int sett[int(Effekt::Antall)] = {}; std::vector<Lytter::Hendelse> h; Kroliv k; const auto S = [&](Effekt e) { return sett[int(e)]; };
+	const auto kjor = [&](std::vector<Kroliv::Kro> alle, double sekunder, double kx) { std::fill(std::begin(sett), std::end(sett), 0); for (int i = 0; i < int(sekunder * 50); ++i) { h.clear(); k.Folg(alle, kx, 20, 0.02, h); for (auto& e : h) { ++sett[int(e.lyd)]; Krev(e.styrke > 0 && e.styrke <= 1, "rar styrke i kroa"); Krev(e.lyd == Effekt::Skaal || e.lyd == Effekt::Krus || e.lyd == Effekt::Benk, "noe annet enn kroa lager lyd"); } } return S(Effekt::Skaal) + S(Effekt::Krus) + S(Effekt::Benk); };
+	Krev(kjor({{1, 4, 20, 20}}, 1, 20) == 0 && k.Ild() > 0.5f, "en kro spilleren kommer til, skal ikke begynne med en skål"); kjor({}, 1, 20); Krev(k.Ild() == 0.0f, "ilden brenner uten kro");
+	Krev(kjor({{1, 0, 20, 20}}, 60, 20) == 0 && k.Ild() == 0.0f, "en tom kro skal være stille");
+	kjor({{1, 1, 20, 20}}, 60, 20); const int en = S(Effekt::Krus); Krev(S(Effekt::Benk) == 1 && S(Effekt::Skaal) == 0 && en >= 8 && en <= 21, "den første gjesten setter seg, uten å skåle alene");
+	kjor({{1, 6, 20, 20}}, 60, 20); const int seks = S(Effekt::Krus); Krev(S(Effekt::Benk) == 1 && S(Effekt::Skaal) == 1 && seks > en && seks <= 50, "seks gjester skal høres mer enn én, men ikke tromme");
+	kjor({{1, 40, 20, 20}}, 60, 20); Krev(S(Effekt::Krus) <= 50, "førti gjester trommer med krusene"); Krev(kjor({{1, 41, 20, 20}}, 60, 60) == 0 && k.Ild() == 0.0f, "kroa høres langt borte");
+	kjor({{1, 2, 20, 20}}, 60, 20); Krev(S(Effekt::Benk) == 0 && S(Effekt::Skaal) == 0, "de som går, skal ikke skåles for"); Krev(kjor({{1, 0, 20, 20}}, 60, 20) == 0, "kroa er stengt, men ikke stille");
+	printf("  kroa i et minutt: %d krus med én gjest, %d med seks\n", en, seks);
+}
+
+/** Skrittene følger det folk går på, og bare det. */
+static void Skrittene()
+{
+	using U = Lytter::Underlag; const auto tell = [](std::function<U(int, int)> grunn) { std::array<int, 3> n{}; gard::Bygd b; b.NyDal(7); double kx = 20, ky = 17; for (auto& [id, t] : b.ting) if (t.slag == gard::Slag::Baal) { kx = t.x + 0.5; ky = t.y + 0.5; } for (auto& f : b.folk) b.GiJobb(f.id, gard::Jobb::Hogg); Lytter l; l.underlag = std::move(grunn); std::vector<Lytter::Hendelse> h; for (int i = 0; i < 1500; ++i) { b.Tikk(); h.clear(); l.Folg(b, kx, ky, 0.1, i * 0.1, h); for (auto& e : h) { n[0] += e.lyd == Effekt::Fottrinn; n[1] += e.lyd == Effekt::SkrittStein; n[2] += e.lyd == Effekt::SkrittPlanke; } } return n; };
+	const auto uten = tell(nullptr), mark = tell([](int, int) { return U::Mark; }), delt = tell([](int x, int y) { return U((x + y) % 3); });
+	printf("  skritt: %d uten vei; %d på mark, %d på stein og %d på planker\n", uten[0], delt[0], delt[1], delt[2]);
+	Krev(uten[0] > 20 && !uten[1] && !uten[2] && uten == mark, "uten veier skal alt være som før"); Krev(delt[0] + delt[1] + delt[2] == uten[0] && delt[0] && delt[1] && delt[2], "skrittene følger ikke det folk går på");
+}
+
+/** Vinterfarene og de allierte: bare når de er her, bare nær det de gjelder, sjelden nok, og aldri om noe som alt var i gang. */
+static void Farene()
+{
+	using gard::DOGN; using gard::NATT; using Fare = gard::vinterfare::Slag; gard::Bygd b; b.NyDal(7); const int dag = 40, lager = b.Alle(gard::Slag::Lager).empty() ? b.NyTing(gard::Slag::Lager, b.folk[0].x, b.folk[0].y, 3, 2) : *b.Alle(gard::Slag::Lager).begin();
+	const double kx = b.ting.at(lager).x + 1.5, ky = b.ting.at(lager).y + 1.0; int sett[int(Effekt::Antall)] = {}; std::vector<Lytter::Hendelse> h; float lavest = 1, hoyest = 0; const auto S = [&](Effekt e) { return sett[int(e)]; };
+	const auto fare = [&](Fare s, int fra, int til) { b.farer = {}; b.farer.f[int(s)] = {fra, til}; };
+	// lar klokka gå fra ett tikk i døgnet til et annet, uten reglene
+	const auto kjor = [&](Farelyd& l, int fra, int til, double x) { std::fill(std::begin(sett), std::end(sett), 0); lavest = 1; hoyest = 0; int alt = 0; for (int i = fra; i < til; ++i) { b.tikk = (dag - 1) * DOGN + i; h.clear(); l.Folg(b, x, ky, 0.1, h); lavest = std::min(lavest, l.Storm()); hoyest = std::max(hoyest, l.Storm()); for (auto& e : h) { ++sett[int(e.lyd)]; ++alt; Krev(e.styrke > 0 && e.styrke <= 0.75f, "farene er ikke dempet"); } } return alt; };
+	const std::string foer = (b.tikk = (dag - 1) * DOGN, b.Lagre()); { Farelyd l; Krev(b.Dag() == dag && kjor(l, 0, DOGN, kx) == 0 && hoyest == 0.0f, "en vanlig dag skal være stille"); } b.tikk = (dag - 1) * DOGN; Krev(b.Lagre() == foer, "lyden endret bygda");
+
+	fare(Fare::Rotter, dag, dag); { Farelyd l; Krev(kjor(l, 0, NATT, kx) == 0, "rottene høres om dagen"); const int n = kjor(l, NATT, DOGN, kx); printf("  rotter en natt: %d gnag og %d pip\n", S(Effekt::Gnag), S(Effekt::Rotte)); Krev(S(Effekt::Gnag) >= 3 && n <= 13 && n == S(Effekt::Gnag) + S(Effekt::Rotte), "rottene høres for lite eller for ofte"); Krev(kjor(l, NATT, DOGN, kx + 40) == 0, "rottene høres langt borte"); }
+
+	fare(Fare::Brann, dag, dag); for (auto& f : b.folk) f.jobb = gard::Jobb::Vakt; { Farelyd l; Krev(kjor(l, 0, NATT - 900, kx) == 0, "ilden høres før røyken"); kjor(l, NATT - 900, DOGN, kx); printf("  brannen i lageret: ilden tar tak %d gang, og %d bøttekast\n", S(Effekt::Tent), S(Effekt::Boette)); Krev(S(Effekt::Tent) == 1 && S(Effekt::Boette) >= 12 && S(Effekt::Boette) <= 35, "rar takt i brannen"); }
+	{ Farelyd l; kjor(l, NATT, DOGN, kx); Krev(S(Effekt::Tent) == 0 && S(Effekt::Boette) > 3, "en brann som alt var i gang, tar ikke fyr på nytt"); }
+	for (auto& f : b.folk) f.jobb = gard::Jobb::Hogg; { Farelyd l; Krev(kjor(l, 0, DOGN, kx) == 1 && S(Effekt::Tent) == 1, "ingen slukker, men bøttene høres"); } { Farelyd l; Krev(kjor(l, 0, DOGN, kx + 40) == 0, "brannen høres langt borte"); }
+
+	fare(Fare::Storm, dag, dag); { Farelyd l; kjor(l, 0, 5, kx); Krev(hoyest < 0.02f, "stormen kommer brått"); Krev(kjor(l, 5, 600, kx) == 0, "stormen skal bare være vind"); kjor(l, 600, DOGN - 600, kx); printf("  vinterstormen: %.2f til %.2f\n", double(lavest), double(hoyest)); Krev(lavest > 0.25f && hoyest < 0.6f && hoyest - lavest > 0.1f, "stormen er for svak, for sterk eller helt jevn"); kjor(l, DOGN - 5, DOGN, kx); Krev(hoyest < 0.02f, "stormen slutter brått"); }
+	fare(Fare::Storm, dag, dag + 1); { Farelyd l; kjor(l, DOGN - 300, DOGN, kx); Krev(lavest > 0.25f, "stormen legger seg mellom to stormdager"); }
+
+	b.farer = {}; gard::nabo::Flokk f; f.id = 71; f.aerend = gard::nabo::Aerend::Vern; f.fra = 0; f.til = gard::nabo::VI; f.folk = 3; { Farelyd l; b.utland.flokker = {f}; Krev(kjor(l, 0, 50, kx) == 0, "de allierte høres før de er framme"); b.utland.flokker[0].vist = true; Krev(kjor(l, 50, 400, kx + 60) == 1 && S(Effekt::Hjelpere) == 1, "luren skal høres én gang, uansett hvor kameraet er"); b.utland.flokker[0].hjem = true; Krev(kjor(l, 400, 500, kx) == 0, "de blåser når de går hjem"); }
+	{ Farelyd l; b.utland.flokker[0].hjem = false; Krev(kjor(l, 0, 100, kx) == 0, "de som alt var her, blåser på nytt etter lasting"); }
+}
+
 /** Hele miksen slik spillet spiller den: hundre folk i full jobb rundt kameraet. Skal verken bråke, sprenge eller gjemme varslene. */
 static void Miksen(const std::string& mappe, const std::vector<std::vector<std::vector<float>>>& lyder)
 {
@@ -177,7 +226,7 @@ int main(int antall, char** arg)
 	}
 	for (size_t e = 0; e < lyder.size(); ++e) for (size_t u = 1; u < lyder[e].size(); ++u) Krev(lyder[e][u] != lyder[e][0], std::string(NAVN[e]) + ": to like utgaver");
 
-	Stemmer(mappe); Angrepet(); Dyrene(); Hverdagen(); Miksen(mappe, lyder);
+	Stemmer(mappe); Angrepet(); Dyrene(); Hverdagen(); Kroa(); Skrittene(); Farene(); Miksen(mappe, lyder);
 
 	Omgivelser dag{0.8f, 0, 0, 0}, elv{0.6f, 1, 0, 0}, baal{0.6f, 0, 1, 1}, natt{0.8f, 0, 0, 1}, brann{0.4f, 0, 0, 0, 0, 1}, yr{0.8f, 0, 0, 0, 0, 0, 0.35f, 0}, regn{0.8f, 0, 0, 0, 0, 0, 1, 0.1f}, storm{0.8f, 0, 0, 0, 0, 0, 1, 1}, by{0.3f, 0, 0, 0, 0, 0, 0, 0, 1};
 	struct { const char* navn; Omgivelser o; float natur, musikk; Stykke stykke; double s; } bak[] = {{"natur-dag", dag, 0.85f, 0, Stykke::Dag, 30}, {"natur-elv", elv, 0.85f, 0, Stykke::Dag, 20}, {"natur-baal-natt", baal, 0.85f, 0, Stykke::Natt, 25}, {"natur-natt", natt, 0.85f, 0, Stykke::Natt, 25}, {"musikk-dag", {}, 0, 0.65f, Stykke::Dag, 68}, {"musikk-natt", {}, 0, 0.65f, Stykke::Natt, 50}, {"musikk-forside", {}, 0, 0.65f, Stykke::Forside, 74}, {"musikk-sorg", {}, 0, 0.65f, Stykke::Sorg, 45}, {"musikk-fare", {}, 0, 0.65f, Stykke::Fare, 34}, {"musikk-fest", {}, 0, 0.65f, Stykke::Fest, 50}, {"annen-by", by, 0.85f, 0, Stykke::Dag, 20}, {"natur-brann", brann, 0.85f, 0, Stykke::Dag, 15}, {"vaer-yr", yr, 0.85f, 0, Stykke::Dag, 12}, {"vaer-regn", regn, 0.85f, 0, Stykke::Dag, 12}, {"vaer-storm", storm, 0.85f, 0, Stykke::Dag, 20}};

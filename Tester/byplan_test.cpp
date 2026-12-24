@@ -65,7 +65,7 @@ int main()
 		// besøk og flokker på vei
 		nabo::Flokk f; for (int i = 0; i < 1 + by % 14; ++i) f.hvem.push_back({fro, i + 1, 30, g.biom}); const Leir l = Besok(f, cx, cy, fri); KREV(l.folk.size() == f.hvem.size(), "noen på besøk mangler");
 		for (size_t i = 0; i < l.folk.size(); ++i) for (size_t j = 0; j < i; ++j) KREV(std::hypot(l.folk[i].x - l.folk[j].x, l.folk[i].y - l.folk[j].y) > 0.5, "to på besøk står oppå hverandre");
-		const auto r = Rekke(f, cx, cy, by % 3 - 1, by % 5 - 2); KREV(r.size() == f.hvem.size(), "noen i flokken mangler"); for (size_t i = 0; i < r.size(); ++i) for (size_t j = 0; j < i; ++j) KREV(std::hypot(r[i].x - r[j].x, r[i].y - r[j].y) > 0.5, "to i flokken går oppå hverandre");
+		const double vx = by % 3 - 1, vy = by % 5 - 2, vl = std::max(1.0, std::hypot(vx, vy)); const auto r = Rekke(f, [&](double bak) { return ferdsel::Punkt{cx - vx / vl * bak, cy - (vx || vy ? vy : 1.0) / vl * bak}; }, [](int, int) { return false; }, [](int, int) { return false; }); KREV(r.size() == f.hvem.size(), "noen i flokken mangler"); for (size_t i = 0; i < r.size(); ++i) for (size_t j = 0; j < i; ++j) KREV(std::hypot(r[i].x - r[j].x, r[i].y - r[j].y) > 0.5, "to i flokken går oppå hverandre");
 	}
 	printf("byplan: %lld sjekker, %d feil. Hus: %d til %d, og %.0f %% av folkene ute er på vei et sted\n", sjekker, feil, minst, flest, 100.0 * gaar / std::max(1, ute)); return feil ? 1 : 0;
 }

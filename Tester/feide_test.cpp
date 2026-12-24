@@ -73,6 +73,44 @@ static void Aarsakene()
 	}
 	KREV(sjalu > 1400 && sjalu < 1600, "sjalusi: feil sjanse, " + std::to_string(sjalu));
 	{ Gjeng g(3); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(1).familie = {2}; for (uint32_t i = 0; i < 50; ++i) NyttPar(g.alle, 2, 3, 1, i); KREV(!g.hvem[0].kjente.count(3), "sjalusi: ikke familie"); }
+	{ Gjeng g(3); person::Endre(*g.E(1).hvem, 2, "N2", 90, Aarsak::Ingen, 1); g.E(1).aldri = {2}; for (uint32_t i = 0; i < 50; ++i) NyttPar(g.alle, 2, 3, 1, i); KREV(!g.hvem[0].kjente.count(3), "sjalusi: ikke på en hen aldri kunne blitt glad i"); }
+}
+
+// Det som øker faren: lite mat, nød, sinne, sorg, og de få som er født farlige. Uten noe av dette er alt som før
+static void Pressene()
+{
+	KREV(Knapphet(0) == 100 && Knapphet(KNAPP_DAGER) == 0 && Knapphet(500) == 0, "knapphet: grensene"); for (int d = 0; d < 20; ++d) KREV(Knapphet(d) >= Knapphet(d + 1), "knapphet: mer mat skal ikke gjøre det verre");
+	{
+		Gjeng g(2); En& e = g.E(1); KREV(Press(e, 1, 0) == 0, "press: ingenting når alt er bra"); const auto mer = [&](auto endre, int knapp, const char* hva) { Person p = *e.hvem; En x = e; x.hvem = &p; endre(x); KREV(Press(x, 5, knapp) > 0 && Press(x, 5, knapp) < 60, std::string("press: ") + hva); };
+		mer([](En& x) { x.sulten = true; }, 0, "sult"); mer([](En& x) { x.fryser = true; }, 0, "kulde"); mer([](En& x) { x.humor = 20; }, 0, "sinne"); mer([](En& x) { x.farlig = true; }, 0, "født farlig"); mer([](En& x) { x.hvem->tap = 50; x.hvem->tapDod = true; x.hvem->tapDag = 1; }, 0, "sorg"); mer([](En&) {}, 100, "tomt lager");
+		En x = e; x.sulten = x.fryser = x.farlig = true; x.humor = 0; KREV(Press(x, 1, 100) == 100, "press: høyst 100");
+	}
+	{ int n = 0, ulike = 0; for (uint32_t dal = 1; dal <= 500; ++dal) for (int id = 1; id <= 100; ++id) { n += Farlig(dal, id); ulike += Farlig(dal, id) != Farlig(dal + 1, id); KREV(Farlig(dal, id) == Farlig(dal, id), "farlig: samme svar hver gang"); } printf("%.1f av 100 er født farlige\n", n / 500.0); KREV(n > 1000 && n < 2000 && ulike > 1500, "farlig: noen få, og ikke de samme i alle daler"); }
+	const auto dag = [](Gjeng& g, uint32_t slump, int knapp) { for (En& e : g.alle) person::NyDag(*e.hvem, g.dag); Natt n; n.knapp = knapp; const Morgen m = NyMorgen(g.f, g.alle, g.dag, n, slump); g.alt.insert(g.alt.end(), m.hendelser.begin(), m.hendelser.end()); for (int id : {m.dod, m.forvist}) if (id >= 0) std::erase_if(g.alle, [&](const En& e) { return e.id == id; }); ++g.dag; return m; };
+	// lite på lageret: bare de som alt misliker hverandre og er sammen, krangler om maten
+	int krangler[2] = {}; for (uint32_t i = 0; i < 300; ++i) for (int tomt : {0, 1})
+	{
+		Gjeng g(6); person::Endre(*g.E(1).hvem, 2, "N2", -20, Aarsak::Ulike, 1); person::Endre(*g.E(3).hvem, 4, "N4", -20, Aarsak::Ulike, 1); g.E(1).naer = {2, 5}; g.E(5).naer = {1, 2}; for (int d = 0; d < 6; ++d) dag(g, Tall(i, d), tomt * 100);
+		krangler[tomt] += g.hvem[0].kjente[2].aarsak == Aarsak::Mat; KREV(!g.hvem[4].kjente.count(1) && !g.hvem[0].kjente.count(5) && g.hvem[2].kjente[4].aarsak != Aarsak::Mat, "knapphet: bare de som misliker hverandre og er sammen");
+	}
+	KREV(!krangler[0] && krangler[1] > 50 && krangler[1] < 200, "knapphet: feil andel krangler, " + std::to_string(krangler[1]));
+	// den som er født farlig, trenger ingen grunn. Varslene er de samme, og familien og barna er trygge
+	int farlig = 0, uro = 0; for (uint32_t i = 0; i < 400; ++i)
+	{
+		Gjeng g(9); for (En& e : g.alle) { e.humor = 60; for (int k = 1; k <= 9; ++k) if (k != e.id) e.naer.push_back(k); } g.E(1).farlig = true; g.E(1).partner = 2; g.E(1).familie = {3}; g.E(9).voksen = false; int varsel[3] = {};
+		for (int d = 0; d < 8 * person::AAR; ++d)
+		{
+			const Morgen m = dag(g, Tall(i + 900, d), 0); bool over = false;
+			for (const H& h : m.hendelser) { if (h.slag <= H::Fare) { KREV(h.a == 1 && h.b > 3 && h.b < 9 && h.aarsak == Aarsak::Mork, "farlig: feil person eller grunn"); varsel[int(h.slag)] = g.dag; } uro += h.slag == H::Uro; KREV(h.slag != H::Uro || (h.a == 1 && (h.b < 0 || h.b > 3)), "farlig: folk merker noe ved feil person"); if (h.slag == H::Angrep || h.slag == H::Savnet || h.slag == H::Mord) { KREV(varsel[0] && varsel[1] > varsel[0] && varsel[2] > varsel[1] && g.dag >= varsel[2] + FARE_VENT, "farlig: skal varsles som alle andre"); over = true; } }
+			if (over) { ++farlig; break; }
+		}
+	}
+	printf("Av 400 som er født farlige og aldri blir stanset, angriper %d noen innen åtte år. Folk merket noe %d ganger\n", farlig, uro); KREV(farlig > 100 && farlig < 400 && uro > 400, "farlig: skal ofte, men ikke alltid, ende ille");
+	{ Gjeng g(9); for (En& e : g.alle) { e.humor = 60; for (int k = 1; k <= 9; ++k) if (k != e.id) e.naer.push_back(k); } for (int d = 0; d < 20 * person::AAR; ++d) dag(g, Tall(3, d), 0); KREV(g.alt.empty(), "uten grunn: i en rolig bygd skjer ingenting"); }
+	// jo mer press, jo flere av de samme feidene ender ille, også når venner prøver å snakke
+	const auto ille = [&](auto endre, int knapp) { int n = 0; for (uint32_t i = 0; i < 600; ++i) { Gjeng g(7); g.Hat(1, 2); g.E(1).humor = 45; for (int v : {3, 4}) { person::Endre(*g.E(1).hvem, v, "V", 60, Aarsak::Ingen, 1); person::Endre(*g.E(v).hvem, 1, "N1", 60, Aarsak::Ingen, 1); } endre(g.E(1)); for (int d = 0; d < 40; ++d) if (dag(g, Tall(i + 40, d), knapp); g.Naar(H::Angrep) >= 0 || g.Naar(H::Mord) >= 0) { ++n; break; } } return n; };
+	const int rolig = ille([](En&) {}, 0), tomt = ille([](En&) {}, 100), sulten = ille([](En& e) { e.sulten = true; }, 0), alt = ille([](En& e) { e.sulten = e.fryser = e.farlig = true; }, 0); printf("Av 600 like feider ender %d ille uten nød, %d med tomt lager, %d når hen sulter, og %d når alt er galt\n", rolig, tomt, sulten, alt); KREV(rolig < tomt && tomt < sulten && sulten <= alt, "press: mer nød skal gi flere som ender ille");
+	KREV(Tekst({H::Uro, 1}, "Mira", "") == "People go quiet when Mira walks by" && Tekst({H::Uro, 1, 2}, "Mira", "Bo") == "Mira was seen standing outside Bo's door in the night", "uro: teksten");
 }
 
 static void SporOgOppgjor()
@@ -197,8 +235,37 @@ static void MangeAar()
 	const Aar a = Bygda(5, 20, false, true, false), b = Bygda(5, 20, false, true, false); KREV(a.mord == b.mord && a.hat == b.hat && a.nag == b.nag, "samme start skal gi samme bygd");
 }
 
+// En som er på reise, er ikke hjemme om morgenen, men kommer igjen. Saken og feiden venter så lenge
+static void Reiser()
+{
+	const auto dag = [](Gjeng& g, uint32_t slump, std::vector<int> borte) { Natt n; n.borte = std::move(borte); const Morgen m = NyMorgen(g.f, g.alle, g.dag, n, slump); g.alt.insert(g.alt.end(), m.hendelser.begin(), m.hendelser.end()); ++g.dag; return m; };
+	const auto ut = [](Gjeng& g, int id) { const En e = g.E(id); std::erase_if(g.alle, [&](const En& x) { return x.id == id; }); return e; };
+	int avslort = 0, hjemme = 0; for (uint32_t i = 0; i < 300; ++i)
+	{
+		Gjeng g(8); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; s.aarsak = Aarsak::Sjalusi; g.f.saker.push_back(s); g.dag = 2; const En reisende = ut(g, 1);
+		for (int d = 0; d < 4; ++d) { dag(g, Tall(i, d), {1}); KREV(g.f.saker.size() == 1 && g.f.gamle.empty() && g.alt.empty(), "reise: saken skal vente på den skyldige, og ingenting skal røpe hvem det er"); }
+		g.alle.push_back(reisende); for (int d = 0; d < 6; ++d) dag(g, Tall(i + 77, d), {}); avslort += g.Naar(H::Avslort) >= 0;
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 2; for (int d = 0; d < 6; ++d) dag(k, Tall(i + 77, d), {}); hjemme += k.Naar(H::Avslort) >= 0; }
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 2; ut(k, 1); dag(k, i, {}); KREV(k.f.saker.empty() && k.f.gamle.size() == 1 && k.Naar(H::Uoppklart) >= 0, "reise: den som er borte for godt, blir aldri funnet"); }
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 1 + SAK_DAGER; ut(k, 1); dag(k, i, {1}); KREV(k.f.saker.empty() && k.Naar(H::Uoppklart) >= 0, "reise: en lang reise holder ikke saken åpen for alltid"); }
+	}
+	KREV(hjemme > 40 && avslort >= hjemme * 3 / 4, "reise: den skyldige skal avsløres omtrent like ofte som en som aldri dro, " + std::to_string(avslort) + " mot " + std::to_string(hjemme));
+	for (const int hvem : {1, 3}) // den skyldige, og en uskyldig bygda er sikker på
+	{
+		Gjeng g(8); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; s.avslort = true; s.avslortDag = 1; if (hvem == 3) { s.domt = 3; s.domtNavn = "N3"; } g.f.saker.push_back(s); g.dag = 2; const En reisende = ut(g, hvem);
+		dag(g, 1, {hvem}); dag(g, 2, {hvem}); KREV(g.f.saker.size() == 1 && g.f.straffer.empty() && g.f.gamle.empty(), "reise: ingen dømmes før de er hjemme"); g.alle.push_back(reisende); dag(g, 3, {}); KREV(g.f.saker.empty() && g.f.straffer.size() == 1 && g.f.straffer[0].id == hvem && g.Naar(H::Dommen) >= 0, "reise: dommen skal falle når hen er hjemme");
+	}
+	{ Gjeng g(6); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; g.f.gamle.push_back(s); g.dag = 1000; ut(g, 1); for (int d = 0; d < 40 * person::AAR; ++d) dag(g, Tall(9, d), {1}); KREV(g.f.gamle.size() == 1, "reise: et gammelt spor skal ikke la den skyldige slippe unna"); }
+	for (const int hvem : {1, 2}) // den som hater, og den som er hatet
+	{
+		Gjeng g(6); g.f.feider = {{1, 2, Trussel::Hat, 4, {0, 3, 7, 0}}, {4, 5, Trussel::Nag, 1, {0, 1, 0, 0}}}; person::Endre(*g.E(1).hvem, 2, "N2", -95, Aarsak::Sjalusi, 1); g.dag = 20; ut(g, hvem);
+		for (int d = 0; d < 5; ++d) dag(g, Tall(3, d), {hvem}); const auto x = std::find_if(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1 && y.mot == 2; });
+		KREV(x != g.f.feider.end() && x->trinn == Trussel::Hat && x->dager == 0 && x->varslet[2] == 7 && std::none_of(g.alt.begin(), g.alt.end(), [](const H& h) { return h.a == 1; }) && std::count_if(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1; }) == 1, "reise: fiendskapet skal ikke glemmes"); dag(g, 5, {}); KREV(std::none_of(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1; }), "reise: den som ikke kommer igjen, har ingen feide");
+	}
+}
+
 int main()
 {
-	Forhistorien(); Aarsakene(); SporOgOppgjor(); Etterforskning(); LagringOgTekst(); MangeAar();
+	Forhistorien(); Reiser(); Aarsakene(); Pressene(); SporOgOppgjor(); Etterforskning(); LagringOgTekst(); MangeAar();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

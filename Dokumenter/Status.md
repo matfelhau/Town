@@ -17,7 +17,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
-| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på `9f87ccea` (grenen `claude/gul-peker-0.9`): `c2085a10` pluss gul musepeker. Pakket og prøvd i Unreal |
+| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
 
@@ -83,6 +84,98 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `52c9267` | PR 291: lyder og pekere til gruva, smia, legehytta og ulvene | 0.9 |
 | `834097a` | Alle tastene står på siden Controls, og `Tester/taster.js` passer på (taster-jn) | 0.9 |
 | `8e14eb1` | To krasj i lange bygder: mens en smed arbeider, og når noen bygger en lang mur (langtid, kart) | 0.9 |
+| `ecbe5bb` | PR 326: statistikk for skole, helse, smie og ulver, og slektsboken går ikke tapt i bygder med lærer | 0.9 |
+| `4f09f3f` | PR 325: tegnene teller når byen blir truet, og de voksne stemmer om folk på flukt | 0.9 |
+| `a51af60` | Selvtesten Sjeldent: hard vinter, et angrep der ingen dør, og 300 folk | 0.9 |
+| `bffcfe9` | PR 322: små vinduer, like topplinjer, tekst ved musa og beskjeder etter slag (jobbpanel-i-smalt-vindu) | 0.9 |
+| `02715db` | Testpanelet: hver feilrapport får sin egen mappe (panel-rapport) | 0.9 |
+| `a79b515` | PR 324: ingen handel rett etter et angrep, og alle de voksne kan ses på siden om en allianse | 0.9 |
+| `497c0c6` | PR 323: egne navn på nye innbyggere, retninger for byen etter målene i starten, og familier som kort | 0.9 |
+| `03de87d` | Den nederste beskjeden viker for et panel som står høyt, for eksempel smia | 0.9 |
+| `b3e221d` | Lagringer der læreren er på vei til lageret, kan åpnes igjen (langtid, kart) | 0.9 |
+| `1f21f0d` | PR 333: en drapsmann på reise slipper ikke unna, og feider glemmes ikke mens den ene er borte | 0.9 |
+| `cd1b6de` | Prøvefilene med gamle lagringer beholder linjeskiftet på Windows (gamle-lagringer-linjeskift) | 0.9 |
+| `4b64d01` | Barn blir voksne etter to år, og skolen begynner ved 14 dager (toaar) | 0.9 |
+| `bce0ecf` | Barn hjelper ikke til med tungt byggearbeid (fra PR 330) | 0.9 |
+| `27877f9` | PR 370: Codex kjører én tung prøve om gangen på PC-en | 0.9 |
+| `a207a22` | PR 383: 45 nye oppgaver til Codex, og utkast fra Codex prøves først når de er klare | 0.9 |
+| `d1034dd` | PR 343: varselet stikker ikke fram bak statistikkpanelet | 0.9 |
+| `6968c43` | Prøven glemsk: den som glemmer vinteren, fryser på hard | 0.9 |
+| `d8537a6` | PR 353: mindre minne til bilder, og ingen hakk når alle våkner (mindre-minne og morgentikket) | 0.9 |
+| `842cc9e` | Forsideprøven venter til lagringen i bakgrunnen er ferdig (selvtest-lagring) | 0.9 |
+| `6ec0b3e` | Sak 337, 338 og 339: skoleklasser og innflytelse, og skolen gir ferdigheten til riktig fag (smaafeil) | 0.9 |
+| `90950a9` | Noen kan fødes eller flytte inn også dagen noen dør (dodsmorgen) | 0.9 |
+| `8694bb2` | PR 399: større musepeker i en farge som er lett å se | 0.9 |
+| `105ca61` | PR 412: folk på reise går rundt dypt vann eller over vadesteder | 0.9 |
+| `72c1670` | Byoversikten har plass til 300 folk i et lite vindu, og beskjeder flytter seg for høye paneler | 0.9 |
+| `4a4ccb7` | PR 399: musepekeren er gul med mørk kant | 0.9 |
+| `dcb3220` | Folk leter ikke gjennom landet på nytt når lageret er fullt (fullt-lager-leting) | 0.9 |
+| `8fa8e50` | Bare de faste rutene blir stier, og ubrukte stier gror igjen på omtrent et år (stier, uten steinveiene) | 0.9 |
+| `a90876c` | Kartet står stille mens det er åpent, og tegnes litt om gangen (kart-uten-hakk) | 0.9 |
+| `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
+| `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
+| `828e83a` | What's new for 0.9. **0.9 er låst** på commiten rett etter denne. Rettelser til 0.9 går på grenen `utgave-0.9`, og alt annet følger Rekkefolge-0.10.md | 0.9 |
+| `b0e9857` | PR 388: 35 leveranser fra Codex, uten kobling til spillet | 0.10 |
+| `1794ac8` | To feil fra gjennomgangen til Codex (PR 432): sengeliggende sendes ikke som bud, og halvsøsken får sorg og minner | 0.10 |
+| `4655ef6` | legning: de fleste par er mann og kvinne | 0.10 |
+| `d975c95` | PR 451: reisende går utenom trær, stein og hus på skjermen | 0.10 |
+| `145e54e` | gravvern: ingen bygger på en grav | 0.10 |
+| `8f24738` | PR 302: varer og farer langt ute (delen VILLMARK) | 0.10 |
+| `9efd4fb` | vinterfare: rotter, storm og brann i lageret, med varsel (delen VINTERFARE). Brannen mangler flammer | 0.10 |
+| `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
+| `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
+| `ebdbbdd` | raskere-leting: letingen etter vei slår opp naboene rett i siden sin, med samme svar | 0.10 |
+| `2814474` | PR 465: bytrinn, avlinger, eierskap, meninger, marked, samlinger, kallenavn og innflyttere fra byene | 0.10 |
+| `8964035` | Kartet: byer utenfor er piler, navnet står under husene | 0.10 |
+| `fc49b9f` | N6: fast handel med andre byer | 0.10 |
+| `7a0bf07` | Allierte sender folk som slåss sammen med bygda | 0.10 |
+| `53ecf4b` | PR 348: huspanelet viser hvem som bor der, og personkortet har venner og om | 0.10 |
+| `eaad161` | PR 475: krøniken i byoversikten | 0.10 |
+| `48ad043` | PR 330: ledige hjelper til når hus bygges ut | 0.10 |
+| `902f7fa` | PR 403: frøet til kartet i testpanelet | 0.10 |
+| `7a34885` | PR 332: lyd til veier og kro | 0.10 |
+| `af8bf9c` | jobbvalg: jobbpanelet viser hva personen liker og er flink til | 0.10 |
+| `c05b1ea` | forste-30-min: tekst midt i knappene, beskjeder til venstre, og jobber som mangler bygning vises svakt | 0.10 |
+| `295ead5` | 0.9: musepekeren er gul og ikke turkis på Windows | 0.10 |
+| `78d1993` | PR 477: piler til byer utenfor kartet, bynavn under husene, og beskjeder som ikke dekker topplinja | 0.10 |
+| `7763974` | raad: råd om mat to dager før vinteren, og varsel når skogen tar slutt | 0.10 |
+| `7ec6612` | vaakner-spredt (med raskere-leting): folk i store bygder våkner innen ti tikk, så morgenen ikke hakker | 0.10 |
+| `4d30868` | En vakt som ikke kommer fram til posten sin, holder vakt der den står | 0.10 |
+| `e9087b0` | PR 305: bilder av brygge og plass, og hus som følger byens trinn | 0.10 |
+| `bdd19e2` | aakeraaret og sopper: stubb og visne planter, fem slag sopp, ren snø og rund tråkket bakke | 0.10 |
+| `4e0c659` | lagerbrann: brannen i lageret synes og høres | 0.10 |
+| `1549e2e` | Resten av PR 465, og fem feil fra gjennomgangen til Codex i 302, 329 og 330: øvelse i feil jobb, skoleavslutning i gamle lagringer, tom favorittjobb, falskt stormvarsel og stein som alt er levert | 0.10 |
+| `9bccd79` | PR 479: 73 leveranser fra Codex (C47 til C179), ingen koblet inn. Regelprøvene kjører færre frø til vanlig. `GARD_ALLE_FRO=1` gir alle, og det kjøres før hver bolk | 0.10 |
+| `54c7406` | PR 436: drap med årsaker (lite mat, nød, sinne), tvister om arv og handel, og noen få som er født farlige | 0.10 |
+| `3f5b9ca` | PR 506: «Build» på linje med de andre knappene, og selvtesten for bobler under beskjeder | 0.10 |
+| `f8d7214` | besok: handelsfolk kommer dobbelt så ofte, også om vinteren, så det blir kortere mellom hvert valg | 0.10 |
+| `efd1ba2` | PR 480: matrådet står til noen fisker om vinteren | 0.10 |
+| `b66f3cc` | PR 481: uhell skjuler ikke at noen er utslitt | 0.10 |
+| `14ce19e` | PR 482: ugyldige ansiktsvekter og fargeramper avvises | 0.10 |
+| `0124a41` | PR 484: en avvist ordre fjerner ikke den forrige | 0.10 |
+| `db927ad` | PR 476: kortere koblingsprøver | 0.10 |
+| `5795bc2` | PR 483: steinveier og bruer, med smalere stier (og PR 331) | 0.10 |
+| `c2d4fda` | PR 524: kroa, der folk møtes om kvelden | 0.10 |
+| `8430ef5` | Ferdigheter med bonuser: folk velger selv en fordel i faget de blir flinke i | 0.10 |
+| `2777ecb` | PR 528: slektsbånd teller også når en forelder er på reise | 0.10 |
+| `dd2e347` | PR 527: ingen brannvarsel når bygda mangler lager | 0.10 |
+| `5184558` | PR 507: veien fra leir til by i krøniken | 0.10 |
+| `406c332` | PR 538: byoversikten i små vinduer, og beskjeder som ikke dekker bynavnet | 0.10 |
+| `0ba1cde` | `peker-en-gang`: det musa peker på, finnes én gang per bilde | 0.10 |
+| `9a4a34b` | PR 557: 64 leveranser fra Codex, med tre års prøvespill og gjennomgang av 0.10. De nye reglene er ikke koblet til bygda | 0.10 |
+| `e4addfd` | PR 558: husene og plassen rundt bålet følger byens trinn | 0.10 |
+| `04e5215` | PR 539: lyd til rotter, brann, storm, allierte, sandstorm og geysirer | 0.10 |
+| `09cde04` | PR 559: vedvarsel også første vår, og når hytta bare er en tomt | 0.10 |
+| `8011d8a` | PR 560: vintermeldingen om mat kommer når maten ikke rekker, og bare da. Koblet i Rasjonflate | 0.10 |
+| `4b69c47` | PR 562: skoleavslutningen blir med når jobben velges etter lasting | 0.10 |
+| `17b1e37` | Siste del av PR 483: halve bruer kan bestilles på nytt, angring tar bare den ene brua, og en stanset bru stenger ikke for annet veiarbeid | 0.10 |
+| `d09b805` | PR 563: byoversikten sier hvor mange som er på reise | 0.10 |
+| `67379be` | Kartbilde bygger i Unreal igjen, og den uekte motoren oppdager samme slags feil | 0.10 |
+| `a7844fa` | `folkerad-smaa-vinduer`: raden med folk går ikke inn under verktøylinjen | 0.10 |
+| `0.10-tre-rettelser` | Bynavn og beskjeder dekker ikke hverandre på kartet, og panelet for mat og ved vises ikke bak det | 0.10 |
+| `955e086` | PR 483: ingen kan bygge oppå en steinvei | 0.10 |
+| `1ac8f19` | PR 585: skritt på stein og planker, og lyden når noen legger vei | 0.10 |
+| `39b8622` | Reisende som vil noe: en mester, en bestilling, varer på krita, værfaste folk og bytte av arbeidskraft | 0.10 |
 
 ## Slik låses en utgave
 

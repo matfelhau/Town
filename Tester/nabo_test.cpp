@@ -152,6 +152,7 @@ static void Handling()
 	{ Verden v = En(k, Biom::Fjell, 20); Se(v, 0, 0); const int f = v.byer[0].tillit; const std::string foer = Tatt(v); KREV(!Gave(v, vi, 0, formye, 60) && !Gave(v, vi, 0, tung, 10) && !Gave(v, vi, 0, mat, 12) && !Gave(v, vi, 3, mat, 9) && !Betal(v, vi) && !Nekt(v) && !TaImot(v, vi) && Tatt(v) == foer, "det som ikke går, skal ikke endre noe"); KREV(Gave(v, vi, 0, mat, 8), "gave"); for (int d = 1; d < 4; ++d) { Sett(vi, d); NyMorgen(v, vi); } KREV(v.byer[0].tillit > f + 5, "gaver gir venner"); Regnskap(v, "gave"); }
 	{ Verden v = En(k, Biom::Fjell, 20); Se(v, 0, 0); Sett(vi, 5); By& b = v.byer[0]; b.tillit = -50; b.hat = 20; b.fred = 0; b.kjenner = true; v.krav.by = 0; v.krav.gods[Mat] = 10; v.krav.frist = 7; KREV(Unnskyld(v, vi, 0) && b.fred == 5 + FRED && b.tillit == -35 && b.hat == 10 && v.krav.by == -1, "unnskyld: krigen skal stoppe"); b.hat = 60; const std::string for_ = Tatt(v); KREV(!Unnskyld(v, vi, 0) && !Unnskyld(v, vi, 9) && !Unnskyld(v, vi, VI) && Tatt(v) == for_, "unnskyld: for mye hat, og ingenting er endret"); }
 	{ Verden v = En(k, Biom::Fjell, 20); Se(v, 0, 0); v.byer[0].tillit = -70; v.byer[0].fred = 0; const int lite[GODS] = {5, 0, 0}, mye[GODS] = {80, 0, 0}; int fred = 0; for (auto* g : {lite, mye}) { Sett(vi, 0); KREV(SluttFred(v, vi, 0, g, 10), "fred"); for (int d = 1; d < 4; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { if (n.slag == Nyhet::Hjem) KREV(g == lite && n.gods[Mat] == 5, "nei skal gi varene tilbake"); fred += n.slag == Nyhet::Fred; } } } KREV(fred == 1 && v.byer[0].fred > AAR, "nok varer skal gi ett år med fred"); Regnskap(v, "fred"); }
+	{ Verden v = En(k, Biom::Eng, 20); const std::string foer = Tatt(v); Folkeflokk alle = v.byer[0].folk; KREV(!Flytt(v, 0, 7, alle) && !Flytt(v, -1, 7, {}) && !Flytt(v, 9, 7, {}) && Tatt(v) == foer, "ingen å flytte"); const int n = v.byer[0].Folk(); const auto p = Flytt(v, 0, 7, {}); KREV(p && p->alder >= VOKSEN && v.byer[0].Folk() == n - 1 && std::none_of(v.byer[0].folk.begin(), v.byer[0].folk.end(), [&](const Innbygger& q) { return q.fro == p->fro && q.nr == p->nr; }), "en flytter ut"); Regnskap(v, "flyttet"); if (p) FlyttTilbake(v, 0, *p); KREV(v.byer[0].Folk() == n, "og tilbake"); Regnskap(v, "tilbake"); }
 	{ Verden v = En(k, Biom::Fjell, 20); v.byer[0].tillit = -80; v.byer[0].fred = 0; int krevd = -1; for (int d = AAR; d < 40 * AAR && krevd < 0; ++d) { Sett(vi, d); NyMorgen(v, vi); if (v.krav.by == 0) krevd = d; } KREV(krevd > 0, "en uvenn skal kreve noe"); if (krevd > 0) { Verden w = v; KREV(Betal(w, vi) && w.krav.by < 0, "betaling"); Regnskap(w, "krav"); for (int d = krevd + 1; d < krevd + AAR; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(w, vi)) KREV(n.slag != Nyhet::Angrepet && n.slag != Nyhet::Krever, "betaling gir fred i et år"); } KREV(Nekt(v) && !Nekt(v) && !Betal(v, vi), "nei er nei"); int kom = -1; for (int d = krevd + 1; d < krevd + 8; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) if (n.slag == Nyhet::Angrepet) kom = d; } KREV(kom >= krevd + FRIST + 1, "den som sier nei, får besøk, men ikke med en gang"); Regnskap(v, "angrep"); } }
 	{ int seire = 0, tap = 0; for (uint32_t s = 0; s < 200; ++s) { Verden v = En(k, Biom::Eng, 24); v.rng = s; Se(v, 0, 0); Bygda b = vi; b.voksne = 20; b.vakter = 10; Sett(b, 0); KREV(Angrip(v, b, 0, 12, 10, 25), "krig"); for (int d = 1; d < 5; ++d) { Sett(b, d); for (const Nyhet& n : NyMorgen(v, b)) if (n.slag == Nyhet::Hjem) { seire += n.vant; tap += n.doede; KREV(n.tall + n.doede == 12 && n.skadde <= n.tall, "alle skal gjøres rede for"); if (!n.vant) KREV(!n.gods[Mat] && !n.gods[Ved] && !n.gods[Stein], "den som taper, får ingenting"); } } KREV(v.byer[0].tillit < UVENN, "krig gir uvenner"); Regnskap(v, "krig"); } KREV(seire > 60 && seire < 190 && tap > 100, "krig skal koste folk, og kan tapes"); printf("  12 mot en by på 24: vant %d av 200, %.1f døde i snitt\n", seire, tap / 200.0); }
 }
@@ -171,7 +172,26 @@ static void Begge()
 			bool angriper = false, handler = v.tilbud.by >= 0; for (const Flokk& q : v.flokker) if (q.til == VI && !q.hjem) (q.aerend == Aerend::Angrep ? angriper : handler) = true; angrep += angriper; KREV(!(angriper && handler), "handelsfolk og angripere fra samme by på en gang");
 		}
 	}
+	{
+		Verden v = En(k, Biom::Fjell, 30); Bygda vi = Vi(k); vi.kart = true; Sett(vi, AAR); std::vector<Nyhet> ut; int bud = 0; for (uint32_t s = 0; s < 40; ++s) { Verden w = v; w.rng = s * 17 + 1; if (!Besok(w, vi, 0, Aerend::Handel, 3, ut) || w.tilbud.by != 0) continue; ++bud; KREV(Besok(w, vi, 0, Aerend::Angrep, 5, ut) && w.tilbud.by < 0, "tilbudet står mens byen angriper"); for (const Flokk& f : w.flokker) KREV(f.aerend == Aerend::Angrep || f.hjem, "handelsfolkene ble igjen"); Regnskap(w, "besøk og angrep"); }
+		KREV(bud > 5, "ingen hadde et tilbud");
+	}
 	KREV(her > 5 && paaVei > 5 && angrep > 30, "for lite skjedde: " + std::to_string(her) + ", " + std::to_string(paaVei) + " og " + std::to_string(angrep));
+}
+
+// En by som nettopp har angrepet, handler ikke som før. Det går en stund, eller så må det sluttes fred
+static void Etterpaa()
+{
+	const Kart k = LagKart(1); int snart = 0, kom = 0, dager = 0, forsont = 0;
+	for (uint32_t s = 0; s < 200; ++s)
+	{
+		Verden v = En(k, Biom::Fjell, 30); v.rng = s * 17 + 1; By& b = v.byer[0]; b.handel = 100; b.stridslyst = 20; b.tillit = 30; b.kjenner = true; Bygda vi = Vi(k); vi.kart = s % 2; int d = AAR; Sett(vi, d); std::vector<Nyhet> ut; if (!Besok(v, vi, 0, Aerend::Angrep, 5, ut)) continue;
+		if (vi.kart) { Utfall u; u.vant = s % 4 == 1; KREV(Avgjort(v, vi, v.flokker.back().id, u), "slaget ble ikke avgjort"); } KREV(b.Angrepnylig(d), "byen husker ikke at den angrep");
+		const bool fred = s % 5 == 0; if (fred) { KREV(Unnskyld(v, vi, 0), "ville ikke slutte fred"); KREV(!b.Angrepnylig(d), "freden hjalp ikke på handelen"); }
+		for (int i = 1; i <= 5 * AAR; ++i) { Sett(vi, d + i); bool handler = false; for (const Nyhet& n : NyMorgen(v, vi)) handler |= n.slag == Nyhet::Handler || n.slag == Nyhet::Besok; Regnskap(v, "handel etter et angrep"); if (i == 3) { std::istringstream f(Tatt(v)); Verden w; KREV(Les(f, w) && w.byer[0].angrep == b.angrep, "dagen for angrepet ble borte i lagringen"); } if (!handler) continue; if (fred) ++forsont; else { ++kom; dager += i; snart += i < ETTER_ANGREP; } break; }
+	}
+	KREV(kom > 100 && forsont > 20, "for få kom tilbake: " + std::to_string(kom) + " og " + std::to_string(forsont)); KREV(!snart, "handelsfolk kom like etter angrepet: " + std::to_string(snart) + " av " + std::to_string(kom));
+	printf("etter et angrep: handelsfolk igjen etter %.1f dager, %d av %d før et år, og %d kom etter fred\n", double(dager) / std::max(1, kom), snart, kom, forsont);
 }
 
 // Slag som bygda utkjemper selv på kartet
@@ -238,4 +258,17 @@ static void Slag()
 }
 
 // Uten valg kjøres alt. Et tall kjører bare den delen, så de kan gå samtidig
-int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }
+// Handelsfolk er det vanligste nye spilleren får å velge. De skal komme flere ganger i året, også om vinteren, men ikke hver dag
+static void Besokene()
+{
+	int kom = 0, vinter = 0; constexpr int FRO = 24, AARENE = 5;
+	for (uint32_t fro = 1; fro <= FRO; ++fro)
+	{
+		const Kart k = LagKart(fro); Bygda vi = Vi(k); Verden v = NyeByer(k, fro, vi);
+		for (int d = 0; d < AARENE * AAR; ++d) { Sett(vi, d); NyMorgen(v, vi); if (v.tilbud.by >= 0 && v.tilbud.frist == d + 1) { ++kom; vinter += vi.tid == 3; } }
+	}
+	printf("  handelsfolk: %.1f i året, og %.1f av dem om vinteren\n", double(kom) / FRO / AARENE, double(vinter) / FRO / AARENE);
+	KREV(kom > 3 * FRO * AARENE && kom < 7 * FRO * AARENE, "handelsfolk: for få eller for mange"); KREV(vinter * 9 > kom * 2, "handelsfolk: skal også komme om vinteren");
+}
+
+int main(int n, char** a) { void (*const del[])() = {EgetLiv, Langt, Lagring, Taake, Gammelt, Handling, Slag, Selv, Hevn, Vinteren, Begge, Etterpaa, Besokene}; const int bare = n > 1 ? std::atoi(a[1]) : -1; for (int i = 0; i < int(std::size(del)); ++i) if (bare < 0 || bare == i) del[i](); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0; }

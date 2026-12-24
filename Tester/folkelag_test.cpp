@@ -21,7 +21,7 @@ static void Hel(const Menneske& m, const std::string& hvor)
 	KREV(m.Barn() == (m.yrke == Fag::Ingen), h + "yrke og alder henger ikke sammen"); for (int f = 1; f < person::FAG; ++f) { KREV(p.ferdighet[f] >= 0 && p.ferdighet[f] <= FAGLART && p.topp[f] == p.ferdighet[f], h + "ferdighet utenfor grensene"); if (!m.Barn()) KREV(p.ferdighet[f] <= p.ferdighet[int(m.yrke)], h + "kan noe annet bedre enn yrket"); } if (!m.Barn()) KREV(int(m.yrke) != p.misliker, h + "misliker yrket sitt");
 	KREV(K.FinnStil(m.utseende.stil), h + "ukjent stil"); KREV(m.bakgrunn.size() > 15 && m.bakgrunn.size() < 200 && m.bakgrunn.back() == '.', h + "bakgrunnen er feil"); KREV(p.kjente.empty() && p.helse == 100, h + "er ikke ny");
 	std::stringstream s; person::Skriv(s, p); utseende::Skriv(s, m.utseende); person::Person q; utseende::Utseende u; KREV(person::Les(s, q) && utseende::Les(s, u) && q == p && u == m.utseende, h + "lagres ikke riktig");
-	const auto d = utseende::Kle(K, m.utseende, Klaer(m, m.yrke, false)); KREV((d.kropp == 'c') == m.Barn() && d.gammel == m.Gammel(), h + "kledd feil for alderen");
+	const auto d = utseende::Kle(K, m.utseende, Klaer(m, m.yrke, false)); KREV((d.kropp == 'c') == (m.alder < gard::familie::NESTEN_VOKSEN) && d.gammel == m.Gammel(), h + "kledd feil for alderen");
 }
 
 static void Byer()
@@ -34,7 +34,7 @@ static void Byer()
 		{
 			const Menneske m = Innbygger(K, by, nr, 30); Hel(m, "by"); KREV(m == Innbygger(K, by, nr, 30), "by: samme nummer skal gi samme person"); KREV(navn.insert(m.navn + (m.kvinne ? "k" : "m")).second, "by: to heter " + m.navn); l.push_back(m); natt += m.person.trekk[0];
 			// hele livet
-			int forr = 0; for (int alder : {0, 6, 11, 12, 20, 40, 71, 72, 110}) { const Menneske n = Innbygger(K, by, nr, alder); KREV(n.navn == m.navn && n.kvinne == m.kvinne && n.utseende == m.utseende && std::equal(n.person.trekk, n.person.trekk + person::AKSER, m.person.trekk), "liv: blir en annen med årene"); if (alder >= 12) { KREV(n.yrke == m.yrke, "liv: bytter yrke"); const int kan = n.person.ferdighet[int(n.yrke)]; KREV(kan >= forr && kan > 500, "liv: blir dårligere med årene"); forr = kan; } if (nr < 5) Hel(n, "liv"); }
+			int forr = 0; for (int alder : {0, 12, VOKSEN - 1, VOKSEN, 32, 52, GAMMEL - 1, GAMMEL, 122}) { const Menneske n = Innbygger(K, by, nr, alder); KREV(n.navn == m.navn && n.kvinne == m.kvinne && n.utseende == m.utseende && std::equal(n.person.trekk, n.person.trekk + person::AKSER, m.person.trekk), "liv: blir en annen med årene"); if (alder >= VOKSEN) { KREV(n.yrke == m.yrke, "liv: bytter yrke"); const int kan = n.person.ferdighet[int(n.yrke)]; KREV(kan >= forr && kan > 500, "liv: blir dårligere med årene"); forr = kan; } if (nr < 5) Hel(n, "liv"); }
 		}
 		// folk fra samme by ligner mer på hverandre enn på andre
 		for (int i = 0; i < 59; ++i) { const Menneske x = Innbygger(K, annen, i, 30); inne += std::abs(utseende::Hud(l[size_t(i)].utseende.g) - utseende::Hud(l[size_t(i + 1)].utseende.g)); ute += std::abs(utseende::Hud(l[size_t(i)].utseende.g) - utseende::Hud(x.utseende.g)); ++par; }
@@ -61,6 +61,7 @@ static void Familier()
 	{
 		const int voksne = 1 + int(i % 3 != 0), barn = int(i % 5); const Hjem h{i / 4, Biom(i % uint32_t(ALLE_BIOMER))}; const Navneliste tatt = {"Maya", "Leo", "Saga"}; const auto l = Husstand(K, i * 31u, h, voksne, barn, tatt); KREV(l == Husstand(K, i * 31u, h, voksne, barn, tatt), "familie: ulik med samme tall"); KREV(int(l.size()) == voksne + barn, "familie: feil antall");
 		std::set<std::string> navn(tatt.begin(), tatt.end()); familie::Folkeliste f; for (size_t j = 0; j < l.size(); ++j) { Hel(l[j], "familie"); KREV(navn.insert(l[j].navn).second, "familie: navnet er i bruk"); alle.insert(l[j].navn); familie::Person p; p.id = int(j); p.partner = l[j].partner; p.mor = l[j].mor; p.far = l[j].far; p.alder = l[j].alder; f.push_back(p); }
+		if (voksne == 2) KREV(familie::Passer(l[0].kvinne, familie::Legningen(l[0].utseende.fro), l[1].kvinne, familie::Legningen(l[1].utseende.fro)), "familie: de to er ikke glade i hverandre");
 		if (voksne == 2) { KREV(l[0].partner == 1 && l[1].partner == 0 && !familie::Slekt(f, 0, 1), "familie: paret henger ikke sammen"); ++par; like += l[0].kvinne == l[1].kvinne; }
 		for (size_t j = size_t(voksne); j < l.size(); ++j)
 		{
@@ -68,7 +69,7 @@ static void Familier()
 			if (voksne == 2) { const auto &x = l[0].utseende.g, &y = l[1].utseende.g; KREV(utseende::Hud(b.utseende.g) >= std::min(utseende::Hud(x), utseende::Hud(y)) - 6 && utseende::Hud(b.utseende.g) <= std::max(utseende::Hud(x), utseende::Hud(y)) + 6, "familie: huden stemmer ikke med foreldrene"); for (int a = 0; a < utseende::ANSIKT; ++a) { const int n = b.utseende.g.ansikt[a][0]; KREV(n == x.ansikt[a][0] || n == x.ansikt[a][1] || n == y.ansikt[a][0] || n == y.ansikt[a][1], "familie: ansiktet kommer fra ingen av dem"); } }
 		}
 	}
-	KREV(like > par / 30 && like < par / 4, "familie: feil andel par av samme kjønn"); KREV(alle.size() > 200, "navn: for få i bruk, " + std::to_string(alle.size()));
+	KREV(like > par / 40 && like < par / 12, "familie: feil andel par av samme kjønn"); KREV(alle.size() > 200, "navn: for få i bruk, " + std::to_string(alle.size()));
 }
 
 static void Start()
@@ -99,7 +100,7 @@ static void Fremmede()
 	{
 		std::vector<int> tatt; for (int b = 0; b < 12; ++b) { const Hjem h{i * 40 + uint32_t(b), Biom(b % ALLE_BIOMER)}; const int m = Merke(K, h, tatt); KREV(m == Merke(K, h, tatt) && m >= 0 && m < gard::drakt::TOYER, "merke: ikke fast"); KREV(tatt.empty() || m != tatt[0], "merke: samme farge som bygda"); if (b < 8) KREV(std::find(tatt.begin(), tatt.end(), m) == tatt.end(), "merke: to byer har samme farge"); tatt.push_back(m); }
 		const Hjem h{i * 40 + 1, Biom(i % ALLE_BIOMER)}; const int m = tatt[1]; const auto Baerer = [&](const gard::drakt::Drakt& d) { for (int f : d.farge) if (f == m) return true; return false; };
-		for (int alder : {7, 30, 80}) for (bool vinter : {false, true})
+		for (int alder : {7, 30, GAMMEL + 8}) for (bool vinter : {false, true})
 		{
 			const Menneske p = Innbygger(K, h, int(i), alder); const gard::drakt::Drakt r = Reisedrakt(K, p, m, vinter); KREV(!r.hals.empty() && r.farge[int(gard::drakt::Plass::Skjerf)] == m, "reise: mangler skjerfet"); KREV(r == Reisedrakt(K, p, m, vinter), "reise: ikke likt"); KREV(!Reisedrakt(K, p, m, vinter, true).hals.empty(), "flukt: mangler sjal");
 			for (int vil = 0; vil < 3; ++vil) for (bool forer : {false, true}) { const gard::drakt::Drakt d = Slagdrakt(K, p, m, vinter, vil, forer); KREV(d.rygg.empty(), "slag: skjold på ryggen"); const bool brynje = std::any_of(d.liv.begin(), d.liv.end(), [](const gard::drakt::Plagg& q) { return q.navn == "laerbrynje" || q.navn == "ringbrynje" || q.navn == "vaapenkjole"; }); KREV(brynje == (alder == 30), "slag: feil klær for alderen"); if (alder == 30) KREV(Baerer(d), "slag: mangler fargen til byen"); }

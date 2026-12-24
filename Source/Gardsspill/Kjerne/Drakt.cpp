@@ -29,10 +29,21 @@ bool Lager::Les(const uint8_t* data, size_t n)
 	grunn.clear(); toy.clear(); fast.clear(); deler.clear(); size_t i = 0;
 	const auto Ord = [&] { while (i < n && (data[i] == ' ' || data[i] == '\n')) ++i; std::string s; while (i < n && data[i] != ' ' && data[i] != '\n') s += char(data[i++]); return s; };
 	const auto Tall = [&] { const std::string s = Ord(); int v = 0; for (char c : s) { if (c < '0' || c > '9' || v > 100000) return -1; v = v * 10 + c - '0'; } return s.empty() ? -1 : v; };
-	const auto Farge = [](const std::string& s, size_t p) { const auto H = [&](size_t q) { const char c = q < s.size() ? s[q] : '0'; return c >= 'a' ? c - 'a' + 10 : c - '0'; }; return Rgb{uint8_t(H(p) * 16 + H(p + 1)), uint8_t(H(p + 2) * 16 + H(p + 3)), uint8_t(H(p + 4) * 16 + H(p + 5))}; };
+	const auto Farge = [](const std::string& s, size_t p, Rgb& f) {
+		int v = 0;
+		for (size_t j = p; j < p + 6; ++j)
+		{
+			const char c = s[j]; v *= 16;
+			if (c >= '0' && c <= '9') v += c - '0';
+			else if (c >= 'a' && c <= 'f') v += c - 'a' + 10;
+			else if (c >= 'A' && c <= 'F') v += c - 'A' + 10;
+			else return false;
+		}
+		f = {uint8_t(v >> 16), uint8_t(v >> 8), uint8_t(v)}; return true;
+	};
 	if (Ord() != "DELER1") return false;
-	for (auto* r : {&grunn, &toy}) { const int k = Tall(); if (k < 0 || k > 100) return false; for (int j = 0; j < k; ++j) { Ord(); const std::string s = Ord(); if (s.size() != 42) return false; Rampe q; for (size_t t = 0; t < 7; ++t) q.t[t] = Farge(s, t * 6); r->push_back(q); } }
-	const int f = Tall(); if (f < 0 || f > STUBB - FAST) return false; for (int j = 0; j < f; ++j) fast.push_back(Farge(Ord(), 0));
+	for (auto* r : {&grunn, &toy}) { const int k = Tall(); if (k < 0 || k > 100) return false; for (int j = 0; j < k; ++j) { Ord(); const std::string s = Ord(); if (s.size() != 42) return false; Rampe q; for (size_t t = 0; t < 7; ++t) if (!Farge(s, t * 6, q.t[t])) return false; r->push_back(q); } }
+	const int f = Tall(); if (f < 0 || f > STUBB - FAST) return false; for (int j = 0; j < f; ++j) { const std::string s = Ord(); Rgb q; if (s.size() != 6 || !Farge(s, 0, q)) return false; fast.push_back(q); }
 	const int k = Tall(); if (k < 1 || k > 5000 || int(grunn.size()) != HUDER + int(Haarfarge::Graa) + 1 || int(toy.size()) != TOYER) return false;
 	struct Hode { std::string navn; Del d; size_t n; }; std::vector<Hode> h;
 	for (int j = 0; j < k; ++j) { Hode q; q.navn = Ord(); q.d.x = Tall(); q.d.y = Tall(); q.d.b = Tall(); q.d.h = Tall(); const int m = Tall(); if (m < 0 || q.d.x < 0 || q.d.y < 0 || q.d.b < 1 || q.d.h < 1 || q.d.x + q.d.b > LERRET || q.d.y + q.d.h > LERRET) return false; q.n = size_t(m); h.push_back(q); }
@@ -96,15 +107,15 @@ std::vector<std::string> Lager::Lag(const Drakt& d, Stilling s) const { std::vec
 
 // ------------------------------------------------ alder
 // Barn i ulik alder er det samme bildet med færre eller flere rader i kroppen og beina, så hodet, håret og pikslene er like store hele veien
-static constexpr int KORTERE[] = {38, 43, 50, 51}, LENGRE[] = {37, 40, 43, 48, 50, 51};
-int Lengde(const Drakt& d) { return d.kropp != 'c' ? 0 : d.vekst == 0 ? -int(std::size(KORTERE)) : d.vekst == 2 ? int(std::size(LENGRE)) : 0; }
-static Bilde Voks(const Bilde& b, int vekst)
+static constexpr int KORTERE[] = {38, 43, 50, 51}, LENGRE[] = {37, 40, 43, 48, 50, 51}, UNG[] = {40, 45, 56, 60, 64}; // de to første fra foten i 58, og den nesten voksne fra en voksen med foten i 71
+int Lengde(const Drakt& d) { return d.kropp != 'c' ? d.vekst ? 0 : -int(std::size(UNG)) : d.vekst == 0 ? -int(std::size(KORTERE)) : d.vekst == 2 ? int(std::size(LENGRE)) : 0; }
+static Bilde Voks(const Bilde& b, int vekst, bool barn)
 {
 	if (vekst == 1) return b;
 	Bilde u; u.b = b.b; u.fotx = b.fotx; u.foty = b.foty; const auto Er = [](const auto& l, int r) { return std::find(std::begin(l), std::end(l), r) != std::end(l); };
 	for (int y = 0; y < b.h; ++y)
 	{
-		const int rad = y + 58 - b.foty, n = vekst == 0 ? !Er(KORTERE, rad) : 1 + Er(LENGRE, rad); if (rad <= 58) u.foty += n - 1;
+		const int fot = barn ? 58 : 71, rad = y + fot - b.foty, n = !barn ? !Er(UNG, rad) : vekst == 0 ? !Er(KORTERE, rad) : 1 + Er(LENGRE, rad); if (rad <= fot) u.foty += n - 1;
 		for (int i = 0; i < n; ++i) { u.rgba.insert(u.rgba.end(), b.rgba.begin() + y * b.b * 4, b.rgba.begin() + (y + 1) * b.b * 4); ++u.h; }
 	}
 	return u;
@@ -161,7 +172,7 @@ Bilde Lager::Tegn(const Drakt& d, Stilling s) const
 	for (size_t n : kant) f[n] = blekk;
 	Bilde u; if (x1 < 0) return u; u.b = x1 - x0 + 1; u.h = y1 - y0 + 1; u.fotx = MIDT - x0; u.foty = (barn ? 58 : 71) - y0; u.rgba.resize(size_t(u.b * u.h * 4));
 	for (int y = 0; y < u.h; ++y) for (int x = 0; x < u.b; ++x) { const size_t n = size_t((y + y0) * LERRET + x + x0), m = size_t((y * u.b + x) * 4); if (a[n]) { u.rgba[m] = f[n].r; u.rgba[m + 1] = f[n].g; u.rgba[m + 2] = f[n].b; u.rgba[m + 3] = 255; } }
-	return barn ? Voks(u, d.vekst) : u;
+	return Voks(u, d.vekst, barn);
 }
 
 Bilde Lager::Omriss(const Bilde& b) const
