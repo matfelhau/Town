@@ -173,8 +173,8 @@ static void Byen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 	const Handelsside fast = t.o.handel ? t.o.handel(q.by, q.fast, false) : Handelsside(); for (const auto& [ord, farge] : Fakta(v, vi, q.by, fast.vet)) { if (y + 13 > plass) break; t.Flate(x, y + 4, 3, 3, farge); y = t.Avsnitt(ord, x + 9, y, br - 9, farge) + 2; }
 	if (t.o.handel && k.lever && k.kjenner && y + 40 <= plass) // det de bytter hver årstid
 	{
-		y += 6; t.Ord("Every season", x, y, GULL); t.Knapp(FAST, fast.avtale ? "See the deal" : "Make a deal", x + br - 90, y + 3, 90, 20); y += 16; const int igjen = fast.neste - vi.dag;
-		if (!fast.avtale) t.Ord("We have no deal with them", x, y, SVAK);
+		y += 6; t.Ord("Trade every season", x, y, GULL); t.Knapp(FAST, fast.avtale ? "See the deal" : "Choose goods", x + br - 90, y + 3, 90, 20); y += 16; const int igjen = fast.neste - vi.dag;
+		if (!fast.avtale) t.Ord("No deal yet. We can agree to swap the same goods", x, y, SVAK);
 		else { int gir[GODS] = {}, faar[GODS] = {}; gir[fast.v.gir] = fast.v.girAntall; faar[fast.v.faar] = fast.v.faarAntall; double vx = t.Varer(gir, x, y, fast.kan ? KREM : ROSA); t.Ord("for", vx, y, SVAK); vx = t.Varer(faar, vx + 22, y, BRA); t.Ord(fast.venter ? "They are waiting" : igjen > 0 ? "next in " + Dager(igjen) : std::string("today"), vx, y, fast.venter ? ROSA : SVAK); }
 		y += 16;
 	}
