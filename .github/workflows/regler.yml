@@ -65,3 +65,5 @@ jobs:
         run: node Tester/bildeark.js
       - if: ${{ !cancelled() }}
         run: node Tester/replikker.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/taster.js
