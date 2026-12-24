@@ -140,9 +140,9 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	const auto Best = [this](Jobb J) { const Folk* B = Flinkest(J); return B ? FString(UTF8_TO_TCHAR(B->navn.c_str())) : FString(TEXT("someone")); }; // den flinkeste nevnes med navn
 	switch (Bygd.maalnr)
 	{
-	case 0: return Gi(Bygd.laget[VED] - 10, 12, TEXT("Click ") + Best(Jobb::Hogg) + TEXT(", then click a tree"));
+	case 0: return Gi(Bygd.laget[VED] - tall::START_VED, 12, TEXT("Click ") + Best(Jobb::Hogg) + TEXT(", then click a tree"));
 	case 1: return Gi(Aakre, 6, TEXT("Build a Field on open ground"));
-	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - 16)), 6, TEXT("Click ") + Best(Jobb::Dyrk) + TEXT(", then the field"));
+	case 2: return Gi(FMath::Max<int64>(Saadd, (Bygd.laget[KAAL] - tall::START_KAAL)), 6, TEXT("Click ") + Best(Jobb::Dyrk) + TEXT(", then the field"));
 	case 3: return Gi(Bygd.laget[STEIN], 6, TEXT("Click someone, then a rock"));
 	case 4: return Gi(Hus, 1, TEXT("Place a House, then click ") + Best(Jobb::Bygg) + TEXT(" and the site"));
 	case 5: return Gi(Bygd.laget[FISK], 6, TEXT("Clear a path to water, then let ") + Best(Jobb::Fiske) + TEXT(" fish"));
