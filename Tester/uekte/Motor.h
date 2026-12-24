@@ -76,7 +76,7 @@ enum class EParallelForFlags { None = 0, ForceSingleThread = 1, Unbalanced = 2 }
 void ParallelFor(int32 N, TFunctionRef<void(int32)> F, EParallelForFlags Flagg = EParallelForFlags::None);
 //@ Containers/Ticker.h
 #include "CoreMinimal.h"
-class FTickerDelegate { public: static FTickerDelegate CreateStatic(bool (*F)(float)); static FTickerDelegate CreateLambda(TFunction<bool(float)> F); };
+class FTickerDelegate { public: static FTickerDelegate CreateStatic(bool (*F)(float)); static FTickerDelegate CreateLambda(TFunction<bool(float)> F); TFunction<bool(float)> F; };
 class FTSTicker { public: struct FDelegateHandle {}; static FTSTicker& GetCoreTicker(); FDelegateHandle AddTicker(const FTickerDelegate& D, float Pause = 0.0f); void RemoveTicker(FDelegateHandle H); };
 //@ Serialization/MemoryReader.h
 #include "CoreMinimal.h"
@@ -101,7 +101,7 @@ class FDefaultGameModuleImpl {};
 namespace ERawImageFormat { enum Type : uint8 { G8, BGRA8, BGRE8, RGBA16, RGBA16F, RGBA32F }; }
 enum class EGammaSpace : uint8 { Linear, Pow22, sRGB };
 struct FImage { TArray64<uint8> RawData; int32 SizeX = 0, SizeY = 0, NumSlices = 0; ERawImageFormat::Type Format = ERawImageFormat::BGRA8; EGammaSpace GammaSpace = EGammaSpace::sRGB; FImage() {} FImage(int32 X, int32 Y, ERawImageFormat::Type F, EGammaSpace G = EGammaSpace::sRGB); void ChangeFormat(ERawImageFormat::Type F, EGammaSpace G); TArrayView64<FColor> AsBGRA8(); TArrayView64<const FColor> AsBGRA8() const; int32 GetWidth() const; int32 GetHeight() const; };
-struct FImageView { FImageView(const FImage& I); };
+struct FImageView { const FImage* I; FImageView(const FImage& V) : I(&V) {} };
 struct FImageCore { static void ResizeImage(const FImageView& Fra, const FImageView& Til); };
 //@ ImageUtils.h
 #include "ImageCore.h"
@@ -111,15 +111,15 @@ struct FImageUtils { static bool LoadImage(const TCHAR* F, FImage& Ut); static b
 #include "UObject/Object.h"
 enum TextureFilter { TF_Nearest, TF_Bilinear, TF_Trilinear, TF_Default }; enum TextureAddress { TA_Wrap, TA_Clamp, TA_Mirror }; enum EPixelFormat : uint8 { PF_Unknown, PF_B8G8R8A8, PF_G8 };
 struct FUpdateTextureRegion2D { uint32 DestX, DestY; int32 SrcX, SrcY; uint32 Width, Height; FUpdateTextureRegion2D() {} FUpdateTextureRegion2D(uint32 Dx, uint32 Dy, int32 Sx, int32 Sy, uint32 B, uint32 H) : DestX(Dx), DestY(Dy), SrcX(Sx), SrcY(Sy), Width(B), Height(H) {} };
-enum { LOCK_READ_ONLY = 1, LOCK_READ_WRITE = 2 }; struct FByteBulkData { void* Lock(uint32 F); void Unlock(); }; struct FTexture2DMipMap { FByteBulkData BulkData; int32 SizeX, SizeY; };
+enum { LOCK_READ_ONLY = 1, LOCK_READ_WRITE = 2 }; struct FByteBulkData { std::vector<uint8> D; void* Lock(uint32) { return D.data(); } void Unlock() {} }; struct FTexture2DMipMap { FByteBulkData BulkData; int32 SizeX, SizeY; };
 struct FTexturePlatformData { TArray64<FTexture2DMipMap> Mips; };
 class UTexture : public UObject { public: uint8 SRGB : 1; uint8 NeverStream : 1; TextureFilter Filter; virtual void UpdateResource(); static UClass* StaticClass(); };
-class UTexture2D : public UTexture { public: TextureAddress AddressX, AddressY; static UTexture2D* CreateTransient(int32 B, int32 H, EPixelFormat F = PF_B8G8R8A8, const FName Navn = NAME_None); FTexturePlatformData* GetPlatformData(); int32 GetSizeX() const; int32 GetSizeY() const; void UpdateTextureRegions(int32 Nivaa, uint32 Antall, const FUpdateTextureRegion2D* R, uint32 Radlengde, uint32 Bildepunkt, uint8* D, TFunction<void(uint8*, const FUpdateTextureRegion2D*)> Rydd = [](uint8*, const FUpdateTextureRegion2D*) {}); static UClass* StaticClass(); };
+class UTexture2D : public UTexture { public: TextureAddress AddressX, AddressY; static UTexture2D* CreateTransient(int32 B, int32 H, EPixelFormat F = PF_B8G8R8A8, const FName Navn = NAME_None); FTexturePlatformData Innhold; FTexturePlatformData* GetPlatformData(); int32 GetSizeX() const; int32 GetSizeY() const; void UpdateTextureRegions(int32 Nivaa, uint32 Antall, const FUpdateTextureRegion2D* R, uint32 Radlengde, uint32 Bildepunkt, uint8* D, TFunction<void(uint8*, const FUpdateTextureRegion2D*)> Rydd = [](uint8*, const FUpdateTextureRegion2D*) {}); static UClass* StaticClass(); };
 //@ Styling/SlateBrush.h
 #include "UObject/Object.h"
 namespace ESlateBrushDrawType { enum Type { NoDrawType, Box, Border, Image, RoundedBox }; }
 struct FDeprecateSlateVector2D : FVector2f { using TVector2<float>::TVector2; FDeprecateSlateVector2D() {} FDeprecateSlateVector2D(const FVector2D& V) : FVector2f(float(V.X), float(V.Y)) {} FDeprecateSlateVector2D(const FVector2f& V) : FVector2f(V) {} operator FVector2D() const { return FVector2D(X, Y); } };
-struct FSlateBrush { ESlateBrushDrawType::Type DrawAs = ESlateBrushDrawType::Image; FDeprecateSlateVector2D ImageSize; void SetResourceObject(UObject* O); UObject* GetResourceObject() const; };
+struct FSlateBrush { ESlateBrushDrawType::Type DrawAs = ESlateBrushDrawType::Image; FDeprecateSlateVector2D ImageSize; void SetResourceObject(UObject* O) { Bilde = O; } UObject* GetResourceObject() const { return Bilde; } private: UObject* Bilde = nullptr; };
 //@ Rendering/RenderingCommon.h
 #include "Styling/SlateBrush.h"
 using SlateIndex = uint32;
@@ -127,12 +127,12 @@ class FSlateRenderTransform { public: FSlateRenderTransform() {} };
 class FSlateLayoutTransform { public: explicit FSlateLayoutTransform(float S = 1.0f, FVector2D T = FVector2D::ZeroVector); };
 enum class ESlateVertexRounding : uint8 { Disabled, Enabled };
 struct FSlateVertex { FVector4 TexCoords; FVector2f Position; FColor Color; template <ESlateVertexRounding R> static FSlateVertex Make(const FSlateRenderTransform& T, const FVector2f P, const FVector2f Uv, const FVector2f Uv2, const FColor C) { (void)T; (void)Uv2; FSlateVertex V; V.Position = P; V.TexCoords = FVector4(Uv.X, Uv.Y, 1, 1); V.Color = C; return V; } };
-struct FSlateResourceHandle {}; class FSlateWindowElementList; class ISlateUpdatableInstanceBuffer;
-struct FGeometry { FDeprecateSlateVector2D GetLocalSize() const; FVector2D AbsoluteToLocal(FVector2D P) const; FVector2D LocalToAbsolute(FVector2D P) const; const FSlateRenderTransform& GetAccumulatedRenderTransform() const; FSlateLayoutTransform GetAccumulatedLayoutTransform() const; float Scale = 1.0f; };
+struct FSlateResourceHandle { UObject* Bilde = nullptr; }; class FSlateWindowElementList; class ISlateUpdatableInstanceBuffer;
+struct FGeometry { FVector2D Maal; FDeprecateSlateVector2D GetLocalSize() const; FVector2D AbsoluteToLocal(FVector2D P) const; FVector2D LocalToAbsolute(FVector2D P) const; const FSlateRenderTransform& GetAccumulatedRenderTransform() const; FSlateLayoutTransform GetAccumulatedLayoutTransform() const; float Scale = 1.0f; };
 class FSlateRect { public: float Left = 0, Top = 0, Right = 0, Bottom = 0; }; class FWidgetStyle {}; class FPaintArgs {};
 //@ Rendering/DrawElements.h
 #include "Rendering/RenderingCommon.h"
-class FSlateWindowElementList {};
+class FSlateWindowElementList { public: struct FDel { UObject* Bilde; TArray<FSlateVertex> V; TArray<SlateIndex> I; }; std::vector<FDel> Deler; };
 enum class ESlateDrawEffect : uint8 { None = 0 };
 struct FSlateDrawElement { static void MakeCustomVerts(FSlateWindowElementList& Ut, uint32 Lag, const FSlateResourceHandle& H, const TArray<FSlateVertex>& V, const TArray<SlateIndex>& I, ISlateUpdatableInstanceBuffer* B, uint32 Fra, uint32 Antall, ESlateDrawEffect E = ESlateDrawEffect::None); };
 //@ Widgets/SWidget.h
@@ -250,7 +250,8 @@ struct FWorldContext { UWorld* World() const; }; class UEngine : public UObject 
 extern UEngine* GEngine;
 //@ EngineUtils.h
 #include "Engine/Engine.h"
-template <class T> class TActorIterator { public: explicit TActorIterator(const UWorld* W); T* operator*() const; T* operator->() const; explicit operator bool() const; void operator++(); };
+// Det er bare én aktør her: spilleren
+template <class T> class TActorIterator { T* A; public: explicit TActorIterator(const UWorld* W) : A(Cast<T>(W->GetFirstPlayerController())) {} T* operator*() const { return A; } T* operator->() const { return A; } explicit operator bool() const { return A != nullptr; } void operator++() { A = nullptr; } };
 //@ Kismet/GameplayStatics.h
 #include "Engine/World.h"
 class UGameplayStatics : public UObject { public: static APlayerController* GetPlayerController(const UObject* Her, int32 Nr); };
@@ -266,7 +267,7 @@ class UAudioComponent : public USceneComponent { public: uint8 bAutoDestroy : 1,
 #include "Components/AudioComponent.h"
 #define INDEFINITELY_LOOPING_DURATION 10000.0f
 enum ESoundGroup { SOUNDGROUP_Default, SOUNDGROUP_Effects, SOUNDGROUP_UI, SOUNDGROUP_Music, SOUNDGROUP_Voice }; enum class EVirtualizationMode : uint8 { Disabled, PlayWhenSilent, Restart };
-class USoundWave : public USoundBase { public: int32 NumChannels; float Duration; ESoundGroup SoundGroup; uint8 bLooping : 1; EVirtualizationMode VirtualizationMode; void SetSampleRate(uint32 V); static UClass* StaticClass(); };
+class USoundWave : public USoundBase { public: int32 NumChannels; float Duration; ESoundGroup SoundGroup; uint8 bLooping : 1; EVirtualizationMode VirtualizationMode; uint32 Takt; double Slutt; /* når køen er tom */ void SetSampleRate(uint32 V); static UClass* StaticClass(); };
 class USoundWaveProcedural : public USoundWave { public: void QueueAudio(const uint8* D, const int32 N); void ResetAudio(); int32 GetAvailableAudioByteCount(); static UClass* StaticClass(); };
 //@ HighResScreenshot.h
 #include "CoreMinimal.h"
