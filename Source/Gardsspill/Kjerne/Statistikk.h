@@ -18,7 +18,7 @@ enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
 constexpr int JOBBER = int(Jobb::Antall), DODSFALL = int(person::Dodsfall::Antall);
 
 enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
-enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Syke, Helse, Ulver, Smidd, Redskap, Antall }; // rutene på skjermen
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Syke, Helse, Ulver, Smidd, Redskap, Skolen, Skolegang, Antall }; // rutene på skjermen
 // Det en person bruker et tikk til. Hver voksen gjør én av dem hele tiden, så delene i Kort::Tiden blir til sammen 100 prosent av dagen
 enum Bruk : int { ARBEIDER, GAAR, FRAKTER, SPISER, STELLER /* vask, dobesøk og hvile */, PRATER, SOVER, LEDIG, BRUK };
 
@@ -37,7 +37,8 @@ enum : int
 	R_DODE, R_KJOPT = R_DODE + DODSFALL, R_SOLGT = R_KJOPT + VARER, R_TAPT = R_SOLGT + VARER, R_VAER = R_TAPT + VARER, R_VENNER = R_VAER + int(Vaer::Antall), R_UVENNER, R_FORSONT, R_DRAPSFORSOK, R_OPPKLART, R_UOPPKLART,
 	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, R_REISER, R_HJELPERE,
 	// fra Virketall.cpp
-	R_SAARET, R_TILSENGS, R_BLESYK, R_BLESAARET, R_STELT, R_BLEFRISK, R_ULVENETTER, R_ULVEMAT, R_ULVEBITT, R_ULVEFELT, R_SMIDD, R_VAAPEN, R_LAPPET, R_SLIPT, R_BRAKK, R_REDSKAPER, R_BEVAEPNET, R_SLOVE, R_SKRAP, R_GRUVEUT, R_VENTGRUVE, REKKER
+	R_SAARET, R_TILSENGS, R_BLESYK, R_BLESAARET, R_STELT, R_BLEFRISK, R_ULVENETTER, R_ULVEMAT, R_ULVEBITT, R_ULVEFELT, R_SMIDD, R_VAAPEN, R_LAPPET, R_SLIPT, R_BRAKK, R_REDSKAPER, R_BEVAEPNET, R_SLOVE, R_SKRAP, R_GRUVEUT, R_VENTGRUVE,
+	R_ELEVER, R_BARNEHJELP, R_LAERERE, R_SKOLEDAGER, R_UTLAERT, REKKER
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; bool sent = false; /* vises først når det har skjedd */ bool dagen = false; /* en del av dagen: jevnes ut over et døgn, og Verdi er snittet i tidsrommet */ };
 const std::vector<Rekke>& Rekker();
@@ -96,7 +97,7 @@ public:
 
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
-	struct Virke { bool syk = false, stelt = false; int saar = 0; static Virke Av(const Folk& f) { return {f.syk.tyngde > 0, f.stelt, f.saar.dybde}; } }; struct Brukt { int id, lapper, sloev; bool brukket; };
+	struct Virke { bool syk = false, stelt = false; int saar = 0, skoledager = 0; static Virke Av(const Folk& f) { return {f.syk.tyngde > 0, f.stelt, f.saar.dybde, f.skolegang.dager}; } }; struct Brukt { int id, lapper, sloev; bool brukket; };
 	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0, tilTomt = -1; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; Virke virke; };
 	void Virket(const Bygd& b); void Virkenivaa(const Bygd& b); void Festvirket(const Bygd& b); // se Virketall.cpp
 	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = "", int hvem = 0); void Personrekorder(int id, const Ferd& f, int dag); static void Nydag(Ferd& f);

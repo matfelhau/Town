@@ -24,7 +24,7 @@ void ASkog::LagByentest()
 		Sjekk(TEXT("rådet om senger åpner boligene"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == BOLIGER); });
 	// lite mat: kortet gir de ledige jobb, og siden blir stående
 	Gjor([=, this] { Juks::Ta(Bygd, KAAL, 100000); Juks::Ta(Bygd, BAER, 100000); Juks::Ta(Bygd, FISK, 100000); Apne(EPanel::Ingen); Knapp(4); Sjekk(TEXT("uten mat er det en sak"), Byen().kort.size() == 1 && Ledige() == 4); Pa(BYKORT); }); Vent(0.3); Ta(TEXT("97b_ingen_mat"));
-	Gjor([=, this] { Sjekk(TEXT("knappen sender de ledige på fiske"), Velger(BYKORT) && !Ledige() && Apent == EPanel::Byen && Bygd.folk[0].jobb == Jobb::Fiske); Bort(); });
+	Gjor([=, this] { const int32 N = Byen().kort[0].antall; Sjekk(TEXT("knappen sender så mange som trengs på fiske"), N > 0 && Velger(BYKORT) && Ledige() == 4 - N && Apent == EPanel::Byen && Bygd.folk[0].jobb == Jobb::Fiske); Bort(); });
 	// en stor bygd med familier, hus, byer og innflytelse, rett før vinteren
 	Gjor([=, this]
 	{

@@ -109,6 +109,8 @@ static void Virkene(long long* sett)
 {
 	Bygd g; g.Start(60, 50); g.fare = 0; g.NyTing(Slag::Baal, 30, 25); const int l = g.NyTing(Slag::Lager, 22, 22, 3, 2), smia = g.NyTing(Slag::Smie, 36, 20, 4, 3), hytta = g.NyTing(Slag::Legehytte, 18, 28, 3, 2); const Vare gods[] = {KAAL, VED, JERN, KULL}; for (Vare v : gods) g.GiVarer(l, v, 120); const int ute = g.NyTing(Slag::Lager, 46, 25, 3, 2); // og et som ligger mørkt
 	for (int i = 0; i < 12; ++i) { const int id = g.NyFolk("V" + std::to_string(i), 28 + i % 6, 28 + i / 6); if (i == 0) g.GiOppgave(id, 37, 21); else if (i == 1) g.GiOppgave(id, 19, 28); else g.GiJobb(id, i < 5 ? Jobb::Vakt : i < 9 ? Jobb::Hogg : Jobb::Baer); }
+	// en skole med lærer, og barn i alle aldre. Dagene leses fra barna selv
+	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = 4 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
 	Statistikk s; s.Start(g, g.teller); std::map<int, long long> smidd, ulv; long long saar = 0, stelt = 0, netter = 0; std::set<int> var; std::map<int, int> lapper; (void)smia; (void)hytta;
 	for (int i = 0; i < 24 * DOGN; ++i)
 	{
@@ -119,10 +121,12 @@ static void Virkene(long long* sett)
 		var.clear(); for (const Folk& f : g.folk) if (f.stelt) var.insert(f.id);
 		g.Tikk(); for (const auto& h : g.hendelser) { if (h.slag == Hendelse::Verksted) ++smidd[h.hva]; if (h.slag == Hendelse::Ulver) { ulv[h.hva] += h.hva == int(ulv::Hendelse::Tok) ? h.tall : 1; } }
 		for (const Folk& f : g.folk) stelt += f.stelt && !var.count(f.id); g.hendelser.clear(); s.Folg(g, g.teller); for (const auto& r : g.verksted.ting) lapper[r.id] = r.lapper;
+		int inne = 0; for (const Folk& f : g.folk) { inne += f.barn && f.skoledag.gjor == skole::Gjor::Skole; if (f.skolegang.dager) skoledager[f.id] = f.skolegang.dager; if (!f.barn && f.skolegang.dager) voksne.insert(f.id); } flest = std::max(flest, inne);
 	}
 	using S = smie::Hendelse; using U = ulv::Hendelse; const auto lik = [&](int r, long long n) { KREV(s.Alt(r) == n && n > 0, "virket: " + Rekker()[size_t(r)].navn + " " + std::to_string(s.Alt(r)) + ", bygda sier " + std::to_string(n)); };
 	KREV(s.Alt(R_SMIDD) + s.Alt(R_VAAPEN) == smidd[int(S::Laget)] + smidd[int(S::Mester)], "det som er smidd"); long long lappet = 0; for (const auto& [id, n] : lapper) lappet += n; lik(R_LAPPET, lappet); lik(R_BRAKK, smidd[int(S::Brakk)]); KREV(s.Alt(R_SLIPT) > 0, "det som er slipt");
 	lik(R_ULVENETTER, netter); lik(R_ULVEMAT, ulv[int(U::Tok)]); lik(R_ULVEBITT, ulv[int(U::Bitt)]); lik(R_ULVEFELT, ulv[int(U::Felt)]); lik(R_STELT, stelt); KREV(s.Alt(R_BLESAARET) >= saar && s.Alt(R_BLESAARET) <= saar + ulv[int(U::Bitt)], "nye sår");
+	long long dagene = 0; for (const auto& [id, n] : skoledager) dagene += n; lik(R_SKOLEDAGER, dagene); lik(R_UTLAERT, (long long)(voksne.size())); KREV(flest > 1 && s.Alt(R_HYTTER) >= 0, "ingen gikk på skolen");
 	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h, h.teller) && q.Lagre() == s.Lagre(), "virket etter lasting"); for (int i = 0; i < DOGN; ++i) { g.Tikk(); s.Folg(g, g.teller); h.Tikk(); q.Folg(h, h.teller); } KREV(q.Lagre() == s.Lagre(), "virket går annerledes etter lasting");
 	{ std::string X = L; for (const Virkerekke& r : Virkerekker()) if (r.nr != R_SYKE) if (const size_t p = X.rfind(" " + std::string(r.noekkel) + " "); p != std::string::npos) X[p + 1] = 'Q'; Bygd k; Statistikk u; KREV(k.Last(X) && u.Last(X, k, k.teller) && u.Alt(R_MAALTID) > 0 && !u.Alt(R_STELT), "en fil fra før disse ble talt"); }
 	Husk(s, sett);

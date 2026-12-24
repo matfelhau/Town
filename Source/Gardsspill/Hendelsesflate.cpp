@@ -72,6 +72,7 @@ void ASkog::LesHendelser()
 		else if (H.slag == Hendelse::Sted && H.sted >= 0) { Feire(H.x, H.y, Farge(Gull)); Meld(Om({N + TEXT(" found ") + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))), TEXT("r_kikkert"), Farge(Gull)}, false)); }
 		else if (H.slag == Hendelse::Undersokt && H.sted >= 0) Meld(Om({H.funn.empty() ? N + TEXT(" had a warm bath and feels well again") : N + TEXT(" brought back ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(0x8ff0b4)}));
 		else if (H.slag == Hendelse::Kart && H.sted >= 0) Meld(Om({FString(TEXT("An old map shows ")) + UTF8_TO_TCHAR(steder::Funnet(static_cast<steder::Slag>(H.sted))) + TEXT(" to the ") + UTF8_TO_TCHAR(H.funn.c_str()), TEXT("r_kikkert"), Farge(Gull)}, false));
+		else if (H.slag == Hendelse::Skole) Meld(Om({UTF8_TO_TCHAR(H.tekst.c_str()), TEXT("r_bok"), Farge(Gull)}));
 		else if (H.slag == Hendelse::Bok) Meld(Om({FString(TEXT("The book is full: everything that lives in ")) + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}, false));
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
 		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())

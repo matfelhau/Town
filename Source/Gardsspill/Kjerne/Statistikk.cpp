@@ -116,6 +116,7 @@ double Statistikk::Siden(int rom, int i) const { const Historie& h = hist[rom]; 
 // Stedene varer ligger til de hentes
 template <class F> static void Lagrene(const Bygd& b, F f) { for (Slag s : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie}) for (int id : b.Alle(s)) f(b.ting.at(id)); }
 static bool Sover(const Folk& f) { return f.plan.gjor == Gjor::Sov && f.bane.empty() && !f.steg; }
+static bool Arbeidsplassen(Slag s) { return s == Slag::Skole || Bygd::Plassen(s); } // skolen har egne regler, så den står ikke i tabellen
 static Bruk Bruker(const Folk& f)
 {
 	const Plan& p = f.plan; if (Sover(f)) return SOVER;
@@ -127,6 +128,7 @@ static Bruk Bruker(const Folk& f)
 	case Gjor::Hent: case Gjor::Lever: return FRAKTER;
 	case Gjor::Spis: return p.begynt ? SPISER : GAAR;
 	case Gjor::Dekk: return !p.begynt ? GAAR : p.behov == int(behov::Slag::Prat) ? PRATER : STELLER;
+	case Gjor::Skole: return p.begynt ? ARBEIDER : GAAR; // læreren arbeider, og for et barn er skolen arbeidet
 	default: return GAAR;
 	}
 }
@@ -214,7 +216,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		if (e.fra == int(Slag::Tre) && e.til == int(Slag::Spire)) Tell(R_FELT);
 		if (e.fra == int(Slag::Berg) && e.til < 0) Tell(R_STEINFJERNET);
 		if (e.til == int(Slag::Plante)) Tell(R_PLANTET); if (e.fra == int(Slag::Plante) && e.til == int(Slag::Tre)) Tell(R_VOKST);
-		if (e.fra == int(Slag::Tomt) && e.til >= 0) { if (e.til == int(Slag::Hus)) Tell(R_BYGDHUS); else if (e.til == int(Slag::Lager)) Tell(R_BYGDLAGER); else if (Bygd::Plassen(Slag(e.til))) Tell(R_BYGDHYTTE); }
+		if (e.fra == int(Slag::Tomt) && e.til >= 0) { if (e.til == int(Slag::Hus)) Tell(R_BYGDHUS); else if (e.til == int(Slag::Lager)) Tell(R_BYGDLAGER); else if (Arbeidsplassen(Slag(e.til))) Tell(R_BYGDHYTTE); }
 		if (e.til < 0) steder.erase(e.id);
 	});
 	if (b.Natt() || b.tikk % DOGN == 0) Tell(R_BRENT, std::max(0LL, borte[VED] - (b.byggved - byggved)));
@@ -252,7 +254,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 			if (ferdig && p.jobb == Jobb::Fiske) Tell(R_FANGST);
 			if (ferdig && p.jobb == Jobb::Dyrk && t) { if (p.antall) { Tell(R_HOSTET); steder[t->id].hostet += p.antall; } else Tell(t->vaat ? R_VANNET : R_SAADD); }
 		}
-		const Bruk br = Bruker(f); ++*std::array{&a.arbeid, &a.gaar, &a.frakter, &a.spiser, &a.steller, &a.prater, &a.sover, &a.fri}[size_t(br)]; if (!f.barn) ++tid[size_t(br)]; if (br == ARBEIDER) ++a.jobbtid[size_t(f.plan.jobb)];
+		const Bruk br = Bruker(f); ++*std::array{&a.arbeid, &a.gaar, &a.frakter, &a.spiser, &a.steller, &a.prater, &a.sover, &a.fri}[size_t(br)]; if (!f.barn) ++tid[size_t(br)]; if (br == ARBEIDER && f.plan.gjor != Gjor::Skole) ++a.jobbtid[size_t(f.plan.jobb)];
 		// et uhell og en som stuper, står ikke i bygda etterpå, men behovene hopper på en måte de ellers aldri gjør
 		const auto& b0 = g.behov.tall; const auto& b1 = f.behov.tall; if (b1[int(behov::Slag::Do)] == behov::FULLT && b0[int(behov::Slag::Do)] < behov::Prosent(1) && b1[int(behov::Slag::Vask)] <= b0[int(behov::Slag::Vask)]) Tell(R_UHELL);
 		if (b0[int(behov::Slag::Sovn)] > 0 && !b1[int(behov::Slag::Sovn)]) Tell(R_SOVNET);
@@ -296,7 +298,7 @@ void Statistikk::Prove(const Bygd& b)
 	const auto alle = slekt::Bosatte(b); const int n = int(alle.size()), hjemme = int(b.folk.size()); int mat = 0; for (int v = 0; v < VARER; ++v) { const int a = b.Antall(Vare(v)); Sett(R_LAGER + v, 10LL * a); if (Mat(v)) mat += a; }
 	int jobb[JOBBER] = {}, barn = 0, gamle = 0, kvinner = 0, antallpar = 0, sultne = 0, kalde = 0; long long mett = 0, evne = 0, alder = 0;
 	for (const Folk* p : alle) { const Folk& f = *p; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
-	for (const Folk& f : b.folk) { if (!f.barn) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
+	for (const Folk& f : b.folk) { if (!f.barn && f.jobb < Jobb::Antall) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
 	int hjelpere = 0; for (const Folk& f : b.folk) hjelpere += Hjelper(f); Sett(R_HJELPERE, 10LL * hjelpere); totalt[R_HJELPERE] += hjelpere;
 	for (int j = 0; j < JOBBER; ++j) Sett(R_JOBB + j, 10LL * jobb[j]);
 	const int senger = b.Sengene(), voksne = n - barn;
@@ -312,7 +314,7 @@ void Statistikk::Prove(const Bygd& b)
 	const bool annet = totalt[R_VAER] > 0 || std::any_of(vaer.begin() + 1, vaer.end(), [](long long v) { return v > 0; }); for (size_t w = 0; w < vaer.size(); ++w) { if (tidtikk && annet) { Sett(R_VAER + int(w), 1000 * vaer[w] / tidtikk); totalt[size_t(R_VAER) + w] += vaer[w]; } vaer[w] = 0; } // i prosent av tiden. Er det alltid klart, er det ikke noe vær å vise
 	tidtikk = 0;
 	Virkenivaa(b);
-	const auto ant = [&](Slag s) { return 10LL * int(b.Alle(s).size()); }; long long arbeidsplasser = 0; for (int s = int(Slag::Lager); s <= int(Slag::Legehytte); ++s) if (Bygd::Plassen(Slag(s))) arbeidsplasser += ant(Slag(s)); Sett(R_HUS, ant(Slag::Hus)); Sett(R_LAGRE, ant(Slag::Lager)); Sett(R_JORDER, ant(Slag::Aaker)); Sett(R_TOMTER, ant(Slag::Tomt)); Sett(R_HAUGER, ant(Slag::Haug));
+	const auto ant = [&](Slag s) { return 10LL * int(b.Alle(s).size()); }; long long arbeidsplasser = 0; for (int s = int(Slag::Lager); s <= int(Slag::Legehytte); ++s) if (Arbeidsplassen(Slag(s))) arbeidsplasser += ant(Slag(s)); Sett(R_HUS, ant(Slag::Hus)); Sett(R_LAGRE, ant(Slag::Lager)); Sett(R_JORDER, ant(Slag::Aaker)); Sett(R_TOMTER, ant(Slag::Tomt)); Sett(R_HAUGER, ant(Slag::Haug));
 	int lengst = 0, biomer = 0; if (!b.Alle(Slag::Baal).empty()) { const Ting& t = b.ting.at(b.Alle(Slag::Baal)[0]); for (const Folk& f : b.folk) lengst = std::max({lengst, std::abs(f.x - t.x), std::abs(f.y - t.y)}); } for (uint32_t m = b.Biomer(); m; m &= m - 1) ++biomer;
 	Sett(R_LENGST, 10LL * lengst); Sett(R_BIOMER, 10LL * biomer); Sett(R_KJENTLAND, std::min(10LL * b.Sett(), (long long)(INT32_MAX))); Sett(R_HYTTER, arbeidsplasser); Sett(R_UNGE, ant(Slag::Plante));
 	NyRekord(REK_FOLK, n, b.Dag()); NyRekord(REK_MAT, mat, b.Dag()); NyRekord(REK_VED, b.Antall(VED), b.Dag()); for (const auto& [id, f] : folk) { Personrekorder(id, f, b.Dag()); bok.Gjort(id, slekt::Linje::Laget, f.Laget()); bok.Gjort(id, slekt::Linje::Felt, f.felt); bok.Gjort(id, slekt::Linje::Plantet, f.plantet); bok.Gjort(id, slekt::Linje::Levert, f.levert); }

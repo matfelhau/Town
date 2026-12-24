@@ -239,6 +239,11 @@ private:
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
+	// Skolen, se Skoleflate.cpp. Hytte er skolen også når det er den man har klikket på
+	const gard::Ting* Skolen() const; FBoks Skoleboks() const; FBoks Laererboks() const; FBoks Elevboks(int32 I) const; FBoks Kandidatboks(int32 I) const; bool SkolepanelUnder(FVector2D Skjerm) const;
+	TArray<int32> Kandidater() const; FString Skolestatus(const gard::Ting& T, FLinearColor& Tone) const; void Skoleklikk(); void TegnSkolepanel(); bool bVelgLaerer = false;
+	// Kortet til et barn: velger selv, skole eller lett arbeid, se Skoleflate.cpp
+	TArray<FBoks> Barneknapper() const; int32 BarneknappUnder(FVector2D Skjerm) const; void Barneknapp(int32 I); void TegnBarnevalg(const gard::Folk& F, FVector2D Inn);
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
 	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person
@@ -339,7 +344,7 @@ private:
 	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren
 	FString Raad(const FForraad& F); // det viktigste å gjøre nå
 	// Familiene
-	bool Barn(int32 Id) const;
+	bool Barn(int32 Id) const; bool Skolebarn(int32 Id) const; // stort nok til skole og lett arbeid
 	static bool Familie(const gard::Folk& A, const gard::Folk& B) { return A.partner == B.id || A.mor == B.id || A.far == B.id || B.mor == A.id || B.far == A.id; } // par, eller forelder og barn
 	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
@@ -359,7 +364,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest();
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 

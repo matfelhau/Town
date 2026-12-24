@@ -124,6 +124,15 @@ static void Gammel()
 	for (int d = 0; d < 2; ++d) { KREV(!g.Finn(a)->gammel, "alder: gammel for tidlig"); for (int t = 0; t < DOGN; ++t) g.Tikk(); } KREV(g.Finn(a)->gammel && !g.Finn(b)->gammel, "alder: den som blir gammel i bygda, skal regnes som gammel");
 }
 
+// Etter to år står bare det viktigste igjen på graven, men statistikken har fortsatt hele livet
+static void Gammelgrav()
+{
+	Bygd g = Tomt(); for (int i = 0; i < 6; ++i) Ny(g, "F" + std::to_string(i), 14 + i, 14); g.GiVarer(g.NyTing(Slag::Lager, 14, 10, 3, 2), KAAL, 100); const int id = g.folk[0].id; { person::Person& p = g.folk[0].person; p.historie.clear(); person::Husk(p, person::Minne::Kom, 0); for (int i = 0; i < 9; ++i) person::Husk(p, person::Minne::Uvenn, i, "Bo"); person::Husk(p, person::Minne::Barn, 1, "Pip"); }
+	Statistikk s; s.Start(g, g.teller); g.folk[0].liv.kulde = livslop::KRITISK; g.folk[0].frost = g.folk[0].doegn.kald = tall::KALD_NATT; g.tikk = DOGN - 1; g.Tikk(); s.Folg(g, g.teller); KREV(!g.Finn(id) && g.graver.size() == 1, "gammel grav: ingen døde"); if (g.graver.empty()) return;
+	const size_t hele = g.graver[0].historie.size(), boken = s.bok.Finn(id)->liv.size(); KREV(hele > 9, "gammel grav: ny grav har alt"); const auto dager = [&](int n) { for (int t = 0; t < n * DOGN; ++t) { if (t % 500 == 0) for (Folk& f : g.folk) { f.sult = tall::METT; f.liv = {}; } g.Tikk(); s.Folg(g, g.teller); } };
+	dager(2 * AARSDAGER * 4 - 2); KREV(g.graver[0].historie.size() == hele, "gammel grav: for tidlig"); dager(4); const auto& h = g.graver[0].historie; KREV(h.size() == 3 && h[0].slag == person::Minne::Kom && std::any_of(h.begin(), h.end(), [](const auto& m) { return m.slag == person::Minne::Barn; }), "gammel grav: det viktigste skal stå"); KREV(s.bok.Finn(id)->liv.size() == boken, "gammel grav: slektsboken mistet noe");
+}
+
 static void Vaaren()
 {
 	for (int voksne : {2, 3, 4, 6})
@@ -133,4 +142,4 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Gammelgrav(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

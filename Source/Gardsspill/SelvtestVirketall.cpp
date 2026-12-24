@@ -29,5 +29,15 @@ void ASkog::LagVirketalltest()
 	Gjor([=, this] { Tallrom = gard::stat::AARSTIDEN; Sjekk(TEXT("helsen har sin side"), Har(1, gard::stat::Kort::Syke) && Rader() >= 5 && Innenfor()); }); Vent(0.5); Ta(TEXT("98_health"));
 	Gjor([=, this] { Sjekk(TEXT("smia har sin side"), Har(2, gard::stat::Kort::Smidd) && Rader() >= 3 && Innenfor()); }); Vent(0.5); Ta(TEXT("98b_smithy"));
 	Gjor([=, this] { Sjekk(TEXT("gruva står på siden for arbeidsplassene"), Har(2, gard::stat::Kort::Hyttene) && Tall.Alt(gard::stat::R_GRUVEUT) > 0); }); Vent(0.5); Ta(TEXT("98c_workplaces"));
+	// en skole med lærer og barn i alle aldre, noen dager
+	Gjor([=, this]
+	{
+		const FIntPoint B = Rute(Hjem()); int32 Skole = -1; for (int32 A = 6; A < 26 && Skole <= 0; ++A) for (int32 D = -A; D <= A && Skole <= 0; ++D) for (const FIntPoint Q : {FIntPoint(D, A), FIntPoint(A, D), FIntPoint(D, -A), FIntPoint(-A, D)}) if (Skole <= 0) Skole = Juks::Sett(Bygd, Slag::Skole, B.X + Q.X, B.Y + Q.Y);
+		int32 L = -1; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Hogg && !Bygd.Sengeliggende(F)) L = F.id; if (L < 0) for (const Folk& F : Bygd.folk) if (!F.barn && !Bygd.Sengeliggende(F)) { L = F.id; break; }
+		for (int32 I = 0; I < 6; ++I) if (const int32 Id = Juks::NyttBarn(Bygd, Bygd.folk[0].id, B.X, B.Y + 1); Id >= 0) { Bygd.Finn(Id)->alder = 5 + I; Bygd.VelgDag(Id, I % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); }
+		Sjekk(TEXT("skolen fikk plass og lærer"), Skole > 0 && Bygd.VelgLaerer(Skole, L)); for (int32 D = 0; D < 8; ++D) { for (Folk& F : Bygd.folk) F.sult = tall::METT; Tikk(DOGN); }
+		Sjekk(TEXT("skoledagene telles"), Tall.Alt(gard::stat::R_SKOLEDAGER) > 0);
+	});
+	Gjor([=, this] { Sjekk(TEXT("skolen har sin side"), Har(1, gard::stat::Kort::Skolen) && Rader() >= 3 && Innenfor()); }); Vent(0.5); Ta(TEXT("98e_school"));
 	Gjor([=, this] { Sjekk(TEXT("ulvene har sin side"), Har(3, gard::stat::Kort::Ulver) && Tall.Alt(gard::stat::R_ULVENETTER) == 2 && Innenfor()); }); Vent(0.5); Ta(TEXT("98d_wolves"));
 }

@@ -1,4 +1,5 @@
 #include "Juks.h"
+#include <set>
 #include <algorithm>
 #include <cstdlib>
 
@@ -86,7 +87,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 {
 	Folk* f = g.Finn(id); if (!f) return;
 	f->alder += dager; familie::Person p; p.barn = f->barn; p.alder = f->alder; if (!familie::BlirVoksen(p)) return;
-	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; f->grunn = Grunn::TrengerOppgave; g.Meld(Hendelse::Voksen, f);
+	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; g.Oppvokst(*f); g.Meld(Hendelse::Voksen, f);
 }
 
 void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Bygd::Faget(Jobb(j)))) f->person.ferdighet[fag] = f->person.topp[fag] = person::FraEvne(f->evne[j]); } }
@@ -398,5 +399,16 @@ void Juks::Lag(Bygd& g, Oppsett o, uint32_t fro, int felt)
 	const bool hard = o == Oppsett::HardVinter; for (int v = 0; v < VARER; ++v) { Ta(g, Vare(v), 1 << 20); Gi(g, Vare(v), hard ? 12 : stor ? 250 : 100); }
 	if (hard) Til(g, Aarstid::Vinter); else Modne(g);
 	g.maalnr = 10; g.hendelser.clear(); // målene er for en ny skog
+}
+
+void Juks::Traerne(Bygd& g)
+{
+	std::vector<std::pair<int, int>> alle; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Plante) alle.push_back({t.y * g.B + t.x, id}); std::sort(alle.begin(), alle.end());
+	std::set<int> staar; for (const auto& [r, id] : alle)
+	{
+		const int x = r % g.B, y = r / g.B; bool bort = g.TreVedVann(x, y);
+		for (int b = -ORKENLUFT; b <= 0 && !bort; ++b) for (int a = -ORKENLUFT; a <= ORKENLUFT && !bort; ++a) if (staar.count((y + b) * g.B + x + a)) bort = std::max(std::abs(a), -b) <= std::max(Treluft(g.BiomPaa(x, y)), Treluft(g.BiomPaa(x + a, y + b)));
+		if (bort) g.TaBort(id); else staar.insert(r);
+	}
 }
 }

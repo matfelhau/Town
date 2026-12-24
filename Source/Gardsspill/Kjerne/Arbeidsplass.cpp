@@ -63,7 +63,7 @@ bool Bygd::VelgHytte(Folk& f, bool mer)
 	const Ting& h = i->second; const int r = Naa(h); if (r < 0) { f.grunn = Grunn::IngenHytte; return false; }
 	f.ox = r % B; f.oy = r / B; // holder seg ved hytta også når det ikke er noe å gjøre
 	if (IHytta(h, f) < a.gir) { f.grunn = Grunn::VenterBud; return false; }
-	if (f.antall + a.gir > f.plass) return false;
+	if (f.antall + a.gir > Baerer(f)) return false;
 	switch (f.jobb) { case Jobb::Sank: return VelgSank(f, h); case Jobb::Skog: return VelgSkog(f, h, mer); case Jobb::Gruve: return !mer && VelgGruve(f, h); case Jobb::Smi: return !mer && VelgSmi(f, h); case Jobb::Vakt: return !mer && VelgVakt(f, &h); case Jobb::Lege: return !mer && VelgStell(f, h); default: return false; }
 }
 
@@ -96,7 +96,7 @@ bool Bygd::PaaStranden(int x, int y) const
 // Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, ikke tett på et berg eller vannet, og ikke på en strand
 bool Bygd::KanPlante(int r) const
 {
-	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
+	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y) || Gravmark(x, y)) return false;
 	for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x + a, y + b); q && q->slag != Slag::Tre && q->slag != Slag::Spire && q->slag != Slag::Plante && q->slag != Slag::Berg && q->slag != Slag::Haug) return false;
 	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
 	const int luft = Treluft(BiomPaa(x, y));
@@ -169,8 +169,8 @@ bool Bygd::FraHytter(Folk& f, bool bareFulle, bool& noe)
 		const int full = alt * 100 / std::max(1, Rommer(t)); if (full < fullest || (full == fullest && Til(r) >= bd)) continue;
 		for (int v = VARER - 1; v >= 0; --v) // malmen først, for den er det minst av
 		{
-			if (l[v] <= 0 || (l[v] < std::min(f.plass, tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
-			const int n = std::min({l[v], f.plass, Plass(f, v)}); if (n <= 0) { noe = true; continue; }
+			if (l[v] <= 0 || (l[v] < std::min(Baerer(f), tall::BUD_MINST) && bemannet && !(a->jobb == Jobb::Sank && Tid() == Aarstid::Vinter))) continue; // vent til turen er verdt det
+			const int n = std::min({l[v], Baerer(f), Plass(f, v)}); if (n <= 0) { noe = true; continue; }
 			fullest = full; bd = Til(r); best.gjor = Gjor::Hent; best.jobb = Jobb::Baer; best.maal = id; best.rute = r; best.vare = v; best.antall = n; break;
 		}
 	}
