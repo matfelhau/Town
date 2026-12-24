@@ -65,7 +65,7 @@ constexpr bool Gyldig(Jobb j) { return (j >= Jobb::Ingen && j < Jobb::Antall) ||
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */, Laer /* ser på en som er flinkere */, Stell /* steller rundt huset sitt */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed, IngenSkole, IngenElever, SkolenUt, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie, VenterNatt, IngenSyke, Uvaer };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */, Vei /* der ligger det en steinvei, og den kan ikke tas bort */ };
 
 struct Ting
 {
