@@ -805,5 +805,24 @@ int Strandbredde(uint32_t fro, int x, int y, Biom b) { Grunnlag g; g.k.fro = fro
 
 Felt LagFelt(uint32_t fro, int fx, int fy) { return LagFelt(LagKart(fro), fx, fy); }
 
+bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut)
+{
+	Feltlager l(start, 0, 0); l.Lunden(); long long best = 1LL << 60; const auto se = [&](const Kart::Sted& s)
+	{
+		if (s.biom != int(hva) || s.x < a.x || s.y < a.y || s.x > b.x || s.y > b.y) return;
+		const long long dx = s.x - x, dy = s.y - y, d = dx * dx + dy * dy; if (d < (long long)(saaLangt) * saaLangt || d >= best) return;
+		const Felt f = LagFelt(start, Feltlager::Ned(s.x, FELTB) - 1, Feltlager::Ned(s.y, FELTH) - 1); if (f.Paa(s.x - (f.fx + 1) * FELTB, s.y - (f.fy + 1) * FELTH) != hva) return; // små flekker blir ryddet bort
+		best = d; ut = {s.x, s.y};
+	};
+	for (const Kart::Sted& s : start.steder) se(s);
+	const int cx = Feltlager::Ned(x, Feltlager::CB), cy = Feltlager::Ned(y, Feltlager::CH);
+	for (int k = 0; k <= 160; ++k)
+	{
+		if (const long long naer = (long long)(k - 1) * Feltlager::CH; k > 1 && naer * naer > best) break; // alt lenger ute er lenger unna
+		for (int j = cy - k; j <= cy + k; ++j) for (int i = cx - k; i <= cx + k; i += j == cy - k || j == cy + k ? 1 : 2 * std::max(k, 1)) if (Kart::Sted s; l.Celle(i, j, s)) se(s);
+	}
+	return best < 1LL << 60;
+}
+
 Kart LagKart(uint32_t fro, int b, int h) { return Kartlager(fro, std::max(b, 120), std::max(h, 85)).Lag(); }
 }

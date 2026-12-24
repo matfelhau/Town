@@ -61,13 +61,17 @@ static void Raadene()
 	KREV(Raadet(full, rik) == Raad::Ingen && Raadet(full, knapp) == Raad::Spar && Raadet(halv, knapp) == Raad::Ingen && Raadet(halv, rik) == Raad::Nok && Raadet(full, sommer) == Raad::Ingen && Raadet(full, {}) == Raad::Ingen, "råd: feil");
 	KREV(Forslag(rik) == Porsjon::Full && Forslag(knapp) == Porsjon::BarnaForst && Forslag(tom) == Porsjon::Halv && Forslag({6, 0, 40, 28, 3}) == Porsjon::Halv, "forslag: den mildeste som holder");
 	for (int mat = 0; mat < 300; ++mat) { const Bygda b{6, 2, mat, 28, 3}; KREV(Raadet(full, b) != Raad::Spar || Raadet(halv, b) != Raad::Nok, "råd: skifter fram og tilbake"); }
+	// Tilbake av seg selv: først etter en hel dag med nok, ikke når det var lite en stund, og ikke like før en vinter maten ikke rekker gjennom
+	const auto etter = [](Porsjon p, Bygda b, int lite) { Rasjon r{p, 5}; for (int n = 1; n <= 60; ++n) { b.dag = 5 + n / TRYGT; Bygda x = b; if (n == lite) x.mat = 0; if (SeEtter(r, x)) return r == Rasjon{Porsjon::Full, b.dag} ? n : -1; } return 0; };
+	for (Porsjon p : {Porsjon::Halv, Porsjon::BarnaForst}) KREV(etter(p, rik, 0) == TRYGT && etter(p, rik, 5) == 5 + TRYGT && !etter(p, knapp, 0) && etter(p, {6, 2, 100, 5, 0}, 0) == TRYGT && !etter(p, {6, 2, 100, 5, 0, 5}, 0) && etter(p, {6, 2, 200, 5, 0, 5}, 0) == TRYGT, "tilbake av seg selv: feil tid"); KREV(!etter(Porsjon::Full, rik, 0), "tilbake av seg selv: ingenting å endre");
+	{ Rasjon r{Porsjon::Halv, 5}; for (int n = 0; n < 30; ++n) KREV(!SeEtter(r, {6, 2, 200, 5, 3}), "tilbake av seg selv: ikke samme dag som det ble valgt"); KREV(SeEtter(r, {6, 2, 200, 6, 3}), "tilbake av seg selv: neste dag"); }
 	Rasjon r; KREV(Velg(r, Porsjon::Halv, 5) && !Velg(r, Porsjon::Halv, 9) && !Velg(r, Porsjon::Full, 5) && Velg(r, Porsjon::Full, 5 + SAMME) && r.valg == Porsjon::Full && !Velg(r, Porsjon::Antall, 30), "valg: ett om dagen");
 }
 
 static void FolkOgLagring()
 {
 	const Rasjon h{Porsjon::Halv, 10}, b{Porsjon::BarnaForst, 10}; KREV(!Humor({}, false, false, 50).poeng && Humor(h, false, false, 10).poeng < 0 && Humor(h, false, false, 14).poeng < Humor(h, false, false, 10).poeng && Humor(h, true, false, 14).poeng < 0 && Humor(h, false, false, 14).poeng == Humor(h, false, false, 400).poeng, "humør: tyngre for hver dag, men bare til et punkt"); KREV(!Humor(b, true, false, 14).poeng && Humor(b, false, true, 14).poeng > Humor(b, false, false, 14).poeng, "humør: foreldre tåler det bedre"); KREV(Smitte({}, false, 9) == 100 && Smitte(h, false, 14) > 100 && Smitte(b, true, 14) == 100, "sykdom: lettere syk");
-	std::ostringstream o; Skriv(o, b); Rasjon r; std::istringstream i(o.str() + "slutt"); std::string rest; KREV(Les(i, r) && r == b && (i >> rest) && rest == "slutt", "lagring"); for (const char* s : {"", "1", "9 1", "-1 1", "1 -4"}) { std::istringstream x(s); KREV(!Les(x, r) && r == b, "lagring: skal avvises"); }
+	std::ostringstream o; Skriv(o, b); Rasjon r; std::istringstream i(o.str() + "slutt"); std::string rest; KREV(Les(i, r) && r == b && (i >> rest) && rest == "slutt", "lagring"); { const Rasjon n{Porsjon::Halv, 4, TRYGT - 2}; std::ostringstream p; Skriv(p, n); std::istringstream q(p.str()); Rasjon x; KREV(Les(q, x) && x == n, "lagring: midt i en dag med nok"); } for (const char* s : {"", "31 1", "1", "9 1", "-1 1", "1 -4"}) { std::istringstream x(s); KREV(!Les(x, r) && r == b, "lagring: skal avvises"); }
 	std::set<std::string> ulike; for (Porsjon p : ALLE) { ulike.insert(Navn(p)); KREV(*Hjelp(p), "tekst: hjelp"); } KREV(ulike.size() == 3, "tekst: navn"); KREV(Varer({}, {4, 0, 12, 1, 2}) == "Food for 1 day, 2 days until spring" && Varer({}, {4, 0, 0, 1, 0}) == "No food left" && Varer({}, {4, 0, 5, 1, 0}) == "Food for less than a day", "tekst: varighet");
 }
 

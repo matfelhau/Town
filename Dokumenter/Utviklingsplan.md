@@ -2,6 +2,17 @@
 
 Plan for det Mathias har bestilt. Navn på felter, funksjoner og figurer står i [Kontrakt.md](Kontrakt.md). Planen ble skrevet om 23. desember om kvelden, da Mathias bestilte utforsking, flere jobber, arbeidsplasser, husutbygging, lengre dager, dypere karakterer og ryddigere UI. Beskrivelsen av ferdige oppgaver finnes i historikken til denne filen.
 
+## Målet med spillet
+
+Med ordene til Mathias (24. desember): «basically bygg en by, overlev, ta over verden eller skap allianser osv. alle innebyggerne lever dynamiske liv».
+
+- **Spilleren er byens ånd.** «Vi er byens ånd, altså innebyggerne har det endelig valge.» Det gjelder alle systemer.
+- **Samfunnet vokser fram.** «Tenk at samfunnet og byen skal utvikles mens den er der.» Et system dukker opp når byen trenger det, etter størrelse og hendelser. Politi kommer ikke før det finnes kriminalitet.
+- **Et livssimulerende spill med dype regler.** «Tenk stardew valley men med sykt avanserte mekanismer i bakgrunn.» Med åpen krig, forbrytelser, politi, dommere og fengsler, og en styreform som kan endre seg over tid.
+- Koordinatorens tolkning: ingen fast slutt, spilleren velger veien.
+
+**Rekkefølgen:** utgave 4, så utgave 5 (gruve og smie, andre byer, mord og resten som er i gang), så krig og allianser, så styreform og lov og rett. Deretter de fem Mathias sa ja til 24. desember, som er til senere: minner og rykter, byens historie, livsdrømmer, familier med makt, og egne skikker. Høydeforskjeller og oppgradering av flere bygninger står der de er planlagt. **Ingen begynner på styreform, lov og rett eller de fem før koordinatoren sier fra.** Tråden «Ordne godkjente idéer i utgaver» bestemmer rekkefølgen etter utgave 5 og finner idéer som er like. Planteamet eier denne filen, fordeler arbeidet og slår sammen.
+
 ## Retning
 
 Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banished og Stonehearth: en verden som blir til når man utforsker, forråd som teller, folk man blir glad i, og en bygd man former selv. Vi kopierer ikke grafikk, navn eller figurer derfra.
@@ -34,6 +45,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
 | **H7** | Trykk på en bygning og oppgrader den, lageret først, bestilt av Mathias. Bygningen ser litt annerledes ut etterpå | `oppgraderinger` | H1 og H3 | regler: balanse. Bilder: figurer. Panel: skjerm |
 | **E8** | Flere avlinger, og ferdigheter i jobben som gir fordeler, som raskere vanning, bedre kvalitet og mer av hver plante. Bestilt av Mathias | `avlinger-og-ferdigheter` | utgave 4, og svar fra Mathias på om folk velger ferdighetene selv | **ikke start ennå** |
+| **U11** | Høydeforskjeller: platåer med klippekant, trapper, ramper, foss og hule. Godkjent av Mathias 24. desember. Små trinn: høyde i kartet, gange og rampe, bygging, tåke og utsikt, så forsvar. Gamle bygder forblir flate, og folk bak en klippekant må kunne ses. Skisser i `ideer/hoyder/` i prosjektmappen | `hoyder` | etter utgave 5 | regler: kart. Klipper: figurer, i samme berg som bergknausene. **Ikke start ennå** |
 | **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
@@ -200,18 +212,65 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 | Codex | prøver grenene som venter på å slås sammen, og skriver bare feil som er gjenskapt: PR 158, 155, 154, 145, 136, 156 og 108 | retter engelsk tekst etter PR 149 når skjermene til utgave 4 er inne | C7 |
 | Idéer og forbedringer | se over utgave 3 | se over utgave 4 | ingen nye idéer før listen er spillbar |
 
+### Byoversikten, godkjent av Mathias 24. desember
+
+Mathias: «Ja de ser greie ut, legg dem i utviklingskøen». Skissene ligger i `forbedringer/byoversikt/` i prosjektmappen, med tegnekoden i `kode/c1.py`.
+
+| Fane | Når | Hva |
+| --- | --- | --- |
+| **Now** | 0.9 | Det som venter på et valg, folk og humør, mat og ved til våren, og naboene. Listen øverst er den samme som `saker-som-venter`. Enkel innflytelse |
+| **Chronicle** | 0.10, sammen med bytrinnene | Byens historie år for år, i enkel form. «Town story» fra statistikklisten går inn her |
+| **Byens råd** | 0.11, sammen med ledere og lover | Hvem som har makt, hva folk mener, og saken de avgjør. Spilleren kan overtale, men de kan si nei. Fanen må ikke hete «Council», for det er navnet på en styreform |
+
+Grafene blir i Statistics.
+
+### Svar 24. desember, etter samlingen av 0.7
+
+- **Ledige finner på noe selv (`Kjerne/Paafunn.cpp`, 0.8):** beskrivelsen er grei. Bygg på samlegrenen når 0.7 ligger der, ikke på 539ee93, for `Velg` er endret siden: den som venter på at andre åpner veien ut, velger arbeid mens hen venter (`venter`). Kall `FinnPaa` før `f.grunn` settes til slutt. Legg også fram en prøve som viser at bygda ikke går tom oftere enn før.
+- **Like paneler:** `mat-og-ved-ett-sted` er i 0.7. Så følger `like-paneler` (abeb48f) og `like-paneler-2` (fe46013), i den rekkefølgen, i 0.8.
+- **PR 145:** oppveksten på to år og reglene for oppgradering av lager og hytter venter til balansetråden vet hvorfor bygda går tom oftere. Husutbyggingen til og med 6ccb419 er med i 0.7.
+
+- **Drap (F4) og feber (F3):** ingen av dem trenger et eget GARD-nummer. Vent til O4 er inne, og lagre som egne navngitte deler, `DRAP` og `FEBER`. Da spiller rekkefølgen ingen rolle, og begge kan gå inn i 0.8, drap først. Bytt grunnlag fra PR 163 til samlegrenen, der 163 er med fra 0.7. PC-tråden bygger dem i Unreal før de slås sammen.
+- **Allianser (`andre-byer/allianser-og-erobring.md`):** trinn 1, allianse med nytt og handel, i 0.9. Trinn 2, hjelp i slag, i 0.9 bare hvis slagene i bygda er inne og prøvd, ellers 0.10. Trinn 3 og 4 kommer sammen med ledere og uro, tidligst 0.11. Slagene kan bruke delen `KRIG` under samme merke som PR 162.
+
+### Rydding rett etter 0.7, før de store tingene i 0.8
+
+Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave 5 er 0.8, utgave 6 er 0.9 og utgave 7 er 0.10.
+
+«Bare husk å bygg/utvikle slik at vi kan enkelt videreutvikle uten at det er et mareritt» (Mathias, 24. desember). `Selvtest.cpp`, `Verden.cpp`, `Spill.*`, `Flate.cpp` og `Bygd.cpp` endres av nesten alle, og det er der grenene kolliderer. Ingen omskriving av alt på én gang. Hvert trinn er én liten pull request, uten nye regler, og `lik_test` og `avtrykk` i `ytelse_test` skal gi det samme før og etter.
+
+| Trinn | Hva | Når | Hvem |
+| --- | --- | --- | --- |
+| **O4** | Lagringen i deler: hver del har navn, versjon og lengde, og et system melder seg på ett sted. Gamle merker til og med `GARD16` leses som før. Etterpå trenger ingen et nytt GARD-nummer | rett etter at PR 162 er inne. PR 136 og 212 venter på dette ene trinnet | utvikler på PC-en |
+| **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
+| **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
+| **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
+
+Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
+
+**Svar til teamene 24. desember kl. 04:**
+
+- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 får `GARD17` for gruve og smie og `GARD18` for ulver, og går inn etter PR 162.
+- **M3 er til 0.8.** PR 108 er erstattet og lukkes når 0.7 er inne. Da kan M3 komme som vanlig pull request oppå samlegrenen.
+- **Gravene i lagringen:** «Liv og død» lagrer gamle graver kortere, så `langtid_test` går hundre år (funn fra Codex, C28).
+- **Minnene (0.9):** det «andre byer» trenger, er minner som også kan gjelde en by eller en fremmed, og oppslag på hva mange voksne husker. `nabo::By::tillit`, `hat` og `fred` får stå.
+- **M3, verktøylinjen:** egen del i lagringen uten merke er riktig, som i U4. Bygg oppå samlegrenen når utgave 4 er inne, for den har PR 163 i seg.
+- **Balanse:** husutbyggingen går inn først. Oppveksten og oppgraderingen av lager og hytter kommer som egne pull requester etterpå.
+- **Pull requester skriver hvilken sak de løser**, for eksempel «Løser #173».
+- **Bergknausene** er til utgave 5.
+
 ### Skjermen: hvem som fletter når
 
 Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn én om gangen, i denne rekkefølgen. Eieren fletter inn den nyeste samlegrenen selv, PC-en bygger og kjører selvtestene, og så slår planteamet sammen.
 
 1. **Utgave 3** (PR 139): folk, dyr, den store verdenen, M2 og M1.
-2. **F1 og F2** (PR 158): dødsfall og matrasjoner, med varslene på skjermen. Så slekten som huskes (PR 155).
+2. **F1, F2 og personkortet** (PR 163, med PR 108 og 115 i seg): dødsfall og matrasjoner, med varslene på skjermen. Så slekten som huskes (PR 155).
 3. **M4** (PR 156), valget av vanskelighet, og tryggere lagring.
 4. **Bygg bare der folk kan gå** (PR 154).
 5. **Lyd** (PR 140 og 148) og **sjeldne steder** (PR 152).
-6. **Personkortet** (PR 108), og husene i `Verden.cpp`.
+6. **Husene og kamerakanten** (PR 164), testpanelet (PR 165), snakkebobler som betyr noe, vannkanten og arvet utseende (PR 159). Steinknausene er ikke med.
 7. **H1 og H3** (PR 145): husutbygging, med skjermen. Så **H7**, oppgradering av bygninger med lageret først.
-8. **Gruve, smie og ulver** (PR 136), så andre byer (N3 og N4).
+8. **Andre byer** (PR 162), så gruve, smie og ulver (PR 136). Slektstreet (PR 161) og husfargene (PR 157) går inn rett etter utgave 4.
 
 Klærne, behovene og statistikken er inne. Punkt 2 til 6 er utgave 4, og husutbyggingen hvis den rekker det.
 
@@ -237,7 +296,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 158, med PR 115 i seg), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), W4 `GARD16` og W5 `GARD17` (PR 136), K2 del 2 `GARD18`, N3 `GARD19`, F4 med hevn `GARD20` og K4 skolen `GARD21`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 163), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), N3 andre byer `GARD16` (PR 162, etter PR 145), W4 `GARD17` og W5 `GARD18` (PR 136), K2 del 2 `GARD19`, F4 med hevn `GARD20`, K4 skolen `GARD21` og arbeid for barna `GARD22`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 

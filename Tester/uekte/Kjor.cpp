@@ -137,6 +137,7 @@ uint32 GRenderThreadTime = 0, GGameThreadTime = 0, GRHIThreadTime = 0; uint32 RH
 FPlatformMemoryStats FPlatformMemory::GetStats() { FPlatformMemoryStats M{}; M.UsedPhysical = 500u << 20; return M; } // ikke målt
 void FPlatformMisc::RequestExitWithStatus(bool, uint8 Kode) { bSlutt = true; Svar = Kode; }
 void FPlatformProcess::ExploreFolder(const TCHAR*) {}
+void FPlatformProcess::Sleep(float S) { std::this_thread::sleep_for(std::chrono::duration<float>(S)); }
 void UKismetSystemLibrary::QuitGame(const UObject*, APlayerController*, EQuitPreference::Type, bool) { bSlutt = true; }
 
 namespace { constexpr int64 SEKUND = 10000000, UNIX = 62135596800; std::tm Deler(int64 T) { const std::time_t S = std::time_t(T / SEKUND - UNIX); std::tm R{}; gmtime_r(&S, &R); return R; } }
@@ -163,6 +164,7 @@ FString FPaths::ProjectDir() { return Rot + TEXT("/"); }
 FString FPaths::ProjectContentDir() { return Rot + TEXT("/Content/"); }
 FString FPaths::ProjectSavedDir() { return Lagret + TEXT("/"); }
 FString FPaths::ConvertRelativePathToFull(const FString& P) { return P; }
+FString FPaths::GetBaseFilename(const FString& P, bool bUtenMappe) { const fs::path F = Sti(*P); return UTF8_TO_TCHAR((bUtenMappe ? F.stem() : F.parent_path() / F.stem()).generic_string().c_str()); }
 FString FPaths::GetCleanFilename(const FString& P) { return UTF8_TO_TCHAR(Sti(*P).filename().string().c_str()); }
 FString FPaths::GetPath(const FString& P) { return UTF8_TO_TCHAR(Sti(*P).parent_path().string().c_str()); }
 bool FPaths::FileExists(const FString& P) { std::error_code E; return fs::is_regular_file(Sti(*P), E); }
@@ -170,9 +172,10 @@ bool FPaths::FileExists(const FString& P) { std::error_code E; return fs::is_reg
 IFileManager& IFileManager::Get() { static IFileManager M; return M; }
 bool IFileManager::FileExists(const TCHAR* F) { return FPaths::FileExists(F); }
 int64 IFileManager::FileSize(const TCHAR* F) { std::error_code E; const auto N = fs::file_size(Sti(F), E); return E ? -1 : int64(N); }
-FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const auto T = fs::last_write_time(Sti(F), E); return E ? FDateTime() : FDateTime::FromUnixTimestamp(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::file_clock::to_sys(T).time_since_epoch()).count()); }
+FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const auto T = fs::last_write_time(Sti(F), E); return E ? FDateTime() : FDateTime(UNIX * SEKUND + std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::file_clock::to_sys(T).time_since_epoch()).count() / 100); }
 bool IFileManager::Delete(const TCHAR* F, bool bMaaFinnes, bool, bool) { std::error_code E; return fs::remove(Sti(F), E) || (!bMaaFinnes && !E); }
 bool IFileManager::DeleteDirectory(const TCHAR* F, bool bMaaFinnes, bool bHele) { std::error_code E; const bool b = bHele ? fs::remove_all(Sti(F), E) > 0 : fs::remove(Sti(F), E); return b || (!bMaaFinnes && !E); }
+bool IFileManager::MakeDirectory(const TCHAR* F, bool bHele) { std::error_code E; if (bHele) fs::create_directories(Sti(F), E); else fs::create_directory(Sti(F), E); return !E; }
 uint32 IFileManager::Copy(const TCHAR* Til, const TCHAR* Fra, bool, bool) { std::error_code E; fs::create_directories(Sti(Til).parent_path(), E); return fs::copy_file(Sti(Fra), Sti(Til), fs::copy_options::overwrite_existing, E) ? 0u : 1u; }
 void IFileManager::FindFiles(TArray<FString>& Ut, const TCHAR* S, bool bFiler, bool bMapper) { std::error_code E; const fs::path P = Sti(S); const std::string M = P.filename().string(), Type = M == "*.*" || M == "*" ? "" : M.substr(M.find('*') + 1); for (const auto& D : fs::directory_iterator(P.parent_path(), E)) { const std::string N = D.path().filename().string(); if ((D.is_directory() ? bMapper : bFiler) && N.size() >= Type.size() && N.compare(N.size() - Type.size(), Type.size(), Type) == 0) Ut.Add(UTF8_TO_TCHAR(N.c_str())); } }
 
@@ -243,6 +246,17 @@ void FSlateDrawElement::MakeCustomVerts(FSlateWindowElementList& Ut, uint32, con
 FSlateResourceHandle FSlateRenderer::GetResourceHandle(const FSlateBrush& B) { return {B.GetResourceObject()}; }
 bool FSlateApplication::IsInitialized() { return true; }
 FSlateApplication& FSlateApplication::Get() { static FSlateApplication A; return A; }
+// Pekeren tegnes av Windows og er aldri med på et skjermbilde. Med -Peker tegnes den på bildene likevel, der spillet mener musa er
+struct FPekerbilde { TArray<FColor> F; int32 B, H; FIntPoint Spiss; }; const FPekerbilde* Pekere[EMouseCursor::TotalCursorCount] = {};
+void ICursor::SetTypeShape(EMouseCursor::Type Slag, void* H) { Pekere[Slag] = static_cast<const FPekerbilde*>(H); }
+void* ICursor::CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D S) { return new FPekerbilde{TArray<FColor>(P, B * H), B, H, FIntPoint(FMath::RoundToInt(S.X * B), FMath::RoundToInt(S.Y * H))}; }
+TSharedPtr<ICursor> FSlateApplication::GetPlatformCursor() const { static const TSharedPtr<ICursor> C = MakeShared<ICursor>(); return C; }
+template <auto M> struct TNokkel { friend auto Musfelt() { return M; } }; auto Musfelt(); template struct TNokkel<&ASkog::Mus>; // feltet er privat i spillet
+void MedPeker(TArray<FColor>& Ut, FVector2D Mus, EMouseCursor::Type Slag)
+{
+	const FPekerbilde* Q = Pekere[Slag]; if (!Q) return; const FIntPoint A = FIntPoint(int32(Mus.X), int32(Mus.Y)) - Q->Spiss;
+	for (int32 Y = 0; Y < Q->H; ++Y) for (int32 X = 0; X < Q->B; ++X) if (const FColor C = Q->F[Y * Q->B + X]; C.A > 127 && A.X + X >= 0 && A.Y + Y >= 0 && A.X + X < int32(Vindu.X) && A.Y + Y < int32(Vindu.Y)) Ut[(A.Y + Y) * int32(Vindu.X) + A.X + X] = C;
+}
 FSlateRenderer* FSlateApplication::GetRenderer() const { static FSlateRenderer R; return &R; }
 bool FSlateApplication::TakeScreenshot(const TSharedRef<SWidget>& W, TArray<FColor>& Ut, FIntVector& Maal) { Ut = Fremkall(Mal(*W)); Maal = FIntVector(int32(Vindu.X), int32(Vindu.Y), 0); return true; }
 void FScreenshotRequest::RequestScreenshot(const FString& F, bool, bool, bool) { Foto = F; }
@@ -323,7 +337,7 @@ int main(int N, char** V)
 	if (N < 3) { std::fprintf(stderr, "Bruk: Kjor <rot> <mappe> [valg som i Unreal]\n"); return 2; }
 	Rot = UTF8_TO_TCHAR(V[1]); Lagret = UTF8_TO_TCHAR(V[2]); for (int I = 3; I < N; ++I) Linje += FString(TEXT(" ")) + UTF8_TO_TCHAR(V[I]);
 	FString T; if (FParse::Value(*Linje, TEXT("ResX="), T)) Vindu.X = FCString::Atoi(*T); if (FParse::Value(*Linje, TEXT("ResY="), T)) Vindu.Y = FCString::Atoi(*T);
-	Lydstart = Klokka; FParse::Value(*Linje, TEXT("Lydfil="), Lydfil); double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
+	const bool bPeker = FParse::Param(*Linje, TEXT("Peker")); Lydstart = Klokka; FParse::Value(*Linje, TEXT("Lydfil="), Lydfil); double Maks = 1800.0; if (FParse::Value(*Linje, TEXT("Maks="), T)) Maks = FCString::Atod(*T);
 	Verden = new UWorld(); Utsikt = new USkogvindu(); ASkog* S = new ASkog(); Spiller = S; for (const TFunction<void()>& F : Ventende()) F();
 	S->BeginPlay();
 	for (int64 Bilde = 0; !bSlutt; ++Bilde)
@@ -331,7 +345,8 @@ int main(int N, char** V)
 		if (Bilde * STEG > Maks) { std::printf("Error: selvtesten ble ikke ferdig på %.0f sekunder i spillet\n", Maks); Svar = 3; break; }
 		Klokka += STEG; std::erase_if(Tikkere, [](const FTickerDelegate& D) { return !D.F(float(STEG)); }); S->PlayerTick(float(STEG)); if (!Flaten) continue;
 		const FSlateWindowElementList U = Mal(*Flaten.Get()); if (Foto.IsEmpty()) continue;
-		if (!SkrivPng(*Foto, Fremkall(U).GetData(), int32(Vindu.X), int32(Vindu.Y))) { UE_LOG(LogTemp, Error, TEXT("Fikk ikke skrevet bildet %s"), *Foto); Svar = 4; } Foto.Reset();
+		TArray<FColor> F = Fremkall(U); if (bPeker) MedPeker(F, S->*Musfelt(), S->CurrentMouseCursor);
+		if (!SkrivPng(*Foto, F.GetData(), int32(Vindu.X), int32(Vindu.Y))) { UE_LOG(LogTemp, Error, TEXT("Fikk ikke skrevet bildet %s"), *Foto); Svar = 4; } Foto.Reset();
 	}
 	S->EndPlay(EEndPlayReason::Quit); if (!Lydfil.IsEmpty()) SkrivWav(); std::fflush(stdout); std::_Exit(Svar);
 }

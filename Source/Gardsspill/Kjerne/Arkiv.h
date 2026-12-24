@@ -2,6 +2,7 @@
 // Lagringsfilene: hva som står i dem, og hvordan de skrives så ingenting går tapt om spillet krasjer midt i. Uten noe fra Unreal og uten Bygd.h.
 // En fil er et hode med linjer på formen navn=verdi, og så en eller flere deler. Hver del har navn, lengde og sum, så nye deler (landet, de andre byene)
 // kan legges til uten at de gamle endres. Innholdet i en del er bare bytes, så den kan være tekst eller tall. Bygda ligger i delen «bygd», slik Bygd::Lagre skriver den.
+#include <functional>
 #include <map>
 #include <string>
 #include <vector>
@@ -38,7 +39,12 @@ struct Disk
 
 // «navn» er uten endelse. Hver lagring er navn.town, og forrige utgave av den ligger i navn.town.old
 bool Lagre(Disk& d, const std::string& navn, const Fil& f); // false: ingenting er endret for den som skal laste
-Svar Hent(Disk& d, const std::string& navn, Fil& ut);
+// godta får se innholdet i en hel fil. Sier den nei, regnes filen som ødelagt, og da brukes reserven når den finnes
+Svar Hent(Disk& d, const std::string& navn, Fil& ut, const std::function<bool(const Fil&)>& godta = {});
 bool Slett(Disk& d, const std::string& navn);
+// Eldre kopier av den automatiske lagringen, for den som trenger å gå flere dager tilbake. Det tas én for hver bolk på KOPIDAGER, og de KOPIER siste beholdes
+constexpr int KOPIDAGER = 5, KOPIER = 3;
+std::string Kopinavn(const std::string& linje, int dag);
+bool Kopier(Disk& d, const Fil& f);          // sann også når bolken alt har en kopi, eller bygda er for ung
 std::vector<std::string> Navnene(Disk& d);   // alle lagringene, også dem som ble avbrutt
 }

@@ -79,7 +79,7 @@ bool Veileder::Gjelder(Tips t, const Bygd& b, Linje& l) const
 		return si((vare ? std::string("No room for more ") + vare : std::string("The storage is full")) + ". Give " + f->navn + " a new job or build storage", f);
 	}
 	case Tips::Natt: return b.Natt() && si("People sleep at night. Use the arrows by the day to go faster");
-	case Tips::Seng: return b.Dag() >= 2 && rolig && !vinter && !b.Alle(Slag::Hus).empty() && b.Alle(Slag::Tomt).empty() && int(b.Alle(Slag::Hus).size()) * Bygd::Senger() <= int(b.folk.size()) && si("New people come when there is a free bed. Build a house");
+	case Tips::Seng: return b.Dag() >= 2 && rolig && !vinter && !b.Alle(Slag::Hus).empty() && b.Alle(Slag::Tomt).empty() && b.Sengene() <= int(b.folk.size()) && si("New people come when there is a free bed. Build a house");
 	case Tips::Sankerhytte: return b.Dag() >= 2 && rolig && !vinter && b.Antall(VED) >= tall::HYTTE_VED && si("A hut in the forest gives berries. Look under Food in Build");
 	case Tips::Bud: for (const int id : b.Alle(Slag::Sankerhytte)) if (b.VenterBud(id) && !Med(b, Jobb::Baer)) return si("The hut is full. A courier can bring the berries home", Fri(b), id); return false;
 	case Tips::Kart: return b.Dag() >= 3 && rolig && b.Vokser() && si("Press M to see the map");

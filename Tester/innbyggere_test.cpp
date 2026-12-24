@@ -26,6 +26,7 @@ static Bygd Lev(uint32_t fro, int dager, int& fodt, int& kom, int& voksne)
 {
 	Bygd g; if (fro % 2) g.NyVerden(fro); else g.NyDal(fro);
 	const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); int hus = 0; for (int r = 4; r < 14 && hus < 5; ++r) for (int k = -r; k <= r && hus < 5; k += 6) if (Juks::Sett(g, Slag::Hus, b.x + k, b.y + r) >= 0) ++hus;
+	for (int id : g.Alle(Slag::Hus)) KREV(g.ByggUt(id, husbygg::Del::Etasje), "huset skal kunne få en etasje"); Juks::Ferdigstill(g); // plass til tjue
 	for (int d = 0; d < dager; ++d)
 	{
 		for (int id : g.Alle(Slag::Lager)) for (Vare v : {VED, KAAL}) if (const int m = Bygd::Rom() - g.ting.at(id).varer[v]; m > 0) g.GiVarer(id, v, m);
@@ -51,6 +52,14 @@ int main()
 	{
 		Bygd g; KREV(g.Last(for_), "gammel: kan ikke lastes"); Alle(g, "gammel"); KREV(g.folk[0].utseende.fast == "ida" && g.folk[1].utseende.fast == "bo" && g.folk[0].evne[int(Jobb::Bygg)] == 130 && g.folk[0].navn == "Ida", "gammel: Ida er ikke seg selv");
 		const Folk &b = *g.Finn(barn), &m = g.folk[0], &q = g.folk[1]; const int l = utseende::Hud(q.utseende.g), n = utseende::Hud(m.utseende.g), v = utseende::Hud(b.utseende.g); KREV(v > l + 10 && v < n - 10, "gammel: barnet ligner ikke på foreldrene"); KREV(b.navn == gammel.Finn(barn)->navn && b.utseende.fast.empty(), "gammel: barnet ble en annen"); Bygd o; KREV(o.Last(for_) && o.Lagre() == g.Lagre(), "gammel: blir ikke lik hver gang");
+	}
+	// Ida og Ned, som begge er mørkhårede, og et rødhåret barn fra det gamle spillet: barna de har, og de som fødes etterpå, ser ut som barna deres. Figuren sier ingenting om det
+	{
+		Bygd::Deler.reset(); Bygd g; g.NyDal(4); Folk *a = nullptr, *b = nullptr; for (Folk& f : g.folk) { if (f.navn == "Ida") a = &f; if (f.navn == "Ned") b = &f; } const int ida = a->id, ned = b->id; a->partner = ned; b->partner = ida; std::vector<int> l; for (int i = 0; i < 24; ++i) l.push_back(Juks::NyttBarn(g, ida, 21, 17));
+		Bygd to = g; for (int i = 0; i < 24; ++i) { g.Finn(l[size_t(i)])->figur = "barn" + std::to_string(i % 6); to.Finn(l[size_t(i)])->figur = "barn" + std::to_string((i + 1) % 6); } const std::string s = g.Lagre(), s2 = to.Lagre();
+		Bygd::Deler = K; Bygd n, m; KREV(n.Last(s) && m.Last(s2), "arv: kan ikke lastes"); for (int i = 0; i < 24; ++i) { const int ny = Juks::NyttBarn(n, ida, 21, 17); KREV(ny >= 0, "arv: ingen ble født"); l.push_back(ny); }
+		const auto& mor = n.Finn(ida)->utseende.g; const auto& far = n.Finn(ned)->utseende.g; const int lys = std::min(utseende::Hud(mor), utseende::Hud(far)), mork = std::max(utseende::Hud(mor), utseende::Hud(far)); KREV(n.Finn(ida)->utseende.fast == "ida" && n.Finn(ned)->utseende.fast == "ned", "arv: de voksne skal være seg selv");
+		for (size_t i = 0; i < l.size(); ++i) if (const Folk* k = n.Finn(l[i])) { const auto& q = k->utseende.g; const auto h = utseende::Haar(q); KREV(h == drakt::Haarfarge::Svart || h == drakt::Haarfarge::Morkebrun || h == drakt::Haarfarge::Brun, "arv: håret kommer ikke fra Ida eller Ned"); KREV(utseende::Hud(q) > lys + 10 && utseende::Hud(q) < mork - 10, "arv: huden er ikke mellom foreldrenes"); KREV(utseende::Oye(q) >= std::min(utseende::Oye(mor), utseende::Oye(far)), "arv: øynene er lysere enn hos begge"); if (i < 24) KREV(q == m.Finn(l[i])->utseende.g, "arv: den gamle figuren bestemte noe"); }
 	}
 	// folk med en gammel figur og et annet navn: den første får figuren sin, de neste ligner, og barn ligner på figuren så langt foreldrene tillater
 	{
