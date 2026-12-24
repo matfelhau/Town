@@ -250,7 +250,7 @@ void Bygd::NyttDoegn()
 	for (Folk& f : folk)
 	{
 		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && ting.at(f.plan.maal).slag == Slag::Hus; t.dag = dag;
-		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.alder); if (vaar) person::Vaar(f.person, dag, hard);
+		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.barn ? f.alder : std::max(f.alder, familie::VOKSEN_ALDER)); /* den som ble voksen da det tok ett år, er det fortsatt */ if (vaar) person::Vaar(f.person, dag, hard);
 		f.pratet.clear(); f.naer.clear(); f.doegn = {}; f.doegn.lavest = f.sult;
 	}
 }
