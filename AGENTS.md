@@ -64,6 +64,15 @@ Bildene tegnes av Node-skript uten pakker, for eksempel `node Verktoy/skog.js`. 
 
 Resten av `Source/` trenger Unreal på Windows-PC-en til Mathias (`Verktoy/prov.sh`). Har du endret noe der uten å kunne bygge det, skriv «ikke bygget i Unreal» i pull requesten.
 
+## Enkelt å bygge videre på
+
+Mathias: «Bare husk å bygg/utvikle slik at vi kan enkelt videreutvikle uten at det er et mareritt». Det gjelder alle systemer:
+
+- Et nytt system får egne filer, egen prøve og egen selvtest. I `Bygd.*`, `Spill.*`, `Flate.cpp`, `Verden.cpp` og `Selvtest.cpp` legger det bare inn de få linjene som kobler det på.
+- Et nytt system lagrer sin egen del med eget navn og egen versjon. Gamle lagringer skal fortsatt åpnes.
+- Tall som kan tenkes endret, og tekst spilleren ser, står i tabeller øverst i systemets egne filer.
+- Rydding skjer i små trinn uten nye regler, og prøvene skal vise at spillet oppfører seg helt likt.
+
 ## Kode
 
 - Norsk i kode og kommentarer. All tekst spilleren ser, er på engelsk.
