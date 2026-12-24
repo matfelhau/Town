@@ -52,6 +52,7 @@ Utseende Fremmed(const Katalog& k, uint32_t slump, const Opphav* o)
 	Smak(k, u, t); return u;
 }
 
+constexpr int LITEN_TIL = 4, STOR_FRA = 8, GRAA_FRA = 44, GRAA_TRINN = 9, RYNKER_FRA = 54; constexpr uint32_t GRAA_ULIKT = 16; // dager
 constexpr uint32_t UTKAST = 150; // så mange utgaver prøves for hver i en gammel bygd. Det skjer bare første gang den åpnes
 static Gener FraTall(const Fast& f, Gener g) { const int* n = f.gener; for (auto* l : {&g.hud, &g.haar, &g.rod, &g.oye, &g.krus, &g.fregner}) for (int& v : *l) v = *n++; return g; }
 
@@ -79,7 +80,17 @@ Utseende NyttBarn(const Katalog& k, const Utseende& mor, const Utseende& far, ui
 }
 
 // ------------------------------------------------ klær
-static const Stil& Stilen(const Katalog& k, const Utseende& u) { const Stil* s = k.FinnStil(u.stil); return s ? *s : k.stiler[Terning{Bland(u.fro, 1)}.Neste() % k.stiler.size()]; }
+static const Stil& Stilen(const Katalog& k, const Utseende& u) { const Stil* s = k.FinnStil(u.stil); return s ? *s : [&]() -> const Stil& { std::vector<const Stil*> l; for (const Stil& v : k.stiler) if (!v.bare) l.push_back(&v); return *l[Terning{Bland(u.fro, 1)}.Neste() % l.size()]; }(); }
+static bool Dekker(const std::string& hatt) { for (const char* n : {"", "baand", "briller", "blomsterkrans", "bladkrans", "pannering"}) if (hatt == n) return false; return true; } // resten av hattene skjuler håret på toppen
+static bool Bred(const std::string& hatt) { for (const char* n : {"straa", "filt", "sivhatt", "kronehatt", "sydvest", "papirhatt"}) if (hatt == n) return true; return false; } // hestehalen må sitte under bremmen
+static bool OverHijab(const std::string& hatt) { for (const char* n : {"hjelm", "straa", "sivhatt", "nesehjelm", "vingehjelm", "laerlue", "pannering"}) if (hatt == n) return true; return false; }
+
+// Barn vokser i tre trinn. Voksne får de første grå hårene til ulik tid, og er hvite når de er gamle
+static void Alder(Drakt& d, const Utseende& u, const Kledning& q)
+{
+	if (q.alder < 0) return; if (q.barn) { d.vekst = q.alder < LITEN_TIL ? 0 : q.alder < STOR_FRA ? 1 : 2; return; }
+	const int fra = GRAA_FRA + int(Bland(u.fro, 0x47u) % GRAA_ULIKT); d.graa = q.alder < fra ? 0 : q.alder < fra + GRAA_TRINN ? 35 : 75; d.rynker = q.alder >= RYNKER_FRA;
+}
 
 Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 {
@@ -88,9 +99,9 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	const auto Fro = [&](const char* hva) { return Bland(u.fro, Tall(hva)); }; const auto Kast = [&](const char* hva) { return Terning{Fro(hva)}; }; const auto Alt = [](const auto&) { return true; };
 	const auto Farge = [&](Plass p, int v) { d.farge[int(p)] = v; }; const auto Paa = [&](const std::string& n) { if (!n.empty()) d.liv.push_back({n}); };
 	for (const katalog::Kropp& s : k.kropper) if (Kropp(u.g) <= s.til) { d.kropp = q.barn ? 'c' : q.kvinne ? s.kvinne : s.mann; break; }
-	d.hud = Hud(u.g); d.iris = Iris(u.g); d.leppe = d.hud > MORK_HUD ? 0xb83a4c : 0xc8404e; d.fregner = Fregner(u.g); d.foflekk = u.g.foflekk[0] && u.g.foflekk[1]; d.smilehull = u.g.smilehull[0] && u.g.smilehull[1]; d.gammel = q.gammel && !q.barn; d.haar = d.gammel ? Haarfarge::Hvit : utseende::Haar(u.g);
+	d.hud = Hud(u.g); d.iris = Iris(u.g); d.leppe = d.hud > MORK_HUD ? 0xb83a4c : 0xc8404e; d.fregner = Fregner(u.g); d.foflekk = u.g.foflekk[0] && u.g.foflekk[1]; d.smilehull = u.g.smilehull[0] && u.g.smilehull[1]; d.gammel = !q.barn && (q.gammel || q.alder >= familie::ALDER_GAMMEL); Alder(d, u, q); d.haar = d.gammel ? Haarfarge::Hvit : utseende::Haar(u.g);
 	d.ansikt = Del(u, Ansikt::Form, k); d.oye = Del(u, Ansikt::Oye, k); d.bryn = Del(u, Ansikt::Bryn, k); d.nese = Del(u, Ansikt::Nese, k); d.munn = Del(u, Ansikt::Munn, k);
-	const int krus = Krus(u.g); const katalog::Haar h = f ? f->haar : Loddtrekk(k.frisyrer, Fro("frisyre"), hvem, stil, [&](const Frisyre& v) { return krus >= v.fra && krus <= v.til; })->haar;
+	const int krus = Krus(u.g); const katalog::Haar h = f ? f->haar : Loddtrekk(k.frisyrer, Fro("frisyre"), hvem, stil, [&](const Frisyre& v) { return (!v.gammel || d.gammel) && krus >= v.fra && krus <= v.til; })->haar;
 	int blikk = 0; const auto Rom = [&](const Valg& v) { return blikk + v.blikk <= BLIKK; }; // så mye oppmerksomhet er det igjen å gi bort
 	if (hvem == Mann) { if (f) d.skjegg = f->skjegg; else { const Valg& v = *Loddtrekk(k.skjegg, Fro("skjegg"), hvem, stil, Alt); d.skjegg = v.navn == "uten" ? "" : v.navn; blikk += v.blikk; } }
 	d.tenner = f ? f->tenner : Kast("tenner").Prosent(45); bool skjort = false; std::string plagg /* eget yttertøy */, hatt; int hattfarge = 0;
@@ -105,42 +116,50 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	else
 	{
 		// egne klær: overdelen i en av yndlingsfargene, og resten i det som kler den
-		const bool forst = Kast("farge").Prosent(68); const int farge = forst ? u.farge : u.farge2, annen = forst ? u.farge2 : u.farge; const Fargevalg& kler = k.Farge(u.farge);
+		const auto Brun = [](int c) { return c == Laer || c == Bark; }; const bool forst = Kast("farge").Prosent(68) || (Brun(u.farge2) && d.hud >= 60); // brunt tøy synes ikke på brun hud
+		const auto Kler = [&](int c, int a, int b) { return c != a && c != b && !k.Skjaerer(c, a) && !k.Skjaerer(c, b); }; const int farge = forst ? u.farge : u.farge2, annen = forst ? u.farge2 : u.farge; const Fargevalg& kler = k.Farge(u.farge);
 		const Topp& topp = *Loddtrekk(k.topper, Fro("topp"), hvem, stil, Rom); blikk += topp.blikk; Terning t = Kast("snitt"); d.monster = t.Av(topp.monster); d.erme = t.Av(topp.erme); Paa(t.Av(topp.krage)); Farge(Plass::Topp, farge); Farge(Plass::Pynt, annen);
 		const Under& under = *Loddtrekk(k.under, Fro("under"), hvem, stil, Rom); blikk += under.blikk; d.bein = under.bein; skjort = under.Skjort(); Terning b = Kast("stoff");
-		std::vector<int> bunn; for (int v : kler.bunn) if (v != farge) bunn.push_back(v); // aldri samme farge oppe og nede, uten at det er en kjole
+		std::vector<int> bunn; for (int v : kler.bunn) if (v != farge && !(Brun(v) && Brun(farge))) bunn.push_back(v); // aldri samme farge oppe og nede, uten at det er en kjole
 		if (under.kjole) { Farge(Plass::Bunn, farge); if (d.monster == Monster::Prikk || d.monster == Monster::Rute) d.monsterBunn = d.monster; } else Farge(Plass::Bunn, skjort && d.monster == Monster::Ingen && b.Prosent(60) ? annen : bunn.empty() ? int(Marine) : b.Av(bunn));
 		if (under.tunika) d.nede.push_back({"tunika"}); if (skjort && b.Prosent(under.bord)) d.nede.push_back({"bord"});
 		const Over& over = *Loddtrekk(k.over, Fro("over"), hvem, stil, [&](const Over& v) { return Rom(v) && !(v.bukse && (skjort || d.bein == "kne")) && !(v.skjort && !skjort); }); blikk += over.blikk; plagg = over.lag;
 		if (!plagg.empty())
 		{
-			std::vector<int> valg; for (int v : over.farge) if (v != farge) valg.push_back(v); int c = valg.empty() ? annen : b.Av(valg);
+			std::vector<int> valg; for (int v : over.farge) if (Kler(v, farge, over.hel || !skjort ? farge : d.farge[int(Plass::Bunn)])) valg.push_back(v); int c = valg.empty() ? over.farge.empty() || k.Skjaerer(annen, farge) ? annen : int(Lin) : b.Av(valg);
 			if (c == d.farge[int(Plass::Bunn)] && !over.hel && !skjort) c = annen; // jakka og buksa er ikke av samme stoff
 			Farge(Plass::Lag, c); if (over.hel) Farge(Plass::Bunn, c); if (under.tunika) d.nede.clear();
 		}
 		const Sko& sko = *Loddtrekk(k.sko, Fro("sko"), hvem, stil, Rom); blikk += sko.blikk; Farge(Plass::Sko, sko.farge);
 		if (!q.barn) { Terning a = Kast("armer"); d.venstre = a.Av(std::vector<std::string>{"ned", "hofte", "lomme", "ned"}); d.hoyre = a.Av(std::vector<std::string>{"ned", "ned", "lomme"}); if (skjort && d.venstre == "lomme") d.venstre = "ned"; if (skjort) d.hoyre = "ned"; }
 		// småting, høyst én av hver slags. De trekkes i tilfeldig rekkefølge, så det ikke alltid er de første som får plass
-		std::vector<std::pair<uint32_t, const Ting*>> ting; for (const Ting& v : k.ting) if (Passer(v, hvem, stil) && Terning{Fro(v.navn.c_str())}.Prosent(d.gammel ? v.gammel : v.sjanse)) ting.push_back({Lodd(Fro("ting"), v.navn, 1), &v});
+		std::vector<std::pair<uint32_t, const Ting*>> ting; for (const Ting& v : k.ting) if (Passer(v, hvem, stil) && !(d.kropp == 'c' && d.vekst == 2 && v.gruppe == "leke") && Terning{Fro(v.navn.c_str())}.Prosent(d.gammel ? v.gammel : v.sjanse)) ting.push_back({Lodd(Fro("ting"), v.navn, 1), &v});
 		std::sort(ting.begin(), ting.end(), [](const auto& x, const auto& y) { return x.first > y.first; }); std::vector<std::string> grupper;
 		for (const auto& [n, v] : ting)
 		{
-			const bool krage = !d.liv.empty() && d.liv[0].navn == "hoyhals"; if (!Rom(*v) || std::find(grupper.begin(), grupper.end(), v->gruppe) != grupper.end() || (v->plass == "hals" && (krage || d.skjegg == "stort" || d.skjegg == "flettet")) || (v->plass == "liv" && (skjort || !plagg.empty() || under.tunika))) continue;
-			grupper.push_back(v->gruppe); blikk += v->blikk; const int c = v->farge.empty() ? annen : v->farge[size_t(Kast("tingfarge").Kast(int(v->farge.size())))];
-			if (v->plass == "hatt") { hatt = v->lag; hattfarge = c; } else if (v->plass == "hals") { d.hals.push_back(v->lag); Farge(Plass::Skjerf, plagg.empty() || d.farge[int(Plass::Lag)] != annen ? c : farge); } else if (v->plass == "liv") { if (!q.fag && !q.vinter) d.liv.push_back({v->lag}); } else d.pynt.push_back(v->lag);
+			const bool krage = !d.liv.empty() && d.liv[0].navn == "hoyhals"; if (!Rom(*v) || std::find(grupper.begin(), grupper.end(), v->gruppe) != grupper.end() || (v->plass == "hals" && (krage || LangtSkjegg(d.skjegg))) || (v->plass == "liv" && ((skjort && !v->skjort) || !plagg.empty() || under.tunika))) continue;
+			grupper.push_back(v->gruppe); blikk += v->blikk; std::vector<int> valg; for (int x : v->farge) if (Kler(x, farge, plagg.empty() ? farge : d.farge[int(Plass::Lag)])) valg.push_back(x); const int c = v->farge.empty() ? annen : valg.empty() ? int(Lin) : Kast("tingfarge").Av(valg);
+			if (v->plass == "hatt") { hatt = v->lag; hattfarge = c; } else if (v->plass == "hals") { d.hals.push_back(v->lag); Farge(Plass::Skjerf, plagg.empty() || d.farge[int(Plass::Lag)] != c ? c : int(Lin)); } else if (v->plass == "liv") { if ((q.barn || !q.fag) && !q.vinter) d.liv.push_back({v->lag}); } else d.pynt.push_back(v->lag);
 		}
 		if (!hatt.empty()) std::erase_if(d.pynt, [](const std::string& p) { return p == "blomst" || p == "sloyfe"; }); // de sitter der hatten er
 	}
 	const bool hijab = std::find(d.pynt.begin(), d.pynt.end(), "hijab") != d.pynt.end(); const auto UtenHaarpynt = [&] { std::erase_if(d.pynt, [](const std::string& p) { return p == "blomst" || p == "sloyfe"; }); };
 
 	// arbeidstøyet
-	const Yrke* a = q.barn || q.fag <= 0 ? nullptr : k.FinnYrke(person::Fag(q.fag), q.kvinne); Farge(Plass::Ekstra, a ? a->farge : Laer);
+	const Yrke* a = q.rolle.empty() ? nullptr : k.FinnRolle(q.rolle, hvem, Fro("rolle")); const bool rolle = a != nullptr; if (!a && !q.barn && q.fag > 0) a = k.FinnYrke(person::Fag(q.fag), q.kvinne);
+	const auto Merke = [&](int c, int ellers) { return c == MERKE ? q.merke >= 0 ? q.merke : u.farge : c == UTEN ? ellers : c; }; Farge(Plass::Ekstra, a ? Merke(a->farge, Laer) : Laer);
+	if (rolle)
+	{
+		if (a->topp != UTEN) { Farge(Plass::Topp, Merke(a->topp, 0)); d.monster = d.monsterBunn = Monster::Ingen; plagg.clear(); std::erase_if(d.nede, [](const Plagg& p) { return p.navn == "bord"; }); } if (a->bunn != UTEN) { Farge(Plass::Bunn, Merke(a->bunn, 0)); d.monsterBunn = Monster::Ingen; }
+		d.pynt.erase(std::remove_if(d.pynt.begin(), d.pynt.end(), [](const std::string& p) { return p == "dukke" || p == "bamse" || p == "tresverd" || p == "vindmolle"; }), d.pynt.end());
+	}
 	if (a)
 	{
 		if (!f) hatt.clear(); // den egne hatten blir hjemme
-		if (!a->hatt.empty() && !(hijab && a->hatt != "hjelm" && a->hatt != "straa")) { hatt = a->hatt; hattfarge = a->hattfarge; }
+		if (!a->hatt.empty() && !(hijab && !OverHijab(a->hatt))) { hatt = a->hatt; hattfarge = Merke(a->hattfarge, 0); }
 		if (!a->sko.empty()) { d.sko = a->sko; Farge(Plass::Sko, a->skofarge); } d.hansker = a->hansker;
-		UtenHaarpynt(); std::erase_if(d.pynt, [](const std::string& p) { return p == "veske" || p == "kurv"; }); if (!a->pynt.empty()) d.pynt.push_back(a->pynt);
+		UtenHaarpynt(); std::erase_if(d.pynt, [](const std::string& p) { return p == "veske" || p == "kurv"; }); if (!a->pynt.empty()) d.pynt.push_back(a->pynt); std::erase_if(d.hals, [](const std::string& p) { return p == "poncho" || p == "reinpels"; }); d.rygg = a->rygg; // det store over skuldrene er i veien
+		std::erase_if(d.liv, [&](const Plagg& p) { for (const Ting& v : k.ting) if (v.plass == "liv" && v.lag == p.navn) return true; return false; }); // og det samme er pynt på livet
 	}
 	if (q.vinter)
 	{
@@ -153,12 +172,13 @@ Drakt Kle(const Katalog& k, const Utseende& u, const Kledning& q)
 	{
 		// eget yttertøy tas av når jobben har sitt eget
 		if (!a->over.empty()) { d.liv.push_back({a->over, true}); plagg.clear(); if (a->over == "forkle") d.nede.push_back({"forklened", true}); if (a->over == "overall" && !skjort && !q.vinter) { Farge(Plass::Bunn, a->farge); std::erase_if(d.nede, [](const Plagg& p) { return p.navn == "tunika"; }); } }
-		Paa(a->selv);
+		if (!a->lag.empty()) plagg.clear(); for (const std::string& n : a->lag) d.liv.insert(d.liv.end() - (a->over.empty() ? 0 : 1), {n});
+		Paa(a->selv); if (!a->hals.empty()) { d.hals = {a->hals}; Farge(Plass::Skjerf, Merke(a->halsfarge, d.farge[int(Plass::Skjerf)])); }
 		if (a->kappe) { d.kappe = true; d.hals = {"kappekrage"}; }
 	}
 	if (!plagg.empty()) { size_t n = 0; while (n < d.liv.size() && (d.liv[n].navn == "v" || d.liv[n].navn == "skjorte" || d.liv[n].navn == "hoyhals")) ++n; d.liv.insert(d.liv.begin() + int(n), {plagg}); if (plagg == "forkle") d.nede.push_back({"forklened"}); } // over kragen, under redskapet
 	Farge(Plass::Arm, d.farge[int(q.vinter || plagg == "jakke" ? Plass::Lag : Plass::Topp)]); if (plagg == "jakke") d.erme = 'l';
-	d.hatt = hatt; Farge(Plass::Hatt, hattfarge); const bool dekker = !d.hatt.empty() && d.hatt != "baand" && d.hatt != "briller"; d.bak = hijab ? "" : dekker ? h.bakHatt : h.bak; d.foran = dekker ? h.foranHatt : h.foran;
+	d.hatt = hatt; Farge(Plass::Hatt, hattfarge); const bool dekker = Dekker(d.hatt); d.bak = hijab ? "" : dekker ? h.bakHatt : h.bak; d.foran = dekker ? h.foranHatt : h.foran; if (d.hatt == "hette" || d.hatt == "brynjehette") d.bak.clear(); else if (d.bak == "hale" && Bred(d.hatt)) d.bak = "piskehale";
 	return d;
 }
 

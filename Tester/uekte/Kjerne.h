@@ -177,7 +177,7 @@ template <class T> struct TVector2
 template <class T> inline const TVector2<T> TVector2<T>::ZeroVector{}; template <class T> inline const TVector2<T> TVector2<T>::UnitVector{1, 1};
 template <class T> TVector2<T> operator*(std::type_identity_t<T> K, const TVector2<T>& V) { return V * K; }
 using FVector2f = TVector2<float>; using FVector2D = TVector2<double>;
-struct FBox2D { FVector2D Min, Max; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} };
+struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} };
 struct FRotator { double Pitch, Yaw, Roll; FRotator() : Pitch(0), Yaw(0), Roll(0) {} FRotator(double P, double Y, double R) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; };
 struct FVector
 {
@@ -216,7 +216,7 @@ namespace uekte { struct Hash { template <class K> size_t operator()(const K& V)
 
 // ---- lister
 template <int N> struct TInlineAllocator {}; struct FDefaultAllocator {};
-enum class EAllowShrinking : uint8 { No, Yes };
+enum class EAllowShrinking : uint8 { No, Yes, Default = Yes };
 template <class T, class S> class TArrayView_
 {
 	T* D = nullptr; S N = 0;
@@ -243,7 +243,7 @@ public:
 	S Insert(const T& V, S I) { L.insert(L.begin() + I, Celle{V}); return I; } S Insert(T&& V, S I) { L.insert(L.begin() + I, Celle{std::move(V)}); return I; }
 	void Init(const T& V, S N) { L.assign(size_t(N), Celle{V}); } void Reset(S = 0) { L.clear(); } void Empty(S = 0) { L.clear(); } void Reserve(S N) { L.reserve(size_t(N)); }
 	void SetNum(S N) { L.resize(size_t(N)); } void SetNumZeroed(S N) { L.resize(size_t(N)); } void SetNumUninitialized(S N) { L.resize(size_t(N)); }
-	void RemoveAt(S I, S N = 1) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Yes) { T V = std::move(Last()); L.pop_back(); return V; }
+	void RemoveAt(S I, S N = 1) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Default) { T V = std::move(Last()); L.pop_back(); return V; }
 	S Remove(const T& V) { return RemoveAll([&](const T& O) { return O == V; }); } S RemoveSingle(const T& V) { const S I = Find(V); if (I == S(-1)) return 0; RemoveAt(I); return 1; }
 	template <class P> S RemoveAll(P Hva) { const S F = Num(); std::erase_if(L, [&](const Celle& C) { return Hva(C.V); }); return F - Num(); } template <class P> S RemoveAllSwap(P Hva) { return RemoveAll(Hva); }
 	S Find(const T& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } bool Find(const T& V, S& I) const { return (I = Find(V)) != S(-1); } template <class K> S IndexOfByKey(const K& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } template <class K> bool Contains(const K& V) const { return IndexOfByKey(V) != S(-1); }

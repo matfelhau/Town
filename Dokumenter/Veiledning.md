@@ -1,5 +1,7 @@
 # De første 30 minuttene
 
+**Avvist av Mathias 24. desember:** «Man trenger ikke støttehjul». Modulen `Kjerne/Veiledning.*` blir liggende, men skal ikke kobles inn i spillet.
+
 Hvordan en ny spiller lærer spillet. Planen gjelder normal fart: et døgn er 9 minutter, natten kommer etter 7,5 minutter, og den første vinteren etter 81 minutter.
 
 ## Det en ny spiller møter i dag
