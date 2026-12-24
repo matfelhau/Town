@@ -21,7 +21,7 @@ Naer Bygd::Naerheten(const Folk& f, int offer) const
 	if (offer < 0) return Naer::Andre;
 	if (f.id == offer) return Naer::Selv;
 	if (f.partner == offer || f.mor == offer || f.far == offer) return Naer::Familie;
-	const auto slekt = [&](int partner, int mor, int far) { return partner == f.id || mor == f.id || far == f.id || (mor >= 0 && mor == f.mor) || (far >= 0 && far == f.far); };
+	const auto slekt = [&](int partner, int mor, int far) { return partner == f.id || mor == f.id || far == f.id || familie::Sosken(mor, far, f.mor, f.far); };
 	const auto q = std::find_if(folk.begin(), folk.end(), [&](const Folk& a) { return a.id == offer; }); if (const Folk* a = q != folk.end() ? &*q : Borte(offer)) { if (slekt(a->partner, a->mor, a->far)) return Naer::Familie; }
 	else for (const auto* l : {&graver, &savnede}) for (const auto& g : *l) if (g.hvem.id == offer && slekt(g.hvem.partner, g.hvem.mor, g.hvem.far)) return Naer::Familie;
 	return person::Til(f.person, offer) >= person::Forhold::Venn ? Naer::Venn : Naer::Andre;
@@ -74,7 +74,7 @@ void Bygd::Husk(const nabo::Nyhet& n)
 void Bygd::Husk(const allianse::Nytt& n)
 {
 	using allianse::Nytt; using allianse::Slutt; const std::string& navn = utland.byer[size_t(n.by)].navn;
-	if (n.slag == Nytt::Varsler) Husk(Hukommelse::AvtaleHoldt, Byhvem(n.by), navn, {}, "", {});
+	if (n.slag == Nytt::Varsler || n.slag == Nytt::Hjelper) Husk(Hukommelse::AvtaleHoldt, Byhvem(n.by), navn, {}, "", {});
 	else if (n.slag == Nytt::Brutt && n.slutt == Slutt::Tillit) Husk(Hukommelse::AvtaleBrutt, Byhvem(n.by), navn, {}, "", {});
 	else if (n.slag == Nytt::Brutt && n.slutt != Slutt::Tom) Husk(Hukommelse::AvtaleBrutt, {}, "", Byhvem(n.by), navn, {}); // det var vi som svek dem, så ingen her er sint på dem for det
 }

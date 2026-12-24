@@ -58,7 +58,7 @@ struct Vitne
 			if (f.partner >= 0) { const Folk* p = g.Finn(f.partner); KREV(p && p->partner == f.id && !p->barn && !f.barn, h + " har en partner som ikke stemmer"); if (p) KREV(p->id != f.mor && p->id != f.far && (f.mor < 0 || (f.mor != p->mor && f.mor != p->far)) && (f.far < 0 || (f.far != p->mor && f.far != p->far)), h + " er i slekt med partneren"); }
 			for (auto& [id, k] : f.kjent) KREV(id > f.id && g.Finn(id) && !g.Finn(id)->barn && !f.barn && f.partner < 0, h + " husker noen feil");
 			if (!f.barn) continue;
-			const Folk* verge = g.Finn(f.verge); vergeTall += verge != nullptr; KREV(g.Finn(f.mor) || g.Finn(f.far) ? f.verge < 0 : verge && !verge->barn, h + " er alene, eller har en verge for mye"); KREV(f.alder < familie::VOKSEN_ALDER, h + " vokser aldri opp"); KREV(f.jobb == Jobb::Ingen || (f.alder >= skole::SKOLE_FRA && skole::Lett(person::Fag(int(f.jobb)))), h + " har tungt arbeid"); KREV(f.alder >= skole::SKOLE_FRA || (!f.antall && (f.plan.gjor == Gjor::Ingenting || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Spis || f.plan.gjor == Gjor::Dekk)), h + " er for liten til å arbeide"); KREV(f.plan.gjor != Gjor::Arbeid || skole::Lett(person::Fag(int(f.plan.jobb))), h + " gjør noe som er bare for voksne"); KREV(f.antall <= Bygd::Baerer(f), h + " bærer for mye");
+			const Folk* verge = g.Finn(f.verge); vergeTall += verge != nullptr; KREV(g.Finn(f.mor) || g.Finn(f.far) ? f.verge < 0 : verge && !verge->barn, h + " er alene, eller har en verge for mye"); KREV(f.alder < familie::VOKSEN_ALDER, h + " vokser aldri opp"); KREV(f.jobb == Jobb::Ingen || ((Bygd::Skolebarn(f) || Bygd::Ung(f)) && Bygd::Kan(f, f.jobb)), h + " har tungt arbeid"); KREV(f.alder >= skole::SKOLE_FRA || (!f.antall && (f.plan.gjor == Gjor::Ingenting || f.plan.gjor == Gjor::Sov || f.plan.gjor == Gjor::Spis || f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Gaa && samling::Finn(g.samlinger, f.id, g.Klokke())) /* på vei til en begravelse eller markedet */)), h + " er for liten til å arbeide"); KREV(f.plan.gjor != Gjor::Arbeid || Bygd::Kan(f, f.plan.jobb), h + " gjør noe som er bare for voksne"); KREV(f.antall <= Bygd::Baerer(f), h + " bærer for mye");
 		}
 		if (g.tikk % DOGN == NATT + 390) for (const Folk& f : g.folk) if (const int h = g.Hjem(f); h >= 0) { ++familienetter; sovSammen += f.plan.gjor == Gjor::Sov && f.plan.maal == h; }
 	}
@@ -147,7 +147,7 @@ static void Borte()
 		KREV(g.graver.size() == size_t(dod) && g.dratt.size() == foedt, "borte: bare den som er født her, skal huskes");
 		const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s && k.dratt == g.dratt, "borte: slekten skal være med i lagringen");
 		KREV(Juks::FinnPartner(k, mor) < 0 && Juks::FinnPartner(k, barnebarn) < 0, "borte: besteforelder og barnebarn ble et par");
-		const int fremmed = k.NyFolk("Bo", 15, 12); KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
+		const int fremmed = k.NyFolk("Bo", 15, 12); { uint32_t fro = 1; while (familie::Legningen(fro) != familie::Legning::Begge) ++fro; k.Finn(fremmed)->utseende.fro = k.Finn(barnebarn)->utseende.fro = fro; } KREV(Juks::FinnPartner(k, barnebarn) == fremmed, "borte: en som ikke er i slekt, skal gå bra");
 	}
 }
 
@@ -161,7 +161,7 @@ static void Aar(uint32_t fro, int aar, bool knapp)
 	{
 		if (!knapp || (d / 9) % 3 != 1) for (int q : {int(KAAL), int(VED)}) if (g.ting[l].varer[q] < 110) g.GiVarer(l, Vare(q), Bygd::Rom() - 10 - g.ting[l].varer[q]);
 		if (knapp && (d / 9) % 3 == 1) { g.brukt[KAAL] += g.ting[l].varer[KAAL]; g.ting[l].varer[KAAL] = 0; }
-		for (auto& f : g.folk) if (slump(4) == 0) { const Jobb j = slump(2) ? Jobb::Ingen : Jobb(slump(int(Jobb::Antall))); KREV(g.GiJobb(f.id, j) == (!f.barn || (f.alder >= skole::SKOLE_FRA && skole::Lett(person::Fag(int(j))))), hvor + ": feil svar på en ny jobb"); }
+		for (auto& f : g.folk) if (slump(4) == 0) { const Jobb j = slump(2) ? Jobb::Ingen : Jobb(slump(int(Jobb::Antall))); KREV(g.GiJobb(f.id, j) == (!f.barn || (Bygd::Skolebarn(f) && Bygd::Kan(f, j)) || (Bygd::Ung(f) && (j == Jobb::Ingen || Bygd::Kan(f, j)))), hvor + ": feil svar på en ny jobb"); }
 		while (g.tikk < d * DOGN) { v.Tikk(g, hvor); if (++lagret % 7001 == 0) { Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s, hvor + ": lagring endrer noe"); Bygd o = g; for (int i = 0; i < 400; ++i) { k.Tikk(); o.Tikk(); } KREV(k.Lagre() == o.Lagre(), hvor + ": går annerledes etter lasting"); } }
 		Regnskap(g, hvor);
 	}

@@ -34,11 +34,11 @@ static constexpr const char* HISTORIER[] = {
 	"A farmer let me ride home in a cart full of pumpkins",
 	"I saw a bridge of living roots deep in the woods",
 	"We counted seven waterfalls on the way to the pass",
-	"The oldest house in my village was once a boat",
+	"The oldest house in my town was once a boat",
 	"I saw a wolf asleep in the shade of a scarecrow",
 	"On the longest day we ate supper in the light of the sun",
 	"I found a tiny oak growing inside a cracked clay pot",
-	"A fisherman taught me to read the weather in the clouds",
+	"An old fisher taught me to read the weather in the clouds",
 	"We sailed all night and reached the island at sunrise"
 };
 static_assert(std::size(HISTORIER) >= 30);

@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { Bilde, E, P, K, S, F, PI, INK, W, bland, rampe, tone, glass, stoy, mykstoy, ny, form, kontur, planke, lov, tilfeldig } = require('./kunst.js'), { FIGURER, STILLING, SKVETT, tegn } = require('./figurer.js'), { VEKST, siv } = require('./ting.js'), { vinter } = require('./vinter.js'), { hytter } = require('./hytter.js'), { biomtraer } = require('./biomtraer.js'), { husdeler, tak } = require('./husdeler.js'), { bygninger } = require('./bygninger.js'), { arbeidsdyr } = require('./arbeidsdyr.js'), { krig } = require('./krig.js'), { behov } = require('./behov.js'), { aarstider } = require('./aarstider.js'), { husdyr } = require('./husdyr.js');
 const { natur } = require('./natur.js');
 const { steder } = require('./steder.js');
-const { sivet, skummet } = require('./siv.js'), { blomster } = require('./blomster.js'), { orken } = require('./orken.js'), { regnskog } = require('./regnskog.js'), { kilder } = require('./kilder.js'), { salt } = require('./salt.js');
+const { sivet, skummet } = require('./siv.js'), { blomster } = require('./blomster.js'), { orken } = require('./orken.js'), { villvarer } = require('./villvarer.js'), { regnskog } = require('./regnskog.js'), { kilder } = require('./kilder.js'), { salt } = require('./salt.js');
 const { slitasje } = require('./slitasje.js');
 const { lager } = require('./lager.js');
 const { husformer, brukte } = require('./husformer.js'), { lagerformer } = require('./lagerformer.js');
@@ -87,7 +87,7 @@ arbeidsdyr(legg); krig(legg); behov(legg); // dyr og redskap, våpen og brann, o
 aarstider(legg, klase); // løvet om våren, sommeren og høsten, og soveplasser
 husdyr(legg); // husdyr, hønsehus, gjerde og fôr
 steder(legg); // sjeldne steder, båten og tingene derfra
-blomster(legg); orken(legg); regnskog(legg, klase); kilder(legg); salt(legg); sivet(legg); skummet(legg); // siv i klynger ute i vannet og på land, og skum om steiner i elven
+blomster(legg); orken(legg); villvarer(legg); regnskog(legg, klase); kilder(legg); salt(legg); sivet(legg); skummet(legg); // siv i klynger ute i vannet og på land, og skum om steiner i elven
 natur(legg); // livet i og ved elva, ville dyr, løv, snømenn og himmelen
 slitasje(legg); // mose, hull, lapper og sprekker på slitte hus
 lager(legg); // lageret i tre nivåer

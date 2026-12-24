@@ -47,7 +47,7 @@ void FPeker::Sett(bool bAlle)
 		void*& H = Haandtak[Ganger][N];
 		if (!H)
 		{
-			const int32 L = SIDE * Ganger; TArray<FColor> Stor; Stor.SetNumUninitialized(L * L); for (int32 Y = 0; Y < L; ++Y) for (int32 X = 0; X < L; ++X) Stor[Y * L + X] = Bilder[(N * SIDE + Y / Ganger) * SIDE + X / Ganger];
+			const int32 L = SIDE * Ganger; TArray<FColor> Stor; Stor.SetNumUninitialized(L * L); for (int32 Y = 0; Y < L; ++Y) for (int32 X = 0; X < L; ++X) { const FColor& P = Bilder[(N * SIDE + Y / Ganger) * SIDE + X / Ganger]; Stor[Y * L + X] = FColor(P.B, P.G, P.R, P.A); } // Unreal bytter rød og blå når pekeren lages for Windows, så de byttes her først. Ellers blir gul til turkis
 			H = C->CreateCursorFromRGBABuffer(Stor.GetData(), L, L, FVector2D(Slagene[N].Spiss) / SIDE); // spissen oppgis fra 0 til 1
 			if (!H) UE_LOG(LogTemp, Error, TEXT("Musepeker %d kunne ikke lages"), N);
 		}

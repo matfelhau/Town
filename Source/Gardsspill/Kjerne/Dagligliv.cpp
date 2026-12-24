@@ -200,7 +200,7 @@ bool Bygd::GirBort(Folk& f)
 {
 	Folk* til = nullptr; for (Folk& m : folk) if (m.id != f.id && m.sult < f.sult && std::abs(m.x - f.x) <= NAER_RUTER && std::abs(m.y - f.y) <= NAER_RUTER && !f.unna.count(m.id) && person::DelerMat(f.person, f.sult, person::Til(f.person, m.id), m.sult) && (!til || m.sult < til->sult)) til = &m;
 	if (!til) return false;
-	til->sult = std::min(tall::METT, til->sult + tall::MAALTID); ++til->doegn.maaltider; behov::Spiste(til->behov); person::Delte(f.person, f.id, f.navn, til->person, til->id, til->navn, Dag()); MeldTo(Hendelse::Delte, f, *til);
+	til->sult = std::min(tall::METT, til->sult + (f.plan.vare < 0 ? f.plan.antall : tall::MAALTID)); ++til->doegn.maaltider; behov::Spiste(til->behov); person::Delte(f.person, f.id, f.navn, til->person, til->id, til->navn, Dag()); MeldTo(Hendelse::Delte, f, *til);
 	for (Folk& m : folk) if (m.id != f.id && m.id != til->id && std::abs(m.x - f.x) <= NAER_RUTER && std::abs(m.y - f.y) <= NAER_RUTER) person::SaaDeling(m.person, f.id);
 	Ferdig(f, Ordre::Spis); Avbryt(f, false); return true;
 }

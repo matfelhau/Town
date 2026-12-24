@@ -1,5 +1,6 @@
 // Hvordan folkene tegnes: gangen, verktøyet i hånden, og det de gjør akkurat nå
 #include "Tegnehjelp.h"
+#include "Kjerne/Hjelpere.h"
 #include "Aakertegn.h"
 #include "Natur.h"
 #include "Husbilde.h"
@@ -19,6 +20,7 @@ FKrigsbilde::FNaa ASkog::Krigen(double Dt)
 	N.Figur = [this](const herjing::Kar& K) -> FString
 	{
 		if (const FVis* V = K.angriper ? nullptr : Vis.Find(K.id); V && !V->Figur.IsEmpty()) return V->Figur;
+		if (const nabo::Innbygger* Q = K.angriper ? nullptr : hjelpere::Hvem(Bygd.utland, K.id); Q && Bygd::Deler) return Byfolket(*Q, 0).Figur; // en alliert
 		if (K.angriper) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && K.id < static_cast<int32>(F.hvem.size())) return Byfolket(F.hvem[static_cast<size_t>(K.id)], K.vil, K.id == 0).Figur;
 		static const TCHAR* const FREMMEDE[] = {TEXT("f_tor"), TEXT("f_finn"), TEXT("f_sam"), TEXT("f_jo"), TEXT("f_erik"), TEXT("f_omar"), TEXT("f_nils"), TEXT("f_astrid"), TEXT("f_signe"), TEXT("f_liv")}; return FString(FREMMEDE[static_cast<uint32>(K.id) * 2654435761u % UE_ARRAY_COUNT(FREMMEDE)]).Mid(2); // til de får egne klær, se folkelag::Slagdrakt
 	};

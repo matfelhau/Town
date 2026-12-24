@@ -6,6 +6,8 @@
 using namespace gard;
 using namespace tegning;
 
+FString ASkog::Bynavnet() const { return !Lagring || Lagring->Naa.by.empty() ? FString() : Ord8(kallenavn::Navn(Lagring->Naa.by, Bygd.rykte.kjent)); }
+
 void ASkog::Aapnekart(bool bAapen)
 {
 	if (bKart == bAapen) return;
@@ -69,7 +71,7 @@ void ASkog::TegnKart()
 	for (int32 I = 0; I < static_cast<int32>(Bygd.utland.byer.size()); ++I) if (Bygd.utland.vet[I].sett) { const FVector2D A = Til(Hjem()), B = Til(FVector2D(Bygd.utland.byer[I].x + Bygd.HjorneX() + 0.5, Bygd.utland.byer[I].y + Bygd.HjorneY() + 0.5) * R), V = B - A; const double L = V.Size(); for (double D = 26.0; D < L - 26.0; D += 9.0) { const FVector2D Q = A + V * (D / L) + FVector2D(-V.Y, V.X) / L * FMath::Sin(D / L * UE_DOUBLE_PI) * FMath::Min(24.0, L * 0.06); if (Inne(Q, 4.0)) P->Flate(Q, FVector2D(4.0, 2.0), Farge(Krem, 0.42f)); } }
 	Kartby = Nabotegning.Kart(Nabosyn, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); });
 	// navnet på bygda, over husene
-	if (const FString Navn1 = Ord8(Lagring->Naa.by); !Navn1.IsEmpty()) { double Topp = Til(Hjem()).Y; for (const Slag Q : {Slag::Hus, Slag::Lager}) for (const int Id : Bygd.Alle(Q)) { const Ting& T = Bygd.ting.at(Id); const FVector2D F = Til(FVector2D(T.x + T.b * 0.5, T.y + T.h) * R); if (FMath::Abs(F.X - Til(Hjem()).X) < 60.0) Topp = FMath::Min(Topp, F.Y); } const FVector2D N(Til(Hjem()).X, Topp - (M * R > 8.0 ? 36.0 : 28.0)); const double B = P->Bredde(Navn1) + 10.0; if (Inne(N, 16.0) && N.X > H.X + B * 0.5 && N.X < H.X + S.X - B * 0.5) { P->Flate(N - FVector2D(B * 0.5, 1), FVector2D(B, 15), Farge(Morkt, 0.8f)); P->Tekst(Navn1, N, Farge(Gull), 1.0, 0.5); } }
+	if (const FString Navn1 = Bynavnet(); !Navn1.IsEmpty()) { double Topp = Til(Hjem()).Y; for (const Slag Q : {Slag::Hus, Slag::Lager}) for (const int Id : Bygd.Alle(Q)) { const Ting& T = Bygd.ting.at(Id); const FVector2D F = Til(FVector2D(T.x + T.b * 0.5, T.y + T.h) * R); if (FMath::Abs(F.X - Til(Hjem()).X) < 60.0) Topp = FMath::Min(Topp, F.Y); } const FVector2D N(Til(Hjem()).X, Topp - (M * R > 8.0 ? 36.0 : 28.0)); const double B = P->Bredde(Navn1) + 10.0; if (Inne(N, 16.0) && N.X > H.X + B * 0.5 && N.X < H.X + S.X - B * 0.5) { P->Flate(N - FVector2D(B * 0.5, 1), FVector2D(B, 15), Farge(Morkt, 0.8f)); P->Tekst(Navn1, N, Farge(Gull), 1.0, 0.5); } }
 	// rammen viser det kameraet ser nå
 	const FVector2D Halv = Vindu * 0.5 / Zoom; FVector2D A = Til(Kamera - Halv), B = Til(Kamera + Halv); A = FVector2D(FMath::Clamp(A.X, H.X, H.X + S.X), FMath::Clamp(A.Y, H.Y, H.Y + S.Y)); B = FVector2D(FMath::Clamp(B.X, H.X, H.X + S.X), FMath::Clamp(B.Y, H.Y, H.Y + S.Y)); const FLinearColor F = Farge(Krem);
 	P->Flate(A, FVector2D(B.X - A.X, 1.5), F); P->Flate(FVector2D(A.X, B.Y - 1.5), FVector2D(B.X - A.X, 1.5), F); P->Flate(A, FVector2D(1.5, B.Y - A.Y), F); P->Flate(FVector2D(B.X - 1.5, A.Y), FVector2D(1.5, B.Y - A.Y), F);
