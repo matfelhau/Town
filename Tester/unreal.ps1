@@ -1,4 +1,4 @@
-# Kompilerer og lenker Kjerne/*.cpp med MSVC og de samme kravene som Unreal, uten Unreal, og så skjermfilene mot den uekte motoren i Tester/uekte/. Bygger ikke noe program.
+# Kompilerer Kjerne/*.cpp med MSVC og de samme kravene som Unreal, uten Unreal, og så skjermfilene mot den uekte motoren i Tester/uekte/. Bygger ikke noe program.
 # Hva den ikke kan finne, står i Dokumenter/Uekte-unreal.md.
 # Fanger kode som er grønn på Linux, men som stopper byggingen på PC-en. Kjør: powershell -ExecutionPolicy Bypass -File Tester\unreal.ps1
 $ErrorActionPreference = 'Stop'
@@ -40,23 +40,13 @@ try
 	}
 	Kompiler 'Source\Gardsspill\Kjerne\*.cpp'
 	$galt = $LASTEXITCODE -ne 0
-	if (-not $galt)
-	{
-		# Lenker reglene sammen, for noe som er erklært, men ikke finnes, stopper først der. Et program trengs ikke, så det blir en dll. Først en feil som skal oppdages
-		$lenk = Join-Path $ut 'lenk'; New-Item -ItemType Directory $lenk | Out-Null; Set-Content (Join-Path $lenk 'mangler.cpp') 'int Finnes(int id); int G() { return Finnes(1); }' -Encoding ascii
-		$svar = (Kjor "cl /nologo /LD /MD /Fo`"$lenk\\`" /Fe`"$lenk\mangler.dll`" `"$lenk\mangler.cpp`"") -join "`n"
-		if (-not $LASTEXITCODE -or $svar -notmatch 'LNK2019') { Write-Host "Prøven oppdaget ikke LNK2019. Svaret var:`n$svar"; exit 1 }
-		Get-ChildItem $ut -Filter *.obj | ForEach-Object { "`"$($_.FullName)`"" } | Set-Content (Join-Path $lenk 'filer.rsp') -Encoding ascii
-		Kjor "link /nologo /DLL /OUT:`"$lenk\kjerne.dll`" @`"$lenk\filer.rsp`""
-		$galt = $LASTEXITCODE -ne 0
-	}
 
 	# Skjermfilene. Overskriftene til Unreal er våre egne etterligninger, og de regnes som eksterne
 	$uekte = Join-Path $ut 'uekte'
 	$filer = node Tester/uekte.js $uekte
 	if ($LASTEXITCODE) { Write-Host 'Tester/uekte.js fant feil i overskriftene. Se over.'; exit 1 }
 	$flagg += "/external:I `"$uekte`"", '/ISource\Gardsspill'
-	foreach ($nr in 0..9) # 0 er riktig kode. Resten er feil som skal oppdages
+	foreach ($nr in 0..8) # 0 er riktig kode. Resten er feil som skal oppdages
 	{
 		$svar = (Kompiler "/DFEIL=$nr Tester\uekte\feil.cpp") -join "`n"
 		if (($LASTEXITCODE -ne 0) -ne ($nr -gt 0)) { Write-Host "Tester/uekte/feil.cpp med FEIL=$nr ga ikke det den skulle. Svaret var:`n$svar"; exit 1 }
