@@ -36,6 +36,7 @@ enum class Effekt : int
 	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
 	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
 	Handel, Vogn, Reisende,                     // varer bytter eier, en kjerre som ruller, og bjella til noen som kommer
+	TegnFugl, TegnDrom, TegnIld, Tolket,        // tegnene fra ånden, og en som tror på det hen så. De tre første har den samme lille melodien
 	Antall
 };
 constexpr int PLUKKTRINN = 8;

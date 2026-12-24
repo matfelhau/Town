@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 75 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 79 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
@@ -81,6 +81,7 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | N4, en by på kartet | `Lyd->Folkeliv(Naer)` når kameraet nærmer seg en annen by som er synlig, fra 0 til 1, og 0 når det går bort |
+| 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
 | V1, brann | `ELyd::Tent`, `Boette` og `Raser`. Skal ilden høres hele tiden uten et angrep, må `Omgivelser::brann` fylles i `Lytter::Se` |
 
 Kommer det et nytt biom, stopper byggingen til det har fått en kolonne i tabellen i `Lydbilde::Sett`.
