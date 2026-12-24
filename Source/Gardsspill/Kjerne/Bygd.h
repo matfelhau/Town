@@ -161,7 +161,7 @@ public:
 	std::map<int, Trinn> trinn;               // lagrene og hyttene som er oppgradert eller holder på. Står en ikke her, er den på nivå 1
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
-	villmark::Tilstand villmark;               // varene og farene i landene langt ute. Ikke koblet inn ennå, så den er alltid tom
+	villmark::Tilstand villmark;               // varene og farene i landene langt ute, se Villmarken.cpp. Tom til noen har vært der
 	steder::Verden steder; int funnet[steder::SJELDNE] = {}; // det bygda vet om sjeldne steder, og de sjeldne tingene den har funnet. De er ikke varer ennå
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
 	std::vector<livslop::Grav> graver, savnede; // savnede er drept uten at noen vet det. Ikke vis dem
@@ -323,6 +323,8 @@ public:
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
 	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h
 	bool KanPlante(int rute) const;            // om et tre kan vokse her
+	villfare::Geysir VedGeysir(int x, int y) const; // om en geysir er nær nok til å brenne den som står der
+	bool Toert(int x, int y) const; bool Stormer(int x, int y, int dag) const; // ikke noe å drikke der, og sandstorm der den dagen
 	bool Fiskevann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x] && Harfisk(BiomPaa(x, y)); }
 	const std::shared_ptr<const Kart>& Startkart() const { return startkart; } // landet rundt start, som resten er laget av
 	Kart::Punkt Starthjorne() const { return {(ramme / 2 - 1) * FELTB, (rammeH / 2 - 1) * FELTH}; } // ruten der startkartet har hjørnet sitt
@@ -422,6 +424,9 @@ private:
 		if (!ramme) { if (!Flis<int>::Skift(size_t(B) * H)) for (int r = 0; r < B * H; ++r) f(r); return; }
 		for (const int k : felt_) for (int y = 0; y < FELTH; ++y) { const int r = (k / ramme * FELTH + y) * B + k % ramme * FELTB; for (int x = 0; x < FELTB; ++x) f(r + x); }
 	}
+	// Villmarken.cpp
+	villmark::Felt Villfelt(int x, int y) const; int Vannet(const Folk& f); int Villrute(villmark::Felt v, const villvarer::Sted& s) const; int Villmat() const; int Villfart(const Folk& f) const; bool Uvoren(const Folk& f) const; bool Hjemme(const Folk& f) const; bool Bitt(const Folk& f) const;
+	void Villmarken(); bool Villmorgen(bool dod); void Villbort(int id); bool VelgVann(Folk& f); bool VelgVilt(Folk& f, int tid, int mat); void PlukkVilt(Folk& f, int r); bool VelgVillmat(Folk& f, int langt); bool SpisVilt(Folk& f);
 	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || s == Slag::Sted || Vegger(s); }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); bool Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
