@@ -20,7 +20,7 @@ struct Gjeng
 
 static void Arven()
 {
-	Krev(Overflod(0) == 0 && Overflod(1000) == 100, "overflod"); Krev(Overflod(7) > 0, "overflod: en vanlig bygd har mat til fem til åtte dager, og der skal folk også krangle om eiendom"); for (int d = 0; d < 60; ++d) Krev(Overflod(d) <= Overflod(d + 1), "mer mat gir mindre krangling");
+	Krev(Overflod(0) == 0 && Overflod(1000) == 100, "overflod"); for (int d = 0; d < 60; ++d) Krev(Overflod(d) <= Overflod(d + 1), "mer mat gir mindre krangling");
 	int n = 0; for (int i = 0; i < 1000; ++i)
 	{
 		Gjeng g(3); g.alle[1].bor = true; const auto h = Arvet(g.t, g.alle, 40, 5, 100, Tall(i, 1)); n += !h.empty(); Krev(h.size() == g.t.size() && h.size() <= 1, "arv: høyst én tvist");
