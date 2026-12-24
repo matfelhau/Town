@@ -3,7 +3,7 @@
 
 namespace gard
 {
-std::vector<int> Bygd::Innenfor(Slag s, int x0, int y0, int x1, int y1) const
+std::vector<int> Bygd::IFirkant(Slag s, int x0, int y0, int x1, int y1) const
 {
 	std::vector<int> ut; if (x0 > x1) std::swap(x0, x1); if (y0 > y1) std::swap(y0, y1);
 	for (int y = std::max(0, y0); y <= std::min(H - 1, y1); ++y) for (int x = std::max(0, x0); x <= std::min(B - 1, x1); ++x)

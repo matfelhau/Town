@@ -65,11 +65,11 @@ static void Uframkommelig()
 static void Velge()
 {
 	Slette l = Lag(0); Bygd& g = l.g;
-	Krev(g.Innenfor(Slag::Tre, 11, 14, 5, 12) == std::vector<int>({l.naer[0], l.naer[1], l.naer[2]}), "firkanten kan dras begge veier");
-	Krev(g.Innenfor(Slag::Tre, -50, -50, 500, 500).size() == 10 && g.Innenfor(Slag::Berg, 0, 0, 47, 29).empty(), "firkanten kan gå utenfor kartet, og tar bare det slaget man ber om");
+	Krev(g.IFirkant(Slag::Tre, 11, 14, 5, 12) == std::vector<int>({l.naer[0], l.naer[1], l.naer[2]}), "firkanten kan dras begge veier");
+	Krev(g.IFirkant(Slag::Tre, -50, -50, 500, 500).size() == 10 && g.IFirkant(Slag::Berg, 0, 0, 47, 29).empty(), "firkanten kan gå utenfor kartet, og tar bare det slaget man ber om");
 	Krev(g.Marker({l.lager, 9999}, true) == 0 && g.Markerte().empty(), "lager og ting som ikke finnes, kan ikke merkes");
 	g.Marker(l.naer, true); Krev(g.Marker({l.naer[0]}, false) == 1 && !g.Markert(l.naer[0]) && g.Markert(l.naer[1]), "merket kan tas bort igjen");
-	Bygd v; v.NyVerden(3, 21); int ukjent = 0; for (int id : v.Innenfor(Slag::Tre, 0, 0, 300, 300)) { const Ting& t = v.ting.at(id); ukjent += !v.Kjent(t.x, t.y); } Krev(!ukjent, "bare det folk har sett, kan merkes");
+	Bygd v; v.NyVerden(3, 21); int ukjent = 0; for (int id : v.IFirkant(Slag::Tre, 0, 0, 300, 300)) { const Ting& t = v.ting.at(id); ukjent += !v.Kjent(t.x, t.y); } Krev(!ukjent, "bare det folk har sett, kan merkes");
 }
 
 static void Lagring()
@@ -85,7 +85,7 @@ static void Lagring()
 static void SomFoer()
 {
 	Bygd a, b; a.NyVerden(11); b.NyVerden(11); int i = 0; for (Folk& f : a.folk) { const Jobb j = i++ % 2 ? Jobb::Hogg : Jobb::Gruve; const int id = f.id; a.GiJobb(id, j); b.GiJobb(id, j); }
-	std::vector<int> alt = b.Innenfor(Slag::Tre, 0, 0, b.B, b.H); b.Marker(alt, true); b.Marker(alt, false);
+	std::vector<int> alt = b.IFirkant(Slag::Tre, 0, 0, b.B, b.H); b.Marker(alt, true); b.Marker(alt, false);
 	for (int k = 0; k < DOGN; ++k) { a.Tikk(); b.Tikk(); } Krev(a.Lagre() == b.Lagre(), "uten merker er dagen som før");
 }
 
@@ -96,7 +96,7 @@ static void Dal()
 	{
 		Bygd g; g.NyVerden(fro); int i = 0; for (const Folk& f : std::vector<Folk>(g.folk)) g.GiJobb(f.id, i++ % 2 ? Jobb::Gruve : Jobb::Hogg);
 		int cx = 0, cy = 0; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Baal) { cx = t.x; cy = t.y; }
-		auto m = g.Innenfor(Slag::Tre, cx - 12, cy - 10, cx + 12, cy + 10); const auto b = g.Innenfor(Slag::Berg, cx - 14, cy - 12, cx + 14, cy + 12); m.insert(m.end(), b.begin(), b.end()); g.Marker(m, true); const size_t foer = g.Markerte().size();
+		auto m = g.IFirkant(Slag::Tre, cx - 12, cy - 10, cx + 12, cy + 10); const auto b = g.IFirkant(Slag::Berg, cx - 14, cy - 12, cx + 14, cy + 12); m.insert(m.end(), b.begin(), b.end()); g.Marker(m, true); const size_t foer = g.Markerte().size();
 		for (int k = 0; k < 2 * DOGN; ++k) { g.Tikk(); if (k % 500 == 0) for (int id : g.Markerte()) { const int s = Slag_(g, id); Krev(s == int(Slag::Tre) || s == int(Slag::Berg), "bare trær og berg er merket"); } }
 		Krev(foer > 5 && g.Markerte().size() < foer, "merkene blir færre i dal " + std::to_string(fro)); Regnskap(g, "dal " + std::to_string(fro));
 	}

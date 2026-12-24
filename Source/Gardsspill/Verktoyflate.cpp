@@ -41,7 +41,7 @@ bool ASkog::PaaMerke() const { const FIntPoint Q = Maalrute(Mus); const Ting* T 
 // Det verktøyet vil gjøre noe med
 std::vector<int> ASkog::Utpekt(bool bFjerner) const
 {
-	const FIntRect O = Omraade(); const auto Alle = [&](Slag S) { return Bygd.Innenfor(S, O.Min.X, O.Min.Y, O.Max.X, O.Max.Y); };
+	const FIntRect O = Omraade(); const auto Alle = [&](Slag S) { return Bygd.IFirkant(S, O.Min.X, O.Min.Y, O.Max.X, O.Max.Y); };
 	if (Verktoy == EVerktoy::Fjern) { std::vector<int> Ut; for (const Slag S : {Slag::Tre, Slag::Berg, Slag::Aaker}) for (const int Id : Alle(S)) if (S == Slag::Aaker ? !Bygd.ting.at(Id).saadd : Bygd.Markert(Id)) Ut.push_back(Id); return Ut; }
 	std::vector<int> Ut = Alle(Verktoy == EVerktoy::Hogg ? Slag::Tre : Slag::Berg); std::erase_if(Ut, [&](int Id) { return Bygd.Markert(Id) != bFjerner; }); return Ut;
 }
