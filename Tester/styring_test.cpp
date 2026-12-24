@@ -41,6 +41,15 @@ static void Misnoye()
 	Bygd g = By(4, 12); Dager(g, 2); const int foer = int(g.folk.size()); for (int d = 0; d < 20; ++d) { for (Folk& f : g.folk) if (!f.barn && !styre::Leder(g.styret, f.id)) { f.person.trekk[int(person::Akse::Mot)] = 0; g.styret.folk[f.id] = {-100, 40, 0, styre::Motstand::Flytte}; } g.styret.uro = g.Dag(); Dager(g, 1); Regnskap(g, "flytter"); const std::string s = g.Lagre(); Bygd k; KREV(k.Last(s) && k.Lagre() == s, "flytter: lagringen"); }
 	int voksne = 0; for (const Folk& f : g.folk) voksne += !f.barn; KREV(int(g.folk.size()) < foer && voksne >= 5, "noen drar, men ikke alle: " + std::to_string(foer) + " ble " + std::to_string(voksne)); KREV(Sagt(g, " wants to leave because of how we are led") > 0, "alle får vite hvorfor");
 }
+// Der området står på folkene, gjør de som lederen sier. Ellers har valget ingen virkning
+static void Valgene()
+{
+	// En halv dag, for om morgenen velger lederen selv på nytt
+	const auto ute = [](bool folkene, int valg) { Bygd g = By(7919u, 6); g.selvstyre[size_t(selvstyre::Omraade::Utforsking)] = folkene; int n = 0; for (int i = 0; i < DOGN / 2; ++i) { if (i % 400 == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(g, v, 100); g.styret.valg[size_t(styre::Omraade::Utforsking)] = valg; g.Tikk(); for (const Folk& f : g.folk) n += f.jobb == Jobb::Utforsk; } return n; };
+	KREV(ute(true, 1) > 0, "lederen ville sende noen ut, men ingen dro"); KREV(!ute(true, 0), "lederen ville holde folk hjemme, men noen dro ut"); KREV(!ute(false, 1), "noen dro ut uten at spilleren ba om det");
+	Bygd g = By(7919u, 6); KREV((g.Styrebyen().folkene == decltype(g.Styrebyen().folkene){false, false, false, false, true, false}), "lederen skal vite hva folkene bestemmer"); g.selvstyre = selvstyre::Oppsett(selvstyre::Nivaa::Film); for (const bool b : g.Styrebyen().folkene) KREV(b, "i Film bestemmer folkene alt");
+}
+
 static void Aarene(int fra, int byer, int aar, bool vis)
 {
 	int former[styre::FORMER] = {}, bytter = 0, uro = 0, protest = 0, drar = 0, ledere = 0, folk = 0;
@@ -58,6 +67,6 @@ static void Aarene(int fra, int byer, int aar, bool vis)
 }
 int main(int argc, char** argv)
 {
-	if (argc < 2) { Styret(); Avgjor(); Misnoye(); } if (argc > 1) Aarene(argc > 2 ? std::atoi(argv[2]) : 1, argc > 2 ? 1 : 8, 10, true); else Aarene(1, 3, 2, false);
+	if (argc < 2) { Styret(); Avgjor(); Misnoye(); Valgene(); } if (argc > 1) Aarene(argc > 2 ? std::atoi(argv[2]) : 1, argc > 2 ? 1 : 8, 10, true); else Aarene(1, 3, 2, false);
 	printf("styring_test: %d sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }

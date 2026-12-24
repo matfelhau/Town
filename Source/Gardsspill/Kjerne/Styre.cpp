@@ -51,7 +51,7 @@ struct Rad { const char* navn; int antall; const char* valg[avgjorelse::VALG]; }
 constexpr Rad T[] =
 {
 	{"Jobs", 4, {"As we do now", "Food first", "Firewood first", "Building first"}},
-	{"Building", 4, {"No new buildings", "More homes", "More storage", "Better defences"}},
+	{"Building", 4, {"Only what we need", "More homes", "More storage", "Better defences"}},
 	{"Food", 2, {"Eat as usual", "Save food"}},
 	{"Trade", 3, {"Keep what we have", "Trade for food", "Sell what we can spare"}},
 	{"Defence", 3, {"As we do now", "More guards", "Fewer guards"}},
@@ -308,7 +308,7 @@ Svar Synes(const Tilstand& t, const Borger& p, const Byen& b, Omraade o)
 	case Omraade::Forsvar:
 		v.Gi(1, farlig, Grunn::Svake); v.Gi(1, farlig ? redd : 0, Grunn::Redd); v.Gi(1, lovet(Lofte::Trygghet), Grunn::Lofte); if (t.form == Form::Hovding) v.Gi(1, 10, Grunn::Sterk); if (!farlig && b.vakter * 8 > b.folk) v.Gi(2, 25, Grunn::Rolig); if (b.vakter && b.matdager < avgjorelse::LITEN_MAT) v.Gi(2, 25, Grunn::Sult); break;
 	case Omraade::Utforsking: default:
-		v.Gi(1, 20, Grunn::Nysgjerrig); v.Gi(1, Trekk(p, Akse::Ute) * 10, Grunn::Nysgjerrig); v.Gi(0, farlig, Grunn::Redd); if (b.matdager < avgjorelse::LITEN_MAT) v.Gi(0, 25, Grunn::Sult); if (b.vinterOm <= 1) v.Gi(0, 25, Grunn::Vinter);
+		v.Gi(1, 30, Grunn::Nysgjerrig); v.Gi(1, Trekk(p, Akse::Ute) * 10, Grunn::Nysgjerrig); v.Gi(0, farlig, Grunn::Redd); if (b.matdager < avgjorelse::LITEN_MAT) v.Gi(0, 25, Grunn::Sult); if (b.vinterOm <= 1) v.Gi(0, 25, Grunn::Vinter);
 	}
 	for (int i = 0; i < Valgene(o); ++i) v.Gi(i, Mage(p, 50 + int(o) * avgjorelse::VALG + i, 5), Grunn::Magefolelse);
 	return v.Ut(p.id, Valgene(o));
