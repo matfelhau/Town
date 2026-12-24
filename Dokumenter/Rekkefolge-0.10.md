@@ -9,15 +9,15 @@
 | 2 | PR 329, nesten voksen | folk | **inne** |
 | 2b | Mann og kvinne som det klart vanligste paret (`legning.bundle`) | folk | **inne** |
 | 2c | Fødslene følger størrelsen på bygda (`flerefodsler`) | balansetråden | **inne** |
-| 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | Turen er kommet: alt over er inne. Erstatter 283, 285, 287, 293, 297, 298, 301 og 307 |
+| 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | **inne** |
 | 3b | PR 451, reisende går utenom trær, stein og hus | byertråden | **inne** |
 | 4 | Steinveier og bruer, med PR 331 | gruvetråden og balansetråden | Med ulvebitt på 24 fryser én av åtte bygder i `glemsk_test`. Tallet må ned, eller målingen gjøres om. Prøven skal ikke svekkes. `Bygd::veier` er alt i bruk i 0.9 for folk på reise (PR 412), så steinveiene trenger et annet navn. Slitasjen skal heller ikke telle på steinvei (`Sporbart`) |
 | 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | PR 332, lyd til kro og veier, og så kroa | lydtråden og behovstråden | |
 | 7 | PR 330, og jobbvalg (hvilke jobber folk liker) | behovstråden | |
 | 8 | PR 348, personkort og klikk på hus | personkorttråden | |
-| 8b | Kartet: piler til byer utenfor, leselige bynavn og beskjeder som ikke dekker topplinjen | byertråden | |
-| 9 | Byhandel, og så allierte som hjelper i kamp | byertråden | sendes på nytt, 345 er lukket |
+| 8b | Kartet: piler til byer utenfor, leselige bynavn og beskjeder som ikke dekker topplinjen | byertråden | **inne** |
+| 9 | Byhandel, og så allierte som hjelper i kamp | byertråden | **inne** |
 | 10 | PR 305 brygge, plass og hustrinn | figurteamet | |
 | 11 | Åkeråret og den runde bakken | figurteamet | passer med stiene, se LES.md der |
 | 12 | PR 403, frøet til kartet i testpanelet | testpaneltråden | |

@@ -125,6 +125,10 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
 | `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
 | `ebdbbdd` | raskere-leting: letingen etter vei slår opp naboene rett i siden sin, med samme svar | 0.10 |
+| `2814474` | PR 465: bytrinn, avlinger, eierskap, meninger, marked, samlinger, kallenavn og innflyttere fra byene | 0.10 |
+| `8964035` | Kartet: byer utenfor er piler, navnet står under husene | 0.10 |
+| `fc49b9f` | N6: fast handel med andre byer | 0.10 |
+| `7a0bf07` | Allierte sender folk som slåss sammen med bygda | 0.10 |
 
 ## Slik låses en utgave
 
