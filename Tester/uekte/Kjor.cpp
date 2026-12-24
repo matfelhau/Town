@@ -45,6 +45,7 @@ namespace fs = std::filesystem;
 namespace
 {
 constexpr double STEG = 1.0 / 60.0;
+int64 BildeNaa = 0;
 FString Linje, Rot, Lagret, Foto; FVector2D Vindu(1920.0, 1080.0); double Klokka = 100.0; bool bSlutt = false; int32 Svar = 0;
 UWorld* Verden = nullptr; UGameViewportClient* Utsikt = nullptr; APlayerController* Spiller = nullptr; TSharedPtr<SWidget> Flaten;
 std::vector<TFunction<void()>>& Ventende() { static std::vector<TFunction<void()>> L; return L; }
@@ -141,7 +142,12 @@ void UKismetSystemLibrary::QuitGame(const UObject*, APlayerController*, EQuitPre
 
 namespace { constexpr int64 SEKUND = 10000000, UNIX = 62135596800; std::tm Deler(int64 T) { const std::time_t S = std::time_t(T / SEKUND - UNIX); std::tm R{}; gmtime_r(&S, &R); return R; } }
 FTimespan FTimespan::FromDays(double D) { return {int64(D * 86400.0 * double(SEKUND))}; }
-FDateTime FDateTime::UtcNow() { return FDateTime(UNIX * SEKUND + std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count() / 100); }
+FDateTime FDateTime::UtcNow()
+{
+	// Vent i selvtesten følger bildene. To lagringer med ett sekund imellom skal også få ulike tider på raske maskiner.
+	static const int64 Start = UNIX * SEKUND + std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch()).count() * SEKUND;
+	return FDateTime(Start + int64(BildeNaa * STEG * SEKUND));
+}
 FDateTime FDateTime::Now() { return UtcNow(); }
 FDateTime FDateTime::FromUnixTimestamp(int64 S) { return FDateTime((S + UNIX) * SEKUND); }
 int64 FDateTime::ToUnixTimestamp() const { return T / SEKUND - UNIX; }
@@ -328,6 +334,7 @@ int main(int N, char** V)
 	S->BeginPlay();
 	for (int64 Bilde = 0; !bSlutt; ++Bilde)
 	{
+		BildeNaa = Bilde;
 		if (Bilde * STEG > Maks) { std::printf("Error: selvtesten ble ikke ferdig på %.0f sekunder i spillet\n", Maks); Svar = 3; break; }
 		Klokka += STEG; std::erase_if(Tikkere, [](const FTickerDelegate& D) { return !D.F(float(STEG)); }); S->PlayerTick(float(STEG)); if (!Flaten) continue;
 		const FSlateWindowElementList U = Mal(*Flaten.Get()); if (Foto.IsEmpty()) continue;
