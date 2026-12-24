@@ -19,7 +19,7 @@ FKrigsbilde::FNaa ASkog::Krigen(double Dt)
 	N.Figur = [this](const herjing::Kar& K) -> FString
 	{
 		if (const FVis* V = K.angriper ? nullptr : Vis.Find(K.id); V && !V->Figur.IsEmpty()) return V->Figur;
-		if (K.angriper) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && K.id < static_cast<int32>(F.hvem.size())) return Byfolket(F.hvem[static_cast<size_t>(K.id)]).Figur;
+		if (K.angriper) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && K.id < static_cast<int32>(F.hvem.size())) return Byfolket(F.hvem[static_cast<size_t>(K.id)], K.vil, K.id == 0).Figur;
 		static const TCHAR* const FREMMEDE[] = {TEXT("f_tor"), TEXT("f_finn"), TEXT("f_sam"), TEXT("f_jo"), TEXT("f_erik"), TEXT("f_omar"), TEXT("f_nils"), TEXT("f_astrid"), TEXT("f_signe"), TEXT("f_liv")}; return FString(FREMMEDE[static_cast<uint32>(K.id) * 2654435761u % UE_ARRAY_COUNT(FREMMEDE)]).Mid(2); // til de får egne klær, se folkelag::Slagdrakt
 	};
 	return N;

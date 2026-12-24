@@ -3,6 +3,9 @@
 
 #include <algorithm>
 #include <cstdlib>
+#include <istream>
+#include <map>
+#include <ostream>
 
 // Bygda og de andre byene: hva byene får vite om bygda, hva som skjer når de svarer, og hvem herfra som er ute og reiser.
 // Byene selv står i Nabo, og hvor husene deres står, i Byplan. Her flyttes bare folk og varer, og hver vare føres i laget og brukt.
@@ -126,10 +129,27 @@ void Bygd::Flyktninger(nabo::Folkeflokk hvem, bool alltid)
 	{
 		const bool barn = q.alder < nabo::VOKSEN; const int r = NaermesteUte(baal->x, baal->y + 1, true); if ((plass-- <= 0 && !alltid) || r < 0 || (barn && verge < 0)) return;
 		folkelag::Menneske m = folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, q.alder); if (const auto l = Navnene(); std::find(l.begin(), l.end(), m.navn) != l.end()) m.navn = folkelag::LedigNavn(*Deler, m.kvinne, m.hjem, q.fro + uint32_t(q.nr), l);
-		const int id = NyttMenneske(m, r % B, r / B); Folk& f = *Finn(id);
+		const int id = NyttMenneske(m, r % B, r / B); Folk& f = *Finn(id); f.fodeby = q.fro; f.bynr = q.nr; // fortsatt den samme personen for slekta i byen
 		if (barn) { f.barn = true; f.gammel = false; f.yrke = person::Fag::Ingen; f.grunn = Grunn::Leker; f.figur = "barn" + std::to_string(2 * (q.nr % (familie::BARNEFIGURER / 2)) + !f.kvinne); (Finn(verge)->kvinne ? f.mor : f.far) = verge; } else if (verge < 0) verge = id;
 		Meld(Hendelse::Kom, &f);
 	}
+}
+
+const nabo::By* Bygd::Fodebyen(const Folk& f) const { if (f.bynr) for (const nabo::By& b : utland.byer) if (b.fro == f.fodeby) return &b; return nullptr; }
+
+// Delen FODEBY i lagringen: de som er født i en annen by, også når de er ute og reiser
+bool Bygd::HarFremmede() const { for (const Folk& f : folk) if (f.bynr) return true; for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.bynr) return true; return false; }
+void Bygd::SkrivFremmede(std::ostream& o) const
+{
+	std::vector<const Folk*> l; for (const Folk& f : folk) if (f.bynr) l.push_back(&f); for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.bynr) l.push_back(&f);
+	o << l.size(); for (const Folk* f : l) o << ' ' << f->id << ' ' << f->fodeby << ' ' << f->bynr;
+}
+bool Bygd::LesFremmede(std::istream& i)
+{
+	std::map<int, Folk*> alle; for (Folk& f : folk) alle[f.id] = &f; for (Ferd& q : ferder) for (Folk& f : q.folk) alle[f.id] = &f;
+	size_t n = 0; if (!(i >> n) || n > alle.size()) return false;
+	while (n--) { int id = 0, nr = 0; uint32_t fro = 0; const bool lest = bool(i >> id >> fro >> nr); const auto f = alle.find(id); if (!lest || f == alle.end() || nr < 1) return false; f->second->fodeby = fro; f->second->bynr = nr; alle.erase(f); }
+	return true;
 }
 
 // ------------------------------------------------ hver dag, og det spilleren velger

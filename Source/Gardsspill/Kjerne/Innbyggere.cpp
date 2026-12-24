@@ -69,6 +69,6 @@ void Bygd::Kjennetegn()
 	}
 }
 
-std::string Bygd::Bakgrunn(const Folk& f) const { return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro) : ""; }
+std::string Bygd::Bakgrunn(const Folk& f) const { const nabo::By* by = Fodebyen(f); return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, by ? by->navn : "") : ""; }
 drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, int(f.jobb), Tid() == Aarstid::Vinter, "", -1, f.alder}); }
 }
