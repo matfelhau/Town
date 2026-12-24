@@ -404,6 +404,7 @@ public:
 	static void Pris(Slag s, int& ved, int& stein);
 	static int Arbeid(Slag s);                 // arbeidet en ny tomt trenger
 	static int Moden() { return tall::MODEN; }
+	static constexpr int STUBB = 1, VISNET = 2; // mengde på et jorde der ingenting er sådd: det ble høstet, eller frosten tok det. 0 er nypløyd
 	static const char* Tekst(Fritid t); static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
 	static const char* Tekst(Byggfeil b);
