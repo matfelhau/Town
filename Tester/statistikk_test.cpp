@@ -1,5 +1,6 @@
 // Prøver at statistikken stemmer med det som faktisk skjer i bygda, at historiene aldri mister noe eller vokser, og at den tåler lagring.
 // g++ -std=c++20 -O2 -pthread Tester/statistikk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/statistikk && /tmp/statistikk
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Byskjerm.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
@@ -112,7 +113,7 @@ static void Virkene(long long* sett)
 	// en skole med lærer, og barn i alle aldre. Dagene leses fra barna selv
 	const int skole = g.NyTing(Slag::Skole, 24, 36, 4, 3); std::vector<int> barna; for (int i = 0; i < 6; ++i) { barna.push_back(Juks::NyttBarn(g, -1, 27 + i, 31)); g.folk.back().alder = skole::SKOLE_FRA - 2 + i; g.VelgDag(barna.back(), i % 3 == 2 ? skole::Vil::Arbeid : skole::Vil::Skole, Jobb::Baer); } g.VelgLaerer(skole, g.folk[11].id); std::map<int, int> skoledager; std::set<int> voksne; int flest = 0;
 	Statistikk s; s.Start(g, g.teller); std::map<int, long long> smidd, ulv; long long saar = 0, stelt = 0, netter = 0; std::set<int> var; std::map<int, int> lapper; (void)smia; (void)hytta;
-	for (int i = 0; i < 36 * DOGN; ++i)
+	for (int i = 0; i < 36 * DOGN; ++i) // tolv netter med ulver, for med åtte kan alle gå fri
 	{
 		if (i % DOGN == 0) { g.GiVarer(ute, KAAL, std::max(0, 40 - g.ting.at(ute).varer[KAAL])); for (Vare v : gods) if (g.Antall(v) < 60) g.GiVarer(l, v, 60); if (g.verksted.ko.empty()) for (smie::Slag v : {smie::Slag::Spyd, smie::Slag::Skjold}) g.Bestill({smie::Bestilling::Smi, v, g.folk[size_t(2 + i / DOGN % 3)].id}); }
 		if (i % (6 * DOGN) == 300 && g.folk.size() > 6) { lege::Saaret(g.folk[6].saar, 60); ++saar; } // ett sår som ulvene ikke har skylden for
@@ -285,7 +286,7 @@ int main()
 			if (g.tikk % STEG == 0) for (int v = 0; v < VARER; ++v) KREV(s.Verdi(R_LAGER + v, DOGNET) == g.Antall(Vare(v)), hvor + ": lageret");
 			if (i % (17 * DOGN) == 5 * DOGN)
 			{
-				const std::string L = g.Lagre() + s.Lagre(); stoerst = std::max(stoerst, s.Lagre().size()); Bygd h; Statistikk q; KREV(h.Last(L) && h.Lagre() == g.Lagre(), hvor + ": bygda kan ikke lastes med statistikk bak"); KREV(q.Last(L, h, h.teller), hvor + ": statistikken kan ikke lastes"); KREV(q.Lagre() == s.Lagre(), hvor + ": statistikken er ikke lik etter lasting");
+				const auto bygd = g.Lagre(), tallene = s.Lagre(), L = bygd + tallene; stoerst = std::max(stoerst, tallene.size()); Bygd h; Statistikk q; KREV(h.Last(L) && h.Lagre() == bygd, hvor + ": bygda kan ikke lastes med statistikk bak"); KREV(q.Last(L, h, h.teller), hvor + ": statistikken kan ikke lastes"); KREV(q.Lagre() == tallene, hvor + ": statistikken er ikke lik etter lasting");
 				if (i < 60 * DOGN) { Bygd k = g; Statistikk u = s; for (int j = 0; j < DOGN; ++j) { k.Tikk(); u.Folg(k, k.teller); h.Tikk(); q.Folg(h, h.teller); } KREV(q.Lagre() == u.Lagre(), hvor + ": statistikken går annerledes etter lasting"); }
 			}
 		}
@@ -310,7 +311,8 @@ int main()
 		const std::string B = g.Lagre(), L = B + s.Lagre(); { Statistikk q; KREV(!q.Last(B, g, g.teller), hvor + ": en fil uten statistikk"); g.Tikk(); q.Folg(g, g.teller); KREV(q.folk.size() == g.folk.size(), hvor + ": begynner ikke på nytt"); }
 		{ std::string X = L; const size_t p = X.find(" skritt "); X.replace(p, 8, " gammel "); Statistikk q; KREV(q.Last(X, g, g.teller) && q.Alt(R_SKRITT) == 0 && q.Alt(R_MAALTID) == s.Alt(R_MAALTID) && q.Kurve(R_FOLK, AARET) == s.Kurve(R_FOLK, AARET), hvor + ": en rekke som er borte eller ny, ødelegger de andre"); }
 		for (size_t n = B.size() + 1; n + 1 < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
-		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g, g.teller); q.Folg(g, g.teller); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
+		const int skader = fro <= 2 || std::getenv("GARD_ALLE_FRO") ? 400 : 80;
+		for (int i = 0; i < skader; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g, g.teller); q.Folg(g, g.teller); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
 	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Berget(sett); Virkene(sett); Fortalt(sett); Gravene(sett); Reisende(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);

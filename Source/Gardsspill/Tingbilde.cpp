@@ -52,6 +52,7 @@ void ASkog::TegnTing(const Ting& T)
 	{
 		Skyg(2.3, 1.2, 0.4f); TegnBygning(T, Fot, S, bV, Rist); FStil K; K.Tone = L; K.Skala = FVector2D(0.92, 0.92);
 		for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(20, FMath::CeilToInt(20.0 * FMath::Sqrt(static_cast<double>(T.varer[V]) / Bygd.Rommer(T)))); ++I) P->Figur(Varefigur[V], Fot + FVector2D(-33.0 + V * 66.0 / (VARER - 1) + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K);
+		if (Lagerbrann.Id() == T.id) Lagerbrann.Tegn(*P, Fot, Bygd.Trinnet(T.id).nivaa, Tid, L);
 		break;
 	}
 	case Slag::Sted:
@@ -90,7 +91,7 @@ void ASkog::TegnTing(const Ting& T)
 	}
 	case Slag::Aaker:
 	{
-		if (!T.saadd) break;
+		if (!T.saadd) { if (T.mengde) aaker::Plante(*P, T.x, T.y, T.mengde == Bygd::STUBB ? aaker::STUBB : aaker::VISSEN, bV, Fot + FVector2D(0, 2), S); break; }
 		const bool bModen = T.mengde >= Bygd::Moden(); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden()); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S);
 		if (bModen && Slump(T.x, static_cast<int32>(Tid * 2.0) + T.y) > 0.9) P->Figur(TEXT("prikk"), Fot + FVector2D(6, -26));
 		break;

@@ -23,7 +23,7 @@ static void Reglene()
 	std::map<int, int> fra; std::set<Hvorfor> sett; for (uint32_t s = 0; s < 4000; ++s) { const Valg q = Velg(t, {b, v}, 25, 5, s * 7919u); ++fra[q.by]; if (q.by == 3) Krev(q.grunn == Hvorfor::Eventyr || q.grunn == Hvorfor::Arbeid, "grunnen passer ikke med byen"); else sett.insert(q.grunn); } Krev(fra[4] > 3 * fra[3] && fra[3] > 100 && sett.size() == 4, "venner og allierte kommer oftest");
 	for (int g = 0; g < int(Hvorfor::Antall); ++g) Krev(Tekst("Ada", "Oakrest", Hvorfor(g)).rfind("Ada moved here from Oakrest", 0) == 0, "teksten");
 	t.sist = {{3, 5}, {4, 9}}; t.kom = {{12, {3, 5, Hvorfor::Trangt, "Old Oak rest"}}, {14, {4, 9, Hvorfor::Venn, ""}}}; std::stringstream f; Skriv(f, t); const std::string s = f.str(); Tilstand k; Krev(Les(f, k) && k == t, "lagringen");
-	for (const std::string& q : {std::string(), std::string("2 0 0"), std::string("1 1 -1 4 0"), std::string("1 0 1 5 3 2 9 0 "), std::string("1 0 1 5 3 2 1 999 x"), s.substr(0, s.size() / 2)}) { std::istringstream i(q); Krev(!Les(i, k) && k == t, "en skadd lagring ble lest: " + q); }
+	for (const std::string& q : {std::string(), std::string("2 0 0"), std::string("1 1 -1 4 0"), std::string("1 0 1 5 3 2 9 0 "), std::string("1 0 1 5 3 2 1 999 x"), std::string("1 0 1 5 3 2 1 0  ") /* ingen siste dag for byen */, std::string("1 1 3 1 1 5 3 2 1 0  ") /* kom etter den siste */, s.substr(0, s.size() / 2)}) { std::istringstream i(q); Krev(!Les(i, k) && k == t, "en skadd lagring ble lest: " + q); }
 }
 
 static void Tusen() // 1000 innflyttere er ulike
@@ -52,7 +52,7 @@ static void Bygder()
 			if (morgen) for (int q = 0; q < nabo::GODS; ++q) { const auto& v = g.utland; long long n = 0; for (const auto& b : v.byer) n += b.lager[q]; for (const auto& f : v.flokker) n += f.gods[q]; Krev(n == v.laget[q] - v.brukt[q] + v.inn[q] - v.ut[q], hvor + ": varene i byene"); }
 			g.hendelser.clear();
 			if (morgen) { std::map<std::pair<uint32_t, int>, int> naa; for (const auto& b : g.utland.byer) for (const auto& q : b.folk) Krev(++naa[{q.fro, q.nr}] == 1, hvor + ": en innbygger er doblet"); long long alle = 0; const auto& v = g.utland; for (const auto& b : v.byer) alle += b.Folk(); for (const auto& f : v.flokker) if (f.fra != nabo::VI) { alle += f.folk; for (const auto& q : f.hvem) Krev(++naa[{q.fro, q.nr}] == 1, hvor + ": en innbygger er både hjemme og ute"); } Krev(alle == v.fodt - v.doede + v.kom - v.dro, hvor + ": folketallet"); }
-			if (morgen && g.Dag() % 6 == 0) { Bygd k; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s && k.innflyttere == g.innflyttere, hvor + ": lagringen"); }
+			if (morgen && g.Dag() % 6 == 0) { Bygd k; const std::string s = g.Lagre(); Krev(k.Last(s) && k.Lagre() == s && k.innflyttere == g.innflyttere, hvor + ": lagringen"); if (!g.innflyttere.sist.empty()) { Bygd o = g; o.innflyttere.sist.begin()->second = g.Dag() + 1; Krev(!k.Last(o.Lagre()), hvor + ": en flyttedag i fremtiden ble lest"); } }
 		}
 		(av ? folkUten : folkMed) += int(g.folk.size());
 	}

@@ -193,9 +193,13 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Livsgang.cpp` kaller `feide::NyMorgen` hver morgen. Feidene ligger i `Bygd::uvenner`. Hevnen mot andre byer tar `Slagene.cpp` seg av.
 - `feide::Natt::borte` er de som er på reise (`Bygd::Reisende`). Er den skyldige eller den dømte blant dem, venter saken til de er hjemme, høyst til `SAK_DAGER`. En feide der den ene er på reise, står stille og glemmes ikke. Den som har dratt for godt, står ikke i listen.
 - Alt spilleren får vite, kommer som `Hendelse::Nytt` med ferdig tekst i `tekst`. `Hendelse::alvor` er 0 for en vanlig nyhet, 1 for et varsel, og 2 for det som haster og blir stående.
-- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
+- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` (seks) voksne.
 - `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
 - `Hendelse::Slagsmaal`: høyst ett om dagen, og ingen dør av det.
+- **Presset** (`feide::Press`, 0 til 100) er hvor mye en person har å bære på: sult, kulde, dårlig humør, sorg, lite mat på lageret, og om hen er født farlig. Det bestemmer hvor lett hat blir til fare, og hvor mye som skal til for at faren går over. Uten press er alt som før. En ny årsak er én linje i `Press`, og et felt i `En` eller `Natt`.
+- `feide::Natt::knapp` er `feide::Knapphet` av dagene med mat på lageret. Under `KNAPP_DAGER` ryker de som alt misliker hverandre, sammen om maten.
+- **Født farlig:** `Bygd::Farlig(f)` gjelder rundt 3 av 100, og regnes ut fra dalen og nummeret til personen, så det lagres ikke. De henger seg opp i noen uten grunn (`Aarsak::Mork`), men varsles som alle andre. `Hendelse::Uro` er tegnene folk merker lenge før. **Vis aldri `Farlig` på skjermen.**
+- **Tvister** (`Kjerne/Tvist.*`, delen `TVIST`): søsken som arver et hus sammen, kan krangle om det, og noen kan føle seg lurt på markedet. Det skjer bare når det er mat til mer enn ti dager, for ellers har folk annet å tenke på. De fleste ordner opp selv. Resten blir en vanlig feide med `Aarsak::Arv` eller `Aarsak::Handel`.
 - **Skjermen skal aldri vise** `Sak::skyldig` før `avslort`, eller `vitne`, `redskap`, `logner`, `domt` og `Bygd::savnede`. Bruk `feide::Mistenkte` og `feide::Soner`.
 
 ## Folk og jobber på skjermen slik det er laget (L2)
@@ -209,7 +213,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Når to blir par:** kall `NyttPar`. En enslig venn av den ene kan bli sjalu på den andre.
 - **Trinnene** er Nag, Hat og Fare, med en `Hendelse` for hvert. Ingenting skjer før tre varsler er gitt, og bare når de to er nær hverandre. Så å skille dem i arbeid og bolig hjelper alltid.
 - **`dod`:** gjør som for alle dødsfall, med `Dodsfall::Drap`. **`forvist`:** gjør som når noen flytter, med `person::Dro` for de andre. Barna får en verge.
-- **Hvor ofte:** skru på `HYPPIGHET` i `Feide.h`. I prøven gir 100 omtrent ett mord på seks til sju år i en bygd med dårlige hus og sult hver vinter, og ett på rundt 140 år når folk har det bra. En krangel kan også ende ille, men bare når de to har vært fiender i et halvt år og fortsatt er nær hverandre.
+- **Hvor ofte:** skru på `HYPPIGHET`, eller på `PRESS_`-tallene for én årsak om gangen, i `Feide.h`. I prøven gir 100 omtrent ett mord på seks til sju år i en bygd med dårlige hus og sult hver vinter, og ett på rundt 140 år når folk har det bra. En krangel kan også ende ille, men bare når de to har vært fiender i et halvt år og fortsatt er nær hverandre.
 - **Skjult gjerningsperson:** `Mord` har `a` lik -1 når ingen vet hvem. Vis aldri `Sak::skyldig` på skjermen før `avslort` er sann. `Mistenkte` er trygg å vise.
 - **Savnet:** er `savnet` sann, vet ingen at `dod` er død. Ta personen bort, men vent med `person::Dode`, graven og beskjeden om mord til `Funnet` kommer. Vis bare at personen ikke kom hjem.
 - **Bygda kan ta feil:** `Overbevist` er ikke det samme som `Avslort`. `domt` er en uskyldig, og det skal ikke stå noe sted før `Angrer` kommer. Vis aldri `vitne`, `redskap`, `logner` eller `domt` fra `Sak`.
@@ -528,6 +532,22 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Porten er to ruter og kan stå begge veier. Når muren går oppover (`Oppover(maske)`), er `bOpp` sann, og de to rutene tegnes hver for seg.
 - Bildene er `mur_<maske>` fra `Verktoy/mur.js`: nord 1, øst 2, sør 4, vest 8. `Murflate.cpp` kobler dem til reglene.
 
+### Brygge og båter på skjermen
+
+- `Bryggebilde.*` tegner brygga og båtene. Den kjenner ingen regler, og ingenting er koblet til `Bygd` ennå. Bildene kommer fra `Verktoy/brygge.js`.
+- **Brygga** er ruter på 32. Tegn `Dekk` for alle rutene rett etter vannet, og så `Kant` for alle, siden pælene stikker ut i ruta foran. `Maske` sier hvor det er brygge ved siden av; la land i nord telle med, så kaien ligger inntil stranda. `bStaaende` er planker som ligger oppover, og passer for kai og bryggehode. Gangen ut fra land har liggende planker.
+- **En båt** er to bilder med folkene imellom: `RobaatBak`, folkene på `Plass`, så `RobaatFrem`, som også tegner årene. Handelsbåten har det på samme måte. `Kjolvann` tegnes på vannet før båten. Den som sitter i en robåt, bruker bildet for å sitte (`_s`).
+- `Vei` er grader der 0 er øst og 90 er sør. Robåten har egne bilder når den går opp eller ned; handelsbåten har bare bilder fra siden, og speiles mot vest. Den er omtrent fem ruter lang og trenger vann i to rader.
+- `brygge_paal`, `brygge_lykt`, `fiskekasse`, `tonne`, `garnstativ` og `fiskestativ` har fotpunkt og sorteres som andre ting. `boye` flyter. `Bygges` er båten som blir til på land.
+
+### Leir, landsby, by og storby på skjermen
+
+- `Plassbilde.*` tegner plassen rundt bålet. Trinnet er 0 til 3, i samme rekkefølge som `bytrinn::Trinn` (C69). Ingenting er koblet til `Bygd` ennå. Bildene kommer fra `Verktoy/plassen.js`.
+- `Bunn` er bakken og tegnes før alt som sorteres. Der `Dekker` er sann, skal gress og blomster ikke tegnes.
+- `Tingene(trinn)` er listen over det som står på plassen, med foten i ruter fra bålet og hvor mange ruter hver ting dekker. **Reglene må si hvilke det er plass til**: ingen av dem stenger for noen i dag. Den som kobler dem inn, bør gjøre rutene opptatt, eller la være å tegne en ting der det står noe annet.
+- I storbyen ligger bålet i et fat av stein (`Ildfat`). Tegn `TegnIldfat` i stedet for steinene, og flammene fra `Ildsted`.
+- Fakler, gryte og lykter lyser i mørket med `Natt` fra 0 til 1. Alt lys er ild.
+
 ### Bildearket
 
 - `Verktoy/pakking.js` legger bildene på `ark.png`, og `Verktoy/skog.js` skriver `ark.txt`. Tomme kanter klippes bort, helt like bilder deler rute, og hver rute får den ledige plassen der den passer best. En som tegner, trenger ikke å tenke på det: `legg(navn, bilde, fx, fy)` er som før.
@@ -544,10 +564,15 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ### Husene og lagrene på skjermen
 - **Utseendet:** `FHusbilde::Preg(valg, id)` trekker takform, kledning, taktekking, pipe, skodder, dør, sidetak og småting ute. Det regnes ut av id-en til huset hver gang, så det trengs ikke noe i lagringen, og et hus ser likt ut hele livet. Det som er valgt i reglene, bestemmer rammen: tømmer kan også være malt panel, puss kan være bindverk, stein kan være tegl, blått tak kan være skifer, grønt kan være torv og gult kan være halm.
+- **Trinnet byen har nådd:** `FNaa::Trinn` er 0 for leir, 1 landsby, 2 by og 3 storby, som i `Plassbilde.h`. Med -1, som er det vanlige, tegnes huset som før trinnene fantes. I en leir er huset av tømmer med tak av halm, torv eller spon, bordlem og små vinduer, uansett hvilken takfarge som er valgt, så gi 0 bare til hus der spilleren ikke har valgt noe selv. Fra landsbyen av er formen og fargene de samme, og huset får heller, trapp, tak over døra og klipte trær. Ikke koblet ennå: `ASkog::Tegnhus` må sette trinnet, og husene bør skifte på hver sin dag.
 - **Ny variant:** tegn delen i `Verktoy/husformer.js`, og legg navnet i tabellen øverst i `Husbilde.cpp`. `Tester/bildenavn.js` sjekker alle kombinasjonene. Snøen er egne bilder (`_sno`) som legges oppå, og er lik for alle slags tak.
 - **Røyk og lys:** husene har ikke strøm. `ASkog::Folgehus` følger `ting.varme`: brenner det ved, ryker det fra pipa, og det skinner fra rommet ved siden av den. Et stearinlys er tent en stund etter at noen har lagt seg inne. Alle andre vinduer er mørke.
 - **Lageret:** `FHusbilde::Lager(id, trinn)` gir ett av tre utseender på hvert trinn. Trinnet er `Trinnet(id).nivaa`.
 - `Tak::Brun` og dørene `Bla`, `Hvit` og `Brun` kom til etter `GARD15`, sist i listene, så gamle lagringer virker som før.
+
+### Jordene på skjermen
+- **Jord og planter:** `Aakertegn.*` velger bitene fra `Verktoy/aker.js` ut fra naborutene, så alle former og størrelser henger sammen.
+- **Når ingenting er sådd** (`saadd` er 0), sier `Ting::mengde` hva som skjedde: 0 er nypløyd, `Bygd::STUBB` er høstet, og `Bygd::VISNET` er tatt av frosten. Det blir stående til noen sår igjen. Spør derfor alltid om `saadd` før `mengde` brukes som vekst.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
 - `Kjerne/Ulv.*` (`gard::ulv`) kjenner ikke `Bygd`. Bygda lagrer én `Ulvene` med `Skriv` og `Les`. Tallene står øverst i `Ulv.h`.
@@ -588,6 +613,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - De trekkes den siste høstdagen fra det andre året, hver for seg: 15, 35 og 70 prosent på rolig, vanlig og hard.
 - **Varslene** er `Hendelse::Varsel`: dagen før for rotter og storm, og `ROYK` samme kveld for brannen. `vinterfare::Kjent` er sann fra varselet til det er over.
 - **Hjelpen** er jobber: bud mot rotter, bud og vakter mot brann (`Bygd::Farehjelp`), og ved som er hogget før stormen. I storm arbeider ingen ute, `Bygd::Storm()`, og grunnen er `Grunn::Uvaer`.
+- **Brannen på skjermen** er `Lagerbrann.*`, og følger klokka i bygda: røyk fra `ROYK`, ild som vokser til den er størst ved `SKJER`, og sot og litt røyk til midt på neste dag. Med nok hjelp blir ilden 40 prosent så stor, og røyken lysere. `Bygd::Brannlager()` sier hvilket lager det gjelder. `FLagerbrann::Ild()` gir lyset (`Lamper`) og lyden (`ULyd::Brann`). Soten lagres ikke, så den er borte etter lasting.
 - Det rottene og brannen tar, føres som `brukt`.
 - **Lagring:** delen `VINTERFARE`, bare den vinteren noe er trukket. `Farene` har også det som ikke er varslet, så skjermen må spørre `Kjent` først.
 
@@ -683,7 +709,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - Lageret er felles, så familiene bytter ikke ved og mat. De bytter småting de har laget selv på fritiden: krukker, skjerf, honning, kurver, lys og leker (`marked::Kram`). `laget` og `brukt` på `Bygd` røres aldri. Tingene har sitt eget regnskap: det som finnes, er `marked.laget` minus `marked.borte`, og `marked::Avvik` er 0.
 - En husstand er de som bor i ett hus. Tingene hører til huset og går derfor i arv med det, og blir borte hvis huset blir borte. De som ikke har noe hjem, lager ingenting og har ingen bod.
 - Hver voksen lager sin faste slags ting annenhver dag, til husstanden har tre flere enn den trenger. Første vintermorgen brukes én av hver opp i hvert hus.
-- Markedet er den midterste dagen i våren, sommeren og høsten (`Bygd::Markedsdag()`), og avgjøres om morgenen. En husstand gir bare bort det den har for mye av, får bare det den mangler, og begge må tjene på det (`verdi::Rettferdig`). Det er ingen mynter, gjeld eller valg for spilleren.
+- Markedet er den midterste dagen i våren, sommeren og høsten (`Bygd::Markedsdag()`), også på hard, der høsten bare er én dag, og avgjøres om morgenen. De voksne i husstanden bytter på å stå i boden, etter løpenummeret for markedet (`Markedsnr()`). En husstand gir bare bort det den har for mye av, får bare det den mangler, og begge må tjene på det (`verdi::Rettferdig`). Det er ingen mynter, gjeld eller valg for spilleren.
 - De to som bytter, får én vanlig samtale (`Samtale`), så vennskap, uvennskap og par kan oppstå der. Det er det eneste markedet gjør med resten av spillet.
 - Skjermen får `Hendelse::Nytt`, for eksempel «Market day: 4 households traded 6 things». Byttene står i `marked.sist` med husene, personene og tingene, og `marked::Navn(ting, flere)` gir navnet på engelsk. En person eller et hus i listen kan være borte senere. Husstandene som byttet, møtes ved bålet, se under. Bodene er ikke tegnet ennå.
 - Egen del `MARKED` i lagringen. Nye slags ting legges sist i `Kram` og i tabellen i `Marked.cpp`; eldre lagringer åpnes fortsatt.
@@ -693,7 +719,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 `Samling.*` er regelen for å samle seg, og `Samlingsmorgen()` og `VelgSamling()` i `Samfunn.cpp` kobler den til bygda. Prøven er `samling_test`. Spilleren kan ikke kalle noen inn.
 
 - `Bygd::samlinger.liste` er dagens samlinger: slaget, stedet, hvem det gjelder (`hvem`), og hvem som vil komme (`kommer`). Den lages på nytt hver morgen.
-- **Begravelse** ved graven, fra 55 til 70 på klokka (`Klokke()`). De som er døde siden forrige morgen, får én begravelse sammen. Familie og venner kommer, det vil si de som husker dødsfallet i livshistorien. Bekjente og uvenner blir hjemme.
+- **Begravelse** ved graven, fra 55 til 70 på klokka (`Klokke()`). De som er meldt døde siden forrige morgen, også når et skjult drap først er funnet nå, får én begravelse sammen. Familie og venner kommer, det vil si de som husker dødsfallet i livshistorien. Bekjente og uvenner blir hjemme.
 - **Markedsdag** ved bålet, fra 25 til 45. Alle i husstandene som byttet noe, kommer, og de som står ved siden av hverandre, slår av en prat.
 - Ordre, natt, sult, egne behov og det man bærer på, går foran. Er det mindre enn en dags mat, blir de som skaffer mat, på jobb, og det samme gjelder ved om vinteren (`Haster`). Under et angrep samler ingen seg.
 - Arbeid som er begynt, gjøres ferdig først. De som ikke rekker fram, eller ikke har noen vei, har en vanlig dag.
@@ -706,7 +732,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 - `Bygd::rykte.kjent` er `Ingen`, `Storst`, `Tryggest`, `Rikest` eller `Fryktet`. `kallenavn::Navn(byen, kjent)` gir «Oakrest the Great», «the Safe», «the Rich» eller «the Feared», og `kallenavn::Linje(kjent)` gir en setning til oversikten. På skjermen gir `ASkog::Bynavnet()` navnet spilleren skrev, med kallenavnet bak. Oversiktskartet bruker det, og alt annet som viser navnet på byen, bør gjøre det samme.
 - `kallenavn::Maal(g.rykte, g.Ryktet(), hva)` gir hvert mål i prosent, der 100 er som en vanlig by. Folk og varer per person måles mot den midterste av de andre byene. Trygghet er dager uten drap og tapte angrep. Frykt kommer av angrep som er slått tilbake, fiender som falt, og hat, og går ned med én om dagen.
-- Et navn kommer etter fire morgener på rad med minst 150 og klart forsprang på det nest beste. Det varer minst et år, og glemmes når målet faller under 110. Leirer med under åtte folk, og bygder ingen andre byer kjenner til, får ikke noe navn. Uten andre byer telles det ikke.
+- Et navn kommer etter fire morgener på rad med minst 150 og klart forsprang på det nest beste. Det varer minst et år, og glemmes når målet faller under 110, eller når ingen av de andre byene som er igjen, vet om byen. Leirer med under åtte folk, og bygder ingen andre byer kjenner til, får ikke noe navn. Uten andre byer telles det ikke.
 - Et drap telles først når det er oppdaget, så navnet røper ingenting.
 - Egen del `KALLENAVN`. Grensene står øverst i `Kallenavn.cpp`.
 

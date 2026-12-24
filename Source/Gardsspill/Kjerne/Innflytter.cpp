@@ -57,6 +57,7 @@ bool Les(std::istream& i, Tilstand& t)
 	while (n--)
 	{
 		int id = -1, g = -1; size_t l = 0; Kom k; if (!(i >> id >> k.by >> k.dag >> g >> l) || id < 0 || k.by < 0 || k.dag < 0 || g < 0 || g >= int(Hvorfor::Antall) || l > 100 || i.get() != ' ') return false;
+		if (const auto s = ny.sist.find(k.by); s == ny.sist.end() || s->second < k.dag) return false; // den siste derfra kom samme dag eller senere
 		k.grunn = Hvorfor(g); k.fra.resize(l); if ((l && !i.read(k.fra.data(), std::streamsize(l))) || !ny.kom.emplace(id, k).second) return false;
 	}
 	t = std::move(ny); return true;
