@@ -20,8 +20,8 @@ using namespace tegning;
 
 // Den ferdige utgaven skriver ingen logg, og Unreal mister avslutningskoden når spillet går uten vindu. Derfor skrives svaret i selvtest.txt ved siden av bildene.
 // Første linje er antall feil og antall sjekker, og så kommer ett navn på hver linje. Mangler filen, ble ikke testen ferdig
-namespace { TArray<FString> Feilet; int32 Sjekker = 0; }
-void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { ++Sjekker; if (!bOk) { ++Feil; Feilet.Add(Navn); } UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
+namespace { TArray<FString> Testfeil; int32 Testantall = 0; }
+void ASkog::Sjekk(const TCHAR* Navn, bool bOk) { ++Testantall; if (!bOk) { ++Feil; Testfeil.Add(Navn); } UE_LOG(LogTemp, Display, TEXT("SELVTEST %s %s"), bOk ? TEXT("OK") : TEXT("FEIL"), Navn); }
 void ASkog::Bilde(const TCHAR* Navn) { FScreenshotRequest::RequestScreenshot(Bildemappe / Navn + TEXT(".png"), true, false); Testpause = 0.35; }
 
 void ASkog::LagTest()
@@ -535,6 +535,6 @@ void ASkog::KjorTest(double Dt)
 {
 	Stegtid += Dt; if (Testpause > 0.0) { Testpause -= Dt; return; }
 	if (Stegnr < Steg.Num()) { if (Steg[Stegnr]()) { ++Stegnr; Stegtid = 0.0; } return; }
-	FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d errors, %d checks\n"), Feil, Sjekker) + FString::Join(Feilet, TEXT("\n")), *(Bildemappe / TEXT("selvtest.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+	FFileHelper::SaveStringToFile(FString::Printf(TEXT("%d errors, %d checks\n"), Feil, Testantall) + FString::Join(Testfeil, TEXT("\n")), *(Bildemappe / TEXT("selvtest.txt")), FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
 	UE_LOG(LogTemp, Display, TEXT("SELVTEST FERDIG %d feil"), Feil); FPlatformMisc::RequestExitWithStatus(false, Feil ? 1 : 0); bTest = Stegnr == 0; Steg.Reset(); Stegnr = 0;
 }
