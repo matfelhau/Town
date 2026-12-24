@@ -212,6 +212,9 @@ public:
 	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
 	bool KanBliPar(int a, int b) const { return familie::KanBliPar(Liste(), a, b); } // to voksne som ikke er i slekt, og som ikke har noen
 	int Klokke() const { return tikk % DOGN * 100 / NATT; } // 0 ved soloppgang, 100 ved solnedgang
+	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h
+	bool KanPlante(int rute) const;            // om et tre kan vokse her
+	bool Fiskevann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x] && Harfisk(BiomPaa(x, y)); }
 	const std::shared_ptr<const Kart>& Startkart() const { return startkart; } // landet rundt start, som resten er laget av
 	Kart::Punkt Starthjorne() const { return {(ramme / 2 - 1) * FELTB, (rammeH / 2 - 1) * FELTH}; } // ruten der startkartet har hjørnet sitt
 	bool Vokser() const { return ramme > 0; }  // om det er mer land å utforske. I dalen, på det faste kartet og i eldre lagringer er alt kjent
@@ -339,7 +342,7 @@ private:
 	int Mangler(const Ting& tomt, int vare, const Folk& f) const;
 	int IHytta(const Ting& h, const Folk& f) const; // plass igjen i hytta, etter det arbeiderne der har planlagt
 	int FinnHytte(const Folk& f) const; bool VelgHytte(Folk& f, bool mer); bool VelgSank(Folk& f, const Ting& h); bool VelgSkog(Folk& f, const Ting& h, bool mer);
-	bool KanPlante(int rute) const; void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
+	void Plant(int rute); bool FraHytter(Folk& f, bool bareFulle, bool& noe); bool TilHytta(Folk& f); std::vector<int> Matsteder() const;
 	// Behov og forhold, se Dagligliv.cpp
 	void VelgSeng(Folk& f, bool hvil); bool VelgBehov(Folk& f); bool VelgDekk(Folk& f, behov::Slag s, int langt); bool VelgPrat(Folk& f, int hvem, int langt); bool VelgOrdre(Folk& f); bool MaaPause(const Folk& f) const;
 	void Lev(Folk& f); void SeRundt(Folk& f); void Dekk(Folk& f); void Ferdig(Folk& f, behov::Ordre o); bool Ute(const Folk& f, const Folk& m) const;

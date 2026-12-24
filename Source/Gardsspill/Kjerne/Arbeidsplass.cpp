@@ -76,7 +76,19 @@ bool Bygd::VelgSank(Folk& f, const Ting& h)
 	return Sett(f, p);
 }
 
-// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, og ikke tett på et berg eller vannet
+// Samme strender som når landet lages og når sanden tegnes: langs havet, og langs vann med en åpen flate på 9 x 9 ruter i nærheten. I skogen går trærne helt ned til vannet, og oasene i ørkenen skal ha palmer
+bool Bygd::PaaStranden(int x, int y) const
+{
+	const Biom her = BiomPaa(x, y); if (!Vokser() || !startkart || her == Biom::Skog || Enkeltberg(her)) return false;
+	const auto vaat = [&](int a, int b) { return a >= 0 && b >= 0 && a < B && b < H && vann[size_t(b) * B + a]; };
+	int d = 99; for (int b = -3; b <= 3; ++b) for (int a = -3; a <= 3; ++a) if (a * a + b * b < d && vaat(x + a, y + b)) d = a * a + b * b;
+	if (d > 9) return false; const Kart::Punkt h = Starthjorne(); const int n = std::min(3, (Strandbredde(startkart->fro, x - h.x, y - h.y, her) + 99) / 100); if (d > n * n) return false;
+	if (her == Biom::Kyst) return true;
+	for (int b = -9; b <= 9; b += 3) for (int a = -9; a <= 9; a += 3) if (a * a + b * b < 100) { bool stort = true; for (int q = 0; q < 9 && stort; ++q) stort = vaat(x + a + (q % 3 - 1) * 4, y + b + (q / 3 - 1) * 4); if (stort) return true; }
+	return false;
+}
+
+// Et tre kan stå på gress og stubber, men ikke inntil det noen har bygget, ikke tett på et berg eller vannet, og ikke på en strand
 bool Bygd::KanPlante(int r) const
 {
 	const int x = r % B, y = r / B; const Ting* t = Paa(x, y); if (!Fri(x, y) || vad[size_t(r)] || (t && t->slag != Slag::Spire) || TreVedVann(x, y)) return false;
@@ -84,6 +96,7 @@ bool Bygd::KanPlante(int r) const
 	for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (const Ting* q = Paa(x - a, y - b); q && q->slag == Slag::Berg && ForNaer(a, b)) return false; // luft rundt bergene, se Kart.h
 	const int luft = Treluft(BiomPaa(x, y));
 	for (int b = -luft; b <= luft; ++b) for (int a = -luft; a <= luft; ++a) if (const Ting* q = Paa(x + a, y + b); q && q != t && (q->slag == Slag::Tre || q->slag == Slag::Plante || q->slag == Slag::Berg)) return false; // se Kart.h
+	if (PaaStranden(x, y)) return false;
 	for (const Folk& f : folk) if ((f.x == x && f.y == y) || (f.tx == x && f.ty == y)) return false;
 	return true;
 }

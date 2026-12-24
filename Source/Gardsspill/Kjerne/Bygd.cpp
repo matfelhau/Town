@@ -482,7 +482,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 			if (j == Jobb::Fiske)
 			{
 				if (oppslag[r]) return;
-				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; if (a >= 0 && b >= 0 && a < B && b < H && vann[b * B + a]) strand = true; }
+				bool strand = false; for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; strand |= Fiskevann(a, b); }
 				if (!strand) return;
 				finnes = true; bool tatt = false; for (const Folk& a : folk) if (a.id != f.id && a.plan.gjor == Gjor::Arbeid && a.plan.jobb == j && a.plan.rute == r) tatt = true;
 				if (tatt) opptatt = true; else { prov(-1, r, Tid() == Aarstid::Vinter ? tall::ARBEID_FISK_VINTER : tall::ARBEID_FISK, gir); fullt |= !rom; }
@@ -921,7 +921,7 @@ Jobb Bygd::JobbPaa(int x, int y) const
 {
 	if (x < 0 || y < 0 || x >= B || y >= H) return Jobb::Ingen;
 	if (!Kjent(x, y)) return Jobb::Utforsk;
-	if (vann[y * B + x]) return Jobb::Fiske;
+	if (vann[y * B + x]) return Fiskevann(x, y) ? Jobb::Fiske : Jobb::Ingen;
 	const Ting* t = Paa(x, y); if (!t) return Jobb::Ingen;
 	switch (t->slag)
 	{
