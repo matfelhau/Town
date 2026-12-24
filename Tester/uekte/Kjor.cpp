@@ -163,6 +163,7 @@ FString FPaths::ProjectDir() { return Rot + TEXT("/"); }
 FString FPaths::ProjectContentDir() { return Rot + TEXT("/Content/"); }
 FString FPaths::ProjectSavedDir() { return Lagret + TEXT("/"); }
 FString FPaths::ConvertRelativePathToFull(const FString& P) { return P; }
+FString FPaths::GetBaseFilename(const FString& P, bool bUtenMappe) { const fs::path F = Sti(*P); return UTF8_TO_TCHAR((bUtenMappe ? F.stem() : F.parent_path() / F.stem()).generic_string().c_str()); }
 FString FPaths::GetCleanFilename(const FString& P) { return UTF8_TO_TCHAR(Sti(*P).filename().string().c_str()); }
 FString FPaths::GetPath(const FString& P) { return UTF8_TO_TCHAR(Sti(*P).parent_path().string().c_str()); }
 bool FPaths::FileExists(const FString& P) { std::error_code E; return fs::is_regular_file(Sti(*P), E); }
@@ -173,6 +174,7 @@ int64 IFileManager::FileSize(const TCHAR* F) { std::error_code E; const auto N =
 FDateTime IFileManager::GetTimeStamp(const TCHAR* F) { std::error_code E; const auto T = fs::last_write_time(Sti(F), E); return E ? FDateTime() : FDateTime::FromUnixTimestamp(std::chrono::duration_cast<std::chrono::seconds>(std::chrono::file_clock::to_sys(T).time_since_epoch()).count()); }
 bool IFileManager::Delete(const TCHAR* F, bool bMaaFinnes, bool, bool) { std::error_code E; return fs::remove(Sti(F), E) || (!bMaaFinnes && !E); }
 bool IFileManager::DeleteDirectory(const TCHAR* F, bool bMaaFinnes, bool bHele) { std::error_code E; const bool b = bHele ? fs::remove_all(Sti(F), E) > 0 : fs::remove(Sti(F), E); return b || (!bMaaFinnes && !E); }
+bool IFileManager::MakeDirectory(const TCHAR* F, bool bHele) { std::error_code E; if (bHele) fs::create_directories(Sti(F), E); else fs::create_directory(Sti(F), E); return !E; }
 uint32 IFileManager::Copy(const TCHAR* Til, const TCHAR* Fra, bool, bool) { std::error_code E; fs::create_directories(Sti(Til).parent_path(), E); return fs::copy_file(Sti(Fra), Sti(Til), fs::copy_options::overwrite_existing, E) ? 0u : 1u; }
 void IFileManager::FindFiles(TArray<FString>& Ut, const TCHAR* S, bool bFiler, bool bMapper) { std::error_code E; const fs::path P = Sti(S); const std::string M = P.filename().string(), Type = M == "*.*" || M == "*" ? "" : M.substr(M.find('*') + 1); for (const auto& D : fs::directory_iterator(P.parent_path(), E)) { const std::string N = D.path().filename().string(); if ((D.is_directory() ? bMapper : bFiler) && N.size() >= Type.size() && N.compare(N.size() - Type.size(), Type.size(), Type) == 0) Ut.Add(UTF8_TO_TCHAR(N.c_str())); } }
 
