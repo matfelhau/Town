@@ -162,8 +162,9 @@ void ASkog::Oppdater(double Dt)
 			else if (F.fritid == Fritid::Staa) V.bSpeil = Slump(static_cast<int32>(Tid / 2.6 + F.id * 0.31), F.id) > 0.5;
 		}
 		if (F.plan.gjor == Gjor::Spis && F.plan.begynt && FMath::FRand() < Dt * 6.0) Stov(Ny - FVector2D(0, 28), TEXT("prikk"), 1, Farge(0xa8e8c0), 24, 160); V.Sprett = FMath::Max(0.0, V.Sprett - Dt * 3.0);
-		if (F.antall > V.Antall) { Oppsprett.Add({Ny - FVector2D(0, 52), FString::Printf(TEXT("+%d"), F.antall - V.Antall), F.vare, 0.0}); Lyd->Spill(ELyd::Plukk, 0.5f); }
-		else if (F.antall < V.Antall && F.plan.gjor != Gjor::Arbeid) Lyd->Spill(ELyd::Slipp, 0.35f);
+		const double Naer = FMath::Clamp(1.0 - FVector2D::Distance(Ny, Kamera) / 700.0, 0.0, 1.0); // hvor godt det personen gjør, høres
+		if (F.antall > V.Antall) { Oppsprett.Add({Ny - FVector2D(0, 52), FString::Printf(TEXT("+%d"), F.antall - V.Antall), F.vare, 0.0}); Lyd->Spill(ELyd::Plukk, 0.5f * Naer); }
+		else if (F.antall < V.Antall && F.plan.gjor != Gjor::Arbeid) Lyd->Spill(ELyd::Slipp, 0.35f * Naer);
 		V.Antall = F.antall;
 		// slagene i arbeidet: flis, stein, sprut og jord
 		if (F.plan.gjor == Gjor::Arbeid && F.plan.begynt && Fart > 0 && !bMeny)
@@ -172,7 +173,6 @@ void ASkog::Oppdater(double Dt)
 			if (Slag1 < Slag0)
 			{
 				auto I = Bygd.ting.find(F.plan.maal); const FVector2D M = I == Bygd.ting.end() ? Ny : FVector2D(I->second.x + I->second.b * 0.5, I->second.y + I->second.h * 0.8) * R; if (I != Bygd.ting.end() && FMath::Abs(M.X - Ny.X) > 4.0) V.bSpeil = M.X < Ny.X;
-				const double Naer = FMath::Clamp(1.0 - FVector2D::Distance(Ny, Kamera) / 700.0, 0.0, 1.0);
 				switch (F.plan.jobb)
 				{
 				case Jobb::Hogg: Stov(M - FVector2D(0, 18), TEXT("prikk"), 5, Farge(0xe8b46a), 70, 260); Stov(M - FVector2D(0, 80), TEXT("blad"), 3, Farge(0x8ccc48), 26, 26); Lyd->Spill(ELyd::Hogg, 0.5f * Naer); break;
