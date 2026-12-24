@@ -5,6 +5,7 @@
 | Nr. | Del | Eier | Merknad |
 |---|---|---|---|
 | 1 | PR 388, leveransene fra Codex | plantråden | bare nye filer. `stikobling_test` leser det gamle formatet for stier og rettes i samme fletting |
+| 1b | Rettelser fra Codex sin gjennomgang (PR 432): sengeliggende med feber blir ikke bud, og halvsøsken får sorg og minne | plantråden | |
 | 2 | PR 329, nesten voksen | folk | |
 | 2b | Mann og kvinne som det klart vanligste paret (`legning.bundle`) | folk | Flettes av plantråden rett etter 329. Bestilt av Mathias |
 | 3 | Bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | Erstatter 283, 285, 287, 293, 297, 298, 301 og 307. Mot a7eed45 ble `folk_test`, `naboskap_test` og `innflytter_test` røde. De rettes av den som eier bunten, før den sendes. I Bygd.h: samlegrenens linjer for Hjemmene og Navnene, og behold FlytterHit |

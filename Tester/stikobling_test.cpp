@@ -51,7 +51,7 @@ int main()
 	Bygd g; g.Start(40,24);
 	for (int d = 0; d < 60; ++d) { for (int x : {1,4,10,24}) for (int i = 0; i < x; ++i) g.stier.Gikk(x%40-g.HjorneX(),2-g.HjorneY()); g.stier.Morgen(); }
 	KREV((Tell(g) == Fordeling{960,1,1,1,1}));
-	g.NyTing(Slag::Hus,8,2,4,3); KREV(Tell(g).vei == 0);
+	g.NyTing(Slag::Hus,24,2,4,3); KREV(Tell(g).vei == 0);
 	std::cout << "Frø døgn åpne svake tråkk sti vei ved28 ved32\n";
 	for (int i = 1; i <= 10; ++i) { fro = i * 7919; Spill(); }
 }
