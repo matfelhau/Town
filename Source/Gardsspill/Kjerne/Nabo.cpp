@@ -519,6 +519,17 @@ std::optional<Innbygger> Flytt(Verden& v, int by, uint32_t slump, const Folkeflo
 int TaMed(Verden& v, int by, Gods g, int n) { int& l = v.byer[size_t(by)].lager[g]; n = std::clamp(n, 0, l / 10); l -= n; v.ut[g] += n; return n; }
 void FlyttTilbake(Verden& v, int by, const Innbygger& hvem) { v.byer[size_t(by)].folk.push_back(hvem); ++v.kom; }
 
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut)
+{
+	if (!Finnes(v, by) || folk < 1 || (a == Aerend::Handel && v.tilbud.by >= 0)) return false;
+	By& b = v.byer[size_t(by)]; if (!b.lever || b.Voksne() <= folk) return false;
+	b.kjenner = true; Flokk f = Send(v, vi, a, by, VI, folk); f.framme = vi.dag;
+	if (a == Aerend::Angrep) f.vakter = folk / 2;
+	else { int har = Mat; for (int g = 1; g < GODS; ++g) if (a == Aerend::Handel && b.lager[g] > b.lager[har]) har = g; Last(b, f, Gods(har), std::min(folk * BAERER, b.lager[har] / 3)); }
+	if (Framme(v, f, vi, ut)) v.flokker.back() = f; else v.flokker.pop_back();
+	return true;
+}
+
 bool Unnskyld(Verden& v, const Bygda& vi, int by)
 {
 	if (by < 0 || by >= int(v.byer.size())) return false;

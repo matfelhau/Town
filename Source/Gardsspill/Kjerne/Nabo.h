@@ -158,6 +158,9 @@ struct Utfall
 };
 bool Avgjort(Verden& v, const Bygda& vi, int flokk, const Utfall& u); // false når flokken ikke venter, eller noe i utfallet ikke kan stemme. Da er ingenting endret
 
+// Bare for testpanelet: folk fra byen er framme i bygda akkurat nå, uten å ha gått hele veien. false når byen ikke har nok folk, eller når noen alt er her for å handle
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut);
+
 const Rival* ErRival(const Verden& v, const Innbygger& hvem);
 
 int Reise(const Verden& v, int fra, int til, const Bygda& vi); // dager, minst én
