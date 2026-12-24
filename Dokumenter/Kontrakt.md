@@ -351,7 +351,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.
 - `Slag::Fakkel` tennes i skumringen for én ved, men ikke for veden som trengs mot kulden. `Lyser(t)` sier om noe lyser nå, og `Utsatt()` gir maten som ligger mørkt.
 - `Hendelse::Ulver` har `tekst` og `hva`, som er `ulv::Hendelse::Slag`. `tall` er maten som ble tatt, eller skaden av et bitt. Maten føres i `brukt`.
-- **Til F1:** den ulvene dreper, fjernes med `Dra(id, true)`. Det skal bli et dødsfall med `Dodsfall::Angrep`, og `Tellere::tapt` skal øke når maten blir tatt.
+- Den ulvene dreper, får en grav (`Dodsfall::Angrep`), og meldingen om graven sier hva som hendte. Verktøyet går i arv i `Verktoyarv`, uansett hvordan noen dør. `Tellere::tapt` skal øke når ulvene tar mat, men tellerne er ikke i `Bygd` ennå.
 
 ### Gruve, smie, vakttårn, fakler og ulver på skjermen
 - Tegningen, og det som er deres eget i panelet, ligger i `Haandverkflate.cpp`. Panelet åpnes med et klikk på bygningen, som for hyttene (`Hytteflate.cpp`), og størrelsen kommer fra `Hyttemaal`.
