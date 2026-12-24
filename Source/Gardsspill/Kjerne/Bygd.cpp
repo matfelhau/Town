@@ -712,7 +712,7 @@ void Bygd::Utfor(Folk& f)
 		if (n > 0 && t->slag == Slag::Lager && f.person.saertrekk == person::Saer::Rotete && !person::PaaPlass(f.person, Kast())) { LeggNed(f); Avbryt(f, false); return; }
 		if (n > 0) { t->varer[f.vare] += n; f.antall -= n; }
 		if (!f.antall) f.vare = -1;
-		const int mur = f.antall && t->slag == Slag::Tomt && ErMur(t->blir) ? NesteMur(f, t->x, t->y) : -1; f.tilTomt = -1; Avbryt(f, false); f.tilTomt = mur; return;
+		int mur = -1; if (f.antall && t->slag == Slag::Tomt && ErMur(t->blir)) { Vandre(f); mur = NesteMur(f, t->x, t->y); } f.tilTomt = -1; Avbryt(f, false); f.tilTomt = mur; return;
 	}
 	case Gjor::Arbeid: break;
 	default: Avbryt(f, false); return;
