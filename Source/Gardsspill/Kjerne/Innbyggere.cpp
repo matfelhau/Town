@@ -8,7 +8,7 @@ using person::Fag;
 std::shared_ptr<const katalog::Katalog> Bygd::Deler;
 constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
 
-folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); return l; }
+folkelag::Navneliste Bygd::Navnene() const { folkelag::Navneliste l; for (const Folk& f : folk) l.push_back(f.navn); for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.navn); return l; }
 
 static void FraFerdighet(Folk& f) { for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[j] / 100); }
 static void TilFerdighet(Folk& f) { person::SettEvner(f.person, std::vector<int>(f.evne, f.evne + int(Jobb::Antall))); }

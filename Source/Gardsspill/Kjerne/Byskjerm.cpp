@@ -18,7 +18,7 @@ static std::string Siden(int n) { return n <= 0 ? "Today" : n == 1 ? "Yesterday"
 // ------------------------------------------------ nyhetene
 uint32_t Tone(Nyhet::Slag s)
 {
-	switch (s) { case Nyhet::Krever: case Nyhet::Truer: case Nyhet::Angrepet: case Nyhet::Angriper: case Nyhet::Hevner: case Nyhet::Sverger: return ROSA; case Nyhet::Funnet: case Nyhet::Hort: return GULL; case Nyhet::Hjelper: case Nyhet::Fred: case Nyhet::Skatt: return BRA; case Nyhet::Handler: case Nyhet::Hjem: return REISE; default: return KREM; }
+	switch (s) { case Nyhet::Krever: case Nyhet::Truer: case Nyhet::Angrepet: case Nyhet::Angriper: case Nyhet::Hevner: case Nyhet::Sverger: return ROSA; case Nyhet::Funnet: case Nyhet::Hort: return GULL; case Nyhet::Hjelper: case Nyhet::Fred: case Nyhet::Skatt: return BRA; case Nyhet::Handler: case Nyhet::Besok: case Nyhet::Hjem: return REISE; default: return KREM; }
 }
 bool Haster(Nyhet::Slag s) { return s == Nyhet::Krever || s == Nyhet::Truer || s == Nyhet::Angriper || s == Nyhet::Angrepet || s == Nyhet::Hevner; }
 void Dagbok::Legg(const Verden& v, const Nyhet& n, int dag) { linjer.push_back({dag, n.dag, n.by, n.slag, Tekst(v, n)}); if (linjer.size() > size_t(HUSKER)) linjer.erase(linjer.begin(), linjer.end() - HUSKER); }
@@ -143,7 +143,7 @@ static void Byen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q)
 		}
 	}
 	const bool folk = vi.voksne > 1; const std::string hjemme = folk ? "" : "Someone has to stay at home"; const double kb = (br - 16) / 5; if (!k.lever) { t.Knapp(KART, "Show on map", x, bunn, 90, 22); return; }
-	t.Knapp(HANDEL, "Trade", x, bunn, kb, 22, folk, JA_, hjemme); t.Knapp(GAVE, "Gift", x + (kb + 4), bunn, kb, 22, folk, JA_, hjemme); t.Knapp(FRED_, "Ask for peace", x + 2 * (kb + 4), bunn, kb, 22, folk, FLATE, hjemme); t.Knapp(ANGREP, "Attack", x + 3 * (kb + 4), bunn, kb, 22, folk, KRIG, hjemme); t.Knapp(KART, "Show on map", x + 4 * (kb + 4), bunn, kb, 22); if (!folk) t.Ord(hjemme, x, bunn - 14, GULL);
+	t.Knapp(HANDEL, "Trade", x, bunn, kb, 22, folk, JA_, hjemme); t.Knapp(GAVE, "Gift", x + (kb + 4), bunn, kb, 22, folk, JA_, hjemme); t.Knapp(FRED_, "Ask for peace", x + 2 * (kb + 4), bunn, kb, 22, folk, FLATE, hjemme); t.Knapp(ANGREP, "Attack", x + 3 * (kb + 4), bunn, kb, 22, folk && vi.krig, KRIG, folk ? "No one here is ready for war yet" : hjemme); t.Knapp(KART, "Show on map", x + 4 * (kb + 4), bunn, kb, 22); if (!folk) t.Ord(hjemme, x, bunn - 14, GULL);
 }
 
 static void Nytt(Tegner& t, const Bygda& vi, const Dagbok& d, const Valg& q)

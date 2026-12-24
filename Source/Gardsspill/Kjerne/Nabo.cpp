@@ -143,7 +143,8 @@ static void Dag(Verden& v, int nr, const Bygda& vi)
 	// noen går fra en by som sulter: til en by som har det bedre, eller til bygda
 	if (b.sult >= 2 && folk > 4)
 	{
-		Folkeflokk hvem; const int n = TaUt(v, b, Rund(v.rng, 6LL * folk, 100), true, &hvem), til = Naermeste(v, nr, true);
+		Folkeflokk hvem; int n = TaUt(v, b, Rund(v.rng, 6LL * folk, 100), true, &hvem); const int til = Naermeste(v, nr, true);
+		for (int i = n; i > 0; --i) if (!Slump(v.rng, 3)) if (const auto barn = std::find_if(b.folk.begin(), b.folk.end(), [](const Innbygger& p) { return p.alder < VOKSEN; }); barn != b.folk.end()) { hvem.push_back(*barn); b.folk.erase(barn); ++n; } // noen har barn med seg
 		if (n && til >= 0 && !v.byer[size_t(til)].sult) Tilbake(v.byer[size_t(til)], hvem, 0);
 		else if (n) { v.dro += n; if (b.kjenner) { Nyhet f = Nytt(Nyhet::Flyktninger, nr, vi.dag); f.tall = n; f.hvem = hvem; v.rykter.push_back(f); } }
 	}
@@ -333,13 +334,14 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 	{
 		// de har med det de har for mye av, og vil ha det bygda har mest av. Varene er med tilbake hvis ingen vil handle
 		int har = 0, vil = -1; for (int g = 1; g < GODS; ++g) if (f.gods[g] > f.gods[har]) har = g;
-		for (int g = 0; g < GODS; ++g) if (g != har && vi.lager[g] > (g == Mat ? vi.folk * MAT_VOKSEN * 6 : 30) && (vil < 0 || Verdi(a, Gods(g), vi.vinter) > Verdi(a, Gods(vil), vi.vinter))) vil = g;
+		for (int g = 0; g < GODS; ++g) if (g != har && vi.lager[g] > (g == Mat ? vi.folk * MAT_VOKSEN * 3 : 12) && (vil < 0 || Verdi(a, Gods(g), vi.vinter) > Verdi(a, Gods(vil), vi.vinter))) vil = g;
 		if (vil >= 0 && f.gods[har] > 0 && v.tilbud.by < 0)
 		{
 			const int gir = int(1LL * f.gods[har] * Verdi(a, Gods(har), vi.vinter) * (a.tillit > VENN ? 100 : 115) / (100 * Verdi(a, Gods(vil), vi.vinter))); const int tak = std::min({vi.lager[vil] / 3, f.folk * BAERER, std::max(1, gir)});
 			if (tak > 0) { Tilbud t; t.by = f.fra; t.faar = har; t.faarAntall = std::max(1, f.gods[har] * tak / std::max(1, gir)); t.gir = vil; t.girAntall = tak; t.frist = vi.dag + 1; t.faarAntall = std::min(t.faarAntall, f.gods[har]); v.tilbud = t; Nyhet n = Nytt(Nyhet::Handler, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; n.gods[har] = t.faarAntall; n.gods[vil] = -t.girAntall; ut.push_back(n); f.framme = vi.dag + 1; return true; }
 		}
 		if (v.tilbud.by == f.fra) v.tilbud = {};
+		else if (!f.vist) { f.vist = true; f.framme = vi.dag + 1; Nyhet n = Nytt(Nyhet::Besok, f.fra, vi.dag); n.flokk = f.id; n.tall = f.folk; n.hvem = f.hvem; ut.push_back(n); return true; }
 	}
 	else if (vi.kart) { Angriper(f, vi, f.fra, ut); return true; }
 	else
@@ -404,6 +406,12 @@ static void Mellom(Verden& v, int nr, const Bygda& vi)
 static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
 {
 	By& a = v.byer[size_t(nr)]; if (Reise(v, nr, VI, vi) > NAER + 1) return; // for langt til at noen orker
+	const auto forst = [&] { const auto langt = [&](const By& b) { return std::max(std::abs(b.x - vi.x), std::abs(b.y - vi.y)); }; for (const By& b : v.byer) if (b.lever && (b.kjenner || langt(b) < langt(a))) return false; return true; };
+	if (!a.kjenner && vi.dag >= FORSTE && vi.tid != 3 && !a.ute && !a.syk && v.tilbud.by < 0 && forst()) // de i den nærmeste byen kommer og ser hvem som har flyttet inn
+	{
+		const int n = std::clamp(a.Voksne() / 5, 1, 3); int har = 0; for (int g = 1; g < GODS; ++g) if (a.lager[g] > a.lager[har]) har = g;
+		if (a.Voksne() > 3 && a.lager[har] > 12) { a.kjenner = true; Flokk& f = Send(v, vi, Aerend::Handel, nr, VI, n); Last(a, f, Gods(har), std::min(n * BAERER, a.lager[har] / 3)); return; }
+	}
 	if (!a.kjenner) { if (vi.dag > AAR / 2 && Reise(v, nr, VI, vi) <= 2 && Slump(v.rng, 40) == 0) a.kjenner = true; return; } // før eller siden ser noen røyken fra bygda
 	if (a.hat && Slump(v.rng, AAR / 3) == 0) --a.hat; // omtrent tre i året
 	const int vanlig = 10 - a.stridslyst / 5 - a.hat; if (a.tillit != vanlig && Slump(v.rng, 4) == 0) a.tillit += a.tillit < vanlig ? 1 : -1; // gammelt nag og gammel takk blekner
@@ -411,14 +419,14 @@ static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
 	bool ute = a.ute > 0 || a.syk > 0 || a.Voksne() < 6; for (const Flokk& f : v.flokker) ute |= f.til == VI && f.fra == nr; if (ute) return;
 	const bool nod = vi.lager[Mat] < vi.folk * MAT_VOKSEN;
 	if (nod && a.tillit >= VENN && Forraad(a) == 2) { const int n = std::min(6, a.Voksne() / 3); Flokk& f = Send(v, vi, Aerend::Hjelp, nr, VI, n); Last(a, f, Mat, std::min(n * BAERER, a.lager[Mat] / 3)); return; }
-	if (vi.tid != 3 && a.tillit > UVENN && v.tilbud.by < 0 && Slump(v.rng, 900) < a.handel + a.tillit / 2)
+	if (vi.tid != 3 && a.tillit > UVENN && v.tilbud.by < 0 && Slump(v.rng, 300) < a.handel + a.tillit / 2)
 	{
 		int har = 0; for (int g = 1; g < GODS; ++g) if (Verdi(a, Gods(g), vi.vinter) * 100 / VERDI[g] < Verdi(a, Gods(har), vi.vinter) * 100 / VERDI[har]) har = g;
 		const int n = std::min(4, a.Voksne() / 5); if (n > 0 && a.lager[har] > 30) { Flokk& f = Send(v, vi, Aerend::Handel, nr, VI, n); Last(a, f, Gods(har), std::min(n * BAERER, a.lager[har] / 3)); return; }
 	}
 	// krav: bare fra noen med en grunn, bare ett om gangen, og aldri det første året
 	const int grunn = (a.tillit < 2 * UVENN ? 150 : a.tillit < UVENN ? 40 : 0) + (Forraad(a) == 0 ? 25 : 0) + (a.stridslyst > 60 ? a.stridslyst - 55 : 0) + a.hat / 2 + [&] { int n = 0; for (const Rival& r : v.rivaler) n += r.by == nr && Voksen(r.hvem); return n * 40; }();
-	if (v.krav.by >= 0 || vi.dag < RO_START || vi.dag < a.fred || vi.dag < v.sistTrussel + AAR / 2 || a.tillit >= VENN || !grunn || vi.folk < 6 || Slump(v.rng, 1200) >= grunn) return;
+	if (!vi.krig || v.krav.by >= 0 || vi.dag < RO_START || vi.dag < a.fred || vi.dag < v.sistTrussel + AAR / 2 || a.tillit >= VENN || !grunn || vi.folk < 6 || Slump(v.rng, 1200) >= grunn) return;
 	Krav k; k.by = nr; k.frist = vi.dag + FRIST; int sum = 0; for (int g = 0; g < GODS; ++g) sum += k.gods[g] = std::min(vi.lager[g] / 5, a.Krigere() * BAERER / 2); if (!sum) return;
 	v.krav = k; v.sistTrussel = vi.dag; Fortell(v, nr, Bilde(a, vi.dag, false), ut);
 	Nyhet n = Nytt(Nyhet::Krever, nr, vi.dag); n.tall = FRIST; for (int g = 0; g < GODS; ++g) n.gods[g] = -k.gods[g]; ut.push_back(n);
@@ -470,7 +478,7 @@ bool Gave(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk) { 
 bool Handle(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk, Gods vil) { return vil >= 0 && vil < GODS && !gods[vil] && Baer(v, vi, by, gods, folk, Aerend::Handel, vil); }
 bool Angrip(Verden& v, const Bygda& vi, int by, int folk, int vakter, int utstyr, bool skaan)
 {
-	if (!Kan(v, vi, by, folk) || vakter < 0 || vakter > std::min(folk, vi.vakter) || utstyr < 0 || utstyr > 200) return false;
+	if (!Kan(v, vi, by, folk) || vakter < 0 || vakter > std::min(folk, vi.vakter) || utstyr < 0 || utstyr > 200 || !vi.krig) return false;
 	Flokk& f = Send(v, vi, Aerend::Angrep, VI, by, folk); f.vakter = vakter; f.utstyr = utstyr; f.skaan = skaan; return true;
 }
 bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int folk) { return Baer(v, vi, by, gods, folk, Aerend::Fred, Mat); }
@@ -568,7 +576,7 @@ Verden NyeByer(const Kart& start, uint32_t fro, const Bygda& vi, int kantX, int 
 // ------------------------------------------------ lagring. Navnene kan ha mellomrom, så de lagres med understrek
 static void Tall(std::ostream& o, const int* t, int n) { for (int i = 0; i < n; ++i) o << t[i] << ' '; }
 static void Tall(std::istream& i, int* t, int n) { for (int k = 0; k < n; ++k) i >> t[k]; }
-constexpr int UTGAVE = 3;
+constexpr int UTGAVE = 4;
 
 // De fleste bor der de er født, så fødebyen skrives bare for de andre
 static void Skriv(std::ostream& o, const Folkeflokk& f, uint32_t fro) { o << f.size() << ' '; for (const Innbygger& p : f) { o << (p.fro != fro) << ' ' << p.nr << ' ' << p.alder << ' '; if (p.fro != fro) o << p.fro << ' ' << int(p.biom) << ' '; } }
@@ -594,7 +602,7 @@ void Skriv(std::ostream& o, const Verden& v)
 	o << v.vennskap.size() << ' '; for (const auto& [k, n] : v.vennskap) o << k.first << ' ' << k.second << ' ' << n << ' ';
 	o << v.vekket.size() << ' '; for (const auto& [x, y] : v.vekket) o << x << ' ' << y << ' ';
 	o << v.flokker.size() << ' ';
-	for (const Flokk& f : v.flokker) { o << f.id << ' ' << int(f.aerend) << ' ' << f.fra << ' ' << f.til << ' ' << f.hjem << ' ' << f.folk << ' ' << f.vakter << ' ' << f.utstyr << ' ' << f.gikk << ' ' << f.framme << ' ' << int(f.vil) << ' ' << f.sett << ' ' << f.doede << ' ' << f.skadde << ' ' << f.brent << ' ' << f.uskyldige << ' ' << f.skaan << ' ' << f.vant << ' ' << f.slaass << ' '; Tall(o, f.gods, GODS); Skriv(o, f.hvem, 0); o << f.nytt.size() << ' '; for (const auto& [by, k] : f.nytt) { o << by << ' '; Skriv(o, k); } }
+	for (const Flokk& f : v.flokker) { o << f.id << ' ' << int(f.aerend) << ' ' << f.fra << ' ' << f.til << ' ' << f.hjem << ' ' << f.folk << ' ' << f.vakter << ' ' << f.utstyr << ' ' << f.gikk << ' ' << f.framme << ' ' << int(f.vil) << ' ' << f.sett << ' ' << f.doede << ' ' << f.skadde << ' ' << f.brent << ' ' << f.uskyldige << ' ' << f.skaan << ' ' << f.vant << ' ' << f.slaass << ' ' << f.vist << ' '; Tall(o, f.gods, GODS); Skriv(o, f.hvem, 0); o << f.nytt.size() << ' '; for (const auto& [by, k] : f.nytt) { o << by << ' '; Skriv(o, k); } }
 	o << v.krav.by << ' ' << v.krav.frist << ' ' << v.krav.svart << ' '; Tall(o, v.krav.gods, GODS); const Tilbud& t = v.tilbud; o << t.by << ' ' << t.faar << ' ' << t.faarAntall << ' ' << t.gir << ' ' << t.girAntall << ' ' << t.frist << ' ';
 	o << v.rykter.size() << ' '; for (const Nyhet& n : v.rykter) Skriv(o, n);
 	for (int g = 0; g < GODS; ++g) o << v.laget[g] << ' ' << v.brukt[g] << ' ' << v.inn[g] << ' ' << v.ut[g] << ' ';
@@ -619,7 +627,7 @@ bool Les(std::istream& i, Verden& ut)
 	for (int j = 0; j < m; ++j) { int a = 0, b = 0, t = 0; i >> a >> b >> t; if (!i || a < 0 || a >= b || b >= n) return false; v.vennskap[{a, b}] = t; }
 	i >> m; if (!i || m < 0 || m > 100000) return false; for (int j = 0; j < m; ++j) { int x = 0, y = 0; i >> x >> y; v.vekket.insert({x, y}); }
 	i >> m; if (!i || m < 0 || m > 10000) return false;
-	for (int j = 0; j < m; ++j) { Flokk f; int a = 0, vil = 0; i >> f.id >> a >> f.fra >> f.til >> f.hjem >> f.folk >> f.vakter >> f.utstyr >> f.gikk >> f.framme >> vil >> f.sett >> f.doede >> f.skadde >> f.brent >> f.uskyldige >> f.skaan >> f.vant >> f.slaass; Tall(i, f.gods, GODS); if (!Les(i, f.hvem, 0, Biom::Skog) || a < 0 || a >= int(Aerend::Antall) || !by(f.fra) || !by(f.til) || f.fra == f.til || !gods(vil)) return false; f.aerend = Aerend(a); f.vil = Gods(vil);
+	for (int j = 0; j < m; ++j) { Flokk f; int a = 0, vil = 0; i >> f.id >> a >> f.fra >> f.til >> f.hjem >> f.folk >> f.vakter >> f.utstyr >> f.gikk >> f.framme >> vil >> f.sett >> f.doede >> f.skadde >> f.brent >> f.uskyldige >> f.skaan >> f.vant >> f.slaass >> f.vist; Tall(i, f.gods, GODS); if (!Les(i, f.hvem, 0, Biom::Skog) || a < 0 || a >= int(Aerend::Antall) || !by(f.fra) || !by(f.til) || f.fra == f.til || !gods(vil)) return false; f.aerend = Aerend(a); f.vil = Gods(vil);
 		int antall = 0; i >> antall; if (!i || antall < 0 || antall > n) return false; for (int q = 0; q < antall; ++q) { int b = 0; Vet k; i >> b; if (!Les(i, k) || b < 0 || !by(b)) return false; f.nytt.push_back({b, k}); }
 		v.flokker.push_back(f); }
 	i >> v.krav.by >> v.krav.frist >> v.krav.svart; Tall(i, v.krav.gods, GODS); Tilbud& t = v.tilbud; i >> t.by >> t.faar >> t.faarAntall >> t.gir >> t.girAntall >> t.frist >> m; if (!i || !by(v.krav.by) || !by(t.by) || !gods(t.faar) || !gods(t.gir) || m < 0 || m > 1000) return false;
@@ -657,6 +665,7 @@ std::string Tekst(const Verden& v, const Nyhet& n)
 	case Nyhet::Truer: return "Fighters from " + by + " are on their way. They can be here in " + Antall(n.tall, "day", "days");
 	case Nyhet::Paavei: return Antall(n.tall, "stranger", "strangers") + " from " + by + " seen on the way here";
 	case Nyhet::Angrepet: return (n.vant ? "We drove off the attack from " + by + "." : by + " raided the town and took " + Varer(n, -1) + ".") + Tap(n) + Svake(n);
+	case Nyhet::Besok: return "Traders from " + by + " came by, but found nothing here they wanted to trade for";
 	case Nyhet::Hjelper: return by + " heard we were hungry and sent " + Varer(n, 1);
 	case Nyhet::Fred: return by + " agreed to keep the peace for a year";
 	case Nyhet::Hjem: if (!n.tall) return "No one came back from " + by;

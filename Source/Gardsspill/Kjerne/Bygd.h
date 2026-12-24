@@ -2,11 +2,14 @@
 // Reglene for bygda, uten noe fra Unreal. Folk får en oppgave og løser den selv.
 // Hva som er opptatt, regnes alltid ut fra planene folk har akkurat nå. Det lagres aldri for seg, så ingenting kan bli hengende opptatt.
 #include "Behov.h"
+#include "Byplan.h"
+#include "Byskjerm.h"
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Kart.h"
 #include "Flis.h"
 #include "Tall.h"
+#include "Tellere.h"
 #include "Vare.h"
 #include <algorithm>
 #include <cstdint>
@@ -181,6 +184,15 @@ public:
 	bool Vann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x]; }
 	bool Vad(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vad[size_t(y) * B + x]; }
 	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
+	// Andre byer, se Naboskap.cpp. Skjermen leser dette, og sender klikkene i byskjerm gjennom Gjennomfor
+	nabo::Verden utland; byskjerm::Dagbok dagbok; std::vector<byskjerm::Linje> bynytt; // bynytt er det som er nytt siden skjermen tømte listen. Lagres ikke
+	struct Ferd { int flokk = 0; std::vector<Folk> folk; }; std::vector<Ferd> ferder; // de herfra som er ute og reiser. De er ikke med i folk så lenge
+	Tellere teller;                            // det statistikken ikke kan se selv
+	nabo::Bygda Vi() const;                    // det byene vet om bygda
+	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
+	bool Tomtegrunn(int x, int y) const;       // om en by kan bygge der: tørt land, også når det står trær
+	void Gjennomfor(const byskjerm::Svar& s);  // folk og varer etter et klikk i byskjerm, som alt er ført i utland
+	int Ute() const;                           // så mange herfra er på reise
 	std::string Lagre() const;
 	bool Last(const std::string& s);
 
@@ -224,6 +236,9 @@ private:
 	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
 	// Det som synes nå, i grove ruter. Regnes ut når noen spør, og høyst én gang for hvert tikk. Lagres ikke
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
+	// Andre byer, se Naboskap.cpp
+	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
+	void TaVare(int v, int n); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem); const Folk* Borte(int id) const;
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
