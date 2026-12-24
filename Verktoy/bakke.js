@@ -67,9 +67,8 @@ const BIOM = {
   // ørkenen: lys, varm sand i lave dyner. Solsiden er lys, og bak kammen ligger en smal skygge. Kammene bryter av og begynner igjen, og imellom ligger fine riller etter vinden
   orken: (i, j, x, y, v) => { const h = y * 0.25 + (fbm(x, y, 300, 3) - 0.5) * 1.35, p = h - Math.floor(h), sterk = Math.max(0, Math.min(1, (flekk(x, y, 304, 4) - 0.3) * 6)), t = tust(i, j, 307, 0.16), r = Math.sin((y * 2 + fbm(x, y, 310, 5) * 5) * PI) > 0.93 && ring(x, y, 313, 9) > 0.56, R = v ? SNOORKEN : ORKEN;
     const dyne = p < 0.05 ? -0.24 : p < 0.13 ? -0.15 : p < 0.25 ? -0.07 : p > 0.93 ? 0.16 : p > 0.78 ? 0.08 : 0; return pynt(i, j, 316, 0.03, [STEINR]) || jevn(R, 0.55 + dyne * sterk + (r && p > 0.3 && p < 0.8 ? -0.06 : 0) + (t > 0 ? 0.08 : t * 0.07) + flate(x, y, 319) * 0.014); },
-  // åpent vann også om vinteren, med isflak: ingen kan gå på det, og det skal synes
-  vann: (i, j, x, y, v) => { const st = Math.sin((y * 1.25 + fbm(x, y, 121, 8) * 5) * PI), f = flekk(x, y, 125, 5) - 0.5, L = 0.32 + f * 0.3 + (st > 0.86 ? 0.2 : st > 0.5 ? 0.06 : 0); if (!v) return tone(F.vann, L, i, j, 0.2);
-    const wx = x + fbm(x, y, 131, 10), wy = y + fbm(x, y, 134, 10), [d, id] = helle(wx, wy, 137, 13); if (id > 0.8 && d > 0.16) return d < 0.22 ? IS[3] : tone(IS, 0.86 + f * 0.3, i, j, 0.25); return tone(F.vann, L - 0.1, i, j, 0.2); },
+  // åpent vann også om vinteren: ingen kan gå på det, og det skal synes. Isflakene legger FBakke oppå
+  vann: (i, j, x, y, v) => { const st = Math.sin((y * 1.25 + fbm(x, y, 121, 8) * 5) * PI), f = flekk(x, y, 125, 5) - 0.5, L = 0.32 + f * 0.3 + (st > 0.86 ? 0.2 : st > 0.5 ? 0.06 : 0); return tone(F.vann, v ? L - 0.1 : L, i, j, 0.2); },
 };
 
 const sett = (u, i, j, c) => { const k = (j * u.b + i) * 4; u.d[k] = parseInt(c.slice(1, 3), 16); u.d[k + 1] = parseInt(c.slice(3, 5), 16); u.d[k + 2] = parseInt(c.slice(5, 7), 16); u.d[k + 3] = 255; };

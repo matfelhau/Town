@@ -21,6 +21,19 @@ double Mykstoy(double X, double Y, uint32 Fro)
 double Fbm(double X, double Y, uint32 Fro, double Tett) { X *= Tett; Y *= Tett; return Mykstoy(X, Y, Fro) * 0.55 + Mykstoy(X * 2, Y * 2, Fro + 1) * 0.3 + Mykstoy(X * 4, Y * 4, Fro + 2) * 0.15; }
 // bredden bølger litt, men bare der det er vann ved siden av land
 double Bredde(double W, double X, double Y) { return W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; }
+// isflakene om vinteren regnes ut fra plassen på hele kartet, så mønsteret aldri gjentas. 0 er vann, 1 er is, 2 er den lyse kanten øverst og 3 er den blå kanten nederst
+int32 Isflak(double X, double Y)
+{
+	const double Mye = Mykstoy(X * 0.07, Y * 0.09, 260) * 0.7 + Mykstoy(X * 0.21, Y * 0.26, 261) * 0.3; if (Mye < 0.4) return 0; // noen steder driver isen sammen, andre steder er vannet åpent
+	const double Bx = (Fbm(X, Y, 262, 0.9) - 0.5) * 0.9, By = (Fbm(X, Y, 265, 0.9) - 0.5) * 0.9;
+	const auto Paa = [&](double U, double V)
+	{
+		U = U * 0.72 + Bx; V = V * 0.95 + By; const int32 I = FMath::FloorToInt32(U), J = FMath::FloorToInt32(V); double D1 = 9.0, D2 = 9.0; int32 Ci = 0, Cj = 0;
+		for (int32 Q = J - 1; Q <= J + 1; ++Q) for (int32 P = I - 1; P <= I + 1; ++P) { const double Dx = P + 0.1 + Rutetall(P, Q, 51) * 0.8 - U, Dy = Q + 0.1 + Rutetall(P, Q, 52) * 0.8 - V, D = FMath::Sqrt(Dx * Dx + Dy * Dy); if (D < D1) { D2 = D1; D1 = D; Ci = P; Cj = Q; } else D2 = FMath::Min(D2, D); }
+		return Rutetall(Ci, Cj, 53) < (Mye - 0.4) * 2.6 && D2 - D1 > 0.1 && D1 < 0.24 + 0.5 * Rutetall(Ci, Cj, 54);
+	};
+	if (!Paa(X, Y)) return 0; return !Paa(X, Y + 0.13) ? 3 : !Paa(X, Y - 0.07) ? 2 : 1;
+}
 FColor Blandet(FColor A, FColor B, double T) { const auto En = [T](uint8 P, uint8 Q) { return static_cast<uint8>(P + (Q - P) * T); }; return FColor(En(A.R, B.R), En(A.G, B.G), En(A.B, B.B)); }
 }
 
@@ -198,7 +211,8 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 			const double Grus = Rutetall(Px >> 1, Py >> 1, 41); const FColor Bunn = bVinter ? FColor(0x7f, 0xa4, 0xc4) : Grus > 0.93 ? FColor(0xb4, 0xb4, 0x90) : Grus > 0.87 ? FColor(0x3c, 0x78, 0x90) : Grus > 0.5 ? FColor(0x62, 0xa4, 0xa4) : FColor(0x54, 0x98, 0xa4);
 			// ved bredden er vannet grunt og lyst, og blir dypere i to drysset trinn
 			const double Lyst = Art == VANNART && !bFast && Grunt <= 0.0 && V < 1.0 ? FMath::Clamp(FMath::FloorToInt32((0.95 - V) * 5.5 + Dryss * 0.9), 0, 2) * 0.17 : 0.0;
-			// det som renner, tegnes oppå av Vann. Isflakene er lyse i bildet av vannet, og ligger stille
+			if (bVinter && Art == VANNART && !bFast && Grunt <= 0.0 && V >= 0.8) if (const int32 Is = Isflak(X, Y)) { bFast = true; F = Is == 3 ? FColor(0x7d, 0xb0, 0xcc) : Is == 2 ? FColor(0xf4, 0xfc, 0xfc) : Fbm(X, Y, 268, 1.1) + (Dryss - 0.5) * 0.06 > 0.56 ? FColor(0xc6, 0xe2, 0xee) : FColor(0xdc, 0xf0, 0xf6); }
+			// det som renner, tegnes oppå av Vann. Isflakene ligger stille
 			if (Art == VANNART && !bFast && K[VANNART][J * 2 * SIDEN + I * 2].R < 150)
 			{
 				FVannpiksel& P = Alle[J * (SIDEN / 2) + I]; P.Plass = static_cast<uint16>(J * 256 + I); P.Kant = static_cast<uint8>(V >= 1.0 ? 255 : FMath::Clamp((V - 0.46) * 64.0, 0.0, 254.0)); P.Lys = static_cast<uint8>(84.0 + FMath::Max(0.0, 0.95 - V) * 120.0); P.Slag = 1; P.Klart = static_cast<uint8>(Grunt * 255.0);
