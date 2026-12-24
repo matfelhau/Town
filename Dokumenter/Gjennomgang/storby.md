@@ -1,25 +1,31 @@
 # C89 · 200 folk fra start
 
-**Foreløpig måling på `ac0d9eb`.** Målet er 20 år per frø, ett om gangen. Før omlegging til lav prioritet ble 66 døgn målt på frø 1 og 70 på frø 3. Begge har fem hele år. På frø 3 sank folketallet fra 200 til 199 på dag 60 og 195 på dag 70. Da var sju døde og to barn født. Antall gjenværende startslekter var 193. Veden var tom ved begge døgnsluttene, men det ble fortsatt laget mat. Det er for tidlig å si hvor dette ender.
+Målingen dekker **fem hele år og seks døgn** på alle tre frø. Lengste løp var sju år og fem døgn. Et år er tolv døgn. Dette er kortere enn målet på 20 år. De første kjøringene gikk samtidig. Fire ble stanset og frø 2 fortsatte alene ved lav prioritet til den nye regelen om 20 minutter kom. Det tok 41 minutter til døgn 89. Med samme gjennomsnitt ville 240 døgn tatt 111 minutter. Ingen hundreårsprøve ble gjennomført.
 
-De tre kontrollene nedenfor gjelder første år med frø 1. Etter at målingen startet, endret samlegrenen voksenalderen. Bruk samme kodeversjon for alle frø når tallene sammenlignes.
+| Frø | Siste døgn | Folk | Født | Graver | Startslekter igjen | Største årskull | Eldst i døgn | Ledige voksne | Mat | Ved |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 66 | 200 | 2 | 2 | 198 | 57 | 125 | 0 | 3455 | 0 |
+| 2 | 89 | 173 | 3 | 30 | 170 | 53 | 148 | 3 | 3287 | 0 |
+| 3 | 70 | 195 | 2 | 7 | 193 | 53 | 128 | 0 | 3544 | 0 |
+
+Sammenlignet på **samme døgn 66** hadde byene 200, 198 og 197 folk. På frø 2 var det da fem graver. Ved døgn 89 var det 30, uten nye fødsler i mellomtiden. Regnskapet går opp med 200 + 3 − 30 = 173. Verktøyet teller en startslekt så lenge grunnleggeren eller en etterkommer lever. Det arver begge foreldrenes merker. Et årskull er her et tolvdagers aldersintervall. Det største omfattet 67 på frø 2 etter ett år og 53 til slutt. Det er ikke nok til å fastslå hvordan neste generasjon fordeler seg.
+
+Veden nådde null første gang på døgn 58 på alle tre frø. Årsaken til det sene underskuddet er ikke fastslått. Alle 225 fullførte døgn hadde ny mat. På frø 2 var det fortsatt 40 dyrkere, 48 fiskere og 40 hoggere på døgn 89. Disse tre jobbene forsvant ikke. Oppsettet med faste jobber sier lite om hva folk velger fritt. Lagringen på frø 2 var størst på døgn 59 med 1 128 944 byte og sank til 944 398 byte innen døgn 89. Ingen av de tre løpene viser vedvarende vekst gjennom hele målingen.
 
 ## Slik kan prøven gjentas
 
-Bygg fra rota. Hvert døgn er 5 400 tikk. Kjør kun ett frø av gangen, med lav prioritet og uten andre tunge prøver.
+Tall og kodelinjer gjelder `ac0d9eb`, før endringen av voksenalder. Nyere samlegren bruker en annen startalder. Kjør fra rota med samme Kjerne og Tester/storbygd.h som målingen. Bruk et kort forsøk først. Ett døgn er 5 400 tikk.
 
 ```bash
 d=$(mktemp -d)
-clang++ -std=c++20 -O2 Verktoy/storby.cpp Source/Gardsspill/Kjerne/*.cpp -o "$d/storby"
-for f in 1 2 3; do
-  nice -n 19 "$d/storby" "$f" 1 240 > "$d/$f.txt" || break
-done
-awk 'NF==28 && $2==240 {print}' "$d"/[1-3].txt
+timeout 60s nice -n 19 "$d/storby" 1 1 1 > "$d/kort.txt"
 ```
 
-Hver fil skal ha overskrift, dag 0 og én linje per døgn. Siste kommando skal vise tre linjer. Stopp ved ti minutter uten ny linje og noter frø og siste døgn. Mål lagring særskilt med `"$d/storby" 1 1 12 1`. Tiden i siste ordinære kolonne, `ms`, avhenger av maskinen.
+Bygg først `Verktoy/storby.cpp` med C++20 og de ferdige Kjerne-objektene til `$d/storby`. Argumentene er første frø, antall frø og døgn. Velg ett frø om gangen og sett tidsgrense. Kort ned ved anslag over 20 minutter. Stopp ved ti minutter uten ny linje. Frø 1 med argumentene `1 1 12 1` gir detaljene om lagringsstørrelse. Tidskolonnen `ms` varierer med maskinen.
 
-Prøven bruker `Tester/storbygd.h:11–26` som ytelsesprøven. Alle starter på samme utforskede kart (kartfrø 7, 144 × 102), med samme fordeling av jobber og de samme åtte navnene gjentatt. De tre frøene trekker **startalder** 12–59 dager med `std::mt19937` i verktøyet. De gir ikke tre forskjellige landskap. Gammelmerket fra startnavnet er uendret. Her måles alder i dager, som i `Person.cpp:331–332`. Etter start kjører bare vanlige tikk. Ingen nye hus, jobber eller forsyninger gis utenfra.
+Prøven bruker `Tester/storbygd.h:11–26` som ytelsesprøven. Alle starter på samme utforskede kart (kartfrø 7, 144 × 102), med samme fordeling av jobber og de samme åtte navnene gjentatt. De tre frøene trekker på måleversjonen **startalder** 12–59 dager med `std::mt19937` i verktøyet. De gir ikke tre forskjellige landskap. Gammelmerket fra startnavnet er uendret. Her måles alder i dager, som i `Person.cpp:331–332`. Etter start kjører bare vanlige tikk. Ingen nye hus, jobber eller forsyninger gis utenfra.
+
+De tre kontrollene nedenfor gjelder første år på frø 1.
 
 ## 1. Mange par hjelper lite når alle sengene er tatt
 
