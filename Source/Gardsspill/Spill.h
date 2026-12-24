@@ -13,6 +13,7 @@
 #include "Kjerne/Saker.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
+#include "Kartbilde.h"
 #include "Nabotegning.h"
 #include "Tun.h"
 #include "Pensel.h"
@@ -250,7 +251,7 @@ private:
 	FVector2D Hjem() const; // midten av bygda: bålet
 	void TegnTaake(double Dt);
 	// Oversiktskartet, se Oversikt.cpp
-	void Aapnekart(bool bAapen); void LagKartbilde(); void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
+	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	FDagligbilde Daglig; // behov, prat og krangel. Lagres ikke
 	FDagligbilde::FNaa Dagligdag();
@@ -339,7 +340,7 @@ private:
 	};
 	mutable FVindu Skygger; FVindu Taaken, Sloret; TSet<int32> Lysner; // plassene der skyggen ennå ikke er kommet dit den skal
 	FIntRect Kjentland; bool bUkjent = false; // ruter. bUkjent: det finnes land ingen har sett. ruter fra bålet
-	bool bKart = false; double Karttid = 0.0; FLinearColor Daglys = FLinearColor::White; double Sisttegnet = 0.0;
+	bool bKart = false; FLinearColor Daglys = FLinearColor::White; double Sisttegnet = 0.0;
 	TArray<FBoble> Bobler; TSet<FString> Brukt; int32 Bildenr = 0; // Brukt: alle figurbilder som har vært vist, for selvtesten
 	TArray<FFnugg> Fnugg; TArray<FFall> Fall; TArray<FOppsprett> Oppsprett; TArray<FMelding> Meldinger; TSet<int32> Skjedd; // Skjedd: hendelsene som har vært vist, for selvtesten
 	struct FLampe { FVector2D Sted; double Radius; float Styrke; }; TArray<FLampe> Lamper;
