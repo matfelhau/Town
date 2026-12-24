@@ -92,7 +92,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	Rundt.regn = Regn;
 	Rundt.storm = Storm;
 	Rundt.folkeliv = Byliv;
-	if (bSlag) Rundt.brann = L.Slaglytter.Brann();
+	Rundt.brann = FMath::Max(Lagerild, bSlag ? L.Slaglytter.Brann() : 0.0f);
 	Sorgtid = FMath::Max(0.0f, Sorgtid - Dt);
 	Festtid = FMath::Max(0.0f, Festtid - Dt);
 	// I rask fart er natten for kort til en egen melodi, så da går dagens melodi videre
@@ -141,7 +141,7 @@ bool ULyd::Si(const std::vector<float>& Replikk, float Styrke)
 
 void ULyd::Nullstill()
 {
-	Regn = Storm = Sorgtid = Festtid = Byliv = 0.0f;
+	Regn = Storm = Sorgtid = Festtid = Byliv = Lagerild = 0.0f;
 	bSlag = false;
 	if (!Bakgrunn) return;
 	FLydbilde& L = *Bakgrunn;

@@ -552,6 +552,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - De trekkes den siste høstdagen fra det andre året, hver for seg: 15, 35 og 70 prosent på rolig, vanlig og hard.
 - **Varslene** er `Hendelse::Varsel`: dagen før for rotter og storm, og `ROYK` samme kveld for brannen. `vinterfare::Kjent` er sann fra varselet til det er over.
 - **Hjelpen** er jobber: bud mot rotter, bud og vakter mot brann (`Bygd::Farehjelp`), og ved som er hogget før stormen. I storm arbeider ingen ute, `Bygd::Storm()`, og grunnen er `Grunn::Uvaer`.
+- **Brannen på skjermen** er `Lagerbrann.*`, og følger klokka i bygda: røyk fra `ROYK`, ild som vokser til den er størst ved `SKJER`, og sot og litt røyk til midt på neste dag. Med nok hjelp blir ilden 40 prosent så stor, og røyken lysere. `Bygd::Brannlager()` sier hvilket lager det gjelder. `FLagerbrann::Ild()` gir lyset (`Lamper`) og lyden (`ULyd::Brann`). Soten lagres ikke, så den er borte etter lasting.
 - Det rottene og brannen tar, føres som `brukt`.
 - **Lagring:** delen `VINTERFARE`, bare den vinteren noe er trukket. `Farene` har også det som ikke er varslet, så skjermen må spørre `Kjent` først.
 
