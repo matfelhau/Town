@@ -185,6 +185,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tåken:** er byen synlig, brukes `Fra(By, dag)`. Er den bare husket, brukes `Fra(By, Vet, dag)`, og da tegnes ingen folk. En by spilleren bare har hørt om, tegnes ikke på bakken.
 - **`Kjerne/Byskjerm.*`** (`gard::byskjerm`) lager panelene som en liste med flater, tekst og ikoner, og tar imot klikk. `Lag` tegner, `Klikk` gir et `Svar`, `Rull` ruller. `Dagbok` husker de 60 siste nyhetene, lagres med `Skriv` og `Les`, og får hver nyhet fra `NyMorgen` med `Legg`.
 - **`Svar` skal gjennomføres av bygda:** `Sendt`: flokken `flokk` er alt på vei i `Verden`; velg `folk` voksne og `vakter` vakter, og før `tar` som `brukt`. `Byttet` og `Betalt`: `tar` som `brukt` og `faar` som `laget`. `Vis`: flytt kameraet til `x`, `y`, som regnes fra hjørnet av startområdet, så legg til `Hjorne`. `Nektet` og `Lukket` flytter ingen varer.
+- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker = [..] { return saker::Venter(Verden, Vi); }` og `Apnesak = [..](const saker::Sak& S) { Nabotegning.Apne(Syn, S.ark, S.by); }`. Uten dem vises ingen lapper.
 - **`Nabotegning.*`** (`FNabotegning`) tegner dette i Unreal. Den kjenner verken `Bygd` eller `ASkog`: den som kobler inn, fyller ut `FNabosyn`. Hele koblingen er ett kall for hvert av disse stedene:
 
 | Sted | Kall |

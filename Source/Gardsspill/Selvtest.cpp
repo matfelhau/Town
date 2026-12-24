@@ -380,6 +380,25 @@ void ASkog::LagTest()
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, FMath::Max(0, 146 - T.varer[VED])); Bygd.GiVarer(Id, STEIN, FMath::Max(0, 100 - T.varer[STEIN])); break; } return true; }); Vent(0.3); Ta(TEXT("16_lagerstrek"));
 	// oversiktskartet: et klikk flytter kameraet, verden bak får det ikke, og H går hjem
 	const auto Tast = [this](FKey K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); };
+	// kartknappen, og lappene for saker som venter. Byene er ikke koblet inn her, så prøven lager to saker selv
+	const auto Midtpaa = [this](const FBoks& K) { Mus = (K.Sted + K.Str * 0.5) * Flateskala(); };
+	Steg.Add([=, this] { Midtpaa(Kartikon()); return Stegtid > 0.3; }); Ta(TEXT("16b_kartknapp"));
+	Steg.Add([=, this] { const bool bPaa = PaaFlate(Mus) && KnappUnder(Mus) == 7; Klikk(); const bool bAapen = bKart; Klikk(); Sjekk(TEXT("kartknappen åpner og lukker kartet"), bPaa && bAapen && !bKart); Sjekk(TEXT("knappene ved varene dekker ikke hverandre eller dagen"), !Kartikon().Treffer(Tallikon()) && !Kartikon().Treffer(Dagsted()) && !Kartikon().Treffer({FVector2D(MARG, MARG), Venstre})); return true; });
+	TSharedRef<nabo::Verden> Byer = MakeShared<nabo::Verden>(); TSharedRef<int32> Apnet = MakeShared<int32>(0);
+	Steg.Add([=, this]
+	{
+		Byer->byer.resize(2); Byer->vet.resize(2); Byer->byer[0].navn = "Oakrest"; Byer->byer[1].navn = "Bloomstead"; Byer->tilbud = {1, nabo::Stein, 18, nabo::Mat, 22, 21}; Byer->krav.by = 0; Byer->krav.frist = 22; Byer->krav.gods[nabo::Mat] = 40; Byer->krav.gods[nabo::Ved] = 28; Byer->krav.gods[nabo::Stein] = 9;
+		Sjekk(TEXT("ingen lapper når byene ikke er koblet inn"), Saker.IsEmpty()); Hentsaker = [Byer] { nabo::Bygda Vi; Vi.dag = 20; return saker::Venter(*Byer, Vi); }; Apnesak = [Byer, Apnet](const saker::Sak& S) { *Apnet = static_cast<int32>(S.ark); if (S.fare) nabo::Nekt(*Byer); }; Mus = FVector2D(Vindu.X * 0.5, 4); Zoommal = UTSIKT; Kameramal = Hjem(); return true;
+	});
+	Vent(1.0); Ta(TEXT("16c_saker"));
+	Steg.Add([=, this]
+	{
+		Sjekk(TEXT("to saker vises, og faren står først"), Saker.Num() == 2 && Saker[0].fare); const auto Fri = [this] { bool bFri = Saker.Num() == 2; for (int32 I = 0; I < Saker.Num(); ++I) { const FBoks K = Sakboks(I); bFri &= K.Sted.X >= MARG && K.Sted.Y + K.Str.Y <= 540.0 - MARG && !K.Treffer(Dagsted()) && !K.Treffer(Byggknapp()) && !K.Treffer(Kartikon()) && (Apent != EPanel::Bygg || !K.Treffer(Byggmeny())) && (!Vinterpanel() || !K.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) && (!I || !K.Treffer(Sakboks(I - 1))); } return bFri; };
+		bool bAlle = Fri(); const double For = Rasjonh; for (const EPanel E : {EPanel::Forraad, EPanel::Bygg}) for (const double H : {0.0, 136.0}) { Apent = E; Rasjonh = H; bAlle &= Fri(); } Rasjonh = For; Apent = EPanel::Ingen; Sjekk(TEXT("lappene dekker ikke dagen, forrådet eller byggemenyen"), bAlle);
+		Apent = EPanel::Forraad; return true;
+	});
+	Vent(0.3); Ta(TEXT("16d_saker_og_forraad"));
+	Steg.Add([=, this] { Apent = EPanel::Ingen; const size_t Ting = Bygd.ting.size(); Midtpaa(Sakboks(0)); const bool bPaa = PaaFlate(Mus); Klikk(); StellSaker(); Sjekk(TEXT("et klikk på lappen åpner saken, og den er borte etter svaret"), bPaa && *Apnet == static_cast<int32>(byskjerm::Ark::Krav) && Saker.Num() == 1 && !Saker[0].fare && Bygd.ting.size() == Ting); Midtpaa(Sakboks(0)); Klikk(); Sjekk(TEXT("lappen fra handelsfolkene åpner besøket"), *Apnet == static_cast<int32>(byskjerm::Ark::Besok)); Hentsaker = nullptr; Apnesak = nullptr; StellSaker(); return true; });
 	Steg.Add([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); return Stegtid > 1.0; }); Steg.Add([=, this] { Tast(EKeys::M); Sjekk(TEXT("M åpner kartet"), bKart); return true; }); Vent(0.3); Ta(TEXT("17_kart"));
 	Steg.Add([=, this] { FVector2D H, S; Kartflate(H, S); Mus = (H + S * FVector2D(0.7, 0.3)) * Flateskala(); Klikk(); const FVector2D V = FVector2D(Kjentland.Min) * R + FVector2D(Kjentland.Size()) * R * FVector2D(0.7, 0.3); Sjekk(TEXT("et klikk på kartet flytter kameraet dit og lukker kartet"), !bKart && !Valgt && FVector2D::Distance(Kameramal, V) < R); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
 	Vent(1.0); Ta(TEXT("18_fra_kartet")); Steg.Add([=, this] { Tast(EKeys::H); return true; }); Steg.Add([=, this] { if (Stegtid < 1.0) return false; Sjekk(TEXT("H går hjem"), FVector2D::Distance(Kamera, Hjem()) < R); return true; });

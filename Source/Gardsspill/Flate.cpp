@@ -42,12 +42,12 @@ void ASkog::TegnFlate()
 		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem)); TegnRasjoner();
 	}
 
-	TegnFolkeflate();
+	TegnSaker(); TegnFolkeflate();
 
-	{ const FBoks K = Tallikon(); const bool bPaa = Apent == EPanel::Tall, bO = KnappUnder(Mus) == 5; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Bunn, 2.0); for (int32 I = 0; I < 3; ++I) { const double H1 = 5.0 + I * 4.0; P->Flate(K.Sted + FVector2D(6.0 + I * 5.0, 18.5 - H1), FVector2D(3.5, H1), bPaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem)); } if (bO && !bPaa) Hint(TEXT("Statistics (P)"), K.Sted.X + K.Str.X * 0.5, 0.0, MARG + TOPP + 6.0); }
+	TegnKnapper();
 	if (Apent == EPanel::Tall) TegnTall();
 	// midt på øverst: det som nettopp skjedde, over panelene. Er statistikken åpen, står det mellom de to panelene øverst når det er plass, så fanene ikke dekkes
-	const double Fra = Tallikon().Sted.X + Tallikon().Str.X, Til = B - MARG - Hoyre;
+	const double Fra = Kartikon().Sted.X + Kartikon().Str.X, Til = B - MARG - Hoyre;
 	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I)
 	{
 		const FMelding& M = Meldinger[I]; const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (7.0 - M.Tid) * 2.0), 0.0, 1.0)); const double Ib = M.Ikon ? 18.0 : 0.0, L = P->Bredde(M.Tekst) + 20.0 + Ib; const bool bOver = Apent == EPanel::Tall && L + 12.0 <= Til - Fra; const FVector2D H(FMath::RoundToDouble(bOver ? (Fra + Til - L) * 0.5 : (B - L) * 0.5), (bOver ? 14.0 : 70.0) + I * 26.0 - 6.0 * FMath::Exp(-M.Tid * 9.0));
@@ -88,21 +88,21 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 7 kartet. 6 er holdt av til byene. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
-	if (Tallikon().Har(F)) return 5;
+	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7;
 	return -1;
 }
 
 void ASkog::Knapp(int32 Nr)
 {
-	Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall);
+	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart);
 }
 
 int32 ASkog::VinterIgjen()
