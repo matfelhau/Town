@@ -32,7 +32,7 @@ static int Hus(Bygd& g, int n)
 struct Dagen { std::set<int> farvel, marked; int meldt = 0, prater = 0, klokker = 0, handler = 0; bool stille = false; std::string tekst; };
 static Dagen Spill(Bygd& g, bool mat, const std::string& hvor)
 {
-	klang::Lytter l; std::vector<klang::Lytter::Hendelse> h2; const double kx = g.folk[0].x, ky = g.folk[0].y; double tid = 0;
+	klang::Lytter l; std::vector<klang::Lytter::Hendelse> h2; const bool ved = !g.samlinger.liste.empty() && g.samlinger.liste[0].slag == samling::Slag::Begravelse; const double kx = ved ? g.samlinger.liste[0].x : g.folk[0].x, ky = ved ? g.samlinger.liste[0].y : g.folk[0].y; double tid = 0; // kameraet står ved graven, for gravplassen ligger utenfor husene
 	Dagen ut; const int d = g.Dag(); std::map<std::pair<int, int>, int> trangt; if (mat) { Juks::Mat(g, 20); Juks::Ved(g, 5); }
 	while (g.Dag() == d)
 	{
