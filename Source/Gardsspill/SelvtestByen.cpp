@@ -38,7 +38,7 @@ void ASkog::LagByentest()
 	{
 		const FVector2D For = Vindu; bool bAlle = true; for (const FVector2D& V : {FVector2D(1024, 768), FVector2D(1280, 800), FVector2D(2560, 1080)}) { Vindu = V; bAlle &= Ryddig(); } Vindu = For; Sjekk(TEXT("det er ryddig i andre formater også"), bAlle);
 		const int32 Hvem = Byplass().Hoder[3].Id; Sjekk(TEXT("et ansikt åpner personkortet"), Velger(BYPERSON + Hvem) && Valgt == Hvem && Apent == EPanel::Ingen); Sjekk(TEXT("People fører til tabellen over folk"), Velger(BYFOLK) && Apent == EPanel::Tall && Tallslag() == TALL_FOLK); Sjekk(TEXT("Forecast fører til prognosen"), Velger(BYVAAR) && Apent == EPanel::Tall && Tallslag() == TALL_PROGNOSE);
-		if (Byen().byer) { Sjekk(TEXT("Towns åpner de andre byene"), Velger(BYNABOER) && Nabotegning.Apent() && Apent == EPanel::Ingen); if (Byen().naboer.size()) Sjekk(TEXT("en by åpner sin egen side"), Velger(BYNABO) && Nabotegning.Apent()); Nabotegning.Lukk(); }
+		if (Byen().byer) { Sjekk(TEXT("Towns åpner de andre byene"), Velger(BYNABOER) && Nabotegning.Apent() && Apent == EPanel::Ingen); if (Byen().naboer.size()) Sjekk(TEXT("en by åpner sin egen side"), Velger(BYNABO) && Nabotegning.Apent()); Nabotegning.Lukk(); Sjekk(TEXT("Send a sign åpner panelet for tegnene"), Velger(BYAAND) && Apent == EPanel::Aand); }
 		Knapp(4); Bort();
 	});
 	// veldig mange: ansiktene blir mindre, og ingenting går utenfor
