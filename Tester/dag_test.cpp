@@ -24,7 +24,7 @@ static std::string Lagret(const Bygd& g, int versjon, int dogn, int natt, int aa
 		u << vann << land; int k = 0; r >> k; u << ' ' << k; while (k--) { tall(6 + BAER); tall(VARER - BAER, baer); tall(6); } tall(1, false); /* ingen hus */ tall(-1); rest = u.str();
 	}
 	else if (versjon < 11) { std::istringstream r(rest); std::string foerst, s; for (int k = 0; k < 4 && r >> s; ++k) foerst += ' ' + s; r >> s; std::getline(r, rest); rest = foerst + rest; } // før det fantes harde og rolige vintre
-	if (versjon >= 9 && versjon < 13) { const std::string slutt = " 0 0 0 LUFT SLUTT"; rest.replace(rest.rfind(slutt), slutt.size(), " 0 0 LUFT SLUTT"); } // og ikke hus som kunne bygges ut. Her er det verken ting, hus eller folk
+	if (versjon >= 9 && versjon < 13) { const std::string slutt = " 0 0 0 BREDD SLUTT"; rest.replace(rest.rfind(slutt), slutt.size(), " 0 0 BREDD SLUTT"); } // og ikke hus som kunne bygges ut. Her er det verken ting, hus eller folk
 	std::ostringstream o; o << "GARD" << versjon << ' ' << B << ' ' << H << ' '; if (versjon >= 7) o << dogn << ' ' << natt << ' ' << aarsdager << ' ';
 	o << tikk << ' ' << id << ' ' << rng << ' ' << nullDag << ' ' << sistKom << rest; return o.str();
 }
