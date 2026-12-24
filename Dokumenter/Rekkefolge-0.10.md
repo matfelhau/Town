@@ -45,6 +45,13 @@ Etter sjuende bolk tas bare rettelser og det som står her. Nye funksjoner går 
 | Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
 | Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
 | Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjuende bolk. Skjer det ikke lenger, skriv det i saken |
+| Målet «Grow into a town» skal si at det trengs flere hus eller senger når det er det som mangler | personkorttråden (første 30 minutter) | En prøve med en nybegynner ble stående på seks folk i tre år på alle tre kartene |
+| Farten går ned fra 4× når et krav eller en annen frist nærmer seg | byertråden | På 4× kan et krav løpe ut på fire og et halvt minutt |
+| Åtte småfeil fra prøvespillene (C297 til C304) | Codex | Hver i sin egen pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
 | «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
 | To lagringer fra 0.9 i `Tester/utgaver` | plantråden | Når 0.9 er gitt ut |
 | Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |
+
+## Signal for neste prøvebygg i Unreal
+
+**Klart:** toppen av samlegrenen når denne linjen er der (sjuende bolk). Med er `folkerad-smaa-vinduer`, de tre rettelsene fra byertråden, PR 558, PR 585 og reisende. Kjør selvtestene i 1920x1080 og 1024x768, og særlig de nye: Kro, Vei, Trinn, Reisende og Kronike.
