@@ -40,7 +40,8 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 
 ## Det store kartet slik det er laget (B2)
 - Lagringen var `GARD5`, og alle merker fra `GARD2` kan lastes. Gamle bygder er ren skog.
-- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og to berg ligger aldri side ved side. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Luft:** trær og berg er tegnet større enn ruten sin. `ForNaer(dx, dy)` i `Kart.h` sier hvor et tre står for tett på et berg, og berg ligger samlet i knauser (`Knauser` i `Kart.cpp`) med åpent land mellom, aldri inntil vann. All kode som planter trær eller legger ut berg, skal følge dette. Lagringer uten ordet `LUFT` foran `SLUTT` er fra før dette, og `Last` rydder dem.
+- **Vannkanten:** et tre står aldri inntil vann eller et vadested, heller ikke på skrå, for røttene og skyggen går ut over ruten. Kjempetrær har to ruter fri til hver side. `VedVann` i `Kart.h` er regelen, og `Bygd::TreVedVann(x, y)` spør den i bygda. All kode som planter trær, skal følge den. Lagringer slutter nå med `KNAUS SLUTT`. Står det `LUFT SLUTT`, tas trærne i vannkanten bort ved lasting. Står det `LUFT` eller `BREDD`, samles bergene, og steinen fra dem som blir borte, legges i dem som står igjen
 - `NyVerden(fro)` starter på 144 x 102 ruter, `NyDal(fro)` på det lille. `BiomPaa(x, y)` gir biomet, og `vad` er 1 på vadesteder, der `vann` er 0. Man kan ikke bygge på vadesteder.
 - `Kjent(x, y)` sier om noen har sett ruten. På dette kartet er alt kjent.
 
@@ -69,6 +70,32 @@ Rekkefølge, eierskap til filer og krav til hver oppgave står i [Utviklingsplan
 - Hvilket biom som ligger hvor, følger av varme, fukt, høyde og hav i `Celle` i `Kjerne/Kart.cpp`. Varmen veksler i belter mot nord og sør, så landet skifter hele veien, uansett hvor langt man går.
 - De sjeldne biomene finnes alltid et sted i nærheten: tundra 5 til 7 felt mot nord, og kløft, aske og kjempeskog 11 til 15 felt ut i andre retninger. Hvor de ligger, avhenger av startallet.
 - Hvor tett skog og stein er, varierer også fra sted til sted. Land som alt er lagret, endrer seg ikke.
+
+## Sjeldne steder langt ute (U4)
+- `Kjerne/Steder.*` (`gard::steder`) kjenner ikke `Bygd`. Bygda skal ha én `steder::Verden` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`. Stedene er blomsterlundens bier, vrak, frossen skute, knokler, varm kilde og krystaller, og drivgods etter uvær.
+- **Hvor:** høyst ett sted i hver celle på 4 x 4 felt, aldri nærmere enn tre felt utenfor startområdet. Det følger av landet, uansett hvilken vei noen går. `x, y` er i startkartets egne tall, som i `LagFelt`.
+- **Kall:** `Vekk(x, y)` når noen er et nytt sted, `Steg(start, dag)` høyst én gang i hvert tikk (den lager ett felt, noen få ms), `Se(x, y, syn, dag, hvem)` når noen ser nytt land, og `Morgen(dag)` hver morgen.
+- **Når noen undersøker et sted:** `Undersok(nr, dag, hvem)` gir `Funn`. Bygda fører `ved` og `stein` som `laget`. `sjeldne` er varer bygda ikke har ennå (honning, skjell, gammelt verktøy, bein og krystall). En ny vare skal ha minst én bruk når den kommer. `frisk` betyr at personen blir uthvilt. Den frosne skuta har et kart, som viser det nærmeste ukjente stedet som `rykte`.
+- `LagLand` må hoppe over trær og berg i rutene stedet dekker (`Storrelse`), så stedet må være funnet før feltet lages. `VEKKER` på 260 ruter gir god tid.
+- **Boken om dyr og planter:** `Tegn(biom, dag, kast, hvem)` når en utforsker har vært en dag i biomet. Etter fem sider er `Trygg(biom)` sann, og bygda vet hva som er trygt å spise der.
+- Skjermen viser steder med `Kjent()`, og bruker `Navn`, `Om` og `Tegning`, som er på engelsk.
+
+## Sjeldne steder i bygda og på skjermen
+- `Kjerne/Utferd.cpp` kobler `steder` til `Bygd`. Et sted blir en `Ting` med `Slag::Sted` når noen ser det. `mengde` er nummeret i `Bygd::steder.poster`. Ingen kan gå gjennom det, bygge der eller plante der.
+- Når bygda får sin første utforsker, viser et gammelt kart det nærmeste stedet. Store ting synes på langt hold, og landet rett rundt dem blir kjent. En utforsker uten eget mål går dit.
+- Den som undersøker et sted, bærer med seg så mye ved eller stein hen har plass til. Bare det føres som `laget`. De sjeldne tingene telles i `Bygd::funnet` og er ikke varer ennå.
+- Hendelsene er `Sted`, `Undersokt`, `Kart` og `Bok`. `sted` er `steder::Slag`, og `funn` er det hen fant, eller retningen på kartet.
+- I lagringen står det mellom folkene og merket `LUFT`, bak merket `LANGT`. Nummeret på lagringen er ikke endret. Lagringer uten merket lastes som før.
+- Bildene lages av `Verktoy/steder.js`: `sted_*` med `_v` for snø, `baat`, `baat_1` og `baat_2` med fotpunktet i vannlinja, og `i_*` for tingene fra stedene og øyene. Båten er tegnet, men ingen bruker den ennå.
+
+## Øyer og båter (U7)
+- Øyene ligger i havet der det er langt til land, og følger av landet. `LagOyer(start, fx, fy)` i `Kart.h` gir dem som har midten i feltet, i startkartets egne tall. De fleste kan ikke nås til fots.
+- `Kjerne/Seilas.*` (`gard::seilas`) kjenner ikke `Bygd`. Bygda skal ha én `Flaate` med `fro` lik landets startall, og lagre den med `Skriv` og `Les`.
+- **Av gårde:** spør `Kan` og vis `Tekst(Nei)`. `Trengs(folk, Tar(...))` sier hvor mye mat og vann som må med. Bygda tar maten ut av lageret før `LaUt`. Den er fortsatt bygdas til den er spist: før det som mangler i `tur.mat` ved hjemkomst som `brukt`, og legg resten tilbake.
+- **Hver morgen:** `Morgen(dag, vaer, kast, vern)` gir turene som er ferdige. Før `tur.fisk` som `laget`. `baat` er usann når båten gikk tapt, og da er lasten borte. `skadd` er folk som må hvile, og `druknet` er den som døde. `vern` er de bygda ikke kan miste. Ingen dør uten at `Lekk` er meldt minst én morgen før.
+- Folk som er på tur (`Paa(id)`), er borte fra kartet. `Sent` betyr at båten er forsinket. Da skal noen vente på bryggen med lys.
+- `tur.skatt` er ting som bare finnes på øyene. De er varer bygda ikke har ennå, og hver øy gir dem én gang.
+- Mannskapet velger selv hva de gjør med hvalen, ut fra `mot`. Hver fjerde blir sjøsyk til hen har vært med på seks turer. Sjøkartet gjør turene kortere og tryggere.
 
 ## Karakterene slik de er laget (K1)
 - `Kjerne/Person.*` (`gard::person`) kjenner ikke `Bygd`. Bygda skal ha én `person::Person` per innbygger, lagre den med `Skriv` og `Les`, og spørre modulen om fart, humør og forhold. Det gjør K2.

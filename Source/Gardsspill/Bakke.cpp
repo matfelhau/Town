@@ -99,7 +99,9 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 				Grunt = FMath::Clamp(FMath::FloorToInt32((G - 0.3) * 6.0 + Dryss) / 3.0, 0.0, 1.0) * 0.62; const int32 Sx = FMath::FloorToInt32(X * 1.4), Sy = FMath::FloorToInt32(Y * 1.8);
 				if (G > 0.5) { const double Dx = X * 1.4 - Sx - 0.3 - 0.4 * Rutetall(Sx, Sy, 31), Dy = Y * 1.8 - Sy - 0.35 - 0.3 * Rutetall(Sx, Sy, 32), Str = 0.2 + 0.14 * Rutetall(Sx, Sy, 33), E = FMath::Sqrt(Dx * Dx + Dy * Dy) / Str; if (Rutetall(Sx, Sy, 34) < 0.72 && E < 1.0) { bFast = true; F = E > 0.78 || Dy > Str * 0.55 ? Stein[0] : Dy < -Str * 0.2 ? Stein[2] : Stein[1]; if (bVinter && E <= 0.78 && Dy < Str * 0.3) F = FColor(0xea, 0xf4, 0xfa); } }
 			}
-			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x9a, 0xb4, 0x92), Grunt) : K[Art][P]; Ut[P].A = 255; }
+			// ved bredden er vannet grunt og lyst, og blir dypere i to drysset trinn
+			const double Lyst = Art == VANNART && !bFast && Grunt <= 0.0 && V < 1.0 ? FMath::Clamp(FMath::FloorToInt32((0.95 - V) * 5.5 + Dryss * 0.9), 0, 2) * 0.17 : 0.0;
+			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x9a, 0xb4, 0x92), Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : K[Art][P]; Ut[P].A = 255; }
 		}
 	});
 }
