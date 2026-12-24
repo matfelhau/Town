@@ -37,7 +37,7 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */ };
+enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */, Mur /* én rute, og mengde er skaden */, Port /* to ruter. Alle herfra går gjennom, se Mur.cpp */ };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Antall };
@@ -185,6 +185,18 @@ public:
 	void SkrivMerker(std::ostream& o) const; bool LesMerker(std::istream& i); // delen MERKET, se Deler.cpp
 	int Gevinst(const std::vector<int>& hvem) const; // veden eller steinen de gir til sammen
 
+	// Mur og port, se Mur.cpp. Spilleren drar en rekke ruter, og de som bygger, tar dem én for én
+	static bool ErMur(Slag s) { return s == Slag::Mur || s == Slag::Port; }
+	std::vector<Byggfeil> HindringMur(const std::vector<std::pair<int, int>>& ruter) const; // svaret for hver rute, når alle settes ned sammen. Den som ville stengt ringen, får Stenger, og der kan det stå en port
+	int ByggMur(const std::vector<std::pair<int, int>>& ruter); // setter ned alle som går, og sier hvor mange
+	Byggfeil HindringPort(int x, int y, bool opp) const; // x, y er den vestligste ruten, eller den nordligste når muren går nord og sør (opp). Den kan stå på fri mark eller ta plassen til mur
+	int ByggPort(int x, int y, bool opp);      // id-en, eller -1
+	int RivMur(const std::vector<std::pair<int, int>>& ruter, bool paa = true); // mur og port på rutene skal rives, eller få stå likevel. En tomt blir borte med en gang. Sier hvor mange det gjaldt
+	bool Rives(int id) const { return rives.count(id) > 0; }
+	int Murliv(int id, int del = 0) const;     // 0 til tall::MUR_HEL, også midt i et angrep. del er ruten i porten. -1 når det ikke er mur
+	bool Portvakt(const Ting& port) const;     // en våken voksen rekker å lukke den
+	bool PortStengt(const Ting& port) const;   // for fienden i et angrep. Ellers er den alltid åpen for folk herfra
+
 	// Husene, se Husarbeid.cpp. Rom og etasje bestilles her, og de som har jobben Bygg, bærer materialer og bygger
 	const husbygg::Hus& Huset(int id) const;   // bare for et ferdig hus
 	husbygg::Feil HindringUt(int id, husbygg::Del d) const; // hvorfor huset ikke kan få delen nå, også om det mangler plass på bakken
@@ -201,7 +213,7 @@ public:
 	// Arbeidsplassene
 	static const Arbeidsplass* Plassen(Slag s); // nullptr når det ikke er en arbeidsplass
 	static const Arbeidsplass* Plassen(Jobb j);
-	static bool Vegger(Slag s) { return s == Slag::Hus || Plassen(s); } // bygninger ingen går gjennom
+	static bool Vegger(Slag s) { return s == Slag::Hus || s == Slag::Mur || Plassen(s); } // bygninger ingen går gjennom
 	static bool Rekker(Slag s, int x, int y, int a, int b); // er ruten a,b i sirkelen til en hytte på x,y?
 	Skogtall Skogen(Slag s, int x, int y) const; // trærne i sirkelen, også før hytta er bygget
 	std::vector<int> Arbeidere(int id) const;  // hvem som jobber i hytta
@@ -297,7 +309,7 @@ private:
 	mutable std::vector<int> koe[8]; mutable int iKoe = 0, ferdig = -1; // rutene som er igjen, etter avstand, og hvor langt ut avstandene er endelige
 	mutable Flis<int> omr; mutable std::vector<int> omrFar; mutable bool omrFeil = true; // hvilket område hver rute hører til
 	std::set<int> merket; bool MerketTil(const Folk& f, Jobb j) const; // det spilleren har merket, og om noe av det er ledig for f
-	std::vector<int> etter[int(Slag::Sted) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
+	std::vector<int> etter[int(Slag::Port) + 1]; // id-ene til tingene av hvert slag, stigende. Trær og berg er ikke med
 	std::vector<Endring> endret; long long endretNr = 0; void Logg(const Ting& t, int fra, int til); // det siste som er endret, og nummeret på det første av dem. Lagres ikke
 	void Merk(const Ting& t); void Glem(int id); std::vector<int> Varesteder() const; // lager og hauger
 	int Omraade(int r) const; void Aapnet(int r); void Stengt(const Ting& t);
@@ -355,6 +367,11 @@ private:
 	Flis<uint8_t> Herfra(const Flis<uint8_t>& vegg, int start, const std::vector<int>& maal) const; // hvilke av maal som kan nås til fots
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
 	std::vector<int> VedBaalet(const Flis<uint8_t>& vegg) const;
+	// Mur.cpp
+	std::set<int> rives;                       // mur og port som skal rives
+	bool Murarbeid(const Ting& t) const { return ErMur(t.slag) && !strid.flokk && (t.mengde > 0 || rives.count(t.id)); } // noe å lappe eller rive
+	Byggfeil Murplass(int x, int y, bool overMur) const; void ArbeidMur(Folk& f, Ting& t, int fart); int Byggverk() const; int NesteMur(const Folk& f, int x, int y) const;
+	void MurIStrid(int x0, int y0); bool MurStemmer() const; void MurEtterStrid(const herjing::Slag& s, int x0, int y0); bool Stor(const Flis<uint8_t>& vegg, int r) const; bool StengerAlle(const std::vector<Ting>& nye, bool vegg) const;
 	Byggfeil Hindret(Slag s, int x, int y, int b, int h) const; bool Stenger(Slag s, int x, int y, int b, int h) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
 	int Naa(const Ting& t) const;              // beste rute å stå på ved t, eller -1
 	bool Bane(Folk& f, int rute);

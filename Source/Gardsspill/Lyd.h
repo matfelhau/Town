@@ -26,6 +26,7 @@ enum class ELyd : uint8
 	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, Venner, Uvenner,
 	Klokker, Jubel, Frieri, Spedbarn, Handel, Vogn, Reisende,
 	TegnFugl, TegnDrom, TegnIld, Tolket,
+	Allianse, Brutt, Sendebud, PortOpp, PortIgjen, Murbrudd, Morter, Frisk,
 	Antall
 };
 
