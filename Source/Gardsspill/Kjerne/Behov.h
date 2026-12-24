@@ -26,7 +26,7 @@ constexpr int UHELL_VASK = 50;                  // prosent av Vask den som ikke 
 constexpr int VAAKNER = 25;                     // prosent søvn før en som sovnet av utmattelse, våkner av seg selv om dagen
 
 // Hvor et behov dekkes. De nederste er bygninger som ikke finnes i spillet ennå
-enum class Sted : int { Skog /* bak et tre */, Elv, Baal, Bronn, Vaskeplass, Utedo, Benk, Langbord, Badehus, Antall };
+enum class Sted : int { Skog /* bak et tre */, Elv, Baal, Bronn, Vaskeplass, Utedo, Benk, Langbord, Badehus, Vertshus /* bare om kvelden, se Kro.cpp */, Antall };
 struct Dekning { Slag slag; int tikk, gir; Slag ogsaa = Slag::Mat; int gir2 = 0; }; // gir og gir2 er prosent når tiden er ute. Mat betyr ingenting mer
 Dekning Dekker(Sted s, Slag b, bool vinter);    // tikk 0 når stedet ikke dekker behovet
 

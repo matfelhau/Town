@@ -52,7 +52,7 @@ void ASkog::LagSjeldentest()
 		Steg.Add([this, U] { Zoommal = U.Zoom; Sno = U.Sno; if (Stegtid < 2.0) return false; Bildetid.Reset(); return true; }); Steg.Add([this, U] { Sno = U.Sno; return Stegtid > 2.0; });
 		Gjor([this, U] { Bildetid.Sort(); UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s: %.1f ms per bilde"), U.Navn, Bildetid.IsEmpty() ? 0.0 : Bildetid[Bildetid.Num() / 2] * 1000.0); }); Ta(U.Navn);
 	}
-	Gjor([=, this] { Sno = 0.0; Fart = 0; Zoommal = UTSIKT; Knapp(4); Bort(); const FBoks B = Byplass().Boks; bool bInni = Byplass().Hoder.Num() == MANGE; for (const FTallsted& Q : Byfelter()) bInni &= B.Har(Q.Boks.Sted) && B.Har(Q.Boks.Sted + Q.Boks.Str - 0.5); Sjekk(TEXT("alle 300 har plass i byoversikten"), bInni); }); Vent(0.6); Ta(TEXT("112e_300_oversikt"));
+	Gjor([=, this] { Sno = 0.0; Fart = 0; Zoommal = UTSIKT; Knapp(4); Bort(); const FBoks B = Byplass().Boks; bool bInni = Byplass().Hoder.Num() == MANGE; for (const FTallsted& Q : Byfelter()) bInni &= B.Har(Q.Boks.Sted) && B.Har(Q.Boks.Sted + Q.Boks.Str - 0.5); Sjekk(TEXT("alle 300 har plass i byoversikten"), bInni); }); Vent(0.6); Gjor([this] { Sjekk(TEXT("det som mangler til våren får plass i feltet"), bVaarrom); }); Ta(TEXT("112e_300_oversikt"));
 	Gjor([this] { Apne(EPanel::Folk); }); Vent(0.6); Ta(TEXT("112f_300_jobber")); Gjor([this] { Apne(EPanel::Ingen); });
 
 	// kartet står åpent mens landet vokser. Det som alt er der, skal stå på samme punkt, og det nye skal komme fram uten at noe bilde tar lang tid

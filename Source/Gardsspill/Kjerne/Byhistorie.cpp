@@ -123,7 +123,13 @@ static std::string Tittel(const Aar& a, const Bygd& b, const slekt::Bok& bok, co
 
 Historie Lag(const Bygd& b, const stat::Statistikk& s)
 {
-	Historie h; h.dager = b.Dag(); Samler ut{b, stat::Aarstiden(b, 1, -1).fra, {}}; Fra(ut, s.bok); Fra(ut, b, s.bybok); Fra(ut, b, s.aarbok, s.bok); ut.Ferdig();
+	Historie h; h.dager = b.Dag(); h.trinn = int(b.bytrinnet.trinn);
+	{
+		// det som mangler når byen ikke har noe, er hele kravet, så tallene står bare i Bytrinn.cpp
+		const bytrinn::By alt = bytrinn::Neste(b.bytrinnet.trinn, {}), mangler = bytrinn::Neste(b.bytrinnet.trinn, b.TilTrinn()); const auto Rad = [&](const char* navn, int av, int igjen) { if (av > 0) h.neste.push_back({navn, av - igjen, av}); };
+		Rad("People", alt.folk, mangler.folk); Rad("Beds", alt.senger, mangler.senger); Rad("Houses", alt.hus, mangler.hus); Rad("Days of food", alt.matdager, mangler.matdager); if (!h.neste.empty() && mangler == bytrinn::By{}) h.morgener = bytrinn::DAGER - b.bytrinnet.dager;
+	}
+	 Samler ut{b, stat::Aarstiden(b, 1, -1).fra, {}}; Fra(ut, s.bok); Fra(ut, b, s.bybok); Fra(ut, b, s.aarbok, s.bok); ut.Ferdig();
 	for (int aar = 1; aar <= b.Aar(); ++aar) h.aar.push_back({aar, "", {}});
 	for (Samler::Rad& r : ut.rader) h.aar[size_t(std::clamp(b.Aar(r.h.dag), 1, b.Aar()) - 1)].hendt.push_back(std::move(r.h));
 	std::string forrige; for (Aar& a : h.aar)
