@@ -42,7 +42,7 @@ static std::vector<Rekke> LagRekker()
 	static const char* W[] = {"Clear", "Rain", "Storm", "Snow"}; static_assert(std::size(W) == size_t(Vaer::Antall)); for (int w = 0; w < int(Vaer::Antall); ++w) sent(R_VAER + w, "vaer" + std::to_string(w), W[w], Kort::Vaeret, N);
 	sent(R_VENNER, "venner", "New friends", Kort::Vennskap, A); sent(R_UVENNER, "uvenner", "New rivals", Kort::Vennskap, A); sent(R_FORSONT, "forsont", "Made peace", Kort::Vennskap, A);
 	sent(R_DRAPSFORSOK, "drapsforsok", "Attacks between people", Kort::Strid, A); sent(R_OPPKLART, "oppklart", "Crimes solved", Kort::Strid, A); sent(R_UOPPKLART, "uoppklart", "Never solved", Kort::Strid, A);
-	sent(R_HANDLER, "handler", "Trades", Kort::Krig, A); sent(R_ANGREP, "angrep", "Raids on the town", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Raids beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies killed", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Uhell, A); sent(R_SYKE, "syke", "Sick", Kort::Noed, N);
+	sent(R_HANDLER, "handler", "Trades", Kort::Handel, A); sent(R_REISER, "reiser", "Trips to other towns", Kort::Handel, A); sent(R_HJELPERE, "hjelpere", "Helping with other work", Kort::Jobber, N); sent(R_ANGREP, "angrep", "Raids", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies killed", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Our buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Uhell, A); sent(R_SYKE, "syke", "Sick", Kort::Noed, N);
 	return r;
 }
 const std::vector<Rekke>& Rekker() { static const std::vector<Rekke> R = LagRekker(); return R; }
@@ -137,7 +137,7 @@ void Statistikk::Fest(const Bygd& b, const Tellere& t)
 	for (const Folk& f : b.folk) { Foer& a = foer[f.id]; a.x = f.x; a.y = f.y; a.vare = f.vare; a.antall = f.antall; a.partner = f.partner; a.kulde = f.kulde; a.sultet = f.sultet; a.barn = f.barn; a.sov = Sover(f); a.prat = f.fritid == Fritid::Prat; a.behov = f.behov; a.plan = f.plan; }
 	if (foer.size() > b.folk.size()) std::erase_if(foer, [&](const auto& q) { return std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == q.first; }); }); // noen har dratt
 	for (int v = 0; v < VARER; ++v) { laget[v] = b.laget[v]; brukt[v] = b.brukt[v]; }
-	talt = t; for (int d = 0; d < DODSFALL; ++d) talt.dode[d] = Doede(b, t, d); byggved = b.byggved; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
+	talt = t; for (int d = 0; d < DODSFALL; ++d) talt.dode[d] = Doede(b, t, d); byggved = b.byggved; flokk = b.utland.nesteFlokk; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
 }
 
 // Hvem som er noe mer enn bekjente av dem som bor her. Begge må kalle det et vennskap, men det holder at én ser på den andre som uvenn, som i reglene
@@ -202,6 +202,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 	}
 	long long dode = 0; for (int d = 0; d < DODSFALL; ++d) { const long long n = nytt(Doede(b, te, d), talt.dode[d]); Tell(R_DODE + d, n); dode += n; }
 	Tell(R_DRAPSFORSOK, nytt(te.drapsforsok, talt.drapsforsok)); Tell(R_OPPKLART, nytt(te.oppklart, talt.oppklart)); Tell(R_UOPPKLART, nytt(te.uoppklart, talt.uoppklart));
+	for (const auto& q : b.ferder) if (q.flokk >= flokk) Tell(R_REISER);
 	Tell(R_HANDLER, nytt(te.handler, talt.handler)); Tell(R_ANGREP, nytt(te.angrep, talt.angrep)); Tell(R_VUNNET, nytt(te.vunnet, talt.vunnet)); Tell(R_FIENDER, nytt(te.fiender, talt.fiender)); Tell(R_HUSBRENT, nytt(te.husbrent, talt.husbrent)); Tell(R_LYN, nytt(te.lyn, talt.lyn)); ++vaer[size_t(te.vaer)];
 	const long long land = std::max(0LL, b.Sett() - sett); Tell(R_NYTTLAND, land); dagLand += land;
 	const auto finn = [&](int id) -> const Ting* { const auto i = b.ting.find(id); return i == b.ting.end() ? nullptr : &i->second; };
@@ -294,6 +295,7 @@ void Statistikk::Prove(const Bygd& b)
 	int jobb[JOBBER] = {}, barn = 0, gamle = 0, kvinner = 0, antallpar = 0, sultne = 0, kalde = 0; long long mett = 0, evne = 0, alder = 0;
 	for (const Folk* p : alle) { const Folk& f = *p; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
 	for (const Folk& f : b.folk) { if (!f.barn) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
+	int hjelpere = 0; for (const Folk& f : b.folk) hjelpere += Hjelper(f); Sett(R_HJELPERE, 10LL * hjelpere); totalt[R_HJELPERE] += hjelpere;
 	for (int j = 0; j < JOBBER; ++j) Sett(R_JOBB + j, 10LL * jobb[j]);
 	const int senger = b.Sengene(), voksne = n - barn;
 	Sett(R_VINTER, b.Tid() == Aarstid::Vinter ? 10 : 0); Sett(R_NATT, b.Natt() ? 10 : 0); Sett(R_MATDAGER, 10LL * mat / std::max(1, b.MatPerDag())); Sett(R_VEDNETTER, 10LL * b.Antall(VED) / std::max(1, b.VedPerNatt()));

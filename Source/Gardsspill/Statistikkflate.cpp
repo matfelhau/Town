@@ -18,11 +18,11 @@ const FSide Sider[] =
 	{0, TEXT("In town"), GRAFER, Kort::Laget, Kort::Brukt}, {0, TEXT("Storage"), GRAFER, Kort::Lager, Kort::Rekker}, {0, TEXT("Trade"), GRAFER, Kort::Kjopt, Kort::Solgt}, {0, TEXT("Losses"), GRAFER, Kort::Tapt}, {0, TEXT("Forecast"), PROGNOSEN},
 	{1, TEXT("Who lives here"), GRAFER, Kort::Folket, Kort::Kommer}, {1, TEXT("Needs"), GRAFER, Kort::Velferd, Kort::Noed}, {1, TEXT("Daily life"), GRAFER, Kort::Hverdag, Kort::Uhell}, {1, TEXT("Friends"), GRAFER, Kort::Forhold, Kort::Vennskap}, {1, TEXT("Deaths"), DODEN}, {1, TEXT("Everyone"), FOLKENE}, {1, TEXT("Remembered"), MINNENE}, {1, TEXT("Crime"), GRAFER, Kort::Strid},
 	{2, TEXT("Jobs"), GRAFER, Kort::Jobber, Kort::Tiden}, {2, TEXT("Work done"), GRAFER, Kort::Utfoert}, {2, TEXT("Huts"), GRAFER, Kort::Hyttene, Kort::Hyttelager}, {2, TEXT("Bottlenecks"), FLASKEHALSEN},
-	{3, TEXT("Overview"), GRAFER, Kort::Bygg, Kort::Land}, {3, TEXT("Weather"), GRAFER, Kort::Vaeret}, {3, TEXT("War"), GRAFER, Kort::Krig}, {3, TEXT("Every building"), BYGNINGENE}, {3, TEXT("Compare years"), AARENE}, {3, TEXT("Other towns"), BYENE}, {4, TEXT("Records"), REKORDENE},
+	{3, TEXT("Overview"), GRAFER, Kort::Bygg, Kort::Land}, {3, TEXT("Weather"), GRAFER, Kort::Vaeret}, {3, TEXT("Trade and raids"), GRAFER, Kort::Handel, Kort::Krig}, {3, TEXT("Every building"), BYGNINGENE}, {3, TEXT("Compare years"), AARENE}, {3, TEXT("Other towns"), BYENE}, {4, TEXT("Records"), REKORDENE},
 };
 constexpr int32 FANER = UE_ARRAY_COUNT(Faner);
 const TCHAR* const Navnet = TEXT("Statistics");
-const TCHAR* const Titler[] = {TEXT(""), TEXT("Made, per day"), TEXT("Used, per day"), TEXT("In storage"), TEXT("How long it will last"), TEXT("Who lives here"), TEXT("Comings and goings"), TEXT("Needs and mood, average %"), TEXT("People in need"), TEXT("People in each job"), TEXT("How adults spend the day, %"), TEXT("What the town has"), TEXT("Work done, per day"), TEXT("Daily life, per day"), TEXT("When things go wrong"), TEXT("The land, per day"), TEXT("The huts, per day"), TEXT("In the huts now"), TEXT("Friends and rivals now"), TEXT("Deaths, by cause"), TEXT("New friends and rivals"), TEXT("Crimes"), TEXT("Bought, per day"), TEXT("Sold, per day"), TEXT("Lost in raids and fires"), TEXT("Trade and war"), TEXT("The weather, %")};
+const TCHAR* const Titler[] = {TEXT(""), TEXT("Made, per day"), TEXT("Used, per day"), TEXT("In storage"), TEXT("How long it will last"), TEXT("Who lives here"), TEXT("Comings and goings"), TEXT("Needs and mood, average %"), TEXT("People in need"), TEXT("People in each job"), TEXT("How adults spend the day, %"), TEXT("What the town has"), TEXT("Work done, per day"), TEXT("Daily life, per day"), TEXT("When things go wrong"), TEXT("The land, per day"), TEXT("The huts, per day"), TEXT("In the huts now"), TEXT("Friends and rivals now"), TEXT("Deaths, by cause"), TEXT("New friends and rivals"), TEXT("Crimes"), TEXT("Bought, per day"), TEXT("Sold, per day"), TEXT("Lost in raids and fires"), TEXT("Raids on the town"), TEXT("The weather, %"), TEXT("Trade and travel")};
 static_assert(UE_ARRAY_COUNT(Titler) == static_cast<int32>(Kort::Antall));
 const TCHAR* const Romnavn[] = {TEXT("Day"), TEXT("Season"), TEXT("Year"), TEXT("10 years"), TEXT("All")};
 const FLinearColor Svak = Farge(0x8f9cc4);
@@ -36,7 +36,7 @@ bool ErVare(int32 I) { return I < R_JOBB; }
 // Samme farge for samme vare eller jobb overalt. Ellers følger fargen plassen i ruten, så den ikke endres når noe slås av
 uint32 Rekkefarge(int32 I)
 {
-	int32 N = 0; if (ErVare(I)) N = I % VARER; else if (I == R_JOBB || I == R_TID + static_cast<int32>(LEDIG)) return 0x8f9cc4; else if (ErJobb(I)) N = I - R_JOBB - 1; else for (int32 K = 0; K < I; ++K) N += Rk(K).kort == Rk(I).kort;
+	int32 N = 0; if (ErVare(I)) N = I % VARER; else if (I == R_JOBB || I == R_TID + static_cast<int32>(LEDIG)) return 0x8f9cc4; else if (I == R_HJELPERE) return 0x6fd3e8; else if (ErJobb(I)) N = I - R_JOBB - 1; else for (int32 K = 0; K < I; ++K) N += Rk(K).kort == Rk(I).kort;
 	return N < static_cast<int32>(UE_ARRAY_COUNT(Farger)) ? Farger[N] : 0xc3cbe6;
 }
 FString Rekkenavn(int32 I) { if (I == R_JOBB) return TEXT("Free"); if (ErJobb(I)) if (const FYrke* Y = Yrke(static_cast<Jobb>(I - R_JOBB))) return Y->Navn; return Ord(Rk(I).navn); }
@@ -99,8 +99,9 @@ TArray<ASkog::FTallrute> ASkog::Tallruter() const
 	for (int32 K = 0; K < (bTo ? 2 : 1); ++K)
 	{
 		FTallrute T; T.Kort = K ? F.B : F.A; T.Boks = {M.Sted + FVector2D(8.0 + K * (L + 8.0), INNTOPP), FVector2D(L, M.Str.Y - INNTOPP - 8.0)};
-		// varer og jobber deles i de samme gruppene som i resten av spillet
-		struct FLinje { int32 Gruppe, Rekke; }; TArray<FLinje> Liste; for (int32 I = 0; I < REKKER; ++I) if (Rk(I).kort == T.Kort && Tall.Hendt(I)) { int32 G = -1; if (ErVare(I)) G = Mat(I % VARER) ? MATEN : MATERIALER; else if (ErJobb(I)) { const FYrke* Y = Yrke(static_cast<Jobb>(I - R_JOBB)); G = Y ? Y->Gruppe : static_cast<int32>(UE_ARRAY_COUNT(Grupper)); } Liste.Add(FLinje{G, I}); }
+		// varer og jobber deles i de samme gruppene som i resten av spillet. En jobb ingen har hatt i tidsrommet, tar ikke plass
+		const auto Ubrukt = [this](int32 I) { if (!ErJobb(I) || I == R_JOBB) return false; const std::vector<double> V = Tall.Kurve(I, Tallrom); return std::none_of(V.begin(), V.end(), [](double Q) { return Q > 0.0; }); };
+		struct FLinje { int32 Gruppe, Rekke; }; TArray<FLinje> Liste; for (int32 I = 0; I < REKKER; ++I) if (Rk(I).kort == T.Kort && Tall.Hendt(I) && !Ubrukt(I)) { int32 G = I == R_HJELPERE ? static_cast<int32>(UE_ARRAY_COUNT(Grupper)) : -1; if (ErVare(I)) G = Mat(I % VARER) ? MATEN : MATERIALER; else if (ErJobb(I)) { const FYrke* Y = Yrke(static_cast<Jobb>(I - R_JOBB)); G = Y ? Y->Gruppe : static_cast<int32>(UE_ARRAY_COUNT(Grupper)); } Liste.Add(FLinje{G, I}); }
 		Liste.StableSort([](const FLinje& A, const FLinje& B) { return A.Gruppe < B.Gruppe; });
 		int32 Linjer = Liste.Num(), For = -1; for (const auto& [G, I] : Liste) { Linjer += G >= 0 && G != For; For = G; }
 		// blir det for mange linjer, slås gruppenavnene av før grafen blir for lav

@@ -18,7 +18,7 @@ enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
 constexpr int JOBBER = int(Jobb::Antall), DODSFALL = int(person::Dodsfall::Antall);
 
 enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
-enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Antall }; // rutene på skjermen
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Antall }; // rutene på skjermen
 // Det en person bruker et tikk til. Hver voksen gjør én av dem hele tiden, så delene i Kort::Tiden blir til sammen 100 prosent av dagen
 enum Bruk : int { ARBEIDER, GAAR, FRAKTER, SPISER, STELLER /* vask, dobesøk og hvile */, PRATER, SOVER, LEDIG, BRUK };
 
@@ -35,7 +35,7 @@ enum : int
 	R_HYTTEBAER, R_HYTTEVED, R_HYTTEHENT, R_VENTBAER, R_VENTVED, R_FULLHYTTE, R_HYTTEFOLK, R_VENNEPAR, R_NAERPAR, R_UVENNPAR, R_FIENDEPAR,
 	// fra Tellere
 	R_DODE, R_KJOPT = R_DODE + DODSFALL, R_SOLGT = R_KJOPT + VARER, R_TAPT = R_SOLGT + VARER, R_VAER = R_TAPT + VARER, R_VENNER = R_VAER + int(Vaer::Antall), R_UVENNER, R_FORSONT, R_DRAPSFORSOK, R_OPPKLART, R_UOPPKLART,
-	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, REKKER
+	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, R_REISER, R_HJELPERE, REKKER
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; bool sent = false; /* vises først når det har skjedd */ bool dagen = false; /* en del av dagen: jevnes ut over et døgn, og Verdi er snittet i tidsrommet */ };
 const std::vector<Rekke>& Rekker();
@@ -106,6 +106,6 @@ private:
 	long long humor = 0, humorfolk = 0; std::array<long long, BRUK> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva de voksne har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
 	std::map<std::pair<int, int>, int> par; size_t pratet = 0; // de som er noe mer enn bekjente, og hvor mange som har pratet i dag. Leses av bygda, så det lagres ikke
-	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int flokk = 0; /* nummeret den neste flokken får */ int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }

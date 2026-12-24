@@ -10,7 +10,9 @@ namespace gard::stat
 {
 constexpr int SINKEDAGER = 3, GRUNNER = int(Grunn::SparerVed) + 1, AARET_ER = 4 * tall::AARSDAGER, AARSDAGER_HUSKET = 20 * AARET_ER; // hele dager som teller med, dager i et år, og så mange dager boken husker
 
-// Hvor arbeidstiden blir av. Bare voksne, om dagen, mens de er i gang med jobben eller vil være det. Behovene deres er ikke med
+inline bool Hjelper(const Folk& f) { return !f.barn && f.plan.gjor == Gjor::Arbeid && f.plan.jobb != Jobb::Ingen && f.plan.jobb != f.jobb; } // gjør noe annet enn sin egen jobb, se Paafunn.cpp
+
+// Hvor arbeidstiden blir av. Den som hjelper til med noe annet enn sin egen jobb, står under Jobb::Ingen. Bare voksne, om dagen, mens de er i gang med jobben eller vil være det. Behovene deres er ikke med
 class Sinke
 {
 public:

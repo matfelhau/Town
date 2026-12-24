@@ -317,6 +317,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
 - **Dødsfall:** `Doedsfallene(bygd, bok)` teller årsaker, alder, årstid og år på nytt fra slektsboken, så ingenting lagres to steder. En ny `person::Dodsfall` må ha en rad i `Dodene` i `Analyseflate.cpp`; bygget stopper hvis den mangler.
 - **Byene:** `Kjerne/Bybok.*` husker nyhetene om de andre byene over tid (`Tall.bybok`, høyst 60 for hver, delen `BYBOK1`). Den leser bare `utland.vet`, aldri det som er sant nå. Town → Other towns kommer når bygda har hørt om en by.
+- **Handel, angrep og hjelpere:** Town → Trade and raids viser `Kort::Handel` (handler fra `Tellere.h`, reiser fra `ferder`) og `Kort::Krig`. En hjelper er en voksen som jobber med noe annet enn sin egen jobb, se `Hjelper()` i `Kjerne/Analyse.h`. De har sin egen linje i Work → Jobs, og står som «Helping out» i Bottlenecks. Jobber ingen har hatt i tidsrommet, vises ikke.
 - **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)

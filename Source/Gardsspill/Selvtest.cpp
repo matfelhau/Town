@@ -288,7 +288,12 @@ void ASkog::LagTest()
 		{ gard::Bygd Med; Med.Last(TCHAR_TO_UTF8(**Bygdafoer)); Bygd.utland = Med.utland; } const int32 Antall = FMath::Min(6, static_cast<int32>(Bygd.utland.vet.size())); for (int32 D = 2; D <= Bygd.Dag(); D += 3) for (int32 I = 0; I < Antall; ++I) { auto& V = Bygd.utland.vet[static_cast<size_t>(I)]; V.dag = D - I % 2; V.lever = V.sett = true; V.folk = FMath::Max(2, 4 + I * 3 + (I % 3 - 1) * D / 3 + D % 2); if (I == Antall - 1) Tall.bybok.Folg(Bygd); }
 		Tallknapp(FANEN + 3); Tallknapp(SIDEN + 5); int32 By = 0; for (const FTallsted& K : Tallknapper()) if (K.Nr >= BYEN1 && K.Nr < PERSONEN) { By = K.Nr; Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); } Klikk(); Sjekk(TEXT("byene har sin egen side, og kan velges"), Antall > 0 && Tallslag() == TALL_BYENE && By && Statistikkby == By - BYEN1); return true;
 	});
-	Vent(0.3); Ta(TEXT("19u_towns"));
+	Vent(0.3); Ta(TEXT("19u_towns")); Steg.Add([=, this]
+	{
+		// handel, angrep og hjelpere. Alle har samme jobb og ingenting å gjøre i den, så de finner på noe annet
+		Bygd.utland = {}; Tallknapp(FANEN + 2); Tallknapp(SIDEN); for (const Folk& F : Bygd.folk) if (!F.barn) Bygd.GiJobb(F.id, Jobb::Bygg); for (int32 D = 0; D < 8; ++D) { gard::Tellere& T = Bygd.teller; T.handler += 1 + D % 3; if (D % 3 == 1) { ++T.angrep; T.vunnet += D > 3; T.fiender += D / 2; T.husbrent += D < 3; } for (const int Id : Bygd.Alle(Slag::Lager)) { gard::Ting& L = Bygd.ting.at(Id); for (const Vare V : {KAAL, FISK, BAER}) { Bygd.brukt[V] += L.varer[V]; L.varer[V] = 0; } } for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } } Bygd.hendelser.clear(); Sjekk(TEXT("den som ikke har noe å gjøre, telles som hjelper"), Tall.Alt(gard::stat::R_HJELPERE) > 0); return true;
+	});
+	Vent(0.3); Ta(TEXT("19u_jobs")); Steg.Add([this] { Tallknapp(SIDEN + 3); return true; }); Vent(0.3); Ta(TEXT("19u_helpers")); Steg.Add([this] { Tallknapp(FANEN + 3); Tallknapp(SIDEN + 2); Tallknapp(ROMMET + 2); return true; }); Vent(0.3); Ta(TEXT("19u_raids"));
 	Steg.Add([=, this] { Bygd.Last(TCHAR_TO_UTF8(**Bygdafoer)); Tall.Last(TCHAR_TO_UTF8(**Boken), Bygd); Tallknapp(FANEN); return true; });
 	Steg.Add([=, this] { Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker statistikken"), Apent == EPanel::Ingen && !bMeny); Tallfane = Tallrom = 0; return true; });
 	Biomer(TEXT("19"));

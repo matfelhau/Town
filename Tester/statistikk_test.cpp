@@ -147,14 +147,14 @@ static void Reisende(long long* sett)
 	{
 		const std::string hvor = "reisende " + std::to_string(fro); std::mt19937 t(fro); const auto kast = [&](int n) { return int(t() % unsigned(n)); }; Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 8; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0);
 		{ const Ting& b = g.ting.at(g.Alle(Slag::Baal)[0]); for (int q = 3, n = 0; q < 12 && n < 5; ++q) for (int x = -q; x <= q && n < 5; x += 5) if (Juks::Sett(g, Slag::Hus, b.x + x, b.y + q) >= 0) ++n; }
-		Statistikk s; s.Start(g, g.teller); std::set<int> alle; for (const Folk& f : g.folk) alle.insert(f.id); int ny = 0, borte = 0; std::map<int, long long> skritt;
+		Statistikk s; s.Start(g, g.teller); std::set<int> alle; for (const Folk& f : g.folk) alle.insert(f.id); int ny = 0, borte = 0, sendt = 0; std::map<int, long long> skritt;
 		for (int i = 0; i < 40 * DOGN; ++i)
 		{
 			if (i % DOGN == 50) for (const Vare v : {VED, KAAL, FISK, STEIN}) Juks::Gi(g, v, 20);
 			if (const auto kjente = byskjerm::Kjente(g.utland, g.Vi()); i % (DOGN / 2) == 700 && !kjente.empty() && g.folk.size() > 4)
 			{
 				const nabo::Bygda vi = g.Vi(); int gods[nabo::GODS] = {}; const int gir = kast(nabo::GODS), n = 1 + kast(2), by = kjente[size_t(kast(int(kjente.size())))]; gods[gir] = std::min(vi.lager[gir], 1 + kast(9)); Svar w; w.hva = Svar::Sendt; w.by = by; w.flokk = g.utland.nesteFlokk; w.folk = n; std::copy_n(gods, int(nabo::GODS), w.tar);
-				if (nabo::Handle(g.utland, vi, by, gods, n, nabo::Gods((gir + 1) % nabo::GODS))) { g.Gjennomfor(w); ++reiser; }
+				if (nabo::Handle(g.utland, vi, by, gods, n, nabo::Gods((gir + 1) % nabo::GODS))) { g.Gjennomfor(w); ++reiser; ++sendt; }
 			}
 			if (i == 21 * DOGN && g.Ute()) { const int id = g.ferder[0].folk[0].id; KREV(s.bok.Finn(id)->skjebne == slekt::Skjebne::Her, hvor + ": boken sier at den reisende har dratt"); }
 			const int ute = g.Ute(); g.Tikk(); g.hendelser.clear(); g.bynytt.clear(); s.Folg(g, g.teller); hjemme += g.Ute() < ute;
@@ -167,7 +167,7 @@ static void Reisende(long long* sett)
 			}
 			if (i % 200 == 0)
 			{
-				long long d = 0; for (int k = 0; k < DODSFALL; ++k) d += s.Alt(R_DODE + k); KREV(s.Alt(R_KOM) + s.Alt(R_FODT) == ny && s.Alt(R_DRO) + d == borte, hvor + ": en reisende ble telt som flyttet"); KREV(s.folk.size() == alle.size(), hvor + ": tallene til en reisende er borte");
+				long long d = 0; for (int k = 0; k < DODSFALL; ++k) d += s.Alt(R_DODE + k); KREV(s.Alt(R_KOM) + s.Alt(R_FODT) == ny && s.Alt(R_DRO) + d == borte, hvor + ": en reisende ble telt som flyttet"); KREV(s.Alt(R_REISER) == sendt && s.Alt(R_HANDLER) == g.teller.handler, hvor + ": reisene og handlene"); KREV(s.folk.size() == alle.size(), hvor + ": tallene til en reisende er borte");
 				for (int id : alle) { KREV(s.folk.count(id) && s.folk[id].skritt >= skritt[id], hvor + ": skrittene begynte på nytt"); skritt[id] = s.folk[id].skritt; const auto* a = s.bok.Finn(id); KREV(a && a->skjebne == slekt::Skjebne::Her && std::none_of(a->liv.begin(), a->liv.end(), [](const slekt::Linje& l) { return l.slag == slekt::Linje::Dro; }), hvor + ": boken"); }
 			}
 			if (i % (5 * DOGN) == 1500) { const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h, h.teller) && q.Lagre() == s.Lagre(), hvor + ": ikke lik etter lasting"); Bygd k = g; Statistikk u = s; for (int j = 0; j < 2 * DOGN; ++j) { k.Tikk(); u.Folg(k, k.teller); h.Tikk(); q.Folg(h, h.teller); } KREV(q.Lagre() == u.Lagre(), hvor + ": går annerledes etter lasting"); }
