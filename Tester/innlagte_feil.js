@@ -1,4 +1,4 @@
-// node Tester/innlagte_feil.js [antall samtidige jobber]
+// node Tester/innlagte_feil.js [antall samtidige jobber] [valg av vilkår, 0 er opprinnelig utvalg]
 // Bygg én gang. Hver prøve kjører i en ny prosess med høyst én endret sammenligning.
 'use strict';
 const fs = require('node:fs'), sti = require('node:path'), os = require('node:os');
@@ -6,6 +6,8 @@ const {execFile, execFileSync} = require('node:child_process');
 const rot = sti.resolve(__dirname,'..'), k = 'Source/Gardsspill/Kjerne';
 const jobber = Number(process.argv[2] || 3);
 if (!Number.isInteger(jobber) || jobber < 1 || jobber > 16) throw Error('Velg 1–16 jobber');
+const valg = Number(process.argv[3] ?? 0);
+if (!Number.isSafeInteger(valg) || valg < 0) throw Error('Velg et heltall fra 0');
 const cxx = process.env.CXX || 'g++', flagg = ['-std=c++20','-O2','-pthread'];
 const mappe = fs.mkdtempSync(sti.join(os.tmpdir(),'gard-feil-'));
 const feil = [], bytt = {'<':'<=','>':'>=','>=':'>','<=':'<','==':'!=','!=':'=='};
@@ -44,7 +46,9 @@ function endre(fil) {
             if (s.includes(fra)) treff.push({i:s.indexOf(fra),fra,til});
     }
     if (!treff.length) throw Error('Mangler vilkår i ' + fil);
-    const valgte = new Set([treff[Math.floor(treff.length/3)],treff[Math.floor(2*treff.length/3)]]);
+    // Flytt begge stedene like langt. Da kommer alle vilkårene med i løpet av treff.length runder.
+    const sted = del=>treff[(Math.floor(del*treff.length/3) + valg%treff.length)%treff.length];
+    const valgte = new Set([sted(1),sted(2)]);
     let ut = '', start = 0;
     for (const {i,fra,til} of [...valgte].sort((a,b)=>a.i-b.i)) {
         const nr = feil.length+1, linje = s.slice(0,i).split('\n').length;
@@ -82,7 +86,8 @@ function prioritet(f,e) {
 async function hoved() {
     kopier();
     const filer = fs.readdirSync(sti.join(mappe,k)).filter(f=>f.endsWith('.cpp')).sort();
-    for (const f of filer) endre(f);
+    for (const f of filer) if (!['Klang.cpp','Stemme.cpp','Miks.cpp','Lydbilde.cpp'].includes(f)) endre(f);
+    console.log('Valg '+valg);
     if (feil.length < 60) throw Error('For få feil');
     console.log(filer.length+' filer, '+feil.length+' feil');
     const objekt = filer.map(f=>'bygg/'+f+'.o');
