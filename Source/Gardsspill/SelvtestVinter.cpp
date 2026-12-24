@@ -63,7 +63,7 @@ void ASkog::LagVintertest()
 	for (const bool bKommer : {true, false})
 	{
 		const TSharedRef<int32> Flest = MakeShared<int32>(0);
-		Steg.Add([=, this] { if (Stegtid < 0.1) { int32 D = Bygd.Dag(); while ((Bygd.Tid(D) == Aarstid::Vinter) == bKommer) ++D; while ((Bygd.Tid(D) == Aarstid::Vinter) != bKommer) ++D; Bygd.tikk = (D - 1) * DOGN - DOGN / 9 - 20; Dagvist = Bygd.Dag(); Sno = bKommer ? 0.0 : 1.0; Zoommal = 1.0; Kameramal = Hjem(); Fart = 0; } return Stegtid > 2.0; });
+		Steg.Add([=, this] { int32 D = Bygd.Dag(); while ((Bygd.Tid(D) == Aarstid::Vinter) == bKommer) ++D; while ((Bygd.Tid(D) == Aarstid::Vinter) != bKommer) ++D; Bygd.tikk = (D - 1) * DOGN - DOGN / 9 - 20; Dagvist = Bygd.Dag(); Sno = bKommer ? 0.0 : 1.0; Zoommal = 1.0; Kameramal = Hjem(); Fart = 0; return true; }); Vent(2.0);
 		TilDet(bKommer ? TEXT("snøen kom") : TEXT("snøen gikk"), 60, [=, this] { Fart = 4; if (Stegtid > 0.5) *Flest = FMath::Max(*Flest, P->Grunnen().Nye()); return Sno == (bKommer ? 1.0 : 0.0); });
 		Steg.Add([=, this] { Fart = 1; UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s: høyst %d nye biter i ett bilde"), bKommer ? TEXT("snøen kom") : TEXT("snøen gikk"), *Flest); Sjekk(TEXT("bakken var laget før snøen kom eller gikk"), *Flest <= 3); return true; }); Ta(bKommer ? TEXT("38f_snoen_kom") : TEXT("38g_snoen_gikk"));
 	}
