@@ -46,10 +46,10 @@ void ASkog::LagOmraadertest()
 	Steg.Add([=, this] { Trykk1(EKeys::Four); return true; }); Dra1(TEXT("65_drar_ut_jorde"));
 	Steg.Add([=, this] { const size_t For = Bygd.Alle(Slag::Aaker).size(); Sjekk(TEXT("skiltet viser størrelsen"), Omraadetekst == TEXT("Field 7 x 4")); Slipp(); Sjekk(TEXT("jordet er like stort som firkanten"), Bygd.Alle(Slag::Aaker).size() == For + static_cast<size_t>(*Husk) && *Husk > 6); Bort(); return true; }); Vent(0.4); Ta(TEXT("66_jordet"));
 	// Remove tar det som ikke er sådd, og lar resten stå
-	Steg.Add([=, this] { Bygd.ting.at(Bygd.Alle(Slag::Aaker).front()).saadd = 1; Trykk1(EKeys::Seven); return true; }); Dra1(TEXT("67_tar_bort"));
+	Steg.Add([=, this] { Bygd.ting.at(Bygd.Alle(Slag::Aaker).front()).saadd = 1; Trykk1(EKeys::Eight); return true; }); Dra1(TEXT("67_tar_bort"));
 	Steg.Add([=, this] { Slipp(); Sjekk(TEXT("Remove tar bort jordet, men ikke det som er sådd"), Bygd.Alle(Slag::Aaker).size() == 1); return true; });
 	// Select drar en firkant rundt folk uten Shift, og et panel legger bort verktøyet
-	Steg.Add([=, this] { Trykk1(EKeys::Seven); Trykk1(EKeys::One); Kameramal = Hjem(); Bort(); const FVector2D H = Hjem(); int32 I = 0; for (Folk& F : Bygd.folk) if (FVis* V = Vis.Find(F.id)) { F.x = F.tx = Rute(H).X - 2 + I++; F.y = F.ty = Rute(H).Y + 2; F.steg = 0; V->Sted = FVector2D(F.x + 0.5, F.y + 0.8) * R; } return Stegtid > 1.0; });
+	Steg.Add([=, this] { Trykk1(EKeys::Eight); Trykk1(EKeys::One); Kameramal = Hjem(); Bort(); const FVector2D H = Hjem(); int32 I = 0; for (Folk& F : Bygd.folk) if (FVis* V = Vis.Find(F.id)) { F.x = F.tx = Rute(H).X - 2 + I++; F.y = F.ty = Rute(H).Y + 2; F.steg = 0; V->Sted = FVector2D(F.x + 0.5, F.y + 0.8) * R; } return Stegtid > 1.0; });
 	Steg.Add([=, this] { const FIntPoint C = Rute(Hjem()); Mus = Skjerm(C.X - 3, C.Y + 0.5); Trykk(); return true; }); Steg.Add([=, this] { const FIntPoint C = Rute(Hjem()); Mus = FMath::Lerp(Mus, Skjerm(C.X + 4, C.Y + 3.4), 0.12); return Stegtid > 0.8; }); Ta(TEXT("68_velger_folk"));
 	Steg.Add([=, this] { const bool bDrar = Dra == EDra::Velg; Slipp(); Sjekk(TEXT("Select velger flere uten Shift"), bDrar && Flere.Num() > 1 && Verktoy == EVerktoy::Ingen); Valgt = 0; Trykk1(EKeys::Two); Apne(EPanel::Bygg); Sjekk(TEXT("et panel legger bort verktøyet"), Verktoy == EVerktoy::Ingen); Trykk1(EKeys::Two); Sjekk(TEXT("og verktøyet lukker panelet"), Verktoy == EVerktoy::Hogg && Apent == EPanel::Ingen); Trykk1(EKeys::Two); Sjekk(TEXT("samme tast legger det bort"), Verktoy == EVerktoy::Ingen); return true; });
 }

@@ -257,11 +257,12 @@ void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone
 	Sted.Y -= 1.5 * Str; // bokstavene har luft over seg i arket, til prikker og ringer. Uten dette står all tekst for lavt i knapper og rader
 	for (int32 Lag = bSkygge ? 0 : 1; Lag < 2; ++Lag)
 	{
-		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
+		const double Y = Sted.Y + (Lag ? 0.0 : Str), Yp = Pa(FVector2D(0.0, Y)).Y, Yhel = Y + (FMath::RoundToDouble(Yp) - Yp) / Skala; // på en hel piksel, så bokstavene blir like skarpe overalt
+		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); /* bokstavene ligger tett i arket. Den øverste raden er tom, og halve klippes bort, så bunnen av den over ikke blir med som en tynn strek */ S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);
 		for (const TCHAR C : Ord)
 		{
 			if (C == ' ') { X += 4.0 * Str; continue; }
-			const FFigur& F = Bokstaver[C < 256 ? C : '?']; Figur(F, FVector2D(X, Sted.Y + (Lag ? 0.0 : Str)), S); X += (F.Storrelse.X + 1.0) * Str;
+			const FFigur& F = Bokstaver[C < 256 ? C : '?']; S.Topp = 0.5f / F.Storrelse.Y; Figur(F, FVector2D(X, Yhel), S); X += (F.Storrelse.X + 1.0) * Str;
 		}
 	}
 }

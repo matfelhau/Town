@@ -82,7 +82,7 @@ void Bygd::Avdekk(int x, int y, int langt, const Folk* f)
 
 void Bygd::Se(Folk& f) { const int r = f.y * B + f.x; if (r == f.saaFra) return; f.saaFra = r; const Biom her = BiomPaa(f.x, f.y);
 	const int ser = Vokser() && (her == Biom::Orken || her == Biom::Salt) ? villfare::Syn(her, Stormer(f.x, f.y, Dag()), std::min(100, tikk % DOGN * 100 / NATT), Tid() == Aarstid::Vinter) : 100; // sanden og det hvite saltet gjør at de ser kortere
-	Avdekk(f.x, f.y, SYN * ser / 100, &f); SeSteder(f); }
+	Avdekk(f.x, f.y, (f.jobb == Jobb::Utforsk ? SYN + (SYN * Bonus(f, kunnen::Slag::SeLengre) + 50) / 100 : SYN) * ser / 100, &f); SeSteder(f); }
 
 // Er det noe ukjent like ved?
 bool Bygd::VedKanten(int x, int y) const

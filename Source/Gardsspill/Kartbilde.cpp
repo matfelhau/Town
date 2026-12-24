@@ -72,7 +72,7 @@ bool FKartbilde::Ett(UPensel& P, const FKartland& L)
 	const int32 H = Storrelse.Y, Tegn = FMath::DivideAndRoundUp(H, Tegnrute().Y), Navner = H / G; int32 I = Rad++;
 	if (I < H) { Land(L, I); return false; }
 	if ((I -= H) < H) { Farg(L, I); return false; }
-	if ((I -= H) == 0) { Tegnstart(L); return false; }
+	if ((I -= H) == 0) { Veiene(L); Tegnstart(L); return false; }
 	if ((I -= 1) < Tegn) { Tegnrad(L, I); return false; }
 	if ((I -= Tegn) == 0) { Tegnhus(L, MAX_int32); Navnstart(); return false; }
 	if ((I -= 1) < Navner) { Navnrad(I); return false; }
@@ -135,6 +135,34 @@ void FKartbilde::Stempel(const TCHAR* const* Rader, int32 Hoyde, FIntPoint Fot, 
 	}
 }
 
+// Steinveier og bruer er sammenhengende streker med mørk kant, fra midten av en rute til midten av den neste
+void FKartbilde::Veiene(const FKartland& L)
+{
+	struct FStrek { FVector2D Fra, Til; bool bBru; }; TArray<FStrek> Alle; constexpr FIntPoint NABOER[] = {{1, 0}, {0, 1}, {1, 1}, {-1, 1}};
+	const auto Er = [&L](int32 X, int32 Y) { return L.Paa(X, Y) & FLand::UKJENT ? EKartvei::Ingen : L.Lagt(X, Y); }; const auto Til = [this](int32 X, int32 Y) { return (FVector2D(X + 0.5, Y + 0.5) - Syn.Min) * Punkt; };
+	TArray<FIntPoint> Ruter; L.Lagteruter(Ruter); const FBox2D Rundt(Syn.Min - FVector2D(2.0, 2.0), Syn.Max + FVector2D(1.0, 1.0));
+	for (const FIntPoint P : Ruter)
+	{
+		if (P.X < Rundt.Min.X || P.Y < Rundt.Min.Y || P.X > Rundt.Max.X || P.Y > Rundt.Max.Y) continue;
+		const int32 X = P.X, Y = P.Y; const EKartvei Her = Er(X, Y); if (Her == EKartvei::Ingen) continue; Alle.Add({Til(X, Y), Til(X, Y), Her == EKartvei::Bru});
+		for (const FIntPoint D : NABOER)
+		{
+			const EKartvei Der = Er(X + D.X, Y + D.Y); if (Der == EKartvei::Ingen || (D.X && D.Y && (Er(X + D.X, Y) != EKartvei::Ingen || Er(X, Y + D.Y) != EKartvei::Ingen))) continue; // ikke på skrå der veien går rundt hjørnet
+			Alle.Add({Til(X, Y), Til(X + D.X, Y + D.Y), Her == EKartvei::Bru || Der == EKartvei::Bru});
+		}
+	}
+	Streker = Alle.Num(); const double Halv = FMath::Clamp(Punkt * 0.2, 0.8, 4.0); const FColor Kant = Tone(0x2a2c3c), Stein = Tone(L.bVinter ? 0xa3abc0 : 0xc9c4b8), Tre = Tone(0xb87840), Sprekk = Tone(0x7c4a28);
+	for (const bool bFyll : {false, true}) for (const FStrek& S : Alle)
+	{
+		const double H = Halv + (bFyll ? 0.0 : 1.0); const FVector2D D = S.Til - S.Fra; const double Lang = D.SizeSquared();
+		for (int32 Y = FMath::Max(0, FMath::FloorToInt32(FMath::Min(S.Fra.Y, S.Til.Y) - H)); Y < FMath::Min(Storrelse.Y, FMath::CeilToInt32(FMath::Max(S.Fra.Y, S.Til.Y) + H)); ++Y) for (int32 X = FMath::Max(0, FMath::FloorToInt32(FMath::Min(S.Fra.X, S.Til.X) - H)); X < FMath::Min(Storrelse.X, FMath::CeilToInt32(FMath::Max(S.Fra.X, S.Til.X) + H)); ++X)
+		{
+			const FVector2D Q = FVector2D(X + 0.5, Y + 0.5) - S.Fra; const double T = Lang > 0.0 ? FMath::Clamp((Q.X * D.X + Q.Y * D.Y) / Lang, 0.0, 1.0) : 0.0; if ((Q - D * T).SizeSquared() > H * H) continue;
+			FColor& F = Farger[Y * Storrelse.X + X]; F = !bFyll ? Kant : !S.bBru ? Stein : (FMath::Abs(D.X) >= FMath::Abs(D.Y) ? X : Y) % 3 == 0 ? Sprekk : Tre; F.A = 255;
+		}
+	}
+}
+
 // Trær og berg står for flere av dem i landet når det er langt ut, så det er like luftig uansett hvor mye kartet viser
 FIntPoint FKartbilde::Tegnrute() const { const int32 Z = Punkt < 8.0 ? 1 : 2; return Punkt < 3.0 ? FIntPoint(5, 4) : FIntPoint(9 * Z, 7 * Z); }
 
@@ -179,6 +207,7 @@ void FKartbilde::Sett(const FStaar& A, bool bVinter)
 	case EKarttegn::Hus: STEMPLE(T_HUS, Tone(0xa8392e), bVinter ? Sno : Tone(0xe0563c), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Hytte: STEMPLE(T_HUS, Tone(0x2f6a48), bVinter ? Sno : Tone(0x4d9a5c), Tone(0xb88858), Tone(0xffc83d), Tone(0x5a3428)) break;
 	case EKarttegn::Skole: STEMPLE(T_HUS, Tone(0x33588c), bVinter ? Sno : Tone(0x4f80bd), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x5a3428)) break;
+	case EKarttegn::Kro: STEMPLE(T_HUS, Tone(0x8a5f24), bVinter ? Sno : Tone(0xd9a441), Tone(0xf0dcb0), Tone(0xffc83d), Tone(0x2a8450)) break;
 	case EKarttegn::Lager: STEMPLE(T_LAGER, Tone(0xa87a34), bVinter ? Sno : Tone(0xdcb050), Tone(0x8a5a38)) break;
 	case EKarttegn::Baal: STEMPLE(T_BAAL, Tone(0xe0563c), Tone(0xff9a3c), Tone(0xffe07a)) break;
 	default: break;

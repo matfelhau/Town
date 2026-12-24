@@ -137,7 +137,7 @@ ferdsel::Punkt Bygd::Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, doub
 ferdsel::Grunn Bygd::Grunnen(int x, int y) const
 {
 	using ferdsel::Grunn; if (x < 0 || y < 0 || x >= B || y >= H) return Grunn::Aapent; if (Vann(x, y)) return Grunn::Vann;
-	if (const Ting* t = Paa(x, y); (t && Hindrer(t->slag)) || (kjent[size_t(y) * B + x] && sperret[size_t(y) * B + x])) return Grunn::Stengt; return stier.Trinn(x - HjorneX(), y - HjorneY()) >= sti::Nivaa::Trakk ? Grunn::Sti : Grunn::Aapent;
+	if (const Ting* t = Paa(x, y); (t && Hindrer(t->slag)) || (kjent[size_t(y) * B + x] && sperret[size_t(y) * B + x])) return Grunn::Stengt; return Veien(x, y) || stier.Trinn(x - HjorneX(), y - HjorneY()) >= sti::Nivaa::Trakk ? Grunn::Sti : Grunn::Aapent;
 }
 ferdsel::Punkt Bygd::Utenom(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak) const
 {

@@ -11,7 +11,8 @@ struct Hendelse { Slag slag = Slag::Kom; int dag = 1, tid = 0 /* årstiden, 0 er
 struct Aar { int aar = 1; std::string tittel; std::vector<Hendelse> hendt; bool operator==(const Aar&) const = default; };
 struct Kjent { Slag slag = Slag::Grunnlagt; std::string tekst; bool operator==(const Kjent&) const = default; };
 struct Familie { int stamfar = -1; std::string navn; std::vector<int> her; /* de som bor her nå, den eldste først */ bool operator==(const Familie&) const = default; };
-struct Historie { int dager = 1; std::vector<Aar> aar; /* alle årene, det første først */ std::vector<Kjent> kjent; std::vector<Familie> familier; /* den største først */ slekt::Skjold vaapen; };
+struct Krav { const char* navn = ""; int har = 0, av = 0; /* har er aldri mer enn av */ bool operator==(const Krav&) const = default; };
+struct Historie { int trinn = 0; /* bytrinn::Trinn */ std::vector<Krav> neste; /* det som trengs for det neste, tomt for en storby */ int morgener = 0; /* så mange igjen når alt er på plass, ellers 0 */ int dager = 1; std::vector<Aar> aar; /* alle årene, det første først */ std::vector<Kjent> kjent; std::vector<Familie> familier; /* den største først */ slekt::Skjold vaapen; };
 
 constexpr int LINJER_I_AARET = 9;    // er det flere, vises de viktigste
 constexpr int KJENT = 3;             // høyst så mange ting er bygda kjent for

@@ -1,3 +1,4 @@
+// Ett frø i ett år. Med argumentet full kjøres hele målingen på ti frø.
 #include "../Source/Gardsspill/Kjerne/Kunnenkobling.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <algorithm>
@@ -45,12 +46,12 @@ struct Tall
 	}
 };
 static void Spill(Bygd& g, Provespiller& p) { p.Tikk(g, 100); g.Tikk(); g.hendelser.clear(); }
-static void Verden(int fro, std::map<kunnen::Slag, Tall>& bonus, std::map<int, Tall>& trinn)
+static void Verden(int fro, bool full, std::map<kunnen::Slag, Tall>& bonus, std::map<int, Tall>& trinn)
 {
 	Bygd g, uten, last; g.NyVerden(fro * 7919u); uten.NyVerden(fro * 7919u);
 	Provespiller p, q, r; Tilstand t, kopi; std::map<int, int> kom;
-	constexpr int aar = 4 * AARSDAGER * DOGN;
-	for (int tid = 0; tid <= 2 * aar; ++tid)
+	const int halvveis = (full ? 4 : 2) * AARSDAGER * DOGN;
+	for (int tid = 0; tid <= 2 * halvveis; ++tid)
 	{
 		if (tid > 0) { Spill(g, p); Spill(uten, q); }
 		for (const Folk& f : g.folk) kom.try_emplace(f.id, tid);
@@ -61,25 +62,26 @@ static void Verden(int fro, std::map<kunnen::Slag, Tall>& bonus, std::map<int, T
 			bonus[v.slag].Tell(ventet); trinn[v.grense].Tell(ventet);
 			Krev(g.Finn(v.id)->person.ferdighet[int(v.fag)] >= v.grense, "for tidlig i bygd");
 		}
-		if (tid > aar)
+		if (tid > halvveis)
 		{
 			Spill(last, r); if (Tikk(kopi, last) != nye) Krev(false, "ulike valg etter lasting ved tikk " + std::to_string(tid));
 		}
 		if (tid % DOGN) continue;
 		const std::string her = std::to_string(fro) + " tikk " + std::to_string(tid);
 		const std::string s = g.Lagre(); Krev(s == uten.Lagre(), "endret bygd " + her);
-		if (tid == aar)
+		if (tid == halvveis)
 		{
 			Krev(last.Last(s), "lasting " + her); r = p;
 			std::istringstream i(Lagre(t)); Krev(Les(i, kopi), "lastet ikke valg " + her);
 		}
-		if (tid >= aar) Krev(t.folk == kopi.folk && s == last.Lagre(), "ulik fortsettelse " + her);
+		if (tid >= halvveis) Krev(t.folk == kopi.folk && s == last.Lagre(), "ulik fortsettelse " + her);
 	}
 }
-int main()
+int main(int argc, char**)
 {
+	const bool full = argc > 1;
 	Grenser(); std::map<kunnen::Slag, Tall> bonus; std::map<int, Tall> trinn;
-	for (int fro = 1; fro <= 10; ++fro) Verden(fro, bonus, trinn);
+	for (int fro = 1; fro <= (full ? 10 : 1); ++fro) Verden(fro, full, bonus, trinn);
 	std::cout << "Grense eller bonus  ved ankomst  lært  døgn siden ankomst (min, nedre median, maks)\n";
 	for (int n : kunnen::GRENSER) trinn[n].Vis(std::to_string(n).c_str());
 	for (auto& [slag, t] : bonus) t.Vis(kunnen::Navn(slag));

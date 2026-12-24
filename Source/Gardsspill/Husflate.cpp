@@ -42,6 +42,14 @@ int32 ASkog::BoligUnder(FVector2D Skjerm) const
 {
 	const FVector2D V = TilVerden(Skjerm); int32 Best = 0, Fremst = -1; for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); T.y + T.h > Fremst && Ihus(T, V)) { Fremst = T.y + T.h; Best = Id; } return Best;
 }
+// Kroa: ilden brenner og vinduene lyser så lenge noen sitter der. Toppen av pipa er PIPE i Verktoy/kro.js
+void ASkog::TegnKro(const Ting& T, bool bV, FVector2D Fot, const FLinearColor& Lyset)
+{
+	FStil S; S.Skala = FVector2D(HS, HS); S.Tone = Lyset; P->Figur(TEXT("kro"), bV, Fot, S); const FHusliv* L = Husliv.Find(T.id); if (!L || L->Ild < 0.02) return;
+	FHusbilde::FNaa N; N.Fot = Fot; N.Id = T.id; N.Lys = Lyset; N.Tid = Tid; N.Sno = Sno; N.Ild = L->Ild; N.bGrovt = Zoom / Flateskala() < 0.9; Husene.Pipe(*P, N, Fot + FVector2D(35.0, -154.0) * HS);
+	S.Tone = FLinearColor(1, 1, 1, static_cast<float>(L->Vaken * (0.9 + 0.06 * FMath::Sin(Tid * 6.1 + T.id) + 0.04 * FMath::Sin(Tid * 13.7)))); P->Figur(TEXT("kro_lys"), Fot, S);
+}
+
 // Hva som skjer inne i husene: om det brenner i ovnen, og om noen nettopp har kommet inn og har et lys tent. Begge deler kommer og går gradvis
 void ASkog::Folgehus(double Dt)
 {
@@ -53,6 +61,7 @@ void ASkog::Folgehus(double Dt)
 		if (N > L.Inne || Bygd.tikk < L.Kom) L.Kom = Bygd.tikk; L.Inne = N; const bool bVaken = N > 0 && Bygd.tikk - L.Kom < 90 + static_cast<int32>(240.0 * Slump(Id, 266)); // et par timer på klokka, og så slukkes lyset
 		if (bNy) { L.Ild = bIld; L.Vaken = bVaken; } else { L.Ild = FMath::Clamp(L.Ild + (bIld ? Dt * 0.5 : -Dt * 0.2), 0.0, 1.0); L.Vaken = FMath::Clamp(L.Vaken + (bVaken ? Dt * 2.0 : -Dt * 3.0), 0.0, 1.0); }
 	}
+	for (const int Id : Bygd.Alle(Slag::Kro)) { const double Vei = Bygd.Kroa(Id) > 0 ? 1.0 : -1.0; FHusliv& L = Husliv.FindOrAdd(Id); L.Ild = FMath::Clamp(L.Ild + Vei * Dt * 0.4, 0.0, 1.0); L.Vaken = FMath::Clamp(L.Vaken + Vei * Dt * 2.0, 0.0, 1.0); }
 }
 void ASkog::Tegnhus(const Ting& T, const FLinearColor& Lyset)
 {

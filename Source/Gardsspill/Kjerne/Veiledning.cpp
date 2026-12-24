@@ -23,7 +23,6 @@ const Regel& Regelen(Tips t) { for (const Regel& r : REGLER) if (r.tips == t) re
 int Med(const Bygd& b, Jobb j) { return int(std::count_if(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return !f.barn && f.jobb == j; })); }
 const Folk* Med(const Bygd& b, Grunn g) { for (const Folk& f : b.folk) if (!f.barn && f.grunn == g) return &f; return nullptr; }
 const Folk* Fri(const Bygd& b) { for (const Folk& f : b.folk) if (!f.barn && f.jobb == Jobb::Ingen) return &f; return nullptr; }
-int Matfolk(const Bygd& b) { return Med(b, Jobb::Fiske) + Med(b, Jobb::Dyrk) + Med(b, Jobb::Sank); }
 std::string Tall(int n, const char* en, const char* flere) { return std::to_string(n) + ' ' + (n == 1 ? en : flere); }
 }
 
@@ -68,8 +67,8 @@ bool Veileder::Gjelder(Tips t, const Bygd& b, Linje& l) const
 		}
 		return false;
 	case Tips::Vann: { const Folk* f = Med(b, Grunn::IngenVann); return f && si("Trees block the way to the water. Chop a path for " + f->navn, f); }
-	case Tips::Mat: l.haster = mat < perDag; return !Matfolk(b) && mat < perDag * 2 && si(mat ? "Only " + std::to_string(mat) + " food left. Let someone fish or farm" : "No food left. Let someone fish now", Fri(b));
-	case Tips::Kaal: l.haster = mat < perDag / 2; return !vinter && Med(b, Jobb::Dyrk) && Matfolk(b) == Med(b, Jobb::Dyrk) && mat < perDag && si("Cabbage takes more than a day. Let someone fish until then", Fri(b));
+	case Tips::Mat: l.haster = mat < perDag; return !b.Matfolk() && mat < perDag * 2 && si(mat ? "Only " + std::to_string(mat) + " food left. Let someone fish" + (vinter ? "" : " or farm") : "No food left. Let someone fish now", Fri(b));
+	case Tips::Kaal: l.haster = mat < perDag / 2; return !vinter && Med(b, Jobb::Dyrk) && b.Matfolk() == Med(b, Jobb::Dyrk) && mat < perDag && si("Cabbage takes more than a day. Let someone fish until then", Fri(b));
 	case Tips::Ledig: { const Folk* f = Fri(b); return f && Med(b, Jobb::Ingen) < int(b.folk.size()) && f->grunn == Grunn::TrengerOppgave && si(f->navn + " has no job. Click to choose one", f); }
 	case Tips::Hauger: return b.Alle(Slag::Haug).size() >= 4 && !Med(b, Jobb::Baer) && si("Goods lie on the ground. A courier brings them in", Fri(b), b.Alle(Slag::Haug).front());
 	case Tips::FulltLager:
