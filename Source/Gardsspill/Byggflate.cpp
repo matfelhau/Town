@@ -62,7 +62,7 @@ void ASkog::TegnByggflate()
 	{
 		const FByggverk& V = Byggverk[I]; const FBoks K = Byggboks(BYGGVERK + I); const bool bO = O == BYGGVERK + I; const double Mi = K.Str.X * 0.5; if (bO) P->Panel(K.Sted - FVector2D(1.5, 1.5), K.Str + FVector2D(3, 3), Farge(Gull), 0.0); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0);
 		if (V.Ikon) Passe(V.Ikon, K.Sted + FVector2D(Mi, 26), 60, 42);
-		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(TEXT("jordvaat"), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
+		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(P->Finn(FString::Printf(TEXT("jord_n%d"), Q % 2 + Q / 2 * 4)), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
 		P->Tekst(V.Navn, K.Sted + FVector2D(Mi, 51), FLinearColor::White, 1.0, 0.5);
 		// prisen, rød for det bygda ikke har nok av
 		int32 Pris[2] = {}; Bygd::Pris(V.Slag, Pris[0], Pris[1]); const int32 N = (Pris[0] > 0) + (Pris[1] > 0); double X = K.Sted.X + Mi - N * 15.0; const double Y = K.Sted.Y + 65.0; if (!N) P->Tekst(TEXT("No cost"), FVector2D(K.Sted.X + Mi, Y), Farge(Gull), 1.0, 0.5);
