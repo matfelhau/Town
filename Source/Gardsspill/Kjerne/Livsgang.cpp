@@ -42,8 +42,8 @@ void Bygd::SeHverandre()
 // Døgnet som gikk: hva hver person fikk, og hvem den arbeidet eller sov ved siden av. Må leses før NyttDoegn begynner på nytt
 Bygd::Doegnet Bygd::Natten() const
 {
-	Doegnet n; const auto hus = [&](const Folk& f) { const auto t = ting.find(f.plan.maal); return f.plan.gjor == Gjor::Sov && t != ting.end() && t->second.slag == Slag::Hus ? t->first : -1; };
-	for (const Folk& f : folk) { Natta& a = n[f.id]; a.d = f.doegn; const int h = hus(f); for (const Folk& b : folk) if (const auto i = f.naer.find(b.id); b.id != f.id && ((i != f.naer.end() && i->second >= SAMMEN) || (h >= 0 && hus(b) == h))) a.naer.push_back(b.id); }
+	Doegnet n; const auto huset = [&](const Folk& f) { const auto t = ting.find(f.plan.maal); return f.plan.gjor == Gjor::Sov && t != ting.end() && t->second.slag == Slag::Hus ? t->first : -1; };
+	for (const Folk& f : folk) { Natta& a = n[f.id]; a.d = f.doegn; const int h = huset(f); for (const Folk& b : folk) if (const auto i = f.naer.find(b.id); b.id != f.id && ((i != f.naer.end() && i->second >= SAMMEN) || (h >= 0 && huset(b) == h))) a.naer.push_back(b.id); }
 	return n;
 }
 
