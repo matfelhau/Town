@@ -105,11 +105,36 @@ static void Tett(uint32_t fro)
 	for (Slag s : {Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte}) husTall += Tell(g, s); nektetTall += nektet;
 }
 
+// Skogvoktere i den tetteste skogen planter i tre år. Den som kunne nå lageret før et tre ble satt, skal kunne det etterpå
+static std::atomic<int> plantetTall{0};
+static void Skogvoktere(uint32_t fro)
+{
+	const std::string hvor = "skogvoktere i dal " + std::to_string(fro); Bygd g; g.NyDal(fro); int l = 0, hytter = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) l = id;
+	for (int n = 0; n < 2; ++n)
+	{
+		const auto s = Naabart(g, g.folk[0].tx, g.folk[0].ty); int flest = -1, hx = 0, hy = 0; for (int y = 3; y < g.H - 4; ++y) for (int x = 3; x < g.B - 4; ++x) if (g.KanBygge(Slag::Skogvokterhytte, x, y)) { Ting t; t.x = x; t.y = y; t.b = 3; t.h = 2; if (!Ved(g, s, t)) continue; if (const int k = g.Skogen(Slag::Skogvokterhytte, x, y).gamle; k > flest) { flest = k; hx = x; hy = y; } }
+		if (flest >= 0) { g.NyTing(Slag::Skogvokterhytte, hx, hy, 3, 2); ++hytter; }
+	}
+	KREV(hytter > 0, hvor + ": ingen hytte"); for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[size_t(i)].id, Jobb::Skog); std::set<int> foer; for (auto& [id, t] : g.ting) if (t.slag == Slag::Plante) foer.insert(id);
+	std::vector<char> da = Naabart(g, g.ting[l].x, g.ting[l].y);
+	for (int t = 0; t < 3 * 4 * AARSDAGER * DOGN; ++t)
+	{
+		if (t % 200 == 0) { for (int v : {int(VED), int(KAAL)}) if (g.ting[l].varer[v] < 100) g.GiVarer(l, Vare(v), 40); for (auto& [id, q] : g.ting) if (q.slag == Slag::Skogvokterhytte) { g.brukt[VED] += q.varer[VED]; q.varer[VED] = 0; } }
+		if (t % 1500 == 0) for (int i = 0; i < 4; ++i) g.GiOppgave(g.folk[size_t(i)].id, g.ting[l].x + 4 + i, g.ting[l].y + 3); // ut av skogen og inn igjen
+		if (t % 1500 == 40) for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[size_t(i)].id, Jobb::Skog);
+		g.Tikk(); bool ny = false; for (int id : g.Alle(Slag::Plante)) ny |= foer.insert(id).second && ++plantetTall; if (!ny && t % 10) continue;
+		const auto s = Naabart(g, g.ting[l].x, g.ting[l].y); if (ny) for (auto& f : g.folk) KREV(s[size_t(f.ty) * g.B + f.tx] || !da[size_t(f.ty) * g.B + f.tx], hvor + ": " + f.navn + " ble plantet inne dag " + std::to_string(g.Dag()));
+		if (ny) for (auto& [id, q] : g.ting) if (Fast(q.slag) || q.slag == Slag::Lager) KREV(Ved(g, s, q) || !Ved(g, da, q), hvor + ": et bygg ble plantet inne dag " + std::to_string(g.Dag()));
+		da = s;
+	}
+}
+
 int main(int antall, char** ord)
 {
 	if (antall == 3) { for (int k = std::atoi(ord[1]); k <= std::atoi(ord[2]); ++k) Tett(uint32_t(k)); printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0; } // bare dalene fra og med det første tallet til og med det andre
 	Nekter(); Lommer(); Venter(); Ut(); printf("Enkeltprøver ferdige\n");
-	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 96;) Tett(uint32_t(k + 1)); }); for (auto& q : t) q.join();
+	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 116;) if (k < 96) Tett(uint32_t(k + 1)); else Skogvoktere(uint32_t(k - 95)); }); for (auto& q : t) q.join();
+	KREV(plantetTall > 2000, "skogvoktere: for lite plantet til å prøve noe"); printf("%d trær plantet av skogvoktere i 20 daler\n", plantetTall.load());
 	KREV(husTall > 700 && nektetTall > 100, "tett: for lite bygd til å prøve noe"); printf("%d hus og hytter i 96 daler, %d plasser nektet fordi de ville stengt\n", husTall.load(), nektetTall.load());
 	{ // bare til opplysning: det spørres for hvert bilde mens spilleren peker
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 40; ++i) g.Bygg(Slag::Hus, x - 12 + 7 * (i % 5), y - 8 + 5 * (i / 5)); int ja = 0; const auto a = std::chrono::steady_clock::now(); for (int i = 0; i < 1000; ++i) ja += g.KanBygge(Slag::Hus, x - 15 + i % 30, y - 10 + i / 30 % 20);
