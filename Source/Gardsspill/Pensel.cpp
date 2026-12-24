@@ -1,7 +1,7 @@
 #include "Pensel.h"
 
 #include "Async/ParallelFor.h"
-#include "Engine/Texture2D.h"
+#include "Sendbilde.h"
 #include "Framework/Application/SlateApplication.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
@@ -27,7 +27,7 @@ UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32
 		if (T) { FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); ParallelFor(Y * Ganger, [&](int32 J) { for (int32 I = 0; I < X * Ganger; ++I) Ut[static_cast<int64>(J) * X * Ganger + I] = K[J / Ganger * X + I / Ganger]; }); FMemory::Memzero(Ut + static_cast<int64>(Y) * Ganger * X * Ganger, static_cast<int64>(Ekstra) * Ganger * X * Ganger * sizeof(FColor)); M.BulkData.Unlock(); T->SRGB = true; }
 	}
 	if (!T) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Navn); return nullptr; }
-	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource();
+	T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T);
 	Pensel.SetResourceObject(T); Pensel.DrawAs = ESlateBrushDrawType::Image; Pensel.ImageSize = FVector2D(T->GetSizeX(), T->GetSizeY());
 	return T;
 }
@@ -140,7 +140,7 @@ void UPensel::SettKart(const TArray<FColor>& Tall, int32 B, int32 H)
 	if (!Kartbilde || Kartbilde->GetSizeX() != B || Kartbilde->GetSizeY() != H)
 	{
 		Kartbilde = UTexture2D::CreateTransient(B, H, PF_B8G8R8A8); if (!Kartbilde) return;
-		Kartbilde->SRGB = true; Kartbilde->Filter = TF_Nearest; Kartbilde->AddressX = Kartbilde->AddressY = TA_Clamp; Kartbilde->UpdateResource(); Kartpensel.SetResourceObject(Kartbilde); Kartpensel.DrawAs = ESlateBrushDrawType::Image; Kartpensel.ImageSize = FVector2D(B, H);
+		Kartbilde->SRGB = true; Kartbilde->Filter = TF_Nearest; Kartbilde->AddressX = Kartbilde->AddressY = TA_Clamp; SendBilde(Kartbilde); Kartpensel.SetResourceObject(Kartbilde); Kartpensel.DrawAs = ESlateBrushDrawType::Image; Kartpensel.ImageSize = FVector2D(B, H);
 	}
 	FColor* Data = static_cast<FColor*>(FMemory::Malloc(Tall.Num() * sizeof(FColor))); FMemory::Memcpy(Data, Tall.GetData(), Tall.Num() * sizeof(FColor));
 	Kartbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, B, H), B * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
