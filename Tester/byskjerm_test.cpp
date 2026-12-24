@@ -94,7 +94,7 @@ int main()
 	}
 	{
 		// et angrep som ble slått tilbake, er gode nyheter. Et som ikke ble det, haster
-		Verden v; v.byer.resize(1); v.byer[0].navn = "Larkfield"; Nyhet n; n.slag = Nyhet::Angrepet; n.by = 0; for (const bool vant : {false, true}) { n.vant = vant; const Linje l{1, 1, 0, n.slag, Tekst(v, n)}; KREV(Vant(l) == vant && Haster(l) == !vant && (Tone(l) == Tone(n.slag)) == !vant, "feil farge på et angrep"); }
+		Verden v; v.byer.resize(1); v.byer[0].navn = "Larkfield"; Nyhet n; n.slag = Nyhet::Angrepet; n.by = 0; for (const bool vant : {false, true}) for (const int doede : {0, 1, 3}) for (const int skadde : {0, 1, 4}) { n.vant = vant; n.doede = doede; n.skadde = skadde; const Linje l{1, 1, 0, n.slag, Tekst(v, n)}; const bool bra = vant && !doede; KREV(Vant(l) == vant && Haster(l) == !bra && (Tone(l) == Tone(n.slag)) == !bra, "feil farge på et angrep"); }
 		KREV(stemt > 0, "listen over voksne ble aldri rullet");
 	}
 	KREV(besokt > 0, "ingen allierte kom på besøk"); KREV(flest > 8 && rullet > 0, "listen ble aldri lang nok til å rulle"); KREV(sider.size() == 9, "ikke alle sidene ble prøvd"); KREV(bilder > 0, "det ble aldri plass til et bilde av byen"); for (int h : {Svar::Sendt, Svar::Byttet, Svar::Betalt, Svar::Nektet, Svar::Vis, Svar::Enig}) KREV(gjort[h] > 0, "aldri prøvd: svar " + std::to_string(h));

@@ -23,8 +23,9 @@ uint32_t Tone(Nyhet::Slag s)
 }
 bool Haster(Nyhet::Slag s) { return s == Nyhet::Krever || s == Nyhet::Truer || s == Nyhet::Angriper || s == Nyhet::Angrepet || s == Nyhet::Hevner || s == Nyhet::Varsler; }
 bool Vant(const Linje& l) { return l.slag == Nyhet::Angrepet && l.ord.starts_with(SEIER); }
-uint32_t Tone(const Linje& l) { return Vant(l) ? BRA : Tone(l.slag); }
-bool Haster(const Linje& l) { return Haster(l.slag) && !Vant(l); }
+bool Godt(const Linje& l) { return Vant(l) && l.ord.find(DOEDE) == std::string::npos; }
+uint32_t Tone(const Linje& l) { return Godt(l) ? BRA : Tone(l.slag); }
+bool Haster(const Linje& l) { return Haster(l.slag) && !Godt(l); }
 bool Gjelder(const Verden& v, const Linje& l)
 {
 	const auto paa = [&](auto f) { return std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& q) { return q.fra == l.by && q.til == VI && !q.hjem && f(q); }); };

@@ -681,7 +681,7 @@ static std::string Varer(const Nyhet& n, int fortegn)
 	std::string s; for (size_t i = 0; i < d.size(); ++i) s += (i ? i + 1 == d.size() ? " and " : ", " : "") + d[i]; return s.empty() ? "nothing" : s;
 }
 static std::string Svake(const Nyhet& n) { return n.uskyldige == 1 ? " One of the dead was a child or an elder." : n.uskyldige ? " " + std::to_string(n.uskyldige) + " of the dead were children or elders." : ""; }
-static std::string Tap(const Nyhet& n) { return (n.brent ? " " + Antall(n.brent, "house", "houses") + " burned down." : std::string()) + (n.doede + n.skadde == 0 ? " No one was hurt." : " " + (n.doede ? std::to_string(n.doede) + " died" : std::string()) + (n.doede && n.skadde ? " and " : "") + (n.skadde ? std::to_string(n.skadde) + (n.skadde == 1 ? " was wounded" : " were wounded") : std::string()) + "."); }
+static std::string Tap(const Nyhet& n) { return (n.brent ? " " + Antall(n.brent, "house", "houses") + " burned down." : std::string()) + (n.doede + n.skadde == 0 ? " No one was hurt." : " " + (n.doede ? std::to_string(n.doede) + DOEDE : std::string()) + (n.doede && n.skadde ? " and " : "") + (n.skadde ? std::to_string(n.skadde) + (n.skadde == 1 ? " was wounded" : " were wounded") : std::string()) + "."); }
 
 std::string Tekst(const Verden& v, const Nyhet& n)
 {
