@@ -85,11 +85,10 @@ static void Meld(int fro, Spill spill, const std::string& feil)
 
 int main()
 {
-	// Bygd::Fjern sletter tomta uten å rydde i planen til den som bygger.
+	// Dette etterlot før målet hos den som bygde, da tomta ble fjernet.
 	const Spill kjent = {{Arbeid,806,int(Jobb::Bygg)}, {Bygge,int(Slag::Hus),28,18}, {Vent,37}, {Fjerne,810}};
-	std::cout << "Kjent feil: Fjern etterlater mål hos byggeren, frø 1\n";
 	auto resultat = Gjenta(1, kjent);
-	if (resultat != "borte ting") { std::cerr << "Sjekk kjent feil: " << resultat << "\n"; return 1; }
+	if (!resultat.empty()) { std::cerr << "Fjern etterlater mål hos byggeren, frø 1: " << resultat << "\n"; return 1; }
 	for (int fro = 1; fro <= 16; ++fro)
 	{
 		auto g = Start(fro);
@@ -108,8 +107,6 @@ int main()
 			const Slag bygg[] = {Slag::Lager, Slag::Aaker, Slag::Hus, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Tre};
 			int fjern = -1;
 			for (Slag s : {Slag::Tomt, Slag::Aaker}) if (!g.Alle(s).empty()) fjern = g.Alle(s).back();
-			// Fjerning under arbeid prøves særskilt ovenfor.
-			for (auto& a : g.folk) if (a.plan.maal == fjern || a.tilTomt == fjern) fjern = -1;
 			const int ordre = velg(int(Ordre::Antall) + 2) - 1;
 			Trekk valg[] = {{Oppgave,id,x,y}, {Arbeid,id,velg(int(Jobb::Antall)+2)-1},
 				{Beskjed,id,ordre,ordre == int(Ordre::Gaa) ? y*g.B+x : folk()}, {Unna,id,folk(),velg(2)},
