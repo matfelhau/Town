@@ -109,12 +109,12 @@ void Bygd::MeldHus(Hendelse::Slag s, const Ting& t) { Meld(s); Hendelse& h = hen
 // Vær og vinter sliter. De som har jobben Bygg, ser etter slitte hus selv, så ingen må gå rundt og lete etter dem
 void Bygd::Husmorgen()
 {
-	std::set<int> brukt; for (const Folk& f : folk) if (f.plan.gjor == Gjor::Sov) brukt.insert(f.plan.maal);
+	std::set<int> sovested; for (const Folk& f : folk) if (f.plan.gjor == Gjor::Sov) sovested.insert(f.plan.maal);
 	bool bygger = false; for (const Folk& f : folk) bygger |= !f.barn && f.jobb == Jobb::Bygg;
 	for (int id : Alle(Slag::Hus))
 	{
 		husbygg::Hus& h = hus.at(id);
-		if (husbygg::NyDag(h, Tid() == Aarstid::Vinter, false, brukt.count(id) > 0)) MeldHus(husbygg::Standen(h) == husbygg::Stand::Lekk ? Hendelse::Lekk : Hendelse::Slitt, ting.at(id));
+		if (husbygg::NyDag(h, Tid() == Aarstid::Vinter, false, sovested.count(id) > 0)) MeldHus(husbygg::Standen(h) == husbygg::Stand::Lekk ? Hendelse::Lekk : Hendelse::Slitt, ting.at(id));
 		if (bygger && h.bygger == Del::Ingen) husbygg::Start(h, Del::Reparasjon); // går bare når huset er slitt
 	}
 }

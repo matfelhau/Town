@@ -366,7 +366,7 @@ std::map<int, int> Bygd::Hjemmene() const
 	for (int n = flest; n >= 2; --n) for (auto& [k, hvem] : fam)
 	{
 		if (int(hvem.size()) != n) continue;
-		for (auto& [hus, l] : ledig) if (l >= n) { l -= n; for (int id : hvem) ut[id] = hus; break; }
+		for (auto& [bolig, l] : ledig) if (l >= n) { l -= n; for (int id : hvem) ut[id] = bolig; break; }
 	}
 	return ut;
 }
