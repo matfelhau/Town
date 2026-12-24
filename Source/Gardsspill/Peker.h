@@ -24,6 +24,7 @@ struct FPeker
 private:
 	EPeker Velg();
 	bool Knapp() const;             // noe på flaten som svarer på et klikk
+	bool KanFaa() const;            // er en voksen valgt, så et klikk på kartet gir jobben?
 	bool Gaar();                    // kan bygningen man holder, stå her?
 	void Sett(bool bAlle);          // gir figurene til Windows
 	ASkog& S; FString Sti;
