@@ -47,12 +47,12 @@ void Statistikk::Festvirket(const Bygd& b)
 // Slik det er nå. Et nivå vises først når det har vært noe å vise, så totalt øker med det
 void Statistikk::Virkenivaa(const Bygd& b)
 {
-	const auto sett = [&](int r, int n, bool vis) { Sett(r, 10LL * n); totalt[size_t(r)] += vis; };
+	const auto visNaar = [&](int r, int n, bool vis) { Sett(r, 10LL * n); totalt[size_t(r)] += vis; }; const auto nivaa = [&](int r, int n) { visNaar(r, n, n > 0); };
 	int syke = 0, saaret = 0, tilsengs = 0; for (const Folk& f : b.folk) { syke += f.syk.tyngde > 0; saaret += f.saar.dybde > 0; tilsengs += b.Sengeliggende(f); }
-	sett(R_SYKE, syke, syke); sett(R_SAARET, saaret, saaret); sett(R_TILSENGS, tilsengs, tilsengs);
+	nivaa(R_SYKE, syke); nivaa(R_SAARET, saaret); nivaa(R_TILSENGS, tilsengs);
 	int elever = 0, hjelper = 0, laerere = 0; for (const Folk& f : b.folk) { elever += f.barn && f.skoledag.gjor == skole::Gjor::Skole; hjelper += f.barn && f.skoledag.gjor == skole::Gjor::Hjelper; laerere += f.jobb == Jobb::Laerer; }
-	sett(R_ELEVER, elever, elever); sett(R_BARNEHJELP, hjelper, hjelper); sett(R_LAERERE, laerere, laerere);
+	nivaa(R_ELEVER, elever); nivaa(R_BARNEHJELP, hjelper); nivaa(R_LAERERE, laerere);
 	int verktoy = 0, vaapen = 0, slove = 0; for (const smie::Redskap& r : b.verksted.ting) if (r.eier >= 0 && !r.Brukket()) { ++(smie::Vaapen(r.slag) ? vaapen : verktoy); slove += Sloev(r); }
-	const bool smia = !b.verksted.ting.empty(); sett(R_REDSKAPER, verktoy, smia); sett(R_BEVAEPNET, vaapen, vaapen); sett(R_SLOVE, slove, smia); sett(R_SKRAP, b.verksted.skrap, b.verksted.skrap > 0);
+	const bool smia = !b.verksted.ting.empty(); visNaar(R_REDSKAPER, verktoy, smia); nivaa(R_BEVAEPNET, vaapen); visNaar(R_SLOVE, slove, smia); visNaar(R_SKRAP, b.verksted.skrap, b.verksted.skrap > 0);
 }
 }
