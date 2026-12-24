@@ -15,6 +15,33 @@ static bool Last(const Besok& b, Besok& kopi)
 
 int main()
 {
+	for (auto feil : {"1 0 -1 2 1 0", "1 0 1 -1 1 0", "1 0 1 2 -1 0", "1 0 1 2 1 -1", "1 0 1 2 0 2"})
+	{
+		Besok uendret;
+		std::istringstream i(feil);
+		SJEKK(!Les(i, uendret) && uendret == Besok{});
+	}
+	Besok tom;
+	for (auto liv : {Liv{-1, 0, true, true}, Liv{0, -1, true, true}})
+		SJEKK(!Ankom(tom, 0, 0, 1, 1, true, liv) && tom == Besok{});
+	SJEKK(!Ankom(tom, -1, 0, 1, 1, true, BY));
+	SJEKK(!Ankom(tom, 0, -1, 1, 1, true, BY));
+	SJEKK(!Ankom(tom, 0, 1, -1, 1, true, BY));
+	SJEKK(!Ankom(tom, 0, 0, 1, 0, true, BY));
+	SJEKK(Meld(tom, 1, BY, SANT, 0) == Kveld{} && tom == Besok{});
+	for (int hjem : {0, 1})
+	{
+		Besok ny, kopi;
+		SJEKK(Ankom(ny, 0, hjem, 1-hjem, 1, true, {1, 0, true, true}) && Last(ny, kopi));
+		SJEKK(Meld(ny, 1, BY, {1, -1}, 0) == Kveld{} && ny == kopi);
+		SJEKK(Meld(ny, 1, {0, 0, true, true}, {1, 0}, 0).avslort && ny.rolle == Rolle::Avslort);
+		SJEKK(Last(ny, kopi));
+	}
+	Besok dobbel;
+	SJEKK(Ankom(dobbel, 0, 0, 1, 1, true, HJEM));
+	SJEKK(Meld(dobbel, 1, BY, SANT, 0).avslort);
+	SJEKK(Meld(dobbel, 2, BY, {1, 3}, 0).svar == Nytt{});
+
 	Besok b, kopi;
 	SJEKK(Last(b, kopi));
 	SJEKK(!Ankom(b, 7, 2, 2, 4, true, HJEM));
