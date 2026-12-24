@@ -308,7 +308,7 @@ void ASkog::Trykk()
 }
 void ASkog::Velg(int32 Id, bool bFraKort)
 {
-	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Flere.Reset(); Paneltid = 0.0; Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
+	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Flere.Reset(); Paneltid = 0.0; Kortrull = 0; if (const Folk* F = Bygd.Finn(Id); F && F->jobb == Jobb::Ingen) Kortfane = KORT_JOBB; /* den som spør etter en jobb, åpnes der jobbene er */ Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
 	if (bFraKort) { if (Kortrad()) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == Id) S.X = Kortsted(I).X + (KB - M.X) * 0.5; }
 	else if (const FVis* V = Vis.Find(Id))
 	{
@@ -330,11 +330,12 @@ void ASkog::Slipp()
 	if (D == EDra::Ingen)
 	{
 		// trykket ned ett sted og sluppet et annet er ikke et klikk
-		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus) || ByggUnder(Trykket) != ByggUnder(Mus) || TallUnder(Trykket) != TallUnder(Mus)) return;
+		if (KnappUnder(Trykket) != KnappUnder(Mus) || JobbUnder(Trykket) != JobbUnder(Mus) || KortknappUnder(Trykket) != KortknappUnder(Mus) || PanelUnder(Trykket) != PanelUnder(Mus) || KortUnder(Trykket) != KortUnder(Mus) || FolkeknappUnder(Trykket) != FolkeknappUnder(Mus) || ListeUnder(Trykket) != ListeUnder(Mus) || ByggUnder(Trykket) != ByggUnder(Mus) || TallUnder(Trykket) != TallUnder(Mus)) return;
 		if (JobbUnder(Mus) < 0 && !PanelUnder(Mus)) if (const int32 K = KnappUnder(Mus); K >= 0) { Knapp(K); return; }
 		if (bMeny) return;
 		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
+		if (const int32 K = KortknappUnder(Mus); K >= 0) { Kortklikk(K); return; }
 		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && Tallsnarvei().Har(TilFlate(Mus))) { Apne(EPanel::Tall); Tallknapp(PERSONEN + Hvem); } return; }
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
@@ -398,6 +399,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }
 	if (bNed && A.Key == EKeys::P && !bMeny && Start <= 0.0) { Knapp(5); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
+	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Kortrulling(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && ListeUnder(Mus)) { Rull = FMath::Clamp(Rull + (A.Key == EKeys::MouseScrollUp ? -29.0 : 29.0), 0.0, Folkeliste().Maks); return true; }
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) { const double T[] = {1.0, 1.35, UTSIKT, 2.5, 4.0}; int32 I = 2; for (int32 K = 0; K < 5; ++K) if (FMath::Abs(T[K] - Zoommal) < 0.01) I = K; Zoomtil(T[FMath::Clamp(I + (A.Key == EKeys::MouseScrollUp ? 1 : -1), 0, 4)]); return true; }
 	return Super::InputKey(A);

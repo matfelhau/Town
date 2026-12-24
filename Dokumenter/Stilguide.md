@@ -119,7 +119,7 @@ Et klikk på et panel skal aldri gå gjennom til bygda bak.
 
 ## Én side om hver person
 
-Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Til kortet finnes, legges nytt innhold i jobbpanelet.
+Jobb, behov, venner og livshistorie samles i ett personkort med faner, ikke i hvert sitt vindu. Vis få og tydelige behov, og bruk varselfarge bare når noe er galt. Kortet ligger i `Personkort.cpp`.
 
 ## Før du leverer en ny skjerm
 
