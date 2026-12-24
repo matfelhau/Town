@@ -11,7 +11,7 @@ struct FHusbilde
 	enum class EArbeid : uint8 { Ingen, Venstre, Hoyre, Etasje, Vegger, Reparasjon };
 	struct FValg { bool bVenstre = false, bHoyre = false, bEtasje = false; uint8 Vegg = 0, Tak = 0, Dor = 0; bool bBlomster = false, bVimpler = false, bLykt = false, bSpeil = false; }; // bSpeil: selve huset er speilvendt. Venstre og høyre rom står der de står
 	// Det som gjør at to like store hus ikke ser like ut. Trekkes av id-en, så huset ser likt ut hver gang, og passer til veggene og fargene som er valgt
-	struct FPreg { int32 Form = 0, Kledning = 0, Tekke = 0, Pipe = 0, Skodder = -1, Ting[2] = {-1, -1}, Side[2] = {0, 0}; bool bBue = false, bGardin = false, bSval = false; int32 Trapp = -1, Dortak = -1; }; // tabellene står i Husbilde.cpp. -1 er ingen. Side: rom, rom med gavl og tårn, venstre først
+	struct FPreg { int32 Form = 0, Kledning = 0, Tekke = 0, Pipe = 0, Skodder = -1, Ting[2] = {-1, -1}, Side[2] = {0, 0}; bool bBue = false, bGardin = false, bSval = false, bLeir = false; int32 Trapp = -1, Dortak = -1; }; // tabellene står i Husbilde.cpp. -1 er ingen. Side: rom, rom med gavl og tårn, venstre først
 	/** Trinn er bytrinnet huset er stelt for: 0 leir, 1 landsby, 2 by og 3 storby, og -1 er som før trinnene fantes. I en leir er huset av tømmer med tak av halm, torv eller spon, uansett hvilken farge taket har. */
 	static FPreg Preg(const FValg& V, int32 Id, int32 Trinn = -1);
 	struct FNaa // slik huset har det i dette bildet

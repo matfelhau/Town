@@ -95,10 +95,12 @@ const TING = {
 
 // ---- det som skiller et hus i en leir fra et i en storby. Trinnet foran døra, og taket over den
 const TRAPP = {
-  planke: u => { for (let i = 0; i < 2; i++) planke(u, X - 17 + i, G - 5 + i * 4, 36, 4, BARK, i + 4, { lys: 0.12 }); },
+  planke: u => { for (let i = 0; i < 2; i++) planke(u, X - 20 + i * 2, G - 5 + i * 5, 42, 5, BARK, i + 4, { lys: 0.14 }); },
   helle: u => { for (const [x, y, a, b] of [[1, -2, 19, 4.4], [-7, 5, 8, 3], [8, 6, 9, 3.2]]) form(u, E(X + x, G + y, a, b), STEIN, { rund: 3, lys: 0.16, tekst: (p, q) => (mykstoy(p / 5, q / 3, 4) - 0.5) * 0.26 }); },
   hogd: u => { for (const [y, b] of [[-8, 20], [-3, 25], [2, 30]]) { u.flate(X + 1 - b, G + y, b * 2, 5, INK); u.flate(X + 1 - b, G + y, b * 2, 2, LYSSTEIN[6]); u.flate(X + 1 - b, G + y + 2, b * 2, 2, LYSSTEIN[4]); for (let i = 9; i < b * 2; i += 14) u.flate(X + 1 - b + i, G + y + 2, 1, 2, LYSSTEIN[2]); } },
 };
+// døra i en leir: grove bord med to tverrtrær, et skinn over sprekken øverst og et tau å dra i
+const lem = u => { u.flate(X - 16, G - 53, 34, 49, INK); for (let i = 0; i < 4; i++) planke(u, X - 14 + i * 7.5, G - 49 + (i * 5) % 3, 8, 44 - (i * 5) % 3, BARK, i * 3 + 2, { lys: 0.1 }); for (const y of [40, 17]) planke(u, X - 14, G - y, 30, 5, F.tre, y, { lys: 0.12, spiker: 1 }); form(u, K([[X - 15, G - 53], [X + 17, G - 53], [X + 16, G - 45], [X + 8, G - 47], [X, G - 43], [X - 8, G - 47], [X - 15, G - 44]]), F.tre, { rund: 3, lys: 0.2 }); planke(u, X - 20, G - 58, 42, 6, BARK, 9, { lys: 0.16 }); for (const x of [-20, 17]) planke(u, X + x, G - 53, 5, 50, BARK, x + 30, { lys: 0.14 }); u.flate(X + 9, G - 31, 2, 9, LYSSTEIN[6]); u.flate(X + 8, G - 23, 4, 3, LYSSTEIN[5]); };
 const DORTAK = { spon: [[[0, -78], [-31, -58], [-24, -54], [0, -70]], [[0, -78], [31, -58], [24, -54], [0, -70]]], by: [[[1, -81], [-34, -61], [-28, -57], [1, -73]], [[1, -81], [36, -61], [30, -57], [1, -73]]] };
 const dortak = {
   spon: u => { for (const [a, b] of [[-24, 7], [22, -7]]) form(u, S([[X + a, G - 45, 1.7], [X + a + (b > 0 ? -2 : 2), G - 57, 1.7]]), BARK, { rund: 2, lys: 0.1 }); form(u, P(Q([[0, -72], [-22, -56], [22, -56]])), F.tre, { rund: 2, lys: 0.02, tekst: x => x % 5 === 0 ? -0.2 : 0 }); DORTAK.spon.forEach((q, i) => flaten(u, q, TEKKE.spon, 4 + i, i ? 0.24 : -0.12)); },
@@ -131,7 +133,7 @@ function husformer(legg, med = () => true) {
   const par = (n, f, v, y) => { const [a, b] = [f, v].map(q => { const u = nytt(q); u.kontur(KANT); return u; }); for (const [m, u, w] of [['', a, b], ['_v', b, a]]) { const q = ut[n + m] = skaaret(u, X, y, w); if (legg) legg(n + m, q.u, q.fx, q.fy); } }; // sommer og vinter i samme mål
   for (const [n, f] of Object.entries(TRAPP)) par('d_trapp_' + n, f, u => { f(u); hauger(u, n === 'hogd' ? [[X - 27, G + 7, 9, 4], [X + 29, G + 7, 8, 3]] : [[X - 14, G + 5, 9, 3], [X + 16, G + 4, 8, 3]], { ut: 1, fro: 9 }); }, G + 8);
   for (const [n, f] of Object.entries(dortak)) par('d_tak_' + n, f, u => { f(u); snoen(u, DORTAK[n]); hauger(u, [[X - 14, G - 66, 9, 3], [X + 16, G - 65, 9, 3]], { ut: 1, fro: 5 }); }, G);
-  inn('d_vindu', gardin); inn('d_vindu_v', u => { gardin(u); hauger(u, [[X, G - 6, 15, 3]], { fro: 27 }); }); inn('d_smaa', smaavindu); for (const v of ['h', 'd', 's']) for (const [n, ild] of [['ild', 1], ['stearin', 0]]) for (const nr of [0, 1]) inn(`d_${n}_${v}${nr}`, lysskjaer(v, ild, nr), 0, 1); for (const [n, f] of Object.entries(TING)) { inn('u_' + n, f); inn(`u_${n}_v`, u => { f(u); const Y = Array.from({ length: LB }, (_, x) => { let y = 0; while (y < LH && !u.a(x, y)) y++; return y; }); sno(u, (x, y) => y - Y[x] < 2 + mykstoy(x / 4, 2, 7) * 3, { fro: 2 }); }); }
+  inn('d_lem', lem); inn('d_vindu', gardin); inn('d_vindu_v', u => { gardin(u); hauger(u, [[X, G - 6, 15, 3]], { fro: 27 }); }); inn('d_smaa', smaavindu); for (const v of ['h', 'd', 's']) for (const [n, ild] of [['ild', 1], ['stearin', 0]]) for (const nr of [0, 1]) inn(`d_${n}_${v}${nr}`, lysskjaer(v, ild, nr), 0, 1); for (const [n, f] of Object.entries(TING)) { inn('u_' + n, f); inn(`u_${n}_v`, u => { f(u); const Y = Array.from({ length: LB }, (_, x) => { let y = 0; while (y < LH && !u.a(x, y)) y++; return y; }); sno(u, (x, y) => y - Y[x] < 2 + mykstoy(x / 4, 2, 7) * 3, { fro: 2 }); }); }
   for (let i = 0; i < 6; i++) { const u = dott(i); ut['piperoyk' + i] = { u, fx: u.b / 2, fy: u.h / 2 }; if (legg) legg('piperoyk' + i, u, u.b / 2, u.h / 2); }
   return ut;
 }

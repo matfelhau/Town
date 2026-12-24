@@ -6,7 +6,7 @@ using namespace tegning;
 namespace husbilde
 {
 enum EDel : int32 { VEGG, ETASJE = VEGG + 3, ROM = ETASJE + 3, HTAK = ROM + 3, ROMTAK = HTAK + 6, DOR = ROMTAK + 6, PIPE = DOR + 4, VINDU, LYSVINDU, LYKT, LYSLYKT, BLOMSTER, VIMPLER, STILLAS, TAKSNO, ROMTAKSNO, VEGGSNO, ROMSNO, KANT, SLITT = KANT + 6, SOT = SLITT + 6, ILD = SOT + 2, ROYK = ILD + 9, BRUTT = ROYK + 3, GARDIN, SMAAVINDU, GLOD, SNO, PIPEROYK = SNO + 10, FAST = PIPEROYK + 6,
-	KLEDD = FAST, TEKT = KLEDD + 10 * 7, BUE = TEKT + 10 * 9, PIPER = BUE + 7, SKODDER = PIPER + 8, TING = SKODDER + 4, SKJAER = TING + 10, SILHUETT = SKJAER + 12, TRAPP = SILHUETT + 9, DORTAK = TRAPP + 3, ANTALL = DORTAK + 2 };
+	KLEDD = FAST, TEKT = KLEDD + 10 * 7, BUE = TEKT + 10 * 9, PIPER = BUE + 7, SKODDER = PIPER + 8, TING = SKODDER + 4, SKJAER = TING + 10, SILHUETT = SKJAER + 12, TRAPP = SILHUETT + 9, DORTAK = TRAPP + 3, LEM = DORTAK + 2, ANTALL };
 const TCHAR* const Navn[] = {TEXT("h_vegg_tommer"), TEXT("h_vegg_puss"), TEXT("h_vegg_stein"), TEXT("h_etasje_tommer"), TEXT("h_etasje_puss"), TEXT("h_etasje_stein"), TEXT("h_rom_tommer"), TEXT("h_rom_puss"), TEXT("h_rom_stein"),
 	TEXT("h_tak_rod"), TEXT("h_tak_bla"), TEXT("h_tak_gronn"), TEXT("h_tak_gul"), TEXT("h_tak_lilla"), TEXT("h_tak_rosa"), TEXT("h_romtak_rod"), TEXT("h_romtak_bla"), TEXT("h_romtak_gronn"), TEXT("h_romtak_gul"), TEXT("h_romtak_lilla"), TEXT("h_romtak_rosa"), TEXT("h_dor_gront"), TEXT("h_dor_rod"), TEXT("h_dor_gul"), TEXT("h_dor_lilla"),
 	TEXT("h_pipe"), TEXT("h_vindu"), TEXT("h_vindu_l"), TEXT("h_lykt"), TEXT("h_lykt_l"), TEXT("h_blomster"), TEXT("h_vimpler"), TEXT("h_stillas"), TEXT("h_tak_sno"), TEXT("h_romtak_sno"), TEXT("h_vegg_sno"), TEXT("h_rom_sno"), TEXT("h_pipe_k"), TEXT("h_vegg_k"), TEXT("h_etasje_k"), TEXT("h_tak_k"), TEXT("h_rom_k"), TEXT("h_romtak_k"),
@@ -55,11 +55,12 @@ FHusbilde::FPreg FHusbilde::Preg(const FValg& V, int32 Id, int32 Trinn)
 	const bool bEn = S(5) < 0.5; if (bEn || S(6) < 0.4) G.Ting[0] = En(L.Ting, S(7)); if (!bEn || S(6) < 0.4) G.Ting[1] = En(L.Ting, S(8)); if (G.Ting[0] == G.Ting[1]) G.Ting[1] = -1;
 	if (Trinn == 0)
 	{
-		constexpr int32 Ute[] = {0, 7, 8, 1}, Dekke[] = {HALM, TORV, SPON}; if (V.Vegg == 0) G.Kledning = TOMMER; G.Tekke = En(Dekke, S(2)); G.Pipe = 0; G.Skodder = -1; const int32 N = static_cast<int32>(S(7) * 4.0); G.Ting[0] = Ute[N]; G.Ting[1] = S(6) < 0.6 ? Ute[(N + 1 + static_cast<int32>(S(8) * 3.0)) % 4] : -1;
+		G.bLeir = true; constexpr int32 Ute[] = {0, 7, 8, 1}, Dekke[] = {HALM, TORV, SPON}; if (V.Vegg == 0) G.Kledning = TOMMER; G.Tekke = En(Dekke, S(2)); G.Pipe = 0; G.Skodder = -1; const int32 N = static_cast<int32>(S(7) * 4.0); G.Ting[0] = Ute[N]; G.Ting[1] = S(6) < 0.6 ? Ute[(N + 1 + static_cast<int32>(S(8) * 3.0)) % 4] : -1;
 	}
-	if (Trinn >= 0) { G.Trapp = FMath::Min(Trinn, 2); G.Dortak = Trinn - 2; } if (Trinn > 2) G.Ting[S(14) < 0.5] = 9; // klipte trær på den ene siden
+	if (Trinn >= 0) { G.Trapp = FMath::Min(Trinn, 2); G.Dortak = Trinn < 2 || S(15) > 0.5 + 0.1 * Trinn ? -1 : Trinn == 3 && S(16) < 0.75; } // tak over de fleste dørene i en by, men ikke like
+	if (Trinn > 2) G.Ting[S(14) < 0.5] = 9; // klipte trær på den ene siden
 	for (int32 I = 0; I < 2; ++I) { const double Q = S(9 + I); G.Side[I] = V.Vegg == 2 && Q < 0.45 ? TAARN : G.Tekke > 5 || Q < 0.7 ? ROMGAVL : ROMMET; }
-	G.bBue = V.Dor > 3 || S(11) < 0.4; G.bGardin = Trinn != 0 && S(12) < (Trinn > 1 ? 0.8 : 0.45); G.bSval = !V.bEtasje && (G.Form == BRED || G.Form == GAVL) && S(13) < 0.3; if (G.bSval || G.Dortak < 0) G.Dortak = -1; return G;
+	G.bBue = V.Dor > 3 || S(11) < 0.4; G.bGardin = Trinn != 0 && S(12) < (Trinn > 1 ? 0.8 : 0.45); G.bSval = !V.bEtasje && (G.Form == BRED || G.Form == GAVL) && S(13) < 0.3; if (G.bSval) G.Dortak = -1; return G;
 }
 double FHusbilde::Hoyde(const FValg& V, int32 Id) { return husbilde::Formene[Preg(V, Id).Form].Hoyde + (V.bEtasje ? husbilde::LOFT : 0.0); }
 const TCHAR* FHusbilde::Lager(int32 Id, int32 Trinn)
@@ -80,7 +81,7 @@ void FHusbilde::Hent(UPensel& P)
 	for (const char* K : Tekker) { for (const char* F : Former) Ta({"t_", F, "_", K}); Ta({"t_vinkel_", K, "_f"}); Ta({"t_romgavl_", K}); Ta({"t_spir_", K}); Ta({"t_sval_", K}); }
 	for (const char* K : Dorfarger) Ta({"d_bue_", K}); for (const char* K : Pipene) { Ta({"p_", K}); Ta({"p_", K, "_k"}); } for (const char* K : Skoddene) Ta({"d_skodder_", K}); for (const char* K : Tingene) Ta({"u_", K});
 	for (const char* K : {"h", "d", "s"}) for (const char* L : {"ild", "stearin"}) for (const char* I : {"0", "1"}) Ta({"d_", L, "_", K, I});
-	for (const char* K : Former) Ta({"t_", K, "_k"}); for (const char* K : {"romgavl", "spir", "sval"}) Ta({"t_", K, "_k"}); Ta({"v_taarn_k"}); for (const char* K : Trappene) Ta({"d_trapp_", K}); for (const char* K : Dortakene) Ta({"d_tak_", K}); check(Bilder.Num() == ANTALL);
+	for (const char* K : Former) Ta({"t_", K, "_k"}); for (const char* K : {"romgavl", "spir", "sval"}) Ta({"t_", K, "_k"}); Ta({"v_taarn_k"}); for (const char* K : Trappene) Ta({"d_trapp_", K}); for (const char* K : Dortakene) Ta({"d_tak_", K}); Ta({"d_lem"}); check(Bilder.Num() == ANTALL);
 }
 
 // Røyken stiger fra pipa, driver med vinden og løser seg opp. Den blir tynnere når ilden dør ut
@@ -117,7 +118,7 @@ void FHusbilde::Tegn(UPensel& P, const FValg& V, const FNaa& N)
 	const auto Skinne = [&](int32 Glass, int32 Lys, double X, double Y, bool bSpeil, double A) { A *= Skumring; Del(SKJAER + Glass * 4 + Lys, X, Y, bSpeil, A, 0.0, &Glo); if (A < 0.02 || N.bGrovt) return; FStil K; K.Skala = FVector2D(0.55, 0.5); K.Tone = Farge(0xff8a34, static_cast<float>(0.2 * A * N.Lys.A)); P.Figur(Bilder[GLOD], N.Fot + FVector2D(bSnu ? -X : X, Y - 18.0) * STR, K); };
 	const auto Vindu = [&](double X, double Y, bool bSpeil = false, double Ilden = 0.0, bool bLyset = false)
 	{
-		Del(G.bGardin ? GARDIN : VINDU, X, Y, bSpeil); if (Ilden > 0.0) Skinne(G.bGardin, Uro > 0.5, X, Y, bSpeil, N.Ild * Ilden * (0.72 + 0.28 * Uro)); if (bLyset) Skinne(G.bGardin, 2 + (Flakk > 0.45), X, Y, bSpeil, N.Vaken * (0.82 + 0.18 * Flakk));
+		const int32 Glass = G.bLeir ? 2 : G.bGardin; if (G.bLeir) Y -= 2.0; Del(G.bLeir ? SMAAVINDU : G.bGardin ? GARDIN : VINDU, X, Y, bSpeil); if (Ilden > 0.0) Skinne(Glass, Uro > 0.5, X, Y, bSpeil, N.Ild * Ilden * (0.72 + 0.28 * Uro)); if (bLyset) Skinne(Glass, 2 + (Flakk > 0.45), X, Y, bSpeil, N.Vaken * (0.82 + 0.18 * Flakk));
 	};
 
 	if (N.bValgt)
@@ -138,7 +139,7 @@ void FHusbilde::Tegn(UPensel& P, const FValg& V, const FNaa& N)
 		const bool bGavl = S.Slag == ROMGAVL; const double X = bGavl ? 92.0 : 99.0; Mur(HUSROM, 0, 0, S.bSpeil, 1.0 - Reist); Del(ROMSNO, 0, 0, S.bSpeil, Snoen); if (bGavl && Tekke > 0.0) Mur(HUSROMGAVL, 0, 0, S.bSpeil, 1.0 - Tekke);
 		if (Reist >= 1.0) Vindu(S.bSpeil ? -X : X, -16, S.bSpeil, 0.0, S.bHar && Nr++ == Lyset); Del(bGavl ? Tekt + TAKROM : ROMTAK + V.Tak, 0, 0, S.bSpeil, 1.0, 1.0 - Tekke); Del(bGavl ? SNO + 6 : ROMTAKSNO, 0, 0, S.bSpeil, Snoen);
 	}
-	bSnu = V.bSpeil; Mur(HUSVEGG); Del(VEGGSNO, 0, 0, false, SnoA); Del(G.bBue ? BUE + V.Dor : DOR + V.Dor); if (N.bBrutt) Del(BRUTT); if (G.Skodder >= 0) for (const double X : {-39.0, 40.0}) Del(SKODDER + G.Skodder, X, -18); Vindu(-39, -18, false, 0.5, Lyset < 0); Vindu(40, -18, false, 1.0);
+	bSnu = V.bSpeil; Mur(HUSVEGG); Del(VEGGSNO, 0, 0, false, SnoA); Del(G.bLeir && !V.Dor ? LEM : G.bBue ? BUE + V.Dor : DOR + V.Dor); if (N.bBrutt) Del(BRUTT); if (G.Skodder >= 0) for (const double X : {-39.0, 40.0}) Del(SKODDER + G.Skodder, X, -18); Vindu(-39, -18, false, 0.5, Lyset < 0); Vindu(40, -18, false, 1.0);
 	if (Etasje > 0.0) { Mur(HUSETASJE, 0, 0, false, V.bEtasje ? 0.0 : 0.85 * (1.0 - Etasje)); if (Etasje > 0.92) for (const double X : {-38.0, 0.0, 38.0}) Vindu(X, -71, false, 0.0, V.bEtasje && Nr++ == Lyset); }
 	if (Slitt >= 40.0) Del(SLITT + 3, -20, -40); if (Slitt >= 75.0) Del(SLITT + 5, 40, -32);
 	if (V.bLykt && !N.bGrovt) { const bool bTent = N.bBebodd && (N.Klokke > 1150.0 || N.Klokke < 60.0); Del(bTent ? LYSLYKT : LYKT, 0, 0, false, 1.0, 0.0, bTent ? &Skinn : nullptr); }
