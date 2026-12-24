@@ -24,7 +24,7 @@ struct Valg // det spilleren holder på med. Lagres ikke
 {
 	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true;
 };
-struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+struct Omgivelser { double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
 
 // Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
 struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };
@@ -32,6 +32,7 @@ struct Dagbok { std::vector<Linje> linjer; void Legg(const Verden& v, const Nyhe
 constexpr int HUSKER = 60;
 
 uint32_t Tone(Nyhet::Slag s);                    // fargen på beskjeden
+bool Gjelder(const Verden& v, const Linje& l);   // om det beskjeden sier, fortsatt er slik. Et tilbud, et krav eller en flokk på vei er over når de har gått eller er kommet fram
 bool Haster(Nyhet::Slag s);                      // skal vises før de andre, og i rødt
 
 struct Forhold { const char* navn; uint32_t farge; };

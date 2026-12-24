@@ -30,7 +30,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
 void ASkog::SettNabosyn()
 {
 	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Finnleir(Bygd); }
-	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt();
+	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt();
 	if (!S.Lys)
 	{
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
@@ -70,8 +70,8 @@ bool ASkog::KlikkBy(FIntPoint Q)
 // Nyhetene fra byene blir beskjeder. Kommer noen med varer, åpnes tilbudet når spilleren ikke holder på med noe annet
 void ASkog::LesBynytt()
 {
-	bool bBesok = false;
-	for (const byskjerm::Linje& L : Bygd.bynytt) { const bool bIlle = byskjerm::Haster(L.slag); Meld({UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L.slag)), 0.0, bIlle}); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler; }
+	bool bBesok = false; Meldinger.RemoveAll([this](const FMelding& M) { return M.By.by >= 0 && !byskjerm::Gjelder(Bygd.utland, M.By); }); // de har gått, eller spilleren har svart
+	for (const byskjerm::Linje& L : Bygd.bynytt) if (byskjerm::Gjelder(Bygd.utland, L)) { const bool bIlle = byskjerm::Haster(L.slag); Meld({UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L.slag)), 0.0, bIlle, L}); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler; }
 	Bygd.bynytt.clear();
 	if (bBesok && !bTest && Start <= 0.0 && Fart == 1 && !bMeny && !bKart && !Valgt && !Hytte && Apent == EPanel::Ingen && Dra == EDra::Ingen && !Nabotegning.Apent()) ApneByer(byskjerm::Ark::Besok);
 }

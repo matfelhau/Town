@@ -176,14 +176,20 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 int32 FNabotegning::Kart(const FNabosyn& S, FVector2D H, FVector2D Str, TFunctionRef<FVector2D(double, double)> Til)
 {
 	if (!S.P || !S.Verden || !S.Vi) return -1;
-	int32 Pekt = -1; const std::vector<int> K = byskjerm::Kjente(*S.Verden, *S.Vi);
-	for (int32 I = static_cast<int32>(K.size()) - 1; I >= 0; --I) // den nærmeste øverst
+	int32 Pekt = -1; const std::vector<int> K = byskjerm::Kjente(*S.Verden, *S.Vi); TArray<FBox2D> Opptatt;
+	const FVector2D Hjem = Til(S.Vi->x + S.Hjorne.X + 0.5, S.Vi->y + S.Hjorne.Y + 0.5), Inn0 = H + FVector2D(5, 5), Inn1 = H + Str - FVector2D(5, 5);
+	for (int32 I = 0; I < static_cast<int32>(K.size()); ++I) // den nærmeste først, så det er den som får stå når det er trangt
 	{
-		const nabo::By& B = S.Verden->byer[K[I]]; const FVector2D Q = Til(B.x + S.Hjorne.X + 0.5, B.y + S.Hjorne.Y + 0.5); const FVector2D M(FMath::Clamp(Q.X, H.X + 5.0, H.X + Str.X - 5.0), FMath::Clamp(Q.Y, H.Y + 5.0, H.Y + Str.Y - 5.0)); const bool bUte = M.X != Q.X || M.Y != Q.Y, bPekt = FMath::Abs(S.Mus.X - M.X) < 9.0 && FMath::Abs(S.Mus.Y - M.Y) < 9.0;
+		const nabo::By& B = S.Verden->byer[K[I]]; const FVector2D Q = Til(B.x + S.Hjorne.X + 0.5, B.y + S.Hjorne.Y + 0.5), Vei = Q - Hjem; double Del = 1.0; // en by utenfor kartet står der linjen fra bygda går ut av det, så retningen er rett
+		if (Vei.X > 0.0) Del = FMath::Min(Del, (Inn1.X - Hjem.X) / Vei.X); if (Vei.X < 0.0) Del = FMath::Min(Del, (Inn0.X - Hjem.X) / Vei.X); if (Vei.Y > 0.0) Del = FMath::Min(Del, (Inn1.Y - Hjem.Y) / Vei.Y); if (Vei.Y < 0.0) Del = FMath::Min(Del, (Inn0.Y - Hjem.Y) / Vei.Y);
+		const bool bUte = Del < 1.0; const FVector2D Paa = Hjem + Vei * FMath::Max(0.0, Del), M(FMath::Clamp(Paa.X, Inn0.X, Inn1.X), FMath::Clamp(Paa.Y, Inn0.Y, Inn1.Y)); const bool bPekt = Pekt < 0 && FMath::Abs(S.Mus.X - M.X) < 9.0 && FMath::Abs(S.Mus.Y - M.Y) < 9.0;
 		if (bUte && I >= 6 && !bPekt) continue; // bare de nærmeste ved kanten, ellers blir det en vegg av prikker
 		const double D = bUte ? 5.0 : 8.0; S.P->Flate(M - FVector2D(D * 0.5 + 1.0, D * 0.5 + 1.0), FVector2D(D + 2.0, D + 2.0), UPensel::Farge(0x18213f)); S.P->Flate(M - FVector2D(D * 0.5, D * 0.5), FVector2D(D, D), UPensel::Farge(byskjerm::Forholdet(*S.Verden, K[I]).farge));
-		if (bPekt) Pekt = K[I]; if (!bUte || bPekt) S.P->Tekst(TilFString(B.navn), FVector2D(FMath::Clamp(M.X, H.X + 34.0, H.X + Str.X - 34.0), M.Y > H.Y + Str.Y - 20.0 ? M.Y - 18.0 : M.Y + 7.0), UPensel::Farge(bPekt ? 0xffc83d : 0xfff6dc), 1.0, 0.5);
-		if (bPekt) { uint32 Tone; const FString Naar = Alder(S, K[I], TEXT("Last news "), Tone); S.P->Tekst(Naar, FVector2D(FMath::Clamp(M.X, H.X + 60.0, H.X + Str.X - 60.0), M.Y > H.Y + Str.Y - 32.0 ? M.Y - 30.0 : M.Y + 19.0), UPensel::Farge(Tone), 1.0, 0.5); }
+		if (bPekt) Pekt = K[I];
+		static const TCHAR* const RETNING[] = {TEXT("east"), TEXT("south-east"), TEXT("south"), TEXT("south-west"), TEXT("west"), TEXT("north-west"), TEXT("north"), TEXT("north-east")}; const FString Navn = TilFString(B.navn) + (bUte ? FString(TEXT(", ")) + RETNING[(FMath::RoundToInt32(FMath::Atan2(Vei.Y, Vei.X) / (UE_DOUBLE_PI / 4.0)) + 8) % 8] : FString());
+		uint32 Tone; const FString Naar = Alder(S, K[I], K[I] < static_cast<int32>(S.Verden->vet.size()) && S.Verden->vet[K[I]].sett ? TEXT("Last news ") : TEXT("Only heard of. Last news "), Tone); const double Halv = FMath::Max(S.P->Bredde(Navn), bPekt ? S.P->Bredde(Naar) : 0.0) * 0.5 + 4.0, Hoyde = bPekt ? 26.0 : 14.0;
+		const FVector2D T(FMath::Clamp(M.X, H.X + Halv, H.X + Str.X - Halv), M.Y > H.Y + Str.Y - Hoyde - 10.0 ? M.Y - Hoyde - 5.0 : M.Y + 7.0); const FBox2D Plass(T - FVector2D(Halv, 1), T + FVector2D(Halv, Hoyde - 1)); if (!bPekt && Opptatt.ContainsByPredicate([&](const FBox2D& A) { return A.Intersect(Plass); })) continue;
+		Opptatt.Add(Plass); if (bUte || bPekt) S.P->Flate(Plass.Min, Plass.GetSize(), UPensel::Farge(0x18213f, 0.75f)); S.P->Tekst(Navn, T, UPensel::Farge(bPekt ? 0xffc83d : 0xfff6dc), 1.0, 0.5); if (bPekt) S.P->Tekst(Naar, T + FVector2D(0, 12), UPensel::Farge(Tone), 1.0, 0.5);
 	}
 	return Pekt;
 }
@@ -203,7 +209,7 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
-	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
+	byskjerm::Omgivelser O; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
 	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; return O;
 }
 

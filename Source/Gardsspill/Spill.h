@@ -48,7 +48,7 @@ private:
 	struct FBoble { FString Ord; FVector2D Over; FLinearColor Tone; int32 Ikon = -1; };
 	struct FFnugg { FVector2D Sted, Fart; double Liv, Alt, Vri, Tyngde, Storrelse; FLinearColor Tone; const TCHAR* Figur; };
 	struct FFall { FVector2D Sted; int32 Fro; double Tid, Vei; };
-	struct FMelding { FString Tekst; const TCHAR* Ikon; FLinearColor Tone; double Tid = 0.0; bool bIlle = false; };
+	struct FMelding { FString Tekst; const TCHAR* Ikon; FLinearColor Tone; double Tid = 0.0; bool bIlle = false; gard::byskjerm::Linje By{}; /* nyheten fra en annen by den kom av, så den kan tas bort når den ikke er sann lenger */ };
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart, Velg /* en firkant rundt folk, med Shift */ };
@@ -215,7 +215,7 @@ private:
 	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
 	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
-	void Meld(FMelding M); void StellMeldinger(double Dt); // de tre første vises. Resten venter i kø, og de røde først
+	void Meld(FMelding M); void StellMeldinger(double Dt); int32 Antallvist() const { return Nabotegning.Midt() ? 1 : SYNLIG; } // de tre første vises. Resten venter i kø, og de røde først
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp

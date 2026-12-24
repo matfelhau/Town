@@ -217,6 +217,7 @@ public:
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
+	int Romfor(nabo::Gods g) const;            // ledig plass i lagrene til det Motta får av dette slaget
 	const Folk* Borte(int id) const;           // den som er ute og reiser. nullptr når personen er hjemme eller ikke finnes
 	std::vector<Folk*> AlleFolk();             // de hjemme og de som er ute og reiser
 	bool Tomtegrunn(int x, int y) const;       // om en by kan bygge der: tørt land, også når det står trær

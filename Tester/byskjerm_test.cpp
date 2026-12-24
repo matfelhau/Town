@@ -49,7 +49,8 @@ int main()
 				if (n.slag == Nyhet::Handler) Apne(v, vi, q, Ark::Besok); else if (n.slag == Nyhet::Krever) Apne(v, vi, q, Ark::Krav); else if (q.side == Ark::Lukket) Apne(v, vi, q, Slump(rng, 3) ? Ark::Byer : Ark::Nytt);
 			}
 			if (q.side == Ark::Lukket) Apne(v, vi, q, Ark::Byer); if (Slump(rng, 4) == 0 && !Kjente(v, vi).empty()) Apne(v, vi, q, Ark(3 + Slump(rng, 4)));
-			o.bredde = Slump(rng, 3) ? 960 : 720 + Slump(rng, 500); o.utstyr = Slump(rng, 60);
+			o.bredde = Slump(rng, 3) ? 960 : 720 + Slump(rng, 500); o.utstyr = Slump(rng, 60); for (int& r : o.rom) r = Slump(rng, 2) ? 0 : Slump(rng, 40);
+			for (const Linje& l : dagbok.linjer) KREV(l.slag == Nyhet::Handler ? Gjelder(v, l) == (v.tilbud.by == l.by) : l.slag == Nyhet::Krever ? Gjelder(v, l) == (v.krav.by == l.by && !v.krav.svart) : true, "en beskjed blir stående etter at saken er over"); if (v.flokker.empty()) for (const Linje& l : dagbok.linjer) KREV(!Gjelder(v, l) || (l.slag != Nyhet::Paavei && l.slag != Nyhet::Truer && l.slag != Nyhet::Besok), "noen er på vei, men det finnes ingen flokk");
 			for (int i = 0; i < 12; ++i)
 			{
 				const Skjerm s = Lag(v, vi, dagbok, q, o); if (s.deler.empty()) break; sider.insert(int(q.side)); Plass(s, o, "side " + std::to_string(int(q.side)));

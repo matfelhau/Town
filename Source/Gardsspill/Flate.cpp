@@ -48,9 +48,9 @@ void ASkog::TegnFlate()
 	TegnByknapp(); if (Apent == EPanel::Tall) TegnTall();
 	// midt på øverst: det som nettopp skjedde, over panelene. Er statistikken åpen, står det mellom de to panelene øverst når det er plass, så fanene ikke dekkes
 	const double Fra = Byikon().Sted.X + Byikon().Str.X, Til = B - MARG - Hoyre;
-	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I)
+	for (int32 I = 0; I < FMath::Min(Antallvist(), Meldinger.Num()); ++I)
 	{
-		const FMelding& M = Meldinger[I]; const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (7.0 - M.Tid) * 2.0), 0.0, 1.0)); const double Ib = M.Ikon ? 18.0 : 0.0, L = P->Bredde(M.Tekst) + 20.0 + Ib; const bool bOver = Apent == EPanel::Tall && L + 12.0 <= Til - Fra; const FVector2D H(FMath::RoundToDouble(bOver ? (Fra + Til - L) * 0.5 : (B - L) * 0.5), (bOver ? 14.0 : 70.0) + I * 26.0 - 6.0 * FMath::Exp(-M.Tid * 9.0));
+		const FMelding& M = Meldinger[I]; const float A = static_cast<float>(FMath::Clamp(FMath::Min(M.Tid * 5.0, (7.0 - M.Tid) * 2.0), 0.0, 1.0)); const double Ib = M.Ikon ? 18.0 : 0.0, L = P->Bredde(M.Tekst) + 20.0 + Ib; const bool bMidt = Nabotegning.Midt(), bOver = (Apent == EPanel::Tall || bMidt) && L + 12.0 <= Til - Fra; const FVector2D H(FMath::RoundToDouble(bOver ? (Fra + Til - L) * 0.5 : (B - L) * 0.5), (bOver ? 14.0 : bMidt ? 54.0 : 70.0) + I * 26.0 - 6.0 * FMath::Exp(-M.Tid * 9.0));
 		P->Panel(H, FVector2D(L, 22), Farge(Morkt, 0.92f * A), 2.0); if (M.Ikon && FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(H + FVector2D(16, 11), 1.3); } else if (M.Ikon && M.Ikon[0] == TCHAR(0x72)) Ikon(M.Ikon, H + FVector2D(15, 11), 0.5, A); else if (M.Ikon) { FStil S; S.Skala = FVector2D(0.7, 0.7); S.Tone.A = A; P->Figur(M.Ikon, H + FVector2D(16, 11), S); } P->Tekst(M.Tekst, H + FVector2D(10 + Ib, 6), Klar(M.Tone, A));
 	}
 
@@ -200,7 +200,7 @@ void ASkog::Meld(FMelding M)
 
 void ASkog::StellMeldinger(double Dt)
 {
-	for (int32 I = 0; I < FMath::Min(SYNLIG, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
+	for (int32 I = 0; I < FMath::Min(Antallvist(), Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > 7.0; });
 	// venter det en rød beskjed, gir en god nyhet som har stått en stund, fra seg plassen
 	if (Meldinger.Num() > SYNLIG && Meldinger[SYNLIG].bIlle) for (int32 I = 0; I < SYNLIG; ++I) if (!Meldinger[I].bIlle && Meldinger[I].Tid > 2.0) { Meldinger.RemoveAt(I); break; }
