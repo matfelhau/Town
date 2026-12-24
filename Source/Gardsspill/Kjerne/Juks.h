@@ -63,6 +63,16 @@ struct Juks
 
 	static bool Ulver(Bygd& g);                               // hopper til natten, og ulvene kommer nå. false når de ikke finner et mørkt sted å komme fra
 
+	// Feber, drap og allianser, se Jukssaker.cpp
+	enum class Drap : int { Kjent /* noen så det */, Ukjent, Skjult /* ingen vet at personen er død */, Overlever, Antall };
+	static bool Feber(Bygd& g, int id, sykdom::Trinn t, bool immun = false); // Frisk gjør personen frisk igjen, med eller uten vern mot ny smitte
+	static int Offer(const Bygd& g, int id);                  // den voksne som er nærmest og ikke er forelder eller barn, eller -1
+	static bool Farlig(Bygd& g, int id, int mot);             // hater så mye at det kan skje i natt, hvis de to er nær hverandre
+	static bool Drep(Bygd& g, int id, int mot, Drap d);       // etter reglene i Feide, som prøves til det går slik. false når bygda er for liten, eller alt leter etter en morder
+	static bool Allier(Bygd& g, int by);                      // byen stoler på oss, noen her har en venn der, og alliansen gjelder
+	static bool Spor(Bygd& g, int by);                        // de ber oss om en allianse
+	static bool Bryt(Bygd& g, int by);                        // de vil ikke være allierte lenger
+
 	// Varer
 	static long long Avvik(const Bygd& g, Vare v);            // det som finnes, minus det regnskapet sier. Skal alltid være 0
 	static int Gi(Bygd& g, Vare v, int n);                    // legges i lagrene. Gir hvor mye det var plass til

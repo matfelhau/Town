@@ -120,7 +120,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 }
 
 // Hver morgen etter LivOgDod: uvennskap, etterforskning og det folkene bestemmer. doede er sann når noen alt døde i natt
-void Bygd::Uvennskap(bool doede, const Doegnet& natt)
+std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 {
 	std::vector<feide::En> l;
 	for (Folk& f : folk)
@@ -129,8 +129,15 @@ void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 		for (const Folk& a : folk) if (a.id != f.id && a.id != f.partner && (Baandet(Slekt(a), f) != person::Baand::Ingen || Baandet(Slekt(f), a) != person::Baand::Ingen)) e.familie.push_back(a.id);
 		l.push_back(std::move(e));
 	}
-	feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
-	const feide::Morgen m = feide::NyMorgen(uvenner, l, Dag(), n, Kast());
+	return l;
+}
+void Bygd::Uvennskap(bool doede, const Doegnet& natt)
+{
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
+}
+void Bygd::EtterFeide(const feide::Morgen& m)
+{
 	const auto navn = [&](int id) { const Folk* f = Finn(id); return f ? f->navn : std::string(); };
 	for (const FH& h : m.hendelser) ++feider[h.slag], Si(Hendelse::Nytt, feide::Tekst(h, navn(h.a), navn(h.b), navn(h.c)), Finn(h.a >= 0 ? h.a : h.b), Alvor(h.slag));
 	for (const FH& h : m.hendelser) teller.drapsforsok += h.slag == FH::Angrep, teller.oppklart += h.slag == FH::Avslort, teller.uoppklart += h.slag == FH::Uoppklart; // det bygda vet. Et skjult drap telles når det er funnet
