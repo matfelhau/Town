@@ -136,6 +136,7 @@ struct Land
 static bool Likt(const Felt& a, const Felt& b) { return a.fx == b.fx && a.fy == b.fy && a.biom == b.biom && a.vann == b.vann && a.vad == b.vad && a.sti == b.sti && Likt(a.traer, b.traer) && Likt(a.berg, b.berg); }
 
 static std::atomic<int> sett[ALLE_BIOMER]; static std::atomic<int> verdener{0};
+static std::atomic<int> oyer{0}, gangbare{0};
 static void ProvLand(uint32_t fro)
 {
 	constexpr int R = 8; const Land l(fro, R); const std::string hvor = "land " + std::to_string(fro); const int N = l.B * l.H; ++verdener;
@@ -171,6 +172,12 @@ static void ProvLand(uint32_t fro)
 		stengt += her > FELTB * FELTH / 5 && !naadd;
 	}
 	KREV(stengt <= 2 /* en stor øy langt til havs hender */, hvor + ": " + std::to_string(stengt) + " felt kan ikke nås"); KREV(borte * 1000LL < land * 3LL, hvor + ": " + std::to_string(borte) + " av " + std::to_string(land) + " ruter kan ikke nås");
+
+	// øyene ligger i havet, er tørre på midten, og nesten ingen av dem kan nås til fots
+	for (int fy = 1 - R; fy < R; ++fy) for (int fx = 1 - R; fx < R; ++fx) for (const Oy& o : LagOyer(l.start, fx, fy))
+	{
+		const size_t r = size_t(o.y + (R - 1) * FELTH) * l.B + o.x + (R - 1) * FELTB; KREV(!l.vann[r] && l.biom[r] == uint8_t(Biom::Kyst) && o.r >= 4 && o.r < 16, hvor + ": en øy ligger under vann"); ++oyer; gangbare += hogst[r];
+	}
 
 	// de nye biomene kommer etter hvert som man går utover, og de første fire finnes innen åtte felt i nesten alle verdener
 	int antall[ALLE_BIOMER] = {}, naer = 0, lund = 0; for (int r = 0; r < N; ++r) { ++antall[l.biom[r]]; const int x = r % l.B / FELTB - R, y = r / l.B / FELTH - R; naer += std::max(std::abs(x), std::abs(y)) <= 1 && l.biom[r] >= BIOMER; lund += std::max(std::abs(x), std::abs(y)) <= 3 && l.biom[r] == uint8_t(Biom::Blomst); }
@@ -218,6 +225,7 @@ int main(int n, char** a)
 		for (auto& p : k.berg) { ta(p.x); ta(p.y); }
 		KREV(s == 2404521165u, "kart 1 er ikke som før, sjekksum " + std::to_string(s) + "u");
 	}
+	printf("%d øyer, og %d av dem kan nås til fots\n", oyer.load(), gangbare.load()); KREV(oyer >= 40 && gangbare * 4 < oyer, "øyer: for få, eller for mange som henger sammen med land");
 	{ // og fasit for noen felt utenfor, fordi gamle bygder får nytt land fra denne koden
 		const Kart k = LagKart(1); uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; };
 		for (int i = -4; i <= 4; ++i) { const Felt f = LagFelt(k, i * 5, 3 - i * i); for (size_t r = 0; r < f.biom.size(); ++r) ta(f.biom[r] + 16 * f.vann[r] + 32 * f.vad[r] + 64 * f.sti[r]); for (auto& p : f.traer) ta(p.x + 64 * p.y); for (auto& p : f.berg) ta(p.x + 64 * p.y); }
