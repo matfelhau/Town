@@ -55,13 +55,13 @@ void Bygd::Kjennetegn()
 	// uten delene får alle likevel en personlighet, så de kan bli venner og uvenner
 	if (!Deler) { for (Folk& f : folk) if (f.hjem == Folk::UKJENT && f.person == person::Person()) { f.person = person::FraFigur(f.figur, f.navn); TilFerdighet(f); } return; }
 	const auto Ligne = [&](Folk& f, const std::function<utseende::Utseende(uint32_t)>& utkast) { const utseende::Utseende forst = f.utseende; const auto& s = Deler->stiler; utseende::Gjenkjenn(*Deler, f.utseende, f.figur, {f.kvinne, f.barn, false}, [&](uint32_t n) { utseende::Utseende u = n ? utkast(n) : forst; u.stil = n % 2 ? s[katalog::Bland(u.fro, 7) % s.size()].navn : forst.stil; return u; }); };
-	const auto Arver = [&](Folk& f) { const Folk *m = Finn(f.mor), *q = Finn(f.far); if (m && q) Ligne(f, [&](uint32_t n) { return utseende::NyttBarn(*Deler, m->utseende, q->utseende, katalog::Bland(f.utseende.fro, n)); }); }; // barnet er fortsatt barn av foreldrene sine, men av alle de kunne fått, ligner dette mest
+	const auto Arver = [&](Folk& f) { const Folk *m = Finn(f.mor), *q = Finn(f.far); if (m && q) Ligne(f, [&](uint32_t n) { return utseende::NyttBarn(*Deler, m->utseende, q->utseende, katalog::Bland(f.utseende.fro, n)); }); }; // den som er voksen, er fortsatt barn av foreldrene sine, men av alle de kunne fått, ligner dette mest på figuren
 	std::vector<size_t> l(folk.size()); std::iota(l.begin(), l.end(), size_t(0)); std::sort(l.begin(), l.end(), [&](size_t a, size_t b) { return folk[a].id < folk[b].id; }); // foreldrene er alltid eldre enn barna
 	for (size_t i : l)
 	{
 		Folk& f = folk[i]; if (f.hjem != Folk::UKJENT) continue;
 		const auto kjente = f.person.kjente; const auto historie = f.person.historie; struct Behold { Folk& f; decltype(kjente)& k; decltype(historie)& h; ~Behold() { f.person.kjente = k; f.person.historie = h; } } behold{f, kjente, historie}; // det de har opplevd, blir med
-		if (Finn(f.mor) || Finn(f.far)) { Arv(f, katalog::Bland(uint32_t(f.id), 0x4132u), false); Arver(f); continue; } // tallet er fast, så barnet blir likt hver gang lagringen åpnes
+		if (Finn(f.mor) || Finn(f.far)) { Arv(f, katalog::Bland(uint32_t(f.id), 0x4132u), false); if (!f.barn) Arver(f); else if (const katalog::Fast* b = Deler->FinnBarn(f.figur)) { f.utseende.farge = b->farge; f.utseende.farge2 = b->farge2; } continue; } // tallet er fast, så barnet blir likt hver gang lagringen åpnes. Barnefiguren var tilfeldig, så av den er det bare fargen på klærne som blir med
 		f.utseende = utseende::FraFigur(*Deler, f.figur, f.navn); f.person = person::FraFigur(f.figur, f.navn); f.hjem = f.mor >= 0 || f.far >= 0 ? folkelag::HER : int(katalog::Tall(f.navn) % uint32_t(ALLE_BIOMER));
 		f.utseende.stil = folkelag::Stilen(*Deler, f.person, f.hjem < 0 ? BiomPaa(f.x, f.y) : Biom(f.hjem), f.utseende.fro); TilFerdighet(f);
 		// har personen et annet navn enn figuren sin, får den første klærne til figuren, og resten noe som ligner

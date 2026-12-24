@@ -383,7 +383,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 	// arbeidsplassene får det de trenger av et bud, eller av den som arbeider der og mangler noe
 	std::vector<int> til = Alle(Slag::Tomt); for (Slag s : {Slag::Gruvehus, Slag::Smie}) for (int id : Alle(s)) if (id == bareTomt || (bareTomt < 0 && f.jobb == Jobb::Baer)) til.push_back(id);
 	Plan best; int bd = UENDELIG, tomt = -1; if (til.empty()) return false;
-	const auto steder = Varesteder();
+	const auto varested = Varesteder();
 	for (int id : til)
 	{
 		const Ting& t = ting.at(id); if ((bareTomt >= 0 && id != bareTomt) || Unngaas(f, id) || !KanNaa(t)) continue;
@@ -391,7 +391,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 		{
 			const int v = t.slag == Slag::Tomt ? k : VARER - 1 - k; /* kull og jern før ved */ const int m = Mangler(t, v, f); if (m <= 0) continue;
 			bool finnes = false;
-			for (int lid : steder)
+			for (int lid : varested)
 			{
 				const Ting& l = ting.at(lid); if (!l.varer[v]) continue;
 				const int n = std::min({m, Ledig(l, v, f), f.plass}); if (n <= 0 || Unngaas(f, lid)) continue;
@@ -689,6 +689,7 @@ void Bygd::Utfor(Folk& f)
 		return;
 	}
 	if (p.igjen > 0) return;
+	if (t && t->slag == Slag::Sted) { const int nr = t->mengde; Avbryt(f, false); Undersok(f, nr); return; }
 	if (p.sted >= 0) { const int r = p.sted; Avbryt(f, false); if (KanPlante(r) && Tid() != Aarstid::Vinter && !Stenger(Slag::Plante, r % B, r / B)) Plant(r); return; }
 	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; if (p.jobb == Jobb::Sank) f.kurv = 0; else if (t) t->arbeid = 0; else if (p.jobb == Jobb::Fiske) f.kast = 0;
 	if (p.jobb == Jobb::Hogg || p.jobb == Jobb::Skog) { t->slag = Slag::Spire; t->mengde = 0; Byttet(*t, Slag::Tre); }
@@ -869,7 +870,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	SmieMorgen(); NyttDoegn(); Oppvekst(); const bool dro = NoenDrar(); Naboer(); if (dro) return;
+	SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dro = NoenDrar(); Naboer(); if (dro) return;
 	const int senger = int(Alle(Slag::Hus).size()) * Senger(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -910,7 +911,7 @@ void Bygd::Tikk()
 	for (int id : borte) TaBort(id);
 	if (tikk % DOGN == 0) NyMorgen();
 	if (tikk % DOGN == NATT) Skumring();
-	if (Vokser()) Voks();
+	if (Vokser()) Stedene(Voks());
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
 	for (Folk& f : folk)
 	{
@@ -948,6 +949,7 @@ Jobb Bygd::JobbPaa(int x, int y) const
 	case Slag::Berg: return Jobb::Gruve;
 	case Slag::Aaker: return Jobb::Dyrk;
 	case Slag::Tomt: return Jobb::Bygg;
+	case Slag::Sted: return Jobb::Utforsk;
 	case Slag::Lager: case Slag::Haug: return Jobb::Baer;
 	default: { const Arbeidsplass* a = Plassen(t->slag); return a ? a->jobb : Jobb::Ingen; }
 	}
@@ -1028,7 +1030,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	default: break;
 	}
 	if (f.plan.jobb == Jobb::Dyrk) { if (f.plan.antall) return "Harvesting"; auto i = ting.find(f.plan.maal); return i != ting.end() && i->second.saadd ? "Watering" : "Sowing"; }
-	if (f.plan.jobb == Jobb::Utforsk) return "Exploring";
+	if (f.plan.jobb == Jobb::Utforsk) return f.plan.maal >= 0 ? f.plan.begynt ? "Looking for treasure" : "Going to a rare place" : "Exploring";
 	if (f.plan.jobb == Jobb::Smi) return "Forging";
 	if (f.plan.jobb == Jobb::Vakt) return "Keeping watch";
 	if (const auto i = ting.find(f.plan.maal); i != ting.end() && i->second.slag == Slag::Gruvehus) return f.plan.antall ? "Mining" : "Digging deeper";
@@ -1045,7 +1047,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
 // Versjon GRUVEN: gruve, smie, verktøy, jern, kull og krystaller. Versjon ULVENE: ulver, vakt, tårn og fakler. Merkene er delt ut i Utviklingsplan.md
-static const int GRUVEN = 16, ULVENE = 17, VERSJON = ULVENE;
+static const int GRUVEN = 17, ULVENE = 18, VERSJON = ULVENE;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
@@ -1088,6 +1090,7 @@ std::string Bygd::Lagre() const
 	o << folk.size() << ' ';
 	for (Folk f : folk) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; }
 	{ std::ostringstream p; p << gruver.size(); for (const auto& [id, g] : gruver) { p << ' ' << id; smie::Skriv(p, g); } smie::Skriv(p, verksted); ulv::Skriv(p, ulver); p << ' ' << fare; o << p.str() << ' '; }
+	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
 	o << "LUFT SLUTT"; return std::move(o.s);
 }
 
@@ -1187,7 +1190,10 @@ bool Bygd::Last(const std::string& s)
 		if (!smie::Les(i, n.verksted)) return false;
 	}
 	if (versjon >= ULVENE && (!ulv::Les(i, n.ulver) || !(i >> n.fare) || n.fare < 0 || n.fare > 1000)) return false;
-	i >> m; const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
+	i >> m; n.steder.fro = n.landfro;
+	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
+	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
+	const bool luftig = m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // merket kom da trær og berg fikk luft rundt seg
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
 	n.Kjennetegn();
