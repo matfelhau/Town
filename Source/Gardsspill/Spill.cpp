@@ -128,8 +128,8 @@ void ASkog::Oppdater(double Dt)
 		if (const int32 V = PanelUnder(Trykket) || bMeny ? -1 : ByggUnder(Trykket); V >= BYGGVERK) Loft(V);
 		else if (!PaaFlate(Trykket)) Dra = EDra::Kart;
 	}
-	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; bVelgSted &= Valgt != 0; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
-	Maal = Valgt && !bVelgSted && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
+	Paneltid += Dt; if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; if (Apent == EPanel::Folk && Kortrad()) Apent = EPanel::Ingen;
+	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
 	// folk glir mellom rutene, og blir litt klemt når de lander
 	for (const Folk& F : Bygd.folk)
@@ -284,7 +284,7 @@ void ASkog::Trykk()
 }
 void ASkog::Velg(int32 Id, bool bFraKort)
 {
-	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Paneltid = 0.0; Kortrull = 0; bVelgSted = false; Kortbeskjed.Reset(); Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
+	bFraListe = Apent == EPanel::Folk; Apent = EPanel::Ingen; Valgt = Id; Paneltid = 0.0; Kortrull = 0; Lyd->Spill(ELyd::Klikk); const FVector2D M = Panelmaal(); const double Nederst = 540.0 - MARG - KH - 8.0 - M.Y; FVector2D S(MARG, Nederst);
 	if (bFraKort) { if (Kortrad()) for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (Bygd.folk[I].id == Id) S.X = Kortsted(I).X + (KB - M.X) * 0.5; }
 	else if (const FVis* V = Vis.Find(Id))
 	{
@@ -318,7 +318,6 @@ void ASkog::Slipp()
 		if (const int32 K = FolkeknappUnder(Mus); K >= 0) { Folkeknapp(K); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
 		if (PaaFlate(Mus)) return;
-		if (Valgt && bVelgSted) { Velgsted(Rute(TilVerden(Mus))); return; }
 		if (const int32 F = FolkUnder(Mus)) { if (F != Valgt) Velg(F, false); else { Valgt = 0; Lyd->Spill(ELyd::Slipp); } return; }
 		if (Apent != EPanel::Ingen) { Apne(EPanel::Ingen); return; } // et klikk utenfor lukker bare panelet
 		if (!Valgt) return;
