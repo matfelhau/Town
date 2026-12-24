@@ -65,6 +65,7 @@ public:
 	void Bilde(const FString& Nokkel, FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone = FLinearColor::White, float Topp = 0.0f, float Bunn = 1.0f);
 	void Send(FSlateWindowElementList& Ut, const FGeometry& Plass, int32& Lag);
 	const FFigur& Finn(const FString& Navn) const;
+	bool Finnes(const FString& Navn) const { return Figurer.Contains(Navn); } // på arket
 	const FFigur& Finn(const FString& Navn, bool bVinter) const { const FFigur* F = bVinter ? Vinterfigurer.Find(Navn) : nullptr; return F ? *F : Finn(Navn); } // vinterutgaven når den finnes
 	/** Leser delene folk settes sammen av. Tom når noe mangler, og da tegnes folk med de ferdige bildene. */
 	std::shared_ptr<const gard::katalog::Katalog> LesFolk();
