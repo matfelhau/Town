@@ -232,6 +232,20 @@ bool Juks::Rydd(Bygd& g, int x, int y)
 
 void Juks::Avdekk(Bygd& g, int x, int y, int langt) { if (g.Vokser()) g.Avdekk(x, y, langt, nullptr); }
 
+int Juks::Finn(Bygd& g, Biom b, int x, int y, int saaLangt)
+{
+	if (!g.Vokser()) return -1;
+	const int ox = (g.ramme / 2 - 1) * FELTB, oy = (g.rammeH / 2 - 1) * FELTH; constexpr int LUFT = 60; Kart::Punkt p; // fra hjørnet av startområdet til hjørnet av verden
+	if (!FinnBiom(*g.startkart, b, x - ox, y - oy, saaLangt, {LUFT - ox, LUFT - oy}, {g.ramme * FELTB - LUFT - ox, g.rammeH * FELTH - LUFT - oy}, p)) return -1;
+	Avdekk(g, p.x + ox, p.y + oy, 40); return (p.y + oy) * g.B + p.x + ox;
+}
+
+bool Juks::Flytt(Bygd& g, int id, int x, int y)
+{
+	Folk* f = g.Finn(id); const int r = f ? g.NaermesteFri(x, y, true) : -1; if (r < 0) return false;
+	g.Avbryt(*f, false); g.LeggNed(*f); f->bane.clear(); f->x = f->tx = r % g.B; f->y = f->ty = r / g.B; f->steg = f->stegAlt = 0; f->saaFra = -1; f->behovVent = 0; return true;
+}
+
 int Juks::Ferdigstill(Bygd& g)
 {
 	int n = 0; const std::vector<int> tomter = g.Alle(Slag::Tomt); // en kopi, for listen endres underveis

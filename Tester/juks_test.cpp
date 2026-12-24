@@ -62,6 +62,17 @@ int main(int n, char** arg)
 			Bygd k; k.NyVerden(f, 41); Provespiller sp; int dro = 0; while (k.Dag() <= 3 * AARSDAGER) { sp.Tikk(k, 100); k.Tikk(); for (const Hendelse& e : k.hendelser) dro += e.slag == Hendelse::Dro; k.hendelser.clear(); }
 			const std::string h = "spiller i skog " + std::to_string(f); KREV(sp.mal >= 6 && !dro && k.Mat() > 100, h + ": nådde bare mål " + std::to_string(sp.mal) + ", mat " + std::to_string(k.Mat()) + ", " + std::to_string(dro) + " dro"); Hel(k, h);
 		}
+		for (uint32_t f = 1; f < 4; ++f)
+		{ // hvert biom kan finnes, også de sjeldne langt ute, og folk kan settes ut der
+			Bygd k; k.NyVerden(f, Bygd::STOR); const Ting ild = k.ting.at(k.Alle(Slag::Baal)[0]); int funnet = 0; for (int bi = 0; bi < ALLE_BIOMER; ++bi)
+			{
+				const std::string h = "biom " + std::to_string(bi) + " i verden " + std::to_string(f); const int r = Juks::Finn(k, Biom(bi), ild.x, ild.y); KREV(r >= 0, h + ": ble ikke funnet"); if (r < 0) continue; ++funnet;
+				const int x = r % k.B, y = r / k.B; KREV(k.BiomPaa(x, y) == Biom(bi) && k.Kjent(x, y) && (x - ild.x) * (x - ild.x) + (y - ild.y) * (y - ild.y) >= 3600, h + ": feil sted");
+				const int neste = Juks::Finn(k, Biom(bi), x, y); KREV(neste >= 0 && neste != r && k.BiomPaa(neste % k.B, neste / k.B) == Biom(bi), h + ": fant ikke den neste");
+				Folk& ute = k.folk[0]; KREV(Juks::Flytt(k, ute.id, x, y) && k.Fri(ute.x, ute.y) && std::abs(ute.x - x) + std::abs(ute.y - y) < 60, h + ": kunne ikke settes ut"); for (int i = 0; i < 50; ++i) k.Tikk();
+			}
+			KREV(Juks::Flytt(k, k.folk[0].id, ild.x, ild.y + 2), "kom ikke hjem"); Hel(k, "langt ute i verden " + std::to_string(f)); Bygd dal; dal.NyDal(1); KREV(Juks::Finn(dal, Biom::Fjell, 20, 17) < 0, "fant et nytt biom i dalen");
+		}
 		for (uint32_t f = 1; f < 9; ++f)
 		{ // tilstandene man ellers må spille lenge for å nå
 			using Kj = Juks::Kjensle; using P = person::Forhold; Bygd k; Juks::Lag(k, f % 2 ? O::Stor : O::HardVinter, f, 0); const std::string h = "tilstander i skog " + std::to_string(f); std::vector<int> id; for (const Folk& x : k.folk) id.push_back(x.id);
@@ -95,7 +106,7 @@ int main(int n, char** arg)
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre
 		{
-			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(30);
+			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(31);
 			switch (hva)
 			{
 			case 0: Juks::NyVoksen(g, T(2) == 0, T(4) == 0, x, y); break;
@@ -127,6 +138,7 @@ int main(int n, char** arg)
 			case 27: Juks::Nesten(g, id); break;
 			case 28: Juks::Mat(g, T(6)); break;
 			case 29: Juks::Ved(g, T(6)); break;
+			case 30: Juks::Flytt(g, id, x, y); break;
 			}
 			Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
 		}

@@ -26,18 +26,19 @@ struct FUtvikler
 	void LagTest();                         // -Selvtest -Utvikler
 
 private:
-	enum class EFane : uint8 { Folk, Behov, Sinn, Varer, Tid, Bygg, Bygd, Prove, Lagret, Antall };
+	enum class EFane : uint8 { Folk, Behov, Sinn, Varer, Tid, Bygg, Verden, Bygd, Prove, Lagret, Antall };
 	enum class EPensel : uint8 { Ingen, Kvinne, Mann, Barn, Hus, Lager, Sanker, Skogvokter, Jorde, Tre, Berg, Rydd };
 	struct FValg { EFane Fane; FString Gruppe, Tekst; TFunction<void()> Gjor; TFunction<bool()> Paa; bool bEndrer = true; }; // Paa: knappen lyser. bEndrer: lager en prøvebygd først
 	struct FKnapp { int32 Valg; FVector2D Sted, Storrelse; }; // Valg under 0 er en fane eller krysset
 	struct FSituasjon { FString Navn, Fil; FDateTime Naar; bool bFeil = false; }; // bFeil: bygda fra en feilrapport
-	static constexpr int32 FELT = 100000, NYERE = 100001, ELDRE = 100002, APNE = 110000, SLETT = 120000, RADER = 8; // det i fanen Saved som ikke er vanlige knapper
+	static constexpr int32 FELT = 100000, NYERE = 100001, ELDRE = 100002, RAPPORT = 100003, APNE = 110000, SLETT = 120000, RADER = 8; // det i fanen Saved som ikke er vanlige knapper
 	struct FTittel { FString Tekst; double Y; };
 
 	void LagValg();
 	void Legg();                            // regner ut hvor alt i panelet står
 	int32 KnappUnder(FVector2D Skjerm) const;
 	void Trykk(int32 Valg);
+	void GaaTil(FIntPoint Rute);            // kameraet flytter seg dit med en gang
 	void Meldfeil();                        // samler alt som trengs for å finne en feil, i én mappe
 	bool Hel() const;                       // regnskapet går opp, og bygda er lik etter lagring og lasting
 	void TegnRekker();                      // rutene folk kan gå til
@@ -73,7 +74,7 @@ private:
 	EFane Fane = EFane::Folk; EPensel Pensel = EPensel::Ingen;
 	bool bAapen = false, bProve = false, bNede = false, bMaler = false, bSagtFeil = false;
 	bool bAldriSulten = false, bAldriKald = false, bFulltLager = false, bFerdigMedEnGang = false, bTilHendelse = false;
-	TArray<FSituasjon> Situasjoner; FString Skrevet, Angretekst; std::string Angret; bool bSkriver = false, bFeilene = false; int32 Side = 0, Slettes = -1; // Angret: bygda før siste endring
+	TArray<FSituasjon> Situasjoner; FString Skrevet, Angretekst; std::string Angret; bool bRapport = false, bSkriver = false, bFeilene = false; int32 Side = 0, Slettes = -1; // Angret: bygda før siste endring
 	gard::behov::Slag Behovvalg = gard::behov::Slag::Sovn; int32 Andre = 0;
 	bool bRekker = false, bGjor = false; gard::Provespiller Spiller; int32 Spillerhver = 0; // tikk mellom hver gang den tenkte spilleren ser til bygda, 0 når den er av
 	bool bTall = false; double Talltid = 0.0; TArray<TPair<FString, FString>> Tall;

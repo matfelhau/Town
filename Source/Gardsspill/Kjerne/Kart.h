@@ -53,4 +53,6 @@ struct Felt
 // i startområdets egne tall. start er LagKart(fro) i vanlig størrelse; ta vare på den når det skal lages flere felt.
 Felt LagFelt(const Kart& start, int fx, int fy);
 Felt LagFelt(uint32_t fro, int fx, int fy);
+// Midten av det nærmeste området med biomet, minst saaLangt ruter fra x, y og innenfor a til b. Alle tall er regnet fra hjørnet av startområdet. Lager ikke noe land. false når det ikke finnes så nær som det letes
+bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut);
 }

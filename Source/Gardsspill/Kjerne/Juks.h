@@ -55,6 +55,8 @@ struct Juks
 	static bool Rydd(Bygd& g, int x, int y);                  // alt unntatt bålet. Varene som lå der, blir liggende på bakken
 	static int Ferdigstill(Bygd& g);                          // alle tomter
 	static int Modne(Bygd& g);                                // alle jorder
+	static int Finn(Bygd& g, Biom b, int x, int y, int saaLangt = 60); // ruten midt i det nærmeste området med biomet, minst saaLangt unna, og gjør landet der kjent. -1 når det ikke finnes, eller når landet ikke vokser
+	static bool Flytt(Bygd& g, int id, int x, int y);         // setter personen på nærmeste ledige rute, også der ingen kan gå hjem fra. Det den bar, blir liggende igjen
 	static void Avdekk(Bygd& g, int x, int y, int langt);     // gjør landet rundt kjent, og lager det som mangler. Gjør ingenting når alt er kjent fra før
 
 	// Hver rute fra x0,y0 til og med x1,y1: 0 er ukjent eller opptatt, 1 kan nås til fots, og 2 er ledig, men stengt av. Det regnes fra personen, eller fra bålet når id er -1
