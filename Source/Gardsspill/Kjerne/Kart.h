@@ -3,6 +3,7 @@
 // Utenfor startområdet lages landet i felt, ett om gangen og i hvilken rekkefølge som helst.
 // Samme tall og størrelse gir alltid nøyaktig samme kart, også på en annen maskin: alt regnes med heltall.
 #include <cstdint>
+#include <memory>
 #include <vector>
 
 namespace gard
@@ -62,4 +63,13 @@ struct Oy { int x = 0, y = 0, r = 0; };
 std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
 // Midten av det nærmeste området med biomet, minst saaLangt ruter fra x, y og innenfor a til b. Alle tall er regnet fra hjørnet av startområdet. Lager ikke noe land. false når det ikke finnes så nær som det letes
 bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut);
+
+// Hvilken vei vannet i elvene renner. Alt regnes ut fra startområdet, så ingenting av dette lagres. Til tegningen, reglene bruker det ikke
+struct Elvelop
+{
+	explicit Elvelop(std::shared_ptr<const Kart> start);
+	Kart::Punkt Ved(int x, int y) const; // retningen i tusendeler, i startområdets egne tall. Lengden er 1000, eller 0 der det ikke er noen elv
+private:
+	std::shared_ptr<const Kart> start; std::shared_ptr<const void> lag; std::vector<Kart::Elv> elver; // lag er støyen landet er laget av
+};
 }

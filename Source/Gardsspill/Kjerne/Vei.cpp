@@ -3,6 +3,7 @@
 // - Områdene sier med en gang om et sted kan nås i det hele tatt, så ingen leter over hele verden etter noe som er stengt inne.
 // - Tingene ligger også ordnet etter slag. Trær og berg er det titusenvis av, så de finnes fra ruten de står på i stedet.
 #include "Bygd.h"
+#include "Langs.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -10,7 +11,7 @@
 namespace gard
 {
 static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -1, 1, -1};
-static const int UENDELIG = 1 << 29;
+static const int UENDELIG = 1 << 29, LANGT = 60, MANGE = 8; // MANGE: spør noen om flere mål enn dette fra samme sted, er det raskere å gå ut i alle retninger én gang. LANGT: ruter. Nærmere enn dette er det like raskt å gå ut i alle retninger, og da deler flere mål den samme leten
 
 // ------------------------------------------------ tingene på kartet
 void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { endret.erase(endret.begin(), endret.begin() + 2000); endretNr += 2000; } endret.push_back({t.id, fra, til, t.x, t.y}); }
@@ -22,7 +23,7 @@ void Bygd::Oppdater()
 	HverRute([&](int r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = 0; dekket[r] = 0; });
 	for (auto& l : etter) l.clear();
 	for (const int r : rort) avst[r] = UENDELIG;
-	rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true;
+	rort.clear(); for (auto& k : koe) k.clear(); iKoe = 0; vandretFra = -1; omrFeil = true; rotVed = -1;
 	for (auto& [id, t] : ting)
 	{
 		Merk(t);
@@ -97,6 +98,7 @@ int Bygd::Omraade(int r) const
 // En rute er blitt fri, for eksempel der et tre sto: naboene hører nå sammen
 void Bygd::Aapnet(int r)
 {
+	if (rotVed >= 0) nyAapne.push_back(r);
 	if (omrFeil) return;
 	const int nr = int(omrFar.size()), x = r % B, y = r / B; omrFar.push_back(nr); omr[r] = nr;
 	for (int i = 0; i < 4; ++i) { const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H) continue; const int n = Omraade(b * B + a); if (n >= 0) omrFar[n] = Omraade(r); }
@@ -121,7 +123,7 @@ void Bygd::Vandre(const Folk& f)
 {
 	const int s = f.ty * B + f.tx; if (s == vandretFra) return; // ingenting er flyttet siden sist
 	for (const int r : rort) avst[r] = UENDELIG;
-	rort.clear(); for (auto& k : koe) k.clear();
+	rort.clear(); fjern.clear(); iFjern = 0; for (auto& k : koe) k.clear();
 	avst[s] = 0; vandretFra = s; rort.push_back(s); koe[0].push_back(s); iKoe = 1; ferdig = -1;
 }
 
@@ -148,15 +150,6 @@ void Bygd::Utover() const
 	na.clear();
 }
 
-bool Bygd::KanNaa(int r) const
-{
-	if (r == vandretFra) return true;
-	if (sperret[r]) return false;
-	const int her = Omraade(vandretFra); return her < 0 || her == Omraade(r); // står man på en sperret rute, må det letes
-}
-
-int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; while (iKoe && avst[r] > ferdig) Utover(); return avst[r]; }
-
 template <class F> static void Ved(const Ting& t, int B, int H, F prov)
 {
 	const auto p = [&](int x, int y) { if (x >= 0 && y >= 0 && x < B && y < H) prov(y * B + x); };
@@ -166,11 +159,119 @@ template <class F> static void Ved(const Ting& t, int B, int H, F prov)
 	for (int y = t.y; y < t.y + t.h; ++y) { p(t.x - 1, y); p(t.x + t.b, y); }
 }
 
+// ------------------------------------------------ langt borte
+// Avstandene fra bålet holdes ved like: der noe åpnes, blir det kortere derfra og utover. Der noe stenges, står de. Da er det lengre i virkeligheten, og de er fortsatt et trygt minstemål
+void Bygd::FraRot(std::vector<std::pair<int, int>>& ko) const
+{
+	const auto senere = [](const std::pair<int, int>& a, const std::pair<int, int>& b) { return a.first > b.first; }; std::make_heap(ko.begin(), ko.end(), senere);
+	while (!ko.empty())
+	{
+		std::pop_heap(ko.begin(), ko.end(), senere); const auto [d, r] = ko.back(); ko.pop_back(); if (d > fraRot[r]) continue;
+		const int x = r % B, y = r / B; for (int i = 0; i < 8; ++i)
+		{
+			const int a = x + DX[i], b = y + DY[i], k = b * B + a, n = d + (i > 3 ? 7 : 5); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b) || fraRot[k] <= n) continue;
+			if (fraRot[k] == UENDELIG && VedKanten(a, b)) kanter.push_back(k);
+			fraRot[k] = n; ko.push_back({n, k}); std::push_heap(ko.begin(), ko.end(), senere);
+		}
+	}
+}
+
+// Holder avstandene fra bålet ved like. Hele verden gås over bare første gang, og det gjøres når bygda åpnes
+bool Bygd::Rotfeste() const
+{
+	if (!ramme || !gaaRett) return false;
+	std::vector<std::pair<int, int>> ko; const auto& baal = Alle(Slag::Baal); if (baal.empty()) return false;
+	if (rotVed != baal[0])
+	{
+		rotVed = baal[0]; const Ting& t = ting.at(rotVed); nyAapne.clear(); kanter.clear(); fraRot.assign(size_t(B) * H, UENDELIG);
+		Ved(t, B, H, [&](int r) { if (ko.empty() && !sperret[r]) { fraRot[r] = 0; ko.push_back({0, r}); Omraade(r); } });
+	}
+	else for (const int r : nyAapne)
+	{
+		const int x = r % B, y = r / B; for (int b = y - 1; b <= y + 1; ++b) for (int a = x - 1; a <= x + 1; ++a) if (Fri(a, b) && fraRot[b * B + a] < UENDELIG) ko.push_back({fraRot[b * B + a], b * B + a});
+	}
+	nyAapne.clear(); FraRot(ko); return true;
+}
+
+// Kan de brukes av den som står på vandretFra?
+bool Bygd::Rot() const { return vandretFra >= 0 && Rotfeste() && !sperret[vandretFra] && fraRot[vandretFra] < UENDELIG; }
+
+// Er alt i firkanten så langt unna at det lønner seg å gå rett mot det?
+bool Bygd::Langt(int x0, int y0, int x1, int y1) const
+{
+	if (!ramme || vandretFra < 0) return false;
+	const int x = vandretFra % B, y = vandretFra / B; return std::max({x0 - x, x - x1, y0 - y, y - y1}) > LANGT && Rot();
+}
+
+// Avstanden til målene legges i fjern: alle, eller bare de som er nærmest
+void Bygd::Fjern(const std::vector<int>& maal, bool alle) const
+{
+	int lav = UENDELIG, hoy = 0, x0 = B, y0 = H, x1 = 0, y1 = 0, igjen = 0; std::unordered_map<int, bool> er;
+	for (const int r : maal) if (!sperret[r] && fraRot[r] < UENDELIG && KanNaa(r) && er.emplace(r, true).second) { ++igjen; lav = std::min(lav, fraRot[r]); hoy = std::max(hoy, fraRot[r]); x0 = std::min(x0, r % B); x1 = std::max(x1, r % B); y0 = std::min(y0, r / B); y1 = std::max(y1, r / B); }
+	if (!igjen) return;
+	++iFjern;
+	int stopp = UENDELIG; const auto rest = [&](int r)
+	{
+		const int x = r % B, y = r / B, u = std::max({x0 - x, x - x1, 0}), v = std::max({y0 - y, y - y1, 0}), h = fraRot[r]; return std::max({5 * std::max(u, v) + 2 * std::min(u, v), lav - h, h - hoy});
+	};
+	Langs(UENDELIG, stopp, rest, [&](int r, int g) { if (const auto i = er.find(r); i != er.end() && i->second) { i->second = false; fjern[r] = g; if (!alle || !--igjen) stopp = g + rest(r); } });
+}
+
+// Hvilken av rutene i fra er nærmest vandretFra? Det letes innover fra dem alle på en gang, for de fleste ligger i feil retning og blir aldri rørt. fra er ruter med et tillegg til avstanden.
+// verdi er det høyeste som er av interesse, og blir avstanden med tillegget. Er flere like nær, blir det den første på kartet. -1 når ingen er nær nok
+int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
+{
+	if (langs.size() != avst.size()) { langs.assign(avst.size(), UENDELIG); langsRort.clear(); }
+	if (langsFra.size() != avst.size()) langsFra.assign(avst.size(), -1);
+	for (const int r : langsRort) langs[r] = UENDELIG;
+	langsRort.clear(); for (auto& k : langsKoe) k.clear();
+	const int s = vandretFra, hs = fraRot[s], sx = s % B, sy = s / B; const auto igjen = [&](int r) { const int u = std::abs(r % B - sx), v = std::abs(r / B - sy); return std::max(5 * std::max(u, v) + 2 * std::min(u, v), std::abs(fraRot[r] - hs)); };
+	for (auto& [r, d] : fra) { langs[r] = d; langsFra[r] = r; langsRort.push_back(r); d += igjen(r); }
+	std::sort(fra.begin(), fra.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
+	size_t neste = 0; int antall = 0;
+	for (int d = fra.empty() ? 0 : fra[0].second; (antall || neste < fra.size()) && d <= verdi; ++d)
+	{
+		if (!antall && neste < fra.size()) d = std::max(d, fra[neste].second);
+		auto& na = langsKoe[d & 15]; for (; neste < fra.size() && fra[neste].second == d; ++neste) { na.push_back(fra[neste].first); ++antall; }
+		for (size_t i = 0; i < na.size(); ++i)
+		{
+			const int r = na[i], g = langs[r], hvem = langsFra[r]; --antall; if (g + igjen(r) != d) continue;
+			if (r == s) { verdi = std::min(verdi, g); continue; }
+			const int x = r % B, y = r / B; for (int j = 0; j < 8; ++j)
+			{
+				const int a = x + DX[j], b = y + DY[j], k = b * B + a, ny = g + (j > 3 ? 7 : 5); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b)) continue;
+				const int foer = langs[k]; if (ny > foer || (ny == foer && hvem >= langsFra[k])) continue;
+				if (foer == UENDELIG) langsRort.push_back(k);
+				langs[k] = ny; langsFra[k] = hvem; langsKoe[(ny + igjen(k)) & 15].push_back(k); ++antall;
+			}
+		}
+		na.clear();
+	}
+	return langs[s] <= verdi ? langsFra[s] : -1;
+}
+
+int Bygd::Til(int r) const { if (avst[r] <= ferdig) return avst[r]; const auto i = fjern.find(r); return i == fjern.end() ? avst[r] : i->second; }
+
+bool Bygd::KanNaa(int r) const
+{
+	if (r == vandretFra) return true;
+	if (sperret[r]) return false;
+	const int her = Omraade(vandretFra); return her < 0 || her == Omraade(r); // står man på en sperret rute, må det letes
+}
+
+int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; if (avst[r] <= ferdig) return avst[r]; if (fjern.count(r)) return Til(r); if (iFjern < MANGE && Langt(r % B, r / B, r % B, r / B)) { Fjern({r}, true); return Til(r); } while (iKoe && avst[r] > ferdig) Utover(); return avst[r]; }
+
 bool Bygd::KanNaa(const Ting& t) const { bool kan = false; Ved(t, B, H, [&](int r) { kan = kan || KanNaa(r); }); return kan; }
 
 int Bygd::Naa(const Ting& t) const
 {
 	if (!KanNaa(t)) return -1;
+	bool vet = false; Ved(t, B, H, [&](int r) { vet |= avst[r] <= ferdig; });
+	if (!vet && iFjern < MANGE && Langt(t.x - 1, t.y - 1, t.x + t.b, t.y + t.h))
+	{
+		std::vector<int> maal; Ved(t, B, H, [&](int r) { maal.push_back(r); vet |= fjern.count(r) > 0; }); if (!vet) Fjern(maal, false);
+		int best = -1, d = UENDELIG; for (const int r : maal) if (Til(r) < d) { d = Til(r); best = r; } return best;
+	}
 	for (;; Utover())
 	{
 		int best = -1, d = UENDELIG; Ved(t, B, H, [&](int r) { if (avst[r] < d) { d = avst[r]; best = r; } });
@@ -180,16 +281,18 @@ int Bygd::Naa(const Ting& t) const
 
 bool Bygd::Bane(Folk& f, int rute)
 {
-	Vandre(f); f.bane.clear(); if (rute < 0 || Avstand(rute) >= UENDELIG) return false;
+	Vandre(f); f.bane.clear(); if (rute < 0) return false;
+	const bool langt = Langt(rute % B, rute / B, rute % B, rute / B); if (langt) { if (!KanNaa(rute)) return false; Fjern({rute}, true); } if ((langt ? Til(rute) : Avstand(rute)) >= UENDELIG) return false;
+	const Flis<int>& til = langt ? langs : avst;
 	// følg avstandene tilbake til start. Er flere like korte, velges den nærmeste start, og så den første på kartet
-	for (int r = rute; avst[r];)
+	for (int r = rute; til[r];)
 	{
 		f.bane.push_back(r); const int x = r % B, y = r / B; int best = -1;
 		for (int i = 0; i < 8; ++i)
 		{
 			const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H) continue;
-			const int k = b * B + a; if (avst[k] + (i > 3 ? 7 : 5) != avst[r] || (i > 3 && (!Fri(a, y) || !Fri(x, b)))) continue;
-			if (best < 0 || avst[k] < avst[best] || (avst[k] == avst[best] && k < best)) best = k;
+			const int k = b * B + a; if (til[k] + (i > 3 ? 7 : 5) != til[r] || (i > 3 && (!Fri(a, y) || !Fri(x, b)))) continue;
+			if (best < 0 || til[k] < til[best] || (til[k] == til[best] && k < best)) best = k;
 		}
 		r = best;
 	}

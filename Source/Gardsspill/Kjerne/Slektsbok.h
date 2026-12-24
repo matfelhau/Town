@@ -41,6 +41,20 @@ struct Tre
 };
 enum class Baand : int { Ingen, Selv, Besteforelder, Forelder, Sosken, Halvsosken, Partner, Barn, Barnebarn };
 
+// Hele slekten etter én person, én rad for hvert ledd, slik den tegnes. x er midten av hvert kort, i hundredeler av bredden på et kort
+struct Dynasti
+{
+	static constexpr int KORT = 100, PAR = 108, SOSKEN = 122, FAMILIER = 150; // bredden på et kort, og fra midten av ett til midten av det neste: hos et par, mellom søsken, og mellom to familier i samme ledd
+	struct Plass { int id = -1, ledd = 0, x = 0, gren = 0; /* 0 er stamfaren, ellers grenen fra den første som fikk flere barn, talt fra 1 */ int make = -1; /* plassen til den man er giftet inn hos, eller -1 for dem som er født i slekten */ };
+	struct Strek { int fra = 0, til = 0, med = -1; }; // plasser: forelderen som er født i slekten, barnet, og den andre forelderen eller -1
+	int stamfar = -1, ledd = 0, venstre = 0, hoyre = 0; std::vector<Plass> folk; std::vector<Strek> barn; // venstre og hoyre er kantene
+	int Finn(int id) const { for (size_t i = 0; i < folk.size(); ++i) if (folk[i].id == id) return int(i); return -1; }
+};
+// Våpenskjoldet til en slekt. Bestemmes av stamfaren alene, så det er likt hver gang og aldri endres
+struct Skjold { enum Deling : int { Loddrett, Vannrett, Skraa, Kors, DELINGER }; enum Tegnet : int { Fisk, Tre, Oks, Hammer, Aks, Sol, Maane, Fjell, TEGN }; static constexpr int FARGER = 8; int deling = 0, farge[2] = {}, tegn[2] = {}; bool topp = false; /* huset øverst, for dem som grunnla bygda */ bool operator==(const Skjold&) const = default; };
+Skjold Vaapen(const Blad& stamfar);
+inline bool Grunnla(const Blad& a) { return a.kom <= 1 && a.fodt < 1; } // var her fra den første dagen
+
 class Bok
 {
 public:
@@ -52,7 +66,11 @@ public:
 	const Blad* Finn(int id) const { const auto i = blad.find(id); return i == blad.end() ? nullptr : &i->second; }
 	const std::map<int, Blad>& Alle() const { return blad; }
 	Tre Slekten(int id) const;
+	int Stamfar(int id) const;       // den eldste i den lengste linjen bakover. Den som er giftet inn og ikke har noen slekt selv, hører til hos den man er gift med
+	Dynasti Slekta(int stamfar) const;
 	Baand Hva(int fra, int til) const; // hva til er for fra
+	std::vector<Linje> Bragder(int id) const; // det man er kjent for, det viktigste først. Bare det bygda vet
+	struct Etter { int slag = 0; std::vector<int> hvem; }; std::vector<Etter> Siden(int id) const; // hva som skjedde med de andre etter at noen ble borte: Dode for dem som mistet hen, Mistet når hen dro, Sverget og Hevnet
 	std::vector<int> Borte() const;  // de som er døde eller har dratt, den siste først
 
 private:
@@ -61,6 +79,7 @@ private:
 	std::map<int, Blad> blad; std::map<int, Naa> naa; size_t lest = 0; /* hendelser i bygda */ int borte = 0, sistDag = 1;
 };
 
+bool Kjent(const Blad& a, const Linje& l); // et drap er en hemmelighet til bygda har dømt for det
 std::string Tekst(const Linje& l);   // engelsk: "Fell in love with Bo". Tomt når slaget er ukjent
 std::string Skjebnen(const Blad& a, int aar); // "Died of old age, year 5", "Moved away, year 3", og tomt for dem som bor her
 const char* Slektsnavn(Baand b, bool kvinne);

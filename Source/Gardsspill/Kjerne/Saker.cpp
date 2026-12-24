@@ -1,0 +1,34 @@
+#include "Saker.h"
+#include <algorithm>
+
+namespace gard::saker
+{
+using namespace nabo;
+static const char* const IKON[GODS] = {"i_3", "i_0", "i_1"}; // som i Byskjerm.cpp
+static std::string Frist(int n) { return n <= 0 ? "Today" : n == 1 ? "1 day" : std::to_string(n) + " days"; }
+static std::string Vare(int n, int g) { return std::to_string(n) + " " + Tekst(Gods(g)); }
+static bool Finnes(const Verden& v, int by) { return by >= 0 && by < int(v.byer.size()); }
+
+void Ordne(std::vector<Sak>& s)
+{
+	std::stable_sort(s.begin(), s.end(), [](const Sak& a, const Sak& b) { return a.fare != b.fare ? a.fare : a.dager < b.dager; });
+	if (s.size() > size_t(HOYST)) s.resize(size_t(HOYST));
+}
+
+std::vector<Sak> Venter(const Verden& v, const Bygda& vi)
+{
+	std::vector<Sak> ut;
+	if (const Krav& k = v.krav; Finnes(v, k.by) && !k.svart && vi.dag <= k.frist)
+	{
+		Sak s; s.ark = byskjerm::Ark::Krav; s.by = k.by; s.fare = true; s.dager = k.frist - vi.dag; s.tittel = v.byer[size_t(k.by)].navn + " wants an answer";
+		for (int g = 0; g < GODS; ++g) if (k.gods[g]) s.linje += (s.linje.empty() ? "" : ", ") + Vare(k.gods[g], g); ut.push_back(std::move(s));
+	}
+	if (const Tilbud& t = v.tilbud; Finnes(v, t.by) && vi.dag <= t.frist)
+	{
+		Sak s; s.ark = byskjerm::Ark::Besok; s.by = t.by; s.dager = t.frist - vi.dag; s.tittel = "Traders from " + v.byer[size_t(t.by)].navn;
+		s.linje = Vare(t.faarAntall, t.faar) + " for " + Vare(t.girAntall, t.gir); s.ikon = IKON[t.faar]; ut.push_back(std::move(s));
+	}
+	for (Sak& s : ut) s.frist = Frist(s.dager);
+	Ordne(ut); return ut;
+}
+}

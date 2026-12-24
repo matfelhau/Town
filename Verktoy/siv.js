@@ -1,5 +1,6 @@
 // Siv i klynger. vannsiv0 til vannsiv5 står ute i grunt vann, landsiv0 til landsiv2 inne på land, og _v er utgaven med vinter
 // Fotpunktet er der stilkene går ned i vannet. Under det ligger ringer og speiling, så de skal aldri stå over bredden. Bredden på klyngen er smal, middels og bred, to av hver
+// strykskum0 til strykskum3 er skummet om en stein i elven, i fire bilder som går rundt. De er tegnet for vann som renner mot høyre, og spillet vrir dem dit elven renner
 'use strict';
 const { Bilde, rampe, stoy } = require('./kunst.js'), { rgb } = require('./tegn.js');
 const GRONN = rampe('#123a34', '#2a6a3c', '#5c9a3c', '#a8cc58'), HALM = rampe('#4a3a34', '#8c6c44', '#c8a468', '#f0dca4'), KOLBE = rampe('#2c1820', '#6a3a28', '#a8683c', '#d8a064'), INK = '#101c2c';
@@ -28,5 +29,12 @@ function klynge(b, antall, fro, vinter, land) {
 }
 const VANN = [[22, 5], [24, 6], [36, 10], [38, 9], [54, 16], [58, 15]], LAND = [[26, 6], [38, 10], [44, 13]];
 function sivet(legg) { for (const v of [false, true]) { const e = v ? '_v' : ''; VANN.forEach(([b, n], i) => legg('vannsiv' + i + e, klynge(b, n, i + 3, v, false), b / 2, VANNLINJE)); LAND.forEach(([b, n], i) => legg('landsiv' + i + e, klynge(b, n, i + 20, v, true), b / 2, VANNLINJE + 2)); } }
-module.exports = { sivet };
-if (require.main === module) { const c = new Bilde(420, 170); c.flate(0, 0, 420, 170, '#1f4d8c'); c.flate(290, 0, 130, 170, '#4f8a4c'); let x = 4, y = 4; sivet((n, u) => { if (n === 'vannsiv0_v') { x = 4; y = 88; } if (n.startsWith('landsiv0')) x = 294; c.legg(u, x, y); x += u.b + 3; }); require('fs').writeFileSync(process.argv[2], c.skala(4).png()); }
+function strykskum(nr) {
+  const u = new Bilde(68, 44), klatt = (x, y, f, a) => { x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) punkt(u, x + i, y + j, f, a); };
+  for (let v = 100; v <= 260; v += 8) { const r = 11 + (stoy(v, nr, 21) < 0.4 ? 2 : 0), w = v * Math.PI / 180; klatt(20 + Math.cos(w) * r, 21 + Math.sin(w) * r * 0.8, stoy(v, nr, 22) < 0.65 ? '#eefaff' : '#a4e2ee', 235); } // vannet bryter mot steinen
+  for (const s of [-1, 1]) for (let q = 0; q < 42; q += 2) if ((q - nr * 4 + 48) % 16 < 9 - q * 0.12) klatt(20 + q, 21 + s * (9 + q * 0.16 + (stoy(q >> 2, s, 23) - 0.5) * 2), q < 14 ? '#eefaff' : '#a4e2ee', 230 - q * 4); // og to striper som brer seg ut bak den
+  for (let q = 10; q < 30; q += 2) if ((q - nr * 4 + 50) % 16 < 4) klatt(20 + q, 21 + (stoy(q, 24) - 0.5) * 8, '#7cc4dc', 180); return u;
+}
+function skummet(legg) { for (let i = 0; i < 4; i++) legg('strykskum' + i, strykskum(i), 20, 21); }
+module.exports = { sivet, skummet };
+if (require.main === module) { const c = new Bilde(420, 172); c.flate(0, 0, 420, 172, '#1f4d8c'); c.flate(290, 0, 130, 170, '#4f8a4c'); for (let i = 0; i < 4; i++) c.legg(strykskum(i), i * 72, 126); let x = 4, y = 4; sivet((n, u) => { if (n === 'vannsiv0_v') { x = 4; y = 88; } if (n.startsWith('landsiv0')) x = 294; c.legg(u, x, y); x += u.b + 3; }); require('fs').writeFileSync(process.argv[2], c.skala(4).png()); }
