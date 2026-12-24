@@ -20,7 +20,7 @@ constexpr int BESTAND = 8, FLEST = 6;           // ulver i skogene rundt, og så
 constexpr int NY_ULV = 6;                       // dager mellom hver ny ulv når noen er felt
 
 // ------------------------------------------------ lys og syn, i ruter
-constexpr int BAAL_LYS = 7, FAKKEL_LYS = 4, HUS_LYS = 2, TAARN_LYS = 4; // HUS_LYS er vinduene i et hus der noen bor
+constexpr int BAAL_LYS = 5, FAKKEL_LYS = 4, HUS_LYS = 2, TAARN_LYS = 4; // HUS_LYS er vinduene i et hus der noen bor
 constexpr int FAKKEL_VED = 1;                   // ved for hver fakkel hver natt
 constexpr int SYN_TAARN = 24, SYN_BAKKEN = 10, SYN_HUND = 14; // hvor langt unna en våken vakt, eller en hund, merker ulvene
 constexpr int REDD_FOR = 6;                     // en vakt skremmer ulver som er så nær. Fra tårnet ser de langt, men rekker ikke lenger
@@ -29,10 +29,10 @@ constexpr int REDD_FOR = 6;                     // en vakt skremmer ulver som er
 constexpr int KOMMER_FRA = 28;                  // skritt fra midten av bygda til der de kommer ut av skogen, eller så langt de kommer
 constexpr int GANG = 5, FLUKT = 3;              // tikk per rute
 constexpr int JAKT = 5;                         // de går mot folk som står mørkt og er så nær
-constexpr int ETE = 60, TAR = 3;                // tikk for å rive til seg mat, og hvor mye hver tar. Hver ulv tar bare én gang
-constexpr int BITT = 60, SKADE = 22;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt
+constexpr int ETE = 60, TAR = 8;                // tikk for å rive til seg mat, og hvor mye hver tar. Hver ulv tar bare én gang. Med 3 merket ingen at maten lå mørkt
+constexpr int BITT = 60, SKADE = 16;            // tikk mellom hvert bitt, og hvor mye helse et bitt tar i snitt
 constexpr int LURER = 500;                      // tikk de venter på en vei inn i mørket før de gir opp
-constexpr int MOT_VAKT = 2, MOT_ANDRE = 1;      // mot en ulv mister hvert tikk nær en vakt, og nær en annen modig voksen
+constexpr int MOT_VAKT = 4, MOT_ANDRE = 1;      // mot en ulv mister hvert tikk nær en vakt, og nær en annen modig voksen
 constexpr int MODIG = 60;                       // så modig må man være for å jage dem uten å være vakt
 
 enum class Rolle : uint8_t { Vakt, Voksen, Gammel, Barn };
@@ -77,7 +77,7 @@ bool Kommer(Ulvene& u, const Kveld& k, uint32_t slump); // spørres én gang hve
 std::vector<uint8_t> Lyskart(const Land& l, const std::vector<Lys>& lys); // én verdi per rute i utsnittet, 0 der det er mørkt
 bool Start(Ulvene& u, const Kveld& k, const Naa& n, int midtX, int midtY, uint32_t slump, std::vector<Hendelse>& ut); // finner et mørkt sted de kan komme fra. false når det ikke finnes, og da blir det ingen ulver
 void Tikk(Ulvene& u, const Naa& n, std::vector<Hendelse>& ut); // så lenge ute er sann
-std::vector<int> Utsatt(const Naa& n);           // mat som kan nås uten å gå gjennom lys. Vis det om kvelden, så spilleren vet hvor en fakkel trengs
+std::vector<int> Utsatt(const Naa& n, int midtX, int midtY);           // mat som kan nås uten å gå gjennom lys. Vis det om kvelden, så spilleren vet hvor en fakkel trengs
 bool Trygg(const Naa& n, const En& e);           // inne eller i lyset
 
 void Skriv(std::ostream& o, const Ulvene& u); bool Les(std::istream& i, Ulvene& u);

@@ -13,13 +13,13 @@
 namespace gard
 {
 using nabo::Nyhet; using nabo::GODS; using herjing::Kar; using herjing::Stand; using herjing::Flate; using hevn::Fremmed; using krigsfolk::Fange;
-constexpr int GODSET[] = {FISK, KAAL, BAER, VED, STEIN}; // de tar maten først
-static_assert(std::size(GODSET) == VARER && VARER <= herjing::SLAG);
+constexpr int GODSET[] = {FISK, KAAL, BAER, VED, STEIN}, TAR = int(std::size(GODSET)); // de tar maten først. Jern, kull og krystaller lar de ligge, for byene har ikke bruk for dem
+static_assert(TAR <= herjing::SLAG);
 constexpr int LUFT_RUNDT = 16, REKKER = 44;      // så mye land er med rundt husene, og så langt fra bålet et hus kan stå og fortsatt være med
 constexpr int GROR = 2 * 4 * AARSDAGER;         // dager en branntomt synes
 constexpr int MOT = 45, STYRKE = 80;             // en vanlig voksen her. De som kommer, er valgt ut og har våpen
 
-template <class S> static int Med(const S& s, int vare) { int n = 0; for (int g = 0; g < VARER; ++g) if (GODSET[g] == vare) { for (const Kar& k : s.folk) n += k.gods[g]; for (const auto& h : s.hauger) n += h.gods[g]; } return n; }
+template <class S> static int Med(const S& s, int vare) { int n = 0; for (int g = 0; g < TAR; ++g) if (GODSET[g] == vare) { for (const Kar& k : s.folk) n += k.gods[g]; for (const auto& h : s.hauger) n += h.gods[g]; } return n; }
 int Bygd::ISlaget(int vare) const { return strid.flokk ? Med(strid.slag, vare) : 0; }
 int Bygd::StridX() const { return strid.x + HjorneX(); }
 int Bygd::StridY() const { return strid.y + HjorneY(); }
@@ -53,6 +53,7 @@ void Bygd::Fortell(std::vector<krigsfolk::Hendelse> l)
 	{
 		const K h = l[i]; const auto alle = AlleFolk(); const Folk *a = En(alle, h.a), *b = En(alle, h.b); const bool by = h.by >= 0 && h.by < int(utland.byer.size());
 		if (std::string t = krigsfolk::Tekst(h, a ? a->navn : "", b ? b->navn : "", by ? utland.byer[size_t(h.by)].navn : ""); !t.empty()) Si(Hendelse::Nytt, t, a);
+		Husk(h);
 		if (h.slag == K::Unnskyld && by && nabo::Unnskyld(utland, Vi(), h.by)) Forsont(h.by, l);
 		if (h.slag != K::Dode && h.slag != K::Rommer && h.slag != K::Hjem && h.slag != K::Blir) continue;
 		const auto q = std::find_if(fanger.begin(), fanger.end(), [&](const nabo::Innbygger& p) { return p.nr == h.tall && by && Navnet(p) == h.fremmed; }); if (q == fanger.end()) continue;
@@ -73,6 +74,7 @@ void Bygd::Krigsmorgen()
 	for (const Fange& f : std::vector<Fange>(krigsfolk.fanger))
 	{
 		int best = -1, sint = 1 << 30; for (const Folk& q : folk) if (!q.barn) if (const int n = std::max(hevn::MotBy(hevner, q.id, f.by), hevn::MotFiende(hevner, q.id, f.hvem)); n < sint) { sint = n; best = q.id; }
+		for (const Folk& q : folk) if (q.jobb == Jobb::Lege && !Holdersengen(q)) { best = q.id; break; } // er det en lege i bygda, får hen spørsmålet
 		if (best >= 0) for (auto& h : krigsfolk::Lege(krigsfolk, alle, hevner, f.hvem, best, Dag())) l.push_back(std::move(h));
 		const bool mat = Mat() > 0; if (mat) for (const Vare v : {KAAL, FISK, BAER}) if (Antall(v)) { TaVare(v, 1, false); break; }
 		krigsfolk::Behandle(krigsfolk, f.hvem, mat, Tid() != Aarstid::Vinter || Antall(VED) > 0);
@@ -121,7 +123,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 		Folk& q = *Finn(id); const int r = plass(q.x - x0, q.y - y0); if (r < 0) continue;
 		Avbryt(q, false); LeggNed(q); q.steg = 0; q.bane.clear(); q.ordre = behov::Ordre::Ingen; Kar k; k.id = id; k.x = r % b; k.y = r / b; k.rolle = q.barn ? herjing::Rolle::Barn : q.gammel ? herjing::Rolle::Gammel : herjing::Rolle::Voksen;
 		k.mot = std::clamp(MOT + 14 * q.person.trekk[int(person::Akse::Mot)] + int((uint32_t(id) * 2654435761u) >> 27) - 16 + hevn::Mot(hevner, id, f->fra, dem), 0, 100);
-		k.styrke = (STYRKE + 8 * q.person.trekk[int(person::Akse::Kropp)]) * person::Kraft(q.person, q.alder) / 100 - (q.sult < tall::SULT_SPISER / 2 ? 15 : 0);
+		k.styrke = (STYRKE + 8 * q.person.trekk[int(person::Akse::Kropp)]) * person::Kraft(q.person, q.alder) / 100 - (q.sult < tall::SULT_SPISER / 2 ? 15 : 0); k.styrke = k.styrke * smie::Styrke(verksted, id) / 100; // spyd og skjold fra smia
 		k.nekter = std::find(nekter.begin(), nekter.end(), id) != nekter.end(); k.hjem = Hjem(q); if (std::none_of(s.hus.begin(), s.hus.end(), [&](const auto& g) { return g.id == k.hjem; })) k.hjem = -1;
 		s.folk.push_back(k);
 	}
@@ -139,10 +141,10 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 }
 
 // Lageret i bygda er det som gjelder. Slaget får det hver gang noe skal skje, for en handel kan være avtalt imens
-void Bygd::TilStrid() { for (auto& l : strid.slag.lager) { const auto i = ting.find(l.id); for (int g = 0; g < VARER; ++g) l.gods[g] = i == ting.end() ? 0 : i->second.varer[GODSET[g]]; } }
+void Bygd::TilStrid() { for (auto& l : strid.slag.lager) { const auto i = ting.find(l.id); for (int g = 0; g < TAR; ++g) l.gods[g] = i == ting.end() ? 0 : i->second.varer[GODSET[g]]; } }
 void Bygd::FraStrid()
 {
-	for (const auto& l : strid.slag.lager) if (const auto i = ting.find(l.id); i != ting.end()) for (int g = 0; g < VARER; ++g) i->second.varer[GODSET[g]] = l.gods[g];
+	for (const auto& l : strid.slag.lager) if (const auto i = ting.find(l.id); i != ting.end()) for (int g = 0; g < TAR; ++g) i->second.varer[GODSET[g]] = l.gods[g];
 	const int x0 = StridX(), y0 = StridY(); for (const Kar& k : strid.slag.folk) if (!k.angriper) if (Folk* f = Finn(k.id); f && Fri(x0 + k.x, y0 + k.y)) { f->x = f->tx = x0 + k.x; f->y = f->ty = y0 + k.y; }
 }
 void Bygd::Strid()
@@ -153,21 +155,36 @@ void Bygd::Strid()
 }
 
 // ------------------------------------------------ og etterpå
+// Huset er borte, og det som lå der til en utbygging, ligger igjen på tomten
+void Bygd::Nedbrent(int id)
+{
+	const Ting t = ting.at(id); branntomter.push_back({t.x - HjorneX(), t.y - HjorneY(), t.b, t.h, Dag()}); Slepp(id); TaBort(id);
+	for (int v = 0; v < VARER; ++v) Dropp(t.x, t.y, v, t.varer[v]);
+	++teller.husbrent;
+}
+
 void Bygd::Slagslutt()
 {
 	const herjing::Slag s = std::move(strid.slag); const int id = strid.flokk, x0 = StridX(), y0 = StridY(); strid = {}; const herjing::Utfall u = herjing::Resultat(s);
 	const auto f = std::find_if(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == id; }); const nabo::Folkeflokk hvem = f == utland.flokker.end() ? nabo::Folkeflokk{} : f->hvem; const int by = f == utland.flokker.end() ? -1 : f->fra;
 	// varene: det de fikk med seg, er borte. Det som ligger igjen, havner i en haug der det ligger
 	nabo::Utfall ut; Nyhet n; n.slag = Nyhet::Angrepet; n.by = by; n.dag = Dag(); n.flokk = id; n.tall = int(hvem.size()); n.vant = !u.vant; n.hvem = hvem;
-	const auto ned = [&](int x, int y, const int* gods) { for (int g = 0; g < VARER; ++g) Dropp(x0 + x, y0 + y, GODSET[g], gods[g]); };
+	const auto ned = [&](int x, int y, const int* gods) { for (int g = 0; g < TAR; ++g) Dropp(x0 + x, y0 + y, GODSET[g], gods[g]); };
+	// alt som ble mistet, bæres inn i det første lageret, også når det ikke er plass. Resten går til de andre lagrene, og ellers i en haug ved siden av
+	for (const int l : Alle(Slag::Lager)) for (int v = 0; v < VARER; ++v)
+	{
+		Ting& t = ting.at(l); int over = t.varer[v] - Rommer(t); if (over <= 0) continue; t.varer[v] = Rommer(t); const int x = t.x, y = t.y;
+		for (const int a : Alle(Slag::Lager)) { Ting& q = ting.at(a); const int k = std::clamp(Rommer(q) - q.varer[v], 0, over); q.varer[v] += k; over -= k; }
+		Dropp(x, y, v, over);
+	}
 	for (const auto& h : s.hauger) ned(h.x, h.y, h.gods);
 	for (const Kar& k : s.folk) if (!k.angriper || k.stand != Stand::Ute) ned(k.x, k.y, k.gods);
-	for (int g = 0; g < VARER; ++g) { const int v = GODSET[g]; brukt[v] += u.stjaalet[g]; teller.tapt[v] += u.stjaalet[g]; ut.gods[v == VED ? nabo::Ved : v == STEIN ? nabo::Stein : nabo::Mat] += u.stjaalet[g]; }
+	for (int g = 0; g < TAR; ++g) { const int v = GODSET[g]; brukt[v] += u.stjaalet[g]; teller.tapt[v] += u.stjaalet[g]; ut.gods[v == VED ? nabo::Ved : v == STEIN ? nabo::Stein : nabo::Mat] += u.stjaalet[g]; }
 	// husene
 	for (const auto& h : s.hus)
 	{
 		const auto t = ting.find(h.id); if (t == ting.end() || !h.verst) continue;
-		if (h.nede) { int varer[VARER]; std::copy_n(t->second.varer, int(VARER), varer); const int x = t->second.x, y = t->second.y; branntomter.push_back({x - HjorneX(), y - HjorneY(), t->second.b, t->second.h, Dag()}); Slepp(h.id); TaBort(h.id); for (int v = 0; v < VARER; ++v) Dropp(x, y, v, varer[v]); ++ut.brent; ++teller.husbrent; }
+		if (h.nede) { Nedbrent(h.id); ++ut.brent; }
 		else hus.at(h.id).slitt = std::min(husbygg::HELT, hus.at(h.id).slitt + husbygg::HELT * h.verst / herjing::NEDBRENT);
 	}
 	MurEtterStrid(s, x0, y0);
@@ -176,8 +193,8 @@ void Bygd::Slagslutt()
 	std::vector<hevn::Tap> tap; std::vector<krigsfolk::Opplevd> opplevd; std::vector<int> falt; std::map<int, nabo::Gjerning> gjort; auto alle = Krigerne();
 	for (const Kar& k : s.folk) if (!k.angriper && k.stand != Stand::Dod) if (Folk* q = Finn(k.id))
 	{
-		int r = NaermesteUte(x0 + k.x, y0 + k.y); if (r < 0) r = q->y * B + q->x; q->x = q->tx = r % B; q->y = q->ty = r / B; q->steg = 0; q->bane.clear(); q->neste = tikk; q->person.helse = std::min(q->person.helse, std::max(person::KRITISK, k.liv));
-		krigsfolk::Opplevd o; o.hvem = k.id; o.saaret = k.liv < 50; o.gjemte = k.inne >= 0; for (const auto& d : u.drap) o.drepte += d.angriper && d.av == k.id; if (!q->barn) opplevd.push_back(o);
+		int r = NaermesteUte(x0 + k.x, y0 + k.y); if (r < 0) r = q->y * B + q->x; q->x = q->tx = r % B; q->y = q->ty = r / B; q->steg = 0; q->bane.clear(); q->neste = tikk; { const int var = q->person.helse; q->person.helse = std::min(var, std::max(person::KRITISK, k.liv)); Saare(*q, var - q->person.helse); }
+		krigsfolk::Opplevd o; o.hvem = k.id; o.saaret = k.liv < 50; o.gjemte = k.inne >= 0; for (const auto& d : u.drap) o.drepte += d.angriper && d.av == k.id; if (!q->barn) opplevd.push_back(o); if (!o.gjemte && !k.nekter) smie::Kjempet(verksted, k.id);
 	}
 	for (const auto& d : u.drap)
 	{
@@ -192,6 +209,7 @@ void Bygd::Slagslutt()
 	teller.vunnet += !u.vant; teller.fiender += (long long)(ut.doede.size());
 	if (by >= 0) { Fortell(n); nabo::Avgjort(utland, Vi(), id, ut); }
 	Fortell(hevn::EtterSlag(hevner, alle, tap, by, Dag())); Fortell(krigsfolk::EtterSlag(krigsfolk, alle, opplevd, falt, by, Dag()));
+	HuskSlag(s, by, tap);
 	for (const int q : falt) Gravlegg(Bort(q, person::Dodsfall::Angrep)); Verger();
 }
 
@@ -210,8 +228,8 @@ bool Bygd::LesKrig(std::istream& i)
 		if (!(i >> strid.x >> strid.y) || !herjing::Les(i, strid.slag)) return false;
 		const auto f = std::find_if(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == strid.flokk && q.slaass && q.til == nabo::VI; }); if (f == utland.flokker.end()) return false;
 		if (StridX() < 0 || StridY() < 0 || StridX() + strid.slag.B > B || StridY() + strid.slag.H > H) return false;
-		for (const Kar& k : strid.slag.folk) { if (k.angriper ? k.id < 0 || k.id >= int(f->hvem.size()) : !Finn(k.id)) return false; for (int g = 0; g < herjing::SLAG; ++g) if (k.gods[g] < 0 || (g >= VARER && k.gods[g])) return false; }
-		for (const auto& h : strid.slag.hauger) for (int g = 0; g < herjing::SLAG; ++g) if (h.gods[g] < 0 || (g >= VARER && h.gods[g])) return false;
+		for (const Kar& k : strid.slag.folk) { if (k.angriper ? k.id < 0 || k.id >= int(f->hvem.size()) : !Finn(k.id)) return false; for (int g = 0; g < herjing::SLAG; ++g) if (k.gods[g] < 0 || (g >= TAR && k.gods[g])) return false; }
+		for (const auto& h : strid.slag.hauger) for (int g = 0; g < herjing::SLAG; ++g) if (h.gods[g] < 0 || (g >= TAR && h.gods[g])) return false;
 		for (const auto& l : strid.slag.lager) if (const auto t = ting.find(l.id); t == ting.end() || t->second.slag != Slag::Lager) return false;
 		if (!MurStemmer()) return false;
 		for (const auto& h : strid.slag.hus) if (const auto t = ting.find(h.id); t == ting.end() || t->second.slag != Slag::Hus) return false;
@@ -220,6 +238,7 @@ bool Bygd::LesKrig(std::istream& i)
 	while (n--) { nabo::Innbygger q; int biom_ = 0; i >> q.fro >> q.nr >> q.alder >> biom_; if (!i || q.alder < 0 || biom_ < 0 || biom_ >= ALLE_BIOMER) return false; q.biom = Biom(biom_); fanger.push_back(q); }
 	if (!(i >> n) || n > 10000) return false;
 	while (n--) { Branntomt t; i >> t.x >> t.y >> t.b >> t.h >> t.dag; if (!i || t.b < 1 || t.h < 1 || t.b > 64 || t.h > 64) return false; branntomter.push_back(t); }
+	minner::FraHevn(minnebok, hevner, Dag()); // en lagring fra før minnene. Finnes delen MINNER, leses den etterpå og gjelder i stedet
 	return true;
 }
 }
