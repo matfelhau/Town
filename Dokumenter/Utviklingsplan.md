@@ -173,14 +173,14 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Optimalisering på PC-en | måle utgave 3 med 100 folk | `VelgJobb` og `Tatt` i `Bygd.cpp`, som vokser raskest med antall folk (C18), uten nytt merke og uten at bygda endres | G1 |
 | Skjerm på PC-en | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108) | de andre godkjente skjermforslagene |
 | Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
-| Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | T3 |
+| Utvikler på PC-en | `Familie::Slekt` husker slekten når mellomleddet har flyttet, oppå PR 115 med `GARD14`. Så to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | T3 |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
 | Test på PC-en | utgave 2 | utgave 3 | utgave 4 |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | kro for reisende (N1) som egen modul |
-| Liv og død | F1 med PR 115, sammen med skjermteamet. Sjekk at de døde ikke gjør lagringen større for alltid (`langtid_test`), og la `Familie::Slekt` huske slekten når mellomleddet har flyttet, i samme `GARD13` | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
+| Liv og død | F1 med PR 115, sammen med skjermteamet. Sjekk at de døde ikke gjør lagringen større for alltid (`langtid_test`) | F4 med hevn | leteaksjonen (`forsvunnet-barn`) |
 | Behov | K2 del 2: fart, kraft og vaner | badstua | K8 |
 | Balanse | tall for F1 og matrasjoner | H1 i `Bygd.*` | tørkestativet og mat som blir dårlig, som egen modul |
-| Kart | U4 og U7 som hver sin pull request | utposten, som egen modul | U9 på skjermen |
+| Kart | de sjeldne stedene (U4 og U7, `5d0eccd`) flettet med utgave 3 når PR 139 er inne, og så én pull request for alt | båten kan brukes: bygge den ved vannet og seile til øyene (`seil-til-oyer`) | utposten (`utpost-i-nytt-land`), som egen modul, og så U9 på skjermen |
 | Utseende | klær og alder når de nye folkene er inne | forbildet (`r4-005`) | klær til folk fra andre byer, vakter og krig |
 | Figurer | `Husbilde.*`, og så årstider, natur og hus koblet inn når de nye folkene er inne | bilder til kro, tørkestativ, badstue og fyrtårn | bilder til trinnene fra leir til by |
 | Håndverk | W4 og W5 på skjermen, i egne filer oppå PR 136: tegning av gruve, smie, vakttårn, fakkel og ulver, linjer i byggemenyen, og et panel for bestillinger til smia. Går inn sammen med PR 136 | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul |
@@ -225,7 +225,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), N3 `GARD14`, K2 del 2 `GARD15`, F4 med hevn `GARD16`, H1 `GARD17`, U4 `GARD18`, W4 `GARD19`, W5 `GARD20` og K4 skolen `GARD21`. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Så F1 med matrasjoner `GARD13` (PR 115, venter på at skjermen viser varsler og dødsfall), slekten som huskes når noen drar `GARD14` (oppå PR 115), N3 `GARD15`, K2 del 2 `GARD16`, F4 med hevn `GARD17`, H1 `GARD18`, W4 `GARD19`, W5 `GARD20` og K4 skolen `GARD21`. U4 trenger ikke noe merke, for den har sin egen del i lagringen, og kan gå inn når den er klar. N3 er flyttet fram, for byene er det viktigste som ikke synes ennå. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 
