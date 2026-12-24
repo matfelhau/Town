@@ -151,6 +151,11 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
 	case 8: return Gi(Bygd.Aar() > 1 ? Bygd.Vinterdager() : Bygd.Tid() == Aarstid::Vinter ? Bygd.Vinterdager() - VinterIgjen() : 0, Bygd.Vinterdager(), TEXT("Survive the winter"));
 	case 9: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
-	default: Ferdig = 0; Trengs = 1; return FString();
+	default: // etter det er målene retninger for byen, se Kjerne/Bymaal.h
+	{
+		int32 Nr = Bygd.maalnr - bymaal::FORST; const auto Se = [&] { if (Bymaalet.Nr != Nr || Bymaalet.Tikk != Bygd.tikk / 30) Bymaalet = {Nr, Bygd.tikk / 30, bymaal::Se(Bygd, Nr)}; }; // telles ikke på nytt i hvert bilde
+		Se(); if (!Bymaalet.Naa.gjelder) { Nr = bymaal::Neste(Bygd, Nr); Bygd.maalnr = bymaal::FORST + Nr; if (Nr == bymaal::ANTALL) { Ferdig = 0; Trengs = 1; return FString(); } Se(); }
+		return Gi(Bymaalet.Naa.har, Bymaalet.Naa.av, UTF8_TO_TCHAR(bymaal::Tekst(Nr)));
+	}
 	}
 }

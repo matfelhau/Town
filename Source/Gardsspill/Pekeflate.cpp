@@ -106,7 +106,11 @@ bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 	default: return false; // resten av målene er ikke ett klikk
 	}
 }
-void ASkog::Vismal() { TArray<FMerke> M; const bool bKan = Malmerker(M); Visermal = Visermal < 0 && bKan ? Bygd.maalnr : -1; Lyd->Spill(!bKan ? ELyd::Feil : Visermal < 0 ? ELyd::Slipp : ELyd::Klikk); }
+void ASkog::Vismal()
+{
+	if (Bygd.maalnr >= bymaal::FORST) { const int32 For = Bygd.maalnr; Bygd.maalnr = bymaal::FORST + bymaal::Neste(Bygd, For + 1 - bymaal::FORST); Lyd->Spill(Bygd.maalnr == For ? ELyd::Feil : ELyd::Klikk); return; } // spilleren velger selv hvilken retning som står øverst
+	TArray<FMerke> M; const bool bKan = Malmerker(M); Visermal = Visermal < 0 && bKan ? Bygd.maalnr : -1; Lyd->Spill(!bKan ? ELyd::Feil : Visermal < 0 ? ELyd::Slipp : ELyd::Klikk);
+}
 
 // ------------------------------------------------ tegningen
 void ASkog::TegnPeking()

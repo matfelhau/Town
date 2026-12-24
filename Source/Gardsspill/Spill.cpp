@@ -219,7 +219,7 @@ void ASkog::Oppdater(double Dt)
 		if (const FHusliv* L = T.slag == Slag::Hus ? Husliv.Find(Id) : nullptr; L && L->Ild * Nattgrad > 0.0) Lamper.Add({Husfot(T) + FVector2D(Bygd.Huset(Id).speilvendt ? -44.0 : 44.0, 20.0), 58.0 + 3.0 * FMath::Sin(Tid * 5.3 + Id * 2.1), static_cast<float>(0.34 * Nattgrad * L->Ild)}); // bare et svakt skjær på bakken under vinduet
 	}
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; bool bNaadd = false; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { Bygd.maalnr = Bygd.maalnr + 1 < bymaal::FORST ? Bygd.maalnr + 1 : bymaal::FORST + bymaal::Neste(Bygd, Bygd.maalnr + 1 - bymaal::FORST); bNaadd = true; } if (bNaadd) { Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 

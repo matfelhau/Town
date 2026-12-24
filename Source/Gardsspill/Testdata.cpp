@@ -1,4 +1,5 @@
 #include "Testdata.h"
+#include "Kjerne/Bymaal.h"
 
 #include "DynamicRHI.h"
 #include "HAL/FileManager.h"
@@ -106,7 +107,7 @@ void FTestdata::Bilde(const Bygd& G, const FMaaler::FBilde& B, const TCHAR* InMo
 	// en ny bygd: lagringen slik den var da målingen begynte, så den samme dalen kan spilles om igjen
 	if (Sisttikk < 0) { Dogn = FDogn(); Lider.Reset(); Sistmaal = G.maalnr; Sistvalg = 0.0; bAvvik = false; const FString Fil = FString::Printf(TEXT("%s_town%d.txt"), *Filstart, Bygdnr); FFileHelper::SaveStringToFile(Ord(G.Lagre()), *Fil); Skriv(G, TEXT("start"), FString(), FString::Printf(TEXT("version %s; map %d x %d; day_steps %d; night_from %d; season_days %d; steps_per_second %d; saved as %s"), *Versjon(), G.B, G.H, DOGN, NATT, AARSDAGER, TIKK, *FPaths::GetCleanFilename(Fil))); }
 	Dogn.Fart[Fart == 0 ? 0 : Fart == 1 ? 1 : Fart == 4 ? 2 : 3] += B.Ms * 0.001;
-	for (; Sistmaal < G.maalnr; ++Sistmaal) Skriv(G, TEXT("goal"), FString(), FString::Printf(TEXT("goal %d reached"), Sistmaal + 1)); Sistmaal = G.maalnr;
+	for (; Sistmaal < FMath::Min(G.maalnr, gard::bymaal::FORST); ++Sistmaal) Skriv(G, TEXT("goal"), FString(), FString::Printf(TEXT("goal %d reached"), Sistmaal + 1)); Sistmaal = G.maalnr;
 	if (const int32 N = G.tikk - Sisttikk; Sisttikk >= 0 && N > 0 && N <= 400) Tell(G, N); // et hopp i tid er ikke spilt
 	Sisttikk = G.tikk; if (Bilder.Num() < 20000) Bilder.Add(B); // står spillet på pause lenge, holder de første
 	static const TCHAR* Navn[] = {TEXT("couple"), TEXT("born"), TEXT("grown_up"), TEXT("arrived"), TEXT("left"), TEXT("winter"), TEXT("spring"), TEXT("froze"), TEXT("starving"), TEXT("new_land")};
