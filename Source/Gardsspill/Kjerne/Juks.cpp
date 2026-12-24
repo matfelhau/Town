@@ -200,7 +200,7 @@ int Juks::Angrep(Bygd& g, int antall, bool sett)
 	if (by < 0 || antall < 1) return -1;
 	nabo::By& b = v.byer[size_t(by)]; nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.fra = by; f.sett = sett; f.gikk = g.Dag(); f.framme = g.Dag() + 1; f.vakter = antall / 2;
 	for (size_t i = 0; i < b.folk.size() && f.folk < antall;) if (b.folk[i].alder >= nabo::VOKSEN && b.folk[i].alder < nabo::GAMMEL) { f.hvem.push_back(b.folk[i]); b.folk.erase(b.folk.begin() + long(i)); ++f.folk; } else ++i;
-	b.ute += f.folk; b.kjenner = true; v.flokker.push_back(f); return by;
+	b.ute += f.folk; b.kjenner = true; b.tillit = std::min(b.tillit, -60); /* bare fiender angriper */ v.flokker.push_back(f); return by;
 }
 
 // ------------------------------------------------ varer

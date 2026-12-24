@@ -12,7 +12,7 @@ constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Nabotegning.Midt() ? 1 : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
@@ -56,9 +56,11 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	// mellom varene og dagen når det er plass, ellers rett under. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
 	TArray<FMeldeboks> Ut; int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
-	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; const bool bTall = Apent == EPanel::Tall; if (bTall && Storst > Til - Fra) { int32 K = 0; Storst = 0.0; while (K < N && L[K] <= Til - Fra) Storst = FMath::Max(Storst, L[K++]); if (K) N = K; else { N = 1; Storst = L[0]; } }
-	const bool bOver = Storst <= Til - Fra; const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
-	for (int32 I = 0; I < N; ++I) Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : bTall ? Tallboks().Sted.Y + Tallboks().Str.Y + 4.0 : LISTETOPP) + I * HOPP), FVector2D(L[I], RADH)}});
+	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
+	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
+	if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt())) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
+	const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
+	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : Apent == EPanel::Tall ? Tallboks().Sted.Y + Tallboks().Str.Y + 4.0 : LISTETOPP) + J * HOPP), FVector2D(L[I], RADH)}}); }
 	return Ut;
 }
 

@@ -66,6 +66,16 @@ void FKrigsbilde::Samle(TFunctionRef<void(double, int32)> Legg) const
 
 void FKrigsbilde::Lamper(TArray<FLampe>& Ut) const { Ut.Append(Ild); }
 
+void FKrigsbilde::Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const
+{
+	if (!N.Slag) return;
+	for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
+	{
+		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || !Bak(V.Sted)) continue;
+		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
+	}
+}
+
 void FKrigsbilde::Tegn(const FNaa& N, int32 Nr)
 {
 	if (Nr < 0) { const int32 I = -1 - Nr; if (!Hauger.IsValidIndex(I)) return; FStil K; K.Tone = N.Lys(Hauger[I].X, Hauger[I].Y); K.Skala = FVector2D(0.8, 0.8); N.P->Figur(Haugstr[I] > 12 ? TEXT("haug1") : Haugstr[I] > 5 ? TEXT("haug0") : TEXT("bytte_sekk"), N.bVinter, Hauger[I], K); return; }

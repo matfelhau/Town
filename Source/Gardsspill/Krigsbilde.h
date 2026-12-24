@@ -27,6 +27,7 @@ struct FKrigsbilde
 	void Samle(TFunctionRef<void(double Y, int32 Nr)> Legg) const;
 	void Tegn(const FNaa& N, int32 Nr);
 	void Over(const FNaa& N) const;                   // merker over hodet og støv, etter at alt som står, er tegnet
+	void Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const; // de som er bak et hus: rødt for fienden og kremgult for våre
 	void Lamper(TArray<FLampe>& Ut) const;
 	void Nullstill() { Folk.Reset(); Hauger.Reset(); Stov.Reset(); Ild.Reset(); Sistetikk = -1; }
 	static int32 Brann(const gard::herjing::Hus& H);  // 0 til 3, til FHusbilde::FNaa
