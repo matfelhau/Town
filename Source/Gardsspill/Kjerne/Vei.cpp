@@ -305,15 +305,17 @@ bool Bygd::Bane(Folk& f, int rute)
 	Vandre(f); f.bane.clear(); if (rute < 0) return false;
 	const bool langt = Langt(rute % B, rute / B, rute % B, rute / B); if (langt) { if (!KanNaa(rute)) return false; Fjern({rute}, true); } if ((langt ? Til(rute) : Avstand(rute)) >= UENDELIG) return false;
 	const Flis<int>& til = langt ? langs : avst;
-	// følg avstandene tilbake til start. Er flere like korte, velges den nærmeste start, og så den første på kartet
+	// følg avstandene tilbake til start. Er flere like korte, velges den som er mest slitt, så folk samler seg i smale stier. Så den nærmeste start, og så den første på kartet
+	const bool harSti = stier.Antall() > 0;
 	for (int r = rute; til[r];)
 	{
-		f.bane.push_back(r); const int x = r % B, y = r / B; int best = -1;
+		f.bane.push_back(r); const int x = r % B, y = r / B; int best = -1, mest = -1;
 		for (int i = 0; i < 8; ++i)
 		{
 			const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H) continue;
 			const int k = b * B + a; if (til[k] + Skrittpris(k, r, i > 3) != til[r] || (i > 3 && (!Fri(a, y) || !Fri(x, b)))) continue;
-			if (best < 0 || til[k] < til[best] || (til[k] == til[best] && k < best)) best = k;
+			const int slitt = harSti ? stier.Slitt(a - HjorneX(), b - HjorneY()) : 0;
+			if (slitt > mest || (slitt == mest && (til[k] < til[best] || (til[k] == til[best] && k < best)))) { best = k; mest = slitt; }
 		}
 		r = best;
 	}
