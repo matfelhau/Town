@@ -1,6 +1,6 @@
 # C83 · Tre feil i skole og innflytelse
 
-Jeg sammenliknet `1649790` med samlegrenen for 0.9. Funnene er prøvd på `0091a61` og `ac0d9eb`. Linjene under gjelder `Source/Gardsspill/Kjerne` på `ac0d9eb`. Ingen regler er endret i pull requesten.
+Jeg sammenliknet `1649790` med samlegrenen for 0.9. Funnene er prøvd på `0091a61`, `ac0d9eb` og `dd0f2bf`. På den siste følger elevens alder grensen `skole::SKOLE_FRA` i `Skole.h`. Linjene under gjelder `Source/Gardsspill/Kjerne` på `ac0d9eb`. Ingen regler er endret i pull requesten.
 
 ## Kjør prøvene
 
@@ -14,7 +14,7 @@ Vanlig kjøring skriver «KJENT FEIL» så lenge feilen finnes. Den feiler hvis 
 
 ## 1. En elev får ingen plass på skolekortet · #337
 
-`ToKlasser` setter opp to skoler i en ny dal. Gi dem hver sin lærer og send ni sju dager gamle barn på skolen. Velg læreren fra den minste klassen til den største. Da går elevtallene fra 8 og 1 til **9 og 0**. Skolekortet har bare åtte elevplasser.
+`ToKlasser` setter opp to skoler i en ny dal. Gi dem hver sin lærer og send ni barn som akkurat har nådd skolealderen på skolen. Velg læreren fra den minste klassen til den største. Da går elevtallene fra 8 og 1 til **9 og 0**. Skolekortet har bare åtte elevplasser.
 
 `Skoledag.cpp` linje 37–38 knytter alle elever av den gamle læreren til den nye uten å telle elevene som allerede følger med. `Skole.h` linje 14 setter grensen til åtte. Avvis byttet før noen mister jobben når klassene ikke får plass. I kopien beholdt skolene 8 og 1.
 

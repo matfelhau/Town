@@ -21,7 +21,7 @@ static int Skole(Bygd& g)
 }
 static int Elev(Bygd& g, int forelder)
 {
-	const int id = Juks::NyttBarn(g, forelder, 20, 17); Krev(id >= 0, "barn"); Juks::Eldre(g, id, 7);
+	const int id = Juks::NyttBarn(g, forelder, 20, 17); Krev(id >= 0, "barn"); Juks::Eldre(g, id, skole::SKOLE_FRA);
 	Krev(g.VelgDag(id, skole::Vil::Skole), "skolevalg"); return id;
 }
 static void ToKlasser()
