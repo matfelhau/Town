@@ -51,6 +51,12 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `ff90c91` | PR 295: tegne mur og port med verktøylinjen, med selvtesten `-Tegnmur` | 0.9 |
 | `1a2eac6` | PR 300: husene i de andre byene stenger for den som går | 0.9 |
 | `309d5ab` | Rettelse fra testpanelet (2da8ea2): etter et slag blir ikke lageret fullere enn det er plass til | 0.9 |
+| `8c1cff0` | PR 308: oppgradere lager og hytter på skjermen. Bygget i Unreal av lagertråden før flettingen | 0.9 |
+| `4f9aaad` | PR 306: forbedringsrunde 6 til 9, kartzoom, slaget og bilde av byen i Other towns | 0.9 |
+| `85825dd` | Bygder fra 0.7 med et rom, en etasje eller et hus i gang kan åpnes (0553c68 og b4c4332). `Tester/utgaver/` har lagringer fra ferdige utgaver | 0.9 |
+| `675f4d9` | PR 303: folk husker det som skjer (delen `MINNER`) | 0.9 |
+| `6fcee2d` | PR 310: rettet prøve i «Vanlig» | 0.9 |
+| `bf7334f` | PR 311: fanen Events i testpanelet | 0.9 |
 
 ## Slik låses en utgave
 
