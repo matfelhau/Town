@@ -97,15 +97,15 @@ void Bygd::Betal(const int gods[GODS])
 }
 static Vare Varen(const Bygd& b, nabo::Gods g) { return g == nabo::Ved ? VED : g == nabo::Stein ? STEIN : b.Antall(FISK) < b.Antall(KAAL) ? FISK : KAAL; }
 int Bygd::Romfor(nabo::Gods g) const { const Vare v = Varen(*this, g); int n = 0; for (const int id : Alle(Slag::Lager)) n += std::max(0, Rommer(ting.at(id)) - ting.at(id).varer[v]); return n; }
+void Bygd::Faa(int v, int n) // varer utenfra
+{
+	if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
+	for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
+	if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
+}
 void Bygd::Motta(const int gods[GODS])
 {
-	const auto faa = [&](int v, int n)
-	{
-		if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
-		for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
-		if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
-	};
-	for (int g = 0; g < GODS; ++g) faa(Varen(*this, nabo::Gods(g)), gods[g]);
+	for (int g = 0; g < GODS; ++g) Faa(Varen(*this, nabo::Gods(g)), gods[g]);
 }
 
 // ------------------------------------------------ folk ut og hjem
@@ -190,7 +190,8 @@ void Bygd::Utland()
 		if (n.slag == Nyhet::Hjem || n.slag == Nyhet::Fred) KomHjem(n.flokk, n.tall);
 		if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) { int faar[GODS], tar[GODS]; for (int g = 0; g < GODS; ++g) { faar[g] = std::max(0, n.gods[g]); tar[g] = std::max(0, -n.gods[g]); } Motta(faar); Betal(tar); }
 		if (n.slag == Nyhet::Fred) forlikt.push_back(n.by);
-		if (const auto r = reiser.find(n.flokk); n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || r->second != nabo::Aerend::Bud) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		if (const auto r = reiser.find(n.flokk); n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || (r->second != nabo::Aerend::Bud && r->second != nabo::Aerend::Laan)) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		else if (r->second == nabo::Aerend::Laan) Si(Hendelse::Nytt, "Our workers are home from " + utland.byer[size_t(n.by)].navn, nullptr);
 		if (n.slag == Nyhet::Flyktninger) // de voksne bestemmer om de slipper inn
 		{
 			if (Stemmer(avgjorelse::Slag::Flyktninger, n.by).valg == 1) Flyktninger(n.hvem);
@@ -224,6 +225,7 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }
 	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }
 	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;
 	if (s.hva == Svar::Byttet) ++teller.handler;

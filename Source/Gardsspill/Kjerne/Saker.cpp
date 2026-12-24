@@ -15,7 +15,7 @@ void Ordne(std::vector<Sak>& s)
 	if (s.size() > size_t(HOYST)) s.resize(size_t(HOYST));
 }
 
-std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int frist, const byhandel::Byhandel* handel)
+std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int frist, const byhandel::Byhandel* handel, const std::vector<reisende::Side>& reisende)
 {
 	std::vector<Sak> ut;
 	if (const Krav& k = v.krav; Finnes(v, k.by) && !k.svart && vi.dag <= k.frist)
@@ -33,6 +33,7 @@ std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int fris
 	{
 		Sak s; s.ark = byskjerm::Ark::Fast; s.by = by; s.dager = 1; s.tittel = v.byer[size_t(by)].navn + (her ? " is waiting" : " comes tomorrow"); s.linje = "We promised " + Vare(a.v.girAntall, a.v.gir); s.ikon = IKON[a.v.gir]; ut.push_back(std::move(s));
 	}
+	for (const reisende::Side& r : reisende) { Sak s; s.ark = byskjerm::Ark::Reisende; s.by = r.nr; s.dager = r.dager; s.tittel = r.tittel; s.linje = r.kort; ut.push_back(std::move(s)); }
 	for (Sak& s : ut) s.frist = Frist(s.dager);
 	Ordne(ut); return ut;
 }

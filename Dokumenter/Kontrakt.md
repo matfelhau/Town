@@ -379,7 +379,16 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Brudd:** da er avtalen over, byen og vennene dens mister tillit, og `mistenksom` hindrer nye avtaler lenge. Kommer de ikke selv, får bygda bare vite at ingen kom, og etter `UTEBLIR` ganger er det slutt uten skyld.
 - **Hva de mangler:** `byhandel::Vet` er varen en by hadde for lite og for mye av sist noen fikk nytt derfra. Prisen i forslaget følger det, ikke det som er sant nå. Byen kan derfor si nei.
 - **Lagring:** delen `BYHANDEL`, som bare er med når det er noe i den. **Prøve og test:** `Tester/fasthandel_test.cpp` og `-Selvtest -Handel`.
-- **Ikke laget:** å bytte arbeidskraft (`r2-114`), og å hjelpe en naboby som brenner (`r3-065`).
+- **Ikke laget:** å hjelpe en naboby som brenner (`r3-065`). Bytte av arbeidskraft står under «Reisende som vil noe».
+
+## Reisende som vil noe (0.10)
+- **`Kjerne/Reisende.*`** har reglene, tallene og all teksten, og kjenner ikke `Bygd`. **`Kjerne/Reisekobling.cpp`** er `Bygd` sin side. Tallene er ikke godkjent av Mathias ennå. `REGLER` har en bryter for hver av dem.
+- **Sakene:** en mester som lærer bort et fag, en bestilling, varer på krita, folk som er værfaste om vinteren, og en by som låner bort byggere. Et nytt slag er en rad i `REGLER`, og en gren i `Passer`, `Lag`, `Svar` og `Vis`.
+- **Løfter** ligger i `Tilstand::avtaler` til dagen før fristen. Da blir de til en ny sak med `gjor`, og den må besvares. Får en sak ikke noe svar, regnes det som nei.
+- **Varene:** modulen flytter ingenting selv. `Utfall::inn` og `ut` føres av `Bygd::Reiseutfall` med `Faa` og `TaVare`.
+- **Byggerne** er en flokk med `Aerend::Laan` (`nabo::SendLaan`), og våre går dit med det samme ærendet (`nabo::SendArbeid`). De blir i `LAAN_DAGER` dager. `Bygd::Laanetikk` gjør arbeidet deres på det som har varene sine, og en herfra gjør det siste.
+- **Skjermen:** `Bygd::Reisesider()` gir lappene og arket (`byskjerm::Ark::Reisende`), og `Bygd::SvarReisende(nr, svar)` er svaret. De som ikke er byggere, synes ikke som figurer ennå.
+- **Lagring:** delen `REISENDE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/reisende_test.cpp` og `-Selvtest -Reisende`.
 
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
