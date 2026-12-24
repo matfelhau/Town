@@ -28,6 +28,7 @@ constexpr int BAERER = 8;                       // så mye bærer hver i en flok
 constexpr int DAGSREISE = 600;                  // ruter en flokk går på en dag
 constexpr int FRIST = 2;                        // dager fra et krav kommer til noen kan gå til angrep
 constexpr int FRED = AAR;                       // dager uten nye krav etter et angrep eller et krav som ble betalt
+constexpr int STILLE = AAR / 2;                 // så lenge uten nytt om en fiendtlig by, og de kan angripe uten å kreve noe først
 constexpr int RO_START = AAR;                   // ingen truer bygda de første dagene
 constexpr int VI = -1;                          // spillerens bygd, der det ellers står nummeret på en by
 constexpr int RIVALER = 3;
@@ -71,6 +72,7 @@ struct Vet
 {
 	int dag = -1; bool sett = false;            // -1: har aldri hørt om den. sett: noen fra bygda har vært der, ikke bare hørt om den
 	bool lever = false; int folk = 0, hus = 0, krigere = 0, forraad = 0; // forraad: 0 sulter, 1 klarer seg, 2 har mye
+	int tillit = 0, hat = 0; bool kjenner = false; // hva de syntes om bygda da. Det kan ha snudd siden
 };
 
 enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Antall };
@@ -86,6 +88,7 @@ struct Flokk
 	bool skaan = true;                          // har fått beskjed om å la barn og gamle være
 	bool vist = false;                          // handelsfolk som ikke fikk noe tilbud, men blir til neste morgen
 	bool slaass = false;                        // framme, og slåss på kartet. Venter på Avgjort
+	bool ranet = false;                         // en egen flokk som kom med varer til noen som var blitt fiender
 	std::vector<std::pair<int, Vet>> nytt;      // det de så da de dro: egen by først, så byer de kjenner. Spilleren får vite det når de kommer fram
 };
 
@@ -97,7 +100,7 @@ struct Nyhet
 {
 	enum Slag : int { Funnet /* Se ga true */, Hort, Handler, Krever, Truer, Paavei /* SeFlokk ga true */, Angrepet, Hjelper, Hjem, Fred, Skatt, Flyktninger, Forlatt, Krig, Angriper /* slaget skal skje på kartet, se Avgjort */, Sverger /* en etterlatt er blitt voksen og vil ha hevn */, Hevner /* en rival er med i flokken som kommer */, Besok /* handelsfolk som ikke fant noe å bytte */, Antall } slag = Funnet;
 	int by = -1, annen = -1, dag = 0, tall = 0, flokk = -1; // tall: folk eller dager. annen: den andre byen i en krig
-	int gods[GODS] = {}; int doede = 0, skadde = 0, brent = 0, uskyldige = 0 /* barn og gamle blant de døde. I Hjem: dem bygda drepte */; bool vant = false; Folkeflokk hvem /* flyktningene, de som kom til bygda, eller fienden det gjelder. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
+	int gods[GODS] = {}; int doede = 0, skadde = 0, brent = 0, uskyldige = 0 /* barn og gamle blant de døde. I Hjem: dem bygda drepte */; bool vant = false, ranet = false; Folkeflokk hvem /* flyktningene, de som kom til bygda, eller fienden det gjelder. Lagres ikke */; // sett fra bygda. gods er det bygda får, eller mister når det er under 0
 };
 
 // Det byene trenger å vite om bygda denne morgenen. vern er mur, tårn og lys i prosent ekstra styrke, og varslet er om noen holdt utkikk

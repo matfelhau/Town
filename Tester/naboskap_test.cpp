@@ -44,7 +44,7 @@ static void Uker()
 			Regnskap(g, hvor);
 			if (dag % 7 == 3) { for1 = g.Lagre(); har = to.Last(for1); KREV(har && to.Lagre() == for1, hvor + ": en lagret bygd er ikke lik"); if (har) for (int i = 0; i < DOGN / 3; ++i) { g.Tikk(); to.Tikk(); } KREV(har && g.Lagre() == to.Lagre(), hvor + ": en lagret bygd går ikke likt videre"); }
 			const int til = (g.tikk / DOGN + 1) * DOGN + 40; while (g.tikk < til) g.Tikk();
-			for (const auto& l : g.bynytt) { KREV(!l.ord.empty() && l.dag <= g.Dag() && l.dag >= g.Dag() - 1, hvor + ": en nyhet er tom eller fra feil dag"); if (l.slag == Nyhet::Besok || l.slag == Nyhet::Handler) { ++kom; if (!forst) forst = g.Dag(); } hjemme += l.slag == Nyhet::Hjem || l.slag == Nyhet::Fred; sett += l.slag == Nyhet::Paavei; KREV(l.slag != Nyhet::Krever && l.slag != Nyhet::Truer && l.slag != Nyhet::Angrepet && l.slag != Nyhet::Angriper, hvor + ": ingen angriper før slagene er koblet inn"); }
+			for (const auto& l : g.bynytt) { KREV(!l.ord.empty() && l.dag <= g.Dag() && l.dag >= g.Dag() - 1, hvor + ": en nyhet er tom eller fra feil dag"); if (l.slag == Nyhet::Besok || l.slag == Nyhet::Handler) { ++kom; if (!forst) forst = g.Dag(); } hjemme += l.slag == Nyhet::Hjem || l.slag == Nyhet::Fred; sett += l.slag == Nyhet::Paavei; KREV(l.dag > nabo::RO_START || (l.slag != Nyhet::Krever && l.slag != Nyhet::Truer && l.slag != Nyhet::Angrepet && l.slag != Nyhet::Angriper), hvor + ": ingen truer bygda det første året"); }
 			g.bynytt.clear(); g.hendelser.clear(); Regnskap(g, hvor);
 		}
 		tidlig += forst > 0 && forst <= 5; KREV(!nabo::Angrip(g.utland, g.Vi(), byskjerm::Kjente(g.utland, g.Vi()).empty() ? 0 : byskjerm::Kjente(g.utland, g.Vi())[0], 1, 0, 0), hvor + ": bygda kan ikke angripe ennå");
