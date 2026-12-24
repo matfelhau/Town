@@ -54,6 +54,7 @@ struct Minne
 	bool operator==(const Minne&) const = default;
 };
 enum class Dodsfall : int { Alder, Sult, Kulde, Sykdom, Angrep, Drap, Torst, Bitt, Antall }; // nye legges alltid til sist, for tallet lagres
+constexpr int FORSTE_DODSFALL = 6; // så mange var det da delen LIV i lagringen ble laget. Tallene for resten står i delen DODE
 
 // Det en person føler for en annen. Den andre har sitt eget tall, for sjalusi går bare én vei
 enum class Forhold : int { Fiende = -2, Uvenn, Bekjent, Venn, NaerVenn };

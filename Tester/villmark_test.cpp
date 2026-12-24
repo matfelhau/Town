@@ -97,7 +97,8 @@ static void Lagring()
 	Bygd g, h; g.NyVerden(3, 41); KREV(g.villmark.Tom() && g.Lagre().find("VILLMARK") == std::string::npos, "lagring: ingenting å lagre"); std::array<int, ALLE_BIOMER> r{}; r[int(Biom::Regnskog)] = FELTB * FELTH;
 	auto& v = g.villmark; int plukket = 0; for (int f = 0; f < 6; ++f) for (auto& s : v.Vokser(3, {f, -9}, r)) plukket += villvarer::Plukk(s, v.bod, 5); const auto* igjen = &v.Vokser(3, {0, -9}, {}); const auto* der = &v.felt[{0, -9}]; KREV(plukket > 0 && igjen == der && v.felt.size() == 6, "tilstand: feltet lages bare én gang"); v.NyMorgen(false);
 	villfare::Kropp k; villfare::Bit(k); v.Sett(4, k); v.Sett(5, k); v.Sett(5, {}); KREV(v.kropper.size() == 1 && v.Kroppen(4) == k && v.Kroppen(9) == villfare::Kropp{}, "tilstand: bare de som ikke er friske");
-	const std::string s = g.Lagre(); KREV(h.Last(s) && h.villmark == v && h.Lagre() == s, "lagring: kom ikke tilbake likt"); KREV(Likt(v, [](std::istream& i, villmark::Tilstand& u) { return Les(i, u); }), "lagring: avkuttet"); Bygd tom; tom.NyVerden(4, 41); KREV(h.Last(tom.Lagre()) && h.villmark.Tom(), "lagring: det gamle blir hengende igjen");
+	KREV(g.Lagre().find("DEL DODE ") == std::string::npos, "lagring: ingen er døde"); g.dode[int(person::Dodsfall::Bitt)] = 3; g.dode[0] = 2;
+	const std::string s = g.Lagre(); KREV(h.Last(s) && h.dode[int(person::Dodsfall::Bitt)] == 3 && h.dode[0] == 2 && h.villmark == v && h.Lagre() == s, "lagring: kom ikke tilbake likt"); KREV(Likt(v, [](std::istream& i, villmark::Tilstand& u) { return Les(i, u); }), "lagring: avkuttet"); Bygd tom; tom.NyVerden(4, 41); KREV(h.Last(tom.Lagre()) && h.villmark.Tom(), "lagring: det gamle blir hengende igjen");
 }
 
 int main()

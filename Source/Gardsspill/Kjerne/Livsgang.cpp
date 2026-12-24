@@ -117,17 +117,25 @@ void Bygd::SkrivLiv(std::ostream& o) const
 {
 	const auto en = [&](const Folk& f) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }; for (const Folk& f : folk) en(f); for (const Ferd& q : ferder) for (const Folk& f : q.folk) en(f);
 	o << graver.size() << ' '; for (const auto& g : graver) livslop::Skriv(o, g);
-	rasjon::Skriv(o, porsjon); for (long long n : dode) o << n << ' ';
+	rasjon::Skriv(o, porsjon); for (int d = 0; d < person::FORSTE_DODSFALL; ++d) o << dode[d] << ' ';
 	o << dratt.size() << ' '; for (const auto& [id, over] : dratt) o << id << ' ' << over.first << ' ' << over.second << ' ';
 }
 
+// Hvor mange som døde av det som er kommet til siden. Antallet står først, så det kan komme flere
+void Bygd::SkrivDode(std::ostream& o) const { constexpr int F = person::FORSTE_DODSFALL, N = int(person::Dodsfall::Antall); o << N - F << ' '; for (int d = F; d < N; ++d) o << dode[d] << ' '; }
+bool Bygd::LesDode(std::istream& i)
+{
+	int n = 0; i >> n; if (!i || n < 0 || n > int(person::Dodsfall::Antall) - person::FORSTE_DODSFALL) return false;
+	for (int d = 0; d < n; ++d) { long long& x = dode[person::FORSTE_DODSFALL + d]; i >> x; if (!i || x < 0) return false; }
+	return true;
+}
 bool Bygd::LesLiv(std::istream& i, bool slekt)
 {
 	int n = 0;
 	for (Folk* f : AlleFolk()) { if (!livslop::Les(i, f->liv)) return false; i >> f->verge; }
 	i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { livslop::Grav g; if (!livslop::Les(i, g)) return false; graver.push_back(std::move(g)); }
 	if (!rasjon::Les(i, porsjon)) return false;
-	for (long long& x : dode) i >> x;
+	for (int d = 0; d < person::FORSTE_DODSFALL; ++d) i >> dode[d];
 	if (slekt) { i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { int id = 0, mor = 0, far = 0; i >> id >> mor >> far; if (!i || id < 0 || mor < -1 || far < -1) return false; dratt[id] = {mor, far}; } }
 	return bool(i);
 }
