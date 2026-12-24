@@ -106,23 +106,25 @@ template <class T> static void Allebegravde(const T& b, std::map<int, Blad>& bla
 	}
 }
 
+std::vector<const Folk*> Bosatte(const Bygd& b) { std::vector<const Folk*> l; for (const Folk& f : b.folk) l.push_back(&f); for (const auto& q : b.ferder) for (const Folk& f : q.folk) l.push_back(&f); return l; }
+
 void Bok::Start(const Bygd& b)
 {
-	*this = Bok(); sistDag = b.Dag(); Allebegravde(b, blad); borte = int(blad.size()); for (const Folk& f : b.folk) Ny(b, f);
+	*this = Bok(); sistDag = b.Dag(); Allebegravde(b, blad); borte = int(blad.size()); const auto alle = Bosatte(b); for (const Folk* f : alle) Ny(b, *f);
 	for (auto& [id, a] : blad) if (a.skjebne == Skjebne::Dod) for (int p : a.partnere) if (const auto i = blad.find(p); i != blad.end() && std::find(i->second.partnere.begin(), i->second.partnere.end(), id) == i->second.partnere.end()) i->second.partnere.insert(i->second.partnere.begin(), id);
 	for (auto& [id, a] : blad) if (a.skjebne == Skjebne::Dod) if (const auto* g = Graven(b, id)) if (const auto* h = Gravskrift(*g)) Minnene(b, id, person::Person(), *h, INT_MIN);
-	for (const Folk& f : b.folk) { Minnene(b, f.id, f.person, f.person.historie, INT_MIN); Naa& n = naa[f.id]; n.antall = f.person.historie.size(); if (n.antall) n.sist = f.person.historie.back(); }
+	for (const Folk* p : alle) { const Folk& f = *p; Minnene(b, f.id, f.person, f.person.historie, INT_MIN); Naa& n = naa[f.id]; n.antall = f.person.historie.size(); if (n.antall) n.sist = f.person.historie.back(); }
 	lest = b.hendelser.size(); Spar();
 }
 
 void Bok::Folg(const Bygd& b)
 {
-	const int dag = sistDag = b.Dag(); size_t kjent = 0;
-	for (const Folk& f : b.folk) { if (const auto i = blad.find(f.id); i == blad.end() || i->second.skjebne != Skjebne::Her) Ny(b, f); else Oppdater(i->second, f, dag); ++kjent; }
-	if (naa.size() > kjent) { std::vector<int> vekk; for (const auto& [id, n] : naa) if (std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == id; })) vekk.push_back(id); for (int id : vekk) Vekk(b, id); Spar(); }
-	for (const Folk& f : b.folk)
+	const int dag = sistDag = b.Dag(); size_t kjent = 0; const auto alle = Bosatte(b); // den som er på reise, bor her fortsatt
+	for (const Folk* p : alle) { const Folk& f = *p; if (const auto i = blad.find(f.id); i == blad.end() || i->second.skjebne != Skjebne::Her) Ny(b, f); else Oppdater(i->second, f, dag); ++kjent; }
+	if (naa.size() > kjent) { std::vector<int> vekk; for (const auto& [id, n] : naa) if (std::none_of(alle.begin(), alle.end(), [&](const Folk* f) { return f->id == id; })) vekk.push_back(id); for (int id : vekk) Vekk(b, id); Spar(); }
+	for (const Folk* p : alle)
 	{
-		Naa& n = naa[f.id]; const auto& h = f.person.historie;
+		const Folk& f = *p; Naa& n = naa[f.id]; const auto& h = f.person.historie;
 		if (n.antall != h.size() || (!h.empty() && !(n.sist == h.back()))) { Minnene(b, f.id, f.person, h, n.antall ? dag - 1 : INT_MIN); n.antall = h.size(); n.sist = h.empty() ? Minne() : h.back(); }
 		if (f.barn) { n.jobb = 0; n.fra = dag; continue; }
 		Blad& a = blad[f.id]; const auto siste = [&]() -> Linje* { for (auto i = a.liv.rbegin(); i != a.liv.rend(); ++i) if (i->slag == Linje::Jobb) return &*i; return nullptr; };
@@ -333,8 +335,8 @@ bool Bok::Last(std::string_view fil, const Bygd& b)
 	while (antall--) { int id = 0; Naa q; if (!Les(i, id, 0) || !Les(i, q.jobb, 0, int(Jobb::Antall) - 1) || !Les(i, q.fra, 0) || !n.blad.count(id)) return false; n.naa[id] = q; }
 	std::string slutt; i >> slutt; if (slutt != "SLUTT") return false;
 	// boken må være om denne bygda. Alle som bor her, må stå i den som de er
-	for (const Folk& f : b.folk) { const Blad* a = n.Finn(f.id); if (!a || a->skjebne != Skjebne::Her || a->navn != f.navn || a->mor != f.mor || a->far != f.far || !n.naa.count(f.id)) return false; Naa& q = n.naa[f.id]; q.antall = f.person.historie.size(); if (q.antall) q.sist = f.person.historie.back(); }
-	if (n.naa.size() != b.folk.size()) return false;
+	const auto alle = Bosatte(b); for (const Folk* p : alle) { const Folk& f = *p; const Blad* a = n.Finn(f.id); if (!a || a->skjebne != Skjebne::Her || a->navn != f.navn || a->mor != f.mor || a->far != f.far || !n.naa.count(f.id)) return false; Naa& q = n.naa[f.id]; q.antall = f.person.historie.size(); if (q.antall) q.sist = f.person.historie.back(); }
+	if (n.naa.size() != alle.size()) return false;
 	n.lest = b.hendelser.size(); *this = std::move(n); return true;
 }
 }
