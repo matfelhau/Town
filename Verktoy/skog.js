@@ -81,6 +81,7 @@ vinter(ark, legg); // snøutgavene lages av bildene over, så de må ligge på a
 biomtraer(ark, legg, klase); // løvskog, kyst og snøvidde
 husdeler(legg); // delene har egne snølag
 bygninger(legg); // graver, smie og gruveinngang, med snøutgaver
+require('./skole.js').skolen(legg);
 arbeidsdyr(legg); krig(legg); behov(legg); // dyr og redskap, våpen og brann, og ting som dekker behov
 aarstider(legg, klase); // løvet om våren, sommeren og høsten, og soveplasser
 husdyr(legg); // husdyr, hønsehus, gjerde og fôr

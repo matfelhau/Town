@@ -180,8 +180,8 @@ private:
 	// Musa og oversikten, se Pekeflate.cpp
 	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
 	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);
-	const gard::Ting* Pekeling() const; void Beskriv(const gard::Ting& T); bool MalUnder(FVector2D Skjerm) const; bool Malmerker(TArray<FMerke>& Ut) const; void Vismal(); void TegnPeking();
-	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer;
+	const gard::Ting* Pekeling() const; void Beskriv(const gard::Ting& T); bool MalUnder(FVector2D Skjerm) const; bool Malmerker(TArray<FMerke>& Ut) const; void Vismal(); void TegnPeking(); FVector2D Pekested(FVector2D M, FVector2D Str) const;
+	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer; TArray<FBoks> Meldeboks; // der meldingene ble tegnet sist
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	// Toppen er lik i alle paneler: navnet, fanene, en kort hjelpetekst, hurtigtasten og et kryss. Fra er der fanene slutter
@@ -204,7 +204,7 @@ private:
 	bool ByggmenyUnder(FVector2D Skjerm) const;
 	int32 ByggUnder(FVector2D Skjerm) const; // -1 når det ikke er noe der
 	void Byggvalg(int32 Nr); void Loft(int32 Nr); void TegnByggflate();
-	struct FTallsted { int32 Nr; FBoks Boks; };
+	struct FTallsted { int32 Nr; FBoks Boks; }; // en knapp på et panel: nummeret og hvor den er
 	// Byoversikten, se Byflate.cpp. Den dekker hele skjermen
 	enum EByfelt : int32 { BYLUKK = 1, BYFOLK, BYVAAR, BYNABOER, BYKORT = 10, BYRAAD = 20, BYNABO = 100, BYPERSON = 10000 }; // de fire siste er den første av flere
 	struct FByhode { int32 Id, Humor; FBoks Boks; }; struct FByplass { FBoks Boks, Banner, Folk, Vaar, Bedre, Naboer, Aand; double Valg = 0.0, Hode = 0.0, Titler[3] = {}; TArray<FBoks> Kort, Raad, Byer; TArray<FByhode> Hoder; };
@@ -224,6 +224,14 @@ private:
 	FString Byggbildet(gard::Slag S, int32 Nivaa, int32 Id) const; // bildet av nivået når det er på arket, ellers det vanlige. Lagrene har flere utseender, og Id velger ett
 	double Bygghoyde(const gard::Ting& T) const; void TegnBygning(const gard::Ting& T, FVector2D Fot, const FStil& S, bool bV, double Rist); void TegnOppgradering(const gard::Ting& T); FString Byggetid(int32 Igjen, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
+	// Gruven, smia, vakttårnet, faklene og ulvene, se Haandverkflate.cpp. Knappene er krysset, det gruven skal lete etter, verktøyet i smia, og krysset på hver bestilling
+	enum EHytteknapp : int32 { HYTTELUKK = 0, ONSKET = 10, SMIDD = 20, KOEN = 100 };
+	FVector2D Hyttemaal(const gard::Ting& T) const; FVector2D Oppmaal(const gard::Ting& T) const; FString Hyttelinje(const gard::Ting& T, FLinearColor& Tone) const; TArray<FTallsted> Hytteknapper() const; int32 HytteknappUnder(FVector2D Skjerm) const; void Hytteknapp(int32 Nr); bool Hyttehjul(int32 Vei); double Komaks() const;
+	void TegnGruvepanel(const gard::Ting& T, FVector2D H); void TegnSmiepanel(const gard::Ting& T, FVector2D H); void TegnLegepanel(const gard::Ting& T, FVector2D H); FVector2D Legemaal() const; FBoks Sengeboks(int32 I) const; FLinearColor Saarfarge(const gard::Folk& F) const; FString Legelinje(const gard::Ting& T, FLinearColor& Tone) const; bool Sengeklikk(); bool IHuset(const gard::Folk& F) const; double Korull = 0.0; // så langt køen i smia er rullet, i rader
+	void TegnBygning(gard::Slag S, bool bVinter, FVector2D Fot, const FStil& K); void TegnVerksted(const gard::Ting& T, bool bVinter, FVector2D Fot, const FStil& S);
+	const gard::Ting* Taarnet(const gard::Folk& F) const; FVector2D Taarnplass(const gard::Ting& T, const gard::Folk& F) const; // tårnet en vakt står i nå
+	struct FUlv { FVector2D Sted; bool bSpeil = false; double Skritt = 0.0; }; TMap<int32, FUlv> Ulvesteder; void FlyttUlver(double Dt); void TegnUlv(const gard::ulv::Ulv& U); void TegnUlveoyne();
+	const TArray<int32>& Morkmaten() const; mutable TArray<int32> Morkmat; mutable double Morktid = -10.0;
 	static constexpr double VB = 196.0, VH = 48.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
 	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }
@@ -231,6 +239,11 @@ private:
 	FVector2D Fartsted(int32 I) const { return FVector2D(Flatebredde() - MARG - 4.0 - (3 - I) * KNAPP, MARG); }
 	// Jobbpanelet: åpnes når man klikker på en person, og blir stående der til man velger eller klikker et annet sted
 	FVector2D Panelmaal() const;
+	// Skolen, se Skoleflate.cpp. Hytte er skolen også når det er den man har klikket på
+	const gard::Ting* Skolen() const; FBoks Skoleboks() const; FBoks Laererboks() const; FBoks Elevboks(int32 I) const; FBoks Kandidatboks(int32 I) const; bool SkolepanelUnder(FVector2D Skjerm) const;
+	TArray<int32> Kandidater() const; FString Skolestatus(const gard::Ting& T, FLinearColor& Tone) const; void Skoleklikk(); void TegnSkolepanel(); bool bVelgLaerer = false;
+	// Kortet til et barn: velger selv, skole eller lett arbeid, se Skoleflate.cpp
+	TArray<FBoks> Barneknapper() const; int32 BarneknappUnder(FVector2D Skjerm) const; void Barneknapp(int32 I); void TegnBarnevalg(const gard::Folk& F, FVector2D Inn);
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
 	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person
@@ -331,7 +344,7 @@ private:
 	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren
 	FString Raad(const FForraad& F); // det viktigste å gjøre nå
 	// Familiene
-	bool Barn(int32 Id) const;
+	bool Barn(int32 Id) const; bool Skolebarn(int32 Id) const; // stort nok til skole og lett arbeid
 	static bool Familie(const gard::Folk& A, const gard::Folk& B) { return A.partner == B.id || A.mor == B.id || A.far == B.id || B.mor == A.id || B.far == A.id; } // par, eller forelder og barn
 	FString Navn(int32 Id) const; // tomt når personen ikke bor her lenger
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
@@ -351,7 +364,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagByentest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagByentest();
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 
