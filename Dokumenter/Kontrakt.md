@@ -192,7 +192,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Livsgang.cpp` kaller `feide::NyMorgen` hver morgen. Feidene ligger i `Bygd::uvenner`. Hevnen mot andre byer tar `Slagene.cpp` seg av.
 - `feide::Natt::borte` er de som er på reise (`Bygd::Reisende`). Er den skyldige eller den dømte blant dem, venter saken til de er hjemme, høyst til `SAK_DAGER`. En feide der den ene er på reise, står stille og glemmes ikke. Den som har dratt for godt, står ikke i listen.
 - Alt spilleren får vite, kommer som `Hendelse::Nytt` med ferdig tekst i `tekst`. `Hendelse::alvor` er 0 for en vanlig nyhet, 1 for et varsel, og 2 for det som haster og blir stående.
-- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
+- **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` (seks) voksne.
 - `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
 - `Hendelse::Slagsmaal`: høyst ett om dagen, og ingen dør av det.
 - **Presset** (`feide::Press`, 0 til 100) er hvor mye en person har å bære på: sult, kulde, dårlig humør, sorg, lite mat på lageret, og om hen er født farlig. Det bestemmer hvor lett hat blir til fare, og hvor mye som skal til for at faren går over. Uten press er alt som før. En ny årsak er én linje i `Press`, og et felt i `En` eller `Natt`.

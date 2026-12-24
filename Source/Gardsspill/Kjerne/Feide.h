@@ -27,7 +27,7 @@ constexpr int FARLIGE = 35;                     // av tusen
 constexpr int NYKK = 6, NYKK_VONDT = 85, URO = 3; // prosent om dagen for at en slik person henger seg opp i en som er i nærheten, det det gjør med forholdet, og prosent om dagen for at noen merker noe
 constexpr int MEGLERE = 2, GRIPER_INN = 50;      // så mange venner prøver å snakke med den sinte om dagen, og prosent for at en som er glad i offeret og er i nærheten, stopper et angrep. Ikke flere i en stor bygd
 constexpr int FRED = person::AAR;               // minst så mange dager mellom to mord i bygda
-constexpr int MINST_VOKSNE = tall::MINST_FOLK + 2; // offeret kan dø og den skyldige sendes bort, og bygda lever fortsatt
+constexpr int MINST_VOKSNE = tall::MINST_FOLK + 4; // offeret kan dø og den skyldige sendes bort, og bygda klarer seg likevel. De aller første folkene trenger hverandre for mye
 constexpr int SETT = 20, SPOR = 20, BEVIS = 100, UTEN_BEVIS = 80; // prosent for at noen så det, og for et spor hver dag. En uskyldig kan aldri mistenkes mer enn UTEN_BEVIS
 constexpr int MISTENKT = 50;                    // da snakker folk om det
 constexpr int SAK_DAGER = person::AAR;          // så lenge leter de etter sannheten
