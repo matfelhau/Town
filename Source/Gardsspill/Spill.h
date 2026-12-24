@@ -170,6 +170,7 @@ private:
 	void Paneltopp(const FBoks& Panel, const FString& Navnet, const FLinearColor& Tone, FString Hjelp, const TCHAR* Tast, double Fra);
 	void Tegnfane(const FBoks& Boks, const TCHAR* Navnet, bool bValgt, bool bLys);
 	void Tegnkryss(const FBoks& Boks);
+	void Lukkryss();
 	bool KryssUnder(FVector2D Skjerm) const; // krysset i panelet som er åpent. Huset, kartet og statistikken har sine egne
 	void Hake(FVector2D Sted, const FLinearColor& C); // et hakemerke på 7 x 8, for det som er valgt
 	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
@@ -188,7 +189,7 @@ private:
 	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
-	static constexpr double VB = 196.0, VH = 30.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
+	static constexpr double VB = 196.0, VH = 48.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
 	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }
 	bool DagUnder(FVector2D Skjerm) const { return Dagsted().Har(TilFlate(Skjerm)) && KnappUnder(Skjerm) < 0; }
@@ -267,6 +268,9 @@ private:
 	void Feire(int32 X, int32 Y, FLinearColor Tone);
 	void Hjerte(FVector2D Midt, double S);
 	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
+	FBoks Vinterboks() const { return {Vintersted(), FVector2D(VB, VH + Rasjonh)}; }
+	bool Forraadhaster() const;
+	bool bForraadbort = false; // spilleren har lukket forrådet mens det haster. Det åpner seg selv igjen neste gang det blir knapt
 	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
 	void Meld(FMelding M); void StellMeldinger(double Dt); // de tre første vises. Resten venter i kø, og de røde først

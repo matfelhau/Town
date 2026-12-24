@@ -344,7 +344,7 @@ void ASkog::Slipp()
 		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && Tallsnarvei().Har(TilFlate(Mus))) { Apne(EPanel::Tall); Tallknapp(PERSONEN + Hvem); } return; }
 		if (const int32 K = HusUnder(Mus); K >= 0) { if (HusUnder(Trykket) == K) Husklikk(K); return; }
 		if (const int32 K = RasjonUnder(Mus); K >= 0) { if (RasjonUnder(Trykket) == K) Velgrasjon(K); return; }
-		if (KryssUnder(Mus)) { if (KryssUnder(Trykket)) Apne(EPanel::Ingen); return; }
+		if (KryssUnder(Mus)) { if (KryssUnder(Trykket)) Lukkryss(); return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
 		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }

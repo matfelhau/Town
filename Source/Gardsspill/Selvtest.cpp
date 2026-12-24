@@ -194,6 +194,12 @@ void ASkog::LagTest()
 			Bygd.GiVarer(Lagerting()->id, KAAL, 60); Sjekk(TEXT("høsten er stilt opp"), Bygd.Last(Bygd.Lagre()) && Bygd.DagerTilVinter() == 1); Kameramal = Hjem(); return true; }); Vent(1.0);
 		Steg.Add([=, this] { Mus = (Dagsted().Sted + FVector2D(60, TOPP + 10)) * Flateskala(); const bool bFor = Vinterpanel(); Klikk(); const bool bApnet = Apent == EPanel::Forraad && Vinterpanel(); Klikk(); const bool bLukket = Apent == EPanel::Ingen && Vinterpanel() == bFor; Klikk(); Mus = FVector2D(Vindu.X * 0.5, 4); Sjekk(TEXT("et klikk på mat og ved åpner forrådet, og et til lukker det"), bApnet && bLukket);
 			const Ting L = *Lagerting(); Apent = EPanel::Ingen; for (int32& V : Lagerting()->varer) V = 0; const bool bHaster = Vinterpanel(); *Lagerting() = L; Apent = EPanel::Forraad; Sjekk(TEXT("forrådet åpner seg selv når det er tomt"), bHaster); return true; });
+		Steg.Add([=, this]
+		{
+			const auto Lukk1 = [=, this](const FBoks& M) { Mus = (Kryss(M).Sted + Kryss(M).Str * 0.5) * Flateskala(); const bool bTraff = KryssUnder(Mus); Klikk(); return bTraff; }; const Ting L = *Lagerting(); Apent = EPanel::Varer; const bool bVarer = Lukk1(Varemeny()) && Apent == EPanel::Ingen;
+			Apent = EPanel::Forraad; for (int32& V : Lagerting()->varer) V = 0; const bool bBort = Lukk1(Vinterboks()) && Apent == EPanel::Ingen && !Vinterpanel(); *Lagerting() = L; StellRasjoner(); const bool bHusker = bForraadbort == Forraadhaster(); bForraadbort = false; Apent = EPanel::Forraad; Mus = FVector2D(Vindu.X * 0.5, 4);
+			Sjekk(TEXT("krysset lukker varene og forrådet, også når det haster"), bVarer && bBort && bHusker); return true;
+		});
 		Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("om høsten rådes det til å samle det som mangler"), Vinterpanel() && !F.bVinter && F.ManglerVed > 0 && Raad(F) == FString::Printf(TEXT("Store %d more wood by winter"), F.ManglerVed)); return true; }); Ta(TEXT("30_host"));
 		Steg.Add([=, this] { Bygd.GiVarer(Lagerting()->id, VED, 60); return true; });
 		TilDet(TEXT("vinteren kom"), 30, Til(Aarstid::Vinter, 500)); Vent(4.5); Steg.Add([this] { const FForraad F = Forraad(); Sjekk(TEXT("vinteren sees og meldes"), Sno > 0.99 && Skjedd.Contains(Hendelse::Vinter) && F.bVinter && F.Dager == AARSDAGER && !F.ManglerVed); return true; }); Ta(TEXT("31_vinter"));
@@ -234,6 +240,7 @@ void ASkog::LagTest()
 			InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::Escape, IE_Pressed, 1.0f)); Sjekk(TEXT("Escape lukker panelet og ikke mer"), !Hytte && !bMeny); return true; });
 		Steg.Add([=, this] { const int32 A = Ansett(0, *Sanker), B = Ansett(1, *Sanker); Sjekk(TEXT("to fikk jobb i hytta ved klikk"), Bygd.Finn(A)->jobb == Jobb::Sank && Bygd.Finn(B)->jobb == Jobb::Sank && Bygd.Arbeidere(*Sanker).size() == 2);
 			const int32 C = Ansett(2, *Sanker); Sjekk(TEXT("den tredje får ikke plass, og panelet viser hvorfor"), Bygd.Finn(C)->jobb == Jobb::Ingen && Hytte == *Sanker && !Valgt); return true; });
+		Steg.Add([=, this] { if (Hytte != *Sanker) VelgHytte(*Sanker); Mus = (Kryss(Hytteboks()).Sted + FVector2D(9, 9)) * Flateskala(); const bool bTraff = KryssUnder(Mus); Klikk(); Sjekk(TEXT("krysset lukker hyttepanelet"), bTraff && !Hytte); return true; });
 		TilDet(TEXT("det kom bær i hytta"), 90, [=, this] { return Bygd.ting.at(*Sanker).varer[BAER] >= 4; }); Steg.Add([=, this] { Mus = FVector2D(Vindu.X * 0.5, 4); if (Hytte != *Sanker) VelgHytte(*Sanker); return Stegtid > 0.5; }); Ta(TEXT("74_sankere"));
 		Steg.Add([=, this] { Ting& T = Bygd.ting.at(*Sanker); Bygd.GiVarer(T.id, BAER, tall::HYTTE_ROM - T.varer[BAER]); for (Folk& F : Bygd.folk) if (F.jobb == Jobb::Baer) Bygd.GiJobb(F.id, Jobb::Ingen); Sjekk(TEXT("en full hytte ber om et bud"), Bygd.VenterBud(T.id) && Status() == TEXT("Full. Give someone the job Courier")); return Stegtid > 0.0; }); Vent(0.5); Ta(TEXT("75_full"));
 		Steg.Add([=, this] { Bygd.GiJobb(Bygd.folk[2].id, Jobb::Baer); Sjekk(TEXT("med et bud venter hytta bare"), Status() == TEXT("Full. Waiting for a courier")); return true; }); TilDet(TEXT("budet bar bær til lageret"), 60, [=, this] { return Lagerting()->varer[BAER] > 0 && !Bygd.VenterBud(*Sanker); });
