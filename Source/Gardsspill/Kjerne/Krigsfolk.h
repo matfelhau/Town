@@ -2,6 +2,7 @@
 // Det krig gjør med folk ved siden av selve slaget: de som nekter, brevene hjem, minnene som ikke slipper, heltene, fangene, legen som hjelper begge sider, folk på flukt, øvelsen til barna, freden to venner får i stand, og steinen med navnene.
 // Folk bestemmer selv. Kjenner verken Bygd, Nabo eller Herjing. Sinnet mot byer og fiender er i Hevn, og sorgen over den døde i Person. Varer flyttes aldri her.
 #include "Hevn.h"
+#include <functional>
 
 namespace gard::krigsfolk
 {
@@ -9,6 +10,8 @@ using hevn::En; using hevn::Fremmed; using hevn::Hevner; using person::Person;
 
 constexpr int KRIG = person::AAR;               // så lenge etter siste slag er det fortsatt krig, hvis ingen slutter fred
 constexpr int SKJULER = 10, FEIG = 12;          // vennen som skjuler en som nekter, blir likt mer. Den som nekter, får høre det av de modige
+constexpr int RAAD = 45;                         // det sterkeste rådet et tegn kan gi. Det gjør sjansen for å nekte halvparten så stor, eller halvannen gang så stor, og aldri mer
+constexpr int NOLER = 7;                        // fra så mange prosent regnes man blant dem som nøler med å forsvare bygda
 constexpr int BREV = 2;                         // dager mellom brevene fra en flokk
 constexpr int GLEDE = 2;                        // dager et godt brev varer
 constexpr int VENN_FALT = 35, DREPTE = 15, USKYLDIG = 30, SAARET = 20, GJEMTE = 10; // så tungt sitter det, fra 0 til 100
@@ -57,7 +60,9 @@ struct Krigsfolk                                // det bygda må lagre
 
 // ------------------------------------------------ før de går
 // Hvem som ikke vil være med. Den som selv vil ha hevn, nekter aldri, og få nekter når det er bygda selv som blir angrepet. Venner skjuler dem, og de modige kaller dem feige
-std::vector<Hendelse> Kalt(Krigsfolk& k, std::vector<En>& alle, const Hevner& h, const std::vector<int>& hvem, int by, bool hjemme, int dag, std::vector<int>& nekter);
+// raad er det tegnene sier hver av dem, fra -RAAD (bli hjemme) til RAAD (bli med)
+std::vector<Hendelse> Kalt(Krigsfolk& k, std::vector<En>& alle, const Hevner& h, const std::vector<int>& hvem, int by, bool hjemme, int dag, std::vector<int>& nekter, const std::function<int(int)>& raad = {});
+int Nektsjanse(const Krigsfolk& k, const Person& p, int id, const Hevner& h, int by, bool hjemme, int raad = 0); // prosent. 0 for den som vil ha hevn, og for den som ikke er redd i utgangspunktet, uansett råd
 // ------------------------------------------------ mens de er ute
 void Dro(Krigsfolk& k, int flokk, int by, const std::vector<int>& hvem, int dag, int reise);
 void Falt(Krigsfolk& k, int flokk, int id, const std::string& navn, int by, int dag); // en av våre døde i krigen. flokk er -1 når det var hjemme. Navnet kommer på steinen

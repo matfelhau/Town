@@ -8,7 +8,7 @@ using namespace gard;
 
 namespace
 {
-constexpr int32 PLASSB = 56, PLASSH = 80, PLASSRADER = 20, NYE = 6; // én plass har rom for den bredeste figuren med omriss, og luft rundt. 720 plasser holder til 200 folk som går, arbeider og prater. Aldri flere enn NYE i ett bilde når det finnes noe annet å vise
+constexpr int32 PLASSB = 56, PLASSH = 80, PLASSRADER = 10, NYE = 6; // én plass har rom for den bredeste figuren med omriss, og luft rundt. 730 plasser holder til 200 folk som går, arbeider og prater. Aldri flere enn NYE i ett bilde når det finnes noe annet å vise
 const FIntPoint FOT(28, 73); // der føttene står i plassen
 }
 

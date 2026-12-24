@@ -45,6 +45,7 @@ TArray<FLagret> FLagring::Alle()
 	}
 	// hodet har bare hele sekunder. Er de like, avgjør tiden på filen, og en eldre kopi står alltid etter bygda den er tatt av
 	const auto Kopi = [](const FLagret& L) { return L.Fil.compare(0, 5, "back-") == 0; };
+	for (FLagret& L : Ut) if (L.Svar == Svar::Odelagt && L.Fil.compare(0, 5, "auto-") == 0) { const std::string K = "back-" + L.Fil.substr(5) + "-"; for (const FLagret& Q : Ut) if (Q.Fil.compare(0, K.size(), K) == 0) L.Hode.naar = FMath::Max(L.Hode.naar, Q.Hode.naar); } // tiden på en ødelagt fil er bare et anslag
 	Ut.StableSort([Kopi](const FLagret& A, const FLagret& B) { return A.Hode.naar != B.Hode.naar ? A.Hode.naar > B.Hode.naar : Kopi(A) != Kopi(B) ? Kopi(B) : A.Skrevet > B.Skrevet; }); return Ut;
 }
 
@@ -64,7 +65,7 @@ Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)
 
 TSharedPtr<FLagring::FJobb> FLagring::Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B) const
 {
-	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
+	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; static int64 Forrige = 0; F.hode.naar = Forrige = FMath::Max<int64>(FDateTime::UtcNow().ToUnixTimestamp(), Forrige + 1); /* aldri likt, så den nyeste står øverst også når to lagres i samme sekund */ Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
 }
 void FLagring::Utfor(arkiv::Disk& Dd, FJobb& J)
 {

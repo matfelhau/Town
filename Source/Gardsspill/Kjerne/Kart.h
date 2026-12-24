@@ -2,25 +2,36 @@
 // Lager det store kartet: biomer, elver, innsjøer, trær, berg og startstedet. Uten noe fra Unreal og uten Bygd.h.
 // Utenfor startområdet lages landet i felt, ett om gangen og i hvilken rekkefølge som helst.
 // Samme tall og størrelse gir alltid nøyaktig samme kart, også på en annen maskin: alt regnes med heltall.
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace gard
 {
-enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe }; // nye legges alltid til sist
+enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe, Orken, Regnskog, Kilder, Salt }; // nye legges alltid til sist
 constexpr int BIOMER = 4;                    // de fire i startområdet. GARD5 lagrer biom og vadested med dette tallet, så det må aldri endres
-constexpr int ALLE_BIOMER = 11;
+constexpr int ALLE_BIOMER = 15;
 constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
 constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
 // Trær og berg tegnes større enn ruten sin: et berg er halvannen rute bredt, og en trekrone dekker flere rader bak treet. Derfor trenger de luft.
-// To berg ligger aldri side ved side eller rett foran hverandre, og et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
+// Berg ligger samlet i knauser med åpent land mellom, og aldri inntil vann. Et tre står aldri på en av de åtte rutene rundt et berg eller på de tre foran dem.
 // dx, dy: hvor treet står, regnet fra berget. Sør er foran
 constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 && dy <= 2; }
 // Røttene og skyggen til et tre går ut over ruten det står i, så et tre står aldri inntil vann eller et vadested, heller ikke på skrå.
-// Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
-template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
+// I ørkenen er sanden det meste. Det som er stort der, kaktuser, palmer og steiner, har alltid så mange ruter mellom seg, og palmene ved vannet litt færre. Tallene er lengste vei bort
+constexpr int ORKENLUFT = 3, PALMELUFT = 2, OASE = 3; // OASE er hvor nær vannet det må være for at det skal stå palmer
+// Trærne i regnskogen har brede kroner, og kaktuser og døde trær skal ikke stå oppå hverandre. Så mange ruter er det alltid mellom to trær
+constexpr int JUNGELLUFT = 2;
+// I ørkenen, kildelandet og på saltsletta står hvert berg for seg selv, og er en egen figur. Ellers ligger bergene i knauser
+constexpr bool Enkeltberg(Biom b) { return b == Biom::Orken || b == Biom::Kilder || b == Biom::Salt; }
+constexpr bool Harfisk(Biom b) { return b != Biom::Kilder && b != Biom::Salt; } // vannet i kildene er for varmt, og saltsjøen er for salt
+constexpr int Treluft(Biom b) { return Enkeltberg(b) ? ORKENLUFT : b == Biom::Regnskog ? JUNGELLUFT : b == Biom::Kloft || b == Biom::Aske; }
+// Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. I regnskogen henger kronen i tillegg høyt over ruten til treet, og ville skjult en elv som går bak det.
+// Der er det derfor fem ruter til vannet når det er nord for treet. vaat(dx, dy) sier om det er vann der, regnet fra treet
+constexpr int KRONEHOYDE = 5;
+template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe || b == Biom::Regnskog ? 2 : 1, opp = b == Biom::Regnskog ? KRONEHOYDE : 1; for (int dy = -opp; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
 // Ved et vadested er det åpent i begge ender, så man ser hvor man kommer over. Gjelder når landet lages; siden kan det vokse til
 template <class V> bool VedVad(const V& vad) { for (int dy = -1; dy <= 2; ++dy) for (int dx = -1; dx <= 1; ++dx) if (dx * dx + dy * dy < 5 && vad(dx, dy)) return true; return false; }
@@ -39,6 +50,8 @@ struct Kart
 	std::vector<Punkt> traer, berg;  // én rute hver, aldri i vann, på vadested eller på hverandre
 	int sx = 0, sy = 0;              // midten av lysningen, der bålet skal stå. Ellipsen i Lysning er alltid tom, unntatt de tre bergene øst for bålet
 	std::vector<Sted> steder; std::vector<Elv> elver; std::vector<Sjo> sjoer; int loft = 0; // det feltene utenfor trenger for å passe til dette kartet
+
+	std::array<int, ALLE_BIOMER> landfra{}; // så mange felt ut hvert av biomene fra og med ørkenen tidligst ligger. Bygder fra før et av dem kom, får det bare i land som er langt fra det som alt er laget
 
 	Biom Paa(int x, int y) const { return Biom(biom[size_t(y) * B + x]); }
 	bool Lysning(int x, int y) const { const int a = x - sx, b = y - sy; return a * a + 2 * b * b < 118; } // samme lysning som i NyDal
@@ -68,7 +81,7 @@ std::vector<Oy> LagOyer(const Kart& start, int fx, int fy);
 bool FinnBiom(const Kart& start, Biom hva, int x, int y, int saaLangt, Kart::Punkt a, Kart::Punkt b, Kart::Punkt& ut);
 
 // Hvor bred stranden er på dette stedet, i hundredels ruter fra vannet, eller 0 der det ikke er strand. Den finnes bare langs havet og store vann, og bare på noen strekninger.
-// x og y er i startområdets egne tall. Trær og stein holder seg unna de tre innerste rutene når landet lages; siden kan det vokse til
+// x og y er i startområdets egne tall. Trær og stein holder seg unna de tre innerste rutene når landet lages, og skogvokteren planter ikke der
 int Strandbredde(uint32_t fro, int x, int y, Biom b);
 
 // Hvilken vei vannet i elvene renner. Alt regnes ut fra startområdet, så ingenting av dette lagres. Til tegningen, reglene bruker det ikke

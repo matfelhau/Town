@@ -34,7 +34,7 @@ static int Fra(const En& syk, const En& frisk, const Bygda& b)
 	if (Trinnet(*syk.syk) == Trinn::Frisk || syk.id == frisk.id) return 0;
 	if (syk.dogn.lege && frisk.id == b.lege) return HOS_LEGEN;
 	if (syk.dogn.lege && syk.syk->dager > 0) return 0;
-	return (syk.dogn.hus >= 0 && syk.dogn.hus == frisk.dogn.hus ? I_HUS : 0) + (syk.dogn.plass >= 0 && syk.dogn.plass == frisk.dogn.plass ? PAA_PLASS : 0);
+	return (syk.dogn.hus >= 0 && syk.dogn.hus == frisk.dogn.hus ? I_HUS : 0) + ((syk.dogn.plass >= 0 && syk.dogn.plass == frisk.dogn.plass) || std::find(syk.dogn.naer.begin(), syk.dogn.naer.end(), frisk.id) != syk.dogn.naer.end() ? PAA_PLASS : 0);
 }
 
 int Smittefare(const En& e, const std::vector<En>& alle, const Bygda& b)
@@ -114,7 +114,7 @@ std::string Tekst(const std::string& navn, const Nytt& n, const std::string& fra
 	if (n.trinn == Trinn::Frisk) return navn + " is well again";
 	if (n.bedre) return navn + " is getting better";
 	if (n.trinn == Trinn::Feber) return fra.empty() ? navn + " has a fever" : navn + " caught the fever from " + fra;
-	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. Rest, a doctor and herbs can still help");
+	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. A healer, warmth and food can still help");
 }
 
 std::string Raad(const Syk& s, const Dogn& d, const person::Person& p)
@@ -123,7 +123,7 @@ std::string Raad(const Syk& s, const Dogn& d, const person::Person& p)
 	if (d.plass >= 0) return "Needs rest";
 	if (d.kald) return "Needs a warm bed";
 	if (d.sulten) return "Needs food";
-	if (!d.lege && !d.urt && Svak(d, p)) return "Too frail to recover without a doctor or herbs";
+	if (!d.lege && !d.urt && Svak(d, p)) return "Too frail to recover without a healer";
 	return Endring(s, d, p) < 0 ? "Recovering" : "Rest will help";
 }
 }

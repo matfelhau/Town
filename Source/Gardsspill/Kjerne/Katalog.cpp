@@ -13,7 +13,7 @@ bool Passer(const Valg& v, unsigned hvem, const std::string& stil) { return (v.h
 
 static const char* TOY[drakt::TOYER] = {"rod", "korall", "oransje", "sennep", "gul", "gronn", "gront", "bla", "marine", "lilla", "vin", "rosa", "lin", "hvit", "graatre", "bark", "laer", "svart", "messing", "lov"};
 static const char* MONSTER[] = {"ingen", "rute", "strikk", "stripe", "prikk", "islender"};
-static const char* BIOM[ALLE_BIOMER] = {"Skog", "Eng", "Fjell", "Myr", "Lauvskog", "Kyst", "Tundra", "Blomst", "Kloft", "Aske", "Kjempe"};
+static const char* BIOM[ALLE_BIOMER] = {"Skog", "Eng", "Fjell", "Myr", "Lauvskog", "Kyst", "Tundra", "Blomst", "Kloft", "Aske", "Kjempe", "Orken", "Regnskog", "Kilder", "Salt"};
 static const char* FAGENE[person::FAG] = {"Ingen", "Hogg", "Gruve", "Fiske", "Dyrk", "Bygg", "Baer", "Sank", "Skogvokt", "Utforsk", "Smi", "Kokk", "Jakt", "Vakt", "Gjet"};
 static const char* AKSE[person::AKSER] = {"Flid", "Mot", "Selskap", "Ute", "Laere", "Kropp"};
 
