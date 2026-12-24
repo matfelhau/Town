@@ -161,7 +161,7 @@ void ASkog::LesHendelser()
 		{
 			// huset står på ruten rett over stedet i hendelsen
 			const Ting* T = Bygd.Paa(H.x, H.y - 1); const husbygg::Del D = T && T->slag == Slag::Hus ? Bygd.Huset(T->id).siste : husbygg::Del::Ingen; Feire(H.x, H.y, Farge(Gull)); Lyd->Spill(ELyd::Ferdig);
-			Meld({T && T->slag != Slag::Hus ? FString(UTF8_TO_TCHAR(Bygd.Navnet(*T))) + TEXT(" upgraded") : D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)});
+			const FString Navnet = T && T->slag != Slag::Hus ? FString(UTF8_TO_TCHAR(Bygd.Navnet(*T))) : FString(); Meld({!Navnet.IsEmpty() ? T->slag == Slag::Lager ? TEXT("The storage is now a ") + Navnet : Navnet + TEXT(" upgraded") : D == husbygg::Del::Etasje ? TEXT("A house has a new floor") : D == husbygg::Del::Puss || D == husbygg::Del::Stein ? TEXT("A house has new walls") : TEXT("A house has a new room"), TEXT("r_hammer"), Farge(Gull)});
 		}
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}); }
 		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
