@@ -52,7 +52,7 @@ constexpr bool Gyldig(Jobb j) { return (j >= Jobb::Ingen && j < Jobb::Antall) ||
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */, Laer /* ser på en som er flinkere */, Stell /* steller rundt huset sitt */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed, IngenSkole, IngenElever, SkolenUt, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie, VenterNatt, IngenSyke };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */ };
 
 struct Ting
 {
@@ -165,7 +165,7 @@ public:
 	steder::Verden steder; int funnet[steder::SJELDNE] = {}; // det bygda vet om sjeldne steder, og de sjeldne tingene den har funnet. De er ikke varer ennå
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
 	std::vector<livslop::Grav> graver, savnede; // savnede er drept uten at noen vet det. Ikke vis dem
-	struct Gravplass { int x = 0, y = 0, b = 0, h = 0; }; std::vector<Gravplass> gravplasser; bool Gravmark(int x, int y) const; // der nye graver legges, se Gravplass.cpp. Sperrer ingenting
+	struct Gravplass { int x = 0, y = 0, b = 0, h = 0; }; std::vector<Gravplass> gravplasser; bool Gravmark(int x, int y) const; bool Grav(int x, int y, int b = 1, int h = 1) const; // gravplassene er der nye graver legges, se Gravplass.cpp. De sperrer ingenting, men ingen bygger oppå en grav (Grav)
 	feide::Feider uvenner;
 	// Det folk vet og husker, se Husker.cpp. Husk melder noe som har hendt, Fortell lar a si det viktigste til b, og Husker er tekst til skjermen, det sterkeste først
 	minner::Minnebok minnebok; std::set<int> sultet; /* de som har sultet denne vinteren */ std::vector<std::string> Husker(const Folk& f, int hoyst) const; minner::Naer Naerheten(const Folk& f, int offer) const; void Fortell(const Folk& a, const Folk& b);
