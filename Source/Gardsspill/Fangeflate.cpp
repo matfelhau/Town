@@ -9,7 +9,7 @@ using namespace tegning;
 void ASkog::StellFanger()
 {
 	FNabosyn& S = Nabosyn; S.Fanger.clear(); if (Bygd.fanger.empty()) { Fangedag = -1; return; }
-	if (Fangedag != Bygd.Dag()) { Fangedag = Bygd.Dag(); S.Fangeplass = Aapenplass(S.Leirplass); } // ses på én gang om dagen, så de ikke flytter seg
+	if (Fangedag != Bygd.Dag()) { Fangedag = Bygd.Dag(); S.Fangeplass = Aapenplass(S.Leirplass, 8); } // ses på én gang om dagen, så de ikke flytter seg. Et stykke fra bålet, der bygdas egne holder til
 	S.Fanger = fangeleir::Folk(Bygd.fanger, Bygd.krigsfolk, S.Fangeplass.X + 0.5, S.Fangeplass.Y + 0.4, Bygd.Natt());
 }
 

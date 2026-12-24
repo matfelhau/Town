@@ -255,6 +255,8 @@ rolle doktor hatt=lerretslue hattfarge=hvit over=laeger farge=hvit pynt=veske sk
 rolle doktor hatt=briller hattfarge=messing over=laeger farge=hvit pynt=veske sko=sko skofarge=laer
 rolle laerer hvem=k over=strikkejakke farge=vin pynt=bok sko=sko skofarge=svart
 rolle laerer hvem=m hatt=sikspens hattfarge=graatre over=strikkejakke farge=bark hals=slips pynt=bok sko=sko skofarge=svart
+# en fange i bygda har grått, ufarget tøy og ingen hatt, så ingen tar feil av dem og bygdas egne
+rolle fange topp=graatre bunn=graatre sko=sko skofarge=bark
 rolle skredder hatt=briller hattfarge=messing over=forkle farge=marine hals=maaleband pynt=saks
 rolle garver hatt=baand hattfarge=bark over=forkle farge=laer sko=stovel skofarge=bark hansker=bark
 rolle barber hatt=lerretslue hattfarge=rod over=forkle farge=hvit pynt=saks
