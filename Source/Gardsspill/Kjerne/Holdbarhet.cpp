@@ -14,7 +14,8 @@ constexpr int DAGER[][Antall] = {
 	{}, {},                  // ved og stein er ikke mat
 	{3, HOLDBAR, HOLDBAR},   // fisk
 	{12, HOLDBAR, HOLDBAR},  // kål
-	{4, HOLDBAR, HOLDBAR}    // bær
+	{4, HOLDBAR, HOLDBAR},   // bær
+	{}, {}, {}               // jern, kull og krystaller
 };
 static_assert(sizeof(DAGER) / sizeof(DAGER[0]) == VARER);
 

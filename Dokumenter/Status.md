@@ -64,6 +64,14 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `97255b4` | PR 314: fire funn fra Unreal. Handelsfolk bytter ikke mens byen deres angriper | 0.9 |
 | `cc7d6f5` | PR 315: byoversikten «Now», med selvtesten `-Byen` | 0.9 |
 | `10770e9` | Teksten under en venn på personkortet klippes ikke lenger (kortfiks, cb64d1c) | 0.9 |
+| `8422508` | PR 212: skolen, læreren, elevene og lett arbeid for barn (delen `SKOLE`) | 0.9 |
+| `4b75980` | Lagringer fra 0.8 i `Tester/utgaver/`, og prøven krever dem for hver ny utgave | 0.9 |
+| `5fa4eba` | Trærne i regnskogen holder seg unna elva (kart, 164f372) | 0.9 |
+| `1a9a44a` | PR 136: gruve, smie, verktøy, ulver, vakt, fakler, sår og legehytte (delene `GRUVE`, `ULV` og `LEGE`). Slagene står etter `Skole` | 0.9 |
+| `8e9b7b2` | PR 316: gamle graver tar mindre plass i lagringen | 0.9 |
+| `f8fae00` | Nye graver får egne plasser utenfor husene og åkrene. Gamle flyttes ikke | 0.9 |
+| `005cb17` | En side med alle tastene under Settings (taster, 35c424c) | 0.9 |
+| `44a635b` | Fanen Story i testpanelet får feber, drap, allianse, fanger, innflytelse og tegn (panel-nytt-09, 0e26218) | 0.9 |
 
 ## Slik låses en utgave
 
