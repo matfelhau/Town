@@ -35,9 +35,10 @@ Trykk **F1** i spillet. Panelet har tretten faner: People, Needs, Mind, Life, Go
 1. Trykk F2 når feilen skjer. Åpne så rapporten under Saved, «Bug reports». Spillet står på pause der feilen var, med samme person valgt og kameraet på samme sted.
 2. Eller lag situasjonen med knappene, og lagre den med navn under Saved. Den ligger i `Saved/Moments` som en vanlig tekstfil, og kan legges ved en feil eller åpnes på en annen maskin. Et navn som er brukt, får et tall bak, så ingenting skrives over.
 3. Samme øyeblikk går likt hver gang, for tilfeldighetene lagres med bygda. Spill fram, rett feilen, åpne på nytt og se.
-4. «Undo last change» går tilbake til før siste knapp eller penselstrøk, også til før «Play fast».
+4. Gjelder feilen selve landet, holder det med kartet. «Map seed» under Town viser frøet til kartet. **F4** kopierer én linje med frøet, ruten musa peker på, dagen og utgaven, mens panelet er åpent. «Copy map line» gjør det samme for ruten som sist ble klikket på. «Open copied line» lager samme kart i en prøvebygd og går til stedet. Et frø alene virker også. Linjen husker bare landet, og bare den samme utgaven gir helt likt land. Har det skjedd mye i bygda, er en feilrapport bedre. Den har også linjen, i `info.txt`.
+5. «Undo last change» går tilbake til før siste knapp eller penselstrøk, også til før «Play fast».
 
-Fra kommandolinjen: `-DevRun="Open: navnet;Play fast: 1 day"`. «Open» leter først blant øyeblikkene og så blant feilrapportene, og «Save: navnet» lagrer.
+Fra kommandolinjen: `-DevRun="Open: navnet;Play fast: 1 day"`, eller `-DevRun="Map: seed 1234 map 341 tile 8190,8203"`. «Open» leter først blant øyeblikkene og så blant feilrapportene, og «Save: navnet» lagrer.
 
 ## Fra kommandolinjen
 

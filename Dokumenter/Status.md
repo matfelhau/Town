@@ -17,7 +17,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
-| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på commiten «0.9 låst» i loggen under. 108 regelprøver og 25 selvtester er grønne. Skal bygges, pakkes og prøves i Unreal |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på `9f87ccea` (grenen `claude/gul-peker-0.9`): `c2085a10` pluss gul musepeker. Pakket og prøvd i Unreal |
 | **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
@@ -124,6 +124,23 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `9efd4fb` | vinterfare: rotter, storm og brann i lageret, med varsel (delen VINTERFARE). Brannen mangler flammer | 0.10 |
 | `25c9463` | PR 329: nesten voksne barn kan prøve de fleste jobbene | 0.10 |
 | `03fd1a9` | flerefodsler: fødslene følger størrelsen på bygda, så store bygder vokser videre | 0.10 |
+| `ebdbbdd` | raskere-leting: letingen etter vei slår opp naboene rett i siden sin, med samme svar | 0.10 |
+| `2814474` | PR 465: bytrinn, avlinger, eierskap, meninger, marked, samlinger, kallenavn og innflyttere fra byene | 0.10 |
+| `8964035` | Kartet: byer utenfor er piler, navnet står under husene | 0.10 |
+| `fc49b9f` | N6: fast handel med andre byer | 0.10 |
+| `7a0bf07` | Allierte sender folk som slåss sammen med bygda | 0.10 |
+| `53ecf4b` | PR 348: huspanelet viser hvem som bor der, og personkortet har venner og om | 0.10 |
+| `eaad161` | PR 475: krøniken i byoversikten | 0.10 |
+| `48ad043` | PR 330: ledige hjelper til når hus bygges ut | 0.10 |
+| `902f7fa` | PR 403: frøet til kartet i testpanelet | 0.10 |
+| `7a34885` | PR 332: lyd til veier og kro | 0.10 |
+| `af8bf9c` | jobbvalg: jobbpanelet viser hva personen liker og er flink til | 0.10 |
+| `c05b1ea` | forste-30-min: tekst midt i knappene, beskjeder til venstre, og jobber som mangler bygning vises svakt | 0.10 |
+| `295ead5` | 0.9: musepekeren er gul og ikke turkis på Windows | 0.10 |
+| `78d1993` | PR 477: piler til byer utenfor kartet, bynavn under husene, og beskjeder som ikke dekker topplinja | 0.10 |
+| `7763974` | raad: råd om mat to dager før vinteren, og varsel når skogen tar slutt | 0.10 |
+| `7ec6612` | vaakner-spredt (med raskere-leting): folk i store bygder våkner innen ti tikk, så morgenen ikke hakker | 0.10 |
+| `4d30868` | En vakt som ikke kommer fram til posten sin, holder vakt der den står | 0.10 |
 
 ## Slik låses en utgave
 

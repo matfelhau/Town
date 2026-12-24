@@ -39,7 +39,7 @@ static void IngenLater(const Bygd& g, const std::string& hvor, Vakt& vakt)
 	if (g.Natt()) return;
 	for (auto& f : g.folk)
 	{
-		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn) continue; // barn leker
+		int& sett = Sett(vakt, size_t(&f - g.folk.data())); const int foer = sett; sett = 0; if (f.plan.gjor != Gjor::Ingenting || f.barn || g.Samlingen(f)) continue; // barn leker, og den som er på en begravelse eller et marked, skal stå der. Teksten om hva hen gjør, sier hvorfor
 		bool unngaar = false; for (auto [k, t] : f.unngaa) unngaar |= t > g.tikk; if (unngaar) continue;
 		const auto s = Naabart(g, f); auto ved = [&](const Ting& t, bool oppaa) { for (int y = t.y - 1; y <= t.y + t.h; ++y) for (int x = t.x - 1; x <= t.x + t.b; ++x) { const bool ix = x >= t.x && x < t.x + t.b, iy = y >= t.y && y < t.y + t.h; if (oppaa ? !(ix && iy) : ix == iy) continue; if (x >= 0 && y >= 0 && x < g.B && y < g.H && s[y * g.B + x]) return true; } return false; };
 		int rom[VARER] = {}, paaLager[VARER] = {}; for (auto& [id, t] : g.ting) if ((t.slag == Slag::Lager || t.slag == Slag::Haug) && ved(t, true)) { for (int v = 0; v < VARER; ++v) { if (t.slag == Slag::Lager) rom[v] += g.Rommer(t) - t.varer[v]; paaLager[v] += t.varer[v]; } }
@@ -74,7 +74,7 @@ struct Vakt // slår ut hvis noen har en plan som ikke kommer videre
 		sist.resize(g.folk.size()); tid.resize(g.folk.size(), g.tikk); tomt.resize(g.folk.size()); sett.resize(g.folk.size()); bar.resize(g.folk.size());
 		for (size_t i = 0; i < g.folk.size(); ++i)
 		{
-			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting; 
+			const Folk& f = g.folk[i]; const bool uten = f.plan.gjor == Gjor::Ingenting && !g.Samlingen(f);
 			if (f.antall != bar[i]) { bar[i] = f.antall; sett[i] = 0; } // hentet eller leverte noe nå: det er framgang, også når lageret og tomta ligger inntil hverandre
 			// å bytte plan hele tiden uten å si hvorfor er også å stå fast
 			tomt[i] = uten && f.grunn == Grunn::Ingen ? tomt[i] + 10 : tomt[i] > 0 ? tomt[i] - 1 : 0; KREV(tomt[i] < 300, hvor + ": " + f.navn + " bytter plan uten å få gjort noe"); if (tomt[i] >= 300) tomt[i] = 0;
