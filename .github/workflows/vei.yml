@@ -1,0 +1,15 @@
+name: Hopp
+on:
+  push:
+    branches: [maal-hopp]
+permissions:
+  contents: read
+jobs:
+  hopp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Vinter || true
+      - run: grep -ah "SELVTEST TALL hopp\|SELVTEST FEIL" "$RUNNER_TEMP"/bilder/*/logg.txt | cut -c1-300 || true

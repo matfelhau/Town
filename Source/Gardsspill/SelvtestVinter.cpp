@@ -22,6 +22,16 @@ void ASkog::LagVintertest()
 {
 #include "Selvtest.inl"
 
+	for (const double Z : {ASkog::UTSIKT, 1.0}) for (const double Langt : {1500.0, 4000.0, 12000.0})
+	{
+		const TSharedRef<TArray<int32>> Biter1 = MakeShared<TArray<int32>>();
+		Steg.Add([=, this] { Start = 0.0; Fart = 0; Juks::Avdekk(Bygd, Rute(Hjem()).X, Rute(Hjem()).Y, 420); FinnKjentland(); Zoommal = Z; Kameramal = Hjem(); return true; }); Vent(3.0);
+		Steg.Add([=, this] { Kameramal = Hjem() + FVector2D(Langt, 0.0); return true; });
+		Steg.Add([=, this] { Biter1->Add(P->Grunnen().Nye()); if (Stegtid < 1.5) return false; int32 Sum = 0, Mest = 0, Mange = 0; FString Rad; for (const int32 N : *Biter1) { Sum += N; Mest = FMath::Max(Mest, N); Mange += N >= 6; if (N) Rad += FString::Printf(TEXT("%d "), N); } UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL hopp %.0f zoom %.2f: %d biter, mest %d, bilder med 6 eller flere %d: %s"), Langt, Z, Sum, Mest, Mange, *Rad); return true; });
+	}
+	if (Bygd.B > 0) { Steg.Add([this] { return true; }); return; }
+
+
 	// fra siste høstdag til våren: først med nok ved, så en natt uten, og så ved igjen
 	const auto Lagerting = [this]() -> Ting* { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) return &T; return nullptr; };
 	const auto Til = [this](Aarstid A, int32 T) { return [this, A, T] { return Bygd.Tid() == A && Bygd.tikk % DOGN >= T; }; };
