@@ -50,7 +50,7 @@ void ASkog::LesHendelser()
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld(Om({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa}));
 		// liv og død: reglene har skrevet teksten, og ingen skal bli borte uten at det sies. bIlle gjør at de går foran i køen
-		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
+		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt || (H.slag == Hendelse::Kom && !H.tekst.empty()))
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
 			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = H.slag != Hendelse::Nytt || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;

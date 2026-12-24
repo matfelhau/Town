@@ -20,6 +20,7 @@ const std::vector<Del>& Deler::Alle()
 		{"MUR", 1, [](const Bygd& g) { return !g.rives.empty(); }, [](const Bygd& g, std::ostream& o) { o << g.rives.size(); for (const int id : g.rives) o << ' ' << id; }, [](Bygd& g, std::istream& i, int) { size_t n = 0; if (!(i >> n) || n > g.ting.size()) return false; while (n--) { int id = 0; i >> id; const auto t = g.ting.find(id); if (!i || t == g.ting.end() || !Bygd::ErMur(t->second.slag) || !g.rives.insert(id).second) return false; } return true; }},
 		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
 		{"AAND", 1, [](const Bygd& g) { return g.aand != aand::Aand(); }, [](const Bygd& g, std::ostream& o) { aand::Skriv(o, g.aand); }, [](Bygd& g, std::istream& i, int) { return aand::Les(i, g.aand, g.Dag()); }},
+		{"INNFLYTTER", 1, [](const Bygd& g) { return !g.innflyttere.sist.empty(); }, [](const Bygd& g, std::ostream& o) { innflytter::Skriv(o, g.innflyttere); }, [](Bygd& g, std::istream& i, int) { return innflytter::Les(i, g.innflyttere) && (g.innflyttere.sist.empty() || g.innflyttere.sist.rbegin()->first < int(g.utland.byer.size())); }},
 	};
 	return D;
 }

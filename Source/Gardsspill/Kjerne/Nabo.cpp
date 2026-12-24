@@ -508,6 +508,16 @@ bool Betal(Verden& v, const Bygda& vi)
 	const Krav k = v.krav; if (k.by < 0 || k.svart) return false; for (int g = 0; g < GODS; ++g) if (vi.lager[g] < k.gods[g]) return false;
 	By& a = v.byer[size_t(k.by)]; for (int g = 0; g < GODS; ++g) { a.lager[g] += k.gods[g]; v.inn[g] += k.gods[g]; } a.fred = vi.dag + FRED; a.tillit = Klem(a.tillit + 5); Mener(v, k.by); v.krav = {}; return true;
 }
+std::optional<Innbygger> Flytt(Verden& v, int by, uint32_t slump, const Folkeflokk& bli)
+{
+	if (by < 0 || by >= int(v.byer.size()) || !v.byer[size_t(by)].lever) return {};
+	Folkeflokk& f = v.byer[size_t(by)].folk; std::vector<size_t> kan;
+	for (size_t i = 0; i < f.size(); ++i) if (f[i].alder >= VOKSEN && f[i].alder < GAMMEL / 2 && !ErRival(v, f[i]) && std::none_of(bli.begin(), bli.end(), [&](const Innbygger& p) { return p.fro == f[i].fro && p.nr == f[i].nr; })) kan.push_back(i);
+	if (kan.empty()) return {};
+	const size_t i = kan[slump % kan.size()]; const Innbygger ut = f[i]; f.erase(f.begin() + long(i)); ++v.dro; return ut;
+}
+void FlyttTilbake(Verden& v, int by, const Innbygger& hvem) { v.byer[size_t(by)].folk.push_back(hvem); ++v.kom; }
+
 bool Unnskyld(Verden& v, const Bygda& vi, int by)
 {
 	if (by < 0 || by >= int(v.byer.size())) return false;
