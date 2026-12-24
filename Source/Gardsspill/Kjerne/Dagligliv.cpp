@@ -64,7 +64,7 @@ void Bygd::Lev(Folk& f)
 // Ser utover til langt, og velger det stedet som gir mest for tiden, med veien fram og tilbake
 bool Bygd::VelgDekk(Folk& f, Trang s, int langt)
 {
-	Vandre(f); while (iKoe && ferdig < langt) Utover();
+	Vandre(f); if (s != Trang::Do) while (iKoe && ferdig < langt) Utover();
 	const bool vinter = Tid() == Aarstid::Vinter; Plan p; p.gjor = Gjor::Dekk; p.behov = int(s); long long best = 0;
 	const auto prov = [&](Sted hvor, int r, int maal, int ekstra = 0)
 	{
@@ -84,20 +84,23 @@ bool Bygd::VelgDekk(Folk& f, Trang s, int langt)
 	{
 		const auto baal = [&](int x, int y) { for (int id : Alle(Slag::Baal)) { const Ting& t = ting.at(id); if (std::abs(t.x - x) <= UTE && std::abs(t.y - y) <= UTE) return true; } return false; };
 		int bd = langt + 1, br = -1; bool tre = false;
-		for (const int r : rort)
+		const auto se = [&](int r)
 		{
-			if (avst[r] > langt || oppslag[r]) continue;
+			if (avst[r] > langt || oppslag[r]) return;
 			const int x = r % B, y = r / B; bool ved = false;
 			for (int i = 0; i < 4 && !ved; ++i)
 			{
 				const int a = x + (i == 0) - (i == 1), b = y + (i == 2) - (i == 3); if (a < 0 || b < 0 || a >= B || b >= H) continue;
 				if (s == Trang::Vask) ved = vann[b * B + a] != 0; else if (const Ting* t = Paa(a, b)) ved = t->slag == Slag::Tre;
 			}
-			if (s == Trang::Vask) { if (!ved || avst[r] > bd || (avst[r] == bd && r > br)) continue; }
-			else { if (ved < tre || (ved == tre && (avst[r] > bd || (avst[r] == bd && r > br))) || baal(x, y)) continue; } // helst bak et tre, ellers et stykke unna bålet
-			if (tatt(r)) continue;
+			if (s == Trang::Vask) { if (!ved || avst[r] > bd || (avst[r] == bd && r > br)) return; }
+			else { if (ved < tre || (ved == tre && (avst[r] > bd || (avst[r] == bd && r > br))) || baal(x, y)) return; } // helst bak et tre, ellers et stykke unna bålet
+			if (tatt(r)) return;
 			bd = avst[r]; br = r; tre = ved;
-		}
+		};
+		// om morgenen må alle på do samtidig. Rutene kommer i rekkefølge etter avstand, så det første ledige treet er det nærmeste
+		for (const int r : rort) if (avst[r] <= ferdig) se(r);
+		while (s == Trang::Do && !tre && iKoe && ferdig < langt) { Utover(); for (const int r : siste) se(r); }
 		if (br >= 0) prov(s == Trang::Do ? Sted::Skog : Sted::Elv, br, -1);
 		else if (s == Trang::Do && !baal(f.tx, f.ty)) prov(Sted::Skog, f.ty * B + f.tx, -1);
 	}
@@ -264,7 +267,7 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 
 std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 {
-	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
+	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto& hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
 	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : person::Fag(int(f.jobb)); t.dag = Dag();
 	t.kolleger = 0; for (const auto& [id, n] : f.naer) if (n >= NAER_TID) for (const Folk& a : folk) if (a.id == id) { ++t.kolleger; t.pratsomme += a.person.trekk[int(person::Akse::Selskap)] > 0; }
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
