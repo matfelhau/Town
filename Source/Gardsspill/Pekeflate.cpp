@@ -62,6 +62,7 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Lager: Peketittel = TEXT("Storage"); for (const FVareslag& V : Varer) if (Kjent(V.Vare)) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d of %d"), V.Navn, T.varer[V.Vare], Bygd::Rom()) + (T.varer[V.Vare] >= Bygd::Rom() ? TEXT(", full") : TEXT(""))); break;
 	case Slag::Haug: Peketittel = TEXT("On the ground"); for (const FVareslag& V : Varer) if (T.varer[V.Vare]) Si(Varefigur[V.Vare], 0.6, FString::Printf(TEXT("%s: %d"), V.Navn, T.varer[V.Vare])); break;
 	case Slag::Baal: Peketittel = TEXT("Campfire"); Si(Varefigur[VED], 0.6, TEXT("Warms people without a house in winter")); break;
+	case Slag::Fakkel: Peketittel = TEXT("Torch"); Si(Varefigur[VED], 0.6, T.varme > 0 ? TEXT("Burning. Wolves stay out of the light") : TEXT("Lit at dusk for 1 wood. Keeps wolves away")); break;
 	case Slag::Tomt: Peketittel = TEXT("Building site"); Si(TEXT("r_hammer"), 0.45, TEXT("Click to see what is missing")); break;
 	default:
 		if (const Arbeidsplass* A = Bygd::Plassen(T.slag)) { TArray<FString> N; for (const int Id : Bygd.Arbeidere(T.id)) N.Add(Navn(Id)); Peketittel = UTF8_TO_TCHAR(A->navn); const FYrke* Y = Yrke(A->jobb); Si(Y ? Y->Ikon : TEXT("r_hammer"), 0.45, N.IsEmpty() ? FString(TEXT("Nobody works here yet")) : Liste(N) + (N.Num() == 1 ? TEXT(" works here") : TEXT(" work here"))); if (N.Num() < A->folk) Si(TEXT("hjerte"), 0.8, FString::Printf(TEXT("Room for %d more"), A->folk - N.Num())); break; }
