@@ -216,6 +216,15 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
+## Byens ånd: innflytelse og tegn i bygda (0.9)
+
+- **`Bygd::aand` (`Kjerne/Aand.*`)** har kontoen (`aand.konto.poeng`, 0 til 30) og tegnene fra de siste fire dagene. Bygda gjør den opp én gang hver morgen: ett poeng for hver tredel av de voksne som er «Happy», og ingen etter sult eller dødsfall. En by som går godt, får rundt to om dagen.
+- **`Bygd::SendTegn(tegn, sak, hvem)`** trekker prisen og gir `Svar`: vekten uten retning, og id-ene til de voksne som så tegnet. Går det ikke, sier `nei` hvorfor, og ingenting er trukket. `aand::Tekst(nei)` er teksten til skjermen.
+- **Tolkningen er ikke her.** Den som lager den, tar `vekt` og `saa` rett etter `SendTegn`, lagrer hva hver person mener, og gir det til `Avgjorelse` som `Raad`.
+- **Til skjermen:** `aand::Hindring` sier om knappen skal være grå og hvorfor, `aand::Pris` hva tegnet koster, og `aand::Mulige` hvem som kan få se det. Ingen av dem endrer noe.
+- Fuglen ses av omtrent en tredel av de våkne, og aldri om natten. Drømmen går til én som sover, og bålet til alle våkne innen fem ruter. Barn ser ikke tegn.
+- Egen del `AAND` i lagringen. Gamle lagringer begynner på 0.
+
 ## Andre byer slik reglene er laget (N2)
 - `Kjerne/Nabo.*` (`gard::nabo`) kjenner ikke `Bygd`. Bygda skal ha én `nabo::Verden`, lagre den med `Skriv` og `Les`, og kalle `NyMorgen` én gang hver morgen. `NyeByer(startkart, landfro, vi, kantX, kantY)` lager den, der `kant` er hvor mange ruter det er fra bygda til enden av rammen.
 - **En stor verden:** landet er delt i ruter på 600 x 600 med høyst én by i hver. Den første byen ligger 300 til 500 ruter fra bygda. Resten blir til når noen fra bygda er 1500 ruter unna, med en fortid som alt er levd. Kall `Vekk` hver morgen for den som er lengst ute i hver retning. Den regner ut én rute om gangen, for hver kan ta opptil 30 ms. `Avstand` i `Kart.cpp` må regne i 64 bit før noen kan være lenger ute enn omtrent 5000 ruter, ellers stopper `LagFelt`.
