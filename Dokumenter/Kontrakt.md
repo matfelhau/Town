@@ -662,7 +662,7 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 `Kallenavn.*` er reglene, og `Ryktet()` og `Ryktemorgen()` i `Samfunn.cpp` gir dem tallene. Prøven er `kallenavn_test`. Navnet påvirker ingenting ennå.
 
-- `Bygd::rykte.kjent` er `Ingen`, `Storst`, `Tryggest`, `Rikest` eller `Fryktet`. `kallenavn::Navn(byen, kjent)` gir «Oakrest the Great», «the Safe», «the Rich» eller «the Feared», og `kallenavn::Linje(kjent)` gir en setning til oversikten. Bygda til spilleren har ikke noe navn ennå, og uten navn blir det bare «the Safe».
+- `Bygd::rykte.kjent` er `Ingen`, `Storst`, `Tryggest`, `Rikest` eller `Fryktet`. `kallenavn::Navn(byen, kjent)` gir «Oakrest the Great», «the Safe», «the Rich» eller «the Feared», og `kallenavn::Linje(kjent)` gir en setning til oversikten. På skjermen gir `ASkog::Bynavnet()` navnet spilleren skrev, med kallenavnet bak. Oversiktskartet bruker det, og alt annet som viser navnet på byen, bør gjøre det samme.
 - `kallenavn::Maal(g.rykte, g.Ryktet(), hva)` gir hvert mål i prosent, der 100 er som en vanlig by. Folk og varer per person måles mot den midterste av de andre byene. Trygghet er dager uten drap og tapte angrep. Frykt kommer av angrep som er slått tilbake, fiender som falt, og hat, og går ned med én om dagen.
 - Et navn kommer etter fire morgener på rad med minst 150 og klart forsprang på det nest beste. Det varer minst et år, og glemmes når målet faller under 110. Leirer med under åtte folk, og bygder ingen andre byer kjenner til, får ikke noe navn. Uten andre byer telles det ikke.
 - Et drap telles først når det er oppdaget, så navnet røper ingenting.

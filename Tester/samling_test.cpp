@@ -32,11 +32,11 @@ static int Hus(Bygd& g, int n)
 struct Dagen { std::set<int> farvel, marked; int meldt = 0, prater = 0, klokker = 0, handler = 0; bool stille = false; std::string tekst; };
 static Dagen Spill(Bygd& g, bool mat, const std::string& hvor)
 {
-	klang::Lytter l; std::vector<klang::Lytter::Hendelse> h2; const bool ved = !g.samlinger.liste.empty() && g.samlinger.liste[0].slag == samling::Slag::Begravelse; const double kx = ved ? g.samlinger.liste[0].x : g.folk[0].x, ky = ved ? g.samlinger.liste[0].y : g.folk[0].y; double tid = 0; // kameraet står ved graven, for gravplassen ligger utenfor husene
+	klang::Lytter l; std::vector<klang::Lytter::Hendelse> h2; double kx = g.folk[0].x, ky = g.folk[0].y, tid = 0;
 	Dagen ut; const int d = g.Dag(); std::map<std::pair<int, int>, int> trangt; if (mat) { Juks::Mat(g, 20); Juks::Ved(g, 5); }
 	while (g.Dag() == d)
 	{
-		g.Tikk(); std::set<std::pair<int, int>> ruter; h2.clear(); l.Folg(g, kx, ky, 0.1, tid += 0.1, h2); for (const auto& e : h2) { ut.klokker += e.lyd == klang::Effekt::Sorgklokke; ut.handler += e.lyd == klang::Effekt::Handel; Krev(e.styrke > 0 && e.styrke <= 1.5f, "rar styrke på en lyd"); } ut.stille |= l.Avskjed() > 0.3f;
+		g.Tikk(); std::set<std::pair<int, int>> ruter; h2.clear(); for (const Samling& s : g.samlinger.liste) if (s.slag == samling::Slag::Begravelse) { kx = s.x; ky = s.y; } /* kameraet står ved graven, som kan ligge et stykke fra bålet */ l.Folg(g, kx, ky, 0.1, tid += 0.1, h2); for (const auto& e : h2) { ut.klokker += e.lyd == klang::Effekt::Sorgklokke; ut.handler += e.lyd == klang::Effekt::Handel; Krev(e.styrke > 0 && e.styrke <= 1.5f, "rar styrke på en lyd"); } ut.stille |= l.Avskjed() > 0.3f;
 		for (const Folk& f : g.folk) if (const Samling* s = g.Samlingen(f))
 		{
 			const bool farvel = s->slag == samling::Slag::Begravelse; (farvel ? ut.farvel : ut.marked).insert(f.id); ut.prater += f.fritid == Fritid::Prat;

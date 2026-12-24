@@ -294,6 +294,7 @@ private:
 	void TegnTaake(double Dt);
 	void TegnBybilde(); FNabotegning Bybilde; // bildet av byen i «Other towns», se Bybilde.cpp
 	// Oversiktskartet, se Oversikt.cpp
+	FString Bynavnet() const; // navnet spilleren skrev, med det byen er mest kjent som, for eksempel «Oakrest the Safe». Tomt når byen ikke har noe navn
 	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FBox2D Kartmal() const; void Karthjul(int32 Vei); double Kartzoom = 1.0; FVector2D Kartmidt = FVector2D::ZeroVector; FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	FBergbilde Berget; // bergknausene i utsnittet. Lagres ikke

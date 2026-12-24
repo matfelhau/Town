@@ -83,8 +83,10 @@ void Bygd::Kjennetegn()
 
 std::string Bygd::Bakgrunn(const Folk& f) const
 {
-	const auto i = innflyttere.kom.find(f.id); const bool vet = i != innflyttere.kom.end(); const nabo::By* by = Fodebyen(f); // da vet vi hvor hen kom fra, og hvorfor
-	return Deler ? folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, vet ? i->second.fra : by ? by->navn : "", vet ? innflytter::Setning(i->second.grunn) : "") : "";
+	if (!Deler) return "";
+	const auto i = innflyttere.kom.find(f.id); const bool vet = i != innflyttere.kom.end(); const nabo::By* by = Fodebyen(f); const std::string fra = vet ? i->second.fra : ""; // den som flyttet hit, vet vi både hvor kom fra og hvorfor
+	const std::string ut = folkelag::Bakgrunn(*Deler, f.person, f.barn ? Fag::Ingen : f.yrke, f.hjem, f.barn, f.utseende.fro, by ? by->navn : fra, vet ? innflytter::Setning(i->second.grunn) : "");
+	return !f.barn && by && !fra.empty() && fra != by->navn ? ut + " Moved here from " + fra + "." : ut; // født i én by, men bodde i en annen
 }
 drakt::Drakt Bygd::Klaer(const Folk& f) const { return utseende::Kle(*Deler, f.utseende, {f.kvinne, f.barn, f.gammel, f.jobb == Jobb::Laerer ? 0 : int(f.jobb), Tid() == Aarstid::Vinter, f.jobb == Jobb::Laerer ? "laerer" : "", -1, f.alder}); }
 }
