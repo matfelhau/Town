@@ -108,6 +108,12 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Den som lager folk** på egen hånd, må sette `person` og `behov`. Ellers blir de fylt inn ved lasting, og bygda er ikke lik lenger.
 - **Igjen av K2:** arbeidsfarten bruker fortsatt `evne`, ikke `person::Fart`, og vanene i K6 er ikke koblet inn.
 
+### Snakkeboblene
+- `Kjerne/Replikk.*` velger alt folk sier. Den leser bare bygda, bruker ikke `Slump`, og ingenting lagres. Skjermen spør `Praten.Si(Bygd, F, Tur)` og viser den viktigste boblen i bildet.
+- **Alt som sies, skal være sant akkurat da.** Et nytt emne trenger tre ting: et vilkår i `Saker`, linjer i `SAGT` og et svar i `SVAR`. Hvert emne må ha en linje uten navn, for lange navn får ikke plass i 22 tegn.
+- **Rekkefølgen:** det samtalen endte med (krangel, forsoning, vennskap, kjærlighet), så det kroppen trenger, det som har hendt, det bygda mangler, jobben, og til slutt småprat. Under `VIKTIG` trekkes det, og det som nettopp ble sagt, må vente.
+- `Folk::utfall` er det siste samtalen endte med. Kall `Endte(slag, a, b)` når to opplever noe nytt sammen. `Tester/replikk_test.cpp` spiller hele bygder og sjekker at det som sies, stemmer.
+
 ## Liv og død slik reglene er laget (F1, første del)
 - `Kjerne/Livslop.*` (`gard::livslop`) kjenner ikke `Bygd`. Hver innbygger trenger en `Liv`, og bygda en liste med `Grav`. Begge har `Skriv` og `Les`. Gamle bygder starter med `Liv{}`, og da er alle trygge de første døgnene.
 - **Hver morgen:** `person::NyHelse` for alle, så `livslop::NyMorgen` én gang for hele bygda. Den gir varslene og høyst én som døde. Bygda må telle måltider, tikk uten metthet og tikk uten varme for hver person siden forrige morgen, og nullstille etterpå.

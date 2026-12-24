@@ -346,7 +346,7 @@ void Bygd::Kjenner(Folk& a, Folk& b, int n, bool prat)
 	if (a.id == b.id || a.barn || b.barn || a.partner >= 0 || b.partner >= 0 || person::Til(a.person, b.id) <= person::Forhold::Uvenn || person::Til(b.person, a.id) <= person::Forhold::Uvenn) return;
 	auto& [grad, dag] = a.kjent.try_emplace(b.id, 0, 0).first->second; if (prat) { if (dag == Dag()) return; dag = Dag(); }
 	grad = std::min(grad + n, familie::PAR_KJENT); if (grad < familie::PAR_KJENT || !familie::KanBliPar(Liste(), a.id, b.id)) return;
-	a.partner = b.id; b.partner = a.id; person::Husk(a.person, person::Minne::Par, Dag(), b.navn); person::Husk(b.person, person::Minne::Par, Dag(), a.navn); Meld(Hendelse::Par, &a);
+	a.partner = b.id; b.partner = a.id; person::Husk(a.person, person::Minne::Par, Dag(), b.navn); person::Husk(b.person, person::Minne::Par, Dag(), a.navn); Meld(Hendelse::Par, &a); Endte(Hendelse::Par, a, b);
 	for (Folk& f : folk) { if (f.id == a.id || f.id == b.id) f.kjent.clear(); f.kjent.erase(a.id); f.kjent.erase(b.id); }
 }
 

@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Replikk.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
 #include "Pensel.h"
@@ -205,7 +206,7 @@ private:
 
 	gard::Bygd Bygd;
 	gard::stat::Statistikk Tall; int32 Tallfane = 0, Tallside = 0, Tallrom = 0, Tallsorter = 0, Tallperson = 0, Tallvalg = 0; TSet<int32> Snudd; // Snudd: rekkene spilleren har slått av eller på
-	TMap<int32, FVis> Vis;
+	TMap<int32, FVis> Vis; gard::replikk::Taler Praten;
 	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
 	TArray<FVector2D> Synlige; TSet<int32> Arbeid; // regnes ut i hvert bilde: folk nær utsnittet, og tingene det arbeides på
 	/** Et tall per rute, men bare for rutene som nylig har vært i bruk. Ruter 256 fra hverandre deler plass, og så langt ser ingen. */
