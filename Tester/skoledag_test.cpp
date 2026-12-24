@@ -118,6 +118,26 @@ static void Ledig()
 	KREV(g.Finn(b)->jobb != Jobb::Baer && g.Finn(b)->skoledag.gjor == skole::Gjor::Prover, "uten noe å bære prøver hen noe annet");
 }
 
+// Også når det var det som passet: da prøves noe annet dagen etter, og så ses det etter igjen
+static void Ledigfavoritt()
+{
+	Bygd g; g.NyVerden(14); Mett(g); const int b = Barn(g, familie::NESTEN_VOKSEN - 1); { auto& s = g.Finn(b)->skolegang; g.Finn(b)->person.misliker = 0; s.passer = s.prover = person::Fag::Baer; s.provd = 1 << int(Jobb::Baer); s.provdager = 2; }
+	Morgen(g); KREV(g.Finn(b)->jobb == Jobb::Baer, "det som passer, først"); Mett(g); Morgen(g); KREV(g.Finn(b)->jobb != Jobb::Baer && g.Finn(b)->skoledag.gjor == skole::Gjor::Prover, "uten noe å bære prøver hen noe annet"); KREV(g.Finn(b)->skolegang.passer == person::Fag::Baer, "men husker hva som passet");
+	Mett(g); g.Finn(b)->skoledag.tid = NATT; Morgen(g); KREV(g.Finn(b)->jobb == Jobb::Baer, "og ser etter igjen når hen har gjort noe annet en dag");
+}
+// Den som bytter jobb midt på dagen, lærer ikke hele dagen av den siste
+static void Bytte()
+{
+	Bygd g; g.NyVerden(14); Mett(g); const int b = Barn(g, familie::NESTEN_VOKSEN - 1); g.Finn(b)->skolegang.prover = person::Fag::Hogg; Juks::Ta(g, VED, 100); Morgen(g); Mett(g); Juks::Ta(g, VED, 100); Fram(g, DOGN - 1); KREV(g.Finn(b)->skoledag.tid > 500, "hen har hogget hele dagen");
+	const int foer = g.Finn(b)->person.ferdighet[int(Jobb::Gruve)]; KREV(g.GiJobb(b, Jobb::Gruve), "ny jobb"); KREV(!g.Finn(b)->skoledag.tid, "tiden følger jobben"); g.Tikk(); KREV(g.Finn(b)->person.ferdighet[int(Jobb::Gruve)] == foer, "ingen øvelse i det hen ikke gjorde");
+}
+// En elev fra en lagring fra før 0.10 kan være nesten voksen. Da er skolen slutt samme kveld, og det meldes én gang
+static void Gammelelev()
+{
+	Bygd g; g.NyVerden(14); Mett(g); const int skole = Skolen(g), l = g.folk[1].id, b = Barn(g, familie::NESTEN_VOKSEN - 2); g.VelgLaerer(skole, l); g.VelgDag(b, skole::Vil::Skole); Morgen(g); Mett(g); Fram(g, 1200); g.Finn(b)->alder = familie::NESTEN_VOKSEN; Bygd k; KREV(k.Last(g.Lagre()), "lagringen kan åpnes");
+	int ferdig = 0; const int gikk = k.Finn(b)->skolegang.dager; for (int d = 0; d < 3; ++d) { Mett(k); k.hendelser.clear(); Morgen(k); ferdig += Sagt(k, " finished school after "); } const Folk& f = *k.Finn(b); KREV(ferdig == 1 && f.skolegang.dager == gikk + 1, "avslutningen kom " + std::to_string(ferdig) + " ganger"); KREV(f.skoledag.gjor == skole::Gjor::Prover && f.skoledag.vil == skole::Vil::Selv, "og hen prøver jobber");
+}
+
 // Et barn som bærer en haug inn, tar halvparten av det en voksen tar
 static void Baerer()
 {
@@ -169,6 +189,6 @@ static void Bygges()
 
 int main()
 {
-	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
+	for (uint32_t f : {1u, 2u, 3u}) EnDag(f); MelderSeg(); Arbeider(); Bytter(); Ungdom(); Ledig(); Ledigfavoritt(); Bytte(); Gammelelev(); Oppvekst(); Baerer(); Laererbytte(); NyLaerer(); Fagene(); Syke(); Bygges();
 	printf("%lld sjekker, %lld feil\n", sjekker, feil); return feil != 0;
 }

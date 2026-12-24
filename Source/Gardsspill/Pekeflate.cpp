@@ -55,7 +55,7 @@ void ASkog::Beskriv(const Ting& T)
 	}
 	case Slag::Aaker:
 	{
-		const TArray<FString> B = Medjobb(Jobb::Dyrk); const bool bModen = T.mengde >= Bygd::Moden(); Peketittel = !T.saadd ? FString(TEXT("Empty plot")) : bModen ? FString(TEXT("Cabbage, ready to harvest")) : TEXT("Cabbage, ") + Prosent(T.mengde, Bygd::Moden()) + TEXT(" grown"); if (T.saadd) Peketone = Farge(0x8ff0b4);
+		const TArray<FString> B = Medjobb(Jobb::Dyrk); const bool bModen = T.mengde >= Bygd::Moden(); Peketittel = !T.saadd ? FString(T.mengde == Bygd::STUBB ? TEXT("Harvested plot") : T.mengde == Bygd::VISNET ? TEXT("The frost killed this crop") : TEXT("Empty plot")) : bModen ? FString(TEXT("Cabbage, ready to harvest")) : TEXT("Cabbage, ") + Prosent(T.mengde, Bygd::Moden()) + TEXT(" grown"); if (T.saadd) Peketone = Farge(0x8ff0b4);
 		if (T.saadd && !bModen) Si(TEXT("draape"), 0.8, Bygd.Tid() == Aarstid::Vinter ? TEXT("Too cold to grow") : T.vaat ? TEXT("Watered and growing") : TEXT("Dry. Needs water to grow")); if (T.saadd) Si(Varefigur[KAAL], 0.6, FString::Printf(TEXT("Gives %d food when harvested"), tall::GIR_KAAL));
 		Si(TEXT("r_kanne"), 0.45, B.IsEmpty() ? FString(TEXT("Nobody is a farmer yet")) : Liste(B) + (B.Num() == 1 ? TEXT(" is the farmer") : TEXT(" are farmers"))); break;
 	}

@@ -10,20 +10,27 @@ using namespace tegning;
 namespace
 {
 bergform::Farge Bergfarge(Biom B) { return B == Biom::Kloft ? bergform::Farge::Rod : B == Biom::Aske ? bergform::Farge::Svart : B == Biom::Tundra ? bergform::Farge::Is : bergform::Farge::Graa; }
+const TCHAR* const SOPP = TEXT("sopp0"); // blir et av slagene i Soppen
+// Det samme slaget vokser gjerne sammen, og et annet kommer innimellom
+const TCHAR* Soppen(int32 X, int32 Y)
+{
+	static const TCHAR* const Alle[] = {TEXT("sopp0"), TEXT("sopp1"), TEXT("sopp2"), TEXT("sopp3"), TEXT("sopp4")}; const int32 Her = FMath::FloorToInt32(Slump(FMath::FloorToInt32(X / 6.0) * 7 + 3, FMath::FloorToInt32(Y / 5.0) * 11) * 4.0), Nr = Slump(X * 5 + 2, Y * 9) < 0.7 ? Her : FMath::FloorToInt32(Slump(X + 61, Y * 7) * 4.0);
+	return Alle[Nr > 0 ? Nr + 1 : Slump(X, Y + 71) < 0.5];
+}
 const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 {
 	static const TArray<const TCHAR*> Alle[ALLE_BIOMER] = {
-		{TEXT("gress0"), TEXT("gress1"), TEXT("gress2"), TEXT("gress3"), TEXT("gress1"), TEXT("bregne0"), TEXT("bregne1"), TEXT("gress2"), TEXT("sopp"), TEXT("gress0")},
+		{TEXT("gress0"), TEXT("gress1"), TEXT("gress2"), TEXT("gress3"), TEXT("gress1"), TEXT("bregne0"), TEXT("bregne1"), TEXT("gress2"), SOPP, TEXT("gress0")},
 		{TEXT("gress1"), TEXT("gress2"), TEXT("gress1"), TEXT("gress3")},
 		{TEXT("gress0"), TEXT("bregne1"), TEXT("gress0")},
-		{TEXT("landsiv0"), TEXT("sopp"), TEXT("bregne0"), TEXT("landsiv1"), TEXT("landsiv2")},
+		{TEXT("landsiv0"), SOPP, TEXT("bregne0"), TEXT("landsiv1"), TEXT("landsiv2")},
 		{TEXT("lovhaug"), TEXT("gress2"), TEXT("kantarell"), TEXT("gress2"), TEXT("gress1"), TEXT("bregne0"), TEXT("gress2"), TEXT("hassel")},
 		{TEXT("strandgress0"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("tindved"), TEXT("strandgress1"), TEXT("strandgress0"), TEXT("nype"), TEXT("strandgress1")},
 		{TEXT("vier"), TEXT("myrull"), TEXT("lyng"), TEXT("lyng"), TEXT("myrull")},
 		{TEXT("gress2"), TEXT("bladhaug"), TEXT("gress1"), TEXT("gress1"), TEXT("rosenbusk")},
 		{TEXT("kaktus2"), TEXT("torrgress"), TEXT("rullebusk"), TEXT("torrgress"), TEXT("torrgress"), TEXT("tornbusk"), TEXT("torrgress")},
 		{TEXT("askegress"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
-		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), TEXT("sopp"), TEXT("bregne0"), TEXT("gress1")},
+		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), SOPP, TEXT("bregne0"), TEXT("gress1")},
 		{TEXT("sandgress0"), TEXT("opuntia"), TEXT("orkenbusk"), TEXT("agave"), TEXT("sandgress1"), TEXT("opuntia"), TEXT("tonnekaktus"), TEXT("orkenbusk"), TEXT("agave"), TEXT("tonnekaktus")},
 		{TEXT("bregne0"), TEXT("gress2"), TEXT("bregne1"), TEXT("gress3"), TEXT("bregne0"), TEXT("gress1")},
 		{TEXT("okergress"), TEXT("torrgress"), TEXT("okergress"), TEXT("svovel"), TEXT("okergress"), TEXT("torrgress"), TEXT("okergress"), TEXT("vindfall")},
@@ -166,7 +173,7 @@ void ASkog::TegnVerden()
 	// utenfor kartet fortsetter vannet og biomet som ligger ytterst, akkurat som bakken
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
 	// flate ting på bakken: jorder, og solflekker som driver
-	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd != 0) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
+	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd || T->mengde) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
 	Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
@@ -253,7 +260,9 @@ void ASkog::TegnVerden()
 		{
 			const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, 14.0)) continue;
 			const bool bGoldt = Art == Biom::Kloft || Art == Biom::Aske; if (bGoldt && Slump(X * 7 + N, Y * 3 + 67) < 0.4) break; // åpen mark mellom bergene
-			const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, bGoldt && Slump(X * 3 + 17, Y * 7 + 5) < 0.06 ? Art == Biom::Kloft ? TEXT("leirstein") : TEXT("glostein") : Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
+			const double Slag = Slump(X + 11 + N * 7, Y * 3); const TCHAR* Navn = bGoldt && Slump(X * 3 + 17, Y * 7 + 5) < 0.06 ? Art == Biom::Kloft ? TEXT("leirstein") : TEXT("glostein") : Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5));
+			if (Navn == SOPP) { bool bTre = false; for (int32 J = -1; J < 2; ++J) for (int32 I = -2; I < 3; ++I) if (const Ting* T = X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H ? Bygd.Paa(X + I, Y + J) : nullptr) bTre |= T->slag == Slag::Tre; Navn = bTre && Slump(X * 11 + 5, Y * 3 + N) < 0.75 ? Soppen(X, Y) : Slump(X + 3, Y * 13) < 0.5 ? TEXT("gress2") : TEXT("gress1"); } // sopp vokser ved trær, ikke midt på enga
+			Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
 		}
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor

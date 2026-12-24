@@ -47,7 +47,8 @@ bool Les(std::istream& i, Tilstand& t)
 	while (n--)
 	{
 		Samling s; int slag = -1, meldt = -1; if (!(i >> slag >> s.x >> s.y >> meldt) || slag < 0 || slag >= int(Slag::Antall) || meldt < 0 || meldt > 1 || !Tall(i, s.hvem) || !Tall(i, s.kommer)) return false;
-		s.slag = Slag(slag); s.meldt = meldt != 0; for (const Samling& a : ny.liste) if (a.slag == s.slag) return false;
+		s.slag = Slag(slag); s.meldt = meldt != 0; if (s.slag == Slag::Begravelse && s.hvem.empty()) return false; // en begravelse er alltid for noen
+		for (const Samling& a : ny.liste) if (a.slag == s.slag) return false;
 		ny.liste.push_back(std::move(s));
 	}
 	t = std::move(ny); return true;
