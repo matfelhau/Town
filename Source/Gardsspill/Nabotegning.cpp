@@ -221,23 +221,35 @@ void FNabotegning::Tegn(const FNabosyn& S, int32 Nr)
 }
 
 // Byene spilleren har hørt om, på oversiktskartet. Ligger en by utenfor det kjente landet, står den ved kanten den ligger mot. Gir byen musa er over, eller -1
+// En pil ved kanten av kartet: byen ligger lenger unna, den veien. V er retningen, med lengde 1
+static void Pil(UPensel& P, FVector2D M, FVector2D V, const FLinearColor& Tone)
+{
+	constexpr double PIKSEL = 1.5, FORAN = 9.0, BAK = 7.0, BREDDE = 7.5, HAKK = 5.0; constexpr int32 RUND = 8; // spissen, vingene, halve bredden, og hvor dypt hakket bak er
+	const auto Inne = [&](int32 X, int32 Y) { const FVector2D Q(X * PIKSEL, Y * PIKSEL); const double L = Q.X * V.X + Q.Y * V.Y, T = FMath::Abs(Q.Y * V.X - Q.X * V.Y); return L <= FORAN && T <= BREDDE * (FORAN - L) / (FORAN + BAK) && L >= -BAK + HAKK * (1.0 - T / BREDDE); };
+	for (int32 Lag = 0; Lag < 2; ++Lag) for (int32 Y = -RUND; Y <= RUND; ++Y) for (int32 X = -RUND; X <= RUND; ++X) if (Inne(X, Y)) { const double K = Lag ? 0.0 : PIKSEL; P.Flate(M + FVector2D(X - 0.5, Y - 0.5) * PIKSEL - FVector2D(K, K), FVector2D(PIKSEL + 2.0 * K, PIKSEL + 2.0 * K), Lag ? Tone : UPensel::Farge(0x18213f)); }
+}
+
+constexpr double HUSNED = 23.0, HUSOPP = 21.0; // så langt når husene i Klynge i Oversikt.cpp under og over midten av byen
 int32 FNabotegning::Kart(const FNabosyn& S, FVector2D H, FVector2D Str, TFunctionRef<FVector2D(double, double)> Til)
 {
 	if (!S.P || !S.Verden || !S.Vi) return -1;
 	int32 Pekt = -1; const std::vector<int> K = byskjerm::Kjente(*S.Verden, *S.Vi); TArray<FBox2D> Opptatt;
-	const FVector2D Hjem = Til(S.Vi->x + S.Hjorne.X + 0.5, S.Vi->y + S.Hjorne.Y + 0.5), Inn0 = H + FVector2D(5, 5), Inn1 = H + Str - FVector2D(5, 5);
+	const FVector2D Hjem = Til(S.Vi->x + S.Hjorne.X + 0.5, S.Vi->y + S.Hjorne.Y + 0.5), Inn0 = H + FVector2D(11, 11), Inn1 = H + Str - FVector2D(11, 11);
 	for (int32 I = 0; I < static_cast<int32>(K.size()); ++I) // den nærmeste først, så det er den som får stå når det er trangt
 	{
 		const nabo::By& B = S.Verden->byer[K[I]]; const FVector2D Q = Til(B.x + S.Hjorne.X + 0.5, B.y + S.Hjorne.Y + 0.5), Vei = Q - Hjem; double Del = 1.0; // en by utenfor kartet står der linjen fra bygda går ut av det, så retningen er rett
 		if (Vei.X > 0.0) Del = FMath::Min(Del, (Inn1.X - Hjem.X) / Vei.X); if (Vei.X < 0.0) Del = FMath::Min(Del, (Inn0.X - Hjem.X) / Vei.X); if (Vei.Y > 0.0) Del = FMath::Min(Del, (Inn1.Y - Hjem.Y) / Vei.Y); if (Vei.Y < 0.0) Del = FMath::Min(Del, (Inn0.Y - Hjem.Y) / Vei.Y);
 		const bool bUte = Del < 1.0; const FVector2D Paa = Hjem + Vei * FMath::Max(0.0, Del), M(FMath::Clamp(Paa.X, Inn0.X, Inn1.X), FMath::Clamp(Paa.Y, Inn0.Y, Inn1.Y)); const bool bPekt = Pekt < 0 && FMath::Abs(S.Mus.X - M.X) < 9.0 && FMath::Abs(S.Mus.Y - M.Y) < 9.0;
-		if (bUte && I >= 6 && !bPekt) continue; // bare de nærmeste ved kanten, ellers blir det en vegg av prikker
-		const double D = bUte ? 5.0 : 8.0; S.P->Flate(M - FVector2D(D * 0.5 + 1.0, D * 0.5 + 1.0), FVector2D(D + 2.0, D + 2.0), UPensel::Farge(0x18213f)); S.P->Flate(M - FVector2D(D * 0.5, D * 0.5), FVector2D(D, D), UPensel::Farge(byskjerm::Forholdet(*S.Verden, K[I]).farge));
+		if (bUte && I >= 6 && !bPekt) continue; // bare de nærmeste ved kanten, ellers blir det en vegg av piler
+		const FLinearColor Tonen = UPensel::Farge(byskjerm::Forholdet(*S.Verden, K[I]).farge); constexpr double D = 8.0; const int32 Mot = (FMath::RoundToInt32(FMath::Atan2(Vei.Y, Vei.X) / (UE_DOUBLE_PI / 4.0)) + 8) % 8; // pilen og ordet er alltid enige
+		if (bUte) Pil(*S.P, M, FVector2D(FMath::Cos(Mot * UE_DOUBLE_PI / 4.0), FMath::Sin(Mot * UE_DOUBLE_PI / 4.0)), Tonen); else { S.P->Flate(M - FVector2D(D * 0.5 + 1.0, D * 0.5 + 1.0), FVector2D(D + 2.0, D + 2.0), UPensel::Farge(0x18213f)); S.P->Flate(M - FVector2D(D * 0.5, D * 0.5), FVector2D(D, D), Tonen); }
 		if (bPekt) Pekt = K[I];
-		static const TCHAR* const RETNING[] = {TEXT("east"), TEXT("south-east"), TEXT("south"), TEXT("south-west"), TEXT("west"), TEXT("north-west"), TEXT("north"), TEXT("north-east")}; const FString Navn = TilFString(B.navn) + (bUte ? FString(TEXT(", ")) + RETNING[(FMath::RoundToInt32(FMath::Atan2(Vei.Y, Vei.X) / (UE_DOUBLE_PI / 4.0)) + 8) % 8] : FString());
+		static const TCHAR* const RETNING[] = {TEXT("east"), TEXT("south-east"), TEXT("south"), TEXT("south-west"), TEXT("west"), TEXT("north-west"), TEXT("north"), TEXT("north-east")}; const int32 Dager = nabo::Reise(*S.Verden, nabo::VI, K[I], *S.Vi);
+		const FString Navn = TilFString(B.navn) + (bUte ? FString::Printf(TEXT(", %d %s "), Dager, Dager == 1 ? TEXT("day") : TEXT("days")) + RETNING[Mot] : FString());
 		uint32 Tone; const FString Naar = Alder(S, K[I], K[I] < static_cast<int32>(S.Verden->vet.size()) && S.Verden->vet[K[I]].sett ? TEXT("Last news ") : TEXT("Only heard of. Last news "), Tone); const double Halv = FMath::Max(S.P->Bredde(Navn), bPekt ? S.P->Bredde(Naar) : 0.0) * 0.5 + 4.0, Hoyde = bPekt ? 26.0 : 14.0;
-		const FVector2D T(FMath::Clamp(M.X, H.X + Halv, H.X + Str.X - Halv), M.Y > H.Y + Str.Y - Hoyde - 10.0 ? M.Y - Hoyde - 5.0 : M.Y + 7.0); const FBox2D Plass(T - FVector2D(Halv, 1), T + FVector2D(Halv, Hoyde - 1)); if (!bPekt && Opptatt.ContainsByPredicate([&](const FBox2D& A) { return A.Intersect(Plass); })) continue;
-		Opptatt.Add(Plass); if (bUte || bPekt) S.P->Flate(Plass.Min, Plass.GetSize(), UPensel::Farge(0x18213f, 0.75f)); S.P->Tekst(Navn, T, UPensel::Farge(bPekt ? 0xffc83d : 0xfff6dc), 1.0, 0.5); if (bPekt) S.P->Tekst(Naar, T + FVector2D(0, 12), UPensel::Farge(Tone), 1.0, 0.5);
+		const nabo::Vet* const V = K[I] < static_cast<int32>(S.Verden->vet.size()) ? &S.Verden->vet[K[I]] : nullptr; const bool bHus = !bUte && V && V->sett && V->lever; // da står husene rundt merket, og navnet skal ikke ligge oppå dem
+		const double Under = bUte ? 11.0 : bHus ? HUSNED : 7.0, Over = bUte ? 9.0 : bHus ? HUSOPP : 5.0; const FVector2D T(FMath::Clamp(M.X, H.X + Halv, H.X + Str.X - Halv), M.Y + Under + Hoyde > H.Y + Str.Y ? M.Y - Hoyde - Over : M.Y + Under); const FBox2D Plass(T - FVector2D(Halv, 1), T + FVector2D(Halv, Hoyde - 1)); if (!bPekt && Opptatt.ContainsByPredicate([&](const FBox2D& A) { return A.Intersect(Plass); })) continue;
+		Opptatt.Add(Plass); S.P->Flate(Plass.Min, Plass.GetSize(), UPensel::Farge(0x18213f, 0.75f)); S.P->Tekst(Navn, T, UPensel::Farge(bPekt ? 0xffc83d : 0xfff6dc), 1.0, 0.5); if (bPekt) S.P->Tekst(Naar, T + FVector2D(0, 12), UPensel::Farge(Tone), 1.0, 0.5);
 	}
 	return Pekt;
 }
