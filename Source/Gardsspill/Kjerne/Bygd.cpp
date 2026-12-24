@@ -556,6 +556,7 @@ bool Bygd::VelgMat(Folk& f, int langt) // den nærmeste maten, hvis den ikke er 
 	p.rute = Foran(f, ting.at(p.maal), p.rute); return Sett(f, p);
 }
 
+constexpr int SYKESENG = 3; // igjen i planen til en syk som hviler. 1 er en lur, og 2 er den som sovnet der den sto
 // Et sted å sove. hvil er sann for den som legger seg om dagen, og da sover man til man er uthvilt
 void Bygd::VelgSeng(Folk& f, bool hvil)
 {
@@ -589,6 +590,7 @@ void Bygd::Velg(Folk& f)
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
+	if (!sykdom::Arbeider(f.syk, sykvalg)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); f.plan.igjen = SYKESENG; return; }
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -662,7 +664,9 @@ void Bygd::Utfor(Folk& f)
 	{
 	case Gjor::Dekk: Dekk(f); return;
 	case Gjor::Gaa: if (f.ordre == behov::Ordre::Gaa) { if (!p.begynt) { p.begynt = true; p.igjen = 150; } if (--p.igjen > 0) return; Ferdig(f, behov::Ordre::Gaa); } Avbryt(f, false); f.friTid = 100; f.grunn = Grunn::TrengerOppgave; return; // blir stående litt der man ble sendt
-	case Gjor::Sov: if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
+	case Gjor::Sov: if (Natt() && p.igjen == SYKESENG) { Avbryt(f, false); return; } // om kvelden velger den syke seng sammen med de andre, så ingen tar familiens plass
+		if (Natt() && f.ordre != behov::Ordre::Sov) p.igjen = 0; // har noen hvilt inn i natten, våkner de som alle andre
+		if (p.igjen == SYKESENG) { if (sykdom::Arbeider(f.syk, sykvalg) || (tikk >= f.behovVent && behov::Haster(f.behov, 0, ~(1u << int(behov::Slag::Sovn)), true) != behov::Slag::Antall)) Avbryt(f, false); return; }
 		if (p.igjen ? f.behov.tall[int(behov::Slag::Sovn)] >= behov::Prosent(f.ordre == behov::Ordre::Sov ? 95 : p.igjen == 2 ? behov::VAAKNER : 40) : !Natt() && (f.barn || tikk % DOGN >= person::Arbeidstid(f.person).start)) { Ferdig(f, behov::Ordre::Sov); Avbryt(f, false); } return;
 	case Gjor::Spis:
 		if (!p.begynt) { if (t->varer[p.vare] < 1) { Avbryt(f, false); return; } --t->varer[p.vare]; ++brukt[p.vare]; p.begynt = true; p.maal = -1; if (t->slag == Slag::Haug && !t->sum()) TaBort(t->id); }
@@ -698,7 +702,7 @@ void Bygd::Utfor(Folk& f)
 	if (t && ((p.jobb == Jobb::Hogg && t->slag != Slag::Tre) || (p.jobb == Jobb::Gruve && t->slag != Slag::Berg) || (p.jobb == Jobb::Bygg && !Bygges(*t)) || ((p.jobb == Jobb::Sank || p.jobb == Jobb::Skog) && t->slag != Slag::Tre) || ((p.jobb == Jobb::Sank || (p.jobb == Jobb::Dyrk && !p.antall)) && Tid() == Aarstid::Vinter))) { Avbryt(f, false); return; }
 	if (!p.begynt) { p.begynt = true; SeRundt(f); }
 	int fart = f.fart; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
-	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
+	fart = std::max(1, fart * behov::Fart(f.behov) / 100 * sykdom::Fart(f.syk) / 100 * (p.jobb == f.jobb ? 100 : tall::HJELP_FART) / 100);
 	p.igjen -= fart; if (tikk % person::OVE_TIKK == f.id % person::OVE_TIKK) Ov(f, p.jobb);
 	if (p.jobb == Jobb::Bygg)
 	{
@@ -885,7 +889,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); const bool dod = LivOgDod(natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -943,7 +947,7 @@ void Bygd::Tikk()
 		if (Vokser()) Se(f);
 		if (Kveld(f) && f.ordre == behov::Ordre::Ingen && f.plan.gjor != Gjor::Sov && f.plan.gjor != Gjor::Ingenting && !f.plan.begynt) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Arbeid && !Natt() && f.sult < tall::SULT_SPISER && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false);
-		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && f.plan.igjen == 1)) && !Natt() && f.sult < tall::SULT_SPISER / 2 && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil
+		if ((f.plan.gjor == Gjor::Dekk || (f.plan.gjor == Gjor::Sov && (f.plan.igjen == 1 || f.plan.igjen == SYKESENG))) && !Natt() && f.sult < tall::SULT_SPISER / 2 && (tikk + f.id) % 5 == 0 && f.ordre == behov::Ordre::Ingen && SpiserFoerst(f)) Avbryt(f, false); // mat går foran en hvil
 		if (f.plan.gjor == Gjor::Arbeid && (tikk + f.id) % 10 == 0 && MaaPause(f)) Avbryt(f, false);
 		if (f.plan.gjor == Gjor::Ingenting && (tikk >= f.neste || !f.bane.empty())) Velg(f);
 		if (f.plan.gjor == Gjor::Ingenting) { HaFri(f); continue; }
@@ -1045,7 +1049,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	switch (f.plan.gjor)
 	{
 	case Gjor::Ingenting: return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
-	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : f.plan.igjen ? "Taking a nap" : "Sleeping in") : "Going to bed";
+	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : f.plan.igjen == SYKESENG ? "Sick in bed" : f.plan.igjen ? "Taking a nap" : "Sleeping in") : "Going to bed";
 	case Gjor::Spis: return f.plan.begynt ? "Eating" : "Getting food";
 	case Gjor::Dekk:
 	{

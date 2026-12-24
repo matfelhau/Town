@@ -96,7 +96,8 @@ private:
 	double Flatebredde() const { return Vindu.X / Flateskala(); }
 	// Har bygda få folk, står portrettene nederst. Blir de flere, står det ett felt der, og folkelisten åpnes med et klikk. Se Folkeflate.cpp
 	static constexpr int32 KORTREKKE = 8, SULTEN = gard::tall::METT / 4; static constexpr double LISTETOPP = 70.0;
-	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald(); }
+	static bool Syk(const gard::Folk& F) { return gard::sykdom::Trinnet(F.syk) != gard::sykdom::Trinn::Frisk; }
+	static bool Trenger(const gard::Folk& F) { return F.sult < SULTEN || F.kald() || Syk(F); }
 	bool Kortrad() const;
 	FVector2D Kortsted(int32 I) const { return FVector2D(MARG + I * (KB + MELLOM), 540.0 - MARG - KH); }
 	TArray<FFelt> Folkefelt() const;
