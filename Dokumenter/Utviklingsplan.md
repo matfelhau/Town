@@ -62,7 +62,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **G1** | Stier der folk går mye | `stier` | B4 og U2 | bestemmes senere |
 | **E1** | Barna plukker bær og sopp, kokk og jeger | `barna-plukker` | W3 | bestemmes senere |
 | **R6** | Matrasjoner når det er lite igjen | `matrasjoner` | modulen er ferdig, PR 82. Kobles sammen med F1 | bestemmes senere |
-| **W6** | Steinveier og bruer | `veier-og-bruer` | reglene er laget oppå PR 136. Skjermen gjenstår | «Lag gruve, smie og håndverk» |
+| **W6** | Steinveier og bruer | `veier-og-bruer` | regler og skjerm er laget oppå PR 136 og PR 295. Ikke bygget i Unreal | «Lag gruve, smie og håndverk» |
 | **N1** | Fremmede som vil flytte inn | `fremmede` | K2 og L2 | bestemmes senere |
 | **U3** | Ekspedisjoner | `ekspedisjoner` | U2, B4 og K2 | bestemmes senere |
 | **U4** | Funn og varer i hvert biom | `biomfunn` | U2 og W3 | bestemmes senere |

@@ -24,7 +24,7 @@ constexpr double SB = 262.0, SH = 23.0, STOPP = 24.0; constexpr int32 STILLERADE
 }
 
 // ------------------------------------------------ hvor alt står
-bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE; }
+bool ASkog::Kortrad() const { return static_cast<int32>(Bygd.folk.size()) <= KORTREKKE && Kortsted(static_cast<int32>(Bygd.folk.size())).X <= Verktoyknapp(0).Sted.X; } // på en smal skjerm må det også være plass ved siden av verktøylinjen
 
 TArray<ASkog::FFelt> ASkog::Folkefelt() const
 {

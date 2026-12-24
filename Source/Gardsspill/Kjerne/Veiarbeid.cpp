@@ -40,7 +40,10 @@ Byggfeil Bygd::HindringVei(int x, int y) const
 	if (strid.flokk) return Byggfeil::Angrep;
 	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || veier.lagt.count(r) || veier.bestilt.count(r)) return Byggfeil::Opptatt;
 	for (int by = Byen(x, y, 1, 1); by >= 0; by = Byen(x, y, 1, 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
-	return FraBaalet(y * B + x) ? Byggfeil::Ingen : Byggfeil::IngenVei;
+	if (FraBaalet(y * B + x)) return Byggfeil::Ingen;
+	const int her = Omraade(y * B + x); // ei bestilt bru åpner landet den fører til, så veien kan fortsette der
+	for (const auto& [q, p] : veier.bestilt) if (p.slag == veinett::Slag::Bru) if (const int b = Veirute(q); b >= 0) for (int i = 0; i < 4; ++i) if (const int u = b % B + DX[i], v = b / B + DY[i]; Fri(u, v) && Omraade(v * B + u) == her) return Byggfeil::Ingen;
+	return Byggfeil::IngenVei;
 }
 
 int Bygd::LeggVei(const std::vector<std::pair<int, int>>& ruter)

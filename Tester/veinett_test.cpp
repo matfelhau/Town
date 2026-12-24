@@ -8,7 +8,7 @@
 #include <sstream>
 using namespace gard;
 using veinett::Rute;
-static int feil = 0; static long long sjekker = 0;
+static int feil = 0, andresiden = 0; static long long sjekker = 0;
 static void Krev(bool b, const std::string& s) { ++sjekker; if (!b && feil++ < 20) printf("  FEIL: %s\n", s.c_str()); }
 static double Naa() { return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
 static void Varene(const Bygd& g, const std::string& hvor) { for (int v = 0; v < VARER; ++v) Krev(Juks::Avvik(g, Vare(v)) == 0, hvor + ": vare " + std::to_string(v) + " stemmer ikke"); }
@@ -88,8 +88,9 @@ static void Bygda(uint32_t fro)
 	// ei bru der den korter mest. Finnes ikke noe slikt sted, er det greit
 	if (const auto q = g.Bruforslag(); q.spart)
 	{
-		const int langt = std::abs(q.x1 - q.x0) + std::abs(q.y1 - q.y0); const long long ved = g.brukt[VED]; Krev(langt <= veinett::MAKS_BRU + 1 && g.LeggBru(q.x0, q.y0, q.x1, q.y1) && !g.LeggBru(q.x0, q.y0, q.x1, q.y1), hvor + ": brua kunne ikke bestilles én gang");
-		Juks::Gi(g, VED, 100); Juks::Gi(g, KAAL, 100); Krev(Legges(g, 4, hvor), hvor + ": brua ble aldri ferdig"); Krev(g.brukt[VED] - ved >= 3 * (langt - 1), hvor + ": veden er ikke ført som brukt");
+		const int langt = std::abs(q.x1 - q.x0) + std::abs(q.y1 - q.y0); const long long ved = g.brukt[VED]; const std::pair<int, int> over = g.HindringVei(q.x0, q.y0) == Byggfeil::IngenVei ? std::pair{q.x0, q.y0} : std::pair{q.x1, q.y1}; const bool stengt = g.HindringVei(over.first, over.second) == Byggfeil::IngenVei; Krev(langt <= veinett::MAKS_BRU + 1 && g.LeggBru(q.x0, q.y0, q.x1, q.y1) && !g.LeggBru(q.x0, q.y0, q.x1, q.y1), hvor + ": brua kunne ikke bestilles én gang");
+		if (stengt) { ++andresiden; Krev(g.LeggVei({over}) == 1, hvor + ": veien kan ikke fortsette på den andre siden av ei bestilt bru"); Juks::Gi(g, STEIN, 20); }
+		Juks::Gi(g, VED, 100); Juks::Gi(g, KAAL, 100); Krev(Legges(g, 4, hvor), hvor + ": brua ble aldri ferdig"); Krev(!stengt || g.Veien(over.first, over.second), hvor + ": veien på den andre siden ble ikke lagt"); Krev(g.brukt[VED] - ved >= 3 * (langt - 1), hvor + ": veden er ikke ført som brukt");
 		const int dx = (q.x1 > q.x0) - (q.x1 < q.x0), dy = (q.y1 > q.y0) - (q.y1 < q.y0); for (int i = 1; i < langt; ++i) { const int x = q.x0 + i * dx, y = q.y0 + i * dy; Krev(g.Fri(x, y) && !g.Vann(x, y) && g.Vad(x, y) && g.Veien(x, y) && !g.KanBygge(Slag::Hus, x, y), hvor + ": det går ikke an å gå på brua, eller det går an å bygge på den"); }
 		const std::string s = g.Lagre(); Bygd h; Krev(Juks::Henger(g, q.x0, q.y0, q.x1, q.y1) && h.Last(s) && h.Lagre() == s && Juks::Henger(h, q.x0, q.y0, q.x1, q.y1), hvor + ": sidene henger ikke sammen"); const auto ny = g.Bruforslag(); Krev(ny.x0 != q.x0 || ny.y0 != q.y0 || ny.x1 != q.x1 || ny.y1 != q.y1, hvor + ": den samme brua foreslås om igjen");
 	}
@@ -116,6 +117,6 @@ static void Fart()
 
 int main()
 {
-	Nettet(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f);
+	Nettet(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
