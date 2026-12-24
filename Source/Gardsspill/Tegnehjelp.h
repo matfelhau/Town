@@ -47,7 +47,11 @@ inline FNodord Nodord(gard::behov::Ordre O)
 }
 // Varene spilleren ser. En ny vare er én linje her og ett bilde i Varefigur, og vises når bygda har hatt den
 struct FVareslag { gard::Vare Vare; int32 Gruppe; const TCHAR* Navn; };
-inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Cabbage")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};
+// det som dyrkes, i rekkefølgen på panelet for jordet. Tallene står i Kjerne/Avling.h
+struct FAvling { int32 Nr; const TCHAR *Navn, *Ikon, *Naar, *Hva; };
+inline const FAvling Avlinger[] = {{gard::avling::KAAL, TEXT("Cabbage"), TEXT("v_kal"), TEXT("Spring to autumn"), TEXT("Ready in a day")}, {gard::avling::GULROT, TEXT("Carrots"), TEXT("v_gulrot"), TEXT("Spring, autumn"), TEXT("Ready fast")}, {gard::avling::POTET, TEXT("Potatoes"), TEXT("v_potet"), TEXT("Spring, summer"), TEXT("Need little water")}, {gard::avling::RUG, TEXT("Rye"), TEXT("v_rug"), TEXT("Spring only"), TEXT("Slow, but a big harvest")}};
+inline const FAvling& Avlingen(int32 Nr) { for (const FAvling& A : Avlinger) if (A.Nr == Nr) return A; return Avlinger[0]; }
+inline const FVareslag Varer[] = {{gard::FISK, MATEN, TEXT("Fish")}, {gard::KAAL, MATEN, TEXT("Crops")}, {gard::BAER, MATEN, TEXT("Berries")}, {gard::VED, MATERIALER, TEXT("Wood")}, {gard::STEIN, MATERIALER, TEXT("Stone")}, {gard::JERN, MATERIALER, TEXT("Iron")}, {gard::KULL, MATERIALER, TEXT("Coal")}, {gard::KRYSTALL, MATERIALER, TEXT("Crystals")}};
 static_assert(UE_ARRAY_COUNT(Varer) == gard::VARER && UE_ARRAY_COUNT(Varefigur) == gard::VARER, "en vare mangler navn eller bilde");
 
 // Byggemenyen. En ny bygning er én linje i Byggverk, og en fane vises når den har minst én bygning. Prisen kommer fra Bygd::Pris
@@ -60,7 +64,7 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Hus, BOLIGER, TEXT("House"), TEXT("hus"), TEXT("Beds for a family, warm in winter")},
 	{gard::Slag::Skole, BOLIGER, TEXT("School"), TEXT("skole"), TEXT("Children learn here with a teacher")},
 	{gard::Slag::Kro, BOLIGER, TEXT("Inn"), TEXT("kro"), TEXT("Food, company and travellers' tales")},
-	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of cabbage. Needs a farmer")},
+	{gard::Slag::Aaker, MATBYGG, TEXT("Field"), nullptr, TEXT("Six plots of crops. Needs a farmer")},
 	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
 	{gard::Slag::Skogvokterhytte, LAGRE, TEXT("Forester's Hut"), TEXT("skogvokterhytte"), TEXT("Fells old trees and plants new ones")},

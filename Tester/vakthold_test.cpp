@@ -1,5 +1,6 @@
 // Ulver, vakt, tårn og fakler i en hel bygd. Hvordan ulvene lusker og jages, prøves for seg i ulv_test.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include <algorithm>
 #include <cstdio>
 #include <functional>
 #include <random>
@@ -44,6 +45,10 @@ static void Netter()
 {
 	{ // mat i mørket blir tatt, og det føres i regnskapet
 		Bygd g = Land(); Teller t; Krev(g.Utsatt() == std::vector<int>{Lager(g)}, "mørkt: lageret er utsatt"); const long long foer = g.brukt[KAAL]; Krev(Natten(g, t), "mørkt: ulvene kom ikke, eller ble igjen"); Krev(t.n[U::Tok] > 0 && t.n[U::Hyl] == 1 && g.brukt[KAAL] - foer >= ulv::TAR, "mørkt: maten ble ikke tatt"); Krev(t.n[U::Slutt] == 1 && !t.sagt.empty() && t.sagt.back().find("They took") != std::string::npos, "mørkt: rapporten mangler"); Krev(g.folk.size() == 6 && !t.n[U::Bitt], "mørkt: de som ligger ved bålet, er trygge");
+	}
+	{ // det de tar, sies bare én gang, i rapporten.
+		const auto sagt = [](const Teller& t) { return std::count_if(t.sagt.begin(), t.sagt.end(), [](const std::string& s) { return s.find("food") != std::string::npos; }); };
+		int flere = 0; for (int fro = 0; fro < 8; ++fro) { Bygd g = Land(8, true); for (int i = 0; i < fro; ++i) g.NyTing(Slag::Tre, 50 + i, 40); Teller t; if (!Natten(g, t) || !t.n[U::Tok]) continue; flere += t.n[U::Tok] > 1; Krev(sagt(t) == 1 && t.sagt.back().find("They took " + std::to_string(g.ulver.rapport.tatt) + " food") != std::string::npos, "én beskjed: " + std::to_string(sagt(t)) + " for " + std::to_string(t.n[U::Tok]) + " uttak"); } Krev(flere > 0, "én beskjed: ingen natt med flere uttak");
 	}
 	{ // fakler rundt lageret holder dem borte, og koster ved
 		Bygd g = Land(); for (auto [x, y] : {std::pair{LX - 1, LY - 1}, {LX + 3, LY - 1}, {LX - 1, LY + 2}, {LX + 3, LY + 2}}) g.NyTing(Slag::Fakkel, x, y); Teller t; Krev(Natten(g, t), "fakler: ulvene kom ikke"); Krev(!t.n[U::Tok] && g.brukt[VED] >= 4 * ulv::FAKKEL_VED, "fakler: maten skal være trygg"); Krev(g.Lyser(g.ting.at(g.Alle(Slag::Fakkel)[0])) && g.Utsatt().empty(), "fakler: lyser"); while (g.Natt()) g.Tikk(); g.Tikk(); Krev(!g.Lyser(g.ting.at(g.Alle(Slag::Fakkel)[0])) && !g.Utsatt().empty(), "fakler: slukker om morgenen");

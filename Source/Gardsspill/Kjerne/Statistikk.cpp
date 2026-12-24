@@ -5,7 +5,7 @@
 
 namespace gard::stat
 {
-const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
+const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Crops", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
 
 static std::vector<Rekke> LagRekker()
 {

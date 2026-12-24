@@ -72,6 +72,21 @@ static void Lagringen()
 	{ Bygd q = Dal(2); q.sykvalg = sykdom::Valg(7); Bygd l; KREV(!l.Last(q.Lagre()), "lagring: umulig valg skal avvises"); }
 }
 
+// Den som ligger syk om dagen, står opp for å spise like tidlig som de friske, og legger seg igjen. Er lageret tomt, blir hen liggende
+static void Maten()
+{
+	for (uint32_t fro = 1; fro <= 6; ++fro) for (bool mat : {true, false})
+	{
+		Bygd g = Dal(fro); while (g.tikk % DOGN != 1200) Steg(g);
+		const int id = g.folk[0].id; { Folk& f = *g.Finn(id); f.syk.tyngde = 60; f.sult = 12000; f.plan = Plan(); f.bane.clear(); f.neste = 0; } int laa = 0; for (int t = 0; t < 500; ++t) { Steg(g); const Folk& f = *g.Finn(id); laa += f.plan.gjor == Gjor::Sov && f.bane.empty(); } KREV(laa > 0, "maten: den syke ligger");
+		if (!mat) for (auto& [i, t] : g.ting) for (int v : {int(KAAL), int(FISK), int(BAER)}) { g.brukt[v] += t.varer[v]; t.varer[v] = 0; }
+		for (Folk& f : g.folk) f.sult = std::max(f.sult, 12000); g.Finn(id)->sult = tall::SULT_SPISER + 50; int lavest = tall::METT, igjen = 0, oppe = 0; bool spiste = false;
+		for (int t = 0; t < 1500; ++t) { Steg(g); const Folk& f = *g.Finn(id); lavest = std::min(lavest, f.sult); spiste |= f.plan.gjor == Gjor::Spis && f.plan.begynt; igjen += spiste && f.plan.gjor == Gjor::Sov; oppe += f.plan.gjor != Gjor::Sov; }
+		const std::string hvor = "maten: frø " + std::to_string(fro) + ", lavest " + std::to_string(lavest) + ", oppe " + std::to_string(oppe); if (mat) KREV(spiste && igjen > 0 && lavest > tall::SULT_SPISER * 3 / 4, hvor + ". Den syke skal spise i tide og legge seg igjen"); else KREV(!spiste && oppe < 300, hvor + ". Uten mat skal den syke bli liggende");
+		Regnskap(g, "maten");
+	}
+}
+
 // De som er ute og reiser: feberen går sin gang, følget kan bli smittet, ingen hjemme får vite det før de er tilbake, og lagringen er lik
 static void Reisen()
 {
@@ -96,6 +111,6 @@ static void Reisen()
 
 int main()
 {
-	Reisen(); Sengen(); Arbeider(); Utbrudd(); Lagringen();
+	Reisen(); Sengen(); Maten(); Arbeider(); Utbrudd(); Lagringen();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

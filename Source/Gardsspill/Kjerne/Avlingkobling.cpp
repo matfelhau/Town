@@ -28,7 +28,7 @@ void Folg(Forsok& f, const Bygd& g, int kvalitet)
 		// Vinteren kan tømme en rute uten at noen har arbeidet der.
 		const bool jobb = (bool(t.saadd) != j.saadd && (tid != avling::VINTER || j.moden)) ||
 			(t.vaat && (!j.vaat || g.tikk % DOGN == 0));
-		j.saadd = t.saadd != 0; j.vaat = t.vaat != 0; j.moden = t.mengde >= Bygd::Moden();
+		j.saadd = t.saadd != 0; j.vaat = t.vaat != 0; j.moden = t.mengde >= Bygd::Moden(t);
 		for (auto& p : j.planter)
 		{
 			auto& u = f.sum[p.slag];

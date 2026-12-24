@@ -115,7 +115,7 @@ void ASkog::TegnPlass()
 	if (const auto I = Bygd.ting.find(Fjernes); Fjerntid > 0.0 && I != Bygd.ting.end() && I->second.slag == Slag::Aaker)
 	{
 		const Ting& T = I->second; const FVector2D A = FraVerden(FVector2D(T.x, T.y) * R), S = FraVerden(FVector2D(T.x + T.b, T.y + T.h) * R) - A; P->Flate(A, S, Farge(Rodt, 0.4f)); for (const double Y : {0.0, S.Y - 2.0}) P->Flate(A + FVector2D(0, Y), FVector2D(S.X, 2), Farge(Rodt)); for (const double X : {0.0, S.X - 2.0}) P->Flate(A + FVector2D(X, 0), FVector2D(2, S.Y), Farge(Rodt));
-		Hint(T.mengde >= Bygd::Moden() ? TEXT("Ready to harvest! Right click again to remove") : TEXT("Something grows here. Right click again to remove"), A.X + S.X * 0.5, 0.0, FMath::Min(A.Y + S.Y + 6.0, 540.0 - MARG - KH - 27.0));
+		Hint(T.mengde >= Bygd.Moden(T) ? TEXT("Ready to harvest! Right click again to remove") : TEXT("Something grows here. Right click again to remove"), A.X + S.X * 0.5, 0.0, FMath::Min(A.Y + S.Y + 6.0, 540.0 - MARG - KH - 27.0));
 	}
 	const Ting* T = Plassen(); if (!T) return;
 	const FBoks B = Plassboks(); int32 Pris[2] = {}; { const husbygg::Kost K1 = Bygd.Trengs(*T); Pris[0] = K1.ved; Pris[1] = K1.stein; }

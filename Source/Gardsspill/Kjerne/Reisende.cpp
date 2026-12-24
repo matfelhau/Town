@@ -6,7 +6,7 @@
 
 namespace gard::reisende
 {
-static const char* const ORD[VARER] = {"wood", "stone", "fish", "cabbage", "berries", "iron", "coal", "crystals"};
+static const char* const ORD[VARER] = {"wood", "stone", "fish", "crops", "berries", "iron", "coal", "crystals"};
 static std::string Vare(int n, int v) { return std::to_string(n) + " " + (v == KRYSTALL && n == 1 ? "crystal" : ORD[v]); }
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static uint32_t Neste(uint32_t& s, uint32_t n) { const uint32_t r = s % n; s = (s / n) * 2654435761u + 0x9e3779b9u; s ^= s >> 15; return r; } // flere tall av ett kast
