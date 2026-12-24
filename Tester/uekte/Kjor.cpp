@@ -1,3 +1,5 @@
+#include <chrono>
+bool EkteKlokke = false;
 // Kjører spillet uten Unreal: innholdet i den uekte motoren, og et program som åpner spillet, teller bilder og tar skjermbilder.
 // Bygges av Tester/skjerm.sh. Tiden går med faste steg på et sekstidels sekund, så samme prøve gir samme bilder hver gang. Se Dokumenter/Uekte-unreal.md.
 #include "HAL/PlatformApplicationMisc.h"
@@ -130,7 +132,7 @@ FTCHARToUTF8::FTCHARToUTF8(const TCHAR* C) : T(Smal(C)) {}
 FUTF8ToTCHAR::FUTF8ToTCHAR(const ANSICHAR* C) : T(Bred(C, std::strlen(C))) {}
 FColor FLinearColor::ToFColor(bool bSrgb) const { const auto F = [bSrgb](float V) { V = FMath::Clamp(V, 0.0f, 1.0f); return uint8((bSrgb ? (V <= 0.0031308f ? V * 12.92f : 1.055f * std::pow(V, 1.0f / 2.4f) - 0.055f) : V) * 255.999f); }; return FColor(F(R), F(G), F(B), uint8(FMath::Clamp(A, 0.0f, 1.0f) * 255.999f)); }
 // Hvert blikk på klokka koster 20 mikrosekunder. Da tar ting tid, og det som skal holde på til tiden er ute, blir ferdig, men likt hver gang
-double FPlatformTime::Seconds() { return Klokka += 2e-5; }
+double FPlatformTime::Seconds() { if (EkteKlokke) return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); return Klokka += 2e-5; }
 uint32 FPlatformTime::Cycles() { return uint32(Seconds() * 1e6); }
 float FPlatformTime::ToMilliseconds(uint32 C) { return float(C) / 1000.0f; }
 double FApp::GetDeltaTime() { return STEG; }

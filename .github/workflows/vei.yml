@@ -1,0 +1,28 @@
+name: Ytelse
+on:
+  push:
+    branches: [maal-ytelse]
+permissions:
+  contents: read
+jobs:
+  ytelse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Ytelse || true
+      - run: grep -ah "YTELSE\|SELVTEST" "$RUNNER_TEMP"/bilder/*/logg.txt | sed 's/YTELSE/SELVTEST TALL YTELSE/' | grep "leting\|elv\|FEIL\|FERDIG\|VERDEN" | cut -c1-260 || true
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bilder
+          path: ${{ runner.temp }}/bilder/*/*.png
+          retention-days: 2
+  msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/unreal.ps1
+        shell: pwsh
