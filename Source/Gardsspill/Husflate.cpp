@@ -87,7 +87,7 @@ TArray<ASkog::FHusknapp> ASkog::Husknapper(const FHusdata& D) const
 	if (Husfane == HUSTAK) { for (int32 I = 0; I < 6; ++I) Ut.Add({HUSTAKET + I, {H + FVector2D(I * 33.0, 16.0), FVector2D(30.0, 30.0)}}); for (int32 I = 0; I < 4; ++I) Ut.Add({HUSDOREN + I, {H + FVector2D(I * 33.0, 74.0), FVector2D(30.0, 30.0)}}); }
 	if (Husfane == HUSPYNT) for (int32 I = 0; I < 4; ++I) Ut.Add({HUSPYNTEN + I, {H + FVector2D(0, I * 26.0), FVector2D(Br, 22.0)}});
 	for (int32 I = 0; I < 3; ++I) Ut.Add({HUSFANEN + HUSVEGGER + I, {H + FVector2D(I * (Br + 4.0) / 3.0, HUSFELT + 6.0), FVector2D((Br - 8.0) / 3.0, FANEH)}});
-	const double Y = HUSFELT + 6.0 + FANEH + LINJEH; Ut.Add({HUSLUKK, {H + FVector2D(0, Y), FVector2D(58.0, KNAPPH)}}); if (D.Hus.bygger != Del::Ingen || Husvalgt(D) != Del::Ingen) Ut.Add({HUSBYGG, {H + FVector2D(Br - 96.0, Y), FVector2D(96.0, KNAPPH)}});
+	const double Y = HUSFELT + 6.0 + FANEH + LINJEH; Ut.Add({HUSLUKK, Kryss(Husboks())}); if (D.Hus.bygger != Del::Ingen || Husvalgt(D) != Del::Ingen) Ut.Add({HUSBYGG, {H + FVector2D(0, Y), FVector2D(Br, KNAPPH)}});
 	return Ut;
 }
 int32 ASkog::HusUnder(FVector2D Skjerm) const { FHusdata D; if (Huset(D)) for (const FHusknapp& K : Husknapper(D)) if (K.Boks.Har(TilFlate(Skjerm))) return K.Nr; return -1; }
@@ -167,7 +167,7 @@ void ASkog::TegnHuspanel()
 	// overskriften: hvem som bor der, senger, ved og hvordan huset har det
 	if (Husborid != Husid || Tid - Hussett > 0.5) { Husborid = Husid; Hussett = Tid; Husbor.Reset(); for (const Folk& F : Bygd.folk) if (Bygd.Hjem(F) == Husid) Husbor.Add(F.id); } // å spørre om hjemmet er tungt, så det gjøres to ganger i sekundet
 	TArray<FString> Navnene; const int32 Bor = Husbor.Num(); for (const int32 Id : Husbor) if (const Folk* F = Bygd.Finn(Id); F && !F->barn) Navnene.Add(UTF8_TO_TCHAR(F->navn.c_str()));
-	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("House")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br) Tittel = Navnene[0] + TEXT("'s house");
+	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); FString Tittel = Navnene.IsEmpty() ? FString(TEXT("House")) : Navnene[0] + (Navnene.Num() > 1 ? TEXT(" and ") + Navnene[1] : FString()) + TEXT("'s house"); if (P->Bredde(Tittel) > Br - 22.0) Tittel = Navnene[0] + TEXT("'s house");
 	P->Tekst(Tittel, B.Sted + FVector2D(10, 9), Farge(Gull)); const husbygg::Stand St = husbygg::Standen(H);
 	const FString Senger = FString::Printf(TEXT("Beds %d/%d"), Bor, husbygg::Senger(H)); P->Tekst(Senger, B.Sted + FVector2D(10, 25), Bor > husbygg::Senger(H) ? Farge(0xff8a7c) : Svak); P->Tekst(FString::Printf(TEXT("%d wood a night"), husbygg::VedPerNatt(H)), B.Sted + FVector2D(22.0 + P->Bredde(Senger), 25), Svak);
 	if (St != husbygg::Stand::Helt) P->Tekst(UTF8_TO_TCHAR(husbygg::Tekst(St)), B.Sted + FVector2D(HUSB - 10, 25), St == husbygg::Stand::Lekk ? Farge(0xff8a7c) : Farge(Gull), 1.0, 1.0);
@@ -184,7 +184,7 @@ void ASkog::TegnHuspanel()
 	for (const FHusknapp& K : Husknapper(D))
 	{
 		const FVector2D Q = K.Boks.Sted, Sr = K.Boks.Str; const bool bO = Over == K.Nr;
-		if (K.Nr == HUSLUKK) { P->Panel(Q, Sr, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(TEXT("Close"), Q + FVector2D(Sr.X * 0.5, 6), FLinearColor::White, 1.0, 0.5); }
+		if (K.Nr == HUSLUKK) Tegnkryss(K.Boks);
 		else if (K.Nr == HUSBYGG)
 		{
 			P->Panel(Q, Sr, bBygges ? Farge(bO ? 0xd84a40 : 0xb23a34) : Farge(bO ? 0x4fd08c : Gront), 0.0);

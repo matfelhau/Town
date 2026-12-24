@@ -43,7 +43,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 
 ## Oppbygning av et panel
 
-- Toppen er lik i alle paneler (**godkjent**, `like-paneler`): navnet i gull til venstre, så fanene, så hjelpetekst, hurtigtast og × til høyre.
+- Toppen er lik i alle paneler (**godkjent**, `like-paneler`): navnet i gull til venstre, så fanene, så hjelpetekst, hurtigtast og × til høyre. Bruk `Paneltopp`, `Tegnfane` og `Kryss`.
 - Høyst fem faner. Trengs det flere, legg valg under fanen (**godkjent**, `faerre-faner-i-statistikken`).
 - Tekst om det musa peker på, skal ikke dekke raden ved siden av. Legg den i toppen, eller i et fast felt i panelet.
 - Tomme grupper og låste ting vises ikke, eller vises svakt med én setning om hva som mangler.
@@ -100,7 +100,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | F1, F2, F3 | Utviklerverktøy, feilrapport, målinger. Ikke bruk dem til noe annet |
 | Alt | Navn og jobb over alle, så lenge den holdes |
 | F | Følg den valgte personen, eller slutt å følge |
-| J, B | Holdt av til folkelisten og byggemenyen (ikke laget) |
+| J, B | Folkelisten og byggemenyen. J virker når bygda er stor nok til å ha en liste |
 
 Trenger en ny skjerm en tast, legg den inn i tabellen i samme pull request. En tast skal alltid kunne byttes med en knapp på skjermen.
 

@@ -29,7 +29,7 @@ void ASkog::TegnFlate()
 	}
 
 	// det viktigste å gjøre nå, og matrasjonene. Hvor lenge maten og veden varer, står allerede på linjen over
-	if (Vinterpanel()) { const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH + Rasjonh), Farge(Morkt, 0.94f), 2.0); P->Tekst(Raad(Forraad()), H + FVector2D(10, 10), Farge(Krem)); TegnRasjoner(); }
+	if (Vinterpanel()) { const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH + Rasjonh), Farge(Morkt, 0.94f), 2.0); Paneltopp(Vinterboks(), TEXT("Food and firewood"), Farge(Gull), FString(), nullptr, 0.0); P->Tekst(Raad(Forraad()), H + FVector2D(12, 29), Farge(Krem)); TegnRasjoner(); }
 
 	TegnFolkeflate();
 
@@ -122,12 +122,12 @@ FString ASkog::Raad(const FForraad& F)
 	return F.bVinter ? TEXT("Enough to last the winter") : TEXT("Ready for winter");
 }
 
+bool ASkog::Forraadhaster() const { return Bygd.Mat() < Bygd.MatPerDag() || (Bygd.DagerTilVinter() <= AARSDAGER && Bygd.Antall(VED) < Bygd.VedPerNatt()); } // veden haster først når vinteren er nær
 bool ASkog::Vinterpanel() const
 {
 	if (Apent == EPanel::Hus) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
 	if (Apent == EPanel::Tall) return false; // statistikken ligger der, og viser det samme
-	if (Apent == EPanel::Forraad || Bygd.Mat() < Bygd.MatPerDag()) return true;
-	return Bygd.DagerTilVinter() <= AARSDAGER && Bygd.Antall(VED) < Bygd.VedPerNatt(); // veden haster først når vinteren er nær
+	return Apent == EPanel::Forraad || (!bForraadbort && Forraadhaster());
 }
 
 void ASkog::LesHendelser()

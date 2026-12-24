@@ -193,7 +193,7 @@ void ASkog::TegnStille()
 {
 	const TArray<FStille> S = Stillefolk(); if (Apent != EPanel::Stille || S.IsEmpty()) return;
 	const FBoks B = Stilleboks(); const int32 Knapp = PanelUnder(Mus) ? -1 : FolkeknappUnder(Mus); int32 Alle = 0; for (const FStille& Q : S) Alle += Q.Hvem.Num();
-	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Alle == 1 ? FString(TEXT("1 person can't work")) : FString::Printf(TEXT("%d people can't work"), Alle), B.Sted + FVector2D(10, 9), Farge(0xff8a7c));
+	P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); Paneltopp(B, Alle == 1 ? FString(TEXT("1 person can't work")) : FString::Printf(TEXT("%d people can't work"), Alle), Farge(0xff8a7c), FString(), nullptr, 0.0);
 	for (int32 I = 0; I < FMath::Min(STILLERADER, S.Num()); ++I)
 	{
 		const FStille& Q = S[I]; const FVector2D H = B.Sted + FVector2D(6, STOPP + I * SH); P->Panel(H, FVector2D(SB - 12, SH - 3), Farge(Panelfarge, 0.8f), 0.0); if (const Folk* A = Bygd.Finn(Q.Hvem[0])) Ansikt(*A, H + FVector2D(2, 1), 18, Farge(0x3f5590));
@@ -239,6 +239,29 @@ void ASkog::Ansikt(const Folk& A, FVector2D H, double St, const FLinearColor& Bu
 	const FVis* V = Vis.Find(A.id); P->Panel(H, FVector2D(St, St), Bunn, 1.0); if (!V || V->Figur.IsEmpty()) return;
 	FFigur F = P->Finn(TEXT("f_") + V->Figur); F.Hjorne.X += F.Fot.X - 24.0f; F.Fot.X = 24.0f; F.Storrelse.X = 48.0f; const double Sk = St / 46.0;
 	FStil S; S.Skala = FVector2D(Sk, Sk); S.Topp = A.barn ? 0.12f : 0.0f; S.Bunn = S.Topp + 0.46f; P->Figur(F, H + FVector2D(St * 0.5, St - 1.0 + (F.Fot.Y - F.Storrelse.Y * S.Bunn) * Sk), S);
+}
+void ASkog::Tegnkryss(const FBoks& K)
+{
+	const bool bO = K.Har(TilFlate(Mus)); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0); const FLinearColor C = bO ? FLinearColor::White : Farge(Krem);
+	for (int32 I = 0; I < 7; ++I) { P->Flate(K.Sted + FVector2D(5.5 + I, 5.5 + I), FVector2D(1.5, 1.5), C); P->Flate(K.Sted + FVector2D(5.5 + I, 11.5 - I), FVector2D(1.5, 1.5), C); }
+}
+void ASkog::Tegnfane(const FBoks& K, const TCHAR* Navnet, bool bValgt, bool bLys) { P->Panel(K.Sted, K.Str, Farge(bValgt ? Gull : bLys ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(Navnet, K.Sted + FVector2D(K.Str.X * 0.5, 5), bValgt ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bValgt); }
+void ASkog::Paneltopp(const FBoks& M, const FString& Navnet, const FLinearColor& Tone, FString Hjelp, const TCHAR* Tast, double Fra)
+{
+	P->Tekst(Navnet, M.Sted + FVector2D(12, 10), Tone); double X = M.Str.X - 28.0; Tegnkryss(Kryss(M));
+	if (Tast) { X -= 16.0; const FVector2D H = M.Sted + FVector2D(X, 6); P->Panel(H, FVector2D(15, 16), Farge(Krem), 0.0); P->Tekst(Tast, H + FVector2D(7.5, 3), Farge(Morkt), 1.0, 0.5, false); X -= 4.0; }
+	const double Rom = X - Fra - 12.0; if (P->Bredde(Hjelp) > Rom) { while (Hjelp.Len() && P->Bredde(Hjelp + TEXT("...")) > Rom) Hjelp.LeftChopInline(1); Hjelp += TEXT("..."); } if (Hjelp.Len() > 3) P->Tekst(Hjelp, M.Sted + FVector2D(X - 4.0, 10), Svak, 1.0, 1.0);
+}
+bool ASkog::KryssUnder(FVector2D Skjerm) const
+{
+	const FVector2D F = TilFlate(Skjerm); return (Apent == EPanel::Folk && !Kortrad() && Kryss(Folkeliste().Boks).Har(F)) || (Apent == EPanel::Bygg && Kryss(Byggmeny()).Har(F)) || (Apent == EPanel::Stille && Stillefolk().Num() && Kryss(Stilleboks()).Har(F))
+		|| (Apent == EPanel::Varer && Kryss(Varemeny()).Har(F)) || (Vinterpanel() && Kryss(Vinterboks()).Har(F)) || (Hytta() && Kryss(Hytteboks()).Har(F));
+}
+void ASkog::Lukkryss() // det krysset musa er over
+{
+	const FVector2D F = TilFlate(Mus);
+	if (Vinterpanel() && Kryss(Vinterboks()).Har(F)) { bForraadbort = true; if (Apent == EPanel::Forraad) Apne(EPanel::Ingen); else Lyd->Spill(ELyd::Slipp); return; } // det kan stå ved siden av et annet panel
+	if (Hytta() && Kryss(Hytteboks()).Har(F)) VelgHytte(0); else Apne(EPanel::Ingen);
 }
 void ASkog::Hake(FVector2D Sted, const FLinearColor& C) { for (int32 I = 0; I < 7; ++I) P->Flate(Sted + FVector2D(I, I < 3 ? 3 + I : 7 - I), FVector2D(1, 2.5), C); }
 
@@ -287,9 +310,9 @@ void ASkog::TegnFolkeflate()
 	TegnStille(); if (Apent != EPanel::Folk) return;
 
 	// folkelisten: én rad per jobb eller familie, med antall og ansikter
-	const FListe L = Folkeliste(); const FVector2D H = L.Boks.Sted; const double Br = L.Boks.Str.X; FVector2D Tipssted(-1, -1); P->Panel(H, L.Boks.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(TEXT("People"), H + FVector2D(12, 10), Farge(Gull));
-	for (int32 I = 0; I < 2; ++I) { const FBoks F = Fane(H, I); const bool bPaa = bFamilier == (I == 1); P->Panel(F.Sted, F.Str, Farge(bPaa ? Gull : Knapp == FANE_JOBBER + I ? 0x3a4f86 : Panelfarge), 0.0); P->Tekst(I ? TEXT("Families") : TEXT("Jobs"), F.Sted + FVector2D(F.Str.X * 0.5, 5), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5, !bPaa); }
-	P->Tekst(bFamilier ? TEXT("Click a face to change the job") : TEXT("Use + and - to fill a job"), H + FVector2D(Br - 12, 10), Svak, 1.0, 1.0);
+	const FListe L = Folkeliste(); const FVector2D H = L.Boks.Sted; const double Br = L.Boks.Str.X; FVector2D Tipssted(-1, -1); P->Panel(H, L.Boks.Str, Farge(Morkt, 0.94f), 2.0);
+	Paneltopp(L.Boks, TEXT("People"), Farge(Gull), Pekes ? Tips : FString(bFamilier ? TEXT("Click a face to change the job") : TEXT("Use + and - to fill a job")), TEXT("J"), 170.0); // det man peker på, står i toppen, så det ikke dekker raden over
+	for (int32 I = 0; I < 2; ++I) { const FBoks F = Fane(H, I); Tegnfane(F, I ? TEXT("Families") : TEXT("Jobs"), bFamilier == (I == 1), Knapp == FANE_JOBBER + I); }
 	bool bLedig = false; for (const Folk& F : Bygd.folk) bLedig |= !F.barn && F.jobb == Jobb::Ingen;
 	for (const FListerad& Rd : L.Rader)
 	{
@@ -314,7 +337,7 @@ void ASkog::TegnFolkeflate()
 		}
 	}
 	// ligger ansiktene oppå hverandre, tegnes det man peker på til slutt
-	if (Pekes && Tipssted.X >= 0.0) { P->Panel(Tipssted - FVector2D(1.5, 1.5), FVector2D(ANSIKT + 3, ANSIKT + 3), Farge(Gull), 0.0); Ansikt(*Pekes, Tipssted, ANSIKT, Farge(0x3f5590)); Hint(Tips, Tipssted.X + ANSIKT * 0.5, 0.0, Tipssted.Y - 24.0); }
+	if (Pekes && Tipssted.X >= 0.0) { P->Panel(Tipssted - FVector2D(1.5, 1.5), FVector2D(ANSIKT + 3, ANSIKT + 3), Farge(Gull), 0.0); Ansikt(*Pekes, Tipssted, ANSIKT, Farge(0x3f5590)); }
 	if (L.Maks > 0.0) { const double Hh = L.Boks.Str.Y - LTOPP - 8.0, Y = FMath::Clamp(Rull, 0.0, L.Maks) / L.Maks * Hh * (1.0 - L.Synlig); P->Flate(H + FVector2D(Br - 5, LTOPP), FVector2D(2, Hh), Farge(0x3a4a78)); P->Flate(H + FVector2D(Br - 5, LTOPP + Y), FVector2D(2, Hh * L.Synlig), Farge(0x8f9cc4)); }
 }
 
