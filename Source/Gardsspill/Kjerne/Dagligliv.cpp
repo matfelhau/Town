@@ -233,10 +233,12 @@ bool Bygd::GiOrdre(int id, Ordre o, int maal)
 	if (o == Ordre::Prat && maal >= 0 && (maal == id || !Finn(maal))) return false;
 	if (o == Ordre::Gaa) { if (maal < 0 || maal >= B * H || !Kjent(maal % B, maal / B)) return false; if (!Fri(maal % B, maal / B)) maal = NaermesteFri(maal % B, maal / B, false); if (maal < 0) return false; }
 	if (o == Ordre::Do && behov::Verdi(f->behov, Trang::Do, 0) > 90) return false; // trenger ikke
-	if (o != Ordre::Arbeid || f->plan.gjor != Gjor::Arbeid) { if (o != Ordre::Spis || f->plan.gjor != Gjor::Spis) Avbryt(*f, false); }
-	f->ordre = o; f->ordreMaal = maal; f->ordreFrist = tikk + (o == Ordre::Arbeid || o == Ordre::Sov ? DOGN : ORDRE_FRIST); f->behovVent = 0;
-	if (o == Ordre::Arbeid || f->plan.gjor == Gjor::Spis) return true;
-	Vandre(*f); return VelgOrdre(*f); // svaret kommer med en gang, så spilleren vet om det gikk
+	const auto gi = [&](Folk& m) { m.ordre = o; m.ordreMaal = maal; m.ordreFrist = tikk + (o == Ordre::Arbeid || o == Ordre::Sov ? DOGN : ORDRE_FRIST); m.behovVent = 0; };
+	if (o == Ordre::Arbeid) { if (f->plan.gjor != Gjor::Arbeid) Avbryt(*f, false); gi(*f); return true; }
+	if (o == Ordre::Spis && f->plan.gjor == Gjor::Spis) { gi(*f); return true; }
+	// Prøv på en kopi først. Selv et mislykket veisøk kan tømme veien til det gamle målet.
+	Folk ny = *f; ny.plan = {}; gi(ny); Vandre(ny); if (!VelgOrdre(ny)) return false;
+	Avbryt(*f, false); gi(*f); f->plan = ny.plan; f->bane.swap(ny.bane); f->grunn = ny.grunn; f->friTid = ny.friTid; return true;
 }
 
 bool Bygd::HoldUnna(int a, int b, bool paa)
