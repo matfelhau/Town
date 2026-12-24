@@ -151,7 +151,7 @@ void Bygd::Flyktninger(nabo::Folkeflokk hvem, bool alltid)
 	for (const nabo::Innbygger& q : hvem)
 	{
 		const bool barn = q.alder < nabo::VOKSEN; const int r = NaermesteUte(baal->x, baal->y + 1, true); if ((plass-- <= 0 && !alltid) || r < 0 || (barn && verge < 0)) return;
-		folkelag::Menneske m = folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, q.alder); if (const auto l = Navnene(); std::find(l.begin(), l.end(), m.navn) != l.end()) m.navn = folkelag::LedigNavn(*Deler, m.kvinne, m.hjem, q.fro + uint32_t(q.nr), l);
+		folkelag::Menneske m = folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)); if (const auto l = Navnene(); std::find(l.begin(), l.end(), m.navn) != l.end()) m.navn = folkelag::LedigNavn(*Deler, m.kvinne, m.hjem, q.fro + uint32_t(q.nr), l);
 		const int id = NyttMenneske(m, r % B, r / B); Folk& f = *Finn(id); f.fodeby = q.fro; f.bynr = q.nr; // fortsatt den samme personen for slekta i byen
 		if (barn) { f.barn = true; f.gammel = false; f.yrke = person::Fag::Ingen; f.grunn = Grunn::Leker; f.figur = "barn" + std::to_string(2 * (q.nr % (familie::BARNEFIGURER / 2)) + !f.kvinne); (Finn(verge)->kvinne ? f.mor : f.far) = verge; } else if (verge < 0) verge = id;
 		Meld(Hendelse::Kom, &f);
