@@ -30,7 +30,7 @@ int Bygd::Trengs(Jobb j, const Folk& f) const
 	const int mer = hjelpere ? tall::HJELP_MER : 0;
 	switch (j)
 	{
-	case Jobb::Bygg: return hjelpere >= HJELPERE * int(Alle(Slag::Tomt).size()) ? 0 : 100;
+	case Jobb::Bygg: return hjelpere >= HJELPERE * Byggverk() ? 0 : 100;
 	case Jobb::Gruve: // bare stein til en tomt som venter på det
 	{
 		int vil = 0;
