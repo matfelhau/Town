@@ -1,6 +1,8 @@
 name: Regelprøver
 # Utkast fra Codex prøves først når de merkes klare, så de ikke fyller køen for alle andre
 on:
+  push:
+    branches: [prov-by]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
