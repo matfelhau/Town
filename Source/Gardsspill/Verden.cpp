@@ -1,6 +1,7 @@
 // Verdenen under flaten: bakken, lyset, trærne, bygningene og folkene
 #include "Tegnehjelp.h"
 #include "Natur.h"
+#include "Husbilde.h"
 
 using namespace gard;
 using namespace tegning;
@@ -158,7 +159,11 @@ void ASkog::TegnTing(const Ting& T)
 	}
 	case Slag::Sankerhytte: case Slag::Skogvokterhytte: Skyg(2.4, 1.3, 0.4f); P->Figur(Byggbilde(T.slag), bV, Fot, S); TegnHyttevarer(T, Fot, S); break;
 	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
-	case Slag::Hus: Skyg(3.6, 1.9, 0.45f); S.Skala = FVector2D(HS, HS); P->Figur(TEXT("hus"), bV, Fot + FVector2D(0, 2), S); break;
+	case Slag::Hus: // satt sammen av deler, se Husbilde.h. Til reglene sier hvordan huset er bygget ut, har hvert hus sin egen farge
+	{
+		Skyg(3.6, 1.9, 0.45f); static FHusbilde Husbilde; FHusbilde::FNaa N; N.Fot = Fot + FVector2D(0, 2); N.Id = T.id; N.Lys = L; N.Tid = Tid; N.Klokke = Klokke(Bygd.tikk); N.Sno = Sno; N.bVarmt = !Slukket(T); N.bGrovt = Zoom < 0.9;
+		Husbilde.Tegn(*P, FHusbilde::Eget(T.id), N); break;
+	}
 	case Slag::Tomt:
 	{
 		int32 V = 0, St = 0; Bygd::Pris(T.blir, V, St); const TCHAR* N = Byggbilde(T.blir); const double Alt = T.blir == Slag::Hus ? tall::ARBEID_HUS : T.blir == Slag::Lager ? tall::ARBEID_LAGER : tall::ARBEID_HYTTE, Gjort = 1.0 - T.arbeid / Alt;

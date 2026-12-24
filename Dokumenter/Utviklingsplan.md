@@ -2,6 +2,17 @@
 
 Plan for det Mathias har bestilt. Navn på felter, funksjoner og figurer står i [Kontrakt.md](Kontrakt.md). Planen ble skrevet om 23. desember om kvelden, da Mathias bestilte utforsking, flere jobber, arbeidsplasser, husutbygging, lengre dager, dypere karakterer og ryddigere UI. Beskrivelsen av ferdige oppgaver finnes i historikken til denne filen.
 
+## Målet med spillet
+
+Med ordene til Mathias (24. desember): «basically bygg en by, overlev, ta over verden eller skap allianser osv. alle innebyggerne lever dynamiske liv».
+
+- **Spilleren er byens ånd.** «Vi er byens ånd, altså innebyggerne har det endelig valge.» Det gjelder alle systemer.
+- **Samfunnet vokser fram.** «Tenk at samfunnet og byen skal utvikles mens den er der.» Et system dukker opp når byen trenger det, etter størrelse og hendelser. Politi kommer ikke før det finnes kriminalitet.
+- **Et livssimulerende spill med dype regler.** «Tenk stardew valley men med sykt avanserte mekanismer i bakgrunn.» Med åpen krig, forbrytelser, politi, dommere og fengsler, og en styreform som kan endre seg over tid.
+- Koordinatorens tolkning: ingen fast slutt, spilleren velger veien.
+
+**Rekkefølgen:** utgave 4, så utgave 5 (gruve og smie, andre byer, mord og resten som er i gang), så krig og allianser, så styreform og lov og rett. Deretter de fem Mathias sa ja til 24. desember, som er til senere: minner og rykter, byens historie, livsdrømmer, familier med makt, og egne skikker. Høydeforskjeller og oppgradering av flere bygninger står der de er planlagt. **Ingen begynner på styreform, lov og rett eller de fem før koordinatoren sier fra.** Tråden «Ordne godkjente idéer i utgaver» bestemmer rekkefølgen etter utgave 5 og finner idéer som er like. Planteamet eier denne filen, fordeler arbeidet og slår sammen.
+
 ## Retning
 
 Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banished og Stonehearth: en verden som blir til når man utforsker, forråd som teller, folk man blir glad i, og en bygd man former selv. Vi kopierer ikke grafikk, navn eller figurer derfra.
@@ -200,6 +211,14 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 | Lyd | nye stemmeprøver som Mathias velger mellom | dyrelydene (PR 140) | lyd til det nye i utgave 4 |
 | Codex | prøver grenene som venter på å slås sammen, og skriver bare feil som er gjenskapt: PR 158, 155, 154, 145, 136, 156 og 108 | retter engelsk tekst etter PR 149 når skjermene til utgave 4 er inne | C7 |
 | Idéer og forbedringer | se over utgave 3 | se over utgave 4 | ingen nye idéer før listen er spillbar |
+
+**Svar til teamene 24. desember kl. 04:**
+
+- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 får `GARD17` for gruve og smie og `GARD18` for ulver, og går inn etter PR 162.
+- **M3, verktøylinjen:** egen del i lagringen uten merke er riktig, som i U4. Bygg oppå samlegrenen når utgave 4 er inne, for den har PR 163 i seg.
+- **Balanse:** husutbyggingen går inn først. Oppveksten og oppgraderingen av lager og hytter kommer som egne pull requester etterpå.
+- **Pull requester skriver hvilken sak de løser**, for eksempel «Løser #173».
+- **Bergknausene** er til utgave 5.
 
 ### Skjermen: hvem som fletter når
 
