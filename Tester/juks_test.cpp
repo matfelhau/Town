@@ -59,7 +59,7 @@ int main(int n, char** arg)
 		}
 		for (uint32_t f = 1; f < 4; ++f)
 		{ // den tenkte spilleren på det store kartet, der det meste av landet er ukjent
-			Bygd k; k.NyVerden(f, 41); Provespiller sp; int dro = 0; while (k.Dag() <= 3 * AARSDAGER) { sp.Tikk(k, 100); k.Tikk(); for (const Hendelse& e : k.hendelser) dro += e.slag == Hendelse::Dro; k.hendelser.clear(); }
+			Bygd k; k.NyVerden(f, 41); Provespiller sp; int dro = 0; while (k.Dag() <= 3 * AARSDAGER) { sp.Tikk(k, 100); k.Tikk(); for (const Hendelse& e : k.hendelser) dro += e.slag == Hendelse::Dro || e.slag == Hendelse::Dod; k.hendelser.clear(); }
 			const std::string h = "spiller i skog " + std::to_string(f); KREV(sp.mal >= 6 && !dro && k.Mat() > 100, h + ": nådde bare mål " + std::to_string(sp.mal) + ", mat " + std::to_string(k.Mat()) + ", " + std::to_string(dro) + " dro"); Hel(k, h);
 		}
 		for (uint32_t f = 1; f < 4; ++f)

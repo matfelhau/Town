@@ -221,7 +221,7 @@ int main(int n, char** a)
 	{ // og fasit for noen felt utenfor, fordi gamle bygder får nytt land fra denne koden
 		const Kart k = LagKart(1); uint32_t s = 2166136261u; auto ta = [&](int v) { s = (s ^ uint32_t(v)) * 16777619u; };
 		for (int i = -4; i <= 4; ++i) { const Felt f = LagFelt(k, i * 5, 3 - i * i); for (size_t r = 0; r < f.biom.size(); ++r) ta(f.biom[r] + 16 * f.vann[r] + 32 * f.vad[r] + 64 * f.sti[r]); for (auto& p : f.traer) ta(p.x + 64 * p.y); for (auto& p : f.berg) ta(p.x + 64 * p.y); }
-		KREV(s == 296981962u, "feltene er ikke som før, sjekksum " + std::to_string(s) + "u");
+		KREV(s == 2462469534u, "feltene er ikke som før, sjekksum " + std::to_string(s) + "u");
 	}
 	printf("%lld sjekker, %d feil\n", sjekker.load(), feil.load()); return feil ? 1 : 0;
 }

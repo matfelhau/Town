@@ -31,7 +31,7 @@ void ASkog::TegnFlate()
 	// hele forrådet: hvor lenge maten og veden varer, og det viktigste å gjøre nå. Streken er full når det rekker vinteren ut
 	if (Vinterpanel())
 	{
-		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH), Farge(Morkt, 0.94f), 2.0);
+		const FForraad Fo = Forraad(); const FVector2D H = Vintersted(); P->Panel(H, FVector2D(VB, VH + Rasjonh), Farge(Morkt, 0.94f), 2.0);
 		const auto Rad = [&](double Y, const TCHAR* Bilde, const TCHAR* Navn, int32 Har, int32 Per, int32 Mangler, const TCHAR* En, const TCHAR* Flere)
 		{
 			const int32 N = Har / Per; const double Q = static_cast<double>(Har) / FMath::Max(1, Har + Mangler); const FLinearColor C = Rekker(Har, Mangler); FStil S; S.Skala = FVector2D(0.8, 0.8);
@@ -39,7 +39,7 @@ void ASkog::TegnFlate()
 			P->Flate(H + FVector2D(38, Y + 14), FVector2D(VB - 48, 2), Farge(0x3a4a78)); P->Flate(H + FVector2D(38, Y + 14), FVector2D((VB - 48) * Q, 2), C);
 		};
 		Rad(10, TEXT("i_3"), TEXT("Food"), Fo.Mat, Fo.MatPerDag, Fo.ManglerMat, TEXT("day"), TEXT("days")); Rad(40, TEXT("i_0"), TEXT("Firewood"), Fo.Ved, Fo.VedPerNatt, Fo.ManglerVed, TEXT("night"), TEXT("nights"));
-		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem));
+		P->Flate(H + FVector2D(10, 70), FVector2D(VB - 20, 1), Farge(0x3a4a78, 0.7f)); P->Tekst(Raad(Fo), H + FVector2D(10, 78), Farge(Krem)); TegnRasjoner();
 	}
 
 	TegnFolkeflate();
@@ -89,7 +89,7 @@ void ASkog::Hjerte(FVector2D M, double S)
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
-	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH);
+	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
 int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken. Knappene i menyen ligger i Meny.cpp
@@ -159,7 +159,20 @@ void ASkog::LesHendelser()
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
+		// liv og død: reglene har skrevet teksten, og ingen skal bli borte uten at det sies. bIlle gjør at de går foran i køen
+		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
+		{
+			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
+			Ny.bIlle = H.slag != Hendelse::Nytt; Meld(Ny); if (H.slag == Hendelse::Varsel) Lyd->Spill(ELyd::Feil, 0.5f);
+		}
 		else if (H.slag == Hendelse::Land) { Feire(H.x, H.y, Farge(Gull)); Meld({N + TEXT(" found ") + Biomfunn[FMath::Clamp(H.biom, 0, ALLE_BIOMER - 1)], TEXT("r_kikkert"), Farge(Gull)}); }
+		// vennskap og uvennskap gjelder to. I en større bygd blir de for mange, så der meldes bare det spilleren kan gjøre noe med
+		else if (const FString To = UTF8_TO_TCHAR(H.medNavn.c_str()); !To.IsEmpty())
+		{
+			if (H.slag == Hendelse::Uvenner) Meld({N + TEXT(" and ") + To + TEXT(" do not get along"), TEXT("uvenn"), Farge(0xffd9a0)});
+			else if (Kortrad() && H.slag == Hendelse::Venner) Meld({N + TEXT(" and ") + To + TEXT(" are friends now"), TEXT("venn"), Farge(0x8ff0b4)});
+			else if (H.slag == Hendelse::Forsonet) Meld({N + TEXT(" and ") + To + TEXT(" made up"), TEXT("venn"), Farge(0x8ff0b4)});
+		}
 		else Hvem.FindOrAdd(H.slag).Add(N);
 	}
 	Bygd.hendelser.clear();
@@ -177,6 +190,8 @@ void ASkog::LesHendelser()
 		case Hendelse::Vaar: M = {TEXT("Spring! Time to plant again"), TEXT("t_vaar"), God}; break;
 		case Hendelse::Kaldt: M = {Navn + TEXT(" froze last night"), TEXT("t_kald"), Ille}; break;
 		case Hendelse::Sulten: M = {Navn + (bFlere ? TEXT(" are starving") : TEXT(" is starving")), nullptr, Ille}; break;
+		case Hendelse::Uhell: M = {Navn + TEXT(" did not make it to the toilet"), TEXT("behov_do"), Farge(0xffd9a0)}; break;
+		case Hendelse::Sovnet: M = {Navn + TEXT(" fell asleep from exhaustion"), TEXT("behov_sovn"), Farge(0xffd9a0)}; break;
 		}
 		if (M.Tekst.IsEmpty()) continue; M.bIlle = M.Tone == Ille; Meld(M); if (M.bIlle) Lyd->Spill(ELyd::Feil, 0.5f);
 	}

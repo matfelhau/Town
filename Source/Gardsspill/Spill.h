@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Rasjon.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
 #include "Pensel.h"
@@ -103,6 +104,16 @@ private:
 	// Byggeplassen man har klikket på, og planter som er i ferd med å fjernes
 	bool Apneplass(FVector2D Skjerm); const gard::Ting* Plassen() const; FBoks Plassboks() const; FBoks Plassknapp() const; using FPlassfolk = TArray<TPair<int32, FString>>; FPlassfolk Paavei(const gard::Ting& T) const; /* de som er på vei til plassen, og hva de gjør */ bool PlassUnder(FVector2D Skjerm) const; void TegnPlass();
 	bool Fjern(FVector2D Skjerm);
+	// Matrasjonene i vinterpanelet, se Rasjonflate.cpp. Rasjonh er høyden de legger til, og 0 når det ikke er noe å velge
+	void StellRasjoner();
+	FBoks Rasjonboks(int32 I) const;
+	int32 RasjonUnder(FVector2D Skjerm) const;
+	void Velgrasjon(int32 I);
+	void TegnRasjoner();
+	TArray<gard::rasjon::Porsjon> Rasjonrader;
+	gard::rasjon::Bygda Matbygd;
+	double Rasjonh = 0.0;
+	bool bSparte = false; // rådet i forrige bilde, så beskjeden kommer én gang
 	// Musa og oversikten, se Pekeflate.cpp
 	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
 	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);
@@ -135,6 +146,15 @@ private:
 	FVector2D Panelmaal() const;
 	TArray<FBoks> Jobbknapper() const; // én per linje i Yrker, og til slutt fri
 	static gard::Jobb Jobbvalg(int32 I);
+	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person
+	enum EKortfane : int32 { KORT_JOBB, KORT_BEHOV, KORT_VENNER, KORT_OM, KORTFANER };
+	enum EKortslag : int32 { KORT_FANE, KORT_ANSIKT };
+	struct FKortknapp { EKortslag Slag = KORT_FANE; int32 Id = 0; FString Tekst; FBoks Boks; bool bPaa = false; };
+	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false; };
+	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
+	void Kortklikk(int32 Nr); bool Kortrulling(int32 Vei); void TegnKort(const gard::Folk& A, FVector2D Inn);
+	double Avsnitt(const FString& Tekst, FVector2D Hjorne, double Bredde, const FLinearColor& Tone, int32 Linjer);
+	EKortfane Kortfane = KORT_JOBB; int32 Kortrull = 0;
 	void Velg(int32 Id, bool bFraKort); // åpner panelet
 	void Kvitter(int32 Id, FVector2D Sted); // viser at noen fikk en jobb, og lukker panelet
 	bool PanelUnder(FVector2D Skjerm) const;
@@ -171,7 +191,7 @@ private:
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
-	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
+	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, SIDEN = 80, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
 	struct FTallsted { int32 Nr; FBoks Boks; };
 	struct FTallrute { gard::stat::Kort Kort; FBoks Boks, Graf; TArray<FTallsted> Rader, Titler; }; // Nr er rekken i Rader, og gruppen i Titler
 	struct FTallrad { FString Navn; int32 Folk = 0; const TCHAR* Ikon = nullptr; TArray<double> Tall; }; // under 0 er tomt
@@ -204,7 +224,7 @@ private:
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 
 	gard::Bygd Bygd;
-	gard::stat::Statistikk Tall; int32 Tallfane = 0, Tallrom = 0, Tallsorter = 0, Tallperson = 0, Tallvalg = 0; TSet<int32> Snudd; // Snudd: rekkene spilleren har slått av eller på
+	gard::stat::Statistikk Tall; int32 Tallfane = 0, Tallside = 0, Tallrom = 0, Tallsorter = 0, Tallperson = 0, Tallvalg = 0; TSet<int32> Snudd; // Snudd: rekkene spilleren har slått av eller på
 	TMap<int32, FVis> Vis;
 	long long Lest = -1; // hvor langt skjermen har lest i reglenes endringer
 	TArray<FVector2D> Synlige; TSet<int32> Arbeid; // regnes ut i hvert bilde: folk nær utsnittet, og tingene det arbeides på
