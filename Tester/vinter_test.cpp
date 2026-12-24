@@ -23,7 +23,7 @@ struct Vitne
 	void Tikk(Bygd& g, const std::string& hvor)
 	{
 		int voksne = 0;
-		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED]; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
+		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED]; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; for (auto& [id, h] : g.hus) n += h.bygger != husbygg::Del::Ingen; /* også et hus som lappes eller bygges ut */ return n; }; const int bygges = natt ? tomter() : 0;
 		g.Tikk(); int meldt = 0, drept = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
 		for (auto& h : g.hendelser)
 		{
