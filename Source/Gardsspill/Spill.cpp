@@ -131,11 +131,11 @@ void ASkog::Oppdater(double Dt)
 	if (!bTest && !bMeny) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
 	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); StellRasjoner(); // den som flytter bildet selv, slutter å følge
 	if (Dra == EDra::Kart) { Folges = 0; Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
-	// kameraet går fritt over ukjent land også, og stopper ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
+	// kameraet stopper når det kjente landet er på vei ut av bildet, og ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
 	UtvidKjentland(); const FVector2D Land(Bygd.B * R, Bygd.H * R); const double Minst = FMath::Max(Vindu.X / (Land.X + 2 * KANT * R), Vindu.Y / (Land.Y + 2 * KANT * R)), Zoomet = FMath::Max(Minst, Zoommal * Vindu.Y / 1080.0);
 	const auto Innenfor = [&](FVector2D K, double Z) { const auto En = [&](double V, double L, double Halv) { const double Ut = FMath::Max(0.0, Halv - KANT * R); return Ut * 2.0 >= L ? L * 0.5 : FMath::Clamp(V, Ut, L - Ut); }; return FVector2D(En(K.X, Land.X, Vindu.X * 0.5 / Z), En(K.Y, Land.Y, Vindu.Y * 0.5 / Z)); };
 	Zoom = FMath::Max(Minst, FMath::Lerp(Zoom, Zoomet, 1.0 - FMath::Exp(-(Start > 0.0 ? 0.6 : 9.0) * Dt)));
-	Kameramal = Innenfor(Kameramal, Zoomet); Kamera = Innenfor(FMath::Lerp(Kamera, Kameramal, 1.0 - FMath::Exp(-10.0 * Dt)), Zoom);
+	Kameramal = Innenfor(VedKjent(Kameramal, Zoomet), Zoomet); if (Dra == EDra::Kart) Kamera = Kameramal; Kamera = Innenfor(FMath::Lerp(Kamera, Kameramal, 1.0 - FMath::Exp(-10.0 * Dt)), Zoom);
 	if (bNede && !bKart && Dra == EDra::Ingen && FVector2D::Distance(Mus, Trykket) > 6.0 && Start <= 0.0)
 	{
 		Dragsted = Trykket;
@@ -249,6 +249,27 @@ uint8 ASkog::Landet(int32 X, int32 Y) const
 	// utenfor kartet fortsetter det som ligger ytterst
 	const int32 A = FMath::Clamp(X, 0, Bygd.B - 1), C = FMath::Clamp(Y, 0, Bygd.H - 1); return (static_cast<uint8>(Bygd.BiomPaa(A, C)) & FLand::BIOM) | (Bygd.Vann(A, C) ? FLand::VANN : 0) | (Bygd.Vad(A, C) ? FLand::VAD : 0) | (Bygd.Kjent(A, C) ? 0 : FLand::UKJENT);
 }
+// Er noe av landet folk har sett, midt i bildet? Da er det litt tåke å peke i rundt det, men man kan ikke dra videre ut i ingenting
+bool ASkog::SerKjent(FVector2D K, double Z) const
+{
+	const FVector2D Halv = Vindu * 0.15 / Z; const FIntPoint A = Rute(K - Halv), C = Rute(K + Halv); if (!bUkjent) return true;
+	for (int32 Y = A.Y; Y <= C.Y; ++Y) for (int32 X = A.X; X <= C.X; ++X) if (Bygd.Kjent(X, Y)) return true;
+	return false;
+}
+
+// Det nærmeste stedet på vei hjem der noe kjent er midt i bildet
+FVector2D ASkog::VedKjent(FVector2D K, double Z) const
+{
+	if (SerKjent(K, Z)) return K;
+	const FVector2D Hjemme = Hjem(); K = FVector2D(FMath::Clamp(K.X, Kjentland.Min.X * R, Kjentland.Max.X * R), FMath::Clamp(K.Y, Kjentland.Min.Y * R, Kjentland.Max.Y * R)) + (K - Hjemme).GetSafeNormal() * Vindu.Size() * 0.15 / Z;
+	const double Hele = FVector2D::Distance(K, Hjemme); const FVector2D Vei = (Hjemme - K).GetSafeNormal(); for (double L = 0.0; L < Hele; L += R * 2.0) if (SerKjent(K + Vei * L, Z)) // to ruter om gangen, og så nøyaktig
+	{
+		while (L >= R * 0.125 && SerKjent(K + Vei * (L - R * 0.125), Z)) L -= R * 0.125;
+		return K + Vei * L;
+	}
+	return Hjemme;
+}
+
 void ASkog::FinnKjentland()
 {
 	// når en bygd åpnes. Det kjente landet henger sammen, så det følges i grove steg ut fra folk og bygninger, og resten av verdenen blir aldri sett på. Siden følger området med folkene

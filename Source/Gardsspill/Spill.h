@@ -179,7 +179,7 @@ private:
 	enum class ESikt : uint8 { Ukjent, Husket, Synlig }; // Husket: sett før, men ingen ser dit nå. Vises dempet, uten folk
 	ESikt Sikt(int32 X, int32 Y) const; // det eneste stedet skjermen spør om hva spilleren kan se
 	bool Ukjent(int32 X, int32 Y) const { return bUkjent && Sikt(X, Y) == ESikt::Ukjent; }
-	void FinnKjentland(); void UtvidKjentland(); // området oversiktskartet viser
+	bool SerKjent(FVector2D K, double Z) const; FVector2D VedKjent(FVector2D K, double Z) const; void FinnKjentland(); void UtvidKjentland(); // området oversiktskartet viser
 	uint8 Landet(int32 X, int32 Y) const; // se FLand. All tegning av land går gjennom denne, så reglene kan lagre det som de vil
 	FVector2D Hjem() const; // midten av bygda: bålet
 	void TegnTaake(double Dt);
