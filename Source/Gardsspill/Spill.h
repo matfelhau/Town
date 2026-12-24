@@ -267,6 +267,7 @@ private:
 	int32 JobbUnder(FVector2D Skjerm) const;
 	bool PaaFlate(FVector2D Skjerm) const; // over kort, knapper eller paneler, så klikket ikke gjelder verden
 	int32 Pekt() const; // den man peker på, i verden eller på kortet
+	int32 Pektnaa = 0; // det samme, funnet da bildet begynte. Til det som tegnes
 	FIntPoint Maalrute(FVector2D Skjerm) const; // ruten til det man ser under musen: hele kronen på et tre teller, ikke bare foten
 	static FVector2D Trefot(const gard::Ting& T);
 	int32 FolkUnder(FVector2D Skjerm) const;
