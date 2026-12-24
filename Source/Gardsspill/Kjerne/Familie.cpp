@@ -78,11 +78,11 @@ bool KanFaaBarn(const Folkeliste& alle, int a, int b, int ledigeSenger, int mat,
 {
 	const Person *p = Finn(alle, a), *q = Finn(alle, b);
 	if (vinter || !p || !q || a == b || p->barn || q->barn || p->partner != b || q->partner != a || ledigeSenger < 1) return false;
-	for (const Person& k : alle)
+	int nye = 0; for (const Person& k : alle)
 	{
 		if (k.mor < 0 && k.far < 0) continue; // ikke født her
 		const bool vaar = k.mor == a || k.mor == b || k.far == a || k.far == b;
-		if (k.alder < (vaar ? BARN_MELLOMROM : FODSEL_MELLOMROM)) return false;
+		if (vaar && k.alder < BARN_MELLOMROM) return false; if (k.alder < FODSEL_MELLOMROM && ++nye >= Fodsler(int(alle.size()))) return false;
 	}
 	return mat >= BARN_MAT * int(alle.size());
 }

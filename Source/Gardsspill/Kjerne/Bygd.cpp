@@ -928,26 +928,26 @@ void Bygd::Naboer()
 	}
 }
 
-// Blir det født et barn i dag? venter er antall par som ikke har fått barn det siste året
+// Blir det født barn i dag? I en stor bygd kan det bli flere, i hver sin familie. venter er antall par som ikke har fått barn det siste året
 bool Bygd::Fodsel(int senger, int& venter)
 {
 	std::vector<std::pair<int, int>> par; for (const Folk& f : folk) if (f.partner > f.id) par.push_back({f.id, f.partner});
 	for (auto [a, b] : par) { bool nylig = false; for (const Folk& k : folk) nylig |= k.alder < familie::BARN_MELLOMROM && (k.mor == a || k.mor == b || k.far == a || k.far == b); venter += !nylig; }
 	if (par.empty()) return false;
-	const size_t start = size_t(Slump(int(par.size()))); const int mat = Mat(); const bool vinter = Tid() == Aarstid::Vinter; const auto alle = Liste();
+	const size_t start = size_t(Slump(int(par.size()))); const int mat = Mat(); const bool vinter = Tid() == Aarstid::Vinter; auto alle = Liste(); int igjen = familie::FodslerMorgen(int(folk.size())); bool noen = false;
 	for (size_t i = 0; i < par.size(); ++i)
 	{
 		const auto [a, b] = par[(start + i) % par.size()]; const int ledig = senger - int(folk.size()) - Ute(); if (!familie::KanFaaBarn(alle, a, b, ledig, mat, vinter)) continue;
 		if (!familie::FaarBarn(alle, a, b, ledig, mat, vinter, Kast())) continue;
 		const familie::Person p = familie::NyttBarn(alle, a, b, Kast()); const Folk m = *Finn(p.mor), q = *Finn(p.far); const int J = int(Jobb::Antall);
-		const int r = NaermesteUte(m.x, m.y, true); if (r < 0) return false;
+		const int r = NaermesteUte(m.x, m.y, true); if (r < 0) return noen;
 		Folk k = Folk(); k.id = nesteId++; k.navn = p.navn; k.figur = p.figur; k.kvinne = p.kvinne; k.barn = true; k.mor = p.mor; k.far = p.far; k.grunn = Grunn::Leker; k.x = k.tx = k.ox = r % B; k.y = k.ty = k.oy = r / B;
 		const std::vector<int> e = familie::ArvEvner({m.evne, m.evne + J}, {q.evne, q.evne + J}, Kast()); std::copy(e.begin(), e.end(), k.evne); k.plass = familie::ArvPlass(m.plass, q.plass, Kast());
 		if (Deler) Arv(k, Kast(), true); else k.person = person::NyttBarn(m.person, q.person, k.navn, katalog::Bland(uint32_t(k.id), 7));
 		k.behov = behov::Start(uint32_t(k.id)); person::Husk(k.person, person::Minne::Fodt, Dag()); for (int n : {k.mor, k.far}) if (Folk* v = Finn(n)) person::Husk(v->person, person::Minne::Barn, Dag(), k.navn);
-		folk.push_back(k); Meld(Hendelse::Fodt, &k); return true; // høyst én om dagen
+		folk.push_back(k); Meld(Hendelse::Fodt, &k); noen = true; if (--igjen <= 0) break; alle = Liste(); // så det nye barnet teller med for neste par
 	}
-	return false;
+	return noen;
 }
 
 // Om morgenen kan det bli født et barn, eller komme en ny hvis det er en ledig seng og nok mat. Ingen reiser om vinteren
@@ -959,7 +959,7 @@ void Bygd::NyMorgen()
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
-	if (!baal || int(folk.size()) + Ute() + venter >= senger /* hvert par som ikke har fått barn det siste året, får holde av en seng */ || Mat() < tall::NY_MAT * int(folk.size())) return;
+	if (!baal || int(folk.size()) + Ute() + familie::Holdes(venter, int(folk.size())) >= senger /* noen senger holdes av til par som ikke har fått barn det siste året */ || Mat() < tall::NY_MAT * int(folk.size())) return;
 	const int r = NaermesteUte(baal->x, baal->y + 1, true); if (Deler) { if (r >= 0) { const int id = Innflytter(r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); } return; }
 	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast());
 	if (ny && r >= 0) { const int id = NyFolk(ny->navn, r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); }

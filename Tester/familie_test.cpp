@@ -12,6 +12,19 @@ static int feil = 0; static long long sjekker = 0;
 static Person Ny(int id, const char* navn, bool kvinne, int mor = -1, int far = -1) { Person p; p.id = id; p.navn = navn; p.figur = "f" + std::to_string(id); p.kvinne = kvinne; p.alder = 40; p.mor = mor; p.far = far; return p; }
 static void Gift(Folkeliste& l, int a, int b) { for (Person& p : l) { if (p.id == a) p.partner = b; if (p.id == b) p.partner = a; } }
 
+// En stor bygd klarer flere fødsler på de samme dagene, og holder ikke av flere senger enn den kan fylle
+static void Storbygd()
+{
+	KREV(Fodsler(0) == 1 && Fodsler(FODSEL_FOLK - 1) == 1 && Fodsler(FODSEL_FOLK) == 2 && Fodsler(4 * FODSEL_FOLK) == 5, "stor bygd: feil antall fødsler"); KREV(FodslerMorgen(FODSEL_FOLK) == 1 && FodslerMorgen(2 * FODSEL_FOLK) == 2, "stor bygd: feil antall samme morgen");
+	KREV(Holdes(0, 200) == 0 && Holdes(1, 10) == 1 && Holdes(9, 10) == SENGER_HOLDES && Holdes(9, FODSEL_FOLK) == 2 * SENGER_HOLDES, "stor bygd: feil antall senger holdes av");
+	for (int folk : {FODSEL_FOLK - 1, FODSEL_FOLK, 3 * FODSEL_FOLK}) for (int nye = 0; nye <= 5; ++nye) for (int alder : {FODSEL_MELLOMROM - 1, FODSEL_MELLOMROM})
+	{
+		Folkeliste l; for (int i = 0; i < folk; ++i) l.push_back(Ny(i, "Folk", i % 2 == 0)); Gift(l, 0, 1);
+		for (int i = 0; i < nye; ++i) { Person& b = l[size_t(folk - 1 - i)]; b.barn = true; b.alder = alder; b.mor = 2 + 2 * i; b.far = 3 + 2 * i; }
+		KREV(KanFaaBarn(l, 0, 1, 9, 6 * folk, false) == (alder >= FODSEL_MELLOMROM || nye < Fodsler(folk)), "stor bygd: " + std::to_string(folk) + " folk og " + std::to_string(nye) + " nyfødte");
+	}
+}
+
 static void Voksenlisten()
 {
 	const std::set<std::string> kvinner = {"ida", "ada", "rosa", "edda", "liv", "una", "mira", "freya", "noor", "signe", "yara", "astrid"}, menn = {"bo", "ned", "tor", "finn", "sam", "jo", "leo", "erik", "kai", "omar", "nils", "mateo"};
@@ -116,7 +129,7 @@ static int storstLedd = 0; static long long fodt = 0, parTall = 0;
 static void Slekter(uint32_t fro, bool noenDrar)
 {
 	uint32_t r = fro * 7919u + 3; auto tall = [&] { r = r * 1664525u + 1013904223u; return r ^ (r >> 15); }; auto slump = [&](int n) { return int((tall() >> 4) % uint32_t(n)); };
-	const std::string hvor = "slekt " + std::to_string(fro); Folkeliste l, foer; Arkiv ark; std::map<int, int> ledd; std::map<int, std::vector<int>> evner; int neste = 1, sisteFodsel = -99; std::map<int, int> sisteBarn; const int senger = 12 + 4 * slump(8);
+	const std::string hvor = "slekt " + std::to_string(fro); Folkeliste l, foer; Arkiv ark; std::map<int, int> ledd; std::map<int, std::vector<int>> evner; int neste = 1, sisteFodsel = -99, iGaar = 0; std::map<int, int> sisteBarn; const int senger = 12 + 4 * slump(8);
 	auto finn = [&](int id) -> Person* { for (Person& p : l) if (p.id == id) return &p; return nullptr; };
 	auto kom = [&] { const Voksen* v = NyInnflytter(l, tall()); if (!v) return; Person p = Ny(neste++, v->navn, v->kvinne); p.figur = v->figur; p.gammel = v->gammel; l.push_back(p); ark.f[p.id] = {-1, -1}; ledd[p.id] = 0; evner[p.id] = std::vector<int>(7, 100 + slump(60)); };
 	for (int i = 0; i < 4; ++i) kom();
@@ -136,9 +149,9 @@ static void Slekter(uint32_t fro, bool noenDrar)
 		{
 			const int a = l[i].id, b = l[i].partner; if (b < a) continue;
 			const int mat = slump(12) * int(l.size()); if (!FaarBarn(l, a, b, senger - int(l.size()), mat, vinter, tall())) continue;
-			KREV(int(l.size()) < senger && mat >= 6 * int(l.size()) && !vinter, hvor + ": født uten seng eller mat, eller om vinteren"); KREV(++iDag == 1 && dag - sisteFodsel >= 2, hvor + ": for mange fødsler på rad"); sisteFodsel = dag; for (int f : {a, b}) { KREV(!sisteBarn.count(f) || dag - sisteBarn[f] >= 12, hvor + ": to barn på et år"); sisteBarn[f] = dag; }
+			KREV(int(l.size()) < senger && mat >= 6 * int(l.size()) && !vinter, hvor + ": født uten seng eller mat, eller om vinteren"); KREV(++iDag + (sisteFodsel == dag - 1 ? iGaar : 0) <= 1 + int(l.size()) / 30, hvor + ": for mange fødsler på rad"); for (int f : {a, b}) { KREV(!sisteBarn.count(f) || dag - sisteBarn[f] >= 12, hvor + ": to barn på et år"); sisteBarn[f] = dag; }
 			Person k = NyttBarn(l, a, b, tall()); k.id = neste++; KREV((k.mor == a && k.far == b) || (k.mor == b && k.far == a), hvor + ": feil foreldre"); ark.f[k.id] = {k.mor, k.far}; storstLedd = std::max(storstLedd, ledd[k.id] = 1 + std::max(ledd[a], ledd[b])); evner[k.id] = ArvEvner(evner[a], evner[b], tall()); l.push_back(k); ++fodt;
-		}
+		} if (iDag) { sisteFodsel = dag; iGaar = iDag; }
 		if (int(l.size()) < senger && slump(3) == 0) kom();
 		if (noenDrar && l.size() > 6 && slump(4) == 0)
 		{
@@ -161,7 +174,7 @@ static void Slekter(uint32_t fro, bool noenDrar)
 
 int main()
 {
-	Voksenlisten(); Parregler(); Barneregler(); Arv(); Oppvekst(); printf("Enkeltprøver ferdige\n");
+	Voksenlisten(); Parregler(); Barneregler(); Storbygd(); Arv(); Oppvekst(); printf("Enkeltprøver ferdige\n");
 	for (uint32_t i = 1; i <= 200; ++i) Slekter(i, i % 2 == 0);
 	KREV(storstLedd >= 4 && fodt > 1000, "slekter: for få generasjoner til å prøve noe");
 	printf("%lld par, %lld barn, opptil %d generasjoner etter de første\n", parTall, fodt, storstLedd);
