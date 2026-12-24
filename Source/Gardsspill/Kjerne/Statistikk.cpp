@@ -135,7 +135,7 @@ void Statistikk::Fest(const Bygd& b, const Tellere& t)
 	for (const Folk& f : b.folk) { Foer& a = foer[f.id]; a.x = f.x; a.y = f.y; a.vare = f.vare; a.antall = f.antall; a.partner = f.partner; a.kulde = f.kulde; a.sultet = f.sultet; a.barn = f.barn; a.sov = Sover(f); a.prat = f.fritid == Fritid::Prat; a.behov = f.behov; a.plan = f.plan; }
 	if (foer.size() > b.folk.size()) std::erase_if(foer, [&](const auto& q) { return std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == q.first; }); }); // noen har dratt
 	for (int v = 0; v < VARER; ++v) { laget[v] = b.laget[v]; brukt[v] = b.brukt[v]; }
-	talt = t; laa.clear(); Lagrene(b, [&](const Ting& q) { laa[q.id] = q.sum(); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
+	talt = t; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
 }
 
 // Hvem som er noe mer enn bekjente av dem som bor her. Begge må kalle det et vennskap, men det holder at én ser på den andre som uvenn, som i reglene
@@ -216,7 +216,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 	if (b.Natt() || b.tikk % DOGN == 0) Tell(R_BRENT, std::max(0LL, borte[VED] - bygd));
 
 	// folk, sammenlignet med hvordan de var sist
-	const auto rom = [](const Ting* t) { return t && (t->slag == Slag::Lager || Bygd::Plassen(t->slag)); }; std::map<int, int> rett; // rett: det som er kommet inn minus det som er tatt ut, etter det folk gjorde
+	const auto rom = [](const Ting* t) { return t && (t->slag == Slag::Lager || Bygd::Plassen(t->slag)); }; std::map<int, std::array<int, VARER>> rett; // rett: det som er kommet inn minus det som er tatt ut, etter det folk gjorde
 	const auto inn = [&](const Ting& t, long long n) { steder[t.id].inn += n; if (t.slag == Slag::Sankerhytte) Tell(R_HYTTEBAER, n); if (t.slag == Slag::Skogvokterhytte) Tell(R_HYTTEVED, n); };
 	const auto ut = [&](const Ting& t, long long n) { steder[t.id].ut += n; if (t.slag != Slag::Lager) Tell(R_HYTTEHENT, n); };
 	const Ting* baal = b.Alle(Slag::Baal).empty() ? nullptr : finn(b.Alle(Slag::Baal)[0]);
@@ -234,9 +234,9 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		}
 		if (const int n = std::max(std::abs(f.x - g.x), std::abs(f.y - g.y)); n && n <= 2) { a.skritt += n; dagSkritt += n; Tell(R_SKRITT, n); if (baal) a.lengst = std::max(a.lengst, (long long)(std::max(std::abs(f.x - baal->x), std::abs(f.y - baal->y)))); } // lenger er å bli flyttet
 		if (!g.sov && sov) if (const Ting* t = finn(f.plan.maal); t && (t->slag == Slag::Hus || t->slag == Slag::Baal)) ++steder[t->id].netter;
-		if (p.gjor == Gjor::Lever && g.antall > f.antall) { const int n = g.antall - f.antall; if (const Ting* t = finn(p.maal); rom(t)) { inn(*t, n); rett[t->id] += n; if (t->slag == Slag::Lager) { a.levert += n; Tell(R_LEVERT, n); } } }
-		if (p.gjor == Gjor::Hent && f.antall > g.antall) if (const Ting* t = finn(p.maal); rom(t)) { ut(*t, f.antall - g.antall); rett[t->id] -= f.antall - g.antall; }
-		if (f.plan.gjor == Gjor::Spis && f.plan.begynt && !(p.gjor == Gjor::Spis && p.begynt)) { ++a.maaltid; if (f.plan.vare >= 0) ++a.spist[f.plan.vare]; Tell(R_MAALTID); if (const Ting* t = finn(p.maal); p.gjor == Gjor::Spis && rom(t)) { ut(*t, 1); --rett[t->id]; } }
+		if (p.gjor == Gjor::Lever && g.antall > f.antall) { const int n = g.antall - f.antall; if (const Ting* t = finn(p.maal); rom(t)) { inn(*t, n); rett[t->id][size_t(g.vare)] += n; if (t->slag == Slag::Lager) { a.levert += n; Tell(R_LEVERT, n); } } }
+		if (p.gjor == Gjor::Hent && f.antall > g.antall) if (const Ting* t = finn(p.maal); rom(t)) { ut(*t, f.antall - g.antall); rett[t->id][size_t(f.vare)] -= f.antall - g.antall; }
+		if (f.plan.gjor == Gjor::Spis && f.plan.begynt && !(p.gjor == Gjor::Spis && p.begynt)) { ++a.maaltid; if (f.plan.vare >= 0) ++a.spist[f.plan.vare]; Tell(R_MAALTID); if (const Ting* t = finn(p.maal); p.gjor == Gjor::Spis && rom(t)) { ut(*t, 1); --rett[t->id][size_t(f.plan.vare)]; } }
 		if (p.gjor == Gjor::Arbeid && p.begynt && p.jobb != Jobb::Bygg && (f.plan.gjor != Gjor::Arbeid || !f.plan.begynt))
 		{
 			// arbeidet er slutt. Ble det avbrutt, står det igjen hvor mye som mangler
@@ -253,12 +253,16 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		if (b0[int(behov::Slag::Sovn)] > 0 && !b1[int(behov::Slag::Sovn)]) Tell(R_SOVNET);
 		a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.syk += a.ersyk; a.mett += std::clamp(f.sult, 0, tall::METT) * 100LL / tall::METT;
 	}
-	// noen som alt står der, legger fra seg i samme tikk som de bestemmer seg. Da er det bare varene som viser det
-	Lagrene(b, [&](const Ting& t)
+	// noen som alt står der, legger fra seg i samme tikk som de bestemmer seg. Da er det bare varene som viser det, og hver av dem må ha stått ved lageret og mistet så mange. Flere kan gjøre det samtidig, på samme lager eller hvert sitt
+	std::vector<int> gjort; Lagrene(b, [&](const Ting& t)
 	{
-		const auto i = laa.find(t.id); const int n = t.sum() - (i == laa.end() ? 0 : i->second) - (rett.count(t.id) ? rett[t.id] : 0); if (!n) return;
-		if (n < 0) { ut(t, -n); return; } inn(t, n); if (t.slag != Slag::Lager) return;
-		for (const Folk& f : b.folk) if (const auto g = foer.find(f.id); g != foer.end() && g->second.plan.gjor != Gjor::Lever && g->second.antall - f.antall == n) { folk[f.id].levert += n; Tell(R_LEVERT, n); break; }
+		const auto i = laa.find(t.id); const auto r = rett.find(t.id); for (int v = 0; v < VARER; ++v)
+		{
+			int n = t.varer[v] - (i == laa.end() ? 0 : i->second[size_t(v)]) - (r == rett.end() ? 0 : r->second[size_t(v)]); if (!n) continue;
+			if (n < 0) { ut(t, -n); continue; } inn(t, n); if (t.slag != Slag::Lager) continue;
+			for (const Folk& f : b.folk) if (const auto q = foer.find(f.id); q != foer.end() && q->second.plan.gjor != Gjor::Lever && q->second.vare == v && f.x >= t.x - 1 && f.x <= t.x + t.b && f.y >= t.y - 1 && f.y <= t.y + t.h && std::find(gjort.begin(), gjort.end(), f.id) == gjort.end())
+				if (const int d = q->second.antall - (f.vare == v ? f.antall : 0); d > 0 && d <= n) { folk[f.id].levert += d; Tell(R_LEVERT, d); gjort.push_back(f.id); n -= d; if (!n) break; }
+		}
 	});
 	// var det bare et siste slag igjen, begynte og sluttet arbeidet i samme tikk. Da kjennes det igjen på at noen har fått varen i hendene
 	for (int v = 0; v < VARER; ++v) if (ny[v] > 0) for (const Folk& f : b.folk) if (const auto i = foer.find(f.id); i != foer.end() && f.vare == v && i->second.plan.gjor != Gjor::Hent)

@@ -102,6 +102,6 @@ private:
 	long long humor = 0, humorfolk = 0; std::array<long long, BRUK> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva de voksne har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
 	std::map<std::pair<int, int>, int> par; size_t pratet = 0; // de som er noe mer enn bekjente, og hvor mange som har pratet i dag. Leses av bygda, så det lagres ikke
-	std::map<int, Foer> foer; Tellere talt; std::map<int, int> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }
