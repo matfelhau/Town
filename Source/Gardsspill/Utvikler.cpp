@@ -340,7 +340,7 @@ bool FUtvikler::TilFlokk()
 {
 	const auto& Alle = S.Bygd.utland.flokker; const auto F = std::find_if(Alle.rbegin(), Alle.rend(), [](const nabo::Flokk& Q) { return Q.fra != nabo::VI && !Q.hvem.empty() && !Q.slaass && !Q.vist; }); if (F == Alle.rend()) return false;
 	const int32 Id = F->id; const FIntPoint Q = Flokksted(*F); if (!Inne(Q)) return false;
-	nabo::SeFlokk(S.Bygd.utland, Id); Juks::Avdekk(S.Bygd, Q.X, Q.Y, 40); GaaTil(Q); return true; // bare flokker noen har sett, tegnes, og bare i kjent land
+	nabo::SeFlokk(S.Bygd.utland, Id); Juks::Avdekk(S.Bygd, Q.X, Q.Y, 40); GaaTil(Flokksted(*F)); return true; // bare flokker noen har sett, tegnes, og bare i kjent land. Veien kan bli litt annerledes når landet er kjent, så stedet leses på nytt
 }
 void FUtvikler::GaaTil(FIntPoint Rute) { S.Kamera = S.Kameramal = FVector2D(Rute.X + 0.5, Rute.Y + 0.5) * S.R; }
 
