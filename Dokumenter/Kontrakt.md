@@ -424,6 +424,15 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
 
+## Samfunnet i bygda (0.10)
+
+`Samfunn.cpp` kobler reglene i `Bytrinn.*` til bygda. Prøven er `samfunn_test`, som også viser at resten av spillet går helt likt med og uten.
+
+- `Bygd::trinn` er trinnet byen er på (`trinn.trinn`: Leir, Landsby, By, Storby) og hvor mange gode morgener den har hatt på rad. Det telles i `Trinnmorgen()` hver morgen, etter dødsfallene og innflytelsen.
+- `Bygd::TilTrinn()` gir folk, senger, hus og matdager. Skjermen kan vise det som mangler med `bytrinn::Mangler(bytrinn::Neste(g.trinn.trinn, g.TilTrinn()))`. De som er ute og reiser, teller med.
+- Et opprykk gir hendelsen `Hendelse::Trinn` med ferdig tekst, for eksempel «Our camp has grown into a village». En gammel bygd som alt er stor nok, går opp ett trinn hver tredje morgen.
+- Trinnet åpner eller låser ingenting ennå. Egen del `BYTRINN` i lagringen, som bare skrives når det er noe å huske.
+
 ## Nytt i lagringen: navngitte deler (O4)
 
 Et nytt system får en egen del i lagringen, og ikke et nytt `GARD`-nummer. Slik gjør du det:
