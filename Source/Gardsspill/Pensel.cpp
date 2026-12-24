@@ -77,9 +77,29 @@ void UPensel::Ny(const FGeometry& Plass)
 
 void UPensel::Kvad(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4])
 {
+	if (bKutt) { Kvadkutt(B, P, U, C); return; }
 	const SlateIndex N = B.Punkter.Num();
 	for (int32 I = 0; I < 4; ++I) B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, P[I], U[I], FVector2f(1.0f, 1.0f), C[I]));
 	B.Tall.Append({N, N + 1, N + 2, N, N + 2, N + 3});
+}
+
+// Kutter én kant om gangen, så figurer som svaier eller er vridd, også blir rette i kanten
+void UPensel::Kvadkutt(FBunke& B, const FVector2f (&P)[4], const FVector2f (&U)[4], const FColor (&C)[4])
+{
+	struct FHjorne { FVector2f P, U; FLinearColor C; }; TArray<FHjorne, TInlineAllocator<12>> A, Ny; for (int32 I = 0; I < 4; ++I) A.Add({P[I], U[I], FLinearColor(C[I].R / 255.0f, C[I].G / 255.0f, C[I].B / 255.0f, C[I].A / 255.0f)});
+	for (int32 Kant = 0; Kant < 4 && A.Num(); ++Kant)
+	{
+		const auto Inne = [&](const FHjorne& Q) { return Kant == 0 ? Q.P.X - Kutt0.X : Kant == 1 ? Kutt1.X - Q.P.X : Kant == 2 ? Q.P.Y - Kutt0.Y : Kutt1.Y - Q.P.Y; }; Ny.Reset(); // minst 0 er innenfor
+		for (int32 I = 0; I < A.Num(); ++I)
+		{
+			const FHjorne &Q = A[I], &N = A[(I + 1) % A.Num()]; const float D = Inne(Q), E = Inne(N); if (D >= 0.0f) Ny.Add(Q);
+			if ((D < 0.0f) != (E < 0.0f)) { const float T = D / (D - E); Ny.Add({Q.P + (N.P - Q.P) * T, Q.U + (N.U - Q.U) * T, Q.C + (N.C - Q.C) * T}); }
+		}
+		Swap(A, Ny);
+	}
+	if (A.Num() < 3) return;
+	const SlateIndex N = B.Punkter.Num(); for (const FHjorne& Q : A) B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Q.P, Q.U, FVector2f(1.0f, 1.0f), Q.C.ToFColor(false)));
+	for (int32 I = 2; I < A.Num(); ++I) B.Tall.Append({N, static_cast<SlateIndex>(N + I - 1), static_cast<SlateIndex>(N + I)});
 }
 
 UPensel::FBunke& UPensel::Bunke(const FSlateBrush& Bilde)
@@ -92,6 +112,7 @@ UPensel::FBunke& UPensel::Bunke(const FSlateBrush& Bilde)
 FIntRect UPensel::Synlig() const
 {
 	constexpr double R = 32.0; const FVector2D Halv = Vindu * 0.5 / Skala;
+	if (bKutt) { const FVector2D A = Midt + FVector2D(Kutt0) / Skala - Halv, B = Midt + FVector2D(Kutt1) / Skala - Halv; return FIntRect(FMath::FloorToInt32(A.X / R), FMath::FloorToInt32(A.Y / R), FMath::CeilToInt32(B.X / R), FMath::CeilToInt32(B.Y / R)); }
 	return FIntRect(FMath::FloorToInt32((Midt.X - Halv.X) / R), FMath::FloorToInt32((Midt.Y - Halv.Y) / R), FMath::CeilToInt32((Midt.X + Halv.X) / R), FMath::CeilToInt32((Midt.Y + Halv.Y) / R));
 }
 
@@ -109,11 +130,15 @@ void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColo
 		{
 			if (!Lag) continue;
 			FBunke& B = Bunke(*Lag); FIntRect D(Bx * N, By * N, (Bx + 1) * N, (By + 1) * N); D.Clip(S); const SlateIndex Forst = B.Punkter.Num(); const int32 Mx = D.Width() + 1;
-			for (int32 Y = D.Min.Y; Y <= D.Max.Y; ++Y) for (int32 X = D.Min.X; X <= D.Max.X; ++X)
+			const auto Lyset = [&](int32 X, int32 Y) { FLinearColor F = Lysnett[(Y - S.Min.Y) * Nx + X - S.Min.X]; if (V > 0 && Sno < 1.0) { const double U = FMath::Frac(FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453); F.A *= static_cast<float>(FMath::Clamp(Sno * 1.6 - U * 0.6, 0.0, 1.0)); } return F.GetClamped().ToFColor(false); }; // snøen legger seg ujevnt
+			if (bKutt) // hver rute for seg, så den kan kuttes
 			{
-				FLinearColor F = Lysnett[(Y - S.Min.Y) * Nx + X - S.Min.X]; if (V > 0 && Sno < 1.0) { const double U = FMath::Frac(FMath::Sin(X * 127.1 + Y * 311.7) * 43758.5453); F.A *= static_cast<float>(FMath::Clamp(Sno * 1.6 - U * 0.6, 0.0, 1.0)); } // snøen legger seg ujevnt
-				B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Pa(FVector2D(X, Y) * R), FVector2f(static_cast<float>(X - Bx * N) / N, static_cast<float>(Y - By * N) / N), FVector2f(1.0f, 1.0f), F.GetClamped().ToFColor(false)));
+				for (int32 Y = D.Min.Y; Y < D.Max.Y; ++Y) for (int32 X = D.Min.X; X < D.Max.X; ++X) { FVector2f P[4], U[4]; FColor C[4]; for (int32 I = 0; I < 4; ++I) { const int32 A = X + (I == 1 || I == 2), E = Y + (I > 1); P[I] = Pa(FVector2D(A, E) * R); U[I] = FVector2f(static_cast<float>(A - Bx * N) / N, static_cast<float>(E - By * N) / N); C[I] = Lyset(A, E); } Kvad(B, P, U, C); }
+				continue;
 			}
+			for (int32 Y = D.Min.Y; Y <= D.Max.Y; ++Y) for (int32 X = D.Min.X; X <= D.Max.X; ++X)
+				B.Punkter.Add(FSlateVertex::Make<ESlateVertexRounding::Disabled>(Flytting, Pa(FVector2D(X, Y) * R), FVector2f(static_cast<float>(X - Bx * N) / N, static_cast<float>(Y - By * N) / N), FVector2f(1.0f, 1.0f), Lyset(X, Y)));
+
 			for (int32 Y = 0; Y < D.Height(); ++Y) for (int32 X = 0; X < D.Width(); ++X) { const SlateIndex P = Forst + Y * Mx + X; B.Tall.Append({P, P + 1, P + Mx + 1, P, P + Mx + 1, P + Mx}); }
 		}
 	}

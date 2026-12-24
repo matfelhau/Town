@@ -54,7 +54,7 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); krigsfolk::Borte(krigsfolk, id);
+	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); krigsfolk::Borte(krigsfolk, id);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
@@ -134,6 +134,7 @@ void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 	const auto navn = [&](int id) { const Folk* f = Finn(id); return f ? f->navn : std::string(); };
 	for (const FH& h : m.hendelser) ++feider[h.slag], Si(Hendelse::Nytt, feide::Tekst(h, navn(h.a), navn(h.b), navn(h.c)), Finn(h.a >= 0 ? h.a : h.b), Alvor(h.slag));
 	for (const FH& h : m.hendelser) teller.drapsforsok += h.slag == FH::Angrep, teller.oppklart += h.slag == FH::Avslort, teller.uoppklart += h.slag == FH::Uoppklart; // det bygda vet. Et skjult drap telles når det er funnet
+	Husk(m);
 	for (const FH& h : m.hendelser) if (h.slag == FH::Funnet) for (size_t i = 0; i < savnede.size(); ++i) if (savnede[i].hvem.id == h.b) { Gravlegg(std::move(savnede[i])); savnede.erase(savnede.begin() + long(i)); break; }
 	if (m.dod >= 0) { livslop::Grav g = Bort(m.dod, Dodsfall::Drap); if (m.savnet) savnede.push_back(std::move(g)); else Gravlegg(std::move(g)); }
 	if (m.forvist >= 0) Dra(m.forvist);
