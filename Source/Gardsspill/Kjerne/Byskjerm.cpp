@@ -22,6 +22,10 @@ uint32_t Tone(Nyhet::Slag s)
 	switch (s) { case Nyhet::Krever: case Nyhet::Truer: case Nyhet::Angrepet: case Nyhet::Angriper: case Nyhet::Hevner: case Nyhet::Sverger: case Nyhet::Varsler: case Nyhet::Brutt: case Nyhet::Brutt_avtale: return ROSA; case Nyhet::Funnet: case Nyhet::Hort: return GULL; case Nyhet::Spor: case Nyhet::Uteble: case Nyhet::Mangler: return GULL; case Nyhet::Alliert: case Nyhet::Avtalt: case Nyhet::Hjelper: case Nyhet::Fred: case Nyhet::Skatt: return BRA; case Nyhet::Handler: case Nyhet::Besok: case Nyhet::Hjem: return REISE; default: return KREM; }
 }
 bool Haster(Nyhet::Slag s) { return s == Nyhet::Krever || s == Nyhet::Truer || s == Nyhet::Angriper || s == Nyhet::Angrepet || s == Nyhet::Hevner || s == Nyhet::Varsler; }
+bool Vant(const Linje& l) { return l.slag == Nyhet::Angrepet && l.ord.starts_with(SEIER); }
+bool Godt(const Linje& l) { return Vant(l) && l.ord.find(DOEDE) == std::string::npos; }
+uint32_t Tone(const Linje& l) { return Godt(l) ? BRA : Tone(l.slag); }
+bool Haster(const Linje& l) { return Haster(l.slag) && !Godt(l); }
 bool Gjelder(const Verden& v, const Linje& l)
 {
 	const auto paa = [&](auto f) { return std::any_of(v.flokker.begin(), v.flokker.end(), [&](const Flokk& q) { return q.fra == l.by && q.til == VI && !q.hjem && f(q); }); };
@@ -198,7 +202,7 @@ static void Nytt(Tegner& t, const Bygda& vi, const Dagbok& d, const Valg& q)
 	int sist = -1; const double slutt = t.s.y + t.s.h - 12; for (int i = int(d.linjer.size()) - 1 - q.rull; i >= 0; --i)
 	{
 		const Linje& l = d.linjer[size_t(i)]; std::string ord = l.ord; if (l.hendte < l.dag) ord += ". It happened " + Dager(l.dag - l.hendte) + " before we heard"; const int linjer = 1 + int(t.Bredde(ord) / (br - 104)); if (y + linjer * 13 > slutt) break;
-		if (l.dag != sist) { if (sist >= 0) { t.Flate(x, y, br, 1, 0x2a375f); y += 5; } t.Ord(Siden(vi.dag - l.dag), x, y, SVAK); sist = l.dag; } t.Flate(x + 88, y + 1, 3, 9, Tone(l.slag)); y = t.Avsnitt(ord, x + 98, y, br - 100, Tone(l.slag)) + 4;
+		if (l.dag != sist) { if (sist >= 0) { t.Flate(x, y, br, 1, 0x2a375f); y += 5; } t.Ord(Siden(vi.dag - l.dag), x, y, SVAK); sist = l.dag; } t.Flate(x + 88, y + 1, 3, 9, Tone(l)); y = t.Avsnitt(ord, x + 98, y, br - 100, Tone(l)) + 4;
 	}
 }
 

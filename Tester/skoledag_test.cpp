@@ -30,6 +30,7 @@ static void EnDag(uint32_t fro)
 	std::vector<int> b; for (int i = 0; i < 3; ++i) b.push_back(Barn(g, 6 + i)); const int liten = Barn(g, 3); Mett(g); for (int id : b) KREV(g.VelgDag(id, skole::Vil::Skole), "de sendes på skolen");
 	const int l = g.folk[1].id; KREV(g.VelgLaerer(skole, l) && g.Laereren(skole) && g.Laereren(skole)->id == l && g.Finn(l)->jobb == Jobb::Laerer, "spilleren velger læreren");
 	KREV(!g.VelgLaerer(skole, b[0]) && !g.GiJobb(b[0], Jobb::Laerer) && !g.VelgLaerer(g.Alle(Slag::Baal)[0], l), "et barn kan ikke undervise, og et bål er ingen skole");
+	{ Bygd u = g; Folk& f = *u.Finn(l); Juks::Mat(u, 40); if (!f.antall) { f.vare = STEIN; f.antall = 2; u.laget[STEIN] += 2; } f.tilTomt = -1; bool bar = false; for (int i = 0; i < DOGN && !bar; ++i) { u.Tikk(); const Folk& q = *u.Finn(l); bar = q.plan.gjor == Gjor::Lever && q.plan.jobb == Jobb::Laerer; } Bygd k; KREV(bar && k.Last(u.Lagre()) && k.Lagre() == u.Lagre(), "en lærer som bærer noe til lageret, blir med i lagringen"); }
 	KREV(g.Elever(skole).empty(), "skolen begynner neste morgen");
 	Morgen(g); KREV(g.Elever(skole) == b, "alle på 6 og eldre er elever, og den på 3 er ikke det");
 	TilKlokka(g, NATT * 35 / 100); int inne = 0; for (int id : b) inne += Bygd::IKlassen(*g.Finn(id));

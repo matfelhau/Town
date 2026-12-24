@@ -102,7 +102,7 @@ struct Folk
 	struct Doegn { int maaltider = 0, sulten = 0, kald = 0, lavest = tall::METT; } doegn; // siden forrige morgen: måltider, tikk uten metthet, tikk uten varme, og den laveste mettheten
 	// Hvem personen er, se Innbyggere.cpp. hjem er biomet man kommer fra, HER for dem som er født her, og UKJENT til utseendet er laget
 	static constexpr int UKJENT = -2;
-	utseende::Utseende utseende; person::Person person; int hjem = UKJENT; person::Fag yrke = person::Fag::Ingen;
+	utseende::Utseende utseende; person::Person person; int hjem = UKJENT; person::Fag yrke = person::Fag::Ingen; uint32_t fodeby = 0; int bynr = 0; /* nabo::Innbygger::fro og nr for den som er født i en annen by. bynr er 0 for alle andre */
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
@@ -189,6 +189,8 @@ public:
 	int NyFolk(const std::string& navn, int x, int y); // en voksen
 	// Delene folk lages av, fra folk.txt. Settes én gang, før en ny bygd startes eller lastes. Uten dem er alle blant de 24 faste
 	static std::shared_ptr<const katalog::Katalog> Deler;
+	folkelag::Hjem Hjemsted() const { return {landfro, Biom::Skog}; } // bygda selv, for fargen fra folkelag::Merke
+	const nabo::By* Fodebyen(const Folk& f) const; // den andre byen personen er født i, eller nullptr
 	std::string Bakgrunn(const Folk& f) const;  // engelsk, tom uten Deler
 	drakt::Drakt Klaer(const Folk& f) const;    // det personen har på seg nå. Bare når Deler er satt
 	void GiVarer(int id, Vare v, int n);
@@ -343,7 +345,7 @@ public:
 	struct Branntomt { int x = 0, y = 0, b = 0, h = 0, dag = 0; }; std::vector<Branntomt> branntomter; // der et hus brant ned, regnet som strid. Bare å se på, og borte når noen bygger der eller det gror igjen
 	allianse::Allianser allianser;             // se Forbund.cpp
 	byhandel::Byhandel byhandel; byskjerm::Handelsside Handelssiden(int by, const byhandel::Vilkaar& v, bool stemmer) const; // fast handel med andre byer, se Fasthandel.cpp
-	avgjorelse::Utfall Stemmer(int by, avgjorelse::Slag om = avgjorelse::Slag::Allianse, bool maten = true) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
+	avgjorelse::Utfall Stemmer(int by) const { return Stemmer(avgjorelse::Slag::Allianse, by); } avgjorelse::Utfall Stemmer(avgjorelse::Slag sak, int by, bool maten = true /* om det gjelder maten i lageret */) const; byskjerm::Paktside Pakten(int by) const; std::vector<byskjerm::Byvenn> Byvenner(int by) const; // hva de voksne mener om en allianse med byen, og alt siden på skjermen viser
 	sti::Kart stier; // hvor folk går, regnet fra HjorneX og HjorneY, se Sti.h
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
 	int ISlaget(int vare) const;               // det noen bærer på eller har mistet mens slaget varer
@@ -351,7 +353,8 @@ public:
 	aand::Aand aand; aand::Svar SendTegn(aand::Tegn t, innflytelse::Sak s, int hvem = aand::ALLE); // byens ånd: innflytelsen og tegnene, se Aand.h. SendTegn trekker prisen med en gang, uansett hva folk mener
 	tegn::Tegnbok tegnbok; struct Tolket { aand::Svar svar; std::vector<tegn::Tolkning> tanker; }; Tolket SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem = aand::ALLE); // sender og lar alle som så det, tolke det. Se Tolkning.cpp
 	std::vector<tegn::Sjanse> Tankene(tegn::Motiv m, const avgjorelse::Spm& s, int id) const; // det en kan komme til å tenke, uten å sende noe
-	avgjorelse::Spm OmAllianse(int by) const;   // saken et tegn om en allianse gjelder
+	avgjorelse::Spm Om(avgjorelse::Slag sak, int by) const; avgjorelse::Spm OmAllianse(int by) const { return Om(avgjorelse::Slag::Allianse, by); }
+	std::vector<avgjorelse::Spm> Tegnsaker() const; static innflytelse::Sak Saken(avgjorelse::Slag s); int Tegnraad(avgjorelse::Slag sak, int by, int id) const; // sakene et tegn kan gjelde nå, den som haster mest først, og det tegnene sier én person: under 0 er nei
 	Tellere teller;                            // det statistikken ikke kan se selv
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
@@ -418,7 +421,7 @@ private:
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
 	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); void Byvegger(); std::vector<int> byvegg; size_t veggfelt = size_t(-1); /* rutene under husene i byene, og hvor mange felt som var laget da de ble regnet ut */ int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
-	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall, int helst = -1); void KomHjem(int flokk, int antall); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
+	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void SendUt(int flokk, int antall, int helst = -1); void KomHjem(int flokk, int antall); bool HarFremmede() const; void SkrivFremmede(std::ostream& o) const; bool LesFremmede(std::istream& i); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
 	// Slagene.cpp
 	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
 	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void Nedbrent(int id); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i); void SkrivHaandverk(std::ostream& o) const; bool LesHaandverk(std::istream& i); void SkrivUlver(std::ostream& o) const; bool LesUlver(std::istream& i); void SkrivLege(std::ostream& o) const; bool LesLege(std::istream& i);
@@ -436,7 +439,7 @@ private:
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
 	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
-	folkelag::Navneliste Navnene() const;
+	folkelag::Navneliste Navnene() const, Opptattenavn() const; // Opptattenavn er for nye folk, og tar også med dem som er døde
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);
 	void Oppdater();                           // hele kartet på nytt

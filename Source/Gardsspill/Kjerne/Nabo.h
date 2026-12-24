@@ -178,6 +178,8 @@ struct Kamp { bool vant = false; int doedeA = 0, skaddeA = 0, doedeB = 0, skadde
 Kamp Slaass(const Side& a, const Side& b, uint32_t slump);
 
 void Skriv(std::ostream& o, const Verden& v); bool Les(std::istream& i, Verden& v);
+inline constexpr const char* SEIER = "We drove off the attack from "; // slik begynner nyheten når bygda vant, se byskjerm::Vant
+inline constexpr const char* DOEDE = " died"; // og dette står i den når noen døde, se byskjerm::Godt
 std::string Tekst(const Verden& v, const Nyhet& n); // det spilleren ser
 std::string Tekst(const Verden& v, int by, int dag); // hva spilleren vet om en by, og hvor gammelt det er
 const char* Tekst(Gods g);

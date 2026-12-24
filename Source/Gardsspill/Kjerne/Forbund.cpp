@@ -23,19 +23,24 @@ void Bygd::Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& r
 	krigsfolk::Mottok(krigsfolk, alle, hevner, by, l);
 }
 
-avgjorelse::Spm Bygd::OmAllianse(int by) const { avgjorelse::Spm s; s.slag = avgjorelse::Slag::Allianse; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag(); return s; }
+avgjorelse::Spm Bygd::Om(avgjorelse::Slag sak, int by) const { avgjorelse::Spm s; s.slag = sak; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag(); return s; }
 
-// Hva hver voksen mener. Samme dag gir samme svar, så skjermen kan vise det før noen spør
-avgjorelse::Utfall Bygd::Stemmer(int by, avgjorelse::Slag om, bool maten) const
+// Hva hver voksen mener. Samme dag gir samme svar, så skjermen kan vise det før noen spør. Om krig er det ingen avstemning: der er ja de som er klare til å forsvare bygda, og nei de som nøler
+avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten) const
 {
-	avgjorelse::Spm s = OmAllianse(by); s.slag = om;
+	const avgjorelse::Spm s = Om(sak, by);
+	if (sak == avgjorelse::Slag::Krig)
+	{
+		std::vector<avgjorelse::Svar> l; for (const Folk& f : folk) if (!f.barn && !f.gammel) { avgjorelse::Svar v; v.id = f.id; v.valg = krigsfolk::Nektsjanse(krigsfolk, f.person, f.id, hevner, by, true, Tegnraad(sak, by, f.id)) < krigsfolk::NOLER; l.push_back(v); }
+		return avgjorelse::Tell(std::move(l));
+	}
 	std::vector<avgjorelse::Velger> voksne; for (const Folk& f : folk) if (!f.barn)
 	{
 		avgjorelse::Velger v; v.id = f.id; v.hvem = &f.person; v.gammel = f.gammel; for (const Folk& q : folk) v.barn |= q.barn && (q.mor == f.id || q.far == f.id);
 		for (const auto& w : krigsfolk.venner) v.venn |= w.hvem == f.id && w.by == by && w.tall >= allianse::VENNSKAP; voksne.push_back(v);
 	}
 	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	return tegn::Avgjor(tegnbok, s, voksne, minnebok, b, {1, allianse::RAAD});
+	return tegn::Avgjor(tegnbok, s, voksne, minnebok, b, sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{});
 }
 
 // Det siden på skjermen viser. Bare det bygda vet

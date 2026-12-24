@@ -36,7 +36,7 @@ void ASkog::TegnFlate()
 	TegnKnapper(); TegnKrig(); TegnByknapp();
 	if (Apent == EPanel::Tall) TegnTall();
 	if (Apent == EPanel::Byen) { TegnByen(); return; } // dekker alt
-	TegnNytt();
+	TegnNytt(); TegnAand();
 
 	if (Stortre()) return; // slekten dekker resten
 	TegnHyttepanel();
@@ -56,12 +56,17 @@ void ASkog::TegnStart()
 	Linje(TEXT("The wagon stopped in the night."), 0.4, 5.8, 220, Krem); Linje(TEXT("Someone said: \"This is far enough.\""), 2.0, 5.8, 254, Krem); Linje(TEXT("Then it left."), 3.8, 5.8, 288, Gull); Linje(TEXT("Four people. One fire. A very big forest."), 10.4, 14.6, 90, Krem);
 }
 
-void ASkog::Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon)
+void ASkog::Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon, double Skala)
 {
-	const double Ib = Ikon >= 0 ? 15.0 : 0.0, B = P->Bredde(Ord) + 10.0 + Ib; const FVector2D H(FMath::RoundToDouble(Over.X - B * 0.5), Over.Y - 18.0); const bool bLys = Tone.R + Tone.G + Tone.B > 2.0f;
-	P->Panel(H, FVector2D(FMath::Max(B, 16.0), 16.0), Tone, 1.5); P->Flate(FVector2D(Over.X - 2, Over.Y - 2), FVector2D(4, 2), Tone); P->Flate(FVector2D(Over.X - 1, Over.Y), FVector2D(2, 1.5), Tone);
+	const double Ib = Ikon >= 0 ? 15.0 : 0.0, B = P->Bredde(Ord) + 10.0 + Ib; const FVector2D H(Skala == 1.0 ? FMath::RoundToDouble(Over.X - B * 0.5) : Over.X - B * 0.5 * Skala, Over.Y - 18.0 * Skala); const bool bLys = Tone.R + Tone.G + Tone.B > 2.0f;
+	P->Panel(H, FVector2D(FMath::Max(B, 16.0), 16.0) * Skala, Tone, 1.5 * Skala); P->Flate(Over - FVector2D(2, 2) * Skala, FVector2D(4, 2) * Skala, Tone); P->Flate(Over - FVector2D(1, 0) * Skala, FVector2D(2, 1.5) * Skala, Tone);
 	if (Ikon >= 0) { FStil S; S.Skala = FVector2D(0.6, 0.6); if (Ikon < KALDT) P->Figur(Varefigur[Ikon], H + FVector2D(11.0, 12.5), S); else if (Ikon == HJERTE) Hjerte(H + FVector2D(11.0, 8.0), 1.0); else P->Figur(Ikon == KALDT ? TEXT("t_kald") : TEXT("t_vinter"), H + FVector2D(Ord.IsEmpty() ? 12.5 : 11.0, 8.0), S); } // tegnene har midten som fotpunkt
-	P->Tekst(Ord, FVector2D(H.X + (B < 16.0 ? (16.0 - P->Bredde(Ord)) * 0.5 : 5.0 + Ib), H.Y + 2.0), bLys ? Farge(0x22264a) : FLinearColor::White, 1.0, 0.0, !bLys);
+	P->Tekst(Ord, H + FVector2D(B < 16.0 ? (16.0 - P->Bredde(Ord)) * 0.5 : 5.0 + Ib, 2.0) * Skala, bLys ? Farge(0x22264a) : FLinearColor::White, Skala, 0.0, !bLys);
+}
+void ASkog::Skilt(const FString& Ord, FVector2D Over, FLinearColor Tone)
+{
+	const double B = FMath::Max(P->Bredde(Ord) + 10.0, 16.0) * 0.5; FVector2D F = FraVerden(Over); F.X = FMath::Clamp(F.X, MARG + B, FMath::Max(MARG + B, Flatebredde() - MARG - B)); F.Y = FMath::Clamp(F.Y, MARG + DAGH + 24.0, 540.0 - MARG - KH - 32.0); // under dagen, og over hjelpen nederst
+	Sisteskilt = {F - FVector2D(B, 18.0), FVector2D(B * 2.0, 16.0)}; Boble(Ord, TilVerden(F * Flateskala()), Tone, -1, Skiltskala());
 }
 
 // et lite hjerte av sju ganger seks prikker
@@ -74,16 +79,16 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || Apent == EPanel::Byen || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || Apent == EPanel::Byen || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || (Apent == EPanel::Aand && Aandboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 4 byoversikten, 5 statistikken, 6 de andre byene, 7 kartet, 8 det som har skjedd, 10 til 14 det folk blir bedt om når noen angriper, 15 merket som viser hvor de er. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 4 byoversikten, 5 statistikken, 6 de andre byene, 7 kartet, 8 det som har skjedd, 9 tegnene fra ånden, 10 til 14 det folk blir bedt om når noen angriper, 15 merket som viser hvor de er. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8; if (Oversiktikon().Har(F)) return 4;
-	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6;
+	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6; if (!Bygd.utland.byer.empty() && Aandikon().Har(F)) return 9;
 	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if (Ordreknapp(I).Har(F)) return 10 + I;
 	if (Slaget) { FBoks M; FVector2D V; int32 N = 0; if (Fiendene(M, V, N) && M.Har(F)) return 15; }
 	return -1;
@@ -91,7 +96,7 @@ int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 4 
 
 void ASkog::Knapp(int32 Nr)
 {
-	if (Nr == 6) { Byknapp(); return; }
+	if (Nr == 6) { Byknapp(); return; } if (Nr == 9) { Aapneaand(); return; }
 	if (Nr == 15) { FBoks M; int32 N = 0; Lyd->Spill(ELyd::Klikk); FVector2D V; if (Fiendene(M, V, N)) Kameramal = V; return; }
 	if (Nr >= 10) { Lyd->Spill(ELyd::Klikk); Bygd.GiOrdre(static_cast<herjing::Ordre>(Nr - 10)); return; }
 	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 4) { Bysett = -1.0; Apne(Apent == EPanel::Byen ? EPanel::Ingen : EPanel::Byen); } else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
@@ -127,8 +132,10 @@ FString ASkog::Raad(const FForraad& F)
 bool ASkog::Forraadhaster() const { return Bygd.Mat() < Bygd.MatPerDag() || (Bygd.DagerTilVinter() <= AARSDAGER && Bygd.Antall(VED) < Bygd.VedPerNatt()); } // veden haster først når vinteren er nær
 bool ASkog::Vinterpanel() const
 {
-	if (Apent == EPanel::Hus) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
+	if (Apent == EPanel::Hus || Apent == EPanel::Aand) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
 	if (Apent == EPanel::Tall || Apent == EPanel::Byen) return false; // statistikken ligger der, og viser det samme
+	if (Apent == EPanel::Folk && !Kortrad() && Folkeliste().Boks.Treffer(Vinterboks())) return false; // i et smalt vindu når listen helt bort dit
+	if (Apent == EPanel::Folk && Flere.Num() > 1 && FBoks{Panelsted, Panelmaal()}.Treffer(Vinterboks())) return false; // og når jobbene for flere står der
 	return Apent == EPanel::Forraad || (!bForraadbort && Forraadhaster());
 }
 
@@ -151,6 +158,11 @@ FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 	case 7: { const FForraad F = Forraad(); const int32 M = F.Dager * F.MatPerDag, V = F.Dager * F.VedPerNatt; return Gi(F.bVinter || Bygd.Aar() > 1 ? M + V : FMath::Min(F.Mat, M) + FMath::Min(F.Ved, V), M + V, TEXT("Store food and wood for winter")); } // blir tidligst ferdig om høsten, se MalVenter
 	case 8: return Gi(Bygd.Aar() > 1 ? Bygd.Vinterdager() : Bygd.Tid() == Aarstid::Vinter ? Bygd.Vinterdager() - VinterIgjen() : 0, Bygd.Vinterdager(), TEXT("Survive the winter"));
 	case 9: return Gi(static_cast<int32>(Bygd.folk.size()), 12, TEXT("Grow into a town"));
-	default: Ferdig = 0; Trengs = 1; return FString();
+	default: // etter det er målene retninger for byen, se Kjerne/Bymaal.h
+	{
+		int32 Nr = Bygd.maalnr - bymaal::FORST; const auto Se = [&] { if (Bymaalet.Nr != Nr || Bymaalet.Tikk != Bygd.tikk / 30) Bymaalet = {Nr, Bygd.tikk / 30, bymaal::Se(Bygd, Nr)}; }; // telles ikke på nytt i hvert bilde
+		Se(); if (!Bymaalet.Naa.gjelder) { Nr = bymaal::Neste(Bygd, Nr); Bygd.maalnr = bymaal::FORST + Nr; if (Nr == bymaal::ANTALL) { Ferdig = 0; Trengs = 1; return FString(); } Se(); }
+		return Gi(Bymaalet.Naa.har, Bymaalet.Naa.av, UTF8_TO_TCHAR(bymaal::Tekst(Nr)));
+	}
 	}
 }

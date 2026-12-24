@@ -22,7 +22,7 @@ int main()
 
 	// tomt for mat lenge før vinteren, og så for lite av begge deler like før den
 	Forraad f = Rolig(b); f.tilVinter = 8; f.mat = 10; f.ved = 0; f.manglerVed = 30; f.manglerMat = 60; o = Lag(b, f, false);
-	KREV(o.kort.size() == 1 && o.kort[0].gjor == Trykk::Fisk && o.kort[0].tittel == "Almost no food" && o.kort[0].knapp == "Send 4 to fish", "veden haster ikke om våren, men det gjør maten");
+	KREV(o.kort.size() == 1 && o.kort[0].gjor == Trykk::Fisk && o.kort[0].tittel == "Almost no food" && o.kort[0].knapp == "Send 2 to fish", "veden haster ikke om våren, men det gjør maten");
 	f.tilVinter = 2; o = Lag(b, f, false); KREV(o.kort.size() == 2 && o.kort[0].gjor == Trykk::Hogg && o.kort[1].gjor == Trykk::Fisk, "det som rekker kortest, står først");
 	if (o.kort.size() == 2) { KREV(o.kort[0].frist == "Winter in 2 days", o.kort[0].frist); KREV(o.kort[0].tekst == "We need 30 more wood to stay warm until spring. 4 people have no job.", o.kort[0].tekst); KREV(o.kort[1].tekst == "We need 60 more food to eat until spring. 4 people have no job.", o.kort[1].tekst); }
 	KREV(!Raadet(o, "job"), "de ledige nevnes bare ett sted"); KREV(o.ved.klarer == 0 && !o.ved.nok && o.ved.tekst.find("30 more needed") != std::string::npos, o.ved.tekst);
@@ -54,5 +54,20 @@ int main()
 	}
 	// fulle lagre
 	Bygd l; l.NyVerden(3, Bygd::STOR); if (l.Alle(Slag::Lager).empty()) Juks::Sett(l, Slag::Lager, l.folk[0].x + 4, l.folk[0].y + 4); Juks::Gi(l, STEIN, 100000); Juks::Sett(l, Slag::Hus, l.folk[0].x - 6, l.folk[0].y + 4); o = Lag(l, Rolig(l), true); r = Raadet(o, "full of stone"); KREV(r && r->gjor == Trykk::Bygg && r->ikon == "i_1", "et fullt lager gir et råd");
+	// en stor bygd uten ved og mat: rådene deler på de ledige, og sender ikke flere enn det trengs
+	{
+		Bygd s; s.NyVerden(7, Bygd::STOR); for (int i = 0; i < 90; ++i) Juks::NyVoksen(s, i % 2, false, s.folk[0].x, s.folk[0].y); const int alle = int(s.folk.size()); Forraad q = Rolig(s); q.tilVinter = 3; q.dager = 3; q.ved = q.mat = 0; q.vedPerNatt = 60; q.matPerDag = 280; q.manglerVed = 180; q.manglerMat = 840;
+		o = Lag(s, q, true); const Kort *v = Finn(o, Trykk::Hogg), *m = Finn(o, Trykk::Fisk); KREV(v && m && v->antall == 2 && m->antall == 32, "så mange som trengs: " + (v && m ? v->knapp + ", " + m->knapp : std::string()));
+		for (int i = 0; i < 2; ++i) s.GiJobb(s.folk[size_t(i)].id, Jobb::Hogg); o = Lag(s, q, true); KREV(!Finn(o, Trykk::Hogg) && Finn(o, Trykk::Fisk) && Finn(o, Trykk::Fisk)->antall == 32, "de som er i gang, regnes med"); KREV(std::any_of(o.kort.begin(), o.kort.end(), [](const Kort& k) { return k.tekst.find("2 people are already on it.") != std::string::npos; }), "det står at noen er i gang");
+		q.manglerMat = 8400; q.manglerVed = 1800; o = Lag(s, q, true); int sendt = 0; for (const Kort& k : o.kort) { sendt += k.antall; KREV(k.antall > 0 && k.knapp.find(std::to_string(k.antall)) != std::string::npos, "begge får noen: " + k.knapp); } KREV(o.kort.size() == 2 && sendt == alle - 2, "ingen regnes med to ganger");
+		q.vinter = true; q.manglerMat = 0; q.manglerVed = 5; q.ved = 0; o = Lag(s, q, true); KREV(o.kort.size() == 1, "bare veden");
+	}
+	// de hardt sårede, til noen steller dem
+	{
+		Bygd s; s.NyVerden(7, Bygd::STOR); for (int i = 0; i < 4; ++i) Juks::NyVoksen(s, i % 2, false, s.folk[0].x, s.folk[0].y); lege::Saaret(s.folk[1].saar, 15); KREV(!Raadet(Lag(s, Rolig(s), true), "wounded"), "et lett sår gror av seg selv");
+		lege::Saaret(s.folk[2].saar, 60); o = Lag(s, Rolig(s), true); KREV(!o.raad.empty() && o.raad[0].tittel == "1 person is badly wounded" && o.raad[0].gjor == Trykk::Bygg, "uten hytte: bygg en, og det står først");
+		int h = -1; for (int q = 0; q < 900 && h <= 0; ++q) h = Juks::Sett(s, Slag::Legehytte, s.folk[0].x - 15 + q % 30, s.folk[0].y - 15 + q / 30); KREV(h > 0, "ikke plass til hytta"); o = Lag(s, Rolig(s), true); KREV(!o.raad.empty() && o.raad[0].gjor == Trykk::Folk && o.raad[0].linje == "Nobody works as a healer", "med hytte: noen må bli lege"); KREV(Lag(s, Rolig(s), false).raad[0].gjor == Trykk::Ingen, "uten liste er det ingenting å åpne");
+		const int lege = s.folk[3].id; KREV(h > 0 && s.GiOppgave(lege, s.ting.at(h).x, s.ting.at(h).y) && !Raadet(Lag(s, Rolig(s), true), "wounded"), "med en lege på plass"); lege::Saaret(s.Finn(lege)->saar, 80); KREV(Raadet(Lag(s, Rolig(s), true), "2 people are badly wounded"), "legen er såret selv");
+	}
 	printf("byoversikt: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }
