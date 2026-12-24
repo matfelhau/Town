@@ -49,7 +49,7 @@ struct Juks
 
 	// Andre byer, slag og brann, se Jukshendelser.cpp. Et slag peker på folk og hus, så det som tar bort noen av dem, spiller slaget ferdig først
 	static int NaermesteBy(const Bygd& g);                    // en som lever, eller -1
-	static int Besok(Bygd& g, nabo::Aerend a, int antall);    // folk fra den nærmeste byen som har nok, er her nå. Angrep, Handel eller Hjelp. Byen, eller -1
+	static int Besok(Bygd& g, nabo::Aerend a, int antall, bool underveis = false); // folk fra den nærmeste byen som har nok, er her nå, eller går hjemmefra nå. Angrep, Handel eller Hjelp. Byen, eller -1
 	static bool Avslutt(Bygd& g);                             // spiller slaget til det er over. false når det er fred
 	static int FinnBy(Bygd& g);                               // gjør landet ved den nærmeste byen kjent. Ruten midt i den, eller -1
 	static int Tillit(Bygd& g, int tillit);                   // det den nærmeste byen synes om bygda, og hatet er glemt. Byen, eller -1
