@@ -102,10 +102,22 @@ Mathias liker tegnene (24. desember). Byens ånd snakker ikke, men sender tegn s
 - **Tolkningen** bygger på det personen husker (`Minner.*`), trekkene, og hvor mye hen tror på tegn. To personer kan forstå det samme tegnet motsatt, så et tegn for fred kan gi en stemme for krig.
 - **Virkningen** er poeng til ett av valgene hos den som så tegnet (`Avgjorelse.*`). Det er aldri en ordre, og aldri nok til å avgjøre alene. Kortet viser hva personen kan komme til å tenke, uten å love noe.
 - **Prisen** trekkes av `Innflytelse.*` (Codex-oppgave C68). Styrke 1 til 3 der er fugl, drøm og bål. Modulen sier hvor mye tegnet teller, og tolkningen sier i hvilken retning.
+- Rekker ikke bålet 0.9, kommer det i 0.10. Fuglen er nok til at innflytelsen kan brukes.
 - **For mange tegn** på kort tid gjør at folk bryr seg mindre om det neste.
 - Tolkningen avgjøres én gang med `Slump()` når tegnet sendes, og lagres. Da gir samme spørsmål samme svar etter lasting.
 - Tegnene får sin egen fil, `Tegn.*`, og hvert tegn og motiv er én linje i en tabell.
 - **Senere:** tro på tegn som vokser og går i arv, og tegn i byens historie, kommer i 0.14 med skikkene. I 0.9 har hver person bare et fast tall for tro.
+
+### Mål for hver by og øyeblikk på torget
+
+Mathias sa «Ja god ide» til begge 24. desember. Detaljene er forslag, og står i `/mnt/project-files/ideer/tegn/LES.md`.
+
+| Idé | Første versjon | Senere |
+| --- | --- | --- |
+| **Mål for hver by** | **0.10:** «Now» viser om byen er mest kjent som størst, tryggest, rikest eller mest fryktet, med et kallenavn som «Oakrest the Safe». Ingen må velge et mål | målet som sak i rådet i 0.11, kallenavnet i krøniken i 0.14, og andre byer som reagerer på ryktet i 0.15 |
+| **Øyeblikk på torget** | **0.10:** én regel for å samle seg: hendelse, sted, hvem som kommer, og hvor lenge. Begravelse først, siden folk alt kan dø | avreise til krig og stemmegivning i 0.11, og bryllup (`bryllup-pa-tunet`) i 0.21 |
+
+Folk samler seg av seg selv, fordi noe har skjedd. Bygdemøte og bygdefest er avvist og skal ikke komme tilbake denne veien. Markedsdagen (`marked-pa-torget`) bruker det samme torget.
 
 ### Det viktige valget i hver versjon
 
@@ -176,7 +188,7 @@ Tallene og navnene i bildene er eksempler. Mathias valgte de to dykkebildene sam
 ## Innenfor utgavene
 
 - **0.9:** Minner og kunnskap, avgjørelser og høydeforskjellene legges først. Murer og angrep må følge klippene, og krigen skal huskes. Så angrep med brann og bøttekjede, så forsvar, og til slutt fred og allianser. Innflytelsen og tegnene kommer rett etter avgjørelsene, siden de bygger på dem og på minnene. Feberen er i arbeid og kan komme før hvis den er klar.
-- **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere.
+- **0.10:** Trinnene først, siden alt annet får et trinn. Så eierskap og verdi, og målingen med 200 folk, før kro, marked og innflyttere. Begravelser på torget og kallenavnet til byen er små og kan komme når som helst etter trinnene.
 - **0.11:** Følger forslaget Mathias sa ja til 24. desember. Der det står at spilleren bestemmer, gir spilleren råd og bruker innflytelse.
   - **Lover og avstemninger** (Mathias, 24. desember): i et demokrati stemmer innbyggerne over politikken, som dødsstraff, om par av samme kjønn kan gifte seg, matpolitikken og hvem som skal gå til krig. Under en konge eller en annen enehersker bestemmer lederen alene.
   - Matrasjonene er byens første regel fra versjon 0.9. Her blir de en lov som lederen eller avstemningen kan endre.
