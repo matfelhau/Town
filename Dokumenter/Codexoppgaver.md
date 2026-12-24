@@ -26,6 +26,17 @@ Mathias skriver bare «ta neste oppgave». Da gjør du dette. Sier Mathias et nu
 5. Gjør oppgaven, kjør prøvene, skriv resultatet i pull requesten, og merk den som klar.
 6. Begynn på punkt 1 igjen med en gang, uten å vente på svar. Slås pull requestene dine sammen sakte, gjør ikke det noe. Start alltid neste gren fra samlegrenen, ikke fra den forrige oppgaven.
 
+### Flere agenter samtidig
+
+Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
+
+- **Hovedagenten deler ut.** Den henter samlegrenen, ser på åpne og sammenslåtte pull requester, og gir hver agent ett nummer. Agentene velger aldri nummer selv. Når én er ferdig, deler hovedagenten ut neste ledige nummer, uten å vente på de andre. Saker med merkelappen `codex` og rundene i reserven deles ut på samme måte.
+- **Én oppgave, én agent, én gren og én egen kopi av repoet**, for eksempel med `git worktree add ../c69 -b codex/bytrinn origin/claude/project-thread-fu2nlc`. To agenter arbeider aldri i samme mappe. Midlertidige filer legges i en mappe fra `mktemp -d`.
+- **Ta oppgaven synlig:** åpne pull requesten som utkast med nummeret i tittelen før arbeidet begynner. Finnes grenen på GitHub fra før, er oppgaven tatt.
+- **Ingen agent endrer denne filen, `AGENTS.md`, `Utviklingsplan.md` eller `Kontrakt.md`.** Statuslisten holdes av Claude. Skriv resultatet i pull requesten.
+- **Bare egne filer.** C82 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
+- Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
+
 ### Velg selv, ikke spør
 
 Mathias er ofte borte, så et spørsmål stopper arbeidet. Endrer noe seg underveis, velg slik og skriv valget i pull requesten:

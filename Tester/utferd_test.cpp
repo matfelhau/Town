@@ -43,7 +43,7 @@ int main()
 		// en lagring fra før ørkenen kom: den får ørken bare langt unna alt land som er laget, og beholder det etterpå
 		{
 			std::string s = g.Lagre(); const size_t fra = s.find("ORKEN "), til = s.find("SLUTT", fra); Krev(fra != std::string::npos, hvor + ": ørkenen er ikke lagret"); s.erase(fra, til - fra); Bygd c, d; Krev(g.Startkart()->orkenfra == 0 && c.Last(s) && c.Startkart()->orkenfra >= 7, hvor + ": gammel bygd får ørken for nær"); const int ut = c.Startkart()->orkenfra;
-			for (int f = 0; f < g.ramme * g.rammeH; ++f) if (g.Laget(f)) Krev(std::max(std::abs(f % g.ramme - g.ramme / 2), std::abs(f / g.ramme - g.rammeH / 2)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
+			for (int y = 0; y < g.H; y += 8) for (int x = 0; x < g.B; x += 8) if (g.Kjent(x, y)) Krev(std::max(std::abs(x / FELTB - g.Starthjorne().x / FELTB - 1), std::abs(y / FELTH - g.Starthjorne().y / FELTH - 1)) + 6 <= ut, hvor + ": ørkenen kan komme inntil land som er laget"); Krev(d.Last(c.Lagre()) && d.Startkart()->orkenfra == ut && d.Lagre() == c.Lagre(), hvor + ": grensen for ørkenen ble ikke lagret");
 		}
 		// en lagring fra før stedene kom: samme bygd uten dem
 		std::string s = g.Lagre(); const size_t fra = s.find("LANGT "), til = s.find("BREDD ORKEN "); Krev(fra != std::string::npos, hvor + ": stedene er ikke lagret");
