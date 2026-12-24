@@ -63,6 +63,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `3184471` | Porten i siden av muren henger sammen med muren, og døde trær i fem former (figurer, de04e97) | 0.9 |
 | `97255b4` | PR 314: fire funn fra Unreal. Handelsfolk bytter ikke mens byen deres angriper | 0.9 |
 | `cc7d6f5` | PR 315: byoversikten «Now», med selvtesten `-Byen` | 0.9 |
+| `10770e9` | Teksten under en venn på personkortet klippes ikke lenger (kortfiks, cb64d1c) | 0.9 |
 
 ## Slik låses en utgave
 
