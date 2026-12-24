@@ -305,7 +305,7 @@ void ASkog::LagTest()
 	const auto Knytt = [this](int32 Nr1, int32 Nr2, int32 Poeng, person::Aarsak Grunnen) { Folk &A = Bygd.folk[static_cast<size_t>(Nr1)], &B = Bygd.folk[static_cast<size_t>(Nr2)]; person::Endre(A.person, B.id, B.navn, Poeng, Grunnen, Bygd.Dag()); person::Endre(B.person, A.id, A.navn, Poeng - 5, Grunnen, Bygd.Dag()); };
 	Steg.Add([=, this]
 	{
-		Tallknapp(FANEN + 1); Knytt(0, 2, 200, person::Aarsak::Arbeid); Knytt(1, 2, -200, person::Aarsak::Krangel); Knytt(1, 3, 60, person::Aarsak::Ulike); Bygd.hendelser.clear(); Nettnokkel = FIntVector(-1, -1, -1); Tall.Start(Bygd, Bygd.teller); Tallknapp(SIDEN + 8); Mus = FVector2D(4, Vindu.Y - 4);
+		while (Bygd.folk.size() < 4) gard::Juks::NyVoksen(Bygd, Bygd.folk.size() % 2 == 0, false, 12, 12); /* dagene uten mat over kan ha tatt noen */ Tallknapp(FANEN + 1); Knytt(0, 2, 200, person::Aarsak::Arbeid); Knytt(1, 2, -200, person::Aarsak::Krangel); Knytt(1, 3, 60, person::Aarsak::Ulike); Bygd.hendelser.clear(); Nettnokkel = FIntVector(-1, -1, -1); Tall.Start(Bygd, Bygd.teller); Tallknapp(SIDEN + 8); Mus = FVector2D(4, Vindu.Y - 4);
 		Sjekk(TEXT("forholdene er en egen side"), Tallslag() == TALL_NETTET && !Nettet().vennskap.empty() && !Nettet().uvennskap.empty()); return true;
 	});
 	Vent(0.3); Ta(TEXT("19u_relationships"));
