@@ -24,7 +24,7 @@ const struct { Grunn G; const TCHAR* Navn; } Aarsaker[] =
 };
 FString Tall1(double V) { return FMath::Abs(V) < 10.0 && FMath::Abs(V - FMath::RoundToDouble(V)) > 0.05 ? FString::Printf(TEXT("%.1f"), V) : FString::Printf(TEXT("%.0f"), V); }
 FString Dager1(double D) { const FString T = Tall1(D); return T + (T == TEXT("1") ? TEXT(" day") : TEXT(" days")); }
-FString Timer(double Tikk) { const double T = Tikk * 24.0 / DOGN; if (T < 1.0) { const int32 M = FMath::Max(1, FMath::RoundToInt(T * 60.0)); return FString::Printf(TEXT("%d min"), M); } return T < 10.0 ? FString::Printf(TEXT("%.1f h"), T) : FString::Printf(TEXT("%.0f h"), T); }
+FString Timer(double Tikk) { const double T = Tikk * 24.0 / DOGN; if (T < 1.0) { const int32 M = FMath::Max(1, FMath::RoundToInt(T * 60.0)); return FString::Printf(TEXT("%d %s"), M, M == 1 ? TEXT("minute") : TEXT("minutes")); } return T < 10.0 ? FString::Printf(TEXT("%.1f h"), T) : FString::Printf(TEXT("%.0f h"), T); }
 double Pent(double V) { double T = 4.0; for (int32 I = 0; I < 40 && T < V; ++I) T *= I % 3 == 0 ? 2.5 : I % 3 == 1 ? 2.0 : 2.0; return T; } // 4, 10, 20, 40, 100 og så videre
 }
 
@@ -87,11 +87,11 @@ void ASkog::TegnFlaskehals()
 	struct FPost { FString Navn; double Tid; double Snitt; }; const auto Liste = [&](TArray<FPost>& Q, FVector2D Hj, double Hoyde, uint32 C, const TCHAR* Tomt, bool bSnitt)
 	{
 		Q.StableSort([](const FPost& A, const FPost& B) { return A.Tid > B.Tid; }); if (!Q.Num()) P->Tekst(Tomt, Hj + FVector2D(8, 28), Svak); const int32 Plass = FMath::FloorToInt((Hoyde - 28.0) / 18.0);
-		for (int32 I = 0; I < FMath::Min(Plass, Q.Num()); ++I) { const FVector2D R3 = Hj + FVector2D(8, 25 + I * 18.0); P->Tekst(Q[I].Navn, R3 + FVector2D(0, 2), FLinearColor::White); P->Tekst(Timer(Q[I].Tid / Dager2), R3 + FVector2D(Hb - 18, 2), FLinearColor::White, 1.0, 1.0); if (bSnitt) P->Tekst(Timer(Q[I].Snitt), R3 + FVector2D(Hb - 88, 2), Svak, 1.0, 1.0); P->Flate(R3 + FVector2D(0, 14), FVector2D(Hb - 18, 2), Farge(0x3a4a78, 0.6f)); P->Flate(R3 + FVector2D(0, 14), FVector2D((Hb - 18) * Q[I].Tid / Q[0].Tid, 2), Farge(C)); }
+		for (int32 I = 0; I < FMath::Min(Plass, Q.Num()); ++I) { const FVector2D R3 = Hj + FVector2D(8, 25 + I * 18.0); P->Tekst(Q[I].Navn, R3 + FVector2D(0, 2), FLinearColor::White); P->Tekst(Timer(Q[I].Tid / Dager2), R3 + FVector2D(Hb - 18, 2), FLinearColor::White, 1.0, 1.0); if (bSnitt) P->Tekst(Timer(Q[I].Snitt), R3 + FVector2D(Hb - 98, 2), Svak, 1.0, 1.0); P->Flate(R3 + FVector2D(0, 14), FVector2D(Hb - 18, 2), Farge(0x3a4a78, 0.6f)); P->Flate(R3 + FVector2D(0, 14), FVector2D((Hb - 18) * Q[I].Tid / Q[0].Tid, 2), Farge(C)); }
 	};
 	TArray<FPost> Grunner; for (int32 G = 0; G < GRUNNER; ++G) if (const double T = static_cast<double>(D.grunn[static_cast<size_t>(G)]); T / Dager2 >= 20.0) { FString N = TEXT("Other"); for (const auto& A : Aarsaker) if (static_cast<int32>(A.G) == G) N = A.Navn; Grunner.Add(FPost{N, T, 0.0}); } Liste(Grunner, R, H1, Tidfarge[3], TEXT("Nobody has had to wait"), false);
 
-	P->Panel(R2, FVector2D(Hb, H2), Farge(Bunnen), 0.0); P->Tekst(TEXT("Time spent getting there"), R2 + FVector2D(8, 9), Farge(Gull)); P->Tekst(TEXT("Each trip"), R2 + FVector2D(Hb - 80, 9), Svak, 1.0, 1.0); P->Tekst(TEXT("A day"), R2 + FVector2D(Hb - 10, 9), Svak, 1.0, 1.0);
+	P->Panel(R2, FVector2D(Hb, H2), Farge(Bunnen), 0.0); P->Tekst(TEXT("Time spent getting there"), R2 + FVector2D(8, 9), Farge(Gull)); P->Tekst(TEXT("Each trip"), R2 + FVector2D(Hb - 90, 9), Svak, 1.0, 1.0); P->Tekst(TEXT("A day"), R2 + FVector2D(Hb - 10, 9), Svak, 1.0, 1.0);
 	TArray<FPost> Steder; Sinke::Vei Jordet; for (const Slag V : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Aaker}) { int32 Nr = 0; for (const int Id : Bygd.Alle(V)) { ++Nr; const auto I = D.sted.find(Id); if (I == D.sted.end() || !I->second.turer) continue; if (V == Slag::Aaker) { Jordet.tid += I->second.tid; Jordet.turer += I->second.turer; continue; } const Arbeidsplass* Pl = Bygd::Plassen(V); Steder.Add(FPost{FString::Printf(TEXT("%s %d"), Pl ? UTF8_TO_TCHAR(Pl->navn) : TEXT("Storage"), Nr), static_cast<double>(I->second.tid), static_cast<double>(I->second.tid) / static_cast<double>(I->second.turer)}); } }
 	if (Jordet.turer) Steder.Add(FPost{TEXT("Fields"), static_cast<double>(Jordet.tid), static_cast<double>(Jordet.tid) / static_cast<double>(Jordet.turer)}); Liste(Steder, R2, H2, Tidfarge[1], TEXT("Nobody has gone anywhere yet"), true);
 }
