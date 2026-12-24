@@ -134,6 +134,50 @@ static void Lagring()
 }
 
 // Besteforelder og barnebarn, der forelderen imellom er død eller har dratt, også etter lagring
+// Mormor er eneste felles ane. Mor kan være hjemme, på gaveferd eller gravlagt.
+static void SlektPaaReise()
+{
+	enum class Hvor { Hjemme, Reise, Dod };
+	for (Hvor hvor : {Hvor::Hjemme, Hvor::Reise, Hvor::Dod})
+	{
+		Bygd g; g.NyVerden(1, 41);
+		const int by = Juks::NaermesteBy(g); Juks::FinnBy(g); g.Tikk();
+		Folk &m = g.folk.at(0), &a = g.folk.at(1), &b = g.folk.at(2), &e = g.folk.at(3);
+		m.alder = 54; a.alder = 26; b.alder = 44; e.alder = 84;
+		m.gammel = a.gammel = b.gammel = false; e.gammel = true;
+		m.kvinne = b.kvinne = e.kvinne = true; a.kvinne = false;
+		uint32_t fro = 1; while (familie::Legningen(fro) != familie::Legning::Andre) ++fro;
+		a.utseende.fro = b.utseende.fro = fro;
+		a.mor = m.id; m.mor = b.mor = e.id;
+		const int mor = m.id, gutt = a.id, tante = b.id, mormor = e.id;
+		if (hvor == Hvor::Reise)
+		{
+			byskjerm::Svar s; s.hva = byskjerm::Svar::Sendt; s.by = by;
+			s.flokk = g.utland.nesteFlokk; s.folk = 1; s.tar[nabo::Ved] = 1;
+			const bool sendt = by >= 0 && nabo::Gave(g.utland, g.Vi(), by, s.tar, 1);
+			KREV(sendt, "slekt: gaveferden måtte kunne starte"); if (!sendt) continue;
+			g.Gjennomfor(s);
+		}
+		if (hvor == Hvor::Dod) KREV(Juks::Do(g, mor, person::Dodsfall::Alder), "slekt: mor skulle dø");
+		Bygd lest; const bool ok = lest.Last(g.Lagre());
+		KREV(ok, "slekt: kunne ikke laste familien"); if (!ok) continue;
+		for (Bygd* p : {&g, &lest})
+		{
+			KREV(bool(p->Finn(mor)) == (hvor == Hvor::Hjemme) && bool(p->Borte(mor)) == (hvor == Hvor::Reise), "slekt: mor på feil sted");
+			KREV(!p->KanBliPar(gutt, tante) && !p->KanBliPar(tante, gutt), "slekt: tante og nevø kan bli par");
+			p->Finn(tante)->mor = -1;
+			KREV(p->KanBliPar(gutt, tante), "slekt: samme to uten felles ane skal kunne bli par");
+			p->Finn(tante)->mor = mormor;
+			KREV(Juks::FinnPartner(*p, gutt) < 0 && p->Finn(gutt)->partner < 0, "slekt: nevøen fant en partner i familien");
+		}
+		if (hvor != Hvor::Reise) continue;
+		for (int t = 0; g.Borte(mor) && t < 5 * DOGN; ++t) { g.Tikk(); lest.Tikk(); }
+		KREV(g.Finn(mor) && !g.Borte(mor) && g.Finn(gutt) && g.Finn(gutt)->partner != tante, "slekt: tante og nevø etter hjemkomst");
+		KREV(g.Lagre() == lest.Lagre(), "slekt: ulik fortsettelse fra gaveferden");
+	}
+}
+
+
 static void Borte()
 {
 	for (bool dod : {false, true})
@@ -169,7 +213,7 @@ static void Aar(uint32_t fro, int aar, bool knapp)
 
 int main()
 {
-	Enkelt(); Dodsfall(); Lagring(); Borte(); printf("Enkeltprøver ferdige\n");
+	Enkelt(); Dodsfall(); Lagring(); Borte(); SlektPaaReise(); printf("Enkeltprøver ferdige\n");
 	std::vector<std::thread> t; std::atomic<int> n{0}; for (int i = 0; i < 8; ++i) t.emplace_back([&] { for (int k; (k = n++) < 24;) Aar(uint32_t(k + 1), 7, k % 2 != 0); alle += sjekker; }); for (auto& q : t) q.join();
 	KREV(parTall > 50 && fodtTall > 60 && voksneTall > 50 && vergeTall > 0 && dodTall > 0 && barnebarn > 0, "bygder: for lite skjedde til å prøve noe"); KREV(sovSammen > familienetter * 95 / 100, "bygder: familier sover for ofte hver for seg");
 	printf("%d par, %d fødsler, %d ble voksne, %d døde, og barn hadde en verge %d ganger, %d ganger var en forelder født her, %d av %d netter hjemme\n", parTall.load(), fodtTall.load(), voksneTall.load(), dodTall.load(), vergeTall.load(), barnebarn.load(), sovSammen.load(), familienetter.load());
