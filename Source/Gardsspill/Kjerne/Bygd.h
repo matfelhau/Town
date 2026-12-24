@@ -310,6 +310,7 @@ public:
 	int Antall(Vare v) const;                  // det som ligger på lager
 	int Mat() const { return Antall(KAAL) + Antall(FISK) + Antall(BAER); }
 	int Matfolk() const;                       // voksne med en jobb som gir mat på denne årstiden
+	std::string Skogvarsel() const;            // engelsk, når skogen rundt bygda snart er hogd ned og det er for få skogvokterhytter. Ellers tom. Se Skogvarsel.cpp
 	std::string Matvarsel() const;             // engelsk, når det er lite mat og nesten ingen skaffer mer. Ellers tom
 	rasjon::Bygda Matbod() const;              // det rasjon::Raadet, Forslag og Varer trenger
 	Folk* Finn(int id);
