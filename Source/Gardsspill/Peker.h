@@ -14,7 +14,7 @@ struct FPeker
 	EPeker Naa() const { return Vist; }
 	int32 Skala() const { return Ganger; }
 	bool Klar() const { return Bilder.Num() > 0; }
-	// Som den vanlige pekeren i Windows, uansett hvor stort vinduet og grensesnittet er. Bare skaleringen Windows selv oppgir, teller, og bare i hele tall, så pikslene er like store
+	// Omtrent halvannen gang den vanlige pekeren i Windows, uansett hvor stort vinduet og grensesnittet er. Bare skaleringen Windows selv oppgir, teller, og bare i hele tall, så pikslene er like store
 	static int32 Storrelse(double Skalering, bool bStorre) { return FMath::Clamp(FMath::FloorToInt(Skalering + 0.25) + (bStorre ? 1 : 0), 1, 4); }
 	bool Stor() const { return bStor; }
 	void Bytt();                    // «Pointer size» i innstillingene. Huskes i pointer.txt
