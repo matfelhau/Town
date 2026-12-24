@@ -731,6 +731,18 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
 
+## Avlingene på jordet (0.10)
+
+`Kjerne/Avling.h` har tallene for hver avling, og `Kjerne/Aakeren.cpp` bestemmer hva som blir sådd. Prøven er `aakeren_test`, og selvtesten heter `-Aaker`.
+
+- **Fire avlinger dyrkes:** kål, gulrot, potet og rug (`avling::JORDENE`). De andre i tabellen er ikke i bruk. Alt som høstes, er samme matvare i lageret (`KAAL`, som spilleren ser som «Crops»), så lager, handel og regnskap er som før.
+- **Hver rute** har `avling` (det som vokser der, eller sist vokste der) og `onske` (det spilleren vil ha, -1 når folk velger). `Bygd::Moden(rute)` er veksttiden til det som står der; `Bygd::Moden()` uten rute er kålens. `vaat` er antall dager jorda holder seg fuktig, to for potet og rug.
+- **Folk velger** i `Saavalg`: bare det som er i sesong og rekker å bli modent, én avling per rad, og av det det er minst av. Poteter og rug bare når det er mat til åtte dager. Rekker ingenting, blir det kål, som før.
+- **Spilleren velger** for hele det sammenhengende jordet med `Velgavling`. Det som alt vokser, får vokse ferdig. Er ønsket utenfor sesongen, velger folk imens. Panelet står i `Aakerflate.cpp`.
+- **Lagringen:** delen `AVLING` har bare ruter som ikke er vanlig kål. Gamle jorder er kål der folk velger.
+- **Ny avling:** en linje i `SLAG` og nummeret i `JORDENE`, en linje i `Avlinger` i `Tegnehjelp.h`, bilder i `Verktoy/avlinger.js` og en gren i `aaker::Plante`. Arket er nesten fullt.
+- **Målt** med prøvespilleren, 24 dager i 24 bygder på hard og 12 på vanlig: like mye mat per arbeid som med bare kål (0,62 til 0,63), og omtrent like mange folk (14,3 mot 14,8 på hard).
+
 ## Samfunnet i bygda (0.10)
 
 `Samfunn.cpp` kobler reglene i `Bytrinn.*`, `Eie.*` og `Mening.*` til bygda. Prøven er `samfunn_test`, som også viser at resten av spillet går helt likt med og uten.

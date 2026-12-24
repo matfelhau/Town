@@ -47,7 +47,7 @@ void ASkog::TegnAakerpanel()
 	{
 		const FBoks K = Avlingsboks(I); const bool bPaa = T->onske == Radavling(I), bO = Dra == EDra::Ingen && K.Har(M); const FLinearColor Ord = Farge(bPaa ? Morkt : Krem), Under = bPaa ? Farge(Morkt, 0.75f) : Svak; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0);
 		if (!I) { Ikon(TEXT("r_kanne"), K.Sted + FVector2D(15, 14.5), 0.5); P->Tekst(TEXT("Folk choose"), K.Sted + FVector2D(31, 4), Ord, 1.0, 0.0, !bPaa); P->Tekst(TEXT("One crop in each row"), K.Sted + FVector2D(31, 16), Under, 1.0, 0.0, !bPaa); continue; }
-		const FAvling& A = Avlinger[I - 1]; const int32 Gir = avling::SLAG[A.Nr].gir; Ikon(A.Ikon, K.Sted + FVector2D(15, 14.5), 0.7); P->Tekst(A.Navn, K.Sted + FVector2D(31, 4), Ord, 1.0, 0.0, !bPaa); P->Tekst(A.Naar, K.Sted + FVector2D(K.Str.X - 7, 4), Under, 1.0, 1.0, !bPaa); P->Tekst(FString::Printf(TEXT("%d food. %s"), Gir, A.Hva), K.Sted + FVector2D(31, 16), Under, 1.0, 0.0, !bPaa);
+		const FAvling& A = Avlinger[I - 1]; const int32 Gir = avling::SLAG[A.Nr].gir; Ikon(A.Ikon, K.Sted + FVector2D(16, 11.5), 0.58); P->Tekst(A.Navn, K.Sted + FVector2D(31, 4), Ord, 1.0, 0.0, !bPaa); P->Tekst(A.Naar, K.Sted + FVector2D(K.Str.X - 7, 4), Under, 1.0, 1.0, !bPaa); P->Tekst(FString::Printf(TEXT("%d food. %s"), Gir, A.Hva), K.Sted + FVector2D(31, 16), Under, 1.0, 0.0, !bPaa);
 	}
 	FLinearColor Tone; const FString S = Aakerstatus(*T, Tone); P->Tekst(S, H + FVector2D(11, Boks.Str.Y - 17), Tone);
 }

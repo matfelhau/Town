@@ -56,8 +56,8 @@ void ASkog::Beskriv(const Ting& T)
 	case Slag::Aaker:
 	{
 		const TArray<FString> B = Medjobb(Jobb::Dyrk); const FAvling& Av = Avlingen(T.avling); const bool bModen = T.mengde >= Bygd::Moden(T); Peketittel = !T.saadd ? FString(T.mengde == Bygd::STUBB ? TEXT("Harvested plot") : T.mengde == Bygd::VISNET ? TEXT("The frost killed this crop") : TEXT("Empty plot")) : bModen ? Av.Navn + FString(TEXT(", ready to harvest")) : Av.Navn + FString(TEXT(", ")) + Prosent(T.mengde, Bygd::Moden(T)) + TEXT(" grown"); if (T.saadd) Peketone = Farge(0x8ff0b4);
-		if (T.saadd && !bModen) Si(TEXT("draape"), 0.8, Bygd.Tid() == Aarstid::Vinter ? TEXT("Too cold to grow") : T.vaat ? TEXT("Watered and growing") : TEXT("Dry. Needs water to grow")); if (T.saadd) Si(Av.Ikon, 0.6, FString::Printf(TEXT("Gives %d food when harvested"), avling::SLAG[T.avling].gir));
-		if (!Valgt && !Aakeren()) Si(TEXT("v_kal"), 0.45, TEXT("Click to choose what grows here"));
+		if (T.saadd && !bModen) Si(TEXT("draape"), 0.8, Bygd.Tid() == Aarstid::Vinter ? TEXT("Too cold to grow") : T.vaat ? TEXT("Watered and growing") : TEXT("Dry. Needs water to grow")); if (T.saadd) Si(Av.Ikon, 0.42, FString::Printf(TEXT("Gives %d food when harvested"), avling::SLAG[T.avling].gir));
+		if (!Valgt && !Aakeren()) Si(TEXT("r_hammer"), 0.45, TEXT("Click to choose what grows here"));
 		Si(TEXT("r_kanne"), 0.45, B.IsEmpty() ? FString(TEXT("Nobody is a farmer yet")) : Liste(B) + (B.Num() == 1 ? TEXT(" is the farmer") : TEXT(" are farmers"))); break;
 	}
 	case Slag::Plante: Peketittel = TEXT("Planted tree"); Si(Varefigur[VED], 0.6, TEXT("Gives wood when it has grown")); break;
