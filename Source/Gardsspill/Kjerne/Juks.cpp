@@ -88,12 +88,12 @@ void Juks::Sett(Bygd& g, int id, Behov b)
 	Folk* f = g.Finn(id); if (!f) return;
 	switch (b)
 	{
-	case Behov::Mett: f->sult = tall::METT; f->sultet = 0; break;
+	case Behov::Mett: f->sult = tall::METT; f->sultet = 0; Fare(g, id, person::Dodsfall::Sult, 0); break;
 	case Behov::Sulten: f->sult = tall::SULT_SPISER - 1; f->sultet = 0; break;
-	case Behov::Utsultet: f->sult = 0; f->sultet = tall::SULT_DRAR; break; // så lenge at noen kan dra neste morgen
-	case Behov::Varm: f->kulde = f->frost = 0; break;
+	case Behov::Utsultet: f->sult = 0; f->sultet = tall::SULT_DRAR; Fare(g, id, person::Dodsfall::Sult, livslop::KRITISK); break;
+	case Behov::Varm: f->kulde = f->frost = 0; Fare(g, id, person::Dodsfall::Kulde, 0); break;
 	case Behov::Kald: f->kulde = 1; break;
-	case Behov::Forfrossen: f->kulde = tall::KULDE_DRAR; f->frost = tall::KALD_NATT; break; // teller med også etter neste morgen
+	case Behov::Forfrossen: f->kulde = tall::KULDE_DRAR; f->frost = tall::KALD_NATT; Fare(g, id, person::Dodsfall::Kulde, livslop::KRITISK); break; // teller med også etter neste morgen
 	}
 }
 
@@ -138,6 +138,31 @@ int Juks::Nesten(Bygd& g, int id)
 	for (const int grense : {familie::VOKSEN_ALDER, familie::ALDER_GAMMEL, person::Skropelig(f->person)}) if (f->alder < grense && (f->barn || grense > familie::VOKSEN_ALDER)) return f->alder = grense - 1;
 	return -1;
 }
+
+bool Juks::Do(Bygd& g, int id, person::Dodsfall av)
+{
+	if (!g.Finn(id) || g.folk.size() < 2) return false;
+	g.Gravlegg(g.Bort(id, av)); g.Verger(); return true;
+}
+
+bool Juks::Fare(Bygd& g, int id, person::Dodsfall av, int trinn)
+{
+	using person::Dodsfall; Folk* f = g.Finn(id); if (!f || av > Dodsfall::Kulde) return false;
+	trinn = std::clamp(trinn, 0, livslop::KRITISK); const int var = livslop::Trinn(f->liv, av);
+	if (av == Dodsfall::Alder)
+	{
+		if (f->barn) return false;
+		if (trinn) f->alder = std::max(f->alder, person::Skropelig(f->person)); // resten av kroppen følger med neste morgen
+		f->liv.skropelig = trinn > livslop::VARSLET ? livslop::ALDER_FRED + 2 * livslop::ALDER_SNITT : trinn;
+	}
+	else if (av == Dodsfall::Sult) { f->liv.sult = trinn; if (trinn) { f->sult = 0; f->doegn.maaltider = 0; f->doegn.sulten = livslop::TOM_DAG; } }
+	else { f->liv.kulde = trinn; if (trinn) { f->kulde = std::max(f->kulde, 1); f->doegn.kald = std::max(f->doegn.kald, tall::KALD_NATT); } }
+	if (const int s = std::max(livslop::Trinn(f->liv, Dodsfall::Sult), livslop::Trinn(f->liv, Dodsfall::Kulde))) f->person.helse = std::min(f->person.helse, s == livslop::KRITISK ? livslop::HELSE_KRITISK : livslop::HELSE_VARSLET);
+	if (const int naa = livslop::Trinn(f->liv, av); naa > var) g.Si(Hendelse::Varsel, livslop::Tekst(f->navn, {id, av, naa}), f);
+	return true;
+}
+
+bool Juks::Porsjon(Bygd& g, rasjon::Porsjon p) { if (g.porsjon.valg == p) return false; g.porsjon = {p, g.Dag()}; return true; }
 
 int Juks::Mat(Bygd& g, int dager)
 {

@@ -90,6 +90,15 @@ int main(int n, char** arg)
 			const int lita = Juks::NyttBarn(k, -1, 20, 17); KREV(Juks::Nesten(k, lita) == familie::VOKSEN_ALDER - 1 && k.Finn(lita)->barn, h + ": barnet er ikke nesten voksent"); Juks::Fram(k, 1); KREV(!k.Finn(lita) || !k.Finn(lita)->barn, h + ": barnet ble ikke voksent neste morgen");
 			const int v = Juks::NyVoksen(k, true, false, 20, 17); KREV(Juks::Nesten(k, v) == familie::ALDER_GAMMEL - 1, h + ": den voksne er ikke nesten gammel"); const int aar = k.Aar(); const Aarstid t = k.Tid(); Juks::Fram(k, 4 * AARSDAGER * 5); KREV(k.Aar() == aar + 5 && k.Tid() == t, h + ": fem år fram ble feil"); Hel(k, h + ", fem år fram"); for (int i = 0; i < DOGN; ++i) k.Tikk(); Hel(k, h + ", et døgn etter");
 		}
+		for (const auto slik : {person::Dodsfall::Sult, person::Dodsfall::Kulde, person::Dodsfall::Alder})
+		{ // hver fare skal føre til døden når ingen hjelper, og alltid med en grav
+			const std::string h = "fare " + std::to_string(int(slik)); Bygd k; Juks::Lag(k, O::Stor, 6, 0); const int id = k.folk[4].id; const size_t folk = k.folk.size();
+			KREV(Juks::Fare(k, id, slik, livslop::KRITISK) && k.hendelser.back().slag == Hendelse::Varsel && k.hendelser.back().folk == id, h + ": ingen beskjed"); Hel(k, h);
+			if (slik == person::Dodsfall::Alder) { for (int i = 0; i < 40 && k.Finn(id); ++i) Juks::Fram(k, 1); KREV(!k.Finn(id), h + ": lever fortsatt"); continue; }
+			KREV(livslop::Trinn(k.Finn(id)->liv, slik) == livslop::KRITISK && k.Finn(id)->person.helse <= livslop::HELSE_KRITISK, h + ": ikke i fare"); Bygd trygg = k; KREV(Juks::Fare(trygg, id, slik, 0) && !livslop::Trinn(trygg.Finn(id)->liv, slik), h + ": ikke trygg igjen");
+			KREV(Juks::Do(k, id, slik) && !k.Finn(id) && k.folk.size() + 1 == folk && k.graver.size() == 1 && k.graver[0].av == slik && k.dode[int(slik)] == 1 && k.hendelser.back().slag == Hendelse::Dod, h + ": ingen grav"); Hel(k, h + ", død");
+		}
+		{ Bygd k; Juks::Lag(k, O::Liten, 6, 0); KREV(Juks::Porsjon(k, rasjon::Porsjon::Halv) && !Juks::Porsjon(k, rasjon::Porsjon::Halv) && Juks::Porsjon(k, rasjon::Porsjon::Full), "matrasjonene kan ikke settes to ganger samme dag"); Hel(k, "matrasjoner"); }
 		while (g.folk.size() > 1) KREV(Juks::Fjern(g, g.folk[0].id), "kunne ikke fjerne"); KREV(!Juks::Fjern(g, g.folk[0].id), "den siste ble fjernet"); Hel(g, "nesten tom");
 		Bygd m; m.NyDal(3); while (Juks::NyVoksen(m, m.folk.size() % 2 == 0, m.folk.size() % 5 == 0, 21, 17) >= 0) {} KREV(int(m.folk.size()) == Juks::FLEST, "feil antall folk"); Hel(m, "mange folk");
 	}
@@ -106,7 +115,7 @@ int main(int n, char** arg)
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre
 		{
-			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(31);
+			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(34);
 			switch (hva)
 			{
 			case 0: Juks::NyVoksen(g, T(2) == 0, T(4) == 0, x, y); break;
@@ -139,6 +148,9 @@ int main(int n, char** arg)
 			case 28: Juks::Mat(g, T(6)); break;
 			case 29: Juks::Ved(g, T(6)); break;
 			case 30: Juks::Flytt(g, id, x, y); break;
+			case 31: if (T(3) == 0) Juks::Do(g, id, person::Dodsfall(T(int(person::Dodsfall::Antall)))); break;
+			case 32: Juks::Fare(g, id, person::Dodsfall(T(3)), T(3)); break;
+			case 33: Juks::Porsjon(g, rasjon::Porsjon(T(int(rasjon::Porsjon::Antall)))); break;
 			}
 			Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
 		}

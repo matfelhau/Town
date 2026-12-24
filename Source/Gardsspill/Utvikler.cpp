@@ -20,7 +20,7 @@ using namespace tegning;
 namespace
 {
 constexpr double X0 = 12.0, Y0 = 72.0, BREDDE = 270.0, KANTEN = 8.0, RAD = 18.0; // panelet, i samme mål som resten av flaten
-const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Saved")};
+const TCHAR* Fanenavn[] = {TEXT("People"), TEXT("Needs"), TEXT("Mind"), TEXT("Life"), TEXT("Goods"), TEXT("Time"), TEXT("Build"), TEXT("World"), TEXT("Town"), TEXT("Test"), TEXT("Saved")};
 // Navn på varene. En ny vare virker med en gang, men heter «Goods 5» til den får navn her
 FString Varenavn(int32 V) { static const TCHAR* N[] = {TEXT("Wood"), TEXT("Stone"), TEXT("Fish"), TEXT("Vegetables"), TEXT("Berries")}; return V < static_cast<int32>(UE_ARRAY_COUNT(N)) ? FString(N[V]) : FString::Printf(TEXT("Goods %d"), V + 1); }
 FString Ord(const char* T) { return UTF8_TO_TCHAR(T); }
@@ -82,6 +82,16 @@ void FUtvikler::LagValg()
 	Foler1(TEXT("Strangers"), KJ::Fremmed); Foler1(TEXT("Friends"), KJ::Venn); Foler1(TEXT("Close friends"), KJ::NaerVenn); Foler1(TEXT("Rivals"), KJ::Uvenn); Foler1(TEXT("Enemies"), KJ::Fiende); Foler1(TEXT("Dangerous hatred"), KJ::Dodsfiende);
 	Legg1(Si1, TEXT("Knows the others"), TEXT("Not at all"), En([this](int32 Id) { Juks::Kjenn(S.Bygd, Id, 0); Si(S.Navn(Id) + TEXT(" knows nobody")); }));
 	Legg1(Si1, TEXT("Knows the others"), TEXT("Almost a couple"), En([this](int32 Id) { const Folk* F = S.Bygd.Finn(Id); if (F->barn || F->partner >= 0) { Si(TEXT("Pick a single adult"), true); return; } Juks::Kjenn(S.Bygd, Id, familie::PAR_KJENT - 1); Si(S.Navn(Id) + TEXT(" is close to everyone")); }));
+
+	const EFane Li = EFane::Liv; using D1 = person::Dodsfall;
+	const auto Do1 = [=, this](const TCHAR* T, D1 Av) { Legg1(Li, TEXT("Dies now"), T, En([this, Av](int32 Id) { const FString N = S.Navn(Id); const bool bOk = Juks::Do(S.Bygd, Id, Av); if (bOk) S.Valgt = 0; Si(bOk ? N + TEXT(" died") : FString(TEXT("The last person has to stay")), !bOk); })); };
+	Do1(TEXT("Of old age"), D1::Alder); Do1(TEXT("Of hunger"), D1::Sult); Do1(TEXT("Of cold"), D1::Kulde); Do1(TEXT("Of illness"), D1::Sykdom);
+	const auto Fare1 = [=, this](const TCHAR* G, const TCHAR* T, D1 Av, int32 Trinn) { Legg1(Li, G, T, [=, this] { int32 N = 0; for (const int32 Id : Hvem()) N += Juks::Fare(S.Bygd, Id, Av, Trinn); Si(N ? HvemTekst() + TEXT(": ") + FString(G).ToLower() + TEXT(", ") + FString(T).ToLower() : FString(TEXT("Children do not die of old age")), !N); }); };
+	Fare1(TEXT("Hunger"), TEXT("Safe"), D1::Sult, 0); Fare1(TEXT("Hunger"), TEXT("First warning"), D1::Sult, livslop::VARSLET); Fare1(TEXT("Hunger"), TEXT("Last day"), D1::Sult, livslop::KRITISK);
+	Fare1(TEXT("Cold"), TEXT("Safe"), D1::Kulde, 0); Fare1(TEXT("Cold"), TEXT("First warning"), D1::Kulde, livslop::VARSLET); Fare1(TEXT("Cold"), TEXT("Last day"), D1::Kulde, livslop::KRITISK);
+	Fare1(TEXT("Old age"), TEXT("Safe"), D1::Alder, 0); Fare1(TEXT("Old age"), TEXT("Frail"), D1::Alder, livslop::VARSLET); Fare1(TEXT("Old age"), TEXT("Any day now"), D1::Alder, livslop::KRITISK);
+	for (int32 I = 0; I < static_cast<int32>(rasjon::Porsjon::Antall); ++I) { const rasjon::Porsjon V = static_cast<rasjon::Porsjon>(I); Legg1(Li, TEXT("Meals for everyone"), Ord(rasjon::Navn(V)), [this, V] { Juks::Porsjon(S.Bygd, V); Si(Ord(rasjon::Navn(V))); }, [this, V] { return S.Bygd.porsjon.valg == V; }); }
+	Legg1(Li, TEXT("Graves"), TEXT("Go to the newest"), [this] { if (S.Bygd.graver.empty()) { Si(TEXT("Nobody has died here"), true); return; } const auto& G = S.Bygd.graver.back(); GaaTil(FIntPoint(G.x, G.y)); Si(Ord(livslop::Tekst(G).c_str())); }, nullptr, false);
 
 	const EFane Va = EFane::Varer;
 	for (int32 V = 0; V < VARER; ++V)
@@ -370,7 +380,7 @@ void FUtvikler::Legg()
 {
 	Knapper.Reset(); Titler.Reset(); Linjer.Reset(); double X = X0 + KANTEN, Y = Y0 + 22.0; const double Hoyre = X0 + BREDDE - KANTEN;
 	Knapper.Add({-1, FVector2D(X0 + BREDDE - 20.0, Y0 + 3.0), FVector2D(16, 16)}); Knapper.Add({RAPPORT, FVector2D(X0 + BREDDE - 122.0, Y0 + 2.0), FVector2D(98, RAD)});
-	constexpr int32 PER = 5; const double Fb = (BREDDE - 2 * KANTEN + 2.0) / PER; for (int32 I = 0; I < static_cast<int32>(EFane::Antall); ++I) Knapper.Add({-2 - I, FVector2D(X + I % PER * Fb, Y + I / PER * (RAD + 2.0)), FVector2D(Fb - 2.0, RAD)});
+	constexpr int32 PER = 6; const double Fb = (BREDDE - 2 * KANTEN + 2.0) / PER; for (int32 I = 0; I < static_cast<int32>(EFane::Antall); ++I) Knapper.Add({-2 - I, FVector2D(X + I % PER * Fb, Y + I / PER * (RAD + 2.0)), FVector2D(Fb - 2.0, RAD)});
 	Y += 2 * RAD + 8.0; const bool bEn = Fane == EFane::Folk || Fane == EFane::Behov || Fane == EFane::Sinn; if (bEn) { Titler.Add({S.Valgt ? TEXT("Changes ") + S.Navn(S.Valgt) : FString(TEXT("Changes everyone. Click a person to pick one")), Y}); Y += 14.0; }
 	FString G; for (int32 I = 0; I < Valg.Num(); ++I)
 	{
@@ -409,6 +419,7 @@ void FUtvikler::Legg()
 			Linjer.Add(TEXT("Now: ") + Ord(S.Bygd.Gjoremaal(*F).c_str())); const auto T = S.Bygd.ting.find(F->plan.maal); if (T != S.Bygd.ting.end()) Linjer.Add(FString::Printf(TEXT("Target %d at %d, %d. %d squares to walk"), T->first, T->second.x, T->second.y, static_cast<int32>(F->bane.size())));
 			if (const FString G1 = Hvorfor(*F); !G1.IsEmpty()) Linjer.Add(TEXT("Why: ") + G1);
 		}
+		if (Fane == EFane::Liv) { Linjer.Add(FString::Printf(TEXT("Bad days in a row: hunger %d, cold %d"), F->liv.sult, F->liv.kulde)); Linjer.Add(FString::Printf(TEXT("Frail for %d days. Health %d%%. Ate %d meals today"), F->liv.skropelig, F->person.helse, F->doegn.maaltider)); }
 		if (Fane == EFane::Behov) Linjer.Add(FString::Printf(TEXT("Without food for %d steps, without heat for %d"), F->sultet, F->frost));
 		TArray<FString> D; if (Fane == EFane::Behov) { for (int32 I = static_cast<int32>(behov::Slag::Sovn); I < behov::SLAG; ++I) D.Add(FString::Printf(TEXT("%s %d%%"), *Ord(behov::Navn(static_cast<behov::Slag>(I))), behov::Verdi(F->behov, static_cast<behov::Slag>(I), F->sult))); D.Add(FString::Printf(TEXT("Health %d%%"), F->person.helse)); }
 		if (Fane == EFane::Sinn)
@@ -420,6 +431,7 @@ void FUtvikler::Legg()
 		if (Fane == EFane::Folk && !F->barn) for (int32 J = 1; J < static_cast<int32>(Jobb::Antall); ++J) D.Add(FString::Printf(TEXT("%s %d"), *Ord(Bygd::Tekst(static_cast<Jobb>(J))), F->evne[J]));
 		Biter(D);
 	}
+	if (Fane == EFane::Liv) { const auto& N = S.Bygd.dode; Linjer.Add(FString::Printf(TEXT("%d graves. Died of age %d, hunger %d, cold %d"), static_cast<int32>(S.Bygd.graver.size()), static_cast<int32>(N[0]), static_cast<int32>(N[1]), static_cast<int32>(N[2]))); const auto M = S.Bygd.Matbod(); Linjer.Add(Ord(rasjon::Varer(S.Bygd.porsjon, M).c_str())); }
 	if (Fane == EFane::Verden) { const FIntPoint M = S.Rute(S.Kamera), H = S.Rute(S.Hjem()); Linjer.Add(FString::Printf(TEXT("At %d, %d. The fire is %d squares away"), M.X, M.Y, FMath::RoundToInt32((FVector2D(M) - FVector2D(H)).Size()))); }
 	if (Fane == EFane::Prove && Spillerhver) Linjer.Add(TEXT("Computer: ") + (Spiller.siste.empty() ? FString(TEXT("nothing yet")) : Ord(Spiller.siste.c_str())));
 	Hoyde = Y + Linjer.Num() * 12.0 + 32.0 - Y0;
@@ -580,6 +592,9 @@ void FUtvikler::LagTest()
 	// øyeblikk med navn: lagres, åpnes, spilles likt hver gang, og slettes. Så angre
 	Steg1([=, this] { S.Valgt = S.Bygd.folk[2].id; const int32 Id = S.Valgt; Gjor(TEXT("Mood"), TEXT("Terrible")); S.Sjekk(TEXT("humøret ble elendig"), S.Bygd.Humor(*S.Bygd.Finn(Id)) == 5); Gjor(TEXT("Feelings, both ways"), TEXT("Pick the other person")); S.Valgt = S.Bygd.folk[5].id; Gjor(TEXT("Feelings, both ways"), TEXT("Dangerous hatred")); S.Sjekk(TEXT("de to er farlige for hverandre, og ingen andre"), person::Til(S.Bygd.Finn(S.Valgt)->person, Id) == person::Forhold::Fiende && person::Uvenner(S.Bygd.Finn(S.Valgt)->person) == 1); S.Panelsted = FVector2D(560, 330); }); Ta(TEXT("72_sinn"));
 	Steg1([=, this] { Gjor(TEXT("Feelings, both ways"), TEXT("Pick the other person")); S.Sjekk(TEXT("følelsene gjelder alle igjen"), Mot() < 0); Gjor(TEXT("Other needs"), TEXT("Sleep")); Gjor(TEXT("Set it to"), TEXT("5%")); S.Sjekk(TEXT("bare den valgte ble trøtt"), behov::Verdi(S.Bygd.Finn(S.Valgt)->behov, behov::Slag::Sovn, 0) == 5 && behov::Verdi(S.Bygd.folk[0].behov, behov::Slag::Sovn, 0) > 5); }); Ta(TEXT("73_behov"));
+	// liv og død: varselet, graven og matrasjonene
+	Steg1([=, this] { S.Valgt = S.Bygd.folk[3].id; const int32 Id = S.Valgt; Gjor(TEXT("Hunger"), TEXT("Last day")); S.Sjekk(TEXT("én er i ferd med å sulte i hjel, og ingen andre"), livslop::Trinn(S.Bygd.Finn(Id)->liv, person::Dodsfall::Sult) == livslop::KRITISK && !S.Bygd.folk[0].liv.sult); Gjor(TEXT("Meals for everyone"), TEXT("Half rations")); S.Sjekk(TEXT("alle er på halv porsjon"), S.Bygd.porsjon.valg == rasjon::Porsjon::Halv); }); Ta(TEXT("76_liv"));
+	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); const int32 Id = S.Valgt; Gjor(TEXT("Dies now"), TEXT("Of hunger")); S.Sjekk(TEXT("personen er død og har fått en grav"), !S.Bygd.Finn(Id) && S.Bygd.folk.size() + 1 == N && S.Bygd.graver.size() == G + 1 && !S.Valgt && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); Gjor(TEXT("Meals for everyone"), TEXT("Full meals")); }); Ta(TEXT("77_grav")); Steg1([this] { S.Valgt = S.Bygd.folk[5].id; });
 	TSharedRef<std::string> For = MakeShared<std::string>(), Etter = MakeShared<std::string>(); TSharedRef<int32> Hvemvar = MakeShared<int32>(0);
 	Steg1([=, this] { IFileManager::Get().DeleteDirectory(*S.Fil(TEXT("Moments")), false, true); for (int32 I = 1; I < 4; ++I) IFileManager::Get().Delete(*S.Fil(*FString::Printf(TEXT("test_slot_%d.txt"), I)), false, false, true); Paa(-2 - static_cast<int32>(EFane::Lagret)); S.Sjekk(TEXT("ingenting er lagret ennå"), Situasjoner.IsEmpty()); Paa(FELT); for (const TCHAR* T = TEXT("Test 1/ ab"); *T; ++T) S.Tegnet(*T); S.InputKey(FI::CreateSimulated(EKeys::BackSpace, IE_Pressed, 1.0f)); S.Sjekk(TEXT("navnet kan skrives, uten tegn en fil ikke tåler"), bSkriver && Skrevet == TEXT("Test 1 a"));
 		const int32 F = S.Fart; for (const FKey& T : {EKeys::SpaceBar, EKeys::One, EKeys::Two}) S.InputKey(FI::CreateSimulated(T, IE_Pressed, 1.0f)); S.Sjekk(TEXT("bokstavene styrer ikke spillet"), S.Fart == F); *For = S.Bygd.Lagre(); *Hvemvar = S.Valgt; S.InputKey(FI::CreateSimulated(EKeys::Enter, IE_Pressed, 1.0f)); S.Sjekk(TEXT("øyeblikket ble lagret"), !bSkriver && Situasjoner.Num() == 1 && Situasjoner[0].Navn == TEXT("Test 1 a")); Gjor(TEXT("Save this moment"), TEXT("Save")); S.Sjekk(TEXT("uten navn får det dagen som navn"), Situasjoner.Num() == 2 && Situasjoner.ContainsByPredicate([](const FSituasjon& V) { return V.Navn.StartsWith(TEXT("Year ")); })); }); Ta(TEXT("74_lagret"));
