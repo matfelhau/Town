@@ -374,6 +374,13 @@ void ASkog::TegnFolkeflate()
 	if (L.Maks > 0.0) { const double Hh = L.Boks.Str.Y - LTOPP - 8.0, Y = FMath::Clamp(Rull, 0.0, L.Maks) / L.Maks * Hh * (1.0 - L.Synlig); P->Flate(H + FVector2D(Br - 5, LTOPP), FVector2D(2, Hh), Farge(0x3a4a78)); P->Flate(H + FVector2D(Br - 5, LTOPP + Y), FVector2D(2, Hh * L.Synlig), Farge(0x8f9cc4)); }
 }
 
+// Bygningen en jobb ikke kan gjøres uten. Til den står, vises jobben svakt. Den kan fortsatt velges, så noen kan være klar når bygningen er ferdig
+FString ASkog::Savner(Jobb J) const
+{
+	static const struct { Jobb J; Slag S; } Trenger1[] = {{Jobb::Sank, Slag::Sankerhytte}, {Jobb::Skog, Slag::Skogvokterhytte}, {Jobb::Laerer, Slag::Skole}, {Jobb::Smi, Slag::Smie}, {Jobb::Lege, Slag::Legehytte}};
+	for (const auto& T : Trenger1) if (T.J == J && Bygd.Alle(T.S).empty()) if (const FByggverk* B = Verket(T.S)) return B->Navn; return FString();
+}
+
 // jobbpanelet: én rad per gruppe. Tallet viser hvor mange som har jobben, og den personen har nå, er fylt
 void ASkog::TegnJobbpanel()
 {
@@ -402,11 +409,13 @@ void ASkog::TegnJobbpanel()
 	}
 	for (int32 I = 0; I < K.Num(); ++I)
 	{
-		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge; const FLinearColor Tone = bNaa ? Farge(Morkt) : bO ? FLinearColor::White : Farge(Krem);
-		P->Panel(Q, K[I].Str, bNaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M + (bNaa ? 6.0 : 0.0), 5), Tone, 1.0, 0.5, !bNaa); continue; }
+		const bool bFri = I == UE_ARRAY_COUNT(Yrker), bNaa = !Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); }), bO = Jo == I; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5; const uint32 C = bFri ? 0x6b7a9e : Grupper[Yrker[I].Gruppe].Farge; const bool bSvak = !bFri && !bNaa && !Savner(Yrker[I].Jobb).IsEmpty(); const FLinearColor Tone = bNaa ? Farge(Morkt) : bO ? FLinearColor::White : bSvak ? Farge(0x6b7a9e) : Farge(Krem);
+		P->Panel(Q, K[I].Str, bNaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge, bSvak ? 0.4f : 1.0f), 0.0); if (bFri) { P->Tekst(TEXT("Free time"), Q + FVector2D(M + (bNaa ? 6.0 : 0.0), 5), Tone, 1.0, 0.5, !bNaa); continue; }
 		int32 N = 0; for (const Folk& F : Bygd.folk) N += !F.barn && F.jobb == Yrker[I].Jobb; if (bLavt) P->Flate(Q + FVector2D(3, K[I].Str.Y - 2.0), FVector2D(K[I].Str.X - 6.0, 2), Farge(C)); // fargen til gruppen, for navnet på den er det ikke plass til
-		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
+		Ikon(Yrker[I].Ikon, Q + FVector2D(M, 13), Yrker[I].Skala, bSvak && !bO ? 0.35f : 1.0f); P->Tekst(Yrker[I].Navn, Q + FVector2D(M, 24), Tone, 1.0, 0.5, !bNaa); if (N) P->Tekst(FString::FromInt(N), Q + FVector2D(K[I].Str.X - 4, 3), bNaa ? Farge(Morkt) : Farge(C), 1.0, 1.0, !bNaa);
 	}
 	for (int32 I = 0; I < K.Num(); ++I) if (!Utvalg().ContainsByPredicate([&](int32 Id) { const Folk* F = Bygd.Finn(Id); return F && F->jobb != Jobbvalg(I); })) Hake(K[I].Sted + Inn + FVector2D(5, 4), Farge(Morkt)); // valget skal ikke bare synes på fargen
-	if (!bLavt) P->Tekst(bMange ? TEXT("Give them all a job") : TEXT("Or click a tree, a rock, a field..."), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
+	const FString Bv = Jo >= 0 && Jo < UE_ARRAY_COUNT(Yrker) ? Savner(Yrker[Jo].Jobb) : FString();
+	if (!bLavt && !Bv.IsEmpty()) P->Tekst(FString(TEXT("Needs a ")) + Bv, FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Farge(Gull), 1.0, 1.0);
+	else if (!bLavt) P->Tekst(bMange ? TEXT("Give them all a job") : TEXT("Or click a tree, a rock, a field..."), FVector2D(H.X + Str.X - 10, K.Last().Sted.Y + Inn.Y + 5), Svak, 1.0, 1.0);
 }

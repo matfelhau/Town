@@ -114,6 +114,7 @@ private:
 	void TegnFolkeflate(); void TegnJobbpanel(); void TegnStille();
 	// Pluss og minus på jobbene, de som står stille, og flere valgt på én gang
 	static FBoks Trinn(const FListerad& R, bool bPluss);
+	FString Savner(gard::Jobb J) const; // navnet på bygningen jobben ikke kan gjøres uten, og tomt når den står eller ikke trengs
 	int32 Mangler(gard::Jobb J) const; // hvor mange det er plass til eller bruk for nå, ut over dem som har jobben
 	bool Endre(gard::Jobb J, bool bPluss); // den ledige som er best, får jobben, eller den svakeste blir ledig
 	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; };
