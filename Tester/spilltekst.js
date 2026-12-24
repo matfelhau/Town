@@ -16,7 +16,7 @@ const hopp = new Set(['static_assert', 'UE_LOG', 'UE_LOGFMT', 'Logg', 'Sjekk', '
 function les(fil) {
     const navn = sti.basename(fil);
     // Ytelse skriver målelogger. Bakke har filnavn for biomene. Nyheter har feilmeldinger til pakkingen.
-    if (['Selvtest.cpp', 'Ytelse.cpp', 'Bakke.cpp', 'Nyheter.cpp', 'Menytest.cpp', 'Testdata.cpp'].includes(navn)) return;
+    if (navn.startsWith('Selvtest') || ['Ytelse.cpp', 'Bakke.cpp', 'Nyheter.cpp', 'Menytest.cpp', 'Testdata.cpp'].includes(navn)) return;
     const kode = fs.readFileSync(sti.join(rot, 'Source', fil), 'utf8');
     // Hold rede på nøstede kall, også over linjeskift. Ikke tell parenteser i kommentarer eller strenger.
     const deler = /^\s*#\s*include[^\n]*|\/\/[^\n]*|\/\*[\s\S]*?\*\/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\])*"|\w+|[^\s]/gm;
@@ -43,7 +43,7 @@ function les(fil) {
         if (/^[\w%]*_[\w%]*$|^\w+%d$/.test(s)) continue;
         // Katalogens feltnavn og lesefeil, draktdeler, figurkoder og statistikkens lagringsnøkler.
         if (/^(Katalog|Drakt|Utseende)\./.test(navn) && !kall.includes('TEXT')) continue;
-        if (/^[a-z]+$/.test(s) && (/^(Replikk|Familie|Person|Verden|Byplan)\./.test(navn) || kall.includes('en'))) continue;
+        if (/^[a-z]+$/.test(s) && (/^(Replikk|Familie|Person|Verden|Byplan|Husbilde)\./.test(navn) || kall.includes('en'))) continue;
         sett.add(s);
         const sted = fil + ':' + linje;
         console.log(sted, t);

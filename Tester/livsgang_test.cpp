@@ -61,18 +61,6 @@ static void Mord()
 	printf("I 40 bygder der én hater en annen: %d mord, %d savnet først, %d dommer eller tanker fra bygda, %d sendt bort\n", mord, savnet, domt, forvist); KREV(forvist > 0, "forvist: ingen ble sendt bort, så det ble ikke prøvd"); KREV(mord > 4 && savnet > 0 && domt > 0 && varsel >= mord, "mord: skal kunne skje i bygda");
 }
 
-static void Krig()
-{
-	Bygd g = Tomt(); const int a = Ny(g, "Ida", 16, 14).id, b = Ny(g, "Bo", 18, 14).id; for (int i = 0; i < 4; ++i) Ny(g, "F" + std::to_string(i), 20 + i, 14); { Folk& k = Ny(g, "Pip", 17, 14); k.barn = true; k.alder = familie::ALDER_VOKSEN - 2; k.figur = "barn1"; k.mor = a; k.far = b; } const int pip = g.folk.back().id;
-	g.Finn(a)->partner = b; g.Finn(b)->partner = a; Folk& f = *g.Finn(a); f.vare = VED; f.antall = 2; g.laget[VED] = 2; g.GiVarer(g.NyTing(Slag::Lager, 4, 4, 3, 2), KAAL, 300); const int foer = g.Humor(*g.Finn(b));
-	const hevn::Fremmed fiende{77, 3}; g.Krigstap({{a, "Ida", false, false, fiende, "Ulf"}, {-9, "Ingen", false, false, fiende, "Ulf"}}, 2, "Ravnby");
-	KREV(!g.Finn(a) && g.graver.size() == 1 && g.graver[0].av == person::Dodsfall::Angrep && g.dode[int(person::Dodsfall::Angrep)] == 1, "krig: grav og teller, og bare for dem som bodde her"); Regnskap(g, "krig");
-	KREV(g.Finn(b)->partner == -1 && hevn::MotFiende(g.hevner, b, fiende) >= hevn::HEVN && g.Humor(*g.Finn(b)) < foer && person::Sorger(g.Finn(b)->person, g.Dag()), "krig: enken sørger og vil ha hevn"); KREV(hevn::MotFiende(g.hevner, pip, fiende) >= hevn::LOFTE, "krig: barnet husker");
-	{ Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s && k.hevner == g.hevner && k.dode[int(person::Dodsfall::Angrep)] == 1, "krig: lagring"); }
-	bool sverget = false; for (int d = 0; d < 4; ++d) { for (int t = 0; t < DOGN; ++t) { if (t % 100 == 0) for (Folk& x : g.folk) x.sult = tall::METT; g.Tikk(); } for (auto& h : g.hendelser) sverget |= h.folk == pip && h.slag == Hendelse::Nytt; } KREV(sverget && !g.Finn(pip)->barn, "krig: barnet sverger hevn som voksen");
-	
-}
-
 static void Maaltider()
 {
 	Bygd g = Tomt(); for (int i = 0; i < 3; ++i) Ny(g, "F" + std::to_string(i), 16 + i, 14).doegn.maaltider = 0; g.GiVarer(g.NyTing(Slag::Lager, 14, 10, 3, 2), KAAL, 100);
@@ -131,4 +119,4 @@ static void Vaaren()
 	}
 }
 
-int main() { Sulten(); Foreldreloes(); Krig(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }
+int main() { Sulten(); Foreldreloes(); Maaltider(); Matrasjonene(); Nok(); Gammel(); Vaaren(); Mord(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0; }

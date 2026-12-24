@@ -75,8 +75,9 @@ static void Byer()
 	}
 	Krev(q.by==0,"velg første by");
 	auto& by=verden.byer.at(0); by.kjenner=true; by.tillit=90;
-	for (int i=0; i<3; ++i) { ++vi.dag; vi.tid=(vi.dag/tall::AARSDAGER)%4; NyMorgen(verden,vi); }
-	Krev(verden.byer[0].tillit<90,"takk blekner");
+	bool blekner=false; // én av fire dager, så et år er nok uansett hva terningen viser
+	for (int i=0; i<4*tall::AARSDAGER; ++i) { ++vi.dag; vi.tid=(vi.dag/tall::AARSDAGER)%4; const int foer=verden.byer[0].tillit; NyMorgen(verden,vi); blekner|=verden.byer[0].tillit==foer-1; }
+	Krev(blekner,"takk blekner");
 }
 
 static void Personer()

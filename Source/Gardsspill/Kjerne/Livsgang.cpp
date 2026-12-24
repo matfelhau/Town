@@ -39,6 +39,8 @@ void Bygd::SeHverandre()
 	for (size_t i = 0; i < folk.size(); ++i) for (size_t j = i + 1; j < folk.size(); ++j) if (Folk &a = folk[i], &b = folk[j]; std::max(std::abs(a.x - b.x), std::abs(a.y - b.y)) <= ALENE) a.saaNoen = b.saaNoen = tikk;
 }
 
+std::vector<Folk*> Bygd::AlleFolk() { std::vector<Folk*> l; for (Folk& f : folk) l.push_back(&f); for (Ferd& q : ferder) for (Folk& f : q.folk) l.push_back(&f); return l; }
+
 // Døgnet som gikk: hva hver person fikk, og hvem den arbeidet eller sov ved siden av. Må leses før NyttDoegn begynner på nytt
 Bygd::Doegnet Bygd::Natten() const
 {
@@ -52,15 +54,16 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	folk.erase(folk.begin() + (&f - folk.data())); for (Folk& a : folk) { if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
-	hevn::Borte(hevner, id); return g;
+	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); krigsfolk::Borte(krigsfolk, id);
+	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
+	return g;
 }
 
 void Bygd::Gravlegg(livslop::Grav g)
 {
 	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
 	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
-	for (Folk& f : folk) { familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
+	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
 
@@ -71,8 +74,8 @@ void Bygd::Verger()
 	std::vector<int> v; for (const Folk& f : folk) if (f.barn && f.verge >= 0) v.push_back(f.verge);
 	for (Folk& f : folk)
 	{
-		if (!f.barn || Finn(f.mor) || Finn(f.far)) { f.verge = -1; continue; }
-		if (Finn(f.verge)) continue;
+		if (!f.barn || Finn(f.mor) || Finn(f.far) || Borte(f.mor) || Borte(f.far)) { f.verge = -1; continue; }
+		if (Finn(f.verge) || Borte(f.verge)) continue; // en som er ute og reiser, kommer hjem igjen
 		f.verge = livslop::Verge(alle, doede, v, f.id); if (f.verge < 0) continue;
 		v.push_back(f.verge); Si(Hendelse::Nytt, Finn(f.verge)->navn + " takes care of " + f.navn, &f);
 	}
@@ -109,29 +112,6 @@ void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 }
 
 // ------------------------------------------------ krig og hevn
-std::vector<hevn::En> Bygd::TilHevn()
-{
-	std::vector<hevn::En> l;
-	for (Folk& f : folk)
-	{
-		hevn::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.voksen = !f.barn; e.partner = f.partner; for (int n : {f.mor, f.far}) if (n >= 0) e.foreldre.push_back(n);
-		for (const Folk& a : folk) if (a.id != f.id) { if (a.mor == f.id || a.far == f.id) e.barn.push_back(a.id); else if (a.id != f.mor && a.id != f.far && a.id != f.partner && Baandet(Slekt(a), f) != person::Baand::Ingen) e.familie.push_back(a.id); }
-		l.push_back(std::move(e));
-	}
-	return l;
-}
-
-// Hver morgen: sinnet som går over, og barna som er blitt voksne og husker
-void Bygd::Hevnen() { auto l = TilHevn(); for (const auto& h : hevn::NyMorgen(hevner, l, Dag())) if (const Folk* f = Finn(h.a)) Si(Hendelse::Nytt, hevn::Tekst(h, f->navn, ""), f, 1); }
-
-void Bygd::Krigstap(const std::vector<hevn::Tap>& tap, int by, const std::string& byNavn)
-{
-	auto l = TilHevn(); const auto m = hevn::EtterSlag(hevner, l, tap, by, Dag()); // før sorgen, for den bruker vennskapene
-	for (const auto& t : tap) if (Finn(t.offer)) Gravlegg(Bort(t.offer, Dodsfall::Angrep));
-	for (const auto& h : m) { const Folk* f = Finn(h.a); if (f || h.a < 0) Si(Hendelse::Nytt, hevn::Tekst(h, f ? f->navn : "", byNavn), f, 1); }
-	Verger();
-}
-
 // ------------------------------------------------ matrasjoner
 rasjon::Bygda Bygd::Matbod() const
 {
@@ -166,7 +146,7 @@ bool Bygd::FaarMat(const Folk& f) const
 void Bygd::Vaarfolk()
 {
 	if (Tid() != Aarstid::Vaar || Tid(Dag() - 1) != Aarstid::Vinter) return;
-	int voksne = 0; for (const Folk& f : folk) voksne += !f.barn; const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back()); if (!baal) return;
+	int voksne = 0; for (const Folk& f : folk) voksne += !f.barn; voksne += Ute(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back()); if (!baal) return;
 	for (int n = livslop::NyeOmVaaren(voksne); n-- > 0;)
 	{
 		const int r = NaermesteUte(baal->x, baal->y + 1, true); if (r < 0) return;
@@ -182,7 +162,7 @@ static bool Lesliste(std::istream& i, std::vector<livslop::Grav>& v) { int n = 0
 
 void Bygd::SkrivLiv(std::ostream& o) const
 {
-	for (const Folk& f : folk) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }
+	const auto en = [&](const Folk& f) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }; for (const Folk& f : folk) en(f); for (const Ferd& q : ferder) for (const Folk& f : q.folk) en(f);
 	Skrivliste(o, graver); rasjon::Skriv(o, porsjon); for (long long n : dode) o << n << ' ';
 	o << dratt.size() << ' '; for (const auto& [id, over] : dratt) o << id << ' ' << over.first << ' ' << over.second << ' ';
 }
@@ -190,23 +170,24 @@ void Bygd::SkrivLiv(std::ostream& o) const
 bool Bygd::LesLiv(std::istream& i, bool slekt)
 {
 	int n = 0;
-	for (Folk& f : folk) { if (!livslop::Les(i, f.liv)) return false; i >> f.verge; }
+	for (Folk* f : AlleFolk()) { if (!livslop::Les(i, f->liv)) return false; i >> f->verge; }
 	if (!Lesliste(i, graver) || !rasjon::Les(i, porsjon)) return false;
 	for (long long& x : dode) i >> x;
 	if (slekt) { i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { int id = 0, mor = 0, far = 0; i >> id >> mor >> far; if (!i || id < 0 || mor < -1 || far < -1) return false; dratt[id] = {mor, far}; } }
 	return bool(i);
 }
 
-// Delen DRAP i lagringen: uvennskap, mord og hevn
+// Delen DRAP i lagringen: uvennskap og mord. Hevnen ligger i KRIG
 void Bygd::SkrivDrap(std::ostream& o) const
 {
 	for (const Folk& f : folk) o << f.saaNoen << ' ';
-	Skrivliste(o, savnede); feide::Skriv(o, uvenner); hevn::Skriv(o, hevner); for (long long n : feider) o << n << ' ';
+	for (const Ferd& q : ferder) for (const Folk& f : q.folk) o << f.saaNoen << ' ';
+	Skrivliste(o, savnede); feide::Skriv(o, uvenner); for (long long n : feider) o << n << ' ';
 }
-bool Bygd::LesDrap(std::istream& i)
+bool Bygd::LesDrap(std::istream& i, int)
 {
-	for (Folk& f : folk) i >> f.saaNoen;
-	if (!Lesliste(i, savnede) || !feide::Les(i, uvenner) || !hevn::Les(i, hevner)) return false;
+	for (Folk* f : AlleFolk()) i >> f->saaNoen;
+	if (!Lesliste(i, savnede) || !feide::Les(i, uvenner)) return false;
 	for (long long& x : feider) i >> x;
 	return bool(i);
 }
