@@ -8,6 +8,12 @@ using namespace gard::navnevalg;
 
 int main()
 {
+	// Nøyaktig venneterskel. Ved like poeng skal laveste nummer vinne uansett rekkefølge.
+	const Nabo null{0, true, true, false, gard::person::VENN, 0};
+	const Nabo to{2, true, true, false, 0, gard::person::VENN};
+	const Nabo stigende[] = {null, to}, synkende[] = {to, null};
+	PROV(Velg({}, "Hazel", stigende, 0).barn.fadder == 0);
+	PROV(Velg({}, "Hazel", synkende, 0).barn.fadder == 0);
 	Nabo alle[] = {
 		{1, false, true, false, 100, 100, true}, // død
 		{2, true, false, false, 100, 100, true}, // barn
