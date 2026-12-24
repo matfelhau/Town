@@ -54,4 +54,27 @@ void ASkog::LagSjeldentest()
 	}
 	Gjor([=, this] { Sno = 0.0; Fart = 0; Zoommal = UTSIKT; Knapp(4); Bort(); const FBoks B = Byplass().Boks; bool bInni = Byplass().Hoder.Num() == MANGE; for (const FTallsted& Q : Byfelter()) bInni &= B.Har(Q.Boks.Sted) && B.Har(Q.Boks.Sted + Q.Boks.Str - 0.5); Sjekk(TEXT("alle 300 har plass i byoversikten"), bInni); }); Vent(0.6); Ta(TEXT("112e_300_oversikt"));
 	Gjor([this] { Apne(EPanel::Folk); }); Vent(0.6); Ta(TEXT("112f_300_jobber")); Gjor([this] { Apne(EPanel::Ingen); });
+
+	// kartet står åpent mens landet vokser. Det som alt er der, skal stå på samme punkt, og det nye skal komme fram uten at noe bilde tar lang tid
+	Gjor([=, this]
+	{
+		gard::Bygd N; N.NyVerden(7, gard::Bygd::STOR); const FIntPoint Baal(N.ting.at(N.Alle(Slag::Baal)[0]).x, N.ting.at(N.Alle(Slag::Baal)[0]).y); for (int32 Y = -3; Y <= 3; ++Y) for (int32 X = -3; X <= 3; ++X) Juks::Avdekk(N, Baal.X + X * FELTB, Baal.Y + Y * FELTH, 30);
+		Bygd = MoveTemp(N); Vis.Reset(); Fnugg.Reset(); Fall.Reset(); Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); Meldinger.Reset(); FinnKjentland(); Rest = 0.0; Fart = 0; Dagvist = Bygd.Dag(); Tall.Start(Bygd, Bygd.teller); SeEtterEndringer(); Bort(); Kamera = Kameramal = Hjem(); Aapnekart(true);
+	});
+	Vent(0.6); Ta(TEXT("113_kart_foer"));
+	Gjor([this]
+	{
+		const FVector2D Hjemme = Hjem() / R; const auto Punkt = [&] { FVector2D H, S; Kartflate(H, S); const FBox2D Q = Kartsyn(); return H + (Hjemme - Q.Min) / (Q.Max - Q.Min) * S; };
+		const FVector2D Forst = Punkt(); const FIntRect Land = Kjentland; const int32 Y = FMath::RoundToInt32(Hjemme.Y); double Verst = 0.0, Lengst = 0.0, Sum = 0.0; int32 Antall = 0; FIntPoint Ny = Land.Max;
+		for (int32 I = 0; I < 600; ++I)
+		{
+			if (I % 20 == 0) { Ny = FIntPoint(Land.Max.X + I / 20, Y); Juks::Avdekk(Bygd, Ny.X, Ny.Y, 6); Kjentland.Include(Ny + FIntPoint(6, 1)); }
+			const double T0 = FPlatformTime::Seconds(); LagKartbilde(false); const double Ms = (FPlatformTime::Seconds() - T0) * 1000.0; Verst = FMath::Max(Verst, Ms); Sum += Ms; ++Antall; Lengst = FMath::Max(Lengst, FVector2D::Distance(Forst, Punkt()));
+		}
+		UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL kartet mens landet vokser: %.2f ms i snitt og %.2f på det verste, og bålet flyttet seg %.2f punkter"), Sum / Antall, Verst, Lengst);
+		Sjekk(TEXT("kartet står stille mens landet vokser"), Lengst < 0.01); Sjekk(*FString::Printf(TEXT("kartet tar aldri lang tid når det står åpent: %.1f ms"), Verst), Verst < 8.0);
+		for (int32 I = 0; I < 2000; ++I) LagKartbilde(false); Sjekk(TEXT("det nye landet er kommet på kartet, på plassen sin"), Kartbilde.Kjent(Ny - FIntPoint(2, 0)));
+	});
+	Vent(0.3); Ta(TEXT("113b_kart_etter"));
+	Gjor([this] { const FBox2D Forst = Kartsyn(); Karthjul(-1); const FBox2D Etter = Kartsyn(); Sjekk(TEXT("et hakk til ut tar med alt det kjente landet"), Etter.Max.X >= Kjentland.Max.X && Etter.Max.X - Etter.Min.X >= Forst.Max.X - Forst.Min.X); Aapnekart(false); });
 }
