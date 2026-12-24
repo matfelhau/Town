@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Async/Async.h"
 #include "Engine/GameViewportClient.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
@@ -84,6 +85,7 @@ private:
 	bool bSpiller = false;     // en bygd er i gang. På forsiden vises bygda bare, og da lagres ingenting
 	void Nullstill(bool bAapning); // gjør skjermen klar for en annen bygd
 	void LagreValg(); void LesValg(); // innstillingene fra menyen: lyd, autolagring og størrelsen på vinduet
+	TFuture<void> Provelagring; TSharedPtr<bool> Provesvar; bool Ventprove(); // prøvebygda skrives til disken på en annen tråd. Ventprove venter på den, og svarer om det gikk bra
 	int32 Autodager = 1 /* dager mellom hver automatiske lagring, 0 er bare når spilleren går ut */, Lagretdag = 1; FIntPoint Vindusvalg = FIntPoint(1280, 720);
 	void Oppdater(double Dt);
 	void SeEtterEndringer();

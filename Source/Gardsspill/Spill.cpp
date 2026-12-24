@@ -69,9 +69,16 @@ void ASkog::EndPlay(const EEndPlayReason::Type Grunn)
 
 // Testen slår av bTest når den er ferdig, så her spørres det om hvordan spillet ble startet: testen skal aldri skrive over spillerens bygd
 FString ASkog::Fil(const TCHAR* Navn) const { return (FParse::Param(FCommandLine::Get(), TEXT("Selvtest")) ? Bildemappe : FPaths::ProjectSavedDir()) / (Utvikler ? Utvikler->Filnavn(Navn) : FString(Navn)); } // en prøvebygd har sine egne filer
+bool ASkog::Ventprove() { if (!Provesvar) return true; Provelagring.Wait(); const bool bOk = *Provesvar; Provesvar.Reset(); return bOk; }
 bool ASkog::Lagre(bool bBak)
 {
-	if (Utvikler && Utvikler->Prove()) return FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(Bygd.Lagre().c_str()), *Fil(TEXT("skogen.txt")));
+	if (Utvikler && Utvikler->Prove())
+	{
+		// å skrive prøvebygda til disken tok rundt 45 ms ved hvert døgnskifte. Nå kopieres den bare her. Gikk det galt, sies det fra ved neste lagring
+		const bool bFor = Ventprove(); const auto Skriv = [](const gard::Bygd& B, const FString& Ut) { return FFileHelper::SaveStringToFile(UTF8_TO_TCHAR(B.Lagre().c_str()), *Ut); };
+		if (!bBak) return Skriv(Bygd, Fil(TEXT("skogen.txt")));
+		Provesvar = MakeShared<bool>(false); Provelagring = Async(EAsyncExecution::ThreadPool, [Skriv, Svar = Provesvar, B = MakeShared<gard::Bygd>(Bygd), Ut = Fil(TEXT("skogen.txt"))] { *Svar = Skriv(*B, Ut); }); return bFor;
+	}
 	if (!bSpiller || !Bygd.tikk) return true; // før første tikk er det ingenting å ta vare på
 	if (bBak) { Lagring->Selvbak(Bygd); return true; }
 	return Lagring->Selv(Bygd);
