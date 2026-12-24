@@ -103,6 +103,15 @@ std::string Bygd::Feber(const Folk& f) const
 	const std::string r = sykdom::Raad(f.syk, Sykdogn(f), f.person); return r == "Recovering" ? std::string(t == sykdom::Trinn::Kritisk ? "Gravely ill" : sykdom::Navn(t)) + ", but recovering" : std::string(sykdom::Navn(t)) + ": " + r; // den som er på bedringens vei, er ikke døende
 }
 
+// Feberen går sin gang også på reise. Den som går med feber, blir verre til hen er alvorlig syk og må hvile på kjerra. Følget kan bli smittet. Bare voksne som ikke er gamle, reiser, så ingen blir døende der ute. Hjemme vet ingen noe før de er tilbake, se KomHjem
+void Bygd::Reisefeber()
+{
+	for (Ferd& q : ferder) if (std::any_of(q.folk.begin(), q.folk.end(), [](const Folk& f) { return f.syk.tyngde > 0; }))
+	{
+		std::vector<sykdom::En> l; for (Folk& f : q.folk) { sykdom::Dogn d; d.barn = f.barn; d.alder = f.alder; d.plass = sykdom::Trinnet(f.syk) <= sykdom::Trinn::Feber ? f.id : -1; for (const Folk& a : q.folk) if (a.id != f.id) d.naer.push_back(a.id); l.push_back({f.id, &f.syk, &f.person, std::move(d)}); }
+		sykdom::Bygda b; b.dag = Dag(); b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = true; sykdom::NyMorgen(l, b, Kast()); for (Folk& f : q.folk) f.syk.full = 0;
+	}
+}
 // Hver morgen etter LivOgDod: feberen. Det som hjelper, er hvile, varme, mat og stell i legehytta. Urtene er ikke laget ennå. Gir true når noen døde
 bool Bygd::Feberen(bool doede, const Doegnet& natt)
 {
@@ -118,7 +127,7 @@ bool Bygd::Feberen(bool doede, const Doegnet& natt)
 	sykdom::Bygda b; b.dag = Dag(); b.host = Tid() == Aarstid::Host; b.vinter = Tid() == Aarstid::Vinter; b.dodAlt = doede; for (int id : Alle(Slag::Legehytte)) if (b.lege < 0 && ting.at(id).mengde) if (const auto hos = Leger(id); !hos.empty()) b.lege = hos[0]; const sykdom::Morgen m = sykdom::NyMorgen(l, b, Kast());
 	for (const auto& x : m.nytt) if (const Folk* f = Finn(x.id)) { const Folk* fra = Finn(x.fra); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, x, fra ? fra->navn : ""), f, x.bedre ? 0 : x.trinn == sykdom::Trinn::Kritisk ? 2 : 1); }
 	if (m.dod >= 0) Gravlegg(Bort(m.dod, Dodsfall::Sykdom)), Verger();
-	return m.dod >= 0;
+	Reisefeber(); return m.dod >= 0;
 }
 
 // Hver morgen etter LivOgDod: uvennskap, etterforskning og det folkene bestemmer. doede er sann når noen alt døde i natt
