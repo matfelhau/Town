@@ -501,7 +501,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	for (int id : Alle(Slag::Lager)) if (KanNaa(ting.at(id))) lager = true;
 	auto prov = [&](int id, int r, int arbeid, int antall)
 	{
-		naar = true; if (antall && !rom) return;
+		naar = true; if (antall && !rom && j != Jobb::Dyrk) return;
 		const int halv = id >= 0 ? ting.at(id).arbeid : f.kast; if (halv) arbeid = std::min(arbeid, halv);
 		const int d = Til(r) + (mer || bare ? 0 : 3 * (std::abs(r % B - f.ox) + std::abs(r / B - f.oy))) - (halv && id >= 0 ? 100 : 0); // helst det som er halvferdig
 		if (d < bd || (d == bd && best.rute >= 0 && (id != best.maal ? id < best.maal : r < best.rute))) { bd = d; best.maal = id; best.rute = r; best.igjen = arbeid; best.vare = antall ? v : -1; best.antall = antall; }
@@ -521,7 +521,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	{
 		const Ting& t = ting.at(id); const int r = Naa(t); if (r < 0) continue;
 		finnes = true; if (Opptatt(id) || Unngaas(f, id)) { opptatt = true; continue; }
-		if (t.saadd && t.mengde >= Moden()) { prov(id, r, tall::ARBEID_JORD, gir); fullt |= !rom; }
+		if (t.saadd && t.mengde >= Moden(t)) { const int n = avling::SLAG[t.avling].gir; const bool plass = (bare || Plass(f, v) >= n) && f.antall + n <= Baerer(f); if (plass) prov(id, r, tall::ARBEID_JORD, n); else naar = fullt = true; }
 		else if (Tid() == Aarstid::Vinter) kaldt = true;
 		else if (!mer && (!t.saadd || !t.vaat)) prov(id, r, tall::ARBEID_JORD, 0);
 	}
@@ -797,8 +797,8 @@ void Bygd::Utfor(Folk& f)
 	else if (p.jobb == Jobb::Dyrk)
 	{
 		if (n) { t->saadd = 0; t->mengde = STUBB; t->vaat = 0; }
-		else if (!t->saadd) { t->saadd = 1; t->mengde = 0; }
-		else t->vaat = 1;
+		else if (!t->saadd) { t->avling = Saavalg(*t); t->saadd = 1; t->mengde = 0; }
+		else t->vaat = avling::SLAG[t->avling].vann / DOGN;
 	}
 	if (n > 0) Faa(f, tx, ty, v, Mer(f, p.jobb == Jobb::Hogg ? kunnen::Slag::MerVed : p.jobb == Jobb::Gruve ? kunnen::Slag::MerMalm : p.jobb == Jobb::Fiske ? kunnen::Slag::MerFisk : p.jobb == Jobb::Dyrk ? kunnen::Slag::StorreHost : p.jobb == Jobb::Sank ? kunnen::Slag::MerBaer : kunnen::Slag::Ingen, n));
 	Avbryt(f, false);
@@ -877,7 +877,7 @@ void Bygd::NyAarstid()
 {
 	if (Tid() == Aarstid::Vaar) Meld(Hendelse::Vaar);
 	if (Tid() != Aarstid::Vinter) return;
-	for (int id : Alle(Slag::Aaker)) if (Ting& t = ting.at(id); t.mengde < Moden()) { t.mengde = t.saadd ? VISNET : t.mengde == STUBB || t.mengde == VISNET ? t.mengde : 0; t.saadd = t.vaat = t.arbeid = 0; }
+	for (int id : Alle(Slag::Aaker)) if (Ting& t = ting.at(id); t.mengde < Moden(t)) { t.mengde = t.saadd ? VISNET : t.mengde == STUBB || t.mengde == VISNET ? t.mengde : 0; t.saadd = t.vaat = t.arbeid = 0; }
 	Meld(Hendelse::Vinter);
 }
 
@@ -1005,7 +1005,7 @@ void Bygd::Varm()
 void Bygd::Tikk()
 {
 	++tikk; std::vector<int> borte;
-	for (int id : Alle(Slag::Aaker)) { Ting& t = ting.at(id); if (tikk % DOGN == 0) t.vaat = 0; if (t.saadd && t.vaat && Tid() != Aarstid::Vinter && t.mengde < Moden()) ++t.mengde; }
+	for (int id : Alle(Slag::Aaker)) { Ting& t = ting.at(id); if (tikk % DOGN == 0 && t.vaat) --t.vaat; if (t.saadd && t.vaat && Tid() != Aarstid::Vinter && t.mengde < Moden(t)) ++t.mengde; }
 	for (int id : Alle(Slag::Spire)) if (++ting.at(id).mengde > DOGN) borte.push_back(id);
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
@@ -1121,6 +1121,7 @@ int Bygd::Bygg(Slag s, int x, int y)
 	int b, h; Storrelse(s, b, h);
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (oppslag[j * B + i]) TaBort(oppslag[j * B + i]);
 	Ting t; t.slag = s; t.x = x; t.y = y; t.b = b; t.h = h; if (s != Slag::Aaker) { t.slag = Slag::Tomt; t.blir = s; t.arbeid = Arbeid(s); }
+	else for (const auto& [i, j] : {std::pair{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}}) if (const Ting* n = Paa(i, j); n && n->slag == Slag::Aaker) { t.onske = n->onske; break; } // et jorde som blir større, får det samme
 	return SettInn(t);
 }
 

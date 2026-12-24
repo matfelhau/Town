@@ -49,7 +49,7 @@ struct Vitne
 		if (g.tikk % DOGN == NATT) brent = mest = 0; mest = std::max(mest, maks); // et hus som blir tettet om natten, senker anslaget for ved som alt er brent
 		 if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved, og det gjør hus som bygges ut eller repareres
 			 brent += int(g.brukt[VED] - g.byggved - g.teller.tapt[VED] - ved); KREV(brent <= mest, hvor + ": brente mer enn VedPerNatt sier"); }
-		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= Bygd::Moden(), hvor + ": noe vokser om vinteren"); }
+		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= g.Moden(t), hvor + ": noe vokser om vinteren"); }
 		for (auto& f : g.folk) if (f.antall) n[f.vare] += f.antall;
 		for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
 	}
