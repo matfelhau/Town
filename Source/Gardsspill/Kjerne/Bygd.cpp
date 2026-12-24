@@ -896,7 +896,7 @@ void Bygd::NyMorgen()
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
 	if (!baal || int(folk.size()) + Ute() + venter >= senger /* hvert par som ikke har fått barn det siste året, får holde av en seng */ || Mat() < tall::NY_MAT * int(folk.size())) return;
-	const int r = NaermesteUte(baal->x, baal->y + 1, true); if (Deler) { if (r >= 0) { const int id = Innflytter(r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); } return; }
+	const int r = NaermesteUte(baal->x, baal->y + 1, true); if (Deler) { if (r >= 0) { if (FlytterHit()) { sistKom = Dag(); return; } const int id = Innflytter(r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); } return; }
 	const familie::Voksen* ny = familie::NyInnflytter(Liste(), Kast());
 	if (ny && r >= 0) { const int id = NyFolk(ny->navn, r % B, r / B); sistKom = Dag(); Meld(Hendelse::Kom, Finn(id)); }
 }

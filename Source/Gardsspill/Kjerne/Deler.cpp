@@ -34,6 +34,7 @@ const std::vector<Del>& Deler::Alle()
 		{"MARKED", 1, [](const Bygd& g) { return g.marked != marked::Tilstand(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMarked(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMarked(i); }},
 		{"SAMLING", 1, [](const Bygd& g) { return g.samlinger.sett || !g.samlinger.liste.empty(); }, [](const Bygd& g, std::ostream& o) { samling::Skriv(o, g.samlinger); }, [](Bygd& g, std::istream& i, int) { return samling::Les(i, g.samlinger) && g.samlinger.sett <= int(g.graver.size()); }},
 		{"KALLENAVN", 1, [](const Bygd& g) { return g.rykte.dag > 0; }, [](const Bygd& g, std::ostream& o) { kallenavn::Skriv(o, g.rykte); }, [](Bygd& g, std::istream& i, int) { return kallenavn::Les(i, g.rykte) && g.rykte.dag <= g.Dag(); }},
+		{"INNFLYTTER", 1, [](const Bygd& g) { return !g.innflyttere.sist.empty(); }, [](const Bygd& g, std::ostream& o) { innflytter::Skriv(o, g.innflyttere); }, [](Bygd& g, std::istream& i, int) { return innflytter::Les(i, g.innflyttere) && (g.innflyttere.sist.empty() || g.innflyttere.sist.rbegin()->first < int(g.utland.byer.size())); }},
 	};
 	return D;
 }

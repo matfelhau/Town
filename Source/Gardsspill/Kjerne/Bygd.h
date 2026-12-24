@@ -19,6 +19,7 @@
 #include "Herjing.h"
 #include "Hevn.h"
 #include "Husbygg.h"
+#include "Innflytter.h"
 #include "Krigsfolk.h"
 #include "Steder.h"
 #include "Villmark.h"
@@ -297,6 +298,7 @@ public:
 	Biom BiomPaa(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H ? Biom(biom[size_t(y) * B + x]) : Biom::Skog; }
 	// Andre byer, se Naboskap.cpp. Skjermen leser dette, og sender klikkene i byskjerm gjennom Gjennomfor
 	nabo::Verden utland; byskjerm::Dagbok dagbok; std::vector<byskjerm::Linje> bynytt; // bynytt er det som er nytt siden skjermen tømte listen. Lagres ikke
+	innflytter::Tilstand innflyttere;             // de som har flyttet hit fra en by, og hvorfor. Se Innflytter.h og Flytting.cpp
 	struct Ferd { int flokk = 0; std::vector<Folk> folk; }; std::vector<Ferd> ferder; // de herfra som er ute og reiser. De er ikke med i folk så lenge
 	// Angrep på bygda, se Slagene.cpp. flokk er 0 i fred. x, y er hjørnet av utsnittet, regnet fra HjorneX og HjorneY
 	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
@@ -394,7 +396,7 @@ private:
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
-	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
+	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y); bool FlytterHit();
 	folkelag::Navneliste Navnene() const;
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);
 	int Slump(int n);

@@ -398,6 +398,19 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Rivaler i andre byer:** `nabo::Verden::rivaler`. En som drepte noen i bygda og kom seg unna, er med neste gang byen angriper, og varsles med `Hevner`. Når bygda dreper noen i en by, husker en etterlatt det, og et barn sverger hevn som voksen (`Sverger`). Drepte bygda barn eller gamle, får byen `hat` som varer i mange år, og naboene liker det dårlig.
 - **Regnskap:** rekkefølgen i `gods` er det de helst tar, så legg maten først. Bare det som står i `stjaalet`, er borte. Resten ligger i lagrene i slaget når det er ferdig, og bygda fører det tilbake derfra.
 
+## Innflyttere fra andre byer slik reglene er laget (0.10)
+
+`Kjerne/Innflytter.*` velger by og grunn, `Flytting.cpp` kobler det til bygda, og `Tester/innflytter_test.cpp` prøver begge deler.
+
+- **Hvor mange:** uendret. `NyMorgen` avgjør som før om noen kommer (senger, mat, årstid, `NY_DAGER`). Først da prøver `Bygd::FlytterHit()` en by, ellers kommer en ny person med `Innflytter()` som før. Den ene som kan komme om våren (`Vaarfolk`), kommer aldri fra en by.
+- **Hvilken by:** en som kjenner bygda, uten hat, krav, krig eller angrep, med minst seks voksne og tillit over -20. Hver by gir høyst én i året, og de nærmeste oftest.
+- **Hvorfor:** en venn i bygda, en allianse, flere folk enn senger, en større by, eller lysten på noe nytt. Vektene og teksten står i en tabell i `Innflytter.cpp`. En ny grunn legges sist.
+- **Personen:** `nabo::Flytt` tar en voksen ut av byen og fører det i `Verden::dro`. Hen kommer inn gjennom `Flyktninger`, med samme navn og utseende. Rivaler, og de som er venn med noen her, blir der de er.
+- **Bakgrunn og det de kan:** ferdighetene er de hen hadde hjemme. `Bygd::Bakgrunn` nevner byen med navn, og den siste setningen er den virkelige grunnen.
+- **Det de har med:** to til seks mat eller ved etter grunnen (samme tabell), høyst en tidel av byens lager. `nabo::TaMed` tar det ut av byen, og `Motta` legger det i lageret her.
+- **Skjermen:** `Hendelse::Kom` har da `tekst`, som «Ada moved here from Oakrest to be near a friend». Uten `tekst` står det «moved in» som før.
+- Egen del `INNFLYTTER` i lagringen: siste dag noen flyttet fra hver by, og by, dag og grunn for hver som bor her. Gamle lagringer begynner uten.
+
 ## Mur og port i bygda slik reglene er laget (W9)
 - `Kjerne/Mur.cpp`. Hver rute mur er en `Ting` med `Slag::Mur`, og en port er én `Ting` med `Slag::Port` på to ruter. `mengde` er skaden, fra 0 til `tall::MUR_HEL`. På en tomt som blir mur eller port, betyr `mengde` 1 at det ligger en ødelagt mur der. Det som skal rives, ligger i delen `MUR` i lagringen.
 - **Bygge:** `HindringMur(ruter)` gir svaret for hver rute når alle settes ned sammen, og `ByggMur(ruter)` setter ned dem som går. Verktøyet samler rutene musa går over, og kaller dem med hele rekken. Spør bare når rekken har endret seg, ikke i hvert bilde: 150 ruter i tett skog tar rundt 90 ms.

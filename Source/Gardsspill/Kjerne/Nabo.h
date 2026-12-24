@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <iosfwd>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -140,6 +141,9 @@ bool Bud(Verden& v, const Bygda& vi, int by);    // én går dit uten varer og s
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
 bool Nekt(Verden& v);
+std::optional<Innbygger> Flytt(Verden& v, int by, uint32_t slump, const Folkeflokk& bli); // en ung voksen flytter til bygda og er ute av byen. bli er de som ikke skal velges, og rivaler velges aldri
+int TaMed(Verden& v, int by, Gods g, int n);   // det en som flytter hit, har med fra byens lager. Høyst en tidel av det som er der
+void FlyttTilbake(Verden& v, int by, const Innbygger& hvem);
 bool Unnskyld(Verden& v, const Bygda& vi, int by); // noen fra bygda har gått til en venn der og sagt unnskyld, se Krigsfolk.h. true når de godtar det: ett år uten krav og angrep, og et krav de har stilt, faller bort
 
 // Slag på kartet. Når Bygda::kart er sann, gjør modulen ikke opp slag der bygda er med. Den sender nyheten Angriper og venter til bygda har utkjempet slaget og melder fra her
