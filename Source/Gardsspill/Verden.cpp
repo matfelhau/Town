@@ -25,7 +25,9 @@ const TCHAR* Smaatt(Biom B, double A) // A er fra 0 til 1
 		{TEXT("askegress"), TEXT("askegress"), TEXT("forkullet"), TEXT("askegress")},
 		{TEXT("bregne0"), TEXT("bregne1"), TEXT("lyssopp"), TEXT("sopp"), TEXT("bregne0"), TEXT("gress1")},
 		{TEXT("sandgress0"), TEXT("opuntia"), TEXT("orkenbusk"), TEXT("agave"), TEXT("sandgress1"), TEXT("opuntia"), TEXT("tonnekaktus"), TEXT("orkenbusk"), TEXT("agave"), TEXT("tonnekaktus")},
-		{TEXT("bregne0"), TEXT("gress2"), TEXT("bregne1"), TEXT("gress3"), TEXT("bregne0"), TEXT("gress1")}};
+		{TEXT("bregne0"), TEXT("gress2"), TEXT("bregne1"), TEXT("gress3"), TEXT("bregne0"), TEXT("gress1")},
+		{TEXT("okergress"), TEXT("torrgress"), TEXT("okergress"), TEXT("svovel"), TEXT("okergress"), TEXT("torrgress"), TEXT("okergress"), TEXT("vindfall")},
+		{TEXT("salthaug")}};
 	const TArray<const TCHAR*>& S = Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)]; return S[FMath::Clamp(FMath::FloorToInt32(A * S.Num()), 0, S.Num() - 1)];
 }
 // Ville blomster, se blomster.js. Eng sier hvor mye av landet som er blomstereng, fra 0 til 1
@@ -45,7 +47,9 @@ const FEng& Blomsten(Biom B)
 		{0.3, {TEXT("v_geitrams0"), TEXT("v_geitrams1")}},
 		{0.5, {TEXT("v_maaneklokke0"), TEXT("v_maaneklokke1"), TEXT("v_skyggelilje0"), TEXT("v_skyggelilje1")}},
 		{0.0, {TEXT("v_solhatt0"), TEXT("v_solhatt1")}},
-		{0.4, {TEXT("v_orkide0"), TEXT("v_orkide1"), TEXT("v_ildlilje0"), TEXT("v_ildlilje1")}}};
+		{0.4, {TEXT("v_orkide0"), TEXT("v_orkide1"), TEXT("v_ildlilje0"), TEXT("v_ildlilje1")}},
+		{0.0, {TEXT("v_solhatt0"), TEXT("v_solhatt1")}},
+		{0.0, {TEXT("v_solhatt0"), TEXT("v_solhatt1")}}};
 	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER - 1)];
 }
 }
@@ -92,15 +96,21 @@ void ASkog::TegnTaake(double Dt)
 	P->Taake([&](int32 X, int32 Y) { return Tett(Taaken, X, Y); }, L);
 }
 
-// Det lille som vokser i ørkenen, eller nullptr. Hver plante har sanden rundt seg for seg selv: tre ruter til den neste, og god plass til alt som er stort.
+// Det lille som vokser i ørkenen, kildelandet og på saltsletta, eller nullptr. Hver plante har bakken rundt seg for seg selv: tre ruter til den neste, og god plass til alt som er stort.
 // Figurene rekker høyere enn ruten sin, så det som står foran, må være lenger unna enn det som står bak
 const TCHAR* ASkog::Orkenplante(int32 X, int32 Y) const
 {
 	const auto Kast = [](int32 I, int32 J) { return Slump(I * 3 + 7, J * 7 + 11); }; const double Her = Kast(X, Y), A = Slump(X + 11, Y * 3);
-	if (Oase(X, Y)) return Her < 0.3 || (X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.Paa(X, Y)) ? nullptr : A < 0.4 ? TEXT("gress2") : A < 0.68 ? TEXT("gress3") : A < 0.76 ? TEXT("bregne0") : A < 0.86 ? TEXT("v_akeleie1") : TEXT("gress1"); // ved vannet er det gress nesten overalt
-	if (Her < 0.8) return nullptr; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) if ((I || J) && Kast(X + I, Y + J) > Her) return nullptr;
+	const Biom Land = static_cast<Biom>(Landet(X, Y) & FLand::BIOM); if (Land == Biom::Orken && Oase(X, Y)) return Her < 0.3 || (X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.Paa(X, Y)) ? nullptr : A < 0.4 ? TEXT("gress2") : A < 0.68 ? TEXT("gress3") : A < 0.76 ? TEXT("bregne0") : A < 0.86 ? TEXT("v_akeleie1") : TEXT("gress1"); // ved vannet er det gress nesten overalt
+	const bool bFlekk = Land != Biom::Orken && FBakke::Flekk(X + 0.5, Y + 0.5); const double Tett = Land == Biom::Orken ? 0.0 : FBakke::Stoy(X * 0.35, Y * 0.42, 433); if (bFlekk && Her > 1.0 - Tett * 1.1 && !(X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.Paa(X, Y))) // det er mer som vokser der det er gress i kalken eller alger på saltet
+	{
+		for (int32 J = 0; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) if (const Ting* T = X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H ? Bygd.Paa(X + I, Y + J) : nullptr; T && T->slag == Slag::Berg) return nullptr;
+		if (Land == Biom::Kilder) return A < 0.4 ? TEXT("gress2") : A < 0.62 ? TEXT("gress3") : A < 0.76 ? TEXT("lyng") : A < 0.88 ? TEXT("gress1") : TEXT("v_fjellvalmue1");
+		return Her > 1.18 - Tett * 0.85 ? A < 0.5 ? TEXT("urt0") : TEXT("urt1") : nullptr;
+	}
+	const int32 Luft = Land == Biom::Kilder ? 1 : 2; if (Her < (Land == Biom::Kilder ? 0.72 : Land == Biom::Salt ? 0.9 : 0.8)) return nullptr; for (int32 J = -Luft; J <= Luft; ++J) for (int32 I = -Luft; I <= Luft; ++I) if ((I || J) && Kast(X + I, Y + J) > Her) return nullptr;
 	for (int32 J = -2; J <= 4; ++J) for (int32 I = -3; I <= 3; ++I) if (const Ting* T = X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H ? Bygd.Paa(X + I, Y + J) : nullptr) if (T->slag == Slag::Berg || T->slag == Slag::Sted || (FMath::Abs(I) < 3 && T->slag != Slag::Spire)) return nullptr;
-	return A < 0.03 ? TEXT("hodeskalle") : Smaatt(Biom::Orken, Slump(X + 13, Y * 5));
+	return Land == Biom::Orken && A < 0.03 ? TEXT("hodeskalle") : Smaatt(Land, Slump(X + 13, Y * 5));
 }
 
 // de brede plantene på bunnen i regnskogen, monstera og helikonia, med luft mellom hver
@@ -109,6 +119,12 @@ const TCHAR* ASkog::Jungelplante(int32 X, int32 Y) const
 	const auto Kast = [](int32 I, int32 J) { return Slump(I * 5 + 3, J * 11 + 7); }; const double Her = Kast(X, Y); if (Her < 0.6) return nullptr;
 	for (int32 J = -1; J <= 1; ++J) for (int32 I = -2; I <= 2; ++I) if (((I || J) && Kast(X + I, Y + J) > Her) || (X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H && FMath::Abs(I) < 2 && Bygd.Paa(X + I, Y + J))) return nullptr;
 	return FBakke::Stoy(X * 0.16, Y * 0.2, 431) + 0.3 * Slump(X + 13, Y * 5) > 0.72 ? TEXT("helikonia") : TEXT("monstera");
+}
+
+// damp som stiger og brer seg ut, fra varmt vann. Bredde er hvor langt fra hverandre pustene ligger
+void ASkog::Damp(FVector2D Fot, int32 Fro, int32 Antall, double Bredde, FLinearColor L)
+{
+	for (int32 K = 0; K < Antall; ++K) { const double Q = FMath::Fmod(Tid * 0.16 + static_cast<double>(K) / Antall + Slump(Fro, K + 5), 1.0); FStil G; G.Skala = FVector2D(0.14 + 0.3 * Q, 0.28 + 0.55 * Q); G.Tone = Gang(FLinearColor(1, 1, 1, static_cast<float>(0.42 * FMath::Sin(FMath::Sqrt(Q) * UE_DOUBLE_PI))), L); P->Figur(TEXT("taake"), Fot + FVector2D((Slump(Fro, K + 11) - 0.5) * 2.0 * Bredde + FMath::Sin(Tid * 0.6 + K * 2.1 + Fro) * 4.0 + Q * 9.0, 6.0 - Q * 62.0), G); }
 }
 
 void ASkog::TegnVerden()
@@ -151,12 +167,18 @@ void ASkog::TegnVerden()
 	struct FSiv { FVector2D F; int32 Bilde; double Skala; bool bSpeil; }; TArray<FSiv> Siv; struct FSmaa { FVector2D F; const TCHAR* Navn; int32 X, Y; }; TArray<FSmaa> Smaa;
 	const double Naer = FMath::Clamp(Zoom * 1.1, 0.4, 1.0); // langt unna tegnes færre av de minste plantene, litt etter litt, så det ikke koster mer enn det synes
 	const double Blomstring = Bygd.Tid() == Aarstid::Vaar ? 1.0 : Bygd.Tid() == Aarstid::Sommer ? 0.8 : Bygd.Tid() == Aarstid::Host ? 0.16 : 0.0; // hvor mange av blomstene som står
-	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32, 0.3, 0.22}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
+	static const double SIVTETT[] = {0.38, 0.36, 0.2, 0.6, 0.4, 0.15, 0.0, 0.4, 0.0, 0.0, 0.32, 0.3, 0.22, 0.0, 0.0}; static_assert(UE_ARRAY_COUNT(SIVTETT) == ALLE_BIOMER); // hvor mye av bredden som har siv, i samme rekkefølge som Biom
 	for (int32 Y = Y0; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X)
 	{
 		const bool bInne = X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H; if (Nabotegning.Ryddet(X, Y) || Ukjent(X, Y) || (bInne && (Landet(X, Y) & FLand::VAD))) continue;
 		if (Vann(X, Y))
 		{
+			if (Biomet(X, Y) == Biom::Salt && FBakke::Stoy(X * 0.19, Y * 0.23, 441) > 0.42) // flamingoer i flokk ute i saltsjøen, aldri inntil land
+			{
+				const auto Kast = [](int32 I, int32 J) { return Slump(I * 7 + 5, J * 13 + 9); }; bool bStaar = Kast(X, Y) > 0.3; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bStaar &= Vann(X + I, Y + J) && ((!I && !J) || Kast(X + I, Y + J) < Kast(X, Y));
+				if (bStaar) Q.Add({(Y + 0.3 + 0.5 * Slump(X + 3, Y + 43)) * R, 12, X, Y}); continue;
+			}
+			if (Biomet(X, Y) == Biom::Kilder && Slump(X * 3 + 1, Y * 5 + 2) < 0.14) Q.Add({(Y + 0.6) * R, 11, X, Y});
 			// siv i grunt vann, i klynger på noen ruter med åpen bredd imellom
 			bool bBredd = false; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bBredd |= (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) == 0; if (!bBredd || (P->Grunnen().Strand(Her, X, Y) > 0 && Biomet(X, Y) != Biom::Orken)) continue;
 			const double Tett = SIVTETT[static_cast<int32>(Biomet(X, Y))] - Slump(FMath::FloorToInt32(X / 4.0) + 700, FMath::FloorToInt32(Y / 4.0) + 900); if (Tett <= 0.0) continue;
@@ -169,7 +191,7 @@ void ASkog::TegnVerden()
 			continue;
 		}
 		if (bInne) if (const Ting* T = Bygd.Paa(X, Y)) { if (T->slag == Slag::Hus) continue; if (T->x == X && T->y + T->h - 1 == Y && T->slag != Slag::Sted && (T->slag != Slag::Berg || Sandstein(X, Y))) Q.Add({(Y + 0.92) * R + T->id * 1e-6, 0, T->id, 0}); if (T->slag != Slag::Tre) continue; }
-		if (Biomet(X, Y) == Biom::Orken) { if (const TCHAR* const Navn = Orkenplante(X, Y)) { const FVector2D F((X + 0.35 + 0.3 * Slump(X + 29, Y + 3)) * R, (Y + 0.5 + 0.4 * Slump(X + 31, Y + 5)) * R); if (Toert(F, 14.0)) { Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); } } continue; }
+		if (Enkeltberg(Biomet(X, Y))) { if (const TCHAR* const Navn = Orkenplante(X, Y)) { const double Spredt = Biomet(X, Y) == Biom::Orken ? 0.3 : 1.0; const FVector2D F((X + 0.5 + Spredt * (Slump(X + 29, Y * 3 + 3) - 0.5)) * R, (Y + 0.7 + Spredt * (Slump(X * 5 + 31, Y + 5) - 0.5)) * R); if (Toert(F, 14.0)) { Smaa.Add({F, Navn, X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); } } continue; }
 		const bool bStrand = Vann(X - 1, Y) || Vann(X + 1, Y) || Vann(X, Y - 1) || Vann(X, Y + 1); if (!bInne && !bStrand && Slump(X, Y + 90) < 0.74) Q.Add({(Y + 0.85) * R, 1, X, Y});
 		if (const int32 Sand = P->Grunnen().Strand(Her, X, Y); Sand > 40)
 		{
@@ -224,6 +246,13 @@ void ASkog::TegnVerden()
 			const double A = FMath::Fmod(Tid * 0.45 + Slump(S.A, 83), 1.0), B = 8.0 + G.Bilde * 3.0 + A * 10.0; P->Flate(G.F + FVector2D(-B * 0.5, 2.0 + A * 5.0), FVector2D(B, 1.0), Gang(Farge(0xb8f2f4, static_cast<float>(0.4 * (1.0 - A))), K.Tone)); // en ring som brer seg ut
 		}
 		else if (S.Slag == 4) { const Folk& F = Bygd.folk[S.A]; TegnFolk(F, Vis.FindOrAdd(F.id)); }
+		else if (S.Slag == 12)
+		{
+			static const TCHAR* const Navn[] = {TEXT("flamingo0"), TEXT("flamingo1"), TEXT("flamingo2")}; const FVector2D F((S.A + 0.3 + 0.4 * Slump(S.A + 7, S.B)) * R, S.Y); const double Naa = Tid * 0.11 + Slump(S.A, S.B + 3) * 9.0; // hver av dem skifter mellom å stå, løfte et bein og beite
+			FStil K; K.Tone = Lys(F.X, F.Y); K.bSpeil = Slump(S.A + 5, S.B + FMath::FloorToInt32(Naa * 0.5)) < 0.5; K.Svai = FMath::Sin(Tid * 1.1 + S.A) * 0.7; P->Figur(Navn[FMath::FloorToInt32(Slump(S.A + FMath::FloorToInt32(Naa), S.B) * 3.0) % 3], F, K);
+			P->Flate(F - FVector2D(9.0, 0.0), FVector2D(18.0, 1.0), Gang(Farge(0xffffff, 0.6f), K.Tone));
+		}
+		else if (S.Slag == 11) Damp(FVector2D((S.A + 0.5) * R, S.Y), S.A * 131 + S.B * 17, 4, 9.0, Lys((S.A + 0.5) * R, S.Y));
 		else if (S.Slag == 10) Berget.Tegn(*P, S.A, [this](double X, double Y) { return Lys(X, Y); });
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
 		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);

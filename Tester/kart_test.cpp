@@ -212,7 +212,7 @@ static void ProvLand(uint32_t fro)
 	int langt[ALLE_BIOMER] = {}, forst[ALLE_BIOMER]; std::fill(forst, forst + ALLE_BIOMER, 99);
 	for (int fy = -20; fy <= 20; fy += 3) for (int fx = -20; fx <= 20; fx += 3) for (const uint8_t b : LagFelt(l.start, fx, fy).biom) { ++langt[b]; forst[b] = std::min(forst[b], std::max(std::abs(fx), std::abs(fy))); }
 	for (int i = int(Biom::Kloft); i < ALLE_BIOMER; ++i) if (langt[i] > 1600) ++sett[i];
-	KREV(forst[int(Biom::Orken)] >= 4, hvor + ": ørkenen ligger for nær start"); KREV(forst[int(Biom::Regnskog)] >= 4, hvor + ": regnskogen ligger for nær start"); KREV(forst[int(Biom::Kloft)] >= 6 && forst[int(Biom::Kjempe)] >= 8 && forst[int(Biom::Aske)] >= 10, hvor + ": et av de farlige biomene ligger for nær start");
+	KREV(forst[int(Biom::Orken)] >= 4, hvor + ": ørkenen ligger for nær start"); KREV(forst[int(Biom::Regnskog)] >= 4 && forst[int(Biom::Kilder)] >= 4 && forst[int(Biom::Salt)] >= 4, hvor + ": regnskogen, kildelandet eller saltsletta ligger for nær start"); KREV(forst[int(Biom::Kloft)] >= 6 && forst[int(Biom::Kjempe)] >= 8 && forst[int(Biom::Aske)] >= 10, hvor + ": et av de farlige biomene ligger for nær start");
 }
 
 // Kaktusene i kløften, de døde trærne i askelandet og trærne i regnskogen har luft mellom seg. Nær en grense kan et tre høre til naboen
@@ -255,7 +255,7 @@ static int Tegn(const char* fil, int S, int b, const std::vector<int>& f)
 static int Bilde(const char* fil, uint32_t fro, int ut)
 {
 	const Kart k = LagKart(fro); const Land l(fro, std::max(1, ut)); std::vector<int> f(l.biom.size()); // ett felt ut er akkurat startområdet
-	const int farge[ALLE_BIOMER] = {0x2f7842, 0x96b950, 0x8c8a87, 0x4e6955, 0xb0a03c, 0xe3d296, 0xdfe8ee, 0xe08fb4, 0xc8643c, 0x5a4a5e, 0x1f6e6a, 0xf0c890, 0x1c6432};
+	const int farge[ALLE_BIOMER] = {0x2f7842, 0x96b950, 0x8c8a87, 0x4e6955, 0xb0a03c, 0xe3d296, 0xdfe8ee, 0xe08fb4, 0xc8643c, 0x5a4a5e, 0x1f6e6a, 0xf0c890, 0x1c6432, 0xe8a040, 0xf4d0e0};
 	for (size_t r = 0; r < f.size(); ++r) f[r] = l.tre[r] ? l.biom[r] == uint8_t(Biom::Lauvskog) ? 0x6f6a1c : 0x144628 : l.stein[r] ? 0x464448 : l.vann[r] ? 0x2355a5 : l.vad[r] ? 0x82c8e6 : l.sti[r] ? 0xcda569 : farge[l.biom[r]];
 	f[size_t((l.R - 1) * FELTH + k.sy) * l.B + (l.R - 1) * FELTB + k.sx] = 0xff3c00; return Tegn(fil, ut ? 3 : 8, l.B, f);
 }

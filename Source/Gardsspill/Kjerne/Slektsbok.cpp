@@ -271,7 +271,7 @@ const char* Slektsnavn(Baand b, bool k)
 // ------------------------------------------------ tekst
 std::string Tekst(const Linje& l)
 {
-	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert", "a tropical rainforest"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
+	static const char* const FUNN[] = {"a deep forest", "a wide meadow", "rocky mountains", "a misty bog", "a leafy wood", "the coast", "the frozen tundra", "a flower grove", "a red canyon", "the ashlands", "a giant forest", "a wide desert", "a tropical rainforest", "the hot springs", "the salt flats"}; static_assert(sizeof FUNN / sizeof *FUNN == ALLE_BIOMER);
 	const std::string n = std::to_string(l.tall);
 	switch (l.slag)
 	{

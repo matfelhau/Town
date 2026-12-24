@@ -9,9 +9,9 @@
 
 namespace gard
 {
-enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe, Orken, Regnskog }; // nye legges alltid til sist
+enum class Biom : int { Skog, Eng, Fjell, Myr, Lauvskog, Kyst, Tundra, Blomst, Kloft, Aske, Kjempe, Orken, Regnskog, Kilder, Salt }; // nye legges alltid til sist
 constexpr int BIOMER = 4;                    // de fire i startområdet. GARD5 lagrer biom og vadested med dette tallet, så det må aldri endres
-constexpr int ALLE_BIOMER = 13;
+constexpr int ALLE_BIOMER = 15;
 constexpr int KARTB = 144, KARTH = 102;      // størrelsen på startområdet
 constexpr int FELTB = 48, FELTH = 34;        // størrelsen på et felt. Startområdet er 3 x 3 felt
 
@@ -24,7 +24,9 @@ constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 
 constexpr int ORKENLUFT = 3, PALMELUFT = 2, OASE = 3; // OASE er hvor nær vannet det må være for at det skal stå palmer
 // Trærne i regnskogen har brede kroner, og kaktuser og døde trær skal ikke stå oppå hverandre. Så mange ruter er det alltid mellom to trær
 constexpr int JUNGELLUFT = 2;
-constexpr int Treluft(Biom b) { return b == Biom::Orken ? ORKENLUFT : b == Biom::Regnskog ? JUNGELLUFT : b == Biom::Kloft || b == Biom::Aske; }
+// I ørkenen, kildelandet og på saltsletta står hvert berg for seg selv, og er en egen figur. Ellers ligger bergene i knauser
+constexpr bool Enkeltberg(Biom b) { return b == Biom::Orken || b == Biom::Kilder || b == Biom::Salt; }
+constexpr int Treluft(Biom b) { return Enkeltberg(b) ? ORKENLUFT : b == Biom::Regnskog ? JUNGELLUFT : b == Biom::Kloft || b == Biom::Aske; }
 // Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
 template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe || b == Biom::Regnskog ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 

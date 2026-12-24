@@ -14,10 +14,10 @@ constexpr int SER = 14, BRED = 4; // hvor mange ruter unna noe høres, og hvor l
 constexpr int GLI = 32;           // styrken flyttes for hver 32. prøve. Det er tett nok til at ingen hører trinnene
 // Hvor sterkt hvert lag er. Alt skal ligge under arbeidet i bygda
 constexpr float STYRKE_HAV = 0.55f, STYRKE_DRAG = 0.030f, STYRKE_STRYK = 0.070f, STYRKE_OVN = 0.60f, STYRKE_SMELL = 0.30f, STYRKE_KLUKK = 0.030f, STYRKE_KRONE = 0.16f, STYRKE_SPETT = 0.050f, STYRKE_KNIRK = 0.012f, STYRKE_STEIN = 0.024f, STYRKE_SAND = 0.020f, STYRKE_LERKE = 0.012f;
-//                                 Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken  Regnskog
-constexpr float TINDE_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.0f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f};
-constexpr float SAND_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 1.0f, 0.5f, 0.0f, 1.0f, 0.0f}; // kløften og ørkenen er det tørreste landet i spillet
-constexpr float ENG_I[gard::ALLE_BIOMER] = {0.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+//                                 Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken  Regnskog Kilder Salt
+constexpr float TINDE_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.0f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
+constexpr float SAND_I[gard::ALLE_BIOMER] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.10f, 0.0f, 0.0f, 1.0f, 0.5f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f}; // kløften og ørkenen er det tørreste landet i spillet
+constexpr float ENG_I[gard::ALLE_BIOMER] = {0.0f, 0.7f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f};
 float Klem(float x, float a, float b) { return std::min(b, std::max(a, x)); }
 float Naer(double avstand) { const float x = Klem(float((SER - avstand) / (SER - 1.0)), 0.0f, 1.0f); return x * x; }
 

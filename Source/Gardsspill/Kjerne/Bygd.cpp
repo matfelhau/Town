@@ -1128,7 +1128,7 @@ void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.
 void Bygd::Samle()
 {
 	const auto vaat = [&](const Ting& t) { return VedVann(Biom::Skog, [&](int a, int b) { const int u = t.x + a, v = t.y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); };
-	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && BiomPaa(t.x, t.y) != Biom::Orken) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
+	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && !Enkeltberg(BiomPaa(t.x, t.y))) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
 	for (auto& [c, alle] : celler)
 	{
 		std::vector<Ting*> kan; for (Ting* t : alle) if (!vaat(*t)) kan.push_back(t);

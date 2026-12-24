@@ -37,7 +37,9 @@ const char* Tegning(Biom b, int side)
 		{"Ash beetle", "Fireweed", "Raven", "Sulphur moss", "Salamander"},
 		{"Giant fern", "Glowing mushroom", "Wood grouse", "Tree frog", "Moon moth"},
 		{"Fennec fox", "Date palm", "Camel spider", "Saguaro", "Sand viper"},
-		{"Scarlet macaw", "Banana plant", "Poison dart frog", "Tree orchid", "Leafcutter ant"}};
+		{"Scarlet macaw", "Banana plant", "Poison dart frog", "Tree orchid", "Leafcutter ant"},
+		{"Trumpeter swan", "Golden algae", "Bison", "Monkeyflower", "Spring snail"},
+		{"Flamingo", "Glasswort", "Brine shrimp", "Avocet", "Salt crystal"}};
 	return side >= 0 && side < SIDER ? N[int(b)][side] : "";
 }
 
