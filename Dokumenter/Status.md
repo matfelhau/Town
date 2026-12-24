@@ -188,6 +188,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `0ea9aa4` | Bynavnet i krøniken deles på to linjer når det ikke får plass | 0.10 |
 | `daba138` | Ytelsesprøven måler rennende elv og letingen til utforskerne | 0.10 |
 | `5b980c5` | Testpanelet: handelsfolk kan sendes hjemmefra, og kameraet finner dem | 0.10 |
+| `39de25d` | PR 602: «Find the travellers» i testpanelet viser de reisende hele veien | 0.10 |
+| `119f602` | Skiltet med lengde og pris på veier er lett å lese i små vinduer | 0.10 |
 
 ## Slik låses en utgave
 
