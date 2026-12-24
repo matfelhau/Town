@@ -358,13 +358,13 @@ struct FUTF8ToTCHAR { explicit FUTF8ToTCHAR(const ANSICHAR* C); const TCHAR* Get
 
 namespace ELogVerbosity { enum Type : uint8 { NoLogging = 0, Fatal, Error, Warning, Display, Log, Verbose, VeryVerbose, All = VeryVerbose, VerbosityMask = 0xf }; }
 struct FLogKategori {}; inline FLogKategori LogTemp;
-namespace uekte { template <class... A> void Logg(FLogKategori&, ELogVerbosity::Type, Format<std::type_identity_t<A>...>, A...) {} }
+namespace uekte { void Skrivlogg(ELogVerbosity::Type V, const FString& T); template <class... A> void Logg(FLogKategori&, ELogVerbosity::Type V, Format<std::type_identity_t<A>...> F, A... D) { Skrivlogg(V, FString::Lag(F.T, D...)); } }
 #define UE_LOG(Kategori, Viktighet, ...) uekte::Logg(Kategori, ELogVerbosity::Viktighet, __VA_ARGS__)
 #define DEFINE_LOG_CATEGORY_STATIC(Navn, A, B) static FLogKategori Navn
 
 struct FMemory { static void* Malloc(SIZE_T N, uint32 Kant = 0) { (void)Kant; return std::malloc(N); } static void Free(void* A) { std::free(A); } static void* Memcpy(void* A, const void* B, SIZE_T N) { return std::memcpy(A, B, N); } static void* Memset(void* A, uint8 V, SIZE_T N) { return std::memset(A, V, N); } static void* Memzero(void* A, SIZE_T N) { return std::memset(A, 0, N); } static int32 Memcmp(const void* A, const void* B, SIZE_T N) { return std::memcmp(A, B, N); } template <class T> static void Memzero(T& V) { std::memset(&V, 0, sizeof(T)); } };
 struct FPlatformMisc { static void RequestExit(bool bMed); static void RequestExitWithStatus(bool bMed, uint8 Kode); };
-struct FTimespan { int64 T = 0; static FTimespan FromDays(double D); static FTimespan FromSeconds(double S); double GetTotalSeconds() const; };
+struct FTimespan { int64 T = 0; int64 GetTicks() const { return T; } static FTimespan FromDays(double D); static FTimespan FromSeconds(double S); double GetTotalSeconds() const; };
 struct FDateTime
 {
 	explicit FDateTime(int64 InT = 0) : T(InT) {} FDateTime(int32 Aar, int32 Maaned, int32 Dag, int32 Time = 0, int32 Minutt = 0, int32 Sekund = 0, int32 Ms = 0); static FDateTime Now(); static FDateTime UtcNow(); static FDateTime FromUnixTimestamp(int64 S); int64 ToUnixTimestamp() const; int64 GetTicks() const { return T; }
@@ -391,15 +391,23 @@ template <class T> class TWeakObjectPtr { T* P = nullptr; public: TWeakObjectPtr
 class UObject
 {
 public:
-	virtual ~UObject() {} virtual void PostInitProperties() {} virtual void BeginDestroy() {} virtual void PostLoad() {} virtual UWorld* GetWorld() const; UClass* GetClass() const; UObject* GetOuter() const; FName GetFName() const; FString GetName() const; void MarkPackageDirty() const; bool SaveConfig(); static UClass* StaticClass();
-	template <class T> T* CreateDefaultSubobject(FName Navn, bool bTransient = false) { static_assert(std::is_base_of_v<UObject, T>, "bare for UObject"); (void)Navn; (void)bTransient; return new T(); }
+	virtual ~UObject() {} static void* operator new(size_t N) { return std::calloc(1, N); } static void operator delete(void* P) { std::free(P); } // Unreal nuller også ut nye objekter
+	 virtual void PostInitProperties() {} virtual void BeginDestroy() {} virtual void PostLoad() {} virtual UWorld* GetWorld() const; UClass* GetClass() const; UObject* GetOuter() const; FName GetFName() const; FString GetName() const; void MarkPackageDirty() const; bool SaveConfig(); static UClass* StaticClass();
+	template <class T> T* CreateDefaultSubobject(FName Navn, bool bTransient = false) { static_assert(std::is_base_of_v<UObject, T>, "bare for UObject"); (void)Navn; (void)bTransient; T* Ny = new T(); Ny->Eier = this; return Ny; }
+	UObject* Eier; // GetOuter
 };
 class UClass : public UObject {};
+inline UClass* UObject::StaticClass() { static UClass K; return &K; }
 enum EObjectFlags { RF_NoFlags = 0, RF_Public = 1, RF_Standalone = 2, RF_Transient = 0x40 };
-template <class T> T* NewObject(UObject* Eier) { static_assert(std::is_base_of_v<UObject, T>, "bare for UObject"); (void)Eier; return new T(); }
+template <class T> T* NewObject(UObject* Eier) { static_assert(std::is_base_of_v<UObject, T>, "bare for UObject"); T* Ny = new T(); Ny->Eier = Eier; return Ny; }
 template <class T> T* NewObject(UObject* Eier, UClass* Klasse, FName Navn = NAME_None, EObjectFlags F = RF_NoFlags);
 template <class T> T* LoadObject(UObject* Eier, const TCHAR* Navn);
-template <class T, class U> T* Cast(U* V) { return static_cast<T*>(V); } // Unreal ser etter på ordentlig, uten dynamic_cast
+template <class T, class U> T* Cast(U* V) 
+#ifdef _MSC_VER
+{ return static_cast<T*>(V); } // bare kompilert der, og uten RTTI som i Unreal
+#else
+{ return dynamic_cast<T*>(V); }
+#endif
 bool IsValid(const UObject* V);
 //@ UObject/StrongObjectPtr.h
 #include "UObject/Object.h"
