@@ -95,8 +95,8 @@ C1 til C62 og C68 til C107 er ferdige, levert eller tatt av Claude, unntatt utka
 | C67 | Gjennomgang av utseendet | `codex/gjennomgang-utseende` | ledig |
 | C89 | En stor by gjennom tjue år | `codex/storby-hundre-aar` | påbegynt |
 | C108 | Kortere koblingsprøver | `codex/korte-koblinger` | ledig |
-| C109 | Raskere veisøk | `codex/raskere-vei` | ledig |
-| C110 | To feil i skolen | `codex/skolefeil` | ledig |
+| C109 | Raskere veisøk | `codex/raskere-vei` | Claude tar den før 0.9 låses |
+| C110 | To feil i skolen | `codex/skolefeil` | Claude tar den før 0.9 låses |
 | C111 | Skarpere prøver for byråd, bestand og lærling | `codex/skarpe-prover-1` | ledig |
 | C112 | Skarpere prøver for slekt, skikker og bryllup | `codex/skarpe-prover-2` | ledig |
 | C113 | Hele regelprøven på halve tiden | `codex/raskere-prover` | ledig |
