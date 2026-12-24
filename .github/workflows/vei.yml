@@ -1,0 +1,22 @@
+name: Leting
+on:
+  push:
+    branches: [maal-leting]
+permissions:
+  contents: read
+jobs:
+  leting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get install -y linux-tools-common linux-tools-generic linux-tools-$(uname -r) >/dev/null 2>&1 || true
+          mkdir -p b; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -fno-omit-frame-pointer -c {} -o b/$(basename {} .cpp).o'
+          g++ b/*.o -o maal -pthread
+          for a in "4 100 0" "4 100 6" "4 100 3" "4 30 6" "10 100 6" "4 12 6"; do ./maal $a; done
+          sudo sysctl -w kernel.perf_event_paranoid=-1 >/dev/null; perf record -q -F 997 -e cpu-clock --call-graph fp -o p.data ./maal 4 100 3 6 > /dev/null 2>&1
+          echo "SELV"; perf report -i p.data --no-children --stdio -g none --percent-limit 1.5 2>/dev/null | grep -v "^#" | grep . | cut -c1-150 | head -25
+          echo "MED BARN"; perf report -i p.data --children --stdio -g none --percent-limit 4 2>/dev/null | grep -v "^#" | grep . | cut -c1-150 | head -40

@@ -1,0 +1,26 @@
+// Måler letingen til utforskerne i en stor, ny verden. Skal ikke flettes
+#include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
+#include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <algorithm>
+using namespace gard;
+int main(int argc, char** v)
+{
+	const int rundt = atoi(v[1]), folk = atoi(v[2]), hver = atoi(v[3]), gjenta = argc > 4 ? atoi(v[4]) : 1;
+	Bygd g; g.NyVerden(7, Bygd::STOR); const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]);
+	for (int y = -rundt; y <= rundt; ++y) for (int x = -rundt; x <= rundt; ++x) Juks::Avdekk(g, b.x + x * FELTB, b.y + y * FELTH, 30);
+	for (int i = 0; int(g.folk.size()) < folk && i < folk * 3; ++i) Juks::NyVoksen(g, i % 2 == 0, false, b.x, b.y + 2);
+	constexpr Jobb J[] = {Jobb::Hogg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve, Jobb::Baer, Jobb::Bygg};
+	for (size_t i = 0; i < g.folk.size(); ++i) g.GiJobb(g.folk[i].id, hver && i % hver == 0 ? Jobb::Utforsk : J[i % 6]);
+	g.tikk = 500; const std::string start = g.Lagre();
+	for (int n = 0; n < gjenta; ++n)
+	{
+		Bygd k; if (!k.Last(start)) return 1; const long long sett = k.Sett(); std::vector<double> t; int time[12] = {}; double tsum[12] = {}, sum = 0, tverst[12] = {};
+		for (int i = 0; i < DOGN; ++i) { const auto a = std::chrono::steady_clock::now(); k.Tikk(); const double m = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count(); t.push_back(m); sum += m; const int h = i * 12 / DOGN; tsum[h] += m; ++time[h]; tverst[h] = std::max(tverst[h], m); k.hendelser.clear(); }
+		std::sort(t.begin(), t.end()); int ute = 0; for (const Folk& f : k.folk) ute += f.jobb == Jobb::Utforsk;
+		printf("MAAL felt %d folk %d utforskere %d snitt %.3f 99%% %.2f verst %.1f nye ruter %lld avtrykk %zu\n", (2 * rundt + 1) * (2 * rundt + 1), folk, ute, sum / DOGN, t[size_t(DOGN * 0.99)], t.back(), k.Sett() - sett, std::hash<std::string>()(k.Lagre()));
+		if (!n) { printf("MAAL   snitt og verst hver tolvdel:"); for (int h = 0; h < 12; ++h) printf(" %.2f/%.1f", tsum[h] / time[h], tverst[h]); puts(""); }
+	}
+}
