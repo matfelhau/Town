@@ -56,12 +56,17 @@ void ASkog::TegnStart()
 	Linje(TEXT("The wagon stopped in the night."), 0.4, 5.8, 220, Krem); Linje(TEXT("Someone said: \"This is far enough.\""), 2.0, 5.8, 254, Krem); Linje(TEXT("Then it left."), 3.8, 5.8, 288, Gull); Linje(TEXT("Four people. One fire. A very big forest."), 10.4, 14.6, 90, Krem);
 }
 
-void ASkog::Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon)
+void ASkog::Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon, double Skala)
 {
-	const double Ib = Ikon >= 0 ? 15.0 : 0.0, B = P->Bredde(Ord) + 10.0 + Ib; const FVector2D H(FMath::RoundToDouble(Over.X - B * 0.5), Over.Y - 18.0); const bool bLys = Tone.R + Tone.G + Tone.B > 2.0f;
-	P->Panel(H, FVector2D(FMath::Max(B, 16.0), 16.0), Tone, 1.5); P->Flate(FVector2D(Over.X - 2, Over.Y - 2), FVector2D(4, 2), Tone); P->Flate(FVector2D(Over.X - 1, Over.Y), FVector2D(2, 1.5), Tone);
+	const double Ib = Ikon >= 0 ? 15.0 : 0.0, B = P->Bredde(Ord) + 10.0 + Ib; const FVector2D H(Skala == 1.0 ? FMath::RoundToDouble(Over.X - B * 0.5) : Over.X - B * 0.5 * Skala, Over.Y - 18.0 * Skala); const bool bLys = Tone.R + Tone.G + Tone.B > 2.0f;
+	P->Panel(H, FVector2D(FMath::Max(B, 16.0), 16.0) * Skala, Tone, 1.5 * Skala); P->Flate(Over - FVector2D(2, 2) * Skala, FVector2D(4, 2) * Skala, Tone); P->Flate(Over - FVector2D(1, 0) * Skala, FVector2D(2, 1.5) * Skala, Tone);
 	if (Ikon >= 0) { FStil S; S.Skala = FVector2D(0.6, 0.6); if (Ikon < KALDT) P->Figur(Varefigur[Ikon], H + FVector2D(11.0, 12.5), S); else if (Ikon == HJERTE) Hjerte(H + FVector2D(11.0, 8.0), 1.0); else P->Figur(Ikon == KALDT ? TEXT("t_kald") : TEXT("t_vinter"), H + FVector2D(Ord.IsEmpty() ? 12.5 : 11.0, 8.0), S); } // tegnene har midten som fotpunkt
-	P->Tekst(Ord, FVector2D(H.X + (B < 16.0 ? (16.0 - P->Bredde(Ord)) * 0.5 : 5.0 + Ib), H.Y + 2.0), bLys ? Farge(0x22264a) : FLinearColor::White, 1.0, 0.0, !bLys);
+	P->Tekst(Ord, H + FVector2D(B < 16.0 ? (16.0 - P->Bredde(Ord)) * 0.5 : 5.0 + Ib, 2.0) * Skala, bLys ? Farge(0x22264a) : FLinearColor::White, Skala, 0.0, !bLys);
+}
+void ASkog::Skilt(const FString& Ord, FVector2D Over, FLinearColor Tone)
+{
+	const double B = FMath::Max(P->Bredde(Ord) + 10.0, 16.0) * 0.5; FVector2D F = FraVerden(Over); F.X = FMath::Clamp(F.X, MARG + B, FMath::Max(MARG + B, Flatebredde() - MARG - B)); F.Y = FMath::Clamp(F.Y, MARG + DAGH + 24.0, 540.0 - MARG - KH - 32.0); // under dagen, og over hjelpen nederst
+	Sisteskilt = {F - FVector2D(B, 18.0), FVector2D(B * 2.0, 16.0)}; Boble(Ord, TilVerden(F * Flateskala()), Tone, -1, Skiltskala());
 }
 
 // et lite hjerte av sju ganger seks prikker
@@ -129,6 +134,8 @@ bool ASkog::Vinterpanel() const
 {
 	if (Apent == EPanel::Hus || Apent == EPanel::Aand) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
 	if (Apent == EPanel::Tall || Apent == EPanel::Byen) return false; // statistikken ligger der, og viser det samme
+	if (Apent == EPanel::Folk && !Kortrad() && Folkeliste().Boks.Treffer(Vinterboks())) return false; // i et smalt vindu når listen helt bort dit
+	if (Apent == EPanel::Folk && Flere.Num() > 1 && FBoks{Panelsted, Panelmaal()}.Treffer(Vinterboks())) return false; // og når jobbene for flere står der
 	return Apent == EPanel::Forraad || (!bForraadbort && Forraadhaster());
 }
 
