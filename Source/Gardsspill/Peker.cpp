@@ -5,8 +5,10 @@
 
 #include "Framework/Application/SlateApplication.h"
 #include "GenericPlatform/ICursor.h"
+#include "HAL/PlatformApplicationMisc.h"
 #include "ImageCore.h"
 #include "ImageUtils.h"
+#include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 
 using namespace gard;
@@ -18,19 +20,23 @@ constexpr int32 SIDE = 32, ANTALL = static_cast<int32>(EPeker::Antall);
 // Spiss er pikselen som treffer, og må være lik SPISS i Verktoy/pekere.js. Hver figur låner plassen til en av pekerne Windows har fra før
 struct FPekerslag { EMouseCursor::Type Plass; FIntPoint Spiss; };
 const FPekerslag Slagene[ANTALL] = {
-	{EMouseCursor::Default, FIntPoint(3, 2)}, {EMouseCursor::Hand, FIntPoint(10, 2)}, {EMouseCursor::CardinalCross, FIntPoint(3, 9)}, {EMouseCursor::Crosshairs, FIntPoint(3, 13)}, {EMouseCursor::EyeDropper, FIntPoint(5, 27)},
-	{EMouseCursor::GrabHand, FIntPoint(4, 7)}, {EMouseCursor::SlashedCircle, FIntPoint(15, 15)}, {EMouseCursor::TextEditBeam, FIntPoint(15, 13)}, {EMouseCursor::GrabHandClosed, FIntPoint(15, 12)}};
+	{EMouseCursor::Default, FIntPoint(3, 2)}, {EMouseCursor::Hand, FIntPoint(10, 2)}, {EMouseCursor::CardinalCross, FIntPoint(3, 8)}, {EMouseCursor::Crosshairs, FIntPoint(3, 11)}, {EMouseCursor::EyeDropper, FIntPoint(6, 21)},
+	{EMouseCursor::GrabHand, FIntPoint(3, 7)}, {EMouseCursor::SlashedCircle, FIntPoint(13, 13)}, {EMouseCursor::TextEditBeam, FIntPoint(13, 11)}, {EMouseCursor::GrabHandClosed, FIntPoint(15, 12)}};
 TSharedPtr<ICursor> Systemet() { return FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetPlatformCursor() : TSharedPtr<ICursor>(); }
 }
 
-FPeker::FPeker(ASkog& InSkog) : S(InSkog)
+FPeker::FPeker(ASkog& InSkog) : S(InSkog), Sti(InSkog.Fil(TEXT("pointer.txt")))
 {
+	if (!S.bTest) Hent();
 	const FString Fil = FPaths::ProjectContentDir() / TEXT("Bilder/pekere.png"); FImage B;
 	if (!FImageUtils::LoadImage(*Fil, B) || B.SizeX != SIDE * ANTALL || B.SizeY != SIDE) { UE_LOG(LogTemp, Error, TEXT("MANGLER BILDE %s"), *Fil); return; } // da vises den vanlige fra Windows
 	B.ChangeFormat(ERawImageFormat::BGRA8, EGammaSpace::sRGB); const TArrayView64<FColor> F = B.AsBGRA8(); Bilder.SetNumUninitialized(SIDE * SIDE * ANTALL);
 	for (int32 N = 0; N < ANTALL; ++N) for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X) Bilder[(N * SIDE + Y) * SIDE + X] = F[static_cast<int64>(Y) * SIDE * ANTALL + N * SIDE + X];
 }
 FPeker::~FPeker() { if (const TSharedPtr<ICursor> C = Systemet(); C && Ganger) for (const FPekerslag& F : Slagene) C->SetTypeShape(F.Plass, nullptr); }
+
+void FPeker::Hent() { FString T; bStor = FFileHelper::LoadFileToString(T, *Sti, FFileHelper::EHashOptions::None, FILEREAD_Silent) && T.TrimStartAndEnd() == TEXT("large"); }
+void FPeker::Bytt() { bStor = !bStor; FFileHelper::SaveStringToFile(FString(bStor ? TEXT("large") : TEXT("normal")), *Sti); }
 
 void FPeker::Sett(bool bAlle)
 {
@@ -51,7 +57,10 @@ void FPeker::Sett(bool bAlle)
 
 void FPeker::Steg()
 {
-	const EPeker Ny = Velg(); const int32 G = Storrelse(S.Vindu.Y); FVector2D M; const UGameViewportClient* V = S.GetWorld()->GetGameViewport(); const bool bInneNaa = V && V->GetMousePosition(M);
+	const EPeker Ny = Velg(); FVector2D M; const UGameViewportClient* V = S.GetWorld()->GetGameViewport(); const bool bInneNaa = V && V->GetMousePosition(M);
+	// 1 når spillet ikke styrer skaleringen selv, for da forstørrer Windows både bildet og pekeren. Spørres nå og da, for vinduet kan flyttes til en annen skjerm
+	if (Teller-- <= 0 && FSlateApplication::IsInitialized()) { Teller = 30; const FVector2D C = FSlateApplication::Get().GetCursorPos(); Skalering = FPlatformApplicationMisc::GetDPIScaleFactorAtPoint(static_cast<float>(C.X), static_cast<float>(C.Y)); }
+	const int32 G = Storrelse(Skalering, bStor);
 	// Unreal kan ta figurene bort når musa forlater vinduet, så de gis på nytt når den kommer inn igjen
 	const bool bAlle = G != Ganger || (bInneNaa && !bInne), bEn = Ny != Vist; bInne = bInneNaa; Vist = Ny; Ganger = G; if (bAlle || bEn) Sett(bAlle);
 	S.CurrentMouseCursor = Slagene[static_cast<int32>(Vist)].Plass;
@@ -121,7 +130,7 @@ void FPeker::LagTest()
 		const FVector2D Kam = S.Kamera, Mal = S.Kameramal, Mus = S.Mus; const int32 Valgt = S.Valgt; const auto Apent = S.Apent; const auto Dra = S.Dra; const auto DraSlag = S.DraSlag; const double Start = S.Start; const bool bMeny = S.bMeny, bKart = S.bKart; S.Start = 0.0; S.bMeny = S.bKart = false;
 		const auto Sjekk = [this](const TCHAR* Navn, bool bFant, EPeker Vil) { const EPeker Ble = Velg(); S.Sjekk(*FString::Printf(TEXT("musepekeren %s"), Navn), bFant && Ble == Vil); if (!bFant || Ble != Vil) UE_LOG(LogTemp, Error, TEXT("fant %d, ble %d"), bFant ? 1 : 0, static_cast<int32>(Ble)); };
 		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget);
-		S.Sjekk(TEXT("musepekeren vokser med skjermen"), Storrelse(720) == 2 && Storrelse(1080) == 2 && Storrelse(1440) == 3 && Storrelse(2160) == 4);
+		S.Sjekk(TEXT("musepekeren er som den i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
 		Sjekk(TEXT("er øks over et tre"), Paa(Er(Slag::Tre)), EPeker::Oks); Sjekk(TEXT("er hakke over berg"), Paa(Er(Slag::Berg)), EPeker::Hakke);
 		Sjekk(TEXT("er fiskestang over vann"), Paa([this](int32 X, int32 Y) { return S.Bygd.Kjent(X, Y) && S.Bygd.Vann(X, Y); }), EPeker::Stang);
 		if (S.Bygd.Vokser()) Sjekk(TEXT("er kikkert i tåken"), Paa([this](int32 X, int32 Y) { return !S.Bygd.Kjent(X, Y); }), EPeker::Kikkert);
