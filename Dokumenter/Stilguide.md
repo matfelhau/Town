@@ -88,11 +88,12 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | P | Statistikk |
 | T | Andre byer |
 | H, Home | Hjem til bygda |
-| Shift | Sett ned flere på rad |
+| Shift | Sett ned flere på rad, eller velg flere folk (klikk, eller dra en firkant) |
 | Esc | Ett steg tilbake, se under |
 | F1, F2, F3 | Utviklerverktøy, feilrapport, målinger. Ikke bruk dem til noe annet |
-| Alt | Navn over alle (godkjent, ikke laget) |
-| J, B, F | Holdt av til folkelisten, byggemenyen og «følg person» (ikke laget) |
+| Alt | Navn og jobb over alle, så lenge den holdes |
+| F | Følg den valgte personen, eller slutt å følge |
+| J, B | Holdt av til folkelisten og byggemenyen (ikke laget) |
 
 Trenger en ny skjerm en tast, legg den inn i tabellen i samme pull request. En tast skal alltid kunne byttes med en knapp på skjermen.
 
