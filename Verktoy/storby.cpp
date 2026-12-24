@@ -75,7 +75,7 @@ static void Spill(unsigned fro, int dager, bool maal)
 }
 int main(int argc, char** argv)
 {
-	const int fra=argc>1?std::atoi(argv[1]):1, ant=argc>2?std::atoi(argv[2]):5, dager=argc>3?std::atoi(argv[3]):100*AAR;
+	const int fra=argc>1?std::atoi(argv[1]):1, ant=argc>2?std::atoi(argv[2]):3, dager=argc>3?std::atoi(argv[3]):20*AAR;
 	if (fra<1 || fra>1000000 || ant<1 || ant>1000 || dager<1 || dager>100*AAR) return 2;
 	const bool maal=argc>4 && std::atoi(argv[4])==1;
 	std::cout<<"fro dag folk barn par slekter kull eldst ledig dyrk fiske hogg mat ved matNy vedNy lengst fodt kom graver savnet dratt minner sult frost senger byte ms"<<(maal?" forhold forholdByte kjente kjenteByte":"")<<std::endl;
