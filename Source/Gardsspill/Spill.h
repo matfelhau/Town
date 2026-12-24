@@ -238,7 +238,7 @@ private:
 	enum EKortslag : int32 { KORT_FANE, KORT_ANSIKT };
 	struct FKortknapp { EKortslag Slag = KORT_FANE; int32 Id = 0; FString Tekst; FBoks Boks; bool bPaa = false; };
 	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false, bFare = false; }; // bFare: en av de to er i ferd med å gjøre den andre noe
-	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; FString Rykte(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
+	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; double Vennlinje(const FKjent& K, FString& Under, FString& Ved) const; FString Rykte(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
 	void Kortklikk(int32 Nr); bool Kortrulling(int32 Vei); void TegnKort(const gard::Folk& A, FVector2D Inn);
 	double Avsnitt(const FString& Tekst, FVector2D Hjorne, double Bredde, const FLinearColor& Tone, int32 Linjer);
 	EKortfane Kortfane = KORT_JOBB; int32 Kortrull = 0;
