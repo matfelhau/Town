@@ -11,6 +11,7 @@
 #include "Kjerne/Herjing.h"
 #include "Kjerne/Klang.h"
 #include "Kjerne/Miks.h"
+#include "Kjerne/Stedlyd.h"
 
 static_assert(static_cast<int32>(ELyd::Antall) == static_cast<int32>(klang::Effekt::Antall), "ELyd og klang::Effekt skal ha de samme lydene");
 
@@ -23,6 +24,8 @@ struct FLydbilde
 	std::vector<klang::Flokk::Dyr> Dyrene;
 	klang::Hverdag Hverdag;
 	std::vector<klang::Hverdag::En> Dagen;
+	klang::Kroliv Kroliv;
+	std::vector<klang::Kroliv::Kro> Kroene;
 	klang::Miks Miks;
 	std::vector<klang::Lytter::Hendelse> Hendelser;
 };
@@ -69,6 +72,7 @@ void ULyd::Start()
 	Bakgrunn = MakeShared<FLydbilde>();
 	Bakgrunn->Miks = klang::Miks(MoveTemp(Sekunder));
 	Bakgrunn->Lytter.forhold = [this](int A, int B) { return Forhold ? Forhold(A, B) : 0.0f; };
+	Bakgrunn->Lytter.underlag = [this](int X, int Y) { return Underlag ? static_cast<klang::Lytter::Underlag>(Underlag(X, Y)) : klang::Lytter::Underlag::Mark; };
 }
 
 void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid)
@@ -83,6 +87,8 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	L.Dyrene.clear();
 	if (Fart > 0 && !bMeny) L.Hverdag.Folg(L.Dagen, Kamera.X, Kamera.Y, Dt, L.Hendelser);
 	L.Dagen.clear();
+	if (Fart > 0 && !bMeny) L.Kroliv.Folg(L.Kroene, Kamera.X, Kamera.Y, Dt, L.Hendelser);
+	L.Kroene.clear();
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
 	if (bSnakk && !bMeny) for (const klang::Lytter::Replikk& Q : L.Lytter.Replikker())
 	{
@@ -92,6 +98,7 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	Rundt.regn = Regn;
 	Rundt.storm = Storm;
 	Rundt.folkeliv = Byliv;
+	Rundt.baal = FMath::Max(Rundt.baal, L.Kroliv.Ild());
 	if (bSlag) Rundt.brann = L.Slaglytter.Brann();
 	Sorgtid = FMath::Max(0.0f, Sorgtid - Dt);
 	Festtid = FMath::Max(0.0f, Festtid - Dt);
@@ -123,6 +130,11 @@ void ULyd::Hverdag(int32 Id, EHverdag Gjor, FVector2D Sted)
 	if (Bakgrunn) Bakgrunn->Dagen.push_back({Id, static_cast<klang::Hverdag::Gjor>(Gjor), Sted.X, Sted.Y});
 }
 
+void ULyd::Kro(int32 Id, int32 Gjester, FVector2D Sted)
+{
+	if (Bakgrunn) Bakgrunn->Kroene.push_back({Id, Gjester, Sted.X, Sted.Y});
+}
+
 void ULyd::Svar(const gard::Folk& Hvem, bool bJa)
 {
 	if (bSnakk) Si(klang::Svar(klang::StemmeTil(Hvem), bJa), 0.9f);
@@ -146,13 +158,17 @@ void ULyd::Nullstill()
 	if (!Bakgrunn) return;
 	FLydbilde& L = *Bakgrunn;
 	const auto Beholdt = L.Lytter.forhold;
+	const auto Grunnen = L.Lytter.underlag;
 	L.Lytter = klang::Lytter();
 	L.Lytter.forhold = Beholdt;
+	L.Lytter.underlag = Grunnen;
 	L.Slaglytter = klang::Slaglytter();
 	L.Flokk = klang::Flokk();
 	L.Hverdag = klang::Hverdag();
+	L.Kroliv = klang::Kroliv();
 	L.Dyrene.clear();
 	L.Dagen.clear();
+	L.Kroene.clear();
 }
 
 void ULyd::Forside()

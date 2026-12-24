@@ -42,6 +42,8 @@ enum class Effekt : int
 	Allianse, Brutt, Sendebud,                  // en by har sagt ja, løftet er brutt, og en som står og venter på svar
 	PortOpp, PortIgjen, Murbrudd,               // porten åpnes, stenges, og et stykke av muren som gir etter. Gjennom er når porten ryker
 	Morter, Frisk,                              // legen knuser urter, og en som er frisk igjen
+	Skaal, Krus, Benk,                          // kroa: krus mot krus, ett som settes ned, og en benk som skraper mot gulvet
+	SkrittStein, SkrittPlanke, Brostein,        // skritt på steinvei og på bru, og en stein som legges og bankes fast
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -121,6 +123,9 @@ public:
 	const Omgivelser& Rundt() const { return rundt; }
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Bestemmer tonen når de prater. Uten den er alle nøytrale. */
 	std::function<float(int, int)> forhold;
+	/** Hva folk går på i en rute. Bestemmer lyden av skrittet. Uten den er alt mark. */
+	enum class Underlag : int { Mark, Stein, Planke };
+	std::function<Underlag(int, int)> underlag;
 
 private:
 	struct Sett { int x = 0, y = 0; bool spiser = false; double neste = 0.0, arbeid = 0.0, pust = 0.0; long long tur = -1; };
