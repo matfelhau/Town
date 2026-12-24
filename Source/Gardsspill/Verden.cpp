@@ -121,6 +121,7 @@ void ASkog::TegnTre(FVector2D Fot, int32 Fro, Biom Biomet, double Rist, double V
 
 void ASkog::TegnTing(const Ting& T)
 {
+	if (Bygd.Markert(T.id)) Merkene.push_back(T.id); // merket tegnes til slutt, så skogen ikke dekker det
 	const FVector2D Fot((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); const FLinearColor L = Lys(Fot.X, Fot.Y); FStil S; S.Tone = L; const int32 Fro = T.x * 131 + T.y * 17;
 	const bool bJobb = Arbeid.Contains(T.id);
 	const double Slag1 = FMath::Fmod(Tid * 1.7, 1.0), Rist = bJobb && Fart > 0 && !bMeny ? FMath::Exp(-Slag1 * 5.0) * FMath::Sin(Slag1 * 40.0) * 5.0 : 0.0;
@@ -377,6 +378,7 @@ void ASkog::TegnVerden()
 		Boble(UTF8_TO_TCHAR(Bygd::Tekst(J)), TilVerden(Mus) - FVector2D(0, 8), Farge(Jobbfarge[static_cast<int32>(J)]));
 	}
 	if (const Ting* H = Hytta()) TegnSirkel(H->slag, H->x, H->y);
+	TegnOmraade();
 	if (Dra == EDra::Bygg)
 	{
 		const FIntPoint Q1 = Byggested(DraSlag, Mus); TegnSirkel(DraSlag, Q1.X, Q1.Y); int B, H; Bygd::Storrelse(DraSlag, B, H); const bool bAaker = DraSlag == Slag::Aaker; bool bNoe = false; Byggfeil Hvorfor = Byggfeil::Opptatt;

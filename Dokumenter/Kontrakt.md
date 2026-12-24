@@ -301,3 +301,12 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
+
+## Merking og verktøylinjen slik det er laget (M3)
+- **Reglene** står i `Kjerne/Merker.cpp`. `Innenfor(slag, x0, y0, x1, y1)` gir det folk har sett i en firkant, `Marker(id-er, paa)` setter eller tar bort merker, `Markert(id)` og `Markerte()` leser dem, og `Gevinst(id-er)` er veden eller steinen de gir. Bare trær og berg kan merkes.
+- **Hvem som tar dem:** merket gjelder jobben, aldri en bestemt person. `VelgJobb` lar tømmerhoggere og gruvearbeidere ta et merket sted som er ledig og kan nås, før de velger selv. Skogvoktere bryr seg ikke om merker. Er alt merket tatt, eller står det inne i tett skog, velger folk som før. Uten merker er alt som før.
+- **Fullt lager:** det som er merket, tas likevel. Varene legges på bakken og er med i regnskapet.
+- **Merket forsvinner** når treet blir en stubbe eller berget er tomt (`Byttet` og `TaBort`).
+- **Lagring:** `MERKET antall id id ...` rett før `LUFT SLUTT`, og bare når noe er merket. Den trenger ikke noe GARD-merke, og eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
+- **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
+- **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.
