@@ -1,12 +1,12 @@
 # Feiljakt i 0.9
 
-Prøvd på `a7eed45` med frø 1 og `Juks::Lag(g, Juks::Oppsett::Stor, 1, 41)`. Dette starter med NyVerden og setter opp en stor bygd uten lang ventetid. Prøven undersøker kombinasjoner av reglene som kom etter 0.8. Alle linjenumre nedenfor gjelder denne versjonen.
+Prøvd på `afc035df` med frø 1 og `Juks::Lag(g, Juks::Oppsett::Stor, 1, 41)`. Dette starter med NyVerden og setter opp en stor bygd uten lang ventetid. Prøven undersøker kombinasjoner av reglene som kom etter 0.8. Alle linjenumre nedenfor gjelder denne versjonen.
 
 | Hendelse | Målt resultat |
 |---|---|
 | Kritisk feber og bud om allianse | Én sengeliggende reist, 22 friske voksne i arbeidsalder igjen |
 | Drap på et halvsøsken med felles forelder i samme felt | Ett drapsminne og 22 i sorg |
-| Samme familie med felles forelder i motsatt felt | Intet drapsminne og 0 i sorg |
+| Samme familie med felles forelder i motsatt felt | 0 drapsminner og 0 i sorg |
 | Savnet murer med feber og to ved, mur erstattet med port | Én grav etter fire morgener, ingen vareavvik |
 
 ## 1. Bygda sender en sengeliggende som bud
@@ -15,7 +15,7 @@ I `Bud()` gir vi en voksen en venn i by 0 med tillit 60. Vennen her i bygda får
 
 Bud 2922 reiser mens hen er sengeliggende, selv med 22 andre friske voksne i arbeidsalder. Spilleren får dermed sendt bort en person som ifølge reglene skal holde sengen. Budet er hjemme igjen etter to morgener. Ingen forsvant permanent.
 
-`Naboskap.cpp` linje 228–229 foretrekker bekjentskapet. Linje 119–120 hopper bare over barn og gamle. Feber legger til 200, mens vennskap trekker fra 10 000 når den laveste summen vinner. `Legevakt.cpp` linje 14 har allerede en sjekk for hvem som må holde sengen.
+`Naboskap.cpp` linje 229–230 foretrekker bekjentskapet. Linje 120–121 hopper bare over barn og gamle. Feber legger til 200, mens vennskap trekker fra 10 000 når den laveste summen vinner. `Legevakt.cpp` linje 14 har allerede en sjekk for hvem som må holde sengen.
 
 Forslag til retting er å avgrense både tilgjengelig mannskap og valget i `SendUt` til dem som ikke er sengeliggende. Velg et friskt bud eller utsett reisen før en flokk opprettes hvis ingen kan dra.
 
@@ -45,4 +45,4 @@ g++ -std=c++20 -O2 -pthread Tester/feiljakt2_test.cpp Source/Gardsspill/Kjerne/*
 /tmp/feiljakt2 krav
 ```
 
-Vanlig kjøring skriver ut de to kjente feilene og stopper hvis en av dem forsvinner. Fjern da den rettede feilen fra listen og krev riktig oppførsel. Med `krav` gir også kjente feil status 1. På Windows med Clang 20 tok vanlig kjøring 1,40 sekunder.
+Vanlig kjøring skriver ut de to kjente feilene og stopper hvis en av dem forsvinner. Fjern da den rettede feilen fra listen og krev riktig oppførsel. Med `krav` gir også kjente feil status 1. På Windows med Clang 20 tok vanlig kjøring 1,45 sekunder. Resultatene var de samme på `a7eed45` før siste innfletting.
