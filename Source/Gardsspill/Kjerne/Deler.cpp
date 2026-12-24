@@ -28,6 +28,12 @@ const std::vector<Del>& Deler::Alle()
 		{"NYLAND", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivNyland(o); }, [](Bygd& g, std::istream& i, int) { return g.LesNyland(i); }},
 		{"DODE", 1, [](const Bygd& g) { return std::any_of(std::begin(g.dode) + person::FORSTE_DODSFALL, std::end(g.dode), [](long long n) { return n > 0; }); }, [](const Bygd& g, std::ostream& o) { g.SkrivDode(o); }, [](Bygd& g, std::istream& i, int) { return g.LesDode(i); }},
 		{"VILLMARK", 1, [](const Bygd& g) { return !g.villmark.Tom(); }, [](const Bygd& g, std::ostream& o) { villmark::Skriv(o, g.villmark); }, [](Bygd& g, std::istream& i, int) { return villmark::Les(i, g.villmark); }},
+		{"BYTRINN", 1, [](const Bygd& g) { return g.bytrinnet.trinn != bytrinn::Trinn::Leir || g.bytrinnet.dager; }, [](const Bygd& g, std::ostream& o) { bytrinn::Skriv(o, g.bytrinnet); }, [](Bygd& g, std::istream& i, int) { return bytrinn::Les(i, g.bytrinnet) && g.bytrinnet.dag <= g.Dag(); }},
+		{"EIE", 1, [](const Bygd& g) { return !g.eiere.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivEie(o); }, [](Bygd& g, std::istream& i, int) { return g.LesEie(i); }},
+		{"MENING", 1, [](const Bygd& g) { return !g.meninger.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMening(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMening(i); }},
+		{"MARKED", 1, [](const Bygd& g) { return g.marked != marked::Tilstand(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMarked(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMarked(i); }},
+		{"SAMLING", 1, [](const Bygd& g) { return g.samlinger.sett || !g.samlinger.liste.empty(); }, [](const Bygd& g, std::ostream& o) { samling::Skriv(o, g.samlinger); }, [](Bygd& g, std::istream& i, int) { return samling::Les(i, g.samlinger) && g.samlinger.sett <= int(g.graver.size()); }},
+		{"KALLENAVN", 1, [](const Bygd& g) { return g.rykte.dag > 0; }, [](const Bygd& g, std::ostream& o) { kallenavn::Skriv(o, g.rykte); }, [](Bygd& g, std::istream& i, int) { return kallenavn::Les(i, g.rykte) && g.rykte.dag <= g.Dag(); }},
 	};
 	return D;
 }

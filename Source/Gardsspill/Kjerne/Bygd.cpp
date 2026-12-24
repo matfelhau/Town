@@ -591,6 +591,7 @@ void Bygd::Velg(Folk& f)
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
 	if (!sykdom::Arbeider(f.syk, sykvalg)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); f.plan.igjen = SYKESENG; return; }
+	if (VelgSamling(f)) return;
 	if (f.barn) { f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -826,6 +827,7 @@ void Bygd::Kulde()
 void Bygd::Dra(int id)
 {
 	std::vector<int> hvem{id}; for (const Folk& f : folk) if (f.barn && (f.mor == id || f.far == id) && !Finn(f.mor == id ? f.far : f.mor) && !Borte(f.mor == id ? f.far : f.mor)) hvem.push_back(f.id);
+	for (int n : hvem) Arves(*Finn(n), hvem, false);
 	for (int n : hvem)
 	{
 		Folk* f = Finn(n); Meld(Hendelse::Dro, f); LeggNed(*f); if (f->mor >= 0 || f->far >= 0) dratt[n] = {f->mor, f->far}; const Folk borte = *f; folk.erase(folk.begin() + (f - folk.data())); hevn::Borte(hevner, n); krigsfolk::Borte(krigsfolk, n);
@@ -889,7 +891,7 @@ bool Bygd::Fodsel(int senger, int& venter)
 void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Husmorgen();
-	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Naboer(); Vaarfolk(); if (dod) return;
+	const Doegnet natt = Natten(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Samlingsmorgen(); Ryktemorgen(); Naboer(); Vaarfolk(); if (dod) return;
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -1048,7 +1050,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	if (strid.flokk) { for (const auto& k : strid.slag.folk) if (!k.angriper && k.id == f.id) return k.stand == herjing::Stand::Nede ? "Badly hurt" : herjing::Tekst(k.gjor); if (IStriden(f.x, f.y)) return "Waiting for the fighting to end"; }
 	switch (f.plan.gjor)
 	{
-	case Gjor::Ingenting: return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
+	case Gjor::Ingenting: if (const auto* s = Samlingen(f)) return samling::Gjoremaal(s->slag); return f.grunn == Grunn::TrengerOppgave || f.grunn == Grunn::Ingen ? Tekst(f.fritid) : Tekst(f.grunn);
 	case Gjor::Sov: return f.bane.empty() && !f.steg ? (Natt() ? "Sleeping" : f.plan.igjen == SYKESENG ? "Sick in bed" : f.plan.igjen ? "Taking a nap" : "Sleeping in") : "Going to bed";
 	case Gjor::Spis: return f.plan.begynt ? "Eating" : "Getting food";
 	case Gjor::Dekk:

@@ -507,6 +507,54 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
 - **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
 
+## Samfunnet i bygda (0.10)
+
+`Samfunn.cpp` kobler reglene i `Bytrinn.*`, `Eie.*` og `Mening.*` til bygda. Prøven er `samfunn_test`, som også viser at resten av spillet går helt likt med og uten.
+
+- `Bygd::bytrinnet` er trinnet byen er på (`bytrinnet.trinn`: Leir, Landsby, By, Storby) og hvor mange gode morgener den har hatt på rad. Det telles i `Trinnmorgen()` hver morgen, etter dødsfallene og innflytelsen.
+- `Bygd::TilTrinn()` gir folk, senger, hus og matdager. Skjermen kan vise det som mangler med `bytrinn::Mangler(bytrinn::Neste(g.trinn.trinn, g.TilTrinn()))`. De som er ute og reiser, teller med.
+- Et opprykk gir hendelsen `Hendelse::Trinn` med ferdig tekst, for eksempel «Our camp has grown into a village». En gammel bygd som alt er stor nok, går opp ett trinn hver tredje morgen.
+- Trinnet åpner eller låser ingenting ennå. Egen del `BYTRINN` i lagringen, som bare skrives når det er noe å huske.
+- `Bygd::eiere` har eierne av hvert bolighus, etter id-en til huset. Et hus som ikke står der, er felles, og lageret er alltid felles. Det er ingen priser eller salg.
+- Hver morgen får en familie huset den bor i, og et par eier sammen. Er huset noen andre sitt, beholder eierne det så lenge en av dem ikke har noe annet hjem, også når de er ute og reiser. Et tomt hus beholdes av eierne eller arvingene.
+- `Bort` og `Dra` kaller `Arves` før slekten glemmes. Delen går til partneren, så barna, foreldrene og søsknene, og ellers tilbake til bygda. Ny kode som tar noen bort fra bygda, må gå gjennom en av de to. Egen del `EIE`.
+- `Bygd::meninger` har én mening om byen per voksen, fra -100 til 100, med bidragene som forklarer den. Den regnes ut hver morgen i `Meningsmorgen()`, og den styrer ingenting: hvem som drar, avgjøres av de samme reglene som før. `Bymening()` gir snittet, hvor mange som er misfornøyde, og den vanligste grunnen.
+- Slik fylles `mening::Forhold` ut: hjem er at man eier et hus, venner er venner og partner, sorg er gravene fra det siste halve året, og «Unfair treatment» er voksne uten barn når barna spiser først. Uten en fast arbeidsplass teller veien til jobben ikke. Egen del `MENING`.
+
+### Markedsdagen
+
+`Marked.*` er reglene, og `Markedsmorgen()` i `Samfunn.cpp` kobler dem til bygda. Prøven er `marked_test`.
+
+- Lageret er felles, så familiene bytter ikke ved og mat. De bytter småting de har laget selv på fritiden: krukker, skjerf, honning, kurver, lys og leker (`marked::Kram`). `laget` og `brukt` på `Bygd` røres aldri. Tingene har sitt eget regnskap: det som finnes, er `marked.laget` minus `marked.borte`, og `marked::Avvik` er 0.
+- En husstand er de som bor i ett hus. Tingene hører til huset og går derfor i arv med det, og blir borte hvis huset blir borte. De som ikke har noe hjem, lager ingenting og har ingen bod.
+- Hver voksen lager sin faste slags ting annenhver dag, til husstanden har tre flere enn den trenger. Første vintermorgen brukes én av hver opp i hvert hus.
+- Markedet er den midterste dagen i våren, sommeren og høsten (`Bygd::Markedsdag()`), og avgjøres om morgenen. En husstand gir bare bort det den har for mye av, får bare det den mangler, og begge må tjene på det (`verdi::Rettferdig`). Det er ingen mynter, gjeld eller valg for spilleren.
+- De to som bytter, får én vanlig samtale (`Samtale`), så vennskap, uvennskap og par kan oppstå der. Det er det eneste markedet gjør med resten av spillet.
+- Skjermen får `Hendelse::Nytt`, for eksempel «Market day: 4 households traded 6 things». Byttene står i `marked.sist` med husene, personene og tingene, og `marked::Navn(ting, flere)` gir navnet på engelsk. En person eller et hus i listen kan være borte senere. Husstandene som byttet, møtes ved bålet, se under. Bodene er ikke tegnet ennå.
+- Egen del `MARKED` i lagringen. Nye slags ting legges sist i `Kram` og i tabellen i `Marked.cpp`; eldre lagringer åpnes fortsatt.
+
+### Folk samler seg
+
+`Samling.*` er regelen for å samle seg, og `Samlingsmorgen()` og `VelgSamling()` i `Samfunn.cpp` kobler den til bygda. Prøven er `samling_test`. Spilleren kan ikke kalle noen inn.
+
+- `Bygd::samlinger.liste` er dagens samlinger: slaget, stedet, hvem det gjelder (`hvem`), og hvem som vil komme (`kommer`). Den lages på nytt hver morgen.
+- **Begravelse** ved graven, fra 55 til 70 på klokka (`Klokke()`). De som er døde siden forrige morgen, får én begravelse sammen. Familie og venner kommer, det vil si de som husker dødsfallet i livshistorien. Bekjente og uvenner blir hjemme.
+- **Markedsdag** ved bålet, fra 25 til 45. Alle i husstandene som byttet noe, kommer, og de som står ved siden av hverandre, slår av en prat.
+- Ordre, natt, sult, egne behov og det man bærer på, går foran. Er det mindre enn en dags mat, blir de som skaffer mat, på jobb, og det samme gjelder ved om vinteren (`Haster`). Under et angrep samler ingen seg.
+- Arbeid som er begynt, gjøres ferdig først. De som ikke rekker fram, eller ikke har noen vei, har en vanlig dag.
+- `Samlingen(f)` gir samlingen en person står på nå, så skjermen kan vise det. `Gjoremaal` er da «Saying goodbye» eller «At the market». Når den første er framme ved graven, kommer `Hendelse::Nytt`: «People gather at the grave to say goodbye to Ada», med stedet i `x` og `y`.
+- Et nytt slag, for eksempel bryllup, får én linje i `REGLER` i `Samling.cpp` og en gren i `Samlingsmorgen()`. Tidene kan ikke overlappe, så ingen kan være to steder. Egen del `SAMLING` i lagringen.
+
+### Hva byen er kjent som
+
+`Kallenavn.*` er reglene, og `Ryktet()` og `Ryktemorgen()` i `Samfunn.cpp` gir dem tallene. Prøven er `kallenavn_test`. Navnet påvirker ingenting ennå.
+
+- `Bygd::rykte.kjent` er `Ingen`, `Storst`, `Tryggest`, `Rikest` eller `Fryktet`. `kallenavn::Navn(byen, kjent)` gir «Oakrest the Great», «the Safe», «the Rich» eller «the Feared», og `kallenavn::Linje(kjent)` gir en setning til oversikten. Bygda til spilleren har ikke noe navn ennå, og uten navn blir det bare «the Safe».
+- `kallenavn::Maal(g.rykte, g.Ryktet(), hva)` gir hvert mål i prosent, der 100 er som en vanlig by. Folk og varer per person måles mot den midterste av de andre byene. Trygghet er dager uten drap og tapte angrep. Frykt kommer av angrep som er slått tilbake, fiender som falt, og hat, og går ned med én om dagen.
+- Et navn kommer etter fire morgener på rad med minst 150 og klart forsprang på det nest beste. Det varer minst et år, og glemmes når målet faller under 110. Leirer med under åtte folk, og bygder ingen andre byer kjenner til, får ikke noe navn. Uten andre byer telles det ikke.
+- Et drap telles først når det er oppdaget, så navnet røper ingenting.
+- Egen del `KALLENAVN`. Grensene står øverst i `Kallenavn.cpp`.
+
 ## Bergknauser på skjermen
 
 - `Slag::Berg` tegnes ikke rute for rute. `FBergbilde` (`Bergbilde.*`) finner rutene som henger sammen, og `Kjerne/Bergform.*` regner ut ett bilde av hele knausen. `Tegn(ruter, farge, vinter)` er ikke en regel og endrer ingenting i bygda. Samme ruter gir samme bilde.

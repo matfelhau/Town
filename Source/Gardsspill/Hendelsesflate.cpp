@@ -29,6 +29,7 @@ const FVanlig* Vanlig(int32 Slag)
 		{Hendelse::Forsonet, ELyd::Venner, 0.6f, nullptr, nullptr, nullptr, GOD},
 		{Hendelse::Uvenner, ELyd::Uvenner, 0.6f, nullptr, nullptr, nullptr, GUL},
 		{Hendelse::Krangel, ELyd::Uvenner, 0.6f, nullptr, nullptr, nullptr, GUL},
+		{Hendelse::Trinn, ELyd::Ferdig, 0.8f, nullptr, nullptr, nullptr, GOD},
 		{Hendelse::Varsel, ELyd::Farvel, 0.7f, nullptr, nullptr, nullptr, ILLE},
 	};
 	for (const FVanlig& V : Alle) if (V.Slag == Slag) return &V;
@@ -53,10 +54,10 @@ void ASkog::LesHendelser()
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld(Om({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa}));
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld(Om({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa}));
 		// liv og død: reglene har skrevet teksten, og ingen skal bli borte uten at det sies. bIlle gjør at de går foran i køen
-		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt)
+		else if (H.slag == Hendelse::Varsel || H.slag == Hendelse::Dod || H.slag == Hendelse::Nytt || H.slag == Hendelse::Trinn)
 		{
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
-			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = H.slag != Hendelse::Nytt || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
+			if (H.alvor > 0) Ny.Tone = Farge(0xff8a7c); Ny.bIlle = (H.slag != Hendelse::Nytt && H.slag != Hendelse::Trinn) || H.alvor > 0; Ny.bFast = H.alvor > 1; Ny = Om(Ny); bVondt |= H.alvor > 0;
 			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
 			Meld(Ny);
 		}
