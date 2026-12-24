@@ -154,7 +154,7 @@ void ASkog::TegnSmiepanel(const Ting& T, FVector2D H)
 		{
 			const FVerktoy& L = Lages[K.Nr - SMIDD]; const smie::Oppskrift& O = smie::Lages(L.Slag); const FVector2D S = K.Boks.Sted; P->Panel(S, K.Boks.Str, Farge(Over == K.Nr ? 0x3a4f86 : Panelfarge), 0.0); int32 N = 0; for (const smie::Redskap& Q : V.ting) N += Q.slag == L.Slag && !Q.Brukket();
 			Ikon(L.Ikon, S + FVector2D(16, 23), L.Skala); P->Tekst(Stor(O.navn), S + FVector2D(33, 5), Farge(Krem)); const bool bUtenKull = O.kull && !Bygd.Antall(KULL) && !T.varer[KULL];
-			Ikon(Varefigur[JERN], S + FVector2D(38, 24), 0.55); P->Tekst(FString::FromInt(O.jern), S + FVector2D(46, 20), Jern >= O.jern ? Farge(Krem) : Daarlig); if (O.kull) { Ikon(Varefigur[KULL], S + FVector2D(60, 24), 0.55); P->Tekst(TEXT("coal"), S + FVector2D(68, 20), bUtenKull ? Daarlig : Farge(Krem)); }
+			Ikon(Varefigur[JERN], S + FVector2D(38, 24), 0.55); P->Tekst(FString::FromInt(O.jern), S + FVector2D(46, 20), Jern >= O.jern ? Farge(Krem) : Daarlig); if (O.kull) { Ikon(Varefigur[KULL], S + FVector2D(60, 24), 0.55); P->Tekst(TEXT("1"), S + FVector2D(68, 20), bUtenKull ? Daarlig : Farge(Krem)); }
 			P->Tekst(FString::Printf(TEXT("%d made"), N), S + FVector2D(33, 33), Svak);
 		}
 	}
