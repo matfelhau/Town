@@ -270,7 +270,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Trivsel og råd:** `Trivsel` legges til grunnene i `person`. `Raad` sier hva huset trenger mest. Tak, dør, pynt og speilvending er bare utseende, koster ingenting og kan endres når som helst.
 - **Ikke med:** møbler, gulv, pipe som må feies, gjenbruk når et hus rives, og de andre idéene i H6.
 
-### Husene i bygda (GARD13)
+### Husene i bygda (GARD15)
 - `Kjerne/Husarbeid.cpp` har det som gjelder kartet, varene og folkene. `Bygd::hus` har én `Hus` for hver ting av slaget `Slag::Hus`, med samme id.
 - **Skjermen bruker:** `Huset(id)`, `HindringUt(id, del)` (også `IngenPlass` og `Stenger`), `ByggUt(id, del)`, `StansUt(id)`, `Stell(id, tak, dør, pynt, speilvendt)`, `Raad(id)` og `Bor(id)`. Prisen er `husbygg::Koster`, det som er kommet, ligger i `ting.varer`, og framdriften er `1 - igjen / Koster(hus, hus.bygger).arbeid`. For en tomt gir `Trengs(ting)` prisen og arbeidet.
 - **Plassen:** `ting.x` og `ting.b` gjelder hele huset, også et rom som er bestilt og ikke ferdig. Det lille huset i midten begynner på `ting.x + ROM_B` når det finnes et rom til venstre, eller når det er i gang.
