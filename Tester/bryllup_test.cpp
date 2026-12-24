@@ -10,8 +10,27 @@ static gard::familie::Person Folk(int id, int mor = -1)
 {
 	gard::familie::Person f; f.id = id; f.mor = mor; f.alder = 30; return f;
 }
+static void Grenser()
+{
+	By by{{Folk(1),Folk(0),Folk(2,0)}, {}, {},12,false};
+	const Plan par{1,0,1}, siste{1,0,INT_MAX};
+	KREV(Avtal(by,1,0,0,0) == par && Avtal(by,1,0,INT_MAX-1,0) == siste);
+	KREV(Gjester(by,Plan{1,2,1}) == std::vector<int>{0});
+	for (int id : {0,1})
+	{
+		Plan p = par; by.sorg = {id};
+		KREV(Morgen(p,by,1) == 0 && p == par);
+		by.sorg.clear(); KREV(Morgen(p,by,2) == 3 && p == Plan{});
+	}
+	std::istringstream inn("1 1 0 0 1 1 0 -1 1 1 -1 2");
+	Plan p; const Plan straks{1,0,0};
+	KREV(Les(inn,p) && p == straks && Morgen(p,by,0) == 3);
+	KREV(Les(inn,p) && p == Plan{} && Les(inn,p) && p == Plan{});
+}
+
 int main()
 {
+	Grenser();
 	By by{{Folk(0,5),Folk(1,2),Folk(3,5),Folk(2),Folk(4),Folk(6,7)},{Folk(5,8),Folk(7,8)}, {},100,false};
 	KREV(Avtal(by,0,0,1,0) == Plan{} && Avtal(by,0,5,1,0) == Plan{});
 	for (auto [a,b] : {std::pair{0,3},{1,2},{0,6}})

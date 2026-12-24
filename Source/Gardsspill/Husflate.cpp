@@ -221,7 +221,7 @@ void ASkog::TegnHuspanel()
 	if (!bHusbygg)
 	{
 		const int32 N = Bor + Husgjester.Num(); const double Y = (N ? (N <= BORLISTE ? N : (N + 1) / 2) * BORH : TOMTH) + 2.0; const bool bSmalt = N > BORLISTE;
-		if (!N) { P->Tekst(TEXT("Nobody lives here yet"), A + FVector2D(Br * 0.5, 8), Farge(Krem), 1.0, 0.5); P->Tekst(TEXT("Anyone can take a free bed"), A + FVector2D(Br * 0.5, 22), Svak, 1.0, 0.5); }
+		if (!N) { P->Tekst(TEXT("No one lives here yet"), A + FVector2D(Br * 0.5, 8), Farge(Krem), 1.0, 0.5); P->Tekst(TEXT("Anyone can take a free bed"), A + FVector2D(Br * 0.5, 22), Svak, 1.0, 0.5); }
 		for (int32 I = 0; I < N; ++I) if (const Folk* F = Bygd.Finn(I < Bor ? Husbor[I] : Husgjester[I - Bor]))
 		{
 			const FBoks K = Husbeboer(I); const bool bO = Over == HUSBEBOER + I; const FVector2D T = K.Sted + FVector2D(BORANSIKT + 9.0, bSmalt ? 10.0 : 4.0); const double Plass = K.Str.X - BORANSIKT - 13.0; const auto Kort = [&](FString S) { while (S.Len() > 3 && P->Bredde(S) > Plass) S.LeftChopInline(1); return S; };

@@ -31,6 +31,17 @@ static Prove Lag(int ved = 80, int stein = 80)
 	Prove p; Bygd& g = p.g; g.Start(40, 24); g.NyTing(Slag::Baal, 18, 14); p.lager = g.NyTing(Slag::Lager, 20, 9, 3, 2); g.GiVarer(p.lager, VED, ved); g.GiVarer(p.lager, STEIN, stein); g.GiVarer(p.lager, KAAL, 140);
 	p.bygger = g.NyFolk("Ida", 17, 12); g.GiJobb(p.bygger, Jobb::Bygg); return p;
 }
+// En ledig henter stein når den mangler til en utbygging, også før byggingen er i gang, og ikke når alt er levert
+static void Ledige()
+{
+	for (const bool levert : {false, true})
+	{
+		const int har = 4; Prove p = Lag(20, har); Bygd& g = p.g; for (int i = 0; i < 8; ++i) { const int s = g.NyTing(Slag::Berg, 27 + i, 12); g.ting[s].mengde = 20; } g.Oppgrader(p.lager); const int trengs = g.Trengs(g.ting[p.lager]).stein; KREV(trengs > har && trengs <= 2 * har, "ledige: det mangler litt stein, prisen er " + std::to_string(trengs));
+		if (levert) { const int n = trengs - har; g.GiVarer(p.lager, STEIN, n); for (int i = 0; i < DOGN && g.Trinnet(p.lager).stein < trengs; ++i) g.Tikk(); KREV(g.Trinnet(p.lager).stein == trengs && g.Trinnet(p.lager).bygger, "ledige: alt er levert"); }
+		const int bo = g.NyFolk("Bo", 25, 11); g.Finn(bo)->evne[int(Jobb::Gruve)] = 200; bool grov = false; for (int i = 0; i < 200 && g.Trinnet(p.lager).bygger; ++i) { g.Tikk(); const Folk& f = *g.Finn(bo); grov |= f.plan.gjor == Gjor::Arbeid && f.plan.jobb == Jobb::Gruve; }
+		KREV(grov == !levert, levert ? "ledige: henter stein som ikke trengs" : "ledige: ser ikke at det mangler stein"); Hel(g, "ledige");
+	}
+}
 static bool Bygg(Bygd& g, int id, const std::string& hvor, int mest = 4 * DOGN) { for (int i = 0; i < mest && g.Trinnet(id).bygger; ++i) { g.Tikk(); if (i % 50 == 0) Hel(g, hvor); if (i % 900 == 0) KREV(Lik(g), hvor + ": lagringen ble endret underveis"); } Hel(g, hvor); return !g.Trinnet(id).bygger; }
 
 static void Lageret()
@@ -114,6 +125,6 @@ static void Tilfeldig(int fro)
 
 int main()
 {
-	Lageret(); Imens(); Hyttene(); Angre(); Lagringen(); Veden(); Jukset(); for (int i = 1; i <= 10; ++i) Tilfeldig(i);
+	Ledige(); Lageret(); Imens(); Hyttene(); Angre(); Lagringen(); Veden(); Jukset(); for (int i = 1; i <= 10; ++i) Tilfeldig(i);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

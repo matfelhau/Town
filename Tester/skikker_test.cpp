@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <sstream>
+#include <string>
 using namespace gard::skikker;
 using enum Hendelse;
 
@@ -83,8 +84,26 @@ static void Spill(unsigned fro)
 	}
 }
 
+static void Grenser()
+{
+	Skikker s; Merk(s, Fred); Krev(s.liste.empty(), "ingen skikk før første morgen");
+	std::istringstream tom("1 0 0"); Krev(Les(tom, s) && s == Skikker{}, "tom start");
+	Morgen(s, 1); Merk(s, Fred); Merk(s, Dodsfall); Merk(s, Fred);
+	Morgen(s, 0); Morgen(s, 1);
+	Krev(s == Skikker{1, {{Fred, 1, 1}, {Dodsfall, 1, 1}}}, "samme dag bevarer rekkefølgen");
+	Morgen(s, 2); Merk(s, Dodsfall); Morgen(s, 3); Merk(s, Dodsfall); Morgen(s, 4); Merk(s, Dodsfall);
+	Skikker kopi; std::stringstream full; Skriv(full, s);
+	Krev(s.liste.size() == MAKS && Les(full, kopi) && kopi == s, "full liste med samtidige hendelser");
+	for (int alder : {MINNETID - 1, MINNETID})
+	{
+		std::istringstream inn("1 " + std::to_string(1 + alder) + " 1 2 1 1");
+		Krev(Les(inn, kopi) == (alder < MINNETID), "minnetid ved lasting");
+	}
+}
+
 int main()
 {
+	Grenser();
 	Historie(); Blomster(); Lagring();
 	for (unsigned fro = 1; fro <= 100; ++fro) Spill(fro);
 	std::puts("Skikker: 100 byer i 100 år, høyst fem skikker og lik fortsettelse etter lasting.");

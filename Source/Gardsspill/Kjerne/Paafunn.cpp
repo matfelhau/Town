@@ -34,7 +34,7 @@ int Bygd::Savnes(Jobb j, const Folk& f) const
 	case Jobb::Gruve: // bare stein til en tomt som venter på det
 	{
 		int vil = 0;
-		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - q.varer[STEIN]); }
+		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - Kommet(q, STEIN)); }
 		return del(Antall(STEIN) + gir[STEIN], vil);
 	}
 	case Jobb::Dyrk: case Jobb::Fiske: // bare vår og sommer. Å samle til vinteren er noe bygda må styres til, så den som ikke har tenkt på den, merker det

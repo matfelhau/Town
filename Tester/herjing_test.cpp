@@ -36,7 +36,7 @@ static void Regnskap(const Slag& s, const int start[SLAG], const std::string& hv
 }
 
 struct Snitt { double doedeB = 0, doedeA = 0, brent = 0, tatt = 0, vant = 0, tid = 0, fanger = 0, smaa = 0, hjem = 0; };
-static Snitt Mange(const Oppsett& o, const char* navn, int n = 150)
+static Snitt Mange(const Oppsett& o, const char* navn, int n = std::getenv("GARD_ALLE_FRO") ? 150 : 100)
 {
 	Snitt r; int lengst = 0; for (int f = 1; f <= n; ++f)
 	{
@@ -63,7 +63,7 @@ int main()
 	// lagring midt i slaget, og samme slag hver gang
 	for (uint32_t f = 1; f <= 12; ++f)
 	{
-		Slag a = Bygda(f, {.angripere = 10, .vakter = 2, .mur = f % 2 == 0}), b = Bygda(f, {.angripere = 10, .vakter = 2, .mur = f % 2 == 0}); for (int t = 0; t < 4000 && !a.ferdig; ++t) { if (t % 211 == 0) { std::istringstream i(Tatt(b)); Slag c; KREV(Les(i, c), "skal kunne lastes"); KREV(Tatt(c) == Tatt(b), "lastet er ikke likt"); b = c; } Tikk(a); Tikk(b); } KREV(Tatt(a) == Tatt(b), "skal gå likt videre etter lasting");
+		Slag a = Bygda(f, {.angripere = 10, .vakter = 2, .mur = f % 2 == 0}), b = Bygda(f, {.angripere = 10, .vakter = 2, .mur = f % 2 == 0}); for (int t = 0; t < 4000 && !a.ferdig; ++t) { if (t % 211 == 0) { const auto lagret = Tatt(b); std::istringstream i(lagret); Slag c; KREV(Les(i, c), "skal kunne lastes"); KREV(Tatt(c) == lagret, "lastet er ikke likt"); b = c; } Tikk(a); Tikk(b); } KREV(Tatt(a) == Tatt(b), "skal gå likt videre etter lasting");
 		if (f == 1) { const std::string hel = Tatt(a); Slag w; for (size_t n = 0; n + 2 < hel.size(); n += 61) { std::istringstream i(hel.substr(0, n)); KREV(!Les(i, w) && w.folk.empty(), "en halv fil skal avvises"); } }
 	}
 	// farten med mange på et stort utsnitt
