@@ -156,7 +156,8 @@ public:
 	int Dag() const { return tikk / DOGN + 1; }
 	Aarstid Tid() const { return Tid(Dag()); }
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
-	int Aar() const { return (Dag() - 1 - nullDag) / (4 * AARSDAGER) + 1; }
+	int Aar() const { return Aar(Dag()); }
+	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt

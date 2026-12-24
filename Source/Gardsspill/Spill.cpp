@@ -335,7 +335,7 @@ void ASkog::Slipp()
 		if (bMeny) return;
 		if (const int32 J = JobbUnder(Mus); J >= 0) { GiAlle([&](int32 Id) { return Bygd.GiJobb(Id, Jobbvalg(J)); }); return; }
 		if (FolgUnder(Mus)) { if (FolgUnder(Trykket)) Folg(Valgt); return; }
-		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && Tallsnarvei().Har(TilFlate(Mus))) { Apne(EPanel::Tall); Tallknapp(PERSONEN + Hvem); } return; }
+		if (PanelUnder(Mus)) { if (const int32 Hvem = Valgt; Flere.Num() < 2 && (Tallsnarvei().Har(TilFlate(Mus)) || Slektsnarvei().Har(TilFlate(Mus)))) { bPersontall = Tallsnarvei().Har(TilFlate(Mus)); Apne(EPanel::Tall); Tallfane = Tallside = 0; Tallknapp(PERSONEN + Hvem); } return; }
 		if (MalUnder(Mus)) { if (MalUnder(Trykket)) Vismal(); return; }
 		if (DagUnder(Mus)) { if (DagUnder(Trykket)) Apne(Apent == EPanel::Forraad ? EPanel::Ingen : EPanel::Forraad); return; }
 		if (VarerUnder(Mus)) { if (VarerUnder(Trykket)) Apne(Apent == EPanel::Varer ? EPanel::Ingen : EPanel::Varer); return; }

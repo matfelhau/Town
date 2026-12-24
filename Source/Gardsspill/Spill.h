@@ -174,7 +174,7 @@ private:
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
-	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, SIDEN = 80, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
+	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, SIDEN = 80, LIVET = 92, PERSONTALL = 93, SLEKTSBLA = 10, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
 	struct FTallsted { int32 Nr; FBoks Boks; };
 	struct FTallrute { gard::stat::Kort Kort; FBoks Boks, Graf; TArray<FTallsted> Rader, Titler; }; // Nr er rekken i Rader, og gruppen i Titler
 	struct FTallrad { FString Navn; int32 Folk = 0; const TCHAR* Ikon = nullptr; TArray<double> Tall; }; // under 0 er tomt
@@ -182,10 +182,17 @@ private:
 	FBoks Tallboks() const; TArray<FTallsted> Tallknapper() const; TArray<FTallrute> Tallruter() const; TArray<FTallrad> Tallrader() const; double Tallmaks() const;
 	int32 TallUnder(FVector2D Skjerm) const; // -1 utenfor knappene
 	void Tallknapp(int32 Nr); bool Tallhjul(int32 Vei); bool Vises(int32 Rekke) const;
-	void TegnTall(); void TegnRute(const FTallrute& T, int32 Over); void TegnTabell(int32 Over); void TegnRekorder(); void TegnPerson(int32 Over);
+	void TegnTall(); void TegnRute(const FTallrute& T, int32 Over); void TegnTabell(int32 Over); void TegnRekorder(); void TegnPerson(int32 Over); void TegnPersontopp();
 	const gard::stat::Ferd* Personen() const; // den som har siden sin åpen under Everyone, ellers tomt
 	FBoks Tallsnarvei() const { return {Panelsted + FVector2D(Panelmaal().X - 26.0, 6.0), FVector2D(20.0, 20.0)}; } // knappen i jobbpanelet som åpner siden til den valgte
 	void Sylen(const FBoks& K, FLinearColor C);
+	// Slektstreet, livshistorien og de som er borte, se Slektflate.cpp
+	enum ETallslag : int32 { TALL_GRAFER, TALL_FOLK, TALL_BYGNINGER, TALL_REKORDER, TALL_MINNER }; // hva slags side som er åpen i statistikken
+	struct FSlektskort { int32 Id = 0; /* under 0: så mange er det ikke plass til */ int32 Ledd = 0; FBoks Boks; }; struct FLivslinje { int32 Aar = 1, Farge = 0, Hvem = 0; bool bForst = true; FString Tekst; };
+	int32 Tallslag() const; const gard::slekt::Blad* Bladet() const; bool Livssiden() const; TArray<FSlektskort> Slektskort() const; TArray<FLivslinje> Livslinjer() const; int32 Livsplass() const; int32 Livsfra(int32 Antall) const; void Livsknapper(TArray<FTallsted>& Ut) const; void Livsklikk(int32 Nr); void Visperson(int32 Id);
+	void Slektsansikt(int32 Id, FVector2D Hjorne, double Storrelse); FString Livslengde(const gard::slekt::Blad& A) const; void TegnLiv(int32 Over); void TegnMinner(int32 Over); void Slektstegn(const FBoks& K, FLinearColor C);
+	FBoks Slektsnarvei() const { return {Panelsted + FVector2D(Panelmaal().X - 106.0, 6.0), FVector2D(20.0, 20.0)}; } // knappen i jobbpanelet som åpner familien til den valgte
+	bool bPersontall = true; int32 Livsrull = 0, Slektrull[5] = {}; // tallene eller livet på siden til en person, og hvor langt historien og hvert ledd er bladd
 	// Vinteren
 	int32 VinterIgjen();   // dager igjen av vinteren, med dagen i dag. 0 når det ikke er vinter
 	FForraad Forraad();    // hvor lenge mat og ved varer, og hva som mangler for å klare vinteren

@@ -3,6 +3,7 @@
 // Hver rekke har fem historier med PUNKTER punkter: et døgn, en årstid, et år, ti år og alt. Verken minnet eller filen vokser med tiden.
 // En ny rekke er én linje i LagRekker og ett kall til Tell (noe skjedde) eller Sett (slik er det nå). Er rekken ny i en gammel fil, begynner den på null.
 #include "Bygd.h"
+#include "Slektsbok.h"
 #include "Tellere.h"
 #include <array>
 #include <string_view>
@@ -84,6 +85,7 @@ public:
 
 	std::map<int, Ferd> folk;                    // bare de som bor her
 	std::map<int, Sted> steder;
+	slekt::Bok bok;                              // alle som har bodd her, også de som er borte. Følger med og lagres sammen med statistikken
 	std::array<Rekord, REKORDER> rekorder;
 
 private:
