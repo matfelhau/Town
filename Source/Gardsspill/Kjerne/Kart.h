@@ -22,6 +22,9 @@ constexpr bool ForNaer(int dx, int dy) { return dx >= -1 && dx <= 1 && dy >= -1 
 // Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
 template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
+// Ved et vadested er det åpent i begge ender, så man ser hvor man kommer over. Gjelder når landet lages; siden kan det vokse til
+template <class V> bool VedVad(const V& vad) { for (int dy = -1; dy <= 2; ++dy) for (int dx = -1; dx <= 1; ++dx) if (dx * dx + dy * dy < 5 && vad(dx, dy)) return true; return false; }
+
 struct Kart
 {
 	struct Punkt { int x = 0, y = 0; };

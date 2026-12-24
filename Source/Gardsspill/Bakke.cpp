@@ -128,7 +128,13 @@ void FBakke::Vannet(const FUtsnitt& U, const FLand& L, int32 Bx, int32 By, TArra
 void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* Ut, TArray<FVannpiksel>& Vann) const
 {
 	Vann.Reset();
-	bool bVaat = false, bEtt = true; for (int32 I = 0; I < SIDE * SIDE; ++I) { bVaat |= U.Vann[I] != 0; bEtt &= U.Biom[I] == U.Biom[0]; }
+	bool bVaat = false, bVad = false, bEtt = true; for (int32 I = 0; I < SIDE * SIDE; ++I) { bVad |= U.Vad[I] != 0; bVaat |= U.Vann[I] != 0; bEtt &= U.Biom[I] == U.Biom[0]; }
+	// ved vadestedene er bakken tråkket opp, mest helt inntil
+	uint8 Tramp[SIDE * SIDE] = {}; if (bVad) for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X)
+	{
+		int32 D = 99; for (int32 J = FMath::Max(0, Y - 2); J <= FMath::Min(SIDE - 1, Y + 2); ++J) for (int32 I = FMath::Max(0, X - 2); I <= FMath::Min(SIDE - 1, X + 2); ++I) if (U.Vad[J * SIDE + I]) D = FMath::Min(D, (I - X) * (I - X) + (J - Y) * (J - Y));
+		Tramp[Y * SIDE + X] = D <= 1 ? 235 : D == 2 ? 190 : D <= 4 ? 130 : 0;
+	}
 	const TArray<FColor>* K = Kilde[bVinter]; if (bEtt && !bVaat) { FMemory::Memcpy(Ut, K[U.Biom[0]].GetData(), SIDEN * SIDEN * sizeof(FColor)); return; }
 	static const FColor Strand[] = {FColor(0x7f, 0x57, 0x3a), FColor(0x9a, 0x6f, 0x4a), FColor(0xb4, 0x87, 0x5a), FColor(0xca, 0xa2, 0x70)}, Snostrand[] = {FColor(0xa1, 0xbe, 0xdf), FColor(0xb2, 0xcc, 0xe6), FColor(0xc4, 0xda, 0xee)}, Stein[] = {FColor(0x4b, 0x51, 0x60), FColor(0x80, 0x88, 0x93), FColor(0xa3, 0xab, 0xae)};
 	// mellom midten av fire ruter, fra 0 til 1. A og B er ruter regnet fra hjørnet av utsnittet
@@ -152,21 +158,23 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 					Art = U.Biom[FMath::Clamp(FMath::FloorToInt32(B + By1) + RAND, 0, SIDE - 1) * SIDE + FMath::Clamp(FMath::FloorToInt32(A + Bx1) + RAND, 0, SIDE - 1)];
 				}
 			}
-			const double G = Art == VANNART && !bFast ? Myk(U.Vad, A + RAND, B + RAND) + (Fbm(X, Y, 231, 1.2) - 0.5) * 0.3 : 0.0; double Grunt = 0.0;
-			if (G > 0.3)
+			// vadested: klart, grunt vann over grus, med store steiner å gå på. På land fører en opptråkket sti ned til det
+			const double G = bVad && !(bFast && V > 0.42) ? Myk(U.Vad, A + RAND, B + RAND) + (Fbm(X, Y, 231, 1.2) - 0.5) * 0.24 : 0.0; double Grunt = 0.0;
+			if (Art == VANNART && !bFast && G > 0.2)
 			{
-				// vadested: vannet blir grunt i tre trinn, med steiner å gå på
-				Grunt = FMath::Clamp(FMath::FloorToInt32((G - 0.3) * 6.0 + Dryss) / 3.0, 0.0, 1.0) * 0.62; const int32 Sx = FMath::FloorToInt32(X * 1.4), Sy = FMath::FloorToInt32(Y * 1.8);
-				if (G > 0.5) { const double Dx = X * 1.4 - Sx - 0.3 - 0.4 * Rutetall(Sx, Sy, 31), Dy = Y * 1.8 - Sy - 0.35 - 0.3 * Rutetall(Sx, Sy, 32), Str = 0.2 + 0.14 * Rutetall(Sx, Sy, 33), E = FMath::Sqrt(Dx * Dx + Dy * Dy) / Str; if (Rutetall(Sx, Sy, 34) < 0.72 && E < 1.0) { bFast = true; F = E > 0.78 || Dy > Str * 0.55 ? Stein[0] : Dy < -Str * 0.2 ? Stein[2] : Stein[1]; if (bVinter && E <= 0.78 && Dy < Str * 0.3) F = FColor(0xea, 0xf4, 0xfa); } }
+				Grunt = FMath::Clamp(FMath::FloorToInt32((G - 0.3) * 5.0 + Dryss) / 3.0, 0.0, 1.0); const int32 Sx = FMath::FloorToInt32(X * 0.85), Sy = FMath::FloorToInt32(Y * 1.1);
+				if (G > 0.2) { const double Dx = X * 0.85 - Sx - 0.32 - 0.36 * Rutetall(Sx, Sy, 31), Dy = Y * 1.1 - Sy - 0.38 - 0.24 * Rutetall(Sx, Sy, 32), Str = 0.17 + 0.2 * Rutetall(Sx, Sy, 33), E = FMath::Sqrt(Dx * Dx + Dy * Dy) / Str; if (Rutetall(Sx, Sy, 34) < 0.7 && E < 1.0 && Myk(U.Vad, A + RAND - Dx / 0.85, B + RAND - Dy / 1.1) > 0.6) { bFast = true; F = E > 0.8 || Dy > Str * 0.55 ? Stein[0] : Dy < -Str * 0.2 ? Stein[2] : Stein[1]; if (bVinter && E <= 0.78 && Dy < Str * 0.3) F = FColor(0xea, 0xf4, 0xfa); } }
 			}
+			else if (bVad && V < 0.42) if (const double T = Myk(Tramp, A + RAND, B + RAND) / 255.0 + (Fbm(X, Y, 233, 1.6) - 0.5) * 0.5 + (Dryss - 0.5) * 0.22; T > 0.5) { bFast = true; F = bVinter ? Snostrand[Dryss > 0.6] : Strand[T > 0.62 ? 2 + (Dryss > 0.8) : 1 + (Dryss > 0.6)]; }
+			const double Grus = Rutetall(Px >> 1, Py >> 1, 41); const FColor Bunn = bVinter ? FColor(0x7f, 0xa4, 0xc4) : Grus > 0.93 ? FColor(0xb4, 0xb4, 0x90) : Grus > 0.87 ? FColor(0x3c, 0x78, 0x90) : Grus > 0.5 ? FColor(0x62, 0xa4, 0xa4) : FColor(0x54, 0x98, 0xa4);
 			// ved bredden er vannet grunt og lyst, og blir dypere i to drysset trinn
 			const double Lyst = Art == VANNART && !bFast && Grunt <= 0.0 && V < 1.0 ? FMath::Clamp(FMath::FloorToInt32((0.95 - V) * 5.5 + Dryss * 0.9), 0, 2) * 0.17 : 0.0;
 			// det som renner, tegnes oppå av Vann. Isflakene er lyse i bildet av vannet, og ligger stille
-			if (Art == VANNART && !bFast && Grunt <= 0.0 && K[VANNART][J * 2 * SIDEN + I * 2].R < 150)
+			if (Art == VANNART && !bFast && K[VANNART][J * 2 * SIDEN + I * 2].R < 150)
 			{
-				FVannpiksel& P = Alle[J * (SIDEN / 2) + I]; P.Plass = static_cast<uint16>(J * 256 + I); P.Kant = static_cast<uint8>(V >= 1.0 ? 255 : FMath::Clamp((V - 0.46) * 64.0, 0.0, 254.0)); P.Lys = static_cast<uint8>(84.0 + FMath::Max(0.0, 0.95 - V) * 120.0); P.Slag = 1;
+				FVannpiksel& P = Alle[J * (SIDEN / 2) + I]; P.Plass = static_cast<uint16>(J * 256 + I); P.Kant = static_cast<uint8>(V >= 1.0 ? 255 : FMath::Clamp((V - 0.46) * 64.0, 0.0, 254.0)); P.Lys = static_cast<uint8>(84.0 + FMath::Max(0.0, 0.95 - V) * 120.0); P.Slag = 1; P.Klart = static_cast<uint8>(Grunt * 255.0);
 			}
-			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x9a, 0xb4, 0x92), Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : K[Art][P]; Ut[P].A = 255; }
+			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], Bunn, Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : K[Art][P]; Ut[P].A = 255; }
 		}
 	});
 	if (bVaat) { int32 Antall = 0; for (const FVannpiksel& P : Alle) Antall += P.Slag; Vann.Reserve(Antall); for (const FVannpiksel& P : Alle) if (P.Slag) Vann.Add(P); }
