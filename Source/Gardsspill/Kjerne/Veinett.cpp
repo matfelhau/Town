@@ -8,18 +8,21 @@ namespace gard::veinett
 {
 static_assert(std::size(priser) == size_t(Slag::Antall));
 
-bool Nett::Bestill(Rute r, Slag s)
+bool Nett::Bestill(Rute r, Slag s, bool ned)
 {
 	if (lagt.count(r) || bestilt.count(r) || int(bestilt.size()) >= MAKS_BESTILT || int(lagt.size() + bestilt.size()) >= MAKS_RUTER) return false;
-	bestilt[r] = {s, Koster(s).arbeid}; return true;
+	bestilt[r] = {s, Koster(s).arbeid, ned}; return true;
 }
 
 int Nett::Angre(Rute r)
 {
 	const auto i = bestilt.find(r); if (i == bestilt.end()) return 0;
-	const Slag s = i->second.slag; bestilt.erase(i); int n = 1; if (s != Slag::Bru) return n;
-	for (const Rute d : {Rute(1, 0), Rute(-1, 0), Rute(0, 1), Rute(0, -1)})
-		for (Rute q(r.first + d.first, r.second + d.second);; q.first += d.first, q.second += d.second) { const auto j = bestilt.find(q); if (j == bestilt.end() || j->second.slag != s) break; bestilt.erase(j); ++n; }
+	const Post p = i->second; bestilt.erase(i); int n = 1; if (p.slag != Slag::Bru) return n;
+	for (const int d : {1, -1}) for (Rute q = r;;) // den samme brua i begge retninger, også forbi det som er lagt av den
+	{
+		(p.ned ? q.second : q.first) += d; if (const auto l = lagt.find(q); l != lagt.end() && l->second == Slag::Bru) continue;
+		const auto j = bestilt.find(q); if (j == bestilt.end() || j->second.slag != p.slag || j->second.ned != p.ned) break; bestilt.erase(j); ++n;
+	}
 	return n;
 }
 
@@ -29,7 +32,7 @@ void Skriv(std::ostream& ut, const Nett& n)
 {
 	ut << VERSJON << ' ' << n.lagt.size() << ' ' << n.bestilt.size() << '\n';
 	for (const auto& [r, s] : n.lagt) ut << r.first << ' ' << r.second << ' ' << int(s) << '\n';
-	for (const auto& [r, p] : n.bestilt) ut << r.first << ' ' << r.second << ' ' << int(p.slag) << ' ' << p.igjen << '\n';
+	for (const auto& [r, p] : n.bestilt) ut << r.first << ' ' << r.second << ' ' << int(p.slag) + (p.ned ? int(Slag::Antall) : 0) << ' ' << p.igjen << '\n';
 }
 
 bool Les(std::istream& inn, Nett& n)
@@ -37,7 +40,7 @@ bool Les(std::istream& inn, Nett& n)
 	int v = 0, a = 0, b = 0; if (!(inn >> v >> a >> b) || v != VERSJON || a < 0 || b < 0 || b > MAKS_BESTILT || a > MAKS_RUTER || a + b > MAKS_RUTER) return false;
 	Nett ny; const auto slag = [](int s) { return s >= 0 && s < int(Slag::Antall); };
 	while (a--) { Rute r; int s = 0; if (!(inn >> r.first >> r.second >> s) || !slag(s) || !ny.lagt.emplace(r, Slag(s)).second) return false; }
-	while (b--) { Rute r; int s = 0, igjen = 0; if (!(inn >> r.first >> r.second >> s >> igjen) || !slag(s) || igjen < 1 || igjen > Koster(Slag(s)).arbeid || ny.lagt.count(r) || !ny.bestilt.emplace(r, Post{Slag(s), igjen}).second) return false; }
+	while (b--) { Rute r; int s = 0, igjen = 0; if (!(inn >> r.first >> r.second >> s >> igjen)) return false; const bool ned = s == int(Slag::Bru) + int(Slag::Antall); if (ned) s = int(Slag::Bru); if (!slag(s) || igjen < 1 || igjen > Koster(Slag(s)).arbeid || ny.lagt.count(r) || !ny.bestilt.emplace(r, Post{Slag(s), igjen, ned}).second) return false; }
 	n = std::move(ny); return true;
 }
 

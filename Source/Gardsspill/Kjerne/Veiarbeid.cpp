@@ -57,7 +57,12 @@ Byggfeil Bygd::HindringBru(int x0, int y0, int x1, int y1) const
 	if (strid.flokk) return Byggfeil::Angrep;
 	const int langt = std::abs(x1 - x0) + std::abs(y1 - y0), dx = (x1 > x0) - (x1 < x0), dy = (y1 > y0) - (y1 < y0);
 	if ((dx && dy) || langt < 2 || langt - 1 > veinett::MAKS_BRU || !Kjent(x0, y0) || !Kjent(x1, y1) || !Fri(x0, y0) || !Fri(x1, y1) || Vad(x0, y0) || Vad(x1, y1)) return Byggfeil::Opptatt;
-	for (int i = 1; i < langt; ++i) { const int x = x0 + i * dx, y = y0 + i * dy; const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || (!Vann(x, y) && !Vad(x, y)) || veier.lagt.count(r) || veier.bestilt.count(r) || Paa(x, y)) return Byggfeil::Opptatt; }
+	int nye = 0; for (int i = 1; i < langt; ++i) // det som alt er lagt av ei bru, brukes om igjen uten å koste noe
+	{
+		const int x = x0 + i * dx, y = y0 + i * dy; const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || veier.bestilt.count(r) || Paa(x, y)) return Byggfeil::Opptatt;
+		if (const veinett::Slag* s = Veien(x, y)) { if (*s != veinett::Slag::Bru) return Byggfeil::Opptatt; } else if (Vann(x, y) || Vad(x, y)) ++nye; else return Byggfeil::Opptatt;
+	}
+	if (!nye) return Byggfeil::Opptatt;
 	for (int by = Byen(std::min(x0, x1), std::min(y0, y1), std::abs(x1 - x0) + 1, std::abs(y1 - y0) + 1); by >= 0; by = Byen(std::min(x0, x1), std::min(y0, y1), std::abs(x1 - x0) + 1, std::abs(y1 - y0) + 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt;
 	return FraBaalet(y0 * B + x0) || FraBaalet(y1 * B + x1) ? Byggfeil::Ingen : Byggfeil::IngenVei; // brua kan være det som åpner den andre siden
 }
@@ -66,7 +71,7 @@ bool Bygd::LeggBru(int x0, int y0, int x1, int y1)
 {
 	const int langt = std::abs(x1 - x0) + std::abs(y1 - y0), dx = (x1 > x0) - (x1 < x0), dy = (y1 > y0) - (y1 < y0);
 	if (HindringBru(x0, y0, x1, y1) != Byggfeil::Ingen || int(veier.bestilt.size()) + langt - 1 > veinett::MAKS_BESTILT || int(veier.lagt.size() + veier.bestilt.size()) + langt - 1 > veinett::MAKS_RUTER) return false;
-	for (int i = 1; i < langt; ++i) veier.Bestill(Rute(x0 + i * dx - HjorneX(), y0 + i * dy - HjorneY()), veinett::Slag::Bru);
+	for (int i = 1; i < langt; ++i) veier.Bestill(Rute(x0 + i * dx - HjorneX(), y0 + i * dy - HjorneY()), veinett::Slag::Bru, dy != 0);
 	return true;
 }
 
