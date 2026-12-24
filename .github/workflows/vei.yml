@@ -1,0 +1,22 @@
+name: Kart
+on:
+  push:
+    branches: [maal-kart]
+permissions:
+  contents: read
+jobs:
+  skjerm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder" Sjeldent
+      - if: always()
+        run: grep -h "SELVTEST TALL kart\|SELVTEST FEIL" "$RUNNER_TEMP"/bilder/*/logg.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skjermbilder
+          path: ${{ runner.temp }}/bilder/*/*.png
+          retention-days: 2
