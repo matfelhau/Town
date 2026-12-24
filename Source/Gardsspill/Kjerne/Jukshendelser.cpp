@@ -71,6 +71,7 @@ bool Juks::Brenn(Bygd& g, int hus)
 bool Juks::Slit(Bygd& g, int hus, int prosent)
 {
 	const auto i = g.hus.find(hus); if (i == g.hus.end() || !g.ting.count(hus) || g.ting.at(hus).slag != Slag::Hus) return false;
+	if (i->second.bygger == husbygg::Del::Reparasjon) return false; // reparasjonen retter det som var slitt da den ble bestilt, så det kan ikke bli mindre imens
 	i->second.slitt = husbygg::HELT * std::clamp(prosent, 0, 100) / 100; return true;
 }
 
