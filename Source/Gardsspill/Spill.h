@@ -6,6 +6,7 @@
 #include "GameFramework/PlayerController.h"
 
 #include "Kjerne/Bygd.h"
+#include "Kjerne/Rasjon.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
 #include "Pensel.h"
@@ -104,6 +105,16 @@ private:
 	// Byggeplassen man har klikket på, og planter som er i ferd med å fjernes
 	bool Apneplass(FVector2D Skjerm); const gard::Ting* Plassen() const; FBoks Plassboks() const; FBoks Plassknapp() const; using FPlassfolk = TArray<TPair<int32, FString>>; FPlassfolk Paavei(const gard::Ting& T) const; /* de som er på vei til plassen, og hva de gjør */ bool PlassUnder(FVector2D Skjerm) const; void TegnPlass();
 	bool Fjern(FVector2D Skjerm);
+	// Matrasjonene i vinterpanelet, se Rasjonflate.cpp. Rasjonh er høyden de legger til, og 0 når det ikke er noe å velge
+	void StellRasjoner();
+	FBoks Rasjonboks(int32 I) const;
+	int32 RasjonUnder(FVector2D Skjerm) const;
+	void Velgrasjon(int32 I);
+	void TegnRasjoner();
+	TArray<gard::rasjon::Porsjon> Rasjonrader;
+	gard::rasjon::Bygda Matbygd;
+	double Rasjonh = 0.0;
+	bool bSparte = false; // rådet i forrige bilde, så beskjeden kommer én gang
 	// Musa og oversikten, se Pekeflate.cpp
 	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
 	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);

@@ -5,8 +5,10 @@
 #include "Familie.h"
 #include "Folkelag.h"
 #include "Husbygg.h"
-#include "Kart.h"
 #include "Flis.h"
+#include "Kart.h"
+#include "Livslop.h"
+#include "Rasjon.h"
 #include "Tall.h"
 #include "Vare.h"
 #include <algorithm>
@@ -82,6 +84,8 @@ struct Folk
 	Fritid fritid = Fritid::Staa; int friTid = 0, med = -1; // hva man finner på uten arbeid, hvor lenge, og hvem man prater med
 	std::vector<int> bane;          // rutene som er igjen, nærmeste sist
 	std::map<int, int> unngaa;      // mål som nettopp gikk galt, til hvilket tikk
+	// Liv og død, se Livsgang.cpp
+	livslop::Liv liv; int verge = -1; // verge er den som passer på et barn uten foreldre
 	int saaFra = -1;                // ruten der man sist så seg om. Lagres ikke
 };
 
@@ -99,10 +103,11 @@ struct Endring { int id, fra, til, x, y; };
 // Noe som nettopp skjedde. Reglene legger til, skjermen tømmer. Lagres ikke
 struct Hendelse
 {
-	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Slitt, Lekk, Utbygd /* et hus, med folk = -1 og stedet i x og y */ } slag;
+	enum Slag : int { Par, Fodt, Voksen, Kom, Dro, Vinter, Vaar, Kaldt, Sulten, Land /* et nytt biom er sett */, Venner, Uvenner, Forsonet, Krangel, Uhell /* rakk ikke toalettet */, Sovnet /* av utmattelse */, Varsel /* noen kan dø */, Dod, Nytt /* det tekst sier */, Slitt, Lekk, Utbygd /* et hus, med folk = -1 og stedet i x og y */ } slag;
 	int folk = -1; std::string navn; int x = 0, y = 0; // folk er -1 når det gjelder hele bygda
 	int biom = -1; // bare for Land
 	int med = -1; std::string medNavn; // den andre, når det gjelder to
+	std::string tekst; // engelsk, for Varsel, Dod og Nytt
 };
 
 class Bygd
@@ -117,6 +122,9 @@ public:
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
+	std::vector<livslop::Grav> graver;
+	long long dode[int(person::Dodsfall::Antall)] = {}; // graver av hvert slag. Vokser bare
+	rasjon::Rasjon porsjon;                   // endres med VelgPorsjon
 	int maalnr = 0;                           // hvor langt spilleren er kommet i målene. Reglene bare lagrer det
 
 	void Start(int b, int h);                 // tomt land
@@ -138,6 +146,7 @@ public:
 	bool GiOppgave(int folkId, int x, int y);  // false for barn, de tar ikke jobber, og for en hytte som har folk nok
 	bool GiJobb(int folkId, Jobb j);           // jobben alene: finner selv et sted i nærheten, eller den nærmeste hytta med plass
 	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
+	bool VelgPorsjon(rasjon::Porsjon p);       // hvor mye alle får spise, høyst ett nytt valg om dagen. Den som får ordre om å spise, spiser uansett
 	bool HoldUnna(int a, int b, bool paa);     // de to går ikke bort til hverandre, og sover ikke i samme hus når det finnes andre senger
 	Byggfeil Hindring(Slag s, int x, int y) const; // hvorfor det ikke kan bygges her
 	bool KanBygge(Slag s, int x, int y) const { return Hindring(s, x, y) == Byggfeil::Ingen; }
@@ -178,6 +187,7 @@ public:
 	int Hjem(const Folk& f) const;             // huset familien sover i, eller -1 for dem som tar en ledig seng
 	int Antall(Vare v) const;                  // det som ligger på lager
 	int Mat() const { return Antall(KAAL) + Antall(FISK) + Antall(BAER); }
+	rasjon::Bygda Matbod() const;              // det rasjon::Raadet, Forslag og Varer trenger
 	Folk* Finn(int id);
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
@@ -239,12 +249,14 @@ private:
 	int ukjente = 0, lette = -1;               // ruter ingen har sett, og tikket da noen sist lette etter nytt land
 	static bool Hindrer(Slag s) { return s == Slag::Tre || s == Slag::Berg || s == Slag::Baal || s == Slag::Plante || Vegger(s); }
 	void NyttLand(uint32_t fro, int felt); void LagLand(int fx, int fy); void Voks(); void Avdekk(int x, int y, int langt, const Folk* f); void Se(Folk& f);
-	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29);
+	bool VedKanten(int x, int y) const; bool VelgUtforsk(Folk& f); bool VelgMat(Folk& f, int langt = 1 << 29); bool FaarMat(const Folk& f) const;
 	// Det som synes nå, i grove ruter. Regnes ut når noen spør, og høyst én gang for hvert tikk. Lagres ikke
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
-	void NyMorgen(); void NyAarstid(); void Kulde(); bool NoenDrar(); void Varm();
+	void NyMorgen(); void NyAarstid(); void Kulde(); void Varm();
+	using Doegnet = std::map<int, Folk::Doegn>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); void Verger(); void Vaarfolk(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
+	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i);
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
 	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
