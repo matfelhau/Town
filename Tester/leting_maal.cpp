@@ -18,7 +18,7 @@ int main(int argc, char** v)
 	for (int n = 0; n < gjenta; ++n)
 	{
 		Bygd k; if (!k.Last(start)) return 1; const long long sett = k.Sett(); std::vector<double> t; int time[12] = {}; double tsum[12] = {}, sum = 0, tverst[12] = {};
-		for (int i = 0; i < DOGN; ++i) { const auto a = std::chrono::steady_clock::now(); k.Tikk(); const double m = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count(); t.push_back(m); sum += m; const int h = i * 12 / DOGN; tsum[h] += m; ++time[h]; tverst[h] = std::max(tverst[h], m); k.hendelser.clear(); }
+		for (int i = 0; i < DOGN; ++i) { const auto a = std::chrono::steady_clock::now(); k.Tikk(); const double m = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count(); t.push_back(m); sum += m; if (m > 9.0 && n) { const double e = std::chrono::duration<double>(a.time_since_epoch()).count(); fprintf(stderr, "TREGT %.6f,%.6f tikk %d ms %.1f\n", e, e + m / 1000, k.tikk % DOGN, m); } const int h = i * 12 / DOGN; tsum[h] += m; ++time[h]; tverst[h] = std::max(tverst[h], m); k.hendelser.clear(); }
 		std::sort(t.begin(), t.end()); int ute = 0; for (const Folk& f : k.folk) ute += f.jobb == Jobb::Utforsk;
 		printf("MAAL felt %d folk %d utforskere %d snitt %.3f 99%% %.2f verst %.1f nye ruter %lld avtrykk %zu\n", (2 * rundt + 1) * (2 * rundt + 1), folk, ute, sum / DOGN, t[size_t(DOGN * 0.99)], t.back(), k.Sett() - sett, std::hash<std::string>()(k.Lagre()));
 		if (!n) { printf("MAAL   snitt og verst hver tolvdel:"); for (int h = 0; h < 12; ++h) printf(" %.2f/%.1f", tsum[h] / time[h], tverst[h]); puts(""); }
