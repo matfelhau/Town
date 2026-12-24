@@ -18,7 +18,7 @@ void ASkog::LagByentest()
 	// alt skal stå inni siden, og ingen felter skal ligge over hverandre
 	const auto Ryddig = [this] { const FBoks B = Byplass().Boks; const TArray<FTallsted> L = Byfelter(); for (int32 I = 0; I < L.Num(); ++I) { if (!B.Har(L[I].Boks.Sted) || !B.Har(L[I].Boks.Sted + L[I].Boks.Str - 0.5)) return false; for (int32 J = 0; J < I; ++J) if (L[I].Boks.Treffer(L[J].Boks)) return false; } return true; };
 
-	Gjor([=, this] { Start = 0.0; Fart = 0; Bort(); Tast(EKeys::O); Sjekk(TEXT("O åpner oversikten"), Apent == EPanel::Byen && Byen().folk == 4 && Ryddig()); }); Vent(0.4); Ta(TEXT("97_den_forste_dagen"));
+	Gjor([=, this] { Start = 0.0; Fart = 0; Bort(); Tast(EKeys::O); Sjekk(TEXT("O åpner oversikten"), Apent == EPanel::Byen && Byen().folk == 4 && Ryddig()); }); Vent(0.4); Gjor([this] { Sjekk(TEXT("det som mangler til våren får plass i feltet"), bVaarrom); }); Ta(TEXT("97_den_forste_dagen"));
 	Gjor([=, this] { const double Z = Zoommal; Tast(EKeys::MouseScrollUp); Sjekk(TEXT("hjulet zoomer ikke kartet bak"), Zoommal == Z); Mus = (Kartikon().Sted + Kartikon().Str * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("knappene bak får ingen klikk"), !bKart && Apent == EPanel::Byen); Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker den"), Apent == EPanel::Ingen && !bMeny);
 		Mus = (Oversiktikon().Sted + Oversiktikon().Str * 0.5) * Flateskala(); Trykk(); Slipp(); Sjekk(TEXT("knappen åpner den"), Apent == EPanel::Byen); Sjekk(TEXT("krysset lukker den"), Velger(BYLUKK) && Apent == EPanel::Ingen);
 		Sjekk(TEXT("rådet om senger åpner boligene"), Velger(BYRAAD) && Apent == EPanel::Bygg && Byggfane == BOLIGER);

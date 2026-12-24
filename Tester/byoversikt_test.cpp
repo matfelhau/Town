@@ -26,7 +26,7 @@ int main()
 	f.tilVinter = 2; o = Lag(b, f, false); KREV(o.kort.size() == 2 && o.kort[0].gjor == Trykk::Hogg && o.kort[1].gjor == Trykk::Fisk, "det som rekker kortest, står først");
 	if (o.kort.size() == 2) { KREV(o.kort[0].frist == "Winter in 2 days", o.kort[0].frist); KREV(o.kort[0].tekst == "We need 30 more wood to stay warm until spring. 4 people have no job.", o.kort[0].tekst); KREV(o.kort[1].tekst == "We need 60 more food to eat until spring. 4 people have no job.", o.kort[1].tekst); }
 	KREV(!Raadet(o, "job"), "de ledige nevnes bare ett sted"); KREV(o.ved.klarer == 0 && !o.ved.nok && o.ved.tekst.find("30 more needed") != std::string::npos, o.ved.tekst);
-	f.ved = 25; f.dager = 3; f.vinter = true; f.manglerVed = 5; o = Lag(b, f, false); KREV(o.ved.klarer == 2 && o.ved.av == 3 && o.ved.tekst == "Lasts 2 of 3 nights. 5 more needed", o.ved.tekst); KREV(!o.kort.empty() && o.kort[0].frist == "Winter, 3 days left", "fristen om vinteren");
+	f.ved = 25; f.dager = 3; f.vinter = true; f.manglerVed = 5; o = Lag(b, f, false); KREV(o.ved.klarer == 2 && o.ved.av == 3 && o.ved.tekst == "Lasts 2 of 3 nights. 5 more needed" && o.ved.kort == "5 more needed", o.ved.tekst); KREV(!o.kort.empty() && o.kort[0].frist == "Winter, 3 days left", "fristen om vinteren");
 	for (Folk& p : b.folk) p.jobb = Jobb::Fiske; o = Lag(b, f, false); KREV(!o.kort.empty() && o.kort[0].knapp.empty() && o.kort[0].gjor == Trykk::Ingen, "uten ledige og uten liste er det ingen knapp"); o = Lag(b, f, true); KREV(Finn(o, Trykk::Folk) && !Raadet(o, "job"), "uten ledige åpnes folkelisten");
 
 	// store og små bygder gjennom et helt år: tallene går alltid opp, og ingenting endres av å se på dem
