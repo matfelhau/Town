@@ -1,12 +1,15 @@
 #include "Klang.h"
 
 #include "Bygd.h"
+#include "Herjing.h"
+#include "Kart.h"
 
 #include <algorithm>
 #include <cmath>
 
 namespace klang
 {
+static_assert(BIOMSLAG == gard::ALLE_BIOMER, "et nytt biom trenger sin egen stemning i Lydbilde.cpp");
 namespace
 {
 constexpr double RUNDT = 6.283185307179586;
@@ -52,6 +55,33 @@ struct Lerret
 		const float h = Hz(midi);
 		Klokke(start, h, fall, styrke, 1.0f, 0.01f, 0.002f); Klokke(start, h * 2.0f, fall * 0.5f, styrke * 0.32f, 1.0f, 0.01f, 0.002f); Klokke(start, h * 3.0f, fall * 0.25f, styrke * 0.14f, 1.0f, 0.01f, 0.002f);
 	}
+	/** En tone som glir gjennom tre høyder, med overtoner. lys er hvor skarp den er. Til horn og ulehyl. */
+	void Rop(float start, float lengde, float fra, float midt, float til, float lys, float styrke, float skjelv)
+	{
+		double fase = 0.0; const size_t s = size_t(start * float(TAKT)), antall = size_t(lengde * float(TAKT));
+		for (size_t n = 0; n < antall && s + n < d.size(); ++n)
+		{
+			const float t = float(n) / float(TAKT), del = float(n) / float(antall); const float hz = del < 0.35f ? fra + (midt - fra) * std::sin(del / 0.35f * RUNDTF * 0.25f) : midt + (til - midt) * (del - 0.35f) * (del - 0.35f) / 0.4225f;
+			fase += double(hz * (1.0f + skjelv * std::sin(t * RUNDTF * 5.4f))) / TAKT; const float f = float(fase - std::floor(fase)) * RUNDTF; float x = 0.0f, a = 1.0f;
+			for (int k = 1; k < 8; ++k) { x += a * std::sin(f * float(k)); a *= lys; }
+			d[s + n] += x * styrke * std::min(1.0f, t / 0.05f) * std::min(1.0f, (1.0f - del) * lengde / 0.18f);
+		}
+	}
+	/** Strupen til et dyr: en hes tone gjennom et gap som åpner og lukker seg. gap er de to klangene i starten og på det mest åpne. skjelv er hvor fort og hvor mye styrken dirrer. */
+	struct Gap { float a, b, a2, b2; }; struct Skjelv { float hz, mye; };
+	void Strupe(float start, float lengde, float fra, float midt, float til, Gap gap, Skjelv skjelv, float hes, float styrke)
+	{
+		float lav[2] = {}, baand[2] = {}, myk = 0.0f; double fase = 0.0; const size_t s = size_t(start * float(TAKT)), antall = size_t(lengde * float(TAKT));
+		for (size_t n = 0; n < antall && s + n < d.size(); ++n)
+		{
+			const float t = float(n) / float(TAKT), del = float(n) / float(antall), apen = std::sin(del * RUNDTF * 0.5f); const float hz = del < 0.4f ? fra + (midt - fra) * std::sin(del / 0.4f * RUNDTF * 0.25f) : midt + (til - midt) * (del - 0.4f) / 0.6f;
+			fase += double(hz * (1.0f + 0.02f * std::sin(t * RUNDTF * skjelv.hz))) / TAKT; fase -= std::floor(fase); myk += (float(1.0 - 2.0 * fase) - myk) * 0.45f; const float kilde = myk * (1.0f - hes) + r.Stoy() * hes; float ut = 0.0f;
+			for (int k = 0; k < 2; ++k) { const float f = 2.0f * std::sin(RUNDTF * 0.5f * std::min(6500.0f, k ? gap.b + (gap.b2 - gap.b) * apen : gap.a + (gap.a2 - gap.a) * apen) / float(TAKT)); lav[k] += f * baand[k]; baand[k] += f * (kilde - lav[k] - 0.22f * baand[k]); ut += baand[k] * 0.22f * (k ? 0.75f : 1.0f); }
+			d[s + n] += (ut + 0.10f * myk) * styrke * (1.0f - skjelv.mye * (0.5f + 0.5f * std::sin(t * RUNDTF * skjelv.hz))) * std::min(1.0f, t / 0.015f) * std::min(1.0f, (1.0f - del) * lengde / std::min(0.12f, lengde * 0.4f));
+		}
+	}
+	/** Kaster lyden tilbake noen ganger, som i en gruve eller mellom fjell. */
+	void Ekko(float etter, float styrke) { const size_t n = size_t(etter * float(TAKT)); float myk = 0.0f; for (size_t i = n; i < d.size(); ++i) { myk += (d[i - n] - myk) * 0.35f; d[i] += myk * styrke; } }
 	std::vector<float> Ferdig(float topp)
 	{
 		// Hver lyd får en kjent topp, så styrken settes ett sted. Slutten tones ut, så det aldri knepper
@@ -68,9 +98,11 @@ int Utgaver(Effekt e)
 {
 	switch (e)
 	{
-	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: return 5;
-	case Effekt::Spis: case Effekt::Slipp: return 4;
-	case Effekt::Knak: case Effekt::Trefall: return 3;
+	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Fottrinn: case Effekt::Skje: case Effekt::Vask: case Effekt::Ambolt: case Effekt::Gruvehakke: case Effekt::Klinge: case Effekt::Stoet: case Effekt::Hone: case Effekt::Hov: return 5;
+	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: return 4;
+	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: return 3;
+	case Effekt::Sau: return 4;
+	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: case Effekt::Jubel: case Effekt::Spedbarn: case Effekt::Handel: return 2;
 	case Effekt::Plukk: return PLUKKTRINN;
 	default: return 1;
 	}
@@ -87,7 +119,7 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	case Effekt::Loft: { Lerret l(0.16f, fro); l.Sus(0, 0.12f, 900, 2600, 0.7f, 0.6f, 0.03f, 0.06f); l.Klokke(0.01f, 392, 0.045f, 0.6f, 0.75f, 0.03f, 0.004f); return l.Ferdig(0.26f); }
 	case Effekt::Slipp: { Lerret l(0.20f, fro); l.Klokke(0, 150 * p, 0.045f, 1.0f, 1.7f); l.Sus(0, 0.10f, 1300 * p, 500, 0.8f, 0.6f, 0.002f, 0.025f); return l.Ferdig(0.38f); }
 	case Effekt::Kort: { Lerret l(0.45f, fro); l.Klokke(0, 170, 0.05f, 0.8f, 1.6f); l.Sus(0, 0.08f, 2400, 900, 0.8f, 0.5f, 0.001f, 0.02f); l.Streng(0.05f, 74, 0.45f, 0.13f); l.Streng(0.11f, 79, 0.5f, 0.16f); return l.Ferdig(0.42f); }
-	case Effekt::Feil: { Lerret l(0.34f, fro); l.Klokke(0, 208, 0.055f, 0.9f, 1.15f); l.Klokke(0, 416, 0.03f, 0.3f); l.Klokke(0.12f, 165, 0.075f, 1.0f, 1.15f); l.Klokke(0.12f, 330, 0.04f, 0.3f); return l.Ferdig(0.40f); }
+	case Effekt::Feil: { Lerret l(0.34f, fro); l.Klokke(0, 208, 0.055f, 0.9f, 1.15f); l.Klokke(0, 416, 0.03f, 0.3f); l.Klokke(0.12f, 165, 0.075f, 1.0f, 1.15f); l.Klokke(0.12f, 330, 0.04f, 0.3f); return l.Ferdig(0.52f); }
 
 	case Effekt::Hogg: // øks i tre: kort klask, hul stamme og flis som ryker
 	{ Lerret l(0.34f, fro); l.Sus(0, 0.05f, 3800 * p, 1500, 0.9f, 1.3f, 0.0005f, 0.010f); l.Klokke(0, 205 * p, 0.050f, 0.9f, 1.8f, 0.008f); l.Klokke(0, 512 * p, 0.032f, 0.55f, 1.2f); l.Klokke(0, 893 * p, 0.018f, 0.32f);
@@ -115,14 +147,14 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	case Effekt::Trefall: // tungt støt og løv som legger seg
 	{ Lerret l(1.20f, fro); l.Klokke(0, 58 * p, 0.16f, 1.0f, 1.9f, 0.03f); l.Klokke(0, 121 * p, 0.07f, 0.6f, 1.5f); l.Sus(0, 0.20f, 900, 250, 0.9f, 1.1f, 0.002f, 0.05f); l.Sus(0.01f, 1.1f, 3400, 1500, 1.0f, 1.3f, 0.02f, 0.30f);
 		for (int i = 0; i < 8; ++i) l.Sus(v.Mellom(0.06f, 0.5f), 0.02f, v.Mellom(1700, 3600), 1400, 0.4f, v.Mellom(0.12f, 0.4f), 0.001f, 0.006f);
-		return l.Ferdig(0.68f); }
+		return l.Ferdig(0.50f); }
 
 	case Effekt::Plukk: // femtoneskalaen fra d, så trinnene passer til begge melodiene
 	{ constexpr int skala[5] = {74, 76, 79, 81, 83}; const int m = skala[utgave % 5] + 12 * (utgave / 5); Lerret l(0.30f, fro); l.Streng(0, m, 0.8f, 0.08f); l.Klokke(0, Hz(m) * 0.5f, 0.03f, 0.4f, 1.3f); return l.Ferdig(0.30f); }
 	case Effekt::Spis: // en bit av noe sprøtt
 	{ Lerret l(0.20f, fro); for (int i = 0; i < 5; ++i) l.Sus(v.Mellom(0, 0.09f), 0.03f, v.Mellom(1100, 2900) * p, 900, 0.5f, v.Mellom(0.4f, 1.0f), 0.001f, 0.010f); l.Klokke(0, 190 * p, 0.025f, 0.35f); return l.Ferdig(0.24f); }
 	case Effekt::Fottrinn: // gress og løv under skoen
-	{ Lerret l(0.14f, fro); l.Sus(0, 0.12f, 850 * p, 1500, 0.9f, 0.8f, 0.012f, 0.024f); l.Klokke(0, 88 * p, 0.020f, 0.08f, 1.3f); return l.Ferdig(0.16f); }
+	{ Lerret l(0.14f, fro); l.Sus(0, 0.12f, 850 * p, 1500, 0.9f, 0.8f, 0.012f, 0.024f); l.Klokke(0, 88 * p, 0.020f, 0.08f, 1.3f); return l.Ferdig(0.18f); }
 
 	case Effekt::Maal: { Lerret l(1.30f, fro); const int n[4] = {67, 71, 74, 79}; for (int i = 0; i < 4; ++i) l.Streng(0.085f * float(i), n[i], 0.7f, 0.30f); l.Streng(0.34f, 83, 0.35f, 0.35f); return l.Ferdig(0.46f); }
 	case Effekt::Ferdig: // tre slag til, og så et lite fanfareløp
@@ -132,206 +164,120 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	case Effekt::NyDag: { Lerret l(2.40f, fro); const int n[6] = {67, 74, 71, 76, 74, 79}; for (int i = 0; i < 6; ++i) l.Streng(0.17f * float(i), n[i], 0.45f + 0.05f * float(i), 0.55f); l.Streng(0, 55, 0.5f, 0.9f); return l.Ferdig(0.44f); }
 	case Effekt::Kveld: { Lerret l(2.60f, fro); const int n[4] = {76, 71, 67, 64}; for (int i = 0; i < 4; ++i) l.Streng(0.30f * float(i), n[i], 0.6f, 0.70f); l.Streng(0.90f, 52, 0.5f, 0.9f); return l.Ferdig(0.38f); }
 	case Effekt::Velkommen: { Lerret l(1.70f, fro); const int n[5] = {74, 74, 79, 78, 83}; const float t[5] = {0, 0.12f, 0.24f, 0.42f, 0.54f}; for (int i = 0; i < 5; ++i) l.Streng(t[i], n[i], 0.6f, 0.32f); l.Streng(0.24f, 67, 0.5f, 0.5f); l.Streng(0.54f, 59, 0.45f, 0.6f); return l.Ferdig(0.46f); }
+
+	case Effekt::Kurv: // bær plukkes av en kvist og faller i kurven
+	{ Lerret l(0.42f, fro); l.Sus(0, 0.16f, 2600 * p, 4200, 0.8f, 0.7f, 0.03f, 0.05f); for (int i = 0; i < 4; ++i) { const float t = 0.12f + 0.055f * float(i) + v.Mellom(0, 0.03f); l.Klokke(t, v.Mellom(260, 420), 0.014f, v.Mellom(0.25f, 0.5f), 1.3f); l.Sus(t, 0.02f, 1500, 900, 0.6f, 0.2f, 0.001f, 0.006f); } return l.Ferdig(0.26f); }
+	case Effekt::Planting: // et stikk i jorden, og to klapp rundt planten
+	{ Lerret l(0.75f, fro); l.Sus(0, 0.14f, 800 * p, 1800, 0.9f, 1.4f, 0.010f, 0.04f); for (float t : {0.34f, 0.52f}) { l.Klokke(t, 118 * p, 0.030f, 0.5f, 1.4f); l.Sus(t, 0.07f, 900, 500, 0.8f, 0.9f, 0.002f, 0.02f); } return l.Ferdig(0.34f); }
+	case Effekt::Gruvehakke: // hakka langt nede, med ekko fra veggene
+	{ Lerret l(1.10f, fro); l.Sus(0, 0.04f, 4200, 2000, 0.9f, 0.8f, 0.0004f, 0.007f); l.Klokke(0, 1480 * p, 0.060f, 0.42f); l.Klokke(0, 2570 * p, 0.035f, 0.24f); l.Klokke(0, 170 * p, 0.045f, 0.7f, 1.6f); l.Ekko(0.137f, 0.62f);
+		for (int i = 0; i < 3; ++i) l.Klokke(v.Mellom(0.4f, 0.8f), v.Mellom(1200, 2100), 0.03f, 0.08f, 0.7f, 0.02f, 0.002f);
+		return l.Ferdig(0.40f); }
+	case Effekt::Ambolt: // hammer på glødende jern: ringer lenge, og spretter én gang
+	{ Lerret l(1.00f, fro); for (int i = 0; i < 2; ++i) { const float t = i ? 0.15f : 0.0f, h = i ? 0.28f : 1.0f; l.Sus(t, 0.03f, 6000, 3500, 0.9f, 0.5f * h, 0.0003f, 0.005f); l.Klokke(t, 1046 * p, 0.17f, 0.45f * h); l.Klokke(t, 2790 * p, 0.12f, 0.30f * h); l.Klokke(t, 4230 * p, 0.06f, 0.14f * h); l.Klokke(t, 310 * p, 0.025f, 0.5f * h, 1.4f); } return l.Ferdig(0.36f); }
+	case Effekt::Blasebelg: // luft inn i essa, og gløden som svarer
+	{ Lerret l(1.10f, fro); l.Sus(0, 0.70f, 420 * p, 950, 0.9f, 1.0f, 0.22f, 0.7f); l.Sus(0.25f, 0.80f, 180, 110, 0.9f, 1.0f, 0.2f, 0.5f); for (int i = 0; i < 6; ++i) l.Sus(v.Mellom(0.3f, 0.95f), 0.02f, v.Mellom(1800, 4000), 1500, 0.5f, v.Mellom(0.1f, 0.35f), 0.0006f, 0.005f); return l.Ferdig(0.28f); }
+
+	case Effekt::Horn: // to lange støt: alle inn
+	{ Lerret l(2.70f, fro); l.Rop(0, 0.95f, 150, 196, 194, 0.66f, 0.5f, 0.004f); l.Rop(1.05f, 1.35f, 196, 294, 288, 0.68f, 0.55f, 0.006f); l.Ekko(0.21f, 0.28f); return l.Ferdig(0.42f); }
+	case Effekt::Klinge: // jern mot jern
+	{ Lerret l(0.45f, fro); l.Sus(0, 0.05f, 7000, 3500, 0.9f, 0.9f, 0.0004f, 0.010f); l.Klokke(0, 1720 * p, 0.065f, 0.40f); l.Klokke(0, 2930 * p, 0.050f, 0.34f); l.Klokke(0, 5110 * p, 0.030f, 0.16f); l.Sus(0.02f, 0.14f, 3600, 5600, 0.25f, 0.30f, 0.02f, 0.05f); return l.Ferdig(0.62f); }
+	case Effekt::Stoet: // et dempet støt mot skjold eller kropp
+	{ Lerret l(0.26f, fro); l.Klokke(0, 128 * p, 0.045f, 0.9f, 1.8f, 0.010f); l.Klokke(0, 296 * p, 0.022f, 0.35f, 1.3f); l.Sus(0, 0.07f, 1300, 600, 0.9f, 2.2f, 0.001f, 0.014f); return l.Ferdig(0.62f); }
+	case Effekt::Ramme: // noe tungt mot en port
+	{ Lerret l(0.65f, fro); l.Klokke(0, 74 * p, 0.11f, 1.0f, 1.8f, 0.02f); l.Klokke(0, 183 * p, 0.05f, 0.6f, 1.4f); l.Sus(0, 0.08f, 1700, 700, 0.9f, 2.4f, 0.001f, 0.02f); for (int i = 0; i < 4; ++i) l.Sus(v.Mellom(0.05f, 0.35f), 0.03f, v.Mellom(900, 2300), 800, 0.4f, v.Mellom(0.2f, 0.5f), 0.001f, 0.007f); return l.Ferdig(0.55f); }
+	case Effekt::Gjennom: // porten gir etter
+	{ Lerret l(1.50f, fro); l.Klokke(0, 62, 0.20f, 1.0f, 2.0f, 0.03f); l.Sus(0, 0.35f, 2200, 400, 0.9f, 1.6f, 0.001f, 0.08f); for (int i = 0; i < 16; ++i) { const float t = v.Mellom(0.02f, 1.0f); l.Sus(t, 0.04f, v.Mellom(900, 3000), 700, 0.5f, 0.8f * (1.1f - t), 0.0008f, 0.010f); l.Klokke(t, v.Mellom(160, 480), 0.022f, 0.45f * (1.1f - t), 1.4f); } return l.Ferdig(0.66f); }
+	case Effekt::Falt: // et kort fall. Ingen skrik
+	{ Lerret l(0.70f, fro); l.Sus(0, 0.16f, 900, 450, 0.9f, 0.6f, 0.02f, 0.06f); l.Klokke(0.14f, 92, 0.07f, 1.0f, 1.6f, 0.015f); l.Klokke(0.27f, 118, 0.04f, 0.45f, 1.4f); l.Sus(0.14f, 0.30f, 1500, 700, 0.9f, 2.0f, 0.004f, 0.06f); return l.Ferdig(0.55f); }
+	case Effekt::Trygt: // angriperne drar: hornet igjen, lyst og rolig
+	{ Lerret l(2.60f, fro); l.Rop(0, 0.55f, 196, 220, 220, 0.50f, 0.40f, 0.004f); l.Rop(0.55f, 0.55f, 247, 262, 262, 0.50f, 0.42f, 0.004f); l.Rop(1.10f, 1.20f, 294, 330, 330, 0.50f, 0.46f, 0.005f); l.Ekko(0.23f, 0.30f); return l.Ferdig(0.27f); }
+
+	case Effekt::Tent: // ilden tar tak
+	{ Lerret l(1.40f, fro); l.Sus(0, 1.25f, 260, 1500, 0.9f, 1.4f, 0.30f, 0.45f); l.Sus(0.10f, 1.1f, 130, 90, 0.9f, 1.2f, 0.2f, 0.5f); for (int i = 0; i < 18; ++i) l.Sus(v.Mellom(0.15f, 1.2f), 0.02f, v.Mellom(1400, 4600), 1300, 0.5f, v.Mellom(0.2f, 0.9f), 0.0005f, 0.005f); return l.Ferdig(0.50f); }
+	case Effekt::Boette: // et bøttekast som freser i ilden
+	{ Lerret l(1.10f, fro); l.Sus(0, 0.22f, 700 * p, 2200, 0.9f, 1.0f, 0.03f, 0.06f); l.Sus(0.12f, 0.95f, 4200, 2300, 0.9f, 0.75f, 0.03f, 0.24f); for (int i = 0; i < 4; ++i) l.Klokke(v.Mellom(0.05f, 0.3f), v.Mellom(500, 1100), 0.02f, 0.2f, 0.6f, 0.02f, 0.003f); return l.Ferdig(0.28f); }
+	case Effekt::Raser: // taket faller inn
+	{ Lerret l(2.20f, fro); l.Klokke(0.30f, 54, 0.26f, 1.0f, 1.8f, 0.04f); l.Klokke(0.52f, 71, 0.16f, 0.7f, 1.6f, 0.03f); l.Sus(0.28f, 1.7f, 1500, 260, 1.0f, 1.8f, 0.02f, 0.38f); for (int i = 0; i < 24; ++i) { const float t = v.Mellom(0.0f, 1.5f); l.Sus(t, 0.05f, v.Mellom(700, 2800), 600, 0.5f, v.Mellom(0.3f, 0.9f), 0.001f, 0.010f); l.Klokke(t, v.Mellom(140, 420), 0.025f, v.Mellom(0.1f, 0.4f), 1.4f); } return l.Ferdig(0.58f); }
+
+	case Effekt::Sorgklokke: // én dyp klokke, tre slag, langt imellom
+	{ Lerret l(6.50f, fro); for (int i = 0; i < 3; ++i) { const float t = 1.7f * float(i), h = 1.0f - 0.18f * float(i); l.Klokke(t, 196, 1.10f, 0.55f * h, 1.0f, 0.01f, 0.004f); l.Klokke(t, 98, 1.40f, 0.35f * h, 1.0f, 0.01f, 0.01f); l.Klokke(t, 233, 0.75f, 0.22f * h, 1.0f, 0.01f, 0.003f); l.Klokke(t, 392, 0.60f, 0.20f * h, 1.0f, 0.01f, 0.003f); l.Klokke(t, 541, 0.30f, 0.12f * h); } return l.Ferdig(0.42f); }
+	case Effekt::Farvel: // noen er død: to stille strenger som synker
+	{ Lerret l(2.60f, fro); l.Streng(0, 71, 0.55f, 0.80f); l.Streng(0.45f, 67, 0.55f, 0.90f); l.Streng(0.95f, 64, 0.60f, 1.10f); l.Streng(0.95f, 52, 0.40f, 1.10f); return l.Ferdig(0.30f); }
+	case Effekt::Ulvehyl:
+	{ Lerret l(3.00f, fro); l.Rop(0, 2.3f, 290 * p, 480 * p, 350 * p, 0.24f, 0.5f, 0.006f); l.Rop(0.75f, 1.9f, 370 * p, 565 * p, 430 * p, 0.20f, 0.22f, 0.008f); l.Ekko(0.29f, 0.35f); return l.Ferdig(0.27f); }
+
+	case Effekt::Torden: // langt borte: ruller i flere tak
+	{ Lerret l(5.20f, fro); float t = 0.0f; for (int i = 0; i < 6; ++i) { const float h = v.Mellom(0.4f, 1.0f) * (1.0f - 0.11f * float(i)); l.Sus(t, 2.2f, v.Mellom(130, 260) * p, 60, 0.9f, h, 0.10f, 0.50f); l.Sus(t, 1.2f, 420, 160, 0.9f, h * 0.45f, 0.06f, 0.25f); t += v.Mellom(0.25f, 0.75f); } return l.Ferdig(0.50f); }
+	case Effekt::Lynnedslag: // rett ved: et smell som revner, og så hele himmelen
+	{ Lerret l(5.60f, fro); l.Sus(0, 0.10f, 6500, 2500, 0.9f, 2.2f, 0.0005f, 0.03f); for (int i = 0; i < 9; ++i) l.Sus(v.Mellom(0.01f, 0.32f), 0.10f, v.Mellom(1500, 5000), 700, 0.7f, v.Mellom(0.6f, 1.6f), 0.0008f, 0.025f);
+		l.Sus(0.05f, 2.4f, 700, 90, 0.9f, 2.6f, 0.02f, 0.45f); for (int i = 0; i < 5; ++i) l.Sus(0.5f + 0.55f * float(i), 1.9f, v.Mellom(140, 280), 60, 0.9f, 1.5f - 0.22f * float(i), 0.12f, 0.45f);
+		return l.Ferdig(0.78f); }
+
+	case Effekt::Hone: // småprat, og av og til et ordentlig kakl
+	{ Lerret l(1.10f, fro); const int n = 2 + utgave % 3; float t = 0.0f; for (int i = 0; i < n; ++i) { l.Strupe(t, 0.075f, 430 * p, 560 * p, 400 * p, {700, 1700, 1100, 2300}, {30, 0.1f}, 0.12f, 0.7f); t += v.Mellom(0.13f, 0.20f); } if (utgave % 2) l.Strupe(t, 0.30f, 470 * p, 760 * p, 560 * p, {800, 1900, 1400, 2700}, {26, 0.2f}, 0.14f, 1.0f); return l.Ferdig(0.26f); }
+	case Effekt::Hane:
+	{ Lerret l(2.10f, fro); l.Strupe(0, 0.17f, 520, 640, 600, {900, 1900, 1300, 2400}, {24, 0.1f}, 0.10f, 0.7f); l.Strupe(0.21f, 0.14f, 700, 760, 740, {900, 2000, 1400, 2600}, {24, 0.1f}, 0.10f, 0.7f); l.Strupe(0.39f, 0.32f, 780, 960, 900, {1000, 2100, 1500, 2800}, {24, 0.1f}, 0.10f, 1.0f); l.Strupe(0.75f, 0.95f, 860, 820, 430, {1000, 2100, 1300, 2500}, {21, 0.25f}, 0.12f, 0.9f); l.Ekko(0.19f, 0.20f); return l.Ferdig(0.28f); }
+	case Effekt::Sau:
+	{ Lerret l(1.05f, fro); l.Strupe(0, v.Mellom(0.65f, 0.95f), 250 * p, 290 * p, 235 * p, {450, 1300, 780, 1750}, {8.5f, 0.55f}, 0.16f, 1.0f); return l.Ferdig(0.32f); }
+	case Effekt::Lam:
+	{ Lerret l(0.62f, fro); l.Strupe(0, v.Mellom(0.38f, 0.52f), 470 * p, 560 * p, 440 * p, {600, 1700, 1050, 2300}, {10.0f, 0.45f}, 0.12f, 1.0f); return l.Ferdig(0.26f); }
+	case Effekt::Geit:
+	{ Lerret l(0.90f, fro); l.Strupe(0, v.Mellom(0.55f, 0.75f), 360 * p, 400 * p, 330 * p, {500, 1600, 900, 2200}, {13.5f, 0.70f}, 0.20f, 1.0f); return l.Ferdig(0.30f); }
+	case Effekt::Ku:
+	{ Lerret l(1.80f, fro); l.Strupe(0, 1.60f, 118 * p, 172 * p, 128 * p, {240, 620, 520, 980}, {5.0f, 0.08f}, 0.08f, 1.0f); return l.Ferdig(0.38f); }
+	case Effekt::Hest: // vrinsk som ramler nedover, og et pust til slutt
+	{ Lerret l(2.10f, fro); l.Strupe(0, 1.25f, 760 * p, 980 * p, 420 * p, {900, 2000, 1500, 2700}, {11.0f, 0.60f}, 0.20f, 1.0f); l.Sus(1.35f, 0.60f, 500, 300, 0.9f, 1.3f, 0.03f, 0.20f); for (int i = 0; i < 9; ++i) l.Sus(1.36f + 0.045f * float(i), 0.04f, 420, 260, 0.8f, 0.9f - 0.08f * float(i), 0.004f, 0.02f); return l.Ferdig(0.27f); }
+	case Effekt::Hov:
+	{ Lerret l(0.16f, fro); l.Klokke(0, 165 * p, 0.022f, 0.9f, 1.6f, 0.006f); l.Klokke(0, 540 * p, 0.010f, 0.35f); l.Sus(0, 0.09f, 1200 * p, 700, 0.9f, 1.4f, 0.001f, 0.016f); return l.Ferdig(0.28f); }
+	case Effekt::Hund:
+	{ Lerret l(0.75f, fro); for (int i = 0; i < 1 + utgave % 2 + (utgave > 1); ++i) l.Strupe(0.24f * float(i), 0.15f, 330 * p, 520 * p, 260 * p, {500, 1200, 950, 1800}, {40, 0.15f}, 0.34f, 1.0f); return l.Ferdig(0.42f); }
+	case Effekt::Katt:
+	{ Lerret l(0.85f, fro); l.Strupe(0, v.Mellom(0.50f, 0.75f), 480 * p, 720 * p, 420 * p, {380, 2300, 1100, 1700}, {6.0f, 0.06f}, 0.05f, 1.0f); return l.Ferdig(0.20f); }
+	case Effekt::Rotte:
+	{ Lerret l(0.45f, fro); float t = 0.0f; for (int i = 0; i < 2 + utgave; ++i) { l.Rop(t, 0.055f, 2600 * p, 3500 * p, 2900 * p, 0.15f, v.Mellom(0.6f, 1.0f), 0.0f); t += v.Mellom(0.07f, 0.12f); } return l.Ferdig(0.14f); }
+	case Effekt::Gaas:
+	{ Lerret l(1.00f, fro); for (int i = 0; i < 1 + utgave; ++i) l.Strupe(0.30f * float(i), 0.24f, 340 * p, 470 * p, 360 * p, {800, 1700, 1250, 2500}, {32, 0.30f}, 0.18f, 1.0f); return l.Ferdig(0.38f); }
+	case Effekt::Orn: // to høye, tynne skrik som faller
+	{ Lerret l(2.20f, fro); for (int i = 0; i < 2; ++i) l.Rop(0.75f * float(i), 0.62f, 2350, 2700, 1850, 0.28f, i ? 0.35f : 0.5f, 0.010f); l.Ekko(0.31f, 0.30f); return l.Ferdig(0.11f); }
+	case Effekt::Bjorn:
+	{ Lerret l(1.90f, fro); l.Strupe(0, 1.70f, 62, 92, 56, {260, 640, 480, 950}, {23, 0.45f}, 0.45f, 1.0f); l.Sus(0, 1.6f, 260, 140, 0.8f, 0.5f, 0.2f, 0.7f); return l.Ferdig(0.48f); }
+
+	case Effekt::Snork: // inn med litt raspe, og et langt pust ut
+	{ Lerret l(2.60f, fro); l.Strupe(0, 0.95f, 62 * p, 78 * p, 66 * p, {320, 900, 480, 1200}, {24 * p, 0.65f}, 0.45f, 1.0f); l.Sus(1.15f, 1.15f, 900 * p, 420, 1.0f, 0.30f, 0.25f, 0.55f); return l.Ferdig(0.16f); }
+	case Effekt::Gjesp:
+	{ const float h = utgave == 0 ? 150.0f : utgave == 1 ? 235.0f : 190.0f; Lerret l(1.50f, fro); l.Sus(0, 0.45f, 700, 1500, 1.0f, 0.28f, 0.15f, 0.5f); l.Strupe(0.30f, 1.05f, h, h * 1.35f, h * 0.72f, {420, 1100, 820, 1350}, {5.0f, 0.05f}, 0.22f, 0.8f); return l.Ferdig(0.24f); }
+	case Effekt::Skje: // treskje i en bolle
+	{ Lerret l(0.40f, fro); l.Klokke(0, 620 * p, 0.030f, 0.8f, 1.2f); l.Klokke(0.002f, 1480 * p, 0.014f, 0.35f); if (utgave % 2) { l.Klokke(0.13f, 560 * p, 0.034f, 0.6f, 1.2f); l.Klokke(0.13f, 1330 * p, 0.012f, 0.25f); } l.Sus(0.20f, 0.12f, 1500, 2600, 0.5f, 0.35f, 0.04f, 0.06f); return l.Ferdig(0.20f); }
+	case Effekt::Vask: // hender i vann, og dråper som faller tilbake
+	{ Lerret l(0.95f, fro); l.Sus(0, 0.38f, 800 * p, 2300 * p, 0.8f, 0.55f, 0.08f, 0.16f); l.Sus(0.22f, 0.40f, 2000 * p, 900 * p, 0.8f, 0.40f, 0.05f, 0.14f); for (int i = 0; i < 6; ++i) { const float h = v.Mellom(700, 1700); l.Klokke(v.Mellom(0.10f, 0.75f), h * 1.5f, 0.022f, v.Mellom(0.15f, 0.40f), 0.65f, 0.018f, 0.003f); } return l.Ferdig(0.24f); }
+	case Effekt::Doer: // en lett tredør: hengslene klager, og klinken faller på
+	{ Lerret l(0.80f, fro); l.Strupe(0, 0.42f, 330 * p, 470 * p, 380 * p, {900, 2100, 1300, 2500}, {31, 0.75f}, 0.15f, 0.35f); l.Klokke(0.48f, 135 * p, 0.045f, 1.0f, 1.6f); l.Sus(0.48f, 0.12f, 1100, 500, 0.9f, 1.0f, 0.001f, 0.022f); l.Klokke(0.57f, 980 * p, 0.014f, 0.35f); return l.Ferdig(0.30f); }
+	case Effekt::Vinsj: // tauet strammes, og trommelen knirker rundt
+	{ Lerret l(1.50f, fro); for (int i = 0; i < 4; ++i) { const float t = 0.33f * float(i); l.Strupe(t, 0.24f, 210 * p, 290 * p, 240 * p, {700, 1700, 1000, 2100}, {38, 0.8f}, 0.22f, 0.5f); l.Klokke(t + 0.25f, 260 * p, 0.018f, 0.6f, 1.4f); } return l.Ferdig(0.22f); }
+	case Effekt::Uhell: // to flaue toner nedover
+	{ Lerret l(0.90f, fro); l.Rop(0, 0.24f, 330, 330, 290, 0.35f, 0.7f, 0.0f); l.Rop(0.28f, 0.50f, 262, 255, 196, 0.35f, 0.8f, 0.02f); return l.Ferdig(0.17f); }
+	case Effekt::Venner: { Lerret l(1.60f, fro); const int n[3] = {67, 71, 74}; for (int i = 0; i < 3; ++i) l.Streng(0.13f * float(i), n[i], 0.7f, 0.40f); l.Streng(0.42f, 79, 0.6f, 0.55f); l.Streng(0.42f, 71, 0.4f, 0.55f); return l.Ferdig(0.34f); }
+	case Effekt::Uvenner: { Lerret l(1.40f, fro); l.Streng(0, 62, 0.8f, 0.35f); l.Streng(0.02f, 63, 0.6f, 0.30f); l.Streng(0.26f, 56, 0.9f, 0.50f); return l.Ferdig(0.34f); }
+
+	case Effekt::Klokker: // tre små klokker som ringer i hver sin takt
+	{ Lerret l(5.60f, fro); const int n[3] = {79, 74, 71}; const float takt[3] = {0.52f, 0.61f, 0.73f}; for (int k = 0; k < 3; ++k) for (int i = 0; float(i) * takt[k] < 3.4f; ++i) { const float t = 0.10f * float(k) + float(i) * takt[k], h = Hz(n[k]), s = v.Mellom(0.75f, 1.0f); l.Klokke(t, h, 0.70f, 0.55f * s, 1.0f, 0.01f, 0.002f); l.Klokke(t, h * 2.0f, 0.42f, 0.30f * s); l.Klokke(t, h * 2.76f, 0.24f, 0.20f * s); l.Klokke(t, h * 5.4f, 0.06f, 0.10f * s); } return l.Ferdig(0.34f); }
+	case Effekt::Jubel: // mange stemmer oppover, og klapping som tar seg opp og dør ut
+	{ Lerret l(3.00f, fro); for (int i = 0; i < 11; ++i) { const float h = i % 4 == 0 ? v.Mellom(330, 430) : i % 2 ? v.Mellom(200, 290) : v.Mellom(120, 180); l.Strupe(v.Mellom(0, 0.35f), v.Mellom(0.7f, 1.3f), h, h * v.Mellom(1.35f, 1.7f), h * 1.1f, {480, 1100, 780, 1500}, {5.5f, 0.10f}, 0.18f, v.Mellom(0.5f, 1.0f)); }
+		for (int i = 0; i < 70; ++i) { const float t = 0.3f + 2.4f * v.Null1() * v.Mellom(0.6f, 1.0f); l.Sus(t, 0.05f, v.Mellom(1100, 2200), 900, 0.7f, v.Mellom(0.35f, 0.9f) * (1.0f - t / 3.0f), 0.0006f, 0.010f); } return l.Ferdig(0.42f); }
+	case Effekt::Frieri: { Lerret l(2.60f, fro); const int n[6] = {62, 67, 71, 74, 79, 83}; for (int i = 0; i < 6; ++i) l.Streng(0.15f * float(i) + (i == 5 ? 0.12f : 0.0f), n[i], i == 5 ? 0.9f : 0.6f, 0.55f); l.Streng(1.02f, 67, 0.4f, 0.8f); return l.Ferdig(0.34f); }
+	case Effekt::Spedbarn: // en liten gråt i tre pust
+	{ Lerret l(2.30f, fro); for (int i = 0; i < 3; ++i) l.Strupe(0.72f * float(i), v.Mellom(0.48f, 0.60f), 390 * p, 510 * p, 400 * p, {800, 1500, 1100, 2700}, {9.0f, 0.18f}, 0.08f, 1.0f - 0.15f * float(i)); return l.Ferdig(0.20f); }
+	case Effekt::Handel: // en sekk settes ned, en kasse skyves over, og et håndslag
+	{ Lerret l(1.50f, fro); l.Klokke(0, 105 * p, 0.060f, 1.0f, 1.5f); l.Sus(0, 0.22f, 900, 400, 0.9f, 0.8f, 0.002f, 0.05f); l.Sus(0.32f, 0.32f, 650 * p, 900 * p, 0.6f, 0.45f, 0.06f, 0.20f); l.Klokke(0.64f, 210 * p, 0.030f, 0.7f, 1.4f); l.Sus(0.86f, 0.06f, 1500, 800, 0.8f, 1.1f, 0.0006f, 0.014f); l.Streng(0.92f, 74, 0.30f, 0.22f); l.Streng(1.00f, 79, 0.32f, 0.26f); return l.Ferdig(0.38f); }
+	case Effekt::Vogn: // hjul over stein, og en aksling som piper
+	{ Lerret l(1.70f, fro); l.Sus(0, 1.55f, 240 * p, 200 * p, 0.9f, 0.50f, 0.25f, 1.4f); for (int i = 0; i < 7; ++i) { const float t = 0.10f + 0.20f * float(i) + v.Mellom(-0.03f, 0.03f), s = v.Mellom(0.3f, 0.8f); l.Klokke(t, v.Mellom(120, 190), 0.028f, s, 1.4f); l.Sus(t, 0.05f, 1100, 600, 0.9f, 0.6f * s, 0.001f, 0.012f); } l.Strupe(0.35f, 0.32f, 560 * p, 640 * p, 590 * p, {1100, 2200, 1300, 2500}, {27, 0.5f}, 0.10f, 0.16f); l.Strupe(1.05f, 0.30f, 540 * p, 620 * p, 580 * p, {1100, 2200, 1300, 2500}, {27, 0.5f}, 0.10f, 0.13f); return l.Ferdig(0.26f); }
+	case Effekt::Reisende: // en håndbjelle, to ganger
+	{ Lerret l(1.90f, fro); for (int i = 0; i < 5; ++i) { const float t = i < 3 ? 0.13f * float(i) : 0.62f + 0.13f * float(i - 3), s = i == 2 || i == 4 ? 1.0f : 0.7f; l.Klokke(t, Hz(86), 0.26f, 0.6f * s, 1.0f, 0.01f, 0.001f); l.Klokke(t, Hz(86) * 2.42f, 0.10f, 0.25f * s); l.Klokke(t, Hz(86) * 0.5f, 0.12f, 0.20f * s); } return l.Ferdig(0.24f); }
 	default: return {};
 	}
 }
 
-// ------------------------------------------------ musikken
-// Begge melodiene går i tretakt, og er skrevet for dette spillet. Tallene er åttedeler, 0 er å la forrige tone klinge.
-namespace
-{
-struct Akkord { int bass, a, b, c; };
-constexpr Akkord G{43, 59, 62, 67}, Em{40, 59, 64, 67}, C{36, 60, 64, 67}, D{38, 57, 62, 66}, Bm{47, 59, 62, 66}, Am{45, 57, 60, 64}, B7{47, 57, 63, 66};
-constexpr int DAGTAKTER = 32, NATTAKTER = 16, STEG = 6;
-
-constexpr int Dagmelodi[24][STEG] = {
-	{71, 0, 0, 72, 74, 0}, {76, 0, 0, 74, 71, 0}, {72, 0, 0, 74, 76, 0}, {74, 0, 0, 0, 69, 0}, {71, 0, 0, 72, 74, 0}, {79, 0, 0, 78, 76, 0}, {74, 0, 72, 0, 69, 0}, {67, 0, 0, 0, 0, 0},
-	{71, 0, 0, 72, 74, 0}, {76, 0, 0, 74, 71, 0}, {72, 0, 0, 74, 76, 0}, {74, 0, 76, 0, 78, 0}, {79, 0, 0, 78, 76, 0}, {76, 0, 74, 0, 71, 0}, {72, 0, 71, 0, 69, 0}, {67, 0, 0, 0, 0, 0},
-	{76, 0, 0, 78, 79, 0}, {78, 0, 0, 74, 71, 0}, {76, 0, 0, 74, 72, 0}, {74, 0, 0, 0, 71, 0}, {72, 0, 0, 71, 69, 0}, {71, 0, 0, 69, 67, 0}, {64, 0, 67, 0, 72, 0}, {69, 0, 0, 0, 0, 0}};
-constexpr Akkord Dagakkord[24] = {G, Em, C, D, G, Em, D, G, G, Em, C, D, G, Em, D, G, Em, Bm, C, G, Am, Em, C, D};
-constexpr int Dagform[4] = {0, 8, 16, 8}; // A, A med ny slutt, B, og A igjen
-
-constexpr int Nattmelodi[NATTAKTER][STEG] = {
-	{71, 0, 0, 0, 67, 0}, {64, 0, 0, 0, 67, 0}, {71, 0, 0, 69, 67, 0}, {66, 0, 0, 0, 0, 0}, {71, 0, 0, 0, 76, 0}, {72, 0, 0, 0, 67, 0}, {69, 0, 0, 72, 71, 0}, {66, 0, 0, 0, 0, 0},
-	{72, 0, 0, 71, 69, 0}, {71, 0, 0, 0, 67, 0}, {67, 0, 0, 69, 71, 0}, {74, 0, 0, 0, 0, 0}, {72, 0, 71, 0, 69, 0}, {67, 0, 0, 0, 64, 0}, {66, 0, 0, 0, 63, 0}, {64, 0, 0, 0, 0, 0}};
-constexpr Akkord Nattakkord[NATTAKTER] = {Em, C, G, D, Em, C, Am, B7, Am, Em, C, G, Am, Em, B7, Em};
-constexpr int Steglengde[2] = {TAKT * 60 / (92 * 2), TAKT * 60 / (66 * 2)}; // 92 slag i minuttet om dagen, 66 om natten
-constexpr int EKKO = 14700; // en tredjedels sekund
-}
-
-Lydbilde::Lydbilde(uint32_t fro) : r(fro * 747796405u + 3u), ekkoV(EKKO, 0.0f), ekkoH(EKKO, 0.0f)
-{
-	pause = TAKT * 2; ugleVent = TAKT * 6;
-	for (int i = 0; i < 3; ++i) fuglVent[i] = int(float(TAKT) * r.Mellom(0.5f, 5.0f));
-}
-
-void Lydbilde::Sett(const Omgivelser& o, float nyNatur, float nyMusikk, bool nattmusikk)
-{
-	maal = o; maalNatur = Klem(nyNatur, 0.0f, 1.0f); maalMusikk = Klem(nyMusikk, 0.0f, 1.0f); maalNatt = nattmusikk;
-}
-
-// klang: 0 er harpestreng, 1 er fløyte, 2 er spilledåse, 3 er bass
-void Lydbilde::Slaa(int midi, float styrke, float sekunder, int klang, float side)
-{
-	Tone* valgt = &toner[0];
-	for (Tone& t : toner) if (t.styrke < valgt->styrke) valgt = &t; // den svakeste gir plass
-	*valgt = Tone(); valgt->skritt = double(Hz(midi)) / TAKT; valgt->styrke = styrke; valgt->klang = klang; valgt->side = side;
-	valgt->lengde = sekunder * float(TAKT); valgt->fall = klang == 1 ? 1.0f : std::exp(-1.0f / valgt->lengde); valgt->inn = klang == 1 ? 2600.0f : klang == 3 ? 260.0f : 70.0f;
-}
-
-void Lydbilde::Steget()
-{
-	const int takt = steg / STEG, s = steg % STEG; const float roing = r.Mellom(0.88f, 1.0f); // ikke helt likt hver gang, som et menneske
-	if (natt)
-	{
-		const Akkord& a = Nattakkord[takt]; const int m = Nattmelodi[takt][s];
-		if (m) Slaa(m + 12, 0.20f * roing, 0.75f, 2, 0.12f);
-		if (s == 0) Slaa(a.bass + 12, 0.17f, 1.0f, 3, 0.0f);
-		if (s == 2) Slaa(a.a, 0.075f * roing, 0.8f, 0, -0.35f);
-		if (s == 3 && takt >= 8) Slaa(a.b, 0.06f * roing, 0.8f, 0, 0.3f);
-		if (s == 4) Slaa(a.c, 0.07f * roing, 0.8f, 0, -0.2f);
-	}
-	else
-	{
-		const int del = takt / 8, plass = Dagform[del] + takt % 8; const Akkord& a = Dagakkord[plass]; const int m = Dagmelodi[plass][s];
-		if (m)
-		{
-			int lengde = 1; while (s + lengde < STEG && !Dagmelodi[plass][s + lengde]) ++lengde;
-			const float sek = float(lengde * Steglengde[0]) / float(TAKT);
-			if (del != 2) Slaa(m, 0.20f * roing, 0.42f, 0, 0.1f);
-			if (del >= 1) Slaa(del == 2 ? m : m + 12, del == 2 ? 0.115f : 0.040f, sek * 0.94f, 1, del == 2 ? 0.15f : 0.4f); // fløyta svarer, og leder den midterste delen
-		}
-		if (s == 0) Slaa(a.bass + (a.bass < 40 ? 12 : 0), 0.21f, 0.55f, 3, 0.0f);
-		if (s == 2 || s == 4) { Slaa(a.a, 0.065f * roing, 0.28f, 0, -0.35f); Slaa(a.b, 0.060f * roing, 0.28f, 0, -0.25f); if (s == 4) Slaa(a.c, 0.055f, 0.28f, 0, -0.3f); }
-		if (del >= 2 && s % 2 == 1) Slaa(s == 3 ? a.c : a.b, 0.032f * roing, 0.22f, 0, 0.45f);
-	}
-	++steg;
-	if (steg >= STEG * (natt ? NATTAKTER : DAGTAKTER)) { steg = 0; pause = int(float(TAKT) * (natt ? r.Mellom(6.0f, 10.0f) : r.Mellom(18.0f, 32.0f))); } // la skogen høres litt
-}
-
-void Lydbilde::Musikken(float& v, float& h)
-{
-	// Skifter døgnet, tones melodien ut, og den andre begynner etter et pust
-	if (natt != maalNatt) { toning -= 1.0f / (2.5f * float(TAKT)); if (toning <= 0.0f || pause > 0) { natt = maalNatt; toning = 1.0f; steg = 0; prove = 0; pause = TAKT * 3 / 2; for (Tone& t : toner) t.styrke = 0.0f; } }
-	else toning = std::min(1.0f, toning + 1.0f / float(TAKT));
-	if (pause > 0) { --pause; prove = 0; }
-	else { if (prove == 0) Steget(); prove = (prove + 1) % Steglengde[natt ? 1 : 0]; }
-
-	float sv = 0.0f, sh = 0.0f;
-	for (Tone& t : toner)
-	{
-		if (t.styrke < 0.0004f) { t.styrke = 0.0f; continue; }
-		t.alder += 1.0f; t.fase += t.skritt; if (t.fase >= 1.0) t.fase -= 1.0;
-		const float f = float(t.fase) * RUNDTF; float x = 0.0f, e = std::min(1.0f, t.alder / t.inn);
-		if (t.klang == 1)
-		{
-			// fløyte: myk inn, litt vibrato og luft, og ut igjen når tonen er over
-			const float ut1 = (t.lengde - t.alder) / 3200.0f; if (ut1 <= 0.0f) { t.styrke = 0.0f; continue; }
-			t.fase += t.skritt * 0.0035 * std::sin(double(t.alder) / TAKT * 5.2 * RUNDT) * std::min(1.0, double(t.alder) / 14000.0);
-			e *= std::min(1.0f, ut1); x = std::sin(f) + 0.22f * std::sin(2.0f * f) + 0.07f * std::sin(3.0f * f) + 0.035f * r.Stoy();
-		}
-		else
-		{
-			t.styrke *= t.fall; const float lys = std::exp(-t.alder / (t.klang == 2 ? 2600.0f : 5200.0f));
-			if (t.klang == 0) x = std::sin(f) + lys * (0.42f * std::sin(2.0f * f) + 0.24f * std::sin(3.0f * f) + 0.10f * std::sin(5.0f * f));
-			else if (t.klang == 2) x = 0.85f * std::sin(f) + lys * 0.30f * std::sin(4.0f * f) + 0.12f * std::sin(2.0f * f);
-			else x = std::sin(f) + 0.28f * lys * std::sin(2.0f * f);
-		}
-		x *= t.styrke * e; sv += x * (1.0f - std::max(0.0f, t.side)); sh += x * (1.0f + std::min(0.0f, t.side));
-	}
-	// et mykt ekko som krysser sidene, som mellom trærne
-	const float ev = ekkoV[size_t(ekkoplass)], eh = ekkoH[size_t(ekkoplass)];
-	ekkoMykV += (ev - ekkoMykV) * 0.22f; ekkoMykH += (eh - ekkoMykH) * 0.22f;
-	ekkoV[size_t(ekkoplass)] = sv * 0.26f + ekkoMykH * 0.40f; ekkoH[size_t(ekkoplass)] = sh * 0.26f + ekkoMykV * 0.40f; ekkoplass = (ekkoplass + 1) % EKKO;
-	v = (sv + ekkoMykV) * toning; h = (sh + ekkoMykH) * toning;
-}
-
-// ------------------------------------------------ naturen
-void Lydbilde::Naturen(float& v, float& h)
-{
-	v = h = 0.0f; const float dag = 1.0f - naa.natt;
-	// vind i løvet: mykt sus i to lag, og kast som kommer og går
-	if (--kastIgjen <= 0) { kastMaal = r.Mellom(0.15f, 1.0f); kastIgjen = int(float(TAKT) * r.Mellom(2.0f, 6.0f)); }
-	kast += (kastMaal - kast) * (1.0f / (1.8f * float(TAKT)));
-	const float aapen = 0.025f + 0.055f * kast, sus = (0.25f + 0.75f * naa.skog) * (0.35f + 0.65f * kast) * (1.0f - 0.35f * naa.natt);
-	vindV += (r.Stoy() - vindV) * aapen; vindH += (r.Stoy() - vindH) * aapen; vindV2 += (vindV - vindV2) * 0.006f; vindH2 += (vindH - vindH2) * 0.006f; // tar bort rumlingen
-	v += (vindV - vindV2) * sus * 0.42f; h += (vindH - vindH2) * sus * 0.42f;
-
-	// bekken: jevnt rislende, med bobler
-	if (naa.vann > 0.002f)
-	{
-		bekkV += (r.Stoy() - bekkV) * 0.16f; bekkH += (r.Stoy() - bekkH) * 0.16f; bekkBunn += ((bekkV + bekkH) * 0.5f - bekkBunn) * 0.045f;
-		v += (bekkV - bekkBunn) * naa.vann * 0.115f; h += (bekkH - bekkBunn) * naa.vann * 0.115f;
-		if (boble < 0.01f && r.Null1() < 14.0f / float(TAKT)) { boble = r.Mellom(0.3f, 1.0f); bobleHz = r.Mellom(420.0f, 1150.0f); bobleSide = r.Mellom(-0.7f, 0.7f); bobleFase = 0.0; }
-		if (boble >= 0.01f) { bobleFase += double(bobleHz) / TAKT; bobleHz *= 1.00009f; boble *= 0.9988f; const float b = float(std::sin(bobleFase * RUNDT)) * boble * naa.vann * 0.050f; v += b * (1.0f - bobleSide); h += b * (1.0f + bobleSide); }
-	}
-	// bålet: dyp glo, og knitring i små smell
-	if (naa.baal > 0.002f)
-	{
-		glo += (r.Stoy() - glo) * 0.018f; glo2 += (glo - glo2) * 0.004f; const float g = (glo - glo2) * naa.baal * 0.55f; v += g; h += g;
-		if (r.Null1() < 9.0f / float(TAKT))
-			for (Knitter& k : knitter) if (k.styrke < 0.002f) { const float x = r.Null1(); k.styrke = 0.10f + 0.9f * x * x * x; k.fall = std::exp(-1.0f / (r.Mellom(0.0008f, 0.005f) * float(TAKT))); k.side = r.Mellom(-0.4f, 0.4f); k.a = r.Mellom(0.12f, 0.5f); break; }
-		for (Knitter& k : knitter) if (k.styrke >= 0.002f) { k.styrke *= k.fall; k.b1 += (r.Stoy() - k.b1) * k.a; k.b2 += (k.b1 - k.b2) * 0.05f; const float x = (k.b1 - k.b2) * k.styrke * naa.baal * 0.42f; v += x * (1.0f - k.side); h += x * (1.0f + k.side); }
-	}
-	// fugler: hver har sin egen strofe, og de synger der det er skog
-	for (int i = 0; i < 3; ++i)
-	{
-		Fugl& f = fugler[i];
-		if (f.antall == 0)
-		{
-			if (--fuglVent[i] > 0) continue;
-			fuglVent[i] = int(float(TAKT) * r.Mellom(3.0f, 11.0f));
-			if (dag < 0.5f) continue;
-			f = Fugl(); f.slag = int(r.Null1() * 4.0f); f.side = r.Mellom(-0.85f, 0.85f); f.avstand = r.Mellom(0.25f, 1.0f);
-			f.antall = f.slag == 0 ? 4 + int(r.Null1() * 5.0f) : f.slag == 1 ? 2 : f.slag == 2 ? 9 + int(r.Null1() * 7.0f) : 3;
-			f.hz = f.slag == 0 ? r.Mellom(3300.0f, 4200.0f) : f.slag == 1 ? r.Mellom(2500.0f, 3000.0f) : f.slag == 2 ? r.Mellom(4300.0f, 5200.0f) : r.Mellom(1900.0f, 2500.0f);
-			f.lengde = f.slag == 1 ? 0.26f : f.slag == 2 ? 0.045f : f.slag == 3 ? 0.17f : 0.09f; f.pause = f.slag == 2 ? 0.022f : f.slag == 0 ? 0.075f : 0.10f;
-		}
-		f.t += 1.0f / float(TAKT);
-		if (f.t < f.lengde)
-		{
-			const float d = f.t / f.lengde; float hz = f.hz;
-			if (f.slag == 0) hz *= f.stavelse % 2 ? 0.80f + 0.05f * d : 1.0f - 0.10f * d;            // meis: to toner fram og tilbake
-			else if (f.slag == 1) hz *= f.stavelse ? 0.84f : 1.0f;                                    // to lange fløyt, det siste lavere
-			else if (f.slag == 2) hz *= 1.12f - 0.24f * d - 0.012f * float(f.stavelse);               // trille som synker
-			else hz *= 1.0f + 0.22f * std::sin(d * 3.1f + float(f.stavelse)) + 0.10f * float(f.stavelse); // trost: myke buer oppover
-			f.fase += double(hz) / TAKT; const float e = std::sin(d * RUNDTF * 0.5f);
-			const float x = float(std::sin(f.fase * RUNDT)) * e * e * 0.050f * f.avstand * dag * (0.25f + 0.75f * naa.skog); v += x * (1.0f - f.side); h += x * (1.0f + f.side);
-		}
-		else if (f.t > f.lengde + f.pause) { f.t = 0.0f; if (++f.stavelse >= f.antall) f.antall = 0; }
-	}
-	if (naa.natt <= 0.01f) { ugleTid = -1.0f; return; }
-	// gresshopper: to stykker på hver sin side, litt ute av takt
-	for (int i = 0; i < 2; ++i)
-	{
-		const double runde = i ? 1.31 : 1.07; sirissTid[i] += 1.0 / TAKT; if (sirissTid[i] >= runde) sirissTid[i] -= runde;
-		const float t = float(sirissTid[i]); if (t > 0.42f) continue;
-		sirissFase[i] += (i ? 4350.0 : 3900.0) / TAKT; const float puls = std::max(0.0f, std::sin(t * RUNDTF * (i ? 21.0f : 17.0f))), e = std::sin(t / 0.42f * RUNDTF * 0.5f);
-		const float x = float(std::sin(sirissFase[i] * RUNDT)) * puls * puls * e * 0.017f * naa.natt; v += x * (i ? 0.35f : 1.0f); h += x * (i ? 1.0f : 0.35f);
-	}
-	// en ugle langt borte
-	if (ugleTid < 0.0f) { if (--ugleVent <= 0) { ugleTid = 0.0f; ugleFase = 0.0; ugleVent = int(float(TAKT) * r.Mellom(14.0f, 26.0f)); } }
-	else
-	{
-		ugleTid += 1.0f / float(TAKT); constexpr float naar[4] = {0.0f, 0.95f, 1.22f, 1.50f}, varer[4] = {0.42f, 0.17f, 0.17f, 0.62f};
-		for (int i = 0; i < 4; ++i) if (ugleTid >= naar[i] && ugleTid < naar[i] + varer[i])
-		{ const float d = (ugleTid - naar[i]) / varer[i]; ugleFase += double(372.0f + 16.0f * std::sin(d * 3.14f)) / TAKT; const float x = float(std::sin(ugleFase * RUNDT)) * std::sin(d * RUNDTF * 0.5f) * 0.060f * naa.natt * naa.skog; v += x * 0.45f; h += x; }
-		if (ugleTid > 2.4f) ugleTid = -1.0f;
-	}
-}
-
-void Lydbilde::Fyll(float* ut, int antall)
-{
-	const float sakte = 1.0f / (0.9f * float(TAKT)), fort = 1.0f / (0.35f * float(TAKT));
-	for (int n = 0; n < antall; ++n)
-	{
-		naa.skog += (maal.skog - naa.skog) * sakte; naa.vann += (maal.vann - naa.vann) * sakte; naa.baal += (maal.baal - naa.baal) * sakte; naa.natt += (maal.natt - naa.natt) * sakte;
-		natur += (maalNatur - natur) * fort; musikk += (maalMusikk - musikk) * fort;
-		float nv, nh, mv = 0.0f, mh = 0.0f; Naturen(nv, nh); if (maalMusikk > 0.0f || musikk > 0.001f) Musikken(mv, mh); // uten musikk venter melodien der den var
-		const float v = nv * natur + mv * musikk, h = nh * natur + mh * musikk;
-		ut[n * 2] = v / (1.0f + 0.35f * std::abs(v)); ut[n * 2 + 1] = h / (1.0f + 0.35f * std::abs(h)); // runder av toppene
-	}
-}
 
 // ------------------------------------------------ hva som skjer i bygda
 void Lytter::Se(const gard::Bygd& b, double kx, double ky)
@@ -340,6 +286,11 @@ void Lytter::Se(const gard::Bygd& b, double kx, double ky)
 	double baal = 1e9; int traerNaer = 0;
 	for (const int id : b.Alle(gard::Slag::Baal)) { const auto& t = b.ting.at(id); baal = std::min(baal, std::hypot(t.x + t.b * 0.5 - kx, t.y + t.h * 0.5 - ky)); }
 	for (int y = int(ky) - 12; y <= int(ky) + 12; ++y) for (int x = int(kx) - 12; x <= int(kx) + 12; ++x) if (std::hypot(x + 0.5 - kx, y + 0.5 - ky) < 11.0) if (const auto* t = b.Paa(x, y); t && t->slag == gard::Slag::Tre) ++traerNaer;
+	// hvor stor del av landet rundt som er av hvert slag. Land ingen har sett, teller ikke
+	float sum = 0.0f; for (float& x : rundt.biom) x = 0.0f;
+	for (int y = int(ky) - 12; y <= int(ky) + 12; y += 3) for (int x = int(kx) - 15; x <= int(kx) + 15; x += 3) if (b.Kjent(x, y)) { rundt.biom[size_t(b.BiomPaa(x, y))] += 1.0f; sum += 1.0f; }
+	if (sum > 0.0f) for (float& x : rundt.biom) x /= sum;
+	rundt.vinter = b.Tid() == gard::Aarstid::Vinter ? 1.0f : 0.0f;
 	double vann = 1e9;
 	if (!b.vann.empty()) for (int y = std::max(0, int(ky) - 14); y <= std::min(b.H - 1, int(ky) + 14); ++y) for (int x = std::max(0, int(kx) - 14); x <= std::min(b.B - 1, int(kx) + 14); ++x)
 		if (b.vann[size_t(y * b.B + x)]) vann = std::min(vann, std::hypot(x + 0.5 - kx, y + 0.5 - ky));
@@ -368,8 +319,21 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 		const bool spiser = f.plan.gjor == Gjor::Spis && f.plan.begynt;
 		if (spiser && (!s.spiser || tid >= s.neste)) { s.neste = tid + 0.42 + 0.03 * (f.id % 5); if (n > 0.0f) hendelser.push_back({Effekt::Spis, n}); }
 		s.spiser = spiser;
+		// søvnen: hver tredje snorker, og aldri to i munnen på hverandre
+		if (f.plan.gjor == Gjor::Sov && f.steg == 0 && f.bane.empty() && f.id % 3 == 0)
+		{
+			if (s.pust <= 0.0) s.pust = tid + 2.0 + 0.7 * (f.id % 7);
+			if (tid >= s.pust && tid >= nesteSnork && n > 0.3f) { hendelser.push_back({Effekt::Snork, (n - 0.2f) * (f.barn ? 0.4f : 0.8f)}); s.pust = tid + 5.0 + 0.4 * (f.id % 5); nesteSnork = tid + 1.9; }
+		}
+		else s.pust = 0.0;
+		// arbeidet i hyttene. Slagene i de andre jobbene spilles av skjermen, sammen med flisene
+		if (f.plan.gjor == Gjor::Arbeid && f.plan.begynt && (f.plan.jobb == Jobb::Sank || f.plan.jobb == Jobb::Skog) && tid >= s.arbeid)
+		{
+			const Effekt lyd = f.plan.jobb == Jobb::Sank ? Effekt::Kurv : f.plan.maal >= 0 ? Effekt::Hogg : Effekt::Planting;
+			s.arbeid = tid + (lyd == Effekt::Hogg ? 0.59 : 1.15) + 0.05 * (f.id % 4); if (n > 0.0f) hendelser.push_back({lyd, n * 0.6f});
+		}
 		const bool prater = f.plan.gjor == Gjor::Ingenting && f.fritid == Fritid::Prat && f.steg == 0 && f.bane.empty() && (tur + (f.id < f.med ? 1 : 0)) % 2 == 0;
-		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur)}); }
+		if (prater && nettopp && s.tur != tur) { s.tur = tur; if (n > 0.35f) replikker.push_back({f.id, StemmeTil(f), Sliten(f), std::min(1.0f, (n - 0.35f) * 1.8f), uint32_t(f.id) * 7919u + uint32_t(tur), forhold ? Klem(forhold(f.id, f.med), -1.0f, 1.0f) : 0.0f}); }
 	}
 	// Rundt bålet kan mange prate samtidig. Da høres bare de to nærmeste
 	std::sort(replikker.begin(), replikker.end(), [](const Replikk& p, const Replikk& q) { return p.styrke != q.styrke ? p.styrke > q.styrke : p.folk < q.folk; });
@@ -377,5 +341,85 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 	b.Endret(sett, [&](const Endring& e) { if (e.fra == int(Slag::Tre) && e.til == int(Slag::Spire) && !ny) if (const float n = naer(e.x, e.y); n > 0.0f) hendelser.push_back({Effekt::Knak, n}); });
 	if (b.Natt() && !varNatt) hendelser.push_back({Effekt::Kveld, 0.8f});
 	varNatt = b.Natt();
+}
+
+// ------------------------------------------------ et angrep
+void Slaglytter::Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser)
+{
+	using namespace gard::herjing;
+	tid += dt; const bool ny = sistTikk < 0 || s.tikk < sistTikk; if (ny) { folk.clear(); hus.clear(); alarm = snur = ferdig = false; mur = -1; nesteMur = 0.0; }
+	const bool skritt = s.tikk != sistTikk || ny; sistTikk = s.tikk; fare = !s.ferdig && !s.snur && (s.alarm || kjent);
+	const auto naer = [&](double x, double y) { return Klem(float(1.15 - std::hypot(x + 0.5 - kx, y + 0.5 - ky) / 24.0), 0.0f, 1.0f); };
+	float ild = 0.0f; for (const Hus& h : s.hus) if (h.brenner) ild += naer(h.x + h.b * 0.5, h.y + h.h * 0.5) * (0.35f + 0.65f * std::min(1.0f, float(h.brann) / float(NEDBRENT / 2)));
+	brann = std::min(1.0f, ild); if (!skritt) return;
+	const auto si = [&](Effekt e, float styrke) { if (styrke > 0.02f) hendelser.push_back({e, styrke}); };
+	if (s.alarm && !alarm) { si(Effekt::Horn, 0.9f); kjent = true; } alarm = s.alarm;
+	for (const Hus& h : s.hus)
+	{
+		Bygg& g = hus[h.id]; const float n = naer(h.x + h.b * 0.5, h.y + h.h * 0.5);
+		if (!ny) { if (h.brenner && !g.brenner) si(Effekt::Tent, n); if (h.nede && !g.nede) si(Effekt::Raser, std::max(0.35f, n)); else if (!h.brenner && g.brenner) si(Effekt::Boette, n); }
+		g.brenner = h.brenner; g.nede = h.nede;
+	}
+	for (const Kar& k : s.folk)
+	{
+		Mann& m = folk[{k.id, k.angriper}]; const float n = naer(k.x, k.y); const bool oppe = k.stand == Stand::Oppe;
+		if (!ny && !oppe && m.oppe && k.stand != Stand::Ute) si(Effekt::Falt, n * 0.8f);
+		else if (!ny && k.liv < m.liv) { si(Effekt::Stoet, n * 0.8f); kjent = true; }
+		if (oppe && n > 0.0f && tid >= m.neste) // det folk holder på med, i hver sin takt
+		{
+			const double takt = 0.05 * (k.id % 7);
+			if (k.gjor == Gjor::Slaass) { si(Effekt::Klinge, n * 0.75f); m.neste = tid + 0.75 + takt; kjent = true; }
+			else if (k.gjor == Gjor::River) { si(Effekt::Ramme, n * 0.8f); m.neste = tid + 1.10 + takt; kjent = true; }
+			else if (k.gjor == Gjor::Slukker) { si(Effekt::Boette, n * 0.6f); m.neste = tid + 1.70 + takt; }
+		}
+		m.liv = k.liv; m.oppe = oppe;
+	}
+	if (tid >= nesteMur) { int na = 0; for (const Flate f : s.flate) na += f == Flate::Mur || f == Flate::Port; if (mur >= 0 && na < mur) si(Effekt::Gjennom, 0.9f); mur = na; nesteMur = tid + 0.25; }
+	if (kjent && !ny && (s.snur || s.ferdig) && !snur && !ferdig) si(Effekt::Trygt, 0.8f);
+	snur = s.snur; ferdig = s.ferdig; if (ferdig) kjent = false; fare = !s.ferdig && !s.snur && (s.alarm || kjent);
+}
+
+// ------------------------------------------------ dyrene
+void Flokk::Folg(const std::vector<Dyr>& dyr, double kx, double ky, double dt, bool natt, std::vector<Lytter::Hendelse>& hendelser)
+{
+	tid += dt; const bool morgen = begynt && varNatt && !natt; varNatt = natt; begynt = true;
+	std::map<int, double> na; // de som ikke er her lenger, glemmes
+	for (const Dyr& d : dyr)
+	{
+		// sekunder mellom hver gang, midt på dagen
+		const float vanlig = d.lyd == Effekt::Hone ? 9.0f : d.lyd == Effekt::Sau || d.lyd == Effekt::Lam || d.lyd == Effekt::Geit ? 17.0f : d.lyd == Effekt::Rotte ? 7.0f : d.lyd == Effekt::Gaas ? 20.0f : 32.0f;
+		const bool hane = d.lyd == Effekt::Hane, nattdyr = d.lyd == Effekt::Rotte || d.lyd == Effekt::Katt;
+		const auto ny = [&] { return tid + double(vanlig * r.Mellom(0.4f, 1.8f)) * (d.uro ? 0.12 : natt && !nattdyr ? 5.0 : 1.0); };
+		const auto i = neste.find(d.id); double& n = na[d.id]; n = i == neste.end() ? tid + double(vanlig * r.Null1()) * (d.uro ? 0.12 : 1.0) : i->second; if (d.uro) n = std::min(n, tid + 2.5);
+		const float naer = Klem(float(1.0 - std::hypot(d.x + 0.5 - kx, d.y + 0.5 - ky) / 22.0), 0.0f, 1.0f);
+		if (hane) { if (morgen) hendelser.push_back({d.lyd, std::max(0.35f, naer)}); continue; }
+		if (tid < n) continue;
+		if (tid < stille - (d.uro ? 0.7 : 0.0)) { n = stille + double(r.Mellom(0.2f, 2.0f)) * (d.uro ? 0.3 : 1.0); continue; } // noen andre sa nettopp noe
+		n = ny(); if (naer > 0.05f) { hendelser.push_back({d.lyd, naer * (d.uro ? 1.0f : 0.7f)}); stille = tid + 1.1; }
+	}
+	neste.swap(na);
+}
+
+// ------------------------------------------------ behovene
+void Hverdag::Folg(const std::vector<En>& alle, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser)
+{
+	tid += dt; std::map<int, Sett> na;
+	const auto si = [&](Effekt e, double x, double y, float styrke) { const float n = Klem(float(1.0 - std::hypot(x + 0.5 - kx, y + 0.5 - ky) / 18.0), 0.0f, 1.0f); if (n > 0.05f) hendelser.push_back({e, n * styrke}); };
+	const auto slutt = [&](const Sett& s) { if (s.gjor == Gjor::Do) si(Effekt::Doer, s.x, s.y, 0.7f); else if (s.gjor == Gjor::Bronn) si(Effekt::Vask, s.x, s.y, 0.8f); }; // ut av døra, eller vannet opp av brønnen
+	for (const En& e : alle)
+	{
+		const auto i = folk.find(e.id); const bool ny = i == folk.end() || i->second.gjor != e.gjor; if (ny && i != folk.end()) slutt(i->second);
+		Sett s = ny ? Sett{e.gjor, e.x, e.y, tid} : i->second; s.x = e.x; s.y = e.y;
+		if (e.gjor == Gjor::Do) { if (ny) si(Effekt::Doer, e.x, e.y, 0.7f); } // og resten er privat
+		else if (tid >= s.neste)
+		{
+			if (e.gjor == Gjor::Spiser) { si(Effekt::Skje, e.x, e.y, 0.7f); s.neste = tid + double(r.Mellom(0.9f, 1.7f)); }
+			else if (e.gjor == Gjor::Vasker) { si(Effekt::Vask, e.x, e.y, 0.7f); s.neste = tid + double(r.Mellom(0.9f, 1.4f)); }
+			else { si(Effekt::Vinsj, e.x, e.y, 0.7f); s.neste = tid + 1.6; }
+		}
+		na[e.id] = s;
+	}
+	for (const auto& [id, s] : folk) if (!na.count(id)) slutt(s);
+	folk.swap(na);
 }
 }
