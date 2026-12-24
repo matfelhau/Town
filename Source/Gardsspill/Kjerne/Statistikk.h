@@ -18,7 +18,7 @@ enum Tidsrom : int { DOGNET, AARSTIDEN, AARET, TI_AAR, ALT, TIDSROM };
 constexpr int JOBBER = int(Jobb::Antall), DODSFALL = int(person::Dodsfall::Antall);
 
 enum class Type : int { Nivaa /* slik er det nå, lagret i tideler */, Strom /* vises som antall per dag */, Sum /* sjelden, vises som antall så langt i tidsrommet */ };
-enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Antall }; // rutene på skjermen
+enum class Kort : int { Skjult, Laget, Brukt, Lager, Rekker, Folket, Kommer, Velferd, Noed, Jobber, Tiden, Bygg, Utfoert, Hverdag, Uhell, Land, Hyttene, Hyttelager, Forhold, Dode, Vennskap, Strid, Kjopt, Solgt, Tapt, Krig, Vaeret, Handel, Syke, Helse, Ulver, Smidd, Redskap, Skolen, Skolegang, Antall }; // rutene på skjermen
 // Det en person bruker et tikk til. Hver voksen gjør én av dem hele tiden, så delene i Kort::Tiden blir til sammen 100 prosent av dagen
 enum Bruk : int { ARBEIDER, GAAR, FRAKTER, SPISER, STELLER /* vask, dobesøk og hvile */, PRATER, SOVER, LEDIG, BRUK };
 
@@ -35,10 +35,14 @@ enum : int
 	R_HYTTEBAER, R_HYTTEVED, R_HYTTEHENT, R_VENTBAER, R_VENTVED, R_FULLHYTTE, R_HYTTEFOLK, R_VENNEPAR, R_NAERPAR, R_UVENNPAR, R_FIENDEPAR,
 	// fra Tellere
 	R_DODE, R_KJOPT = R_DODE + DODSFALL, R_SOLGT = R_KJOPT + VARER, R_TAPT = R_SOLGT + VARER, R_VAER = R_TAPT + VARER, R_VENNER = R_VAER + int(Vaer::Antall), R_UVENNER, R_FORSONT, R_DRAPSFORSOK, R_OPPKLART, R_UOPPKLART,
-	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, R_REISER, R_HJELPERE, REKKER
+	R_HANDLER, R_ANGREP, R_VUNNET, R_FIENDER, R_HUSBRENT, R_LYN, R_SYKE, R_REISER, R_HJELPERE,
+	// fra Virketall.cpp
+	R_SAARET, R_TILSENGS, R_BLESYK, R_BLESAARET, R_STELT, R_BLEFRISK, R_ULVENETTER, R_ULVEMAT, R_ULVEBITT, R_ULVEFELT, R_SMIDD, R_VAAPEN, R_LAPPET, R_SLIPT, R_BRAKK, R_REDSKAPER, R_BEVAEPNET, R_SLOVE, R_SKRAP, R_GRUVEUT, R_VENTGRUVE,
+	R_ELEVER, R_BARNEHJELP, R_LAERERE, R_SKOLEDAGER, R_UTLAERT, REKKER
 };
 struct Rekke { std::string noekkel, navn; Kort kort = Kort::Skjult; Type type = Type::Nivaa; bool av = false; /* skjult til spilleren slår den på */ bool desimal = false; bool sent = false; /* vises først når det har skjedd */ bool dagen = false; /* en del av dagen: jevnes ut over et døgn, og Verdi er snittet i tidsrommet */ };
 const std::vector<Rekke>& Rekker();
+struct Virkerekke { int nr; const char *noekkel, *navn; Kort kort; Type type; }; const std::vector<Virkerekke>& Virkerekker(); // de som telles i Virketall.cpp. Alle vises først når det har skjedd
 const char* Varenavn(int v); inline bool Mat(int v) { return v == FISK || v == KAAL || v == BAER; }
 
 // Dagboken til hver person: tallene for de siste dagene. D_TIKK er hvor lenge dagen har vart, D_METT er hvor mett man var, lagt sammen for hvert tikk
@@ -52,7 +56,7 @@ struct Ferd
 	long long skritt = 0, levert = 0, maaltid = 0, prat = 0, felt = 0, kalde = 0, plantet = 0, lengst = 0; // felt og plantet er trær, lengst er ruter fra bålet
 	long long arbeid = 0, gaar = 0, spiser = 0, sover = 0, fri = 0, frakter = 0, steller = 0, prater = 0; // tikk, se Bruk
 	long long sulten = 0, kald = 0, syk = 0, mett = 0; // tikk. mett er prosent lagt sammen for hvert tikk
-	long long ersyk = 0, venner = 0, uvenner = 0;       // slik det er nå. Sykdommen kommer fra Om, og vennene er de som bor her
+	long long ersyk = 0, venner = 0, uvenner = 0;       // slik det er nå. Vennene er de som bor her
 	long long spist[VARER] = {}, jobbtid[JOBBER] = {};  // måltider av hver vare, og tikk i arbeid i hver jobb
 	std::vector<Dag> dager; Dag fradag{};               // de siste hele dagene, den eldste først, og hvor tallene sto da dagen i dag begynte
 	long long Laget() const { long long n = 0; for (long long v : laget) n += v; return n; }
@@ -73,7 +77,6 @@ class Statistikk
 public:
 	void Start(const Bygd& b, const Tellere& t = {});                   // glemmer alt og begynner å følge denne bygda
 	void Folg(const Bygd& b, const Tellere& t = {});                   // etter hvert Tikk
-	void Om(int id, bool syk); // det reglene for sykdom vet om en person. Gjelder til neste gang, så det holder å si fra når noe er endret
 	std::string Lagre() const;                   // legges bak lagringen av bygda, som ikke leser lenger enn til SLUTT
 	bool Last(std::string_view fil, const Bygd& b, const Tellere& t = {}); // hele filen. Uten statistikk, eller når den ikke kan leses, begynner den på nytt og svarer false
 
@@ -94,7 +97,9 @@ public:
 
 private:
 	struct Historie { int hver = 1, k = 0, n = 0; std::vector<int32_t> p; std::vector<long long> sum; }; // hver: prøver per punkt, k: prøver i det punktet som er i gang, n: ferdige punkter, p: n per rekke, eldste først i en ring
-	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0, tilTomt = -1; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; };
+	struct Virke { bool syk = false, stelt = false; int saar = 0, skoledager = 0; static Virke Av(const Folk& f) { return {f.syk.tyngde > 0, f.stelt, f.saar.dybde, f.skolegang.dager}; } }; struct Brukt { int id, lapper, sloev; bool brukket; };
+	struct Foer { int x = 0, y = 0, vare = -1, antall = 0, partner = -1, kulde = 0, sultet = 0, tilTomt = -1; bool barn = false, sov = false, prat = false; behov::Behov behov; Plan plan; Virke virke; };
+	void Virket(const Bygd& b); void Virkenivaa(const Bygd& b); void Festvirket(const Bygd& b); // se Virketall.cpp
 	void Fest(const Bygd& b, const Tellere& t); void Prove(const Bygd& b); void NyRekord(int nr, long long tall, int dag, const std::string& navn = "", int hvem = 0); void Personrekorder(int id, const Ferd& f, int dag); static void Nydag(Ferd& f);
 	std::map<std::pair<int, int>, int> Parene(const Bygd& b) const; void Forhold(const Bygd& b); void Humoret(const Bygd& b, int fra, int antall);
 	void Tell(int r, long long n = 1) { naa[r] += n; totalt[r] += n; } void Sett(int r, long long tideler) { naa[r] = tideler; }
@@ -106,6 +111,7 @@ private:
 	long long humor = 0, humorfolk = 0; std::array<long long, BRUK> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva de voksne har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
 	std::map<std::pair<int, int>, int> par; size_t pratet = 0; // de som er noe mer enn bekjente, og hvor mange som har pratet i dag. Leses av bygda, så det lagres ikke
+	ulv::Rapport ulvene; int ulvenetter = 0, nesteRedskap = 1; std::vector<Brukt> redskap; // slik det var sist. Leses av bygda, så det lagres ikke
 	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1, byggved = 0; int flokk = 0; /* nummeret den neste flokken får */ int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }
