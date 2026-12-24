@@ -90,7 +90,7 @@ struct Morgen
 	int forvist = -1;                            // den som må dra, eller som rømmer. Bygda gjør som når noen flytter
 };
 enum class Sno : int { Ingen, Ligger, Faller };
-struct Natt { bool rolig = false; int vakter = 0; Sno sno = Sno::Ingen; }; // rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
+struct Natt { bool rolig = false; int vakter = 0; Sno sno = Sno::Ingen; std::vector<int> borte; }; // borte er de som er på reise og kommer hjem igjen: saker og feider om dem venter. rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
 // Én gang hver morgen, etter person::NyDag og livslop::NyMorgen
 Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uint32_t slump);
 void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump); // en som var glad i den ene, kan bli sjalu på den andre
