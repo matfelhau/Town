@@ -358,6 +358,7 @@ public:
 	nabo::Bygda Vi() const;                    // det byene vet om bygda
 	int HjorneX() const; int HjorneY() const;  // ruten der 0, 0 i utland er
 	int Romfor(nabo::Gods g) const;            // ledig plass i lagrene til det Motta får av dette slaget
+	std::vector<int> Reisende() const;         // id-ene til alle som er ute og reiser
 	const Folk* Borte(int id) const;           // den som er ute og reiser. nullptr når personen er hjemme eller ikke finnes
 	std::vector<Folk*> AlleFolk();             // de hjemme og de som er ute og reiser
 	bool Tomtegrunn(int x, int y) const;       // om en by kan bygge der: tørt land, også når det står trær
@@ -435,7 +436,8 @@ private:
 	void HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>& tap); void SkrivMinner(std::ostream& o) const; bool LesMinner(std::istream& i); // Husker.cpp
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id); void Verktoyarv(const Folk& borte);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
-	std::map<int, int> Hjemmene() const;       // huset til hver person som har en familie
+	const std::map<int, int>& Hjemmene() const; mutable std::vector<int> hjemNokkel, hjemNy; mutable std::map<int, int> hjemSvar; // svaret gjelder til noen i en familie eller et hus er endret
+	std::map<int, int> FinnHjemmene() const;       // huset til hver person som har en familie
 	int NyttMenneske(const folkelag::Menneske& m, int x, int y); void Startfolk(int cx, int cy); void Arv(Folk& k, uint32_t slump, bool navn); void Kjennetegn(); int Innflytter(int x, int y);
 	folkelag::Navneliste Navnene() const, Opptattenavn() const; // Opptattenavn er for nye folk, og tar også med dem som er døde
 	void Meld(Hendelse::Slag s, const Folk* f = nullptr);

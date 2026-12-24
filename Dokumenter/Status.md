@@ -92,6 +92,17 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `497c0c6` | PR 323: egne navn på nye innbyggere, retninger for byen etter målene i starten, og familier som kort | 0.9 |
 | `03de87d` | Den nederste beskjeden viker for et panel som står høyt, for eksempel smia | 0.9 |
 | `b3e221d` | Lagringer der læreren er på vei til lageret, kan åpnes igjen (langtid, kart) | 0.9 |
+| `1f21f0d` | PR 333: en drapsmann på reise slipper ikke unna, og feider glemmes ikke mens den ene er borte | 0.9 |
+| `cd1b6de` | Prøvefilene med gamle lagringer beholder linjeskiftet på Windows (gamle-lagringer-linjeskift) | 0.9 |
+| `4b64d01` | Barn blir voksne etter to år, og skolen begynner ved 14 dager (toaar) | 0.9 |
+| `bce0ecf` | Barn hjelper ikke til med tungt byggearbeid (fra PR 330) | 0.9 |
+| `27877f9` | PR 370: Codex kjører én tung prøve om gangen på PC-en | 0.9 |
+| `a207a22` | PR 383: 45 nye oppgaver til Codex, og utkast fra Codex prøves først når de er klare | 0.9 |
+| `d1034dd` | PR 343: varselet stikker ikke fram bak statistikkpanelet | 0.9 |
+| `6968c43` | Prøven glemsk: den som glemmer vinteren, fryser på hard | 0.9 |
+| `d8537a6` | PR 353: mindre minne til bilder, og ingen hakk når alle våkner (mindre-minne og morgentikket) | 0.9 |
+| `842cc9e` | Forsideprøven venter til lagringen i bakgrunnen er ferdig (selvtest-lagring) | 0.9 |
+| `6ec0b3e` | Sak 337, 338 og 339: skoleklasser og innflytelse, og skolen gir ferdigheten til riktig fag (smaafeil) | 0.9 |
 
 ## Slik låses en utgave
 

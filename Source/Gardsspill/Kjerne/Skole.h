@@ -9,12 +9,12 @@ namespace gard::skole
 using person::Fag;
 
 // ------------------------------------------------ tallene
-constexpr int LEKER_FRA = 3, SKOLE_FRA = 6;     // alder i dager. Barndommen er familie::VOKSEN_ALDER
+constexpr int LEKER_FRA = 4, SKOLE_FRA = 14;    // alder i dager. Barndommen er familie::VOKSEN_ALDER. Ti skoledager er nok til at en klasse lønner seg
 constexpr int SKOLETID = familie::VOKSEN_ALDER - SKOLE_FRA; // så mange skoledager er full skolegang
 constexpr int PLASSER = 8;                      // elever per lærer. Hver lærer trenger sin egen skole
-constexpr int LAERER_ELEV = 450, ELEV_TAK = 3500; // poeng for en vanlig skoledag, og så langt kommer ingen forbi på skolen
-constexpr int LEK = 60, LEK_TAK = 800;          // det samme for en dag med lek
-constexpr int HJELP = 150, HJELP_TAK = 1500;    // og for en dag i lett arbeid
+constexpr int LAERER_ELEV = 270, ELEV_TAK = 3500; // poeng for en vanlig skoledag, og så langt kommer ingen forbi på skolen
+constexpr int LEK = 45, LEK_TAK = 800;          // det samme for en dag med lek
+constexpr int HJELP = 90, HJELP_TAK = 1500;    // og for en dag i lett arbeid
 constexpr int HAND_MIN = 35, HAND_MAKS = 65;    // prosent av farten til en voksen. Mer jo eldre barnet er
 constexpr int VIL_SKOLE = 40, VIL_LAERE = 30, VIL_FLID = -15, VIL_BEGYNT = 20; // så gjerne vil et barn på skolen: alle, for hvert trinn av lærelyst og flid, og når det alt har begynt. Over null går det dit
 constexpr int TRANGT = 10, VIL_TRANGT = 8;      // rekker maten kortere enn TRANGT dager, trekkes så mye fra for hver dag som mangler
