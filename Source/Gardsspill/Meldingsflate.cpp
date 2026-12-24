@@ -12,7 +12,7 @@ constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Livssiden() || Apent == EPanel::Byen ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Livssiden() || Apent == EPanel::Byen ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() || Slaget ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
@@ -42,6 +42,7 @@ void ASkog::Meld(FMelding M)
 void ASkog::StellMeldinger(double Dt)
 {
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Gjelder && !M.Gjelder(); }); // saken er over
+	if (Slaget) Meldinger.RemoveAll([](const FMelding& M) { return !M.bIlle; }); // mens de slåss, vises bare det som haster. Resten står i What happened
 	const int32 Maks = Maksmeldinger(); if (MeldingUnder(Mus)) return; // den man peker på, blir stående
 	for (int32 I = 0; I < FMath::Min(Maks, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE && !M.bFast; });

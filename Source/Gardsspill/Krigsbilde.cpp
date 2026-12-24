@@ -83,7 +83,7 @@ void FKrigsbilde::Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const
 	for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
 	{
 		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || !Bak(V.Sted)) continue;
-		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
+		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); { FStil I = S; I.Tone = FMath::Lerp(S.Tone, FLinearColor::White, 0.6f); I.Tone.A = 0.62f; N.P->Figur(N.P->Finn(TEXT("f_") + N.Figur(K)), V.Sted, I); } /* svakt gjennom taket, så det er en person og ikke bare streker */ const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
 	}
 }
 
