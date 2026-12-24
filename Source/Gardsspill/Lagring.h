@@ -17,7 +17,7 @@ inline std::string Ord8(const FString& S) { return std::string(TCHAR_TO_UTF8(*S)
 
 struct FLagret
 {
-	std::string Fil; gard::arkiv::Hode Hode; gard::arkiv::Svar Svar;
+	std::string Fil; gard::arkiv::Hode Hode; gard::arkiv::Svar Svar; FDateTime Skrevet; // Skrevet er tiden på filen
 	bool Kan() const { return Svar == gard::arkiv::Svar::Hel || Svar == gard::arkiv::Svar::Reserve; } // kan åpnes
 };
 

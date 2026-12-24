@@ -39,10 +39,13 @@ TArray<FLagret> FLagring::Alle()
 	Vent(); TArray<FLagret> Ut; for (const std::string& N : arkiv::Navnene(*D))
 	{
 		arkiv::Fil F; FLagret L; L.Fil = N; L.Svar = arkiv::Hent(*D, N, F); L.Hode = F.hode; if (L.Kan() && Nyere(F.deler["bygd"])) L.Svar = Svar::Nyere; else if (L.Kan() && Darlige.count(N)) L.Svar = Svar::Odelagt; if (L.Svar == Svar::Mangler) continue;
-		if (!L.Hode.naar) L.Hode.naar = IFileManager::Get().GetTimeStamp(*(Mappe / Ord8(N) + TEXT(".town"))).ToUnixTimestamp(); // hodet kunne ikke leses
+		L.Skrevet = IFileManager::Get().GetTimeStamp(*(Mappe / Ord8(N) + TEXT(".town")));
+		if (!L.Hode.naar) L.Hode.naar = L.Skrevet.ToUnixTimestamp(); // hodet kunne ikke leses
 		Ut.Add(L);
 	}
-	Ut.StableSort([](const FLagret& A, const FLagret& B) { return A.Hode.naar > B.Hode.naar; }); return Ut;
+	// hodet har bare hele sekunder. Er de like, avgjør tiden på filen, og en eldre kopi står alltid etter bygda den er tatt av
+	const auto Kopi = [](const FLagret& L) { return L.Fil.compare(0, 5, "back-") == 0; };
+	Ut.StableSort([Kopi](const FLagret& A, const FLagret& B) { return A.Hode.naar != B.Hode.naar ? A.Hode.naar > B.Hode.naar : Kopi(A) != Kopi(B) ? Kopi(B) : A.Skrevet > B.Skrevet; }); return Ut;
 }
 
 Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)

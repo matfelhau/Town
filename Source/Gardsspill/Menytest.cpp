@@ -78,7 +78,13 @@ void FMeny::LagTest()
 	Steg1([=, this] { Tast1(EKeys::Escape); Paa(LAGRE); Skriv(TEXT("Second")); Tast1(EKeys::Enter); H->To = S.Lagring->Fillagret; H->B = Naa(); Sjekk(TEXT("Enter lagrer også, i en ny fil"), H->To != H->En && Bygden(H->To) == H->B && Bygden(H->En) == H->A && H->A != H->B); }); Vent(0.3);
 
 	// ------------------------------------------------ lagre over: spør først, og bare den valgte endres
-	Steg1([=, this] { Gaa(1); }); Vent(0.2); Steg1([=, this] { H->C = Naa(); H->F = Filer(); Paa(LAGRE); Sjekk(TEXT("den nyeste står øverst"), Liste.Num() == 2 && Nr(H->To) == 0 && Nr(H->En) == 1); const int32 I = Nr(H->En); Sjekk(TEXT("et klikk på en lagring spør først"), Paa(RAD + I) && Spor == ESpor::Over && Sporrad == I); Paa(JA + I); Klikk(S.Mus); Sjekk(TEXT("et dobbeltklikk er ikke et ja, og ingenting er endret"), Spor == ESpor::Over && Like(H->F, Filer())); }); Ta1(TEXT("77_lagre_over"));
+	Steg1([=, this] { Gaa(1); }); Vent(0.2); Steg1([=, this] { H->C = Naa(); H->F = Filer(); Paa(LAGRE);
+		{
+			// tre lagringer rett etter hverandre, og så den første en gang til. De fleste havner i samme sekund
+			const FString M = FPaths::ProjectSavedDir() / TEXT("Testdata/samme_sekund"); IFileManager::Get().DeleteDirectory(*M, false, true); FLagring L(M); std::string Fil[3]; for (std::string& N : Fil) { L.Lagre("", TEXT("A"), S.Bygd); N = L.Fillagret; FPlatformProcess::Sleep(0.02f); } L.Lagre(Fil[0], TEXT("A"), S.Bygd);
+			const TArray<FLagret> A = L.Alle(); Sjekk(TEXT("lagringer i samme sekund står i riktig rekkefølge"), A.Num() == 3 && A[0].Fil == Fil[0] && A[1].Fil == Fil[2] && A[2].Fil == Fil[1]); IFileManager::Get().DeleteDirectory(*M, false, true);
+		}
+		Sjekk(TEXT("den nyeste står øverst"), Liste.Num() == 2 && Nr(H->To) == 0 && Nr(H->En) == 1); const int32 I = Nr(H->En); Sjekk(TEXT("et klikk på en lagring spør først"), Paa(RAD + I) && Spor == ESpor::Over && Sporrad == I); Paa(JA + I); Klikk(S.Mus); Sjekk(TEXT("et dobbeltklikk er ikke et ja, og ingenting er endret"), Spor == ESpor::Over && Like(H->F, Filer())); }); Ta1(TEXT("77_lagre_over"));
 	Steg1([=, this] { const int32 I = Nr(H->En); Sjekk(TEXT("«No» lar den være"), Paa(NEI + I) && Spor == ESpor::Ingen && Like(H->F, Filer())); Paa(RAD + I); }); Vent(0.6);
 	Steg1([=, this] { const FFiler For = Filer(H->En); const int32 Antall = Liste.Num(); Sjekk(TEXT("«Yes» lagrer over"), Paa(JA + Nr(H->En)) && Bygden(H->En) == H->C); Sjekk(TEXT("alle de andre er like som før"), Like(For, Filer(H->En)) && Antall == 2); }); Vent(0.4);
 	Steg1([=, this] { Paa(LAGRE); const int32 I = Nr(H->En); Sjekk(TEXT("navnet ble beholdt, og den er nå øverst"), I == 0 && Liste[I].Hode.navn == "Before winter" && Liste[I].Hode.dag == S.Bygd.Dag() && Liste[I].Hode.folk == static_cast<int32>(S.Bygd.folk.size())); Tast1(EKeys::Escape); Sjekk(TEXT("Escape går tilbake til menyen"), Side == ESide::Pause); });
