@@ -24,6 +24,7 @@ enum : int { SOM_NAA, JOBB_MAT = 1, JOBB_VED, JOBB_BYGG, BYGG_HUS = 1, BYGG_LAGE
 static constexpr int Hos(Omraade o) { return int(o) - int(Omraade::Jobber); }
 static_assert(Hos(Omraade::Jobber) == int(styre::Omraade::Jobber) && Hos(Omraade::Bygging) == int(styre::Omraade::Bygging) && Hos(Omraade::Mat) == int(styre::Omraade::Mat) && Hos(Omraade::Handel) == int(styre::Omraade::Handel) && Hos(Omraade::Forsvar) == int(styre::Omraade::Forsvar) && Hos(Omraade::Utforsking) == int(styre::Omraade::Utforsking), "områdene må stå i samme rekkefølge");
 static int Ledervalg(const Bygd& g, Omraade o) { return g.styret.valg[size_t(Hos(o))]; }
+static bool Utforskes(const Bygd& g) { return g.Folkene(Omraade::Utforsking) && (g.styret.ledere.empty() || Ledervalg(g, Omraade::Utforsking) == UT_NOEN); } // uten leder går de som før
 
 static const Ting* Baalet(const Bygd& g) { const auto& l = g.Alle(Slag::Baal); return l.empty() ? nullptr : &g.ting.at(l.back()); }
 static int Med(const Bygd& g, Jobb j) { int n = 0; for (const Folk& f : g.folk) n += !f.barn && f.jobb == j; return n; }
@@ -64,7 +65,7 @@ static Bemanning Onskes(const Bygd& g, const Lagernaa& n)
 	ta(Jobb::Skog, !g.Alle(Slag::Skogvokterhytte).empty(), mat);
 	ta(Jobb::Sank, !g.Alle(Slag::Sankerhytte).empty() && !n.vinter ? 1 + n.folk / 20 : 0, mat);
 	if (!trengs) ta(Jobb::Baer, bud, mat);
-	if (g.Folkene(Omraade::Utforsking) && Ledervalg(g, Omraade::Utforsking) == UT_NOEN) ta(Jobb::Utforsk, g.Vokser() && !n.vinter && n.folk >= FOLK_UTFORSK && g.Mat() >= 2 * n.folk, mat);
+	if (Utforskes(g)) ta(Jobb::Utforsk, g.Vokser() && !n.vinter && n.folk >= FOLK_UTFORSK && g.Mat() >= 2 * n.folk, mat);
 	// Resten deles mellom ved og fisk etter hva det er minst av. Er det nok av begge, får de som er til overs, holde på som før
 	const int d = 1000, vd = std::min(d, n.nokVed ? int((long long)(g.Antall(VED)) * d / n.nokVed) : d), md = std::min(d, int((long long)(g.Mat()) * d / std::max(1, n.nokMat)));
 	int a = n.romVed <= 0 ? 0 : (d - vd) * (vil == JOBB_VED ? 2 : 1), b = n.romMat <= 0 ? 0 : (d - md) * (vil == JOBB_MAT ? 2 : 1); int hogg = a + b ? int((long long)(igjen) * a / (a + b) + ((long long)(igjen) * a % (a + b) * 2 >= a + b)) : igjen > 1;
@@ -227,6 +228,6 @@ void Bygd::Bystyre()
 	if (tikk % PLANLEGGER == 0) { if (mat) si(Jordene(*this, n)); if (bygger) si(Byggene(*this, n)); }
 	if (tikk % DOGN == PLANLEGGER) { if (mat) si(Maten(*this, n)); if (handel && Folkene(Omraade::Forsvar)) si(Kravet(*this)); if (handel) si(Handelen(*this, n)); }
 	if (jobber) { Jobbene(*this, tikk % PLANLEGGER ? n : SeEtter(*this)); if (tikk % RYDDER == 0) VeiTilVannet(*this); }
-	else if (ut && Ledervalg(*this, Omraade::Utforsking) == UT_NOEN && n.folk >= FOLK_UTFORSK && !n.vinter && Vokser() && !Med(*this, Jobb::Utforsk)) for (Folk& f : folk) if (!f.barn && f.jobb == Jobb::Ingen && !Sengeliggende(f) && GiJobb(f.id, Jobb::Utforsk)) break; // spilleren gir jobbene, så bare en ledig går
+	else if (Utforskes(*this) && n.folk >= FOLK_UTFORSK && !n.vinter && Vokser() && !Med(*this, Jobb::Utforsk)) for (Folk& f : folk) if (!f.barn && f.jobb == Jobb::Ingen && !Sengeliggende(f) && GiJobb(f.id, Jobb::Utforsk)) break; // spilleren gir jobbene, så bare en ledig går
 }
 }
