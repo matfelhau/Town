@@ -130,7 +130,7 @@ void ASkog::Sendtegnet()
 	}
 	default:
 	{
-		double D = 1e18; const FVector2D Her = Aand.Sted; for (const int Id : Bygd.Alle(Slag::Baal)) if (const Ting& T = Bygd.ting.at(Id); !Slukket(T)) { const FVector2D S = FVector2D(T.x + 0.5, T.y + 0.5) * R; if (const double A = FVector2D::DistSquared(S, Her); A < D) { D = A; Aand.Ild = Id; Aand.Sted = S; } }
+		double D = 1e18; const FVector2D Her = Aand.Sted; for (const int Id : Bygd.Alle(Slag::Baal)) if (const Ting& T = Bygd.ting.at(Id); !Slukket(T)) { const FVector2D Ild1 = FVector2D(T.x + 0.5, T.y + 0.5) * R; if (const double A = FVector2D::DistSquared(Ild1, Her); A < D) { D = A; Aand.Ild = Id; Aand.Sted = Ild1; } }
 		Opp = 40.0; Lyd->Spill(ELyd::TegnIld); break;
 	}
 	}

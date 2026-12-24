@@ -19,7 +19,7 @@ std::vector<avgjorelse::Spm> Bygd::Tegnsaker() const
 	for (const nabo::Flokk& f : utland.flokker) if (f.sett && !f.hjem && f.til == nabo::VI && f.fra >= 0 && f.aerend == nabo::Aerend::Angrep) truer[size_t(f.fra)] = true;
 	for (const Slag s : {Slag::Krig, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
 	{
-		const nabo::Vet& v = utland.vet[i]; const bool kjent = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Flyktninger ? kjent && v.kjenner && !v.forraad : kjent && !v.alliert) ut.push_back(Om(s, int(i)));
+		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && !v.alliert) ut.push_back(Om(s, int(i)));
 	}
 	return ut;
 }
