@@ -203,6 +203,11 @@ void ASkog::Tallknapp(int32 Nr)
 	else { Tallfane = FMath::Clamp(Nr, 0, FANER - 1); Rull = 0.0; Tallside = Tallsorter = Tallperson = 0; }
 }
 
+void ASkog::Apnetall(int32 Slag)
+{
+	Apne(EPanel::Tall); Tallsorter = Tallperson = 0; for (int32 I = 0; I < FANER; ++I) for (const FSide& Q : Sidene(I, Tall, Harfjoraar())) if (Q.Slag == Slag) { Tallfane = I; Tallside = Q.Nr; return; }
+}
+
 // hjulet over statistikken: lengre eller kortere tidsrom på grafene, og rulling i tabellene
 bool ASkog::Tallhjul(int32 Vei)
 {
