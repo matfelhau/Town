@@ -27,7 +27,7 @@ static void Hel(Bygd& g, const std::string& hvor)
 	for (const auto& [id, f] : alle)
 	{
 		if (f->partner >= 0) { const auto p = alle.find(f->partner); Krev(p != alle.end(), "partneren finnes ikke", hvor + ", " + f->navn); if (p != alle.end()) Krev(p->second->partner == id, "bare den ene er partner", hvor + ", " + f->navn); }
-		Krev(!f->barn || f->jobb == Jobb::Ingen, "et barn jobber", hvor);
+		Krev(!f->barn || f->jobb == Jobb::Ingen || (f->skoledag.gjor == skole::Gjor::Hjelper && skole::Lett(person::Fag(int(f->jobb)))), "et barn har arbeid som bare er for voksne", hvor);
 	}
 	Krev(g.fanger.size() == g.krigsfolk.fanger.size(), "de to listene over fanger er ulike", hvor);
 	int baal = 0; for (const auto& [id, t] : g.ting) baal += t.slag == Slag::Baal; Krev(baal == 1, "bålet er borte", hvor);
