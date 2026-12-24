@@ -316,6 +316,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Kjerne/Prognose.*`: `Spaa(bygd, statistikk)` regner ut hvor lenge mat og ved varer. Den husker ingenting, og regner med samme takt som de siste dagene, frossen jord om vinteren og full plass på lagrene. Ved til nye bygninger er ikke med.
 - **Ny grunn til å vente** (`Grunn`): legg den til bakerst i `GRUNNER` i `Analyse.h` og med tekst i `Aarsaker` i `Analyseflate.cpp`, ellers står det «Other».
 - **Dødsfall:** `Doedsfallene(bygd, bok)` teller årsaker, alder, årstid og år på nytt fra slektsboken, så ingenting lagres to steder. En ny `person::Dodsfall` må ha en rad i `Dodene` i `Analyseflate.cpp`; bygget stopper hvis den mangler.
+- **Byene:** `Kjerne/Bybok.*` husker nyhetene om de andre byene over tid (`Tall.bybok`, høyst 60 for hver, delen `BYBOK1`). Den leser bare `utland.vet`, aldri det som er sant nå. Town → Other towns kommer når bygda har hørt om en by.
 - **Ny linje i sammenligningen:** ett tall i `Aarstall`, én linje i `Aarslinjer` og ett tall i `Statistikk::Prove`. Legg den bakerst, så gamle filer kan leses.
 
 ### Slektsboken (slektstre og livshistorie)

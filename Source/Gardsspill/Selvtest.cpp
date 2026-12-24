@@ -282,6 +282,13 @@ void ASkog::LagTest()
 		Tallknapp(FANEN + 3); Tallknapp(SIDEN + 4); const bool bSide = Tallslag() == TALL_AARENE; const bool bTid = Pa(AARSTIDEN1 + 1); Klikk(); const bool bLinje = Pa(AARSLINJEN + static_cast<int32>(gard::stat::A_FOLK)); Klikk(); Sjekk(TEXT("årstiden og linjen kan velges"), bSide && bTid && bLinje && Aarsvalg == 1 && Aarsrad == gard::stat::A_FOLK); return true;
 	});
 	Vent(0.3); Ta(TEXT("19u_compare")); Steg.Add([this] { Tallknapp(AARSTIDEN1); Tallknapp(AARSLINJEN + static_cast<int32>(gard::stat::A_MAT)); Mus = FVector2D(4, Vindu.Y - 4); return true; }); Vent(0.3); Ta(TEXT("19u_compare_aar"));
+	Steg.Add([=, this]
+	{
+		// nyheter fra byene over en tid, uten å vente på at noen reiser dit
+		{ gard::Bygd Med; Med.Last(TCHAR_TO_UTF8(**Bygdafoer)); Bygd.utland = Med.utland; } const int32 Antall = FMath::Min(6, static_cast<int32>(Bygd.utland.vet.size())); for (int32 D = 2; D <= Bygd.Dag(); D += 3) for (int32 I = 0; I < Antall; ++I) { auto& V = Bygd.utland.vet[static_cast<size_t>(I)]; V.dag = D - I % 2; V.lever = V.sett = true; V.folk = FMath::Max(2, 4 + I * 3 + (I % 3 - 1) * D / 3 + D % 2); if (I == Antall - 1) Tall.bybok.Folg(Bygd); }
+		Tallknapp(FANEN + 3); Tallknapp(SIDEN + 5); int32 By = 0; for (const FTallsted& K : Tallknapper()) if (K.Nr >= BYEN1 && K.Nr < PERSONEN) { By = K.Nr; Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); } Klikk(); Sjekk(TEXT("byene har sin egen side, og kan velges"), Antall > 0 && Tallslag() == TALL_BYENE && By && Statistikkby == By - BYEN1); return true;
+	});
+	Vent(0.3); Ta(TEXT("19u_towns"));
 	Steg.Add([=, this] { Bygd.Last(TCHAR_TO_UTF8(**Bygdafoer)); Tall.Last(TCHAR_TO_UTF8(**Boken), Bygd); Tallknapp(FANEN); return true; });
 	Steg.Add([=, this] { Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker statistikken"), Apent == EPanel::Ingen && !bMeny); Tallfane = Tallrom = 0; return true; });
 	Biomer(TEXT("19"));

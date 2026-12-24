@@ -142,7 +142,7 @@ static void Gravene(long long* sett)
 // Den som er ute og reiser, bor her fortsatt: ingen har flyttet ut eller inn, tallene beholdes, og boken sier at hen er her
 static void Reisende(long long* sett)
 {
-	using byskjerm::Svar; int reiser = 0, hjemme = 0, dode = 0;
+	using byskjerm::Svar; int reiser = 0, hjemme = 0, dode = 0; size_t nyheter = 0;
 	for (uint32_t fro = 1; fro <= 4; ++fro)
 	{
 		const std::string hvor = "reisende " + std::to_string(fro); std::mt19937 t(fro); const auto kast = [&](int n) { return int(t() % unsigned(n)); }; Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 8; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0);
@@ -159,6 +159,12 @@ static void Reisende(long long* sett)
 			if (i == 21 * DOGN && g.Ute()) { const int id = g.ferder[0].folk[0].id; KREV(s.bok.Finn(id)->skjebne == slekt::Skjebne::Her, hvor + ": boken sier at den reisende har dratt"); }
 			const int ute = g.Ute(); g.Tikk(); g.hendelser.clear(); g.bynytt.clear(); s.Folg(g, g.teller); hjemme += g.Ute() < ute;
 			std::set<int> naa; for (const Folk* f : slekt::Bosatte(g)) naa.insert(f->id); if (naa != alle) { for (int id : naa) ny += !alle.count(id); for (int id : alle) borte += !naa.count(id); alle = naa; }
+			if (g.tikk % STEG == 0)
+			{
+				// boken har det vi har hørt, og ikke noe annet
+				int kjente = 0, tomme = 0; for (int by = 0; by < int(g.utland.vet.size()); ++by) { const nabo::Vet& v = g.utland.vet[size_t(by)]; const auto* l = s.bybok.Finn(by); if (v.dag < 0) { KREV(!l, hvor + ": en by ingen har hørt om"); continue; } ++kjente; tomme += !v.lever; KREV(l && !l->empty() && l->back().dag == v.dag && l->back().folk == (v.lever ? v.folk : 0) && l->back().tillit == v.tillit && l->size() <= size_t(BYPUNKTER), hvor + ": den siste nyheten"); if (l) nyheter = std::max(nyheter, l->size()); for (size_t k = 1; l && k < l->size(); ++k) KREV((*l)[k - 1].dag < (*l)[k].dag, hvor + ": nyhetene er ikke i rekkefølge"); }
+				const auto L = Storst(g, s.bybok, 3); int vi = 0; KREV(int(L.size()) == kjente - tomme + 1, hvor + ": listen over byer"); for (size_t k = 0; k < L.size(); ++k) { vi += L[k].by < 0 && L[k].folk == int(alle.size()) && L[k].endring == L[k].folk - 3; KREV(!k || L[k - 1].folk >= L[k].folk, hvor + ": de største står ikke først"); } KREV(vi == 1, hvor + ": bygda selv mangler");
+			}
 			if (i % 200 == 0)
 			{
 				long long d = 0; for (int k = 0; k < DODSFALL; ++k) d += s.Alt(R_DODE + k); KREV(s.Alt(R_KOM) + s.Alt(R_FODT) == ny && s.Alt(R_DRO) + d == borte, hvor + ": en reisende ble telt som flyttet"); KREV(s.folk.size() == alle.size(), hvor + ": tallene til en reisende er borte");
@@ -168,7 +174,9 @@ static void Reisende(long long* sett)
 		}
 		for (int k = 0; k < DODSFALL; ++k) dode += int(s.Alt(R_DODE + k)); KREV(s.Verdi(R_FOLK, DOGNET) > 0, hvor + ": folk"); Husk(s, sett);
 	}
-	printf("  %d reiser ut, %d hjem, %d døde\n", reiser, hjemme, dode); KREV(reiser > 20 && hjemme > 15, "for få reiste");
+	printf("  %d reiser ut, %d hjem, %d døde\n", reiser, hjemme, dode); KREV(reiser > 20 && hjemme > 15 && nyheter > 5, "for få reiste, eller for få nyheter");
+	Bygd g; g.NyVerden(1, 41); KREV(!g.utland.vet.empty(), "ingen byer"); Bybok b; for (int d = 1; d <= 500; ++d) { g.utland.vet[0].dag = d; g.utland.vet[0].lever = true; g.utland.vet[0].folk = d; b.Folg(g); b.Folg(g); } const auto& l = *b.Finn(0); KREV(l.size() <= size_t(BYPUNKTER) && l.size() >= size_t(BYPUNKTER) / 2 && l.back().dag == 500 && l.front().dag == 1, "en lang historie skal bli tynnere, og beholde begge endene"); for (const auto& n : l) KREV(n.folk == n.dag, "et punkt er blitt endret");
+	{ Bybok q; for (const char* X : {"", "\nBYBOK1 ", "\nBYBOK1 1 0 1 1 5", "\nBYBOK1 1 9999 1 1 5 0 1 SLUTT", "\nBYBOK1 1 0 2 1 5 0 1 1 5 0 1 SLUTT", "\nBYBOK1 1 0 1 900 5 0 1 SLUTT"}) KREV(!q.Last(X, g) && q.Alle().empty(), "en ødelagt bok ble lest"); }
 }
 
 // To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
