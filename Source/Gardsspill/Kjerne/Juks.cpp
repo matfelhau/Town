@@ -1,4 +1,5 @@
 #include "Juks.h"
+#include <set>
 #include <algorithm>
 #include <cstdlib>
 
@@ -381,5 +382,16 @@ void Juks::Lag(Bygd& g, Oppsett o, uint32_t fro, int felt)
 	const bool hard = o == Oppsett::HardVinter; for (int v = 0; v < VARER; ++v) { Ta(g, Vare(v), 1 << 20); Gi(g, Vare(v), hard ? 12 : stor ? 250 : 100); }
 	if (hard) Til(g, Aarstid::Vinter); else Modne(g);
 	g.maalnr = 10; g.hendelser.clear(); // målene er for en ny skog
+}
+
+void Juks::Traerne(Bygd& g)
+{
+	std::vector<std::pair<int, int>> alle; for (const auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Plante) alle.push_back({t.y * g.B + t.x, id}); std::sort(alle.begin(), alle.end());
+	std::set<int> staar; for (const auto& [r, id] : alle)
+	{
+		const int x = r % g.B, y = r / g.B; bool bort = g.TreVedVann(x, y);
+		for (int b = -ORKENLUFT; b <= 0 && !bort; ++b) for (int a = -ORKENLUFT; a <= ORKENLUFT && !bort; ++a) if (staar.count((y + b) * g.B + x + a)) bort = std::max(std::abs(a), -b) <= std::max(Treluft(g.BiomPaa(x, y)), Treluft(g.BiomPaa(x + a, y + b)));
+		if (bort) g.TaBort(id); else staar.insert(r);
+	}
 }
 }

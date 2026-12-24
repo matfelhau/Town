@@ -45,13 +45,13 @@ template <class V> static Knauser Steinene(const std::vector<char>& stein, const
 	return k;
 }
 // Hvor mange som står for tett: trær oppå, like ved eller foran et berg. Regnet uten hjelp av reglene
-// trær som står inntil vann eller et vadested, også på skrå. Kjempetrærne skal ha to ruter fri til siden
+// trær som står inntil vann eller et vadested, også på skrå. Kjempetrærne og trærne i regnskogen skal ha to ruter fri til siden, og i regnskogen fem mot nord, så kronen ikke skjuler elva
 template <class V> static int Vaate(const std::vector<char>& tre, const std::vector<uint8_t>& biom, const V& vann, const V& vad, int b)
 {
 	const int h = int(tre.size()) / b; int n = 0;
 	for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) if (tre[size_t(y) * b + x])
 	{
-		const int l = Biom(biom[size_t(y) * b + x]) == Biom::Kjempe ? 2 : 1; bool vaat = false; for (int v = std::max(0, y - 1); v <= std::min(h - 1, y + 1); ++v) for (int u = std::max(0, x - l); u <= std::min(b - 1, x + l); ++u) vaat |= vann[size_t(v) * b + u] || vad[size_t(v) * b + u]; n += vaat;
+		const Biom her = Biom(biom[size_t(y) * b + x]); const int l = her == Biom::Kjempe || her == Biom::Regnskog ? 2 : 1, opp = her == Biom::Regnskog ? 5 : 1; bool vaat = false; for (int v = std::max(0, y - opp); v <= std::min(h - 1, y + 1); ++v) for (int u = std::max(0, x - l); u <= std::min(b - 1, x + l); ++u) vaat |= vann[size_t(v) * b + u] || vad[size_t(v) * b + u]; n += vaat;
 	}
 	return n;
 }
