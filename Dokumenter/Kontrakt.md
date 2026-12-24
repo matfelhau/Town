@@ -333,8 +333,10 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ## Angrep og besøk fra samme by (0.9)
 - **`nabo::KallHjem`** snur alle som er på vei hit fra byen, eller er her, med varene sine. Den kalles når byen går til angrep, også fra testpanelet. En by som krever noe, sender ingen nye handelsfolk så lenge kravet står.
+- **Det de voksne sier om en allianse** kan rulles med `byskjerm::Rull` og knappen «Show more». `Valg::stemme` er den første som vises.
 - **Beskjeden `Angriper`** gjelder bare så lenge en flokk fra eller til byen slåss, se `byskjerm::Gjelder`.
-- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren.
+- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren. Hver av dem har et lite hvitt flagg over seg.
+- **Etter et angrep** husker byen dagen i `By::angrep`, og sender ingen handelsfolk på `ETTER_ANGREP` dager. Fred eller en unnskyldning nuller den. Tilliten er som før, så det blir ikke flere angrep. `nabo::Verden` lagres som utgave 5, og utgave 4 kan fortsatt leses.
 
 ## Allianser, første trinn (0.9)
 - **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
