@@ -128,7 +128,7 @@ bool ASkog::Vinterpanel() const
 void ASkog::LesHendelser()
 {
 	// flere av samme slag blir til én beskjed, se Meld
-	bool bVondt = false; TMap<int32, TArray<FVector2D>> Husene; for (const Hendelse& H : Bygd.hendelser)
+	bool bVondt = false, bSorg = false; TMap<int32, TArray<FVector2D>> Husene; for (const Hendelse& H : Bygd.hendelser)
 	{
 		const auto Om = [&H](FMelding M, bool bPerson = true) { M.Slag = H.slag; if (H.folk > 0) M.Folk.Add(H.folk); if (H.folk > 0 || H.x || H.y) M.Sted = (FVector2D(H.x, H.y) + 0.5) * R; M.bPerson = bPerson; return M; }; // hvem og hvor, så et klikk kan gå dit
 		Daglig.Hendt(H, Tid); Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
@@ -142,6 +142,8 @@ void ASkog::LesHendelser()
 		case Hendelse::Uvenner: case Hendelse::Krangel: Lyd->Spill(ELyd::Uvenner, 0.6f); break;
 		case Hendelse::Uhell: Lyd->Spill(ELyd::Uhell, 0.6f); break;
 		case Hendelse::Sovnet: Lyd->Spill(ELyd::Gjesp, 0.7f); break;
+		case Hendelse::Varsel: Lyd->Spill(ELyd::Farvel, 0.7f); break;
+		case Hendelse::Dod: if (!bSorg) Lyd->Sorg(); bSorg = true; break; // én klokke, også når flere dør samtidig
 		default: break;
 		}
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
@@ -153,7 +155,7 @@ void ASkog::LesHendelser()
 			FMelding Ny{UTF8_TO_TCHAR(H.tekst.c_str()), nullptr, H.slag == Hendelse::Varsel ? Farge(0xff8a7c) : Farge(Krem)}; if (Ny.Tekst.IsEmpty()) continue;
 			Ny.bIlle = H.slag != Hendelse::Nytt; Ny = Om(Ny);
 			if (H.slag == Hendelse::Varsel && !N.IsEmpty() && Ny.Tekst.StartsWith(N + TEXT(" is "))) { Ny.Navn.Add(N); if (Ny.Folk.IsEmpty()) Ny.Folk.Add(0); Ny.Hale = Ny.Tekst.Mid(N.Len()); Ny.FlereHale = TEXT(" are ") + Ny.Hale.Mid(4); } // dødsfall slås aldri sammen
-			Meld(Ny); if (H.slag == Hendelse::Varsel) Lyd->Spill(ELyd::Feil, 0.5f);
+			Meld(Ny);
 		}
 		else if (H.slag == Hendelse::Utbygd)
 		{
