@@ -133,8 +133,8 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 			if (Ser(L.x, L.y, 3)) { FTing V; V.Slag = FTing::Vogn; V.bFull = F.gods[nabo::Mat] + F.gods[nabo::Ved] + F.gods[nabo::Stein] > 0; V.Fot = FVector2D(L.x, L.y) * RUTEN; Inn(MoveTemp(V)); }
 			continue;
 		}
-		double X = 0.0, Y = 0.0, X2 = 0.0, Y2 = 0.0; nabo::Hvor(*S.Verden, F, *S.Vi, Dogn, X, Y); if (!Ser(X + Hjorne.X, Y + Hjorne.Y, 12)) continue;
-		nabo::Hvor(*S.Verden, F, *S.Vi, Dogn + 0.01, X2, Y2); Alle(byplan::Rekke(F, X + 0.5, Y + 0.5, X2 - X, Y2 - Y), Hjorne);
+		const auto Ved = [&S, &F, Dogn, Hjorne](double Bak) { ferdsel::Punkt Q = S.Underveis(F, Dogn, Bak); Q.x += Hjorne.X + 0.5; Q.y += Hjorne.Y + 0.5; return Q; };
+		if (const ferdsel::Punkt Q = Ved(0.0); Ser(Q.x, Q.y, 12)) Alle(byplan::Rekke(F, Ved, S.Vann), FVector2D::ZeroVector);
 	}
 }
 
