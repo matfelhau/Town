@@ -30,7 +30,9 @@ styre::Byen Bygd::Styrebyen() const
 	for (const nabo::Flokk& f : utland.flokker) if (f.sett && !f.hjem && f.til == nabo::VI && f.aerend == nabo::Aerend::Angrep) b.trussel = 100; // bare dem noen har sett
 	for (const auto& [nr, h] : minnebok.hendt) if (h.dag == Dag() - 1 && !h.skjult) { b.angrepet |= h.slag == minner::Slag::Angrep; b.drap |= h.slag == minner::Slag::Drap || h.slag == minner::Slag::Lik; }
 	int sultne = 0; for (const Folk& f : folk) sultne += livslop::Trinn(f.liv, person::Dodsfall::Sult) > 0;
-	b.sultet = sultne * 4 >= int(folk.size()) && sultne; return b; // b.folkene står tom til spilleren kan gi fra seg et område
+	b.sultet = sultne * 4 >= int(folk.size()) && sultne;
+	for (int o = 0; o < styre::OMRAADER; ++o) b.folkene[size_t(o)] = Folkene(selvstyre::Omraade(o + int(selvstyre::Omraade::Jobber))); // samme rekkefølge, se Ledervalg i Bystyre.cpp
+	return b;
 }
 
 void Bygd::Styremorgen()

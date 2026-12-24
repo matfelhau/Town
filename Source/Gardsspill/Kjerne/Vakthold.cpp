@@ -10,7 +10,7 @@ static_assert(HOYT > ulv::KOMMER_FRA && tall::VAKT_SOVER < NATT, "ulvene kommer 
 
 bool Bygd::Sovetid(const Folk& f) const { return f.barn || f.jobb != Jobb::Vakt ? Natt() : tikk % DOGN < tall::VAKT_SOVER && tikk >= DOGN; }
 // Når noen legger seg, og når de er oppe igjen. En vakt sover om dagen, og de andre følger sin egen arbeidstid
-bool Bygd::Leggetid(const Folk& f) const { return f.barn || f.jobb != Jobb::Vakt ? Kveld(f) : Sovetid(f); }
+bool Bygd::Leggetid(const Folk& f) const { return Selvhjulpen(f) && (f.barn || f.jobb != Jobb::Vakt ? Kveld(f) : Sovetid(f)); }
 bool Bygd::Oppe(const Folk& f) const { return !Sovetid(f) && (f.barn || f.jobb == Jobb::Vakt || tikk % DOGN >= person::Arbeidstid(f.person).start); }
 
 bool Bygd::Lyser(const Ting& t) const

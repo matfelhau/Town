@@ -50,6 +50,7 @@ const std::vector<Del>& Deler::Alle()
 		{"BYHANDEL", 1, [](const Bygd& g) { return !g.byhandel.Tom(); }, [](const Bygd& g, std::ostream& o) { byhandel::Skriv(o, g.byhandel); }, [](Bygd& g, std::istream& i, int) { return byhandel::Les(i, g.byhandel, int(g.utland.byer.size())); }},
 		{"KRO", 1, [](const Bygd& g) { return !g.kroer.Tom(); }, [](const Bygd& g, std::ostream& o) { vertshus::Skriv(o, g.kroer); }, [](Bygd& g, std::istream& i, int) { return vertshus::Les(i, g.kroer); }},
 		{"KUNNEN", 1, [](const Bygd& g) { return !g.fordeler.folk.empty(); }, [](const Bygd& g, std::ostream& o) { kunnenkobling::Skriv(o, g.fordeler); }, [](Bygd& g, std::istream& i, int) { return kunnenkobling::Les(i, g.fordeler); }},
+		{"SELVSTYRE", 1, [](const Bygd& g) { return g.selvstyre != selvstyre::Vanlig(); }, [](const Bygd& g, std::ostream& o) { selvstyre::Skriv(o, g.selvstyre); }, [](Bygd& g, std::istream& i, int) { return selvstyre::Les(i, g.selvstyre); }},
 	};
 	return D;
 }

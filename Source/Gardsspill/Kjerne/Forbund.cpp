@@ -41,7 +41,9 @@ avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten) const
 		for (const auto& w : krigsfolk.venner) v.venn |= w.hvem == f.id && w.by == by && w.tall >= allianse::VENNSKAP; voksne.push_back(v);
 	}
 	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	return Avgjort(tegn::Avgjor(tegnbok, s, voksne, minnebok, b, sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{}));
+	const bool spillerens = sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel; avgjorelse::Utfall u = Avgjort(tegn::Avgjor(tegnbok, s, voksne, minnebok, b, spillerens ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{}));
+	if (spillerens && !Folkene(selvstyre::Omraade::Forsvar)) u.valg = 1; // de sier hva de mener, men spilleren bestemmer
+	return u;
 }
 
 // Det siden på skjermen viser. Bare det bygda vet

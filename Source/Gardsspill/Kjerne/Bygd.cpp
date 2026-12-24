@@ -567,7 +567,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 // Bare når det finnes mat å nå, og ikke når arbeidet er ferdig om et øyeblikk
 bool Bygd::SpiserFoerst(const Folk& f)
 {
-	if ((!FaarMat(f) && Villmat() < 0) || f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
+	if (!Selvhjulpen(f) || (!FaarMat(f) && Villmat() < 0) || f.sult >= tall::SULT_SPISER || (f.plan.begynt && f.plan.igjen <= 1500 && f.sult >= tall::SULT_SVAK)) return false;
 	bool sett = false; if (Villmat() >= 0) { Vandre(f); sett = true; for (int id : Alle(Slag::Lager)) if (Naa(ting.at(id)) >= 0) return true; }
 	if (!FaarMat(f)) return false;
 	for (int id : Matsteder())
@@ -628,7 +628,7 @@ void Bygd::Velg(Folk& f)
 		if (!Natt() && f.sult < tall::SULT_SPISER && VelgMat(f)) return; // en vakt spiser før den legger seg
 		VelgSeng(f, false); return;
 	}
-	if (f.sult < tall::SULT_SPISER && VelgMat(f)) return;
+	if (f.sult < tall::SULT_SPISER && Selvhjulpen(f) && VelgMat(f)) return;
 	bool lager = false, naar = false; for (int id : Alle(Slag::Lager)) { lager = true; naar |= KanNaa(ting.at(id)); }
 	// er noen andre alt i gang med veien ut, kan hen gjøre det som går an her inne mens hen venter
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
@@ -846,6 +846,7 @@ void Bygd::HaFri(Folk& f)
 	}
 	if (f.fritid == Fritid::Prat) { const Folk* m = Finn(f.med); if (!m || !ledig(*m) || m->fritid != Fritid::Prat || m->med != f.id) f.friTid = 0; }
 	if (--f.friTid > 0) return;
+	const bool selskap = f.barn || Folkene(selvstyre::Omraade::Venner);
 	if (Samlingen(f)) { f.fritid = Fritid::Staa; f.med = -1; f.friTid = 12; return; } // praten er over, men ikke samlingen
 	f.fritid = Fritid::Staa; f.med = -1; f.friTid = 15 + Slump(25); Vandre(f); while (iKoe && ferdig < 110) Utover(); int valg = Slump(100), maal = -1;
 	if (f.barn) valg = valg < 10 ? 0 : valg < 35 ? 30 : valg < 85 ? 60 : 90; // barn sitter lite og løper mye
@@ -856,7 +857,7 @@ void Bygd::HaFri(Folk& f)
 		int n = 0; for (int id : Alle(Slag::Baal)) if (const Ting& t = ting.at(id); true) for (int y = t.y - 1; y <= t.y + 1; ++y) for (int x = t.x - 2; x <= t.x + 2; ++x) if (std::abs(x - t.x) + std::abs(y - t.y) > 1 && kan(x, y, 110) && Slump(++n) == 0) maal = y * B + x;
 		if (maal >= 0) { f.fritid = Fritid::Sitt; f.friTid = 120 + Slump(150); }
 	}
-	else if (valg < (f.barn ? 56 : 28 + 28 * person::Pratelyst(f.person) / 100))
+	else if (selskap && valg < (f.barn ? 56 : 28 + 28 * person::Pratelyst(f.person) / 100))
 	{
 		Folk* m = nullptr; int bd = 110;
 		for (Folk& a : folk) if (a.id != f.id && ledig(a) && a.fritid != Fritid::Prat && a.med < 0 && (behov::Lyst(f.person, a.id) != behov::NEI || person::KanForsones(f.person, a.id, Dag())) && !f.unna.count(a.id) && avst[a.ty * B + a.tx] < 110 && avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id) < bd) for (int x : {a.tx - 1, a.tx + 1, a.tx - 2, a.tx + 2}) if (kan(x, a.ty, 110)) { bd = avst[a.ty * B + a.tx] - behov::Lyst(f.person, a.id); m = &a; maal = a.ty * B + x; break; }
@@ -936,6 +937,7 @@ void Bygd::Naboer()
 {
 	const size_t n = folk.size(); if (!n) return;
 	const size_t start = size_t(Slump(int(n))); // så det ikke alltid er de samme som finner hverandre først
+	if (!Folkene(selvstyre::Omraade::Venner)) return;
 	for (size_t i = 0; i < n; ++i) for (size_t j = i + 1; j < n; ++j)
 	{
 		Folk &a = folk[(start + i) % n], &b = folk[(start + j) % n]; if (a.plan.gjor != Gjor::Sov || b.plan.gjor != Gjor::Sov || a.plan.maal != b.plan.maal) continue;
@@ -1019,6 +1021,7 @@ void Bygd::Tikk()
 	Villmarken();
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
 	if (strid.flokk) Strid();
+	Bystyre();
 	for (Folk& f : folk)
 	{
 		if (strid.flokk && IStriden(f.x, f.y)) continue; // slåss, gjemmer seg eller venter til det er over

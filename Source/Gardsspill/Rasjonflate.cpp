@@ -25,7 +25,7 @@ int32 ASkog::RasjonUnder(FVector2D Skjerm) const
 }
 void ASkog::Velgrasjon(int32 I)
 {
-	if (!Rasjonrader.IsValidIndex(I) || Bygd.porsjon.valg == Rasjonrader[I]) return;
+	if (!Rasjonrader.IsValidIndex(I) || Bygd.porsjon.valg == Rasjonrader[I] || Folkets(selvstyre::Omraade::Mat)) return;
 	Lyd->Spill(Bygd.VelgPorsjon(Rasjonrader[I]) ? ELyd::Kort : ELyd::Feil);
 }
 

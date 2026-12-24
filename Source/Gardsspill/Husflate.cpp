@@ -28,7 +28,7 @@ bool ASkog::Husdata(int32 Id, FHusdata& Ut) const
 	if (Husromid != Id || !(Husromhus == Ut.Hus) || FMath::Abs(Tid - Husromtid) > 0.3) { Husromid = Id; Husromhus = Ut.Hus; Husromtid = Tid; Husrommet[0] = Bygd.HindringUt(Id, Del::RomHoyre); Husrommet[1] = Bygd.HindringUt(Id, Del::RomVenstre); }
 	Ut.bHoyre = Husrommet[0] == husbygg::Feil::Ingen; Ut.bVenstre = Husrommet[1] == husbygg::Feil::Ingen; Ut.bStenger = Husrommet[0] == husbygg::Feil::Stenger || Husrommet[1] == husbygg::Feil::Stenger; return true;
 }
-bool ASkog::Husarbeid(int32 Id, Del D) { return D == Del::Ingen ? Bygd.StansUt(Id) : Bygd.ByggUt(Id, D); } // Ingen avbryter det som er i gang
+bool ASkog::Husarbeid(int32 Id, Del D) { return !Folkets(selvstyre::Omraade::Bygging) && (D == Del::Ingen ? Bygd.StansUt(Id) : Bygd.ByggUt(Id, D)); } // Ingen avbryter det som er i gang
 void ASkog::Husutseende(int32 Id, const husbygg::Hus& H) { Bygd.Stell(Id, H.tak, H.dor, H.pynt, H.speilvendt); }
 
 // ------------------------------------------------ husene i verden

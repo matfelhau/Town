@@ -136,7 +136,7 @@ bool Bygd::VelgPrat(Folk& f, int hvem, int langt)
 bool Bygd::VelgBehov(Folk& f)
 {
 	if (tikk < f.behovVent) return false;
-	uint32_t kan = ~0u;
+	uint32_t kan = Selvhjulpen(f) ? ~0u : 1u << int(Trang::Prat); if (!f.barn && !Folkene(selvstyre::Omraade::Venner)) kan &= ~(1u << int(Trang::Prat));
 	for (Trang s; (s = behov::Haster(f.behov, Klokke(), kan, f.ordre == Ordre::Arbeid)) != Trang::Antall; kan &= ~(1u << int(s)))
 	{
 		const bool kritisk = behov::Nivaaet(f.behov, s, 0) <= behov::Nivaa::Kritisk; if (f.antall && !kritisk) continue; // leverer først
@@ -151,7 +151,7 @@ bool Bygd::VelgBehov(Folk& f)
 
 bool Bygd::MaaPause(const Folk& f) const // midt i et arbeid stopper man bare når kroppen sier fra
 {
-	if (tikk < f.behovVent || Sovetid(f) || (f.plan.begynt && f.plan.igjen <= 1500)) return false;
+	if (!Selvhjulpen(f) || tikk < f.behovVent || Sovetid(f) || (f.plan.begynt && f.plan.igjen <= 1500)) return false;
 	return behov::Haster(f.behov, 0, 1u << int(Trang::Do) | 1u << int(Trang::Sovn), true) != Trang::Antall;
 }
 
@@ -246,6 +246,24 @@ bool Bygd::GiOrdre(int id, Ordre o, int maal)
 	Avbryt(*f, false); gi(*f); f->plan = ny.plan; f->bane.swap(ny.bane); f->grunn = ny.grunn; f->friTid = ny.friTid; return true;
 }
 
+int Bygd::GiOrdre(const std::vector<int>& hvem, Ordre o) { int n = 0; for (const int id : hvem) n += GiOrdre(id, o); return n; }
+
+std::vector<Bygd::Nod> Bygd::Trenger() const
+{
+	std::vector<std::pair<int, Nod>> l; if (Folkene(selvstyre::Omraade::Behov)) return {};
+	for (const Folk& f : folk)
+	{
+		if (Selvhjulpen(f) || HarNoeAGjore(f) || Sover(f) || f.plan.gjor == Gjor::Spis || f.plan.gjor == Gjor::Dekk) continue;
+		std::pair<int, Nod> v{behov::LAVT, {f.id}}; // hvor mye som er igjen, i prosent. Det en kan dø eller sovne av, teller mest
+		const auto se = [&](int igjen, Ordre o, int foran) { if (igjen - foran < v.first && igjen < behov::LAVT) v = {igjen - foran, {f.id, o, igjen <= behov::KRITISK}}; };
+		se(int(100LL * f.sult / tall::METT), Ordre::Spis, 15); se(behov::Verdi(f.behov, Trang::Sovn, 0), Ordre::Sov, 5); se(behov::Verdi(f.behov, Trang::Do, 0), Ordre::Do, 5); se(behov::Verdi(f.behov, Trang::Vask, 0), Ordre::Vask, 0); se(behov::Verdi(f.behov, Trang::Moro, 0), Ordre::Slapp, 0);
+		if (!Folkene(selvstyre::Omraade::Venner)) se(behov::Verdi(f.behov, Trang::Prat, 0), Ordre::Prat, 0);
+		if (v.second.ordre != Ordre::Ingen) l.push_back(v);
+	}
+	std::stable_sort(l.begin(), l.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+	std::vector<Nod> ut; for (const auto& p : l) ut.push_back(p.second); return ut;
+}
+
 bool Bygd::HoldUnna(int a, int b, bool paa)
 {
 	Folk *f = Finn(a), *m = Finn(b); if (!f || !m || f == m) return false;
@@ -295,7 +313,7 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 void Bygd::NyttDoegn()
 {
 	const int dag = Dag(); const bool vaar = Tid() == Aarstid::Vaar && dag - 1 > nullDag && Tid(dag - 1) != Aarstid::Vaar; bool hard = false; for (const Folk& f : folk) hard |= f.doegn.sulten > 0 || f.kulde > 0;
-	for (size_t i = 0; i < folk.size(); ++i) for (const auto& [id, n] : std::map<int, int>(folk[i].naer)) if (n >= NAER_TID && id > folk[i].id) if (Folk* m = Finn(id)) Samtale(folk[i], *m);
+	if (Folkene(selvstyre::Omraade::Venner)) for (size_t i = 0; i < folk.size(); ++i) for (const auto& [id, n] : std::map<int, int>(folk[i].naer)) if (n >= NAER_TID && id > folk[i].id) if (Folk* m = Finn(id)) Samtale(folk[i], *m);
 	for (Folk& f : folk)
 	{
 		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && (ting.at(f.plan.maal).slag == Slag::Hus || ting.at(f.plan.maal).slag == Slag::Legehytte); t.dag = dag;
