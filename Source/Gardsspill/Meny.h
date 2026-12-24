@@ -11,7 +11,7 @@ struct FInputKeyEventArgs;
 struct FMeny
 {
 	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STYRKE = 20 /* til 29 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -20,6 +20,7 @@ struct FMeny
 	bool Tast(const FInputKeyEventArgs& A); // sann når menyen tok imot
 	void Tegnet(TCHAR C);
 	void Steg(double Dt); void Tegn();
+	bool bSkjermprov = false;               // selvtesten bytter bare skjermmodus når den prøver akkurat det
 	bool bFoto = false;                     // det tas et bilde til en lagring, så bare verdenen skal tegnes
 	void LagTest();                         // -Selvtest -Forside
 
@@ -38,6 +39,8 @@ private:
 	void Si(const FString& T, bool bFeil = false);
 	FBoks Ramme() const; int32 Synlige() const; FBoks Rad(int32 I) const;
 	bool Skrivefelt(FBoks& B) const;
+	ULyd::FDel& Lyddel(int32 I) const;      // 0 musikk, 1 stemmer, 2 lyder
+	void Skjerm(bool bVindu, FIntPoint Str); static bool Vindu(); static FIntPoint Storre(FIntPoint Naa, FIntPoint Hele); // bytter mellom vindu og full skjerm
 	int32 Lengde() const { return Side == ESide::Nytt ? Nyhetslinjer.Num() : Liste.Num(); } // hvor mye som kan rulles
 	void LesNyheter(); void SettNyeste(); bool Usett() const { return !Utgaver.empty() && gard::nyheter::Nyere(Utgaver[0].nummer, Sett); } // det er kommet noe nytt siden spilleren så på listen
 

@@ -1044,7 +1044,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
-// Versjon GRUVEN: gruve, smie, verktøy, jern, kull og krystaller. Versjon ULVENE: ulver, vakt, tårn og fakler. FORELØPIGE NUMRE: de blir 15 og 16, etter død og mord
+// Versjon GRUVEN: gruve, smie, verktøy, jern, kull og krystaller. Versjon ULVENE: ulver, vakt, tårn og fakler. FORELØPIGE NUMRE: de blir 18 og 19 i planen, etter død, mord, hus og utforsking
 static const int GRUVEN = 13, ULVENE = 14, VERSJON = ULVENE;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver

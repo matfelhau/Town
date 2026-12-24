@@ -5,6 +5,26 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
+0.5 2026-12-24
+new: A main menu with new game, load game and settings.
+new: Save as many towns as you like, each with its own name and picture. Your old towns are in the list.
+new: This page, so you can see what changed.
+new: Statistics with graphs, and a page for every person.
+new: See how many days your food and firewood will last.
+new: Goods are sorted into groups you can open.
+new: Sound settings for music, voices, and nature and work. You can also choose the window size.
+
+0.4 2026-12-23
+new: Longer days. A day now takes nine minutes instead of three.
+new: Gatherers pick berries from their own hut, and foresters plant new trees.
+new: Couriers carry goods to storage, so others can keep working.
+new: A new build menu with tabs. Click a building, then click where it goes.
+new: A much bigger map, hidden in fog. Send an explorer to find new land.
+new: A map of everything you have found. Press M to open it.
+new: People have voices when they talk.
+fix: The game runs faster, also with many people and a big forest.
+fix: Trees no longer grow on top of stone and ore.
+
 0.3 2026-12-23
 new: The game keeps your five previous towns, and asks before one is replaced.
 new: Hungry people put down their work and go to eat.
