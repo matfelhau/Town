@@ -582,7 +582,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Tak::Brun` og dørene `Bla`, `Hvit` og `Brun` kom til etter `GARD15`, sist i listene, så gamle lagringer virker som før.
 
 ### Jordene på skjermen
-- **Jord og planter:** `Aakertegn.*` velger bitene fra `Verktoy/aker.js` ut fra naborutene, så alle former og størrelser henger sammen.
+- **Jord og planter:** `Aakertegn.*` velger bitene fra `Verktoy/aker.js` ut fra naborutene, så alle former og størrelser henger sammen. Gulrot, potet og rug (`gulrot`, `potet`, `rug` + `<1-7>_<0-2>`) tegnes i `Verktoy/avlinger.js` i de samme sju stadiene som `kaal`, med samme fotpunkt; ikonene heter `v_gulrot`, `v_potet` og `v_rug`.
 - **Når ingenting er sådd** (`saadd` er 0), sier `Ting::mengde` hva som skjedde: 0 er nypløyd, `Bygd::STUBB` er høstet, og `Bygd::VISNET` er tatt av frosten. Det blir stående til noen sår igjen. Spør derfor alltid om `saadd` før `mengde` brukes som vekst.
 
 ## Ulver og vakt slik reglene er laget (W5, modulen)
