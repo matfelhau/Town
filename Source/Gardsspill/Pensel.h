@@ -43,8 +43,8 @@ public:
 	void Ny(const FGeometry& Plass);
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
-	/** Bakken i utsnittet, men aldri utenfor Del, som er i ruter. Sno er fra 0 til 1. Må tegnes før alt annet. */
-	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid);
+	/** Bakken i utsnittet, men aldri utenfor Del, som er i ruter. Sno er fra 0 til 1. bBytter: snøen kommer eller går snart, så bakken til den andre årstiden lages på forhånd. Må tegnes før alt annet. */
+	void Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid, bool bBytter = false);
 	/** Tåken over det ukjente. Tett gir hvor tett den er i hvert rutehjørne, fra 0 til 1. Det som tegnes etterpå, ligger over den. */
 	void Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys);
 	/** Et bilde laget i farten, for eksempel oversiktskartet. Tall skal ha B * H farger. */
@@ -61,6 +61,9 @@ public:
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
 	void Figur(const TCHAR* Navn, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn), Sted, Stil); }
 	void Figur(const TCHAR* Navn, bool bVinter, FVector2D Sted, const FStil& Stil = FStil()) { Figur(Finn(Navn, bVinter), Sted, Stil); }
+	/** En figur som ligger flatt på bakken og er større enn en rute. Lyset regnes ut i rutehjørnene, som i Land, så den ikke lyser mer enn bakken rundt. */
+	void Paabakken(const FFigur& F, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys);
+	void Paabakken(const TCHAR* Navn, bool bVinter, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys) { Paabakken(Finn(Navn, bVinter), Sted, Lys); }
 	void Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone);
 	void Panel(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone, double Lofting = 3.0);
 	void Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Storrelse = 1.0, double Justering = 0.0, bool bSkygge = true);
@@ -107,7 +110,7 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Arkbilde;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Taakebilde;
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Kartbilde;
-	FSlateBrush Ark, Taakepensel, Kartpensel; FBakke Biter;
+	FSlateBrush Ark, Taakepensel, Kartpensel; FBakke Biter; int32 Nestebit = 0; // Nestebit: hvilken bit som står for tur før snøen kommer eller går
 	FVector2f Arkmaal = FVector2f(2048.0f, 2048.0f); // størrelsen på ark.png, lest fra bildet
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];

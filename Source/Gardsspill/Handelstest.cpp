@@ -24,6 +24,7 @@ void ASkog::LagHandelstest()
 		nabo::By& Q = Bygd.utland.byer[static_cast<size_t>(*A)]; Bygd.utland.brukt[nabo::Ved] += Q.lager[nabo::Ved]; Q.lager[nabo::Ved] = 0; Bygd.utland.laget[nabo::Mat] += 900; Q.lager[nabo::Mat] += 900; nabo::Se(Bygd.utland, *A, Bygd.Dag()); Juks::Gi(Bygd, VED, 60); for (const byhandel::Nytt& N : byhandel::NyMorgen(Bygd.byhandel, Bygd.utland, Bygd.Vi())) Sjekk(TEXT("det ene nye er at de mangler ved"), N.slag == byhandel::Nytt::Mangler && N.v.gir == nabo::Ved);
 	});
 	Let(); Vent(0.4); Ta(TEXT("104_byen_uten_avtale")); Gjor([=, this] { Klikk(FVector2D(Flatebredde() * 0.5 + 261.0, *Y)); }); Vent(0.6); Ta(TEXT("105_forslaget"));
+	Gjor([this] { Sjekk(TEXT("mat og ved haster, men panelet stikker ikke fram bak forslaget"), Forraadhaster() && Nabotegning.Midt() && !Vinterpanel()); });
 	Gjor([=, this] { Klikk(Svar()); Sjekk(TEXT("en gikk for å spørre om handel"), Bygd.Ute() == 1 && Bygd.byhandel.spurt.count(*A)); Sjekk(TEXT("de sa ja, og kom med varene"), Frem(true, [=, this] { const auto I = Bygd.byhandel.avtaler.find(*A); return I != Bygd.byhandel.avtaler.end() && I->second.handler > 0; })); }); Vent(0.4); Ta(TEXT("106_byttet"));
 	Let(); Vent(0.4); Ta(TEXT("107_byen_med_avtale")); Gjor([=, this] { Klikk(FVector2D(Flatebredde() * 0.5 + 261.0, *Y)); }); Vent(0.6); Ta(TEXT("108_avtalen"));
 	Gjor([=, this] { Klikk(Svar()); Sjekk(TEXT("det neste byttet er det siste"), Bygd.byhandel.avtaler[*A].slutt); Klikk(Svar()); Sjekk(TEXT("eller likevel ikke"), !Bygd.byhandel.avtaler[*A].slutt); Nabotegning.Lukk(); });

@@ -116,7 +116,7 @@ FIntRect UPensel::Synlig() const
 	return FIntRect(FMath::FloorToInt32((Midt.X - Halv.X) / R), FMath::FloorToInt32((Midt.Y - Halv.Y) / R), FMath::CeilToInt32((Midt.X + Halv.X) / R), FMath::CeilToInt32((Midt.Y + Halv.Y) / R));
 }
 
-void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid)
+void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid, bool bBytter)
 {
 	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty()) return;
 	// lyset regnes ut én gang i hvert rutehjørne
@@ -145,6 +145,8 @@ void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColo
 	// én bit rett utenfor utsnittet lages på forhånd, så det ikke hakker når kameraet flytter seg
 	FIntRect Ut(FMath::Max(X0 - 1, Ned(Del.Min.X)), FMath::Max(Y0 - 1, Ned(Del.Min.Y)), FMath::Min(X1 + 1, Ned(Del.Max.X - 1)), FMath::Min(Y1 + 1, Ned(Del.Max.Y - 1)));
 	for (int32 By = Ut.Min.Y; By <= Ut.Max.Y; ++By) for (int32 Bx = Ut.Min.X; Bx <= Ut.Max.X; ++Bx) if (Bx < X0 || Bx > X1 || By < Y0 || By > Y1) Biter.Bit(L, Bx, By, Sno > 0.0, true);
+	// når snøen kommer eller går, trengs hele utsnittet på nytt i ett bilde. Derfor er én og én bit laget alt
+	if (bBytter && (Sno <= 0.0 || Sno >= 1.0)) { const int32 Bredt = X1 - X0 + 1; Nestebit = (Nestebit + 1) % (Bredt * (Y1 - Y0 + 1)); Biter.Bit(L, X0 + Nestebit % Bredt, Y0 + Nestebit / Bredt, Sno <= 0.0, true); }
 }
 
 void UPensel::Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys)
@@ -203,6 +205,22 @@ void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
 		U[I] = (F.Hjorne + FVector2f(H1, V) * F.Storrelse) / Arkmaal;
 	}
 	Kvad(Bunke(Ark), P, U, C);
+}
+
+void UPensel::Paabakken(const FFigur& F, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys)
+{
+	constexpr double R = 32.0; const FVector2D Null = Sted - FVector2D(F.Fot), A(FMath::Max(F.Fra.X - F.Hjorne.X, 0.0f), FMath::Max(F.Fra.Y - F.Hjorne.Y, 0.0f)), E(FMath::Min(F.Til.X - F.Hjorne.X, F.Storrelse.X), FMath::Min(F.Til.Y - F.Hjorne.Y, F.Storrelse.Y));
+	const FVector2D V0 = Null + A, V1 = Null + E; FIntRect S(FMath::FloorToInt32(V0.X / R), FMath::FloorToInt32(V0.Y / R), FMath::CeilToInt32(V1.X / R), FMath::CeilToInt32(V1.Y / R)); S.Clip(Synlig()); if (S.IsEmpty()) return;
+	for (int32 Y = S.Min.Y; Y < S.Max.Y; ++Y) for (int32 X = S.Min.X; X < S.Max.X; ++X)
+	{
+		FVector2f P[4], U[4]; FColor C[4]; FLinearColor L[4]; for (int32 I = 0; I < 4; ++I) L[I] = Lys((X + (I == 1 || I == 2)) * R, (Y + (I > 1)) * R);
+		for (int32 I = 0; I < 4; ++I)
+		{
+			const FVector2D V(FMath::Clamp((X + (I == 1 || I == 2)) * R, V0.X, V1.X), FMath::Clamp((Y + (I > 1)) * R, V0.Y, V1.Y)); const float Fx = static_cast<float>(V.X / R - X), Fy = static_cast<float>(V.Y / R - Y); // ruter i kanten er klippet, og lyset er da et sted mellom hjørnene
+			P[I] = Pa(V); U[I] = (F.Hjorne + FVector2f(V - Null)) / Arkmaal; C[I] = FMath::Lerp(FMath::Lerp(L[0], L[1], Fx), FMath::Lerp(L[3], L[2], Fx), Fy).GetClamped().ToFColor(false);
+		}
+		Kvad(Bunke(Ark), P, U, C);
+	}
 }
 
 void UPensel::Flate(FVector2D Hjorne, FVector2D Storrelse, const FLinearColor& Tone)

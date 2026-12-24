@@ -1,6 +1,7 @@
 #include "../Source/Gardsspill/Kjerne/Forbilde.h"
 #include <iostream>
 #include <sstream>
+#include <utility>
 
 using namespace gard::forbilde;
 #define PROV(...) do { if (!(__VA_ARGS__)) { std::cerr << "Feil på linje " << __LINE__ << ": " << #__VA_ARGS__ << '\n'; return 1; } } while (false)
@@ -60,5 +61,60 @@ int main()
 		std::istringstream s(tekst);
 		PROV(!Les(s, n) && n == foer);
 	}
+	// Laveste id vinner lik tillit i begge rekkefølger. Et etablert forbilde beholdes.
+	for (bool snu : {false, true})
+	{
+		Voksen like[] = {{7, Fag::Smi, 30, -1}, {0, Fag::Smi, 30, 1}};
+		if (snu) std::swap(like[0], like[1]);
+		Ungdom a;
+		PROV(Morgen(a, like, {}, 0) == Dag{0, 1, Fag::Smi, Fag::Ingen});
+		PROV(a.forbilde == 0 && a.laert == Fag::Smi);
+		like[snu ? 1 : 0].tillit = 90;
+		PROV(Morgen(a, like, {}, 1).hos == 0 && a.forbilde == 0);
+		Dode(a, 0);
+		PROV(a.savnet && Morgen(a, like, {}, 2).hos == 7);
+	}
+	const Voksen uten[] = {{-1, Fag::Bygg, 99, 1}, {3, Fag::Smi, 0, 1}};
+	Ungdom fri;
+	PROV(Morgen(fri, uten, {}, 0).hos == 3 && fri.forbilde == -1);
+	Dode(fri, -1);
+	PROV(!fri.savnet);
+	const Voksen jevne[] = {{2, Fag::Smi, 0, 0}, {1, Fag::Fiske, 0, 0}};
+	Ungdom lik;
+	const unsigned start = unsigned(Fag::Smi) - 1;
+	PROV(Morgen(lik, jevne, {}, start).prover == Fag::Smi);
+	lik.dager = DAGER - 1;
+	lik.sist = Fag::Ingen;
+	lik.provd[int(Fag::Fiske)] = 1;
+	PROV(Morgen(lik, {}, {}, start * (gard::person::FAG - 1)).valgt == Fag::Smi);
+
+	// Hele rekker, slik at en ugyldig verdi ikke skjules av manglende felt.
+	auto les = [&](int dager, int id, int fag, int sist, int yrke, int savnet, int smi, int fiske, int ingen = 0) {
+		std::stringstream s;
+		s << VERSJON << ' ' << dager << ' ' << id << ' ' << fag << ' ' << sist << ' ' << yrke << ' ' << savnet;
+		Fagliste antall{};
+		antall[int(Fag::Smi)] = smi; antall[int(Fag::Fiske)] = fiske; antall[0] = ingen;
+		for (int p : antall) s << ' ' << p;
+		Ungdom lestInn = n;
+		return Les(s, lestInn) ? 1 : lestInn == n ? 0 : -1;
+	};
+	const int smi = int(Fag::Smi), slutt = int(Fag::Antall);
+	PROV(les(0, -1, 0, 0, 0, 0, 0, 0) == 1);
+	PROV(les(DAGER, 0, smi, smi, smi, 1, DAGER, 0) == 1);
+	PROV(les(DAGER + 1, -1, 0, 0, 0, 0, 0, 0) == 0);
+	PROV(les(0, -2, 0, 0, 0, 0, 0, 0) == 0);
+	PROV(les(0, -1, smi, 0, 0, 0, 0, 0) == 0);
+	PROV(les(0, -1, 0, 0, 0, 1, 0, 0) == 0);
+	for (int feil : {-1, 2}) PROV(les(0, 0, smi, 0, 0, feil, 0, 0) == 0);
+	for (int feil : {0, slutt})
+	{
+		PROV(les(0, 0, feil, 0, 0, 0, 0, 0) == 0);
+		PROV(les(DAGER, -1, 0, 0, feil, 0, 0, 0) == 0);
+	}
+	PROV(les(1, -1, 0, smi, 0, 0, 0, 1) == 0);
+	PROV(les(1, -1, 0, 0, smi, 0, 1, 0) == 0);
+	PROV(les(1, -1, 0, 0, 0, 0, -1, 0) == 0);
+	PROV(les(1, -1, 0, 0, 0, 0, 1, 1) == 0);
+	PROV(les(1, -1, 0, 0, 0, 0, 0, 0, 1) == 0);
 	std::cout << "OK: 100 frø, 0–3 yrker, eget valg, dødsfall og lagring etter hver dag.\n";
 }

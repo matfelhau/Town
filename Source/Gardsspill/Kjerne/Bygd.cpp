@@ -972,7 +972,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Faremorgen(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Vaarfolk(); Styremorgen();
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Reisemorgen(); Vaarfolk(); Styremorgen();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;
@@ -1012,7 +1012,7 @@ void Bygd::Tikk()
 	if (Tid() != Aarstid::Vinter) { std::vector<int> store; for (int id : Alle(Slag::Plante)) if (++ting.at(id).mengde >= tall::TRE_VOKSER) store.push_back(id); for (int id : store) { Ting& t = ting.at(id); t.slag = Slag::Tre; t.mengde = 0; Byttet(t, Slag::Plante); } }
 	for (int id : borte) TaBort(id);
 	if (tikk % DOGN == 0) { Skolekveld(); stier.Rydd([&](int x, int y) { return !Sporbart(x + HjorneX(), y + HjorneY()); }); stier.Morgen(Tid() == Aarstid::Vinter); NyMorgen(); Utland(); Skolemorgen(); }
-	if (tikk % DOGN == NATT) Skumring(); Faretikk();
+	if (tikk % DOGN == NATT) Skumring(); Laanetikk(); Faretikk();
 	Byvegger();
 	SeHverandre(); if (tikk % DOGN == MINNETID) Minnemorgen();
 	if (tikk % (DOGN / rasjon::TRYGT) == 0) Matvakt();
@@ -1105,6 +1105,7 @@ Byggfeil Bygd::Hindret(Slag s, int x, int y, int b, int h) const
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if ((!Fri(i, j) && !(Paa(i, j) && Paa(i, j)->slag == Slag::Plante)) || vad[j * B + i] /* ellers stenges veien over elven */ || (Paa(i, j) && Paa(i, j)->slag != Slag::Spire && Paa(i, j)->slag != Slag::Plante)) return Byggfeil::Opptatt;
 	if (!Vegger(s) && s != Slag::Lager && s != Slag::Aaker && s != Slag::Fakkel) return Byggfeil::Opptatt;
 	if (Grav(x, y, b, h)) return Byggfeil::Grav;
+	if (harVei) for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (Veien(i, j)) return Byggfeil::Vei;
 	if (s == Slag::Gruvehus) { bool berg = false; for (int j = y - tall::GRUVE_SIRKEL; j <= y + h + tall::GRUVE_SIRKEL; ++j) for (int i = x - tall::GRUVE_SIRKEL; i <= x + b + tall::GRUVE_SIRKEL; ++i) if (Kjent(i, j) && Rekker(s, x, y, i, j)) if (const Ting* t = Paa(i, j)) berg |= t->slag == Slag::Berg; if (!berg) return Byggfeil::IngenBerg; }
 	for (int by = Byen(x, y, b, h); by >= 0; by = Byen(x, y, b, h, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
 	return Stenger(s, x, y, b, h) ? Byggfeil::Stenger : Byggfeil::Ingen;
@@ -1137,7 +1138,7 @@ bool Bygd::Fjern(int id)
 
 // ------------------------------------------------ tekst til spilleren
 const char* Bygd::Tekst(Jobb j) { static const char* T[] = {"Free", "Chop", "Mine", "Fish", "Farm", "Build", "Haul", "Gather", "Forest", "Explore", "Forge", "Guard", "Heal"}; return j == Jobb::Laerer ? "Teach" : T[int(j)]; }
-const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet", "Not while we are under attack", "A mine must be close to rocks", "Someone is buried here"}; return T[int(b)]; }
+const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet", "Not while we are under attack", "A mine must be close to rocks", "Someone is buried here", "There is a road here"}; return T[int(b)]; }
 const char* Bygd::Tekst(Grunn g)
 {
 	static const char* T[] = {"", "What should I do?", "No trees I can reach", "No rocks I can reach", "Clear a path to water", "No field I can reach", "Waiting for it to grow", "Nothing to build", "We need more wood", "We need more stone", "Storage is full", "No storage I can reach", "Nothing to carry", "Others are on it", "Too cold to grow", "Playing", "I can't get out", "I need a hut with room", "The hut is full, waiting for a courier", "Too few trees here", "Nothing to gather in winter", "Letting the forest grow", "Nothing new I can reach", "Too far to be back by dark", "Too late to head out", "Saving wood for winter nights", "I need a school to teach in", "No children to teach", "School is out for today", "The mine is empty", "We need iron", "We need coal", "Nothing to forge", "I need a smithy with room", "Resting before the night watch", "Nobody needs care right now"};
@@ -1400,6 +1401,7 @@ bool Bygd::Last(const std::string& s)
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
 	if (n.ramme) { std::array<int, ALLE_BIOMER> felt{}; std::fill(felt.begin() + int(Biom::Orken), felt.end(), n.Nyttfra()); n.SettLandfra(felt); } // landet som alt er laget, og stedene folk har hørt om, skal ikke få et nytt biom inntil seg. Delene ORKEN og NYLAND overstyrer dette
 	for (Folk* f : n.AlleFolk()) f->fart = 0; // til delen VANER er lest. Mangler den, er lagringen fra før farten kom fra ferdighetene
+	for (const auto& [id, h] : n.hus) n.stelt.insert(id); // til delen HUSVALG er lest. Mangler den, er lagringen fra før byens trinn syntes på husene, og de skal se ut som de gjorde
 	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	if (versjon >= BYER_FRA) { const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; i >> m; }

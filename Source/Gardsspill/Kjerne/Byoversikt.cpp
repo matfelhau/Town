@@ -14,10 +14,10 @@ int Humortrinn(int humor) { return humor >= GLAD ? 2 : humor >= GREIT ? 1 : 0; }
 // ------------------------------------------------ sakene som venter på et valg
 static void FraByene(const Bygd& b, std::vector<Kort>& ut) // de samme som i Saker.cpp
 {
-	for (const saker::Sak& s : saker::Venter(b.utland, b.Vi(), b.allianser.tilbud, b.allianser.frist))
+	for (const saker::Sak& s : saker::Venter(b.utland, b.Vi(), b.allianser.tilbud, b.allianser.frist, nullptr, b.Reisesider()))
 	{
 		Kort k; k.gjor = Trykk::Svar; k.ark = s.ark; k.by = s.by; k.fare = s.fare; k.tittel = s.tittel; k.ikon = s.ikon; k.frist = s.dager <= 0 ? "Last day" : s.frist + " left";
-		k.tekst = s.fare ? "They demand " + s.linje + ". If we refuse, they may attack. If we pay, they may come back for more." : "They offer " + s.linje + ". They leave when the time is up."; if (s.ark == byskjerm::Ark::Allianse) k.tekst = "They want to stand with us. See what the adults think before you answer."; k.knapp = s.fare ? "Answer them" : s.ark == byskjerm::Ark::Allianse ? "Hear what people say" : "See the offer"; ut.push_back(std::move(k));
+		k.tekst = s.fare ? "They demand " + s.linje + ". If we refuse, they may attack. If we pay, they may come back for more." : "They offer " + s.linje + ". They leave when the time is up."; if (s.ark == byskjerm::Ark::Allianse) k.tekst = "They want to stand with us. See what the adults think before you answer."; if (s.ark == byskjerm::Ark::Reisende) k.tekst = s.linje + ". They leave when the time is up."; k.knapp = s.fare ? "Answer them" : s.ark == byskjerm::Ark::Allianse ? "Hear what people say" : "See the offer"; ut.push_back(std::move(k));
 	}
 }
 static void ForLite(const Bygd& b, const Forraad& f, bool liste, std::vector<Kort>& ut)
@@ -90,7 +90,7 @@ static void Naboene(const Bygd& b, std::vector<Naboby>& ut)
 
 Oversikt Lag(const Bygd& b, const Forraad& f, bool liste)
 {
-	Oversikt o; o.folk = int(b.folk.size()); o.hus = int(b.Alle(Slag::Hus).size()); o.senger = b.Sengene(); o.byer = !b.utland.byer.empty(); o.forraad = f;
+	Oversikt o; o.folk = int(b.folk.size()); o.paaReise = b.Ute(); o.hus = int(b.Alle(Slag::Hus).size()); o.senger = b.Sengene(); o.byer = !b.utland.byer.empty(); o.forraad = f;
 	const int siden = b.Dag() - 1; o.tid = "Year " + std::to_string(b.Aar()) + ", " + AARSTIDER[int(b.Tid())] + ". " + (siden ? Tall(siden, "day", "days") + " since the first night." : "The first day.");
 	o.grupper[0].navn = "Children"; o.grupper[1].navn = "Adults"; o.grupper[2].navn = "Elders";
 	for (const Folk& p : b.folk) { const int h = Humortrinn(b.Humor(p)); ++o.humor[h]; o.grupper[p.barn ? 0 : p.gammel ? 2 : 1].folk.push_back({p.id, h}); }

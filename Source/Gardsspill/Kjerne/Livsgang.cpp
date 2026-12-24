@@ -5,6 +5,7 @@
 // Liv, død og uvennskap i bygda. Reglene står i Livslop og Feide, og her får de vite hva som har hendt, og bygda gjør det de sier.
 namespace gard
 {
+std::string Vedvarsel(const Bygd&); // i Skogvarsel.cpp. Må stå her og ikke inne i funksjonen, for der legger MSVC den utenfor gard
 using person::Dodsfall; using FH = feide::Hendelse;
 constexpr int SER_HVERANDRE = 100, ALENE = 25, SAMMEN = NATT / 6; // tikk mellom hver gang folk ser om noen er i nærheten, ruter, og så lenge to må ha arbeidet side om side
 constexpr int FAA_VOKSNE = 5; // en firedel av de voksne må skaffe mat, og en femdel er for lite. Fra så mange er én for lite
@@ -62,7 +63,7 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 
 void Bygd::Gravlegg(livslop::Grav g)
 {
-	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; } // hele landet er skog eller bygd på
+	if (!Gravsted(g.x, g.y)) if (const int r = NaermesteFri(B / 2, H / 2, true); r >= 0) { g.x = r % B; g.y = r / B; veier.bestilt.erase(Veisted(r)); } // hele landet er skog eller bygd på
 	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); if (den.partner == f.id || baand != person::Baand::Ingen) Preges(f); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr, 2); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
@@ -182,7 +183,17 @@ void Bygd::Matvakt()
 {
 	if (rasjon::SeEtter(porsjon, Matbod())) Si(Hendelse::Nytt, "There is enough food. Everyone gets full meals again", nullptr);
 	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
-	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && Tid() != Tid(Dag() - 1)) if (const std::string s = Skogvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr); // den første dagen i årstiden, så lenge det kan plantes
+	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && (Dag() == 1 || Tid() != Tid(Dag() - 1)))
+	{
+		const std::string ved = Vedvarsel(*this), skog = Skogvarsel();
+		// På første spilledag samles rådene så de ikke skyver ut hverandre.
+		if (Dag() == 1 && !ved.empty() && !skog.empty()) Si(Hendelse::Nytt, skog + ". " + ved, nullptr);
+		else
+		{
+			if (!skog.empty()) Si(Hendelse::Nytt, skog, nullptr);
+			if (!ved.empty()) Si(Hendelse::Nytt, ved, nullptr);
+		}
+	}
 }
 bool Bygd::FaarMat(const Folk& f) const
 {

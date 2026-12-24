@@ -1,4 +1,4 @@
-# Kompilerer Kjerne/*.cpp med MSVC og de samme kravene som Unreal, uten Unreal, og så skjermfilene mot den uekte motoren i Tester/uekte/. Bygger ikke noe program.
+# Kompilerer Kjerne/*.cpp med MSVC og de samme kravene som Unreal, uten Unreal, lenker og kjører én regelprøve med hele Kjerne, og så skjermfilene mot den uekte motoren i Tester/uekte/.
 # Hva den ikke kan finne, står i Dokumenter/Uekte-unreal.md.
 # Fanger kode som er grønn på Linux, men som stopper byggingen på PC-en. Kjør: powershell -ExecutionPolicy Bypass -File Tester\unreal.ps1
 $ErrorActionPreference = 'Stop'
@@ -22,7 +22,14 @@ $ut = Join-Path ([IO.Path]::GetTempPath()) "gard-unreal-$PID"
 New-Item -ItemType Directory $ut | Out-Null
 $bat = Join-Path $ut 'bygg.bat'
 function Kjor($hva) { Set-Content $bat "@call `"$vs\VC\Auxiliary\Build\vcvars64.bat`"$ver >nul && $hva" -Encoding ascii; & cmd /c $bat }
-function Kompiler($filer) { Kjor "cl $($flagg -join ' ') `"/Fo$ut\\`" $filer" }
+function Kompiler($filer, $til = $ut) { Kjor "cl $($flagg -join ' ') `"/Fo$til\\`" $filer" }
+# Lenker alle objektene i mappen til ett program. Hele Kjerne er med, så et navn ingen har laget, stopper her og ikke først i Unreal
+$abi = '/nologo /TP /c /std:c++20 /permissive- /EHsc /MD /utf-8 /bigobj /Zp8 /Od' # prøvene er ikke skrevet for advarslene over
+function Lenk($prove, $mappe, $program)
+{
+	$liste = "$program.rsp"; Set-Content $liste (Get-ChildItem $mappe -Filter *.obj | ForEach-Object { "`"$($_.FullName)`"" }) -Encoding ascii
+	Kjor "cl $abi `"/Fo$program.obj`" `"$prove`" && link /nologo `"/OUT:$program`" `"$program.obj`" `"@$liste`""
+}
 try
 {
 	Kjor 'call echo MSVC %%VCToolsVersion%%'
@@ -38,15 +45,30 @@ try
 		$svar = (Kompiler "`"$fil`"") -join "`n"
 		if (-not $LASTEXITCODE -or $svar -notmatch "error $nr") { Write-Host "Prøven oppdaget ikke $nr. Svaret var:`n$svar"; exit 1 }
 	}
-	Kompiler 'Source\Gardsspill\Kjerne\*.cpp'
+	# En funksjon meldt inne i en annen: MSVC leter utenfor navnerommet. Den kompilerer, men skal ikke la seg lenke
+	$lenkfeil = Join-Path $ut 'lenkfeil'; New-Item -ItemType Directory $lenkfeil | Out-Null
+	Set-Content "$ut\lager.cpp" 'namespace gard { int Ved() { return 1; } }' -Encoding ascii
+	Set-Content "$ut\bruker.cpp" 'namespace gard { int Raad() { int Ved(); return Ved(); } } int main() { return gard::Raad(); }' -Encoding ascii
+	Kompiler "`"$ut\lager.cpp`"" $lenkfeil
+	$svar = (Lenk "$ut\bruker.cpp" $lenkfeil "$ut\lenkfeil.exe") -join "`n"
+	if (-not $LASTEXITCODE -or $svar -notmatch 'LNK2019') { Write-Host "Prøven oppdaget ikke LNK2019. Svaret var:`n$svar"; exit 1 }
+
+	$kjerne = Join-Path $ut 'kjerne'; New-Item -ItemType Directory $kjerne | Out-Null
+	Kompiler 'Source\Gardsspill\Kjerne\*.cpp' $kjerne
 	$galt = $LASTEXITCODE -ne 0
+	if (-not $galt)
+	{
+		Lenk 'Tester\sanne_meldinger_test.cpp' $kjerne "$ut\regler.exe"
+		if ($LASTEXITCODE) { Write-Host 'Kjerne kompilerer, men lar seg ikke lenke. Det stopper også i Unreal.'; $galt = $true }
+		else { & "$ut\regler.exe"; if ($LASTEXITCODE) { Write-Host 'sanne_meldinger_test feiler når den er bygget med MSVC.'; $galt = $true } }
+	}
 
 	# Skjermfilene. Overskriftene til Unreal er våre egne etterligninger, og de regnes som eksterne
 	$uekte = Join-Path $ut 'uekte'
 	$filer = node Tester/uekte.js $uekte
 	if ($LASTEXITCODE) { Write-Host 'Tester/uekte.js fant feil i overskriftene. Se over.'; exit 1 }
 	$flagg += "/external:I `"$uekte`"", '/ISource\Gardsspill'
-	foreach ($nr in 0..8) # 0 er riktig kode. Resten er feil som skal oppdages
+	foreach ($nr in 0..9) # 0 er riktig kode. Resten er feil som skal oppdages
 	{
 		$svar = (Kompiler "/DFEIL=$nr Tester\uekte\feil.cpp") -join "`n"
 		if (($LASTEXITCODE -ne 0) -ne ($nr -gt 0)) { Write-Host "Tester/uekte/feil.cpp med FEIL=$nr ga ikke det den skulle. Svaret var:`n$svar"; exit 1 }
@@ -55,4 +77,4 @@ try
 	if ($galt -or $LASTEXITCODE) { Write-Host 'Dette stopper trolig byggingen i Unreal. Se feilene over.'; exit 1 }
 }
 finally { Remove-Item -Recurse -Force $ut }
-Write-Host 'Kjerne og skjermfilene bygger med MSVC og kravene til Unreal, og alle de innlagte feilene ble oppdaget. Skjermen må fortsatt bygges og prøves i Unreal.'
+Write-Host 'Kjerne og skjermfilene bygger med MSVC og kravene til Unreal, Kjerne lar seg lenke, og alle de innlagte feilene ble oppdaget. Skjermen må fortsatt bygges og prøves i Unreal.'

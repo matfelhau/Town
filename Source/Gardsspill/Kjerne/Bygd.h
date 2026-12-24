@@ -27,6 +27,7 @@
 #include "Kunnenkobling.h"
 #include "Skole.h"
 #include "Vinterfare.h"
+#include "Reisende.h"
 #include "Steder.h"
 #include "Villmark.h"
 #include "Tegn.h"
@@ -67,7 +68,7 @@ constexpr bool Gyldig(Jobb j) { return (j >= Jobb::Ingen && j < Jobb::Antall) ||
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */, Laer /* ser på en som er flinkere */, Stell /* steller rundt huset sitt */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed, IngenSkole, IngenElever, SkolenUt, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie, VenterNatt, IngenSyke, Uvaer };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */, Vei /* der ligger det en steinvei, og den kan ikke tas bort */ };
 
 struct Ting
 {
@@ -173,6 +174,7 @@ public:
 	std::map<int, Ting> ting;
 	std::vector<Folk> folk;
 	std::map<int, husbygg::Hus> hus;          // hvert hus med id-en til tingen. En tomt står her bare når den er fra før husene kunne bygges ut, og blir da et hus som før
+	std::set<int> stelt;                       // husene spilleren har valgt utseendet på. Endrer ingenting i reglene, men skjermen lar dem være når byens trinn ellers bestemmer hvordan hus ser ut
 	std::map<int, Trinn> trinn;               // lagrene og hyttene som er oppgradert eller holder på. Står en ikke her, er den på nivå 1
 	std::vector<Hendelse> hendelser;
 	long long laget[VARER] = {}, brukt[VARER] = {};
@@ -340,6 +342,8 @@ public:
 	int Vinterdager() const { return tall::VINTERDAGER[int(vanskelighet)]; } // hvor mange dager vinteren varer i denne bygda
 	int Aar() const { return Aar(Dag()); }
 	int Aar(int dag) const { return std::max(0, dag - 1 - nullDag) / (4 * AARSDAGER) + 1; } // året en dag hørte til, for livshistorien
+	reisende::Tilstand reisen;                 // reisende som venter på svar, og det bygda har lovet dem. Se Reisekobling.cpp
+	std::vector<reisende::Side> Reisesider() const; bool SvarReisende(int nr, int svar); // sakene slik skjermen viser dem, og svaret fra spilleren
 	vinterfare::Farene farer;                  // rotter, storm og brann denne vinteren, også før de er varslet. Se Vinterfarene.cpp
 	bool Storm() const; static bool Utearbeid(Jobb j); int Farehjelp(vinterfare::Slag s) const; // hvor mange som holder rottene unna eller slukker nå
 	int Brannlager() const;                  // lageret det brenner i: det med mest mat og ved. -1 uten lager
@@ -415,6 +419,7 @@ public:
 	std::map<int, mening::Tilstand> meninger; mening::Oversikt Bymening() const; void SkrivMening(std::ostream& o) const; bool LesMening(std::istream& i); // hva hver voksen synes om byen, og hvorfor. Styrer ingenting ennå. Se Mening.h og Samfunn.cpp
 	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const { return Markedsnr() >= 0; } int Markedsnr() const; /* løpenummeret for markedet i dag, eller -1 */ // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
 	styre::Tilstand styret; std::vector<styre::Borger> Borgerne() const; styre::Byen Styrebyen() const; // hvem som styrer, og det reglene får vite om byen. Se Styre.h og Styringen.cpp
+	struct Utsalg { int hus = 0, hvem = -1, x = 0, y = 0; marked::Kram en = marked::Kram::Krukke, to = marked::Kram::Krukke; }; std::vector<Utsalg> Boder() const; std::vector<marked::Bod> Husstander() const; std::vector<Utsalg> Selgere() const; // bodene som står ute nå, én for hver husstand som har laget noe (Selgere, uten plass på kartet), og ingen når det bare er én. x, y er midt på bordet, som er tre ruter bredt. Den som selger, står i ruten over, og de andre i rutene under. Bodene stenger ikke for noen
 	tvist::Tilstand tvister;                    // de som krangler om arven eller et bytte på markedet. De ordner opp selv, se Tvist.h
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
@@ -511,6 +516,7 @@ private:
 	void Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& reist); void Fortell(const allianse::Nytt& n); void Alliansemorgen(const std::vector<nabo::Nyhet>& nytt, const std::map<int, nabo::Aerend>& reiser, const std::map<int, std::set<int>>& reist); void SkrivAllianser(std::ostream& o) const; bool LesAllianser(std::istream& i);
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
+	reisende::Bygda Reisebygda(int fag) const; void Reiseutfall(const reisende::Utfall& u); void Reisemorgen(); void Laanetikk(); void Faa(int v, int n);
 	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Styremorgen(); avgjorelse::Utfall Avgjort(avgjorelse::Utfall u) const; const char* SierNei() const; void Markedsmorgen(); void Samlingsmorgen(); std::vector<tvist::En> Tvistfolk(); void Tvistnytt(const std::vector<tvist::Hendelse>& nytt); bool LesTvist(std::istream& i); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
 	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; void Tvistmorgen(const Doegnet& natt); bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); void Reisefeber(); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Spar(const Folk& f, Ting& t); void NyeFordeler(); // se Bonus.cpp

@@ -6,7 +6,7 @@
 namespace klang
 {
 /** Hvor mye av hvert land som ligger nær kameraet, fra 0 til 1. */
-struct Fjernland { float orken = 0.0f, regnskog = 0.0f, kilder = 0.0f, salt = 0.0f, kildeSide = 0.0f; };
+struct Fjernland { float orken = 0.0f, regnskog = 0.0f, kilder = 0.0f, salt = 0.0f, kildeSide = 0.0f, geysir = 0.0f, geysirSide = 0.0f; /* trykket i den nærmeste geysiren: litt når den rumler, 1 når den spruter */ };
 
 class Biomlyd
 {
@@ -18,7 +18,7 @@ public:
 
 private:
 	enum Lag : int { DYNE, SIKADE, FUGL, FROSK, DRYPP, BOBLER, GEYSIR, SALT, LAGENE };
-	float maal[LAGENE] = {}, naa[LAGENE] = {}, side = 0.0f, maalSide = 0.0f; int teller = 0;
+	float maal[LAGENE] = {}, naa[LAGENE] = {}, side = 0.0f, maalSide = 0.0f, geySide = 0.0f, geyMaalSide = 0.0f; int teller = 0;
 	uint32_t s;
 	float Null1() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return float(s >> 8) / 16777216.0f; }
 	float Stoy() { return Null1() * 2.0f - 1.0f; }
@@ -28,6 +28,6 @@ private:
 	float Spill(Tone& t, float inn, float fall);
 	void Start(Tone& t, float hz, float styrke, float gli);
 	Tone fugl, frosk[2], drypp, boble[3], knitter; float dyneFase = 0.0f, dyneTid = 0.0f; int dyneVent = 0;
-	float sikLav = 0.0f, sikBaand = 0.0f, sikPuls = 0.0f, sikKor = 0.0f, geyTid = 0.0f, geyLav = 0.0f, geyBunn = 0.0f, pust = 0.0f, pustBunn = 0.0f, plystLav = 0.0f, plystBaand = 0.0f, plystHz = 0.0f, plystMaal = 0.0f, plystStyrke = 0.0f, plystTil = 0.0f; int geyVent = 0, plystVent = 0;
+	float sikLav = 0.0f, sikBaand = 0.0f, sikPuls = 0.0f, sikKor = 0.0f, geyTid = 0.0f, geyLav = 0.0f, geyBunn = 0.0f, pust = 0.0f, pustBunn = 0.0f, plystLav = 0.0f, plystBaand = 0.0f, plystHz = 0.0f, plystMaal = 0.0f, plystStyrke = 0.0f, plystTil = 0.0f; int plystVent = 0;
 };
 }

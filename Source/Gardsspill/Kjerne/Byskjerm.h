@@ -3,6 +3,7 @@
 // Regner ut hva som skal stå hvor, og hva et klikk gjør. Skjermen tegner bare Skjerm::deler og sender musa hit, så alt kan prøves uten Unreal.
 // Viser bare det spilleren vet: Vet, nyhetene og flokker som er sett. All tekst er på engelsk. Høyden på flaten er alltid 540, som ellers på skjermen.
 #include "Byhandel.h"
+#include "Reisende.h"
 #include <functional>
 
 namespace gard::byskjerm
@@ -19,7 +20,7 @@ struct Del
 struct Knapp { int nr = 0; double x = 0, y = 0, b = 0, h = 0; bool kan = true; std::string hvorfor; bool Har(double mx, double my) const { return mx >= x && my >= y && mx < x + b && my < y + h; } }; // hvorfor er grunnen til at den ikke kan brukes, og står også i panelet
 struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0, y = 0, b = 0, h = 0; struct { int by = -1; double x = 0, y = 0, b = 0, h = 0; } bilde /* ledig plass til et bilde av byen. by er -1 når det ikke er noe */; bool Har(double mx, double my) const { return b > 0 && mx >= x && my >= y && mx < x + b && my < y + h; } };
 
-enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse, Fast /* handel hver årstid */ };
+enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse, Fast /* handel hver årstid */, Reisende /* en reisende som vil noe. by er reisende::Sak::nr */ };
 struct Valg // det spilleren holder på med. Lagres ikke
 {
 	Ark side = Ark::Lukket; int by = -1, rull = 0, stemme = 0 /* den første av de voksne som vises på siden om en allianse eller fast handel */; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
@@ -40,7 +41,7 @@ struct Handelsside
 	std::vector<Paktside::Stemme> stemmer; int ja = 0, nei = 0; std::string hvorfor; // hvorfor det ikke går nå. Tomt når det går
 };
 struct Byvenn { Innbygger hvem; std::string vaar; }; // en der som er venn med en her
-struct Omgivelser { bool folkene = false; /* folkene bestemmer over handelen, så spilleren kan bare se */ double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; std::function<Paktside(int)> pakt; std::function<std::vector<Byvenn>(int)> venner; std::function<Handelsside(int, const byhandel::Vilkaar&, bool)> handel /* med stemmene, eller uten */; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
+struct Omgivelser { bool folkene = false; /* folkene bestemmer over handelen, så spilleren kan bare se */ double bredde = 960; double musx = -1, musy = -1; int utstyr = 0; int rom[GODS] = {1 << 30, 1 << 30, 1 << 30} /* ledig plass i lagrene */; std::function<double(const std::string&)> maal; std::function<std::string(const Innbygger&)> navn; std::function<Paktside(int)> pakt; std::function<std::vector<Byvenn>(int)> venner; std::function<Handelsside(int, const byhandel::Vilkaar&, bool)> handel /* med stemmene, eller uten */; std::function<std::vector<reisende::Side>()> reisende; }; // maal er bredden på en tekst, og navn kommer fra Folkelag
 
 // Nyhetene spilleren har fått, nyeste sist. Bygda lagrer dem
 struct Linje { int dag = 0, hendte = 0, by = -1; Nyhet::Slag slag = Nyhet::Funnet; std::string ord; bool operator==(const Linje&) const = default; };
@@ -68,7 +69,7 @@ void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by 
 // Hva klikket gjorde. tar er varene bygda skal ta ut av lageret nå, og faar er det den får. De er alt ført i Verden
 struct Svar
 {
-	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */ } hva = Ingen;
+	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */, Reisende /* svaret til en reisende: by er saken, og folk er svaret */ } hva = Ingen;
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0; bool fast = false; byhandel::Vilkaar v; // fast: den som ble sendt, spør om handel hver årstid
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå

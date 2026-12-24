@@ -21,6 +21,11 @@ static void Nettet()
 	std::ostringstream o; veinett::Skriv(o, n); std::istringstream i(o.str()); veinett::Nett m; Krev(veinett::Les(i, m) && m == n, "likt etter lagring");
 	for (const char* s : {"", "2 0 0", "1 1 0 3 3 2", "1 2 0 3 3 0 3 3 0", "1 1 1 3 3 0 3 3 0 5", "1 0 1 3 3 0 0", "1 0 1 3 3 0 24001", "1 -1 0", "1 0 401", "1 1 0 3"}) { std::istringstream q(s); veinett::Nett f = n; Krev(!veinett::Les(q, f) && f == n, std::string("ble lest: ") + s); }
 	Krev(m.Angre({7, -3}) == 3 && m.bestilt.size() == 1 && m.lagt.size() == 1 && m.Angre({5, -3}) == 0 && m.Angre({1, 1}) == 1, "bare resten av brua kan angres");
+	{ // to bruer ved siden av hverandre, en på tvers, og en der midten er lagt
+		veinett::Nett b; for (int y = 0; y < 2; ++y) for (int x = 1; x < 4; ++x) b.Bestill({x, y}, veinett::Slag::Bru); for (int x = 10; x < 12; ++x) for (int y = 1; y < 4; ++y) b.Bestill({x, y}, veinett::Slag::Bru, true);
+		std::ostringstream u; veinett::Skriv(u, b); std::istringstream w(u.str()); veinett::Nett k; Krev(veinett::Les(w, k) && k == b, "retningen på bruene er lik etter lagring");
+		Krev(k.Angre({2, 0}) == 3 && k.bestilt.count({2, 1}) && k.Angre({11, 2}) == 3 && k.bestilt.count({10, 2}) && k.bestilt.size() == 6, "naboen til brua ble også angret"); k.Ferdig({2, 1}); Krev(k.Angre({1, 1}) == 2 && k.lagt.size() == 1, "resten på den andre siden av det som er lagt");
+	}
 	veinett::Nett full; for (int x = 0; x < veinett::MAKS_BESTILT; ++x) full.Bestill({x, 0}, veinett::Slag::Vei); Krev(!full.Bestill({0, 1}, veinett::Slag::Vei), "listen har en grense");
 	std::map<Rute, int> s; std::set<Rute> vei; Krev(veinett::Forslag(s, vei).empty(), "ingen stier, ingen vei"); for (int x = 0; x < 40; ++x) for (int y = 0; y < 3; ++y) s[{x, y}] = y != 1 ? 1 : x > 20 ? 3 : 2; for (int x = 0; x < 3; ++x) s[{x, 9}] = 3;
 	const auto rett = [&](const std::vector<Rute>& f) { bool ok = f.size() >= size_t(veinett::MIN_FORSLAG) && f.size() <= size_t(veinett::MAKS_FORSLAG); for (size_t i = 0; i < f.size(); ++i) { ok &= s.count(f[i]) && !vei.count(f[i]); if (i) ok &= std::max(std::abs(f[i].first - f[i - 1].first), std::abs(f[i].second - f[i - 1].second)) == 1; } return ok; };
@@ -112,6 +117,64 @@ static void Ledige(uint32_t fro, Jobb jobb, int stein)
 	Krev(int(g.veier.lagt.size()) == n, hvor + ": la bare " + std::to_string(g.veier.lagt.size())); Varene(g, hvor);
 }
 
+// Den som går på en steinvei, tråkker ikke en sti i den
+static void Traakk()
+{
+	for (const bool vei : {false, true})
+	{
+		Bygd g; g.Start(36, 22); g.fare = 0; g.NyTing(Slag::Baal, 8, 3); const int l = g.NyTing(Slag::Lager, 4, 3, 3, 2); { Bygd k; Krev(k.Last(g.Lagre()), "tråkk: kartet kan ikke åpnes"); g = std::move(k); } g.GiVarer(l, KAAL, 40);
+		std::vector<std::pair<int, int>> r; for (int x = 4; x < 32; ++x) r.push_back({x, 12}); if (vei) { Krev(g.LeggVei(r) == int(r.size()), "tråkk: veien kan ikke bestilles"); Juks::Veiene(g); }
+		const int id = g.NyFolk("Bo", 4, 12); for (int i = 0; i < 16; ++i) { Krev(g.GiOrdre(id, behov::Ordre::Gaa, 12 * g.B + (i % 2 ? 4 : 31)), "tråkk: får ikke gå"); for (int t = 0; t < 400; ++t) g.Tikk(); }
+		int spor = 0; for (const auto& [x, y] : r) spor += g.stier.Slitt(x - g.HjorneX(), y - g.HjorneY()) > 0; Krev(vei ? spor == 0 : spor > 20, "tråkk: " + std::to_string(spor) + " spor" + (vei ? " på veien" : " uten vei"));
+	}
+}
+
+// Ei bru som avbestilles halvveis, kan bestilles på nytt, og det som er lagt, koster ikke en gang til
+static void Halvbru()
+{
+	for (const bool lastet : {false, true})
+	{
+		Bygd g; g.Start(36, 22); for (int y = 0; y < 22; ++y) for (int x = 14; x <= 16; ++x) g.vann[size_t(y) * 36 + size_t(x)] = 1; g.NyTing(Slag::Baal, 8, 10); const int l = g.NyTing(Slag::Lager, 4, 5, 3, 2); g.fare = 0;
+		{ Bygd k; Krev(k.Last(g.Lagre()), "halv bru: kartet kan ikke åpnes"); g = std::move(k); } g.GiVarer(l, VED, 12); g.GiVarer(l, KAAL, 40); const int id = g.NyFolk("Bo", 9, 10); g.GiJobb(id, Jobb::Bygg);
+		Krev(g.LeggBru(13, 10, 17, 10) && g.LeggBru(13, 11, 17, 11) && g.AngreVei(15, 11) == 3 && g.veier.bestilt.size() == 3, "halv bru: bare den ene angres");
+		for (int t = 0; t < 2 * DOGN && g.veier.lagt.empty(); ++t) g.Tikk(); Krev(g.veier.lagt.size() == 1 && g.AngreVei(15, 10) == 2, "halv bru: én rute er lagt");
+		if (lastet) { Bygd k; Krev(k.Last(g.Lagre()), "halv bru: lagring"); g = std::move(k); }
+		Krev(g.HindringBru(13, 10, 17, 10) == Byggfeil::Ingen && g.LeggBru(13, 10, 17, 10) && g.veier.bestilt.size() == 2, "halv bru: kan ikke bestilles på nytt"); for (int t = 0; t < 4 * DOGN && !g.veier.bestilt.empty(); ++t) g.Tikk();
+		Krev(g.veier.lagt.size() == 3 && g.brukt[VED] >= 12 && g.HindringBru(13, 10, 17, 10) == Byggfeil::Opptatt, "halv bru: ble ikke ferdig"); Varene(g, "halv bru");
+	}
+}
+
+// Ingen hus eller jorder oppå en steinvei, men en mur kan gå over den
+static void Oppaa()
+{
+	Bygd g; g.Start(36, 30); g.NyTing(Slag::Baal, 8, 10); g.fare = 0; Krev(g.Hindring(Slag::Hus, 18, 14) == Byggfeil::Ingen && g.LeggVei({{20, 15}, {20, 16}}) == 2 && g.Hindring(Slag::Hus, 18, 14) == Byggfeil::Ingen, "oppå vei: en bestilt vei stenger ikke"); Juks::Veiene(g);
+	for (Slag s : {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Fakkel}) { int b, h; g.Storrelse(s, b, h); for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) Krev(g.Hindring(s, 20 - x, 15 - y) == Byggfeil::Vei && g.Bygg(s, 20 - x, 15 - y) < 0, "oppå vei: bygg nummer " + std::to_string(int(s))); Krev(g.Hindring(s, 21, 14) == Byggfeil::Ingen, "oppå vei: ved siden av skal det gå"); }
+	Krev(g.HindringMur({{20, 15}})[0] == Byggfeil::Ingen && std::string(Bygd::Tekst(Byggfeil::Vei)) == "There is a road here", "oppå vei: mur og tekst");
+}
+
+// Ingen vei over en grav, og ingen grav der det er lagt eller bestilt vei
+static void Gravene()
+{
+	int plasser = 0; for (uint32_t fro = 1; fro <= 6; ++fro)
+	{
+		const std::string hvor = "graver " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 40; ++i) Juks::NyVoksen(g, i % 2, false, 0, 0); const auto dor = [&](int n) { while (n--) Juks::Do(g, g.folk.back().id, person::Dodsfall::Alder); };
+		dor(4); Krev(g.graver.size() == 4 && g.gravplasser.size() == 1, hvor + ": de første"); const auto p = g.gravplasser[0]; const auto& q = g.graver[0]; Krev(g.HindringVei(q.x, q.y) == Byggfeil::Grav && g.LeggVei({{q.x, q.y}}) == 0, hvor + ": vei over en grav");
+		std::vector<std::pair<int, int>> l; for (int y = p.y; y < p.y + p.h; ++y) for (int x = p.x; x < p.x + p.b; ++x) l.push_back({x, y}); // hele resten av plassen, først halvparten lagt, så resten bare bestilt
+		g.LeggVei({l.begin(), l.begin() + std::ptrdiff_t(l.size() / 2)}); Juks::Veiene(g); g.LeggVei(l); Krev(!g.veier.lagt.empty() && !g.veier.bestilt.empty(), hvor + ": veien"); dor(25); plasser += int(g.gravplasser.size());
+		for (const auto& a : g.graver) { const Rute r(a.x - g.HjorneX(), a.y - g.HjorneY()); Krev(!g.veier.lagt.count(r) && !g.veier.bestilt.count(r), hvor + ": en grav ligger på veien"); }
+	}
+	Krev(plasser > 6, "graver: ingen måtte finne en ny plass");
+}
+
+// Åtte ruter vei på feil side av ei bru som er avbestilt, skal ikke stoppe den ene som kan nås
+static void Feilside()
+{
+	Bygd g; g.Start(36, 64); for (int y = 0; y < 64; ++y) for (int x = 14; x <= 16; ++x) g.vann[size_t(y) * 36 + size_t(x)] = 1; g.NyTing(Slag::Baal, 8, 10); const int l = g.NyTing(Slag::Lager, 4, 5, 3, 2); g.fare = 0;
+	{ Bygd k; Krev(k.Last(g.Lagre()), "feil side: kartet kan ikke åpnes"); g = std::move(k); } g.GiVarer(l, STEIN, 30); g.GiVarer(l, KAAL, 40); const int id = g.NyFolk("Bo", 9, 10); g.GiJobb(id, Jobb::Bygg);
+	std::vector<std::pair<int, int>> v; for (int y = 10; y < 18; ++y) v.push_back({17, y}); Krev(g.LeggBru(13, 10, 17, 10) && g.LeggVei(v) == 8 && g.AngreVei(15, 10) == 3 && g.LeggVei({{9, 55}}) == 1, "feil side: bestillingene");
+	for (int t = 0; t < 3000 && g.veier.lagt.empty(); ++t) g.Tikk(); Krev(g.Veien(9, 55) && g.veier.bestilt.size() == 8, "feil side: veien som kan nås, blir ikke lagt"); Varene(g, "feil side");
+}
+
 // 30 folk og mange veier. Tallene skrives ut, og kravet er det samme som i land_test
 static void Fart()
 {
@@ -126,9 +189,27 @@ static void Fart()
 	}
 }
 
+// ------------------------------------------------ helt ute ved kanten av landet
+static void Kanten(uint32_t fro)
+{
+	const std::string hvor = "kanten " + std::to_string(fro); Bygd g; g.NyVerden(fro, 5); const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); Juks::Avdekk(g, b.x, b.y, 1000); g.tikk = 100;
+	std::vector<std::pair<int, int>> l; for (int x = 0; x < g.B; ++x) { l.push_back({x, 0}); l.push_back({x, g.H - 1}); } for (int y = 1; y < g.H - 1; ++y) { l.push_back({0, y}); l.push_back({g.B - 1, y}); }
+	for (size_t i = 0; i < l.size(); i += 100) { g.LeggVei({l.begin() + i, l.begin() + std::min(l.size(), i + 100)}); Juks::Veiene(g); }
+	const std::string s = g.Lagre(); Bygd h; Krev(h.Last(s), hvor + ": lagringen"); int gikk = 0, ved = 0; const int id = h.folk[0].id; // etter lasting regnes alle avstandene på nytt, med veien på plass
+	std::vector<int> maal; for (const auto& [x, y] : l) if (h.Veien(x, y) && Juks::Henger(h, b.x, b.y + 1, x, y)) maal.push_back(y * h.B + x);
+	for (size_t i = 0; i < maal.size(); i += maal.size() / 12 + 1)
+	{
+		Folk& f = *h.Finn(id); const int m = maal[i]; if (!h.GiOrdre(id, behov::Ordre::Gaa, m) || f.bane.empty()) continue;
+		int sum = 0, px = f.tx, py = f.ty; for (size_t j = f.bane.size(); j--;) { const int r = f.bane[j]; sum += Skritt(h, px, py, r % h.B, r / h.B); px = r % h.B; py = r / h.B; ved += !px || !py || px == h.B - 1 || py == h.H - 1; }
+		Krev(sum == Kortest(h, f.ty * h.B + f.tx, m), hvor + ": det finnes en raskere vei"); ++gikk; h.GiOrdre(id, behov::Ordre::Ingen); f.x = f.tx = m % h.B; f.y = f.ty = m / h.B; f.steg = 0; f.bane.clear();
+	}
+	Krev(gikk > 5 && ved > 20, hvor + ": for lite ble prøvd: " + std::to_string(maal.size()) + " ruter vei, " + std::to_string(gikk) + " turer, " + std::to_string(ved) + " ruter ved kanten");
+}
+
 int main()
 {
+	for (uint32_t f = 1; f <= 3; ++f) Kanten(f);
 	for (uint32_t f = 1; f <= 6; ++f) for (Jobb j : {Jobb::Ingen, Jobb::Dyrk}) for (int stein : {30, 0}) Ledige(f, j, stein);
-	Nettet(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
+	Nettet(); Halvbru(); Oppaa(); Gravene(); Feilside(); Traakk(); Fart(); for (uint32_t f = 1; f <= 6; ++f) Veivalg(f); for (uint32_t f = 1; f <= 8; ++f) Bygda(f); Krev(andresiden > 0, "ingen bygd hadde ei bru til land ingen kunne nå");
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0;
 }
