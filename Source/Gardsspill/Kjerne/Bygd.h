@@ -400,7 +400,7 @@ private:
 	bool Rot() const; bool Rotfeste() const; void FraRot(std::vector<std::pair<int, int>>& ko) const; bool Langt(int x0, int y0, int x1, int y1) const; void Fjern(const std::vector<int>& maal, bool alle) const; int Til(int r) const;
 	int Innover(std::vector<std::pair<int, int>> fra, int& verdi) const;
 	template <class M, class F> void Langs(int maks, int& stopp, M igjen, F ferdige) const;
-	void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
+	void Hvorfor(int x, int y) const; void Utover() const; int Avstand(int r) const; bool KanNaa(int r) const; bool KanNaa(const Ting& t) const;
 	// Landet som vokser, se Land.cpp
 	int ramme = 0; uint32_t landfro = 0, settBiom = 0; // felt til hver kant (0: vokser ikke), frøet, og én bit for hvert biom noen har sett
 	Flis<uint8_t> kjent; std::vector<uint8_t> laget_; std::vector<int> felt_; std::shared_ptr<const Kart> startkart; // 1 for hver rute som er sett, og for hvert felt som er laget

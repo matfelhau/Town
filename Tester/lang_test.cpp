@@ -4,6 +4,8 @@
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
+#include "../Source/Gardsspill/Kjerne/Veitall.h"
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
@@ -46,14 +48,17 @@ int main(int n, char** arg)
 	Provespiller p; long long fodt = 0, kom = 0, dro = 0, dode[int(person::Dodsfall::Antall)] = {}, sult = 0; std::copy(std::begin(g.dode), std::end(g.dode), dode); std::string siste; std::map<std::string, int> foer = Biter(g.Lagre()); const auto forst = foer;
 	for (int a = 0; a < aar; ++a)
 	{
-		double tid = 0, verst = 0; int tikk = 0;
+		double tid = 0, verst = 0; int tikk = 0; struct Treg { double ms; long long t; int folk; Veitall v; }; std::vector<Treg> trege; Veitall sum;
 		for (int d = 0; d < 4 * tall::AARSDAGER; ++d) for (int i = 0; i < DOGN; ++i)
 		{
 			if (maate == "spill") p.Tikk(g, 300); if (maate == "rik" && g.tikk % DOGN == 60) Forsyn(g, folk);
-			const auto t0 = std::chrono::steady_clock::now(); g.Tikk(); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); tid += ms; verst = std::max(verst, ms); ++tikk;
+			vt = {}; const auto t0 = std::chrono::steady_clock::now(); g.Tikk(); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count(); tid += ms; verst = std::max(verst, ms); ++tikk; trege.push_back({ms, g.tikk, int(g.folk.size()), vt}); if (trege.size() > 400) { std::partial_sort(trege.begin(), trege.begin() + 5, trege.end(), [](const Treg& x, const Treg& y) { return x.ms > y.ms; }); trege.resize(5); } sum.msOpp += vt.msOpp; sum.msOmr += vt.msOmr; sum.msRot += vt.msRot; sum.msLangs += vt.msLangs; sum.msUt += vt.msUt; sum.msInn += vt.msInn; sum.nOpp += vt.nOpp; sum.nOmr += vt.nOmr; sum.nRot += vt.nRot; sum.mange += vt.mange; sum.rotnei += vt.rotnei; sum.naer += vt.naer; sum.direkte += vt.direkte; sum.langs += vt.langs; sum.rot += vt.rot; sum.innover += vt.innover;
 			for (const Hendelse& h : g.hendelser) fodt += h.slag == Hendelse::Fodt, kom += h.slag == Hendelse::Kom, dro += h.slag == Hendelse::Dro, sult += h.slag == Hendelse::Sulten; g.hendelser.clear(); g.bynytt.clear(); s.Folg(g, g.teller);
 			if (g.folk.empty() && !g.Ute()) { printf("BYGDA DØDE UT år %d, dag %d\n", g.Aar(), g.Dag()); return 2; }
 		}
+		std::partial_sort(trege.begin(), trege.begin() + std::min<size_t>(5, trege.size()), trege.end(), [](const Treg& x, const Treg& y) { return x.ms > y.ms; }); trege.resize(std::min<size_t>(5, trege.size()));
+		const auto Skriv = [&](const char* n, double ms, long long t, int f, const Veitall& v) { printf("  VEI %s %.1f ms, tikk %lld (kl %lld), %d folk | ut: mange %lld, rotnei %lld, naer %lld, direkte %lld (%.1f ms) | langs %lld ruter %lld søk (%.1f ms) | innover %lld (%.1f) | rot %d fulle %lld (%.1f ms) | omr %d (%.1f ms) | oppdater %d (%.1f ms) | vandre %lld\n", n, ms, t, t % DOGN, f, v.mange, v.rotnei, v.naer, v.direkte, v.msUt, v.langs, v.nLangs, v.msLangs, v.innover, v.msInn, v.nRot, v.rot, v.msRot, v.nOmr, v.msOmr, v.nOpp, v.msOpp, v.nVandre); };
+		printf("  LAND %lld ruter sett\n", (long long)g.Sett()); Skriv("SUM", tid, g.tikk, int(g.folk.size()), sum); for (const Treg& x : trege) Skriv("TREG", x.ms, x.t, x.folk, x.v);
 		int barn = 0, gamle = 0, par = 0, ledige = 0, uten = 0; for (const Folk& f : g.folk) { barn += f.barn; gamle += f.gammel; par += f.partner >= 0; }
 		for (const Folk& f : g.folk) if (!f.barn && !f.gammel && f.partner < 0) { ++ledige; if (ledige <= 40) { Bygd k = g; uten += Juks::FinnPartner(k, f.id) < 0; } }
 		const std::string l = g.Lagre(), st = s.Lagre(); Bygd k; Krev(k.Last(l) && k.Lagre() == l, "lagringen endret bygda, år " + std::to_string(g.Aar())); for (int v = 0; v < VARER; ++v) Krev(Juks::Avvik(g, Vare(v)) == 0, "regnskapet stemmer ikke, år " + std::to_string(g.Aar()));

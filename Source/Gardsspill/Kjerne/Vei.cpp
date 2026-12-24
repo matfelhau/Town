@@ -4,6 +4,7 @@
 // - Tingene ligger også ordnet etter slag. Trær og berg er det titusenvis av, så de finnes fra ruten de står på i stedet.
 #include "Bygd.h"
 #include "Langs.h"
+#include "Veitall.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -18,6 +19,7 @@ void Bygd::Logg(const Ting& t, int fra, int til) { if (endret.size() >= 4000) { 
 
 void Bygd::Oppdater()
 {
+	++vt.nOpp; Veitid tid(vt.msOpp);
 	// der det ikke er laget land, er alt stengt og tomt fra før
 	const size_t n = size_t(B) * H; if (sperret.size() != n) { sperret.assign(n, 1); oppslag.assign(n, 0); dekket.assign(n, 0); avst.assign(n, UENDELIG); rort.clear(); }
 	HverRute([&](int r) { sperret[r] = vann[r] || !kjent[r]; oppslag[r] = 0; dekket[r] = 0; });
@@ -76,6 +78,7 @@ int Bygd::Omraade(int r) const
 	if (sperret[r]) return -1;
 	if (omrFeil)
 	{
+		++vt.nOmr; Veitid tid(vt.msOmr);
 		omrFeil = false; if (omr.size() != size_t(B) * H) omr.assign(size_t(B) * H, -1); else HverRute([&](int r) { omr[r] = -1; }); omrFar.clear(); std::vector<int> ko;
 		HverRute([&](int s)
 		{
@@ -122,7 +125,7 @@ void Bygd::Stengt(const Ting& t)
 // Alle skritt koster 5 eller 7, så rutene kan ligge i åtte bunker etter avstand i stedet for i en sortert kø
 void Bygd::Vandre(const Folk& f)
 {
-	const int s = f.ty * B + f.tx; if (s == vandretFra) return; // ingenting er flyttet siden sist
+	++vt.nVandre; const int s = f.ty * B + f.tx; if (s == vandretFra) return; // ingenting er flyttet siden sist
 	for (const int r : rort) avst[r] = UENDELIG;
 	rort.clear(); fjern.clear(); iFjern = 0; for (auto& k : koe) k.clear();
 	avst[s] = 0; vandretFra = s; rort.push_back(s); koe[0].push_back(s); iKoe = 1; ferdig = -1;
@@ -131,7 +134,7 @@ void Bygd::Vandre(const Folk& f)
 // Går én avstand lenger ut. Etterpå er alle avstander til og med ferdig endelige, og siste er rutene som ble det nå
 void Bygd::Utover() const
 {
-	const int d = ++ferdig; auto& na = koe[d & 7]; iKoe -= int(na.size()); siste.clear();
+	const int d = ++ferdig; auto& na = koe[d & 7]; (vt.slag == 1 ? vt.mange : vt.slag == 2 ? vt.rotnei : vt.slag == 3 ? vt.naer : vt.direkte) += (long long)na.size(); iKoe -= int(na.size()); siste.clear();
 	for (const int r : na) // de nye havner alltid i en annen bunke
 	{
 		if (avst[r] != d) continue; // kom hit kortere en annen vei
@@ -167,7 +170,7 @@ void Bygd::FraRot(std::vector<std::pair<int, int>>& ko) const
 	const auto senere = [](const std::pair<int, int>& a, const std::pair<int, int>& b) { return a.first > b.first; }; std::make_heap(ko.begin(), ko.end(), senere);
 	while (!ko.empty())
 	{
-		std::pop_heap(ko.begin(), ko.end(), senere); const auto [d, r] = ko.back(); ko.pop_back(); if (d > fraRot[r]) continue;
+		++vt.rot; std::pop_heap(ko.begin(), ko.end(), senere); const auto [d, r] = ko.back(); ko.pop_back(); if (d > fraRot[r]) continue;
 		const int x = r % B, y = r / B; for (int i = 0; i < 8; ++i)
 		{
 			const int a = x + DX[i], b = y + DY[i], k = b * B + a, n = d + (i > 3 ? 7 : 5); if (!Fri(a, y) || !Fri(x, b) || !Fri(a, b) || fraRot[k] <= n) continue;
@@ -184,14 +187,14 @@ bool Bygd::Rotfeste() const
 	std::vector<std::pair<int, int>> ko; const auto& baal = Alle(Slag::Baal); if (baal.empty()) return false;
 	if (rotVed != baal[0])
 	{
-		rotVed = baal[0]; const Ting& t = ting.at(rotVed); nyAapne.clear(); kanter.clear(); fraRot.assign(size_t(B) * H, UENDELIG);
+		++vt.nRot; rotVed = baal[0]; const Ting& t = ting.at(rotVed); nyAapne.clear(); kanter.clear(); fraRot.assign(size_t(B) * H, UENDELIG);
 		Ved(t, B, H, [&](int r) { if (ko.empty() && !sperret[r]) { fraRot[r] = 0; ko.push_back({0, r}); Omraade(r); } });
 	}
 	else for (const int r : nyAapne)
 	{
 		const int x = r % B, y = r / B; for (int b = y - 1; b <= y + 1; ++b) for (int a = x - 1; a <= x + 1; ++a) if (Fri(a, b) && fraRot[b * B + a] < UENDELIG) ko.push_back({fraRot[b * B + a], b * B + a});
 	}
-	nyAapne.clear(); FraRot(ko); return true;
+	nyAapne.clear(); Veitid tid(vt.msRot); FraRot(ko); return true;
 }
 
 // Kan de brukes av den som står på vandretFra?
@@ -210,12 +213,12 @@ void Bygd::Fjern(const std::vector<int>& maal, bool alle) const
 	int lav = UENDELIG, hoy = 0, x0 = B, y0 = H, x1 = 0, y1 = 0, igjen = 0; std::unordered_map<int, bool> er;
 	for (const int r : maal) if (!sperret[r] && fraRot[r] < UENDELIG && KanNaa(r) && er.emplace(r, true).second) { ++igjen; lav = std::min(lav, fraRot[r]); hoy = std::max(hoy, fraRot[r]); x0 = std::min(x0, r % B); x1 = std::max(x1, r % B); y0 = std::min(y0, r / B); y1 = std::max(y1, r / B); }
 	if (!igjen) return;
-	++iFjern;
+	++iFjern; ++vt.nLangs; Veitid tid(vt.msLangs);
 	int stopp = UENDELIG; const auto rest = [&](int r)
 	{
 		const int x = r % B, y = r / B, u = std::max({x0 - x, x - x1, 0}), v = std::max({y0 - y, y - y1, 0}), h = fraRot[r]; return std::max({5 * std::max(u, v) + 2 * std::min(u, v), lav - h, h - hoy});
 	};
-	Langs(UENDELIG, stopp, rest, [&](int r, int g) { if (const auto i = er.find(r); i != er.end() && i->second) { i->second = false; fjern[r] = g; if (!alle || !--igjen) stopp = g + rest(r); } });
+	Langs(UENDELIG, stopp, rest, [&](int r, int g) { ++vt.langs; if (const auto i = er.find(r); i != er.end() && i->second) { i->second = false; fjern[r] = g; if (!alle || !--igjen) stopp = g + rest(r); } });
 }
 
 // Hvilken av rutene i fra er nærmest vandretFra? Det letes innover fra dem alle på en gang, for de fleste ligger i feil retning og blir aldri rørt. fra er ruter med et tillegg til avstanden.
@@ -229,14 +232,14 @@ int Bygd::Innover(std::vector<std::pair<int, int>> fra, int& verdi) const
 	const int s = vandretFra, hs = fraRot[s], sx = s % B, sy = s / B; const auto igjen = [&](int r) { const int u = std::abs(r % B - sx), v = std::abs(r / B - sy); return std::max(5 * std::max(u, v) + 2 * std::min(u, v), std::abs(fraRot[r] - hs)); };
 	for (auto& [r, d] : fra) { langs[r] = d; langsFra[r] = r; langsRort.push_back(r); d += igjen(r); }
 	std::sort(fra.begin(), fra.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second < b.second : a.first < b.first; });
-	size_t neste = 0; int antall = 0;
+	size_t neste = 0; int antall = 0; Veitid tid(vt.msInn);
 	for (int d = fra.empty() ? 0 : fra[0].second; (antall || neste < fra.size()) && d <= verdi; ++d)
 	{
 		if (!antall && neste < fra.size()) d = std::max(d, fra[neste].second);
 		auto& na = langsKoe[d & 15]; for (; neste < fra.size() && fra[neste].second == d; ++neste) { na.push_back(fra[neste].first); ++antall; }
 		for (size_t i = 0; i < na.size(); ++i)
 		{
-			const int r = na[i], g = langs[r], hvem = langsFra[r]; --antall; if (g + igjen(r) != d) continue;
+			++vt.innover; const int r = na[i], g = langs[r], hvem = langsFra[r]; --antall; if (g + igjen(r) != d) continue;
 			if (r == s) { verdi = std::min(verdi, g); continue; }
 			const int x = r % B, y = r / B; for (int j = 0; j < 8; ++j)
 			{
@@ -260,7 +263,8 @@ bool Bygd::KanNaa(int r) const
 	const int her = Omraade(vandretFra); return her < 0 || her == Omraade(r); // står man på en sperret rute, må det letes
 }
 
-int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; if (avst[r] <= ferdig) return avst[r]; if (fjern.count(r)) return Til(r); if (iFjern < MANGE && Langt(r % B, r / B, r % B, r / B)) { Fjern({r}, true); return Til(r); } while (iKoe && avst[r] > ferdig) Utover(); return avst[r]; }
+void Bygd::Hvorfor(int x, int y) const { const int s = vandretFra; const bool l = std::max(std::abs(x - s % B), std::abs(y - s / B)) > LANGT; vt.slag = !l ? 3 : iFjern >= MANGE ? 1 : 2; if (vt.slag == 1) ++vt.nMange; }
+int Bygd::Avstand(int r) const { if (!KanNaa(r)) return UENDELIG; if (avst[r] <= ferdig) return avst[r]; if (fjern.count(r)) return Til(r); if (iFjern < MANGE && Langt(r % B, r / B, r % B, r / B)) { Fjern({r}, true); return Til(r); } const int gml = vt.slag; Hvorfor(r % B, r / B); { Veitid tid(vt.msUt); while (iKoe && avst[r] > ferdig) Utover(); } vt.slag = gml; return avst[r]; }
 
 bool Bygd::KanNaa(const Ting& t) const { bool kan = false; Ved(t, B, H, [&](int r) { kan = kan || KanNaa(r); }); return kan; }
 
@@ -273,10 +277,11 @@ int Bygd::Naa(const Ting& t) const
 		std::vector<int> maal; Ved(t, B, H, [&](int r) { maal.push_back(r); vet |= fjern.count(r) > 0; }); if (!vet) Fjern(maal, false);
 		int best = -1, d = UENDELIG; for (const int r : maal) if (Til(r) < d) { d = Til(r); best = r; } return best;
 	}
+	const int gml = vt.slag; Hvorfor(t.x, t.y); Veitid tid(vt.msUt);
 	for (;; Utover())
 	{
 		int best = -1, d = UENDELIG; Ved(t, B, H, [&](int r) { if (avst[r] < d) { d = avst[r]; best = r; } });
-		if (d <= ferdig || !iKoe) return best;
+		if (d <= ferdig || !iKoe) { vt.slag = gml; return best; }
 	}
 }
 
