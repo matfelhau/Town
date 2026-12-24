@@ -206,5 +206,5 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 			for (int32 Q = 0; Q < 4; ++Q) { const int32 P = (J * 2 + Q / 2) * SIDEN + I * 2 + Q % 2; Ut[P] = bFast ? F : Grunt > 0.0 ? Blandet(K[VANNART][P], Bunn, Grunt) : Lyst > 0.0 ? Blandet(K[VANNART][P], bVinter ? Snostrand[1] : FColor(0x74, 0xc0, 0xbc), Lyst) : Til >= 0 ? Blandet(K[Art][P], K[Til][P], 0.5) : K[Art][P]; Ut[P].A = 255; }
 		}
 	});
-	if (bVaat) { int32 Antall = 0; for (const FVannpiksel& P : Alle) Antall += P.Slag; Vann.Reserve(Antall); for (const FVannpiksel& P : Alle) if (P.Slag) Vann.Add(P); }
+	if (bVaat) { int32 Fuktige = 0; for (const FVannpiksel& P : Alle) Fuktige += P.Slag; Vann.Reserve(Fuktige); for (const FVannpiksel& P : Alle) if (P.Slag) Vann.Add(P); }
 }
