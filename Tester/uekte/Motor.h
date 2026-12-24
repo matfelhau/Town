@@ -70,6 +70,12 @@ struct FDelayedAutoRegisterHelper { FDelayedAutoRegisterHelper(EDelayedRegisterR
 //@ Hash/CityHash.h
 #include "CoreMinimal.h"
 uint32 CityHash32(const char* D, uint32 N); uint64 CityHash64(const char* D, uint32 N);
+//@ Async/Async.h
+#include "CoreMinimal.h"
+enum class EAsyncExecution { TaskGraph, TaskGraphMainThread, Thread, ThreadIfForkSafe, ThreadPool };
+// jobben gjøres med en gang, så prøvene går likt hver gang
+template <class T> class TFuture { public: TFuture() = default; TFuture(TFuture&&) = default; TFuture& operator=(TFuture&&) = default; TFuture(const TFuture&) = delete; bool IsReady() const { return true; } bool IsValid() const { return bGyldig; } void Wait() const {} T Get() const; bool bGyldig = false; };
+template <class F> auto Async(EAsyncExecution, F&& Fn, TFunction<void()> Etter = TFunction<void()>()) -> TFuture<decltype(Fn())> { static_assert(std::is_void_v<decltype(Fn())>); Fn(); if (Etter) Etter(); TFuture<decltype(Fn())> Ut; Ut.bGyldig = true; return Ut; }
 //@ Async/ParallelFor.h
 #include "CoreMinimal.h"
 enum class EParallelForFlags { None = 0, ForceSingleThread = 1, Unbalanced = 2 };
@@ -153,10 +159,18 @@ namespace uekte { template <class W> struct Nyflate { TSharedRef<W> operator<<=(
 //@ Widgets/SLeafWidget.h
 #include "Widgets/SWidget.h"
 class SLeafWidget : public SWidget {};
+//@ HAL/PlatformApplicationMisc.h
+#include "CoreMinimal.h"
+struct FPlatformApplicationMisc { static float GetDPIScaleFactorAtPoint(float X, float Y); };
+//@ GenericPlatform/ICursor.h
+#include "CoreMinimal.h"
+namespace EMouseCursor { enum Type { None, Default, TextEditBeam, ResizeLeftRight, ResizeUpDown, ResizeSouthEast, ResizeSouthWest, CardinalCross, Crosshairs, Hand, GrabHand, GrabHandClosed, SlashedCircle, EyeDropper, Custom, TotalCursorCount }; }
+class ICursor { public: virtual ~ICursor() {} virtual void SetTypeShape(EMouseCursor::Type Slag, void* Haandtak); virtual void* CreateCursorFromRGBABuffer(const FColor* P, int32 B, int32 H, FVector2D Spiss); };
 //@ Framework/Application/SlateApplication.h
 #include "Widgets/SWidget.h"
+#include "GenericPlatform/ICursor.h"
 class FSlateRenderer { public: FSlateResourceHandle GetResourceHandle(const FSlateBrush& B); };
-class FSlateApplication { public: static bool IsInitialized(); static FSlateApplication& Get(); FSlateRenderer* GetRenderer() const; bool TakeScreenshot(const TSharedRef<SWidget>& W, TArray<FColor>& Ut, FIntVector& Maal); FVector2D GetCursorPos() const; };
+class FSlateApplication { public: static bool IsInitialized(); static FSlateApplication& Get(); FSlateRenderer* GetRenderer() const; bool TakeScreenshot(const TSharedRef<SWidget>& W, TArray<FColor>& Ut, FIntVector& Maal); FVector2D GetCursorPos() const; TSharedPtr<ICursor> GetPlatformCursor() const; };
 //@ InputCoreTypes.h
 #include "CoreMinimal.h"
 struct FKey { FKey() {} explicit FKey(const FName N) : K(N) {} bool operator==(const FKey& O) const { return K == O.K; } FName GetFName() const { return K; } FString ToString() const { return K.ToString(); } bool IsValid() const; private: FName K; };
@@ -223,11 +237,12 @@ class AActor : public UObject { public: FTickFunction PrimaryActorTick; virtual 
 #include "GameFramework/Actor.h"
 class UCameraComponent; class ACameraActor : public AActor { public: UCameraComponent* GetCameraComponent() const; static UClass* StaticClass(); };
 //@ GameFramework/PlayerController.h
+#include "GenericPlatform/ICursor.h"
 #include "GameFramework/Actor.h"
 #include "InputKeyEventArgs.h"
 struct FInputModeGameAndUI { FInputModeGameAndUI& SetHideCursorDuringCapture(bool b); };
 class AController : public AActor { public: static UClass* StaticClass(); };
-class APlayerController : public AController { public: uint32 bShowMouseCursor : 1, bEnableClickEvents : 1; virtual void PlayerTick(float Dt); virtual bool InputKey(const FInputKeyEventArgs& A); bool IsInputKeyDown(FKey K) const; bool GetMousePosition(float& X, float& Y) const; void SetInputMode(const FInputModeGameAndUI& M); void SetViewTarget(AActor* A); FString ConsoleCommand(const FString& K, bool bLogg = true); static UClass* StaticClass(); };
+class APlayerController : public AController { public: uint32 bShowMouseCursor : 1, bEnableClickEvents : 1; TEnumAsByte<EMouseCursor::Type> CurrentMouseCursor = EMouseCursor::Default; virtual void PlayerTick(float Dt); virtual bool InputKey(const FInputKeyEventArgs& A); bool IsInputKeyDown(FKey K) const; bool GetMousePosition(float& X, float& Y) const; void SetInputMode(const FInputModeGameAndUI& M); void SetViewTarget(AActor* A); FString ConsoleCommand(const FString& K, bool bLogg = true); static UClass* StaticClass(); };
 //@ GameFramework/GameModeBase.h
 #include "Engine/World.h"
 class APawn; class AGameModeBase : public AActor { public: TSubclassOf<APawn> DefaultPawnClass; TSubclassOf<APlayerController> PlayerControllerClass; virtual void StartPlay(); static UClass* StaticClass(); };

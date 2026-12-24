@@ -90,7 +90,7 @@ static void Lagring()
 	KREV(g.folk.size() == 2 && g.maalnr == 3 && g.biom.size() == 96 && std::count(g.biom.begin(), g.biom.end(), uint8_t(Biom::Skog)) == 96 && std::count(g.vad.begin(), g.vad.end(), 1) == 0, "lagring: en gammel bygd skal være ren skog");
 	KREV(g.Dag() == 2 && g.tikk % DOGN == 500 * NATT / 1400 && g.folk[0].navn == "Ned" && g.folk[0].evne[int(Jobb::Hogg)] == 102 && g.folk[1].sult == 2 * 4800 && g.folk[1].plan.igjen == 11639 && g.folk[1].alder == 25 && g.Antall(VED) == 24 && g.Antall(KAAL) == 26 && g.Antall(FISK) == 16, "lagring: den gamle bygda ble endret");
 	const int fisk = int(g.laget[FISK]); for (int i = 0; i < 3000; ++i) g.Tikk(); KREV(g.laget[FISK] > fisk && g.folk.size() == 2, "lagring: den gamle bygda lever ikke videre");
-	KREV(g.Lagre().compare(0, 7, "GARD12 ") == 0, "lagring: feil merke");
+	KREV(g.Lagre().compare(0, 7, "GARD16 ") == 0, "lagring: feil merke");
 	Bygd v, k; v.NyVerden(2); const std::string s = v.Lagre(); KREV(!k.Last(s.substr(0, s.size() / 2)), "lagring: halv fil skal avvises");
 	v.biom[5] = ALLE_BIOMER; KREV(!k.Last(v.Lagre()), "lagring: et biom som ikke finnes, skal avvises"); KREV(k.BiomPaa(-1, 0) == Biom::Skog && k.BiomPaa(0, 9999) == Biom::Skog, "utenfor kartet skal telle som skog");
 }
@@ -103,13 +103,20 @@ static int Tett(const Bygd& g)
 	return n;
 }
 
+// Trær, spirer og planter som står inntil vann, også på skrå. Kjempetrærne skal ha to ruter fri til siden
+static int Vaate(const Bygd& g)
+{
+	int n = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) { const int l = g.BiomPaa(t.x, t.y) == Biom::Kjempe ? 2 : 1; bool vaat = false; for (int y = std::max(0, t.y - 1); y <= std::min(g.H - 1, t.y + 1); ++y) for (int x = std::max(0, t.x - l); x <= std::min(g.B - 1, t.x + l); ++x) vaat |= g.vann[size_t(y) * g.B + x] || g.vad[size_t(y) * g.B + x]; n += vaat; }
+	return n;
+}
+
 // Trær og stein er tegnet større enn ruten sin, og skal ha luft i nye daler. Gamle bygder ryddes når de lastes, uten at noe spilleren har, blir borte
 static void Luft()
 {
 	for (uint32_t fro = 0; fro < 300; ++fro)
 	{
 		const std::string hvor = "luft i dal " + std::to_string(fro); Bygd g; g.NyDal(fro); int berg = 0, traer = 0; for (auto& [id, t] : g.ting) { berg += t.slag == Slag::Berg; traer += t.slag == Slag::Tre; }
-		KREV(Tett(g) == 0, hvor + ": " + std::to_string(Tett(g)) + " trær og berg står for tett"); KREV(berg >= 10 && traer >= 300, hvor + ": bare " + std::to_string(berg) + " berg og " + std::to_string(traer) + " trær");
+		KREV(Vaate(g) == 0, hvor + ": trær i vannkanten"); KREV(Tett(g) == 0, hvor + ": " + std::to_string(Tett(g)) + " trær og berg står for tett"); KREV(berg >= 10 && traer >= 300, hvor + ": bare " + std::to_string(berg) + " berg og " + std::to_string(traer) + " trær");
 	}
 	for (uint32_t fro = 0; fro < 40; ++fro)
 	{
@@ -119,8 +126,9 @@ static void Luft()
 		for (int i = 0; i < 400; ++i) { const int x = slump(g.B), y = slump(g.H); bool folk = false; for (auto& f : g.folk) folk |= (f.x == x && f.y == y) || (f.tx == x && f.ty == y); if (g.Fri(x, y) && !g.Paa(x, y) && !folk) g.NyTing(i % 3 ? Slag::Berg : Slag::Tre, x, y); }
 		for (auto& f : g.folk) { f.plan = Plan(); f.bane.clear(); } for (int i = 0; i < 300; ++i) g.Tikk();
 		std::string gammel = g.Lagre(); { Bygd k; KREV(k.Last(gammel) && k.Lagre() == gammel, hvor + ": en ny lagring skal lastes urørt"); }
-		const size_t merke = gammel.rfind("LUFT "); KREV(merke != std::string::npos, hvor + ": lagringen mangler merke"); if (merke != std::string::npos) gammel.erase(merke, 5); // slik så lagringene ut før
-		Bygd n; KREV(Tett(g) > 0 && n.Last(gammel), hvor + ": kunne ikke lastes"); KREV(Tett(n) == 0, hvor + ": " + std::to_string(Tett(n)) + " står fortsatt for tett");
+		const size_t merke = gammel.rfind("BREDD "); KREV(merke != std::string::npos, hvor + ": lagringen mangler merke"); if (merke != std::string::npos) gammel.erase(merke, 6); // slik så lagringene ut før
+		Bygd n; KREV(Tett(g) > 0 && n.Last(gammel), hvor + ": kunne ikke lastes"); KREV(Tett(n) == 0, hvor + ": " + std::to_string(Tett(n)) + " står fortsatt for tett"); KREV(Vaate(g) > 0 && Vaate(n) == 0, hvor + ": trær står fortsatt i vannkanten");
+		{ std::string midt = gammel; midt.insert(merke, "LUFT "); Bygd q; KREV(q.Last(midt) && Vaate(q) == 0 && Tett(q) >= Tett(n), hvor + ": lagringen fra før trærne gikk bort fra vannet"); size_t berg = 0, igjen = 0; for (auto& [id, t] : g.ting) berg += t.slag == Slag::Berg; for (auto& [id, t] : q.ting) igjen += t.slag == Slag::Berg; KREV(berg == igjen, hvor + ": da skal bergene stå"); }
 		long long foer = 0, etter = 0; for (auto& [id, t] : g.ting) if (t.slag == Slag::Berg) foer += t.mengde; for (auto& [id, t] : n.ting) if (t.slag == Slag::Berg) etter += t.mengde; KREV(foer == etter, hvor + ": stein i bergene ble borte");
 		bool likt = n.folk.size() == g.folk.size(); for (auto& [id, t] : g.ting) if (t.slag != Slag::Berg && t.slag != Slag::Tre && t.slag != Slag::Spire) { const auto i = n.ting.find(id); likt &= i != n.ting.end() && i->second.slag == t.slag && i->second.x == t.x && i->second.y == t.y && std::equal(t.varer, t.varer + VARER, i->second.varer); }
 		KREV(likt, hvor + ": noe spilleren har, ble endret"); for (int v = 0; v < VARER; ++v) KREV(n.Antall(Vare(v)) == g.Antall(Vare(v)) && n.laget[v] == g.laget[v] && n.brukt[v] == g.brukt[v], hvor + ": varer ble borte");

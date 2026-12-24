@@ -43,13 +43,13 @@ void ASkog::TegnKart()
 	if (!bKart || bMeny) return;
 	if (Tid - Karttid > 1.0) LagKartbilde();
 	FVector2D H, S; Kartflate(H, S); const FVector2D Forst = FVector2D(Kjentland.Min) * R; const double M = S.X / (Kjentland.Width() * R);
-	P->Flate(FVector2D::ZeroVector, FVector2D(Flatebredde(), 540.0), FLinearColor(0.02f, 0.03f, 0.08f, 0.55f)); P->Panel(H - FVector2D(10, 30), S + FVector2D(20, 40), Farge(Morkt, 0.94f), 2.0); P->Kart(H, S);
-	P->Tekst(TEXT("Map"), H + FVector2D(0, -18), Farge(Gull)); P->Tekst(TEXT("Click to go there. H goes home, M closes the map"), H + FVector2D(S.X, -18), Farge(0x8f9cc4), 1.0, 1.0);
+	P->Flate(FVector2D::ZeroVector, FVector2D(Flatebredde(), 540.0), FLinearColor(0.02f, 0.03f, 0.08f, 0.55f)); const FBoks Ramma{H - FVector2D(10, 30), S + FVector2D(20, 40)}; P->Panel(Ramma.Sted, Ramma.Str, Farge(Morkt, 0.94f), 2.0); P->Kart(H, S); Paneltopp(Ramma, TEXT("Map"), Farge(Gull), TEXT("Click to go there. H goes home"), TEXT("M"), 40.0);
 	const auto Til = [&](FVector2D V) { return H + (V - Forst) * M; }; const auto Prikk = [&](FVector2D V, double Str, uint32 Tone) { const FVector2D Q = Til(V); P->Flate(Q - FVector2D(Str * 0.5 + 1.0), FVector2D(Str + 2.0), Farge(Morkt)); P->Flate(Q - FVector2D(Str * 0.5), FVector2D(Str), Farge(Tone)); };
 	for (const Slag Hva : {Slag::Lager, Slag::Hus, Slag::Baal}) for (const int Id : Bygd.Alle(Hva)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, Hva == Slag::Baal ? 5.0 : 4.0, Hva == Slag::Hus ? 0xe0563c : Hva == Slag::Lager ? 0xc58a4a : Gull); }
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); Prikk(FVector2D(T.x + T.b * 0.5, T.y + T.h * 0.5) * R, 5.0, 0xb48cff); }
 	for (const Folk& F : Bygd.folk) if (const FVis* V = Vis.Find(F.id)) Prikk(V->Sted, 3.0, 0xffffff);
 	for (const Folk& F : Bygd.folk) if (F.jobb == Jobb::Utforsk && F.gaaDit && Kjentland.Contains(FIntPoint(F.ox, F.oy))) Prikk((FVector2D(F.ox, F.oy) + 0.5) * R, 4.0, Rodt); // dit spilleren sendte noen
+	Kartby = Nabotegning.Kart(Nabosyn, H, S, [&](double X, double Y) { return Til(FVector2D(X, Y) * R); });
 	// rammen viser det kameraet ser nå
 	const FVector2D Halv = Vindu * 0.5 / Zoom; FVector2D A = Til(Kamera - Halv), B = Til(Kamera + Halv); A = FVector2D(FMath::Clamp(A.X, H.X, H.X + S.X), FMath::Clamp(A.Y, H.Y, H.Y + S.Y)); B = FVector2D(FMath::Clamp(B.X, H.X, H.X + S.X), FMath::Clamp(B.Y, H.Y, H.Y + S.Y)); const FLinearColor F = Farge(Krem);
 	P->Flate(A, FVector2D(B.X - A.X, 1.5), F); P->Flate(FVector2D(A.X, B.Y - 1.5), FVector2D(B.X - A.X, 1.5), F); P->Flate(A, FVector2D(1.5, B.Y - A.Y), F); P->Flate(FVector2D(B.X - 1.5, A.Y), FVector2D(1.5, B.Y - A.Y), F);
@@ -59,6 +59,7 @@ void ASkog::TegnKart()
 bool ASkog::KlikkKart()
 {
 	if (!bKart) return false;
+	if (Kartby >= 0) { ApneByer(byskjerm::Ark::Byer, Kartby); return true; }
 	FVector2D H, S; Kartflate(H, S); const FVector2D Q = TilFlate(Mus) - H; if (Q.X >= 0.0 && Q.Y >= 0.0 && Q.X <= S.X && Q.Y <= S.Y) Kameramal = (FVector2D(Kjentland.Min) + Q / S * FVector2D(Kjentland.Size())) * R;
 	Aapnekart(false); return true;
 }

@@ -7,8 +7,8 @@ namespace gard::husbygg
 {
 enum class Del : int { Ingen, RomHoyre, RomVenstre, Etasje, Puss, Stein, Reparasjon, Antall }; // det som bygges. Nye legges alltid til sist, for tallene lagres
 enum class Vegg : int { Tommer, Puss, Stein, Antall };
-enum class Tak : int { Rod, Bla, Gronn, Gul, Lilla, Rosa, Antall };
-enum class Dor : int { Gront, Rod, Gul, Lilla, Antall };
+enum class Tak : int { Rod, Bla, Gronn, Gul, Lilla, Rosa, Brun, Antall };
+enum class Dor : int { Gront, Rod, Gul, Lilla, Bla, Hvit, Brun, Antall }; // nye legges til sist, også her
 enum Pynt : int { BLOMSTER = 1, VIMPLER = 2, LYKT = 4, ALL_PYNT = 7 };
 
 // ------------------------------------------------ tallene
@@ -53,7 +53,7 @@ std::vector<person::Grunn> Trivsel(const Hus& h, int bor, int dag); // legges ti
 // ------------------------------------------------ å bygge
 struct Kost { int ved = 0, stein = 0, arbeid = 0; bool operator==(const Kost&) const = default; };
 struct Rute { int x = 0, y = 0, b = 0, h = 0; }; // b er 0 når det ikke trengs mer plass på bakken
-enum class Feil : int { Ingen, Finnes, Opptatt, IkkeSlitt, Antall };
+enum class Feil : int { Ingen, Finnes, Opptatt, IkkeSlitt, IngenPlass, Stenger /* de to siste sier bygda */, Antall };
 Kost Koster(const Hus& h, Del d);
 Feil Hindring(const Hus& h, Del d);              // om huset kan få delen. Om det er plass på bakken, sjekker bygda med Plass
 Rute Plass(const Hus& h, Del d, int x, int y);   // rutene delen trenger. x og y er hjørnet til hele huset slik det står nå. Bygda må ta plassen med en gang arbeidet bestilles, som for en tomt, og sjekke at ingen blir stengt inne

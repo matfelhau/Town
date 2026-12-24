@@ -66,7 +66,6 @@ const VINTER = {
   ...Object.fromEntries([0, 1, 2].map(i => ['blom' + i, u => vissen(u, 1, { fonn: [[12, 18, 9, 4]] })])),
   sopp: u => hauger(kopi(u), [[9, 8, 6, 4], [18, 12, 5, 3], [13, 20, 11, 4]], { ut: 1 }),
   siv: u => hauger(topp(vissen(u, 0.75), 2.4, 4, 30), [[17, 42, 14, 5]], { ut: 1 }),
-  jordtorr: u => sno(kopi(u), (x, y) => (y + 9) % 10 < 6.2 && mykstoy(x / 4, y / 4, 3) > 0.26), jordvaat: u => sno(kopi(u), (x, y) => (y + 9) % 10 < 5 && mykstoy(x / 4, y / 4, 6) > 0.42),
   v_kal: u => hauger(topp(kopi(u), 5, 2), [[8, 35, 5, 2.4], [30, 35, 5, 2.4]], { fro: 2 }), v_spire: u => vissen(u, 1, { fonn: [[19, 43, 9, 4]] }),
 };
 

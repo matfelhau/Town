@@ -1,6 +1,7 @@
 #pragma once
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
 // Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter, Slaglytter og Flokk ser på bygda, et angrep og dyrene og sier hva som skal høres.
+#include "Landskap.h"
 #include "Stemme.h"
 
 #include <cstdint>
@@ -30,6 +31,7 @@ enum class Effekt : int
 	Ulvehyl,
 	Torden, Lynnedslag,                         // langt borte, og rett ved
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
+	And, Frosk, Kvitter, Vinger, Rev,           // dyrene i naturen: småfugler som sitter, og en flokk som letter
 	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, // behovene: søvn, trøtt, suppe, vann, døra på utedoen, brønnen, og den som ikke rakk det
 	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
 	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
@@ -45,7 +47,7 @@ std::vector<float> Lydeffekt(Effekt e, int utgave);
 
 /** Hva som er rundt kameraet, alt fra 0 til 1. */
 constexpr int BIOMSLAG = 11; // som gard::Biom
-struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ };
+struct Omgivelser { float skog = 0.0f, vann = 0.0f, baal = 0.0f, natt = 0.0f, vinter = 0.0f, brann = 0.0f, regn = 0.0f, storm = 0.0f, folkeliv = 0.0f; /* folkeliv er en annen by like ved. */ /* regn er fra yr til styrtregn */ float biom[BIOMSLAG] = {}; /* hvor stor del av landet rundt som er av hvert slag. Bare nuller er skog */ Omland land; /* se Landskap.h */ };
 
 enum class Stykke : int { Dag, Natt, Forside, Sorg, Fare, Fest, Antall };
 
@@ -81,6 +83,7 @@ private:
 	enum Lag : int { VIND, HUL, BEKK, BOLGER, BAAL, BRANN, FUGLER, MAAKER, FROSK, INSEKT, RUMLE, SIRISS, UGLE, REGN, STORM, FOLKELIV, LAGENE };
 	float maal[LAGENE] = {}, naa[LAGENE] = {};
 	float maalNatur = 0.0f, maalMusikk = 0.0f, natur = 0.0f, musikk = 0.0f;
+	Landskapslyd land;
 	Stykke maalStykke = Stykke::Dag, stykke = Stykke::Dag;
 	Tilfeldig r;
 	Tone toner[28];

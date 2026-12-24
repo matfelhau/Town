@@ -1,5 +1,7 @@
 // Trær og berg spilleren har merket. Reglene for hvem som tar dem, står i VelgJobb
 #include "Bygd.h"
+#include <istream>
+#include <ostream>
 
 namespace gard
 {
@@ -35,5 +37,13 @@ bool Bygd::MerketTil(const Folk& f, Jobb j) const
 	const Slag s = j == Jobb::Hogg ? Slag::Tre : Slag::Berg; const bool letes = Omraade(vandretFra) < 0; // den som står inne i noe, vet ikke hva som kan nås før det er lett
 	for (const int id : merket) if (const Ting& t = ting.at(id); t.slag == s && (letes ? Naa(t) >= 0 : KanNaa(t)) && !Unngaas(f, id) && !Tatt(id, f)) return true;
 	return false;
+}
+
+void Bygd::SkrivMerker(std::ostream& o) const { o << merket.size(); for (const int id : merket) o << ' ' << id; }
+bool Bygd::LesMerker(std::istream& i)
+{
+	size_t k = 0; if (!(i >> k) || k > ting.size()) return false; merket.clear();
+	for (; k > 0; --k) { int id = 0; if (!(i >> id)) return false; const auto t = ting.find(id); if (t == ting.end() || (t->second.slag != Slag::Tre && t->second.slag != Slag::Berg) || !merket.insert(id).second) return false; }
+	return true;
 }
 }

@@ -1,6 +1,7 @@
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include <iostream>
 #include <random>
+#include "provefro.h"
 using namespace gard;
 using behov::Ordre;
 
@@ -83,15 +84,18 @@ static void Meld(int fro, Spill spill, const std::string& feil)
 	for (auto [v, a, b, c] : spill) std::cerr << navn[v] << " " << a << " " << b << " " << c << "\n";
 }
 
-int main()
+int main(int argc, char** argv)
 {
-	// Bygd::Fjern sletter tomta uten å rydde i planen til den som bygger.
-	const Spill kjent = {{Arbeid,806,int(Jobb::Bygg)}, {Bygge,int(Slag::Hus),28,18}, {Vent,37}, {Fjerne,810}};
-	std::cout << "Kjent feil: Fjern etterlater mål hos byggeren, frø 1\n";
-	auto resultat = Gjenta(1, kjent);
-	if (resultat != "borte ting") { std::cerr << "Sjekk kjent feil: " << resultat << "\n"; return 1; }
-	for (int fro = 1; fro <= 16; ++fro)
+	Provefro valg{1,16};
+	if (!valg.Les(argc, argv)) return 2;
+	// Bygd::Fjern slettet tomta uten å rydde i planen til den som bygde.
+	// Numrene følger hvor mye som vokser på kartet: tomta får det første etter folkene.
+	const auto foerst = Start(1);
+	const Spill kjent = {{Arbeid,foerst.folk.front().id,int(Jobb::Bygg)}, {Bygge,int(Slag::Hus),28,18}, {Vent,37}, {Fjerne,foerst.folk.back().id + 1}};
+	if (auto resultat = Gjenta(1, kjent); !resultat.empty()) { std::cerr << "Fjern etterlater mål hos byggeren: " << resultat << "\n"; return 1; }
+	for (int nr = 0; nr < valg.antall; ++nr)
 	{
+		const int fro = valg.forste + nr;
 		auto g = Start(fro);
 		std::mt19937 rng(fro);
 		auto velg = [&](int n) { return int(rng() % n); };
@@ -120,5 +124,5 @@ int main()
 			if (auto feil = SpillTrekk(g, t); !feil.empty()) { Meld(fro, spill, feil); return 1; }
 		}
 	}
-	std::cout << "16 bygder, 1920 handlinger OK\n";
+	std::cout << valg.antall << (valg.antall == 1 ? " bygd, " : " bygder, ") << 120LL*valg.antall << " handlinger OK\n";
 }

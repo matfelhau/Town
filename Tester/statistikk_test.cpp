@@ -1,5 +1,6 @@
 // Prøver at statistikken stemmer med det som faktisk skjer i bygda, at historiene aldri mister noe eller vokser, og at den tåler lagring.
 // g++ -std=c++20 -O2 -pthread Tester/statistikk_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/statistikk && /tmp/statistikk
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <chrono>
 #include <cmath>
@@ -33,7 +34,8 @@ struct Regnskap
 			KREV(s.Alt(R_LAGET + v) == g.laget[v] - foerLaget[v], hvor + ": laget stemmer ikke for " + Varenavn(v)); KREV(s.Alt(R_BRUKT + v) == g.brukt[v] - foerBrukt[v], hvor + ": brukt stemmer ikke for " + Varenavn(v));
 			KREV(a.laget[v] + gitt[v] == s.Alt(R_LAGET + v), hvor + ": folkene har laget " + std::to_string(a.laget[v]) + " av " + std::to_string(s.Alt(R_LAGET + v) - gitt[v]) + " " + Varenavn(v));
 		}
-		KREV(int(g.folk.size()) == foerFolk + s.Alt(R_FODT) + s.Alt(R_KOM) - s.Alt(R_DRO), hvor + ": folketallet går ikke opp"); KREV(s.folk.size() == g.folk.size(), hvor + ": feil antall personer");
+		long long dode = 0; for (int d = 0; d < DODSFALL; ++d) { KREV(s.Alt(R_DODE + d) == g.dode[d], hvor + ": de døde"); dode += g.dode[d]; }
+		KREV(int(g.folk.size()) == foerFolk + s.Alt(R_FODT) + s.Alt(R_KOM) - s.Alt(R_DRO) - dode, hvor + ": folketallet går ikke opp"); KREV(s.folk.size() == g.folk.size(), hvor + ": feil antall personer");
 		KREV(a.levert == s.Alt(R_LEVERT), hvor + ": levert"); KREV(a.maaltid == s.Alt(R_MAALTID), hvor + ": måltider"); KREV(a.skritt == s.Alt(R_SKRITT), hvor + ": skritt"); KREV(s.Alt(R_MAALTID) == s.Alt(R_BRUKT + int(FISK)) + s.Alt(R_BRUKT + int(KAAL)) + s.Alt(R_BRUKT + int(BAER)), hvor + ": hvert måltid er én vare");
 	}
 };
@@ -125,6 +127,26 @@ static void Fortalt(long long* sett)
 	Husk(s, sett);
 }
 
+// De døde telles rett fra gravene i bygda, også når ingen gir med tellere, og de er ikke dratt
+static void Gravene(long long* sett)
+{
+	Bygd g; g.NyDal(6); while (g.folk.size() < 9) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g);
+	for (int d = 0; d < DODSFALL; ++d) { KREV(Juks::Do(g, g.folk.back().id, person::Dodsfall(d)), "ingen døde"); g.Tikk(); s.Folg(g); KREV(s.Alt(R_DODE + d) == 1 && s.Alt(R_DRO) == 0, "den døde ble telt som en som dro"); }
+	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h), "graver etter lasting"); h.Tikk(); q.Folg(h); for (int d = 0; d < DODSFALL; ++d) KREV(q.Alt(R_DODE + d) == 1, "gamle graver telles på nytt etter lasting");
+	Statistikk n; n.Start(h); h.Tikk(); n.Folg(h); KREV(n.Alt(R_DODE) == 0, "graver fra før statistikken begynte");
+	const int reist = h.folk.back().id; Juks::Reis(h, reist); h.Tikk(); q.Folg(h); KREV(q.Alt(R_DRO) == 1, "den som drar, dør ikke"); Husk(q, sett);
+}
+
+// To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
+static void Samtidig()
+{
+	for (int delt = 0; delt < 2; ++delt) for (int ida : {2, 3}) for (int vare : {int(VED), int(STEIN)})
+	{
+		Bygd g; g.Start(12, 12); g.NyTing(Slag::Lager, 2, 2, 3, 2); if (delt) g.NyTing(Slag::Lager, 7, 2, 3, 2); g.NyFolk("Bo", 2, 3); g.NyFolk("Ida", delt ? 7 : 3, 3); const int har[] = {3, ida}; for (size_t i = 0; i < 2; ++i) { Folk& f = g.folk[i]; f.vare = i ? vare : int(VED); f.antall = har[i]; g.laget[f.vare] += har[i]; }
+		Statistikk s; s.Start(g); g.Tikk(); s.Folg(g); KREV(g.Antall(VED) + g.Antall(STEIN) == 3 + ida && s.Alt(R_LEVERT) == 3 + ida, "to leverer samtidig: summen"); for (size_t i = 0; i < 2; ++i) KREV(s.folk.at(g.folk[i].id).levert == har[i], "to leverer samtidig: hver sin del"); long long inn = 0; for (const auto& [id, q] : s.steder) inn += q.inn; KREV(inn == 3 + ida, "to leverer samtidig: lagrene");
+	}
+}
+
 // Hva de voksne bruker dagen til, behovene, humøret og vennskapene, talt på nytt her
 static void Dagen(long long* sett)
 {
@@ -163,7 +185,8 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
-	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
+	size_t stoerst = 0; long long sett[REKKER] = {}; Samtidig();
+	double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{
 		const std::string hvor = "dal " + std::to_string(fro); std::mt19937 t(static_cast<unsigned>(fro)); Bygd g; g.NyDal(uint32_t(fro)); Statistikk s; s.Start(g); Regnskap r(g); Bygd uten = g; std::mt19937 t2(static_cast<unsigned>(fro)); Regnskap r2(g);
@@ -199,7 +222,7 @@ int main()
 		for (size_t n = B.size() + 1; n < L.size(); n += 1 + (L.size() - B.size()) / 300) { Statistikk q; KREV(!q.Last(std::string_view(L).substr(0, n), g), hvor + ": en halv fil ble lest"); }
 		for (int i = 0; i < 400; ++i) { std::string X = L; for (int k = 0; k < 3; ++k) X[B.size() + 8 + t() % (L.size() - B.size() - 8)] = "0123456789 -*x"[t() % 14]; Statistikk q; q.Last(X, g); q.Folg(g); for (int k = 0; k < REKKER; ++k) KREV(q.Kurve(k, int(t() % TIDSROM)).size() <= PUNKTER + 1, "kurve"); q.Lagre(); }
 	}
-	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett);
+	Skogen(sett); Dagen(sett); Personene(); Landet(sett); Fortalt(sett); Gravene(sett);
 	for (int k = 0; k < REKKER; ++k) KREV(sett[k] > 0, "rekken ble aldri noe annet enn null: " + Rekker()[size_t(k)].navn);
 	KREV(stoerst < 400000, "filen er for stor"); printf("%d rekker, høyst %zu KB i filen, %.1f mikrosekunder per tikk\n", int(REKKER), stoerst / 1024, tid / tikk * 1e6);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;

@@ -1,6 +1,7 @@
 // Trær og berg spilleren har merket: de tas først, merkene lagres, og regnskapet stemmer
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
 #include <iostream>
+#include <sstream>
 using namespace gard;
 static int feil, proever;
 static void Krev(bool ok, const std::string& hva) { ++proever; if (!ok) { std::cerr << "FEIL: " << hva << "\n"; ++feil; } }
@@ -77,6 +78,8 @@ static void Lagring()
 	Slette l = Lag(2); Bygd& g = l.g; const std::string uten = g.Lagre(); Krev(uten.find("MERKET") == std::string::npos, "uten merker er lagringen som før");
 	g.Marker(l.fjern, true); for (int i = 0; i < 300; ++i) g.Tikk();
 	const std::string s = g.Lagre(); Bygd n; Krev(n.Last(s) && n.Markerte() == g.Markerte() && n.Lagre() == s, "merkene er med i lagringen");
+	const std::string tre = std::to_string(*n.Markerte().begin()), lager = std::to_string(n.Alle(Slag::Lager)[0]); for (const std::string& t : {std::string(), std::string("1 999999"), "1 " + lager, "2 " + tre, "2 " + tre + " " + tre, std::string("999999999 1")}) { std::istringstream i(t); Bygd m = n; Krev(!m.LesMerker(i), "godtok merkene «" + t + "»"); }
+	std::istringstream riktig("1 " + tre); Bygd m = n; Krev(m.LesMerker(riktig) && m.Markerte().size() == 1, "et riktig merke skal kunne leses");
 	for (int i = 0; i < DOGN; ++i) { g.Tikk(); n.Tikk(); } Krev(n.Lagre() == g.Lagre(), "det går likt videre etter lasting");
 	std::string gal = s; const size_t p = gal.find("MERKET "); gal.replace(p, 7, "MERKET 9"); Krev(!n.Last(gal), "en ødelagt liste blir ikke lastet");
 }
