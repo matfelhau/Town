@@ -1,4 +1,7 @@
 #include "Bygd.h"
+#include <istream>
+#include <map>
+#include <ostream>
 
 // Skolen i bygda: hvem som underviser, hvor barna er om dagen, og hva de har lært når den er over. Tallene og valgene står i Skole.
 namespace gard
@@ -169,5 +172,42 @@ void Bygd::Oevelse(Folk& f, Jobb j)
 	int& e = f.evne[int(j)]; const int tak = std::max(e, 100 + skole::Tak(f.skolegang) / 100); auto& rest = f.skolegang.rest;
 	int n = 1; rest += skole::Skolering(f.skolegang); if (rest >= 100) { rest -= 100; ++n; }
 	e = std::min(tak, e + n);
+}
+
+// Delen SKOLE i lagringen: de som har noe å huske, også når de er ute og reiser. De andre er som nye
+static bool Husker(const Folk& f)
+{
+	const auto& d = f.skoledag; return f.skolegang != skole::Skolegang{} || d.gjor != skole::Gjor::Ingenting || d.hos != -1 || d.tid || d.meldte || d.vil != skole::Vil::Selv || d.onske != Jobb::Ingen || d.hvorfor != skole::Hvorfor::Ingen;
+}
+
+static std::vector<const Folk*> Skolefolk(const std::vector<Folk>& hjemme, const auto& ferder)
+{
+	std::vector<const Folk*> ut; const auto ta = [&](const std::vector<Folk>& l) { for (const Folk& f : l) if (Husker(f)) ut.push_back(&f); };
+	ta(hjemme); for (const auto& t : ferder) ta(t.folk); return ut;
+}
+
+bool Bygd::HarSkolegang() const { return !Skolefolk(folk, ferder).empty(); }
+
+void Bygd::SkrivSkole(std::ostream& o) const
+{
+	const auto alle = Skolefolk(folk, ferder); o << alle.size();
+	for (const Folk* f : alle) { const auto& s = f->skolegang; const auto& d = f->skoledag; for (int n : {f->id, int(s.her), s.dager, s.hjalp, s.undervist, s.laerer, s.rest, int(d.gjor), d.hos, d.tid, int(d.meldte), int(d.vil), int(d.onske), int(d.hvorfor)}) o << ' ' << n; }
+}
+
+bool Bygd::LesSkole(std::istream& i)
+{
+	size_t antall = 0; i >> antall; if (!i || antall > 100000) return false;
+	std::map<int, Folk*> alle; for (Folk& f : folk) alle[f.id] = &f; for (Ferd& t : ferder) for (Folk& f : t.folk) alle[f.id] = &f;
+	while (antall--)
+	{
+		int id = -1, her = 0, gjor = 0, meldte = 0, vil = 0, onske = 0, hvorfor = 0; skole::Skolegang s; Folk::Skoledag d;
+		for (int* n : {&id, &her, &s.dager, &s.hjalp, &s.undervist, &s.laerer, &s.rest, &gjor, &d.hos, &d.tid, &meldte, &vil, &onske, &hvorfor}) i >> *n;
+		const auto hvem = alle.find(id); if (!i || hvem == alle.end()) return false;
+		if (her < 0 || her > 1 || s.dager < 0 || s.hjalp < 0 || s.undervist < 0 || s.laerer < -1 || s.rest < 0 || s.rest >= 100 || gjor < 0 || gjor > int(skole::Gjor::Hjelper) || d.hos < -1 || d.tid < 0 || meldte < 0 || meldte > 1 || vil < 0 || vil > int(skole::Vil::Arbeid) || hvorfor < 0 || hvorfor >= int(skole::Hvorfor::Antall)) return false;
+		if (onske < 0 || onske >= int(Jobb::Antall) || (onske && !skole::Lett(Fag(onske)))) return false;
+		s.her = her != 0; d.gjor = skole::Gjor(gjor); d.meldte = meldte != 0; d.vil = skole::Vil(vil); d.onske = Jobb(onske); d.hvorfor = skole::Hvorfor(hvorfor);
+		hvem->second->skolegang = s; hvem->second->skoledag = d; alle.erase(hvem); // samme person kan ikke stå to ganger
+	}
+	return true;
 }
 }

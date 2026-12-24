@@ -22,7 +22,7 @@ static Resultat Spill(uint32_t fro, int hver, const std::string& hvor, bool verd
 	for (int t = 0; t < (verden ? 1 : AARENE) * AAR * DOGN; ++t)
 	{
 		const int a = g.Aar() - 1; if (hver) p.Tikk(g, hver); g.Tikk(); Aarstall& q = r.aar[a];
-		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
+		for (auto& h : g.hendelser) { q.sult += h.slag == Hendelse::Sulten; q.frost += h.slag == Hendelse::Kaldt; q.dro += h.slag == Hendelse::Dro || h.slag == Hendelse::Dod; q.fodt += h.slag == Hendelse::Fodt; q.kom += h.slag == Hendelse::Kom; } g.hendelser.clear();
 		const int iaar = g.tikk - a * AAR * DOGN; if (iaar == (AAR - g.Vinterdager()) * DOGN) { q.mat = g.Mat(); q.ved = g.Antall(VED); }
 		if (iaar == AAR * DOGN) { q.folk = int(g.folk.size()); for (auto& f : g.folk) q.barn += f.barn; }
 		if (g.tikk % (5 * DOGN) == 700) { Bygd k; const std::string s = g.Lagre(); const bool ok = k.Last(s) && k.Lagre() == s; Krev(ok, hvor + ": lagringen ble endret dag " + std::to_string(g.Dag())); if (ok) g = k; } // spilles videre fra lagringen
@@ -47,21 +47,21 @@ int main()
 		for (int a = 0; a < AARENE; ++a)
 		{
 			Aarstall u; int hele = 0, minst = 1 << 30, matmin = 1 << 30; for (auto& r : s.r) { const Aarstall& q = r.aar[a]; u.sult += q.sult; u.frost += q.frost; u.dro += q.dro; u.fodt += q.fodt; u.kom += q.kom; u.folk += q.folk; u.barn += q.barn; u.mat += q.mat; u.ved += q.ved; hele += !q.dro; minst = std::min(minst, q.folk); matmin = std::min(matmin, q.mat); }
-			printf("  år %d: %2d av %d uten at noen dro (%d dro), sult %d, frost %d. Folk til slutt %.1f (minst %d), av dem %.1f barn. Kom %d, født %d. Ved vinterstart: mat %d (minst %d), ved %d\n", a + 1, hele, DALER, u.dro, u.sult, u.frost, double(u.folk) / DALER, minst, double(u.barn) / DALER, u.kom, u.fodt, u.mat / DALER, matmin, u.ved / DALER);
+			printf("  år %d: %2d av %d uten at noen døde eller dro (%d i alt), sult %d, frost %d. Folk til slutt %.1f (minst %d), av dem %.1f barn. Kom %d, født %d. Ved vinterstart: mat %d (minst %d), ved %d\n", a + 1, hele, DALER, u.dro, u.sult, u.frost, double(u.folk) / DALER, minst, double(u.barn) / DALER, u.kom, u.fodt, u.mat / DALER, matmin, u.ved / DALER);
 		}
 	}
 	// De to første spillemåtene skal klare seg. De trege skrives bare ut, for der er svaret en smakssak
 	for (int k = 0; k < 2; ++k) { int fodt = 0; for (int dal = 0; dal < DALER; ++dal)
 	{
 		const Resultat& r = m[k].r[dal]; const std::string hvor = std::string(m[k].navn) + ", dal " + std::to_string(dal + 1);
-		for (int a = 0; a < AARENE; ++a) { const Aarstall& q = r.aar[a]; const std::string aar = hvor + ", år " + std::to_string(a + 1); Krev(!q.dro, aar + ": noen dro"); Krev(!q.sult, aar + ": noen sultet"); Krev(!q.frost, aar + ": noen frøs"); fodt += q.fodt; }
+		for (int a = 0; a < AARENE; ++a) { const Aarstall& q = r.aar[a]; const std::string aar = hvor + ", år " + std::to_string(a + 1); Krev(!q.dro, aar + ": noen døde eller dro"); Krev(!q.sult, aar + ": noen sultet"); Krev(!q.frost, aar + ": noen frøs"); fodt += q.fodt; }
 		for (int i = 0; i < 6; ++i) Krev(r.naadd[i] && r.naadd[i] <= 3 * AARSDAGER, hvor + ": mål " + std::to_string(i) + " ble ikke nådd før vinteren");
 		Krev(r.aar[1].folk >= 6, hvor + ": bygda vokste ikke det andre året"); Krev(r.aar[2].folk > r.aar[1].folk, hvor + ": bygda vokste ikke det tredje året");
 	} Krev(fodt >= DALER, std::string(m[k].navn) + ": nesten ingen barn ble født"); }
 	for (int v = 0; v < 2 * VERDENER; ++v)
 	{
 		const Aarstall& q = stor[v].aar[0]; const std::string hvor = std::string(m[STORE[v % 2]].navn) + ", verden " + std::to_string(v / 2 + 1);
-		Krev(!q.dro, hvor + ": noen dro"); Krev(!q.sult, hvor + ": noen sultet"); Krev(!q.frost, hvor + ": noen frøs"); Krev(q.mat >= 3 * AARSDAGER * 4, hvor + ": for lite mat til vinteren");
+		Krev(!q.dro, hvor + ": noen døde eller dro"); Krev(!q.sult, hvor + ": noen sultet"); Krev(!q.frost, hvor + ": noen frøs"); Krev(q.mat >= 3 * AARSDAGER * 4, hvor + ": for lite mat til vinteren");
 		for (int i = 0; i < 6; ++i) Krev(stor[v].naadd[i] && stor[v].naadd[i] <= 3 * AARSDAGER, hvor + ": mål " + std::to_string(i) + " ble ikke nådd før vinteren");
 	}
 	for (int k = 0; k < 2; ++k) { int mat = 0, ved = 0, minst = 1 << 30; for (int v = k; v < 2 * VERDENER; v += 2) { const Aarstall& q = stor[v].aar[0]; mat += q.mat; ved += q.ved; minst = std::min(minst, q.mat); } printf("det store kartet, %s: ved vinterstart mat %d (minst %d), ved %d\n", m[STORE[k]].navn, mat / VERDENER, minst, ved / VERDENER); }

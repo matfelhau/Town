@@ -1,4 +1,5 @@
 #include "Meny.h"
+#include "Peker.h"
 #include "Tegnehjelp.h"
 #include "Utvikler.h"
 
@@ -23,6 +24,7 @@ constexpr int32 LENGST = 22; // bokstaver i et navn
 constexpr double RADH = 62.0, RADL = 66.0, NYTTB = 440.0, NYTTL = 17.0; // NYTT: bredden på teksten og høyden på en linje i versjonshistorikken
 constexpr double VALGY = 48.0, VALGH = 32.0; // den første raden i innstillingene, og avstanden til den neste
 const TCHAR* Bynavn[] = {TEXT("Mossford"), TEXT("Fernhollow"), TEXT("Alderwick"), TEXT("Pinewater"), TEXT("Emberfield"), TEXT("Brackenholt"), TEXT("Thistledown"), TEXT("Owlbridge"), TEXT("Hearthglen"), TEXT("Birchmere"), TEXT("Lanternwood"), TEXT("Foxhollow"), TEXT("Stonebrook"), TEXT("Willowend"), TEXT("Cinderbrook"), TEXT("Larkspur")};
+const TCHAR* Vintre[] = {TEXT("Gentle"), TEXT("Normal"), TEXT("Hard")}; static_assert(UE_ARRAY_COUNT(Vintre) == static_cast<int32>(Vanskelighet::Antall));
 const TCHAR* Aarstider[] = {TEXT("spring"), TEXT("summer"), TEXT("autumn"), TEXT("winter")};
 FString Folketall(int32 N) { return N == 1 ? FString(TEXT("1 person")) : FString::Printf(TEXT("%d people"), N); }
 FString Bildenokkel(const std::string& Fil) { return TEXT("lagret_") + Ord8(Fil); }
@@ -46,8 +48,9 @@ void FMeny::Les()
 	for (const FLagret& L : Lagrede) S.P->Glem(Bildenokkel(L.Fil));
 	Lagrede = S.Lagring->Alle(); for (const FLagret& L : Lagrede) if (const FString F = S.Lagring->Bildefil(L.Fil); IFileManager::Get().FileExists(*F)) S.P->Les(Bildenokkel(L.Fil), F);
 	// de automatiske kan ikke lagres over for hånd
-	Liste = Side == ESide::Lagre ? Lagrede.FilterByPredicate([](const FLagret& L) { return !L.Hode.selv && L.Fil.compare(0, 5, "auto-") != 0; }) : Lagrede; Rull = FMath::Clamp(Rull, 0, FMath::Max(0, Liste.Num() - Synlige()));
+	Liste = Side == ESide::Lagre ? Lagrede.FilterByPredicate([](const FLagret& L) { return !L.Hode.selv && L.Fil.compare(0, 5, "auto-") != 0 && !Kopi(L); }) : Lagrede; Rull = FMath::Clamp(Rull, 0, FMath::Max(0, Liste.Num() - Synlige()));
 }
+bool FMeny::HarKopi(const FLagret& L) const { const std::string Linje = L.Fil.compare(0, 5, "auto-") == 0 ? L.Fil.substr(5) : L.Hode.linje; return !Linje.empty() && Lagrede.ContainsByPredicate([&](const FLagret& Q) { return Q.Kan() && Q.Fil != L.Fil && Q.Fil.compare(0, 6 + Linje.size(), "back-" + Linje + "-") == 0; }); }
 const FLagret* FMeny::Nyeste() const { return Lagrede.FindByPredicate([](const FLagret& L) { return L.Kan(); }); }
 
 void FMeny::Apne(ESide Ny)
@@ -74,6 +77,8 @@ void FMeny::TilForsiden()
 	S.bSpiller = false; bFramside = true; Apne(ESide::Hjem); Bygd B; bool bFant = false;
 	if (Sett.empty() && Lagrede.IsEmpty() && !Utgaver.empty()) SettNyeste(); // den som aldri har spilt før, har ikke gått glipp av noe
 	for (const FLagret& L : Lagrede) if (L.Kan()) if (const Svar Q = S.Lagring->Hent(L.Fil, B); Q == Svar::Hel || Q == Svar::Reserve) { bFant = true; break; }
+	// «Continue» åpner den nyeste som er hel. Er det ikke den aller nyeste, skal spilleren vite det
+	if (!Lagrede.IsEmpty()) { const FLagret For = Lagrede[0]; Les(); if (Lagrede[0].Fil == For.Fil && !Lagrede[0].Kan()) Si(Lagrede[0].Svar == Svar::Nyere ? TEXT("Your newest save needs a newer version of the game") : bFant ? TEXT("Your newest save is damaged. Continue opens the one before it") : TEXT("Your newest save is damaged and can't be opened"), true); }
 	if (bFant) S.Bygd = MoveTemp(B); else S.Bygd.NyVerden(static_cast<uint32>(FMath::RandRange(1, 9999)), 41);
 	S.Nullstill(false); S.Fart = 0; S.bMeny = true; Steg(0.0); S.Kamera = S.Kameramal; S.Zoom = S.Zoommal * S.Vindu.Y / 1080.0;
 	if (!S.Lagring->Varsel.IsEmpty()) { Si(S.Lagring->Varsel); S.Lagring->Varsel.Reset(); }
@@ -82,7 +87,7 @@ void FMeny::TilForsiden()
 // ------------------------------------------------ hvor alt står
 ASkog::FBoks FMeny::Ramme() const
 {
-	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 : 344 - VALGH) : Side == ESide::Ny ? FVector2D(340, 196) : FVector2D(560, 446);
+	const FVector2D M = Side == ESide::Pause ? FVector2D(224, 300) : Side == ESide::Valg ? FVector2D(360, S.Lyd->bSnakk ? 344 + VALGH : 344) : Side == ESide::Ny ? FVector2D(340, 286) : FVector2D(560, 446);
 	return {FVector2D(FMath::RoundToDouble((S.Flatebredde() - M.X) * 0.5), FMath::RoundToDouble((540.0 - M.Y) * 0.5)), M};
 }
 int32 FMeny::Synlige() const { return Side == ESide::Nytt ? 20 : Side == ESide::Lagre ? 4 : 5; }
@@ -110,8 +115,9 @@ void FMeny::Legg()
 		Ny1(SKJERM, X + 150, Y + Valgrad(4), 186, 24, Vindu() ? TEXT("In a window") : TEXT("Full screen"));
 		{ FKnapp& K = Ny1(STORRELSE, X + 150, Y + Valgrad(5), 186, 24, FString::Printf(TEXT("%d x %d"), FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y))); K.bAv = !Vindu(); }
 		Ny1(AUTO, X + 150, Y + Valgrad(6), 186, 24, S.Autodager == 1 ? FString(TEXT("Every day")) : S.Autodager ? FString::Printf(TEXT("Every %d days"), S.Autodager) : FString(TEXT("Only when you leave")));
+		Ny1(PEKER, X + 150, Y + Valgrad(7), 186, 24, S.Musepeker->Stor() ? TEXT("Large") : TEXT("Normal"));
 		Ny1(TILBAKE, Midt - 60, Y + R.Str.Y - 38, 120, 28, TEXT("Back")); break;
-	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); Ny1(TILBAKE, X + 20, Y + 150, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 150, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
+	case ESide::Ny: Ny1(ANNETNAVN, X + 224, Y + 74, 96, 28, TEXT("Another name")); for (int32 I = 0; I < UE_ARRAY_COUNT(Vintre); ++I) Ny1(VINTER + I, X + 20 + I * 102, Y + 162, 96, 26, Vintre[I]).bGull = I == static_cast<int32>(Vinter); Ny1(TILBAKE, X + 20, Y + 240, 96, 30, TEXT("Back")); { FKnapp& K = Ny1(START, X + 200, Y + 240, 120, 30, TEXT("Start")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); } break;
 	case ESide::Hent: case ESide::Lagre:
 		if (Side == ESide::Lagre) { FKnapp& K = Ny1(NYLAGRING, X + 326, Y + 66, 120, 28, TEXT("Save")); K.bGull = true; K.bAv = Navn.TrimStartAndEnd().IsEmpty(); }
 		for (int32 I = Rull; I < FMath::Min(Liste.Num(), Rull + Synlige()); ++I)
@@ -161,6 +167,7 @@ void FMeny::Trykk(int32 Id)
 	S.Lyd->Spill(ELyd::Klikk); if (Id != HJEM && Id != AVSLUTT) bLikevel = false;
 	if (Id >= STYRKE && Id < STYRKE + 40) { const int32 J = (Id - STYRKE) / 10; const float V = ((Id - STYRKE) % 10 + 1) / 10.0f; if (J) { Lyddel(J - 1).Volum = V; Lyddel(J - 1).bAv = false; } else { S.Lyd->Volum = V; S.Lyd->bStille = false; } S.LagreValg(); return; }
 	if (Id >= DEMP && Id < DEMP + 3) { bool& B = Lyddel(Id - DEMP).bAv; B = !B; S.LagreValg(); return; }
+	if (Id >= VINTER && Id < VINTER + UE_ARRAY_COUNT(Vintre)) { Vinter = static_cast<Vanskelighet>(Id - VINTER); return; }
 	if (Id >= NEI) { Spor = ESpor::Ingen; return; }
 	if (Id >= JA)
 	{
@@ -182,7 +189,7 @@ void FMeny::Trykk(int32 Id)
 	switch (Id)
 	{
 	case FORTSETT: if (!bFramside) Lukk(); else if (const FLagret* N = Nyeste()) { const FLagret L = *N; Hent(L); } break;
-	case NY: Apne(ESide::Ny); break;
+	case NY: Vinter = Vanskelighet::Vanlig; Apne(ESide::Ny); break;
 	case HENT: Apne(ESide::Hent); break;
 	case LAGRE: Apne(ESide::Lagre); break;
 	case VALG: Apne(ESide::Valg); break;
@@ -191,12 +198,13 @@ void FMeny::Trykk(int32 Id)
 	case HJEM: Forlat([this] { S.Utvikler->Forlat(); TilForsiden(); }); break;
 	case AVSLUTT: Forlat([this] { UKismetSystemLibrary::QuitGame(&S, &S, EQuitPreference::Quit, false); }); break;
 	case ANNETNAVN: { const FString For = Navn; while (Navn == For) Navn = Bynavn[FMath::RandRange(0, UE_ARRAY_COUNT(Bynavn) - 1)]; bHelNavn = true; break; }
-	case START: S.Lagring->NyttSpill(Navn.TrimStartAndEnd()); S.NyttSpill(); Lukk(); break;
+	case START: S.Lagring->NyttSpill(Navn.TrimStartAndEnd()); S.NyttSpill(Vinter); Lukk(); break;
 	case NYLAGRING: Lagre(std::string()); break;
 	case LYD: S.Lyd->bStille = !S.Lyd->bStille; S.LagreValg(); break;
 	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
 	case STORRELSE: if (const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); G && Vindu()) { S.Vindusvalg = Storre(FIntPoint(FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y)), G->GetDesktopResolution()); S.LagreValg(); Skjerm(true, S.Vindusvalg); } break;
 	case AUTO: S.Autodager = S.Autodager == 1 ? 3 : S.Autodager ? 0 : 1; S.LagreValg(); break;
+	case PEKER: S.Musepeker->Bytt(); break;
 	default: break;
 	}
 }
@@ -220,14 +228,14 @@ void FMeny::Lagre(const std::string& Fil)
 	if (S.Utvikler->Prove()) return;
 	// et gammelt navn beholdes når det lagres over noe
 	FString N = Navn.TrimStartAndEnd(); for (const FLagret& L : Liste) if (L.Fil == Fil && !L.Hode.navn.empty() && (bHelNavn || N.IsEmpty())) N = Ord8(L.Hode.navn);
-	if (!S.Lagring->Lagre(Fil, N, S.Bygd)) { Si(TEXT("Could not save. Nothing was changed. Is the disk full?"), true); return; }
+	if (!S.Lagring->Lagre(Fil, N, S.Bygd)) { Si(S.Lagring->Feil, true); return; }
 	IFileManager::Get().Delete(*S.Lagring->Bildefil(S.Lagring->Fillagret), false, false, true); Ta(S.Lagring->Fillagret); Apne(ESide::Pause); Si(TEXT("Saved: ") + N); S.Lyd->Spill(ELyd::Ferdig, 0.6f);
 }
 
 void FMeny::Hent(const FLagret& L)
 {
 	Bygd B; const Svar Q = S.Lagring->Hent(L.Fil, B);
-	if (Q != Svar::Hel && Q != Svar::Reserve) { Les(); Si(Q == Svar::Nyere ? TEXT("This save is from a newer version of the game") : TEXT("This save is damaged and can't be opened"), true); return; }
+	if (Q != Svar::Hel && Q != Svar::Reserve) { Les(); Si(Q == Svar::Nyere ? TEXT("This save is from a newer version of the game") : HarKopi(L) ? TEXT("This save is damaged. Try a backup of the same town") : TEXT("This save is damaged and can't be opened"), true); return; }
 	S.Utvikler->Forlat(); S.Bygd = MoveTemp(B); S.Nullstill(false); S.LesTall(); S.bSpiller = true; Lukk();
 	if (Q == Svar::Reserve) S.Meld({TEXT("The newest copy was damaged. This is the one before it"), nullptr, Farge(Gull), 0.0, true});
 }
@@ -270,12 +278,13 @@ void FMeny::Tegn()
 	else { P->Flate(FVector2D(0, 0), FVector2D(B, 540), Farge(0x0a1028, 0.6f)); P->Panel(H, R.Str, Farge(Morkt), 5.0); }
 
 	const TCHAR* Titler[] = {TEXT(""), TEXT(""), TEXT("New game"), TEXT("Load game"), TEXT("Save game"), TEXT("Settings"), TEXT("Paused"), TEXT("What's new")}; if (Side != ESide::Hjem) P->Tekst(Titler[static_cast<int32>(Side)], FVector2D(Midt, H.Y + 14), Farge(Gull), 2.0, 0.5);
-	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag()), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
-	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept."), H + FVector2D(20, 116), Svak); }
+	if (Side == ESide::Pause) P->Tekst(FString::Printf(TEXT("%s, day %d%s"), S.Utvikler->Prove() ? TEXT("Test town") : *Ord8(S.Lagring->Naa.by), S.Bygd.Dag(), S.Bygd.vanskelighet == Vanskelighet::Rolig ? TEXT(", gentle winters") : S.Bygd.vanskelighet == Vanskelighet::Hard ? TEXT(", hard winters") : TEXT("")), FVector2D(Midt, H.Y + 41), Svak, 1.0, 0.5);
+	if (Side == ESide::Ny) { P->Tekst(TEXT("What is your town called?"), H + FVector2D(20, 54), Farge(Krem)); P->Tekst(TEXT("Your other towns are kept"), H + FVector2D(20, 112), Svak);
+		const int32 V = tall::VINTERDAGER[static_cast<int32>(Vinter)]; P->Tekst(TEXT("How hard should winter be?"), H + FVector2D(20, 142), Farge(Krem)); P->Tekst(FString::Printf(TEXT("The first winter starts on day %d and lasts %d days"), 4 * AARSDAGER - V + 1, V), H + FVector2D(20, 198), Farge(Krem)); P->Tekst(TEXT("You can't change this later"), H + FVector2D(20, 214), Svak); }
 	if (Side == ESide::Valg) { 
-		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself")}; for (int32 J = 0; J < 7; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
+		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself"), TEXT("Mouse pointer")}; for (int32 J = 0; J < 8; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
 		for (int32 J = 0; J < 4; ++J) if (!Skjult(J)) { const int32 Na = FMath::RoundToInt((J ? Lyddel(J - 1).Volum : S.Lyd->Volum) * 10.0f), Forst = STYRKE + J * 10; const bool bPaa = !S.Lyd->bStille && !(J && Lyddel(J - 1).bAv); for (int32 I = 0; I < 10; ++I) { const double Hy = 6.0 + I * 1.5; P->Flate(H + FVector2D(151 + I * 11, Valgrad(J) + 22 - Hy), FVector2D(8, Hy), I < Na && bPaa ? Farge(Gull) : O >= Forst && O < Forst + 10 && I <= O - Forst ? Svak : Farge(0x3a4a78)); } }
-		P->Tekst(TEXT("Your town is always saved when you leave it."), FVector2D(Midt, H.Y + Valgrad(7) + 3), Svak, 1.0, 0.5);
+		P->Tekst(TEXT("Your town is always saved when you leave it."), FVector2D(Midt, H.Y + Valgrad(8) + 3), Svak, 1.0, 0.5);
 	}
 	if (Side == ESide::Lagre) P->Tekst(TEXT("New save"), H + FVector2D(16, 48), Farge(Krem)); if (Side == ESide::Lagre && !Liste.IsEmpty()) P->Tekst(TEXT("Or click a save to replace it"), H + FVector2D(16, 101), Svak);
 	if (FBoks F; Skrivefelt(F))
@@ -294,9 +303,9 @@ void FMeny::Tegn()
 			if (const FString N = Bildenokkel(L.Fil); P->Maal(N).X > 0.0) P->Bilde(N, Q.Sted + FVector2D(4, 4), FVector2D(96, 54), bKan ? FLinearColor::White : FLinearColor(0.4f, 0.4f, 0.4f)); else { FStil St; St.Skala = FVector2D(0.3, 0.3); if (!bKan) St.Tone.A = 0.4f; P->Figur(TEXT("hus"), Q.Sted + FVector2D(52, 53), St); }
 			P->Tekst(L.Hode.navn.empty() ? FString(TEXT("Unknown save")) : Ord8(L.Hode.navn), T + FVector2D(0, 7), bKan ? FLinearColor::White : Svak);
 			if (bSpor) { P->Tekst(Spor == ESpor::Slett ? TEXT("Delete this for good?") : Spor == ESpor::Over ? TEXT("Save over this one?") : TEXT("Go back to this? What happened since is lost."), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + (Spor == ESpor::Tilbake ? 21 : 7)), Farge(Krem), 1.0, 1.0); continue; }
-			if (L.Hode.selv) P->Tekst(TEXT("Autosave"), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + 7), Farge(Gull), 1.0, 1.0);
+			if (L.Hode.selv || Kopi(L)) P->Tekst(Kopi(L) ? TEXT("Backup") : TEXT("Autosave"), FVector2D(Q.Sted.X + Q.Str.X - 8, Q.Sted.Y + 7), Kopi(L) ? Svak : Farge(Gull), 1.0, 1.0);
 			const FString By = L.Hode.by == L.Hode.navn || L.Hode.by.empty() ? FString() : Ord8(L.Hode.by) + TEXT(", ");
-			if (L.Svar == Svar::Nyere) P->Tekst(TEXT("Made by a newer version of the game"), T + FVector2D(0, 23), Ille); else if (L.Svar == Svar::Odelagt) P->Tekst(TEXT("Damaged. This file can't be opened"), T + FVector2D(0, 23), Ille);
+			if (L.Svar == Svar::Nyere) P->Tekst(TEXT("Made by a newer version of the game"), T + FVector2D(0, 23), Ille); else if (L.Svar == Svar::Odelagt) P->Tekst(HarKopi(L) ? TEXT("Damaged. Try a backup of this town") : TEXT("Damaged. This file can't be opened"), T + FVector2D(0, 23), Ille);
 			else P->Tekst((By.IsEmpty() ? FString(TEXT("D")) : By + TEXT("d")) + FString::Printf(TEXT("ay %d, %s of year %d, %s"), L.Hode.dag, Aarstider[FMath::Clamp(L.Hode.tid, 0, 3)], L.Hode.aar, *Folketall(L.Hode.folk)), T + FVector2D(0, 23), Farge(Krem));
 			P->Tekst(FLagring::Naar(L.Hode.naar) + (L.Svar == Svar::Reserve ? TEXT(". Newest copy damaged, this is the one before") : TEXT("")), T + FVector2D(0, 40), L.Svar == Svar::Reserve ? Farge(Gull) : Svak);
 		}

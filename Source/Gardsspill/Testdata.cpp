@@ -139,7 +139,7 @@ void FTestdata::Dag(const Bygd& G, bool bHel)
 	const int32 N = static_cast<int32>(G.folk.size()); FString Hvorfor; TMap<int32, long long> Grunner = D.Grunner; Grunner.ValueSort(TGreater<long long>()); for (const auto& [Nr, A] : Grunner) { const FString T = Ord(Bygd::Tekst(static_cast<Grunn>(Nr))); Hvorfor += FString::Printf(TEXT("%s%s %.0f%%"), Hvorfor.IsEmpty() ? TEXT("") : TEXT("; "), T.IsEmpty() ? TEXT("Free time") : *T, Pst(A, D.Ledig)); }
 	Dager += FString::Printf(TEXT("%.1f,%s,%d,%d,%d,%s,%d,%d,%d,%d"), FPlatformTime::Seconds() - Start, *Modus, Bygdnr, D.Dag, D.Aar, *D.Aarstid, bHel ? 1 : 0, DOGN, NATT, AARSDAGER);
 	Dager += FString::Printf(TEXT(",%.1f,%.1f,%.1f,%.1f,%d,%.1f,%.1f"), D.Fart[0], D.Fart[1], D.Fart[2], D.Fart[3], D.Valg, D.Valg ? D.Mellom / D.Valg : 0.0, D.Lengst);
-	Dager += FString::Printf(TEXT(",%d,%d,%d,%.1f,%s"), N - Barn, Barn, FMath::Max(0, Hus * Bygd::Senger() - N), Pst(D.Ledig, D.Dagtikk), *Ren(Hvorfor));
+	Dager += FString::Printf(TEXT(",%d,%d,%d,%.1f,%s"), N - Barn, Barn, FMath::Max(0, G.Sengene() - N), Pst(D.Ledig, D.Dagtikk), *Ren(Hvorfor));
 	Dager += FString::Printf(TEXT(",%d,%.1f,%d,%d,%.1f,%d,%d"), D.SultFlest, Pst(D.SultTikk, D.Folketikk), D.SultLengst, D.KaldFlest, Pst(D.KaldTikk, D.Folketikk), D.KaldLengst, G.maalnr);
 	for (int32 V = 0; V < VARER; ++V) Dager += FString::Printf(TEXT(",%lld,%lld,%d"), G.laget[V] - D.Laget[V], G.brukt[V] - D.Brukt[V], G.Antall(static_cast<Vare>(V)));
 	for (const int32 J : Jobber) Dager += FString::Printf(TEXT(",%d"), J); Dager += TEXT("\n"); Dogn = FDogn();
@@ -151,7 +151,7 @@ void FTestdata::Rad(const Bygd& G)
 	for (const Folk& F : G.folk) { Barn += F.barn; Par += F.partner > F.id; Sultne += F.sult < tall::SULT_SPISER; Tomme += F.sult == 0; Kalde += F.kald(); Minst = FMath::Min(Minst, F.sult); Sum += F.sult; if (F.jobb < Jobb::Antall) ++Jobber[static_cast<int32>(F.jobb)]; }
 	const auto Tell1 = [&G](Slag H) { return static_cast<int32>(G.Alle(H).size()); }; Hus = Tell1(Slag::Hus); Lagre = Tell1(Slag::Lager); Jorder = Tell1(Slag::Aaker); Tomter = Tell1(Slag::Tomt);
 	const int32 N = static_cast<int32>(G.folk.size()); const auto Andel = [this](int32 S) { return Tikktid ? 100.0 * Brukt[S] / Tikktid : 0.0; };
-	Maal += FString::Printf(TEXT("%.1f,%s,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"), FPlatformTime::Seconds() - Start, *Modus, Bygdnr, G.tikk, G.Dag(), G.Aar(), Aarstidnavn(G), G.tikk % DOGN * 100 / DOGN, Fart, N, Barn, Par, Hus, Hus * Bygd::Senger(), Lagre, Jorder, Tomter);
+	Maal += FString::Printf(TEXT("%.1f,%s,%d,%d,%d,%d,%s,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"), FPlatformTime::Seconds() - Start, *Modus, Bygdnr, G.tikk, G.Dag(), G.Aar(), Aarstidnavn(G), G.tikk % DOGN * 100 / DOGN, Fart, N, Barn, Par, Hus, G.Sengene(), Lagre, Jorder, Tomter);
 	Maal += FString::Printf(TEXT(",%d,%d,%d,%d,%d,%d,%d,%d,%.0f"), Sultne, Tomme, Kalde, static_cast<int32>(N ? Sum * 100 / N / tall::METT : 0), N ? Minst * 100 / tall::METT : 0, G.B, G.H, static_cast<int32>(G.ting.size()), FMaaler::Minne());
 	// spilles tiden fort, kommer det flere rader i samme bilde. Da står målingene tomme i alle unntatt den første
 	if (const FMaaler::FSum M = FMaaler::Regn(Bilder); M.Antall)

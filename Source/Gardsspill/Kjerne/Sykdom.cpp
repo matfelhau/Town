@@ -106,7 +106,7 @@ void Skriv(std::ostream& o, const Syk& s) { o << s.tyngde << ' ' << s.dager << '
 bool Les(std::istream& i, Syk& ut) { Syk s; i >> s.tyngde >> s.dager >> s.full >> s.immun >> s.ligger; if (!i || s.tyngde < 0 || s.tyngde > FULL || s.dager < 0 || s.full < 0 || s.immun < 0) return false; ut = s; return true; }
 
 const char* Navn(Trinn t) { static const char* const N[] = {"Healthy", "Fever", "Very ill", "Dying"}; return N[int(t)]; }
-const char* Navn(Valg v) { return v == Valg::Hjemme ? "Sick stay home" : "Sick keep working"; }
+const char* Navn(Valg v) { return v == Valg::Hjemme ? "The sick rest" : "The sick work"; }
 const char* Hjelp(Valg v) { return v == Valg::Hjemme ? "The sick rest until they are well. They can still infect the people they live with" : "The sick work slowly, get worse and can infect the people they work with"; }
 
 std::string Tekst(const std::string& navn, const Nytt& n, const std::string& fra)
@@ -114,7 +114,7 @@ std::string Tekst(const std::string& navn, const Nytt& n, const std::string& fra
 	if (n.trinn == Trinn::Frisk) return navn + " is well again";
 	if (n.bedre) return navn + " is getting better";
 	if (n.trinn == Trinn::Feber) return fra.empty() ? navn + " has a fever" : navn + " caught the fever from " + fra;
-	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. Rest, a doctor and herbs can still help!");
+	return navn + (n.trinn == Trinn::Verre ? " is very ill" : " is dying of fever. Rest, a doctor and herbs can still help");
 }
 
 std::string Raad(const Syk& s, const Dogn& d, const person::Person& p)

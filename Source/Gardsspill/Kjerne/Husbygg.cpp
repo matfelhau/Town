@@ -12,7 +12,7 @@ static_assert(VED + VED_ROM < 2 * VED && (BYGGERE - 1) * FELLES < 100, "å bygge
 static int Opp(long long n, long long d) { return int((n + d - 1) / d); }
 static int Rom(const Hus& h) { return h.hoyre + h.venstre; }
 
-Hus Nytt(uint32_t slump) { Hus h; h.tak = Tak(slump % 4); h.dor = Dor(slump / 4 % uint32_t(Dor::Antall)); h.speilvendt = slump / 16 % 3 == 0; return h; } // lilla og rosa må velges
+Hus Nytt(uint32_t slump) { Hus h; const uint32_t t = slump % 5; h.tak = t < 4 ? Tak(t) : Tak::Brun; h.dor = Dor(slump / 5 % uint32_t(Dor::Antall)); h.speilvendt = slump / 35 % 3 == 0; return h; } // lilla og rosa må velges
 Hus Gammelt() { Hus h; h.gammelt = true; return h; }
 
 int Senger(const Hus& h) { return (h.gammelt ? SENGER_GAMMELT : SENGER) + Rom(h) * SENGER_ROM + h.etasje * SENGER_ETASJE; }
@@ -28,7 +28,7 @@ std::vector<person::Grunn> Trivsel(const Hus& h, int bor, int dag)
 {
 	std::vector<person::Grunn> g; if (bor <= 0) return g; const int ledig = Senger(h) - bor;
 	if (const Stand s = Standen(h); s == Stand::Lekk) g.push_back({-8, "The roof leaks"}); else if (s == Stand::Slitt) g.push_back({-3, "The house is worn"});
-	if (bor > 2 && ledig <= 0) g.push_back({-4, "Crowded at home"}); else if (ledig >= 2) g.push_back({4, "Plenty of room at home"});
+	if (bor > 2 && ledig <= 0 && (!h.gammelt || Storrelse(h) > 100) /* et gammelt hus er som før til det bygges ut */) g.push_back({-4, "Crowded at home"}); else if (ledig >= 2) g.push_back({4, "Plenty of room at home"});
 	if (h.vegg == Vegg::Stein) g.push_back({4, "Solid stone walls"}); else if (h.vegg == Vegg::Puss) g.push_back({2, "Neat plastered walls"});
 	if (dag >= h.nytt && dag - h.nytt < NYTT_DAGER) g.push_back({5, h.siste == Del::Etasje ? "A whole new floor" : h.siste == Del::Reparasjon ? "The house is mended" : h.siste == Del::Puss || h.siste == Del::Stein ? "New walls" : "A new room"});
 	return g;
@@ -141,6 +141,6 @@ const char* Tekst(Del d)
 {
 	switch (d) { case Del::RomHoyre: case Del::RomVenstre: return "Add room"; case Del::Etasje: return "Add floor"; case Del::Puss: return "Plaster walls"; case Del::Stein: return "Stone walls"; case Del::Reparasjon: return "Repair"; default: return ""; }
 }
-const char* Tekst(Feil f) { return f == Feil::Finnes ? "The house already has this" : f == Feil::Opptatt ? "Finish the work on this house first" : f == Feil::IkkeSlitt ? "Nothing to repair yet" : ""; }
+const char* Tekst(Feil f) { return f == Feil::Finnes ? "The house already has this" : f == Feil::Opptatt ? "Finish the work on this house first" : f == Feil::IkkeSlitt ? "Nothing to repair yet" : f == Feil::IngenPlass ? "No room here" : f == Feil::Stenger ? "This would block the way" : ""; }
 const char* Tekst(Stand s) { return s == Stand::Lekk ? "Leaking" : s == Stand::Slitt ? "Worn" : "In good repair"; }
 }

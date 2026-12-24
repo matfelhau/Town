@@ -11,8 +11,10 @@ constexpr int LITE = 3;                         // er det mat til færre dager e
 constexpr int TUNGT_DAGER = person::AAR / 3;    // så mange dager tar det før det kjennes tyngst
 constexpr int SAMME = 1;                        // dager et valg minst varer før det kan endres igjen, så ingen spiser to ganger på det
 
-struct Rasjon { Porsjon valg = Porsjon::Full; int siden = 0; /* dagen det ble valgt */ bool operator==(const Rasjon&) const = default; };
-struct Bygda { int voksne = 0, barn = 0, mat = 0, dag = 1; int tilVaar = 0; /* dager til noe kan vokse igjen, 0 når det ikke er vinter */ };
+constexpr int TRYGT = 9;                        // så mange ganger på rad må det være nok mat før alle får fulle måltider igjen av seg selv. Bygda ser etter så mange ganger i døgnet, så det er én hel dag
+
+struct Rasjon { Porsjon valg = Porsjon::Full; int siden = 0; /* dagen det ble valgt */ int nok = 0; /* ganger på rad det har vært nok */ bool operator==(const Rasjon&) const = default; };
+struct Bygda { int voksne = 0, barn = 0, mat = 0, dag = 1; int tilVaar = 0; /* dager til noe kan vokse igjen, 0 når det ikke er vinter */ int overVinter = 0; /* dager til vinteren er over, når den er nær eller her. Ellers 0 */ };
 
 bool KanVelge(const Rasjon& r, Porsjon p, int dag);
 bool Velg(Rasjon& r, Porsjon p, int dag);        // false når det er for tidlig å endre
@@ -26,6 +28,8 @@ bool FaarSpise(const Rasjon& r, const Bygda& b, bool barn, int id, int spist, bo
 enum class Raad : int { Ingen, Spar /* maten varer ikke til våren */, Nok /* det er trygt å gå tilbake til full porsjon */ };
 Raad Raadet(const Rasjon& r, const Bygda& b);    // når valget skal vises, og når spilleren kan slutte å spare
 Porsjon Forslag(const Bygda& b);                 // den mildeste som varer til våren, ellers den som varer lengst
+
+bool SeEtter(Rasjon& r, const Bygda& b);         // TRYGT ganger i døgnet. Går tilbake til full porsjon når det har vært nok i én dag, og gir da true. Nær vinteren må maten også rekke gjennom den, så ingen må spare igjen med en gang
 
 person::Grunn Humor(const Rasjon& r, bool barn, bool harBarn, int dag); // legges til person::Grunner når poeng ikke er 0
 int Smitte(const Rasjon& r, bool barn, int dag); // prosent av vanlig fare for å bli syk (F3)

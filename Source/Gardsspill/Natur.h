@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Lyd.h"
 #include "Pensel.h"
 #include "Kjerne/Bygd.h"
 
@@ -15,12 +16,15 @@ struct FNatur
 		double Tid, Klokke, Sno; int32 Dag; gard::Aarstid Aarstid;
 		const TArray<FNoen>& Folk; const TArray<FNoen>& Hus;
 		TFunctionRef<uint8(int32, int32)> Land;          // se FLand
+		TFunctionRef<FVector2D(int32, int32)> Strom;     // hvilken vei elven renner, eller 0
 		TFunctionRef<bool(int32, int32)> Ser;            // ser noen ruten akkurat nå?
 		TFunctionRef<bool(int32, int32)> Ledig;          // kan noen gå der?
 		TFunctionRef<bool(int32, int32)> Tre;            // står det et tre der?
 		TFunctionRef<FLinearColor(double, double)> Lys;
 	};
 	struct FStykke { FVector2D Sted; double Y; const FFigur* Figur; FStil Stil; }; // Y: hvor langt fram det står, for sorteringen
+	struct FLaat { int32 Id; ELyd Lyd; FVector2D Sted; }; // Sted er i verden. Id er 0 for det som høres én gang, akkurat nå. De andre er dyr som er der, og ULyd::Dyr bestemmer når de sier noe
+	TArray<FLaat> Laater;
 	TArray<FStykke> Flatt, Staar, Luft; // på bakken og vannet, sortert mellom trær og folk, og over alt annet
 
 	void Steg(const UPensel& P, const FSyn& S);

@@ -177,7 +177,7 @@ template <class T> struct TVector2
 template <class T> inline const TVector2<T> TVector2<T>::ZeroVector{}; template <class T> inline const TVector2<T> TVector2<T>::UnitVector{1, 1};
 template <class T> TVector2<T> operator*(std::type_identity_t<T> K, const TVector2<T>& V) { return V * K; }
 using FVector2f = TVector2<float>; using FVector2D = TVector2<double>;
-struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} };
+struct FBox2D { FVector2D Min, Max; FBox2D() = default; FBox2D(const FVector2D& A, const FVector2D& B) : Min(A), Max(B) {} bool Intersect(const FBox2D& O) const { return !(Min.X > O.Max.X || O.Min.X > Max.X || Min.Y > O.Max.Y || O.Min.Y > Max.Y); } FVector2D GetSize() const { return Max - Min; } };
 struct FRotator { double Pitch, Yaw, Roll; FRotator() : Pitch(0), Yaw(0), Roll(0) {} FRotator(double P, double Y, double R) : Pitch(P), Yaw(Y), Roll(R) {} static const FRotator ZeroRotator; };
 struct FVector
 {
@@ -189,9 +189,10 @@ struct FVector
 	static double Dist(const FVector& A, const FVector& B) { return (A - B).Size(); } static double DotProduct(const FVector& A, const FVector& B) { return A.X * B.X + A.Y * B.Y + A.Z * B.Z; } static FVector CrossProduct(const FVector& A, const FVector& B) { return {A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X}; }
 };
 struct FVector4 { double X, Y, Z, W; FVector4(double InX = 0, double InY = 0, double InZ = 0, double InW = 1) : X(InX), Y(InY), Z(InZ), W(InW) {} };
+enum EForceInit { ForceInit, ForceInitToZero };
 struct FColor
 {
-	uint8 B, G, R, A; FColor() {} constexpr FColor(uint8 InR, uint8 InG, uint8 InB, uint8 InA = 255) : B(InB), G(InG), R(InR), A(InA) {} constexpr explicit FColor(uint32 C) : B(uint8(C)), G(uint8(C >> 8)), R(uint8(C >> 16)), A(uint8(C >> 24)) {}
+	uint8 B, G, R, A; FColor() {} constexpr explicit FColor(EForceInit) : B(0), G(0), R(0), A(0) {} constexpr FColor(uint8 InR, uint8 InG, uint8 InB, uint8 InA = 255) : B(InB), G(InG), R(InR), A(InA) {} constexpr explicit FColor(uint32 C) : B(uint8(C)), G(uint8(C >> 8)), R(uint8(C >> 16)), A(uint8(C >> 24)) {}
 	bool operator==(const FColor& O) const { return R == O.R && G == O.G && B == O.B && A == O.A; } static const FColor White, Black, Red, Green, Transparent;
 };
 struct FLinearColor
@@ -216,7 +217,7 @@ namespace uekte { struct Hash { template <class K> size_t operator()(const K& V)
 
 // ---- lister
 template <int N> struct TInlineAllocator {}; struct FDefaultAllocator {};
-enum class EAllowShrinking : uint8 { No, Yes, Default = Yes };
+enum class EAllowShrinking : uint8 { No, Yes, Default = Yes }; // om minnet kan gis tilbake. Her gjør det ingen forskjell
 template <class T, class S> class TArrayView_
 {
 	T* D = nullptr; S N = 0;
@@ -242,8 +243,8 @@ public:
 	void Append(std::initializer_list<T> I) { for (const T& V : I) Add(V); } void Append(const T* P, S N) { for (S I = 0; I < N; ++I) Add(P[I]); } void Append(const TArray_& O) { Append(O.GetData(), O.Num()); }
 	S Insert(const T& V, S I) { L.insert(L.begin() + I, Celle{V}); return I; } S Insert(T&& V, S I) { L.insert(L.begin() + I, Celle{std::move(V)}); return I; }
 	void Init(const T& V, S N) { L.assign(size_t(N), Celle{V}); } void Reset(S = 0) { L.clear(); } void Empty(S = 0) { L.clear(); } void Reserve(S N) { L.reserve(size_t(N)); }
-	void SetNum(S N) { L.resize(size_t(N)); } void SetNumZeroed(S N) { L.resize(size_t(N)); } void SetNumUninitialized(S N) { L.resize(size_t(N)); }
-	void RemoveAt(S I, S N = 1) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Default) { T V = std::move(Last()); L.pop_back(); return V; }
+	void SetNum(S N, EAllowShrinking = EAllowShrinking::Yes) { L.resize(size_t(N)); } void SetNumZeroed(S N) { L.resize(size_t(N)); } void SetNumUninitialized(S N) { L.resize(size_t(N)); }
+	void RemoveAt(S I, S N = 1, EAllowShrinking = EAllowShrinking::Yes) { L.erase(L.begin() + I, L.begin() + I + N); } void RemoveAtSwap(S I, EAllowShrinking = EAllowShrinking::Yes) { std::swap(L[size_t(I)], L.back()); L.pop_back(); } T Pop(EAllowShrinking = EAllowShrinking::Yes) { T V = std::move(Last()); L.pop_back(); return V; }
 	S Remove(const T& V) { return RemoveAll([&](const T& O) { return O == V; }); } S RemoveSingle(const T& V) { const S I = Find(V); if (I == S(-1)) return 0; RemoveAt(I); return 1; }
 	template <class P> S RemoveAll(P Hva) { const S F = Num(); std::erase_if(L, [&](const Celle& C) { return Hva(C.V); }); return F - Num(); } template <class P> S RemoveAllSwap(P Hva) { return RemoveAll(Hva); }
 	S Find(const T& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } bool Find(const T& V, S& I) const { return (I = Find(V)) != S(-1); } template <class K> S IndexOfByKey(const K& V) const { for (S I = 0; I < Num(); ++I) if ((*this)[I] == V) return I; return S(-1); } template <class K> bool Contains(const K& V) const { return IndexOfByKey(V) != S(-1); }
@@ -293,6 +294,7 @@ public:
 	R operator()(A... V) const { return Kall(Hva, std::forward<A>(V)...); }
 };
 template <class T> class TSharedRef; template <class T> class TWeakPtr;
+template <class E> class TEnumAsByte { uint8 V = 0; public: TEnumAsByte() {} TEnumAsByte(E I) : V(static_cast<uint8>(I)) {} operator E() const { return static_cast<E>(V); } E GetValue() const { return static_cast<E>(V); } };
 template <class T> class TSharedPtr
 {
 	template <class U> friend class TSharedPtr; template <class U> friend class TSharedRef; template <class U> friend class TWeakPtr; std::shared_ptr<T> P;

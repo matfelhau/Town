@@ -7,7 +7,7 @@ using namespace tegning;
 
 namespace
 {
-constexpr double BR = 232.0, HO = 186.0, ELEVB = 53.0, ELEVH = 42.0, KANDB = 106.0, KANDH = 28.0, KORTHODE = 34.0; // panelet, en elev, en det går an å velge, og HODE i Folkeflate.cpp
+constexpr double BR = 232.0, HO = 186.0, ELEVB = 53.0, ELEVH = 42.0, KANDB = 106.0, KANDH = 28.0, KORTHODE = 60.0; // panelet, en elev, en det går an å velge, og INNHOLD i Personkort.cpp
 constexpr int32 PER_LINJE = 4, KANDIDATER = 6;
 const FLinearColor Svak = UPensel::Farge(0x8f9cc4), Daarlig = UPensel::Farge(0xff8a7c), God = UPensel::Farge(0x8ff0b4);
 FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
@@ -63,9 +63,10 @@ bool Valgt1(const Folk& F, const FBarnevalg& V) { return F.skoledag.vil == V.Vil
 TArray<ASkog::FBoks> ASkog::Barneknapper() const
 {
 	TArray<FBoks> Ut; const Folk* F = nullptr; for (const Folk& A : Bygd.folk) if (A.id == Valgt) F = &A; if (!F || !F->barn || F->alder < skole::SKOLE_FRA) return Ut;
-	for (int32 I = 0; I < UE_ARRAY_COUNT(Barnevalg); ++I) Ut.Add({Panelsted + FVector2D(8.0 + I * 62.0, KORTHODE + 68.0), FVector2D(59.0, 34.0)}); return Ut;
+	const double Bredde = (Panelmaal().X - 12.0) / 3.0; for (int32 I = 0; I < UE_ARRAY_COUNT(Barnevalg); ++I) Ut.Add({Panelsted + FVector2D(8.0 + (I % 3) * Bredde, KORTHODE + 22.0 + (I / 3) * 40.0), FVector2D(Bredde - 4.0, 36.0)}); return Ut;
 }
-int32 ASkog::BarneknappUnder(FVector2D Skjerm) const { if (!Valgt || Flere.Num() > 1) return -1; const TArray<FBoks> K = Barneknapper(); for (int32 I = 0; I < K.Num(); ++I) if (K[I].Har(TilFlate(Skjerm))) return I; return -1; }
+int32 ASkog::BarneknappUnder(FVector2D Skjerm) const { if (!Valgt || Kortside() != KORT_JOBB) return -1; const TArray<FBoks> K = Barneknapper(); for (int32 I = 0; I < K.Num(); ++I) if (K[I].Har(TilFlate(Skjerm))) return I; return -1; }
+bool ASkog::Skolebarn(int32 Id) const { for (const Folk& F : Bygd.folk) if (F.id == Id) return F.barn && F.alder >= skole::SKOLE_FRA; return false; }
 void ASkog::Barneknapp(int32 I)
 {
 	if (!Bygd.VelgDag(Valgt, Barnevalg[I].Vil, Barnevalg[I].J)) { Lyd->Spill(ELyd::Feil); return; }
@@ -74,8 +75,8 @@ void ASkog::Barneknapp(int32 I)
 void ASkog::TegnBarnevalg(const Folk& F, FVector2D Inn)
 {
 	const FVector2D H = Panelsted + Inn; const TArray<FBoks> K = Barneknapper();
-	if (K.IsEmpty()) { const int32 N = skole::SKOLE_FRA - F.alder; P->Tekst(FString::Printf(TEXT("Old enough for school or light work in %d %s"), N, N == 1 ? TEXT("day") : TEXT("days")), H + FVector2D(10, KORTHODE + 50), Svak); return; }
-	P->Tekst(UTF8_TO_TCHAR(skole::Tekst(F.skoledag.hvorfor)), H + FVector2D(10, KORTHODE + 50), Svak); const int32 Over = BarneknappUnder(Mus);
+	P->Tekst(UTF8_TO_TCHAR(skole::Tekst(F.skoledag.hvorfor)), H + FVector2D(10, KORTHODE + 2), Svak); const int32 Over = BarneknappUnder(Mus);
+	if (const FString T = Ord(skole::Tekst(F.skolegang, true)); !T.IsEmpty()) P->Tekst(T, H + FVector2D(10, KORTHODE + 110), Farge(Krem)); // det barnet har gjort til nå
 	for (int32 I = 0; I < K.Num(); ++I)
 	{
 		const bool bNaa = Valgt1(F, Barnevalg[I]), bO = I == Over; const FVector2D Q = K[I].Sted + Inn - FVector2D(0, bO ? 2 : 0); const double M = K[I].Str.X * 0.5;

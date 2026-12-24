@@ -76,6 +76,10 @@ static void Bytter()
 {
 	Bygd g; g.NyVerden(3); const int skole = Skolen(g), b = Barn(g, 8); g.VelgLaerer(skole, g.folk[1].id); Mett(g); g.VelgDag(b, skole::Vil::Arbeid); Morgen(g); KREV(g.Finn(b)->skoledag.gjor == skole::Gjor::Hjelper && g.Finn(b)->skoledag.vil == skole::Vil::Arbeid && g.Elever(skole).empty(), "barnet arbeider i stedet for skolen");
 	KREV(g.VelgDag(b, skole::Vil::Skole) && g.Elever(skole) == std::vector<int>{b} && g.Finn(b)->jobb == Jobb::Ingen, "og begynner på skolen samme dag"); Fram(g, NATT / 2); KREV(g.Finn(b)->skoledag.tid > 0, "det er i klassen");
+	{
+		const std::string hel = g.Lagre(); const size_t p = hel.find("DEL SKOLE 1 "); KREV(p != std::string::npos, "skolen er en egen del"); Bygd u; u.NyVerden(3, 41); KREV(u.Lagre().find("DEL SKOLE") == std::string::npos, "en ny bygd har ingen skoledel");
+		Bygd y = g; y.Finn(b)->skoledag.onske = Jobb::Gruve; Bygd z; KREV(!z.Last(y.Lagre()), "ønske om tungt arbeid avvises"); y = g; y.Finn(b)->skolegang.dager = -1; KREV(!z.Last(y.Lagre()), "feil tall i skolegangen avvises");
+	}
 	Bygd x = g; x.Finn(b)->jobb = Jobb::Gruve; Bygd k; KREV(!k.Last(x.Lagre()), "et barn i gruva er en ødelagt lagring"); Regnskap(g);
 }
 

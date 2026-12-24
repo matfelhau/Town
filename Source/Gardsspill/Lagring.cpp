@@ -32,47 +32,69 @@ void Fyll(arkiv::Hode& H, const Bygd& B) { H.dag = B.Dag(); H.aar = B.Aar(); H.t
 FLagring::FLagring(const FString& InMappe) : Mappe(InMappe), D(MakeShared<FMappedisk>(InMappe)) { NyttSpill(TEXT("My town")); }
 
 std::string FLagring::Nummer() { static int64 Forrige = 0; Forrige = FMath::Max(Forrige + 1, FDateTime::UtcNow().GetTicks() / 10000); return Ord8(FString::Printf(TEXT("%llx"), Forrige)); }
-void FLagring::NyttSpill(const FString& By) { Naa = arkiv::Hode(); Naa.by = Ord8(By); Naa.linje = Nummer(); Sist.clear(); }
+void FLagring::NyttSpill(const FString& By) { Vent(); Naa = arkiv::Hode(); Naa.by = Ord8(By); Naa.linje = Nummer(); Sist.clear(); }
 
 TArray<FLagret> FLagring::Alle()
 {
-	TArray<FLagret> Ut; for (const std::string& N : arkiv::Navnene(*D))
+	Vent(); TArray<FLagret> Ut; for (const std::string& N : arkiv::Navnene(*D))
 	{
-		arkiv::Fil F; FLagret L; L.Fil = N; L.Svar = arkiv::Hent(*D, N, F); L.Hode = F.hode; if (L.Kan() && Nyere(F.deler["bygd"])) L.Svar = Svar::Nyere; if (L.Svar == Svar::Mangler) continue;
-		if (!L.Hode.naar) L.Hode.naar = IFileManager::Get().GetTimeStamp(*(Mappe / Ord8(N) + TEXT(".town"))).ToUnixTimestamp(); // hodet kunne ikke leses
+		arkiv::Fil F; FLagret L; L.Fil = N; L.Svar = arkiv::Hent(*D, N, F); L.Hode = F.hode; if (L.Kan() && Nyere(F.deler["bygd"])) L.Svar = Svar::Nyere; else if (L.Kan() && Darlige.count(N)) L.Svar = Svar::Odelagt; if (L.Svar == Svar::Mangler) continue;
+		L.Skrevet = IFileManager::Get().GetTimeStamp(*(Mappe / Ord8(N) + TEXT(".town")));
+		if (!L.Hode.naar) L.Hode.naar = L.Skrevet.ToUnixTimestamp(); // hodet kunne ikke leses
 		Ut.Add(L);
 	}
-	Ut.StableSort([](const FLagret& A, const FLagret& B) { return A.Hode.naar > B.Hode.naar; }); return Ut;
+	// hodet har bare hele sekunder. Er de like, avgjør tiden på filen, og en eldre kopi står alltid etter bygda den er tatt av
+	const auto Kopi = [](const FLagret& L) { return L.Fil.compare(0, 5, "back-") == 0; };
+	for (FLagret& L : Ut) if (L.Svar == Svar::Odelagt && L.Fil.compare(0, 5, "auto-") == 0) { const std::string K = "back-" + L.Fil.substr(5) + "-"; for (const FLagret& Q : Ut) if (Q.Fil.compare(0, K.size(), K) == 0) L.Hode.naar = FMath::Max(L.Hode.naar, Q.Hode.naar); } // tiden på en ødelagt fil er bare et anslag
+	Ut.StableSort([Kopi](const FLagret& A, const FLagret& B) { return A.Hode.naar != B.Hode.naar ? A.Hode.naar > B.Hode.naar : Kopi(A) != Kopi(B) ? Kopi(B) : A.Skrevet > B.Skrevet; }); return Ut;
 }
 
 Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)
 {
-	arkiv::Fil F; const Svar S = arkiv::Hent(*D, Fil, F); if (S != Svar::Hel && S != Svar::Reserve) return S;
-	const std::string& T = F.deler["bygd"]; Bygd N; if (Nyere(T)) return Svar::Nyere; if (!N.Last(T)) return Svar::Odelagt;
+	// en fil kan være hel og likevel ha en bygd som ikke lar seg åpne. Da prøves reserven også
+	Vent(); arkiv::Fil F; Bygd N; const Svar S = arkiv::Hent(*D, Fil, F, [&N](const arkiv::Fil& Q) { const auto I = Q.deler.find("bygd"); return I != Q.deler.end() && (Nyere(I->second) || N.Last(I->second)); }); if (S == Svar::Odelagt) Darlige.insert(Fil); if (S != Svar::Hel && S != Svar::Reserve) return S;
+	const std::string& T = F.deler["bygd"]; if (Nyere(T)) return Svar::Nyere; Darlige.erase(Fil);
 	std::string Linje = F.hode.linje;
 	if (!F.hode.selv)
 	{
 		// er spillet kommet lenger enn denne lagringen, skal den automatiske lagringen få ligge. Da fortsetter vi på en egen linje
-		arkiv::Fil A; const Svar Q = arkiv::Hent(*D, "auto-" + Linje, A); if (Linje.empty() || (Q != Svar::Mangler && !((Q == Svar::Hel || Q == Svar::Reserve) && (A.hode.naar < F.hode.naar || A.deler["bygd"] == T)))) Linje = Nummer();
+		arkiv::Fil A; const Svar Q = arkiv::Hent(*D, "auto-" + Linje, A); if (Linje.empty() || (Q != Svar::Mangler && !((Q == Svar::Hel || Q == Svar::Reserve) && !Nyere(A.deler["bygd"]) && (A.hode.naar < F.hode.naar || A.deler["bygd"] == T)))) Linje = Nummer();
 	}
 	Naa = F.hode; Naa.linje = Linje; Sist = T; Sisttall = F.deler["tall"]; Ut = MoveTemp(N); return S;
 }
 
-bool FLagring::Skriv(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B, const std::string& S)
+TSharedPtr<FLagring::FJobb> FLagring::Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B) const
 {
-	arkiv::Fil F; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; F.hode.naar = FDateTime::UtcNow().ToUnixTimestamp(); Fyll(F.hode, B); F.deler["bygd"] = S; if (Tall) F.deler["tall"] = Tall();
-	if (!arkiv::Lagre(*D, Fil, F)) return false;
-	Sist = S; Fillagret = Fil; return true;
+	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; static int64 Forrige = 0; F.hode.naar = Forrige = FMath::Max<int64>(FDateTime::UtcNow().ToUnixTimestamp(), Forrige + 1); /* aldri likt, så den nyeste står øverst også når to lagres i samme sekund */ Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
 }
-bool FLagring::Selv(const Bygd& B) { const std::string S = B.Lagre(); return S == Sist || Skriv(Autofil(), Ord8(Naa.by), true, B, S); }
-bool FLagring::Lagre(const std::string& Fil, const FString& Navn, const Bygd& B) { return Skriv(Fil.empty() ? "save-" + Nummer() : Fil, Navn, false, B, B.Lagre()); }
-bool FLagring::Slett(const std::string& Fil) { const bool bOk = arkiv::Slett(*D, Fil); if (bOk) IFileManager::Get().Delete(*Bildefil(Fil), false, false, true); return bOk; }
-std::string FLagring::Lesauto() { arkiv::Fil F; const Svar S = arkiv::Hent(*D, Autofil(), F); return S == Svar::Hel ? F.deler["bygd"] : std::string(); }
+void FLagring::Utfor(arkiv::Disk& Dd, FJobb& J)
+{
+	if (J.Bygd1) { J.Hva.deler["bygd"] = J.Bygd1->Lagre(); J.Bygd1.Reset(); }
+	if (Bygd T; !T.Last(J.Hva.deler["bygd"])) { J.Utfall = EUtfall::Bygd; return; }
+	J.Utfall = arkiv::Lagre(Dd, J.Fil, J.Hva) ? EUtfall::Lagret : EUtfall::Disk; if (J.Utfall == EUtfall::Lagret && J.Hva.hode.selv) arkiv::Kopier(Dd, J.Hva); // går kopien galt, er bygda likevel lagret
+}
+bool FLagring::Avslutt(const FJobb& J)
+{
+	if (J.Utfall == EUtfall::Lagret) { Sist = J.Hva.deler.at("bygd"); Fillagret = J.Fil; Darlige.erase(J.Fil); Feil.Reset(); return true; }
+	Feil = J.Utfall == EUtfall::Disk ? TEXT("Could not save. Is the disk full? Your last save is kept") : TEXT("Something is wrong with this town, so it was not saved. Your last save is kept");
+	UE_LOG(LogTemp, Warning, TEXT("Lagring av %s gikk ikke: %s"), *Ord8(J.Fil), J.Utfall == EUtfall::Disk ? TEXT("disken") : TEXT("bygda kan ikke åpnes igjen")); return false;
+}
+void FLagring::Vent() { if (!Bak) return; Arbeid.Wait(); const TSharedPtr<FJobb> J = MoveTemp(Bak); Bak.Reset(); bFeilet |= !Avslutt(*J); }
+bool FLagring::Feilet() { if (Bak && Arbeid.IsReady()) Vent(); const bool b = bFeilet; bFeilet = false; return b; }
+void FLagring::Selvbak(const Bygd& B)
+{
+	// å kopiere bygda går fortere enn å skrive den ut, så resten gjøres på den andre tråden
+	Vent(); Bak = Jobb(Autofil(), Ord8(Naa.by), true, B); Bak->Bygd1 = MakeUnique<Bygd>(B); Arbeid = Async(EAsyncExecution::ThreadPool, [Dd = D, J = Bak] { Utfor(*Dd, *J); });
+}
+bool FLagring::Selv(const Bygd& B) { Vent(); std::string S = B.Lagre(); if (S == Sist) return true; const TSharedPtr<FJobb> J = Jobb(Autofil(), Ord8(Naa.by), true, B); J->Hva.deler["bygd"] = MoveTemp(S); Utfor(*D, *J); return Avslutt(*J); }
+bool FLagring::Lagre(const std::string& Fil, const FString& Navn, const Bygd& B) { Vent(); const TSharedPtr<FJobb> J = Jobb(Fil.empty() ? "save-" + Nummer() : Fil, Navn, false, B); J->Hva.deler["bygd"] = B.Lagre(); Utfor(*D, *J); return Avslutt(*J); }
+bool FLagring::Slett(const std::string& Fil) { Vent(); const bool bOk = arkiv::Slett(*D, Fil); Darlige.erase(Fil); if (bOk) IFileManager::Get().Delete(*Bildefil(Fil), false, false, true); return bOk; }
+std::string FLagring::Lesauto() { Vent(); arkiv::Fil F; const Svar S = arkiv::Hent(*D, Autofil(), F); return S == Svar::Hel ? F.deler["bygd"] : std::string(); }
 
 int32 FLagring::HentGamle(const FString& Fra)
 {
 	// hver gammel fil hentes én gang, også om den siden blir slettet i listen. Endres den av en eldre utgave av spillet, er den en ny lagring
-	const FString Husk = Mappe / TEXT("imported.txt"); TArray<FString> Kjent; FFileHelper::LoadFileToStringArray(Kjent, *Husk); const int32 For = Kjent.Num(); int32 Antall = 0;
+	Vent(); const FString Husk = Mappe / TEXT("imported.txt"); TArray<FString> Kjent; FFileHelper::LoadFileToStringArray(Kjent, *Husk); const int32 For = Kjent.Num(); int32 Antall = 0;
 	TArray<TPair<FString, FString>> Filer = {{TEXT("skogen.txt"), TEXT("My town")}, {TEXT("skogen_bytte.txt"), TEXT("Older town")}, {TEXT("skogen_forrige.txt"), TEXT("Older town")}}; for (int32 I = 2; I <= 5; ++I) Filer.Add({FString::Printf(TEXT("skogen_forrige_%d.txt"), I), FString::Printf(TEXT("Older town %d"), I)});
 	for (const auto& [Navn, By] : Filer)
 	{
