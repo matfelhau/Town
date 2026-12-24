@@ -75,7 +75,7 @@ Ikke godkjent av brukeren.
 | Styring, mål og åpning | `Source/Gardsspill/Spill.*` |
 | Tegning av verden | `Source/Gardsspill/Verden.cpp`, `Pensel.*` |
 | Knapper, paneler og beskjeder | `Source/Gardsspill/Flate.cpp` |
-| Selvtest i spillet | `Source/Gardsspill/Selvtest.cpp` |
+| Selvtest i spillet | `Source/Gardsspill/Selvtest*.cpp` |
 | Regelprøve | `Tester/folk_test.cpp` |
 | Tegner bildene | `node Verktoy/skog.js` |
 | Pakker spillet og prøver pakken | `bash Verktoy/pakk.sh` (lukk spillet først, ca. 4 minutter) |

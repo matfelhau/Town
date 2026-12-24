@@ -1,0 +1,84 @@
+// Hvordan hver ting på kartet tegnes. En ny ting får sin egen gren i TegnTing, og en egen fil når den er mer enn noen linjer, som husene i Husbilde
+#include "Tegnehjelp.h"
+#include "Aakertegn.h"
+#include "Natur.h"
+#include "Husbilde.h"
+
+using namespace gard;
+using namespace tegning;
+
+namespace
+{
+const TCHAR* Bergfigur(Biom B, int32 Fro)
+{
+	static const TCHAR *Berg[] = {TEXT("berg0"), TEXT("berg1"), TEXT("berg2")}, *Mesa[] = {TEXT("mesa0"), TEXT("mesa1"), TEXT("mesa2")}, *Vulkan[] = {TEXT("vulkan0"), TEXT("vulkan1")}, *Is[] = {TEXT("is0"), TEXT("is1")};
+	return B == Biom::Kloft ? Mesa[Fro % 3] : B == Biom::Aske ? Vulkan[Fro % 2] : B == Biom::Tundra ? Is[Fro % 2] : Berg[Fro % 3];
+}
+}
+
+void ASkog::TegnTing(const Ting& T)
+{
+	const FVector2D Fot((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); const FLinearColor L = Lys(Fot.X, Fot.Y); FStil S; S.Tone = L; const int32 Fro = T.x * 131 + T.y * 17;
+	const bool bJobb = Arbeid.Contains(T.id);
+	const double Slag1 = FMath::Fmod(Tid * 1.7, 1.0), Rist = bJobb && Fart > 0 && !bMeny ? FMath::Exp(-Slag1 * 5.0) * FMath::Sin(Slag1 * 40.0) * 5.0 : 0.0;
+	const bool bV = Sno > 0.15 + 0.7 * Slump(Fro, 9);
+	const auto Skyg = [&](double B, double H, float A) { FStil K; K.Skala = FVector2D(B, H); K.Tone = FLinearColor(1, 1, 1, A); P->Figur(TEXT("skygge"), Fot, K); };
+	switch (T.slag)
+	{
+	case Slag::Tre:
+	{
+		// trær foran folk og hytter blir gjennomsiktige, så ingen blir borte i skogen
+		const FVector2D F = Trefot(T), M = Tremaal(Planteart(T.x, T.y), Fro); double D = 1.0;
+		for (const FVector2D& V : Synlige) { const double X = FMath::Abs(V.X - F.X) / (50.0 * M.X), Y = (F.Y - V.Y) / (112.0 * M.Y); if (Y > -0.02) D = FMath::Min(D, FMath::Clamp(FMath::Max(X, Y) * 3.0 - 2.0, 0.0, 1.0)); }
+		// og de slipper fram jorder, tomter og hauger rett bak seg, og stein litt mindre
+		for (int32 J = 1; J < 4; ++J) for (int32 I = -1; I < 2; ++I) if (const Ting* B = Bygd.Paa(T.x + I, T.y - J)) if (B->slag == Slag::Aaker || B->slag == Slag::Tomt || B->slag == Slag::Haug) D = FMath::Min(D, 0.12); else if (B->slag == Slag::Berg) D = FMath::Min(D, 0.45);
+		const bool bMaal = Maal == FIntPoint(T.x, T.y);
+		TegnTre(F, Fro, Planteart(T.x, T.y), Rist + (bMaal ? FMath::Sin(Tid * 22.0) * 1.5 : 0.0), 0.0, static_cast<float>(0.28 + 0.72 * D), true); break;
+	}
+	case Slag::Spire: Skyg(0.6, 0.6, 0.3f); P->Figur(TEXT("stubbe"), bV, Fot, S); break;
+	case Slag::Berg: Skyg(1.1, 1.0, 0.4f); S.Skala = FVector2D(0.86, 0.8 + 0.12 * FMath::Min(T.mengde, 40) / 40.0) * (0.86 + 0.42 * Slump(Fro, 5)); // ulike og litt skjeve, så en fjellside ikke ser ut som ruter
+	 S.bSpeil = Slump(Fro, 2) > 0.5; P->Figur(Bergfigur(Planteart(T.x, T.y), Fro), bV, Fot + FVector2D(Rist * 0.4 + (Slump(Fro, 6) - 0.5) * 14.0, -6.0 * Slump(Fro, 7)), S); break;
+	case Slag::Haug: { int32 N = 0; Skyg(0.7, 0.7, 0.3f); for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(5, (T.varer[V] + 1) / 2); ++I, ++N) P->Figur(Varefigur[V], Fot + FVector2D((N % 3 - 1) * 9.0 + (N / 3 % 2) * 4.0, -(N / 3) * 6.0), S); break; }
+	case Slag::Lager:
+	{
+		Skyg(2.3, 1.2, 0.4f); P->Figur(TEXT("lager"), bV, Fot, S); FStil K; K.Tone = L; K.Skala = FVector2D(0.92, 0.92);
+		for (int32 V = 0; V < VARER; ++V) for (int32 I = 0; I < FMath::Min(20, FMath::CeilToInt(20.0 * FMath::Sqrt(static_cast<double>(T.varer[V]) / Bygd::Rom()))); ++I) P->Figur(Varefigur[V], Fot + FVector2D(-33.0 + V * 66.0 / (VARER - 1) + (I % 2) * 8.0 - 4.0, -12.0 - (I / 2) * 6.0), K);
+		break;
+	}
+	case Slag::Sted:
+	{
+		static const TCHAR* const Bilde[] = {TEXT("sted_bier"), TEXT("sted_vrak"), TEXT("sted_skute"), TEXT("sted_knokler"), TEXT("sted_kilde"), TEXT("sted_krystaller"), TEXT("sted_drivgods")}; static_assert(UE_ARRAY_COUNT(Bilde) == steder::SLAG);
+		const auto I = Bygd.steder.poster.find(T.mengde); if (I == Bygd.steder.poster.end()) break;
+		const steder::Slag Hva = I->second.sted.slag; Skyg(T.b * 0.8, 0.7 + 0.25 * T.h, 0.35f); if (Hva == steder::Slag::Krystaller) S.Tone = FMath::Lerp(L, FLinearColor::White, 0.6f); P->Figur(Bilde[static_cast<int32>(Hva)], bV, Fot, S);
+		if (Hva == steder::Slag::Krystaller) { FStil G; const float Puls = static_cast<float>(0.5 + 0.12 * FMath::Sin(Tid * 1.3 + Fro)); G.Skala = FVector2D(1.9, 1.5); G.Tone = Farge(0xa89cff, Puls * (Klokke(Bygd.tikk) > 1230.0 ? 0.7f : 0.3f)); P->Figur(TEXT("glod"), Fot - FVector2D(0, 36), G); } // lyser i mørket
+		if (Hva == steder::Slag::Kilde) for (int32 K = 0; K < 5; ++K) { const double Q = FMath::Fmod(Tid * 0.22 + K * 0.2, 1.0); FStil G; G.Skala = FVector2D(0.35 + 0.35 * Q, 0.4 + 0.5 * Q); G.Tone = FLinearColor(1, 1, 1, static_cast<float>(0.5 * FMath::Sin(Q * UE_DOUBLE_PI))); P->Figur(TEXT("taake"), Fot + FVector2D((K * 2 % 5 - 2) * 13.0 + FMath::Sin(Tid * 0.7 + K) * 4.0, -26.0 - Q * 46.0), G); } // damp
+		break;
+	}
+	case Slag::Sankerhytte: case Slag::Skogvokterhytte: Skyg(2.4, 1.3, 0.4f); P->Figur(Byggbilde(T.slag), bV, Fot, S); TegnHyttevarer(T, Fot, S); break;
+	case Slag::Plante: { const bool bStor = T.mengde * 2 >= tall::TRE_VOKSER; Skyg(bStor ? 0.7 : 0.4, 0.5, 0.3f); S.Svai = FMath::Sin(Tid * 1.4 + T.x) * 1.2; P->Figur(bStor ? TEXT("plante1") : TEXT("plante0"), bV, Fot, S); break; }
+	case Slag::Hus: Skyg(0.9 * T.b, 1.9, 0.45f); Tegnhus(T, L); break;
+	case Slag::Tomt:
+	{
+		int32 V = 0, St = 0; Bygd::Pris(T.blir, V, St); const TCHAR* N = Byggbilde(T.blir); const double Alt = Bygd.Trengs(T).arbeid, Gjort = 1.0 - T.arbeid / Alt;
+		const FVector2D H(T.x * R + 3, T.y * R + 3), B(T.b * R - 6, T.h * R - 6); P->Flate(H, B, Gang(Farge(0x5a3a2c, 0.75f), L)); for (int32 I = 0; I < 4; ++I) P->Figur(TEXT("stake"), H + FVector2D(I % 2 ? B.X : 0, I / 2 ? B.Y : 6), S); P->Flate(H - FVector2D(0, 6), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L)); P->Flate(H + FVector2D(0, B.Y - 12), FVector2D(B.X, 1.5), Gang(Farge(0xf1e4c3), L));
+		FStil K; if (T.blir == Slag::Hus) K.Skala = FVector2D(HS, HS); K.Tone = Klar(L, 0.16f); P->Figur(N, Fot, K); if (Gjort > 0.0) { K.Tone = L; K.Topp = static_cast<float>(1.0 - Gjort); P->Figur(N, Fot + FVector2D(Rist * 0.2, 0), K); } // reiser seg nedenfra
+		if (Gjort <= 0.0) { for (int32 I = 0; I < T.varer[VED]; ++I) P->Figur(TEXT("i_0"), H + FVector2D(18 + (I % 2) * 22.0, B.Y - 8 - (I / 2) * 6.0), S); for (int32 I = 0; I < T.varer[STEIN]; ++I) P->Figur(TEXT("i_1"), H + FVector2D(B.X - 14 - (I % 2) * 18.0, B.Y - 8 - (I / 2) * 8.0), S); }
+		break;
+	}
+	case Slag::Baal:
+	{
+		if (!Slukket(T)) S.Tone = FLinearColor::White; P->Figur(TEXT("baal"), bV, Fot, S); if (Slukket(T)) break; FStil G; G.Skala = FVector2D(1.6, 1.2); G.Tone = Farge(0xff9a3c, 0.32f); P->Figur(TEXT("glod"), Fot - FVector2D(0, 20), G);
+		const uint32 F[] = {0, 1, 2}; for (const uint32 I : F) for (int32 J = -1; J < 2; ++J) { FStil K; const double Fa = Tid * (9.0 + I * 2.0) + J * 2.1 + I; K.Skala = FVector2D(0.62 + 0.08 * FMath::Sin(Fa), (J ? 0.62 : 1.0) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))); K.Svai = FMath::Sin(Fa * 0.7) * 4.0; P->Figur(*FString::Printf(TEXT("flamme%d"), I), Fot + FVector2D(J * 9.0, -8 + I * 1.0), K); }
+		break;
+	}
+	case Slag::Aaker:
+	{
+		if (!T.saadd) break;
+		const bool bModen = T.mengde >= Bygd::Moden(); const int32 Trinn = aaker::Stadium(static_cast<double>(T.mengde) / Bygd::Moden()); if (Trinn > 1) S.Svai = FMath::Sin(Tid * 1.6 + T.x) * (Trinn > 3 ? 1.0 : 1.6); if (bModen) S.Skala = FVector2D(1.0, 1.0 + 0.03 * FMath::Sin(Tid * 3.0 + T.x * 2)); aaker::Plante(*P, T.x, T.y, Trinn, bV, Fot + FVector2D(0, 2), S);
+		if (bModen && Slump(T.x, static_cast<int32>(Tid * 2.0) + T.y) > 0.9) P->Figur(TEXT("prikk"), Fot + FVector2D(6, -26));
+		break;
+	}
+	}
+}
+
+bool ASkog::Slukket(const Ting& T) const { return Bygd.Tid() == Aarstid::Vinter && T.varme <= 0 && Bygd.Antall(VED) == 0; }

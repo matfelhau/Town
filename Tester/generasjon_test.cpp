@@ -7,6 +7,7 @@
 #include <map>
 #include <set>
 #include <stdexcept>
+#include "provefro.h"
 using namespace gard;
 
 static void Hus(Bygd& g)
@@ -75,16 +76,21 @@ static void Dal(Bygd& g)
 	std::cout << "Dag " << g.Dag() << ", " << g.folk.size() << " folk, " << dybde << " slektsledd født\n";
 }
 
-int main()
+int main(int argc, char** argv)
 {
+	Provefro valg{1,5};
+	if (!valg.Les(argc, argv)) return 2;
 	std::ifstream fil("Content/Bilder/folk.txt",std::ios::binary);
 	auto k = std::make_shared<katalog::Katalog>();
 	if (!k->Les(std::string(std::istreambuf_iterator<char>(fil),{}))) return 1;
 	Bygd::Deler = k;
-	for (int fro = 1; fro <= 5; ++fro)
+	int feil = 0;
+	for (int nr = 0; nr < valg.antall; ++nr)
 	{
+		const int fro = valg.forste + nr;
 		Bygd g; g.NyDal(fro);
 		try { Dal(g); }
-		catch (const std::exception& e) { std::cerr << "Frø " << fro << " dag " << g.Dag() << " " << e.what() << "\n"; return 1; }
+		catch (const std::exception& e) { std::cerr << "Frø " << fro << " dag " << g.Dag() << " " << e.what() << "\n"; if (argc == 1) return 1; ++feil; }
 	}
+	return feil ? 1 : 0;
 }
