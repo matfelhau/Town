@@ -1048,7 +1048,7 @@ std::string Bygd::Lagre() const
 	o << folk.size() << ' ';
 	const auto folket = [&](const std::vector<Folk>& alle) { for (Folk f : alle) { o << f.navn << ' '; Alt(a, f, VERSJON); o << f.bane.size() << ' '; for (int r : f.bane) o << r << ' '; o << f.unngaa.size() << ' '; for (auto [k, v] : f.unngaa) o << k << ' ' << v << ' '; o << f.kjent.size() << ' '; for (auto& [k, v] : f.kjent) o << k << ' ' << v.first << ' ' << v.second << ' '; o << f.hjem << ' ' << int(f.yrke) << ' '; std::ostringstream p; utseende::Skriv(p, f.utseende); person::Skriv(p, f.person); p << ' ' << f.naer.size(); for (auto& [k, v] : f.naer) p << ' ' << k << ' ' << v; for (const auto* l : {&f.pratet, &f.unna}) { p << ' ' << l->size(); for (int n : *l) p << ' ' << n; } o << p.str() << ' '; } };
 	folket(folk);
-	{ std::ostringstream p; nabo::Skriv(p, utland); p << ' '; dagbok.Skriv(p); teller.Skriv(p); o << p.str() << ' '; }
+	{ std::ostringstream p; p << "BYER "; nabo::Skriv(p, utland); p << ' '; dagbok.Skriv(p); teller.Skriv(p); o << p.str() << ' '; }
 	o << ferder.size() << ' '; for (const Ferd& f : ferder) { o << f.flokk << ' ' << f.folk.size() << ' '; folket(f.folk); }
 	o << "LUFT SLUTT"; return std::move(o.s);
 }
@@ -1149,7 +1149,7 @@ bool Bygd::Last(const std::string& s)
 	if (!folket(n.folk)) return false;
 	if (versjon >= 13)
 	{
-		if (!nabo::Les(i, n.utland) || !n.dagbok.Les(i) || !n.teller.Les(i)) return false;
+		if (!(i >> m) || m != "BYER" || !nabo::Les(i, n.utland) || !n.dagbok.Les(i) || !n.teller.Les(i)) return false;
 		for (const auto& l : n.dagbok.linjer) if (l.by >= int(n.utland.byer.size())) return false;
 		if ((n.utland.byer.size() > 0 && !n.startkart) || !(i >> k) || k > 1000) return false;
 		while (k--) { Ferd f; i >> f.flokk; if (!folket(f.folk) || std::none_of(n.utland.flokker.begin(), n.utland.flokker.end(), [&](const nabo::Flokk& q) { return q.id == f.flokk && q.fra == nabo::VI; })) return false; n.ferder.push_back(std::move(f)); }
