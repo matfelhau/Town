@@ -1,0 +1,57 @@
+#include "../Source/Gardsspill/Kjerne/Stikobling.h"
+#include "../Source/Gardsspill/Kjerne/Provespiller.h"
+#include <iostream>
+#include <sstream>
+#include <stdexcept>
+using namespace gard;
+using namespace gard::stikobling;
+
+static int fro;
+#define KREV(x) do { if (!(x)) throw std::runtime_error("Frø " + std::to_string(fro) + ": " #x); } while (false)
+
+// Sammenlikn andre veigrenser med samme fotspor, uten å endre hvor fort folk gikk.
+// Bare prøven kjenner lagringsformatet i Sti.cpp.
+static int Veier(const Bygd& g, int grense)
+{
+	std::stringstream s; sti::Skriv(s,g.stier); int v,n,veier = 0;
+	KREV(s >> v >> n && v == 1 && n == g.stier.Antall());
+	for (int i = 0; i < n; ++i)
+	{
+		int x,y,slitasje,brukt,ny;
+		KREV(s >> x >> y >> slitasje >> brukt >> ny);
+		x += g.HjorneX(); y += g.HjorneY();
+		if (g.Fri(x,y) && g.Kjent(x,y) && slitasje >= grense) ++veier;
+	}
+	return veier;
+}
+
+static void Spill()
+{
+	constexpr int aar = 4 * AARSDAGER;
+	Bygd g, uten, last; g.NyDal(fro); uten.NyDal(fro);
+	Provespiller a,b,c;
+	for (int d = 1; d <= 2 * aar; ++d)
+	{
+		for (int i = 0; i < DOGN; ++i)
+		{
+			a.Tikk(g,100); g.Tikk(); b.Tikk(uten,100); uten.Tikk();
+			if (d > aar) { c.Tikk(last,100); last.Tikk(); }
+		}
+		const auto f = Tell(g);
+		KREV(f.Spor() <= f.aapne && f.Spor() <= g.stier.Antall());
+		KREV(f.vei == Veier(g,sti::grenser[int(sti::Nivaa::Vei)].fra));
+		const auto l = g.Lagre(); KREV(l == uten.Lagre());
+		if (d == aar) { KREV(last.Last(l)); c = a; }
+		if (d >= aar) KREV(Tell(last) == f && last.Lagre() == l);
+		if (d % aar == 0) std::cout << fro << ' ' << d << ' ' << f.aapne << ' ' << f.svake << ' ' << f.trakk << ' ' << f.sti << ' ' << f.vei << ' ' << Veier(g,72) << ' ' << Veier(g,96) << '\n';
+	}
+}
+int main()
+{
+	Bygd g; g.Start(40,24);
+	for (int x : {1,4,16,48}) for (int i = 0; i < x; ++i) g.stier.Gikk(x%40-g.HjorneX(),2-g.HjorneY());
+	KREV((Tell(g) == Fordeling{960,1,1,1,1}));
+	g.NyTing(Slag::Hus,8,2,4,3); KREV(Tell(g).vei == 0);
+	std::cout << "Frø døgn åpne svake tråkk sti vei ved72 ved96\n";
+	for (int i = 1; i <= 10; ++i) { fro = i * 7919; Spill(); }
+}
