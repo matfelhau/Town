@@ -16,9 +16,9 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 3
+          fetch-depth: 8
       - run: |
           bygg() { mkdir -p $1; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o '$1'/$(basename {} .cpp).o'; g++ $1/*.o -o maal_$1 -pthread; }
-          bygg etter; git checkout -q HEAD~2 -- Source; bygg foer
+          bygg etter; git checkout -q 97e915c5 -- Source; bygg foer
           export FRO=${{ matrix.fro }}
-          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4"; do for v in foer etter; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>/dev/null | head -1)"; done; done
+          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4" "2 12 3"; do for v in foer etter; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>tr.txt | head -1)"; [ $v = foer ] || echo "MAAL   over 8 ms: $(tr "\n" " " < tr.txt | cut -c1-150)"; done; done
