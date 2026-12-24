@@ -19,6 +19,12 @@ constexpr int SULTEN = 20, FRYSER = 35;         // det samme for den som sulter 
 constexpr int SLAASS = 8, SLAASS_HAT = 16, BLAMERKER = 10, SLAASS_SINNE = 10; // prosent om dagen for at to som er nær hverandre, ryker sammen når den ene bærer nag eller hater, det helsen taper, og det forholdet taper for den som ble angrepet
 constexpr int FARE_VENT = 2;                    // dager med det siste varselet før noe kan skje
 constexpr int FARE_SJANSE = 75, DODELIG = 65;   // prosent per dag for at det sier stopp hvis de er nær hverandre, og for at det går helt galt
+// PRESSET på en som bærer på hat: 0 til 100. Jo høyere, jo mindre skal til før det blir farlig, og jo mer skal til for å roe seg igjen. Uten press er alt som før
+constexpr int PRESS_SULT = 40, PRESS_FRYS = 25, PRESS_SINNE = 25, PRESS_SORG = 10, PRESS_KNAPP = 20, PRESS_FARLIG = 45, PRESS_HUMOR = 3, PRESS_SITTER = 4; // de to siste: så mye press skal til for å telle som ett dårligere humør, og for at faren sitter i ett poeng lenger
+constexpr int KNAPP_DAGER = 10, KNAPP_KRANGEL = 6, KNAPP_VONDT = 20; // under så mange dager med mat blir folk urolige. Prosent om dagen for å ryke sammen om maten når lageret er tomt, og det det koster
+// NOEN FÅ ER FØDT FARLIGE. De trenger ingen god grunn, men varsles som alle andre, og folk merker det på dem lenge før
+constexpr int FARLIGE = 30;                     // av tusen
+constexpr int NYKK = 4, NYKK_VONDT = 85, URO = 3; // prosent om dagen for at en slik person henger seg opp i en som er i nærheten, det det gjør med forholdet, og prosent om dagen for at noen merker noe
 constexpr int MEGLERE = 2, GRIPER_INN = 50;      // så mange venner prøver å snakke med den sinte om dagen, og prosent for at en som er glad i offeret og er i nærheten, stopper et angrep. Ikke flere i en stor bygd
 constexpr int FRED = person::AAR;               // minst så mange dager mellom to mord i bygda
 constexpr int MINST_VOKSNE = tall::MINST_FOLK + 2; // offeret kan dø og den skyldige sendes bort, og bygda lever fortsatt
@@ -45,6 +51,7 @@ struct En
 	int partner = -1; std::vector<int> familie;  // foreldre, søsken og voksne barn
 	std::vector<int> naer;                       // de som arbeidet ved siden av eller sov under samme tak det siste døgnet
 	bool fryser = false;                         // har et varsel om kulde
+	bool farlig = false;                         // se Farlig
 	bool ute = false;                            // var langt fra folk. Da tar det tid før noen finner en
 };
 
@@ -53,7 +60,7 @@ struct Stemme { int id = 0; Dom dom = Dom::Soner; std::string grunn; };
 
 struct Hendelse
 {
-	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Savnet /* b kom ikke hjem */, Funnet /* og ble drept */, Snospor, Snakker /* a så det, og har tiet */, Redskap /* a eier det */, Lognen /* a løy for c */, Overbevist /* bygda er sikker på a, og kan ta feil */, Romte, Gammelt /* svaret kom mange år etter */, Angrer /* a var uskyldig, og ble dømt */, Slagsmaal /* a gikk løs på b, og begge fikk blåmerker */, Antall } slag = Nag;
+	enum Slag : int { Nag, Hat, Fare, Rolig, Megling /* a snakket med b */, Angrep /* a angrep b, som overlevde. c grep inn, eller -1 */, Mord /* b er død. a er -1 når ingen vet hvem */, Vitne, Funn, Mistanke, Tilstod, Avslort, Dommen, Uoppklart, Renvasket, Savnet /* b kom ikke hjem */, Funnet /* og ble drept */, Snospor, Snakker /* a så det, og har tiet */, Redskap /* a eier det */, Lognen /* a løy for c */, Overbevist /* bygda er sikker på a, og kan ta feil */, Romte, Gammelt /* svaret kom mange år etter */, Angrer /* a var uskyldig, og ble dømt */, Slagsmaal /* a gikk løs på b, og begge fikk blåmerker */, Uro /* folk merker noe ved a. c er hva de så */, Antall } slag = Nag;
 	int a = -1, b = -1, c = -1; person::Aarsak aarsak = person::Aarsak::Ingen; Dom dom = Dom::Soner;
 	std::string aNavn, bNavn;                    // når de kan være borte fra bygda. Tekst bruker dem hvis den ikke får navn
 };
@@ -90,7 +97,10 @@ struct Morgen
 	int forvist = -1;                            // den som må dra, eller som rømmer. Bygda gjør som når noen flytter
 };
 enum class Sno : int { Ingen, Ligger, Faller };
-struct Natt { bool rolig = false; int vakter = 0; Sno sno = Sno::Ingen; std::vector<int> borte; }; // borte er de som er på reise og kommer hjem igjen: saker og feider om dem venter. rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
+struct Natt { bool rolig = false; int vakter = 0; Sno sno = Sno::Ingen; std::vector<int> borte; int knapp = 0; }; // knapp er hvor lite mat det er igjen, se Knapphet. borte er de som er på reise og kommer hjem igjen: saker og feider om dem venter. rolig er sann når noen alt døde i natt, og da skjer det ikke noe mord. vakter er de som gikk vakt
+int Knapphet(int matdager);                      // 0 når det er mat til KNAPP_DAGER eller mer, og 100 når lageret er tomt
+bool Farlig(uint32_t dal, int id);               // født farlig. Følger personen hele livet, og er ulikt fra dal til dal. Vis det aldri til spilleren
+int Press(const En& e, int dag, int knapp);      // 0 til 100
 // Én gang hver morgen, etter person::NyDag og livslop::NyMorgen
 Morgen NyMorgen(Feider& f, std::vector<En>& alle, int dag, const Natt& natt, uint32_t slump);
 void NyttPar(std::vector<En>& alle, int a, int b, int dag, uint32_t slump); // en som var glad i den ene, kan bli sjalu på den andre

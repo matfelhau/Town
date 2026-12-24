@@ -320,7 +320,7 @@ public:
 	std::string Matvarsel() const;             // engelsk, når det er lite mat og nesten ingen skaffer mer. Ellers tom
 	rasjon::Bygda Matbod() const;              // det rasjon::Raadet, Forslag og Varer trenger
 	Folk* Finn(int id);
-	std::string Feber(const Folk& f) const; // hvor syk hen er og hva som hjelper, eller tomt for en frisk
+	bool Farlig(const Folk& f) const { return feide::Farlig(landfro, f.id); } /* aldri til skjermen */ std::string Feber(const Folk& f) const; // hvor syk hen er og hva som hjelper, eller tomt for en frisk
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
 	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn

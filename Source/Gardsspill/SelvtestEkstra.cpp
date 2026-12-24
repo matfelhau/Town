@@ -86,7 +86,7 @@ void ASkog::LagEkstratest()
 	{
 		Folk& A = *Bygd.Finn(Sistvist); Folk& B = *Bygd.Finn(Bygd.uvenner.feider[0].mot); Navnene->Add(A.navn); Navnene->Add(B.navn); A.navn = "Valentina"; B.navn = "Peregrine"; person::Bekjent& K = A.person.kjente[B.id]; bool bPlass = true; FString Under, Ved;
 		for (const person::Trussel T : {person::Trussel::Ingen, person::Trussel::Nag, person::Trussel::Hat, person::Trussel::Fare}) for (int32 I = 0; I < static_cast<int32>(person::Aarsak::Antall); ++I) { Bygd.uvenner.feider[0].trinn = T; K.aarsak = static_cast<person::Aarsak>(I); for (const Folk* F : {&A, &B}) for (const FKjent& Q : Kjente(*F)) bPlass &= Vennlinje(Q, Under, Ved) >= 0.0; }
-		Sjekk(TEXT("den lengste teksten under en venn får plass på kortet"), bPlass && K.aarsak == person::Aarsak::Krig); return true;
+		Sjekk(TEXT("den lengste teksten under en venn får plass på kortet"), bPlass && static_cast<int32>(K.aarsak) == static_cast<int32>(person::Aarsak::Antall) - 1); return true;
 	}); Vent(0.4); Ta(TEXT("22s_fare_lang"));
 	Steg.Add([=, this] { Folk& A = *Bygd.Finn(Sistvist); Folk& B = *Bygd.Finn(Bygd.uvenner.feider[0].mot); A.navn = (*Navnene)[0]; B.navn = (*Navnene)[1]; A.person.kjente[B.id].aarsak = person::Aarsak::Sjalusi; return true; });
 	Steg.Add([=, this] { const int32 A = Sistvist, B = Bygd.uvenner.feider[0].mot; const TArray<FKjent> K = Kjente(*Bygd.Finn(B)); Sjekk(TEXT("hatet vises også på kortet til den som er i fare"), K.Num() && K[0].Id == A && K[0].bFare && K[0].Tekst.StartsWith(TEXT("Could do something terrible to ")));

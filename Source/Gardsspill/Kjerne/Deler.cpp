@@ -23,7 +23,7 @@ const std::vector<Del>& Deler::Alle()
 		{"VANER", 1, [](const Bygd& g) { return !g.folk.empty() || !g.ferder.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivVaner(o); }, [](Bygd& g, std::istream& i, int) { return g.LesVaner(i); }},
 		{"ALLIANSE", 1, [](const Bygd& g) { return !g.allianser.Tom(); }, [](const Bygd& g, std::ostream& o) { g.SkrivAllianser(o); }, [](Bygd& g, std::istream& i, int) { return g.LesAllianser(i); }},
 		{"STIER", 1, [](const Bygd& g) { return g.stier.Antall() > 0; }, [](const Bygd& g, std::ostream& o) { sti::Skriv(o, g.stier); }, [](Bygd& g, std::istream& i, int) { return sti::Les(i, g.stier); }},
-		{"DRAP", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivDrap(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesDrap(i, v); }},
+		{"DRAP", 2, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivDrap(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesDrap(i, v); }},
 		{"GRAVPLASS", 1, [](const Bygd& g) { return !g.gravplasser.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivGravplass(o); }, [](Bygd& g, std::istream& i, int) { return g.LesGravplass(i); }},
 		{"MINNER", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivMinner(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMinner(i); }},
 		{"FEBER", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivFeber(o); }, [](Bygd& g, std::istream& i, int v) { return g.LesFeber(i, v); }},

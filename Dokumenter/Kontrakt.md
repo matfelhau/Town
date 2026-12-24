@@ -195,6 +195,10 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Før et angrep eller drap** kommer alltid tre varsler: nag, hat og fare, med minst to dager etter det siste. Det skjer aldri med færre enn `feide::MINST_VOKSNE` voksne.
 - `En::sulten` og `En::fryser` er satt for den som har et varsel om sult eller kulde. Slikt går ut over dem man ikke liker, så harde bygder får flere feider. Den som nettopp er blitt forsont (`Bekjent::hat` er ikke null ennå), får være i fred for dårlig humør.
 - `Hendelse::Slagsmaal`: høyst ett om dagen, og ingen dør av det.
+- **Presset** (`feide::Press`, 0 til 100) er hvor mye en person har å bære på: sult, kulde, dårlig humør, sorg, lite mat på lageret, og om hen er født farlig. Det bestemmer hvor lett hat blir til fare, og hvor mye som skal til for at faren går over. Uten press er alt som før. En ny årsak er én linje i `Press`, og et felt i `En` eller `Natt`.
+- `feide::Natt::knapp` er `feide::Knapphet` av dagene med mat på lageret. Under `KNAPP_DAGER` ryker de som alt misliker hverandre, sammen om maten.
+- **Født farlig:** `Bygd::Farlig(f)` gjelder rundt 3 av 100, og regnes ut fra dalen og nummeret til personen, så det lagres ikke. De henger seg opp i noen uten grunn (`Aarsak::Mork`), men varsles som alle andre. `Hendelse::Uro` er tegnene folk merker lenge før. **Vis aldri `Farlig` på skjermen.**
+- **Tvister** (`Kjerne/Tvist.*`, delen `TVIST`): søsken som arver et hus sammen, kan krangle om det, og noen kan føle seg lurt på markedet. Det skjer bare når det er mat til mer enn ti dager, for ellers har folk annet å tenke på. De fleste ordner opp selv. Resten blir en vanlig feide med `Aarsak::Arv` eller `Aarsak::Handel`.
 - **Skjermen skal aldri vise** `Sak::skyldig` før `avslort`, eller `vitne`, `redskap`, `logner`, `domt` og `Bygd::savnede`. Bruk `feide::Mistenkte` og `feide::Soner`.
 
 ## Folk og jobber på skjermen slik det er laget (L2)
@@ -208,7 +212,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Når to blir par:** kall `NyttPar`. En enslig venn av den ene kan bli sjalu på den andre.
 - **Trinnene** er Nag, Hat og Fare, med en `Hendelse` for hvert. Ingenting skjer før tre varsler er gitt, og bare når de to er nær hverandre. Så å skille dem i arbeid og bolig hjelper alltid.
 - **`dod`:** gjør som for alle dødsfall, med `Dodsfall::Drap`. **`forvist`:** gjør som når noen flytter, med `person::Dro` for de andre. Barna får en verge.
-- **Hvor ofte:** skru på `HYPPIGHET` i `Feide.h`. I prøven gir 100 omtrent ett mord på seks til sju år i en bygd med dårlige hus og sult hver vinter, og ett på rundt 140 år når folk har det bra. En krangel kan også ende ille, men bare når de to har vært fiender i et halvt år og fortsatt er nær hverandre.
+- **Hvor ofte:** skru på `HYPPIGHET`, eller på `PRESS_`-tallene for én årsak om gangen, i `Feide.h`. I prøven gir 100 omtrent ett mord på seks til sju år i en bygd med dårlige hus og sult hver vinter, og ett på rundt 140 år når folk har det bra. En krangel kan også ende ille, men bare når de to har vært fiender i et halvt år og fortsatt er nær hverandre.
 - **Skjult gjerningsperson:** `Mord` har `a` lik -1 når ingen vet hvem. Vis aldri `Sak::skyldig` på skjermen før `avslort` er sann. `Mistenkte` er trygg å vise.
 - **Savnet:** er `savnet` sann, vet ingen at `dod` er død. Ta personen bort, men vent med `person::Dode`, graven og beskjeden om mord til `Funnet` kommer. Vis bare at personen ikke kom hjem.
 - **Bygda kan ta feil:** `Overbevist` er ikke det samme som `Avslort`. `domt` er en uskyldig, og det skal ikke stå noe sted før `Angrer` kommer. Vis aldri `vitne`, `redskap`, `logner` eller `domt` fra `Sak`.

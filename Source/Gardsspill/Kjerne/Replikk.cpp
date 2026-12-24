@@ -178,6 +178,7 @@ static const char* Rivaltekst(person::Aarsak a)
 	case person::Aarsak::Svik: return "@ betrayed me.";
 	case person::Aarsak::Arv: return "@ took our house.";
 	case person::Aarsak::Handel: return "@ cheated me.";
+	case person::Aarsak::Mork: return "@ looks at me. Always.";
 	default: return "I don't like @.";
 	}
 }

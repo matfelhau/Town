@@ -59,7 +59,7 @@ constexpr int FORSTE_DODSFALL = 6; // så mange var det da delen LIV i lagringen
 
 // Det en person føler for en annen. Den andre har sitt eget tall, for sjalusi går bare én vei
 enum class Forhold : int { Fiende = -2, Uvenn, Bekjent, Venn, NaerVenn };
-enum class Aarsak : int { Ingen, Ulike /* passer ikke sammen */, Krangel, Sjalusi, Mat /* sult */, Svik, Hjelp, Arbeid /* jobbet sammen */, Krig /* det den andre gjorde i krig */, Arv, Handel /* lurt på markedet */, Antall };
+enum class Aarsak : int { Ingen, Ulike /* passer ikke sammen */, Krangel, Sjalusi, Mat /* sult */, Svik, Hjelp, Arbeid /* jobbet sammen */, Krig /* det den andre gjorde i krig */, Arv, Handel /* lurt på markedet */, Mork /* ingen grunn noen kan se, se feide::Farlig */, Antall };
 struct Bekjent
 {
 	int tall = 0; Forhold nivaa = Forhold::Bekjent; std::string navn;
