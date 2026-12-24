@@ -20,8 +20,13 @@ struct Tavle
 	struct Linje { int valg, poeng; Grunn grunn; int minne; }; std::vector<Linje> l;
 	void Gi(int valg, int poeng, Grunn g, int minne = 0) { if (poeng > 0) l.push_back({valg, poeng, g, minne}); }
 };
-struct Alt { const Spm& s; const Velger& v; const Byen& byen; minner::Mening om; int Trekk(Akse a) const { return v.hvem ? v.hvem->trekk[int(a)] : 0; } };
+struct Alt { const Spm& s; const Velger& v; const Byen& byen; minner::Mening om; const minner::Minnebok& bok; int Trekk(Akse a) const { return v.hvem ? v.hvem->trekk[int(a)] : 0; } };
 constexpr int NEI = 0, JA = 1;
+constexpr int VANT = 12, NAERT = 90, NESTEN = 50, LEVE = 14, EGET_BARN = 20, OVERFLOD = 10; // lovene
+constexpr int FELLES = 30, FRIVILLIG = 12, HJEM = 8, DOMMER = 30; // så langt må en holdning være fra midten før valget ytterst tar over
+int Holdning(const Alt& a, holdning::Slag s) { return a.v.syn ? a.v.syn->Mener(s) : 0; }
+// Det sterkeste minnet om noe slikt, uansett hvem som gjorde det
+struct Merke { int styrke = 0, nr = 0; };
 
 void Krig(const Alt& a, Tavle& t)
 {
@@ -64,6 +69,51 @@ void Allianse(const Alt& a, Tavle& t)
 	if (a.byen.uvenner) { t.Gi(NEI, std::min(a.byen.uvenner, UVENNER) * UVENN, Grunn::Uvenner); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT / 2, Grunn::Redd); }
 }
 
+Merke Husker(const Alt& a, std::initializer_list<minner::Slag> slag)
+{
+	Merke m; const auto i = a.bok.folk.find(a.v.id); if (i == a.bok.folk.end()) return m;
+	for (const minner::Minne& q : i->second) if (const auto h = a.bok.hendt.find(q.nr); h != a.bok.hendt.end() && q.kilde != minner::Kilde::Gjorde && std::find(slag.begin(), slag.end(), h->second.slag) != slag.end()) if (const int n = minner::Styrke(q, a.s.dag); n > m.styrke) m = {n, q.nr};
+	return m;
+}
+
+// Når det er lite mat: som før, halve måltider til alle, eller barna først
+void Lovmat(const Alt& a, Tavle& t)
+{
+	const int d = Holdning(a, holdning::Slag::Deling); const Merke sult = Husker(a, {minner::Slag::Sultevinter}); t.Gi(a.s.naa, VANT, Grunn::Som_foer);
+	t.Gi(0, d, Grunn::Nok_til_alle); t.Gi(1, -d, Grunn::Like_mye); t.Gi(1, sult.styrke / 3, Grunn::Sult, sult.nr); t.Gi(2, sult.styrke / 4, Grunn::Sult, sult.nr);
+	if (a.v.barn) t.Gi(2, EGET_BARN, Grunn::Barna);
+	if (a.byen.matdager < SULT) t.Gi(1, KNAPT, Grunn::Sult); else if (a.byen.matdager > 3 * LITEN_MAT) t.Gi(0, OVERFLOD, Grunn::Rikelig);
+	t.Gi(2, OVERFLOD - std::abs(d) / 5, Grunn::Barna);
+}
+
+// Hvem som må dra i krig: bare de som vil, én fra hvert hjem, eller alle voksne
+void Lovkrig(const Alt& a, Tavle& t)
+{
+	const int f = Holdning(a, holdning::Slag::Fremmede); const Merke m = Husker(a, {minner::Slag::Angrep, minner::Slag::Brann, minner::Slag::Forsvarslos}); t.Gi(a.s.naa, VANT, Grunn::Som_foer);
+	t.Gi(0, FRIVILLIG - f / 3, Grunn::Fri); t.Gi(0, -a.Trekk(Akse::Mot) * MOT / 2, Grunn::Redd); if (a.v.barn) t.Gi(0, FORELDER / 4, Grunn::Barna);
+	t.Gi(1, HJEM, Grunn::Bidra); t.Gi(1, f * 2 / 3, Grunn::Trygghet); t.Gi(1, m.styrke / 3, Grunn::Trygghet, m.nr); if (a.v.gammel) t.Gi(1, GAMMEL, Grunn::Bidra);
+	t.Gi(2, f + (f - FELLES) / 2, Grunn::Trygghet); t.Gi(2, m.styrke / 3, Grunn::Trygghet, m.nr); t.Gi(2, a.Trekk(Akse::Mot) * MOT / 2, Grunn::Modig);
+	t.Gi(1, -a.byen.styrke / 4, Grunn::Svake); t.Gi(2, -a.byen.styrke / 3, Grunn::Svake);
+}
+
+// Hvem som kan gifte seg: to voksne, eller bare mann og kvinne
+void Lovekteskap(const Alt& a, Tavle& t)
+{
+	const int s = Holdning(a, holdning::Slag::Skikk); t.Gi(a.s.naa, VANT, Grunn::Som_foer); t.Gi(0, LEVE, Grunn::Leve);
+	if (a.v.samme) t.Gi(0, NAERT, Grunn::Kjaerlighet); else if (a.v.naerSamme) t.Gi(0, NESTEN, Grunn::Naer_noen);
+	t.Gi(0, -s / 2, Grunn::Leve); t.Gi(1, s, Grunn::Skikken); if (a.v.gammel) t.Gi(1, GAMMEL, Grunn::Skikken);
+}
+
+// Straffen for drap: hver sak for seg, forvist for livet, eller døden
+void Lovdrap(const Alt& a, Tavle& t)
+{
+	const int s = Holdning(a, holdning::Slag::Straff); const Merke drap = Husker(a, {minner::Slag::Drap, minner::Slag::Forsvarslos}), feil = Husker(a, {minner::Slag::Frikjent}); t.Gi(a.s.naa, VANT, Grunn::Som_foer);
+	t.Gi(0, DOMMER / 2 - s / 3, Grunn::Dommeren); t.Gi(0, feil.styrke / 3, Grunn::Uskyldig, feil.nr); t.Gi(1, feil.styrke / 4, Grunn::Uskyldig, feil.nr);
+	t.Gi(1, DOMMER - std::abs(s - DOMMER) / 2, Grunn::Mild); t.Gi(1, drap.styrke / 5, Grunn::Trygghet, drap.nr);
+	t.Gi(2, s - DOMMER / 3, Grunn::Streng); t.Gi(2, drap.styrke / 2, Grunn::Drept, drap.nr);
+	if (a.v.naerDrapsmann) t.Gi(0, NAERT, Grunn::Naer_noen);
+}
+
 struct Rad { const char* sporsmaal; int antall; const char* valg[VALG]; void (*poeng)(const Alt&, Tavle&); };
 constexpr Rad T[] =
 {
@@ -71,12 +121,18 @@ constexpr Rad T[] =
 	{"Make peace with %?", 2, {"Keep fighting", "Make peace"}, Fred},
 	{"Take in people from %?", 2, {"Turn them away", "Let them stay"}, Flyktninger},
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
+	{"What do we do when food runs low?", 3, {"Everyone eats as usual", "Half portions for all", "Children eat first"}, Lovmat},
+	{"Who has to go to war?", 3, {"Only volunteers", "One from each home", "Every adult"}, Lovkrig},
+	{"Who can marry?", 2, {"Any two adults", "Only a man and a woman"}, Lovekteskap},
+	{"What is the punishment for murder?", 3, {"Judge each case", "Banished for life", "Death penalty"}, Lovdrap},
 };
 static_assert(std::size(T) == size_t(Slag::Antall));
 constexpr const char* HVORFOR[] =
 {
 	"Just a feeling", "Remembers what they did", "Remembers their kindness", "Is not afraid", "Is afraid", "Thinks of the children", "We are stronger", "They are stronger", "We are hungry", "We have plenty of food",
 	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice", "Trade will be better", "Has a friend there", "They have enemies",
+	"It works as it is", "Wants everyone to look after themselves", "Everyone should get the same", "Nobody should be forced", "Every home should do its part", "Wants the town to be safe", "It is about someone they love", "It would hurt someone close",
+	"Likes the old ways", "Wants to let people live their lives", "Wants hard punishments", "Death is going too far", "Remembers the one who was killed", "Remembers that we were wrong", "No two cases are the same", "Agrees with a friend",
 };
 static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));
 
@@ -86,23 +142,23 @@ int Mage(const Velger& v, Slag s) { uint32_t h = (v.hvem ? v.hvem->saer : 0u) ^ 
 
 Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen& byen, const Raad& r)
 {
-	const Rad& rad = T[int(s.slag)]; Tavle t; rad.poeng({s, v, byen, minner::Mener(b, v.id, s.gjelder, s.dag)}, t);
-	const int mage = Mage(v, s.slag); t.Gi(mage > 0 ? 1 : 0, std::abs(mage), Grunn::Magefolelse); if (r.valg >= 0 && r.valg < rad.antall) t.Gi(r.valg, r.poeng, Grunn::Raad);
+	const Rad& rad = T[int(s.slag)]; Tavle t; rad.poeng({s, v, byen, minner::Mener(b, v.id, s.gjelder, s.dag), b}, t);
+	const int mage = Mage(v, s.slag); t.Gi(mage > 0 ? 1 + (mage & 1) * (rad.antall - 2) : 0, std::abs(mage), Grunn::Magefolelse); if (r.valg >= 0 && r.valg < rad.antall) t.Gi(r.valg, r.poeng, r.grunn);
 	int sum[VALG] = {}; for (const auto& l : t.l) sum[l.valg] += l.poeng;
-	Svar ut; ut.id = v.id; for (int i = 1; i < rad.antall; ++i) if (sum[i] > sum[ut.valg]) ut.valg = i;
-	int nest = -1, tyngst = 0; for (int i = 0; i < rad.antall; ++i) if (i != ut.valg && (nest < 0 || sum[i] > sum[nest])) nest = i;
-	ut.poeng = sum[ut.valg] - sum[nest]; for (const auto& l : t.l) if (l.valg == ut.valg && l.poeng > tyngst) { tyngst = l.poeng; ut.grunn = l.grunn; ut.minne = l.minne; }
+	const auto med = [&](int i) { return s.forslag < 0 || i == s.forslag || i == s.naa; }; Svar ut; ut.id = v.id; ut.valg = std::clamp(s.naa, 0, rad.antall - 1); for (int i = 0; i < rad.antall; ++i) if (med(i) && sum[i] > sum[ut.valg]) ut.valg = i;
+	int nest = -1, tyngst = 0; for (int i = 0; i < rad.antall; ++i) if (i != ut.valg && med(i) && (nest < 0 || sum[i] > sum[nest])) nest = i;
+	ut.poeng = nest < 0 ? 0 : sum[ut.valg] - sum[nest]; for (const auto& l : t.l) if (l.valg == ut.valg && l.poeng > tyngst) { tyngst = l.poeng; ut.grunn = l.grunn; ut.minne = l.minne; }
 	return ut;
 }
 
 Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r, Bestemmer hvem)
 {
-	std::vector<Svar> l; for (const Velger& v : voksne) l.push_back(Mener(s, v, b, byen, r)); return Tell(std::move(l), hvem);
+	std::vector<Svar> l; for (const Velger& v : voksne) l.push_back(Mener(s, v, b, byen, r)); return Tell(std::move(l), hvem, s.naa);
 }
 
-Utfall Tell(std::vector<Svar> svar, Bestemmer hvem)
+Utfall Tell(std::vector<Svar> svar, Bestemmer hvem, int naa)
 {
-	Utfall u; u.svar = std::move(svar); for (const Svar& s : u.svar) ++u.stemmer[s.valg];
+	Utfall u; u.valg = naa; u.svar = std::move(svar); for (const Svar& s : u.svar) ++u.stemmer[s.valg];
 	switch (hvem)
 	{
 	case Bestemmer::Alle: default: // flest stemmer. Står det likt på topp, blir det som før
