@@ -11,6 +11,7 @@
 #include "Kjerne/Rasjon.h"
 #include "Kjerne/Replikk.h"
 #include "Kjerne/Saker.h"
+#include "Kjerne/Nettverk.h"
 #include "Kjerne/Statistikk.h"
 #include "Lyd.h"
 #include "Nabotegning.h"
@@ -285,8 +286,10 @@ private:
 	void Sylen(const FBoks& K, FLinearColor C);
 	// Forecast, Bottlenecks og Compare years, se Analyseflate.cpp
 	void TegnPrognose(); void TegnFlaskehals(); void TegnAarene(int32 Over); void TegnDoden(); void TegnByene(int32 Over); int32 Folkfoer() const; int32 Statistikkby = -1; /* byen som er valgt på siden med byene */ void Analyseknapper(TArray<FTallsted>& Ut) const; void Analyseklikk(int32 Nr); bool Aarslinjevises(int32 I) const; bool Harfjoraar() const; int32 Aarsvalg = 0, Aarsrad = 5; // årstiden (0 er hele året), og linjen i grafen
+	// Hvem som er noe for hverandre, se Nettflate.cpp
+	struct FNettrad { gard::nett::Baand Q; FBoks A, B; }; const gard::nett::Nett& Nettet() const; FBoks Nettrute(int32 Rad, int32 Kolonne) const; TArray<FNettrad> Nettrader() const; void Nettknapper(TArray<FTallsted>& Ut) const; void Nettegn(const gard::nett::Baand& Q, FVector2D Midt, double St); void TegnNettet(int32 Over); mutable gard::nett::Nett Nettbilde; mutable FIntVector Nettnokkel = FIntVector(-1, -1, -1);
 	// Slektstreet, livshistorien og de som er borte, se Slektflate.cpp
-	enum ETallslag : int32 { TALL_GRAFER, TALL_FOLK, TALL_BYGNINGER, TALL_REKORDER, TALL_MINNER, TALL_PROGNOSE, TALL_FLASKEHALS, TALL_AARENE, TALL_DODEN, TALL_BYENE }; // hva slags side som er åpen i statistikken
+	enum ETallslag : int32 { TALL_GRAFER, TALL_FOLK, TALL_BYGNINGER, TALL_REKORDER, TALL_MINNER, TALL_PROGNOSE, TALL_FLASKEHALS, TALL_AARENE, TALL_DODEN, TALL_BYENE, TALL_NETTET }; // hva slags side som er åpen i statistikken
 	struct FSlektskort { int32 Id = 0, Ledd = 0, Gren = 0, Make = -1; FBoks Boks; bool bSynes = false; /* noe av det er innenfor flaten */ }; /* i samme rekkefølge som i Dynasti::folk */ struct FLivslinje { int32 Aar = 1, Tid = 0, Slag = 0, Hvem = 0; bool bEtter = false; /* skjedde med de andre etterpå */ FString Tekst; }; struct FLivsrad { int32 Nr = 0; bool bAar = false, bTid = false; /* om året og årstiden skal stå der */ FBoks Boks; }; struct FLivskort { int32 Id = 0; FBoks Boks; const TCHAR* Tittel = nullptr; int32 Flere = 0; };
 	int32 Tallslag() const; const gard::slekt::Blad* Bladet() const; bool Livssiden() const; TArray<FSlektskort> Slektskort() const; TArray<FLivslinje> Livslinjer() const; FBoks Livsboken() const; TArray<FLivsrad> Livsrader(const TArray<FLivslinje>& L, int32 Fra) const; int32 Livsmaks() const; TArray<FLivskort> Livskort() const; void Livssideknapper(TArray<FTallsted>& Ut) const; void TegnLivet(int32 Over); void TegnTre(int32 Over); void Synlig(); void Livsknapper(TArray<FTallsted>& Ut) const; void Livsklikk(int32 Nr); FBoks Treflate() const; bool Treet(FVector2D Skjerm) const; void Trehjul(int32 Vei); FVector2D Treselv() const; void Flytttre(FVector2D Vei); void Visperson(int32 Id);
 	FVector2D Gravfot(int32 I) const; bool Gravsynlig(int32 I) const; void TegnGrav(int32 I); int32 GravUnder(FVector2D Skjerm) const; void Gravboks(int32 I); bool Gravklikk(); // gravene, se Gravflate.cpp

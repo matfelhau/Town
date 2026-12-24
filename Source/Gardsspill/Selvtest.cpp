@@ -299,6 +299,23 @@ void ASkog::LagTest()
 		Bygd.utland = {}; Tallknapp(FANEN + 2); Tallknapp(SIDEN); for (const Folk& F : Bygd.folk) if (!F.barn) Bygd.GiJobb(F.id, Jobb::Bygg); for (int32 D = 0; D < 8; ++D) { gard::Tellere& T = Bygd.teller; T.handler += 1 + D % 3; if (D % 3 == 1) { ++T.angrep; T.vunnet += D > 3; T.fiender += D / 2; T.husbrent += D < 3; } for (const int Id : Bygd.Alle(Slag::Lager)) { gard::Ting& L = Bygd.ting.at(Id); for (const Vare V : {KAAL, FISK, BAER}) { Bygd.brukt[V] += L.varer[V]; L.varer[V] = 0; } } for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } } Bygd.hendelser.clear(); Sjekk(TEXT("den som ikke har noe å gjøre, telles som hjelper"), Tall.Alt(gard::stat::R_HJELPERE) > 0); return true;
 	});
 	Vent(0.3); Ta(TEXT("19u_jobs")); Steg.Add([this] { Tallknapp(SIDEN + 3); return true; }); Vent(0.3); Ta(TEXT("19u_helpers")); Steg.Add([this] { Tallknapp(FANEN + 3); Tallknapp(SIDEN + 2); Tallknapp(ROMMET + 2); return true; }); Vent(0.3); Ta(TEXT("19u_raids"));
+	// hvem som er noe for hverandre: først med få, så med flere enn det er plass til
+	const auto Knytt = [this](int32 Nr1, int32 Nr2, int32 Poeng, person::Aarsak Grunnen) { Folk &A = Bygd.folk[static_cast<size_t>(Nr1)], &B = Bygd.folk[static_cast<size_t>(Nr2)]; person::Endre(A.person, B.id, B.navn, Poeng, Grunnen, Bygd.Dag()); person::Endre(B.person, A.id, A.navn, Poeng - 5, Grunnen, Bygd.Dag()); };
+	Steg.Add([=, this]
+	{
+		Tallknapp(FANEN + 1); Knytt(0, 2, 200, person::Aarsak::Arbeid); Knytt(1, 2, -200, person::Aarsak::Krangel); Knytt(1, 3, 60, person::Aarsak::Ulike); Bygd.hendelser.clear(); Nettnokkel = FIntVector(-1, -1, -1); Tall.Start(Bygd, Bygd.teller); Tallknapp(SIDEN + 8); Mus = FVector2D(4, Vindu.Y - 4);
+		Sjekk(TEXT("forholdene er en egen side"), Tallslag() == TALL_NETTET && !Nettet().vennskap.empty() && !Nettet().uvennskap.empty()); return true;
+	});
+	Vent(0.3); Ta(TEXT("19u_relationships"));
+	Steg.Add([=, this]
+	{
+		for (int32 I = 0; I < 18; ++I) gard::Juks::NyVoksen(Bygd, I % 2 == 0, I % 7 == 6, 12, 12); const int32 N = static_cast<int32>(Bygd.folk.size()); const person::Aarsak G[] = {person::Aarsak::Arbeid, person::Aarsak::Hjelp, person::Aarsak::Ulike, person::Aarsak::Krangel, person::Aarsak::Sjalusi, person::Aarsak::Mat};
+		for (int32 I = 0; I < N - 3; ++I) { Knytt(I, I + 1 + I % 2, I % 4 == 3 ? 180 : 55 + I, G[I % 3]); if (I % 3 == 0) Knytt(I, (I * 5 + 7) % N == I ? 0 : (I * 5 + 7) % N, I % 6 ? -60 : -190, G[3 + I / 3 % 3]); } Bygd.hendelser.clear(); Nettnokkel = FIntVector(-1, -1, -1); Tall.Folg(Bygd, Bygd.teller); Nettnokkel = FIntVector(-1, -1, -1);
+		bool bAlle = true; const TArray<FTallsted> Kn = Tallknapper(); int32 Folkene = 0; for (const FTallsted& K : Kn) if (K.Nr >= PERSONEN) { ++Folkene; bAlle &= Tallboks().Har(K.Boks.Sted) && Tallboks().Har(K.Boks.Sted + K.Boks.Str - FVector2D(1, 1)); Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); bAlle &= TallUnder(Mus) == K.Nr; } Sjekk(TEXT("alle på siden får plass og kan klikkes på"), bAlle && Folkene > 40 && Nettet().utelatt == N - 18);
+		const std::vector<int>& L = Nettet().folk; int32 X = 0, Y = 1; for (int32 I = 0; I < 18; ++I) for (int32 J = 0; J < I; ++J) if (const auto* Q = Nettet().Mellom(L[static_cast<size_t>(I)], L[static_cast<size_t>(J)]); Q && Q->Vondt()) { X = I; Y = J; } const FBoks K = Nettrute(X, Y); Mus = (K.Sted + K.Str * 0.5) * Flateskala(); return true;
+	});
+	Vent(0.3); Ta(TEXT("19u_relationships_many"));
+	Steg.Add([=, this] { const TArray<FNettrad> R1 = Nettrader(); Mus = (R1[0].A.Sted + R1[0].A.Str * 0.5) * Flateskala(); return true; }); Vent(0.3); Ta(TEXT("19u_relationships_one")); Steg.Add([=, this] { const int32 Hvem = Nettrader()[0].Q.a; Klikk(); Sjekk(TEXT("et klikk på et ansikt åpner den personen"), Tallperson == Hvem); Tallknapp(TILBAKE); return true; });
 	Steg.Add([=, this] { Bygd.Last(TCHAR_TO_UTF8(**Bygdafoer)); Tall.Last(TCHAR_TO_UTF8(**Boken), Bygd); Tallknapp(FANEN); return true; });
 	Steg.Add([=, this] { Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker statistikken"), Apent == EPanel::Ingen && !bMeny); Tallfane = Tallrom = 0; return true; });
 	Biomer(TEXT("19"));
