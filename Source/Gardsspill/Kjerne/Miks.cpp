@@ -1,0 +1,80 @@
+#include "Miks.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace klang
+{
+Vekt Vekten(Effekt e)
+{
+	switch (e)
+	{
+	case Effekt::Feil: case Effekt::Horn: case Effekt::Gjennom: case Effekt::Trygt: case Effekt::Tent: case Effekt::Farvel: case Effekt::Sorgklokke: case Effekt::Ulvehyl: case Effekt::Lynnedslag: return Vekt::Varsel;
+	case Effekt::Hogg: case Effekt::Hakke: case Effekt::Hamre: case Effekt::Plask: case Effekt::Grav: case Effekt::Kurv: case Effekt::Planting: case Effekt::Gruvehakke: case Effekt::Ambolt: case Effekt::Blasebelg:
+	case Effekt::Klinge: case Effekt::Stoet: case Effekt::Falt: case Effekt::Ramme: case Effekt::Boette: case Effekt::Hov: case Effekt::Fottrinn: case Effekt::Spis: case Effekt::Slipp: case Effekt::Plukk:
+	case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Skje: case Effekt::Vask: case Effekt::Doer: case Effekt::Vinsj: case Effekt::Spedbarn: case Effekt::Handel: case Effekt::Vogn: return Vekt::Smaa;
+	default: return Vekt::Vanlig;
+	}
+}
+
+double Avstand(Effekt e)
+{
+	switch (e)
+	{
+	case Effekt::Slipp: case Effekt::Plukk: return 0.055;
+	case Effekt::Hov: return 0.05;
+	case Effekt::Fottrinn: return 0.09;
+	case Effekt::Spis: return 0.12;
+	case Effekt::Stoet: case Effekt::Falt: return 0.14;
+	case Effekt::Klinge: return 0.16;
+	case Effekt::Ramme: case Effekt::Boette: case Effekt::Doer: case Effekt::Skje: case Effekt::Vask: return 0.30;
+	case Effekt::Feil: case Effekt::Knak: case Effekt::Trefall: case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: return 0.25;
+	case Effekt::Velkommen: case Effekt::Maal: case Effekt::Ferdig: case Effekt::Tent: case Effekt::Raser: case Effekt::Uhell: case Effekt::Venner: case Effekt::Uvenner: return 0.60;
+	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: case Effekt::Vogn: case Effekt::Handel: return 0.80;
+	case Effekt::Jubel: case Effekt::Klokker: case Effekt::Spedbarn: case Effekt::Reisende: return 2.00;
+	default: return Vekten(e) == Vekt::Smaa ? 0.10 : 0.03;
+	}
+}
+
+Miks::Miks(std::vector<std::vector<float>> sekunder) : lengder(std::move(sekunder)), sist(lengder.size(), -100.0), utgaver(lengder.size(), 0) {}
+
+int Miks::Ledig(int antall, double naa, int& opptatt) const
+{
+	int valgt = -1; opptatt = 0;
+	for (int s = 0; s < antall; ++s) { if (ledig[s] > naa) ++opptatt; else if (valgt < 0) valgt = s; }
+	return valgt;
+}
+
+Miks::Valg Miks::Spill(Effekt e, float styrke, double naa)
+{
+	constexpr double PLUKKPAUSE = 0.9; // sekunder uten plukk før tonen begynner nederst igjen
+	const size_t nr = size_t(e); if (nr >= lengder.size() || lengder[nr].empty() || !(styrke > 0.0f)) return {};
+	const float gikk = float(std::max(0.0, naa - klokke)); klokke = naa; travelt *= std::exp(-gikk / 2.0f); prat *= std::exp(-gikk / 8.0f);
+	// Det spilleren selv gjør, spilles med full styrke, også når lyden ellers er en liten lyd fra bygda
+	const Vekt vekt = (e == Effekt::Slipp || e == Effekt::Plukk) && styrke > 0.9f ? Vekt::Vanlig : Vekten(e); const bool smaa = vekt == Vekt::Smaa;
+	const double siden = naa - sist[nr], minst = Avstand(e) * (smaa ? 1.0 + 0.22 * double(travelt) : 1.0); if (siden < minst) return {};
+	if (smaa)
+	{
+		if (styrke < 0.012f * travelt) return {}; // det som er langt borte, drukner i det som er nær
+		if (siden < minst * 3.0 && e != Effekt::Plukk) styrke *= 0.7f; // en jevn strøm dempes
+		styrke /= 1.0f + 0.045f * travelt; if (naa < varsel) styrke *= 0.5f;
+	}
+	if (e == Effekt::Feil) styrke = std::max(styrke, 0.85f); // kort, og må høres gjennom alt annet
+	int opptatt = 0; const int valgt = Ledig(vekt == Vekt::Varsel ? STEMMER : smaa ? SMAA : VANLIGE, naa, opptatt); if (valgt < 0) return {};
+	const int antall = int(lengder[nr].size()); int utgave = 0;
+	if (e == Effekt::Plukk) utgave = siden > PLUKKPAUSE ? 0 : std::min(utgaver[nr] + 1, antall - 1);
+	else if (antall > 1) utgave = (utgaver[nr] + 1 + int(r.Null1() * float(antall - 1) * 0.9999f)) % antall; // aldri den samme to ganger på rad
+	const float sekunder = lengder[nr][size_t(utgave)]; ledig[valgt] = naa + double(sekunder) + 0.05; sist[nr] = naa; utgaver[nr] = utgave;
+	if (smaa) travelt += 1.0f;
+	if (vekt == Vekt::Varsel) varsel = std::max(varsel, naa + std::min(1.8, double(sekunder)));
+	return {valgt, utgave, styrke};
+}
+
+Miks::Valg Miks::Prat(float sekunder, float styrke, double naa)
+{
+	const float gikk = float(std::max(0.0, naa - klokke)); klokke = naa; travelt *= std::exp(-gikk / 2.0f); prat *= std::exp(-gikk / 8.0f);
+	int opptatt = 0; const int valgt = Ledig(VANLIGE, naa, opptatt); if (valgt < 0 || !(styrke > 0.0f)) return {};
+	styrke *= std::max(0.40f, 1.0f / (1.0f + 0.14f * prat)); if (naa < varsel) styrke *= 0.5f;
+	prat += 1.0f; ledig[valgt] = naa + double(sekunder) + 0.05; return {valgt, 0, styrke};
+}
+}
