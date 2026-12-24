@@ -547,6 +547,14 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
 - **Lagring:** `SkrivSkole` og `LesSkole`, bare for dem som har noe å huske, også de som er ute og reiser. Et nytt felt i `Skolegang` eller `Skoledag` må med der, i `Husker`, og med ny versjon på delen.
 - **Skjermen:** `Skoleflate.cpp`. Valget for et barn er fanen Day på personkortet. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
+### Rotter, storm og brann om vinteren
+- `Kjerne/Vinterfare.*` har reglene og teksten, og `Kjerne/Vinterfarene.cpp` kobler dem på bygda. Alle tallene står i `REGLER`, en rad for hver. Med `paa` lik false kommer hendelsen aldri.
+- De trekkes den siste høstdagen fra det andre året, hver for seg: 15, 35 og 70 prosent på rolig, vanlig og hard.
+- **Varslene** er `Hendelse::Varsel`: dagen før for rotter og storm, og `ROYK` samme kveld for brannen. `vinterfare::Kjent` er sann fra varselet til det er over.
+- **Hjelpen** er jobber: bud mot rotter, bud og vakter mot brann (`Bygd::Farehjelp`), og ved som er hogget før stormen. I storm arbeider ingen ute, `Bygd::Storm()`, og grunnen er `Grunn::Uvaer`.
+- Det rottene og brannen tar, føres som `brukt`.
+- **Lagring:** delen `VINTERFARE`, bare den vinteren noe er trukket. `Farene` har også det som ikke er varslet, så skjermen må spørre `Kjent` først.
+
 ### Ulver og vakt i bygda (W5, koblingen)
 - `Bygd::ulver` er ulvene, og `fare` er hvor ofte de kommer i prosent. 0 er aldri, og 100 er vanlig. `Vanskelighet` styrer ikke `fare` ennå. Reglene står i `Kjerne/Vakthold.cpp`.
 - `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.

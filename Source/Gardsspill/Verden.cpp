@@ -352,7 +352,7 @@ void ASkog::TegnVerden()
 		case Grunn::ManglerVed: Bobler.Add({TEXT("!"), Over, Farge(Krem), VED}); break;
 		case Grunn::ManglerStein: Bobler.Add({TEXT("!"), Over, Farge(Krem), STEIN}); break;
 		case Grunn::FulltLager: Bobler.Add({TEXT("Full"), Over, Farge(Krem), Jobbvare}); break;
-		case Grunn::TrengerOppgave: case Grunn::ForKaldt: case Grunn::Vokser: case Grunn::Opptatt: case Grunn::IngenTomt: case Grunn::IngentingAaBaere: case Grunn::Leker: case Grunn::VenterNatt: case Grunn::IngenSyke: break;
+		case Grunn::TrengerOppgave: case Grunn::ForKaldt: case Grunn::Vokser: case Grunn::Opptatt: case Grunn::IngenTomt: case Grunn::IngentingAaBaere: case Grunn::Leker: case Grunn::VenterNatt: case Grunn::IngenSyke: case Grunn::Uvaer: break;
 		default: Bobler.Add({TEXT("!"), Over, Farge(Rodt)}); break;
 		}
 		Sagt.Add(static_cast<int32>(F.grunn));

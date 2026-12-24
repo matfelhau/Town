@@ -163,6 +163,7 @@ static const char* Fast(Grunn g) // hvorfor man ikke kommer videre
 	case Grunn::GruveTom: return "The mine is empty.";
 	case Grunn::ManglerJern: return "We need iron.";
 	case Grunn::ManglerKull: return "We need coal.";
+	case Grunn::Uvaer: return "Not in this storm.";
 	case Grunn::TrengerOppgave: return "I need a job.";
 	default: return nullptr;
 	}
@@ -187,7 +188,7 @@ std::vector<Linje> Alle()
 	for (const char* t : KALDT_SVAR) l.push_back({Emne::Fryser, true, t});
 	for (const Figur& f : Figurer()) for (const char* t : f.linjer) l.push_back({Emne::Smaaprat, false, t});
 	for (int j = 1; j < int(Jobb::Antall); ++j) { l.push_back({Emne::LikerJobb, false, ARBEID[j][0]}); l.push_back({Emne::MislikerJobb, false, ARBEID[j][1]}); l.push_back({Emne::VilHa, false, ARBEID[j][2]}); }
-	for (int g = 0; g <= int(Grunn::IngenSyke); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
+	for (int g = 0; g <= int(Grunn::Uvaer); ++g) if (const char* t = Fast(Grunn(g))) l.push_back({Emne::StaarFast, false, t});
 	for (int a = 0; a < int(person::Aarsak::Antall); ++a) l.push_back({Emne::Rival, false, Rivaltekst(person::Aarsak(a))});
 	return l;
 }

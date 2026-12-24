@@ -20,7 +20,7 @@ struct Regnskap
 {
 	std::map<int, Ferd> sist; Ferd borte; long long gitt[VARER] = {}, foerLaget[VARER], foerBrukt[VARER]; int foerFolk; std::map<int, long long> egne;
 	Regnskap(const Bygd& g) { for (int v = 0; v < VARER; ++v) { foerLaget[v] = g.laget[v]; foerBrukt[v] = g.brukt[v]; } foerFolk = int(g.folk.size()); }
-	long long ulvene = 0; void Ulver(const Bygd& g) { for (const auto& h : g.hendelser) if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Tok)) ulvene += h.tall; } // maten ulvene tok
+	long long ulvene = 0; void Ulver(const Bygd& g) { for (const auto& h : g.hendelser) if ((h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Tok)) || h.slag == Hendelse::Nytt) ulvene += h.tall; } // maten ulver, rotter og brann tok
 	void Etter(const Statistikk& s) { for (auto& [id, f] : sist) if (!s.folk.count(id)) { for (int v = 0; v < VARER; ++v) borte.laget[v] += f.laget[v]; borte.levert += f.levert; borte.maaltid += f.maaltid; borte.skritt += f.skritt; for (int v = 0; v < VARER; ++v) borte.spist[v] += f.spist[v]; } sist = s.folk; }
 	void Se(const Bygd& g, const Statistikk& s, const std::string& hvor)
 	{
@@ -117,7 +117,8 @@ static void Virkene(long long* sett)
 		if (i % DOGN == 0) { g.GiVarer(ute, KAAL, std::max(0, 40 - g.ting.at(ute).varer[KAAL])); for (Vare v : gods) if (g.Antall(v) < 60) g.GiVarer(l, v, 60); if (g.verksted.ko.empty()) for (smie::Slag v : {smie::Slag::Spyd, smie::Slag::Skjold}) g.Bestill({smie::Bestilling::Smi, v, g.folk[size_t(2 + i / DOGN % 3)].id}); }
 		if (i % (6 * DOGN) == 300 && g.folk.size() > 6) { lege::Saaret(g.folk[6].saar, 60); ++saar; } // ett sår som ulvene ikke har skylden for
 		if (i % (5 * DOGN) == 4 * DOGN && !g.verksted.ting.empty()) for (auto& r : g.verksted.ting) if (r.eier >= 0) { if (r.id % 2) r.liv = 1; r.sloev = smie::SLOVT_ETTER; } // slitt nok til at noe skjer
-		if (i % (2 * DOGN) == NATT + 20) { const bool vakt = i / (2 * DOGN) % 2; for (int k = 2; k < 5; ++k) g.GiJobb(g.folk[size_t(k)].id, vakt ? Jobb::Vakt : Jobb::Hogg); netter += Juks::Ulver(g); if (vakt) for (auto& u : g.ulver.ulver) u.liv = 1; s.Folg(g, g.teller); } // annenhver gang uten vakter, så ulvene slipper til
+		if (i % (3 * DOGN) == NATT + 20) { const bool vakt = i / (3 * DOGN) % 2; for (int k = 2; k < 5; ++k) g.GiJobb(g.folk[size_t(k)].id, vakt ? Jobb::Vakt : Jobb::Hogg); netter += Juks::Ulver(g); if (vakt) for (auto& u : g.ulver.ulver) u.liv = 1; s.Folg(g, g.teller); } // annenhver gang uten vakter, så ulvene slipper til
+		if (const int n = i % (3 * DOGN) - NATT; n > 20 && n < 800 && n % 20 == 0 && !g.ulver.ulver.empty() && g.ulver.rapport.bitt + g.ulver.rapport.felt == 0) { Juks::Flytt(g, g.folk[2].id, g.ulver.ulver[0].x + 1, g.ulver.ulver[0].y); s.Folg(g, g.teller); } // og én møter dem, så det ikke er tilfeldig om noen blir bitt
 		var.clear(); for (const Folk& f : g.folk) if (f.stelt) var.insert(f.id);
 		g.Tikk(); for (const auto& h : g.hendelser) { if (h.slag == Hendelse::Verksted) ++smidd[h.hva]; if (h.slag == Hendelse::Ulver) { ulv[h.hva] += h.hva == int(ulv::Hendelse::Tok) ? h.tall : 1; } }
 		for (const Folk& f : g.folk) stelt += f.stelt && !var.count(f.id); g.hendelser.clear(); s.Folg(g, g.teller); for (const auto& r : g.verksted.ting) lapper[r.id] = r.lapper;
