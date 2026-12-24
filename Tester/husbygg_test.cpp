@@ -100,11 +100,11 @@ static void Lagring()
 	for (size_t nr = 0; nr < felt.size(); ++nr) KREV(avvist(nr, "x") && avvist(nr, "-100") && (nr == 13 || avvist(nr, "99999999")), "felt " + std::to_string(nr) + " tok imot noe umulig");
 	KREV(avvist(10, "0") && avvist(10, "3") && avvist(11, "0") && avvist(12, "399") && avvist(12, "501"), "arbeid som ikke går opp");
 	for (size_t n = 0; n < s.size() - 2; ++n) if (s[n] == ' ') { std::istringstream i(s.substr(0, n)); Hus k = Gammelt(); KREV(!Les(i, k) && k == Gammelt(), "en avkortet lagring"); }
-	// 0.7 hadde mer arbeid i rom og etasjer. Det som var i gang, åpnes, og like stor del er gjort
-	for (const auto& [d, da] : {std::pair(Del::RomHoyre, ARBEID_ROM_07 - ARBEID_ROM), std::pair(Del::RomVenstre, ARBEID_ROM_07 - ARBEID_ROM), std::pair(Del::Etasje, ARBEID_ETASJE_07 - ARBEID_ETASJE)}) for (const int del : {1, 2, 4})
+	// 0.7 hadde mer arbeid i rom og etasjer. Det som var i gang, åpnes, og det er aldri mer igjen enn det hele koster nå. Å lagre og åpne igjen gjør ikke mer arbeid
+	for (const auto& [d, da] : {std::pair(Del::RomHoyre, ARBEID_ROM_07 - ARBEID_ROM), std::pair(Del::RomVenstre, ARBEID_ROM_07 - ARBEID_ROM), std::pair(Del::Etasje, ARBEID_ETASJE_07 - ARBEID_ETASJE)}) for (const int del : {1, 2, 4, 40})
 	{
-		Hus q = Nytt(5); Start(q, d); const int naa = q.igjen; q.igjen = (naa + da) / del; const std::string t = Tatt(q); Hus k = Gammelt(); std::istringstream i(t), j(t); KREV(del == 4 || !Les(j, k), "for mye arbeid fra en ny lagring");
-		KREV(Les(i, k, true) && k.bygger == d && std::abs(k.igjen - naa / del) <= 1, "arbeid som var i gang i 0.7"); q.igjen = naa + da + 1; std::istringstream m(Tatt(q)); KREV(!Les(m, k, true), "mer arbeid enn det var i 0.7");
+		Hus q = Nytt(5); Start(q, d); const int naa = q.igjen; q.igjen = (naa + da) / del; const std::string t = Tatt(q); Hus k = Gammelt(); std::istringstream i(t);
+		KREV(Les(i, k) && k.bygger == d && k.igjen == std::min(naa, q.igjen) && Lagres(k), "arbeid som var i gang i 0.7"); q.igjen = naa + da + 1; std::istringstream m(Tatt(q)); KREV(!Les(m, k), "mer arbeid enn det var i 0.7");
 	}
 	{ Hus q = Nytt(5); q.etasje = true; std::string t = Tatt(q); t.replace(t.find(" 0 0 0 " + std::to_string(-NYTT_DAGER)), 6, " 3 5 0"); std::istringstream i(t); Hus k; KREV(!Les(i, k), "en etasje som alt er der, kan ikke bygges"); }
 }

@@ -1197,13 +1197,13 @@ bool Bygd::Last(const std::string& s)
 		i >> k; if (!i || k > n.ting.size()) return false;
 		while (k--)
 		{
-			int id = 0; husbygg::Hus h; i >> id; const auto t = n.ting.find(id); if (!i || !husbygg::Les(i, h, versjon < BYER_FRA) || t == n.ting.end() || !bolig(t->second) || n.hus.count(id)) return false;
+			int id = 0; husbygg::Hus h; i >> id; const auto t = n.ting.find(id); if (!i || !husbygg::Les(i, h) || t == n.ting.end() || !bolig(t->second) || n.hus.count(id)) return false;
 			if (t->second.slag == Slag::Tomt && !(h == husbygg::Gammelt())) return false;
 			if (const auto r = husbygg::Plass(h, h.bygger, 0, 0); t->second.b <= r.b) return false;
 			h.nytt += flytt; n.hus[id] = h;
 		}
 		for (const auto& [id, t] : n.ting) if (t.slag == Slag::Hus && !n.hus.count(id)) return false;
-		if (versjon < BYER_FRA) for (auto& [id, t] : n.ting) if (t.slag == Slag::Tomt && t.blir == Slag::Hus && !n.hus.count(id)) t.arbeid = om(t.arbeid, husbygg::ARBEID_HUS, husbygg::ARBEID_HUS_07); // like stor del er gjort
+		for (auto& [id, t] : n.ting) if (t.slag == Slag::Tomt && t.blir == Slag::Hus && !n.hus.count(id)) t.arbeid = std::min(t.arbeid, husbygg::ARBEID_HUS); // i 0.7 tok det lengre tid
 	}
 	else for (const auto& [id, t] : n.ting) if (bolig(t)) n.hus[id] = husbygg::Gammelt(); // fire senger, som da de ble bygd. En tomt koster det den kostet
 	const auto folket = [&](std::vector<Folk>& til) -> bool
