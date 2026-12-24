@@ -237,7 +237,7 @@ bool Bygd::VelgSamling(Folk& f)
 	const auto foran = [&](int x, int y) { return std::any_of(boder.begin(), boder.end(), [&](const Utsalg& u) { return y == u.y + 1 && std::abs(x - u.x) <= 1; }); };
 	int valgt = -1; if (!boder.empty()) // den som selger, går bak bordet, og de andre til en bod det er plass foran
 	{
-		const int tid = (samling::Regelen(s->slag).til - Klokke()) * NATT / 100; const auto naar = [&](int x, int y) { return ledig(x, y) && Avstand(y * B + x) / 5 * 7 < tid; };
+		const int tid = (samling::Regelen(s->slag).til - Klokke()) * NATT / 100; const auto naar = [&](int x, int y) { return ledig(x, y) && Avstand(y * B + x) * 3 < tid; }; // god tid, for barna går saktere, og ingen bytter plass når det snart er over
 		if (mitt != boder.end()) { if ((f.tx != mitt->x || f.ty != mitt->y - 1) && naar(mitt->x, mitt->y - 1)) valgt = (mitt->y - 1) * B + mitt->x; }
 		else if (!foran(f.tx, f.ty) || !ledig(f.tx, f.ty)) for (size_t n = 0; n < boder.size() && valgt < 0; ++n) { const Utsalg& u = boder[(size_t(f.id) + n) % boder.size()]; for (const int d : {0, -1, 1}) if (valgt < 0 && naar(u.x + d, u.y + 1)) valgt = (u.y + 1) * B + u.x + d; }
 	}
