@@ -130,12 +130,14 @@ static Bruk Bruker(const Folk& f)
 }
 
 // Husker hvordan det er nå, så neste tikk har noe å sammenlignes med
+// Gravene telles av bygda selv. Tellere har dem bare når noen andre melder om dem, og da skal ingen telles to ganger
+static long long Doede(const Bygd& b, const Tellere& t, int d) { return std::max(b.dode[d], t.dode[d]); }
 void Statistikk::Fest(const Bygd& b, const Tellere& t)
 {
 	for (const Folk& f : b.folk) { Foer& a = foer[f.id]; a.x = f.x; a.y = f.y; a.vare = f.vare; a.antall = f.antall; a.partner = f.partner; a.kulde = f.kulde; a.sultet = f.sultet; a.barn = f.barn; a.sov = Sover(f); a.prat = f.fritid == Fritid::Prat; a.behov = f.behov; a.plan = f.plan; }
 	if (foer.size() > b.folk.size()) std::erase_if(foer, [&](const auto& q) { return std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == q.first; }); }); // noen har dratt
 	for (int v = 0; v < VARER; ++v) { laget[v] = b.laget[v]; brukt[v] = b.brukt[v]; }
-	talt = t; byggved = b.byggved; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
+	talt = t; for (int d = 0; d < DODSFALL; ++d) talt.dode[d] = Doede(b, t, d); byggved = b.byggved; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
 }
 
 // Hvem som er noe mer enn bekjente av dem som bor her. Begge må kalle det et vennskap, men det holder at én ser på den andre som uvenn, som i reglene
@@ -198,7 +200,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		const long long k = nytt(te.kjopt[v], talt.kjopt[v]), s = nytt(te.solgt[v], talt.solgt[v]), m = nytt(te.tapt[v], talt.tapt[v]); Tell(R_KJOPT + v, k); Tell(R_SOLGT + v, s); Tell(R_TAPT + v, m);
 		ny[v] = nytt(b.laget[v] - laget[v], k); borte[v] = nytt(b.brukt[v] - brukt[v], s + m); Tell(R_LAGET + v, ny[v]); Tell(R_BRUKT + v, borte[v]); dagLaget[v] += ny[v];
 	}
-	long long dode = 0; for (int d = 0; d < DODSFALL; ++d) { const long long n = nytt(te.dode[d], talt.dode[d]); Tell(R_DODE + d, n); dode += n; }
+	long long dode = 0; for (int d = 0; d < DODSFALL; ++d) { const long long n = nytt(Doede(b, te, d), talt.dode[d]); Tell(R_DODE + d, n); dode += n; }
 	Tell(R_DRAPSFORSOK, nytt(te.drapsforsok, talt.drapsforsok)); Tell(R_OPPKLART, nytt(te.oppklart, talt.oppklart)); Tell(R_UOPPKLART, nytt(te.uoppklart, talt.uoppklart));
 	Tell(R_HANDLER, nytt(te.handler, talt.handler)); Tell(R_ANGREP, nytt(te.angrep, talt.angrep)); Tell(R_VUNNET, nytt(te.vunnet, talt.vunnet)); Tell(R_FIENDER, nytt(te.fiender, talt.fiender)); Tell(R_HUSBRENT, nytt(te.husbrent, talt.husbrent)); Tell(R_LYN, nytt(te.lyn, talt.lyn)); ++vaer[size_t(te.vaer)];
 	const long long land = std::max(0LL, b.Sett() - sett); Tell(R_NYTTLAND, land); dagLand += land;
