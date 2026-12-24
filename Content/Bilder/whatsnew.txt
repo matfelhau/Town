@@ -20,6 +20,7 @@ new: The map shows trees, rock, houses, paths and names, and you can zoom in on 
 new: See a picture of the towns you have visited under Other towns.
 new: Prisoners taken in an attack can be seen in town. Point at one to see who it is.
 new: Statistics show what people die of, who likes whom, trade, raids and other towns.
+new: See all the keys under Settings, in Controls.
 fix: People no longer walk through the houses in other towns.
 fix: The help text no longer shows over every tree you point at.
 
