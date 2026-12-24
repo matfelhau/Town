@@ -1,11 +1,12 @@
 // Musepekerne: ni ruter på 32 x 32 i Content/Bilder/pekere.png, i samme rekkefølge som EPeker i Source/Gardsspill/Peker.h.
+// Hver er omtrent like stor som pekeren i Windows, 19 til 23 piksler, for spillet viser dem uten å forstørre dem.
 // Hver har mørk kant og en lys kant utenpå, så den synes på både snø og natt. SPISS er pikselen som treffer, og må være lik tabellen i Peker.cpp.
 // node Verktoy/pekere.js lager bildet. Med en sti bak lages også et ark til å se på, i to ganger størrelse på fire bakgrunner.
 'use strict';
 const fs = require('fs'), path = require('path');
 const { Bilde, P, K, S, E, F, INK, W, ny, form, rampe } = require('./kunst.js');
 const N = 32, LYS = '#fff6dc';
-const SPISS = { pil: [3, 2], haand: [10, 2], oks: [3, 9], hakke: [3, 13], stang: [5, 27], hammer: [4, 7], kryss: [15, 15], kikkert: [15, 13], grep: [15, 12] };
+const SPISS = { pil: [3, 2], haand: [10, 2], oks: [3, 8], hakke: [3, 11], stang: [6, 21], hammer: [3, 7], kryss: [13, 13], kikkert: [13, 11], grep: [15, 12] };
 
 const rader = (u, x, y, r, kart) => r.forEach((s, j) => [...s].forEach((t, i) => { if (kart[t]) u.p(x + i, y + j, kart[t]); }));
 const skaft = (u, a, b, r = 1.7) => { form(u, S([[...a, r], [...b, r]]), F.tre, { rund: 2, lys: 0.1, prikk: 0, kant: INK }); };
@@ -20,15 +21,15 @@ const TEGN = {
     '.....kk', '....kaak', '....kabk', '....kabk', '....kabk', '....kabkkk', '....kabkabkkk', '....kabkabkabkk', '.kk.kabkabkabkak', 'kaakkabaabaabkabk', 'kabbkaaaaaaaababk', '.kabbaaaaaaaaabbk', '..kabaaaaaaaaabbk', '..kbbaaaaaaaaabck', '...kbbaaaaaaabbck', '...kcbbaaaaabbck', '....kcbbbbbbbck', '....kkkkkkkkkkk', '....kggggggggok', '....kooooooooook', '....kkkkkkkkkkk'], HUD),
   grep: u => rader(u, 6, 8, [
     '....kk.kk.kk', '...kaakaakaakkk', '...kabkabkabkabk', '..kkabkabkabkabk', '.kaabaabaabaabbk', 'kabbaaaaaaaaabbk', 'kabaaaaaaaaaabbk', 'kbbaaaaaaaaabbck', '.kbbaaaaaaaabck', '..kcbbaaaaabbck', '...kcbbbbbbbck', '...kkkkkkkkkkk', '...kggggggggok', '...kooooooooook', '...kkkkkkkkkkk'], HUD),
-  oks: u => { skaft(u, [12, 8], [25, 27]); jern(u, K([[3, 9], [5, 4], [10, 2], [13, 5], [18, 6], [18, 10], [14, 12], [11, 17], [6, 16]])); u.strek([[4, 8], [6, 14]], W); u.strek([[5, 5], [8, 4]], W); },
-  hakke: u => { skaft(u, [15, 9], [26, 27]); jern(u, K([[3, 14], [7, 6], [14, 3], [22, 4], [28, 9], [21, 8], [15, 9], [9, 10]])); u.strek([[5, 9], [9, 6], [15, 5]], W); },
-  hammer: u => { skaft(u, [13, 9], [26, 27], 1.9); jern(u, P([[3.5, 8], [15, 1.5], [20, 8.5], [8, 15.5]])); u.strek([[6, 8], [14, 3.6]], W); u.strek([[5, 8], [9, 14]], F.jern[5]); },
-  stang: u => { form(u, S([[9, 3.5, 0.9], [20, 18, 1.5]]), F.tre, { rund: 2, lys: 0.15, prikk: 0, kant: INK }); form(u, S([[21, 19.5, 1.7], [27, 27.5, 1.7]]), F.rod, { rund: 2, prikk: 0, kant: INK }); form(u, E(18.5, 21.5, 2.6), F.messing, { rund: 2, prikk: 0, kant: INK });
-    form(u, S([[8, 3, 0.7], [4.5, 7, 0.7], [4.5, 25, 0.7]]), F.hvit, { rund: 1, lys: 0.4, prikk: 0, kant: INK }); form(u, S([[4.5, 25, 0.7], [6, 27.5, 0.7], [8.5, 25, 0.7]]), F.hvit, { rund: 1, lys: 0.4, prikk: 0, kant: INK }); form(u, E(4.5, 17, 2.4), F.rod, { rund: 2, prikk: 0, kant: INK }); u.p(3, 16, W); },
-  kryss: u => form(u, [S([[7, 7, 3], [24, 24, 3]]), S([[24, 7, 3], [7, 24, 3]])], rampe('#7a1620', '#c42f34', '#f4554a', '#ffb0a0'), { rund: 3, prikk: 0, lys: 0.1, kant: INK }),
+  oks: u => { skaft(u, [10, 7], [20, 21], 1.4); jern(u, K([[3, 8], [4, 4], [8, 2], [11, 4], [15, 5], [15, 8], [11, 10], [9, 14], [5, 13]])); u.strek([[4, 7], [5, 11]], W); u.p(5, 4, W); u.p(6, 4, W); },
+  hakke: u => { skaft(u, [12, 7], [20, 21], 1.4); jern(u, K([[3, 12], [5, 6], [11, 3], [17, 4], [22, 8], [16, 7], [11, 8], [7, 9]])); u.strek([[5, 7], [8, 5], [12, 4]], W); },
+  hammer: u => { skaft(u, [10, 7], [20, 21], 1.4); jern(u, P([[3, 7], [12, 1.8], [16, 7], [7, 12.5]])); u.strek([[5, 7], [11, 3]], W); u.strek([[4, 7], [7, 11]], F.jern[5]); },
+  stang: u => { form(u, S([[8, 3.5, 0.8], [16, 14, 1.1]]), F.tre, { rund: 2, lys: 0.15, prikk: 0, kant: INK }); form(u, S([[17, 15.5, 1.4], [21, 21, 1.4]]), F.rod, { rund: 2, prikk: 0, kant: INK }); form(u, E(14.5, 17, 1.9), F.messing, { rund: 2, prikk: 0, kant: INK });
+    form(u, S([[7, 3, 0.5], [4.5, 6, 0.5], [4.5, 19, 0.5]]), F.hvit, { rund: 1, lys: 0.4, prikk: 0, kant: INK }); form(u, S([[4.5, 19, 0.5], [6, 21, 0.5], [8, 19, 0.5]]), F.hvit, { rund: 1, lys: 0.4, prikk: 0, kant: INK }); form(u, E(4.5, 12.5, 1.9), F.rod, { rund: 2, prikk: 0, kant: INK }); u.p(4, 12, W); },
+  kryss: u => form(u, [S([[8, 8, 2.1], [19, 19, 2.1]]), S([[19, 8, 2.1], [8, 19, 2.1]])], rampe('#7a1620', '#c42f34', '#f4554a', '#ffb0a0'), { rund: 3, prikk: 0, lys: 0.1, kant: INK }),
   kikkert: u => { const T = rampe('#2a1a22', '#5a3632', '#96623d', '#d9a766');
-    form(u, P([[13, 8], [18, 8], [18, 16], [13, 16]]), F.messing, { rund: 2, prikk: 0, kant: INK });
-    for (const x of [0, 13]) { form(u, P([[6 + x, 5], [12 + x, 5], [14.5 + x, 20], [3.5 + x, 20]]), T, { rund: 3, prikk: 0, kant: INK }); form(u, P([[5.5 + x, 3.5], [12.5 + x, 3.5], [12.5 + x, 6], [5.5 + x, 6]]), F.messing, { rund: 2, prikk: 0, kant: INK }); form(u, E(9 + x, 22, 6, 4.6), F.messing, { rund: 2, prikk: 0, kant: INK }); form(u, E(9 + x, 22, 4, 2.8), F.vann, { rund: 2, lys: 0.15, prikk: 0, kant: INK }); u.p(7 + x, 21, W); u.p(8 + x, 21, W); u.p(7 + x, 22, W); } },
+    form(u, P([[11, 7], [15, 7], [15, 13], [11, 13]]), F.messing, { rund: 2, prikk: 0, kant: INK });
+    for (const x of [0, 10]) { form(u, P([[5.5 + x, 5], [10 + x, 5], [12 + x, 16], [3.5 + x, 16]]), T, { rund: 3, prikk: 0, kant: INK }); form(u, P([[5 + x, 3.5], [10.5 + x, 3.5], [10.5 + x, 5.5], [5 + x, 5.5]]), F.messing, { rund: 2, prikk: 0, kant: INK }); form(u, E(8 + x, 17, 4.6, 3.8), F.messing, { rund: 2, prikk: 0, kant: INK }); form(u, E(8 + x, 17, 2.9, 2.2), F.vann, { rund: 2, lys: 0.15, prikk: 0, kant: INK }); u.p(7 + x, 16, W); u.p(6 + x, 16, W); } },
 };
 
 function peker(navn) {

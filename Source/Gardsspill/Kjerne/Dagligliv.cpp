@@ -42,6 +42,7 @@ void Bygd::Lev(Folk& f)
 	{
 		if (f.fritid == Fritid::Prat) behov::Dekk(f.behov, SAMTALE, 1);
 		else if (f.fritid == Fritid::Sitt && f.bane.empty() && !f.steg) behov::Dekk(f.behov, behov::Dekker(Sted::Baal, Trang::Moro, false), 1);
+		else if (f.fritid == Fritid::Laer) Laer(f);
 		else if (f.barn && (tikk + f.id) % 2) behov::Dekk(f.behov, {Trang::Moro, 200, 50, Trang::Prat, f.selskap ? 25 : 0}, 1); // barn leker
 	}
 	switch (behov::Tikk(f.behov, f.person, s))
@@ -241,6 +242,7 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 	auto g = person::Grunner(f.person, t); if (f.barn) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
 	if (t.eget) { int bor = 0; for (const auto& [id, h] : hjem) bor += h == mitt->second; for (auto& x : husbygg::Trivsel(Huset(mitt->second), bor, t.dag)) g.push_back(std::move(x)); }
+	for (auto& x : {hevn::Humor(hevner, f.id), krigsfolk::Humor(krigsfolk, f.id, Dag())}) if (x.poeng) g.push_back(x);
 	if (auto x = rasjon::Humor(porsjon, f.barn, t.barn > 0, Dag()); x.poeng) g.push_back(std::move(x));
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }

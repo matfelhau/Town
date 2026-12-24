@@ -16,8 +16,14 @@ for feil in {1..8}; do
         exit 1
     fi
 done
-if ! xargs -P "$(nproc)" -n 1 "${prov[@]}" <<<"$filer"; then
+if ! xargs -P "$(nproc)" -n 1 "${prov[@]}" -Wshadow <<<"$filer" 2>"$bygg/svar"; then
+    grep -A3 "error" "$bygg/svar" >&2 || cat "$bygg/svar" >&2
     echo "Dette stopper trolig byggingen i Unreal. Mangler noe i den uekte motoren, står det i Dokumenter/Uekte-unreal.md hvordan det legges til." >&2
+    exit 1
+fi
+# Unreal stopper også på en lokal variabel som skjuler et medlem (C4458)
+if grep -E 'shadows a member' "$bygg/svar" >&2; then
+    echo "Gi variabelen et annet navn enn medlemmet. Dette stopper byggingen i Unreal." >&2
     exit 1
 fi
 echo "$(wc -l <<<"$filer") skjermfiler lar seg kompilere, og alle de innlagte feilene ble oppdaget. De må fortsatt bygges og prøves i Unreal."

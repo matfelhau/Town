@@ -375,7 +375,7 @@ const char* Trekkhjelp(Akse a, int side)
 		{"Is not distracted by others, but keeps to themselves", "Cheers up the others and makes friends easily, but works less in company"},
 		{"Good at building and cooking, and loves having a home", "Good in the woods and by the water, and bears the cold better"},
 		{"Learns slower, but never forgets", "Learns fast, but forgets fast too"},
-		{"Walks faster, and good at fishing and foraging", "Carries more, and good at heavy work, but eats more"}};
+		{"Walks faster and is good at fishing and gathering", "Carries more and is good at heavy work but eats more"}};
 	return a < Akse::Flid || a >= Akse::Antall || !side ? "" : N[int(a)][side > 0];
 }
 

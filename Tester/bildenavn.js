@@ -15,19 +15,19 @@ for (const fil of fs.readdirSync(kilde, {recursive: true})) {
     kode.set(fil, tekst);
 }
 const hent = fil => kode.get(sti.join('Gardsspill', fil));
-const verden = hent('Verden.cpp'), familie = hent('Kjerne/Familie.cpp');
+const verden = ['Verden.cpp', 'Trebilde.cpp', 'Tingbilde.cpp', 'Folkebilde.cpp'].map(hent).join('\n'), familie = hent('Kjerne/Familie.cpp');
 
-// Delene i Verden.cpp er nummerert fra null, hele trær har allerede ferdige navn.
+// Delene i Trebilde.cpp er nummerert fra null, hele trær har allerede ferdige navn.
 const deler = new Map();
 for (const [, navn, form] of verden.matchAll(/TEXT\("(\w+)"\),\s*EForm::(Gran|Lauv)/g)) {
     const antall = verden.match(new RegExp('S.Form == EForm::' + form + '\\s*\\?\\s*(\\d+)'))[1];
     deler.set(navn, Number(antall));
 }
-if (!deler.size) throw Error('Fant ingen tredeler i Verden.cpp');
+if (!deler.size) throw Error('Fant ingen tredeler i Trebilde.cpp');
 
 // I skjermkoden har også tabeller, partikler og ikoner bildenavn med små bokstaver.
 // Hjerte tegnes for hånd. De øvrige unntakene er ord, figurvalg og testnøkler.
-const skjerm = /^(Verden|Flate|Folkeflate|Byggflate|Tegnehjelp|Spill|Pensel|Utvikler|Tegning|Oversikt|Natur|Husbilde|Husvalg|Dagligbilde)\.(cpp|h)$/;
+const skjerm = /^(Verden|Flate|Folkeflate|Byggflate|Tegnehjelp|Spill|Pensel|Utvikler|Tegning|Oversikt|Natur|Husbilde|Husvalg|Dagligbilde|Krigsbilde|Trebilde|Tingbilde|Folkebilde|Hendelsesflate)\.(cpp|h)$/;
 const unntak = new Set('day days night nights hjerte ida ada ned bo barn z alle x skogen test_ dev selftest normal build yes bug_report time_ someone everyone spring summer autumn winter c materials'.split(' '));
 for (const [fil, tekst] of kode) {
     for (const [i, linje] of tekst.split('\n').entries()) {
@@ -46,6 +46,22 @@ for (const [fil, tekst] of kode) {
     }
 }
 
+// Husene settes sammen av tabellene i Husbilde.cpp, på samme måte som i Hent() der.
+const husbilde = hent('Husbilde.cpp');
+const tabell = navn => { const m = husbilde.match(new RegExp('char\\* const ' + navn + '\\[\\] = \\{([^}]+)\\}')); if (!m) throw Error('Fant ikke ' + navn + ' i Husbilde.cpp'); return [...m[1].matchAll(/"(\w+)"/g)].map(q => q[1]); };
+{
+    const hus = navn => krev(navn, 'Husbilde.cpp'), gamle = ['tommer', 'puss', 'stein'];
+    for (const k of tabell('Kledninger')) { for (const d of gamle.includes(k) ? ['h_vegg_', 'h_etasje_', 'h_rom_'] : ['v_', 'v_etasje_', 'v_rom_']) hus(d + k); for (const d of ['gavl', 'vinkel', 'romgavl']) hus(`v_${d}_${k}`); }
+    for (const k of ['stein', 'tegl', 'k']) hus('v_taarn_' + k);
+    for (const k of [...tabell('Tekker'), 'k']) for (const f of [...tabell('Former'), 'romgavl', 'spir', 'sval']) hus(`t_${f}_${k}`);
+    for (const k of tabell('Tekker')) hus(`t_vinkel_${k}_f`);
+    for (const k of tabell('Dorfarger')) hus('d_bue_' + k);
+    for (const k of tabell('Pipene')) { hus('p_' + k); hus(`p_${k}_k`); }
+    for (const k of tabell('Skoddene')) hus('d_skodder_' + k);
+    for (const k of tabell('Tingene')) hus('u_' + k);
+    for (const k of ['h', 'd', 's']) for (const l of ['ild', 'stearin']) for (const n of [0, 1]) hus(`d_${l}_${k}${n}`);
+}
+
 // Voksne og barn bruker de samme stillingene. Bare Ned skvetter (_x).
 const folk = [...familie.matchAll(/\{"[^"]+",\s*"(\w+)",\s*(?:true|false),/g)].map(m => m[1]);
 if (!folk.length) throw Error('Fant ingen voksne i Familie.cpp');
@@ -60,7 +76,7 @@ stillinger.delete(omriss); // omriss når noen står bak et hus
 for (const start of prefiks) for (const figur of folk) for (const del of stillinger) {
     if (del === '_x' && figur !== 'ned') continue;
     const navn = start + figur + del;
-    krev(navn, 'Verden.cpp'); krev(navn + omriss, 'Verden.cpp');
+    krev(navn, 'Folkebilde.cpp'); krev(navn + omriss, 'Folkebilde.cpp');
 }
 
 // Pensel bruker vanlig bilde når vinterutgaven mangler.

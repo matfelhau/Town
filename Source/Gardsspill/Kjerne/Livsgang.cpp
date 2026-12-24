@@ -21,6 +21,8 @@ familie::Folkeliste Bygd::Foer() const
 
 void Bygd::Si(Hendelse::Slag s, const std::string& tekst, const Folk* f) { Meld(s, f); hendelser.back().tekst = tekst; }
 
+std::vector<Folk*> Bygd::AlleFolk() { std::vector<Folk*> l; for (Folk& f : folk) l.push_back(&f); for (Ferd& q : ferder) for (Folk& f : q.folk) l.push_back(&f); return l; }
+
 // Døgnet som gikk. Må leses før NyttDoegn begynner på nytt
 Bygd::Doegnet Bygd::Natten() const { Doegnet n; for (const Folk& f : folk) n[f.id] = f.doegn; return n; }
 
@@ -29,7 +31,8 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); LeggNed(f); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	folk.erase(folk.begin() + (&f - folk.data())); for (Folk& a : folk) { if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
+	folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); krigsfolk::Borte(krigsfolk, id);
+	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
 
@@ -37,7 +40,7 @@ void Bygd::Gravlegg(livslop::Grav g)
 {
 	const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal)[0]); const int n = int(graver.size()), x = (baal ? baal->x : B / 2) + n % GRAVER_BRED, y = (baal ? baal->y : H / 2) + GRAVPLASS + n / GRAVER_BRED;
 	if (const int r = NaermesteFri(std::clamp(x, 0, B - 1), std::clamp(y, 0, H - 1), true); r >= 0) { g.x = r % B; g.y = r / B; }
-	for (Folk& f : folk) { familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
+	for (Folk* p : AlleFolk()) { Folk& f = *p; familie::Person den = g.hvem; const auto baand = Baandet(den, f); person::Dode(f.person, den.id, den.navn, den.partner == f.id ? person::Baand::Partner : baand, g.av, Dag()); }
 	++dode[int(g.av)]; graver.push_back(std::move(g)); Si(Hendelse::Dod, livslop::Tekst(graver.back()), nullptr); hendelser.back().x = graver.back().x; hendelser.back().y = graver.back().y;
 }
 
@@ -48,8 +51,8 @@ void Bygd::Verger()
 	std::vector<int> v; for (const Folk& f : folk) if (f.barn && f.verge >= 0) v.push_back(f.verge);
 	for (Folk& f : folk)
 	{
-		if (!f.barn || Finn(f.mor) || Finn(f.far)) { f.verge = -1; continue; }
-		if (Finn(f.verge)) continue;
+		if (!f.barn || Finn(f.mor) || Finn(f.far) || Borte(f.mor) || Borte(f.far)) { f.verge = -1; continue; }
+		if (Finn(f.verge) || Borte(f.verge)) continue; // en som er ute og reiser, kommer hjem igjen
 		f.verge = livslop::Verge(alle, doede, v, f.id); if (f.verge < 0) continue;
 		v.push_back(f.verge); Si(Hendelse::Nytt, Finn(f.verge)->navn + " takes care of " + f.navn, &f);
 	}
@@ -99,7 +102,7 @@ bool Bygd::FaarMat(const Folk& f) const
 void Bygd::Vaarfolk()
 {
 	if (Tid() != Aarstid::Vaar || Tid(Dag() - 1) != Aarstid::Vinter) return;
-	int voksne = 0; for (const Folk& f : folk) voksne += !f.barn; const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back()); if (!baal) return;
+	int voksne = 0; for (const Folk& f : folk) voksne += !f.barn; voksne += Ute(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back()); if (!baal) return;
 	for (int n = livslop::NyeOmVaaren(voksne); n-- > 0;)
 	{
 		const int r = NaermesteUte(baal->x, baal->y + 1, true); if (r < 0) return;
@@ -112,7 +115,7 @@ void Bygd::Vaarfolk()
 // ------------------------------------------------ lagring, siste del av filen
 void Bygd::SkrivLiv(std::ostream& o) const
 {
-	for (const Folk& f : folk) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }
+	const auto en = [&](const Folk& f) { livslop::Skriv(o, f.liv); o << f.verge << ' '; }; for (const Folk& f : folk) en(f); for (const Ferd& q : ferder) for (const Folk& f : q.folk) en(f);
 	o << graver.size() << ' '; for (const auto& g : graver) livslop::Skriv(o, g);
 	rasjon::Skriv(o, porsjon); for (long long n : dode) o << n << ' ';
 	o << dratt.size() << ' '; for (const auto& [id, over] : dratt) o << id << ' ' << over.first << ' ' << over.second << ' ';
@@ -121,7 +124,7 @@ void Bygd::SkrivLiv(std::ostream& o) const
 bool Bygd::LesLiv(std::istream& i, bool slekt)
 {
 	int n = 0;
-	for (Folk& f : folk) { if (!livslop::Les(i, f.liv)) return false; i >> f.verge; }
+	for (Folk* f : AlleFolk()) { if (!livslop::Les(i, f->liv)) return false; i >> f->verge; }
 	i >> n; if (!i || n < 0 || n > 100000) return false; while (n--) { livslop::Grav g; if (!livslop::Les(i, g)) return false; graver.push_back(std::move(g)); }
 	if (!rasjon::Les(i, porsjon)) return false;
 	for (long long& x : dode) i >> x;
