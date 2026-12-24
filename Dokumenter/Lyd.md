@@ -4,7 +4,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 75 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 80 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
@@ -61,6 +61,7 @@ Prøven spiller en hel bygd med 8 og 100 folk og feiler hvis miksen sprenger, br
 - Forsiden spiller `Lyd->Forside()` i stedet for `Lyd->Folg(...)`.
 - `ASkog::Nullstill` kaller `Lyd->Nullstill()`, så fest, sorg, vær og ventende lyder ikke følger med til en annen bygd eller til forsiden.
 - Folk vasker seg med lyd, og døra på utedoen høres. Den som får en jobb, svarer med sin egen stemme.
+- Gruven, smia og ulvene: slagene spilles i `Spill.cpp` sammen med gnistene. `Verkstedlyd` og `Ulvelyd` i `Hendelsesflate.cpp` spiller `Smidd` når et verktøy er ferdig, `Brakk` når et ryker, `Ulvehyl` når de er i skogen, `Varsko` når en vakt ser dem, `Knurr` når de truer, biter eller tar mat, og `Klynk` når en blir jaget eller felt. `Varsko` er jern som slås, så den ikke forveksles med hornet i et angrep.
 - Dyrene i `Natur.*`: ender snadrer, frosker kvekker, småfugler kvitrer og letter, reven bjeffer når den setter seg, og det plasker når en fisk eller frosk treffer vannet. `FNatur::Laater` sier hva som er der, og `TegnVerden` gir det til lyden.
 - Venner prater mykt og uvenner skarpt (`Lyd->Forhold`).
 - Hendelsene i `ASkog::LesHendelser`: nytt par, fødsel, noen som kommer, venner, forsoning, uvenner, krangel, uhell og den som sovner av utmattelse.
@@ -77,8 +78,6 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | Oppgave | Kall |
 | --- | --- |
 | F2, død | Koblet til i `LesHendelser`: `Lyd->Sorg()` én gang, også når flere dør samtidig, siden den døde begraves i samme hendelse. Den spiller klokken og den stille melodien. `ELyd::Farvel` høres ved `Hendelse::Varsel` |
-| W4, gruve og smie | `ELyd::Gruvehakke`, `Ambolt` og `Blasebelg` på hvert slag, ganget med `Naer` som de andre jobbene |
-| W5, ulver | `ELyd::Ulvehyl`, gjerne litt før de kommer. `Klinge`, `Stoet` og `Falt` passer også der |
 | V1 og V3, uvær | `Lyd->Vaer(Regn, Storm)` når været endrer seg, fra 0 til 1. Fuglene tier og vinden øker av seg selv. `ELyd::Lynnedslag` når lynet slår ned nær, og `Torden` et par sekunder etter et lyn langt borte |
 | D1, D2, D3, D4 og D5, dyr | `Lyd->Dyr(Id, ELyd::Sau, Sted, bUro)` hvert bilde for hvert dyr nær kameraet, før `Lyd->Folg(...)`. Lyden bestemmer selv når dyret sier noe. Hanen galer når natten er over. `ELyd::Hov` spilles på hvert skritt til en hest, ganget med `Naer` |
 | W10 og W12, farlige dyr og vakt | `ELyd::Bjorn`, `Orn`, og `Gaas` eller `Hund` med `bUro` når noen nærmer seg |

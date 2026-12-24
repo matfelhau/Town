@@ -25,10 +25,11 @@ enum class Effekt : int
 	Spis, Fottrinn,
 	Maal, Ferdig, NyDag, Kveld, Velkommen,      // mål nådd, bygg ferdig, morgen, natt, ny innbygger
 	Kurv, Planting, Gruvehakke, Ambolt, Blasebelg, // hyttene, gruven og smia
+	Smidd, Brakk,                               // smeden kjøler ned et ferdig verktøy, og et som ryker
 	Horn, Klinge, Stoet, Ramme, Gjennom, Falt, Trygt, // et angrep: alarm, slag, port som blir slått på, port som ryker, noen faller, faren er over
 	Tent, Boette, Raser,                        // et hus tar fyr, blir slukket, faller sammen
 	Farvel, Sorgklokke,                         // beskjeden om at noen er død, og begravelsen
-	Ulvehyl,
+	Ulvehyl, Knurr, Klynk, Varsko,              // ulvene: hylet, en som truer, og en som løper sin vei. Varsko er vakten som slår alarm for dem
 	Torden, Lynnedslag,                         // langt borte, og rett ved
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
 	And, Frosk, Kvitter, Vinger, Rev,           // dyrene i naturen: småfugler som sitter, og en flokk som letter
