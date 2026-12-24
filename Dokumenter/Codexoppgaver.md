@@ -34,7 +34,7 @@ Codex kan kjøre opptil fem agenter samtidig. Da gjelder dette i tillegg:
 - **Én oppgave, én agent, én gren og én egen kopi av repoet**, for eksempel med `git worktree add ../c69 -b codex/bytrinn origin/claude/project-thread-fu2nlc`. To agenter arbeider aldri i samme mappe. Midlertidige filer legges i en mappe fra `mktemp -d`.
 - **Ta oppgaven synlig:** åpne pull requesten som utkast med nummeret i tittelen før arbeidet begynner. Finnes grenen på GitHub fra før, er oppgaven tatt.
 - **Ingen agent endrer denne filen, `AGENTS.md`, `Utviklingsplan.md` eller `Kontrakt.md`.** Statuslisten holdes av Claude. Skriv resultatet i pull requesten.
-- **Bare egne filer.** C82 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
+- **Bare egne filer.** C82 til C89 og C68 til C81 rører ingen felles filer. C73 deles ut først når C72 er slått sammen. C40 og C58 endrer filer som finnes fra før, så ha bare én av gangen av dem.
 - Bygg og kjør bare din egen prøve mens du arbeider. GitHub kjører alle prøvene på pull requesten.
 
 ### Velg selv, ikke spør
@@ -58,10 +58,10 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 
 | Oppgave | Hva | Gren | Status |
 | --- | --- | --- | --- |
-| C82 | Hvorfor flere bygder går tomme | `codex/tomme-bygder` | ledig |
-| C68 | Bygg: innflytelse | `codex/innflytelse` | ledig |
-| C69 | Bygg: fra leir til by | `codex/bytrinn` | ledig |
-| C70 | Bygg: hvem som eier | `codex/eie` | ledig |
+| C82 | Hvorfor bygdene vokser saktere | `codex/tomme-bygder` | tatt, PR 236 |
+| C68 | Bygg: innflytelse | `codex/innflytelse` | tatt, PR 238 |
+| C69 | Bygg: fra leir til by | `codex/bytrinn` | tatt, PR 239 |
+| C70 | Bygg: hvem som eier | `codex/eie` | tatt, PR 240 |
 | C71 | Bygg: flere avlinger | `codex/avling` | ledig |
 | C72 | Bygg: hva varer er verdt | `codex/verdi` | ledig |
 | C73 | Bygg: markedsdag, etter C72 | `codex/marked` | ledig |
@@ -73,14 +73,21 @@ C1 til C34 er ferdige, C39 er rettet av Claude i PR 161, og C55 er tatt ut. De s
 | C79 | Bygg: høner og sauer | `codex/husdyr` | ledig |
 | C80 | Bygg: vær | `codex/vaer` | ledig |
 | C81 | Bygg: vertshuset | `codex/vertshus` | ledig |
-| C35 | Prøv alt som venter, samlet | `codex/flett` | levert, PR 214 |
-| C36 | Tekst som ikke får plass | `codex/tekstplass` | levert, PR 215 |
+| C83 | Sterk modell: feiljakt i det nye siden 0.7 | `codex/feiljakt-0-8` | ledig |
+| C84 | Sterk modell: samspill mellom systemene | `codex/samspill` | ledig |
+| C85 | Sterk modell: fart ved 200 folk | `codex/fart-200` | ledig |
+| C86 | Sterk modell: hvordan andre byer tenker | `codex/byraad` | ledig |
+| C87 | Sterk modell: tolk tegnene fra byens ånd | `codex/tegn` | ledig |
+| C88 | Sterk modell: finn den minste feilen | `codex/krymp` | ledig |
+| C89 | Sterk modell: hundre år i en stor by | `codex/storby-hundre-aar` | ledig |
+| C35 | Prøv alt som venter, samlet | `codex/flett` | ferdig |
+| C36 | Tekst som ikke får plass | `codex/tekstplass` | ferdig |
 | C37 | Nye hull i prøvene | `codex/hull-3` | levert, PR 217 |
-| C38 | Velg frø til prøvene | `codex/proev-froe` | tatt, PR 226 |
-| C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | ledig |
-| C41 | Startkartene | `codex/startkart` | ledig |
-| C42 | Andre byer gjennom femti år | `codex/byer-over-tid` | ledig |
-| C43 | Handel med andre byer | `codex/byhandel-proeve` | ledig |
+| C38 | Velg frø til prøvene | `codex/proev-froe` | levert, PR 226 |
+| C40 | Engelsken i reglene | `codex/engelsk-i-reglene` | levert, PR 229 |
+| C41 | Startkartene | `codex/startkart` | levert, PR 230 |
+| C42 | Andre byer gjennom femti år | `codex/byer-over-tid` | levert, PR 232 |
+| C43 | Handel med andre byer | `codex/byhandel-proeve` | levert, PR 234 |
 | C44 | Uvennskap og mord over tid | `codex/feider-over-tid` | ledig |
 | C45 | Sykdom over tid | `codex/sykdom-over-tid` | ledig |
 | C46 | Ulver over tid | `codex/ulver-over-tid` | ledig |
@@ -139,8 +146,9 @@ Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Math
 
 **C68: innflytelse** (`codex/innflytelse`, versjon 0.9). `Innflytelse.*`. Spilleren er byens ånd og får litt innflytelse hver dag folk har det bra.
 - `Konto { int poeng; int dag; }` og `Dag { int voksne, fornoyde, sultne, dode; }`. `Morgen(Konto&, const Dag&)` gir 0 til 3 poeng, aldri to ganger samme dag. Høyst 30 kan spares.
-- `enum class Sak { Krig, Fred, Allianse, Flyktninger, Antall }`, med pris i en tabell. `Kan` og `Gi(Konto&, Sak, int styrke)`, der styrke er 1 til 3. `Gi` trekker prisen og returnerer hvor mye rådet teller i folkets valg. Poengene er brukt også når folk sier nei.
-- **Prøv:** poeng går aldri under null eller over taket, sult gir ingen poeng, og et sterkere råd koster mer og teller mer, men avgjør aldri alene.
+- Innflytelsen brukes på tegn: fugl, drøm og bål, med styrke og pris 1, 2 og 3. `enum class Sak { Krig, Fred, Allianse, Flyktninger, Antall }` har prisen i en tabell, og den er lik for alle saker nå.
+- `Kan` og `Gi(Konto&, Sak, int styrke, int nylig)`. `Gi` trekker prisen og returnerer hvor mye tegnet teller, ikke i hvilken retning, for folk kan tolke det motsatt (C87). `nylig` er antall tegn de siste dagene, og gjør virkningen mindre. Poengene er brukt også når folk sier nei.
+- **Prøv:** poeng går aldri under null eller over taket, sult gir ingen poeng, et sterkere tegn koster mer og teller mer, mange tegn teller mindre, og ett tegn avgjør aldri alene.
 
 **C69: fra leir til by** (`codex/bytrinn`, versjon 0.10). `Bytrinn.*`. Fire trinn: Camp, Village, Town og City.
 - `Krav { int folk, hus, matdager; }` per trinn i en tabell: Village 12 folk, Town 40, City 100. `By { int folk, senger, hus, matdager; }`.
@@ -202,13 +210,41 @@ Dette er byggeoppgaver, og de går foran prøvene under. Alt er godkjent av Math
 - `Gjest { id, reisende, humor; }`. `Kveld(gjester, mat, plasser, slump)` returnerer måltider brukt, hvem som ble bedre kjent, hvem som fikk bedre humør, og én historie de reisende forteller. Tekstene er en tabell på minst 30.
 - **Prøv:** aldri flere gjester enn plasser, aldri flere måltider enn mat, og ingen møter seg selv.
 
-### C82: hvorfor flere bygder går tomme (`codex/tomme-bygder`)
+### C82: hvorfor bygdene vokser saktere (`codex/tomme-bygder`)
 
-På `539ee93` gikk 25 av 240 bygder tomme med tilfeldige valg, og på `dece754` 148, de fleste de første tolv dagene. Balanseteamet hos Claude ser på det samme, så les kommentarene på PR 145 først. Står svaret der, hopp over oppgaven.
+Balanseteamet har funnet hvorfor flere bygder går tomme tidlig: det første huset ble dyrere, og byggingen tar folk vekk fra maten. Det rettes i PR 145, så ikke let etter det på nytt.
 
-- Bygg `Kjerne/` på begge i hver sin mappe utenfor repoet, og spill de samme 240 frøene i tre år med like regler for tilfeldige valg. `dece754` ligger på grenen `claude/project-thread-m8f77i`. Halver så lista med commiter mellom dem, til du finner den eller de som øker tallet. Prøv husutbyggingen og oppveksten hver for seg.
-- Prøv også med en spiller som setter minst en firedel av de voksne på mat, så det synes om det er spillet eller valgene.
-- **Ferdig når:** `Dokumenter/Gjennomgang/tomme-bygder.md` har tabell per commit, årsaken med fil og linje, og et forslag. Endre ingen regler.
+Det som gjenstår: med en ryddig spiller har bygda 6,9 folk på dag 12 i 0.7 (`1649790`), mot 10,3 i 0.6 (`6ca8d3f`). Med hard vinter er det 4,9 mot 8,7. Uten husutbyggingen er det 8,2 og 5,8, så noe annet tar resten.
+
+- Bygg `Kjerne/` fra begge i hver sin mappe utenfor repoet, og spill de samme 240 frøene i tolv og 36 dager med samme spiller. Finnes ikke `6ca8d3f` på GitHub, bruk `539ee93`. Halver lista med commiter mellom dem, og ta også ut én regel om gangen i en kopi, for flere kan virke sammen.
+- **Ferdig når:** `Dokumenter/Gjennomgang/tomme-bygder.md` sier hvor mye hver regel tar, med fil og linje, og hva som bør endres. Endre ingen regler.
+
+### C83 til C89: oppgaver for en sterk modell
+
+Disse krever mest omtanke, og passer for én egen økt med den sterkeste modellen. Ta dem i denne rekkefølgen, og gjerne C62 etter C82. De andre agentene tar C68 til C81.
+
+**Felles:** bruk tid på å forstå før du skriver. Et funn teller bare når det kan gjenskapes med frø og en liten prøve, og når du kan forklare hva spilleren merker. Skriv også hva du prøvde uten å finne noe. Endre ingen regler i filer som finnes. Skriv heller forslaget som en liten diff i dokumentet.
+
+**C83: feiljakt i det nye siden 0.7** (`codex/feiljakt-0-8`). Gå gjennom det som er endret i `Kjerne/` mellom `1649790` og siste samlegren, og se etter det prøvene ikke dekker: tilstander som ikke lagres, varer utenfor regnskapet, folk som dør eller drar midt i noe, og rekkefølgen ting skjer i om morgenen. Lag `Tester/feiljakt_test.cpp` med den minste prøven for hver feil, som kjent feil, og `Dokumenter/Gjennomgang/feiljakt.md`. Høyst ti funn, viktigst først. **Ferdig når:** hver feil har frø, prøve, fil og linje, forklaring for spilleren og et forslag.
+
+**C84: samspill mellom systemene** (`codex/samspill`). Hvert system er prøvd for seg. Lag `Tester/samspill_test.cpp`, som setter sammen to og tre hendelser samme dag i `Bygd`: dødsfall under bygging, sykdom i en sultevinter, noen som drar mens de bærer varer, siste ledige seng når et barn fødes, matrasjoner som endres mens folk spiser, og lagring mellom hver av dem. Regnskapet, sengene, familiene og jobbene skal stemme etterpå, og bygda skal gå likt videre etter lasting. **Ferdig når:** minst 30 kombinasjoner er dekket, og tre innlagte feil i en kopi er oppdaget.
+
+**C85: fart ved 200 folk** (`codex/fart-200`). Mål et helt døgn i `Bygd` med 50, 100, 200 og 300 folk, og del tiden på det som bruker den. Lag `Verktoy/fart200.cpp` og `Dokumenter/Gjennomgang/fart200.md` med de tre endringene som gir mest, hver som en liten diff prøvd i en kopi. `avtrykk` i `ytelse_test` skal være helt likt før og etter på minst ti frø. C62 tar `VelgJobb`, så ta det med bare i målingen. **Ferdig når:** tiden før og etter hver endring står der, og det er klart hva som stopper bygda fra å ha 300 folk.
+
+**C86: hvordan andre byer tenker** (`codex/byraad`). I dag følger byene faste regler. Lag `Kjerne/Byraad.*` og `Tester/byraad_test.cpp`, etter fellesreglene for C68 til C81. Kjenner verken `Bygd` eller `Nabo`.
+- `By { folk, voksne, vakter, matdager, hus, lynne; }`, `Forhold { by, tillit, frykt, avstand, styrke, handler, sisteUrett; }` og `Plan { hva, mot, siden, hvorfor; }`. Lynnet er tall for stolthet, forsiktighet, grådighet og troskap.
+- Planene er å vokse, samle mat, handle, søke forbund, ruste seg, kreve varer, angripe eller be om hjelp, én linje hver i en tabell. `Tenk(By, forhold, Plan, slump)` veier dem og bytter bare når en ny plan er klart bedre, så byen ikke vingler.
+- `Hvorfor(Plan)` gir en setning på engelsk som spilleren kan få vite, som «Oakrest is arming because they fear you».
+- **Prøv:** en sulten by angriper ikke den sterkeste, en by med samme lynne og forhold gir samme svar, planen varer minst tre dager, og ingen plan tar over 60 prosent av tiden i 100 byer gjennom 50 år.
+
+**C87: tolk tegnene fra byens ånd** (`codex/tegn`). Lag `Kjerne/Tegn.*` og `Tester/tegn_test.cpp`, etter fellesreglene for C68 til C81. Reglene står under «Tegnene fra byens ånd» i [Utgaver.md](Utgaver.md). Spilleren sender en fugl, en drøm eller et bål, og folk tolker det selv.
+- `Seer { person, trekk, tro, minner; }`, der minnene er enkle tall: hvor gode eller vonde de er, og hvor sterke. `Tolk(tegn, motiv, Seer, slump)` gir hvilket valg det teller for, hvor mye, og en tanke på engelsk. Den avgjøres én gang og lagres.
+- `HvemSer` velger fra en liste over folk: fugl gir noen få, drøm én som sover, og bål alle som er der.
+- **Prøv:** to personer kan tolke det samme motsatt, et tegn er aldri nok til å avgjøre alene, tro null gir ingen virkning, og mange tegn på kort tid virker mindre.
+
+**C88: finn den minste feilen** (`codex/krymp`). Når `tilfeldig_test` eller `lik_test` feiler, er rekken av handlinger lang. Lag `Verktoy/krymp.cpp`, som tar et frø som feiler, og fjerner handlinger så lenge feilen består, til bare de nødvendige er igjen. **Ferdig når:** en innlagt feil i en kopi krymper fra minst hundre handlinger til under ti, og resultatet kan limes inn som en prøve.
+
+**C89: hundre år i en stor by** (`codex/storby-hundre-aar`). Lag `Verktoy/storby.cpp`, som spiller 200 folk i hundre år på minst fem frø. Se etter tall som vokser uten grense, slekter som dør ut, alder som samler seg, jobber ingen velger, og en by som låser seg. **Ferdig når:** `Dokumenter/Gjennomgang/storby.md` forklarer de tre viktigste mønstrene med årsak i koden, ikke bare tall.
 
 ### C35: prøv alt som venter, samlet (`codex/flett`)
 - Lag `Tester/flett.sh`, som tar numre på pull requester i rekkefølge, fletter dem én etter én inn i samlegrenen i en midlertidig mappe, og kjører `Tester/bygg.sh`, `uekte.sh` og Node-sjekkene etter hver. Den skriver hvilke som går rett inn, hvilke filer som er i konflikt, og hvilken prøve som ble rød etter hvilken pull request. Hent dem med `git fetch origin pull/<nummer>/head`. Skriptet pusher aldri noe.
