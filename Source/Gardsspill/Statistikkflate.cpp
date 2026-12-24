@@ -179,7 +179,7 @@ void ASkog::Tallknapp(int32 Nr)
 	if (Nr >= PERSONEN) { Visperson(Nr - PERSONEN); if (Tallslag() != MINNENE) for (int32 I = 0; I < FANER; ++I) for (const FSide& Q : Sidene(I, Tall)) if (Q.Slag == FOLKENE) { Tallfane = I; Tallside = Q.Nr; } }
 	else if (Nr == TILBAKE) Tallperson = 0;
 	else if (Nr == LIVET || Nr == PERSONTALL) bPersontall = Nr == PERSONTALL;
-	else if (Nr >= SLEKTSBLA && Nr < ROMMET) Livsklikk(Nr);
+	else if (Nr >= HISTORIEN && Nr < ROMMET) Livsklikk(Nr);
 	else if (Nr == FORRIGE || Nr == NESTE) { const TArray<FTallrad> Rader = Tallrader(); const int32 I = Rader.IndexOfByPredicate([this](const FTallrad& Rd) { return Rd.Folk == Tallperson; }); if (I >= 0) Visperson(Rader[(I + (Nr == NESTE ? 1 : Rader.Num() - 1)) % Rader.Num()].Folk); } // i den rekkefølgen tabellen er sortert
 	else if (Nr >= REKKEN) { if (Snudd.Contains(Nr - REKKEN)) Snudd.Remove(Nr - REKKEN); else Snudd.Add(Nr - REKKEN); }
 	else if (Nr >= SIDEN) { Tallside = Nr - SIDEN; Rull = 0.0; Tallsorter = 0; }
@@ -193,8 +193,8 @@ void ASkog::Tallknapp(int32 Nr)
 bool ASkog::Tallhjul(int32 Vei)
 {
 	if (Apent != EPanel::Tall || !Tallboks().Har(TilFlate(Mus))) return false;
-	if (Livssiden()) { const int32 N = Livslinjer().Num(), Mest = FMath::Max(0, N - Livsplass()); Livsrull = FMath::Clamp(Livsrull - Vei * 3, 0, Mest); return true; }
-	if (Personen()) return true;
+	if (Treet(Mus)) { Trehjul(Vei); return true; } if (Livssiden() && bHistorie) { const int32 N = Livslinjer().Num(), Mest = FMath::Max(0, N - Livsplass()); Livsrull = FMath::Clamp(Livsrull - Vei * 3, 0, Mest); return true; }
+	if (Bladet()) return true;
 	if (Aapen(Tallfane, Tallside, Tall).Slag == GRAFER) Tallrom = FMath::Clamp(Tallrom + Vei, 0, TIDSROM - 1); else Rull = FMath::Clamp(FMath::RoundToDouble(Rull / TABELLH) * TABELLH + Vei * TABELLH, 0.0, FMath::CeilToDouble(Tallmaks() / TABELLH) * TABELLH);
 	return true;
 }
@@ -207,7 +207,7 @@ void ASkog::TegnTall()
 	for (const auto& [Nr, K] : Tallknapper())
 	{
 		const bool bO = Over == Nr; if (Nr < ROMMET) X = K.Sted.X + K.Str.X + 14.0;
-		if (Nr >= PERSONEN || (Nr >= SLEKTSBLA && Nr < ROMMET)) continue; // tegnes i treet og i historien
+		if (Nr >= PERSONEN || (Nr >= HISTORIEN && Nr < ROMMET)) continue; // tegnes i treet og i historien
 		if (Nr >= SIDEN && Nr < FORRIGE) // sidene er ord med strek under, så de ikke ligner på fanene
 		{
 			const bool bDenne = Nr == LIVET ? Livssiden() : Nr == PERSONTALL ? !Livssiden() : Nr == SIDEN + Her.Nr; const TCHAR* Ord1 = Nr == LIVET ? TEXT("Life") : Nr == PERSONTALL ? TEXT("In numbers") : TEXT(""); if (Nr < LIVET) for (const FSide& Q : Sidene(Tallfane, Tall)) if (Q.Nr == Nr - SIDEN) Ord1 = Q.Navn;

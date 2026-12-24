@@ -409,9 +409,17 @@ void ASkog::LagTest()
 		const int M1 = Ny(true, true, 96), F1 = Ny(false, true, 101), M2 = Ny(true, true, 88), F2 = Ny(false, true, 92); Gift(M1, F1); Gift(M2, F2); const int A = Barnet(M1, 24), S1 = Barnet(M1, 18), S2 = Barnet(M1, 13), B = Barnet(M2, 21); Bygd.Finn(A)->jobb = Jobb::Hogg; Tall.Folg(Bygd); Fram(1); Tall.Folg(Bygd); Gift(A, B); Fram(8); Bygd.Finn(A)->jobb = Jobb::Dyrk; Tall.Folg(Bygd); Fram(1); const int C = Barnet(A, 14); Barnet(A, 9); Barnet(A, 3); const int D = Ny(true, false, 25); person::Husk(Bygd.Finn(A)->person, person::Minne::Mester, Bygd.Dag(), "", 4); Dod(Bygd, F1); Tall.Folg(Bygd); Fram(9); Gift(C, D); Barnet(C, 2); Barnet(C, 1);
 		person::Husk(Bygd.Finn(A)->person, person::Minne::Fiende, Bygd.Dag(), Bygd.folk[0].navn, 2); gard::Juks::Reis(Bygd, S2); Tall.Folg(Bygd); (void)S1;
 		Tallknapp(TILBAKE); bPersontall = false; Tallknapp(PERSONEN + A); const TArray<FSlektskort> K = Slektskort(); int32 Ledd[5] = {}; for (const FSlektskort& Q : K) ++Ledd[Q.Ledd]; Sjekk(TEXT("slektstreet viser fem ledd, også dem som er borte"), Ledd[0] == 0 && Ledd[1] == 2 && Ledd[2] == 4 && Ledd[3] == 3 && Ledd[4] == 2);
-		const FBoks R1 = Tallboks(); bool bFritt = true; for (int32 I = 0; I < K.Num(); ++I) { bFritt &= K[I].Boks.Sted.X >= R1.Sted.X && K[I].Boks.Sted.Y + K[I].Boks.Str.Y <= R1.Sted.Y + R1.Str.Y; for (int32 Q = 0; Q < I; ++Q) bFritt &= !K[I].Boks.Treffer(K[Q].Boks); } Sjekk(TEXT("ansiktene i treet står fritt"), bFritt); Mus = FVector2D(4, Vindu.Y - 4); return true;
+		const FBoks R1 = Tallboks(); bool bFritt = !bHistorie; for (int32 I = 0; I < K.Num(); ++I) { bFritt &= K[I].Boks.Sted.X >= R1.Sted.X && K[I].Boks.Sted.Y + K[I].Boks.Str.Y <= R1.Sted.Y + R1.Str.Y; for (int32 Q = 0; Q < I; ++Q) bFritt &= !K[I].Boks.Treffer(K[Q].Boks); } Sjekk(TEXT("ansiktene i treet står fritt"), bFritt); Mus = FVector2D(4, Vindu.Y - 4); return true;
 	});
 	Vent(0.5); Ta(TEXT("19t_slekt"));
+	Steg.Add([this] { Mus = (Treflate().Sted + FVector2D(20, 60)) * Flateskala(); Trykk(); Mus += FVector2D(80, 30) * Flateskala(); return true; }); Vent(0.2); Steg.Add([this] { const bool bDrar = Dra == EDra::Tre; const int32 Hvem = Tallperson; Slipp(); Sjekk(TEXT("treet kan dras uten at noe blir valgt"), bDrar && Treflytt.X > 40.0 && Tallperson == Hvem && Apent == EPanel::Tall); return true; });
+	Steg.Add([=, this]
+	{
+		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
+		const FVector2D For = Treselv(); Mus = (For + FVector2D(30, 20)) * Flateskala(); Tallhjul(-1); const FVector2D Naer = Treselv(); Tallhjul(1); Sjekk(TEXT("hjulet zoomer der musa er"), Naer.X < For.X && Naer.Y < For.Y && (Treselv() - For).Size() < 2.0);
+		const bool bMidt = Pa(MIDTEN); Klikk(); Sjekk(TEXT("treet kan settes midt på igjen"), bMidt && Treflytt.Size() < 1.0); const double Bred = Treflate().Str.X; const bool bHist = Pa(HISTORIEN); Klikk(); Sjekk(TEXT("livshistorien kan åpnes"), bHist && bHistorie && Treflate().Str.X < Bred); Mus = FVector2D(4, Vindu.Y - 4); return true;
+	});
+	Vent(0.3); Ta(TEXT("19t_slekt_historie")); Steg.Add([this] { Tallknapp(HISTORIEN); Trezoom = 0; return !bHistorie; }); Vent(0.3); Ta(TEXT("19t_slekt_langt")); Steg.Add([this] { Trezoom = 4; return true; }); Vent(0.3); Ta(TEXT("19t_slekt_naer")); Steg.Add([this] { Tallknapp(MIDTEN); return true; });
 	Steg.Add([=, this]
 	{
 		const auto Pa = [this](int32 Nr) { for (const FTallsted& K : Tallknapper()) if (K.Nr == Nr) { Mus = (K.Boks.Sted + K.Boks.Str * 0.5) * Flateskala(); return TallUnder(Mus) == Nr; } return false; };
