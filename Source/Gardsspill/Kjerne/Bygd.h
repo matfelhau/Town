@@ -11,6 +11,7 @@
 #include "Eie.h"
 #include "Kallenavn.h"
 #include "Marked.h"
+#include "Tvist.h"
 #include "Samling.h"
 #include "Byskjerm.h"
 #include "Familie.h"
@@ -320,6 +321,7 @@ public:
 	std::vector<reisende::Side> Reisesider() const; bool SvarReisende(int nr, int svar); // sakene slik skjermen viser dem, og svaret fra spilleren
 	vinterfare::Farene farer;                  // rotter, storm og brann denne vinteren, også før de er varslet. Se Vinterfarene.cpp
 	bool Storm() const; static bool Utearbeid(Jobb j); int Farehjelp(vinterfare::Slag s) const; // hvor mange som holder rottene unna eller slukker nå
+	int Brannlager() const;                  // lageret det brenner i: det med mest mat og ved. -1 uten lager
 	int DagerTilVinter() const;                // 0 når det er vinter
 	int MatPerDag() const;                     // det bygda spiser på en vanlig dag
 	int VedPerNatt() const;                    // det som høyst brennes på en vinternatt
@@ -331,7 +333,7 @@ public:
 	std::string Matvarsel() const;             // engelsk, når det er lite mat og nesten ingen skaffer mer. Ellers tom
 	rasjon::Bygda Matbod() const;              // det rasjon::Raadet, Forslag og Varer trenger
 	Folk* Finn(int id);
-	std::string Feber(const Folk& f) const; // hvor syk hen er og hva som hjelper, eller tomt for en frisk
+	bool Farlig(const Folk& f) const { return feide::Farlig(landfro, f.id); } /* aldri til skjermen */ std::string Feber(const Folk& f) const; // hvor syk hen er og hva som hjelper, eller tomt for en frisk
 	std::vector<person::Grunn> Grunner(const Folk& f) const; // hvorfor humøret er som det er, det viktigste først
 	int Humor(const Folk& f) const { return person::Humor(Grunner(f)); } // 0 til 100
 	bool Familie(const Folk& a, const Folk& b) const; // foreldre og barn
@@ -342,7 +344,7 @@ public:
 	bool PaaStranden(int x, int y) const;      // om ruten er på en strand, som skal være åpen, se Strandbredde i Kart.h
 	bool KanPlante(int rute) const;            // om et tre kan vokse her
 	villfare::Geysir VedGeysir(int x, int y) const; // om en geysir er nær nok til å brenne den som står der
-	bool Toert(int x, int y) const; bool Stormer(int x, int y, int dag) const; // ikke noe å drikke der, og sandstorm der den dagen
+	bool Toert(int x, int y) const; bool Stormer(int x, int y, int dag) const; bool KjentOrken(villmark::Felt f) const; // ikke noe å drikke der, sandstorm der den dagen, og om noen har sett ørken i feltet
 	bool Fiskevann(int x, int y) const { return x >= 0 && y >= 0 && x < B && y < H && vann[size_t(y) * B + x] && Harfisk(BiomPaa(x, y)); }
 	const std::shared_ptr<const Kart>& Startkart() const { return startkart; } // landet rundt start, som resten er laget av
 	Kart::Punkt Starthjorne() const { return {(ramme / 2 - 1) * FELTB, (rammeH / 2 - 1) * FELTH}; } // ruten der startkartet har hjørnet sitt
@@ -379,7 +381,8 @@ public:
 	bytrinn::Tilstand bytrinnet; bytrinn::By TilTrinn() const; // om byen er en leir, landsby, by eller storby, og det reglene teller. Se Bytrinn.h og Samfunn.cpp. Trinnet åpner ingenting ennå
 	std::map<int, eie::Hus> eiere; void SkrivEie(std::ostream& o) const; bool LesEie(std::istream& i); // hvem som eier hvert bolighus, etter id-en til huset. Et hus som ikke står her, er felles. Se Eie.h og Samfunn.cpp
 	std::map<int, mening::Tilstand> meninger; mening::Oversikt Bymening() const; void SkrivMening(std::ostream& o) const; bool LesMening(std::istream& i); // hva hver voksen synes om byen, og hvorfor. Styrer ingenting ennå. Se Mening.h og Samfunn.cpp
-	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const; // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
+	marked::Tilstand marked; void SkrivMarked(std::ostream& o) const; bool LesMarked(std::istream& i); bool Markedsdag() const { return Markedsnr() >= 0; } int Markedsnr() const; /* løpenummeret for markedet i dag, eller -1 */ // småting husstandene har laget selv, og byttene på siste markedsdag. Se Marked.h og Samfunn.cpp
+	tvist::Tilstand tvister;                    // de som krangler om arven eller et bytte på markedet. De ordner opp selv, se Tvist.h
 	samling::Tilstand samlinger; const samling::Samling* Samlingen(const Folk& f) const; bool Haster(const Folk& f) const; // hvem som samler seg i dag, og hvorfor. Samlingen gir den f står på akkurat nå, ellers nullptr. Se Samling.h og Samfunn.cpp
 	kallenavn::Tilstand rykte; kallenavn::Dagen Ryktet() const; // hva byen er mest kjent som blant de andre byene, og tallene det bygger på. Se Kallenavn.h og Samfunn.cpp
 	tegn::Tegnbok tegnbok; struct Tolket { aand::Svar svar; std::vector<tegn::Tolkning> tanker; }; Tolket SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem = aand::ALLE); // sender og lar alle som så det, tolke det. Se Tolkning.cpp
@@ -407,6 +410,7 @@ public:
 	static void Pris(Slag s, int& ved, int& stein);
 	static int Arbeid(Slag s);                 // arbeidet en ny tomt trenger
 	static int Moden() { return tall::MODEN; }
+	static constexpr int STUBB = 1, VISNET = 2; // mengde på et jorde der ingenting er sådd: det ble høstet, eller frosten tok det. 0 er nypløyd
 	static const char* Tekst(Fritid t); static const char* Tekst(Grunn g);          // hvorfor noen ikke kommer videre
 	static const char* Tekst(Jobb j);
 	static const char* Tekst(Byggfeil b);
@@ -471,8 +475,8 @@ private:
 	int nullDag = 0;                           // dager før den første våren. Gamle lagringer begynner året når de lastes
 	int sistKom = -tall::NY_DAGER;             // dagen den siste nye kom
 	reisende::Bygda Reisebygda(int fag) const; void Reiseutfall(const reisende::Utfall& u); void Reisemorgen(); void Laanetikk(); void Faa(int v, int n);
-	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Markedsmorgen(); void Samlingsmorgen(); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
-	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
+	void NyMorgen(); void Faremorgen(); void Faretikk(); void Trinnmorgen(); void Eiemorgen(); void Meningsmorgen(); void Markedsmorgen(); void Samlingsmorgen(); std::vector<tvist::En> Tvistfolk(); void Tvistnytt(const std::vector<tvist::Hendelse>& nytt); bool LesTvist(std::istream& i); void Ryktemorgen(); bool VelgSamling(Folk& f); void Arves(const Folk& f, const std::vector<int>& med, bool dod); void NyAarstid(); void Kulde(); void Varm();
+	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; void Tvistmorgen(const Doegnet& natt); bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); std::vector<feide::En> Uvennene(const Doegnet& natt); void EtterFeide(const feide::Morgen& m); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f, int alvor = 0); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt); void SkrivDode(std::ostream& o) const; bool LesDode(std::istream& i); void SkrivDrap(std::ostream& o) const; bool LesDrap(std::istream& i, int versjon); void SkrivFeber(std::ostream& o) const; bool LesFeber(std::istream& i, int versjon);
 	Gravplass NyGravplass(bool synlig) const; bool Gravrute(int x, int y, bool synlig) const; bool Gravsted(int& x, int& y); void SkrivGravplass(std::ostream& o) const; bool LesGravplass(std::istream& i); // Gravplass.cpp
 	void HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>& tap); void SkrivMinner(std::ostream& o) const; bool LesMinner(std::istream& i); // Husker.cpp

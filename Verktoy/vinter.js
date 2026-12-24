@@ -64,7 +64,7 @@ const VINTER = {
   ...Object.fromEntries([0, 1, 2, 3].map(i => ['gress' + i, u => vissen(u, 0.85, { fonn: [[15, 22, 9 + i, 5]] })])),
   ...Object.fromEntries([0, 1].map(i => ['bregne' + i, u => vissen(u, 0.7, { fonn: [[21, 28, 13, 6]] })])),
   ...Object.fromEntries([0, 1, 2].map(i => ['blom' + i, u => vissen(u, 1, { fonn: [[12, 18, 9, 4]] })])),
-  sopp: u => hauger(kopi(u), [[9, 8, 6, 4], [18, 12, 5, 3], [13, 20, 11, 4]], { ut: 1 }),
+  ...Object.fromEntries([[[10, 8, 6, 4], [20, 13, 5, 3]], [[7, 15, 4, 3], [21, 13, 4, 3], [14, 7, 6, 3]], [[13, 9, 7, 4], [23, 17, 4, 2.6]], [[8, 11, 3.4, 2.4], [17, 8, 3.6, 2.4], [22, 14, 3, 2.4]], [[13, 8, 7, 4], [23, 16, 4, 3]]].map((q, i) => ['sopp' + i, u => hauger(kopi(u), [...q, [15, 23, 12, 4]], { ut: 1 })])),
   siv: u => hauger(topp(vissen(u, 0.75), 2.4, 4, 30), [[17, 42, 14, 5]], { ut: 1 }),
   v_kal: u => hauger(topp(kopi(u), 5, 2), [[8, 35, 5, 2.4], [30, 35, 5, 2.4]], { fro: 2 }), v_spire: u => vissen(u, 1, { fonn: [[19, 43, 9, 4]] }),
 };
