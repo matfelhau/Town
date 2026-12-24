@@ -156,7 +156,7 @@ bool Bygd::VelgUtforsk(Folk& f)
 		}
 		// Avstandene fra bålet sier hvor langt det minst er å gå. De som sikkert er for langt unna, er ikke med. Er den beste likevel for langt unna, prøves den nest beste
 		kanter.resize(n); const int nok = std::min(tid, mat), hs = fraRot[vandretFra]; int r = -1, verdi = 0;
-		ledige.erase(std::remove_if(ledige.begin(), ledige.end(), [&](const auto& k) { return std::abs(fraRot[k.first] - hs) > nok; }), ledige.end());
+		ledige.erase(std::remove_if(ledige.begin(), ledige.end(), [&](const auto& k) { const int u = std::abs(k.first % B - f.x), v = std::abs(k.first / B - f.y); return std::abs(fraRot[k.first] - hs) > nok || 4 * std::max(u, v) + 2 * std::min(u, v) > nok; }), ledige.end());
 		for (int i = 0; i < 4; ++i)
 		{
 			verdi = f.gaaDit ? bd : nok; r = Innover(ledige, verdi); if (r < 0 || verdi - mot(r) <= nok) break;

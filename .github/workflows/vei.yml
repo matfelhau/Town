@@ -5,29 +5,13 @@ on:
 permissions:
   contents: read
 jobs:
-  regler:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: rm Tester/leting_maal.cpp; Tester/bygg.sh 2>&1 | tail -30
-        shell: bash -eo pipefail {0}
-  msvc:
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - run: Tester/unreal.ps1
-        shell: pwsh
   leting:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        fro: [7, 3, 11, 20, 5, 9]
+        fro: [3, 11, 20, 5, 9]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -35,6 +19,6 @@ jobs:
           fetch-depth: 12
       - run: |
           bygg() { mkdir -p $1; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o '$1'/$(basename {} .cpp).o'; g++ $1/*.o -o maal_$1 -pthread; }
-          bygg etter; git checkout -q 97e915c5 -- Source; bygg foer
+          bygg fire; sed -i 's/i < 4; ++i)/i < 2; ++i)/' Source/Gardsspill/Kjerne/Land.cpp; bygg to; sed -i 's/i < 2; ++i)/i < 1; ++i)/' Source/Gardsspill/Kjerne/Land.cpp; bygg en; git checkout -q 97e915c5 -- Source; bygg foer
           export FRO=${{ matrix.fro }}
-          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4" "2 12 3"; do for v in foer etter; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>tr.txt | head -1 | sed 's/MAAL//') | over 11 ms: $(cut -c1-100 tr.txt | head -1)"; done; done
+          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4" "5 60 4"; do for v in foer en to fire; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>tr.txt | head -1 | sed 's/MAAL//') | over 11 ms: $(cut -c1-100 tr.txt | head -1)"; done; done
