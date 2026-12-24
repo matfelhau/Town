@@ -42,7 +42,7 @@ void ASkog::Byggvalg(int32 Nr)
 	else if (Nr < BYGGVERK) { Byggfane = Nr - BYGGFANE; Lyd->Spill(ELyd::Klikk); }
 	else { Loft(Nr); bBaerer = true; } // et klikk løfter bygningen, og neste klikk setter den ned
 }
-void ASkog::Loft(int32 Nr) { Dra = EDra::Bygg; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
+void ASkog::Loft(int32 Nr) { Dra = EDra::Bygg; Verktoy = EVerktoy::Ingen; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
 
 // ------------------------------------------------ tegningen
 void ASkog::TegnByggflate()

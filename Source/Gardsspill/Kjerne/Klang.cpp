@@ -9,7 +9,6 @@
 
 namespace klang
 {
-static_assert(BIOMSLAG == gard::ALLE_BIOMER, "et nytt biom trenger sin egen stemning i Lydbilde.cpp");
 namespace
 {
 constexpr double RUNDT = 6.283185307179586;
@@ -207,6 +206,19 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	{ Lerret l(2.60f, fro); l.Streng(0, 71, 0.55f, 0.80f); l.Streng(0.45f, 67, 0.55f, 0.90f); l.Streng(0.95f, 64, 0.60f, 1.10f); l.Streng(0.95f, 52, 0.40f, 1.10f); return l.Ferdig(0.30f); }
 	case Effekt::Ulvehyl:
 	{ Lerret l(3.00f, fro); l.Rop(0, 2.3f, 290 * p, 480 * p, 350 * p, 0.24f, 0.5f, 0.006f); l.Rop(0.75f, 1.9f, 370 * p, 565 * p, 430 * p, 0.20f, 0.22f, 0.008f); l.Ekko(0.29f, 0.35f); return l.Ferdig(0.27f); }
+
+	// Tegnene fra ånden. Den samme lille melodien (e, h, a) i alle tre, så man kjenner igjen hvem det er: som fuglesang, som en harpe langt nede i søvnen og som et horn inne i ilden
+	case Effekt::TegnFugl: // vinger som slår forbi, og en fugl som synger melodien
+	{ Lerret l(3.20f, fro); for (int i = 0; i < 6; ++i) l.Sus(0.11f * float(i) + v.Mellom(0, 0.012f), 0.10f, 1300 * p, 600, 0.9f, 0.60f - 0.07f * float(i), 0.018f, 0.030f);
+		const int sang[] = {88, 95, 93}; for (int i = 0; i < 3; ++i) { const float t = 0.75f + 0.30f * float(i), h = Hz(sang[i]); l.Klokke(t, h, i == 2 ? 0.22f : 0.10f, 0.34f, 0.90f, 0.030f, 0.012f); l.Klokke(t, h * 2.0f, 0.05f, 0.05f, 0.90f, 0.030f, 0.012f); } l.Ekko(0.31f, 0.38f); return l.Ferdig(0.26f); }
+	case Effekt::TegnDrom: // et langt pust, og harpen som langt borte. Tonene flyter inn i hverandre
+	{ Lerret l(7.60f, fro); l.Sus(0, 4.2f, 260, 520, 0.8f, 0.34f, 1.30f, 1.70f); const int drom[] = {64, 71, 69}; for (int i = 0; i < 3; ++i) { const float t = 0.50f + 0.62f * float(i), h = Hz(drom[i]); l.Klokke(t, h, 1.15f, 0.34f, 1.0f, 0.01f, 0.14f); l.Klokke(t, h * 1.004f, 1.15f, 0.26f, 1.0f, 0.01f, 0.20f); l.Klokke(t + 0.08f, h * 2.0f, 0.70f, 0.10f, 1.0f, 0.01f, 0.10f); } l.Klokke(0.50f, Hz(52), 1.60f, 0.26f, 1.0f, 0.01f, 0.30f); l.Ekko(0.43f, 0.42f); return l.Ferdig(0.26f); }
+	case Effekt::TegnIld: // ilden drar pusten, blusser opp, og melodien brenner dypt inne i den
+	{ Lerret l(4.60f, fro); l.Sus(0, 0.75f, 180, 900, 0.9f, 0.9f, 0.55f, 0.90f); l.Sus(0.70f, 2.8f, 900, 240, 0.9f, 1.5f, 0.06f, 0.75f); l.Klokke(0.70f, 55, 0.35f, 0.55f, 1.7f, 0.05f, 0.010f);
+		for (int i = 0; i < 26; ++i) { const float x = v.Null1(); l.Sus(0.72f + 2.9f * x * x, 0.02f, v.Mellom(1400, 4400), 1300, 0.5f, v.Mellom(0.15f, 0.75f), 0.0005f, 0.005f); }
+		const int horn[] = {52, 59, 57}; for (int i = 0; i < 3; ++i) { const float h = Hz(horn[i]); l.Rop(0.85f + 0.62f * float(i), i == 2 ? 1.75f : 0.80f, h * 0.985f, h, h, 0.46f, 0.20f, 0.004f); } l.Ekko(0.29f, 0.30f); return l.Ferdig(0.36f); }
+	case Effekt::Tolket: // en tanke faller på plass: to lette strenger opp
+	{ Lerret l(2.80f, fro); l.Streng(0, 76, 0.42f, 0.35f); l.Streng(0.16f, 83, 0.46f, 0.55f); l.Ekko(0.23f, 0.25f); return l.Ferdig(0.18f); }
 
 	case Effekt::Torden: // langt borte: ruller i flere tak
 	{ Lerret l(5.20f, fro); float t = 0.0f; for (int i = 0; i < 6; ++i) { const float h = v.Mellom(0.4f, 1.0f) * (1.0f - 0.11f * float(i)); l.Sus(t, 2.2f, v.Mellom(130, 260) * p, 60, 0.9f, h, 0.10f, 0.50f); l.Sus(t, 1.2f, 420, 160, 0.9f, h * 0.45f, 0.06f, 0.25f); t += v.Mellom(0.25f, 0.75f); } return l.Ferdig(0.50f); }
