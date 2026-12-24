@@ -89,7 +89,7 @@ void ASkog::TegnHyttepanel()
 	{
 		Paneltopp(Boks, Ord(Bygd.Navnet(*T)), Farge(Gull), FString(), nullptr, 0.0); P->Tekst(FString::Printf(TEXT("Room for %d of each"), Bygd.Rommer(*T)), H + FVector2D(12, 25), Farge(Krem)); TegnOppgradering(*T); return;
 	}
-	const Arbeidsplass& A = *Bygd::Plassen(T->slag); const FByggverk* V = Verket(T->slag); FLinearColor Tone; const FString Skog = Skogtekst(T->slag, T->x, T->y, Tone); Paneltopp(Boks, V ? FString(V->Navn) : Ord(A.navn), Farge(Gull), FString(), nullptr, 0.0); P->Tekst(Skog, H + FVector2D(12, 25), Tone);
+	const Arbeidsplass& A = *Bygd::Plassen(T->slag); const FByggverk* V = Verket(T->slag); FLinearColor Tone; const FString Skog = Skogtekst(T->slag, T->x, T->y, Tone); const int32 Niva = Bygd.Trinnet(T->id).nivaa; Paneltopp(Boks, (V ? FString(V->Navn) : Ord(A.navn)) + (Niva > 1 ? FString::Printf(TEXT(", level %d"), Niva) : FString()), Farge(Gull), FString(), nullptr, 0.0); P->Tekst(Skog, H + FVector2D(12, 25), Tone);
 
 	// én plass per arbeider. En tom plass sier hva slags folk som mangler
 	const std::vector<int> Hvem = Bygd.Arbeidere(T->id); const FYrke* Y = Yrke(A.jobb);
