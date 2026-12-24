@@ -32,6 +32,8 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **W2** | Bilder til hyttene, bær og de nye jobbene | `hyttebilder` | ferdig, PR 27 | Claude i skyen (figurer) |
 | **W3** | Arbeidsplassene på skjermen | `arbeidsplasser-paa-skjermen` | kan starte nå | utvikler på PC-en |
 | **H1** | Husutbygging i reglene | `husutbygging` | K2 | Claude i skyen (regler) |
+| **H7** | Trykk på en bygning og oppgrader den, lageret først, bestilt av Mathias. Bygningen ser litt annerledes ut etterpå | `oppgraderinger` | H1 og H3 | regler: balanse. Bilder: figurer. Panel: skjerm |
+| **E8** | Flere avlinger, og ferdigheter i jobben som gir fordeler, som raskere vanning, bedre kvalitet og mer av hver plante. Bestilt av Mathias | `avlinger-og-ferdigheter` | utgave 4, og svar fra Mathias på om folk velger ferdighetene selv | **ikke start ennå** |
 | **H2** | Bilder av alle husdelene | `husbilder` | ferdig, PR 30 | Claude i skyen (figurer) |
 | **H3** | Husutbygging på skjermen | `husutbygging-paa-skjermen` | H1, H2 og W3 | utvikler på PC-en |
 | **K1** | Hvem folk er: personlighet, humør, ferdigheter og livshistorie i egen modul | `person` | ferdig, PR 31 | Claude i skyen |
@@ -179,16 +181,16 @@ Mathias har svart på alle forslagene. 19 nye er godkjent, og 520 korte idéer t
 
 | Team | Nå | Så | Etter det |
 | --- | --- | --- | --- |
-| Skjerm på PC-en | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | H3: skjermen til husutbyggingen, med PR 145 | personkortet (PR 108), så de andre godkjente skjermforslagene |
+| Skjerm på PC-en | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | H3: skjermen til husutbyggingen, med PR 145, og så panelet til H7 | personkortet (PR 108), så de andre godkjente skjermforslagene |
 | Forsiden på PC-en | M4: valget av vanskelighet (`vanskelighet`) flettet med utgave 3 | linjer i «What's new» for utgave 4 | hjelper skjermteamet |
 | Optimalisering på PC-en | bygge klær, alder, behov og hus i Unreal | måle utgave 4 med 100 folk | `VelgJobb` og `Tatt` i `Bygd.cpp`, uten at bygda endres |
 | Utvikler på PC-en | slekten som huskes når noen drar, oppå PR 115 | `Fjern` og hytter som ikke kan nås, uten nytt merke | hjelper med å bygge W4 og N3 i Unreal |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | knapper for dødsfall, husutbygging og gruve | hjelper testteamet |
 | Test på PC-en | utgave 3 | utgave 4 | utgave 5 |
 | Liv og død | det skjermen trenger for F1. De døde skal ikke gjøre lagringen større for alltid (`langtid_test`) | F4 med hevn og etterforskning | mord på skjermen |
-| Balanse | H1, PR 145 | tall for utgave 4 med dødsfall, rasjoner og hus samlet | tall for gruve og smie |
+| Balanse | H1, PR 145 | H7: reglene for å oppgradere bygninger, lageret først | tall for utgave 4 med dødsfall, rasjoner og hus samlet, så gruve og smie |
 | Behov | rette det som finnes i PR 108 og 138 | K2 del 2 som egen pull request, når PR 108 er inne | ser over pull requester |
-| Figurer | PR 138, og så husene i `Verden.cpp` | årstider i skogen og levende natur | bilder som mangler for gruve, smie og skole |
+| Figurer | husene i `Verden.cpp`, og så bilder til H7: lageret i flere trinn | årstider i skogen og levende natur | bilder som mangler for gruve, smie og skole |
 | Utseende | rette det PC-en finner i PR 92 | skolen (K4) på skjermen | klær til folk fra andre byer |
 | Håndverk | W4 og W5 på skjermen, oppå PR 136 | rette det PC-en finner | ser over pull requester |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | N5: angrep og krig på kartet |
@@ -204,9 +206,9 @@ Mange grener endrer `Spill.*`, `Flate.cpp` og `Verden.cpp`. Derfor går de inn �
 
 1. **Utgave 3** (PR 139): folk, dyr, den store verdenen, M2 og M1.
 2. **Klær og alder** (PR 92), så **behovene** (PR 138). Begge er prøvd flettet med utgave 3.
-3. **M4**, valget av vanskelighet, og husene i `Verden.cpp`.
-4. **F1 og F2** (PR 115): dødsfall og matrasjoner, med varslene på skjermen.
-5. **H1 og H3** (PR 145): husutbygging, med skjermen.
+3. **F1 og F2** (PR 115 og `matrasjoner-paa-skjermen`): dødsfall og matrasjoner, med varslene på skjermen.
+4. **M4**, valget av vanskelighet, og husene i `Verden.cpp`.
+5. **H1 og H3** (PR 145): husutbygging, med skjermen. Så **H7**, oppgradering av bygninger med lageret først.
 6. **Personkortet** (PR 108).
 7. **Gruve, smie og ulver** (PR 136), så andre byer (N3 og N4).
 
