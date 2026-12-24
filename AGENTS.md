@@ -70,7 +70,7 @@ Prøven bruker ett til to minutter. Med `-DGARD_FEIL=1` eller `2` legges en kjen
 
 `Tester/uekte.sh` kompilerer skjermfilene i `Source/Gardsspill/` mot en uekte motor på noen sekunder. Kjør den når du har endret noe der. `Tester/skjerm.sh <mappe>` kjører spillets selvtester mot den og lager skjermbilder på omtrent halvannet minutt. Ingen av dem erstatter Unreal; [Uekte-unreal.md](Dokumenter/Uekte-unreal.md) sier hva de ikke finner.
 
-`Tester/unreal.ps1` gjør det samme for `Kjerne/` og skjermfilene med MSVC og kravene til Unreal. Den kjører på GitHub som `msvc`. Alle jobbene skal være grønne før en pull request slås sammen.
+`Tester/unreal.ps1` gjør det samme for `Kjerne/` og skjermfilene med MSVC og kravene til Unreal. Den lenker også én regelprøve med hele `Kjerne/`. Den kjører på GitHub som `msvc`. Alle jobbene skal være grønne før en pull request slås sammen.
 
 Bildene tegnes av Node-skript uten pakker, for eksempel `node Verktoy/skog.js`. Skriptene skriver over filer i `Content/`, så ta bare med bildene oppgaven gjelder.
 
@@ -90,6 +90,7 @@ Mathias: «Bare husk å bygg/utvikle slik at vi kan enkelt videreutvikle uten at
 - Norsk i kode og kommentarer. All tekst spilleren ser, er på engelsk.
 - Følg den tette stilen i filen du endrer. Ikke omformater kode du ellers ikke rører.
 - `Kjerne/` skal ikke inkludere noe fra Unreal.
+- Ikke erklær funksjoner inne i andre funksjoner. MSVC leter da utenfor navnerommet `gard`, så det bygger på Linux, men stopper i Unreal med LNK2019. Erklær dem i en `.h`-fil eller øverst i navnerommet.
 - Endrer du en regel, endrer du også prøven. Ikke svekk eller fjern en prøve for å få den grønn.
 - Ikke kopier grafikk, navn eller figurer fra andre spill.
 - Ikke legg inn hemmeligheter, byggefiler eller mappene `Saved/` og `Ferdig/`.

@@ -39,6 +39,8 @@ private:
 	void Legg();                            // regner ut hvor alt i panelet står
 	int32 KnappUnder(FVector2D Skjerm) const;
 	void Trykk(int32 Valg);
+	FIntPoint Flokksted(const gard::nabo::Flokk& F) const; // ruten en flokk på vei tegnes på nå
+	bool TilFlokk();                        // viser den nyeste flokken fra en annen by som er på vei, med landet rundt den
 	void GaaTil(FIntPoint Rute);            // kameraet flytter seg dit med en gang
 	FString Kartlinje(FIntPoint Rute) const; // frøet, ruten, dagen og utgaven på én linje, se Kjerne/Kartlapp.h. Tom når kartet ikke har noe frø
 	bool Inne(FIntPoint Q) const { return Q.X >= 0 && Q.Y >= 0 && Q.X < S.Bygd.B && Q.Y < S.Bygd.H; }

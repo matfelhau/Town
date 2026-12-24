@@ -35,7 +35,7 @@
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
 | 23 | **Flere avlinger i spillet** (E8, bestilt av Mathias). `Avling` og `Avlingkobling` fra PR 465 måler bare ved siden av, og åkeren har fortsatt bare kål | behovstråden, og figurteamet for bildene | **Turen er kommet.** Dette er det siste nye i 0.10. Begynn med gulrot, potet og rug ved siden av kål. Folk velger selv hva de sår, og spilleren kan velge for et jorde. Alt kan ligge som samme matvare i lageret i 0.10, så lagringen og handelen slipper en ny vare. Egen del i lagringen for hva som er sådd, og gamle åkrer er kål. Rug ga 2,45 ganger så mye per arbeidstid i prøven, så det tallet må ned. Rett også målet «Six plots of cabbage». Figurteamet tegner plantene i samme tegneskript som kålen, etter markedsdagen |
-| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | Tas med når den er merket klar. Flett mot samlegrenen: konfliktene er bare listene i Selvtest.cpp og skjerm.sh |
+| 24 | Markedsdagen synes, med boder og folk som handler (PR 590) | figurteamet | **inne** i niende bolk |
 
 ## Før 0.10 låses
 
@@ -44,6 +44,7 @@ Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye f
 | Hva | Hvem | Merknad |
 |---|---|---|
 | Mål balansen med alt samlet: drap, sult, kulde, ulver, fødsler og vekst, på alle vanskelighetene | balansetråden | Kan begynne når sjuende bolk er på samlegrenen. Bonusene, kroa og farligere ulver er nye siden sist |
+| Mål frost på vanlig når spilleren glemmer ved, med og uten PR 594, og flett PR 594 når tallene er greie | balansetråden | PR 594 (de syke spiser i tide) venter på dette. `glemsk_test` krever ingen frostdødsfall på vanlig. Sammen med markedsdagen (PR 590) døde 2 i 48 bygder, mot 0 før, og 12 mot 5 bygder frøs. Hver for seg var de uten dødsfall i 16 bygder. Begge dødsfallene kom i små bygder der de voksne var syke eller skadet, og prøvespilleren satte den friske til å jage rotter. Tallene er små, så bruk mange frø. Behovstråden målte 80 bygder: samlegrenen `97e915c5` har alt ett dødsfall og 13 som frøs, og avlingene (rad 23) to og 10. Kravet om null i 16 bygder holder altså bare med flaks, og rad 23 venter på samme avklaring. Kravet i prøven skal ikke senkes uten at tallene viser at det er for strengt |
 | Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
 | Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
 | Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjuende bolk. Skjer det ikke lenger, skriv det i saken |
