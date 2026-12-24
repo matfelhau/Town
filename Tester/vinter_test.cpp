@@ -11,7 +11,7 @@ static void Feil(const std::string& s) { if (feil++ < 12) { std::lock_guard l(la
 #define KREV(b, s) do { ++sjekker; if (!(b)) Feil(s); } while (0)
 
 static constexpr int AAR = 4 * AARSDAGER, VINTERDAG = 3 * AARSDAGER + 1; // første vinterdag
-static Bygd Tomt(int b = 24, int h = 16) { Bygd g; g.Start(b, h); return g; }
+static Bygd Tomt(int b = 24, int h = 16) { Bygd g; g.Start(b, h); g.fare = 0; return g; } // ulvene prøves i vakthold_test. Her skal bare sult og kulde kunne ta noen
 static void TilDag(Bygd& g, int dag, int tid = 0) { while (g.tikk < (dag - 1) * DOGN + tid) g.Tikk(); }
 static int Lager(const Bygd& g) { for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) return id; return -1; }
 static int Antall(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g.hendelser) n += h.slag == s; return n; }
@@ -72,10 +72,11 @@ static void Jordene()
 	Bygd g = Tomt(); const int l = g.NyTing(Slag::Lager, 2, 2, 3, 2); g.GiVarer(l, KAAL, 60); g.GiVarer(l, VED, 60); g.NyTing(Slag::Baal, 12, 5); const int a = g.NyFolk("Ned", 5, 5);
 	int aaker[4]; for (int i = 0; i < 4; ++i) aaker[i] = g.Bygg(Slag::Aaker, 8 + i, 8);
 	TilDag(g, VINTERDAG - 1, NATT + 200); for (int i = 0; i < 4; ++i) { Ting& t = g.ting[aaker[i]]; t.saadd = i < 3; t.vaat = 1; t.mengde = i == 0 ? Bygd::Moden() : i == 1 ? Bygd::Moden() - 1000 : 5; }
-	TilDag(g, VINTERDAG); KREV(g.ting[aaker[0]].saadd && g.ting[aaker[0]].mengde >= Bygd::Moden(), "jordene: det modne skal stå"); for (int i = 1; i < 4; ++i) KREV(!g.ting[aaker[i]].saadd && !g.ting[aaker[i]].mengde, "jordene: det umodne skal dø");
+	TilDag(g, VINTERDAG); KREV(g.ting[aaker[0]].saadd && g.ting[aaker[0]].mengde >= Bygd::Moden(), "jordene: det modne skal stå"); for (int i = 1; i < 4; ++i) KREV(!g.ting[aaker[i]].saadd && g.ting[aaker[i]].mengde == (i < 3 ? Bygd::VISNET : 0), "jordene: det umodne skal dø, og stå igjen vissent");
 	g.GiJobb(a, Jobb::Dyrk); const long long foer = g.laget[KAAL]; TilDag(g, VINTERDAG, 900);
-	KREV(g.laget[KAAL] == foer + tall::GIR_KAAL, "jordene: det modne skal kunne høstes om vinteren"); KREV(g.Finn(a)->grunn == Grunn::ForKaldt && g.Gjoremaal(*g.Finn(a)) == "Too cold to grow", "jordene: skal si at det er for kaldt");
-	TilDag(g, AAR + 1, 900); KREV(g.ting[aaker[0]].saadd, "jordene: skal sås igjen til våren");
+	KREV(g.laget[KAAL] == foer + tall::GIR_KAAL, "jordene: det modne skal kunne høstes om vinteren"); KREV(!g.ting[aaker[0]].saadd && g.ting[aaker[0]].mengde == Bygd::STUBB, "jordene: innhøstingen skal gi stubb");
+	{ Bygd q; KREV(q.Last(g.Lagre()) && q.ting[aaker[0]].mengde == Bygd::STUBB && q.ting[aaker[1]].mengde == Bygd::VISNET, "jordene: stubben og det visne skal være der etter lasting"); } KREV(g.Finn(a)->grunn == Grunn::ForKaldt && g.Gjoremaal(*g.Finn(a)) == "Too cold to grow", "jordene: skal si at det er for kaldt");
+	TilDag(g, AAR + 1, 900); KREV(g.ting[aaker[0]].saadd && g.ting[aaker[0]].mengde != Bygd::STUBB, "jordene: skal sås igjen til våren, over stubben");
 }
 
 static void Veden()

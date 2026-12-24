@@ -141,6 +141,27 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `7763974` | raad: råd om mat to dager før vinteren, og varsel når skogen tar slutt | 0.10 |
 | `7ec6612` | vaakner-spredt (med raskere-leting): folk i store bygder våkner innen ti tikk, så morgenen ikke hakker | 0.10 |
 | `4d30868` | En vakt som ikke kommer fram til posten sin, holder vakt der den står | 0.10 |
+| `e9087b0` | PR 305: bilder av brygge og plass, og hus som følger byens trinn | 0.10 |
+| `bdd19e2` | aakeraaret og sopper: stubb og visne planter, fem slag sopp, ren snø og rund tråkket bakke | 0.10 |
+| `4e0c659` | lagerbrann: brannen i lageret synes og høres | 0.10 |
+| `1549e2e` | Resten av PR 465, og fem feil fra gjennomgangen til Codex i 302, 329 og 330: øvelse i feil jobb, skoleavslutning i gamle lagringer, tom favorittjobb, falskt stormvarsel og stein som alt er levert | 0.10 |
+| `9bccd79` | PR 479: 73 leveranser fra Codex (C47 til C179), ingen koblet inn. Regelprøvene kjører færre frø til vanlig. `GARD_ALLE_FRO=1` gir alle, og det kjøres før hver bolk | 0.10 |
+| `54c7406` | PR 436: drap med årsaker (lite mat, nød, sinne), tvister om arv og handel, og noen få som er født farlige | 0.10 |
+| `3f5b9ca` | PR 506: «Build» på linje med de andre knappene, og selvtesten for bobler under beskjeder | 0.10 |
+| `f8d7214` | besok: handelsfolk kommer dobbelt så ofte, også om vinteren, så det blir kortere mellom hvert valg | 0.10 |
+| `efd1ba2` | PR 480: matrådet står til noen fisker om vinteren | 0.10 |
+| `b66f3cc` | PR 481: uhell skjuler ikke at noen er utslitt | 0.10 |
+| `14ce19e` | PR 482: ugyldige ansiktsvekter og fargeramper avvises | 0.10 |
+| `0124a41` | PR 484: en avvist ordre fjerner ikke den forrige | 0.10 |
+| `db927ad` | PR 476: kortere koblingsprøver | 0.10 |
+| `5795bc2` | PR 483: steinveier og bruer, med smalere stier (og PR 331) | 0.10 |
+| `c2d4fda` | PR 524: kroa, der folk møtes om kvelden | 0.10 |
+| `8430ef5` | Ferdigheter med bonuser: folk velger selv en fordel i faget de blir flinke i | 0.10 |
+| `2777ecb` | PR 528: slektsbånd teller også når en forelder er på reise | 0.10 |
+| `dd2e347` | PR 527: ingen brannvarsel når bygda mangler lager | 0.10 |
+| `5184558` | PR 507: veien fra leir til by i krøniken | 0.10 |
+| `406c332` | PR 538: byoversikten i små vinduer, og beskjeder som ikke dekker bynavnet | 0.10 |
+| `0ba1cde` | `peker-en-gang`: det musa peker på, finnes én gang per bilde | 0.10 |
 
 ## Slik låses en utgave
 

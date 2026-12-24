@@ -71,17 +71,18 @@ void Bygd::MeldSkole(const std::vector<skole::Hendelse>& nytt)
 // Dagen er over. Bare de som faktisk var der, har lært noe
 void Bygd::Skolekveld()
 {
-	std::vector<skole::Plan> plan;
+	std::vector<skole::Plan> plan; std::vector<int> ferdige; // nesten voksne som ennå gikk på skolen: bare i lagringer fra før 0.10
 	for (Folk& f : folk)
 	{
 		auto& d = f.skoledag; if (f.barn && d.gjor != skole::Gjor::Ingenting) { const bool var = d.gjor == skole::Gjor::Leker || d.tid >= MOETT; plan.push_back({f.id, var ? d.gjor : skole::Gjor::Leker, var ? d.hos : -1, var ? Fag(int(f.jobb)) : Fag::Ingen, d.hvorfor});
 			if (d.gjor == skole::Gjor::Prover && !var) { auto& s = f.skolegang; s.provd |= 1 << int(f.jobb); s.prover = Fag::Ingen; s.provdager = 0; } } // det var ingenting å gjøre, så i morgen prøver hen noe annet
+		if (f.barn && Ung(f) && d.gjor == skole::Gjor::Skole) { ferdige.push_back(f.id); d.vil = skole::Vil::Selv; }
 		d.gjor = skole::Gjor::Ingenting; d.hos = -1; d.tid = 0; d.hvorfor = skole::Hvorfor::Ingen;
 	}
 	if (plan.empty()) return;
 	auto alle = Klassen(); std::vector<skole::Hendelse> nytt; skole::Kveld(alle, plan, Dag() - 1, Kast(), nytt);
 	for (Folk& f : folk) if (f.barn) for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j)))) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[fag] / 100);
-	MeldSkole(nytt);
+	MeldSkole(nytt); for (const int id : ferdige) if (Folk* f = Finn(id)) FerdigPaaSkolen(*f);
 }
 
 // Hver morgen. Mangler det en lærer, melder den ledige voksne som passer best, seg selv
@@ -159,7 +160,7 @@ bool Bygd::VelgDag(int id, skole::Vil vil, Jobb j)
 	skole::Plan p; p.id = id; p.hvorfor = skole::Hvorfor::Spilleren;
 	if (vil == skole::Vil::Arbeid) { p.gjor = Ung(*f) ? skole::Gjor::Prover : skole::Gjor::Hjelper; p.fag = Fag(int(j)); if (j == Jobb::Ingen) { const auto l = Arbeidet(!Ung(*f)); if (l.empty()) return true; p.fag = l[0]; } }
 	else { const Folk* hos = Finn(d.hos); if (d.gjor == skole::Gjor::Skole && hos && hos->jobb == Jobb::Laerer && hos->hytte >= 0) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
-	if (d.gjor != p.gjor) d.tid = 0;
+	if (d.gjor != p.gjor || f->jobb != (p.gjor >= skole::Gjor::Hjelper ? Jobb(int(p.fag)) : Jobb::Ingen)) d.tid = 0; // tiden gjelder bare det siste arbeidet
 	SettDag(*f, p); if (f->plan.gjor != Gjor::Sov && !(f->plan.gjor == Gjor::Spis && f->plan.begynt)) Avbryt(*f, false);
 	return true;
 }
@@ -176,7 +177,7 @@ void Bygd::VaerMed(Folk& f)
 }
 
 // Barn og nesten voksne bærer mindre, men alltid nok til at det er til hjelp
-int Bygd::Baerer(const Folk& f) { return !f.barn ? f.plass : std::max(2, Ung(f) ? f.plass * 4 / 5 : f.plass / 2); }
+int Bygd::Baerer(const Folk& f) const { return !f.barn ? f.plass + (f.jobb == Jobb::Baer ? (f.plass * Bonus(f, kunnen::Slag::MerLast) + 99) / 100 : 0) : std::max(2, Ung(f) ? f.plass * 4 / 5 : f.plass / 2); }
 
 // Delen SKOLE i lagringen: de som har noe å huske, også når de er ute og reiser. De andre er som nye
 static bool Husker(const Folk& f)

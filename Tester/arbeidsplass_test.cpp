@@ -1,4 +1,5 @@
 // Prøver arbeidsplassene: hvem som jobber hvor, at arbeidet står når hytta er full, at bud henter, at skogen holder seg, og at ingen varer blir borte.
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <algorithm>
 #include <atomic>
@@ -23,7 +24,7 @@ static void Se(const Bygd& g, const std::string& hvor)
 	for (auto& f : g.folk)
 	{
 		if (f.antall) n[f.vare] += f.antall;
-		Krev(f.antall >= 0 && f.antall <= f.plass, hvor + ": bærer for mye"); if (f.hytte >= 0) ++folk[f.hytte];
+		Krev(f.antall >= 0 && f.antall <= g.Baerer(f), hvor + ": bærer for mye"); if (f.hytte >= 0) ++folk[f.hytte];
 		if (f.plan.gjor == Gjor::Arbeid && f.plan.jobb != Jobb::Bygg) Krev(tatt.insert({f.plan.maal, f.plan.maal >= 0 ? 0 : f.plan.sted >= 0 ? f.plan.sted : -1 - f.plan.rute}).second, hvor + ": to gjør samme arbeid");
 	}
 	for (auto& [id, t] : g.ting)
@@ -48,12 +49,14 @@ static int Lager(const Bygd& g) { for (auto& [id, t] : g.ting) if (t.slag == Sla
 static void Fyll(Bygd& g) { Ting& t = g.ting[Lager(g)]; if (t.varer[KAAL] < 60) g.GiVarer(t.id, KAAL, 60); if (t.varer[VED] < 60) g.GiVarer(t.id, VED, 60); } // ingen skal sulte eller fryse i en prøve om noe annet
 static void Tom(Bygd& g, Vare v, int til) { Ting& t = g.ting[Lager(g)]; if (t.varer[v] > til) { g.brukt[v] += t.varer[v] - til; t.varer[v] = til; } }
 
+static void Uovd(Bygd& g) { for (Folk& f : g.folk) { f.person.ferdighet[int(person::Fag::Bygg)] = 0; Bygd::Vis(f); } } // ingen kan bygge, så de rekker ikke å lære å spare materialer. Da kan prisen regnes ut. Sparingen prøves i bonus_test
+
 static void Bygge()
 {
 	for (Slag s : {Slag::Sankerhytte, Slag::Skogvokterhytte})
 	{
 		Bygd g = Land(20); g.GiVarer(Lager(g), STEIN, 10); const Arbeidsplass& a = *Bygd::Plassen(s); Krev(Bygd::Plassen(a.jobb) == &a, "bygge: jobben og hytta hører sammen"); Krev(!g.KanBygge(s, 2, 8), "bygge: oppå lageret");
-		const int h = g.Bygg(s, HX, HY), id = g.NyFolk("Ida", 10, 12); Krev(h > 0 && g.ting[h].b == 3 && g.ting[h].h == 2, "bygge: gikk ikke"); Krev(g.JobbPaa(HX, HY) == Jobb::Bygg, "bygge: en tomt skal bygges"); g.GiOppgave(id, HX, HY); Kjor(g, NATT - 10, "bygge");
+		const int h = g.Bygg(s, HX, HY), id = g.NyFolk("Ida", 10, 12); Uovd(g); Krev(h > 0 && g.ting[h].b == 3 && g.ting[h].h == 2, "bygge: gikk ikke"); Krev(g.JobbPaa(HX, HY) == Jobb::Bygg, "bygge: en tomt skal bygges"); g.GiOppgave(id, HX, HY); Kjor(g, NATT - 10, "bygge");
 		Krev(g.ting[h].slag == s && g.brukt[VED] == tall::HYTTE_VED && g.brukt[STEIN] == tall::HYTTE_STEIN && !g.ting[h].sum(), "bygge: ble ikke ferdig eller feil pris"); Krev(!g.Fri(HX + 1, HY + 1) && g.JobbPaa(HX, HY) == a.jobb, "bygge: feil etterpå"); Krev(!g.Fjern(h), "bygge: en ferdig hytte rives ikke");
 	}
 	Krev(!Bygd::Plassen(Slag::Hus) && !Bygd::Plassen(Jobb::Hogg), "bygge: ikke alt er en arbeidsplass");
@@ -199,7 +202,7 @@ static void Fiskevann()
 int main()
 {
 	Bygge(); Hvem(); Full(); Bud(); Sanking(); Plante(); Vinterhogst(); Strender(); Fiskevann(); printf("Enkeltprøver ferdige\n");
-	std::vector<std::thread> t; std::atomic<int> n{0}; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < 52;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
+	std::vector<std::thread> t; std::atomic<int> n{0}; const int antall = std::getenv("GARD_ALLE_FRO") ? 52 : 24; for (unsigned i = 0; i < std::max(1u, std::thread::hardware_concurrency()); ++i) t.emplace_back([&] { for (int k; (k = n++) < antall;) if (k < 12) Skog(uint32_t(k + 1)); else Rot(uint32_t(k)); alle += sjekker; }); for (auto& q : t) q.join();
 	{ // farten på det store kartet med to skogvokterhytter
 		Bygd g; g.NyVerden(1); const int x = g.folk[0].x, y = g.folk[0].y; int satt = 0; for (int d = 6; d < 30 && satt < 2; ++d) if (g.KanBygge(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9))) { const int h = g.NyTing(Slag::Skogvokterhytte, x + d, y + (satt ? 9 : -9), 3, 2); (void)h; ++satt; }
 		for (int i = 0; i < 4; ++i) g.GiJobb(g.folk[size_t(i)].id, Jobb::Skog); const auto foer = std::chrono::steady_clock::now(); for (int i = 0; i < 1000; ++i) g.Tikk(); const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - foer).count() / 1000; Krev(satt == 2 && Tell(g, Slag::Plante) + Tell(g, Slag::Spire) > 0, "farten: ingen jobbet"); printf("  Fire skogvoktere på det store kartet: %.2f ms per tikk\n", ms); Krev(ms < 10, "farten: for tregt"); }

@@ -27,6 +27,7 @@ static int Alvor(FH::Slag s)
 familie::Folkeliste Bygd::Foer() const
 {
 	auto l = Gravlagte(graver); for (const auto& x : savnede) l.push_back(x.hvem); // slekten gjelder også før noen har funnet dem
+	for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(Slekt(f)); // foreldre på reise binder fortsatt slekten sammen
 	for (const auto& [id, over] : dratt) { familie::Person p; p.id = id; p.mor = over.first; p.far = over.second; l.push_back(p); }
 	return l;
 }
@@ -54,7 +55,7 @@ livslop::Grav Bygd::Bort(int id, Dodsfall av)
 {
 	Folk& f = *Finn(id); Arves(f, {id}, true); LeggNed(f); Villbort(id); person::Avslutt(f.person, av, Dag());
 	livslop::Grav g; g.hvem = Slekt(f); g.av = av; g.dag = Dag(); g.aar = Aar(); g.historie = f.person.historie;
-	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
+	const Folk borte = f; folk.erase(folk.begin() + (&f - folk.data())); hevn::Borte(hevner, id); minner::Borte(minnebok, id); tegn::Borte(tegnbok, id); tvist::Borte(tvister, id); krigsfolk::Borte(krigsfolk, id); Verktoyarv(borte);
 	for (Folk* p : AlleFolk()) { Folk& a = *p; if (a.partner == id) a.partner = -1; if (a.med == id) a.med = -1; a.kjent.erase(id); a.naer.erase(id); a.pratet.erase(id); a.unna.erase(id); }
 	return g;
 }
@@ -126,7 +127,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 	std::vector<feide::En> l;
 	for (Folk& f : folk)
 	{
-		feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.humor = Humor(f); e.voksen = !f.barn; e.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0; e.fryser = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; e.mett = f.sult > tall::METT / 2; e.partner = f.partner; e.naer = natt.at(f.id).naer; e.ute = tikk - f.saaNoen > DOGN / 4;
+		feide::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.humor = Humor(f); e.voksen = !f.barn; e.sulten = livslop::Trinn(f.liv, Dodsfall::Sult) > 0; e.fryser = livslop::Trinn(f.liv, Dodsfall::Kulde) > 0; e.mett = f.sult > tall::METT / 2; e.partner = f.partner; e.farlig = Farlig(f); e.naer = natt.at(f.id).naer; e.ute = tikk - f.saaNoen > DOGN / 4;
 		for (const Folk& a : folk) if (a.id != f.id && a.id != f.partner && (Baandet(Slekt(a), f) != person::Baand::Ingen || Baandet(Slekt(f), a) != person::Baand::Ingen)) e.familie.push_back(a.id);
 		l.push_back(std::move(e));
 	}
@@ -134,7 +135,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 }
 void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 {
-	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; n.borte = Reisende(); if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; n.knapp = feide::Knapphet(Mat() / std::max(1, MatPerDag())); n.borte = Reisende(); if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
 	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
 }
 void Bygd::EtterFeide(const feide::Morgen& m)
@@ -225,17 +226,18 @@ bool Bygd::LesLiv(std::istream& i, bool slekt)
 }
 
 // Delen DRAP i lagringen: uvennskap og mord. Hevnen ligger i KRIG
+constexpr int FEIDETALL_V1 = 26; // så mange slag hendelser fantes før Uro
 void Bygd::SkrivDrap(std::ostream& o) const
 {
 	for (const Folk& f : folk) o << f.saaNoen << ' ';
 	for (const Ferd& q : ferder) for (const Folk& f : q.folk) o << f.saaNoen << ' ';
 	Skrivliste(o, savnede); feide::Skriv(o, uvenner); for (long long n : feider) o << n << ' ';
 }
-bool Bygd::LesDrap(std::istream& i, int)
+bool Bygd::LesDrap(std::istream& i, int v)
 {
 	for (Folk* f : AlleFolk()) i >> f->saaNoen;
 	if (!Lesliste(i, savnede) || !feide::Les(i, uvenner)) return false;
-	for (long long& x : feider) i >> x;
+	for (int k = 0; k < (v < 2 ? FEIDETALL_V1 : int(feide::Hendelse::Antall)); ++k) i >> feider[k];
 	return bool(i);
 }
 

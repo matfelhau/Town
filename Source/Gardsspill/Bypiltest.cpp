@@ -11,7 +11,7 @@ void ASkog::LagBypiltest()
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
 	const auto By = [this] { return Juks::NaermesteBy(Bygd); };
 	const auto Midt = [this, By] { const nabo::By& B = Bygd.utland.byer[By()]; return FIntPoint(B.x + Bygd.HjorneX(), B.y + Bygd.HjorneY()); };
-	const auto Hus = [this, By] { int32 N = 0; const auto Plan = byplan::Lag(byplan::Fra(Bygd.utland.byer[By()], Bygd.Dag()), [this](int X, int Y) { return Bygd.Tomtegrunn(X + Bygd.HjorneX(), Y + Bygd.HjorneY()); }); for (const byplan::Sted& T : Plan.steder) N += T.slag == byplan::Slag::Hus && Bygd.Synlig(T.x + T.b / 2 + Bygd.HjorneX(), T.y + T.h - 1 + Bygd.HjorneY()); return N; }; // de noen ser nå
+	const auto Hus = [this, By] { int32 N = 0; const byplan::Plan P1 = byplan::Lag(byplan::Fra(Bygd.utland.byer[By()], Bygd.Dag()), [this](int X, int Y) { return Bygd.Tomtegrunn(X + Bygd.HjorneX(), Y + Bygd.HjorneY()); }); for (const byplan::Sted& T : P1.steder) N += T.slag == byplan::Slag::Hus && Bygd.Synlig(T.x + T.b / 2 + Bygd.HjorneX(), T.y + T.h - 1 + Bygd.HjorneY()); return N; }; // de noen ser nå
 	const auto Folk1 = [this](FIntPoint Q) { Juks::Avdekk(Bygd, Q.X, Q.Y, 30); int32 N = 0; for (int32 I = 0; I < 3; ++I) N += Juks::NyVoksen(Bygd, I % 2 == 0, false, Q.X, Q.Y) >= 0; for (int32 I = 0; I < 41; ++I) Bygd.Tikk(); FinnKjentland(); SettNabosyn(); return N; };
 	Gjor([=, this]
 	{

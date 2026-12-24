@@ -1,3 +1,4 @@
+// Ett frø i ett år. Med argumentet full kjøres hele målingen på ti frø.
 #include "../Source/Gardsspill/Kjerne/Meningkobling.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <cstdlib>
@@ -22,29 +23,29 @@ struct Tall
 		uten += m.bidrag[int(mening::Sak::Hjem)] < 0; urett += m.bidrag[int(mening::Sak::Rett)] < 0;
 	}
 };
-static void Spill(int fro, Tall* aar)
+static void Spill(int fro, bool full, Tall* aar)
 {
 	Bygd g, uten, last; g.NyVerden(fro * 7919u); uten.NyVerden(fro * 7919u);
 	Provespiller p, q, r; Tilstand t, kopi;
-	constexpr int dager = 4 * AARSDAGER;
-	for (int d = 0; d < 2 * dager; ++d)
+	const int halvveis = (full ? 4 : 2) * AARSDAGER;
+	for (int d = 0; d < 2 * halvveis; ++d)
 	{
 		const std::string her = std::to_string(fro) + " dag " + std::to_string(g.Dag());
 		Morgen(t, g); int voksne = 0;
 		for (const Folk& f : g.folk) if (!f.barn) { ++voksne; Krev(t.folk.count(f.id), "mangler voksen " + her); aar[int(g.Tid())].Tell(t.folk.at(f.id)); }
 		Krev(voksne == int(t.folk.size()), "feil antall " + her);
-		if (d == dager)
+		if (d == halvveis)
 		{
 			Krev(last.Last(g.Lagre()), "lasting " + her); r = p;
 			std::istringstream i(Lagre(t)); Krev(Les(i, kopi, last.Dag()) && Lagre(kopi) == Lagre(t), "lasting av mening " + her);
 		}
-		if (d >= dager)
+		if (d >= halvveis)
 		{
 			Morgen(kopi, last); Krev(Lagre(kopi) == Lagre(t), "mening etter lasting " + her); Spill(last, r);
 		}
 		Spill(g, p); Spill(uten, q);
 		const std::string s = g.Lagre(); Krev(s == uten.Lagre(), "endret bygd " + her);
-		if (d >= dager) Krev(s == last.Lagre(), "bygd etter lasting " + her);
+		if (d >= halvveis) Krev(s == last.Lagre(), "bygd etter lasting " + her);
 	}
 }
 static void Grenser()
@@ -71,10 +72,11 @@ static void Grenser()
 	f.barn = true; g.folk[2].barn = false; g.tikk += DOGN; Morgen(t, g);
 	Krev(!t.folk.count(1) && t.folk.count(3), "bare dagens voksne");
 }
-int main()
+int main(int argc, char**)
 {
+	const bool full = argc > 1;
 	Grenser();
-	Tall aar[4]; for (int fro = 1; fro <= 10; ++fro) Spill(fro, aar);
+	Tall aar[4]; for (int fro = 1; fro <= (full ? 10 : 1); ++fro) Spill(fro, full, aar);
 	std::cout << "Aarstid voksne <=-25 -24..-1 >=0 vil_dra uten_hjem urett snitt\n";
 	for (int i = 0; i < 4; ++i)
 	{

@@ -1,4 +1,4 @@
-// To år med og uten kobling, og med lasting av både bygda og trinnet etter ett år.
+// Ett frø i ett år. Med argumentet full kjøres hele målingen på ti frø.
 #include "../Source/Gardsspill/Kjerne/Bytrinnkobling.h"
 #include "../Source/Gardsspill/Kjerne/Provespiller.h"
 #include <algorithm>
@@ -11,18 +11,18 @@ using namespace gard::bytrinn;
 static int fro;
 #define KREV(x) do { if (!(x)) throw std::runtime_error("Frø " + std::to_string(fro) + ": " #x); } while (false)
 
-static void Spill()
+static void Spill(bool full)
 {
-	constexpr int aar = 4 * AARSDAGER;
+	const int halvveis = (full ? 4 : 2) * AARSDAGER;
 	Bygd g, uten, last; g.NyDal(fro); uten.NyDal(fro);
 	Provespiller a, b, c;
 	Tilstand s, kopi; int landsby = 0, by = 0;
-	for (int d = 0; d <= 2 * aar; ++d)
+	for (int d = 0; d <= 2 * halvveis; ++d)
 	{
 		if (d) for (int i = 0; i < DOGN; ++i)
 		{
 			a.Tikk(g,100); g.Tikk(); b.Tikk(uten,100); uten.Tikk();
-			if (d > aar) { c.Tikk(last,100); last.Tikk(); }
+			if (d > halvveis) { c.Tikk(last,100); last.Tikk(); }
 		}
 		if (bytrinnkobling::Morgen(s,g))
 		{
@@ -31,12 +31,12 @@ static void Spill()
 		}
 		KREV(!bytrinnkobling::Morgen(s,g));
 		const auto lagret = g.Lagre(); KREV(lagret == uten.Lagre());
-		if (d == aar)
+		if (d == halvveis)
 		{
 			std::stringstream del; Skriv(del,s); KREV(Les(del,kopi) && s == kopi);
 			KREV(last.Last(lagret) && last.Lagre() == lagret); c = a;
 		}
-		if (d > aar)
+		if (d > halvveis)
 		{
 			bytrinnkobling::Morgen(kopi,last); KREV(kopi == s && last.Lagre() == lagret);
 		}
@@ -70,9 +70,10 @@ static void Grense()
 	KREV(t.trinn == bytrinn::Trinn::By);
 }
 
-int main()
+int main(int argc, char**)
 {
+	const bool full = argc > 1;
 	Grense();
 	std::cout << "Frø Village Town (0 = ikke nådd) | folk senger hus matdager | trinn og mangler\n";
-	for (int i = 1; i <= 10; ++i) { fro = i * 7919; Spill(); }
+	for (int i = 1; i <= (full ? 10 : 1); ++i) { fro = i * 7919; Spill(full); }
 }

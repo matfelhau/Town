@@ -1,5 +1,6 @@
 // Prøver at forklaringene i statistikken stemmer: hva som sinker arbeidet, årene mot hverandre, og hvor lenge maten og veden varer. Alt telles på nytt her.
 // g++ -std=c++20 -O2 -pthread Tester/analyse_test.cpp Source/Gardsspill/Kjerne/*.cpp -o /tmp/analyse && /tmp/analyse
+#include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
 #include "../Source/Gardsspill/Kjerne/Prognose.h"
 #include <cmath>
@@ -72,6 +73,7 @@ static void Doedsfall()
 int main()
 {
 	Aarene(); Doedsfall(); { Aarbok b; std::array<long long, AARSTALL> t{}; for (int d = 1; d <= 900; ++d) b.Legg(d, t); KREV(b.Dager().size() == size_t(AARSDAGER_HUSKET) && b.Dager().front().dag == 900 - AARSDAGER_HUSKET + 1, "boken vokser"); }
-	for (uint32_t f : {1u, 2u, 3u}) Bygda(f, 27);
+	Bygda(1, 27); Bygda(2, 27);
+	if (std::getenv("GARD_ALLE_FRO")) Bygda(3, 27);
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

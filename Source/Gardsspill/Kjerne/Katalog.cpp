@@ -61,7 +61,11 @@ bool Katalog::Les(const std::string& tekst)
 		{"stil", [&](Linje& l, const std::string& n) { Stil v; v.navn = n; v.biom = l.Biomer(); v.trekk = l.Trekkene(); v.bare = l.Ja("bare"); stiler.push_back(v); }},
 		{"farge", [&](Linje& l, const std::string& n) { Fargevalg v; v.farge = l.Blant(n, TOY); v.til = l.Farger("til"); v.bunn = l.Farger("bunn"); v.ikke = l.Farger("ikke"); if (v.til.empty() || v.bunn.empty()) galt = "til og bunn mangler"; farger.push_back(v); }},
 		{"opphav", [&](Linje& l, const std::string& n) { Opphav o; o.navn = n; o.hud = l.Tallene("hud", 100); o.haar = l.Tallene("haar", 3); o.oye = l.Tallene("oye", 5); o.krus = l.Tallene("krus", 3); o.fregner = l.Antall("fregner", 0, 0, 100); o.rod = l.Antall("rod", 0, 0, 100); if (o.hud.empty() || o.haar.empty() || o.oye.empty() || o.krus.empty()) galt = "hud, haar, oye eller krus mangler"; opphav.push_back(o); }},
-		{"ansikt", [&](Linje& l, const std::string& n) { static const char* DELER[] = {"form", "oye", "bryn", "nese", "munn"}; ansikt[l.Blant(n, DELER)] = l.Tallene("vekter", 9); }},
+		{"ansikt", [&](Linje& l, const std::string& n) {
+			static const char* DELER[] = {"form", "oye", "bryn", "nese", "munn"};
+			auto& v = ansikt[l.Blant(n, DELER)]; v = l.Tallene("vekter", 9);
+			if (v.size() > 1000) l.feil = "ansikt kan ha høyst 1000 vekter"; // Utseende.cpp lagrer indeks 0 til 999 (DELER_MAKS)
+		}},
 		{"kropp", [&](Linje& l, const std::string& n) { const int til = l.Antall("til", 100, 0, 100); kropper.push_back({n, til, l.Bokstav("k", 'k'), l.Bokstav("m", 'm')}); }},
 		{"frisyre", [&](Linje& l, const std::string& n) { Frisyre v; l.Felles(v, n); v.haar = l.Haaret(); const auto k = Del(l.Ord("krus", "0-3"), '-'); if (k.size() == 2) { v.fra = l.Heltall(k[0], 0, 3); v.til = l.Heltall(k[1], 0, 3); } else galt = "krus skrives fra-til"; v.gammel = l.Ja("gammel"); frisyrer.push_back(v); }},
 		{"skjegg", [&](Linje& l, const std::string& n) { Valg v; l.Felles(v, n); skjegg.push_back(v); }},
