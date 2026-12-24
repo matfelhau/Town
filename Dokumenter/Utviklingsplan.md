@@ -53,7 +53,7 @@ Mathias ser for seg et spill med elementer fra Minecraft, Stardew Valley, Banish
 | **K3** | Personkortet på skjermen | `personkort` | PR 108 | Claude i skyen (behov) |
 | **F1** | Død av alder, sult og kulde, med grav og sorg | `liv-og-doed` | første del ferdig, PR 39. Koblingen kommer etter K12 og K2 | Claude i skyen (regler) |
 | **F2** | Graver, sorg og varsler på skjermen | `graver` | F1 og L2 | utvikler på PC-en |
-| **F3** | Sykdom, urter og legehytte | `sykdom` | modulen er ferdig, PR 98. Kobles etter F1 og K2 | bestemmes senere |
+| **F3** | Sykdom, urter og legehytte | `sykdom` | hytta, legen og sårene er koblet til oppå PR 136 (delen `LEGE`). Feberen (delen `FEBER`) kommer etter PR 251. Urter gjenstår | håndverk (hytta), liv og død (feberen) |
 | **F4** | Uvennskap som kan ende i mord, **flyttet fram** | `uvennskap` | modulen er ferdig, PR 55, 56 og 66 (sorg og hevn). Koblingen kommer rett etter F1 | Claude i skyen (regler) |
 | **W4** | Gruve, smie og verktøy | `gruve-og-smie` | modulen `Smie` er ferdig, PR 83. Koblingen kommer etter F4 | Claude i skyen (håndverk) |
 | **W5** | Ulver, vakt, vakttårn og fakler | `ulver` | modulen er ferdig, PR 86. Koblingen kommer etter W4 | bestemmes senere |
@@ -277,7 +277,7 @@ Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngi
 
 **Svar til teamene 24. desember kl. 04:**
 
-- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 får `GARD17` for gruve og smie og `GARD18` for ulver, og går inn etter PR 162.
+- **Lagringsmerkene er endret:** andre byer (PR 162) har `GARD16` og går inn etter PR 145. PR 136 har de navngitte delene `GRUVE` og `ULV` i stedet for egne merker.
 - **M3 er til 0.8.** PR 108 er erstattet og lukkes når 0.7 er inne. Da kan M3 komme som vanlig pull request oppå samlegrenen.
 - **Gravene i lagringen:** «Liv og død» lagrer gamle graver kortere, så `langtid_test` går hundre år (funn fra Codex, C28).
 - **Minnene (0.9):** det «andre byer» trenger, er minner som også kan gjelde en by eller en fremmed, og oppslag på hva mange voksne husker. `nabo::By::tillit`, `hat` og `fred` får stå.
@@ -323,7 +323,7 @@ Er en av dem ikke klar når det er dens tur, går den neste foran. Kjør `Tester
 
 Rundene viser rekkefølgen for det som kommer etter utgavene over. Det som kan bygges nå, står i køen.
 
-**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 163), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), N3 andre byer `GARD16` (PR 162, etter PR 145), W4 `GARD17` og W5 `GARD18` (PR 136), K2 del 2 `GARD19`, F4 med hevn `GARD20`, K4 skolen `GARD21` og arbeid for barna `GARD22`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
+**Rekkefølgen i `Bygd.*`, og merket i lagringen:** alt til og med K12 `GARD12` er inne. Merkene er delt ut slik: F1 med matrasjoner `GARD13` (PR 163), slekten som huskes `GARD14` (PR 155), H1 `GARD15` (PR 145), N3 andre byer `GARD16` (PR 162, etter PR 145), W4 og W5 har delene `GRUVE` og `ULV` (PR 136), K2 del 2 `GARD19`, F4 med hevn `GARD20`, K4 skolen `GARD21` og arbeid for barna `GARD22`. Ingen bruker et annet merke enn sitt eget. **Merkene må komme på samlegrenen i stigende rekkefølge.** Er en senere ferdig før sin tur, bytter planteamet merkene her, og den som skal inn, endrer tallet rett før flettingen. U4 har sin egen del i lagringen og trenger ikke noe merke. Er den første ikke klar, går den neste foran og tar merket. Den som øker merket, legger også en ekte lagring med det forrige merket i `Tester/lagringer/`. Endringer uten nytt merke kan gå imellom. **Den som tar `GARD13`, legger også en kontrollsum til slutt i filen**, og avviser filen når summen ikke stemmer. Da fanges skadde filer på én gang (funn i PR 118). Forsiden viser at lagringen er skadet, og tilbyr den forrige. Bare én om gangen kobles inn.
 
 ## Hvem eier hvilke filer
 

@@ -28,8 +28,10 @@ constexpr int JUNGELLUFT = 2;
 constexpr bool Enkeltberg(Biom b) { return b == Biom::Orken || b == Biom::Kilder || b == Biom::Salt; }
 constexpr bool Harfisk(Biom b) { return b != Biom::Kilder && b != Biom::Salt; } // vannet i kildene er for varmt, og saltsjøen er for salt
 constexpr int Treluft(Biom b) { return Enkeltberg(b) ? ORKENLUFT : b == Biom::Regnskog ? JUNGELLUFT : b == Biom::Kloft || b == Biom::Aske; }
-// Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. vaat(dx, dy) sier om det er vann der, regnet fra treet
-template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe || b == Biom::Regnskog ? 2 : 1; for (int dy = -1; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
+// Kjempetrærne er over dobbelt så brede, og har to ruter fri til hver side. I regnskogen henger kronen i tillegg høyt over ruten til treet, og ville skjult en elv som går bak det.
+// Der er det derfor fem ruter til vannet når det er nord for treet. vaat(dx, dy) sier om det er vann der, regnet fra treet
+constexpr int KRONEHOYDE = 5;
+template <class V> bool VedVann(Biom b, const V& vaat) { const int n = b == Biom::Kjempe || b == Biom::Regnskog ? 2 : 1, opp = b == Biom::Regnskog ? KRONEHOYDE : 1; for (int dy = -opp; dy <= 1; ++dy) for (int dx = -n; dx <= n; ++dx) if (vaat(dx, dy)) return true; return false; }
 
 // Ved et vadested er det åpent i begge ender, så man ser hvor man kommer over. Gjelder når landet lages; siden kan det vokse til
 template <class V> bool VedVad(const V& vad) { for (int dy = -1; dy <= 2; ++dy) for (int dx = -1; dx <= 1; ++dx) if (dx * dx + dy * dy < 5 && vad(dx, dy)) return true; return false; }

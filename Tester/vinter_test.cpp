@@ -19,18 +19,19 @@ static int Antall(const Bygd& g, Hendelse::Slag s) { int n = 0; for (auto& h : g
 // Følger en bygd tikk for tikk og ser etter det som alltid skal gjelde, uansett hva spilleren gjør
 struct Vitne
 {
-	std::map<int, int> sulten, kald, feber /* tikket det ble sagt at personen kan dø av feber */; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap */, brent = 0;
+	std::map<int, int> sulten, kald, feber /* tikket det ble sagt at personen kan dø av feber */; std::map<int, std::vector<int>> varslet; /* tikkene personen ble varslet på siden faren sist var over */ int dode = 0, alleDode = 0 /* også av alder og drap, men ikke ulver */, brent = 0, mest = 0;
 	void Tikk(Bygd& g, const std::string& hvor)
 	{
 		int voksne = 0;
 		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED] - g.byggved; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
-		g.Tikk(); int meldt = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
+		g.Tikk(); int meldt = 0, drept = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
 		for (auto& h : g.hendelser)
 		{
 			if (h.slag == Hendelse::Sulten) sulten[h.folk] = g.tikk; if (h.slag == Hendelse::Kaldt) kald[h.folk] = g.tikk;
 			if (h.slag == Hendelse::Kom) { ++komNaa; KREV(g.Tid() != Aarstid::Vinter, hvor + ": noen kom om vinteren"); }
 			fodt += h.slag == Hendelse::Fodt; meldt += h.slag == Hendelse::Dod;
 			if (h.slag == Hendelse::Varsel) { const Folk* f = g.Finn(h.folk); KREV(!h.tekst.empty(), hvor + ": varsel uten tekst"); if (f && !std::max(f->liv.sult, f->liv.kulde)) varslet[h.folk].clear(); else varslet[h.folk].push_back(g.tikk); }
+			if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!g.graver.empty() && g.graver.back().hvem.id == h.folk && !g.graver.back().hvem.barn && voksne >= tall::MINST_FOLK, hvor + ": ulvene drepte feil"); }
 			if (h.slag == Hendelse::Nytt && h.tekst.find(" is dying of fever") != std::string::npos) feber[h.folk] = g.tikk;
 			if (h.slag == Hendelse::Dro) { ++fulgte; KREV(false, hvor + ": noen dro"); }
 		}
@@ -38,15 +39,16 @@ struct Vitne
 		for (size_t i = size_t(graver); i < g.graver.size(); ++i)
 		{
 			const auto& d = g.graver[i]; const int id = d.hvem.id; KREV(!g.Finn(id) && !d.historie.empty(), hvor + ": den døde er her ennå, eller graven er tom");
-			if (d.av == person::Dodsfall::Drap) continue; // kan bli funnet lenge etter
+			if (d.av == person::Dodsfall::Drap || d.av == person::Dodsfall::Angrep) continue; // kan bli funnet lenge etter
 			KREV(g.tikk % DOGN == 0 && d.dag == g.Dag(), hvor + ": noen døde utenom morgenen"); if (d.av == person::Dodsfall::Alder) continue;
 			if (d.av == person::Dodsfall::Sykdom) { KREV(feber.count(id) && g.tikk - feber[id] >= DOGN, hvor + ": " + d.hvem.navn + " døde av feber uten varsel morgenen før"); continue; }
 			++dode; const auto& l = varslet[id]; KREV(l.size() >= 2 && g.tikk - l.back() >= DOGN && l.back() - l[0] >= DOGN, hvor + ": " + d.hvem.navn + " døde uten to varsler hver sin morgen");
 			if (d.hvem.barn) for (const Folk& f : g.folk) KREV(f.barn || std::max(f.liv.sult, f.liv.kulde) < livslop::KRITISK, hvor + ": et barn døde før en voksen som hadde det like ille");
 		}
-		KREV(borte >= 0 && borte <= 1, hvor + ": flere døde samme morgen"); KREV(int(g.folk.size()) == int(foer) - borte - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!borte || voksne >= tall::MINST_FOLK, hvor + ": for få igjen"); alleDode += borte;
-		if (g.tikk % DOGN == NATT) brent = 0; if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved, og det gjør hus som bygges ut eller repareres
-			 brent += int(g.brukt[VED] - g.byggved - ved); KREV(brent <= maks, hvor + ": brente mer enn VedPerNatt sier"); }
+		KREV(borte >= 0 && borte <= 1 + drept, hvor + ": flere døde samme morgen"); KREV(int(g.folk.size()) == int(foer) - borte - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!borte || voksne >= tall::MINST_FOLK, hvor + ": for få igjen"); alleDode += borte - drept;
+		if (g.tikk % DOGN == NATT) brent = mest = 0; mest = std::max(mest, maks); // et hus som blir tettet om natten, senker anslaget for ved som alt er brent
+		 if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved, og det gjør hus som bygges ut eller repareres
+			 brent += int(g.brukt[VED] - g.byggved - ved); KREV(brent <= mest, hvor + ": brente mer enn VedPerNatt sier"); }
 		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= Bygd::Moden(), hvor + ": noe vokser om vinteren"); }
 		for (auto& f : g.folk) if (f.antall) n[f.vare] += f.antall;
 		for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");
@@ -113,7 +115,7 @@ static void Foelger()
 	{ // ett måltid visker ikke ut lang sult, men den går sakte tilbake
 		Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 1); Folk& f = *g.Finn(g.NyFolk("Jo", 5, 5)); f.sult = 0; f.sultet = 900; int n = 0; while (!f.sult && n++ < 200) g.Tikk(); const int s = f.sultet; KREV(f.sult > 0 && s >= 899, "følger: ett måltid skal ikke viske ut sulten"); for (int i = 0; i < 100; ++i) g.Tikk(); KREV(f.sultet == s - 100, "følger: sulten skal gå sakte tilbake"); }
 	{ // MatPerDag skal stemme med det folk faktisk spiser
-		Bygd g = Tomt(); g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); g.NyTing(Slag::Baal, 12, 8); for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10); TilDag(g, 9); const double n = double(g.brukt[KAAL]) / 8; KREV(n <= g.MatPerDag() && n > g.MatPerDag() * 0.75, "følger: spiste " + std::to_string(n) + " om dagen, MatPerDag sier " + std::to_string(g.MatPerDag())); }
+		Bygd g = Tomt(); g.fare = 0; g.GiVarer(g.NyTing(Slag::Lager, 2, 2, 3, 2), KAAL, 150); g.NyTing(Slag::Baal, 12, 8); for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10); TilDag(g, 9); const double n = double(g.brukt[KAAL]) / 8; KREV(n <= g.MatPerDag() && n > g.MatPerDag() * 0.75, "følger: spiste " + std::to_string(n) + " om dagen, MatPerDag sier " + std::to_string(g.MatPerDag())); }
 	{ // uten mat dør folk én etter én, til det er to igjen. De får to varsler først
 		Bygd g = Tomt(); g.NyTing(Slag::Baal, 12, 8); for (int i = 0; i < 5; ++i) g.NyFolk("F" + std::to_string(i), 9 + i, 10); Vitne v; v.TilDag(g, 2, "sult"); KREV(v.sulten.size() == 5, "sult: alle skal varsle"); v.TilDag(g, 1 + livslop::KRITISK, "sult"); KREV(!v.dode, "sult: noen døde for tidlig"); v.TilDag(g, 12, "sult"); KREV(v.dode == 3 && int(g.folk.size()) == tall::MINST_FOLK, "sult: tre skulle dø, og to bli igjen"); }
 	{ // det den døde bar, blir liggende
