@@ -51,8 +51,8 @@ TArray<ASkog::FKjentledd> ASkog::Kjente() const
 {
 	struct FEn { int32 Id; bool bHer; int32 Antall; FString Tekst; }; TArray<FEn> Alle; for (const Dynasti::Plass& Q : Slekta().folk)
 	{
-		if (Alle.ContainsByPredicate([&](const FEn& E) { return E.Id == Q.id; })) continue; const Blad& A = *Tall.bok.Finn(Q.id); int32 Antall = 0; const Linje* Siste = nullptr; for (const Linje& L : A.liv) if (L.slag == person::Minne::Mester) { ++Antall; Siste = &L; } if (!Siste) continue;
-		const FYrke* Yr = Yrke(static_cast<Jobb>(Siste->tall)); Alle.Add(FEn{Q.id, A.skjebne == Skjebne::Her, Antall, Yr ? TEXT("Master ") + FString(Yr->Navn).ToLower() : Ord(Tekst(*Siste))});
+		if (Alle.ContainsByPredicate([&](const FEn& E) { return E.Id == Q.id; })) continue; const Blad& A = *Tall.bok.Finn(Q.id); int32 Antall = 0; const Linje* Mestring = nullptr; for (const Linje& L : A.liv) if (L.slag == person::Minne::Mester) { ++Antall; Mestring = &L; } if (!Mestring) continue;
+		const FYrke* Yr = Yrke(static_cast<Jobb>(Mestring->tall)); Alle.Add(FEn{Q.id, A.skjebne == Skjebne::Her, Antall, Yr ? TEXT("Master ") + FString(Yr->Navn).ToLower() : Ord(Tekst(*Mestring))});
 	}
 	Alle.StableSort([](const FEn& A, const FEn& B) { return A.bHer != B.bHer ? A.bHer : A.Antall > B.Antall; }); TArray<FKjentledd> Ut; const int32 Plass = FMath::Min(4, FMath::FloorToInt((Flatebredde() - 424.0 - SIDEKANT - 8.0) / 126.0)); for (int32 I = 0; I < FMath::Min(Plass, Alle.Num()); ++I) Ut.Add(FKjentledd{Alle[I].Id, Alle[I].Tekst}); return Ut;
 }
