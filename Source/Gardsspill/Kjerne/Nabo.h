@@ -28,6 +28,7 @@ constexpr int BAERER = 8;                       // så mye bærer hver i en flok
 constexpr int DAGSREISE = 600;                  // ruter en flokk går på en dag
 constexpr int FRIST = 2;                        // dager fra et krav kommer til noen kan gå til angrep
 constexpr int FRED = AAR;                       // dager uten nye krav etter et angrep eller et krav som ble betalt
+constexpr int ETTER_ANGREP = AAR;               // dager uten handelsfolk fra en by som har angrepet bygda, om ingen slutter fred før
 constexpr int STILLE = AAR / 2;                 // så lenge uten nytt om en fiendtlig by, og de kan angripe uten å kreve noe først
 constexpr int RO_START = AAR;                   // ingen truer bygda de første dagene
 constexpr int VI = -1;                          // spillerens bygd, der det ellers står nummeret på en by
@@ -55,6 +56,8 @@ struct By
 	int tillit = 0; bool kjenner = false;       // til bygda, og om de vet at den finnes
 	int hat = 0;                                // 0 til 100. Kommer når bygda dreper barn og gamle der, og blekner over mange år. Tilliten kommer ikke tilbake så lenge det varer
 	int fred = 0;                               // truer ikke bygda før denne dagen
+	int angrep = 0;                             // dagen de sist angrep bygda, 0 når de ikke har gjort det eller det er sluttet fred
+	bool Angrepnylig(int dag) const { return angrep > 0 && dag - angrep < ETTER_ANGREP; } // da kommer ingen for å handle
 	int skatt = 0;                              // dagen de slutter å betale skatt til bygda
 	int ute = 0;                                // voksne som er borte i en flokk. De er ikke med i folk
 	bool alliert = false;                       // med bygda. Settes av allianse::Merk, og lagres ikke her
