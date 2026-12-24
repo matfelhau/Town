@@ -165,6 +165,12 @@ private:
 	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer;
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
+	// Toppen er lik i alle paneler: navnet, fanene, en kort hjelpetekst, hurtigtasten og et kryss. Fra er der fanene slutter
+	static FBoks Kryss(const FBoks& Panel) { return {Panel.Sted + FVector2D(Panel.Str.X - 24.0, 5.0), FVector2D(18.0, 18.0)}; }
+	void Paneltopp(const FBoks& Panel, const FString& Navnet, const FLinearColor& Tone, FString Hjelp, const TCHAR* Tast, double Fra);
+	void Tegnfane(const FBoks& Boks, const TCHAR* Navnet, bool bValgt, bool bLys);
+	void Tegnkryss(const FBoks& Boks);
+	bool KryssUnder(FVector2D Skjerm) const; // krysset i panelet som er åpent. Huset, kartet og statistikken har sine egne
 	void Hake(FVector2D Sted, const FLinearColor& C); // et hakemerke på 7 x 8, for det som er valgt
 	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
 	// Varene, se Vareflate.cpp

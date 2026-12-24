@@ -128,7 +128,7 @@ void ASkog::LagTest()
 		}
 		Steg.Add([=, this] { const FVector2D F = Husfot(Bygd.ting.at(*Husnr)); bool bAlle = true; for (const FVector2D& V : {FVector2D(0, -190), FVector2D(-125, -30), FVector2D(125, -30), FVector2D(0, -20)}) bAlle &= BoligUnder(FraVerden(F + V) * Flateskala()) == *Husnr; Sjekk(TEXT("taket og begge rommene hører til huset"), bAlle && !BoligUnder(FraVerden(F + FVector2D(0, 20)) * Flateskala())); return true; });
 		Steg.Add([=, this] { Paahus(); Klikk(); Husfane = 0; FHusdata D; const bool bApen = Huset(D); Sjekk(TEXT("er alt bygget, er det ingen grønn knapp"), bApen && Husrader(D).IsEmpty() && Husvalgt(D) == Del::Ingen && Husknapper(D).Num() == 4); return true; }); Vent(0.2); Ta(TEXT("h8_ferdig"));
-		Steg.Add([=, this] { Sjekk(TEXT("Close lukker panelet"), Trykk1(HUSLUKK) && Apent == EPanel::Ingen); return true; });
+		Steg.Add([=, this] { Sjekk(TEXT("krysset lukker huspanelet"), Trykk1(HUSLUKK) && Apent == EPanel::Ingen); return true; });
 		Steg.Add([this] { Meldinger.Reset(); Bygd.hendelser.clear(); const Ting& T = Bygd.ting.at(Bygd.Alle(Slag::Hus).front()); for (const Hendelse::Slag Hva : {Hendelse::Slitt, Hendelse::Lekk, Hendelse::Utbygd}) { Hendelse E; E.slag = Hva; E.x = T.x + T.b / 2; E.y = T.y + T.h; Bygd.hendelser.push_back(E); } LesHendelser(); Sjekk(TEXT("slitt, lekk og utbygd får hver sin beskjed"), Meldinger.Num() == 3); return true; }); Vent(0.4); Ta(TEXT("h9_beskjeder"));
 		return;
 	}
@@ -271,6 +271,12 @@ void ASkog::LagTest()
 		const auto Felt = [=, this](int32 S) { for (const FFelt& F : Folkefelt()) if (F.Slag == S) { Midt(F.Boks); Klikk(); return true; } return false; };
 		const auto AlleSynes = [=, this] { int32 Feilet = 0; for (const Folk& F : Bygd.folk) { FVector2D M; if (!Portrett(F.id, M) || KortUnder(M * Flateskala()) != F.id) ++Feilet; } return Feilet == 0; };
 		Steg.Add([=, this] { Sjekk(TEXT("People åpner folkelisten"), Felt(FOLK) && Apent == EPanel::Folk); Sjekk(TEXT("hvert av de 40 ansiktene kan klikkes på"), AlleSynes()); TilPortrett(Bygd.folk[20].id); return true; }); Vent(0.4); Ta(TEXT("22d_folkeliste"));
+		Steg.Add([=, this]
+		{
+			const auto Tast = [this](const FKey& K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); }; const EPanel For = Apent; Apent = EPanel::Ingen; bool bAlle = true;
+			for (const auto& [K, Hva] : {TPair<FKey, EPanel>{EKeys::J, EPanel::Folk}, {EKeys::B, EPanel::Bygg}}) { Tast(K); bAlle &= Apent == Hva; Tast(K); bAlle &= Apent == EPanel::Ingen; Tast(K); Midt(Kryss(Hva == EPanel::Folk ? Folkeliste().Boks : Byggmeny())); const bool bTraff = KryssUnder(Mus); Klikk(); bAlle &= bTraff && Apent == EPanel::Ingen; }
+			Sjekk(TEXT("J og B åpner og lukker, og krysset lukker"), bAlle); Apent = For; return true;
+		});
 		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 1)); Klikk(); Sjekk(TEXT("Families viser de samme folkene"), bFamilier && AlleSynes()); Mus = FVector2D(Vindu.X * 0.5, 4); return true; }); Vent(0.4); Ta(TEXT("22e_familier"));
 		Steg.Add([=, this] { Midt(Fane(Folkeliste().Boks.Sted, 0)); Klikk(); const auto Bygdnaa = [this] { return Bygd.Lagre(); }; const std::string For = Bygdnaa(); const FListe L = Folkeliste(); for (double Y = 2; Y < L.Boks.Str.Y; Y += 9) for (double X = 2; X < 100; X += 14) { Mus = (L.Boks.Sted + FVector2D(X, Y)) * Flateskala(); if (FolkeknappUnder(Mus) < 0 && !KortUnder(Mus)) Klikk(); } Sjekk(TEXT("klikk i listen gjør ingenting i bygda"), Apent == EPanel::Folk && !Valgt && Bygdnaa() == For);
 			const auto Tast = [this](const FKey& K) { InputKey(FInputKeyEventArgs::CreateSimulated(K, IE_Pressed, 1.0f)); }; Tast(EKeys::Escape); Sjekk(TEXT("Esc lukker listen før menyen åpnes"), Apent == EPanel::Ingen && !bMeny); Tast(EKeys::Escape); Sjekk(TEXT("Esc en gang til åpner menyen"), bMeny); Tast(EKeys::Escape); return !bMeny; });
