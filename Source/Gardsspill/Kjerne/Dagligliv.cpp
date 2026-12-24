@@ -237,6 +237,7 @@ std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
 	auto g = person::Grunner(f.person, t); if (f.barn) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
+	if (auto x = rasjon::Humor(porsjon, f.barn, t.barn > 0, Dag()); x.poeng) g.push_back(std::move(x));
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }
 
@@ -247,7 +248,7 @@ void Bygd::NyttDoegn()
 	for (size_t i = 0; i < folk.size(); ++i) for (const auto& [id, n] : std::map<int, int>(folk[i].naer)) if (n >= NAER_TID && id > folk[i].id) if (Folk* m = Finn(id)) Samtale(folk[i], *m);
 	for (Folk& f : folk)
 	{
-		person::Tilstand t; t.mett = f.doegn.lavest; t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && ting.at(f.plan.maal).slag == Slag::Hus; t.dag = dag;
+		person::Tilstand t; t.mett = f.doegn.lavest < tall::SULT_SPISER / 2 ? f.doegn.lavest : tall::METT; /* alle er litt under grensen når de går for å spise */ t.kald = f.kulde > 0; t.seng = Sover(f) && ting.count(f.plan.maal) && ting.at(f.plan.maal).slag == Slag::Hus; t.dag = dag;
 		person::NyDag(f.person, dag); person::NyHelse(f.person, t, f.alder); if (vaar) person::Vaar(f.person, dag, hard);
 		f.pratet.clear(); f.naer.clear(); f.doegn = {}; f.doegn.lavest = f.sult;
 	}

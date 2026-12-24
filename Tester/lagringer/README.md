@@ -14,6 +14,7 @@ Hver fil er direkte utdata fra den oppgitte utgavens `Bygd::Lagre()`, uten endri
 | GARD9.txt | 76db5f05d8c269962c042ea57372c92cd94e17c4 |
 | GARD10.txt | 16777c2a004073a4470d9b54dee9bdd9ca8e7dbe |
 | GARD11.txt | 19d063df15299e9c603e23a30d9891a219b55349 |
+| GARD12.txt | 3065b705aa723c87fe3f535e629e7cb33707b21b |
 
 Legg denne koden i `lag.cpp` utenfor repoet.
 

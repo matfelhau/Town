@@ -125,6 +125,8 @@ static void Skog(uint32_t fro)
 		const Skogtall s = g.Skogen(Slag::Skogvokterhytte, hx, hy); minst = std::min(minst, s.gamle + s.unge); Krev(s.gamle + s.unge >= std::min(flest, 30) - 2, hvor + ": skogen er nesten borte, " + std::to_string(s.gamle) + " gamle og " + std::to_string(s.unge) + " unge");
 		if (t && t % (4 * AARSDAGER * DOGN) == 0) { const long long na = g.laget[VED]; ved = na; }
 	}
+	int tett = 0; for (auto& [id, b] : g.ting) if (b.slag == Slag::Berg) for (int y = -1; y <= 2; ++y) for (int x = -1; x <= 1; ++x) if (const Ting* q = g.Paa(b.x + x, b.y + y)) tett += q->slag == Slag::Tre || q->slag == Slag::Plante || q->slag == Slag::Spire;
+	Krev(tett == 0, hvor + ": " + std::to_string(tett) + " trær er plantet for tett på et berg");
 	const Skogtall s = g.Skogen(Slag::Skogvokterhytte, hx, hy); Krev(satt, hvor + ": hytta ble aldri ferdig"); Krev(hogd >= 200 && plantet >= 200, hvor + ": for lite arbeid, hogde " + std::to_string(hogd) + " og plantet " + std::to_string(plantet)); Krev(g.ting[l].varer[VED] > 0 && ved > 0, hvor + ": ingen ved");
 	if (fro <= 3) { std::lock_guard k(laas); printf("  Dal %u: %d trær først, minst %d, til slutt %d gamle og %d unge. %d hogd og %d plantet på fem år\n", fro, flest, minst, s.gamle, s.unge, hogd, plantet); }
 }
