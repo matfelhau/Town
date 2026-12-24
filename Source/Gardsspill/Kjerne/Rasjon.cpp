@@ -46,6 +46,12 @@ Raad Raadet(const Rasjon& r, const Bygda& b)
 	return full > trengs ? Raad::Nok : Raad::Ingen; // én dag til gode, så rådet ikke skifter fram og tilbake
 }
 
+bool SeEtter(Rasjon& r, const Bygda& b)
+{
+	if (Raadet(r, b) != Raad::Nok || DagerMat(Porsjon::Full, b) <= b.overVinter) { r.nok = 0; return false; }
+	r.nok = std::min(r.nok + 1, TRYGT); return r.nok == TRYGT && Velg(r, Porsjon::Full, b.dag);
+}
+
 person::Grunn Humor(const Rasjon& r, bool barn, bool harBarn, int dag)
 {
 	if (r.valg == Porsjon::Full || (barn && r.valg == Porsjon::BarnaForst)) return {0, ""};
@@ -56,8 +62,9 @@ person::Grunn Humor(const Rasjon& r, bool barn, bool harBarn, int dag)
 
 int Smitte(const Rasjon& r, bool barn, int dag) { const int n = -Humor(r, barn, false, dag).poeng; return 100 + 5 * n; }
 
-void Skriv(std::ostream& o, const Rasjon& r) { o << int(r.valg) << ' ' << r.siden << ' '; }
-bool Les(std::istream& i, Rasjon& ut) { int v = 0; Rasjon r; i >> v >> r.siden; if (!i || !Gyldig(Porsjon(v)) || r.siden < 0) return false; r.valg = Porsjon(v); ut = r; return true; }
+// nok ligger i samme tall som valget, så lagringene fra før kan åpnes
+void Skriv(std::ostream& o, const Rasjon& r) { o << int(r.valg) + int(Porsjon::Antall) * r.nok << ' ' << r.siden << ' '; }
+bool Les(std::istream& i, Rasjon& ut) { int v = 0; Rasjon r; i >> v >> r.siden; if (!i || v < 0 || r.siden < 0) return false; r.valg = Porsjon(v % int(Porsjon::Antall)); r.nok = v / int(Porsjon::Antall); if (r.nok > TRYGT || (r.nok && r.valg == Porsjon::Full)) return false; ut = r; return true; }
 
 const char* Navn(Porsjon p) { return p == Porsjon::Full ? "Full meals" : p == Porsjon::Halv ? "Half rations" : p == Porsjon::BarnaForst ? "Children first" : ""; }
 const char* Hjelp(Porsjon p) { return p == Porsjon::Full ? "Everyone eats when they are hungry" : p == Porsjon::Halv ? "Everyone eats less. The food lasts longer, but people get sad and slow, and fall sick more easily" : p == Porsjon::BarnaForst ? "Children eat as usual. Adults get less, and wait if there is little left" : ""; }

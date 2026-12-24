@@ -85,13 +85,11 @@ static void Meld(int fro, Spill spill, const std::string& feil)
 
 int main()
 {
-	// Bygd::Fjern sletter tomta uten å rydde i planen til den som bygger.
+	// Bygd::Fjern slettet tomta uten å rydde i planen til den som bygde.
 	// Numrene følger hvor mye som vokser på kartet: tomta får det første etter folkene.
 	const auto foerst = Start(1);
 	const Spill kjent = {{Arbeid,foerst.folk.front().id,int(Jobb::Bygg)}, {Bygge,int(Slag::Hus),28,18}, {Vent,37}, {Fjerne,foerst.folk.back().id + 1}};
-	std::cout << "Kjent feil: Fjern etterlater mål hos byggeren, frø 1\n";
-	auto resultat = Gjenta(1, kjent);
-	if (resultat != "borte ting") { std::cerr << "Sjekk kjent feil: " << resultat << "\n"; return 1; }
+	if (auto resultat = Gjenta(1, kjent); !resultat.empty()) { std::cerr << "Fjern etterlater mål hos byggeren: " << resultat << "\n"; return 1; }
 	for (int fro = 1; fro <= 16; ++fro)
 	{
 		auto g = Start(fro);

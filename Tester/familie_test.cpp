@@ -37,6 +37,7 @@ static void Parregler()
 	l[4].barn = true; KREV(!kan(1, 5), "par: et barn kan aldri være i et par"); l[4].barn = false;
 	Gift(l, 5, 7); KREV(!kan(1, 5) && !kan(7, 9) && !kan(5, 7), "par: noen er opptatt"); 
 	Folkeliste u = {l[2], l[3], l[9]}; KREV(!KanBliPar(u, 3, 4) && !KanBliPar(u, 3, 10), "par: søsken er søsken også når foreldrene har dratt");
+	const Folkeliste foer = {l[2]}; Folkeliste v = {l[0], l[3], l[5], l[8]}; KREV(KanBliPar(v, 1, 6) && !KanBliPar(v, 1, 6, foer) && !KanBliPar(v, 6, 1, foer), "par: besteforelder og barnebarn når forelderen er borte"); KREV(!KanBliPar(v, 4, 6, foer), "par: onkel og niese når forelderen er borte"); KREV(KanBliPar(v, 6, 9, foer) && !KanBliPar(v, 3, 9, foer), "par: en som er borte, kan ikke være i et par");
 	Folkeliste rar = {Ny(1, "A", true, 2, 1), Ny(2, "B", false, 1, 2), Ny(3, "C", true)}; KREV(!KanBliPar(rar, 1, 2) && KanBliPar(rar, 1, 3), "par: slekt i ring skal ikke henge");
 }
 
@@ -115,7 +116,7 @@ static int storstLedd = 0; static long long fodt = 0, parTall = 0;
 static void Slekter(uint32_t fro, bool noenDrar)
 {
 	uint32_t r = fro * 7919u + 3; auto tall = [&] { r = r * 1664525u + 1013904223u; return r ^ (r >> 15); }; auto slump = [&](int n) { return int((tall() >> 4) % uint32_t(n)); };
-	const std::string hvor = "slekt " + std::to_string(fro); Folkeliste l; Arkiv ark; std::map<int, int> ledd; std::map<int, std::vector<int>> evner; int neste = 1, sisteFodsel = -99; std::map<int, int> sisteBarn; const int senger = 12 + 4 * slump(8);
+	const std::string hvor = "slekt " + std::to_string(fro); Folkeliste l, foer; Arkiv ark; std::map<int, int> ledd; std::map<int, std::vector<int>> evner; int neste = 1, sisteFodsel = -99; std::map<int, int> sisteBarn; const int senger = 12 + 4 * slump(8);
 	auto finn = [&](int id) -> Person* { for (Person& p : l) if (p.id == id) return &p; return nullptr; };
 	auto kom = [&] { const Voksen* v = NyInnflytter(l, tall()); if (!v) return; Person p = Ny(neste++, v->navn, v->kvinne); p.figur = v->figur; p.gammel = v->gammel; l.push_back(p); ark.f[p.id] = {-1, -1}; ledd[p.id] = 0; evner[p.id] = std::vector<int>(7, 100 + slump(60)); };
 	for (int i = 0; i < 4; ++i) kom();
@@ -126,9 +127,9 @@ static void Slekter(uint32_t fro, bool noenDrar)
 		for (int i = 0; i < 6; ++i)
 		{
 			const Person &a = l[size_t(slump(int(l.size())))], &b = l[size_t(slump(int(l.size())))]; const int ai = a.id, bi = b.id; if (ai == bi) continue;
-			if (Slekt(l, ai, bi) != ark.Slekt(ai, bi, 2)) KREV(noenDrar && !Slekt(l, ai, bi), hvor + ": slekten er regnet feil"); else ++sjekker;
-			if (!KanBliPar(l, ai, bi)) continue;
-			KREV(!ark.Slekt(ai, bi, 1), hvor + ": nær slekt ble par"); KREV(!a.barn && !b.barn && a.partner < 0 && b.partner < 0, hvor + ": ulovlig par"); Gift(l, ai, bi); ++parTall;
+			KREV(Slekt(l, ai, bi, foer) == ark.Slekt(ai, bi, 2), hvor + ": slekten er regnet feil");
+			if (!KanBliPar(l, ai, bi, foer)) continue;
+			KREV(!ark.Slekt(ai, bi, 2), hvor + ": nær slekt ble par"); KREV(!a.barn && !b.barn && a.partner < 0 && b.partner < 0, hvor + ": ulovlig par"); Gift(l, ai, bi); ++parTall;
 		}
 		const size_t antall = l.size(); const bool vinter = dag % 12 >= 9; int iDag = 0;
 		for (size_t i = 0; i < antall; ++i)
@@ -142,7 +143,8 @@ static void Slekter(uint32_t fro, bool noenDrar)
 		if (noenDrar && l.size() > 6 && slump(4) == 0)
 		{
 			const int ut = l[size_t(slump(int(l.size())))].id; const Person* p = finn(ut); if (p->barn) continue;
-			std::erase_if(l, [&](const Person& q) { return q.id == ut || (q.barn && (q.mor == ut || q.far == ut) && !finn(q.mor == ut ? q.far : q.mor)); }); for (Person& q : l) if (q.partner == ut) q.partner = -1;
+			const Folkeliste var = l; std::erase_if(l, [&](const Person& q) { return q.id == ut || (q.barn && (q.mor == ut || q.far == ut) && !finn(q.mor == ut ? q.far : q.mor)); }); for (Person& q : l) if (q.partner == ut) q.partner = -1;
+			for (const Person& q : var) if (!finn(q.id)) foer.push_back(q);
 		}
 		std::set<std::string> navn; std::map<std::string, int> figurer; bool alle[2] = {true, true};
 		for (const Person& p : l)

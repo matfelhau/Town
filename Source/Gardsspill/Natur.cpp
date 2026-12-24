@@ -13,6 +13,7 @@ const TCHAR* const Navn[] = {TEXT("and_brun"), TEXT("and_gronn"), TEXT("and_brun
 static_assert(UE_ARRAY_COUNT(Navn) == STRYK + 4);
 constexpr double RUTE = 32.0, STR = 0.7; // dyrene er tegnet i samme mål som folk
 double Opp(double V, double Fra, double Til) { return FMath::Clamp((V - Fra) / (Til - Fra), 0.0, 1.0); }
+int32 K8(int32 K, int32 Slag) { return (K * 8 + Slag) | 1 << 30; } // id til et dyr når det lager lyd: aldri 0, og aldri den samme som en person
 double Glatt(double V) { V = FMath::Clamp(V, 0.0, 1.0); return V * V * (3.0 - 2.0 * V); }
 // Hvor glad dyrene er i hvert biom, fra 0 til 1: skog, eng, fjell, myr, lauvskog, kyst, tundra, blomstereng, kløft, aske og kjempeskog
 constexpr double SOMMERFUGLER[] = {0.15, 0.5, 0.0, 0.2, 0.25, 0.1, 0.0, 0.9, 0.0, 0.0, 0.2}, SMAAFUGLER[] = {0.35, 0.45, 0.2, 0.25, 0.45, 0.3, 0.15, 0.45, 0.1, 0.0, 0.35}, REVER[] = {0.4, 0.3, 0.3, 0.1, 0.4, 0.0, 0.4, 0.2, 0.0, 0.0, 0.3}, PINNSVIN[] = {0.25, 0.2, 0.0, 0.0, 0.35, 0.0, 0.0, 0.3, 0.0, 0.0, 0.2}, FROSKER[] = {0.25, 0.25, 0.0, 0.7, 0.3, 0.0, 0.0, 0.3, 0.0, 0.0, 0.3}, LILJER[] = {0.3, 0.3, 0.0, 0.7, 0.35, 0.0, 0.0, 0.5, 0.0, 0.0, 0.4}, LOVET[] = {0.45, 0.15, 0.0, 0.0, 0.8, 0.0, 0.0, 0.4, 0.0, 0.0, 0.3};
@@ -22,7 +23,7 @@ static_assert(UE_ARRAY_COUNT(SOMMERFUGLER) == ALLE_BIOMER && UE_ARRAY_COUNT(SMAA
 void FNatur::Steg(const UPensel& P, const FSyn& S)
 {
 	using namespace natur;
-	Flatt.Reset(); Staar.Reset(); Luft.Reset(); if (Bilder.IsEmpty()) for (const TCHAR* N : Navn) Bilder.Add(P.Finn(FString(N)));
+	Flatt.Reset(); Staar.Reset(); Luft.Reset(); Laater.Reset(); if (Bilder.IsEmpty()) for (const TCHAR* N : Navn) Bilder.Add(P.Finn(FString(N)));
 	const double Tid = S.Tid, Dt = Tid - Forrige; Forrige = Tid; const bool bHopp = Dt < 0.0 || Dt > 5.0; if (bHopp) { Skremt.Reset(); Spor.Reset(); Sist.Reset(); Neste = 0; } if (Skremt.Num() > 300) Skremt.Reset();
 	const double Bar = 1.0 - Opp(S.Sno, 0.2, 0.6), Dag = Opp(S.Klokke, 30, 160) * (1.0 - Opp(S.Klokke, 1200, 1380)), Natt = Opp(S.Klokke, 1420, 1500) * (1.0 - Opp(S.Klokke, 1700, 1780));
 	const bool bHost = S.Aarstid == Aarstid::Host, bSommer = S.Aarstid == Aarstid::Sommer, bVarmt = bSommer || S.Aarstid == Aarstid::Vaar;
@@ -41,6 +42,7 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 	const auto Deler = [&](int32 N, auto Gjor) { const double M = N * RUTE; for (int32 Y = FMath::FloorToInt32((S.Midt.Y - S.Halv.Y - 90.0) / M); Y <= FMath::FloorToInt32((S.Midt.Y + S.Halv.Y + 90.0) / M); ++Y) for (int32 X = FMath::FloorToInt32((S.Midt.X - S.Halv.X - 90.0) / M); X <= FMath::FloorToInt32((S.Midt.X + S.Halv.X + 90.0) / M); ++X) Gjor(X * N, Y * N, X * 131 + Y * 977); };
 	// Tiden er delt i stunder. Nr er hvilken stund det er, og svaret er hvor mange sekunder den har vart
 	const auto Stund = [&](int32 Fro, int32 Hva, double Lengde, int32& Nr) { const double T = Tid + Slump(Fro, Hva) * Lengde; Nr = FMath::FloorToInt32(T / Lengde); return T - Nr * Lengde; };
+	const auto Naa = [&](double T, double Ved) { return !bHopp && T >= Ved && T - Dt < Ved; }; // skjedde det i dette bildet?
 	const auto Ute = [](double T, double Lengde, double Kant) { return FMath::Min(Opp(T, 0.0, Kant), 1.0 - Opp(T, Lengde - Kant, Lengde)); }; // synlig fra 0 til Lengde, med myke kanter
 
 	// ------------------------------------------------ det som ligger stille: steiner og vannliljer i elva, og løv under trærne
@@ -68,7 +70,7 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 	if (Bar > 0.0) Deler(6, [&](int32 X, int32 Y, int32 Fro)
 	{
 		int32 Nr; const double T = Stund(Fro, 10, 13.0, Nr); const int32 K = Fro + Nr * 7, FX = X + static_cast<int32>(Slump(K, 11) * 6), FY = Y + static_cast<int32>(Slump(K, 12) * 6);
-		if (T < 1.8 && Slump(K, 13) < 0.45 && Rad(FX - 1, FY, 3, true)) { const double H = T / 0.9; const bool bV = Slump(K, 14) > 0.5; const FVector2D F((FX + 0.5) * RUTE, (FY + 0.5) * RUTE), Vei(bV ? -15 : 15, 0); Plask(F - Vei, T); Plask(F + Vei, T - 0.85); if (H < 1.0) Vis(Flatt, HOPP + static_cast<int32>(H * 3), F + Vei * (H * 2.0 - 1.0) - FVector2D(0, FMath::Sin(H * UE_DOUBLE_PI) * 20.0), Bar, bV); }
+		if (T < 1.8 && Slump(K, 13) < 0.45 && Rad(FX - 1, FY, 3, true)) { const double H = T / 0.9; const bool bV = Slump(K, 14) > 0.5; const FVector2D F((FX + 0.5) * RUTE, (FY + 0.5) * RUTE), Vei(bV ? -15 : 15, 0); Plask(F - Vei, T); Plask(F + Vei, T - 0.85); if (Naa(T, 0.85)) Laater.Add({0, ELyd::Plask, F + Vei}); if (H < 1.0) Vis(Flatt, HOPP + static_cast<int32>(H * 3), F + Vei * (H * 2.0 - 1.0) - FVector2D(0, FMath::Sin(H * UE_DOUBLE_PI) * 20.0), Bar, bV); }
 		if (bSommer && Slump(Fro, 15) < 0.5 && Dag > 0.0)
 		{
 			const int32 OX = X + static_cast<int32>(Slump(Fro, 16) * 6), OY = Y + static_cast<int32>(Slump(Fro, 17) * 6); if (!Vann(OX, OY) || !S.Ser(OX, OY)) return; // den står stille i lufta, og piler så videre
@@ -81,7 +83,7 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 		const double V = Slump(Fro, 25); X += static_cast<int32>(Slump(Fro, 26) * 8); Y += static_cast<int32>(Slump(Fro, 27) * 8); if (V > 0.45 || !Rad(X - 1, Y, 3, true)) return;
 		const double A = Tid * 0.12 + Fro, Fart = FMath::Cos(A); const bool bV = Fart < 0.0; const FVector2D F((X + 0.5 + FMath::Sin(A) * 0.8) * RUTE, (Y + 0.6) * RUTE);
 		const auto And = [&](int32 I, FVector2D D) { const double N = FMath::Sin(Tid * 0.45 + Fro + I * 2.1); Vis(Flatt, (N > 0.9 ? AND_B : FMath::Sin(Tid * 1.6 + I) > 0.6 ? AND_1 : AND) + I, F + D + FVector2D(0, FMath::Sin(Tid * 1.3 + I * 2) * 0.8), Bar, bV); };
-		And(1, FVector2D::ZeroVector); And(0, FVector2D(bV ? 26 : -26, 9)); if (bVarmt && V < 0.25) for (int32 I = 0; I < 3; ++I) Vis(Flatt, UNGE + (static_cast<int32>(Tid * 2.2 + I) & 1), F + FVector2D((bV ? 1 : -1) * (46 + I * 13), 10 + FMath::Sin(Tid * 1.7 + I * 1.9) * 1.5), Bar, bV);
+		Laater.Add({K8(Fro, 6), ELyd::And, F}); And(1, FVector2D::ZeroVector); And(0, FVector2D(bV ? 26 : -26, 9)); if (bVarmt && V < 0.25) for (int32 I = 0; I < 3; ++I) Vis(Flatt, UNGE + (static_cast<int32>(Tid * 2.2 + I) & 1), F + FVector2D((bV ? 1 : -1) * (46 + I * 13), 10 + FMath::Sin(Tid * 1.7 + I * 1.9) * 1.5), Bar, bV);
 	});
 	if (Bar > 0.0 && bVarmt) Deler(6, [&](int32 X, int32 Y, int32 Fro)
 	{
@@ -90,7 +92,8 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 		for (int32 I = 0; I < 6; ++I) for (const int32 Vei : {-1, 1}) if (S.Ledig(X, Y + I) && !Er(X, Y + I, FLand::VAD | FLand::VANN) && Vann(X + Vei, Y + I))
 		{
 			if (Slump(K, 32) > FROSKER[Biomet(X, Y + I)]) return; const FVector2D F((X + 0.5 + Vei * 0.1) * RUTE, (Y + I + 0.7) * RUTE); const double Sk = Redd(K * 8 + 1, F, 60.0), Slutt = Sk >= 0.0 ? Sk : T - 48.0;
-			if (Slutt >= 0.0) { const double H = Slutt / 0.45; if (H < 1.0) Vis(Staar, FROSK + 1, F + FVector2D(Vei * 30.0 * H, -FMath::Sin(H * UE_DOUBLE_PI) * 14.0), 1.0, Vei < 0, STR, F.Y); else Plask(F + FVector2D(Vei * 30.0, 0), Slutt - 0.45); return; }
+			if (Slutt >= 0.0) { const double H = Slutt / 0.45; if (H < 1.0) Vis(Staar, FROSK + 1, F + FVector2D(Vei * 30.0 * H, -FMath::Sin(H * UE_DOUBLE_PI) * 14.0), 1.0, Vei < 0, STR, F.Y); else Plask(F + FVector2D(Vei * 30.0, 0), Slutt - 0.45); if (Naa(Slutt, 0.45)) Laater.Add({0, ELyd::Plask, F}); return; }
+			Laater.Add({K8(K, 1), ELyd::Frosk, F});
 			const double U = FMath::Fmod(T, 6.0), H = FMath::Min(1.0, U / 0.4); const bool bUt = static_cast<int32>(T / 6.0) & 1; Vis(Staar, FROSK + (H < 1.0 ? 1 : 0), F + FVector2D(0, (bUt ? H : 1.0 - H) * 12.0 - FMath::Sin(H * UE_DOUBLE_PI) * 8.0), Opp(T, 0.0, 0.8) * Bar, Vei < 0, STR, F.Y); return;
 		}
 	});
@@ -105,6 +108,7 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 	const auto Flokk = [&](FVector2D F, int32 Fro, int32 Nr, double T, int32 Antall, bool bTak)
 	{
 		const int32 K = Fro + Nr * 7, Slag = FUGL + 4 * (S.Sno > 0.3 || bHost ? static_cast<int32>(Slump(K, 50) * 3) : static_cast<int32>(Slump(K, 50) * 2)); const double Sk = bTak ? -1.0 : Redd(K * 8 + 2, F, 80.0), Vei = Slump(K, 51) > 0.5 ? 1.0 : -1.0;
+		if (T > 1.6 && T < 38.5 && (Sk == 0.0 || (Sk < 0.0 && Naa(T, 38.0)))) Laater.Add({0, ELyd::Vinger, F}); else if (Sk < 0.0 && T > 1.6 && T < 38.0) Laater.Add({K8(K, 2), ELyd::Kvitter, F});
 		for (int32 I = 0; I < Antall; ++I)
 		{
 			const double A = T - I * 0.35, U = Sk >= 0.0 ? Sk - I * 0.08 : A - 38.0; if (A < 0.0 || U > 1.4 || (Sk >= 0.0 && T - Sk < I * 0.35)) continue; const double Q = Tid * (0.7 + 0.2 * Slump(K, 52 + I)) + I * 0.37, B = Q - FMath::FloorToDouble(Q), H = FMath::Min(1.0, B / 0.22); const int32 N = FMath::FloorToInt32(Q);
@@ -123,6 +127,7 @@ void FNatur::Steg(const UPensel& P, const FSyn& S)
 		int32 Nr; const double T = Stund(Fro, 80, 40.0, Nr); const int32 K = Fro + Nr * 7; X += static_cast<int32>(Slump(K, 81) * 9); Y += static_cast<int32>(Slump(K, 82) * 9); if (T > 15.0 || !Rad(X, Y, 5, false) || Slump(K, 83) > REVER[Biomet(X, Y)]) return;
 		const bool bV = Slump(K, 84) > 0.5; const auto Langs = [](double A) { return 14.0 * (FMath::Min(A, 5.0) + FMath::Max(0.0, A - 10.0)); }; const auto Sted = [&](double L) { return FVector2D((X + 0.5) * RUTE + (bV ? 128.0 - L : L), (Y + 0.7) * RUTE); };
 		const double Sk = Redd(K * 8 + 3, Sted(Langs(T)), 110.0); if (Sk >= 0.0) { if (Sk < 1.2) Vis(Staar, REV + 1 + (static_cast<int32>(Tid * 9) & 1), Sted(Langs(T - Sk) + Sk * 120.0) - FVector2D(0, FMath::Abs(FMath::Sin(Sk * 14.0)) * 3.0), (1.0 - Opp(Sk, 0.5, 1.2)) * Skumring, bV); return; }
+		if (Naa(T, 7.0) && Slump(K, 85) < 0.5) Laater.Add({0, ELyd::Rev, Sted(Langs(T))});
 		const int32 Skritt = static_cast<int32>(Tid * 4.0) & 3; Vis(Staar, T > 5.0 && T < 10.0 ? REV + 3 : T < 5.0 ? (Skritt & 1 ? REV + 4 : REV + 1) : Skritt == 1 ? REV + 1 : Skritt == 3 ? REV + 2 : REV, Sted(Langs(T)), Ute(T, 15.0, 1.0) * Skumring, bV);
 	});
 	const double Kveld = FMath::Max(Opp(S.Klokke, 1200, 1350), 1.0 - Opp(S.Klokke, 60, 160)) * Bar; // pinnsvinet sover hele vinteren
