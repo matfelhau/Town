@@ -144,6 +144,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `e9087b0` | PR 305: bilder av brygge og plass, og hus som følger byens trinn | 0.10 |
 | `bdd19e2` | aakeraaret og sopper: stubb og visne planter, fem slag sopp, ren snø og rund tråkket bakke | 0.10 |
 | `4e0c659` | lagerbrann: brannen i lageret synes og høres | 0.10 |
+| `1549e2e` | Resten av PR 465, og fem feil fra gjennomgangen til Codex i 302, 329 og 330: øvelse i feil jobb, skoleavslutning i gamle lagringer, tom favorittjobb, falskt stormvarsel og stein som alt er levert | 0.10 |
+| `9bccd79` | PR 479: 73 leveranser fra Codex (C47 til C179), ingen koblet inn. Regelprøvene kjører færre frø til vanlig. `GARD_ALLE_FRO=1` gir alle, og det kjøres før hver bolk | 0.10 |
 
 ## Slik låses en utgave
 
