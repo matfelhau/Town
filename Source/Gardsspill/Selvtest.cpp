@@ -65,7 +65,7 @@ void ASkog::LagTest()
 	Steg.Add([this] { for (auto& [Id, T] : Bygd.ting) if (T.slag == Slag::Lager) { Bygd.GiVarer(Id, VED, 40); Bygd.GiVarer(Id, STEIN, 20); break; } Sjekk(TEXT("et hus kan få en etasje"), Bygd.ByggUt(Bygd.Alle(Slag::Hus)[0], husbygg::Del::Etasje)); return true; });
 	TilDet(TEXT("etasjen ga to senger til"), 90, [this] { return Bygd.Sengene() == 6; });
 	TilDet(TEXT("det kom en ny person"), 60, [this] { return Bygd.folk.size() > 4; });
-	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); Musepeker->LagTest(); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
+	TilDet(TEXT("dag"), 30, [this] { const int32 T = Bygd.tikk % DOGN; return T > 500 && T < 900; }); Vent(0.5); Ta(TEXT("12_bygda")); LagSyntest(); Musepeker->LagTest(); Steg.Add([this] { Mus = (Kortsted(1) + FVector2D(KB, KH) * 0.5) * Flateskala(); return Stegtid > 0.4; }); Ta(TEXT("12b_peker_paa_bo")); Steg.Add([=, this] { Tilbygg(Slag::Hus); return Stegtid > 0.4; }); Ta(TEXT("12c_peker_paa_hus"));
 	// menyen: hver bygning ligger i en fane, klikk i den gjør ikke noe i bygda, og Esc lukker den før pausemenyen
 	Steg.Add([=, this]
 	{
