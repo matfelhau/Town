@@ -36,6 +36,7 @@ public:
 	gard::arkiv::Hode Naa;                        // navnet på bygda og hvilket spill det er
 	std::string Sist, Fillagret;                  // Sist: bygda slik den sist ble lagret eller åpnet
 	FString Varsel, Mappe;
+	TFunction<std::string()> Tall; std::string Sisttall; // statistikken ligger i sin egen del, «tall». Tall gir den som skal lagres, og Sisttall er den som fulgte med bygda som sist ble åpnet
 
 private:
 	bool Skriv(const std::string& Fil, const FString& Navn, bool bSelv, const gard::Bygd& B, const std::string& S);
