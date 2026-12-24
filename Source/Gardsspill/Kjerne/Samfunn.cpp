@@ -131,9 +131,9 @@ void Bygd::Markedsmorgen()
 		std::set<int> med; for (const marked::Bytte& b : marked.sist) { med.insert({b.hus, b.tilHus}); if (Folk *a = Finn(b.hvem), *c = Finn(b.tilHvem); a && c) Samtale(*a, *c); } // høyst én prat om dagen for hvert par
 		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr); sted();
 	}
-	else if (const size_t n = nr >= 0 ? Selgere().size() : 0) { Si(Hendelse::Nytt, "Market day: " + std::to_string(n) + " households show what they made", nullptr); sted(); }
 	if (Tid() == Aarstid::Vinter && Tid(Dag() - 1) != Aarstid::Vinter) marked::Slit(marked);
 	for (const marked::Bod& b : boder) for (const Folk& f : folk) if (!f.barn && (Dag() + f.id) % marked::HVER == 0 && Hjem(f) == b.hus) marked::Lag(marked, b, f.id);
+	if (const size_t n = nr >= 0 && marked.sist.empty() ? Selgere().size() : 0) { Si(Hendelse::Nytt, "Market day: " + std::to_string(n) + " households show what they made", nullptr); sted(); } // etter at dagens ting er laget, så meldingen teller de samme bodene som folk ser
 }
 
 // ------------------------------------------------ tvister om arv og handel
