@@ -38,6 +38,7 @@ class UPensel : public UObject
 
 public:
 	bool Start();
+	bool FarPlass() const; // tar skjermkortet hele arket? Ellers vises alt som hvite firkanter
 	void Ny(const FGeometry& Plass);
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
