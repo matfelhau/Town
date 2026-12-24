@@ -225,7 +225,7 @@ void ASkog::Oppdater(double Dt)
 	for (const int Id : Bygd.Alle(Slag::Smie)) if (Arbeid.Contains(Id)) { const Ting& T = Bygd.ting.at(Id); Lamper.Add({FVector2D(T.x + T.b * 0.5 + 0.5, T.y + T.h) * R, 120.0, static_cast<float>(0.25 + 0.5 * Nattgrad)}); }
 	FlyttUlver(Dt);
 	if (Slaget) { TArray<FKrigsbilde::FLampe> Ild; Krig.Lamper(Ild); for (const FKrigsbilde::FLampe& L : Ild) Lamper.Add({L.Sted, 110.0 + 260.0 * L.Styrke, 1.0f}); }
-	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { ++Bygd.maalnr; Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
+	if (Malpop > 0.0) Malpop = FMath::Max(0.0, Malpop - Dt); int32 A = 0, B = 0; bool bNaadd = false; while (Start <= 0.0 && !Mal(A, B).IsEmpty() && A >= B && !MalVenter()) { Bygd.maalnr = Bygd.maalnr + 1 < bymaal::FORST ? Bygd.maalnr + 1 : bymaal::FORST + bymaal::Neste(Bygd, Bygd.maalnr + 1 - bymaal::FORST); bNaadd = true; } if (bNaadd) { Malpop = 1.0; Lyd->Spill(ELyd::Maal, 0.7f); }
 	if (Meny->Framside()) Lyd->Forside(); else Lyd->Folg(Bygd, Kamera / R, Dt, Fart, bMeny, Tid);
 }
 

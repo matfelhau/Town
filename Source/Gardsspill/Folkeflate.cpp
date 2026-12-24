@@ -11,7 +11,7 @@ constexpr int32 KOLONNER = 4, REKKE = 12;                                    // 
 constexpr double YB = 69.0, YH = 40.0, GB = 70.0, HODE = 58.0, FOT = 28.0, LAVTOPP = 34.0;   // LAVTOPP: toppen når jobbene står i to lave rader. jobbpanelet: en jobb, bredden på gruppenavnet, toppen med fanene, og bunnen
 constexpr double LB = 284.0, LH = 29.0, LINJE = 24.0, TITTEL = 15.0, LUFT = 5.0, LTOPP = 28.0, ANSIKT = 22.0; // folkelisten: en kolonne, en rad, hver ekstra linje med ansikter, overskriften, og toppen med fanene
 constexpr double LISTEBREDDE = 2 * LB + 22.0;
-int32 PerLinje(bool bBred) { return bBred ? 16 : REKKE; } // en bred rad går over begge kolonnene
+constexpr double PB = 40.0, PH = 41.0, PANSIKT = 26.0, KORTLUFT = 6.0; constexpr int32 PERLINJE = 14; // familiene: plassen til en person med navnet under, ansiktet, luften mellom kortene, og så mange på en linje
 const FLinearColor Svak = Farge(0x8f9cc4); constexpr uint32 SYKT = 0xb6e07a; // rammen rundt en som er syk
 // Grunnene til at noen med jobb ikke får gjort den, og fanen i byggemenyen som hjelper. Uten fane viser knappen personen
 const struct { Grunn G; const TCHAR* Tekst; int32 Fane; } Hinder[] =
@@ -41,7 +41,7 @@ TArray<ASkog::FFelt> ASkog::Folkefelt() const
 ASkog::FListe ASkog::Folkeliste() const
 {
 	struct FDel { FString Navn; uint32 Farge; TArray<FListerad> Rader; }; TArray<FDel> Deler;
-	const auto Hoyde = [](const FListerad& Rd) { return LH + FMath::Max(0, (Rd.Hvem.Num() - 1) / PerLinje(Rd.bBred)) * LINJE; };
+	const auto Hoyde = [](const FListerad& Rd) { return LH + FMath::Max(0, (Rd.Hvem.Num() - 1) / REKKE) * LINJE; };
 	if (!bFamilier)
 	{
 		for (int32 G = 0; G < UE_ARRAY_COUNT(Grupper); ++G)
@@ -56,22 +56,31 @@ ASkog::FListe ASkog::Folkeliste() const
 	else
 	{
 		// samme deling som reglene bruker når de gir familiene hvert sitt hus: et par med barna sine
-		TMap<int32, TArray<int32>> Fam; TArray<int32> Alene; for (const Folk& F : Bygd.folk) { const Folk* V = &F; if (F.barn) for (const int32 Id : {F.far, F.mor}) for (const Folk& Q : Bygd.folk) if (Q.id == Id) V = &Q; Fam.FindOrAdd(V->partner >= 0 ? FMath::Min(V->id, V->partner) : V->id).Add(F.id); }
+		TMap<int32, TArray<int32>> Fam; TArray<int32> Alene; TSet<int32> Barna; for (const Folk& F : Bygd.folk) { if (F.barn) Barna.Add(F.id); const Folk* V = &F; if (F.barn) for (const int32 Id : {F.far, F.mor}) for (const Folk& Q : Bygd.folk) if (Q.id == Id) V = &Q; Fam.FindOrAdd(V->partner >= 0 ? FMath::Min(V->id, V->partner) : V->id).Add(F.id); }
 		FDel Hus{TEXT("Own house"), Gront, {}}, Uten{TEXT("Waiting for a house"), Gull, {}}, En{TEXT("Living alone"), 0x8f9cc4, {}};
 		for (auto& [Id, Hvem] : Fam)
 		{
 			if (Hvem.Num() < 2) { Alene.Append(Hvem); continue; }
-			FListerad Rd; Rd.Hvem = Hvem; const Folk* Hode = nullptr; for (const int32 K : Hvem) for (const Folk& F : Bygd.folk) if (F.id == K && !F.barn) { Rd.Navn += (Rd.Navn.IsEmpty() ? TEXT("") : TEXT(" & ")) + Navn(K); Hode = &F; }
-			if (!Hode) { Rd.Navn = TEXT("Children"); Uten.Rader.Add(Rd); } else (Bygd.Hjem(*Hode) >= 0 ? Hus : Uten).Rader.Add(Rd);
+			FListerad Rd; Rd.Hvem = Hvem; const Folk* Hode = nullptr; for (const int32 K : Hvem) for (const Folk& F : Bygd.folk) if (F.id == K && !F.barn) Hode = &F; Rd.Hvem.StableSort([&](int32 A, int32 B) { return !Barna.Contains(A) && Barna.Contains(B); }); // de voksne først
+			(Hode && Bygd.Hjem(*Hode) >= 0 ? Hus : Uten).Rader.Add(Rd);
 		}
-		if (Alene.Num()) { FListerad Rd; Rd.Navn = TEXT("Singles"); Rd.Hvem = Alene; Rd.bBred = true; En.Rader.Add(Rd); }
+		for (int32 I = 0; I < Alene.Num(); I += PERLINJE) { FListerad Rd; Rd.bBred = true; for (int32 J = I; J < FMath::Min(I + PERLINJE, Alene.Num()); ++J) Rd.Hvem.Add(Alene[J]); En.Rader.Add(Rd); } // en rad per linje, så en lang liste kan rulles
 		for (FDel* D : {&Hus, &Uten, &En}) if (D->Rader.Num()) Deler.Add(*D);
 	}
 
 	FListe Ut; double Y[2] = {0.0, 0.0}, Alt = 0.0; for (const FDel& D : Deler) { Alt += TITTEL + LUFT; for (const FListerad& Rd : D.Rader) Alt += Hoyde(Rd); }
 	const auto Tittel = [&](int32 K, const FDel& D) { if (Y[K] > 0.0) Y[K] += LUFT; FListerad Rd; Rd.Navn = D.Navn; Rd.Farge = D.Farge; Rd.bTittel = true; Rd.Boks = {FVector2D(8.0 + K * (LB + 6.0), Y[K]), FVector2D(LB, TITTEL)}; Ut.Rader.Add(Rd); Y[K] += TITTEL; };
-	const auto Rad = [&](int32 K, FListerad Rd, const FDel& D) { if (!Rd.Farge) Rd.Farge = D.Farge; Rd.Boks = {FVector2D(8.0 + K * (LB + 6.0), Y[K]), FVector2D(Rd.bBred ? 2 * LB + 6.0 : LB, Hoyde(Rd) - 3.0)}; Y[K] += Hoyde(Rd); Ut.Rader.Add(Rd); };
-	if (bFamilier) for (const FDel& D : Deler) { Tittel(0, D); Y[1] = Y[0]; for (const FListerad& Rd : D.Rader) Rad(Y[1] < Y[0] ? 1 : 0, Rd, D); Y[0] = Y[1] = FMath::Max(Y[0], Y[1]); }
+	const auto Rad = [&](int32 K, FListerad Rd, const FDel& D) { if (!Rd.Farge) Rd.Farge = D.Farge; Rd.Boks = {FVector2D(8.0 + K * (LB + 6.0), Y[K]), FVector2D(LB, Hoyde(Rd) - 3.0)}; Y[K] += Hoyde(Rd); Ut.Rader.Add(Rd); };
+	if (bFamilier) for (const FDel& D : Deler)
+	{
+		// kortene er så brede som familien trenger, og legges bortover til linjen er full
+		Tittel(0, D); double X = 0.0, H = 0.0; for (FListerad Rd : D.Rader)
+		{
+			const FVector2D S(Rd.bBred ? 2 * LB + 6.0 : FMath::Min(PERLINJE, Rd.Hvem.Num()) * PB + 6.0, FMath::DivideAndRoundUp(Rd.Hvem.Num(), PERLINJE) * PH); if (X > 0.0 && X + S.X > 2 * LB + 6.5) { X = 0.0; Y[0] += H + KORTLUFT; H = 0.0; }
+			Rd.Farge = D.Farge; Rd.Boks = {FVector2D(8.0 + X, Y[0]), S}; Ut.Rader.Add(Rd); X += S.X + KORTLUFT; H = FMath::Max(H, S.Y); if (Rd.bBred) { X = 0.0; Y[0] += H; H = 0.0; }
+		}
+		Y[0] += H;
+	}
 	else { int32 K = 0; for (const FDel& D : Deler) { double H = TITTEL + LUFT; for (const FListerad& Rd : D.Rader) H += Hoyde(Rd); if (K == 0 && Y[0] > 0.0 && Y[0] + H * 0.5 > Alt * 0.5) K = 1; Tittel(K, D); for (const FListerad& Rd : D.Rader) Rad(K, Rd, D); } }
 
 	const double Innhold = FMath::Max(Y[0], Y[1]), Bunn = 540.0 - MARG - KH - 6.0, Oppe = Kompakt() ? MARG + DAGH + 26.0 + Panelmaal().Y + 6.0 : LISTETOPP, /* plass til jobbene over, og til en beskjed over dem */ Plass = FMath::Min(Innhold, Bunn - Oppe - LTOPP - 6.0);
@@ -84,8 +93,9 @@ ASkog::FListe ASkog::Folkeliste() const
 FVector2D ASkog::Ansiktsted(const FListerad& Rd, int32 I) const
 {
 	// blir det mange i raden, legges ansiktene tettere
-	const double Fra = bFamilier ? 132.0 : 110.0; const int32 Maks = PerLinje(Rd.bBred), N = FMath::Min(Maks, Rd.Hvem.Num()); const double Mellom = FMath::Min(ANSIKT + 4.0, (Rd.Boks.Str.X - Fra - (Rd.Yrke >= 0 ? 48.0 : 4.0) - ANSIKT) / FMath::Max(1, N - 1));
-	return Rd.Boks.Sted + FVector2D(Fra + (I % Maks) * Mellom, 2.0 + (I / Maks) * LINJE);
+	if (bFamilier) return Rd.Boks.Sted + FVector2D(3.0 + (I % PERLINJE) * PB + (PB - PANSIKT) * 0.5, 3.0 + (I / PERLINJE) * PH);
+	const double Fra = 110.0; const int32 N = FMath::Min(REKKE, Rd.Hvem.Num()); const double Mellom = FMath::Min(ANSIKT + 4.0, (Rd.Boks.Str.X - Fra - (Rd.Yrke >= 0 ? 48.0 : 4.0) - ANSIKT) / FMath::Max(1, N - 1));
+	return Rd.Boks.Sted + FVector2D(Fra + (I % REKKE) * Mellom, 2.0 + (I / REKKE) * LINJE);
 }
 
 namespace { constexpr int32 LAVE = (static_cast<int32>(UE_ARRAY_COUNT(Yrker)) + 1) / 2; } // jobber per rad når de står lavt
@@ -134,7 +144,7 @@ int32 ASkog::KortUnder(FVector2D Skjerm) const
 	if (Kortrad()) { for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) { const FVector2D D = F - Kortsted(I); if (D.X >= 0.0 && D.Y >= -4.0 && D.X < KB + MELLOM && D.Y < KH + MARG) return Bygd.folk[I].id; } return 0; }
 	if (Apent != EPanel::Folk) return 0;
 	// det siste ansiktet ligger øverst der de overlapper
-	for (const FListerad& Rd : Folkeliste().Rader) if (Rd.Boks.Har(F)) for (int32 I = Rd.Hvem.Num() - 1; I >= 0; --I) if (FBoks{Ansiktsted(Rd, I), FVector2D(ANSIKT, ANSIKT)}.Har(F)) return Rd.Hvem[I];
+	for (const FListerad& Rd : Folkeliste().Rader) if (Rd.Boks.Har(F)) for (int32 I = Rd.Hvem.Num() - 1; I >= 0; --I) if (const double Sa = bFamilier ? PANSIKT : ANSIKT; FBoks{Ansiktsted(Rd, I), FVector2D(Sa, bFamilier ? PH - 4.0 : Sa)}.Har(F)) return Rd.Hvem[I]; // navnet under ansiktet hører med
 	return 0;
 }
 
@@ -332,16 +342,15 @@ void ASkog::TegnFolkeflate()
 	TegnStille(); if (Apent != EPanel::Folk) return;
 
 	// folkelisten: én rad per jobb eller familie, med antall og ansikter
-	const FListe L = Folkeliste(); const FVector2D H = L.Boks.Sted; const double Br = L.Boks.Str.X; FVector2D Tipssted(-1, -1); P->Panel(H, L.Boks.Str, Farge(Morkt, 0.94f), 2.0);
+	const FListe L = Folkeliste(); const FVector2D H = L.Boks.Sted; const double Br = L.Boks.Str.X; FVector2D Tipssted(-1, -1); const double Sa = bFamilier ? PANSIKT : ANSIKT; P->Panel(H, L.Boks.Str, Farge(Morkt, 0.94f), 2.0);
 	Paneltopp(L.Boks, TEXT("People"), Farge(Gull), Pekes ? Tips : FString(bFamilier ? TEXT("Click a face to change the job") : TEXT("Use + and - to fill a job")), TEXT("J"), 170.0); // det man peker på, står i toppen, så det ikke dekker raden over
 	for (int32 I = 0; I < 2; ++I) { const FBoks F = Fane(H, I); Tegnfane(F, I ? TEXT("Families") : TEXT("Jobs"), bFamilier == (I == 1), Knapp == FANE_JOBBER + I); }
 	bool bLedig = false; for (const Folk& F : Bygd.folk) bLedig |= !F.barn && F.jobb == Jobb::Ingen;
 	for (const FListerad& Rd : L.Rader)
 	{
 		const FVector2D Q = Rd.Boks.Sted; if (Rd.bTittel) { P->Flate(Q + FVector2D(0, 1), FVector2D(3, 9), Farge(Rd.Farge)); P->Tekst(Rd.Navn, Q + FVector2D(8, 1), Farge(Rd.Farge)); continue; }
-		const int32 N = Rd.Hvem.Num(); P->Panel(Q, Rd.Boks.Str, Farge(Panelfarge, N ? 0.8f : 0.45f), 0.0);
-		if (bFamilier) P->Tekst(Rd.Navn, Q + FVector2D(8, 8), FLinearColor::White);
-		else
+		const int32 N = Rd.Hvem.Num(); if (Rd.bBred) P->Flate(Q, Rd.Boks.Str, Farge(Panelfarge, 0.8f)); else P->Panel(Q, Rd.Boks.Str, Farge(Panelfarge, N ? 0.8f : 0.45f), 0.0); // linjene med dem som bor alene, henger sammen
+		if (!bFamilier)
 		{
 			if (Rd.Ikon) Ikon(Rd.Ikon, Q + FVector2D(14, 13), Rd.Skala, N ? 1.0f : 0.5f); else P->Tekst(TEXT("?"), Q + FVector2D(14, 8), Farge(Gull), 1.0, 0.5); P->Tekst(Rd.Navn, Q + FVector2D(28, 8), N ? FLinearColor::White : Svak);
 			const FString T = FString::FromInt(N); const double Mb = FMath::Max(16.0, P->Bredde(T) + 8.0); P->Panel(Q + FVector2D(104.0 - Mb, 5.5), FVector2D(Mb, 16), N ? Farge(Rd.Farge) : Farge(0x3a4a78), 0.0); P->Tekst(T, Q + FVector2D(104.5 - Mb * 0.5, 8.5), N ? Farge(Morkt) : Svak, 1.0, 0.5, false);
@@ -354,12 +363,14 @@ void ASkog::TegnFolkeflate()
 		if (const int32 Mg = Rd.Yrke >= 0 && N < 4 ? Mangler(Yrker[Rd.Yrke].Jobb) : 0) P->Tekst(FString::Printf(TEXT("%d missing"), Mg), Q + FVector2D(Rd.Boks.Str.X - 48, 8), Farge(0xff8a7c), 1.0, 1.0);
 		for (int32 I = 0; I < N; ++I) if (const Folk* A = Bygd.Finn(Rd.Hvem[I]))
 		{
-			const FVector2D S = Ansiktsted(Rd, I); const bool bO = Over == A->id; if (bO) Tipssted = S; if (bO || Trenger(*A) || Flere.Contains(A->id)) P->Panel(S - FVector2D(1.5, 1.5), FVector2D(ANSIKT + 3, ANSIKT + 3), bO || Flere.Contains(A->id) ? Farge(Gull) : A->sult < SULTEN ? Farge(Rodt, Puls) : Farge(Syk(*A) ? SYKT : 0x9fd4ff), 0.0);
-			Ansikt(*A, S, ANSIKT, Farge(0x3f5590)); if (Fokus && Fokus->id != A->id && Familie(*Fokus, *A)) Hjerte(S + FVector2D(ANSIKT - 5, 5), 1.0);
+			const FVector2D S = Ansiktsted(Rd, I); const bool bO = Over == A->id; if (bO) Tipssted = S; if (bO || Trenger(*A) || Flere.Contains(A->id)) P->Panel(S - FVector2D(1.5, 1.5), FVector2D(Sa + 3, Sa + 3), bO || Flere.Contains(A->id) ? Farge(Gull) : A->sult < SULTEN ? Farge(Rodt, Puls) : Farge(Syk(*A) ? SYKT : 0x9fd4ff), 0.0);
+			Ansikt(*A, S, Sa, Farge(0x3f5590)); if (Fokus && Fokus->id != A->id && Familie(*Fokus, *A)) Hjerte(S + FVector2D(Sa - 5, 5), 1.0);
+			if (!bFamilier) continue; FString Nv = Navn(A->id); while (Nv.Len() > 3 && P->Bredde(Nv) > PB - 1.0) Nv.LeftChopInline(1); P->Tekst(Nv, S + FVector2D(Sa * 0.5, Sa + 1.0), bO ? Farge(Gull) : A->barn ? Svak : FLinearColor::White, 1.0, 0.5);
+			if (I == 1 && A->partner == Rd.Hvem[0]) Hjerte(S + FVector2D((Sa - PB) * 0.5, Sa * 0.5), 1.0); // mellom de to som er et par
 		}
 	}
 	// ligger ansiktene oppå hverandre, tegnes det man peker på til slutt
-	if (Pekes && Tipssted.X >= 0.0) { P->Panel(Tipssted - FVector2D(1.5, 1.5), FVector2D(ANSIKT + 3, ANSIKT + 3), Farge(Gull), 0.0); Ansikt(*Pekes, Tipssted, ANSIKT, Farge(0x3f5590)); }
+	if (Pekes && Tipssted.X >= 0.0) { P->Panel(Tipssted - FVector2D(1.5, 1.5), FVector2D(Sa + 3, Sa + 3), Farge(Gull), 0.0); Ansikt(*Pekes, Tipssted, Sa, Farge(0x3f5590)); }
 	if (L.Maks > 0.0) { const double Hh = L.Boks.Str.Y - LTOPP - 8.0, Y = FMath::Clamp(Rull, 0.0, L.Maks) / L.Maks * Hh * (1.0 - L.Synlig); P->Flate(H + FVector2D(Br - 5, LTOPP), FVector2D(2, Hh), Farge(0x3a4a78)); P->Flate(H + FVector2D(Br - 5, LTOPP + Y), FVector2D(2, Hh * L.Synlig), Farge(0x8f9cc4)); }
 }
 
