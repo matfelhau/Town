@@ -173,7 +173,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Optimalisering på PC-en | nye folk og dyr (`folk-og-dyr`) oppå utgave 2 | den store verdenen og tåken (`stor-paa-skjermen`) | måle med 100 folk, så G1 |
 | Skjerm på PC-en | M2 og M1 med stilguiden oppå utgave 2 | F2: varsler og dødsfall med PR 115, sammen med `beskjeder-synes-alltid` og `beskjeder-du-kan-klikke` | personkortet (PR 108), så de andre godkjente skjermforslagene |
 | Forsiden på PC-en | valget av vanskelighet, M4 (`vanskelighet`) | `fra-leir-til-by` på skjermen når modulen er klar | linjer i «What's new» før hver utgave |
-| Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | H3 når H1 er inne | W4 på skjermen |
+| Utvikler på PC-en | to små feil i `Bygd.*`, uten nytt merke: en hytte kan ikke settes der byggmesteren aldri kommer fram, og `Fjern` må avbryte dem som er på vei til en åker eller tomt som blir borte. Ta samtidig bort «kjent feil» i `Tester/tilfeldig_test.cpp` | W4 og W5 på skjermen, i egne filer oppå PR 136: tegning av gruve, smie, vakttårn, fakkel og ulver, linjer i byggemenyen, og et panel for bestillinger til smia. Går inn sammen med PR 136 | H3 når H1 er inne |
 | Testpanelet på PC-en | knapper som gjenskaper feil dypt i spillet | verktøy for behov, død og andre byer | T3 |
 | Test på PC-en | utgave 2 | utgave 3 | utgave 4 |
 | Andre byer | N3 i `Bygd.*` | N4 koblet til kartet | kro for reisende (N1) som egen modul |
@@ -183,7 +183,7 @@ Hvert team har minst to oppgaver. Er den første ferdig eller stengt, ta den nes
 | Kart | U4 og U7 som hver sin pull request | utposten, som egen modul | U9 på skjermen |
 | Utseende | klær og alder når de nye folkene er inne | forbildet (`r4-005`) | klær til folk fra andre byer, vakter og krig |
 | Figurer | `Husbilde.*`, og så årstider, natur og hus koblet inn når de nye folkene er inne | bilder til kro, tørkestativ, badstue og fyrtårn | bilder til trinnene fra leir til by |
-| Håndverk | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 i `Bygd.*` |
+| Håndverk | naturkrefter med tørke og flom (V1 og V3) som egen modul | når det brenner (V5) som egen modul | W4 og W5 i `Bygd.*` (PR 136 er klar som utkast) |
 | Statistikk | fem faner i statistikken | `Kjerne/Trinn.*`: fra leir til by som egen modul | grafer for behov og humør, og Nabo med vinterlengden |
 | Lyd | nye stemmeprøver som Mathias velger mellom | tekstene nederst i [Sprak.md](Sprak.md) | lyd til kro, marked og flom |
 | Codex | C20 og videre i [Codexoppgaver.md](Codexoppgaver.md) | C7 | nye oppgaver fra Codex-tråden |
