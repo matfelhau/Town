@@ -52,9 +52,9 @@ static void Lageret()
 static void Imens()
 {
 	Prove p = Lag(20, 4); Bygd& g = p.g; for (int i = 0; i < 8; ++i) { g.NyTing(Slag::Tre, 27 + i, 6); const int s = g.NyTing(Slag::Berg, 27 + i, 12); g.ting[s].mengde = 20; } const int bo = g.NyFolk("Bo", 25, 8), ada = g.NyFolk("Ada", 25, 11); g.GiOppgave(bo, 27, 6); g.GiOppgave(ada, 27, 12); gard::stat::Statistikk s; s.Folg(g);
-	g.Oppgrader(p.lager); int mest = 0; for (int i = 0; i < 3 * DOGN && g.Trinnet(p.lager).bygger; ++i) { g.Tikk(); s.Folg(g); Hel(g, "imens"); mest = std::max(mest, g.Kommet(g.ting[p.lager], STEIN)); }
+	g.Oppgrader(p.lager); int mest = 0; for (int i = 0; i < 3 * DOGN && g.Trinnet(p.lager).bygger; ++i) { g.Tikk(); s.Folg(g); Hel(g, "imens"); mest = std::max(mest, g.Kommet(g.ting[p.lager], STEIN)); const auto& b = s.folk.at(p.bygger); KREV(b.levert <= b.Laget(), "imens: materialene byggeren bar fram, er ikke levert til lageret"); }
 	KREV(mest == 6 && g.Trinnet(p.lager).nivaa == 2, "imens: ble ikke ferdig med steinen Ada hentet"); KREV(g.laget[VED] > 20 && g.laget[STEIN] > 4, "imens: lageret skal være i bruk"); KREV(g.Antall(VED) > 0, "imens: varene på lageret er bygd inn");
-	const auto& l = s.steder.at(p.lager); KREV(g.ting[p.lager].sum() - (20 + 4 + 140) == l.inn - l.ut, "imens: statistikken teller materialene som varer på lager"); KREV(s.folk.at(p.bygger).levert == 0, "imens: byggeren har ikke levert noe til lageret");
+	const auto& l = s.steder.at(p.lager); KREV(g.ting[p.lager].sum() - (20 + 4 + 140) == l.inn - l.ut, "imens: statistikken teller materialene som varer på lager"); // mangler det stein, henter byggeren litt selv, og bare det er levert
 }
 
 static void Hyttene()

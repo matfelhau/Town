@@ -518,7 +518,7 @@ private:
 	bool SpiserFoerst(const Folk& f);          // er det på tide å legge fra seg arbeidet og spise?
 	void Velg(Folk& f); bool VelgJobb(Folk& f, Jobb j, bool mer); bool VelgBaer(Folk& f, bool bareHauger);
 	bool Forsyn(Folk& f, int bareTomt); bool Sett(Folk& f, Plan p);
-	int Trengs(Jobb j, const Folk& f) const; bool FinnPaa(Folk& f); int Egentid(Folk& f, bool laere); void Laer(Folk& f); // det man gjør når jobben står stille, se Paafunn.cpp
+	int Savnes(Jobb j, const Folk& f) const; bool FinnPaa(Folk& f); int Egentid(Folk& f, bool laere); void Laer(Folk& f); // det man gjør når jobben står stille, se Paafunn.cpp
 	bool Skritt(Folk& f, int rett, int skraa); void HaFri(Folk& f); int Leie(const Ting& baal, const Folk& f) const;
 	std::vector<int> Byggeplasser() const; bool Boligarbeid(const Ting& t) const; int Byggere(int id, const Folk* uten) const; void Slepp(int id); void Husmorgen(); void MeldHus(Hendelse::Slag s, const Ting& t); void Brukt(Ting& t); // se Husarbeid.cpp
 	int TilOppgradering(int id, int v, int n); void ByggOpp(int id, int poeng); void SkrivTrinn(std::ostream& o) const; bool LesTrinn(std::istream& i); // se Oppgradering.cpp
