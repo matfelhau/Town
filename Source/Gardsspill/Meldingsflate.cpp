@@ -56,8 +56,11 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	// mellom varene og dagen når det er plass, ellers rett under
 	TArray<FMeldeboks> Ut; const int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
-	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; const bool bOver = Storst <= Til - Fra; const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
-	for (int32 I = 0; I < (bOver || (Apent != EPanel::Tall && !Nabotegning.Midt()) ? N : 1); ++I) Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : LISTETOPP) + I * HOPP), FVector2D(L[I], RADH)}});
+	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
+	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened
+	if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt())) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
+	const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
+	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : LISTETOPP) + J * HOPP), FVector2D(L[I], RADH)}}); }
 	return Ut;
 }
 
