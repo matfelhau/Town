@@ -40,7 +40,7 @@ void FPeker::Bytt() { bStor = !bStor; FFileHelper::SaveStringToFile(FString(bSto
 
 void FPeker::Sett(bool bAlle)
 {
-	const TSharedPtr<ICursor> C = Systemet(); if (!C || !Klar()) return;
+	const TSharedPtr<ICursor> C = Systemet(); if (!C || !Klar() || !C->IsCreateCursorFromRGBABufferSupported()) return; // uten vindu har Unreal ingen ekte peker
 	for (int32 N = 0; N < ANTALL; ++N)
 	{
 		if (!bAlle && N != static_cast<int32>(Vist)) continue;
@@ -132,7 +132,7 @@ void FPeker::LagTest()
 	{
 		const FVector2D Kam = S.Kamera, Mal = S.Kameramal, Mus = S.Mus; const int32 Valgt = S.Valgt; const auto Apent = S.Apent; const auto Dra = S.Dra; const auto DraSlag = S.DraSlag; const double Start = S.Start; const bool bMeny = S.bMeny, bKart = S.bKart; S.Start = 0.0; S.bMeny = S.bKart = false;
 		const auto Sjekk = [this](const TCHAR* Navn, bool bFant, EPeker Vil) { const EPeker Ble = Velg(); S.Sjekk(*FString::Printf(TEXT("musepekeren %s"), Navn), bFant && Ble == Vil); if (!bFant || Ble != Vil) UE_LOG(LogTemp, Error, TEXT("fant %d, ble %d"), bFant ? 1 : 0, static_cast<int32>(Ble)); };
-		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget);
+		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; if (Systemet() && Systemet()->IsCreateCursorFromRGBABufferSupported()) S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget); else UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL musepekerne er ikke prøvd i Windows, for spillet går uten vindu"));
 		S.Sjekk(TEXT("musepekeren er som den i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
 		int32 Voksen = 0, Barnet = 0; for (const Folk& F : S.Bygd.folk) (F.barn ? Barnet : Voksen) = F.id;
 		// arbeidet vises bare når en voksen er valgt, for ellers gjør klikket ingenting
