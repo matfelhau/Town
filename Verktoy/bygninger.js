@@ -44,7 +44,7 @@ const GX = 42, gruve = u => { const G = 108, berg = (q, fro, lys) => form(u, P(q
   for (const x of [80, 104]) { form(u, E(x, G - 4, 4.4), F.jern, { rund: 3 }); u.flate(x - 1, G - 5, 2, 2, INK); } planke(u, 73, G - 14, 38, 7, F.tre, 6, { lys: 0.1, spiker: 1 }); [73, 108].forEach(x => planke(u, x, G - 24, 4, 17, BARK, x, { lys: 0.1 }));
   lov(u, [[14, 44, 9, 4], [40, 11, 10, 4], [73, 44, 8, 4], [6, G - 4, 6, 4], [66, G - 5, 5, 4]], EIK, 7, { prikk: [5, F.gul] }); u.kontur(KANT); };
 
-// vakttårnet på 2 x 2 ruter, i to deler: taarn tegnes først, så vakten i 0, -72, og så taarn_foran med rekkverk og tak. Begge har samme lerret og fotpunkt
+// vakttårnet på 2 x 2 ruter, i to deler: taarn tegnes først, så vakten i 0, -90, og så taarn_foran med rekkverk og tak. Begge har samme lerret og fotpunkt
 const TB = 100, TH = 176, TG = 168, taarn = u => { const T = F.tre;
   [[24, 74], [76, 26]].forEach(([a, b]) => { form(u, S([[a, TG - 6, 2], [b, 128, 2]]), BARK, { rund: 2, lys: -0.1 }); form(u, S([[a, 126, 2], [b, 90, 2]]), BARK, { rund: 2, lys: -0.1 }); });
   u.flate(20, 30, 60, 64, '#150d1c'); for (let i = 0; i < 6; i++) planke(u, 21 + i * 10, 32, 10, 60, BARK, i + 4, { lys: -0.16 }); u.flate(24, 34, 52, 26, '#0c1430'); // utsikt gjennom tårnet

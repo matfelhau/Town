@@ -43,7 +43,7 @@ bool Bygd::Ulvenatt(Ulvesyn& s) const
 	n.tapbare = std::max(0, voksne - tall::MINST_FOLK); return true;
 }
 
-std::vector<int> Bygd::Utsatt() const { Ulvesyn s; return Ulvenatt(s) ? ulv::Utsatt(s.naa) : std::vector<int>(); }
+std::vector<int> Bygd::Utsatt() const { Ulvesyn s; if (!Ulvenatt(s)) return {}; const Ting& b = ting.at(Alle(Slag::Baal)[0]); return ulv::Utsatt(s.naa, b.x, b.y); }
 
 // Om dagen har en vakt fri og rydder som andre. Om natten står den i tårnet, ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem
 bool Bygd::VelgVakt(Folk& f, const Ting* taarn)

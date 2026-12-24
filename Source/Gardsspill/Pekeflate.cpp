@@ -102,6 +102,17 @@ bool ASkog::Malmerker(TArray<FMerke>& Ut) const
 void ASkog::Vismal() { TArray<FMerke> M; const bool bKan = Malmerker(M); Visermal = Visermal < 0 && bKan ? Bygd.maalnr : -1; Lyd->Spill(!bKan ? ELyd::Feil : Visermal < 0 ? ELyd::Slipp : ELyd::Klikk); }
 
 // ------------------------------------------------ tegningen
+// Boksen står ved musa, helst under og til høyre, men aldri over tallene, dagen eller en melding
+FVector2D ASkog::Pekested(FVector2D M, FVector2D Str) const
+{
+	TArray<FBoks> Opptatt = Meldeboks; Opptatt.Add({FVector2D(MARG, MARG), Venstre}); Opptatt.Add(Dagsted()); Opptatt.Add(Tallikon()); if (Vinterpanel()) Opptatt.Add({Vintersted(), FVector2D(VB, VH)});
+	const auto Fritt = [&](FVector2D H) { for (const FBoks& O : Opptatt) if (O.Treffer({H, Str})) return false; return true; };
+	const double X[] = {M.X + 14.0, M.X - 10.0 - Str.X}, Y[] = {M.Y + 12.0, M.Y - 8.0 - Str.Y}, Hoyrest = Flatebredde() - MARG - Str.X, Nederst = 540.0 - MARG - Str.Y;
+	for (const double B : Y) for (const double A : X) if (A >= MARG && A <= Hoyrest && B >= MARG && B <= Nederst && Fritt(FVector2D(A, B))) return FVector2D(A, B);
+	// ingen av hjørnene er ledige: rett under det som er i veien
+	FVector2D H(X[0] <= Hoyrest ? X[0] : FMath::Max(MARG, X[1]), FMath::Clamp(Y[0], MARG, Nederst)); for (int32 I = 0; I < Opptatt.Num() && !Fritt(H); ++I) for (const FBoks& O : Opptatt) if (O.Treffer({H, Str})) H.Y = O.Sted.Y + O.Str.Y + 4.0; return H;
+}
+
 void ASkog::TegnPeking()
 {
 	// over raden med hint nederst, så varslene øverst er fri. Skjult når Esc lukker noe annet først
@@ -111,7 +122,7 @@ void ASkog::TegnPeking()
 	}
 	if (Peketid >= VENTER && Peketing > 0 && !Pekelinjer.IsEmpty())
 	{
-		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), M = TilFlate(Mus); FVector2D H = M + FVector2D(14, 12); if (H.X + Str.X > B - MARG) H.X = M.X - 10.0 - Str.X; if (H.Y + Str.Y > 540.0 - MARG) H.Y = M.Y - 8.0 - Str.Y;
+		double Br = P->Bredde(Peketittel); for (const FPekelinje& L : Pekelinjer) Br = FMath::Max(Br, P->Bredde(L.Tekst) + 20.0); const FVector2D Str(Br + 18.0, 21.0 + Pekelinjer.Num() * PLINJE + 3.0), H = Pekested(TilFlate(Mus), Str);
 		P->Panel(H, Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(Peketittel, H + FVector2D(9, 7), Peketone); for (int32 I = 0; I < Pekelinjer.Num(); ++I) { const FVector2D Q = H + FVector2D(9, 21.0 + I * PLINJE); if (Pekelinjer[I].Bilde == TEXT("hjerte")) Hjerte(Q + FVector2D(7, 5), 1.0); else Ikon(Pekelinjer[I].Bilde, Q + FVector2D(7, 5), Pekelinjer[I].Skala); P->Tekst(Pekelinjer[I].Tekst, Q + FVector2D(20, 1), Farge(Krem)); }
 	}
 	// merkene ligger øverst, så boksen aldri dekker dem

@@ -32,7 +32,7 @@ const Ting* ASkog::Taarnet(const Folk& F) const
 }
 FVector2D ASkog::Taarnplass(const Ting& T, const Folk& F) const // to vakter står ved siden av hverandre
 {
-	double X = 0.0; for (const Folk& A : Bygd.folk) if (A.id != F.id && Taarnet(A) == &T) X = A.id < F.id ? 13.0 : -13.0; return FVector2D((T.x + T.b * 0.5) * R + X, (T.y + T.h) * R - 76.0);
+	double X = 0.0; for (const Folk& A : Bygd.folk) if (A.id != F.id && Taarnet(A) == &T) X = A.id < F.id ? 13.0 : -13.0; return FVector2D((T.x + T.b * 0.5) * R + X, (T.y + T.h) * R - 90.0);
 }
 
 void ASkog::TegnVerksted(const Ting& T, bool bVinter, FVector2D Fot, const FStil& S)

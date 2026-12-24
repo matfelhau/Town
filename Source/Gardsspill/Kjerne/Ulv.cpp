@@ -52,13 +52,21 @@ template <class F> static bool Finn(const Naa& n, int x, int y, std::vector<int>
 static bool VedMat(const Mat& m, int x, int y) { return x >= m.x - 1 && x <= m.x + m.b && y >= m.y - 1 && y <= m.y + m.h && (x >= m.x && x < m.x + m.b ? true : y >= m.y && y < m.y + m.h); } // på maten eller langs en side
 
 // ------------------------------------------------ en natt
-bool Start(Ulvene& u, const Kveld& k, const Naa& n, int midtX, int midtY, uint32_t slump, std::vector<Hendelse>& ut)
+// Rutene i utsnittet ulvene kan komme fra: mørke, og passe langt å gå fra bålet
+static std::vector<int> Skogkant(const Naa& n, int midtX, int midtY)
 {
-	const Land& l = *n.land; if (u.ute || !l.Inne(midtX, midtY)) return false;
+	const Land& l = *n.land; if (!l.Inne(midtX, midtY)) return {};
 	// alle ruter man kan gå til fra bålet, uansett lys, og hvor langt det er
 	std::vector<int> skritt(l.stengt.size(), -1); std::vector<int> ko; for (int r = 0; r < 4 && ko.empty(); ++r) for (int y = midtY - r; y <= midtY + r; ++y) for (int x = midtX - r; x <= midtX + r; ++x) if (l.Inne(x, y) && !l.stengt[l.R(x, y)] && skritt[l.R(x, y)] < 0) { skritt[l.R(x, y)] = 0; ko.push_back(int(l.R(x, y))); }
 	int lengst = 0; for (size_t i = 0; i < ko.size(); ++i) { const int r = ko[i]; lengst = skritt[size_t(r)]; for (int d = 0; d < 4; ++d) { const int x = l.x + r % l.B + DX[d], y = l.y + r / l.B + DY[d]; if (l.Inne(x, y) && !l.stengt[l.R(x, y)] && skritt[l.R(x, y)] < 0) { skritt[l.R(x, y)] = skritt[size_t(r)] + 1; ko.push_back(int(l.R(x, y))); } } }
-	const int langt = std::min(KOMMER_FRA, lengst); std::vector<int> mulig; for (int r : ko) if (skritt[size_t(r)] >= langt * 3 / 4 && skritt[size_t(r)] <= langt && Mork(n, l.x + r % l.B, l.y + r / l.B)) mulig.push_back(r);
+	const int langt = std::min(KOMMER_FRA, lengst); std::vector<int> ut; for (int r : ko) if (skritt[size_t(r)] >= langt * 3 / 4 && skritt[size_t(r)] <= langt && Mork(n, l.x + r % l.B, l.y + r / l.B)) ut.push_back(r);
+	return ut;
+}
+
+bool Start(Ulvene& u, const Kveld& k, const Naa& n, int midtX, int midtY, uint32_t slump, std::vector<Hendelse>& ut)
+{
+	const Land& l = *n.land; if (u.ute || !l.Inne(midtX, midtY)) return false;
+	const std::vector<int> mulig = Skogkant(n, midtX, midtY);
 	if (mulig.empty()) return false;
 	u.rng = slump; const int r = mulig[size_t(Kast(u.rng, int(mulig.size())))]; u.fraX = l.x + r % l.B; u.fraY = l.y + r / l.B;
 	u.tamt = u.netter == 0; ++u.netter; u.sist = k.dag; u.tikk = 0; u.ute = true; u.varslet = false; u.ulver.clear(); u.skremt.clear(); u.rapport = {};
@@ -166,12 +174,11 @@ void Tikk(Ulvene& u, const Naa& n, std::vector<Hendelse>& ut)
 	ut.push_back({Hendelse::Slutt, -1, u.rapport.tatt, u.fraX, u.fraY});
 }
 
-std::vector<int> Utsatt(const Naa& n)
+std::vector<int> Utsatt(const Naa& n, int midtX, int midtY)
 {
-	// det mørke landet som henger sammen med kanten av utsnittet
+	// det mørke landet som henger sammen med stedene de kommer fra
 	const Land& l = *n.land; std::vector<uint8_t> naas(l.stengt.size(), 0); std::vector<int> ko; const auto til = [&](int x, int y) { if (Mork(n, x, y) && !naas[l.R(x, y)]) { naas[l.R(x, y)] = 1; ko.push_back(int(l.R(x, y))); } };
-	for (int x = l.x; x < l.x + l.B; ++x) { til(x, l.y); til(x, l.y + l.H - 1); }
-	for (int y = l.y; y < l.y + l.H; ++y) { til(l.x, y); til(l.x + l.B - 1, y); }
+	for (int r : Skogkant(n, midtX, midtY)) til(l.x + r % l.B, l.y + r / l.B);
 	for (size_t i = 0; i < ko.size(); ++i) for (int d = 0; d < 4; ++d) til(l.x + ko[i] % l.B + DX[d], l.y + ko[i] / l.B + DY[d]);
 	std::vector<int> ut; for (const Mat& m : n.mat) { bool naa = false; for (int y = m.y - 1; y <= m.y + m.h; ++y) for (int x = m.x - 1; x <= m.x + m.b; ++x) naa |= l.Inne(x, y) && VedMat(m, x, y) && naas[l.R(x, y)]; if (naa && m.mat > 0) ut.push_back(m.id); }
 	return ut;

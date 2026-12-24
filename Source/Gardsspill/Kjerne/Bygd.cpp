@@ -389,7 +389,7 @@ bool Bygd::Forsyn(Folk& f, int bareTomt)
 		const Ting& t = ting.at(id); if ((bareTomt >= 0 && id != bareTomt) || Unngaas(f, id) || !KanNaa(t)) continue;
 		for (int k = 0; k < VARER; ++k)
 		{
-			const int v = t.slag == Slag::Tomt ? k : VARER - 1 - k; const int m = Mangler(t, v, f); // kull og jern før ved if (m <= 0) continue;
+			const int v = t.slag == Slag::Tomt ? k : VARER - 1 - k; /* kull og jern før ved */ const int m = Mangler(t, v, f); if (m <= 0) continue;
 			bool finnes = false;
 			for (int lid : steder)
 			{
@@ -1044,8 +1044,8 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 // Versjon 8: bær, arbeidsplasser og plantede trær. Versjon 9: landet som vokser, der bare feltene som er laget, er med, og jobben Utforsk
 // Versjon 10: utseende, personlighet, hjemsted og yrke. Versjon 11: hvor hard vinteren er
 // Versjon 12: behov, ordre, og hvem man er nær, har pratet med og skal holde seg unna
-// Versjon GRUVEN: gruve, smie, verktøy, jern, kull og krystaller. Versjon ULVENE: ulver, vakt, tårn og fakler. FORELØPIGE NUMRE: de blir 19 og 20 i planen, etter blant annet død, andre byer, mord og hus
-static const int GRUVEN = 13, ULVENE = 14, VERSJON = ULVENE;
+// Versjon GRUVEN: gruve, smie, verktøy, jern, kull og krystaller. Versjon ULVENE: ulver, vakt, tårn og fakler. FORELØPIGE NUMRE: de første ledige settes når pull requesten er neste til å gå inn
+static const int GRUVEN = 19, ULVENE = 20, VERSJON = ULVENE;
 // Skriver tall uten å gå veien om en strøm. Det er mange ganger raskere, og en stor bygd har over en million tall
 struct Skriver
 {
