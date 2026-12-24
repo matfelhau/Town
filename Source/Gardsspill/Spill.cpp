@@ -245,7 +245,7 @@ FVector2D ASkog::Stromen(int32 X, int32 Y) const
 {
 	const std::shared_ptr<const Kart>& K = Bygd.Startkart(); if (!K || !Bygd.Vokser()) return FVector2D(0, 1); // i dalen og på faste kart renner alt sørover
 	if (Elvekart != K) { Elvekart = K; Elvelop = std::make_shared<const gard::Elvelop>(K); }
-	const Kart::Punkt H = Bygd.Starthjorne(), P = Elvelop->Ved(X - H.x, Y - H.y); return FVector2D(P.x, P.y) / 1000.0;
+	const Kart::Punkt H = Bygd.Starthjorne(), Retning = Elvelop->Ved(X - H.x, Y - H.y); return FVector2D(Retning.x, Retning.y) / 1000.0;
 }
 uint8 ASkog::Landet(int32 X, int32 Y) const
 {
