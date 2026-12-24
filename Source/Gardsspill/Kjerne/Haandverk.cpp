@@ -95,6 +95,7 @@ void Bygd::Haandverk(Folk& f, Ting& t, int fart)
 	if (u.brukt.kull && Sparer(f, kunnen::Slag::SparKull)) --u.brukt.kull;
 	for (const auto& [v, n] : {std::pair{JERN, u.brukt.jern}, std::pair{KULL, u.brukt.kull}, std::pair{VED, u.brukt.ved}}) { t.varer[v] -= n; brukt[v] += n; }
 	if (u.hendelse.slag == smie::Hendelse::Laget) { Verkstedet(u.hendelse); if (u.hendelse.b >= 0) GiRedskap(u.redskap, u.hendelse.b); }
+	else if (u.hendelse.slag == smie::Hendelse::Sprakk) if (const smie::Bestilling& b = verksted.ko.front(); sprukket.insert({int(b.slag), b.til}).second) { Verkstedet(u.hendelse); hendelser.back().tekst = smie::Sprukket(verksted, b, Raadet(t), f.navn); } // bestillingen ligger først i køen igjen
 	Avbryt(f, false);
 }
 
@@ -111,6 +112,7 @@ void Bygd::Utdeling()
 
 void Bygd::SmieMorgen()
 {
+	sprukket.clear();
 	for (int id : Alle(Slag::Smie))
 	{
 		std::vector<smie::Smed> smeder; std::vector<int> ledig; Ting& t = ting.at(id); const bool stille = smie::Velg(verksted, Raadet(t)) < 0;

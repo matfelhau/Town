@@ -433,7 +433,7 @@ const char* Aarsaktekst(Aarsak a)
 
 static std::string Dodstekst(int d)
 {
-	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder", " to thirst", " to a snakebite"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
+	static const char* const N[] = {" to old age", " to hunger", " to the cold", " to sickness", " in an attack", " to murder", " to thirst", " to a snakebite", " to wolves"}; static_assert(sizeof N / sizeof *N == size_t(Dodsfall::Antall));
 	return d < 0 || d >= int(Dodsfall::Antall) ? "" : N[d];
 }
 

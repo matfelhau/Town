@@ -72,7 +72,7 @@ bool Start(Ulvene& u, const Kveld& k, const Naa& n, int midtX, int midtY, uint32
 	u.tamt = u.netter == 0; ++u.netter; u.sist = k.dag; u.tikk = 0; u.ute = true; u.varslet = false; u.ulver.clear(); u.skremt.clear(); u.rapport = {};
 	const int antall = std::min({u.bestand, FLEST, u.tamt ? 2 : 2 + k.folk / 8 + (k.vinter ? 1 : 0)});
 	for (int i = 0; i < antall; ++i) { Ulv v; v.id = i + 1; v.x = v.sistX = u.fraX; v.y = v.sistY = u.fraY; v.vent = 1 + i * 2 * GANG; v.mot = 80 + Kast(u.rng, 41); u.ulver.push_back(v); } // de kommer på rekke
-	u.rapport.kom = antall; ut.push_back({Hendelse::Kommer, -1, antall, u.fraX, u.fraY}); return true;
+	u.rapport.kom = antall; ut.push_back({Hendelse::Kommer, -1, antall, u.fraX, u.fraY}); ut.push_back({Hendelse::Hyl, -1, 0, u.fraX, u.fraY}); return true; // hylet er det eneste varselet uten vakt, så det kommer før noen kan bli bitt
 }
 
 static void Flykt(Ulv& v) { v.gjor = Gjor::Flykter; v.bane.clear(); v.maal = -1; v.tid = 0; v.vent = std::min(v.vent, FLUKT); }
@@ -165,7 +165,7 @@ static void Ulven(Ulvene& u, const Naa& n, Ulv& v, std::vector<int>& tatt, std::
 void Tikk(Ulvene& u, const Naa& n, std::vector<Hendelse>& ut)
 {
 	if (!u.ute) return;
-	++u.tikk; Vakthold(u, n, ut); if (u.tikk == 120) ut.push_back({Hendelse::Hyl, -1, 0, u.fraX, u.fraY}); // hylet er det eneste varselet uten vakt
+	++u.tikk; Vakthold(u, n, ut);
 	std::vector<int> tatt; for (Ulv& v : u.ulver) if (Her(v)) Ulven(u, n, v, tatt, ut);
 	// i den første natten blir folk som er ute, skremt, men ikke bitt
 	if (u.tamt) for (const Ulv& v : u.ulver) if (Her(v) && v.gjor != Gjor::Flykter) if (const En* e = Bytte(n, v)) Skrem(u, *e, v, ut);

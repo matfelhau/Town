@@ -138,6 +138,12 @@ static void Gammelt()
 		Verden v = En(k, Biom::Eng, 24); Bygda vi = Vi(k); Se(v, 0, 0); By& b = v.byer[0]; v.dro += b.Folk(); b.folk.clear(); b.lever = false; b.forlatt = 0; KREV(v.vet[0].lever && Handle(v, vi, 0, gir, 5, Mat), "de går til en by som ikke finnes lenger"); int tom = 0;
 		for (int d = 1; d < 6 && !tom; ++d) { Sett(vi, d); for (const Nyhet& n : NyMorgen(v, vi)) { if (n.slag == Nyhet::Hjem) KREV(n.gods[Ved] == 30, "varene kommer hjem igjen"); tom += n.slag == Nyhet::Forlatt; } } KREV(tom == 1 && !v.vet[0].lever, "nå vet alle at den er tom");
 	}
+	for (const int vet : {0, 1, 2}) // ryktet om at en by er forlatt, når vi tror den lever, når vi vet det alt, og når vi har hørt noe nyere
+	{
+		Verden v = En(k, Biom::Eng, 24); Bygda vi = Vi(k); v.byer.push_back(v.byer[0]); v.vet.push_back(v.vet[0]); v.byer[1].navn = "Tom"; v.byer[1].lever = false; v.byer[1].folk.clear(); v.vet[0] = {0, true, true}; v.vet[1] = {vet == 2 ? 9 : 0, true, vet != 1};
+		Nyhet n; n.slag = Nyhet::Forlatt; n.by = 1; n.dag = 2; v.rykter = {n}; Flokk f; f.id = v.nesteFlokk++; f.aerend = Aerend::Hjelp; f.fra = 0; f.folk = 1; f.gikk = 8; f.framme = 10; v.flokker = {f}; Sett(vi, 10); int sagt = 0; for (const Nyhet& q : NyMorgen(v, vi)) sagt += q.slag == Nyhet::Forlatt && q.by == 1;
+		KREV(sagt == (vet == 0) && v.rykter.empty() && v.vet[1].lever == (vet == 2), "en by skal meldes forlatt én gang: " + std::to_string(vet));
+	}
 	int uten[2] = {}, med[2] = {}; for (const int folger : {0, 1}) for (uint32_t s = 0; s < 40; ++s) // en fiende angriper uten varsel bare når ingen har hørt fra den på lenge
 	{
 		Verden v = En(k, Biom::Fjell, 24); v.rng = s * 31 + 1; Bygda vi = Vi(k); vi.kart = true; Se(v, 0, 0); v.byer[0].tillit = -80; v.byer[0].fred = 0; bool varslet = false, ferdig = false;

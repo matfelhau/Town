@@ -94,6 +94,16 @@ static void Smien()
 		Kjor(g, 100, "to smeder"); Krev(smir() == 1, "to smeder: jernet rekker bare til den ene"); g.GiVarer(s, JERN, 6); Kjor(g, 100, "to smeder"); Krev(smir() == 2, "to smeder: begge arbeider");
 		const int hvem = g.Finn(id[0])->plan.begynt ? 0 : 1; const int rest = g.Finn(id[hvem])->plan.igjen, alt = g.Finn(id[hvem])->plan.antall; g.GiOppgave(id[hvem], SX, SY); Krev(g.ting.at(s).arbeid == rest && g.ting.at(s).mengde == alt, "ambolten: resten skal huskes"); g.Tikk(); g.Tikk(); Krev(g.Finn(id[hvem])->plan.igjen < rest && !g.ting.at(s).arbeid, "ambolten: tas opp igjen"); Kjor(g, DOGN, "to smeder", [&] { return g.verksted.ko.empty(); }); Krev(g.verksted.ting.size() == 2 && g.brukt[JERN] == 8, "to smeder: to verktøy");
 	}
+	{ // sprekker emnet, sier smeden det, og hva som mangler. Én gang per bestilling og døgn
+		int uten = 0, med = 0; for (int fro = 0; fro < 60 && (uten < 3 || med < 3); ++fro) for (const int jern : {4, 40})
+		{
+			Bygd g = Land(); const int s = Smia(g), a = g.NyFolk("Ned", 14, 12); for (int i = 0; i < fro * 7; ++i) g.Tikk(); g.GiVarer(s, JERN, jern); g.GiVarer(s, KULL, 9); g.GiVarer(s, VED, 9); g.GiOppgave(a, SX, SY); g.Bestill({}); g.hendelser.clear();
+			for (int i = 0; i < DOGN - 100 && g.verksted.ting.empty(); ++i) g.Tikk(); if (!g.verksted.tapt) continue; std::vector<std::string> sagt; for (const Hendelse& h : g.hendelser) if (h.slag == Hendelse::Verksted && h.hva == int(smie::Hendelse::Sprakk)) sagt.push_back(h.tekst);
+			Krev(sagt.size() == 1, "sprakk: sagt " + std::to_string(sagt.size()) + " ganger"); if (!sagt.empty()) Krev(sagt[0] == (jern == 4 ? "The iron cracked. Ned needs 1 more iron to try again" : "The iron cracked. Ned will try again"), "sprakk: " + sagt[0]); ++(jern == 4 ? uten : med); Regnskap(g, "sprakk");
+		}
+		Krev(uten >= 3 && med >= 3, "sprakk: skjedde for sjelden til å prøves");
+		smie::Smie v; Krev(smie::Sprukket(v, {}, {4, 0, 0, 0}, "Ned") == "The iron cracked. Ned needs 3 more wood to try again" && smie::Sprukket(v, {smie::Bestilling::Smi, smie::Slag::Skjold, -1, -1}, {40, 0, 40, 0}, "Ned") == "The iron cracked. Ned needs coal to try again", "sprakk: ved og kull");
+	}
 	{ // trekkes bestillingen mens det hamres, brukes ingenting. Den som slutter, etterlater ingenting som ikke hentes
 		Bygd g = Land(); const int s = Smia(g), a = g.NyFolk("Ned", 14, 12); g.GiVarer(s, JERN, 9); g.GiVarer(s, KULL, 5); g.GiVarer(s, VED, 5); g.GiOppgave(a, SX, SY); g.Bestill({}); Kjor(g, 100, "trukket"); Krev(g.Finn(a)->plan.begynt, "trukket: ikke i gang"); g.Avbestill(0); Kjor(g, 1000, "trukket", [&] { return g.Finn(a)->plan.gjor != Gjor::Arbeid; }); Krev(!g.brukt[JERN] && g.verksted.ting.empty(), "trukket: ingenting skal brukes"); g.GiJobb(a, Jobb::Baer); Kjor(g, DOGN, "tømmes"); Krev(!g.ting.at(s).sum() && g.Antall(JERN) == 9 && g.Antall(KULL) == 5, "tømmes: budet henter det igjen");
 	}
