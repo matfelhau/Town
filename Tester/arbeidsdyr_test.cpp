@@ -56,5 +56,23 @@ int main()
 		}
 		KREV(last.framme == n);
 	}
+	for (auto t : {"1 -1 0 0 0 0", "1 0 181 0 0 0", "1 1 121 0 0 0", "1 1 6 -1 0 0",
+		"1 1 6 0 -1 0", "1 1 6 0 2 0", "1 1 6 1 0 -1", "1 1 6 1 0 2",
+		"1 1 5 1 0 0", "1 1 6 0 0 1", "1 0 11 0 1 1"})
+	{
+		std::istringstream feil(t);
+		KREV(!Les(feil, a) && a == hund);
+	}
+	std::istringstream grenser("1 0 0 0 0 0\n1 1 6 1 1 1\n1 0 180 0 1 0\n1 1 120 0 0 0");
+	Dyr dyr;
+	KREV(Les(grenser, dyr) && dyr.alder == 0 && !dyr.mett && !dyr.sliten);
+	KREV(Les(grenser, dyr) && dyr.sliten && dyr.mett && dyr.folger == 1);
+	KREV(Les(grenser, dyr) && Gammelt(dyr) && Morgen(dyr, 3) == 3 && dyr.alder == 180);
+	KREV(Les(grenser, dyr) && Gammelt(dyr) && Morgen(dyr, 1) == 1 && dyr.alder == 120);
+	Dyr valp{Art::Hund, 4}, fole{Art::Hest, 10};
+	Lass lite{1};
+	KREV(Morgen(valp, 1) && !Folg(valp, 1) && Morgen(valp, 1) && Folg(valp, 1));
+	KREV(Morgen(fole, 3) && !Trekk(fole, lite, Underlag::Vei));
+	KREV(Morgen(fole, 3) && Trekk(fole, lite, Underlag::Vei) == 1 && lite.framme == 1);
 	std::cout << "101 lass, 200 morgener, vei " << vei << "\n";
 }
