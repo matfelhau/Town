@@ -141,13 +141,13 @@ static void Skoledagen()
 	En voksen; voksen.id = 2; voksen.hvem = &p;
 	std::vector<En> alle{e,voksen};
 	std::vector<Hendelse> nytt;
-	auto plan = Morgen(alle,{},TRANGT,{Fag::Baer},nytt).at(0);
+	auto plan = Morgen(alle,{},TRANGT,{Fag::Baer},{Fag::Baer},nytt).at(0);
 	KREV(plan.gjor == Gjor::Hjelper && plan.hvorfor == Hvorfor::IkkePlass);
 	alle[0].vil = Vil::Skole;
-	plan = Morgen(alle,{2},0,{Fag::Baer},nytt).at(0);
+	plan = Morgen(alle,{2},0,{Fag::Baer},{Fag::Baer},nytt).at(0);
 	KREV(plan.gjor == Gjor::Skole && plan.hvorfor == Hvorfor::Spilleren);
 	alle[0].vil = Vil::Arbeid;
-	plan = Morgen(alle,{2},TRANGT,{Fag::Baer},nytt).at(0);
+	plan = Morgen(alle,{2},TRANGT,{Fag::Baer},{Fag::Baer},nytt).at(0);
 	KREV(plan.gjor == Gjor::Hjelper && plan.hvorfor == Hvorfor::Spilleren);
 	for (int j = 1; j < int(Hvorfor::Antall); ++j) KREV(*Tekst(Hvorfor(j)));
 }
