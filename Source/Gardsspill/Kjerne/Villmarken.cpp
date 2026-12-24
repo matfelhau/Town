@@ -20,7 +20,7 @@ static bool Koblet(Biom b) { return b == Biom::Orken; }
 static int Avst(int x, int y, int a, int b) { return std::max(std::abs(x - a), std::abs(y - b)); }
 
 villmark::Felt Bygd::Villfelt(int x, int y) const { return {x / FELTB - ramme / 2, y / FELTH - rammeH / 2}; }
-bool Bygd::Stormer(int x, int y, int dag) const { if (!Vokser() || BiomPaa(x, y) != Biom::Orken) return false; const auto f = Villfelt(x, y); return vf::Storm(landfro, f.first, f.second, dag); }
+bool Bygd::Stormer(int x, int y, int dag) const { if (!Vokser() || BiomPaa(x, y) != Biom::Orken || Tid(dag) == Aarstid::Vinter) return false; /* om vinteren ligger sanden under snø */ const auto f = Villfelt(x, y); return vf::Storm(landfro, f.first, f.second, dag); }
 
 // Om det ikke er noe å drikke der noen står
 bool Bygd::Toert(int x, int y) const
@@ -90,7 +90,7 @@ bool Bygd::Villmorgen(bool dod)
 {
 	if (villmark.Tom()) return false;
 	if (const int n = villmark.NyMorgen(Tid() == Aarstid::Vinter)) Si(Hendelse::Nytt, std::to_string(n) + (n == 1 ? " piece" : " pieces") + " of fruit from far away went bad", nullptr);
-	for (const auto& [f, l] : villmark.felt) if (vf::Varsel(landfro, f.first, f.second, Dag())) { Si(Hendelse::Nytt, vf::Stormvarsel(), nullptr, 1); break; }
+	if (Tid(Dag() + 1) != Aarstid::Vinter) for (const auto& [f, l] : villmark.felt) if (vf::Varsel(landfro, f.first, f.second, Dag())) { Si(Hendelse::Nytt, vf::Stormvarsel(), nullptr, 1); break; }
 	std::vector<vf::Kropp> k; k.reserve(folk.size()); std::vector<vf::En> l; if (villmark.kropper.empty()) return false;
 	for (const Folk& f : folk) { k.push_back(villmark.Kroppen(f.id)); l.push_back({f.id, &k.back(), f.barn, f.gammel, false, false}); }
 	const vf::Morgen m = vf::NyMorgen(l, dod); for (const vf::En& e : l) villmark.Sett(e.id, *e.kropp);

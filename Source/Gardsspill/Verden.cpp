@@ -128,6 +128,34 @@ void ASkog::Damp(FVector2D Fot, int32 Fro, int32 Antall, double Bredde, FLinearC
 	for (int32 K = 0; K < Antall; ++K) { const double Q = FMath::Fmod(Tid * 0.16 + static_cast<double>(K) / Antall + Slump(Fro, K + 5), 1.0); FStil G; G.Skala = FVector2D(0.14 + 0.3 * Q, 0.28 + 0.55 * Q); G.Tone = Gang(FLinearColor(1, 1, 1, static_cast<float>(0.42 * FMath::Sin(FMath::Sqrt(Q) * UE_DOUBLE_PI))), L); P->Figur(TEXT("taake"), Fot + FVector2D((Slump(Fro, K + 11) - 0.5) * 2.0 * Bredde + FMath::Sin(Tid * 0.6 + K * 2.1 + Fro) * 4.0 + Q * 9.0, 6.0 - Q * 62.0), G); }
 }
 
+// Stormen blåser opp om morgenen og legger seg før midnatt. Den dør ut mot kanten av ørkenen, og vises bare der noen ser den nå
+double ASkog::Sandstorm(double X, double Y) const
+{
+	const int32 T = Bygd.tikk % DOGN; const double Styrke = FMath::Clamp(FMath::Min(T, DOGN - T) / 700.0, 0.0, 1.0); double Sum = 0.0; if (Styrke <= 0.0) return 0.0;
+	for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) { const int32 U = FMath::FloorToInt32(X / R) + I * 3, V = FMath::FloorToInt32(Y / R) + J * 3; if (Bygd.Stormer(U, V, Bygd.Dag()) && Sikt(U, V) == ESikt::Synlig) Sum += 1.0 / 9.0; }
+	return Sum * Styrke;
+}
+
+void ASkog::TegnSandstorm(FVector2D Halv)
+{
+	bool bNoen = false; for (int32 J = -4; J <= 4 && !bNoen; ++J) for (int32 I = -6; I <= 6 && !bNoen; ++I) bNoen = Sandstorm(Kamera.X + Halv.X * I / 6.0, Kamera.Y + Halv.Y * J / 4.0) > 0.0;
+	if (!bNoen) return;
+	const FVector2D W(1600.0, 900.0), Fra = Kamera - Halv - FVector2D(200.0, 120.0), Til = Kamera + Halv + FVector2D(200.0, 120.0);
+	// samme mønster i hver rute, så sanden driver fra den ene til den neste uten skjøt
+	const auto Drift = [&](int32 Antall, int32 Fro, double Bort, double Nedover, TFunctionRef<void(int32, FVector2D, double)> F)
+	{
+		for (int32 I = 0; I < Antall; ++I)
+		{
+			const double Kast = 0.75 + 0.5 * Slump(I, Fro + 2); const auto Foerste = [](double V, double M, double L) { const double D = FMath::Fmod(V - M, L); return M + (D < 0.0 ? D + L : D); };
+			for (double Y = Foerste(Slump(I, Fro + 1) * W.Y + Tid * Nedover * Kast, Fra.Y, W.Y); Y < Til.Y; Y += W.Y) for (double X = Foerste(Slump(I, Fro) * W.X + Tid * Bort * Kast, Fra.X, W.X); X < Til.X; X += W.X) if (const double S = Sandstorm(X, Y); S > 0.0) F(I, FVector2D(X, Y), S);
+		}
+	};
+	const FFigur& Sky = P->Finn(TEXT("taake")); const FFigur& Korn = P->Finn(TEXT("prikk"));
+	Drift(120, 61, 110.0, 14.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Skala = FVector2D(2.8, 1.5) * (0.8 + 0.9 * Slump(I, 64)); K.Tone = Gang(Farge(I % 3 ? 0xeab868 : 0xa86c34, static_cast<float>(0.6 * T)), Lys(S.X, S.Y)); P->Figur(Sky, S, K); });
+	Drift(110, 71, 420.0, 40.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Vinkel = 5.0; K.Skala = FVector2D(1.2 + 1.2 * Slump(I, 74), 0.14 + 0.22 * Slump(I, 75)); K.Tone = Gang(Farge(0xffe2a4, static_cast<float>(0.6 * T)), Lys(S.X, S.Y)); P->Figur(Sky, S, K); });
+	Drift(420, 81, 620.0, 90.0, [&](int32 I, FVector2D S, double T) { FStil K; K.Vinkel = 8.0; K.Skala = FVector2D(3.0 + 4.0 * Slump(I, 84), 0.7); K.Tone = Gang(Farge(I % 2 ? 0xfff0c8 : 0x8c5a2c, static_cast<float>(0.8 * T)), Lys(S.X, S.Y)); P->Figur(Korn, S + FVector2D(0.0, FMath::Sin(Tid * 3.0 + I) * 7.0), K); });
+}
+
 void ASkog::TegnVerden()
 {
 	Bobler.Reset(); Daglys = Dagslyset(); FIntRect Del(0, 0, Bygd.B, Bygd.H); Del.InflateRect(KANT); // så langt kameraet ser
@@ -286,6 +314,7 @@ void ASkog::TegnVerden()
 		FStil K; K.Skala = FVector2D(1, 1) * (0.35 + 0.5 * Dyp); K.Tone = Klar(FMath::Lerp(Lys(S.X, S.Y), FLinearColor::White, 0.5f), static_cast<float>(Sno * (0.45 + 0.45 * Dyp))); P->Figur(TEXT("snofnugg"), S, K);
 	}
 	if (Dagslys < 0.6 && Sno < 0.5) Overalt(90, [&](int32 I, FVector2D O) { const FVector2D S = O + FVector2D(Slump(I, 41) * Luftrute.X + FMath::Sin(Tid * 0.5 + I) * 30.0, Slump(I, 42) * Luftrute.Y + FMath::Cos(Tid * 0.4 + I * 3) * 22.0); if (!Ser(S)) return; const float A = static_cast<float>(FMath::Max(0.0, FMath::Sin(Tid * 1.4 + I * 2.7)) * (1.0 - Dagslys / 0.6)); FStil K; K.Skala = FVector2D(0.14, 0.14); K.Tone = Farge(0xd8ff7a, A * 0.8f); P->Figur(TEXT("glod"), S, K); K.Skala = FVector2D(0.6, 0.6); K.Tone = Farge(0xf6ffd0, A); P->Figur(TEXT("prikk"), S, K); });
+	TegnSandstorm(Halv);
 	TegnTaake(FMath::Clamp(Tid - Sisttegnet, 0.0, 0.1)); Sisttegnet = Tid;
 	if (Start > 0.0) { Bobler.Reset(); return; }
 

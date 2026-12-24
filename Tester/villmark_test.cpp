@@ -140,7 +140,7 @@ static void Fanget()
 		const int px = p.x + hj.x, py = p.y + hj.y; for (int t = 0; t < 2 * DOGN && !g.Kjent(px, py); ++t) { for (Folk& f : g.folk) f.sult = tall::METT; if (t % 500 == 0) for (size_t i = 0; i < 4; ++i) g.GiOppgave(g.folk[i].id, px, py); g.Tikk(); }
 		int x = -1, y = -1; for (int d = 0; d < 20 && x < 0; ++d) for (int b = -d; b <= d && x < 0; ++b) for (int a = -d; a <= d; ++a) if (g.Kjent(px + a, py + b) && g.Fri(px + a, py + b) && g.Toert(px + a, py + b)) { x = px + a; y = py + b; break; }
 		if (x < 0) continue;
-		int dag = g.Dag() + 1; if (uvaer) while (dag < 400 && (!g.Stormer(x, y, dag) || g.Tid(dag) == Aarstid::Vinter)) ++dag; if (dag == 400) continue;
+		int dag = g.Dag() + 1; if (uvaer) { for (int d = 1; d < 400; ++d) KREV(!g.Stormer(x, y, d) || g.Tid(d) != Aarstid::Vinter, "sandstorm i snøen"); while (dag < 400 && !g.Stormer(x, y, dag)) ++dag; } if (dag == 400) continue;
 		g.tikk = (dag - 1) * DOGN + 200; Folk& f = g.folk[1]; const int id = f.id; g.GiOppgave(id, x, y); f.x = f.tx = x; f.y = f.ty = y; f.steg = 0; f.bane.clear(); { villfare::Kropp lite; if (!uvaer) lite.vann = 60; g.villmark.Sett(id, lite); } int minst = villfare::FULLT, ut = -1;
 		for (int t = 0; t < 4000; ++t) { Folk& q = *g.Finn(id); q.sult = tall::METT; if (t % 300 == 299 && !g.Toert(q.x, q.y)) break; if (t % 300 == 0) g.GiOppgave(id, x, y); g.Tikk(); minst = std::min(minst, g.villmark.Kroppen(id).vann); if (ut < 0 && !g.Toert(g.Finn(id)->x, g.Finn(id)->y)) ut = t; }
 		++(ut >= 0 ? ute : inne); stormet += uvaer; KREV(minst > 0, hvor + ": gikk tom for vann"); KREV(ut >= 0 && ut < (uvaer ? 600 : 1800), hvor + ": ble i ørkenen" + (uvaer ? " mens det stormet" : "")); Regnskap(g, hvor);
