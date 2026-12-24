@@ -22,7 +22,7 @@ constexpr Regel REGLER[SLAG] = {
 	{true, {3, 2, 0, 0}, 1},
 	{true, {0, 0, 0, 5}, 0},
 	{true, {0, 0, 0, 0}, 1}, // kommer bare etter Vaerfast
-	{true, {4, 3, 0, 0}, 1},
+	{true, {6, 4, 0, 0}, 1},
 };
 constexpr int FORSTE = 4;                       // dagen de første kan komme
 constexpr int MELLOM = 2, SJANSE = 50;          // minst så mange dager fra en sak er over til den neste, og så sjansen hver morgen etter det, i prosent

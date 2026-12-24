@@ -30,7 +30,7 @@ static bool Passer(const Tilstand& t, const Bygda& b, Slag s)
 	{
 	case Slag::Mester: return !b.elever.empty();
 	case Slag::Bestilling: case Slag::Krita: return b.tilVinter > R(s).venter + LANGE && std::none_of(t.avtaler.begin(), t.avtaler.end(), [&](const Sak& a) { return a.slag == s; });
-	case Slag::Bytte: return !Byen(b, b.by).empty() && b.voksne >= BYTTE_FOLK * 2 && b.tilVinter > BYTTE_FOER + R(s).venter + LANGE + 1 && std::none_of(t.avtaler.begin(), t.avtaler.end(), [&](const Sak& a) { return a.slag == s; });
+	case Slag::Bytte: return !Byen(b, b.by).empty() && b.voksne >= BYTTE_FOLK * 2 && b.tilVinter >= BYTTE_FOER + LANGE + 1 && std::none_of(t.avtaler.begin(), t.avtaler.end(), [&](const Sak& a) { return a.slag == s; });
 	case Slag::Vaerfast: return b.vinterIgjen > 1;
 	default: return false;
 	}

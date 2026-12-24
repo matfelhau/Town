@@ -15,7 +15,7 @@ reisende::Bygda Bygd::Reisebygda(int fag) const
 	for (const Folk& f : folk) b.voksne += !f.barn && !f.gammel && !Sengeliggende(f);
 	const nabo::Bygda vi = Vi(); for (int i = 0; i < int(utland.byer.size()); ++i)
 	{
-		const nabo::By& q = utland.byer[size_t(i)]; const bool venner = q.lever && q.kjenner && utland.vet[size_t(i)].dag >= 0 && q.tillit > nabo::UVENN; b.byer.push_back(venner ? q.navn : ""); if (!venner || b.by >= 0 || q.tillit < 0 || q.syk || q.sult || q.Voksne() < reisende::BYTTE_FOLK + 6 || nabo::Reise(utland, i, nabo::VI, vi) > 1) continue;
+		const nabo::By& q = utland.byer[size_t(i)]; const bool venner = q.lever && q.kjenner && utland.vet[size_t(i)].dag >= 0 && q.tillit > nabo::UVENN; b.byer.push_back(venner ? q.navn : ""); if (!venner || b.by >= 0 || q.tillit < 0 || q.syk || q.sult || q.Voksne() < reisende::BYTTE_FOLK + 6 || nabo::Reise(utland, i, nabo::VI, vi) > 2) continue;
 		if (std::none_of(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& f) { return (f.fra == i && f.til == nabo::VI) || (f.aerend == nabo::Aerend::Angrep && (f.fra == i || f.til == i)); })) b.by = i;
 	}
 	const auto best = [&](int f) { int n = 0; for (const Folk& q : folk) n = std::max(n, q.person.ferdighet[f]); return n; };
