@@ -396,7 +396,16 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Brudd:** da er avtalen over, byen og vennene dens mister tillit, og `mistenksom` hindrer nye avtaler lenge. Kommer de ikke selv, får bygda bare vite at ingen kom, og etter `UTEBLIR` ganger er det slutt uten skyld.
 - **Hva de mangler:** `byhandel::Vet` er varen en by hadde for lite og for mye av sist noen fikk nytt derfra. Prisen i forslaget følger det, ikke det som er sant nå. Byen kan derfor si nei.
 - **Lagring:** delen `BYHANDEL`, som bare er med når det er noe i den. **Prøve og test:** `Tester/fasthandel_test.cpp` og `-Selvtest -Handel`.
-- **Ikke laget:** å bytte arbeidskraft (`r2-114`), og å hjelpe en naboby som brenner (`r3-065`).
+- **Ikke laget:** å hjelpe en naboby som brenner (`r3-065`). Bytte av arbeidskraft står under «Reisende som vil noe».
+
+## Reisende som vil noe (0.10)
+- **`Kjerne/Reisende.*`** har reglene, tallene og all teksten, og kjenner ikke `Bygd`. **`Kjerne/Reisekobling.cpp`** er `Bygd` sin side. Tallene er ikke godkjent av Mathias ennå. `REGLER` har en bryter for hver av dem.
+- **Sakene:** en mester som lærer bort et fag, en bestilling, varer på krita, folk som er værfaste om vinteren, og en by som låner bort byggere. Et nytt slag er en rad i `REGLER`, og en gren i `Passer`, `Lag`, `Svar` og `Vis`.
+- **Løfter** ligger i `Tilstand::avtaler` til dagen før fristen. Da blir de til en ny sak med `gjor`, og den må besvares. Får en sak ikke noe svar, regnes det som nei.
+- **Varene:** modulen flytter ingenting selv. `Utfall::inn` og `ut` føres av `Bygd::Reiseutfall` med `Faa` og `TaVare`.
+- **Byggerne** er en flokk med `Aerend::Laan` (`nabo::SendLaan`), og våre går dit med det samme ærendet (`nabo::SendArbeid`). De blir i `LAAN_DAGER` dager. `Bygd::Laanetikk` gjør arbeidet deres på det som har varene sine, og en herfra gjør det siste.
+- **Skjermen:** `Bygd::Reisesider()` gir lappene og arket (`byskjerm::Ark::Reisende`), og `Bygd::SvarReisende(nr, svar)` er svaret. De som ikke er byggere, synes ikke som figurer ennå.
+- **Lagring:** delen `REISENDE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/reisende_test.cpp` og `-Selvtest -Reisende`.
 
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
@@ -683,7 +692,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Spilleren bestiller:** `HindringVei(x, y)` og `LeggVei(ruter)` for en vei, `HindringBru(x0, y0, x1, y1)` og `LeggBru(...)` for ei bru. Ei bru går rett fra land til land over høyst ni ruter vann eller vadested. `AngreVei(x, y)` tar bort det som ikke er lagt ennå. Det som er lagt, blir liggende.
 - **Folk legger:** de som har jobben Bygg, tar veiene når det ikke er noe annet å bygge. Bønder som venter, og andre som ikke har noe å gjøre, hjelper til når verken mat eller hus trenger dem, og henter stein når det mangler (`FinnPaa`). De henter på lageret og legger én rute om gangen: tre stein for vei, fire ved for bru. Varene føres som brukt når ruten er ferdig.
 - **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
-- **Ei bru er et vadested i `vad`**, så ingen bygger på den. `Veien(x, y)` sier hva som ligger på ruten.
+- **Ei bru er et vadested i `vad`**, så ingen bygger på den. `Veien(x, y)` sier hva som ligger på ruten. På en steinvei svarer `Hindring` `Byggfeil::Vei` for hus, lager, åker og fakkel. Mur og port kan gå over den.
 - **Folk foreslår:** `Veiforslag()` gir rutene de går mest på, én rute bred. `Bruforslag()` gir stedet nær bålet der ei bru korter mest, og `spart` er 0 når ingen trengs. Ingenting bygges uten at noen bestiller det. Begge tar rundt et millisekund, så spør når panelet åpnes og ikke for hvert bilde.
 - **Lagringen:** delen `VEIER`, bare når det finnes veier. Prøven er `Tester/veinett_test.cpp`, og `Juks::Veiene` gjør alt som er bestilt, ferdig.
 - **Skjermen:** `Veiflate.cpp`, bildene fra `Verktoy/vei.js` og selvtesten `-Vei` (`Veitest.cpp`). Verktøyet heter Road (tast 7), og Remove er flyttet til 8. Draget er `Drarekke()`, det samme som muren bruker. Der det krysser vann fra strand til strand, blir det bru, så ett verktøy er nok. `Veiplan(rekke)` sier hva draget blir til, og hvorfor noe ikke går.

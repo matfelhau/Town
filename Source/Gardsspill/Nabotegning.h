@@ -40,6 +40,7 @@ struct FNabosyn
 	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
 	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
 	TFunction<gard::byskjerm::Handelsside(int32, const gard::byhandel::Vilkaar&, bool)> Handel; // Bygd::Handelssiden
+	TFunction<std::vector<gard::reisende::Side>()> Reisende; // Bygd::Reisesider
 	int32 Spor = -1;                      // byen som har bedt om en allianse og venter på svar
 	TFunction<FString(const gard::nabo::Innbygger&)> Navn;     // fra Folkelag
 	TFunction<FString(const gard::nabo::Innbygger&, const TCHAR*)> Figur; // navnet på bildet for en person og en endelse, som «_b». Tomt: en av de faste figurene
@@ -64,7 +65,7 @@ public:
 	void Flate(const FNabosyn& S);
 	int32 Bildet(FVector2D& Hjorne, FVector2D& Storrelse) const { Hjorne = Bildested; Storrelse = Bildestr; return Apent() ? Bildeby : -1; } // byen det er plass til et bilde av i panelet, eller -1. Tegnes av Bybilde.cpp
 	bool Apent() const { return Valg.side != gard::byskjerm::Ark::Lukket; }
-	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav; } // et panel midt på skjermen, der beskjedene ellers står
+	bool Midt() const { return Apent() && Valg.side != gard::byskjerm::Ark::Besok && Valg.side != gard::byskjerm::Ark::Krav && Valg.side != gard::byskjerm::Ark::Reisende; } // et panel midt på skjermen, der beskjedene ellers står
 	bool Over(const FNabosyn& S) const;   // over panelet, så klikket ikke gjelder verden
 	bool Pekes() const { return Apent() && bPekes; } // over en knapp som virker, så musepekeren blir en hånd
 	float Naer(const FNabosyn& S, FVector2D Kamera) const; // hvor sterkt livet i en by høres, fra 0 til 1. Bare byer noen ser nå. Kamera er i ruter
