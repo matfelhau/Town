@@ -235,7 +235,7 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Tåken:** er byen synlig, brukes `Fra(By, dag)`. Er den bare husket, brukes `Fra(By, Vet, dag)`, og da tegnes ingen folk. En by spilleren bare har hørt om, tegnes ikke på bakken.
 - **`Kjerne/Byskjerm.*`** (`gard::byskjerm`) lager panelene som en liste med flater, tekst og ikoner, og tar imot klikk. `Lag` tegner, `Klikk` gir et `Svar`, `Rull` ruller. `Dagbok` husker de 60 siste nyhetene, lagres med `Skriv` og `Les`, og får hver nyhet fra `NyMorgen` med `Legg`.
 - **`Svar` skal gjennomføres av bygda:** `Sendt`: flokken `flokk` er alt på vei i `Verden`; velg `folk` voksne og `vakter` vakter, og før `tar` som `brukt`. `Byttet` og `Betalt`: `tar` som `brukt` og `faar` som `laget`. `Vis`: flytt kameraet til `x`, `y`, som regnes fra hjørnet av startområdet, så legg til `Hjorne`. `Nektet` og `Lukket` flytter ingen varer.
-- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker = [..] { return saker::Venter(Verden, Vi); }` og `Apnesak = [..](const saker::Sak& S) { Nabotegning.Apne(Syn, S.ark, S.by); }`. Uten dem vises ingen lapper.
+- **`Kjerne/Saker.*`** (`gard::saker`) gir krav og tilbud som venter på svar, med tekst og frist, og `Sakflate.cpp` viser dem som lapper under dagen. Den som kobler inn byene, setter to funksjoner på `ASkog`: `Hentsaker` og `Apnesak`. Det gjør `SettNabosyn` i `Nabolag.cpp`. Uten dem vises ingen lapper, og de er skjult mens et panel for andre byer står midt på skjermen.
 - **Beskjeder** (`Meldingsflate.cpp`): `Meld(FMelding)` legger en beskjed i køen. Sett `Slag`, og `Folk` eller `Sted` (i verden, ikke rute) når det finnes, så et klikk kan gå dit. Med `Navn`, `Hale` og `FlereHale` slås like beskjeder sammen. `bIlle` går foran i køen. Kan saken ta slutt, som et tilbud eller fremmede på vei, settes `Gjelder` til en funksjon som svarer nei når den er over. Da tas beskjeden bort, men den står igjen i What happened. Et klikk på et sted åpner hytta eller byggeplassen der, og panelet for hus kobles inn i `Gaatil`.
 - **`Nabotegning.*`** (`FNabotegning`) tegner dette i Unreal. Den kjenner verken `Bygd` eller `ASkog`: den som kobler inn, fyller ut `FNabosyn`. Hele koblingen er ett kall for hvert av disse stedene:
 
@@ -266,6 +266,17 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Egne angrep** er av i spillet (`Bygda::angrep` er usann) til innbyggerne kan stemme over dem.
 - **Prøve og test:** `Tester/slagene_test.cpp`, selvtesten `-Selvtest -Krig`, og `Juks::Angrep(g, antall, sett)` som sender en flokk som er framme neste morgen.
 - **Skjermen** er `Nabolag.cpp`. `SettNabosyn()` fyller ut `FNabosyn` i hvert bilde. Selvtesten er `-Selvtest -Byer`.
+
+### Allianser, første trinn (0.9)
+- **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
+- **Det som skal til:** byen kjenner oss, tilliten er minst `TILLIT`, og en herfra har en venn der (`krigsfolk::Venn` på minst `VENNSKAP`). Folk blir venner når handelsfolk kommer hit, og når noen herfra kommer hjem (`Bygd::Moter`).
+- **De voksne avgjør** med `avgjorelse::Slag::Allianse`. `Bygd::Stemmer(by)` gir alle svarene. Den lager minnene av `hevner` til `minner::Minnebok` ligger i `Bygd`; da byttes bare den ene linjen.
+- **Svaret kommer med budet.** `nabo::Bud` sender én person uten varer (`Aerend::Bud`), og `allianse::Svaret` leser hva byen syntes den dagen budet var der. En by som er redd for en nabo, kan også spørre selv (`Spurt`), og da står det en lapp under dagen.
+- **Den gir** bedre priser begge veier, flere besøk, nytt om alle byene rundt dem hver gang noen reiser, og varsel når de ser noen på vei hit.
+- **Den tar slutt** når tilliten er for lav i `LAVT` dager, etter `BYTTER` bytter med en fiende av dem, når vi angriper dem eller en venn av dem, eller når byen dør ut. De to midterste er brutte løfter, som byene rundt husker i `HUSKES` dager.
+- **Sant og kjent er to ting:** `By::alliert` og `allianse::Gjelder` er slik det er, `Vet::alliert` og `allianse::Tror` er det bygda vet. Skjermen bruker bare de siste. Et brudd meldes først når noen har vært der etterpå. Begge feltene settes av `allianse::Merk` og lagres ikke i `Nabo`.
+- **Lagring:** delen `ALLIANSE`, som bare er med når det er noe i den. **Prøve og test:** `Tester/allianse_test.cpp` og `-Selvtest -Allianse`. `Juks::Byvenn(g, by, tillit)` gir en venn og tillit i en by.
+- **Ikke laget:** hjelp i slag, og å si opp en allianse selv.
 
 ## Folk i krig (N7)
 - `Kjerne/Krigsfolk.*` (`gard::krigsfolk`) er det krig gjør med folk ved siden av slaget. Den bruker `hevn::En` og `hevn::Hevner`, og kjenner verken `Bygd`, `Nabo` eller `Herjing`. Bygda har én `Krigsfolk`, lagrer den med `Skriv` og `Les`, og kaller `NyMorgen` hver morgen. Modulen flytter aldri varer.
