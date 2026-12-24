@@ -1,7 +1,8 @@
-// C++20 sammen med Herjing.cpp. Samme 40 frø per oppsett.
+// C++20 sammen med Herjing.cpp. Samme frø per oppsett, antall som argument (standard 40).
 #include "../Source/Gardsspill/Kjerne/Herjing.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <random>
 #include <utility>
 using namespace gard::herjing;
@@ -30,9 +31,11 @@ static Slag Bygd(int fro, int vakter, int styrke, bool mur, bool varsel)
 	s.minst = 2; Start(s,varsel); return s;
 }
 
-int main()
+int main(int argc, char** argv)
 {
-	constexpr int N = 40, GRENSE = 10*LENGST;
+	const int N = argc > 1 ? std::atoi(argv[1]) : 40;
+	if (N < 1 || N > 10000) return 2;
+	constexpr int GRENSE = 10*LENGST;
 	int stopp = 0;
 	std::puts("vakter styrke mur varsel ferdig bygd angriper doedeB saaredeB doedeA saaredeA fanger brent mat snitt p95 maks fro");
 	for (int v : {2,8}) for (int s : {80,140}) for (int m : {0,1}) for (int a : {0,1})
