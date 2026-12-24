@@ -168,6 +168,7 @@ std::string Bygd::Matvarsel() const
 	if (rasjon::DagerMat(rasjon::Porsjon::Full, b) >= std::max(b.tilVaar, 2 * rasjon::LITE)) return "";
 	return n ? "Only one person is making food" : "Nobody is making food";
 }
+std::string Vedvarsel(const Bygd& g); // i Skogvarsel.cpp. Står den inne i funksjonen, leter MSVC utenfor gard og finner den ikke
 // Flere ganger i døgnet: tilbake til fulle måltider når det er trygt, og én beskjed hver morgen så lenge nesten ingen skaffer mat. Den første dagen kommer den midt på dagen, så spilleren har rukket å gi jobber og kan rette det før maten er slutt
 void Bygd::Matvakt()
 {
@@ -175,7 +176,6 @@ void Bygd::Matvakt()
 	if (tikk % DOGN == DOGN / rasjon::TRYGT * (tikk < DOGN ? 5 : 1)) if (const std::string s = Matvarsel(); !s.empty()) Si(Hendelse::Nytt, s, nullptr);
 	if (tikk % DOGN == 2 * (DOGN / rasjon::TRYGT) && Tid() != Aarstid::Vinter && (Dag() == 1 || Tid() != Tid(Dag() - 1)))
 	{
-		std::string Vedvarsel(const Bygd&);
 		const std::string ved = Vedvarsel(*this), skog = Skogvarsel();
 		// På første spilledag samles rådene så de ikke skyver ut hverandre.
 		if (Dag() == 1 && !ved.empty() && !skog.empty()) Si(Hendelse::Nytt, skog + ". " + ved, nullptr);
