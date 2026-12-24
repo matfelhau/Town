@@ -33,9 +33,15 @@ int Bygd::LedigSkole(const Folk& f) const
 // Spilleren velger. Den som hadde jobben, blir ledig, og klassen fortsetter med den nye samme dag
 bool Bygd::VelgLaerer(int id, int folkId)
 {
-	const auto i = ting.find(id); Folk* f = Finn(folkId); if (i == ting.end() || i->second.slag != Slag::Skole || !f || f->barn) return false;
-	if (const Folk* l = Laereren(id)) { if (l->id == folkId) { f->skoledag.meldte = false; return true; } const int gammel = l->id; GiJobb(gammel, Jobb::Ingen); for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == gammel) b.skoledag.hos = folkId; }
-	GiJobb(folkId, Jobb::Laerer); f->hytte = id; return true;
+	const auto i = ting.find(id); Folk* f = Finn(folkId); if (i == ting.end() || i->second.slag != Slag::Skole || !f || f->barn) return false; std::vector<int> flyttet; // klassen som var på denne skolen
+	if (const Folk* l = Laereren(id)) { if (l->id == folkId) { f->skoledag.meldte = false; return true; } const int gammel = l->id; GiJobb(gammel, Jobb::Ingen); for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == gammel) { b.skoledag.hos = folkId; flyttet.push_back(b.id); } }
+	GiJobb(folkId, Jobb::Laerer); f->hytte = id;
+	// kommer læreren fra en annen skole, blir elevene derfra med så langt det er plass. De som ikke får plass, leker i dag og prøver igjen i morgen
+	int n = 0; for (const bool her : {true, false}) for (Folk& b : folk) if (b.barn && b.skoledag.gjor == skole::Gjor::Skole && b.skoledag.hos == folkId && (std::find(flyttet.begin(), flyttet.end(), b.id) != flyttet.end()) == her && ++n > skole::PLASSER)
+	{
+		skole::Plan p; p.gjor = skole::Gjor::Leker; p.hvorfor = skole::Hvorfor::IkkePlass; b.skoledag.tid = 0; SettDag(b, p); if (b.plan.gjor == Gjor::Skole) Avbryt(b, false);
+	}
+	return true;
 }
 
 // Alle slik modulen vil ha dem. Øvelsen folk får på jobb, står i evne, så ferdighetene hentes derfra først
@@ -44,7 +50,7 @@ std::vector<skole::En> Bygd::Klassen()
 	std::vector<skole::En> ut; ut.reserve(folk.size());
 	for (Folk& f : folk)
 	{
-		for (int j = 1; j < int(Jobb::Antall); ++j) { int &n = f.person.ferdighet[j], &t = f.person.topp[j]; n = std::max(n, person::FraEvne(f.evne[j])); t = std::max(t, n); }
+		for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j)))) { int &n = f.person.ferdighet[fag], &t = f.person.topp[fag]; n = std::max(n, person::FraEvne(f.evne[j])); t = std::max(t, n); }
 		skole::En e; e.id = f.id; e.navn = f.navn; e.hvem = &f.person; e.skole = &f.skolegang; e.alder = f.alder; e.barn = f.barn; e.kan = !f.kulde && sykdom::Arbeider(f.syk, sykvalg); e.mor = f.mor; e.far = f.far; e.vil = f.skoledag.vil; e.onske = Fag(int(f.skoledag.onske));
 		if (!f.barn && f.jobb > Jobb::Ingen && f.jobb < Jobb::Utforsk) e.arbeid = Fag(int(f.jobb));
 		if (f.barn) for (const Folk& v : folk) if (!v.barn && v.jobb > Jobb::Ingen && v.jobb < Jobb::Utforsk && std::abs(v.ox - f.ox) <= LEK_RUTER && std::abs(v.oy - f.oy) <= LEK_RUTER) if (const Fag g = Fag(int(v.jobb)); std::find(e.naer.begin(), e.naer.end(), g) == e.naer.end()) e.naer.push_back(g);
@@ -73,7 +79,7 @@ void Bygd::Skolekveld()
 	}
 	if (plan.empty()) return;
 	auto alle = Klassen(); std::vector<skole::Hendelse> nytt; skole::Kveld(alle, plan, Dag() - 1, Kast(), nytt);
-	for (Folk& f : folk) if (f.barn) for (int j = 1; j < int(Jobb::Antall); ++j) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[j] / 100);
+	for (Folk& f : folk) if (f.barn) for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Faget(Jobb(j)))) f.evne[j] = std::max(f.evne[j], 100 + f.person.ferdighet[fag] / 100);
 	MeldSkole(nytt);
 }
 
@@ -145,7 +151,7 @@ bool Bygd::VelgDag(int id, skole::Vil vil, Jobb j)
 	auto& d = f->skoledag; d.vil = vil; d.onske = vil == skole::Vil::Arbeid ? j : Jobb::Ingen; if (vil == skole::Vil::Selv || f->kulde || !sykdom::Arbeider(f->syk, sykvalg)) return true;
 	skole::Plan p; p.id = id; p.hvorfor = skole::Hvorfor::Spilleren;
 	if (vil == skole::Vil::Arbeid) { p.gjor = skole::Gjor::Hjelper; p.fag = Fag(int(j)); if (j == Jobb::Ingen) { const auto l = LettArbeid(); if (l.empty()) return true; p.fag = l[0]; } }
-	else { if (d.gjor == skole::Gjor::Skole) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
+	else { const Folk* hos = Finn(d.hos); if (d.gjor == skole::Gjor::Skole && hos && hos->jobb == Jobb::Laerer && hos->hytte >= 0) { d.hvorfor = p.hvorfor; return true; } for (const Folk& l : folk) if (l.jobb == Jobb::Laerer && l.hytte >= 0 && int(Elever(l.hytte).size()) < skole::PLASSER) { p.gjor = skole::Gjor::Skole; p.hos = l.id; break; } if (p.hos < 0) { d.hvorfor = skole::Hvorfor::IkkePlass; return true; } } // ellers prøver barnet igjen i morgen
 	if (d.gjor != p.gjor) d.tid = 0;
 	SettDag(*f, p); if (f->plan.gjor != Gjor::Sov && !(f->plan.gjor == Gjor::Spis && f->plan.begynt)) Avbryt(*f, false);
 	return true;

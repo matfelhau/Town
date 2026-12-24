@@ -152,7 +152,7 @@ void FMeny::LagTest()
 
 	// ------------------------------------------------ når det går galt: disken svarer ikke, bygda er ødelagt, og den nyeste lagringen er borte
 	// en mappe med samme navn som filen gjør at den ikke kan skrives, slik en full disk gjør
-	Steg1([=, this] { S.Lagre(); H->A = S.Lagring->Lesauto(); IFileManager::Get().MakeDirectory(*Sti(S.Lagring->Autofil(), TEXT(".town.new"))); S.Meldinger.Reset(); Gaa(1); }); Vent(0.6);
+	Steg1([=, this] { S.Lagre(); H->A = S.Lagring->Lesauto(); IFileManager::Get().MakeDirectory(*Sti(S.Lagring->Autofil(), TEXT(".town.new"))); S.Meldinger.Reset(); Gaa(1); }); Vent(0.6); Steg1([=, this] { S.Lagring->Vent(); }); Vent(0.1); // på en travel maskin tar lagringen i bakgrunnen lengre tid, og beskjeden kommer i bildet etter
 	Steg1([=, this] { Sjekk(TEXT("kan ikke bygda lagres, sier spillet fra, og den forrige lagringen er hel"), S.Lagring->Lesauto() == H->A && Naa() != H->A && S.Meldinger.ContainsByPredicate([](const auto& M) { return M.Tekst.Contains(TEXT("Could not save")); })); }); Ta1(TEXT("93_ikke_lagret"));
 	Steg1([=, this] { Tast1(EKeys::Escape); Sjekk(TEXT("spillet går ikke ut uten å spørre når bygda ikke er lagret"), Paa(HJEM) && bLikevel && bSagtFeil && Side == ESide::Pause && S.bSpiller); Paa(FORTSETT); IFileManager::Get().DeleteDirectory(*Sti(S.Lagring->Autofil(), TEXT(".town.new")), false, true); Gaa(1); }); Vent(0.4);
 	Steg1([=, this] { Sjekk(TEXT("neste dag prøver spillet igjen, og da går det"), S.Lagring->Lesauto() == Naa() && !S.Lagring->Feilet());
