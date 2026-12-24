@@ -103,8 +103,9 @@ const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter,
 	if (!bKjent) return nullptr;
 	for (int32 Y = 0; Y < VIDT; ++Y) for (int32 X = 0; X < VIDT; ++X) U.Rundt[Y * VIDT + X] = (L.Paa(Bx * RUTER - 15 + X * 3, By * RUTER - 15 + Y * 3) & (FLand::VANN | FLand::VAD)) != 0; // grovt, så en innsjø som dukker opp ved siden av, også gir ny bit
 	// merket sier om landet er det samme som sist, så nytt land og en ny bygd alltid gir ny bakke
-	const uint64 Merke = CityHash64(reinterpret_cast<const char*>(&U), sizeof(U)); const FIntVector Plass(Bx, By, bVinter); TUniquePtr<FBit>* Fant = Biter.Find(Plass);
-	if (Fant && (*Fant)->Merke == Merke) { (*Fant)->Brukt = Bildenr; return &(*Fant)->Pensel; }
+	const uint64 Merke = CityHash64(reinterpret_cast<const char*>(&U), offsetof(FUtsnitt, Slitt)), Slittmerke = CityHash64(reinterpret_cast<const char*>(U.Slitt), sizeof(U.Slitt)); const FIntVector Plass(Bx, By, bVinter); TUniquePtr<FBit>* Fant = Biter.Find(Plass);
+	// stiene endrer seg hver morgen, og da i mange biter samtidig. Er bare de endret, står den gamle biten til det er dens tur, én i hvert bilde, så spillet ikke hakker
+	if (Fant && (*Fant)->Merke == Merke && ((*Fant)->Slittmerke == Slittmerke || Laget > 0)) { (*Fant)->Brukt = Bildenr; return &(*Fant)->Pensel; }
 	if (bVent && Laget > 0) return nullptr;
 	Strender.Reset(); for (int32 Y = 0; Y < SIDE; ++Y) for (int32 X = 0; X < SIDE; ++X) U.Sand[Y * SIDE + X] = Strand(L, Bx * RUTER - RAND + X, By * RUTER - RAND + Y);
 	++Laget; TUniquePtr<FBit> Ny; if (Fant) Ny = MoveTemp(*Fant);
@@ -122,7 +123,7 @@ const FSlateBrush* FBakke::Bit(const FLand& L, int32 Bx, int32 By, bool bVinter,
 	FColor* Data = static_cast<FColor*>(FMemory::Malloc(SIDEN * SIDEN * sizeof(FColor))); Sett(U, Bx, By, bVinter, Data, Ny->Vann); if (!Ny->Vann.IsEmpty()) Vannet(U, L, Bx, By, Ny->Vann); Ny->Vanntid = Ny->Nestetid = -1; Ny->Neste.Empty();
 	if (Ny->Vann.IsEmpty() && Ny->Vannbilde) { Ny->Vannpensel.SetResourceObject(nullptr); Ny->Vannbilde.Reset(); } // en bit som er blitt tørr, trenger ikke bildet av vannet
 	Ny->Bilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(0, 0, 0, 0, SIDEN, SIDEN), SIDEN * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Data), [](uint8* D, const FUpdateTextureRegion2D* Q) { FMemory::Free(D); delete Q; });
-	Ny->Merke = Merke; Ny->Brukt = Bildenr; return &Biter.Add(Plass, MoveTemp(Ny))->Pensel;
+	Ny->Merke = Merke; Ny->Slittmerke = Slittmerke; Ny->Brukt = Bildenr; return &Biter.Add(Plass, MoveTemp(Ny))->Pensel;
 }
 
 const FSlateBrush* FBakke::Vann(int32 Bx, int32 By, bool bVinter, double Tid)

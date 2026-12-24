@@ -62,6 +62,8 @@ const kjent = [
     "Gardsspill/Murverktoy.cpp | nobody | Nobody could get out. Leave room for a gate",
     "Gardsspill/Nettflate.cpp | nobody | Nobody here has anything against anyone",
     "Gardsspill/Nettflate.cpp | nobody | Nobody has made friends yet",
+    "Gardsspill/Kroflate.cpp | meals | Food is short, so there are no meals",
+    "Gardsspill/Kroflate.cpp | meals | meals",
     "Gardsspill/Pekeflate.cpp | nobody | Nobody is a farmer yet",
     "Gardsspill/Pekeflate.cpp | nobody | Nobody works here yet",
     "Gardsspill/Rasjonflate.cpp | meals | Meals",
