@@ -3,6 +3,7 @@
 // Hver rekke har fem historier med PUNKTER punkter: et døgn, en årstid, et år, ti år og alt. Verken minnet eller filen vokser med tiden.
 // En ny rekke er én linje i LagRekker og ett kall til Tell (noe skjedde) eller Sett (slik er det nå). Er rekken ny i en gammel fil, begynner den på null.
 #include "Bygd.h"
+#include "Slektsbok.h"
 #include "Tellere.h"
 #include <array>
 #include <string_view>
@@ -84,6 +85,7 @@ public:
 
 	std::map<int, Ferd> folk;                    // bare de som bor her
 	std::map<int, Sted> steder;
+	slekt::Bok bok;                              // alle som har bodd her, også de som er borte. Følger med og lagres sammen med statistikken
 	std::array<Rekord, REKORDER> rekorder;
 
 private:
@@ -100,6 +102,6 @@ private:
 	long long humor = 0, humorfolk = 0; std::array<long long, BRUK> tid{}; std::array<long long, size_t(Vaer::Antall)> vaer{}; int tidtikk = 0;     // hva de voksne har brukt tiden til siden forrige prøve
 	long long dagLaget[VARER] = {}, dagSkritt = 0, dagLand = 0; int dag = 1;
 	std::map<std::pair<int, int>, int> par; size_t pratet = 0; // de som er noe mer enn bekjente, og hvor mange som har pratet i dag. Leses av bygda, så det lagres ikke
-	std::map<int, Foer> foer; Tellere talt; std::map<int, int> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
+	std::map<int, Foer> foer; Tellere talt; std::map<int, std::array<int, VARER>> laa; /* varene på hvert lager og i hver hytte */ long long laget[VARER] = {}, brukt[VARER] = {}, sett = 0, lest = -1; int tikk = -1, sistProve = 0, B = 0, H = 0;
 };
 }

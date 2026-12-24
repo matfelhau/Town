@@ -277,6 +277,12 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - **Vennskap, behov og humør** leser statistikken selv av `Folk`. Tallene `venner`, `uvenner` og `forsont` i `Tellere` brukes ikke.
 - **Hva dagen brukes til:** `Bruk` har åtte deler, og `Bruker()` i `Statistikk.cpp` bestemmer hvilken et tikk hører til. Kommer det et nytt gjøremål i `Gjor`, må det få sin plass der, ellers telles det som å gå. Grafen gjelder bare voksne.
 - **Sidene i fanene** på skjermen står i `Sider` i `Statistikkflate.cpp`. En ny side er én linje. En side med grafer vises når noe på den har skjedd, og tabellene vises alltid. Det skal ikke være flere enn fem faner.
+
+### Slektsboken (slektstre og livshistorie)
+- `Kjerne/Slektsbok.*` (`gard::slekt`) husker alle som har bodd i bygda, også etter at de er døde eller har dratt. Statistikken eier den (`Tall.bok`), så `Start`, `Folg` og lagring går av seg selv. Den leser bygda og endrer den aldri. Lagringsnummeret endres ikke.
+- **Livshistorien** kopieres fra `person.historie` før reglene glemmer den. Skriv derfor nye hendelser med `person::Husk` som før, og gi dem en setning i `person::Tekst`. Boken legger selv til jobber og hvor lenge de varte, nytt land og store tall. Høyst 40 linjer for hver person, og det minst viktige glemmes først. Vekten står i `Vekt` i `Slektsbok.cpp`.
+- **Gravene:** finnes `Bygd::graver`, leser boken dødsårsaken og livshistorien der. Ellers regnes alle som er borte, som at de har dratt.
+- **Spør med** `Slekten(id)` for treet, `Hva(a, b)` for hva b er for a, `Finn(id)` for én person og `Borte()` for alle som er borte. Skjermen er `Slektflate.cpp`, og `Tallknapp(PERSONEN + id)` med `bPersontall = false` åpner den for hvem som helst, også fra en grav.
 - En rekke som er merket `sent`, vises først når det har skjedd, se `Hendt`.
 - `Bygd::Sett()` er antall ruter noen har sett, og `Bygd::Biomer()` har én bit for hvert biom. Den som endrer hvordan landet lagres, beholder de to.
 
