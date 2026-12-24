@@ -17,7 +17,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7** | Husutbygging, behov, personkort, dødsfall, matrasjoner, slektstre | pakket og spilt av Mathias |
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
-| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie og ulver | tas inn på samlegrenen etter at 0.8 er låst |
+| **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på commiten «0.9 låst» i loggen under. 108 regelprøver og 25 selvtester er grønne. Skal bygges, pakkes og prøves i Unreal |
+| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
 
@@ -96,6 +97,24 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `cd1b6de` | Prøvefilene med gamle lagringer beholder linjeskiftet på Windows (gamle-lagringer-linjeskift) | 0.9 |
 | `4b64d01` | Barn blir voksne etter to år, og skolen begynner ved 14 dager (toaar) | 0.9 |
 | `bce0ecf` | Barn hjelper ikke til med tungt byggearbeid (fra PR 330) | 0.9 |
+| `27877f9` | PR 370: Codex kjører én tung prøve om gangen på PC-en | 0.9 |
+| `a207a22` | PR 383: 45 nye oppgaver til Codex, og utkast fra Codex prøves først når de er klare | 0.9 |
+| `d1034dd` | PR 343: varselet stikker ikke fram bak statistikkpanelet | 0.9 |
+| `6968c43` | Prøven glemsk: den som glemmer vinteren, fryser på hard | 0.9 |
+| `d8537a6` | PR 353: mindre minne til bilder, og ingen hakk når alle våkner (mindre-minne og morgentikket) | 0.9 |
+| `842cc9e` | Forsideprøven venter til lagringen i bakgrunnen er ferdig (selvtest-lagring) | 0.9 |
+| `6ec0b3e` | Sak 337, 338 og 339: skoleklasser og innflytelse, og skolen gir ferdigheten til riktig fag (smaafeil) | 0.9 |
+| `90950a9` | Noen kan fødes eller flytte inn også dagen noen dør (dodsmorgen) | 0.9 |
+| `8694bb2` | PR 399: større musepeker i en farge som er lett å se | 0.9 |
+| `105ca61` | PR 412: folk på reise går rundt dypt vann eller over vadesteder | 0.9 |
+| `72c1670` | Byoversikten har plass til 300 folk i et lite vindu, og beskjeder flytter seg for høye paneler | 0.9 |
+| `4a4ccb7` | PR 399: musepekeren er gul med mørk kant | 0.9 |
+| `dcb3220` | Folk leter ikke gjennom landet på nytt når lageret er fullt (fullt-lager-leting) | 0.9 |
+| `8fa8e50` | Bare de faste rutene blir stier, og ubrukte stier gror igjen på omtrent et år (stier, uten steinveiene) | 0.9 |
+| `a90876c` | Kartet står stille mens det er åpent, og tegnes litt om gangen (kart-uten-hakk) | 0.9 |
+| `36d3c72` | Rettelse så spillet bygger med MSVC og i Unreal igjen (msvc-ledig) | 0.9 |
+| `a852f2a` | PR 447: testpanelet setter folk der det pekes, også langt fra bygda | 0.9 |
+| `828e83a` | What's new for 0.9. **0.9 er låst** på commiten rett etter denne. Rettelser til 0.9 går på grenen `utgave-0.9`, og alt annet følger Rekkefolge-0.10.md | 0.9 |
 
 ## Slik låses en utgave
 
