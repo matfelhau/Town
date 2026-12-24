@@ -1,0 +1,118 @@
+#include "Avgjorelse.h"
+#include <algorithm>
+#include <istream>
+#include <iterator>
+#include <ostream>
+
+namespace gard::avgjorelse
+{
+using person::Akse;
+
+namespace
+{
+constexpr int MOT = 20, FORELDER = 25, GAMMEL = 10, SULTEN = 40, KNAPT = 20, MAGE = 8; // hvor mye hver grunn teller. Et minne teller med styrken sin
+constexpr int FRED = 20, GIVER = 30, DELTE = 15, TRANGT = 30, TAR_IMOT = 10;
+
+// Poengene én person gir, med grunnen til hvert av dem
+struct Tavle
+{
+	struct Linje { int valg, poeng; Grunn grunn; int minne; }; std::vector<Linje> l;
+	void Gi(int valg, int poeng, Grunn g, int minne = 0) { if (poeng > 0) l.push_back({valg, poeng, g, minne}); }
+};
+struct Alt { const Spm& s; const Velger& v; const Byen& byen; minner::Mening om; int Trekk(Akse a) const { return v.hvem ? v.hvem->trekk[int(a)] : 0; } };
+constexpr int NEI = 0, JA = 1;
+
+void Krig(const Alt& a, Tavle& t)
+{
+	t.Gi(JA, -a.om.tall, Grunn::Hevn, a.om.nr); t.Gi(NEI, a.om.tall, Grunn::Takk, a.om.nr);
+	t.Gi(JA, a.Trekk(Akse::Mot) * MOT, Grunn::Modig); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT, Grunn::Redd);
+	t.Gi(JA, a.byen.styrke / 4, Grunn::Sterke); t.Gi(NEI, -a.byen.styrke / 2, Grunn::Svake);
+	t.Gi(NEI, FRED, Grunn::Rolig); if (a.v.barn) t.Gi(NEI, FORELDER, Grunn::Barna);
+	if (a.v.gammel) t.Gi(NEI, GAMMEL, Grunn::Slitne);
+	if (a.byen.matdager < SULT) t.Gi(NEI, KNAPT, Grunn::Sult);
+}
+
+void Fred(const Alt& a, Tavle& t)
+{
+	t.Gi(JA, FRED, Grunn::Slitne); t.Gi(NEI, -a.om.tall / 2, Grunn::Hevn, a.om.nr); t.Gi(JA, a.om.tall, Grunn::Takk, a.om.nr);
+	t.Gi(NEI, a.Trekk(Akse::Mot) * MOT / 2, Grunn::Modig); t.Gi(JA, -a.Trekk(Akse::Mot) * MOT, Grunn::Redd);
+	t.Gi(NEI, a.byen.styrke / 4, Grunn::Sterke); t.Gi(JA, -a.byen.styrke / 2, Grunn::Svake);
+	if (a.v.barn) t.Gi(JA, FORELDER, Grunn::Barna);
+	if (a.byen.matdager < SULT) t.Gi(JA, KNAPT, Grunn::Sult);
+}
+
+void Flyktninger(const Alt& a, Tavle& t)
+{
+	const person::Person* p = a.v.hvem;
+	t.Gi(NEI, -a.om.tall, Grunn::Hevn, a.om.nr); t.Gi(JA, a.om.tall, Grunn::Takk, a.om.nr); t.Gi(JA, TAR_IMOT, Grunn::Gavmild);
+	if (p && p->saertrekk == person::Saer::Gavmild) t.Gi(JA, GIVER, Grunn::Gavmild);
+	if (p && p->deler) t.Gi(JA, DELTE, Grunn::Gavmild);
+	t.Gi(JA, a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Selskap); t.Gi(NEI, -a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Rolig);
+	if (a.byen.matdager < LITEN_MAT) t.Gi(NEI, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult);
+	else t.Gi(JA, KNAPT / 2, Grunn::Rikelig);
+	if (a.byen.senger > 0) t.Gi(JA, KNAPT / 2, Grunn::Senger);
+	else t.Gi(NEI, TRANGT, Grunn::Fullt);
+}
+
+struct Rad { const char* sporsmaal; int antall; const char* valg[VALG]; void (*poeng)(const Alt&, Tavle&); };
+constexpr Rad T[] =
+{
+	{"Go to war with %?", 2, {"Stay home", "Go to war"}, Krig},
+	{"Make peace with %?", 2, {"Keep fighting", "Make peace"}, Fred},
+	{"Take in people from %?", 2, {"Turn them away", "Let them stay"}, Flyktninger},
+};
+static_assert(std::size(T) == size_t(Slag::Antall));
+constexpr const char* HVORFOR[] =
+{
+	"Just a feeling", "Remembers what they did", "Remembers their kindness", "Is not afraid", "Is afraid", "Thinks of the children", "We are stronger", "They are stronger", "We are hungry", "We have plenty of food",
+	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice",
+};
+static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));
+
+// Litt ulikt syn fra person til person, men alltid det samme på det samme spørsmålet
+int Mage(const Velger& v, Slag s) { uint32_t h = (v.hvem ? v.hvem->saer : 0u) ^ uint32_t(v.id) * 2654435761u ^ (uint32_t(s) + 1u) * 40503u; h ^= h >> 15; h *= 2246822519u; h ^= h >> 13; return int(h % uint32_t(2 * MAGE + 1)) - MAGE; }
+}
+
+Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen& byen, const Raad& r)
+{
+	const Rad& rad = T[int(s.slag)]; Tavle t; rad.poeng({s, v, byen, minner::Mener(b, v.id, s.gjelder, s.dag)}, t);
+	const int mage = Mage(v, s.slag); t.Gi(mage > 0 ? 1 : 0, std::abs(mage), Grunn::Magefolelse); if (r.valg >= 0 && r.valg < rad.antall) t.Gi(r.valg, r.poeng, Grunn::Raad);
+	int sum[VALG] = {}; for (const auto& l : t.l) sum[l.valg] += l.poeng;
+	Svar ut; ut.id = v.id; for (int i = 1; i < rad.antall; ++i) if (sum[i] > sum[ut.valg]) ut.valg = i;
+	int nest = -1, tyngst = 0; for (int i = 0; i < rad.antall; ++i) if (i != ut.valg && (nest < 0 || sum[i] > sum[nest])) nest = i;
+	ut.poeng = sum[ut.valg] - sum[nest]; for (const auto& l : t.l) if (l.valg == ut.valg && l.poeng > tyngst) { tyngst = l.poeng; ut.grunn = l.grunn; ut.minne = l.minne; }
+	return ut;
+}
+
+Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r, Bestemmer hvem)
+{
+	Utfall u; for (const Velger& v : voksne) { u.svar.push_back(Mener(s, v, b, byen, r)); ++u.stemmer[u.svar.back().valg]; }
+	switch (hvem)
+	{
+	case Bestemmer::Alle: default: // flest stemmer. Står det likt på topp, blir det som før
+		const int mest = *std::max_element(u.stemmer, u.stemmer + VALG); if (std::count(u.stemmer, u.stemmer + VALG, mest) == 1) u.valg = int(std::find(u.stemmer, u.stemmer + VALG, mest) - u.stemmer);
+	}
+	return u;
+}
+
+int Valgene(Slag s) { return T[int(s)].antall; }
+const char* Valget(Slag s, int valg) { return valg >= 0 && valg < Valgene(s) ? T[int(s)].valg[valg] : ""; }
+std::string Sporsmaal(const Spm& s) { std::string t = T[int(s.slag)].sporsmaal; const size_t p = t.find('%'); if (p != std::string::npos) t.replace(p, 1, s.navn.empty() ? "them" : s.navn); return t; }
+const char* Hvorfor(Grunn g) { return HVORFOR[int(g)]; }
+
+// ------------------------------------------------ det byen har bestemt
+int Gjelder(const Vedtakene& v, Regel r) { const auto i = v.regler.find(int(r)); return i == v.regler.end() ? 0 : i->second.valg; }
+void Vedta(Vedtakene& v, Regel r, int valg, int dag, const Utfall* u)
+{
+	Vedtak n; n.valg = valg; n.dag = dag; if (u) for (int i = 0; i < VALG; ++i) (i == valg ? n.med : n.mot) += u->stemmer[i];
+	v.regler[int(r)] = n;
+}
+constexpr int VERSJON = 1;
+void Skriv(std::ostream& o, const Vedtakene& v) { o << VERSJON << ' ' << v.regler.size() << ' '; for (const auto& [r, n] : v.regler) o << r << ' ' << n.valg << ' ' << n.dag << ' ' << n.med << ' ' << n.mot << ' '; }
+bool Les(std::istream& i, Vedtakene& ut)
+{
+	Vedtakene v; int versjon = 0, n = 0; i >> versjon >> n; if (!i || versjon != VERSJON || n < 0 || n > int(Regel::Antall)) return false;
+	while (n--) { int r = 0; Vedtak a; i >> r >> a.valg >> a.dag >> a.med >> a.mot; if (!i || r < 0 || r >= int(Regel::Antall) || a.valg < 0 || a.med < 0 || a.mot < 0 || !v.regler.emplace(r, a).second) return false; }
+	ut = std::move(v); return true;
+}
+}

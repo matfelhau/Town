@@ -55,6 +55,9 @@ struct Skjold { enum Deling : int { Loddrett, Vannrett, Skraa, Kors, DELINGER };
 Skjold Vaapen(const Blad& stamfar);
 inline bool Grunnla(const Blad& a) { return a.kom <= 1 && a.fodt < 1; } // var her fra den første dagen
 
+// Alle som hører til her: de hjemme, og så de som er ute og reiser. De siste er ikke med i Bygd::folk så lenge
+std::vector<const Folk*> Bosatte(const Bygd& b);
+
 class Bok
 {
 public:
