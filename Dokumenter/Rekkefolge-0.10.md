@@ -12,7 +12,7 @@
 | 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | **inne** |
 | 3b | PR 451, reisende går utenom trær, stein og hus | byertråden | **inne** |
 | 4 | Steinveier og bruer (PR 483, med PR 331) | gruvetråden og balansetråden | **inne** i femte bolk |
-| 4b | **Turen er kommet.** Grusvei, og at folk selv oppgraderer veiene | gruvetråden | Smale stier er **inne**. Rett også det Codex fant i 483: en stanset bru skal ikke stenge for annet veiarbeid, en halv bru skal kunne bestilles på nytt, og angring skal ikke ta nabobrua |
+| 4b | **Turen er kommet:** rett det Codex fant i 483. En stanset bru skal ikke stenge for annet veiarbeid, en halv bru skal kunne bestilles på nytt, og angring skal ikke ta nabobrua | gruvetråden | Smale stier er **inne**. Grusvei, og at folk selv oppgraderer veiene, går **til 0.11** |
 | 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | Kroa (PR 524) | behovstråden | **inne** i femte bolk |
 | 7 | PR 330, og jobbvalg (hvilke jobber folk liker) | behovstråden | **inne** |
@@ -29,7 +29,7 @@
 | 16 | Bygninger kan ikke settes på graver (`gravvern`) | karttråden | **inne** |
 | 17 | PR 302, varer og farer langt ute | karttråden | **inne** |
 | 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
-| 19 | En alliert som er truet, ber oss om folk (allianser, trinn 2, andre halvdel) | byertråden | **Ja, til 0.10**, slik Utgaver.md sier. Egen prøve og selvtest. Rekker den ikke resten, går den til 0.11 |
+| 19 | En alliert som er truet, ber oss om folk (PR 544) | byertråden | **Til 0.11**, så 0.10 ikke vokser mer. Slås sammen når 0.10 er låst |
 | 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin | lydtråden | **Turen er kommet** når femte bolk er sendt. Bare kallene, ikke reglene for veiene |
 | 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen | figurteamet | **I gang.** Ja, ta den til 0.10 |
-| 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | Rett etter 20. Den skal ikke stenge en vei eller et felt som er i bruk |
+| 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
