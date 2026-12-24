@@ -14,6 +14,7 @@ const std::vector<Del>& Deler::Alle()
 	static const std::vector<Del> D = {
 		{"KRIG", 1, [](const Bygd& g) { return !g.utland.byer.empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivKrig(o); }, [](Bygd& g, std::istream& i, int) { return g.LesKrig(i); }},
 		{"SKOLE", 1, [](const Bygd& g) { return g.HarSkolegang(); }, [](const Bygd& g, std::ostream& o) { g.SkrivSkole(o); }, [](Bygd& g, std::istream& i, int) { return g.LesSkole(i); }},
+		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
 	};
 	return D;
 }

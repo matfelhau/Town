@@ -1114,6 +1114,20 @@ void Bygd::Luft()
 bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
 
 // Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
+int Bygd::Orkenfra() const
+{
+	int langt = 0; for (int f = 0; f < ramme * rammeH; ++f) if (laget_[size_t(f)]) langt = std::max({langt, std::abs(f % ramme - ramme / 2), std::abs(f / ramme - rammeH / 2)});
+	for (const auto& [nr, p] : steder.poster) langt = std::max({langt, std::abs(p.sted.x) / FELTB, std::abs(p.sted.y) / FELTH}); return std::min(langt + 6, int(STOR));
+}
+void Bygd::SettOrkenfra(int felt) { if (felt == startkart->orkenfra) return; Kart land = *startkart; land.orkenfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
+// Delen ORKEN i lagringen: hvor langt ute ørkenen kan ligge, og boken om dyr og planter i biomene som kom etter de elleve første
+void Bygd::SkrivOrken(std::ostream& o) const { o << startkart->orkenfra; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) o << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
+bool Bygd::LesOrken(std::istream& i)
+{
+	int felt = 0; if (!ramme || !(i >> felt) || felt < 0 || felt > STOR) return false; SettOrkenfra(felt);
+	for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> steder.bok[b] >> steder.tegnet[b]; if (!i || steder.bok[b] >= 1u << steder::SIDER) return false; }
+	return true;
+}
 void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
 
 bool Bygd::Last(const std::string& s)
@@ -1216,6 +1230,7 @@ bool Bygd::Last(const std::string& s)
 	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i, versjon >= DRATT_FRA))) return false;
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
+	if (n.ramme) n.SettOrkenfra(n.Orkenfra()); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg. Delen ORKEN overstyrer dette
 	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	if (versjon >= BYER_FRA) { const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; i >> m; }
