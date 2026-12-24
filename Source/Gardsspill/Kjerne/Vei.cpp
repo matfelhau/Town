@@ -142,7 +142,7 @@ void Bygd::Utover() const
 		if (avst[r] != d) continue; // kom hit kortere en annen vei
 		siste.push_back(r); const int x = r % B, y = r / B; const bool v = x > 0, h = x + 1 < B, o = y > 0, n = y + 1 < H;
 		const auto til = [&](int k, int pris) { if (d + pris < avst[k]) { if (avst[k] == UENDELIG) rort.push_back(k); avst[k] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
-		if (delt ? (x & KANT) && (x & KANT) < KANT && (y & KANT) && (y & KANT) < KANT : v && h && o && n) // naboene ligger i den samme siden, så ingen må slås opp for seg. Det gjelder nesten alle
+		if (v && h && o && n && (!delt || ((x & KANT) && (x & KANT) < KANT && (y & KANT) && (y & KANT) < KANT))) // naboene ligger i den samme siden, så ingen må slås opp for seg. Det gjelder nesten alle
 		{
 			const uint8_t* const s = &std::as_const(sperret)[r]; int* const a = &avst[r]; const auto naer = [&](int k, int i, int pris) { if (d + pris < a[i]) { if (a[i] == UENDELIG) rort.push_back(k); a[i] = d + pris; koe[(d + pris) & 7].push_back(k); ++iKoe; } };
 			const bool fv = !s[-1], fh = !s[1], fo = !s[-ned], fn = !s[ned];
