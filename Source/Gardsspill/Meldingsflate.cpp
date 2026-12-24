@@ -1,4 +1,4 @@
-// Beskjedene øverst i midten: de ligger over alle paneler og kartet, like slås sammen, og et klikk går dit det skjedde.
+// Beskjedene øverst til venstre: de ligger over alle paneler og kartet, like slås sammen, og et klikk går dit det skjedde.
 // Den som trenger hjelp utenfor bildet, får et ansikt med pil i kanten. What happened viser det siste som har skjedd. Hva som meldes, avgjøres i LesHendelser i Flate.cpp
 #include "Tegnehjelp.h"
 
@@ -12,7 +12,7 @@ constexpr double LRAD = 19.0, LHODE = 28.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Livssiden() || Apent == EPanel::Byen ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() || Slaget ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Livssiden() || Apent == EPanel::Byen ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : bKart ? 1 /* resten ville dekket topplinja på kartet */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || Nabotegning.Midt() || Slaget ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
@@ -58,19 +58,21 @@ bool ASkog::Harmaal(const FMelding& M) const { if (M.Sted.X >= 0.0) return true;
 
 TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 {
-	// mellom varene og dagen når det er plass, ellers rett under. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
+	// under varene til venstre når det er fritt der, ellers mellom varene og dagen, eller rett under dem. Er statistikken åpen, vises bare de første som får plass der oppe, og ellers én under den, så fanene aldri dekkes
 	TArray<FMeldeboks> Ut; int32 N = FMath::Min(Maksmeldinger(), Meldinger.Num()); if (!N || bMeny || Start > 0.0) return Ut;
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
 	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
 	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
-	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
+	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || bKart || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
 	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
 	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
-	if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
-	else if (Apent != EPanel::Tall && !Nabotegning.Midt() && !bLavt)
+	if (!bOver && bKart) { FVector2D H, S; Kartflate(H, S); Topp = H.Y + 4.0; } // øverst på selve kartet, under topplinja
+	else if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
+	else if (Apent != EPanel::Tall && !bKart && !Nabotegning.Midt() && !bLavt)
 	{
 		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
 		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
+		if (Fritt(MARG, LISTETOPP)) { for (int32 J = 0; J < Vises.Num(); ++J) Ut.Add({Meldinger[Vises[J]].Nr, {FVector2D(MARG, LISTETOPP + J * HOPP), FVector2D(L[Vises[J]], RADH)}}); return Ut; } // under varene til venstre, for midt på skjermen dekker de bygda
 		if (bOver && !Fritt(Midt - Storst * 0.5, Topp)) { Midt = B * 0.5; Topp = LISTETOPP; } // stabelen når ned i et panel, så alle flyttes ut av raden øverst og ved siden av det
 		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
 		{

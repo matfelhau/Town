@@ -1,5 +1,5 @@
 #pragma once
-// Allianser med andre byer, første trinn: hva som skal til, hva de gir, og hvordan de tar slutt. Hjelp i slag kommer senere.
+// Allianser med andre byer, første trinn: hva som skal til, hva de gir, og hvordan de tar slutt. Hjelp i slag står i Hjelpere.h.
 // Skiller som Nabo mellom det som er sant og det bygda vet: en allianse kan være brutt lenge før noen her får høre det.
 // Kjenner ikke Bygd, se Forbund.cpp. Ingenting er tilfeldig. Hvem her som er for og imot, regnes ut i Avgjorelse. Varer flyttes aldri her.
 #include "Krigsfolk.h"
@@ -32,7 +32,7 @@ struct Allianser                                // det bygda må lagre
 	bool operator==(const Allianser&) const = default;
 };
 
-struct Nytt { enum Slag : int { Sagt_ja, Sagt_nei, Spor, Brutt, Varsler /* by så folk fra annen gå mot bygda */ } slag = Spor; int by = -1, annen = -1, dag = 0, tall = 0; Slutt slutt = Slutt::Ingen; };
+struct Nytt { enum Slag : int { Sagt_ja, Sagt_nei, Spor, Brutt, Varsler /* by så folk fra annen gå mot bygda */, Hjelper /* tall folk er på vei for å slåss sammen med oss mot annen, se Hjelpere.h */, Falt /* navn falt her */ } slag = Spor; int by = -1, annen = -1, dag = 0, tall = 0; Slutt slutt = Slutt::Ingen; std::string navn; };
 
 bool Gjelder(const Allianser& a, int by);       // sant nå. Bare for reglene
 bool Tror(const Allianser& a, int by);          // det bygda vet. Skjermen skal bruke denne

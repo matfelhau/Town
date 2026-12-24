@@ -238,6 +238,7 @@ double UPensel::Bredde(const FString& Ord, double Storrelse) const
 
 void UPensel::Tekst(const FString& Ord, FVector2D Sted, const FLinearColor& Tone, double Str, double Justering, bool bSkygge)
 {
+	Sted.Y -= 1.5 * Str; // bokstavene har luft over seg i arket, til prikker og ringer. Uten dette står all tekst for lavt i knapper og rader
 	for (int32 Lag = bSkygge ? 0 : 1; Lag < 2; ++Lag)
 	{
 		double X = FMath::RoundToDouble(Sted.X - Bredde(Ord, Str) * Justering); FStil S; S.Skala = FVector2D(Str, Str); S.Tone = Lag ? Tone : FLinearColor(0.02f, 0.02f, 0.06f, 0.6f * Tone.A);

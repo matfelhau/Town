@@ -74,7 +74,7 @@ void Bygd::Husk(const nabo::Nyhet& n)
 void Bygd::Husk(const allianse::Nytt& n)
 {
 	using allianse::Nytt; using allianse::Slutt; const std::string& navn = utland.byer[size_t(n.by)].navn;
-	if (n.slag == Nytt::Varsler) Husk(Hukommelse::AvtaleHoldt, Byhvem(n.by), navn, {}, "", {});
+	if (n.slag == Nytt::Varsler || n.slag == Nytt::Hjelper) Husk(Hukommelse::AvtaleHoldt, Byhvem(n.by), navn, {}, "", {});
 	else if (n.slag == Nytt::Brutt && n.slutt == Slutt::Tillit) Husk(Hukommelse::AvtaleBrutt, Byhvem(n.by), navn, {}, "", {});
 	else if (n.slag == Nytt::Brutt && n.slutt != Slutt::Tom) Husk(Hukommelse::AvtaleBrutt, {}, "", Byhvem(n.by), navn, {}); // det var vi som svek dem, så ingen her er sint på dem for det
 }
