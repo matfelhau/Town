@@ -30,11 +30,14 @@ struct Drakt
 	std::string bak, foran, skjegg, hatt;            // hår bak og foran, skjegg og hatt
 	int ansikt = 0, oye = 0, bryn = 0, nese = 0, munn = 0; // utgavene i ansiktsdeler.js. Samme nummer er samme trekk hos kvinner, menn og barn
 	bool fregner = false, foflekk = false, smilehull = false, gammel = false, tenner = false;
+	int vekst = 1;                                   // barn: 0 liten, 1 vanlig, 2 stor. Kroppen blir lengre, og ansiktet er det samme
+	int graa = 0, rynker = 0;                        // voksne: hvor grått håret er i prosent, og 1 for de første rynkene. gammel har hvitt hår og alle rynkene
 	char erme = 'l'; std::string venstre = "ned", hoyre = "ned"; // l lang, k kort, t tykk. Hvor armene er når de hviler
 	std::vector<Plagg> liv;                          // over overkroppen, innerst først
 	std::string bein = "bukse"; std::string sko = "sko"; // bukse, kne, kort eller lang. De to siste er skjørt
 	std::vector<Plagg> nede;                         // over beina: skjot, tunika, forklened og bord
 	bool kappe = false;                              // i fargen til arbeidstøyet
+	std::string rygg;                                // skjold, kogger, sekk eller staver, bak kroppen
 	std::vector<std::string> hals, pynt;             // skjerf og sjal, og småting helt ytterst
 	int farge[PLASSER] = {};                         // Toy. Brukes av Topp, Arm, Lag, Bunn, Sko, Hatt, Skjerf, Pynt og Ekstra
 	int hansker = -1;                                // Toy, eller -1 for bare hender
@@ -43,6 +46,9 @@ struct Drakt
 	std::string Nokkel() const;                      // lik tekst betyr likt bilde
 };
 
+bool LangtSkjegg(const std::string& skjegg);         // dekker halsen, så det ikke er plass til skjerf
+
+int Lengde(const Drakt& d);                          // så mange piksler høyere figuren er enn de ferdige bildene av barn og voksne
 struct Bilde { int b = 0, h = 0, fotx = 0, foty = 0; std::vector<uint8_t> rgba; }; // foten er der personen står, målt fra hjørnet
 
 class Lager
@@ -62,6 +68,7 @@ private:
 	std::vector<Steg> Rekke(const Drakt& d, Stilling s) const;
 	static Rgb Bland(Rgb a, Rgb b, double t);
 	Rampe Hud(int v) const;
+	Rampe Graanet(const Drakt& d) const;             // hårfargen i den alderen
 	std::vector<Rampe> grunn, toy; std::vector<Rgb> fast; std::unordered_map<std::string, Del> deler;
 };
 }
