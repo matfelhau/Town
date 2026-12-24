@@ -91,6 +91,7 @@ const kjent = [
     "Gardsspill/Utvikler.cpp | meals | Full meals",
     "Gardsspill/Utvikler.cpp | ill | Very ill",
     "Gardsspill/Utvikler.cpp | nobody | Nobody saw it",
+    "Gardsspill/Utvikler.cpp | nobody | Nobody is on the road",
     "Gardsspill/Utvikler.cpp | ill | Very ill",
     "Gardsspill/Verktoyflate.cpp | nobody | Nobody is a woodcutter yet",
     "Gardsspill/Verktoyflate.cpp | nobody | Nobody is a miner yet",
