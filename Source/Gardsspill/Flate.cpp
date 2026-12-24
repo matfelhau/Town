@@ -145,6 +145,17 @@ void ASkog::LesHendelser()
 	{
 		Skjedd.Add(H.slag); const FString N = UTF8_TO_TCHAR(H.navn.c_str()); const Folk* F = Bygd.Finn(H.folk); const FLinearColor Rosa = Farge(0xff9ab8);
 		if (H.slag == Hendelse::Par || H.slag == Hendelse::Fodt || H.slag == Hendelse::Voksen) { Feire(H.x, H.y, H.slag == Hendelse::Par ? Rosa : Farge(Gull)); if (F) Vis.FindOrAdd(F->id).Sprett = 1.0; }
+		switch (H.slag)
+		{
+		case Hendelse::Par: Lyd->Spill(ELyd::Frieri, 0.8f); break;
+		case Hendelse::Fodt: Lyd->Spill(ELyd::Spedbarn, 0.7f); break;
+		case Hendelse::Kom: Lyd->Spill(ELyd::Reisende, 0.7f); break;
+		case Hendelse::Venner: case Hendelse::Forsonet: Lyd->Spill(ELyd::Venner, 0.6f); break;
+		case Hendelse::Uvenner: case Hendelse::Krangel: Lyd->Spill(ELyd::Uvenner, 0.6f); break;
+		case Hendelse::Uhell: Lyd->Spill(ELyd::Uhell, 0.6f); break;
+		case Hendelse::Sovnet: Lyd->Spill(ELyd::Gjesp, 0.7f); break;
+		default: break;
+		}
 		// par og fødsler har to navn hver, og får alltid sin egen beskjed
 		if (const FString M = F && H.slag == Hendelse::Par ? Navn(F->partner) : FString(); !M.IsEmpty()) Meld({N + TEXT(" and ") + M + TEXT(" are a couple now"), TEXT("hjerte"), Rosa});
 		else if (const FString A = F && H.slag == Hendelse::Fodt ? Navn(F->mor) : FString(), C = F ? Navn(F->far) : FString(); !A.IsEmpty() && !C.IsEmpty()) Meld({A + TEXT(" and ") + C + TEXT(" had a child: ") + N, TEXT("hjerte"), Rosa});
