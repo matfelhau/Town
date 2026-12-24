@@ -64,7 +64,7 @@ Svar FLagring::Hent(const std::string& Fil, Bygd& Ut)
 
 TSharedPtr<FLagring::FJobb> FLagring::Jobb(const std::string& Fil, const FString& Navn, bool bSelv, const Bygd& B) const
 {
-	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; static int64 Sist = 0; F.hode.naar = Sist = FMath::Max(FDateTime::UtcNow().ToUnixTimestamp(), Sist + 1); /* aldri likt, så den nyeste står øverst også når to lagres i samme sekund */ Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
+	TSharedPtr<FJobb> J = MakeShared<FJobb>(); J->Fil = Fil; arkiv::Fil& F = J->Hva; F.hode = Naa; F.hode.navn = Ord8(Navn); F.hode.selv = bSelv; static int64 Forrige = 0; F.hode.naar = Forrige = FMath::Max<int64>(FDateTime::UtcNow().ToUnixTimestamp(), Forrige + 1); /* aldri likt, så den nyeste står øverst også når to lagres i samme sekund */ Fyll(F.hode, B); if (Tall) F.deler["tall"] = Tall(); return J;
 }
 void FLagring::Utfor(arkiv::Disk& Dd, FJobb& J)
 {
