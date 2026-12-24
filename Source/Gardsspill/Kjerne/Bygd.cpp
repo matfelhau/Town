@@ -1192,7 +1192,7 @@ bool Bygd::Last(const std::string& s)
 	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; int orkenfra = 0;
 	if (m == "ORKEN") { if (!n.ramme) return false; i >> orkenfra; if (!i || orkenfra < 0 || orkenfra > STOR) return false; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> n.steder.bok[b] >> n.steder.tegnet[b]; if (!i || n.steder.bok[b] >= 1u << steder::SIDER) return false; } i >> m; }
 	else if (n.ramme) orkenfra = n.Orkenfra(); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg
-	if (n.ramme && orkenfra) { Kart k = *n.startkart; k.orkenfra = orkenfra; n.startkart = std::make_shared<const Kart>(std::move(k)); }
+	if (n.ramme && orkenfra) { Kart land = *n.startkart; land.orkenfra = orkenfra; n.startkart = std::make_shared<const Kart>(std::move(land)); }
 	if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
 	if (!luftig) n.Luft();
