@@ -37,7 +37,7 @@ std::vector<hevn::En> Bygd::Krigerne()
 	}
 	return alle;
 }
-std::string Bygd::Navnet(const nabo::Innbygger& q) const { return Deler ? folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, q.alder).navn : "Someone"; }
+std::string Bygd::Navnet(const nabo::Innbygger& q) const { return Deler ? folkelag::Innbygger(*Deler, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)).navn : "Someone"; }
 static const Folk* En(const std::vector<Folk*>& l, int id) { for (const Folk* f : l) if (f->id == id) return f; return nullptr; }
 
 void Bygd::Fortell(const std::vector<hevn::Hendelse>& l)
