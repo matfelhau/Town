@@ -79,7 +79,7 @@ void Bygd::Byvegger()
 	if (stengt) { omrFeil = true; vandretFra = rotVed = -1; }
 }
 
-void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); }
+void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); Husk(n); }
 
 // ------------------------------------------------ varer
 void Bygd::TaVare(int v, int n, bool solgt) // fra lagrene. Den som spør, vet at det er nok

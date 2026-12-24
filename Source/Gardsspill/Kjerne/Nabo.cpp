@@ -517,6 +517,17 @@ bool Betal(Verden& v, const Bygda& vi)
 	const Krav k = v.krav; if (k.by < 0 || k.svart) return false; for (int g = 0; g < GODS; ++g) if (vi.lager[g] < k.gods[g]) return false;
 	By& a = v.byer[size_t(k.by)]; for (int g = 0; g < GODS; ++g) { a.lager[g] += k.gods[g]; v.inn[g] += k.gods[g]; } a.fred = vi.dag + FRED; a.tillit = Klem(a.tillit + 5); Mener(v, k.by); v.krav = {}; return true;
 }
+bool Besok(Verden& v, const Bygda& vi, int by, Aerend a, int folk, std::vector<Nyhet>& ut)
+{
+	if (!Finnes(v, by) || folk < 1 || (a == Aerend::Handel && v.tilbud.by >= 0)) return false;
+	By& b = v.byer[size_t(by)]; if (!b.lever || b.Voksne() <= folk) return false;
+	b.kjenner = true; Flokk f = Send(v, vi, a, by, VI, folk); f.framme = vi.dag;
+	if (a == Aerend::Angrep) f.vakter = folk / 2;
+	else { int har = Mat; for (int g = 1; g < GODS; ++g) if (a == Aerend::Handel && b.lager[g] > b.lager[har]) har = g; Last(b, f, Gods(har), std::min(folk * BAERER, b.lager[har] / 3)); }
+	if (Framme(v, f, vi, ut)) v.flokker.back() = f; else v.flokker.pop_back();
+	return true;
+}
+
 bool Unnskyld(Verden& v, const Bygda& vi, int by)
 {
 	if (by < 0 || by >= int(v.byer.size())) return false;
