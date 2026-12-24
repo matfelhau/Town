@@ -94,8 +94,8 @@ hyttetrinn(legg); // sankerhytta og skogvokterhytta på nivå 2 og 3
 farlig(legg); // flere ulvestillinger, bjørn, villsvin, gaupe og andre plagsomme dyr
 mur(legg); aand(legg); // muren satt sammen etter naboene, og tegnene fra byens ånd: fuglen, drømmen og varselet i bålet
 
-// omriss av alle figurene, så folk synes bak hus: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
-for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+// omriss av alle figurene og ulvene, så folk synes bak hus og ulvene i mørket: en hvit strek rett utenfor figuren, klippet tett inntil for å spare plass
+for (const { navn, u, fx, fy } of ark.filter(s => s.navn.startsWith('f_') || (/^ulv(_|$)/.test(s.navn) && s.navn !== 'ulv_oyne'))) { let x0 = u.b, y0 = u.h, x1 = 0, y1 = 0; for (let y = 0; y < u.h; y++) for (let x = 0; x < u.b; x++) if (u.a(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
   legg(navn + '_k', ny(x1 - x0 + 3, y1 - y0 + 3, k => { for (let y = 0; y < k.h; y++) for (let x = 0; x < k.b; x++) { const X = x + x0 - 1, Y = y + y0 - 1; if (!u.a(X, Y) && (u.a(X - 1, Y) || u.a(X + 1, Y) || u.a(X, Y - 1) || u.a(X, Y + 1))) k.p(x, y, W); } }), fx - x0 + 1, fy - y0 + 1); }
 
 let skrift; { // skriften fra Card Wardens
