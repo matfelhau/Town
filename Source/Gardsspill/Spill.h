@@ -67,7 +67,7 @@ private:
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
 	enum class EDra : uint8 { Ingen, Bygg, Kart, Velg /* en firkant rundt folk, med Shift */, Omraade /* en firkant med et verktøy */, Tre /* slektstreet */ };
-	enum class EVerktoy : uint8 { Ingen, Velg, Hogg, Gruve, Jorde, Fjern }; // det musa gjør med bygda, se Verktoyflate.cpp. Rekkefølgen er den på linjen
+	enum class EVerktoy : uint8 { Ingen, Velg, Hogg, Gruve, Jorde, Mur, Port, Fjern }; // det musa gjør med bygda, se Verktoyflate.cpp. Rekkefølgen er den på linjen
 	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Stille, Plass, Tall, Hus, Nytt }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
 	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, STILLE, FANE_JOBBER, FANE_FAMILIER, PLUSS = 100, MINUS = 200, HJELP = 300 }; // de tre siste er den første av flere: én per linje i Yrker, og én per rad i Stillefolk
@@ -207,9 +207,15 @@ private:
 	FBoks Verktoyknapp(int32 I) const; int32 VerktoyUnder(FVector2D Skjerm) const; void TaVerktoy(EVerktoy V); void BrukVerktoy(); void TegnVerktoyflate();
 	FIntRect Omraade() const; bool PaaMerke() const; std::vector<int> Utpekt(bool bFjerner) const; void TegnOmraade(); void TegnMerke(FVector2D Midt, gard::Slag S, float Dekning, bool bBort); FVector2D Merkested(const gard::Ting& T) const;
 	EVerktoy Verktoy = EVerktoy::Ingen; FIntPoint Omraadefra = FIntPoint(0, 0); bool bMerkebort = false; /* firkanten begynte på et merke, og tar dem bort */ std::vector<int> Merkene; /* de merkede som er i bildet nå */ int32 Merketegnet = 0; /* hvor mange som ble tegnet sist, for selvtesten */ FString Omraadetekst; FLinearColor Omraadetone = FLinearColor::White;
+	// Mur og port med verktøylinjen, se Murverktoy.cpp
+	struct FPortsted { int32 X = 0, Y = 0; bool bOpp = false, bFinnes = false; gard::Byggfeil Feil = gard::Byggfeil::Ingen; }; // bFinnes: her står det alt en port
+	bool Murverktoy() const; std::vector<std::pair<int, int>> Murrekke() const; void SeMur(); FPortsted Portsted() const; int32 Portene() const; int32 BrukMur(); std::vector<int> Murene(const FIntRect& O, bool bMerket) const; int32 Riv(const std::vector<int>& Hvem, bool bPaa); void TegnMurverktoy();
+	std::vector<std::pair<int, int>> Murruter; std::vector<gard::Byggfeil> Murfeil; // rekken som vises, og svaret fra reglene for hver rute
 	// Arbeidshyttene, se Hytteflate.cpp. Hytte er den som er klikket på, og panelet står ved den
-	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
+	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; FBoks Oppknapp() const; double Hyttetopp(const gard::Ting& T) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
+	FString Byggbildet(gard::Slag S, int32 Nivaa, int32 Id) const; // bildet av nivået når det er på arket, ellers det vanlige. Lagrene har flere utseender, og Id velger ett
+	double Bygghoyde(const gard::Ting& T) const; void TegnBygning(const gard::Ting& T, FVector2D Fot, const FStil& S, bool bV, double Rist); void TegnOppgradering(const gard::Ting& T); FString Byggetid(int32 Igjen, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
 	static constexpr double VB = 196.0, VH = 48.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
@@ -260,8 +266,9 @@ private:
 	uint8 Landet(int32 X, int32 Y) const; // se FLand. All tegning av land går gjennom denne, så reglene kan lagre det som de vil
 	FVector2D Hjem() const; // midten av bygda: bålet
 	void TegnTaake(double Dt);
+	void TegnBybilde(); FNabotegning Bybilde; // bildet av byen i «Other towns», se Bybilde.cpp
 	// Oversiktskartet, se Oversikt.cpp
-	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
+	void Aapnekart(bool bAapen); void LagKartbilde(bool bNaa); FBox2D Kartsyn() const; /* rutene kartet viser */ FBox2D Kartmal() const; void Karthjul(int32 Vei); double Kartzoom = 1.0; FVector2D Kartmidt = FVector2D::ZeroVector; FKartbilde Kartbilde; void TegnKart(); bool KlikkKart(); void Kartflate(FVector2D& Hjorne, FVector2D& Storrelse) const;
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	FBergbilde Berget; // bergknausene i utsnittet. Lagres ikke
 	FDagligbilde Daglig; // behov, prat og krangel. Lagres ikke
@@ -337,7 +344,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagEkstratest(); void LagGravtest(); void LagMurtest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagOmraadertest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest();
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
 

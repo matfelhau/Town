@@ -154,6 +154,14 @@ void Bygd::Strid()
 }
 
 // ------------------------------------------------ og etterpå
+// Huset er borte, og det som lå der til en utbygging, ligger igjen på tomten
+void Bygd::Nedbrent(int id)
+{
+	const Ting t = ting.at(id); branntomter.push_back({t.x - HjorneX(), t.y - HjorneY(), t.b, t.h, Dag()}); Slepp(id); TaBort(id);
+	for (int v = 0; v < VARER; ++v) Dropp(t.x, t.y, v, t.varer[v]);
+	++teller.husbrent;
+}
+
 void Bygd::Slagslutt()
 {
 	const herjing::Slag s = std::move(strid.slag); const int id = strid.flokk, x0 = StridX(), y0 = StridY(); strid = {}; const herjing::Utfall u = herjing::Resultat(s);
@@ -161,6 +169,13 @@ void Bygd::Slagslutt()
 	// varene: det de fikk med seg, er borte. Det som ligger igjen, havner i en haug der det ligger
 	nabo::Utfall ut; Nyhet n; n.slag = Nyhet::Angrepet; n.by = by; n.dag = Dag(); n.flokk = id; n.tall = int(hvem.size()); n.vant = !u.vant; n.hvem = hvem;
 	const auto ned = [&](int x, int y, const int* gods) { for (int g = 0; g < VARER; ++g) Dropp(x0 + x, y0 + y, GODSET[g], gods[g]); };
+	// alt som ble mistet, bæres inn i det første lageret, også når det ikke er plass. Resten går til de andre lagrene, og ellers i en haug ved siden av
+	for (const int l : Alle(Slag::Lager)) for (int v = 0; v < VARER; ++v)
+	{
+		Ting& t = ting.at(l); int over = t.varer[v] - Rommer(t); if (over <= 0) continue; t.varer[v] = Rommer(t); const int x = t.x, y = t.y;
+		for (const int a : Alle(Slag::Lager)) { Ting& q = ting.at(a); const int k = std::clamp(Rommer(q) - q.varer[v], 0, over); q.varer[v] += k; over -= k; }
+		Dropp(x, y, v, over);
+	}
 	for (const auto& h : s.hauger) ned(h.x, h.y, h.gods);
 	for (const Kar& k : s.folk) if (!k.angriper || k.stand != Stand::Ute) ned(k.x, k.y, k.gods);
 	for (int g = 0; g < VARER; ++g) { const int v = GODSET[g]; brukt[v] += u.stjaalet[g]; teller.tapt[v] += u.stjaalet[g]; ut.gods[v == VED ? nabo::Ved : v == STEIN ? nabo::Stein : nabo::Mat] += u.stjaalet[g]; }
@@ -168,7 +183,7 @@ void Bygd::Slagslutt()
 	for (const auto& h : s.hus)
 	{
 		const auto t = ting.find(h.id); if (t == ting.end() || !h.verst) continue;
-		if (h.nede) { int varer[VARER]; std::copy_n(t->second.varer, int(VARER), varer); const int x = t->second.x, y = t->second.y; branntomter.push_back({x - HjorneX(), y - HjorneY(), t->second.b, t->second.h, Dag()}); Slepp(h.id); TaBort(h.id); for (int v = 0; v < VARER; ++v) Dropp(x, y, v, varer[v]); ++ut.brent; ++teller.husbrent; }
+		if (h.nede) { Nedbrent(h.id); ++ut.brent; }
 		else hus.at(h.id).slitt = std::min(husbygg::HELT, hus.at(h.id).slitt + husbygg::HELT * h.verst / herjing::NEDBRENT);
 	}
 	MurEtterStrid(s, x0, y0);

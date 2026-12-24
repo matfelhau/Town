@@ -102,7 +102,7 @@ Gruppefargen er en strek, en prikk eller en overskrift. Den viser aldri hva som 
 | Esc | Ett steg tilbake, se under |
 | F1, F2, F3 | Utviklerverktøy, feilrapport, målinger. Ikke bruk dem til noe annet |
 | Alt | Navn og jobb over alle, så lenge den holdes |
-| 1 til 5 | Verktøyene: Select, Cut, Mine, Field, Cancel. Samme tast legger verktøyet bort |
+| 1 til 7 | Verktøyene: Select, Cut, Mine, Field, Wall, Gate, Remove. Samme tast legger verktøyet bort |
 | F | Følg den valgte personen, eller slutt å følge |
 | J, B | Folkelisten og byggemenyen. J virker når bygda er stor nok til å ha en liste |
 
