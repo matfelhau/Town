@@ -128,13 +128,13 @@ static void Fortalt(long long* sett)
 }
 
 // De døde telles rett fra gravene i bygda, også når ingen gir med tellere, og de er ikke dratt
-static void Gravene()
+static void Gravene(long long* sett)
 {
 	Bygd g; g.NyDal(6); while (g.folk.size() < 9) g.NyFolk("Test", 20, 20); Statistikk s; s.Start(g);
 	for (int d = 0; d < DODSFALL; ++d) { KREV(Juks::Do(g, g.folk.back().id, person::Dodsfall(d)), "ingen døde"); g.Tikk(); s.Folg(g); KREV(s.Alt(R_DODE + d) == 1 && s.Alt(R_DRO) == 0, "den døde ble telt som en som dro"); }
 	const std::string L = g.Lagre() + s.Lagre(); Bygd h; Statistikk q; KREV(h.Last(L) && q.Last(L, h), "graver etter lasting"); h.Tikk(); q.Folg(h); for (int d = 0; d < DODSFALL; ++d) KREV(q.Alt(R_DODE + d) == 1, "gamle graver telles på nytt etter lasting");
 	Statistikk n; n.Start(h); h.Tikk(); n.Folg(h); KREV(n.Alt(R_DODE) == 0, "graver fra før statistikken begynte");
-	const int reist = h.folk.back().id; Juks::Reis(h, reist); h.Tikk(); q.Folg(h); KREV(q.Alt(R_DRO) == 1, "den som drar, dør ikke");
+	const int reist = h.folk.back().id; Juks::Reis(h, reist); h.Tikk(); q.Folg(h); KREV(q.Alt(R_DRO) == 1, "den som drar, dør ikke"); Husk(q, sett);
 }
 
 // To som legger fra seg i samme tikk som de bestemmer seg, får hver sitt, også når det er på samme lager (funnet av Codex, PR 150)
@@ -185,8 +185,8 @@ int main()
 	// rekkene har hver sin nøkkel, og alle har navn
 	{ std::set<std::string> n; for (const Rekke& r : Rekker()) { n.insert(r.noekkel); KREV(!r.navn.empty() && !r.noekkel.empty() && r.noekkel.find(' ') == std::string::npos, "rekke uten navn eller nøkkel"); } KREV(int(n.size()) == REKKER, "to rekker har samme nøkkel"); for (int i = 0; i < REKORDER; ++i) KREV(!Rekordnavn(i).empty() && Rekordenhet(i), "rekord uten navn"); }
 
-	Samtidig(); Gravene();
-	size_t stoerst = 0; long long sett[REKKER] = {}; double tid = 0.0; long long tikk = 0;
+	size_t stoerst = 0; long long sett[REKKER] = {}; Samtidig(); Gravene(sett);
+	double tid = 0.0; long long tikk = 0;
 	for (int fro = 1; fro <= 12; ++fro)
 	{
 		const std::string hvor = "dal " + std::to_string(fro); std::mt19937 t(static_cast<unsigned>(fro)); Bygd g; g.NyDal(uint32_t(fro)); Statistikk s; s.Start(g); Regnskap r(g); Bygd uten = g; std::mt19937 t2(static_cast<unsigned>(fro)); Regnskap r2(g);
