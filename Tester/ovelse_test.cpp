@@ -11,8 +11,25 @@ static Lag Last(const Lag& l)
 	return ny;
 }
 
+static void Grenser()
+{
+	Lag tom;
+	KREV(Last(tom) == tom);
+	Fall(tom,0); KREV(tom == Lag{});
+	const Tropp feil{{0,9},{1,1}};
+	Velg(tom,feil);
+	KREV(tom == Lag{} && !Mot(tom,feil) && !Ov(tom,feil,2*ARBEID_PER_PERSON));
+	Lag lag; KREV(Ov(lag,{{1,0},{2,0}},2*ARBEID_PER_PERSON));
+	for (auto tekst : {"1 0 0 1 0 2 1","1 0 0 1 1 2 0","1 0 0 -1","1 -1 0 0","1 0 -1 0","1 0 2 0"})
+	{
+		const auto foer = lag;
+		std::istringstream s(tekst); KREV(!Les(s,lag) && lag == foer);
+	}
+}
+
 int main()
 {
+	Grenser();
 	for (int n = 2; n <= MAKS_LAG; ++n)
 	{
 		Tropp folk;
