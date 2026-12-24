@@ -755,8 +755,8 @@ void Bygd::Utfor(Folk& f)
 	else if (p.jobb == Jobb::Gruve) { n = std::min(n, t->mengde); t->mengde -= n; if (t->mengde <= 0) TaBort(t->id); }
 	else if (p.jobb == Jobb::Dyrk)
 	{
-		if (n) { t->saadd = 0; t->mengde = 0; t->vaat = 0; }
-		else if (!t->saadd) t->saadd = 1;
+		if (n) { t->saadd = 0; t->mengde = STUBB; t->vaat = 0; }
+		else if (!t->saadd) { t->saadd = 1; t->mengde = 0; }
 		else t->vaat = 1;
 	}
 	if (n > 0) Faa(f, tx, ty, v, n);
@@ -834,7 +834,7 @@ void Bygd::NyAarstid()
 {
 	if (Tid() == Aarstid::Vaar) Meld(Hendelse::Vaar);
 	if (Tid() != Aarstid::Vinter) return;
-	for (int id : Alle(Slag::Aaker)) if (Ting& t = ting.at(id); t.mengde < Moden()) t.saadd = t.mengde = t.vaat = t.arbeid = 0;
+	for (int id : Alle(Slag::Aaker)) if (Ting& t = ting.at(id); t.mengde < Moden()) { t.mengde = t.saadd ? VISNET : t.mengde == STUBB || t.mengde == VISNET ? t.mengde : 0; t.saadd = t.vaat = t.arbeid = 0; }
 	Meld(Hendelse::Vinter);
 }
 
