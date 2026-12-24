@@ -4,7 +4,7 @@ Køen for Codex. Alt Codex trenger, står her og i [AGENTS.md](../AGENTS.md). C1
 
 ## Slik går du fram
 
-Mathias skriver bare «ta neste oppgave». Da gjør du dette:
+Mathias skriver bare «ta neste oppgave». Da gjør du dette. C28 til C34 har ingen egen gren, se beskrivelsen deres:
 
 1. Hent siste `claude/project-thread-fu2nlc`, og les denne filen på nytt.
 2. Har du en åpen pull request med en ubesvart kommentar, gjør den ferdig først. Det gjelder ikke oppgaver som er merket «Claude tar den».
@@ -47,14 +47,24 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 | C17 | Tabell til balansen | `codex/balansetabell` | ferdig, PR 128 |
 | C18 | Hvor fort det vokser | `codex/vekst` | ferdig, PR 129 |
 | C19 | Fanger prøvene feil? | `codex/innlagte-feil` | ferdig, PR 130 |
-| C20 | Bilde- og tekstsjekkene på GitHub | `codex/sjekker-paa-github` | ledig |
-| C21 | Hull i prøvene, de viktigste | `codex/hull-viktige` | ledig |
-| C22 | Hull i prøvene, resten | `codex/hull-resten` | ledig |
-| C23 | Familier gjennom mange år | `codex/generasjoner` | ledig |
-| C24 | Ulike måter å spille på | `codex/spillestiler` | ledig |
-| C25 | Engelsk språkvask | `codex/spraakvask` | ledig |
-| C26 | Gjennomgang av kart, syn og statistikk | `codex/gjennomgang-kart` | ledig |
-| C27 | Gjennomgang av skjermen | `codex/gjennomgang-skjerm` | ledig |
+| C20 | Bilde- og tekstsjekkene på GitHub | `codex/sjekker-paa-github` | ferdig, PR 137 |
+| C21 | Hull i prøvene, de viktigste | `codex/hull-viktige` | ferdig, PR 141 |
+| C22 | Hull i prøvene, resten | `codex/hull-resten` | ferdig, PR 143 |
+| C23 | Familier gjennom mange år | `codex/generasjoner` | ferdig, PR 146 |
+| C24 | Ulike måter å spille på | `codex/spillestiler` | ferdig, PR 147 |
+| C25 | Engelsk språkvask | `codex/spraakvask` | ferdig, PR 149 |
+| C26 | Gjennomgang av kart, syn og statistikk | `codex/gjennomgang-kart` | ferdig, PR 150 |
+| C27 | Gjennomgang av skjermen | `codex/gjennomgang-skjerm` | ferdig, PR 151 |
+| C28 | Prøv PR 158: F1 og F2, dødsfall og matrasjoner | ingen, svar på PR 158 | ledig |
+| C29 | Prøv PR 145: H1, husutbygging | ingen, svar på PR 145 | ledig |
+| C30 | Prøv PR 155: slekten som huskes | ingen, svar på PR 155 | ledig |
+| C31 | Prøv PR 154: snu når målet er borte | ingen, svar på PR 154 | ledig |
+| C32 | Prøv PR 136: W4 og W5, gruve, smie og ulver | ingen, svar på PR 136 | ledig |
+| C33 | Prøv PR 156: M4, vanskelighet og lagring | ingen, svar på PR 156 | ledig |
+| C34 | Prøv PR 108: personkortet | ingen, svar på PR 108 | ledig |
+| C35 | Prøv alt som venter, samlet | `codex/flett` | ledig |
+| C36 | Tekst som ikke får plass | `codex/tekstplass` | ledig |
+| C37 | Nye hull i prøvene | `codex/hull-3` | ledig |
 
 ## Felles for alle
 
@@ -74,40 +84,38 @@ Oppgaver som er ferdige, er tatt bort herfra. De står i pull requesten sin.
 - Lag `Tester/sikker.sh`, som bygger regelprøvene med `-fsanitize=address,undefined`, og de som bruker tråder med `-fsanitize=thread` for seg. Skriptet tar navn på prøver som argument, for alle tar lang tid.
 - **Ferdig når:** alle prøvene er kjørt én gang, og funnene står i pull requesten med fil og linje.
 
-### C20: bilde- og tekstsjekkene på GitHub (`codex/sjekker-paa-github`)
-- `Tester/bildenavn.js`, `spilltekst.js`, `bildeark.js` og `replikker.js` kjøres ikke av seg selv i dag. Legg til en jobb `innhold` i `.github/workflows/regler.yml` som kjører alle fire, også når en av dem feiler. Ikke endre de andre jobbene.
-- Finner de avvik på samlegrenen, rett bare skriptene hvis de tar feil. Ekte avvik skrives i pull requesten.
-- **Ferdig når:** jobben er grønn, og en prøvegren med et bildenavn som ikke finnes, ga rød jobb.
+### C28 til C34: prøv det som venter på å slås sammen
 
-### C21: hull i prøvene, de viktigste (`codex/hull-viktige`)
-- PR 130 viser endringer ingen prøve oppdaget. Lag `Tester/hull_test.cpp` for disse: `Arkiv.cpp:52`, `Bygd.cpp:536`, `Herjing.cpp:223`, `Statistikk.cpp:198` og `Smie.cpp:171`.
-- Prøv det spilleren merker, ikke hvordan koden er skrevet: hvilken lagring som er igjen, hvem som får sove i huset, når brannen er slukket, hva statistikken viser, og hvem som beholder redskapet.
-- **Ferdig når:** hver av de fem endringene gir rød prøve i en kopi.
+Det som er laget, skal bli spillbart før noe nytt begynner. Disse oppgavene finner feilene før de når spillet. De har ingen egen gren, og svaret er én kommentar på pull requesten.
 
-### C22: hull i prøvene, resten (`codex/hull-resten`)
-- Som C21, i `Tester/hull2_test.cpp`, for de andre 20 som ga et annet svar i PR 130. Lyd (`Klang`, `Stemme`) hoppes over, for lydene lages om.
-- Er en endring uten betydning for spilleren, skriv det i pull requesten i stedet for å lage en prøve.
-- **Ferdig når:** hver endring er enten oppdaget eller forklart.
+- **Ta oppgaven:** se etter en kommentar som begynner med oppgavens nummer, for eksempel «C28:». Finnes den, er oppgaven tatt eller ferdig. Er pull requesten slått sammen eller lukket, hopp over oppgaven.
+- **Gjør:** flett pull requesten med siste samlegren i en kopi. Kjør prøvene som finnes, også `tilfeldig_test`, `langtid_test` med 100 år, `lik_test`, `generasjon_test` og `oedelagt_test`. Les endringen, og prøv det nye på måter prøvene i pull requesten ikke gjør. Bruk punktene under Code Review Rules i AGENTS.md.
+- **Svar:** begynn med nummeret, hvilken commit du prøvde, og om den kan slås sammen. Ta bare med feil du har gjenskapt, viktigst først: hva spilleren merker, frø og handlinger, fil og linje, og et forslag. Fant du ingen, skriv det og hva du prøvde. Lar den seg ikke flette, skriv hvilke filer det gjelder, og prøv grenen alene.
+- **Ikke** push til grenen, og ikke slå den sammen. Eieren retter.
+- **Ferdig når:** kommentaren står der. Er den samme pull requesten endret mye siden, legger Claude en ny oppgave i køen.
 
-### C23: familier gjennom mange år (`codex/generasjoner`)
-- I C10 var det ingen barn ved noen av målingene på hundre år. Finn ut hvorfor, for eksempel mangel på sengeplass, og om det kan skje en vanlig spiller også. Les `Tester/slekt_test.cpp` først, og ikke gjenta den.
-- Lag `Tester/generasjon_test.cpp`, der spilleren bygger nye hus når bygda er full. Bygda skal få barn, barna skal bli voksne, og noen av dem skal få egne barn.
-- Sjekk underveis at barn aldri er del av et par, at søsken, foreldre og besteforeldre aldri blir par, og at utseende og evner kommer fra foreldrene. At besteforeldre glemmes når mellomleddet flytter, er en kjent feil fra C16.
-- **Ferdig når:** minst tre generasjoner er født i minst fem bygder, og svaret på hvorfor står i pull requesten.
+Se særlig etter:
 
-### C24: ulike måter å spille på (`codex/spillestiler`)
-- Utvid `Verktoy/balanse.cpp` med minst fire måter å spille på: rolig, god planlegger, en som glemmer vinteren, og en som bygger så fort som mulig. Kjør alle med de tre verdiene av `Vanskelighet`. Tallene i `Kjerne/Tall.h` skal stå.
-- **Ferdig når:** pull requesten har en tabell med median, dårligste og beste bygd for hver kombinasjon, og sier hvor vanskelighetsgradene er for like eller for ulike. Balanseteamet bestemmer hva som endres.
+- **C28, PR 158:** 115 er samme arbeid i reglene, så prøv dem sammen.
+- **C29, PR 145:** Bygg ut hus mens folk bor og bygger i dem, fjern dem midt i, og lagre og last underveis.
+- **C30, PR 155:** Prøv funnet fra C16, og at gamle lagringer gir samme slekt som før.
+- **C31, PR 154:** Prøv funnene fra C8 og C15. Når den er inne, skal den kjente feilen i `tilfeldig_test` bort. Sjekk at noen gjør det.
+- **C32, PR 136:** Følg regnskapet for malm, stein og redskaper, og se etter folk som dør eller drar med redskap i hendene.
+- **C33, PR 156:** Prøv at valget følger med i lagringen, og at en avbrutt lagring aldri tar med seg den forrige.
+- **C34, PR 108:** Se skjermbildene: lange navn, mange venner, og tekst som ikke får plass.
 
-### C25: engelsk språkvask (`codex/spraakvask`)
-- Les all teksten `Tester/spilltekst.js` skriver ut, sammen med `Dokumenter/Sprak.md`, som er ordlisten og tonen. Skriv `Dokumenter/Gjennomgang/tekst.md` med feil, uklare setninger og ord som brukes ulikt: hvor teksten står, hva som står der, og forslaget. Endre ikke teksten i koden.
-- Forslag som er lengre enn teksten i dag, merkes, for plassen på skjermen er trang.
-- **Ferdig når:** alle tekstene er lest, og de viktigste står først.
+### C35: prøv alt som venter, samlet (`codex/flett`)
+- Lag `Tester/flett.sh`, som tar numre på pull requester i rekkefølge, fletter dem én etter én inn i samlegrenen i en midlertidig mappe, og kjører `Tester/bygg.sh`, `uekte.sh` og Node-sjekkene etter hver. Den skriver hvilke som går rett inn, hvilke filer som er i konflikt, og hvilken prøve som ble rød etter hvilken pull request. Hent dem med `git fetch origin pull/<nummer>/head`. Skriptet pusher aldri noe.
+- Én som er i konflikt, hoppes over, og resten fortsetter.
+- **Ferdig når:** resultatet for rekkefølgen under «Skjermen: hvem som fletter når» i Utviklingsplan.md står i pull requesten.
 
-### C26: gjennomgang av kart, syn og statistikk (`codex/gjennomgang-kart`)
-- Som C15 og C16, for `Kart`, `Syn`, `Byplan`, `Innbyggere`, `Statistikk`, `Rasjon` og `Sykdom`. Skriv `Dokumenter/Gjennomgang/kart.md`. Ta bare med feil du har gjenskapt, med den minste koden som viser dem, hva spilleren merker, og et forslag til retting. Høyst ti funn, viktigst først.
-- **Ferdig når:** hvert funn kan gjenskapes med kommandoen som står der.
+### C36: tekst som ikke får plass (`codex/tekstplass`)
+- Den uekte motoren i `Tester/uekte/` tegner selvtestene uten Unreal. Lag en sjekk som bruker den til å finne tekst som går utenfor skjermen, og tekst som tegnes oppå annen tekst i samme bilde. Den skal kunne kjøres med `Tester/tekstplass.sh`, og skrive navnet på selvtesten, bildet, teksten og hvor den står.
+- Trenger du en krok i `Tester/uekte/`, hold den liten, og la `Tester/skjerm.sh` gi samme bilder som før.
+- Tekst i verdenen, som navn over folk, kan ligge oppå hverandre med vilje. Hold den for seg.
+- **Ferdig når:** listen står i pull requesten, og sjekken finner en tekst du har gjort for lang i en kopi.
 
-### C27: gjennomgang av skjermen (`codex/gjennomgang-skjerm`)
-- Kjør `Tester/skjerm.sh`, eller hent skjermbildene fra jobben `selvtest` på GitHub, og sammenlign dem med `Dokumenter/Stilguide.md`: tekst som går utenfor, ting som dekker hverandre, ulik avstand, og knapper uten forklaring. Skriv `Dokumenter/Gjennomgang/skjerm.md`. Endre ikke skjermfilene, for andre team bygger på dem.
-- **Ferdig når:** hvert funn har navnet på skjermbildet, stedet i koden og et forslag.
+### C37: nye hull i prøvene (`codex/hull-3`)
+- `Tester/innlagte_feil.js` tar alltid de samme to stedene i hver fil. La den ta et tall som velger andre steder, og kjør med et nytt tall. Lyd hoppes over.
+- Lag prøver for hullene spilleren ville merket, i `Tester/hull3_test.cpp`. Unngå å låse bilder og kart til enkelte piksler.
+- **Ferdig når:** pull requesten viser hvilke feil ingen prøve oppdaget, og hvilke av dem den nye prøven tar.
