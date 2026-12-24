@@ -16,6 +16,7 @@ const std::vector<Del>& Deler::Alle()
 		{"GRUVE", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivHaandverk(o); }, [](Bygd& g, std::istream& i, int) { return g.LesHaandverk(i); }},
 		{"ULV", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivUlver(o); }, [](Bygd& g, std::istream& i, int) { return g.LesUlver(i); }},
 		{"LEGE", 1, [](const Bygd&) { return true; }, [](const Bygd& g, std::ostream& o) { g.SkrivLege(o); }, [](Bygd& g, std::istream& i, int) { return g.LesLege(i); }},
+		{"MERKET", 1, [](const Bygd& g) { return !g.Markerte().empty(); }, [](const Bygd& g, std::ostream& o) { g.SkrivMerker(o); }, [](Bygd& g, std::istream& i, int) { return g.LesMerker(i); }},
 		{"ORKEN", 1, [](const Bygd& g) { return g.ramme > 0; }, [](const Bygd& g, std::ostream& o) { g.SkrivOrken(o); }, [](Bygd& g, std::istream& i, int) { return g.LesOrken(i); }},
 	};
 	return D;

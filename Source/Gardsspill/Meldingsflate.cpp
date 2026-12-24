@@ -12,24 +12,26 @@ constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER =
 }
 
 // ------------------------------------------------ køen
-int32 ASkog::Maksmeldinger() const { return Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
+int32 ASkog::Maksmeldinger() const { return Livssiden() ? 1 /* slekten og livshistorien fyller skjermen, og har plass til én mellom fanene og krysset */ : Apent == EPanel::Tall || Apent == EPanel::Nytt || bKart || Nabotegning.Midt() ? 2 : SYNLIG; } // flere ville dekket det spilleren leser
 
 void ASkog::Skriv(FMelding& M) const
 {
-	if (M.Hale.IsEmpty() || M.Navn.IsEmpty()) return;
-	const int32 N = M.Navn.Num(); M.Tekst = N == 1 ? M.Navn[0] + M.Hale : (N == 2 ? M.Navn[0] + TEXT(" and ") + M.Navn[1] : FString::Printf(TEXT("%s and %d others"), *M.Navn[0], N - 1)) + M.FlereHale;
+	if (M.Navn.IsEmpty()) return;
+	const int32 N = M.Navn.Num(); M.Tekst = M.Foran + (N == 1 ? M.Navn[0] + M.Hale : (N == 2 ? M.Navn[0] + TEXT(" and ") + M.Navn[1] : FString::Printf(TEXT("%s and %d others"), *M.Navn[0], N - 1)) + M.FlereHale);
 }
 
 void ASkog::Meld(FMelding M)
 {
 	M.Dag = Bygd.Dag(); M.Tikk = Bygd.tikk; M.Nr = ++Meldingsnr; Skriv(M);
 	// det samme som står der fra før, eller venter, gjelder nå flere
-	if (!M.Hale.IsEmpty()) for (FMelding& G : Meldinger) if (G.Slag == M.Slag && G.Hale == M.Hale)
+	if (!M.Navn.IsEmpty()) for (FMelding& G : Meldinger) if (G.Slag == M.Slag && G.Foran == M.Foran && G.Hale == M.Hale && !G.Navn.IsEmpty())
 	{
 		for (int32 I = 0; I < M.Navn.Num(); ++I) if (M.Folk[I] ? !G.Folk.Contains(M.Folk[I]) : !G.Navn.Contains(M.Navn[I])) { G.Navn.Add(M.Navn[I]); G.Folk.Add(M.Folk[I]); }
 		Skriv(G); G.Tid = FMath::Min(G.Tid, 0.5); G.Dag = M.Dag; G.Tikk = M.Tikk;
 		Siste.RemoveAll([&G](const FMelding& L) { return L.Nr == G.Nr; }); Siste.Add(G); return;
 	}
+	// den samme setningen to ganger er én beskjed med nytt klokkeslett, for eksempel at ingen skaffer mat, som sies hver morgen
+	if (M.Slag == Hendelse::Nytt && M.Folk.IsEmpty()) for (TArray<FMelding>* A : {&Meldinger, &Siste}) A->RemoveAll([&M](const FMelding& G) { return G.Slag == M.Slag && G.Tekst == M.Tekst && G.Folk == M.Folk; });
 	if (M.Slag >= 0 || M.bIlle || M.Ikon) { Siste.Add(M); if (Siste.Num() > HUSKER) Siste.RemoveAt(0); } // svar på et klikk er ikke noe som har skjedd
 	const int32 Maks = Maksmeldinger(); int32 I = Meldinger.Num(); if (M.bIlle) while (I > Maks && !Meldinger[I - 1].bIlle) --I;
 	Meldinger.Insert(M, I);
