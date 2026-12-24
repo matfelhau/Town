@@ -79,8 +79,8 @@ void Bygd::Byvegger()
 		for (const int r : byvegg) if (!std::binary_search(ny.begin(), ny.end(), r) && sperret[r] && kjent[r] && !vann[r] && !oppslag[r]) { sperret[r] = 0; Aapnet(r); vandretFra = -1; } // huset er borte
 		byvegg = std::move(ny);
 	}
-	bool stengt = false; for (const int r : byvegg) if (!sperret[r] && !oppslag[r]) { sperret[r] = 1; stengt = true; } // også det noen nettopp har sett
-	if (stengt) { omrFeil = true; vandretFra = rotVed = -1; }
+	// også det noen nettopp har sett. Avstandene fra bålet står, som når noe annet stenger, for de er fortsatt et trygt minstemål
+	for (const int r : byvegg) if (!sperret[r] && !oppslag[r]) { sperret[r] = 1; vandretFra = -1; Ting t; t.x = r % B; t.y = r / B; t.b = t.h = 1; Stengt(t); }
 }
 
 void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); Husk(n); }

@@ -31,6 +31,31 @@ void Bygd::NyttLand(uint32_t fro, int felt) // tomt og ukjent land
 	kjent.assign(size_t(B) * H, 0); sperret.assign(size_t(B) * H, 1); omrFeil = true;
 }
 
+// Feltet slik det er fra naturens side. Er det alt gjort klart, tas det derfra
+Felt Bygd::Feltet(int fx, int fy)
+{
+	if (klareFor == startkart) if (const auto i = klare.find({fx, fy}); i != klare.end()) { Felt f = std::move(i->second); klare.erase(i); return f; }
+	return LagFelt(*startkart, fx - ramme / 2, fy - rammeH / 2);
+}
+
+// Alle feltene under en by settes inn på én gang, og å lage dem tar flere titalls millisekunder. Derfor gjøres de klare ett for ett mens noen nærmer seg.
+// Feltene er like uansett når de lages, så ingenting av dette lagres eller merkes i spillet
+void Bygd::GjorKlart()
+{
+	if (utland.byer.empty() || tikk % 2) return;
+	if (klareFor != startkart) { klare.clear(); klareFor = startkart; }
+	constexpr int N = FORAN + 40; for (const Folk& f : folk)
+	{
+		const int a = std::max(0, f.x - N) / FELTB, b = std::min(ramme - 1, (f.x + N) / FELTB), c = std::max(0, f.y - N) / FELTH, d = std::min(rammeH - 1, (f.y + N) / FELTH);
+		for (int y = c; y <= d; ++y) for (int x = a; x <= b; ++x) if (!laget_[size_t(y) * ramme + x])
+			for (int by = Byen(x * FELTB, y * FELTH, FELTB, FELTH); by >= 0; by = Byen(x * FELTB, y * FELTH, FELTB, FELTH, by + 1))
+			{
+				int x0, y0, x1, y1; Byramme(by, x0, y0, x1, y1);
+				for (int v = y0 / FELTH; v <= y1 / FELTH; ++v) for (int u = x0 / FELTB; u <= x1 / FELTB; ++u) if (u < ramme && v < rammeH && !laget_[size_t(v) * ramme + u] && !klare.count({u, v})) { klare[{u, v}] = LagFelt(*startkart, u - ramme / 2, v - rammeH / 2); return; }
+			}
+	}
+}
+
 // Setter inn ett felt. fx og fy regnes fra hjørnet av rammen
 void Bygd::LagLand(int fx, int fy)
 {
@@ -40,7 +65,7 @@ void Bygd::LagLand(int fx, int fy)
 	const auto grunn = [&](int x, int y)
 	{
 		if (x < 0 || y < 0 || x >= ramme || y >= rammeH || laget_[size_t(y) * ramme + x]) return;
-		laget_[size_t(y) * ramme + x] = 1; felt_.push_back(y * ramme + x); nye.push_back({x, y, LagFelt(*startkart, x - ramme / 2, y - rammeH / 2)}); const Felt& f = nye.back().f; const int x0 = x * FELTB, y0 = y * FELTH;
+		laget_[size_t(y) * ramme + x] = 1; felt_.push_back(y * ramme + x); nye.push_back({x, y, Feltet(x, y)}); const Felt& f = nye.back().f; const int x0 = x * FELTB, y0 = y * FELTH;
 		for (auto [fra, til] : {std::pair{&f.biom, &biom}, std::pair{&f.vann, &vann}, std::pair{&f.vad, &vad}}) for (int b = 0; b < FELTH; ++b) for (int a = 0; a < FELTB; ++a) (*til)[size_t(y0 + b) * B + x0 + a] = (*fra)[size_t(b) * FELTB + a];
 	};
 	grunn(fx, fy);

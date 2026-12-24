@@ -5,20 +5,36 @@ on:
 permissions:
   contents: read
 jobs:
+  regler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rm Tester/leting_maal.cpp; Tester/bygg.sh 2>&1 | tail -30
+        shell: bash -eo pipefail {0}
+  msvc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/unreal.ps1
+        shell: pwsh
   leting:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        a: ["3 4 100 6 2", "11 10 30 6 2", "7 10 30 6 2"]
+        fro: [7, 3, 11, 20, 5, 9]
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 12
       - run: |
-          sudo apt-get install -y linux-tools-common linux-tools-generic linux-tools-$(uname -r) >/dev/null 2>&1 || true
-          mkdir -p b; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -fno-omit-frame-pointer -c {} -o b/$(basename {} .cpp).o'; g++ b/*.o -o maal -pthread
-          set -- ${{ matrix.a }}; export FRO=$1; shift; sudo sysctl -w kernel.perf_event_paranoid=-1 >/dev/null
-          perf record -k CLOCK_MONOTONIC -q -F 4000 -e cpu-clock --call-graph fp -o p.data ./maal $* > /dev/null 2> treg.txt || true
-          grep TREGT treg.txt | sort -t' ' -k6 -n -r | head -4 | while read x tid r; do echo "MAAL fro $FRO TREGT $r"; perf report -i p.data --time $tid --children --stdio -g none --percent-limit 7 2>/dev/null | grep -v "^#" | grep "gard::\|std::" | cut -c1-140 | head -22; done
+          bygg() { mkdir -p $1; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/leting_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o '$1'/$(basename {} .cpp).o'; g++ $1/*.o -o maal_$1 -pthread; }
+          bygg etter; git checkout -q 97e915c5 -- Source; bygg foer
+          export FRO=${{ matrix.fro }}
+          for a in "4 100 6" "4 100 3" "10 100 6" "10 30 6" "7 60 4" "2 12 3"; do for v in foer etter; do echo "MAAL $v fro $FRO $(./maal_$v $a 2>tr.txt | head -1 | sed 's/MAAL//') | over 11 ms: $(cut -c1-100 tr.txt | head -1)"; done; done
