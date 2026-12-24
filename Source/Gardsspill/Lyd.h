@@ -27,11 +27,15 @@ enum class ELyd : uint8
 	Klokker, Jubel, Frieri, Spedbarn, Handel, Vogn, Reisende,
 	TegnFugl, TegnDrom, TegnIld, Tolket,
 	Allianse, Brutt, Sendebud, PortOpp, PortIgjen, Murbrudd, Morter, Frisk,
+	Skaal, Krus, Benk, SkrittStein, SkrittPlanke, Brostein,
 	Antall
 };
 
 /** Samme rekkefølge som klang::Hverdag::Gjor. */
 enum class EHverdag : uint8 { Spiser, Vasker, Do, Bronn };
+
+/** Hva folk går på. Samme rekkefølge som klang::Lytter::Underlag. */
+enum class EUnderlag : uint8 { Mark, Stein, Planke };
 
 struct FLydbilde;
 
@@ -64,10 +68,14 @@ public:
 	void Dyr(int32 Id, ELyd Lyd, FVector2D Sted, bool bUro = false);
 	/** Én som dekker et behov et bestemt sted akkurat nå. Kalles hvert bilde så lenge det varer, før Folg. Sted er i ruter. Søvn og vanlig spising høres uten kall. */
 	void Hverdag(int32 Id, EHverdag Gjor, FVector2D Sted);
+	/** En kro på kartet. Kalles hvert bilde for hver kro nær kameraet, også når den er tom, før Folg. Gjester er de som sitter der nå, og Sted er midten, i ruter. Krus, skål, benker og peis kommer av seg selv. */
+	void Kro(int32 Id, int32 Gjester, FVector2D Sted);
 	/** Et kort ja eller nei fra den som får en ordre, med sin egen stemme. */
 	void Svar(const gard::Folk& Hvem, bool bJa);
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Gir tonen når de prater. Settes én gang. */
 	TFunction<float(int32, int32)> Forhold;
+	/** Hva som ligger på en rute: steinvei, planker på ei bru, eller vanlig mark. Gir lyden av skrittene. Settes én gang. */
+	TFunction<EUnderlag(int32, int32)> Underlag;
 	bool bSnakk = false; // stemmene er slått av til Mathias har valgt nye: verken prat, svar på ordre eller tonen fra Forhold høres, uansett styrken i menyen
 	bool bStille = false;
 	float Volum = 1.0f; // hovedstyrken fra menyen, 0 til 1. Gjelder både lydene og bakgrunnen
