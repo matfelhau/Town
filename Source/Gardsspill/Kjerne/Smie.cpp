@@ -118,7 +118,7 @@ Utfall Smi(Smie& s, const Smed& hvem, int nr, const Raad& r, int dag, uint32_t s
 	if (b.hva == Bestilling::Smi)
 	{
 		if (t.Pst(MISLYKKET * std::max(0, STOE_HENDER - hvem.ferdighet) / STOE_HENDER)) { s.skrap += jern - 1; ++s.tapt; s.ko.insert(s.ko.begin(), b); u.hendelse.slag = Hendelse::Sprakk; return u; } // resten av jernet kan brukes igjen, og smeden prøver på nytt
-		int kvalitet = 20 + hvem.ferdighet / 200 + 10 * r.godt + (k.kull ? 10 : 0) + (Har(s.vet, hvem.id) ? HEMMELIG_KVALITET : 0) + t.Kast(17) - 8; if (!k.kull) kvalitet = std::min(kvalitet, UTEN_KULL);
+		int kvalitet = 20 + hvem.ferdighet / 200 + hvem.godt + 10 * r.godt + (k.kull ? 10 : 0) + (Har(s.vet, hvem.id) ? HEMMELIG_KVALITET : 0) + t.Kast(17) - 8; if (!k.kull) kvalitet = std::min(kvalitet, UTEN_KULL);
 		Redskap n = Nytt(s, b.slag, kvalitet, jern, hvem, dag); n.passer = b.til; u.redskap = n.id; s.ting.push_back(n); u.hendelse.slag = Hendelse::Laget; u.hendelse.b = b.til;
 	}
 	else

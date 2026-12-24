@@ -17,7 +17,7 @@ int main()
 	Bygd b; b.NyVerden(7, Bygd::STOR); Oversikt o = Lag(b, Rolig(b), false);
 	KREV(o.tid == "Year 1, Spring. The first day.", "den første dagen: " + o.tid); KREV(o.folk == 4 && o.grupper[1].folk.size() + o.grupper[2].folk.size() == 4 && o.grupper[0].folk.empty(), "fire voksne i starten");
 	KREV(o.kort.empty(), "ingen saker når det er nok av alt"); KREV(o.mat.nok && o.ved.nok && o.mat.klarer == o.mat.av && o.mat.tekst == "Enough until spring", "nok til våren: " + o.mat.tekst);
-	const Raad* r = Raadet(o, "bed"); KREV(r && r->gjor == Trykk::Bygg && r->tittel == "4 people have no bed", "ingen har seng den første dagen"); r = Raadet(o, "job"); KREV(r && r->gjor == Trykk::Ingen && r->tittel == "4 people have no job", "i en liten bygd er det ingen liste å åpne");
+	const Raad* r = Raadet(o, "bed"); KREV(r && r->gjor == Trykk::Bygg && r->tittel == "4 people have no bed", "ingen har seng den første dagen"); r = Raadet(o, "job"); KREV(r && r->gjor == Trykk::Person && r->tittel == "4 people have no job" && b.Finn(r->folk) && b.Finn(r->folk)->jobb == Jobb::Ingen, "i en liten bygd åpnes kortet til en som ikke har jobb");
 	r = Raadet(Lag(b, Rolig(b), true), "job"); KREV(r && r->gjor == Trykk::Folk, "i en stor bygd åpnes folkelisten");
 
 	// tomt for mat lenge før vinteren, og så for lite av begge deler like før den
@@ -26,7 +26,7 @@ int main()
 	f.tilVinter = 2; o = Lag(b, f, false); KREV(o.kort.size() == 2 && o.kort[0].gjor == Trykk::Hogg && o.kort[1].gjor == Trykk::Fisk, "det som rekker kortest, står først");
 	if (o.kort.size() == 2) { KREV(o.kort[0].frist == "Winter in 2 days", o.kort[0].frist); KREV(o.kort[0].tekst == "We need 30 more wood to stay warm until spring. 4 people have no job.", o.kort[0].tekst); KREV(o.kort[1].tekst == "We need 60 more food to eat until spring. 4 people have no job.", o.kort[1].tekst); }
 	KREV(!Raadet(o, "job"), "de ledige nevnes bare ett sted"); KREV(o.ved.klarer == 0 && !o.ved.nok && o.ved.tekst.find("30 more needed") != std::string::npos, o.ved.tekst);
-	f.ved = 25; f.dager = 3; f.vinter = true; f.manglerVed = 5; o = Lag(b, f, false); KREV(o.ved.klarer == 2 && o.ved.av == 3 && o.ved.tekst == "Lasts 2 of 3 nights. 5 more needed", o.ved.tekst); KREV(!o.kort.empty() && o.kort[0].frist == "Winter, 3 days left", "fristen om vinteren");
+	f.ved = 25; f.dager = 3; f.vinter = true; f.manglerVed = 5; o = Lag(b, f, false); KREV(o.ved.klarer == 2 && o.ved.av == 3 && o.ved.tekst == "Lasts 2 of 3 nights. 5 more needed" && o.ved.kort == "5 more needed", o.ved.tekst); KREV(!o.kort.empty() && o.kort[0].frist == "Winter, 3 days left", "fristen om vinteren");
 	for (Folk& p : b.folk) p.jobb = Jobb::Fiske; o = Lag(b, f, false); KREV(!o.kort.empty() && o.kort[0].knapp.empty() && o.kort[0].gjor == Trykk::Ingen, "uten ledige og uten liste er det ingen knapp"); o = Lag(b, f, true); KREV(Finn(o, Trykk::Folk) && !Raadet(o, "job"), "uten ledige åpnes folkelisten");
 
 	// store og små bygder gjennom et helt år: tallene går alltid opp, og ingenting endres av å se på dem
@@ -45,7 +45,7 @@ int main()
 				KREV(int(n) == a.folk && a.folk == int(s.folk.size()) && a.humor[0] == hum[0] && a.humor[1] == hum[1] && a.humor[2] == hum[2] && hum[0] + hum[1] + hum[2] == a.folk, "alle er med nøyaktig én gang");
 				KREV(int(a.kort.size()) <= KORT && int(a.raad.size()) <= RAAD, "aldri for mange"); KREV(std::is_sorted(a.kort.begin(), a.kort.end(), [](const Kort& x, const Kort& y) { return x.fare > y.fare; }), "farene først");
 				for (const Kort& k : a.kort) { KREV(Engelsk(k.tittel) && Engelsk(k.tekst) && Engelsk(k.frist), "teksten på sakene: " + k.tittel); KREV(k.knapp.empty() == (k.gjor == Trykk::Ingen), "en knapp gjør alltid noe"); if (k.gjor == Trykk::Svar) KREV(k.by >= 0 && k.ark != byskjerm::Ark::Lukket, "saken åpner noe hos byen"); }
-				for (const Raad& k : a.raad) { KREV(Engelsk(k.tittel) && Engelsk(k.linje), "teksten på rådene: " + k.tittel); if (k.gjor == Trykk::Person) KREV(s.Finn(k.folk) && !Humortrinn(s.Humor(*s.Finn(k.folk))), "den som vises, er misfornøyd"); }
+				for (const Raad& k : a.raad) { KREV(Engelsk(k.tittel) && Engelsk(k.linje), "teksten på rådene: " + k.tittel); if (k.gjor == Trykk::Person && k.tittel.find("no job") != std::string::npos) KREV(s.Finn(k.folk) && !s.Finn(k.folk)->barn && s.Finn(k.folk)->jobb == Jobb::Ingen, "den som vises, er uten jobb"); else if (k.gjor == Trykk::Person) KREV(s.Finn(k.folk) && !Humortrinn(s.Humor(*s.Finn(k.folk))), "den som vises, er misfornøyd"); }
 				KREV(!!Raadet(a, "unhappy") == (a.humor[0] > 0) || int(a.raad.size()) == RAAD, "de misfornøyde nevnes"); KREV(a.mat.klarer <= a.mat.av && a.ved.klarer <= a.ved.av && a.mat.klarer >= 0, "stolpene holder seg innenfor");
 				KREV(a.naboer.size() == byskjerm::Kjente(s.utland, s.Vi()).size(), "alle kjente byer er med"); for (const Naboby& y : a.naboer) KREV(Engelsk(y.navn) && Engelsk(y.sett) && Engelsk(y.forhold), "teksten på naboene");
 			}

@@ -63,5 +63,13 @@ int main()
 		std::istringstream inn(feil); KREV(!Les(inn,a) && Lagre(a) == forrige);
 	}
 	KREV(Ferd(71,false) == Ferd(71,true));
+	{ // der alt er slitt, synes bare den mest brukte raden, og den er hel fra ende til ende
+		Kart bred; for (int d = 0; d < 20; ++d) { for (int x = 0; x < 20; ++x) for (int y = -2; y <= 2; ++y) for (int i = 0; i < 30 - 7 * std::abs(y); ++i) bred.Gikk(x,y); bred.Morgen(); }
+		const auto s = Smale(bred); std::set<int> kolonner; for (const auto& t : s) kolonner.insert(t.rute.first); KREV(bred.Trinn(5,2) >= Nivaa::Sti && s.size() < 24 && kolonner.size() >= 16);
+		for (const auto& t : s) if (t.rute.first > 2 && t.rute.first < 17) KREV(t.rute.second == 0);
+		for (const auto& t : s) KREV(t.slitasje == bred.Slitt(t.rute.first,t.rute.second));
+		Kart to; for (int d = 0; d < 20; ++d) { for (int i = 0; i < 6; ++i) for (int x = 0; x < 12; ++x) to.Gikk(x,x / 3); to.Morgen(); } KREV(Smale(to).size() == 12); // en smal sti er som før
+		KREV(Smale(to,{{0,0}}).size() == 11 && Smale(Kart{}).empty());
+	}
 	std::cout << "Stier OK\n";
 }
