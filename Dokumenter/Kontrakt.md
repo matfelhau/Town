@@ -264,11 +264,13 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **`tegn::Avgjor`** brukes i stedet for `avgjorelse::Avgjor` når tegnene skal telle. Hver får sitt eget råd. Et tegn teller høyst `MEST` poeng, gjelder bare den ene saken, og er borte etter `BLEKNER` dager. `tegn::Hvorfor` sier hvilket tegn det var.
 - **Et nytt motiv eller en ny tanke** er én linje i `Tegn.h` (sist, tallet lagres) og én i tabellen i `Tegn.cpp`. En ny sak er en kolonne i tabellen over tanker. Motivene har samme rekkefølge som bildene i `Aandbilde.h`.
 - **Lagring:** `Bygd::tegnbok` i delen `TEGN`. Den som dør eller flytter, tar tolkningene med seg.
-- **I bruk:** stemmene om allianser (`Bygd::Stemmer`) teller med tegnene. Send tegnet med `OmAllianse(by)` som sak. Siden om alliansen viser hvilket tegn det var.
+- **I bruk:** stemmene om allianser og om folk på flukt (`Bygd::Stemmer(sak, by)`), og hvem som tør å forsvare bygda (`Krigsfolk::Kalt`). Send tegnet med `Om(sak, by)` som sak. `Bygd::Tegnsaker()` er sakene det går an å sende tegn om nå, den som haster mest først: byer på vei hit eller med et krav, sultne byer som kjenner oss, og byer man kan bli alliert med.
+- **Tegnene teller bare litt.** Ved angrep gjør det sterkeste tegnet sjansen for å nekte halvparten så stor, eller halvannen gang så stor (`Nektsjanse`). Den modige blir aldri redd av det. `tegnsaker_test` krever at én fugl nesten aldri snur en avstemning, og at ti på én gang sjelden gjør det.
+- **Om krig er `Stemmer` ingen avstemning:** ja er de som er klare, og nei er de som har minst `NOLER` prosent sjanse for å nekte.
 - **Panelet** står i `Aandflate.cpp`. `Aapneaand()` åpner og lukker det (`EPanel::Aand`, G, fuglen i raden og «Send a sign» i byoversikten). `StellAand` regner ut det som vises, noen ganger i sekundet. `Aandknapper` sier hvor knappene er, både for tegningen og musa. Ingenting av dette lagres.
-- **På skjermen gjelder tegnene bare allianser**, for det er den eneste saken der de teller. Når en ny sak bruker `tegn::Avgjor`, må den legges til i `Aandbyer`, `StellAand` og `Sendtegnet`.
+- **En ny sak på skjermen** trenger en linje i `Tegnsaker` og en rad i `SAKER` i `Aandflate.cpp` med spørsmålet og de to svarene.
 - **Etterpå** tenker de som så tegnet i `TENKER` sekunder, og så bestemmer de seg etter tur (`Aandnaar`). Svarene er avgjort når tegnet sendes, så tiden er bare for øyet. `Aand.Byttet` er de som svarer noe annet enn før.
-- **Igjen:** `Krigsfolk::Kalt` og `Flukt` må over på `tegn::Avgjor`. Tolkningen leser minnene i `Bygd::minnebok`.
+- **Igjen:** bygda går ikke til krig mot andre byer selv ennå, så fred og angrep har ingen sak. Tolkningen leser minnene i `Bygd::minnebok`.
 
 ## Byens ånd: innflytelse og tegn i bygda (0.9)
 
@@ -359,7 +361,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Etter et slag:** `EtterSlag` med det hver enkelt opplevde gir krigsminner og helter. `Vaakner` spørres én gang om natten, og `Skvetter` når det er torden, et tre faller eller alarmen går.
 - **Fangene på skjermen:** `Fangeleir.*` gir hvor de sitter eller ligger, og teksten i boksen. `Fangeflate.cpp` finner et åpent sted ved bålet og gir dem til `Nabotegning`. Spilleren styrer dem ikke. Selvtesten er `-Fanger`.
 - **Fanger:** `NyFange` for hver fra `Utfall::fanger`, `Lege` når en lege får spørsmålet, og `Behandle` én gang om dagen. `Blir` betyr at bygda får en ny innbygger, og `Rommer`, `Dode` og `Hjem` at fangen er borte. `tall` er nummeret til fangen.
-- **Flukt:** folk stemmer selv med `Flukt` når `nabo` melder `Flyktninger`. Nybyggerne tas bare inn når `Slippes` er sann.
+- **Flukt:** når `nabo` melder `Flyktninger`, stemmer de voksne med `Bygd::Stemmer`. Sier de nei, blir de som kom, sendt bort, og byboka sier det. `krigsfolk::Flukt` brukes ikke.
 - **Stille fred:** `Mottok` ved hvert besøk gir vennskap på tvers. `Unnskyld` fra `NyMorgen` betyr at noen gikk til vennen sin. Kall da `nabo::Unnskyld`, og `Fred` når svaret er ja. `Fred` kalles også når freden er kjøpt.
 - **Øvelse:** `Ov` når barna øver. `ovelse` settes i `herjing::Slag::ovd`, så barna finner gjemmestedet fortere.
 - **Hjemme uten dem:** `Hjelp` gir prosent av arbeidet til en voksen for barn over et halvt år og for gamle, når en tredel av de voksne er ute.
