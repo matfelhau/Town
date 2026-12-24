@@ -39,7 +39,7 @@ const STEINR = [[' aa', 'bbb'], { a: '#f0b078', b: '#8c3828' }], LYSSOPP = [['aa
 // Hvert biom gir en farge for piksel i, j, der x og y er i ruter. v er vinter: samme flater, så bakken ikke hopper når snøen kommer
 const BIOM = {
   skog: (i, j, x, y, v) => { const q = flate(x, y, 30), t = tust(i, j, 2); if (!v) return land(SKOG, 0.46, q, t);
-    return t < 0 ? jevn(MOSE, 0.62) : land(SNO, 0.62, q, t * 0.6); }, // litt mose stikker opp
+    return land(SNO, 0.62, q, t * 0.6); }, // bare groper og tråkk i snøen. Mose på denne størrelsen ser ut som rusk
   eng: (i, j, x, y, v) => { const q = flate(x, y, 50), t = tust(i, j, 53, 0.62); if (v) return t > 0 ? '#d8b070' : land(SNOENG, 0.62, q, t * 0.5); // visne strå gjennom snøen
     return pynt(i, j, 57, 0.05, [BLOM, BLOMR]) || land(ENG, 0.5, q, t, 1.1); },
   fjell: (i, j, x, y, v) => { const wx = x + fbm(x, y, 61, 8) * 1.6, wy = y + fbm(x, y, 64, 8) * 1.6, [d, id] = helle(wx, wy, 67, 5), q = flate(x, y, 80), t = tust(i, j, 86, 0.3), mose = flekk(x, y, 84, 7), spr = d < 0.05 && ring(x, y, 88, 9) > 0.38, L = 0.47 + (id - 0.5) * 0.09; // hellene er brede, og sprekkene brytes av
@@ -48,7 +48,7 @@ const BIOM = {
   myr: (i, j, x, y, v) => { const q = flate(x, y, 100), t = tust(i, j, 109), dyp = fbm(x + (ring(x, y, 104, 9) - 0.5) * 1.2, y, 104, 5) - 0.72;
     if (dyp > 0) { const st = stoy(i >> 5, j >> 2, 111) > 0.93 && (j & 3) < 2; return v ? jevn(IS, st ? 0.8 : 0.64) : jevn(KULP, st ? 0.62 : dyp < 0.012 ? 0.42 : 0.3); }
     if (dyp > -0.018) return v ? jevn(SNOMYR, 0.4) : jevn(MYR, 0.2); // våt kant
-    if (!v) return land(MYR, 0.46, q, t, 1.2); return t < 0 ? jevn(MYR, 0.66) : land(SNOMYR, 0.6, q, t * 0.6); },
+    if (!v) return land(MYR, 0.46, q, t, 1.2); return land(SNOMYR, 0.6, q, t * 0.6); },
   lauvskog: (i, j, x, y, v) => { const q = flate(x, y, 140), t = tust(i, j, 143); const blad = pynt(i, j, 147, v ? 0.07 : 0.16, [BLAD({ a: '#f0a03c', b: '#c8642c' }), BLAD({ a: '#f8d058', b: '#d8982c' }), BLAD({ a: '#d85838', b: '#983040' })]); return blad || (v ? land(SNO, 0.7, q, t * 0.6) : land(LAUV, 0.42, q, t)); },
   kyst: (i, j, x, y, v) => { const q = flate(x, y, 160), t = tust(i, j, 163, 0.34), p = pynt(i, j, 167, 0.045, [SKJELL, STEIN]), rif = Math.sin((y * 0.9 + fbm(x, y, 170, 4) * 2.4) * PI) > 0.985 && ring(x, y, 173, 7) > 0.52; // vinden lager riller i sanden
     if (p) return p; if (!v) return land(SAND, 0.52 + (rif ? -0.07 : 0), q, t * 0.8); const m = flekk(x, y, 176, 6); return m > 0.62 ? land(SAND, 0.62, q, t * 0.6) : m > 0.6 ? jevn(SAND, 0.8) : land(SNOENG, 0.62, q, t * 0.4); },
