@@ -153,6 +153,7 @@ public:
 	steder::Verden steder; int funnet[steder::SJELDNE] = {}; // det bygda vet om sjeldne steder, og de sjeldne tingene den har funnet. De er ikke varer ennå
 	Vanskelighet vanskelighet = Vanskelighet::Vanlig; // settes rett etter NyVerden, og endres ikke siden
 	std::vector<livslop::Grav> graver, savnede; // savnede er drept uten at noen vet det. Ikke vis dem
+	struct Gravplass { int x = 0, y = 0, b = 0, h = 0; }; std::vector<Gravplass> gravplasser; bool Gravmark(int x, int y) const; // der nye graver legges, se Gravplass.cpp. Sperrer ingenting
 	feide::Feider uvenner;
 	// Det folk vet og husker, se Husker.cpp. Husk melder noe som har hendt, Fortell lar a si det viktigste til b, og Husker er tekst til skjermen, det sterkeste først
 	minner::Minnebok minnebok; std::set<int> sultet; /* de som har sultet denne vinteren */ std::vector<std::string> Husker(const Folk& f, int hoyst) const; minner::Naer Naerheten(const Folk& f, int offer) const; void Fortell(const Folk& a, const Folk& b);
@@ -382,6 +383,7 @@ private:
 	void NyMorgen(); void NyAarstid(); void Kulde(); void Varm();
 	struct Natta { Folk::Doegn d; std::vector<int> naer; int hus = -1; }; using Doegnet = std::map<int, Natta>; Doegnet Natten() const; bool LivOgDod(const Doegnet& natt); bool Feberen(bool doede, const Doegnet& natt); sykdom::Dogn Sykdogn(const Folk& f) const; void Aandsmorgen(const Doegnet& natt); void Uvennskap(bool doede, const Doegnet& natt); void Verger(); void Vaarfolk(); void SeHverandre(); livslop::Grav Bort(int id, person::Dodsfall av); void Gravlegg(livslop::Grav g); // Livsgang.cpp
 	void Si(Hendelse::Slag s, const std::string& tekst, const Folk* f, int alvor = 0); void SkrivLiv(std::ostream& o) const; bool LesLiv(std::istream& i, bool slekt); void SkrivDode(std::ostream& o) const; bool LesDode(std::istream& i); void SkrivDrap(std::ostream& o) const; bool LesDrap(std::istream& i, int versjon); void SkrivFeber(std::ostream& o) const; bool LesFeber(std::istream& i, int versjon);
+	Gravplass NyGravplass() const; bool Gravrute(int x, int y) const; bool Gravsted(int& x, int& y); void SkrivGravplass(std::ostream& o) const; bool LesGravplass(std::istream& i); // Gravplass.cpp
 	void HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>& tap); void SkrivMinner(std::ostream& o) const; bool LesMinner(std::istream& i); // Husker.cpp
 	void Oppvekst(); void Naboer(); bool Fodsel(int senger, int& venter); void Dra(int id);
 	void Kjenner(Folk& a, Folk& b, int n, bool prat); familie::Folkeliste Liste() const; uint32_t Kast() { return uint32_t(Slump(1 << 24)); }
