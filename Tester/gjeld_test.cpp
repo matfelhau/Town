@@ -13,6 +13,41 @@ static Bok Last(const Bok& b)
 	std::stringstream fil; Skriv(fil, b); Bok kopi; KREV(Les(fil, kopi) && kopi == b); return kopi;
 }
 
+static void Grenser()
+{
+	// Både tom bok og hus uten krav skal kunne leses.
+	KREV(Last(Bok{}) == Bok{});
+	Bok b; const Krav k{1,0,0};
+	b.hus[0].varer[0] = INT_MAX - 2;
+	b.hus[1].varer[0] = 2;
+	b = Last(b);
+	// Låneren kan ha nummer null. Lånet tømmer giveren og fyller låneren helt.
+	const int siste = INT_MAX - LAANEDAGER;
+	KREV(Laan(b, k, 2, siste) == 2 && b.krav.at(k).frist == INT_MAX);
+	KREV(b.hus[0].varer[0] == INT_MAX && b.hus[1].varer[0] == 0);
+	KREV(Betal(b, k, 2) == 2 && b.krav.empty());
+
+	// Gyldig lagring med frist dag én, men ingen forfall på dag null.
+	b.krav[k] = {2, 1}; b = Last(b);
+	KREV(Dodsbo(b, 0));
+	const auto foer = b;
+	KREV(Forfall(b, k, 0, true) == Oppgjor{} && b == foer);
+	KREV((Forfall(b, k, 1, true) == Oppgjor{2, 0, false, false}));
+
+	// Utsatt frist akkurat på siste mulige dag, og avslag når den ikke får plass.
+	Bok tom; tom.hus[0] = {}; tom.hus[1] = {}; tom.krav[k] = {1, 1};
+	auto seint = tom;
+	KREV(Forfall(tom, k, INT_MAX - UTSETTELSE, true).utsatt && tom.krav.at(k).frist == INT_MAX);
+	KREV(Forfall(seint, k, INT_MAX - UTSETTELSE + 1, true).mistetTillit);
+
+	// Ugyldig varenummer skal avvises før noen slår opp i varelisten.
+	Bok feil = tom; feil.krav.clear();
+	feil.krav[{1,0,VARER}] = {1, 1};
+	std::stringstream fil; Skriv(fil, feil);
+	const auto lagret = tom;
+	KREV(!Les(fil, tom) && tom == lagret);
+}
+
 static void Frist()
 {
 	Bok b; const Krav k{0,1,KAAL}; b.hus[0].varer[KAAL] = 10; b.hus[1] = {};
@@ -91,7 +126,7 @@ static Bok Spill(bool last)
 
 int main()
 {
-	Frist(); Arv(); Feil();
+	Grenser(); Frist(); Arv(); Feil();
 	for (fro = 1; fro <= 100; ++fro) { const auto b = Spill(false); KREV(b == Spill(true) && b == Spill(false)); }
 	std::cout << "Gjeld: 100 frø i 200 dager, oppgjør, tillit, dødsbo og vareregnskap OK\n";
 }
