@@ -312,6 +312,11 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 #**Hus i andre byer** stenger for den som går, der noen bor. `Bygd::Byvegger` i `Naboskap.cpp` regner ut rutene når en by eller landet er endret, og ser på dem hver tikk, så også et hus noen nettopp har oppdaget, stenger. Det lagres ikke. Står det noe av bygda sitt på ruten, gjelder det i stedet.
 
+## Angrep og besøk fra samme by (0.9)
+- **`nabo::KallHjem`** snur alle som er på vei hit fra byen, eller er her, med varene sine. Den kalles når byen går til angrep, også fra testpanelet. En by som krever noe, sender ingen nye handelsfolk så lenge kravet står.
+- **Beskjeden `Angriper`** gjelder bare så lenge en flokk fra eller til byen slåss, se `byskjerm::Gjelder`.
+- **Fanger** bruker rollen `fange` i `folk.txt`, og får grått tøy også om vinteren.
+
 ## Allianser, første trinn (0.9)
 - **`Kjerne/Allianse.*`** har reglene og all teksten, og **`Kjerne/Forbund.cpp`** er `Bygd` sin side: vennene, avstemningen og hva som skjer hver morgen. Tallene står øverst i `Allianse.h`. Prisene og hvor ofte de kommer, står øverst i `Nabo.h` (`PRIS_ALLIERT`, `BYTTE_ALLIERT`, `OFTERE`). Ingen av tallene er godkjent av Mathias ennå.
 - **Det som skal til:** byen kjenner oss, tilliten er minst `TILLIT`, og en herfra har en venn der (`krigsfolk::Venn` på minst `VENNSKAP`). Folk blir venner når handelsfolk kommer hit, og når noen herfra kommer hjem (`Bygd::Moter`).

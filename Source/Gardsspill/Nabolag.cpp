@@ -9,25 +9,27 @@ using namespace tegning;
 
 
 // Et åpent sted ved bålet der de som kommer, kan slå leir. Ses på én gang om dagen, så leiren ikke flytter seg mens de står der
-FIntPoint ASkog::Aapenplass(FIntPoint Ikke) const // Ikke er en plass som er tatt, eller 0, 0
+FIntPoint ASkog::Aapenplass(FIntPoint Ikke, int32 Fra) const // Ikke er en plass som er tatt, eller 0, 0
 {
 	const gard::Bygd& B = Bygd;
 	if (B.Alle(Slag::Baal).empty()) return FIntPoint(0, 0);
 	const Ting& T = B.ting.at(B.Alle(Slag::Baal)[0]); const auto Aapent = [&](int32 X, int32 Y) { for (int32 J = -2; J <= 2; ++J) for (int32 I = -3; I <= 3; ++I) if (B.Paa(X + I, Y + J) || !B.Fri(X + I, Y + J) || !B.Tomtegrunn(X + I, Y + J)) return false; return true; };
-	for (int32 D = 4; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && (Ikke == FIntPoint(0, 0) || FMath::Abs(T.x + I - Ikke.X) > 7 || FMath::Abs(T.y + J - Ikke.Y) > 5) && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
-	return FIntPoint(T.x, T.y + 3);
+	for (int32 D = Fra; D < 24; ++D) for (int32 J = -D; J <= D; ++J) for (int32 I = -D; I <= D; ++I) if (FMath::Max(FMath::Abs(I), FMath::Abs(J)) == D && (Ikke == FIntPoint(0, 0) || FMath::Abs(T.x + I - Ikke.X) > 7 || FMath::Abs(T.y + J - Ikke.Y) > 5) && Aapent(T.x + I, T.y + J)) return FIntPoint(T.x + I, T.y + J);
+	return Fra > 4 ? Aapenplass(Ikke) : FIntPoint(T.x, T.y + 3); // er det ikke plass lenger ute, tas det nærmeste
 }
 
 // Hvem en person fra en annen by er. Huskes, for det tar litt tid å regne ut
 const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q) const
 {
-	const bool bVinter = Bygd.Tid() == Aarstid::Vinter; const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d"), Q.fro, Q.nr, static_cast<int32>(Q.biom), Q.alder, bVinter ? 1 : 0);
+	const bool bVinter = Bygd.Tid() == Aarstid::Vinter, bFange = std::any_of(Bygd.fanger.begin(), Bygd.fanger.end(), [&](const nabo::Innbygger& F) { return F.fro == Q.fro && F.nr == Q.nr; }); const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d"), Q.fro, Q.nr, static_cast<int32>(Q.biom), Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0));
 	if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
 	if (Byfolk.Num() > 4000) Byfolk.Reset();
 	const folkelag::Menneske M = folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder); FByfolk N; N.Navn = UTF8_TO_TCHAR(M.navn.c_str());
 	// arbeidet de gjør, følger nummeret, så de har klær etter det
 	static const Jobb ARBEID[] = {Jobb::Ingen, Jobb::Dyrk, Jobb::Hogg, Jobb::Gruve, Jobb::Bygg, Jobb::Sank}; const Jobb Gjor = M.Barn() || M.Gammel() ? Jobb::Ingen : ARBEID[Q.nr % UE_ARRAY_COUNT(ARBEID)];
-	N.Figur = P->Person(utseende::Kle(*Bygd::Deler, M.utseende, {M.kvinne, M.Barn(), M.Gammel(), static_cast<int>(Gjor), bVinter})); return Byfolk.Add(Nokkel, MoveTemp(N));
+	utseende::Kledning K{M.kvinne, M.Barn(), M.Gammel(), static_cast<int>(Gjor), bVinter}; if (bFange) { K.fag = 0; K.rolle = "fange"; } drakt::Drakt D = utseende::Kle(*Bygd::Deler, M.utseende, K);
+	if (bFange) { for (const drakt::Plass Q2 : {drakt::Plass::Topp, drakt::Plass::Arm, drakt::Plass::Lag, drakt::Plass::Bunn}) D.farge[static_cast<int>(Q2)] = drakt::Graatre; D.pynt.clear(); } // også kåpa om vinteren, så de aldri ligner bygdas egne
+	N.Figur = P->Person(D); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()
@@ -186,6 +188,7 @@ void ASkog::LagKrigstest()
 {
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
 	const auto Frem = [this](int32 Hoyst, TFunction<bool()> Ferdig) { for (int32 I = 0; I < Hoyst && !Ferdig(); ++I) { Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } return Ferdig(); };
+	const TSharedRef<bool> Meldt = MakeShared<bool>(false); const auto Beskjed = [this] { return Meldinger.ContainsByPredicate([](const FMelding& M) { return M.Slag == BYNYTT + nabo::Nyhet::Angriper; }); };
 	const auto Ber = [this](int32 I) { const FBoks K = Ordreknapp(I); Mus = (K.Sted + K.Str * 0.5) * Flateskala(); Trykk(); Slipp(); };
 	const auto Regnskap = [this] { bool bRett = true; for (int32 V = 0; V < VARER; ++V) bRett &= Juks::Avvik(Bygd, static_cast<Vare>(V)) == 0; return bRett; };
 
@@ -200,11 +203,11 @@ void ASkog::LagKrigstest()
 	Gjor([=, this]
 	{
 		const auto Slaass = [this](FVector2D& Midt) { int32 N = 0; Midt = FVector2D::ZeroVector; for (const herjing::Kar& K : Bygd.strid.slag.folk) if (K.gjor == herjing::Gjor::Slaass && K.stand == herjing::Stand::Oppe && K.inne < 0) { Midt += FVector2D(Bygd.StridX() + K.x, Bygd.StridY() + K.y); ++N; } if (N) Midt = Midt / N; return N; };
-		FVector2D Midt; Frem(3000, [&] { return Slaass(Midt) >= 5 || Bygd.strid.flokk == 0; }); Sjekk(TEXT("slaget er i gang, og varene stemmer"), Bygd.strid.flokk && Regnskap()); Slaass(Midt); Zoommal = 2.6; Kameramal = (Midt + 0.5) * R;
+		FVector2D Midt; Frem(3000, [&] { return Slaass(Midt) >= 5 || Bygd.strid.flokk == 0; }); *Meldt = Beskjed(); Sjekk(TEXT("slaget er i gang, og varene stemmer"), Bygd.strid.flokk && Regnskap()); Slaass(Midt); Zoommal = 2.6; Kameramal = (Midt + 0.5) * R;
 	});
 	Vent(0.9); Ta(TEXT("91_slaget_naer"));
 	Gjor([this] { Sjekk(TEXT("et slag kan lagres"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); Zoommal = UTSIKT; Kameramal = Hjem(); });
 	Gjor([=, this] { Frem(3000, [this] { for (const herjing::Hus& H : Bygd.strid.slag.hus) if (H.brann > 260) return true; return Bygd.strid.flokk == 0; }); }); Vent(1.5); Ta(TEXT("92_det_brenner"));
-	Gjor([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); Sjekk(TEXT("det tar slutt samme dag"), Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })); Sjekk(TEXT("varene stemmer etterpå"), Regnskap()); }); Vent(1.5); Ta(TEXT("93_etterpaa"));
+	Gjor([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); Sjekk(TEXT("det tar slutt samme dag"), Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })); Sjekk(TEXT("varene stemmer etterpå"), Regnskap()); }); Vent(1.5); Gjor([=, this] { Sjekk(TEXT("beskjeden om at de er her, er borte"), *Meldt && !Beskjed()); }); Ta(TEXT("93_etterpaa"));
 	Gjor([this] { ApneByer(byskjerm::Ark::Byer); Sjekk(TEXT("slaget står i dagboken"), !Bygd.dagbok.linjer.empty()); Sjekk(TEXT("byen som angrep, er kjent"), std::any_of(Bygd.utland.vet.begin(), Bygd.utland.vet.end(), [](const nabo::Vet& Q) { return Q.dag >= 0; })); }); Vent(0.6); Ta(TEXT("94_byene_etterpaa"));
 }
