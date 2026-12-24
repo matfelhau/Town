@@ -78,6 +78,10 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `f9df988` | PR 320: rødt omriss på ulvene, ledige plasser i legehytta, og syke med feber bruker den | 0.9 |
 | `8e9ae74` | Tasten O står på siden med taster (taster-oversikt) | 0.9 |
 | `05bf1f0` | Nye trær i regnskogen og askelandet, og mørkt glass i vinduene (nye-land, figurer) | 0.9 |
+| `38a92b2` | PR 320, siste del: smia viser at skjoldet trenger ett kull | 0.9 |
+| `439abc5` | PR 321: folk fra andre byer beholder fødeby, navn og utseende når de flytter inn | 0.9 |
+| `52c9267` | PR 291: lyder og pekere til gruva, smia, legehytta og ulvene | 0.9 |
+| `834097a` | Alle tastene står på siden Controls, og `Tester/taster.js` passer på (taster-jn) | 0.9 |
 
 ## Slik låses en utgave
 
