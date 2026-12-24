@@ -14,7 +14,10 @@ constexpr Vareinfo VARER_INFO[] = {
 	{200, 0, 0, 60}, // stein
 	MAT, // fisk
 	MAT, // kål
-	MAT  // bær
+	MAT, // bær
+	{200, 0, 0, 108}, // jern
+	{200, 0, 0, 108}, // kull
+	{200, 0, 0, 108}  // krystaller
 };
 constexpr int ANTALL = int(sizeof(VARER_INFO) / sizeof(Vareinfo));
 static_assert(ANTALL >= VARER);

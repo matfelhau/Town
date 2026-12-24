@@ -445,6 +445,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Hver morgen:** `NyDag`. En mester kan finne en hemmelig måte å herde på, fortelle den til én lærling, og bruke ledige dager på et mesterstykke. Dør den siste som kan hemmeligheten, er den borte.
 - **Ikke med:** gass og vann i gruven, nøkler og låser, pynt av jern, og å slå når jernet har riktig farge.
 
+### Gruve og smie i bygda (W4, koblingen)
+- Varene `JERN`, `KULL` og `KRYSTALL` ligger sist i `Vare`. `Slag::Gruvehus` og `Slag::Smie` er arbeidsplasser i `Arbeidsplass.cpp`. Gruven må stå ved berg, ellers sier `Hindring` `Byggfeil::IngenBerg`. Reglene står i `Kjerne/Haandverk.cpp`.
+- **Gruvearbeideren har `Jobb::Gruve` og gruven i `hytte`.** Jobben alene gir den nærmeste gruven med plass og noe igjen, ellers bergene ute. Smeden har `Jobb::Smi`. `Bygd::Faget(jobb)` gir faget, for numrene er ikke like for alle jobbene.
+- **Skjermen** leser `gruver` og `verksted`, og kaller `OnskeGruve`, `Bestill`, `Avbestill` og `GiRedskap`. Uten bestillinger lager smeden selv det `smie::Forslag` sier. `Arbeidsplass` kan nå gi flere varer, se `Gir(v)`.
+- `Hendelse::Verksted` har en ferdig engelsk setning i `tekst`. Er den tom, er det bare en lyd. `hva` er `smie::Hendelse::Slag`.
+
 ## Husutbygging slik reglene er laget (H1)
 - `Kjerne/Husbygg.*` (`gard::husbygg`) kjenner ikke `Bygd`. Bygda lagrer én `Hus` for hvert hus med `Skriv` og `Les`. Tallene står øverst i `Husbygg.h`, og erstatter `HUS_VED`, `HUS_STEIN`, `ARBEID_HUS`, `VED_HUS` og `SENGER` for hus.
 - **Nytt og gammelt:** et nytt hus får `Nytt` med et tall fra `Slump` når tomta er ferdig. Hus fra gamle lagringer får `Gammelt`, og beholder fire senger og veden de brukte.
@@ -523,6 +529,31 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Beskjeder:** `Hendelse::Skole` har hele setningen i `tekst`.
 - **Lagring:** `SkrivSkole` og `LesSkole`, bare for dem som har noe å huske, også de som er ute og reiser. Et nytt felt i `Skolegang` eller `Skoledag` må med der, i `Husker`, og med ny versjon på delen.
 - **Skjermen:** `Skoleflate.cpp`. Valget for et barn er fanen Day på personkortet. `Hytte` er også skolen når det er den spilleren har klikket på, og `Skolen()` gir den.
+### Ulver og vakt i bygda (W5, koblingen)
+- `Bygd::ulver` er ulvene, og `fare` er hvor ofte de kommer i prosent. 0 er aldri, og 100 er vanlig. `Vanskelighet` styrer ikke `fare` ennå. Reglene står i `Kjerne/Vakthold.cpp`.
+- `Slag::Vakttaarn` har plass til to med `Jobb::Vakt`. En vakt uten tårn står ved maten som ligger mørkt, eller går mot ulvene når noen har sett dem. Vakter spiser og sover om morgenen, og er våkne hele natten.
+- `Slag::Fakkel` tennes i skumringen for én ved, men ikke for veden som trengs mot kulden. `Lyser(t)` sier om noe lyser nå, og `Utsatt()` gir maten som ligger mørkt.
+- `Hendelse::Ulver` har `tekst` og `hva`, som er `ulv::Hendelse::Slag`. `tall` er maten som ble tatt, eller skaden av et bitt. Maten føres i `brukt`.
+- Den ulvene dreper, får en grav (`Dodsfall::Angrep`), og meldingen om graven sier hva som hendte. Verktøyet går i arv i `Verktoyarv`, uansett hvordan noen dør. Maten ulvene tar, føres også i `Tellere::tapt`.
+- Ulvene hviler mens bygda blir angrepet. Spyd og skjold fra smia gir mer styrke i slaget (`smie::Styrke`), og slites av det. Fienden tar mat, ved og stein, men ikke jern, kull eller krystaller.
+- **Lagringen:** gruven og smien ligger i delen `GRUVE`, også de tre nye varene og evnen til å smi. Ulvene, `fare` og evnen til å holde vakt ligger i `ULV`. Resten av filen er som i `GARD16`. En ny vare eller jobb må lagres i sin egen del på samme måte, for listene i selve filen har fortsatt fem varer og ti jobber.
+
+### Gruve, smie, vakttårn, fakler og ulver på skjermen
+- Tegningen, og det som er deres eget i panelet, ligger i `Haandverkflate.cpp`. Panelet åpnes med et klikk på bygningen, som for hyttene (`Hytteflate.cpp`), og størrelsen kommer fra `Hyttemaal`.
+- Smia: et klikk på et verktøy bestiller ett til (`Bygd::Bestill` uten navn), og krysset på raden tar det bort. Spilleren velger ikke hvem som får det, for folk deler verktøyet mellom seg selv. Gruven: et klikk på et stoff gir `OnskeGruve`, og et klikk til tar ønsket bort.
+- `TegnBygning` tegner en bygning som består av flere bilder. Vakten som står i tårnet, tegnes av `TegnVerksted` mellom de to bildene, og `Taarnet(F)` sier om noen står der.
+- Ulvene er bare øyne til noen har sett dem (`ulver.varslet`), og de vises aldri der ingen ser. `Morkmaten()` er `Utsatt()`, regnet ut to ganger i sekundet.
+- På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
+- Bildene av ulvene er i `Verktoy/farlig.js`: `ulv_j` jakter, `ulv_f` flykter, `ulv_b` flykter med mat, `ulv_bit`, `ulv_r` viker for lyset, `ulv_e` spiser og `ulv_d` er død.
+
+## Sår og legehytta i bygda (F3, uten feber)
+- **Reglene:** `Kjerne/Lege.*` (`gard::lege`) kjenner ikke `Bygd`. Koblingen er `Kjerne/Legevakt.cpp`. `Bygd::Saare(f, skade)` kalles ved ulvebitt og etter slag, og gir et sår like dypt som helsen det tok. Andre som skader folk, bruker den samme.
+- **Forløpet:** alt avgjøres om morgenen i `Saarene`. Et lett sår gror alltid. Et dypt kan bli betent når ingen steller det. Da kan man dø, men aldri uten et varsel dagen før, og aldri de to siste voksne. Den som blir stelt, blir alltid bedre: et sår på 80 tar omtrent 3 dager, mot 10 med bare hvile.
+- **Folk velger selv:** `Holdersengen(f)` sier om noen er for såret til å arbeide. De flittige holder ut lenger. Er det en lege i hytta, legger de seg der, ellers hjemme. `Pasienter(hytte)` er de som ligger der, det verste først.
+- **Legen:** `Slag::Legehytte` har fire senger og plass til to med `Jobb::Lege` («Healer»). En lege rekker fire om dagen, og `Folk::stelt` er sann til neste morgen. `Ting::mengde` på hytta teller dagens stell. Det koster ingen varer.
+- **Når feberen kobles på:** legg tyngden av feberen inn i `Pleiebehov`, og `!sykdom::Arbeider(...)` i `Holdersengen`. Sett `Dogn::lege = f.stelt`, og kall `Feberen` før `Saarene`, som nullstiller `stelt`. Urter er ikke laget.
+- **Lagringen:** delen `LEGE` har sårene, `stelt` og evnen til å stelle. `person::Fag` har ikke noe fag for legen ennå, så ingen liker eller misliker jobben.
+- **Skjermen:** `Legeflate.cpp`. På F1 er hytta en pensel under Build, og `Wounds` ligger under Life (`Juks::Saar`). Prøven er `Tester/lege_test.cpp`, og selvtesten heter `-Lege`.
 
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
@@ -530,7 +561,6 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 ## Byggemenyen slik den er laget (L2, trinn 2)
 - En ny bygning er én linje i `Byggverk` i `Tegnehjelp.h`: slag, fane, navn, bilde og en setning om nytten på høyst rundt 45 tegn. Prisen kommer fra `Bygd::Pris`. Fanene ligger i `Byggfaner`, og en fane uten bygninger vises ikke.
-- Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
 - Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
 - Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.
 

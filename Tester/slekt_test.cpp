@@ -34,14 +34,14 @@ struct Vitne
 	std::map<int, Folk> foer; size_t borte = 0; /* graver og savnede sist */ int sisteFodsel = -99; std::map<int, int> sisteBarn;
 	void Se(Bygd& g, const std::string& hvor)
 	{
-		int fodt = 0, kom = 0; std::set<int> dro;
+		int fodt = 0, kom = 0; size_t drept = 0; std::set<int> dro;
 		for (auto& h : g.hendelser)
 		{
 			const Folk* f = g.Finn(h.folk);
 			if (h.slag == Hendelse::Par) { ++parTall; KREV(f && f->partner >= 0, hvor + ": hendelsen om et par stemmer ikke"); }
 			if (h.slag == Hendelse::Kom) ++kom;
 			if (h.slag == Hendelse::Voksen) { ++voksneTall; if (!f) { KREV(std::any_of(g.graver.begin(), g.graver.end(), [&](const auto& d) { return d.hvem.id == h.folk && !d.hvem.barn && d.dag == g.Dag(); }), hvor + ": " + h.navn + " ble voksen og borte"); continue; } /* døde samme morgen */ KREV(!f->barn && f->alder == familie::VOKSEN_ALDER && f->navn == foer[h.folk].navn, hvor + ": " + h.navn + " ble voksen på feil måte"); }
-			if (h.slag == Hendelse::Dro) dro.insert(h.folk);
+			if (h.slag == Hendelse::Dro) dro.insert(h.folk); if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!foer[h.folk].barn && !g.graver.empty() && g.graver.back().hvem.id == h.folk && g.graver.back().av == person::Dodsfall::Angrep, hvor + ": ulvene drepte et barn, eller den drepte fikk ingen grav"); }
 			if (h.slag != Hendelse::Fodt) continue;
 			++fodt; ++fodtTall; KREV(f && f->barn && f->alder == 0 && f->navn == h.navn, hvor + ": hendelsen om en fødsel stemmer ikke"); if (!f) continue;
 			int hus = 0; for (auto& [id, t] : g.ting) hus += t.slag == Slag::Hus;
@@ -49,7 +49,7 @@ struct Vitne
 			KREV(g.Dag() - sisteFodsel >= 2, hvor + ": fødsler for tett"); sisteFodsel = g.Dag(); for (int p : {f->mor, f->far}) { KREV(!sisteBarn.count(p) || g.Dag() - sisteBarn[p] >= 12, hvor + ": to barn på et år"); sisteBarn[p] = g.Dag(); const Folk* q = g.Finn(p); KREV(q && !q->barn, hvor + ": født uten foreldre"); if (q && q->mor >= 0) ++barnebarn; }
 		}
 		int voksneDro = 0, fulgte = 0; const size_t naa = g.graver.size() + g.savnede.size(), doede = naa - borte; borte = naa; dodTall += int(doede); for (int id : dro) { const Folk& f = foer[id]; if (!f.barn) { ++voksneDro; continue; } ++fulgte; KREV(dro.count(f.mor) || dro.count(f.far), hvor + ": " + f.navn + " dro uten en forelder"); KREV(!g.Finn(f.mor) && !g.Finn(f.far), hvor + ": " + f.navn + " dro fra en forelder"); }
-		KREV(voksneDro <= 1 && fulgte + voksneDro == int(dro.size()) && doede <= 1, hvor + ": flere døde eller ble sendt bort samme morgen"); KREV(!voksneDro || g.feider[feide::Hendelse::Dommen] + g.feider[feide::Hendelse::Romte] > 0, hvor + ": noen dro uten å være sendt bort eller rømme"); if (!foer.empty()) KREV(g.folk.size() == foer.size() - doede - dro.size() + fodt + kom, hvor + ": folk kom eller ble borte uten hendelse");
+		KREV(voksneDro <= 1 && fulgte + voksneDro == int(dro.size()) && doede <= drept + 1 && drept <= 1, hvor + ": flere døde eller ble sendt bort samme morgen"); KREV(!voksneDro || g.feider[feide::Hendelse::Dommen] + g.feider[feide::Hendelse::Romte] > 0, hvor + ": noen dro uten å være sendt bort eller rømme"); if (!foer.empty()) KREV(g.folk.size() == foer.size() - doede - dro.size() + fodt + kom, hvor + ": folk kom eller ble borte uten hendelse");
 		g.hendelser.clear(); foer.clear(); std::set<std::string> navn;
 		for (const Folk& f : g.folk)
 		{

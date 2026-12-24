@@ -90,7 +90,7 @@ void Juks::Eldre(Bygd& g, int id, int dager)
 	f->figur = familie::VoksenFigur(g.Liste(), f->kvinne, g.Kast()); f->barn = false; g.Oppvokst(*f); g.Meld(Hendelse::Voksen, f);
 }
 
-void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) f->person.ferdighet[j] = f->person.topp[j] = person::FraEvne(f->evne[j]); } }
+void Juks::Evner(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) { for (int& e : f->evne) e = std::clamp(prosent, familie::EVNE_MIN, familie::EVNE_MAKS); for (int j = 1; j < int(Jobb::Antall); ++j) if (const int fag = int(Bygd::Faget(Jobb(j)))) f->person.ferdighet[fag] = f->person.topp[fag] = person::FraEvne(f->evne[j]); } }
 
 void Juks::Sett(Bygd& g, int id, Behov b)
 {
@@ -139,6 +139,7 @@ int Juks::Foler(Bygd& g, int id, int med, Kjensle k)
 	return n;
 }
 
+void Juks::Saar(Bygd& g, int id, int skade) { Folk* f = g.Finn(id); if (!f) return; if (skade <= 0) { f->saar = {}; return; } f->person.helse = std::max(1, f->person.helse - skade); g.Saare(*f, skade); }
 void Juks::Helse(Bygd& g, int id, int prosent) { if (Folk* f = g.Finn(id)) f->person.helse = std::clamp(prosent, 0, 100); }
 
 int Juks::Nesten(Bygd& g, int id)
@@ -265,8 +266,14 @@ bool Juks::Til(Bygd& g, Aarstid a)
 // ------------------------------------------------ bygninger og land
 bool Juks::KanSette(const Bygd& g, Slag s, int x, int y)
 {
-	if (Bygd::Vegger(s) || s == Slag::Lager || s == Slag::Aaker) return g.KanBygge(s, x, y);
+	if (Bygd::Vegger(s) || s == Slag::Lager || s == Slag::Aaker || s == Slag::Fakkel) return g.KanBygge(s, x, y);
 	return (s == Slag::Tre || s == Slag::Berg || s == Slag::Plante) && g.Fri(x, y) && !g.vad[size_t(y) * g.B + x] && (!g.Paa(x, y) || g.Paa(x, y)->slag == Slag::Spire);
+}
+
+bool Juks::Ulver(Bygd& g)
+{
+	if (!g.Natt()) Til(g, Klokke::Natt); Bygd::Ulvesyn s; if (g.ulver.ute || !g.Ulvenatt(s)) return false;
+	const Ting& b = g.ting.at(g.Alle(Slag::Baal)[0]); std::vector<ulv::Hendelse> h; const bool ok = ulv::Start(g.ulver, {g.Dag(), g.Tid() == Aarstid::Vinter, int(g.folk.size()), std::max(g.fare, 100)}, s.naa, b.x, b.y, g.Kast(), h); g.Ulvene(h); return ok;
 }
 
 int Juks::Sett(Bygd& g, Slag s, int x, int y)
