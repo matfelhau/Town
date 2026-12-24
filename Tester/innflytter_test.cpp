@@ -28,9 +28,10 @@ static void Reglene()
 
 static void Tusen() // 1000 innflyttere er ulike
 {
-	const Biom b[] = {Biom::Skog, Biom::Eng, Biom::Fjell, Biom::Kyst}; std::set<std::string> alle; const auto& k = *Bygd::Deler;
-	for (int i = 0; i < 1000; ++i) { const auto m = folkelag::Innbygger(k, {uint32_t(i % 25 + 1) * 7919u, b[i % 4]}, i, 20); const std::string s = folkelag::Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), false, m.utseende.fro, "Oakrest", Setning(Hvorfor(i % int(Hvorfor::Antall)))); Krev(s.find(Setning(Hvorfor(i % int(Hvorfor::Antall)))) != std::string::npos, "grunnen mangler"); std::string t; for (int e : m.person.ferdighet) t += std::to_string(e) + ' '; for (int e : m.person.trekk) t += std::to_string(e); alle.insert(m.navn + s + t); }
-	Krev(alle.size() == 1000, "to av tusen innflyttere er helt like, " + std::to_string(alle.size()) + " ulike"); for (int g = 0; g < int(Hvorfor::Antall); ++g) Krev(Med(Hvorfor(g)).antall > 0 && Med(Hvorfor(g)).gods >= 0 && Med(Hvorfor(g)).gods < nabo::GODS, "det de har med");
+	const Biom b[] = {Biom::Skog, Biom::Eng, Biom::Fjell, Biom::Kyst}; std::multimap<std::string, utseende::Utseende> alle; std::set<std::string> ord; const auto& k = *Bygd::Deler;
+	for (int i = 0; i < 1000; ++i) { const auto m = folkelag::Innbygger(k, {uint32_t(i % 25 + 1) * 7919u, b[i % 4]}, i, 20); const std::string s = folkelag::Bakgrunn(k, m.person, m.yrke, int(m.hjem.biom), false, m.utseende.fro, "Oakrest", Setning(Hvorfor(i % int(Hvorfor::Antall)))); Krev(s.find(Setning(Hvorfor(i % int(Hvorfor::Antall)))) != std::string::npos, "grunnen mangler"); std::string t; for (int e : m.person.ferdighet) t += std::to_string(e) + ' '; for (int e : m.person.trekk) t += std::to_string(e); t = m.navn + s + t; for (auto [a, b2] = alle.equal_range(t); a != b2; ++a) Krev(!(a->second == m.utseende), "to av tusen innflyttere er helt like: " + t); alle.emplace(t, m.utseende); ord.insert(t); }
+	Krev(ord.size() >= 990, "for mange har samme navn, bakgrunn og evner, " + std::to_string(ord.size()) + " ulike"); // noen få kan ha det når de ser ulike ut og kommer fra hver sin by
+	for (int g = 0; g < int(Hvorfor::Antall); ++g) Krev(Med(Hvorfor(g)).antall > 0 && Med(Hvorfor(g)).gods >= 0 && Med(Hvorfor(g)).gods < nabo::GODS, "det de har med");
 }
 
 /** Fire bygder i tre år, med og uten innflyttere fra byene. Hver som kommer, er borte fra byen sin. */

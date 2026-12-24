@@ -5,7 +5,7 @@
 
 namespace gard::stat
 {
-const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
+const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
 
 static std::vector<Rekke> LagRekker()
 {
@@ -28,21 +28,22 @@ static std::vector<Rekke> LagRekker()
 	en(R_HUS, "hus", "Houses", Kort::Bygg, N); en(R_LAGRE, "lagre", "Storage buildings", Kort::Bygg, N); en(R_JORDER, "jorder", "Field plots", Kort::Bygg, N); en(R_TOMTER, "tomter", "Building sites", Kort::Bygg, N); en(R_HAUGER, "hauger", "Piles on the ground", Kort::Bygg, N, true);
 	en(R_FELT, "felt", "Trees chopped", Kort::Land, S); en(R_STEINFJERNET, "steinfjernet", "Rocks cleared", Kort::Utfoert, S); en(R_FANGST, "fangst", "Catches of fish", Kort::Utfoert, S); en(R_SAADD, "saadd", "Plots sown", Kort::Utfoert, S); en(R_VANNET, "vannet", "Plots watered", Kort::Utfoert, S); en(R_HOSTET, "hostet", "Plots harvested", Kort::Utfoert, S); en(R_BYGDHUS, "bygdhus", "Houses built", Kort::Utfoert, S, true); en(R_BYGDLAGER, "bygdlager", "Storage buildings built", Kort::Utfoert, S, true);
 	en(R_MAALTID, "maaltid", "Meals eaten", Kort::Hverdag, S); en(R_LEVERT, "levert", "Goods carried home", Kort::Hverdag, S); en(R_PRAT, "prat", "Chats", Kort::Hverdag, S); en(R_BRENT, "brent", "Firewood burned", Kort::Hverdag, S); en(R_SKRITT, "skritt", "Steps walked", Kort::Hverdag, S, true);
-	en(R_HYTTER, "hytter", "Huts", Kort::Bygg, N); en(R_BYGDHYTTE, "bygdhytte", "Huts built", Kort::Utfoert, S);
+	en(R_HYTTER, "hytter", "Workplaces", Kort::Bygg, N); en(R_BYGDHYTTE, "bygdhytte", "Workplaces built", Kort::Utfoert, S);
 	en(R_KJENTLAND, "kjentland", "Known land, tiles", Kort::Skjult, N); en(R_NYTTLAND, "nyttland", "New land, tiles", Kort::Land, S, true); en(R_BIOMER, "biomer", "Kinds of land seen", Kort::Skjult, N); en(R_LENGST, "lengst", "Farthest from the campfire now, tiles", Kort::Skjult, N);
 	en(R_PLANTET, "plantet", "Trees planted", Kort::Land, S); en(R_VOKST, "vokst", "Planted trees grown up", Kort::Land, S); en(R_UNGE, "unge", "Young trees growing", Kort::Skjult, N);
 	en(R_VENNEPAR, "vennepar", "Friendships", Kort::Forhold, N); en(R_NAERPAR, "naerpar", "Close friendships", Kort::Forhold, N); en(R_UVENNPAR, "uvennpar", "Rivalries", Kort::Forhold, N); en(R_FIENDEPAR, "fiendepar", "Bitter enemies", Kort::Forhold, N);
 	const auto sent = [&](int nr, const std::string& noekkel, const char* navn, Kort k, Type t) { r[nr] = {noekkel, navn, k, t, false, false, true}; };
 	sent(R_SULTET, "sultet", "Began to starve", Kort::Uhell, A); sent(R_FROS, "fros", "Cold nights", Kort::Uhell, A); sent(R_UHELL, "uhell", "Toilet accidents", Kort::Uhell, A); sent(R_SOVNET, "sovnet", "Collapsed, too tired", Kort::Uhell, A);
-	sent(R_HYTTEBAER, "hyttebaer", "Berries gathered", Kort::Hyttene, S); sent(R_HYTTEVED, "hytteved", "Wood from foresters", Kort::Hyttene, S); sent(R_HYTTEHENT, "hyttehent", "Taken from the huts", Kort::Hyttene, S);
-	sent(R_VENTBAER, "ventbaer", "Berries waiting", Kort::Hyttelager, N); sent(R_VENTVED, "ventved", "Wood waiting", Kort::Hyttelager, N); sent(R_FULLHYTTE, "fullhytte", "Full huts", Kort::Hyttelager, N); sent(R_HYTTEFOLK, "hyttefolk", "People working there", Kort::Hyttelager, N);
+	sent(R_HYTTEBAER, "hyttebaer", "Berries gathered", Kort::Hyttene, S); sent(R_HYTTEVED, "hytteved", "Wood from foresters", Kort::Hyttene, S); sent(R_HYTTEHENT, "hyttehent", "Taken to storage", Kort::Hyttene, S);
+	sent(R_VENTBAER, "ventbaer", "Berries waiting", Kort::Hyttelager, N); sent(R_VENTVED, "ventved", "Wood waiting", Kort::Hyttelager, N); sent(R_FULLHYTTE, "fullhytte", "Full workplaces", Kort::Hyttelager, N); sent(R_HYTTEFOLK, "hyttefolk", "People working there", Kort::Hyttelager, N);
 	// det som kommer fra Tellere
 	static const char* D[] = {"Old age", "Hunger", "Cold", "Sickness", "Attack", "Murder", "Thirst", "Snakebite"}; static_assert(std::size(D) == DODSFALL); for (int d = 0; d < DODSFALL; ++d) sent(R_DODE + d, "dode" + std::to_string(d), D[d], Kort::Dode, A);
 	for (int v = 0; v < VARER; ++v) { const std::string nr = std::to_string(v); sent(R_KJOPT + v, "kjopt" + nr, Varenavn(v), Kort::Kjopt, S); sent(R_SOLGT + v, "solgt" + nr, Varenavn(v), Kort::Solgt, S); sent(R_TAPT + v, "tapt" + nr, Varenavn(v), Kort::Tapt, A); }
 	static const char* W[] = {"Clear", "Rain", "Storm", "Snow"}; static_assert(std::size(W) == size_t(Vaer::Antall)); for (int w = 0; w < int(Vaer::Antall); ++w) sent(R_VAER + w, "vaer" + std::to_string(w), W[w], Kort::Vaeret, N);
 	sent(R_VENNER, "venner", "New friends", Kort::Vennskap, A); sent(R_UVENNER, "uvenner", "New rivals", Kort::Vennskap, A); sent(R_FORSONT, "forsont", "Made peace", Kort::Vennskap, A);
 	sent(R_DRAPSFORSOK, "drapsforsok", "Attacks between people", Kort::Strid, A); sent(R_OPPKLART, "oppklart", "Crimes solved", Kort::Strid, A); sent(R_UOPPKLART, "uoppklart", "Never solved", Kort::Strid, A);
-	sent(R_HANDLER, "handler", "Trades", Kort::Handel, A); sent(R_REISER, "reiser", "Trips to other towns", Kort::Handel, A); sent(R_HJELPERE, "hjelpere", "Helping with other work", Kort::Jobber, N); sent(R_ANGREP, "angrep", "Raids", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies killed", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Our buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Uhell, A); sent(R_SYKE, "syke", "Sick", Kort::Noed, N);
+	sent(R_HANDLER, "handler", "Trades", Kort::Handel, A); sent(R_REISER, "reiser", "Trips to other towns", Kort::Handel, A); sent(R_HJELPERE, "hjelpere", "Helping with other work", Kort::Jobber, N); sent(R_ANGREP, "angrep", "Raids", Kort::Krig, A); sent(R_VUNNET, "vunnet", "Beaten back", Kort::Krig, A); sent(R_FIENDER, "fiender", "Enemies killed", Kort::Krig, A); sent(R_HUSBRENT, "husbrent", "Our buildings burned down", Kort::Krig, A); sent(R_LYN, "lyn", "Lightning strikes", Kort::Uhell, A);
+	sent(R_GRUVEUT, "gruveut", "Mined", Kort::Hyttene, S); sent(R_VENTGRUVE, "ventgruve", "Stone and ore waiting", Kort::Hyttelager, N); for (const Virkerekke& q : Virkerekker()) sent(q.nr, q.noekkel, q.navn, q.kort, q.type);
 	return r;
 }
 const std::vector<Rekke>& Rekker() { static const std::vector<Rekke> R = LagRekker(); return R; }
@@ -113,8 +114,9 @@ double Statistikk::Siden(int rom, int i) const { const Historie& h = hist[rom]; 
 
 // ------------------------------------------------ følge med
 // Stedene varer ligger til de hentes
-template <class F> static void Lagrene(const Bygd& b, F f) { for (Slag s : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte}) for (int id : b.Alle(s)) f(b.ting.at(id)); }
+template <class F> static void Lagrene(const Bygd& b, F f) { for (Slag s : {Slag::Lager, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie}) for (int id : b.Alle(s)) f(b.ting.at(id)); }
 static bool Sover(const Folk& f) { return f.plan.gjor == Gjor::Sov && f.bane.empty() && !f.steg; }
+static bool Arbeidsplassen(Slag s) { return s == Slag::Skole || Bygd::Plassen(s); } // skolen har egne regler, så den står ikke i tabellen
 static Bruk Bruker(const Folk& f)
 {
 	const Plan& p = f.plan; if (Sover(f)) return SOVER;
@@ -126,6 +128,7 @@ static Bruk Bruker(const Folk& f)
 	case Gjor::Hent: case Gjor::Lever: return FRAKTER;
 	case Gjor::Spis: return p.begynt ? SPISER : GAAR;
 	case Gjor::Dekk: return !p.begynt ? GAAR : p.behov == int(behov::Slag::Prat) ? PRATER : STELLER;
+	case Gjor::Skole: return p.begynt ? ARBEIDER : GAAR; // læreren arbeider, og for et barn er skolen arbeidet
 	default: return GAAR;
 	}
 }
@@ -135,10 +138,10 @@ static Bruk Bruker(const Folk& f)
 static long long Doede(const Bygd& b, const Tellere& t, int d) { return std::max(b.dode[d], t.dode[d]); }
 void Statistikk::Fest(const Bygd& b, const Tellere& t)
 {
-	for (const Folk& f : b.folk) { Foer& a = foer[f.id]; a.x = f.x; a.y = f.y; a.vare = f.vare; a.antall = f.antall; a.tilTomt = f.tilTomt; a.partner = f.partner; a.kulde = f.kulde; a.sultet = f.sultet; a.barn = f.barn; a.sov = Sover(f); a.prat = f.fritid == Fritid::Prat; a.behov = f.behov; a.plan = f.plan; }
+	for (const Folk& f : b.folk) { Foer& a = foer[f.id]; a.x = f.x; a.y = f.y; a.vare = f.vare; a.antall = f.antall; a.tilTomt = f.tilTomt; a.partner = f.partner; a.kulde = f.kulde; a.sultet = f.sultet; a.barn = f.barn; a.sov = Sover(f); a.prat = f.fritid == Fritid::Prat; a.behov = f.behov; a.plan = f.plan; a.virke = Virke::Av(f); }
 	if (foer.size() > b.folk.size()) std::erase_if(foer, [&](const auto& q) { return std::none_of(b.folk.begin(), b.folk.end(), [&](const Folk& f) { return f.id == q.first; }); }); // noen har dratt
 	for (int v = 0; v < VARER; ++v) { laget[v] = b.laget[v]; brukt[v] = b.brukt[v]; }
-	talt = t; for (int d = 0; d < DODSFALL; ++d) talt.dode[d] = Doede(b, t, d); byggved = b.byggved; flokk = b.utland.nesteFlokk; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
+	Festvirket(b); talt = t; for (int d = 0; d < DODSFALL; ++d) talt.dode[d] = Doede(b, t, d); byggved = b.byggved; flokk = b.utland.nesteFlokk; laa.clear(); Lagrene(b, [&](const Ting& q) { std::copy(std::begin(q.varer), std::end(q.varer), laa[q.id].begin()); }); sett = b.Sett(); tikk = b.tikk; B = b.B; H = b.H;
 }
 
 // Hvem som er noe mer enn bekjente av dem som bor her. Begge må kalle det et vennskap, men det holder at én ser på den andre som uvenn, som i reglene
@@ -178,7 +181,6 @@ void Statistikk::Personrekorder(int id, const Ferd& f, int d)
 	NyRekord(REK_SKRITT, f.skritt, d, f.navn, id); NyRekord(REK_LEVERT, f.levert, d, f.navn, id); NyRekord(REK_ARBEID, f.arbeid, d, f.navn, id); NyRekord(REK_MAALTID, f.maaltid, d, f.navn, id); NyRekord(REK_PRAT, f.prat, d, f.navn, id); NyRekord(REK_FELT, f.felt, d, f.navn, id); NyRekord(REK_KALDE, f.kalde, d, f.navn, id); NyRekord(REK_PLANTET, f.plantet, d, f.navn, id); NyRekord(REK_LENGST, f.lengst, d, f.navn, id); NyRekord(REK_VENNER, f.venner, d, f.navn, id); NyRekord(REK_LEDIG, f.fri, d, f.navn, id);
 }
 
-void Statistikk::Om(int id, bool syk) { if (const auto i = folk.find(id); i != folk.end()) i->second.ersyk = syk; }
 void Statistikk::Nydag(Ferd& f)
 {
 	const Dag naa = f.Hittil(); if (naa[D_TIKK] <= f.fradag[D_TIKK]) return;
@@ -214,15 +216,16 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		if (e.fra == int(Slag::Tre) && e.til == int(Slag::Spire)) Tell(R_FELT);
 		if (e.fra == int(Slag::Berg) && e.til < 0) Tell(R_STEINFJERNET);
 		if (e.til == int(Slag::Plante)) Tell(R_PLANTET); if (e.fra == int(Slag::Plante) && e.til == int(Slag::Tre)) Tell(R_VOKST);
-		if (e.fra == int(Slag::Tomt) && e.til >= 0) { if (e.til == int(Slag::Hus)) Tell(R_BYGDHUS); else if (e.til == int(Slag::Lager)) Tell(R_BYGDLAGER); else if (Bygd::Plassen(Slag(e.til))) Tell(R_BYGDHYTTE); }
+		if (e.fra == int(Slag::Tomt) && e.til >= 0) { if (e.til == int(Slag::Hus)) Tell(R_BYGDHUS); else if (e.til == int(Slag::Lager)) Tell(R_BYGDLAGER); else if (Arbeidsplassen(Slag(e.til))) Tell(R_BYGDHYTTE); }
 		if (e.til < 0) steder.erase(e.id);
 	});
 	if (b.Natt() || b.tikk % DOGN == 0) Tell(R_BRENT, std::max(0LL, borte[VED] - (b.byggved - byggved)));
 
 	// folk, sammenlignet med hvordan de var sist
 	const auto rom = [](const Ting* t) { return t && (t->slag == Slag::Lager || Bygd::Plassen(t->slag)); }; std::map<int, std::array<int, VARER>> rett; // rett: det som er kommet inn minus det som er tatt ut, etter det folk gjorde
-	const auto inn = [&](const Ting& t, long long n) { steder[t.id].inn += n; if (t.slag == Slag::Sankerhytte) Tell(R_HYTTEBAER, n); if (t.slag == Slag::Skogvokterhytte) Tell(R_HYTTEVED, n); };
-	const auto ut = [&](const Ting& t, long long n) { steder[t.id].ut += n; if (t.slag != Slag::Lager) Tell(R_HYTTEHENT, n); };
+	const auto gir = [](const Ting& t, int v) { const Arbeidsplass* a = Bygd::Plassen(t.slag); return a && a->Gir(v); }; // resten som ligger der, er det arbeiderne bruker selv
+	const auto inn = [&](const Ting& t, long long n, int v) { steder[t.id].inn += n; if (t.slag == Slag::Gruvehus && gir(t, v)) Tell(R_GRUVEUT, n); if (t.slag == Slag::Sankerhytte) Tell(R_HYTTEBAER, n); if (t.slag == Slag::Skogvokterhytte) Tell(R_HYTTEVED, n); };
+	const auto ut = [&](const Ting& t, long long n, int v) { steder[t.id].ut += n; if (gir(t, v)) Tell(R_HYTTEHENT, n); };
 	const Ting* baal = b.Alle(Slag::Baal).empty() ? nullptr : finn(b.Alle(Slag::Baal)[0]);
 	for (const Folk& f : b.folk)
 	{
@@ -238,9 +241,9 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		}
 		if (const int n = std::max(std::abs(f.x - g.x), std::abs(f.y - g.y)); n && n <= 2) { a.skritt += n; dagSkritt += n; Tell(R_SKRITT, n); if (baal) a.lengst = std::max(a.lengst, (long long)(std::max(std::abs(f.x - baal->x), std::abs(f.y - baal->y)))); } // lenger er å bli flyttet
 		if (!g.sov && sov) if (const Ting* t = finn(f.plan.maal); t && (t->slag == Slag::Hus || t->slag == Slag::Baal)) ++steder[t->id].netter;
-		if (p.gjor == Gjor::Lever && g.antall > f.antall) { const int n = g.antall - f.antall; if (const Ting* t = finn(p.maal); rom(t) && t->id != g.tilTomt /* materialer til en oppgradering blir ikke liggende */) { inn(*t, n); rett[t->id][size_t(g.vare)] += n; if (t->slag == Slag::Lager) { a.levert += n; Tell(R_LEVERT, n); } } }
-		if (p.gjor == Gjor::Hent && f.antall > g.antall) if (const Ting* t = finn(p.maal); rom(t)) { ut(*t, f.antall - g.antall); rett[t->id][size_t(f.vare)] -= f.antall - g.antall; }
-		if (f.plan.gjor == Gjor::Spis && f.plan.begynt && !(p.gjor == Gjor::Spis && p.begynt)) { ++a.maaltid; if (f.plan.vare >= 0) ++a.spist[f.plan.vare]; Tell(R_MAALTID); if (const Ting* t = finn(p.maal); p.gjor == Gjor::Spis && rom(t)) { ut(*t, 1); --rett[t->id][size_t(f.plan.vare)]; } }
+		if (p.gjor == Gjor::Lever && g.antall > f.antall) { const int n = g.antall - f.antall; if (const Ting* t = finn(p.maal); rom(t) && t->id != g.tilTomt /* materialer til en oppgradering blir ikke liggende */) { inn(*t, n, g.vare); rett[t->id][size_t(g.vare)] += n; if (t->slag == Slag::Lager) { a.levert += n; Tell(R_LEVERT, n); } } }
+		if (p.gjor == Gjor::Hent && f.antall > g.antall) if (const Ting* t = finn(p.maal); rom(t)) { ut(*t, f.antall - g.antall, f.vare); rett[t->id][size_t(f.vare)] -= f.antall - g.antall; }
+		if (f.plan.gjor == Gjor::Spis && f.plan.begynt && !(p.gjor == Gjor::Spis && p.begynt)) { ++a.maaltid; if (f.plan.vare >= 0) ++a.spist[f.plan.vare]; Tell(R_MAALTID); if (const Ting* t = finn(p.maal); p.gjor == Gjor::Spis && rom(t)) { ut(*t, 1, f.plan.vare); --rett[t->id][size_t(f.plan.vare)]; } }
 		if (p.gjor == Gjor::Arbeid && p.begynt && p.jobb != Jobb::Bygg && (f.plan.gjor != Gjor::Arbeid || !f.plan.begynt))
 		{
 			// arbeidet er slutt. Ble det avbrutt, står det igjen hvor mye som mangler
@@ -251,11 +254,11 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 			if (ferdig && p.jobb == Jobb::Fiske) Tell(R_FANGST);
 			if (ferdig && p.jobb == Jobb::Dyrk && t) { if (p.antall) { Tell(R_HOSTET); steder[t->id].hostet += p.antall; } else Tell(t->vaat ? R_VANNET : R_SAADD); }
 		}
-		const Bruk br = Bruker(f); ++*std::array{&a.arbeid, &a.gaar, &a.frakter, &a.spiser, &a.steller, &a.prater, &a.sover, &a.fri}[size_t(br)]; if (!f.barn) ++tid[size_t(br)]; if (br == ARBEIDER) ++a.jobbtid[size_t(f.plan.jobb)];
+		const Bruk br = Bruker(f); ++*std::array{&a.arbeid, &a.gaar, &a.frakter, &a.spiser, &a.steller, &a.prater, &a.sover, &a.fri}[size_t(br)]; if (!f.barn) ++tid[size_t(br)]; if (br == ARBEIDER && f.plan.gjor != Gjor::Skole) ++a.jobbtid[size_t(f.plan.jobb)];
 		// et uhell og en som stuper, står ikke i bygda etterpå, men behovene hopper på en måte de ellers aldri gjør
 		const auto& b0 = g.behov.tall; const auto& b1 = f.behov.tall; if (b1[int(behov::Slag::Do)] == behov::FULLT && b0[int(behov::Slag::Do)] < behov::Prosent(1) && b1[int(behov::Slag::Vask)] <= b0[int(behov::Slag::Vask)]) Tell(R_UHELL);
 		if (b0[int(behov::Slag::Sovn)] > 0 && !b1[int(behov::Slag::Sovn)]) Tell(R_SOVNET);
-		a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.syk += a.ersyk; a.mett += std::clamp(f.sult, 0, tall::METT) * 100LL / tall::METT;
+		a.sulten += f.sult < tall::SULT_SPISER; a.kald += f.kald(); a.ersyk = f.syk.tyngde > 0; a.syk += a.ersyk; a.mett += std::clamp(f.sult, 0, tall::METT) * 100LL / tall::METT;
 	}
 	// noen som alt står der, legger fra seg i samme tikk som de bestemmer seg. Da er det bare varene som viser det, og hver av dem må ha stått ved lageret og mistet så mange. Flere kan gjøre det samtidig, på samme lager eller hvert sitt
 	std::vector<int> gjort; Lagrene(b, [&](const Ting& t)
@@ -263,7 +266,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		const auto i = laa.find(t.id); const auto r = rett.find(t.id); for (int v = 0; v < VARER; ++v)
 		{
 			int n = t.varer[v] - (i == laa.end() ? 0 : i->second[size_t(v)]) - (r == rett.end() ? 0 : r->second[size_t(v)]); if (!n) continue;
-			if (n < 0) { ut(t, -n); continue; } inn(t, n); if (t.slag != Slag::Lager) continue;
+			if (n < 0) { ut(t, -n, v); continue; } inn(t, n, v); if (t.slag != Slag::Lager) continue;
 			for (const Folk& f : b.folk) if (const auto q = foer.find(f.id); q != foer.end() && q->second.plan.gjor != Gjor::Lever && q->second.vare == v && f.x >= t.x - 1 && f.x <= t.x + t.b && f.y >= t.y - 1 && f.y <= t.y + t.h && std::find(gjort.begin(), gjort.end(), f.id) == gjort.end())
 				if (const int d = q->second.antall - (f.vare == v ? f.antall : 0); d > 0 && d <= n) { folk[f.id].levert += d; Tell(R_LEVERT, d); gjort.push_back(f.id); n -= d; if (!n) break; }
 		}
@@ -280,7 +283,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 		for (int id : vekk) { if (dode > 0) --dode; else Tell(R_DRO); Personrekorder(id, folk[id], b.Dag()); folk.erase(id); }
 	}
 	if (const size_t n = Pratet(b); n != pratet || b.Dag() != dag) { pratet = n; Forhold(b); } // forholdene endres bare når noen prater, og om morgenen
-	Fest(b, te);
+	Virket(b); Fest(b, te);
 	if (b.Dag() != dag)
 	{
 		for (auto& [id, f] : folk) Nydag(f);
@@ -295,7 +298,7 @@ void Statistikk::Prove(const Bygd& b)
 	const auto alle = slekt::Bosatte(b); const int n = int(alle.size()), hjemme = int(b.folk.size()); int mat = 0; for (int v = 0; v < VARER; ++v) { const int a = b.Antall(Vare(v)); Sett(R_LAGER + v, 10LL * a); if (Mat(v)) mat += a; }
 	int jobb[JOBBER] = {}, barn = 0, gamle = 0, kvinner = 0, antallpar = 0, sultne = 0, kalde = 0; long long mett = 0, evne = 0, alder = 0;
 	for (const Folk* p : alle) { const Folk& f = *p; barn += f.barn; gamle += f.gammel; kvinner += f.kvinne; antallpar += f.partner > f.id; alder += f.alder; if (!f.barn) evne += *std::max_element(f.evne, f.evne + JOBBER); }
-	for (const Folk& f : b.folk) { if (!f.barn) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
+	for (const Folk& f : b.folk) { if (!f.barn && f.jobb < Jobb::Antall) ++jobb[int(f.jobb)]; sultne += f.sult < tall::SULT_SPISER; kalde += f.kald(); mett += f.sult; } // behovene og jobbene gjelder dem som er hjemme
 	int hjelpere = 0; for (const Folk& f : b.folk) hjelpere += Hjelper(f); Sett(R_HJELPERE, 10LL * hjelpere); totalt[R_HJELPERE] += hjelpere;
 	for (int j = 0; j < JOBBER; ++j) Sett(R_JOBB + j, 10LL * jobb[j]);
 	const int senger = b.Sengene(), voksne = n - barn;
@@ -306,14 +309,14 @@ void Statistikk::Prove(const Bygd& b)
 	long long behovet[behov::SLAG] = {}; int lavt = 0; for (const Folk& f : b.folk) { bool l = false; for (int s = 1; s < behov::SLAG; ++s) { behovet[s] += f.behov.tall[s]; l |= f.behov.tall[s] < behov::Prosent(behov::LAVT); } lavt += l; }
 	if (humorfolk) Sett(R_HUMOR, 10 * humor / humorfolk); humor = humorfolk = 0; for (int s = 1; s < behov::SLAG; ++s) Sett(R_BEHOV + s - 1, hjemme ? 1000 * behovet[s] / behov::FULLT / hjemme : 0); Sett(R_LAVT, 10LL * lavt);
 	int forhold[5] = {}; for (const auto& [q, k] : par) ++forhold[k + 2]; Sett(R_VENNEPAR, 10LL * (forhold[3] + forhold[4])); Sett(R_NAERPAR, 10LL * forhold[4]); Sett(R_UVENNPAR, 10LL * (forhold[0] + forhold[1])); Sett(R_FIENDEPAR, 10LL * forhold[0]);
-	int vent[2] = {}, fulle = 0, hytter = 0, hyttefolk = 0; for (Slag s : {Slag::Sankerhytte, Slag::Skogvokterhytte}) for (int id : b.Alle(s)) { const int h = b.ting.at(id).sum(); vent[s == Slag::Skogvokterhytte] += h; fulle += h >= b.Rommer(b.ting.at(id)); ++hytter; } for (const Folk& f : b.folk) hyttefolk += f.hytte >= 0;
-	Sett(R_VENTBAER, 10LL * vent[0]); Sett(R_VENTVED, 10LL * vent[1]); Sett(R_FULLHYTTE, 10LL * fulle); Sett(R_HYTTEFOLK, 10LL * hyttefolk); totalt[R_VENTBAER] += int(b.Alle(Slag::Sankerhytte).size()); totalt[R_VENTVED] += int(b.Alle(Slag::Skogvokterhytte).size()); totalt[R_FULLHYTTE] += hytter; totalt[R_HYTTEFOLK] += hytter; // vises når det finnes en hytte
+	int vent[3] = {}, fulle = 0, hytter = 0, hyttefolk = 0; for (Slag s : {Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus}) for (int id : b.Alle(s)) { const int h = b.Fylt(b.ting.at(id)); vent[s == Slag::Gruvehus ? 2 : s == Slag::Skogvokterhytte] += h; fulle += h >= b.Rommer(b.ting.at(id)); ++hytter; } for (const Folk& f : b.folk) hyttefolk += f.hytte >= 0;
+	Sett(R_VENTBAER, 10LL * vent[0]); Sett(R_VENTVED, 10LL * vent[1]); Sett(R_VENTGRUVE, 10LL * vent[2]); totalt[R_VENTGRUVE] += int(b.Alle(Slag::Gruvehus).size()); Sett(R_FULLHYTTE, 10LL * fulle); Sett(R_HYTTEFOLK, 10LL * hyttefolk); totalt[R_VENTBAER] += int(b.Alle(Slag::Sankerhytte).size()); totalt[R_VENTVED] += int(b.Alle(Slag::Skogvokterhytte).size()); totalt[R_FULLHYTTE] += hytter; totalt[R_HYTTEFOLK] += hytter; // vises når det finnes en hytte
 	const bool annet = totalt[R_VAER] > 0 || std::any_of(vaer.begin() + 1, vaer.end(), [](long long v) { return v > 0; }); for (size_t w = 0; w < vaer.size(); ++w) { if (tidtikk && annet) { Sett(R_VAER + int(w), 1000 * vaer[w] / tidtikk); totalt[size_t(R_VAER) + w] += vaer[w]; } vaer[w] = 0; } // i prosent av tiden. Er det alltid klart, er det ikke noe vær å vise
 	tidtikk = 0;
-	int syke = 0; for (const auto& [id, f] : folk) syke += f.ersyk > 0; Sett(R_SYKE, 10LL * syke); totalt[R_SYKE] += syke;
-	const auto ant = [&](Slag s) { return 10LL * int(b.Alle(s).size()); }; Sett(R_HUS, ant(Slag::Hus)); Sett(R_LAGRE, ant(Slag::Lager)); Sett(R_JORDER, ant(Slag::Aaker)); Sett(R_TOMTER, ant(Slag::Tomt)); Sett(R_HAUGER, ant(Slag::Haug));
+	Virkenivaa(b);
+	const auto ant = [&](Slag s) { return 10LL * int(b.Alle(s).size()); }; long long arbeidsplasser = 0; for (int s = int(Slag::Lager); s <= int(Slag::Legehytte); ++s) if (Arbeidsplassen(Slag(s))) arbeidsplasser += ant(Slag(s)); Sett(R_HUS, ant(Slag::Hus)); Sett(R_LAGRE, ant(Slag::Lager)); Sett(R_JORDER, ant(Slag::Aaker)); Sett(R_TOMTER, ant(Slag::Tomt)); Sett(R_HAUGER, ant(Slag::Haug));
 	int lengst = 0, biomer = 0; if (!b.Alle(Slag::Baal).empty()) { const Ting& t = b.ting.at(b.Alle(Slag::Baal)[0]); for (const Folk& f : b.folk) lengst = std::max({lengst, std::abs(f.x - t.x), std::abs(f.y - t.y)}); } for (uint32_t m = b.Biomer(); m; m &= m - 1) ++biomer;
-	Sett(R_LENGST, 10LL * lengst); Sett(R_BIOMER, 10LL * biomer); Sett(R_KJENTLAND, std::min(10LL * b.Sett(), (long long)(INT32_MAX))); Sett(R_HYTTER, ant(Slag::Sankerhytte) + ant(Slag::Skogvokterhytte)); Sett(R_UNGE, ant(Slag::Plante));
+	Sett(R_LENGST, 10LL * lengst); Sett(R_BIOMER, 10LL * biomer); Sett(R_KJENTLAND, std::min(10LL * b.Sett(), (long long)(INT32_MAX))); Sett(R_HYTTER, arbeidsplasser); Sett(R_UNGE, ant(Slag::Plante));
 	NyRekord(REK_FOLK, n, b.Dag()); NyRekord(REK_MAT, mat, b.Dag()); NyRekord(REK_VED, b.Antall(VED), b.Dag()); for (const auto& [id, f] : folk) { Personrekorder(id, f, b.Dag()); bok.Gjort(id, slekt::Linje::Laget, f.Laget()); bok.Gjort(id, slekt::Linje::Felt, f.felt); bok.Gjort(id, slekt::Linje::Plantet, f.plantet); bok.Gjort(id, slekt::Linje::Levert, f.levert); }
 
 	// det samme for hver dag, så årene kan sammenlignes. Den første prøven om morgenen er det siste som skjedde dagen før

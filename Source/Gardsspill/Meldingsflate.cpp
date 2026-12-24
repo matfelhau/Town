@@ -8,7 +8,7 @@ using namespace tegning;
 namespace
 {
 constexpr double LENGE = 7.0, RADH = 22.0, HOPP = 26.0, VIS = 34.0, IKONB = 20.0, ANSIKT = 26.0; // sekunder på skjermen, en beskjed, avstanden til neste, knappen Show, plassen til ikonet, og ansiktet i kanten
-constexpr double LRAD = 19.0, LHODE = 24.0; constexpr int32 LRADER = 8, HUSKER = 40; // What happened
+constexpr double LRAD = 19.0, LHODE = 28.0; constexpr int32 LRADER = 8, HUSKER = 40; // What happened
 }
 
 // ------------------------------------------------ køen
@@ -63,9 +63,23 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	TArray<double> L; double Storst = 0.0; for (int32 I = 0; I < N; ++I) { const FMelding& M = Meldinger[I]; L.Add(FMath::RoundToDouble(P->Bredde(M.Tekst) + 20.0 + (Portrettet(M) || M.Ikon ? IKONB : 0.0) + (Harmaal(M) ? VIS + 6.0 : 0.0))); Storst = FMath::Max(Storst, L[I]); }
 	const double B = Flatebredde(), Fra = Sisteknapp().Sted.X + Sisteknapp().Str.X + 8.0, Til = B - MARG - Hoyre - 8.0; bool bOver = Storst <= Til - Fra; TArray<int32> Vises; for (int32 I = 0; I < N; ++I) Vises.Add(I);
 	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
-	if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt())) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
-	const double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5;
-	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), (bOver ? MARG + 1.0 : Apent == EPanel::Tall ? Tallboks().Sted.Y + Tallboks().Str.Y + 4.0 : LISTETOPP) + J * HOPP), FVector2D(L[I], RADH)}}); }
+	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
+	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
+	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
+	if (!bOver && Apent == EPanel::Tall) { const FBoks T = Tallboks(); Topp = T.Sted.Y >= MARG + DAGH + RADH + 2.0 ? MARG + DAGH + 1.0 : T.Sted.Y + T.Str.Y + 4.0; } else if (!bOver && (Nabotegning.Midt() || bLavt)) Topp = MARG + DAGH + 1.0; // stripen mellom dagen og panelet
+	else if (Apent != EPanel::Tall && !Nabotegning.Midt() && !bLavt)
+	{
+		// i et smalt vindu ligger de lave panelene der beskjedene ellers står. Da står de ved siden av, og er det ikke plass der, under
+		const double Hh = Vises.Num() * HOPP; const auto Fritt = [&](double X, double Y) { if (X < MARG || X + Storst > B - MARG) return false; const FBoks K{FVector2D(X, Y), FVector2D(Storst, Hh)}; return !Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer(K); }); };
+		if (bOver && !Fritt(Midt - Storst * 0.5, Topp)) { Midt = B * 0.5; Topp = LISTETOPP; } // stabelen når ned i et panel, så alle flyttes ut av raden øverst og ved siden av det
+		if (const double X0 = Midt - Storst * 0.5; !Fritt(X0, Topp))
+		{
+			TArray<double> Steder; for (const FBoks& Q : Paneler) { Steder.Add(Q.Sted.X + Q.Str.X + 6.0); Steder.Add(Q.Sted.X - 6.0 - Storst); }
+			if (const double* X = Steder.FindByPredicate([&](double Q) { return Fritt(Q, Topp); })) Midt = *X + Storst * 0.5; else for (int32 I = 0; I < Paneler.Num() && !Fritt(X0, Topp); ++I) for (const FBoks& Q : Paneler) if (Q.Treffer({FVector2D(X0, Topp), FVector2D(Storst, Hh)})) Topp = Q.Sted.Y + Q.Str.Y + 6.0; // under ett panel kan det ligge et til
+		}
+	}
+	if (bOver) while (Vises.Num() > 1 && Paneler.ContainsByPredicate([&](const FBoks& Q) { return Q.Treffer({FVector2D(Midt - L[Vises.Last()] * 0.5, Topp + (Vises.Num() - 1) * HOPP), FVector2D(L[Vises.Last()], RADH)}); })) Vises.Pop(); // den nederste viker for et panel som står høyt
+	for (int32 J = 0; J < Vises.Num(); ++J) { const int32 I = Vises[J]; Ut.Add({Meldinger[I].Nr, {FVector2D(FMath::RoundToDouble(Midt - L[I] * 0.5), Topp + J * HOPP), FVector2D(L[I], RADH)}}); }
 	return Ut;
 }
 
@@ -83,7 +97,7 @@ TArray<ASkog::FKantpil> ASkog::Kantpiler() const
 		FKantpil K; K.Nr = M->Nr; K.Folk = Id; K.Retning = Q.X < 0.0 ? 0 : Q.X > B ? 1 : Q.Y < 0.0 ? 2 : 3; const double Ut1 = MARG + 8.0;
 		K.Boks = {FVector2D(FMath::Clamp(Q.X - ANSIKT * 0.5, Ut1, B - Ut1 - ANSIKT), FMath::Clamp(Q.Y - ANSIKT * 0.5, LISTETOPP + 3 * HOPP + 14.0, 440.0)), FVector2D(ANSIKT, ANSIKT)};
 		// ligger noe annet der, flyttes ansiktet nedover til det er fritt
-		const auto Opptatt = [&] { if ((Vinterpanel() && K.Boks.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) || (Apent == EPanel::Bygg && K.Boks.Treffer(Byggmeny())) || (Apent == EPanel::Folk && K.Boks.Treffer(Folkeliste().Boks)) || (Apent == EPanel::Varer && K.Boks.Treffer(Varemeny())) || (Apent == EPanel::Stille && K.Boks.Treffer(Stilleboks())) || (Apent == EPanel::Nytt && K.Boks.Treffer(Nyttboks())) || (Valgt && K.Boks.Treffer({Panelsted, Panelmaal()}))) return true; for (int32 I = 0; I < Saker.Num(); ++I) if (K.Boks.Treffer(Sakboks(I))) return true; for (const FKantpil& A : Ut) if (K.Boks.Treffer(A.Boks)) return true; return false; };
+		const auto Opptatt = [&] { if ((Vinterpanel() && K.Boks.Treffer({Vintersted(), FVector2D(VB, VH + Rasjonh)})) || (Apent == EPanel::Bygg && K.Boks.Treffer(Byggmeny())) || (Apent == EPanel::Folk && K.Boks.Treffer(Folkeliste().Boks)) || (Apent == EPanel::Varer && K.Boks.Treffer(Varemeny())) || (Apent == EPanel::Stille && K.Boks.Treffer(Stilleboks())) || (Apent == EPanel::Nytt && K.Boks.Treffer(Nyttboks())) || (Apent == EPanel::Aand && K.Boks.Treffer(Aandboks())) || (Valgt && K.Boks.Treffer({Panelsted, Panelmaal()}))) return true; for (int32 I = 0; I < Saker.Num(); ++I) if (K.Boks.Treffer(Sakboks(I))) return true; for (const FKantpil& A : Ut) if (K.Boks.Treffer(A.Boks)) return true; return false; };
 		while (K.Boks.Sted.Y <= 448.0 && Opptatt()) K.Boks.Sted.Y += 8.0;
 		if (K.Boks.Sted.Y <= 448.0) Ut.Add(K); break;
 	}
@@ -125,7 +139,7 @@ void ASkog::Meldingsklikk(int32 Nr)
 // ------------------------------------------------ What happened
 ASkog::FBoks ASkog::Nyttboks() const
 {
-	double B = 200.0; const int32 N = FMath::Min(LRADER, Siste.Num()); for (int32 I = 0; I < N; ++I) { const FMelding& M = Siste.Last(I); B = FMath::Max(B, 34.0 + P->Bredde(M.Tekst) + 14.0 + P->Bredde(Naar(M)) + 14.0); }
+	double B = P->Bredde(TEXT("What happened")) + P->Bredde(TEXT("Click to go there")) + 90.0; const int32 N = FMath::Min(LRADER, Siste.Num()); for (int32 I = 0; I < N; ++I) { const FMelding& M = Siste.Last(I); B = FMath::Max(B, 34.0 + P->Bredde(M.Tekst) + 14.0 + P->Bredde(Naar(M)) + 14.0); }
 	return {FVector2D(FMath::Clamp(Nyttikon().Sted.X - 60.0, MARG, FMath::Max(MARG, Flatebredde() - MARG - B)), LISTETOPP), FVector2D(B, LHODE + FMath::Max(1, N) * (LRAD + 2.0) + 6.0)};
 }
 ASkog::FBoks ASkog::Nyttrad(int32 I) const { const FBoks B = Nyttboks(); return {B.Sted + FVector2D(6.0, LHODE + I * (LRAD + 2.0)), FVector2D(B.Str.X - 12.0, LRAD)}; }
@@ -146,14 +160,15 @@ void ASkog::TegnMeldingsbilde(const FMelding& M, FVector2D Midt, float A)
 {
 	if (const Folk* F = Portrettet(M)) { if (A > 0.5f) Ansikt(*F, Midt - FVector2D(8.5, 8.5), 17.0, Farge(M.bIlle ? 0xb23a34 : 0x3f5590)); return; }
 	if (!M.Ikon) return;
-	if (FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(Midt, 1.3); } else Ikon(M.Ikon, Midt, M.Ikon[0] == TCHAR(0x72) ? 0.5 : 0.7, A); // r_ er redskap, som er større
+	if (FCString::Strcmp(M.Ikon, TEXT("hjerte")) == 0) { if (A > 0.5f) Hjerte(Midt, 1.3); } else Ikon(M.Ikon, Midt, M.Ikon[0] == TCHAR(0x72) ? 0.5 : M.Ikon[0] == TCHAR(0x75) ? 0.3 : 0.7, A); // r_ er redskap og ulv_ er ulven, som er større
 }
 
 void ASkog::TegnMeldinger()
 {
-	if (bMeny) return; const int32 Over = MeldingUnder(Mus);
+	Meldeboks.Reset(); if (bMeny) return; const int32 Over = MeldingUnder(Mus);
 	for (const FMeldeboks& K : Meldebokser())
 	{
+		Meldeboks.Add(K.Boks);
 		const FMelding& M = *Meldinger.FindByPredicate([&K](const FMelding& Q) { return Q.Nr == K.Nr; }); const float A = static_cast<float>(FMath::Clamp(M.bFast ? M.Tid * 5.0 : FMath::Min(M.Tid * 5.0, (LENGE - M.Tid) * 2.0), 0.0, 1.0));
 		const bool bBilde = Portrettet(M) || M.Ikon; const FVector2D H = K.Boks.Sted - FVector2D(0, 6.0 * FMath::Exp(-M.Tid * 9.0)); if (M.bIlle) P->Panel(H - FVector2D(1.5, 1.5), K.Boks.Str + FVector2D(3, 3), Farge(Rodt, A), 2.0);
 		P->Panel(H, K.Boks.Str, Farge(Over == M.Nr ? Panelfarge : Morkt, (M.bIlle ? 1.0f : 0.92f) * A), M.bIlle ? 0.0 : 2.0); TegnMeldingsbilde(M, H + FVector2D(14, 11), A); P->Tekst(M.Tekst, H + FVector2D(10 + (bBilde ? IKONB - 2.0 : 0.0), 6), Klar(M.Tone, A));
@@ -169,8 +184,8 @@ void ASkog::TegnMeldinger()
 void ASkog::TegnNytt()
 {
 	if (Apent != EPanel::Nytt) return;
-	const FBoks B = Nyttboks(); const int32 N = FMath::Min(LRADER, Siste.Num()), Over = NyttUnder(Mus); const FLinearColor Svak = Farge(0x8f9cc4); P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); P->Tekst(TEXT("What happened"), B.Sted + FVector2D(10, 8), Farge(Gull));
-	if (!N) { P->Tekst(TEXT("Nothing yet"), B.Sted + FVector2D(10, LHODE + 5.0), Svak); return; } P->Tekst(TEXT("Click to go there"), B.Sted + FVector2D(B.Str.X - 10.0, 8), Svak, 1.0, 1.0);
+	const FBoks B = Nyttboks(); const int32 N = FMath::Min(LRADER, Siste.Num()), Over = NyttUnder(Mus); const FLinearColor Svak = Farge(0x8f9cc4); P->Panel(B.Sted, B.Str, Farge(Morkt, 0.94f), 2.0); Paneltopp(B, TEXT("What happened"), Farge(Gull), N ? TEXT("Click to go there") : TEXT(""), TEXT("N"), 12.0 + P->Bredde(TEXT("What happened")));
+	if (!N) { P->Tekst(TEXT("Nothing yet"), B.Sted + FVector2D(10, LHODE + 5.0), Svak); return; }
 	for (int32 I = 0; I < N; ++I)
 	{
 		const FMelding& M = Siste.Last(I); const FBoks K = Nyttrad(I); const bool bKan = Harmaal(M); if (bKan) P->Panel(K.Sted, K.Str, Farge(Over == I ? 0x3a4f86 : Panelfarge), 0.0);

@@ -9,14 +9,15 @@
 	// klikker på kortet til en person, og så rett på en ting i verden
 	[[maybe_unused]] const auto Klikk = [this] { Trykk(); Slipp(); };
 	// portrettet nederst, eller ansiktet i folkelisten når bygda er stor
-	[[maybe_unused]] const auto TilPortrett = [this](int32 Id) { if (!Kortrad() && Apent != EPanel::Folk) Folkeknapp(FOLK); FVector2D M(-1, -1); const bool bFant = Portrett(Id, M); Mus = M * Flateskala(); return bFant; };
+	[[maybe_unused]] const auto TilPortrett = [this](int32 Id) { if (!Kortrad() && Apent != EPanel::Folk) Folkeknapp(FOLK); FVector2D M(-1, -1); bool bFant = Portrett(Id, M); if (!bFant && Apent == EPanel::Folk) for (Rull = 0.0; !(bFant = Portrett(Id, M)) && Rull < Folkeliste().Maks;) Rull = FMath::Min(Rull + 29.0, Folkeliste().Maks); /* ruller til ansiktet synes */ Mus = M * Flateskala(); return bFant; };
 	[[maybe_unused]] const auto Kort = [=, this](const char* N) { Steg.Add([=, this] { TilPortrett(Finn(N)->id); Klikk(); Sjekk(*FString::Printf(TEXT("panelet til %s er åpent"), UTF8_TO_TCHAR(N)), Valgt == Finn(N)->id); return true; }); };
 	[[maybe_unused]] const auto Gi = [=, this](const char* N, TFunction<FVector2D()> Hvor, Jobb J, const TCHAR* Bildenavn)
 	{
-		Kort(N);
-		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = FMath::Lerp(Mus, Skjerm(M.X, M.Y), 0.12); return Stegtid > 0.8; });
+		TSharedRef<FVector2D> Foer = MakeShared<FVector2D>(-1, -1); Kort(N);
+		// i et lite vindu kan panelet ligge over det man skal klikke på. Da flyttes kartet litt, slik en spiller ville gjort, og tilbake etterpå
+		Steg.Add([=, this] { const FVector2D M = Hvor(); if (Foer->X < 0.0 && PaaFlate(Skjerm(M.X, M.Y))) { *Foer = Kameramal; Kameramal = M * R - FVector2D(Vindu.X * 0.25 / Zoom, 0.0); } Mus = FMath::Lerp(Mus, Skjerm(M.X, M.Y), 0.12); return Stegtid > (Foer->X < 0.0 ? 0.8 : 1.6); });
 		if (Bildenavn) Ta(Bildenavn);
-		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = Skjerm(M.X, M.Y); Klikk(); Sjekk(*FString::Printf(TEXT("%s fikk oppgaven %s ved klikk i verden"), UTF8_TO_TCHAR(N), UTF8_TO_TCHAR(Bygd::Tekst(J))), Finn(N)->jobb == J && !Valgt); Mus = FVector2D(Vindu.X * 0.5, 4); return true; });
+		Steg.Add([=, this] { const FVector2D M = Hvor(); Mus = Skjerm(M.X, M.Y); Klikk(); Sjekk(*FString::Printf(TEXT("%s fikk oppgaven %s ved klikk i verden"), UTF8_TO_TCHAR(N), UTF8_TO_TCHAR(Bygd::Tekst(J))), Finn(N)->jobb == J && !Valgt); Mus = FVector2D(Vindu.X * 0.5, 4); if (Foer->X >= 0.0) Kameramal = *Foer; return true; });
 	};
 	// velger jobben fra ikonene i panelet
 	[[maybe_unused]] const auto GiIkon = [=, this](const char* N, Jobb J, const TCHAR* Bildenavn)
@@ -55,10 +56,10 @@
 
 	[[maybe_unused]] const auto Naermere = [this](TFunction<bool(const Folk&)> Hvem) { Steg.Add([this, Hvem] { for (const Folk& F : Bygd.folk) if (Hvem(F)) if (const FVis* V = Vis.Find(F.id)) { Kameramal = V->Sted - FVector2D(0, 20); break; } Zoommal = 4.0; return Stegtid > 0.9; }); };
 
-	// alle biomene på det samme stedet: bakken byttes ut under trærne, og så tilbake
+	// alle biomene på det samme stedet: bakken byttes ut, trærne tynnes ut slik de står der, og så settes bygda tilbake
 	[[maybe_unused]] const auto Biomer = [=, this](const TCHAR* Fornavn)
 	{
-		TSharedRef<Flis<uint8_t>> Spart = MakeShared<Flis<uint8_t>>(); Steg.Add([=, this] { *Spart = Bygd.biom; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
-		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([this, I] { for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) Bygd.biom[static_cast<size_t>(Y) * Bygd.B + X] = static_cast<uint8_t>(I); return Stegtid > 0.6; }); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
-		Steg.Add([=, this] { Bygd.biom = *Spart; Kameramal = Hjem(); return Stegtid > 0.6; });
+		TSharedRef<gard::Bygd> Spart = MakeShared<gard::Bygd>(); Steg.Add([=, this] { *Spart = Bygd; Zoommal = UTSIKT; Kameramal = Hjem() + FVector2D(13, 4) * R; return true; });
+		for (int32 I = 0; I < ALLE_BIOMER; ++I) { Steg.Add([=, this] { Bygd = *Spart; for (int32 Y = Kjentland.Min.Y; Y < Kjentland.Max.Y; ++Y) for (int32 X = Kjentland.Min.X; X < Kjentland.Max.X; ++X) Bygd.biom[static_cast<size_t>(Y) * Bygd.B + X] = static_cast<uint8_t>(I); gard::Juks::Traerne(Bygd); return true; }); Vent(0.6); Ta(*FString::Printf(TEXT("%s_biom_%02d"), Fornavn, I)); }
+		Steg.Add([=, this] { Bygd = *Spart; Kameramal = Hjem(); return true; }); Vent(0.6);
 	};

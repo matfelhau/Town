@@ -16,12 +16,12 @@ using namespace tegning;
 
 namespace
 {
-constexpr int32 SIDE = 32, ANTALL = static_cast<int32>(EPeker::Antall);
+constexpr int32 SIDE = 48, ANTALL = static_cast<int32>(EPeker::Antall);
 // Spiss er pikselen som treffer, og må være lik SPISS i Verktoy/pekere.js. Hver figur låner plassen til en av pekerne Windows har fra før
 struct FPekerslag { EMouseCursor::Type Plass; FIntPoint Spiss; };
 const FPekerslag Slagene[ANTALL] = {
-	{EMouseCursor::Default, FIntPoint(3, 2)}, {EMouseCursor::Hand, FIntPoint(10, 2)}, {EMouseCursor::CardinalCross, FIntPoint(3, 8)}, {EMouseCursor::Crosshairs, FIntPoint(3, 11)}, {EMouseCursor::EyeDropper, FIntPoint(6, 21)},
-	{EMouseCursor::GrabHand, FIntPoint(3, 7)}, {EMouseCursor::SlashedCircle, FIntPoint(13, 13)}, {EMouseCursor::TextEditBeam, FIntPoint(13, 11)}, {EMouseCursor::GrabHandClosed, FIntPoint(15, 12)}};
+	{EMouseCursor::Default, FIntPoint(6, 6)}, {EMouseCursor::Hand, FIntPoint(16, 5)}, {EMouseCursor::CardinalCross, FIntPoint(6, 12)}, {EMouseCursor::Crosshairs, FIntPoint(6, 16)}, {EMouseCursor::EyeDropper, FIntPoint(10, 32)},
+	{EMouseCursor::GrabHand, FIntPoint(6, 12)}, {EMouseCursor::SlashedCircle, FIntPoint(21, 21)}, {EMouseCursor::TextEditBeam, FIntPoint(21, 18)}, {EMouseCursor::GrabHandClosed, FIntPoint(21, 19)}};
 TSharedPtr<ICursor> Systemet() { return FSlateApplication::IsInitialized() ? FSlateApplication::Get().GetPlatformCursor() : TSharedPtr<ICursor>(); }
 }
 
@@ -82,11 +82,18 @@ bool FPeker::Knapp() const
 {
 	const FVector2D M = S.Mus, F = S.TilFlate(M); if (S.Nabotegning.Over(S.Nabosyn)) return S.Nabotegning.Pekes();
 	if (S.Apent == ASkog::EPanel::Byen) return S.ByfeltUnder(M) >= 0;
-	if (S.PanelUnder(M)) return S.JobbUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (S.Flere.Num() < 2 && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
+	if (S.PanelUnder(M)) return S.Kortkryss().Har(F) || S.JobbUnder(M) >= 0 || S.BarneknappUnder(M) >= 0 || S.FolgUnder(M) || S.KortknappUnder(M) >= 0 || (!S.Mange() && (S.Tallsnarvei().Har(F) || S.Slektsnarvei().Har(F)));
 	if (S.HusUnder(M) >= 0 || S.RasjonUnder(M) >= 0 || S.KnappUnder(M) >= 0 || S.MalUnder(M) || S.DagUnder(M) || S.VarerUnder(M) || S.ByggUnder(M) >= 0 || S.VerktoyUnder(M) >= 0 || S.FolkeknappUnder(M) >= 0 || S.TallUnder(M) >= 0 || S.KortUnder(M)) return true;
 	if (S.KryssUnder(M) || S.SakUnder(M) >= 0) return true; if (const int32 I = S.NyttUnder(M); I >= 0) return S.Siste.IsValidIndex(S.Siste.Num() - 1 - I) && S.Harmaal(S.Siste.Last(I));
 	if (S.Plassen() && S.Plassknapp().Har(F)) return true;
+	if (S.HytteknappUnder(M) >= 0) return true; // gruven, smia og krysset
+	if (const Ting* T = S.HyttepanelUnder(M) ? S.Hytta() : nullptr; T && T->slag == Slag::Legehytte) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Pasienter(T->id).size()); ++I) if (S.Sengeboks(I).Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
+	if (S.SkolepanelUnder(M))
+	{
+		if (S.Laererboks().Har(F)) return true; const int32 N = S.bVelgLaerer ? S.Kandidater().Num() : static_cast<int32>(S.Bygd.Elever(S.Hytte).size());
+		for (int32 I = 0; I < N; ++I) if ((S.bVelgLaerer ? S.Kandidatboks(I) : S.Elevboks(I)).Har(F)) return true;
+	}
 	return false;
 }
 
@@ -108,7 +115,12 @@ EPeker FPeker::Velg()
 	if (S.FolkUnder(M)) return EPeker::Haand;
 	const FIntPoint Her = S.Rute(S.TilVerden(M)); if (Her.X < 0 || Her.Y < 0 || Her.X >= S.Bygd.B || Her.Y >= S.Bygd.H) return EPeker::Pil;
 	const bool bKan = KanFaa(); if (!S.Bygd.Kjent(Her.X, Her.Y)) return bKan ? EPeker::Kikkert : EPeker::Pil; // før Maalrute, så et tre i tåken ikke røpes
-	if (S.HytteUnder(M)) return EPeker::Haand;
+	if (const int32 H = S.HytteUnder(M))
+	{
+		// er det plass til en til, gir klikket jobben, og ellers åpner det panelet
+		const Ting& T = S.Bygd.ting.at(H); const Arbeidsplass* A = Bygd::Plassen(T.slag); if (!bKan || !A || static_cast<int32>(S.Bygd.Arbeidere(H).size()) >= A->folk) return EPeker::Haand;
+		return T.slag == Slag::Gruvehus ? EPeker::Hakke : T.slag == Slag::Smie ? EPeker::Hammer : EPeker::Haand;
+	}
 	if (byskjerm::Ark Side = byskjerm::Ark::Lukket; !S.Valgt && !S.Nabotegning.Apent()) if (int32 By = -1; S.ByUnder(Her, Side, By)) return EPeker::Haand; // en by, eller de som er på besøk
 	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && (T->slag == Slag::Hus || T->slag == Slag::Tomt) && !S.Valgt) return EPeker::Haand; // et klikk åpner huset eller byggeplassen når ingen er valgt
 	if (!bKan) return EPeker::Pil; // figurene for arbeid lover at et klikk gir jobben
@@ -141,7 +153,8 @@ void FPeker::LagTest()
 		const FVector2D Kam = S.Kamera, Mal = S.Kameramal, Mus = S.Mus; const int32 Valgt = S.Valgt; const auto Apent = S.Apent; const auto Dra = S.Dra; const auto DraSlag = S.DraSlag; const double Start = S.Start; const bool bMeny = S.bMeny, bKart = S.bKart; S.Start = 0.0; S.bMeny = S.bKart = false;
 		const auto Sjekk = [this](const TCHAR* Navn, bool bFant, EPeker Vil) { const EPeker Ble = Velg(); S.Sjekk(*FString::Printf(TEXT("musepekeren %s"), Navn), bFant && Ble == Vil); if (!bFant || Ble != Vil) UE_LOG(LogTemp, Error, TEXT("fant %d, ble %d"), bFant ? 1 : 0, static_cast<int32>(Ble)); };
 		S.Sjekk(TEXT("musepekerne er lest"), Klar()); bool bLaget = true; for (void* H : Haandtak[Ganger]) bLaget &= H != nullptr; if (Systemet() && Systemet()->IsCreateCursorFromRGBABufferSupported()) S.Sjekk(TEXT("Windows tok imot alle musepekerne"), bLaget); else UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL musepekerne er ikke prøvd i Windows, for spillet går uten vindu"));
-		S.Sjekk(TEXT("musepekeren er som den i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
+		S.Sjekk(TEXT("musepekeren følger skaleringen i Windows"), Storrelse(1.0, false) == 1 && Storrelse(1.5, false) == 1 && Storrelse(2.0, false) == 2 && Storrelse(3.0, false) == 3 && Storrelse(1.0, true) == 2 && Storrelse(2.0, true) == 3 && Ganger == Storrelse(Skalering, bStor));
+		bool bTreffer = Klar(); for (int32 N = 0; bTreffer && N < ANTALL; ++N) bTreffer = Bilder[(N * SIDE + Slagene[N].Spiss.Y) * SIDE + Slagene[N].Spiss.X].A == 255; S.Sjekk(TEXT("musepekeren har spissen på figuren"), bTreffer);
 		int32 Voksen = 0, Barnet = 0; for (const Folk& F : S.Bygd.folk) (F.barn ? Barnet : Voksen) = F.id;
 		// arbeidet vises bare når en voksen er valgt, for ellers gjør klikket ingenting
 		const auto Arbeid = [&](TFunctionRef<bool(int32, int32)> Hvor, EPeker Vil)

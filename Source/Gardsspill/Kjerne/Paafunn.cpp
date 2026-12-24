@@ -23,7 +23,7 @@ int Bygd::Trengs(Jobb j, const Folk& f) const
 	for (const Folk& a : folk) if (a.id != f.id)
 	{
 		if (a.antall) gir[a.vare] += a.antall;
-		if (a.plan.gjor == Gjor::Arbeid && a.plan.antall > 0) gir[a.plan.vare] += a.plan.antall;
+		if (a.plan.gjor == Gjor::Arbeid && a.plan.vare >= 0 && a.plan.antall > 0) gir[a.plan.vare] += a.plan.antall;
 		hjelpere += a.plan.gjor == Gjor::Arbeid && a.plan.jobb == j && a.jobb != j;
 	}
 	const auto del = [](int har, int vil) { return har >= vil ? 0 : std::max(1, 100 * (vil - har) / vil); };
@@ -50,7 +50,7 @@ bool Bygd::FinnPaa(Folk& f)
 	std::pair<int, Jobb> l[4]; int n = 0;
 	for (Jobb j : {Jobb::Bygg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve})
 	{
-		if (j == f.jobb) continue;
+		if (j == f.jobb || (f.barn && !skole::Lett(person::Fag(int(j))))) continue; // barn hjelper bare med lett arbeid
 		const int t = Trengs(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
 		if (t) l[n++] = {t * f.evne[k] / 100 * (100 + smak) / 100, j};
 	}

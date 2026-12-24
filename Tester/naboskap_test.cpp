@@ -82,19 +82,25 @@ static void Stedet()
 // Sulter en by, kommer noen hit. De får bli når det er senger, og barna har en voksen
 static void Flukt()
 {
-	int kom = 0, barn = 0, uten = 0;
+	int kom = 0, barn = 0, uten = 0, fremmede = 0;
 	for (uint32_t fro = 1; fro <= 6; ++fro) for (const bool senger : {true, false})
 	{
 		const std::string hvor = "flukt " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); if (senger) { const int bx = g.ting.at(g.Alle(Slag::Baal)[0]).x, by = g.ting.at(g.Alle(Slag::Baal)[0]).y; int n = 0; for (int r = -20; r <= 20; ++r) for (int x = -25; x <= 25; ++x) if (n < 14 && (std::abs(r) > 3 || std::abs(x) > 4)) n += Juks::Sett(g, Slag::Hus, bx + x, by + r) >= 0; }
 		for (int dag = 0; dag < 25; ++dag)
 		{
 			for (nabo::By& b : g.utland.byer) { g.utland.brukt[nabo::Mat] += b.lager[nabo::Mat]; b.lager[nabo::Mat] = 0; } for (const Vare v : {VED, KAAL, FISK}) Juks::Gi(g, v, 30);
-			const size_t foer = g.folk.size(); Juks::Fram(g, 1); bool flukt = false; for (const auto& l : g.bynytt) flukt |= l.slag == Nyhet::Flyktninger; g.bynytt.clear(); if (flukt) { if (senger) { kom += int(g.folk.size() - foer); for (size_t i = foer; i < g.folk.size(); ++i) if (g.folk[i].barn) { ++barn; KREV(g.Finn(std::max(g.folk[i].mor, g.folk[i].far)) && g.folk[i].figur.rfind("barn", 0) == 0, hvor + ": et barn uten voksen eller med feil figur"); } } else ++uten; }
+			const size_t foer = g.folk.size(); Juks::Fram(g, 1); bool flukt = false; for (const auto& l : g.bynytt) flukt |= l.slag == Nyhet::Flyktninger; g.bynytt.clear();
+			for (size_t i = foer; i < g.folk.size(); ++i) if (const Folk& f = g.folk[i]; f.bynr)
+			{
+				++fremmede; const nabo::By* by = g.Fodebyen(f); KREV(by != nullptr, hvor + ": fødebyen er borte"); if (!by) continue;
+				KREV(f.utseende == folkelag::Innbygger(*Bygd::Deler, {by->fro, by->biom}, f.bynr, f.alder).utseende, hvor + ": en innflytter ser annerledes ut enn i byen"); KREV(f.barn || g.Bakgrunn(f).find(by->navn) != std::string::npos, hvor + ": bakgrunnen nevner ikke byen");
+			}
+			if (flukt) { if (senger) { kom += int(g.folk.size() - foer); for (size_t i = foer; i < g.folk.size(); ++i) if (g.folk[i].barn) { ++barn; KREV(g.Finn(std::max(g.folk[i].mor, g.folk[i].far)) && g.folk[i].figur.rfind("barn", 0) == 0, hvor + ": et barn uten voksen eller med feil figur"); } } else ++uten; }
 			if (!senger) KREV(g.folk.size() <= foer, hvor + ": noen flyttet inn uten senger"); Regnskap(g, hvor); std::set<std::string> navn; for (const Folk& f : g.folk) KREV(navn.insert(f.navn).second, hvor + ": to heter det samme");
 		}
-		Bygd to; const std::string s = g.Lagre(); KREV(to.Last(s) && to.Lagre() == s, hvor + ": lagringen er ikke lik");
+		Bygd to; const std::string s = g.Lagre(); KREV(to.Last(s) && to.Lagre() == s, hvor + ": lagringen er ikke lik"); for (const Folk& f : g.folk) if (const Folk* t = to.Finn(f.id)) KREV(t->fodeby == f.fodeby && t->bynr == f.bynr, hvor + ": fødebyen ble ikke lagret");
 	}
-	printf("  %d flyktninger flyttet inn, %d av dem barn. %d ganger var det ikke plass\n", kom, barn, uten); KREV(kom > 10 && barn > 0 && uten > 3, "for få flyktninger til å prøve noe");
+	printf("  %d er født i en annen by\n", fremmede); printf("  %d flyktninger flyttet inn, %d av dem barn. %d ganger var det ikke plass\n", kom, barn, uten); KREV(fremmede > 10, "for få fra andre byer til å prøve fødebyen"); KREV(kom > 10 && barn > 0 && uten > 3, "for få flyktninger til å prøve noe");
 }
 
 // Bygder fra før byene fantes: får dem når de lastes. Dalen er for liten
