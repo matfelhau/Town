@@ -116,7 +116,7 @@ FIntRect UPensel::Synlig() const
 	return FIntRect(FMath::FloorToInt32((Midt.X - Halv.X) / R), FMath::FloorToInt32((Midt.Y - Halv.Y) / R), FMath::CeilToInt32((Midt.X + Halv.X) / R), FMath::CeilToInt32((Midt.Y + Halv.Y) / R));
 }
 
-void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid)
+void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColor(double, double)> Lys, double Sno, double Tid, bool bBytter)
 {
 	constexpr double R = 32.0; constexpr int32 N = FBakke::RUTER; FIntRect S = Synlig(); S.Clip(Del); if (S.IsEmpty()) return;
 	// lyset regnes ut én gang i hvert rutehjørne
@@ -145,6 +145,8 @@ void UPensel::Land(const FLand& L, const FIntRect& Del, TFunctionRef<FLinearColo
 	// én bit rett utenfor utsnittet lages på forhånd, så det ikke hakker når kameraet flytter seg
 	FIntRect Ut(FMath::Max(X0 - 1, Ned(Del.Min.X)), FMath::Max(Y0 - 1, Ned(Del.Min.Y)), FMath::Min(X1 + 1, Ned(Del.Max.X - 1)), FMath::Min(Y1 + 1, Ned(Del.Max.Y - 1)));
 	for (int32 By = Ut.Min.Y; By <= Ut.Max.Y; ++By) for (int32 Bx = Ut.Min.X; Bx <= Ut.Max.X; ++Bx) if (Bx < X0 || Bx > X1 || By < Y0 || By > Y1) Biter.Bit(L, Bx, By, Sno > 0.0, true);
+	// når snøen kommer eller går, trengs hele utsnittet på nytt i ett bilde. Derfor er én og én bit laget alt
+	if (bBytter && (Sno <= 0.0 || Sno >= 1.0)) { const int32 Bredt = X1 - X0 + 1; Nestebit = (Nestebit + 1) % (Bredt * (Y1 - Y0 + 1)); Biter.Bit(L, X0 + Nestebit % Bredt, Y0 + Nestebit / Bredt, Sno <= 0.0, true); }
 }
 
 void UPensel::Taake(TFunctionRef<float(int32, int32)> Tett, const FLinearColor& Lys)
