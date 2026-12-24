@@ -161,6 +161,7 @@ void ASkog::TegnVerden()
 	Synlige.Reset(); Arbeid.Reset(); for (const Folk& F : Bygd.folk) { if (F.plan.begynt && F.plan.gjor == Gjor::Arbeid) Arbeid.Add(F.plan.maal); if (const FVis* V = Vis.Find(F.id); V && FMath::Abs(V->Sted.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(V->Sted.Y - Kamera.Y) < Halv.Y + 300.0) Synlige.Add(V->Sted); }
 	for (const Slag S : {Slag::Sankerhytte, Slag::Skogvokterhytte}) for (const int Id : Bygd.Alle(S)) { const Ting& T = Bygd.ting.at(Id); const FVector2D M((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (FMath::Abs(M.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(M.Y - Kamera.Y) < Halv.Y + 300.0) { Synlige.Add(M); Synlige.Add(M + FVector2D(35, 0)); } } // døra og benken med varer
 	// alt som står, sortert etter hvor langt fram føttene er
+	enum : int32 { PORTSTOLPE = 11, GRAV, DAMP, FLAMINGO }; // Slag under. Et nytt slag får et navn her, for to like tall flettes uten konflikt
 	struct FStaar { double Y; int32 Slag; int32 A, B; }; TArray<FStaar> Q; Q.Reserve(2600);
 	// Planter står enten på land eller ute i vannet, aldri over bredden. Det måles der foten av bildet er, HB piksler til hver side av F
 	const auto Vaatt = [&](double X, double Y) { return FBakke::Vaat(Her, X / R, Y / R); };
@@ -178,9 +179,9 @@ void ASkog::TegnVerden()
 			if (Biomet(X, Y) == Biom::Salt && FBakke::Stoy(X * 0.19, Y * 0.23, 441) > 0.42) // flamingoer i flokk ute i saltsjøen, aldri inntil land
 			{
 				const auto Kast = [](int32 I, int32 J) { return Slump(I * 7 + 5, J * 13 + 9); }; bool bStaar = Kast(X, Y) > 0.3; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bStaar &= Vann(X + I, Y + J) && ((!I && !J) || Kast(X + I, Y + J) < Kast(X, Y));
-				if (bStaar) Q.Add({(Y + 0.3 + 0.5 * Slump(X + 3, Y + 43)) * R, 12, X, Y}); continue;
+				if (bStaar) Q.Add({(Y + 0.3 + 0.5 * Slump(X + 3, Y + 43)) * R, FLAMINGO, X, Y}); continue;
 			}
-			if (Biomet(X, Y) == Biom::Kilder && Slump(X * 3 + 1, Y * 5 + 2) < 0.14) Q.Add({(Y + 0.6) * R, 11, X, Y});
+			if (Biomet(X, Y) == Biom::Kilder && Slump(X * 3 + 1, Y * 5 + 2) < 0.14) Q.Add({(Y + 0.6) * R, DAMP, X, Y});
 			// siv i grunt vann, i klynger på noen ruter med åpen bredd imellom
 			bool bBredd = false; for (int32 J = -1; J <= 1; ++J) for (int32 I = -1; I <= 1; ++I) bBredd |= (Landet(X + I, Y + J) & (FLand::VANN | FLand::VAD)) == 0; if (!bBredd || (P->Grunnen().Strand(Her, X, Y) > 0 && Biomet(X, Y) != Biom::Orken)) continue;
 			const double Tett = SIVTETT[static_cast<int32>(Biomet(X, Y))] - Slump(FMath::FloorToInt32(X / 4.0) + 700, FMath::FloorToInt32(Y / 4.0) + 900); if (Tett <= 0.0) continue;
@@ -227,7 +228,7 @@ void ASkog::TegnVerden()
 		}
 	}
 	for (const int Id : Bygd.Alle(Slag::Sted)) { const Ting& T = Bygd.ting.at(Id); if (T.x + T.b + 3 >= X0 && T.x - 3 <= X1 && T.y + T.h + 1 >= Y0 && T.y - 1 <= Y1 + 2) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); } // brede bilder må med også når midten er utenfor
-	for (const int Id : Bygd.Alle(Slag::Port)) if (const Ting& T = Bygd.ting.at(Id); T.h > 1 && T.x + 1 >= X0 && T.x <= X1 && T.y + 1 >= Y0 && T.y <= Y1 + 2 && !Ukjent(T.x, T.y)) Q.Add({(T.y + 0.1) * R, 11, Id, 0}); // den bakerste stolpen i en port som går oppover
+	for (const int Id : Bygd.Alle(Slag::Port)) if (const Ting& T = Bygd.ting.at(Id); T.h > 1 && T.x + 1 >= X0 && T.x <= X1 && T.y + 1 >= Y0 && T.y <= Y1 + 2 && !Ukjent(T.x, T.y)) Q.Add({(T.y + 0.1) * R, PORTSTOLPE, Id, 0}); // den bakerste stolpen i en port som går oppover
 	for (const int Id : Bygd.Alle(Slag::Hus)) if (const Ting& T = Bygd.ting.at(Id); Ser(Husfot(T)) && !Ukjent(T.x, T.y + T.h - 1)) Q.Add({(T.y + T.h - 0.08) * R + Id * 1e-6, 0, Id, 0}); // et hus med to rom er for bredt til å finnes fra den ytterste ruten
 	const FKrigsbilde::FNaa Striden = Krigen(0.0); TSet<int32> Med; if (Slaget) { for (const herjing::Kar& K : Slaget->folk) if (!K.angriper) Med.Add(K.id); Krig.Samle([&](double Y, int32 Nr) { Q.Add({Y, 8, Nr, 0}); }); } // de som er med i slaget, tegnes av Krigsbilde
 	for (int32 I = 0; I < static_cast<int32>(Bygd.folk.size()); ++I) if (const FVis* V = Med.Contains(Bygd.folk[I].id) ? nullptr : Vis.Find(Bygd.folk[I].id)) if (Sikt(Bygd.folk[I].x, Bygd.folk[I].y) == ESikt::Synlig) Q.Add({V->Sted.Y + 1.0, 4, I, 0});
@@ -237,13 +238,13 @@ void ASkog::TegnVerden()
 	for (int32 I = 0; I < Fall.Num(); ++I) Q.Add({Fall[I].Sted.Y, 5, I, 0});
 	for (int32 I = 0; I < Natur.Staar.Num(); ++I) Q.Add({Natur.Staar[I].Y, 6, I, 0});
 	for (int32 I = 0; I < static_cast<int32>(Bygd.branntomter.size()); ++I) { const Bygd::Branntomt& T = Bygd.branntomter[I]; const int32 X = T.x + Bygd.HjorneX(), Y = T.y + Bygd.HjorneY(); if (X + T.b >= X0 && X <= X1 && Y + T.h >= Y0 && Y <= Y1 + 2) Q.Add({(Y + 0.2) * R, 9, I, 0}); } // folk går over dem
-	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, 12, I, 0});
+	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, GRAV, I, 0});
 	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
 	for (const FStaar& S : Q)
 	{
 		if (S.Slag == 0) TegnTing(Bygd.ting.at(S.A));
-		else if (S.Slag == 11) { FStil K; const Ting& T = Bygd.ting.at(S.A); K.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); TegnMur(T, 0, K); }
+		else if (S.Slag == PORTSTOLPE) { FStil K; const Ting& T = Bygd.ting.at(S.A); K.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); TegnMur(T, 0, K); }
 		else if (S.Slag == 1) TegnTre(FVector2D((S.A + 0.5) * R + (Slump(S.A, S.B) - 0.5) * 14.0, S.Y), S.A * 131 + S.B * 17, Planteart(S.A, S.B), 0.0, 0.0, 1.0f, true);
 		else if (S.Slag == 2) { const FSmaa& G = Smaa[S.A]; FStil K; K.Tone = Lys(G.F.X, G.F.Y); K.Svai = FMath::Sin(Tid * 1.8 + G.F.X * 0.03) * 2.6; P->Figur(G.Navn, Sno > 0.15 + 0.7 * Slump(G.X, G.Y + 9), G.F, K); }
 		else if (S.Slag == 3)
@@ -253,18 +254,18 @@ void ASkog::TegnVerden()
 			const double A = FMath::Fmod(Tid * 0.45 + Slump(S.A, 83), 1.0), B = 8.0 + G.Bilde * 3.0 + A * 10.0; P->Flate(G.F + FVector2D(-B * 0.5, 2.0 + A * 5.0), FVector2D(B, 1.0), Gang(Farge(0xb8f2f4, static_cast<float>(0.4 * (1.0 - A))), K.Tone)); // en ring som brer seg ut
 		}
 		else if (S.Slag == 4) { const Folk& F = Bygd.folk[S.A]; TegnFolk(F, Vis.FindOrAdd(F.id)); }
-		else if (S.Slag == 12)
+		else if (S.Slag == FLAMINGO)
 		{
 			static const TCHAR* const Navn[] = {TEXT("flamingo0"), TEXT("flamingo1"), TEXT("flamingo2")}; const FVector2D F((S.A + 0.3 + 0.4 * Slump(S.A + 7, S.B)) * R, S.Y); const double Naa = Tid * 0.11 + Slump(S.A, S.B + 3) * 9.0; // hver av dem skifter mellom å stå, løfte et bein og beite
 			FStil K; K.Tone = Lys(F.X, F.Y); K.bSpeil = Slump(S.A + 5, S.B + FMath::FloorToInt32(Naa * 0.5)) < 0.5; K.Svai = FMath::Sin(Tid * 1.1 + S.A) * 0.7; P->Figur(Navn[FMath::FloorToInt32(Slump(S.A + FMath::FloorToInt32(Naa), S.B) * 3.0) % 3], F, K);
 			P->Flate(F - FVector2D(9.0, 0.0), FVector2D(18.0, 1.0), Gang(Farge(0xffffff, 0.6f), K.Tone));
 		}
-		else if (S.Slag == 11) Damp(FVector2D((S.A + 0.5) * R, S.Y), S.A * 131 + S.B * 17, 4, 9.0, Lys((S.A + 0.5) * R, S.Y));
+		else if (S.Slag == DAMP) Damp(FVector2D((S.A + 0.5) * R, S.Y), S.A * 131 + S.B * 17, 4, 9.0, Lys((S.A + 0.5) * R, S.Y));
 		else if (S.Slag == 10) Berget.Tegn(*P, S.A, [this](double X, double Y) { return Lys(X, Y); });
 		else if (S.Slag == 6) FNatur::Tegn(*P, Natur.Staar[S.A]);
 		else if (S.Slag == 7) Nabotegning.Tegn(Nabosyn, S.A);
 		else if (S.Slag == 8) Krig.Tegn(Striden, S.A);
-		else if (S.Slag == 12) TegnGrav(S.A);
+		else if (S.Slag == GRAV) TegnGrav(S.A);
 		else if (S.Slag == 9) { const Bygd::Branntomt& T = Bygd.branntomter[S.A]; const FVector2D Fot((T.x + Bygd.HjorneX() + T.b * 0.5) * R, (T.y + Bygd.HjorneY() + T.h) * R); FStil K; K.Tone = Lys(Fot.X, Fot.Y); P->Figur(TEXT("branntomt"), Fot, K); }
 		else { const FFall& F = Fall[S.A]; const double K = FMath::Min(1.0, F.Tid / 0.85), V = 88.0 * K * K * K - (F.Tid > 0.85 ? FMath::Sin((F.Tid - 0.85) * 30.0) * 3.0 : 0.0); const FIntPoint U = Rute(F.Sted); TegnTre(F.Sted, F.Fro, Planteart(U.X, U.Y), 0.0, V * F.Vei, static_cast<float>(1.0 - FMath::Clamp((F.Tid - 0.95) / 0.2, 0.0, 1.0)), false); }
 	}
