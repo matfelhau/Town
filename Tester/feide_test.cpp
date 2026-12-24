@@ -197,8 +197,37 @@ static void MangeAar()
 	const Aar a = Bygda(5, 20, false, true, false), b = Bygda(5, 20, false, true, false); KREV(a.mord == b.mord && a.hat == b.hat && a.nag == b.nag, "samme start skal gi samme bygd");
 }
 
+// En som er på reise, er ikke hjemme om morgenen, men kommer igjen. Saken og feiden venter så lenge
+static void Reiser()
+{
+	const auto dag = [](Gjeng& g, uint32_t slump, std::vector<int> borte) { Natt n; n.borte = std::move(borte); const Morgen m = NyMorgen(g.f, g.alle, g.dag, n, slump); g.alt.insert(g.alt.end(), m.hendelser.begin(), m.hendelser.end()); ++g.dag; return m; };
+	const auto ut = [](Gjeng& g, int id) { const En e = g.E(id); std::erase_if(g.alle, [&](const En& x) { return x.id == id; }); return e; };
+	int avslort = 0, hjemme = 0; for (uint32_t i = 0; i < 300; ++i)
+	{
+		Gjeng g(8); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; s.aarsak = Aarsak::Sjalusi; g.f.saker.push_back(s); g.dag = 2; const En reisende = ut(g, 1);
+		for (int d = 0; d < 4; ++d) { dag(g, Tall(i, d), {1}); KREV(g.f.saker.size() == 1 && g.f.gamle.empty() && g.alt.empty(), "reise: saken skal vente på den skyldige, og ingenting skal røpe hvem det er"); }
+		g.alle.push_back(reisende); for (int d = 0; d < 6; ++d) dag(g, Tall(i + 77, d), {}); avslort += g.Naar(H::Avslort) >= 0;
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 2; for (int d = 0; d < 6; ++d) dag(k, Tall(i + 77, d), {}); hjemme += k.Naar(H::Avslort) >= 0; }
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 2; ut(k, 1); dag(k, i, {}); KREV(k.f.saker.empty() && k.f.gamle.size() == 1 && k.Naar(H::Uoppklart) >= 0, "reise: den som er borte for godt, blir aldri funnet"); }
+		{ Gjeng k(8); k.f.saker.push_back(s); k.dag = 1 + SAK_DAGER; ut(k, 1); dag(k, i, {1}); KREV(k.f.saker.empty() && k.Naar(H::Uoppklart) >= 0, "reise: en lang reise holder ikke saken åpen for alltid"); }
+	}
+	KREV(hjemme > 40 && avslort >= hjemme * 3 / 4, "reise: den skyldige skal avsløres omtrent like ofte som en som aldri dro, " + std::to_string(avslort) + " mot " + std::to_string(hjemme));
+	for (const int hvem : {1, 3}) // den skyldige, og en uskyldig bygda er sikker på
+	{
+		Gjeng g(8); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; s.avslort = true; s.avslortDag = 1; if (hvem == 3) { s.domt = 3; s.domtNavn = "N3"; } g.f.saker.push_back(s); g.dag = 2; const En reisende = ut(g, hvem);
+		dag(g, 1, {hvem}); dag(g, 2, {hvem}); KREV(g.f.saker.size() == 1 && g.f.straffer.empty() && g.f.gamle.empty(), "reise: ingen dømmes før de er hjemme"); g.alle.push_back(reisende); dag(g, 3, {}); KREV(g.f.saker.empty() && g.f.straffer.size() == 1 && g.f.straffer[0].id == hvem && g.Naar(H::Dommen) >= 0, "reise: dommen skal falle når hen er hjemme");
+	}
+	{ Gjeng g(6); Sak s; s.offer = 99; s.navn = "Bo"; s.skyldig = 1; s.skyldigNavn = "N1"; s.dag = 1; g.f.gamle.push_back(s); g.dag = 1000; ut(g, 1); for (int d = 0; d < 40 * person::AAR; ++d) dag(g, Tall(9, d), {1}); KREV(g.f.gamle.size() == 1, "reise: et gammelt spor skal ikke la den skyldige slippe unna"); }
+	for (const int hvem : {1, 2}) // den som hater, og den som er hatet
+	{
+		Gjeng g(6); g.f.feider = {{1, 2, Trussel::Hat, 4, {0, 3, 7, 0}}, {4, 5, Trussel::Nag, 1, {0, 1, 0, 0}}}; person::Endre(*g.E(1).hvem, 2, "N2", -95, Aarsak::Sjalusi, 1); g.dag = 20; ut(g, hvem);
+		for (int d = 0; d < 5; ++d) dag(g, Tall(3, d), {hvem}); const auto x = std::find_if(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1 && y.mot == 2; });
+		KREV(x != g.f.feider.end() && x->trinn == Trussel::Hat && x->dager == 0 && x->varslet[2] == 7 && std::none_of(g.alt.begin(), g.alt.end(), [](const H& h) { return h.a == 1; }) && std::count_if(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1; }) == 1, "reise: fiendskapet skal ikke glemmes"); dag(g, 5, {}); KREV(std::none_of(g.f.feider.begin(), g.f.feider.end(), [](const Feiden& y) { return y.fra == 1; }), "reise: den som ikke kommer igjen, har ingen feide");
+	}
+}
+
 int main()
 {
-	Forhistorien(); Aarsakene(); SporOgOppgjor(); Etterforskning(); LagringOgTekst(); MangeAar();
+	Forhistorien(); Reiser(); Aarsakene(); SporOgOppgjor(); Etterforskning(); LagringOgTekst(); MangeAar();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
