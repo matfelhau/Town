@@ -85,7 +85,7 @@ static void Naboene(const Bygd& b, std::vector<Naboby>& ut)
 
 Oversikt Lag(const Bygd& b, const Forraad& f, bool liste)
 {
-	Oversikt o; o.folk = int(b.folk.size()); o.hus = int(b.Alle(Slag::Hus).size()); o.senger = b.Sengene(); o.byer = !b.utland.byer.empty(); o.forraad = f;
+	Oversikt o; o.folk = int(b.folk.size()); o.paaReise = b.Ute(); o.hus = int(b.Alle(Slag::Hus).size()); o.senger = b.Sengene(); o.byer = !b.utland.byer.empty(); o.forraad = f;
 	const int siden = b.Dag() - 1; o.tid = "Year " + std::to_string(b.Aar()) + ", " + AARSTIDER[int(b.Tid())] + ". " + (siden ? Tall(siden, "day", "days") + " since the first night." : "The first day.");
 	o.grupper[0].navn = "Children"; o.grupper[1].navn = "Adults"; o.grupper[2].navn = "Elders";
 	for (const Folk& p : b.folk) { const int h = Humortrinn(b.Humor(p)); ++o.humor[h]; o.grupper[p.barn ? 0 : p.gammel ? 2 : 1].folk.push_back({p.id, h}); }

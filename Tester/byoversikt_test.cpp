@@ -12,8 +12,32 @@ static const Kort* Finn(const Oversikt& o, Trykk g) { for (const Kort& k : o.kor
 static const Raad* Raadet(const Oversikt& o, const char* ord) { for (const Raad& r : o.raad) if (r.tittel.find(ord) != std::string::npos) return &r; return nullptr; }
 static bool Engelsk(const std::string& s) { return !s.empty() && std::all_of(s.begin(), s.end(), [](char c) { return c >= 32 && c < 127; }); }
 
+// Et bud og to som bærer en gave. De bor her fortsatt, men er ikke med i gruppene hjemme.
+static void Reise()
+{
+	Bygd b; Juks::Lag(b, Juks::Oppsett::Stor, 4567, 41);
+	while (b.folk.size() < 42 && Juks::NyVoksen(b, true, false, b.folk[0].x, b.folk[0].y) >= 0) {}
+	auto tell = [](const Bygd& g, int ute) {
+		const auto o = Lag(g, Rolig(g), true);
+		KREV(o.folk == 42 - ute && o.paaReise == ute && o.folk + o.paaReise == g.TilTrinn().folk, "hjemme og på reise gir bytrinnets folketall");
+		KREV(int(o.grupper[0].folk.size() + o.grupper[1].folk.size() + o.grupper[2].folk.size()) == o.folk && o.humor[0] + o.humor[1] + o.humor[2] == o.folk, "grupper og humør gjelder de hjemme");
+		for (const auto& gruppe : o.grupper) for (const auto& h : gruppe.folk) KREV(!g.Borte(h.id), "ingen på reise står også hjemme");
+	};
+	tell(b, 0);
+	for (int i : {0, 1})
+	{
+		nabo::Se(b.utland, i, b.Dag());
+		byskjerm::Svar s; s.hva = byskjerm::Svar::Sendt; s.by = i; s.folk = i + 1; s.flokk = b.utland.nesteFlokk; s.tar[nabo::Ved] = i;
+		const bool sendt = i ? nabo::Gave(b.utland, b.Vi(), i, s.tar, s.folk) : nabo::Bud(b.utland, b.Vi(), i);
+		KREV(sendt, "reisen må kunne starte"); if (!sendt) return;
+		b.Gjennomfor(s); tell(b, i ? 3 : 1);
+	}
+	Bygd lest; const bool ok = lest.Last(b.Lagre()); KREV(ok, "last mens begge flokkene er ute"); if (ok) tell(lest, 3);
+}
+
 int main()
 {
+	Reise();
 	Bygd b; b.NyVerden(7, Bygd::STOR); Oversikt o = Lag(b, Rolig(b), false);
 	KREV(o.tid == "Year 1, Spring. The first day.", "den første dagen: " + o.tid); KREV(o.folk == 4 && o.grupper[1].folk.size() + o.grupper[2].folk.size() == 4 && o.grupper[0].folk.empty(), "fire voksne i starten");
 	KREV(o.kort.empty(), "ingen saker når det er nok av alt"); KREV(o.mat.nok && o.ved.nok && o.mat.klarer == o.mat.av && o.mat.tekst == "Enough until spring", "nok til våren: " + o.mat.tekst);

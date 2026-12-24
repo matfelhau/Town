@@ -20,7 +20,7 @@ struct Lagerlinje { int klarer = 0, av = 0; bool nok = false; std::string tekst;
 struct Naboby { int by = -1; uint32_t farge = 0; std::string navn, sett, forhold; };
 struct Oversikt
 {
-	std::string tid; int folk = 0, hus = 0, senger = 0, humor[3] = {};
+	std::string tid; int folk = 0, paaReise = 0, hus = 0, senger = 0, humor[3] = {};
 	std::vector<Kort> kort; Gruppe grupper[3]; Forraad forraad; Lagerlinje mat, ved; std::vector<Raad> raad; std::vector<Naboby> naboer; bool byer = false; // byer er false når verden ikke har andre byer
 };
 constexpr int KORT = 3, RAAD = 3;                // høyst så mange av hver
