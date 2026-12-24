@@ -39,7 +39,7 @@ void ASkog::BeginPlay()
 {
 	Super::BeginPlay();
 	bTest = FParse::Param(FCommandLine::Get(), TEXT("Selvtest")); if (bTest && !FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
-	P = NewObject<UPensel>(this); const bool bBilder = P->Start(); Lyd->Start(); if (!bTest) LesValg();
+	P = NewObject<UPensel>(this); bool bBilder = P->Start(); const auto Deler = P->LesFolk(); bBilder &= Deler != nullptr; const bool bGamle = bTest && !FParse::Param(FCommandLine::Get(), TEXT("Forside")); if (!bGamle) Bygd::Deler = Deler; Lyd->Start(); if (!bTest) LesValg();
 	Lyd->Forhold = [this](int32 A, int32 B) { const Folk* F = Bygd.Finn(A); return F ? static_cast<int32>(person::Til(F->person, B)) * 0.5f : 0.0f; }; // venner prater mykt, uvenner skarpt
 	if (UGameViewportClient* V = GetWorld()->GetGameViewport()) { V->bDisableWorldRendering = true; Lerret = SNew(SLerret).Skog(this); V->AddViewportWidgetContent(Lerret.ToSharedRef(), 10); }
 	FInputModeGameAndUI Modus; Modus.SetHideCursorDuringCapture(false); SetInputMode(Modus);
@@ -53,6 +53,7 @@ void ASkog::BeginPlay()
 		if (bFant) { Nullstill(false); LesTall(); bSpiller = true; } else NyttSpill();
 	}
 	else Meny->TilForsiden();
+	if (bGamle) { Bygd::Deler = Deler; Bygd.Last(Bygd.Lagre()); } // testen kjenner de fire første på navnet, så de er de gamle, tegnet på den nye måten
 	if (bTest) { LagTest(); Sjekk(TEXT("alle bilder finnes"), bBilder); }
 }
 
@@ -144,12 +145,12 @@ void ASkog::Oppdater(double Dt)
 	Maal = Valgt && !Barn(Valgt) && Dra == EDra::Ingen && !PaaFlate(Mus) && !FolkUnder(Mus) ? Maalrute(Mus) : FIntPoint(-1, -1);
 
 	// folk glir mellom rutene, og blir litt klemt når de lander
-	for (const Folk& F : Bygd.folk)
+	++Bildenr; for (const Folk& F : Bygd.folk)
 	{
 		FVis& V = Vis.FindOrAdd(F.id); const double K = F.steg > 0 ? FMath::Clamp(1.0 - (F.steg - Rest) / FMath::Max(1, F.stegAlt), 0.0, 1.0) : 0.0;
 		const FVector2D Ny((F.x + (F.tx - F.x) * K + 0.5) * R, (F.y + (F.ty - F.y) * K + 0.8) * R);
 		if (F.steg > 0 && F.tx != F.x) V.bSpeil = F.tx < F.x;
-		if (V.Figur.IsEmpty()) V.Sted = Ny; V.Figur = UTF8_TO_TCHAR(F.figur.c_str()); // barn får en ny figur når de blir voksne
+		if (V.Figur.IsEmpty()) V.Sted = Ny; if (!Bygd::Deler) V.Figur = UTF8_TO_TCHAR(F.figur.c_str()); else if (V.Figur.IsEmpty() || (Bildenr + F.id) % 16 == 0) V.Figur = P->Person(Bygd.Klaer(F)); // klærne følger jobben, alderen og årstiden. Barn får en ny figur når de blir voksne
 		const bool bSover = F.plan.gjor == Gjor::Sov && F.bane.empty() && F.steg == 0; if (V.bSov && !bSover) V.Vaakn = 1.3 + 0.5 * Slump(F.id, 4); V.bSov = bSover; if (F.steg == 0) V.Vaakn = FMath::Max(0.0, V.Vaakn - Dt); else V.Vaakn = 0.0;
 		if (F.plan.gjor == Gjor::Dekk && F.plan.begynt && F.steg == 0)
 		{
