@@ -117,6 +117,17 @@ int Juks::Innflytter(Bygd& g)
 }
 bool Juks::Reis(Bygd& g, int id) { if (!g.Finn(id) || g.folk.size() < 2) return false; g.Dra(id); return true; }
 
+// En flokk fra den nærmeste byen som er sterk nok, og som er framme i morgen tidlig. sett: noen har sett dem på veien
+int Juks::Angrep(Bygd& g, int antall, bool sett)
+{
+	nabo::Verden& v = g.utland; int by = -1; const nabo::Bygda vi = g.Vi(); const auto langt = [&](int i) { return std::max(std::abs(v.byer[size_t(i)].x - vi.x), std::abs(v.byer[size_t(i)].y - vi.y)); };
+	for (int i = 0; i < int(v.byer.size()); ++i) if (v.byer[size_t(i)].lever && v.byer[size_t(i)].Voksne() > antall && (by < 0 || langt(i) < langt(by))) by = i;
+	if (by < 0 || antall < 1) return -1;
+	nabo::By& b = v.byer[size_t(by)]; nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.fra = by; f.sett = sett; f.gikk = g.Dag(); f.framme = g.Dag() + 1; f.vakter = antall / 2;
+	for (size_t i = 0; i < b.folk.size() && f.folk < antall;) if (b.folk[i].alder >= nabo::VOKSEN && b.folk[i].alder < nabo::GAMMEL) { f.hvem.push_back(b.folk[i]); b.folk.erase(b.folk.begin() + long(i)); ++f.folk; } else ++i;
+	b.ute += f.folk; b.kjenner = true; v.flokker.push_back(f); return by;
+}
+
 // ------------------------------------------------ varer
 long long Juks::Avvik(const Bygd& g, Vare v)
 {

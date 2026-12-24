@@ -12,6 +12,7 @@
 #include "Nabotegning.h"
 #include "Pensel.h"
 #include "Dagligbilde.h"
+#include "Krigsbilde.h"
 
 #include "Spill.generated.h"
 
@@ -179,6 +180,9 @@ private:
 	void TegnFolk(const gard::Folk& F, FVis& V);
 	FDagligbilde Daglig; // behov, prat og krangel. Lagres ikke
 	FDagligbilde::FNaa Dagligdag();
+	FKrigsbilde Krig; const gard::herjing::Slag* Slaget = nullptr; FIntPoint Slaghjorne = FIntPoint(0, 0); // slaget som pågår, eller nullptr når det er fred. Settes hvert bilde når bygda utkjemper slag (N5). Slaghjorne er ruten i bygda der rute 0, 0 i slaget er
+	FKrigsbilde::FNaa Krigen(double Dt);
+	bool Slaass(int32 Id) const { if (Slaget) for (const gard::herjing::Kar& K : Slaget->folk) if (!K.angriper && K.id == Id) return true; return false; } // tegnes av Krigsbilde så lenge slaget varer
 	void TegnTing(const gard::Ting& T);
 	bool Slukket(const gard::Ting& T) const; // bålet eller et hus om vinteren når det er tomt for ved
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
@@ -186,7 +190,7 @@ private:
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
 	// De andre byene, se Nabolag.cpp. Nabosyn er det tegningen av dem får vite, og settes i hvert bilde
 	struct FByfolk { FString Navn, Figur; }; mutable TMap<FString, FByfolk> Byfolk; FNabotegning Nabotegning; FNabosyn Nabosyn; gard::nabo::Bygda Nabovi; int32 Leirdag = -1, Kartby = -1; // Kartby: byen musa er over på oversiktskartet
-	const FByfolk& Byfolket(const gard::nabo::Innbygger& Q) const; void SettNabosyn(); void ApneByer(gard::byskjerm::Ark Side, int32 By = -1); void Byknapp(); void Byklikk(); bool KlikkBy(FIntPoint Q); void LesBynytt(); void TegnByknapp(); void LagBytest();
+	const FByfolk& Byfolket(const gard::nabo::Innbygger& Q) const; void SettNabosyn(); void ApneByer(gard::byskjerm::Ark Side, int32 By = -1); void Byknapp(); void Byklikk(); bool KlikkBy(FIntPoint Q); void LesBynytt(); int32 Krigvarsel = 0; /* flokken som angriper, når skjermen har sagt fra om den */ void StellKrig(double Dt); void TegnKrig(); FBoks Krigsboks() const; FBoks Ordreknapp(int32 I) const; bool Krigsflate(FVector2D Skjerm) const { return Slaget && !bMeny && !bKart && Start <= 0.0 && Krigsboks().Har(TilFlate(Skjerm)); } void TegnByknapp(); void LagBytest(); void LagKrigstest();
 	FBoks Byikon() const { FBoks K = Tallikon(); K.Sted.X += K.Str.X + MELLOM; return K; }
 	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen

@@ -76,6 +76,39 @@ void ASkog::LesBynytt()
 	if (bBesok && !bTest && Start <= 0.0 && Fart == 1 && !bMeny && !bKart && !Valgt && !Hytte && Apent == EPanel::Ingen && Dra == EDra::Ingen && !Nabotegning.Apent()) ApneByer(byskjerm::Ark::Besok);
 }
 
+// ------------------------------------------------ når bygda blir angrepet
+// Når de kommer, går spillet på vanlig fart og bildet hjem. Etterpå bestemmer spilleren begge deler selv
+void ASkog::StellKrig(double Dt)
+{
+	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
+	Slaghjorne = FIntPoint(Bygd.StridX(), Bygd.StridY());
+	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall) Apent = EPanel::Ingen; Kameramal = Hjem(); }
+	Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt));
+	for (const herjing::Hendelse& H : Slaget->hendelser)
+		if (H.slag == herjing::Hendelse::Tent) Meld({TEXT("They set fire to a house"), nullptr, Farge(0xff8a7c), 0.0, true});
+		else if (H.slag == herjing::Hendelse::Brent) Meld({TEXT("A house burned down"), nullptr, Farge(0xff8a7c), 0.0, true});
+		else if (H.slag == herjing::Hendelse::Snur) Meld({TEXT("The raiders are leaving"), nullptr, Farge(Gull)});
+}
+
+ASkog::FBoks ASkog::Krigsboks() const { const double L = 5 * 112.0 + 16.0; return {FVector2D(FMath::Max(MARG, (Flatebredde() - L) * 0.5), 540.0 - MARG - KH - 8.0 - 66.0), FVector2D(L, 66.0)}; }
+ASkog::FBoks ASkog::Ordreknapp(int32 I) const { const FBoks K = Krigsboks(); return {K.Sted + FVector2D(8.0 + I * 112.0, 24.0), FVector2D(108.0, 20.0)}; }
+
+// Hvem som står igjen, og det spilleren ber folk om. De gjør det hvis de tør
+void ASkog::TegnKrig()
+{
+	if (!Slaget || bKart || Start > 0.0) return;
+	static const TCHAR* const NAVN[] = {TEXT("Let them decide"), TEXT("Everyone fight"), TEXT("Save the houses"), TEXT("Hide"), TEXT("Give up the food")};
+	static const TCHAR* const RAAD[] = {TEXT("The brave fight, others put out fires or hide"), TEXT("Protects the storage, but more people may die"), TEXT("Fewer houses burn, but they take more"), TEXT("Saves lives. Houses and storage are left alone with them"), TEXT("They take what they can carry and leave")};
+	FString By; for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && F.fra >= 0) By = UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(F.fra)].navn.c_str());
+	int32 Vaare = 0, Dem = 0; for (const herjing::Kar& K : Slaget->folk) if (K.stand == herjing::Stand::Oppe && K.rolle <= herjing::Rolle::Voksen) ++(K.angriper ? Dem : Vaare);
+	const FBoks K = Krigsboks(); P->Panel(K.Sted, K.Str, Farge(Morkt, 0.93f), 2.0); P->Flate(K.Sted, FVector2D(K.Str.X, 2.0), Farge(Rodt));
+	P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
+	P->Tekst(FString::Printf(TEXT("%d of them, %d of us can fight"), Dem, Vaare), K.Sted + FVector2D(K.Str.X - 8.0, 7.0), Farge(Krem), 1.0, 1.0);
+	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre);
+	for (int32 I = 0; I < 5; ++I) { const FBoks B = Ordreknapp(I); const bool bPaa = I == Naa; P->Panel(B.Sted, B.Str, bPaa ? Farge(Gull) : O == 10 + I ? Farge(0x3a4f86) : Farge(0x2a3a63), 0.0); P->Tekst(NAVN[I], B.Sted + FVector2D(B.Str.X * 0.5, 4.0), bPaa ? Farge(Morkt) : Farge(Krem), 1.0, 0.5); }
+	P->Tekst(RAAD[O >= 10 ? O - 10 : Naa], K.Sted + FVector2D(8.0, 49.0), Farge(Krem, 0.8f));
+}
+
 // Knappen ved siden av statistikken: to hus, og et rødt tall når noen venter på svar
 void ASkog::TegnByknapp()
 {
@@ -108,4 +141,25 @@ void ASkog::LagBytest()
 	Gjor([=, this] { Sjekk(TEXT("bygda kan lagres og lastes med byene"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); });
 	Gjor([=, this] { Bygd.tikk = (3 * AARSDAGER + 12) * DOGN + 1200; Dagvist = Bygd.Dag(); Sno = 1.0; Tall.Start(Bygd, Bygd.teller); }); Vent(1.5); Ta(TEXT("88_by_vinter"));
 	Gjor([this] { const FIntPoint B = Rute(Hjem()); Folk& F = Bygd.folk[0]; F.plan = {}; F.bane.clear(); F.steg = 0; F.x = F.tx = B.X + 1; F.y = F.ty = B.Y + 1; Bygd.Tikk(); SettNabosyn(); Zoommal = 1.0; }); Vent(1.5); Ta(TEXT("89_by_husket")); // ingen er der lenger, så skiltet sier hvor gammelt bildet er
+}
+
+// Kjøres med -Selvtest -Krig: åtte fra den nærmeste byen angriper, og spilleren ber folk redde husene
+void ASkog::LagKrigstest()
+{
+	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
+	const auto Frem = [this](int32 Hoyst, TFunction<bool()> Ferdig) { for (int32 I = 0; I < Hoyst && !Ferdig(); ++I) { Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } return Ferdig(); };
+	const auto Ber = [this](int32 I) { const FBoks K = Ordreknapp(I); Mus = (K.Sted + K.Str * 0.5) * Flateskala(); Trykk(); Slipp(); };
+	const auto Regnskap = [this] { bool bRett = true; for (int32 V = 0; V < VARER; ++V) bRett &= Juks::Avvik(Bygd, static_cast<Vare>(V)) == 0; return bRett; };
+
+	Gjor([=, this]
+	{
+		Start = 0.0; Fart = 0; for (int32 I = 0; I < 8; ++I) Juks::NyVoksen(Bygd, I % 2 != 0, false, 0, 0); const FIntPoint B = Rute(Hjem()); int32 Hus = 0; for (int32 Y = -8; Y < 10 && Hus < 5; Y += 5) for (int32 X = -9; X < 10 && Hus < 5; X += 6) if (Juks::Sett(Bygd, Slag::Hus, B.X + X, B.Y + Y) >= 0) ++Hus; for (const Vare V : {VED, KAAL, FISK, STEIN}) Juks::Gi(Bygd, V, 60);
+		Sjekk(TEXT("noen vil angripe"), Juks::Angrep(Bygd, 8, false) >= 0); Sjekk(TEXT("de kommer om morgenen, og ingen så dem"), Frem(2 * DOGN, [this] { return Bygd.strid.flokk > 0; }) && !Bygd.strid.slag.varslet); Fart = 4;
+	});
+	Vent(0.3); Gjor([this] { Sjekk(TEXT("spillet går på vanlig fart når de kommer"), Fart == 1 && Slaget); }); Vent(1.2); Ta(TEXT("90_de_kommer"));
+	Gjor([=, this] { Ber(1); Sjekk(TEXT("et klikk ber alle slåss"), Bygd.strid.slag.ordre == herjing::Ordre::Kjemp); Ber(2); Sjekk(TEXT("og et annet ber dem redde husene"), Bygd.strid.slag.ordre == herjing::Ordre::Slukk); Mus = FVector2D(2, 200) * Flateskala(); });
+	Gjor([=, this] { Frem(3000, [this] { for (const herjing::Hus& H : Bygd.strid.slag.hus) if (H.brann > 120) return true; return Bygd.strid.flokk == 0; }); Sjekk(TEXT("slaget er i gang, og varene stemmer"), Bygd.strid.flokk && Regnskap()); }); Vent(2.0); Ta(TEXT("91_slaget"));
+	Gjor([this] { Sjekk(TEXT("et slag kan lagres"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); Zoommal = 3.4; for (const herjing::Hus& H : Bygd.strid.slag.hus) if (H.brenner) Kameramal = (FVector2D(Bygd.StridX() + H.x + 2, Bygd.StridY() + H.y + 2) + 0.5) * R; }); Vent(1.5); Ta(TEXT("92_slaget_naer"));
+	Gjor([=, this] { Zoommal = UTSIKT; Kameramal = Hjem(); Sjekk(TEXT("det tar slutt samme dag"), Frem(DOGN, [this] { return Bygd.strid.flokk == 0; })); Sjekk(TEXT("varene stemmer etterpå"), Regnskap()); }); Vent(1.5); Ta(TEXT("93_etterpaa"));
+	Gjor([this] { ApneByer(byskjerm::Ark::Byer); Sjekk(TEXT("slaget står i dagboken"), !Bygd.dagbok.linjer.empty()); }); Vent(0.6); Ta(TEXT("94_byene_etterpaa"));
 }

@@ -33,7 +33,7 @@ for (const [fil, tekst] of kode) {
     for (const [i, linje] of tekst.split('\n').entries()) {
         const sted = fil + ':' + (i + 1);
         for (const [, navn] of linje.matchAll(/(?:Figur|Finn)\s*\(\s*TEXT\("([^"]+)"\)(?!\s*\+)/g)) krev(navn, sted);
-        if (!skjerm.test(sti.basename(fil)) && !/^(Husbilde|Husvalg|Dagligbilde)\./.test(sti.basename(fil))) continue;
+        if (!skjerm.test(sti.basename(fil)) && !/^(Husbilde|Husvalg|Dagligbilde|Krigsbilde)\./.test(sti.basename(fil))) continue;
         for (const [, navn] of linje.matchAll(/TEXT\("([a-z][a-z0-9_]*(?:%d)?)"\)/g)) {
             if (unntak.has(navn) || navn === 'f_') continue;
             if (deler.has(navn)) {
