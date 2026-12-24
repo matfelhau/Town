@@ -644,7 +644,7 @@ struct Feltlager : Grunnlag
 		// I ørkenen vinner den største av alt stort som står for tett, og det er tett med palmer bare ved vannet. Rutene ytterst har ikke nok rundt seg, men de er heller ikke med i feltet
 		if (std::any_of(sand.begin(), sand.end(), [](uint8_t s) { return s; }))
 		{
-			const auto rundt = [&](int x, int y, int n, const auto& f) { for (int j = std::max(0, y - n); j <= std::min(UH - 1, y + n); ++j) for (int i = std::max(0, x - n); i <= std::min(UB - 1, x + n); ++i) if ((i != x || j != y) && f(size_t(j) * UB + i, i, j)) return true; return false; };
+			const auto rundt = [&](int x, int y, int n, const auto& treff) { for (int j = std::max(0, y - n); j <= std::min(UH - 1, y + n); ++j) for (int i = std::max(0, x - n); i <= std::min(UB - 1, x + n); ++i) if ((i != x || j != y) && treff(size_t(j) * UB + i, i, j)) return true; return false; };
 			for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x) if (const size_t r = size_t(y) * UB + x; sand[r] && rundt(x, y, OASE, [&](size_t q, int, int) { return vann[q] || vad[q]; })) { sand[r] = 2; bergher[r] = 0; treher[r] = !rundt(x, y, 1, [&](size_t q, int, int) { return vann[q] || vad[q]; }) && Terning(x0 - RM + x, y0 - RM + y, 262, 100) < 60; }
 			const auto vekt = [&](int x, int y, size_t r) { return Terning(x0 - RM + x, y0 - RM + y, 261, 1 << 20) * 2 + (bergher[r] ? 1 << 20 : 0) + treher[r]; };
 			std::vector<size_t> bort; for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)

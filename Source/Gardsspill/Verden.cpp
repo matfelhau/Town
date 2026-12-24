@@ -35,7 +35,7 @@ const TArray<FSort>& Sorter(Biom B)
 		{{TEXT("dodtre0"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}, {TEXT("dodtre1"), EForm::Hel, nullptr, 0.5, FVector2D(1.0, 0.75)}},
 		{{TEXT("kjempetre0"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, {TEXT("kjempetre1"), EForm::Hel, nullptr, 0.09, FVector2D(2.2, 1.8)}, Med(GRAN, 0.32), Med(Eik, 0.3), {TEXT("storsopp0"), EForm::Hel, nullptr, 0.1, FVector2D(1.0, 0.7)}, {TEXT("storsopp1"), EForm::Hel, nullptr, 0.1, FVector2D(0.8, 0.5)}},
 		{{TEXT("saguaro0"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro1"), EForm::Hel, nullptr, 0.35, FVector2D(0.8, 1.0)}, {TEXT("saguaro2"), EForm::Hel, nullptr, 0.3, FVector2D(0.7, 0.8)}},
-		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.3, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.3, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(1.0, 0.9)}}};
+		{{TEXT("palme0"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme1"), EForm::Hel, nullptr, 0.35, FVector2D(1.0, 1.2)}, {TEXT("palme2"), EForm::Hel, nullptr, 0.3, FVector2D(0.8, 0.9)}}};
 	return Alle[FMath::Clamp(static_cast<int32>(B), 0, ALLE_BIOMER)];
 }
 const FSort& Sorten(Biom B, int32 Fro) { const TArray<FSort>& S = Sorter(B); double A = Slump(Fro, 1); for (const FSort& Q : S) { if (A < Q.Andel) return Q; A -= Q.Andel; } return S.Last(); }
@@ -131,10 +131,10 @@ bool ASkog::Oase(int32 X, int32 Y) const { for (int32 J = -gard::OASE; J <= gard
 // Figurene rekker høyere enn ruten sin, så det som står foran, må være lenger unna enn det som står bak
 const TCHAR* ASkog::Orkenplante(int32 X, int32 Y) const
 {
-	const auto Kast = [](int32 I, int32 J) { return Slump(I * 3 + 7, J * 7 + 11); }; const bool bOase = Oase(X, Y); const int32 N = bOase ? 1 : 2; const double Her = Kast(X, Y); if (Her < (bOase ? 0.62 : 0.86)) return nullptr;
-	for (int32 J = -N; J <= N; ++J) for (int32 I = -N; I <= N; ++I) if ((I || J) && Kast(X + I, Y + J) > Her) return nullptr;
+	const auto Kast = [](int32 I, int32 J) { return Slump(I * 3 + 7, J * 7 + 11); }; const double Her = Kast(X, Y), A = Slump(X + 11, Y * 3);
+	if (Oase(X, Y)) return Her < 0.3 || (X >= 0 && Y >= 0 && X < Bygd.B && Y < Bygd.H && Bygd.Paa(X, Y)) ? nullptr : A < 0.4 ? TEXT("gress2") : A < 0.68 ? TEXT("gress3") : A < 0.76 ? TEXT("bregne0") : A < 0.86 ? TEXT("v_akeleie1") : TEXT("gress1"); // ved vannet er det gress nesten overalt
+	if (Her < 0.8) return nullptr; for (int32 J = -2; J <= 2; ++J) for (int32 I = -2; I <= 2; ++I) if ((I || J) && Kast(X + I, Y + J) > Her) return nullptr;
 	for (int32 J = -2; J <= 4; ++J) for (int32 I = -3; I <= 3; ++I) if (const Ting* T = X + I >= 0 && Y + J >= 0 && X + I < Bygd.B && Y + J < Bygd.H ? Bygd.Paa(X + I, Y + J) : nullptr) if (T->slag == Slag::Berg || T->slag == Slag::Sted || (FMath::Abs(I) < 3 && T->slag != Slag::Spire)) return nullptr;
-	const double A = Slump(X + 11, Y * 3); if (bOase) return A < 0.35 ? TEXT("gress2") : A < 0.6 ? TEXT("gress3") : A < 0.75 ? TEXT("bregne0") : A < 0.88 ? TEXT("v_akeleie1") : TEXT("gress1");
 	return A < 0.03 ? TEXT("hodeskalle") : Smaatt(Biom::Orken, Slump(X + 13, Y * 5));
 }
 
