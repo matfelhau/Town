@@ -35,7 +35,8 @@ const char* Tegning(Biom b, int side)
 		{"Honey bee", "Cherry blossom", "Swallowtail", "Water lily", "Nightingale"},
 		{"Desert lizard", "Barrel cactus", "Vulture", "Desert sage", "Scorpion"},
 		{"Ash beetle", "Fireweed", "Raven", "Sulphur moss", "Salamander"},
-		{"Giant fern", "Glowing mushroom", "Wood grouse", "Tree frog", "Moon moth"}};
+		{"Giant fern", "Glowing mushroom", "Wood grouse", "Tree frog", "Moon moth"},
+		{"Fennec fox", "Date palm", "Camel spider", "Saguaro", "Sand viper"}};
 	return side >= 0 && side < SIDER ? N[int(b)][side] : "";
 }
 
@@ -173,7 +174,7 @@ void Verden::Skriv(std::ostream& o) const
 	o << "STEDER " << UTGAVE << ' ' << fro << ' ' << neste << ' ' << poster.size() << ' ';
 	for (const auto& [nr, p] : poster) { o << nr << ' ' << int(p.sted.slag) << ' ' << p.sted.x << ' ' << p.sted.y << ' ' << int(p.sted.biom) << ' ' << p.sett << ' ' << p.rykte << ' ' << p.undersokt << ' ' << p.borte << ' ' << p.hvilt.size() << ' '; for (const auto& [a, b] : p.hvilt) o << a << ' ' << b << ' '; }
 	o << celler.size() << ' '; for (const auto& [c, nr] : celler) o << c.first << ' ' << c.second << ' ' << nr << ' ';
-	steder::Skriv(o, ko); o << forsok << ' '; steder::Skriv(o, leter); for (int b = 0; b < ALLE_BIOMER; ++b) o << bok[b] << ' ' << tegnet[b] << ' '; o << "FERDIG ";
+	steder::Skriv(o, ko); o << forsok << ' '; steder::Skriv(o, leter); for (int b = 0; b < BOKBIOMER; ++b) o << bok[b] << ' ' << tegnet[b] << ' '; o << "FERDIG ";
 }
 
 bool Verden::Les(std::istream& i)
@@ -188,7 +189,7 @@ bool Verden::Les(std::istream& i)
 	while (n--) { Celle c; int nr = 0; i >> c.first >> c.second >> nr; if (!i || (nr && !v.poster.count(nr))) return false; v.celler[c] = nr; }
 	if (!steder::Les(i, v.ko)) return false;
 	i >> v.forsok; if (!i || v.forsok < 0 || v.forsok >= FORSOK || !steder::Les(i, v.leter)) return false;
-	for (int b = 0; b < ALLE_BIOMER; ++b) { i >> v.bok[b] >> v.tegnet[b]; if (!i || v.bok[b] >= 1u << SIDER) return false; }
+	for (int b = 0; b < BOKBIOMER; ++b) { i >> v.bok[b] >> v.tegnet[b]; if (!i || v.bok[b] >= 1u << SIDER) return false; }
 	i >> m; if (!i || m != "FERDIG") return false;
 	v.nyheter = std::move(nyheter); *this = std::move(v); return true;
 }

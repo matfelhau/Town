@@ -15,7 +15,7 @@ enum EForm : uint8 { GRAN, LOV, PALME, KAKTUS, DAUD };
 struct FArt { const TCHAR* Navn; EForm Form; uint32 Krone, Lys; }; // i samme rekkefølge som Biom
 const FArt ARTENE[] = {
 	{TEXT("Forest"), GRAN, 0x164a3c, 0x2f7d55}, {TEXT("Meadow"), LOV, 0x2c6a35, 0x5a9c43}, {TEXT("Mountains"), GRAN, 0x2b4a4c, 0x4c7a70}, {TEXT("Bog"), LOV, 0x3c2a5e, 0x7650a0}, {TEXT("Leafy wood"), LOV, 0x9c4a24, 0xdc8636},
-	{TEXT("Coast"), PALME, 0x2a6a4a, 0x58a860}, {TEXT("Tundra"), GRAN, 0x335a5c, 0x6a9a94}, {TEXT("Flower grove"), LOV, 0xa04a7c, 0xe58fb4}, {TEXT("Canyon"), KAKTUS, 0x3f6b3c, 0x7ba050}, {TEXT("Ashlands"), DAUD, 0x2c2830, 0x5a525c}, {TEXT("Giant forest"), GRAN, 0x10402c, 0x2a7046}};
+	{TEXT("Coast"), PALME, 0x2a6a4a, 0x58a860}, {TEXT("Tundra"), GRAN, 0x335a5c, 0x6a9a94}, {TEXT("Flower grove"), LOV, 0xa04a7c, 0xe58fb4}, {TEXT("Canyon"), KAKTUS, 0x3f6b3c, 0x7ba050}, {TEXT("Ashlands"), DAUD, 0x2c2830, 0x5a525c}, {TEXT("Giant forest"), GRAN, 0x10402c, 0x2a7046}, {TEXT("Desert"), KAKTUS, 0x3f7a4c, 0x86b45c}};
 static_assert(UE_ARRAY_COUNT(ARTENE) == ALLE_BIOMER);
 
 // Tegnene. Tallet er tonen i lista som følger med, og punktum er gjennomsiktig. 0 er alltid omrisset

@@ -16,7 +16,7 @@ struct FLand { static constexpr uint8 BIOM = 15, VANN = 16, VAD = 32, UKJENT = 6
 class FBakke
 {
 public:
-	static constexpr int32 RUTER = 16, PIKSLER = 512, ARTER = 12; // ruter og piksler per bit, og bakkebilder: biomene og så vann
+	static constexpr int32 RUTER = 16, PIKSLER = 512, ARTER = 13; // ruter og piksler per bit, og bakkebilder: biomene og så vann
 	bool Start(const FString& Mappe);
 	/** Kalles før bitene i et bilde hentes. */
 	void Ny() { ++Bildenr; Laget = 0; Vaate = Tegnet; Tegnet = Forhaand = 0; }
