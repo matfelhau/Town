@@ -86,7 +86,24 @@ const TING = {
   krukker: u => { potte(u, -10, -1, LILLA, 3); potte(u, 9, 0, F.gul, 8); potte(u, 0, 2, F.rod, 5); },
   bed: u => { form(u, E(X, G - 3, 19, 4), F.jord, { rund: 3, tekst: (x, y) => (stoy(x, y, 3) - 0.5) * 0.3 }); lov(u, [[X - 12, G - 8, 6, 5], [X, G - 9, 7, 6], [X + 12, G - 8, 6, 5]], EIK, 12, { prikk: [16, F.rosa] }); for (let i = 0; i < 8; i++) planke(u, X - 20 + i * 5.3, G - 5 - (i % 2), 3, 7, PANEL.hvit, i, { lys: 0.04 }); },
   kaalbed: u => { form(u, E(X, G - 3, 19, 5), F.jord, { rund: 3, tekst: (x, y) => (stoy(x, y, 3) - 0.5) * 0.3 + (x % 7 === 0 ? -0.1 : 0) }); for (const [x, y] of [[-12, -6], [0, -7], [12, -6], [-6, -2], [7, -2]]) { form(u, E(X + x, G + y, 5.4, 4.6), F.kal, { rund: 4, tekst: (a, b) => (a + b) % 3 === 0 ? -0.1 : 0 }); form(u, E(X + x, G + y - 1, 2.6, 2.4), F.gress, { rund: 2, lys: 0.24 }); } },
+  // i leiren: huggestabbe med øks og ved, og et skinn til tørk. I storbyen: klipte trær i steinkrukker
+  hoggestabbe: u => { form(u, P([[X - 9, G - 11], [X + 5, G - 11], [X + 6, G], [X - 10, G]]), F.tre, { rund: 5, tekst: x => x % 4 === 0 ? -0.16 : 0 }); form(u, E(X - 2, G - 12, 7.4, 3), F.tre, { rund: 2, lys: 0.24 }); planke(u, X - 1, G - 28, 3, 15, F.tre, 3, { lys: 0.18 }); form(u, P([[X - 9, G - 20], [X + 1, G - 21], [X + 1, G - 14], [X - 8, G - 12]]), F.jern, { rund: 3, lys: 0.16 }); for (const [x, y] of [[11, -2], [17, -3], [14, -7]]) { form(u, E(X + x, G + y, 3.6, 3), F.tre, { rund: 3, lys: 0.1 }); u.p(X + x, G + y, BARK[4]); } },
+  skinn: u => { for (const x of [-15, 12]) planke(u, X + x, G - 28, 4, 28, BARK, x + 20, { lys: 0.12 }); planke(u, X - 18, G - 29, 37, 4, BARK, 5, { lys: 0.16 }); form(u, K([[X - 9, G - 24], [X + 9, G - 24], [X + 7, G - 15], [X + 9, G - 5], [X, G - 8], [X - 9, G - 5], [X - 7, G - 15]]), F.tre, { rund: 4, lys: 0.1, tekst: (x, y) => mykstoy(x / 4, y / 5, 6) > 0.62 ? -0.18 : 0 }); for (const [a, b] of [[-9, -24], [9, -24], [-9, -5], [9, -5]]) u.strek([[X + a, G + b], [X + Math.sign(a) * 13, G + b + (b < -20 ? -2 : 2)]], F.puss[5]); },
+  buksbom: u => { for (const x of [-10, 10]) { form(u, P([[X + x - 7, G - 9], [X + x + 7, G - 9], [X + x + 5, G], [X + x - 5, G]]), LYSSTEIN, { rund: 3 }); u.flate(X + x - 1, G - 15, 3, 6, BARK[3]); lov(u, [[X + x, G - 15, 7, 5.4], [X + x, G - 21, 5, 4], [X + x, G - 25, 3, 2.6]], EIK, 14 + x); } },
   hagetroll: u => { form(u, K([[X - 5, G - 9], [X + 5, G - 9], [X + 6, G], [X - 6, G]]), F.bla, { rund: 4 }); form(u, E(X, G - 12, 4.4, 4), F.hudA, { rund: 3 }); form(u, K([[X - 5, G - 9], [X + 5, G - 9], [X, G - 2]]), PANEL.hvit, { rund: 2 }); form(u, P([[X - 6, G - 14], [X + 6, G - 14], [X + 2, G - 25]]), F.rod, { rund: 3 }); u.p(X - 2, G - 12, INK); u.p(X + 2, G - 12, INK); },
+};
+
+// ---- det som skiller et hus i en leir fra et i en storby. Trinnet foran døra, og taket over den
+const TRAPP = {
+  planke: u => { for (let i = 0; i < 2; i++) planke(u, X - 17 + i, G - 5 + i * 4, 36, 4, BARK, i + 4, { lys: 0.12 }); },
+  helle: u => { for (const [x, y, a, b] of [[1, -2, 19, 4.4], [-7, 5, 8, 3], [8, 6, 9, 3.2]]) form(u, E(X + x, G + y, a, b), STEIN, { rund: 3, lys: 0.16, tekst: (p, q) => (mykstoy(p / 5, q / 3, 4) - 0.5) * 0.26 }); },
+  hogd: u => { for (const [y, b] of [[-8, 20], [-3, 25], [2, 30]]) { u.flate(X + 1 - b, G + y, b * 2, 5, INK); u.flate(X + 1 - b, G + y, b * 2, 2, LYSSTEIN[6]); u.flate(X + 1 - b, G + y + 2, b * 2, 2, LYSSTEIN[4]); for (let i = 9; i < b * 2; i += 14) u.flate(X + 1 - b + i, G + y + 2, 1, 2, LYSSTEIN[2]); } },
+};
+const DORTAK = { spon: [[[0, -78], [-31, -58], [-24, -54], [0, -70]], [[0, -78], [31, -58], [24, -54], [0, -70]]], by: [[[1, -81], [-34, -61], [-28, -57], [1, -73]], [[1, -81], [36, -61], [30, -57], [1, -73]]] };
+const dortak = {
+  spon: u => { for (const [a, b] of [[-24, 7], [22, -7]]) form(u, S([[X + a, G - 45, 1.7], [X + a + (b > 0 ? -2 : 2), G - 57, 1.7]]), BARK, { rund: 2, lys: 0.1 }); form(u, P(Q([[0, -72], [-22, -56], [22, -56]])), F.tre, { rund: 2, lys: 0.02, tekst: x => x % 5 === 0 ? -0.2 : 0 }); DORTAK.spon.forEach((q, i) => flaten(u, q, TEKKE.spon, 4 + i, i ? 0.24 : -0.12)); },
+  // to søyler og en gavl med byens tegn, dråpen fra vimplene på plassen
+  by: u => { for (const x of [-26, 23]) { form(u, P(Q([[x, -56], [x + 5, -56], [x + 5, -5], [x, -5]])), PANEL.hvit, { rund: 3, lys: 0.04 }); u.flate(X + x - 1, G - 58, 7, 3, LYSSTEIN[5]); u.flate(X + x - 1, G - 8, 7, 4, LYSSTEIN[4]); } planke(u, X - 29, G - 63, 61, 6, PANEL.hvit, 3, { lys: 0.02 }); form(u, P(Q([[1, -77], [-25, -61], [27, -61]])), F.rod, { rund: 2, lys: -0.04 }); form(u, K(Q([[1, -74], [4, -67], [1, -63], [-2, -67]])), F.messing, { rund: 2, lys: 0.16 }); DORTAK.by.forEach((q, i) => flaten(u, q, TEKKE.skifer, 6 + i, i ? 0.24 : -0.12)); },
 };
 
 // ---- snø: dekker flatene, men stopper litt over nedkanten, i bølger
@@ -111,13 +128,16 @@ function husformer(legg, med = () => true) {
     for (const f of ['gavl', 'vinkel']) inn(`v_${f}_${n}`, u => v.gavl(u, Q(FORM[f].gavl))); inn('v_romgavl_' + n, u => v.gavl(u, Q(ROMGAVL.vegg))); inn('v_taarn_' + n, u => taarn(u, n)); }
   for (const [n, f] of Object.entries(PIPER)) { const [a, b] = [f, u => { f(u); hauger(u, [[X, G - 60, 11, 4]], { ut: 1 }); }].map(q => { const u = nytt(q); u.kontur(KANT); return u; }), k = kopi(a); for (let i = 3; i < k.d.length; i += 4) if (k.d[i]) k.d.fill(255, i - 3, i + 1); for (const [m, u, v] of [['', a, b], ['_v', b, a], ['_k', k, k]]) { const q = ut['p_' + n + m] = skaaret(u, X, G - 60, v); if (legg) legg('p_' + n + m, q.u, q.fx, q.fy); } }
   for (const [n, r] of Object.entries(DORF)) { inn('d_bue_' + n, buedor(r)); inn('d_skodder_' + n, skodder(r)); }
+  const par = (n, f, v, y) => { const [a, b] = [f, v].map(q => { const u = nytt(q); u.kontur(KANT); return u; }); for (const [m, u, w] of [['', a, b], ['_v', b, a]]) { const q = ut[n + m] = skaaret(u, X, y, w); if (legg) legg(n + m, q.u, q.fx, q.fy); } }; // sommer og vinter i samme mål
+  for (const [n, f] of Object.entries(TRAPP)) par('d_trapp_' + n, f, u => { f(u); hauger(u, n === 'hogd' ? [[X - 27, G + 7, 9, 4], [X + 29, G + 7, 8, 3]] : [[X - 14, G + 5, 9, 3], [X + 16, G + 4, 8, 3]], { ut: 1, fro: 9 }); }, G + 8);
+  for (const [n, f] of Object.entries(dortak)) par('d_tak_' + n, f, u => { f(u); snoen(u, DORTAK[n]); hauger(u, [[X - 14, G - 66, 9, 3], [X + 16, G - 65, 9, 3]], { ut: 1, fro: 5 }); }, G);
   inn('d_vindu', gardin); inn('d_vindu_v', u => { gardin(u); hauger(u, [[X, G - 6, 15, 3]], { fro: 27 }); }); inn('d_smaa', smaavindu); for (const v of ['h', 'd', 's']) for (const [n, ild] of [['ild', 1], ['stearin', 0]]) for (const nr of [0, 1]) inn(`d_${n}_${v}${nr}`, lysskjaer(v, ild, nr), 0, 1); for (const [n, f] of Object.entries(TING)) { inn('u_' + n, f); inn(`u_${n}_v`, u => { f(u); const Y = Array.from({ length: LB }, (_, x) => { let y = 0; while (y < LH && !u.a(x, y)) y++; return y; }); sno(u, (x, y) => y - Y[x] < 2 + mykstoy(x / 4, 2, 7) * 3, { fro: 2 }); }); }
   for (let i = 0; i < 6; i++) { const u = dott(i); ut['piperoyk' + i] = { u, fx: u.b / 2, fy: u.h / 2 }; if (legg) legg('piperoyk' + i, u, u.b / 2, u.h / 2); }
   return ut;
 }
 
 // Fasit for skjermen: delene i rekkefølge, bakerst først, som [navn, x, y, speilet]. h_ er delene i husdeler.js.
-// o: { vegg, tekke, form, pipe, dor, bue, skodder, ting: [venstre, høyre], etasje, venstre, hoyre: 0, 'rom', 'romgavl' eller 'taarn', sval, speil, blomster }
+// o: { vegg, tekke, form, pipe, dor, bue, skodder, ting: [venstre, høyre], etasje, venstre, hoyre: 0, 'rom', 'romgavl' eller 'taarn', sval, speil, blomster, trapp, dortak }
 function deler(o) {
   const q = [], e = o.etasje ? -46 : 0, w = o.vegg, gml = VEGGER[w].gammel, v = n => gml ? 'h_' + (n || 'vegg_') + w : 'v_' + (n || '') + w, F_ = FORM[o.form], s0 = o.speil ? 1 : 0, vin = o.gardin ? 'd_vindu' : 'h_vindu', smaa = 'd_smaa';
   const d = (n, x = 0, y = 0, s = s0) => q.push([n, s0 && s === s0 ? -x : x, y, s]);
@@ -128,7 +148,7 @@ function deler(o) {
   if (o.blomster) d('h_blomster');
   if (o.form === 'gavl') d('v_gavl_' + w, 0, e); d(`t_${o.form}_${o.tekke}`, 0, e); if (o.form === 'vinkel') { d('v_vinkel_' + w, 0, e); d(`t_vinkel_${o.tekke}_f`, 0, e); }
   for (const [x, y] of F_.smaa || []) d(smaa, x, y + e);
-  if (o.sval) d('t_sval_' + o.tekke); (o.ting || []).forEach((t, i) => t && d('u_' + t, i ? 42 : -42, 5));
+  if (o.sval) d('t_sval_' + o.tekke); if (o.trapp) d('d_trapp_' + o.trapp); if (o.dortak && !o.sval) d('d_tak_' + o.dortak); (o.ting || []).forEach((t, i) => t && d('u_' + t, i ? 42 : -42, 5));
   return q;
 }
 // Navnene skjermen bruker, se Husbilde.cpp, så arket ikke fylles med kombinasjoner ingen får se
