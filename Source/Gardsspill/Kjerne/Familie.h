@@ -35,8 +35,9 @@ const Voksen* FinnVoksen(const std::string& navn);      // til gamle lagringer o
 const Voksen* NyInnflytter(const Folkeliste& alle, uint32_t slump); // en som ikke bor her, nullptr når ingen er igjen
 
 // Par
-bool Slekt(const Folkeliste& alle, int a, int b);       // i rett linje, eller med felles forelder eller besteforelder
-bool KanBliPar(const Folkeliste& alle, int a, int b);
+// foer er de som bodde her før, døde eller dratt. De må være med, ellers glemmes leddene over dem
+bool Slekt(const Folkeliste& alle, int a, int b, const Folkeliste& foer = {}); // i rett linje, eller med felles forelder eller besteforelder
+bool KanBliPar(const Folkeliste& alle, int a, int b, const Folkeliste& foer = {});
 
 // Barn. Spørres om ett par om gangen, etter at alder har økt. Legg barnet til i listen før neste par, så teller det med. Bytt på hvilket par som spørres først
 bool KanFaaBarn(const Folkeliste& alle, int a, int b, int ledigeSenger, int mat, bool vinter);

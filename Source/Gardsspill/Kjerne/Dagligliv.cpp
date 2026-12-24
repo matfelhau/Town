@@ -217,6 +217,8 @@ bool Bygd::Familie(const Folk& a, const Folk& b) const { return a.mor == b.id ||
 
 void Bygd::MeldTo(Hendelse::Slag s, const Folk& a, const Folk& b) { Meld(s, &a); hendelser.back().med = b.id; hendelser.back().medNavn = b.navn; }
 
+void Bygd::Endte(Hendelse::Slag s, Folk& a, Folk& b) { a.utfall = {int(s), b.id, tikk}; b.utfall = {int(s), a.id, tikk}; } // snakkeboblene viser det, se Replikk.h
+
 // To snakker sammen. Forholdet endrer seg høyst én gang om dagen. true når de kranglet
 bool Bygd::Samtale(Folk& a, Folk& b)
 {
@@ -224,19 +226,22 @@ bool Bygd::Samtale(Folk& a, Folk& b)
 	b.pratet.insert(a.id); const Forhold fa = person::Til(a.person, b.id), fb = person::Til(b.person, a.id);
 	const bool krangel = person::Prat(a.person, a.id, a.navn, Humor(a), b.person, b.id, b.navn, Humor(b), Dag(), Kast()); if (!krangel) Kjenner(a, b, familie::KJENT_PRAT, true);
 	const Forhold na = person::Til(a.person, b.id), nb = person::Til(b.person, a.id); const auto begge = [&](Forhold f, bool opp) { return opp ? na >= f && nb >= f && (fa < f || fb < f) : (na <= f || nb <= f) && fa > f && fb > f; };
-	if (begge(Forhold::Venn, true)) MeldTo(Hendelse::Venner, a, b); else if (begge(Forhold::Uvenn, false)) MeldTo(Hendelse::Uvenner, a, b);
-	else if (na > Forhold::Uvenn && nb > Forhold::Uvenn && (fa <= Forhold::Uvenn || fb <= Forhold::Uvenn)) MeldTo(Hendelse::Forsonet, a, b); else if (krangel) MeldTo(Hendelse::Krangel, a, b);
+	const auto endte = [&](Hendelse::Slag s) { MeldTo(s, a, b); Endte(s, a, b); };
+	if (begge(Forhold::Venn, true)) endte(Hendelse::Venner); else if (begge(Forhold::Uvenn, false)) endte(Hendelse::Uvenner);
+	else if (na > Forhold::Uvenn && nb > Forhold::Uvenn && (fa <= Forhold::Uvenn || fb <= Forhold::Uvenn)) endte(Hendelse::Forsonet); else if (krangel) endte(Hendelse::Krangel);
 	return krangel;
 }
 
 std::vector<person::Grunn> Bygd::Grunner(const Folk& f) const
 {
-	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; t.eget = Hjem(f) >= 0; t.seng = t.eget || int(Alle(Slag::Hus).size()) * Senger() >= int(folk.size());
+	person::Tilstand t; t.mett = f.sult; t.kald = f.kald(); t.vinter = Tid() == Aarstid::Vinter; const auto hjem = Hjemmene(); const auto mitt = hjem.find(f.id); t.eget = mitt != hjem.end(); t.seng = t.eget || Sengene() >= int(folk.size());
 	t.partner = f.partner >= 0; for (const Folk& a : folk) t.barn += a.barn && (a.mor == f.id || a.far == f.id); t.fag = f.barn ? person::Fag::Fiske : person::Fag(int(f.jobb)); t.dag = Dag();
 	t.kolleger = 0; for (const auto& [id, n] : f.naer) if (n >= NAER_TID) for (const Folk& a : folk) if (a.id == id) { ++t.kolleger; t.pratsomme += a.person.trekk[int(person::Akse::Selskap)] > 0; }
 	if (f.barn) { t.fag = person::Fag::Ingen; } // barn har ingen jobb å være lei av
 	auto g = person::Grunner(f.person, t); if (f.barn) std::erase_if(g, [](const person::Grunn& x) { return x.tekst == "Nothing useful to do"; });
 	for (auto& x : behov::Grunner(f.behov)) g.push_back(std::move(x));
+	if (t.eget) { int bor = 0; for (const auto& [id, h] : hjem) bor += h == mitt->second; for (auto& x : husbygg::Trivsel(Huset(mitt->second), bor, t.dag)) g.push_back(std::move(x)); }
+	if (auto x = rasjon::Humor(porsjon, f.barn, t.barn > 0, Dag()); x.poeng) g.push_back(std::move(x));
 	std::stable_sort(g.begin(), g.end(), [](const person::Grunn& a, const person::Grunn& b) { return std::abs(a.poeng) > std::abs(b.poeng); }); return g;
 }
 
