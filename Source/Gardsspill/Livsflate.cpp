@@ -13,16 +13,37 @@ constexpr double VENSTREB = 322.0, TOPPY = 46.0, KJENTY = 222.0, SLEKTY = 304.0,
 constexpr uint32 Blekk = 0x3a2a26, Blekksvak = 0x7d684e, Blekkrod = 0x9c3830, Blekkstrek = 0x4a352c, Tidsfarge[] = {0x4a7a3c, 0x96701c, 0xa85428, 0x4a6a94};
 const TCHAR* const Tidsnavn[] = {TEXT("Spring"), TEXT("Summer"), TEXT("Autumn"), TEXT("Winter")};
 int32 Tiden(const Bygd& G, int32 Dag) { int32 N = 1; while (N < 4 * AARSDAGER && G.Aar(Dag + N) == G.Aar(Dag)) ++N; return N <= G.Vinterdager() ? 3 : FMath::Min((4 * AARSDAGER - N) / AARSDAGER, 2); } // årstiden på en dag, talt fra slutten av året
+// Vennskap og uvennskap kommer ofte mange om gangen. De i samme årstid står på én linje, så det andre i livet synes. Resten av hendelsene står hver for seg
+constexpr int32 NAVN = 3, ANSIKTER = 5; constexpr double ANSIKTB = 30.0; // så mange navn før det blir «and 4 others», så mange ansikter på linjen, og bredden på hvert
+const struct { int32 Slag; const TCHAR* Ord; } Samles[] = {{person::Minne::Venn, TEXT("Became friends with ")}, {person::Minne::Fiende, TEXT("Came to hate ")}, {person::Minne::Forsont, TEXT("Made peace with ")}};
+const TCHAR* Samling(int32 Slag) { for (const auto& S : Samles) if (S.Slag == Slag) return S.Ord; return nullptr; }
+FString Navnene(const TArray<FString>& N)
+{
+	const int32 Vist = N.Num() > NAVN + 1 ? NAVN : N.Num(); FString S; for (int32 I = 0; I < Vist; ++I) S += (!I ? TEXT("") : I == N.Num() - 1 ? TEXT(" and ") : TEXT(", ")) + N[I];
+	return N.Num() > Vist ? S + FString::Printf(TEXT(" and %d others"), N.Num() - Vist) : S;
+}
 FString Antallet(int32 N) { static const TCHAR* const T[] = {TEXT("No"), TEXT("One"), TEXT("Two"), TEXT("Three"), TEXT("Four"), TEXT("Five"), TEXT("Six"), TEXT("Seven"), TEXT("Eight"), TEXT("Nine"), TEXT("Ten")}; return N < 11 ? FString(T[N]) : FString::FromInt(N); }
 }
 
 ASkog::FBoks ASkog::Livsboken() const { const FVector2D V = Vindu / Flateskala(); return {FVector2D(SIDEKANT + VENSTREB + 8.0, TOPPY), FVector2D(V.X - SIDEKANT * 2.0 - VENSTREB - 8.0, V.Y - TOPPY - SIDEKANT)}; }
 
+ASkog::FBoks ASkog::Ansiktet(const FBoks& Rad, int32 K) const { return {Rad.Sted + FVector2D(Rad.Str.X - 38.0 - K * ANSIKTB, 2.0), FVector2D(28.0, Rad.Str.Y - 3.0)}; } // nummer K fra høyre på en linje som gjelder flere
+
 // Én linje for hver hendelse, og nederst det som skjedde med de andre etterpå
 TArray<ASkog::FLivslinje> ASkog::Livslinjer() const
 {
 	TArray<FLivslinje> Ut; const Blad* A = Bladet(); if (!A) return Ut; const auto Kjenner = [this](int32 Id) { return Id >= 0 && Id != Tallperson && Tall.bok.Finn(Id) ? Id : 0; };
-	for (const Linje& L : A->liv) { const std::string S = Tekst(L); if (S.empty() || !slekt::Kjent(*A, L)) continue; FLivslinje N; N.Aar = FMath::Max(1, Bygd.Aar(L.dag)); N.Tid = Tiden(Bygd, L.dag); N.Slag = L.slag; N.Hvem = Kjenner(L.hvem); N.Tekst = Ord(S); Ut.Add(N); }
+	for (const Linje& L : A->liv)
+	{
+		const std::string S = Tekst(L); if (S.empty() || !slekt::Kjent(*A, L)) continue; FLivslinje N; N.Aar = FMath::Max(1, Bygd.Aar(L.dag)); N.Tid = Tiden(Bygd, L.dag); N.Slag = L.slag; N.Hvem = Kjenner(L.hvem); N.Tekst = Ord(S);
+		if (const TCHAR* Foran = Samling(L.slag))
+		{
+			FLivslinje* Lik = Ut.FindByPredicate([&N](const FLivslinje& Q) { return Q.Slag == N.Slag && Q.Aar == N.Aar && Q.Tid == N.Tid; }); const FString Hen = Ord(L.navn);
+			if (Lik) { if (!Lik->Navn.Contains(Hen)) { Lik->Navn.Add(Hen); Lik->Flere.Add(N.Hvem); Lik->Hvem = 0; Lik->Tekst = Foran + Navnene(Lik->Navn); } continue; }
+			N.Navn.Add(Hen); N.Flere.Add(N.Hvem);
+		}
+		Ut.Add(N);
+	}
 	for (const Bok::Etter& E : Tall.bok.Siden(Tallperson))
 	{
 		FString Navn; const int32 Antall = static_cast<int32>(E.hvem.size()), Vist = Antall > 4 ? 3 : Antall; for (int32 I = 0; I < Vist; ++I) Navn += (!I ? TEXT("") : I == Antall - 1 ? TEXT(" and ") : TEXT(", ")) + Ord(Tall.bok.Finn(E.hvem[static_cast<size_t>(I)])->navn); if (Antall > Vist) Navn += FString::Printf(TEXT(" and %d others"), Antall - Vist);
@@ -63,7 +84,10 @@ void ASkog::Livssideknapper(TArray<FTallsted>& Ut) const
 {
 	double X = SIDEKANT + 150.0; const auto Knapp1 = [&](int32 Nr, const TCHAR* Navn) { const double B = P->Bredde(Navn) + 14.0; Ut.Add({Nr, {FVector2D(X, TOPPY + 104.0), FVector2D(B, 18.0)}}); X += B + 4.0; }; if (Personen()) { Knapp1(PERSONTALL, TEXT("In numbers")); Knapp1(VISDEM, TEXT("Show in town")); }
 	const FBoks M = Livsboken(); const double Y = M.Sted.Y + M.Str.Y - BUNNH; const bool bEgen = Tall.bok.Stamfar(Tallperson) != Slektsrot(); Ut.Add({TILTREET, {FVector2D(SIDEKANT, Y), FVector2D(bEgen ? VENSTREB - 118.0 : VENSTREB, BUNNH)}}); if (bEgen) Ut.Add({EGNE, {FVector2D(SIDEKANT + VENSTREB - 112.0, Y), FVector2D(112.0, BUNNH)}});
-	for (const FLivskort& K : Livskort()) Ut.Add({PERSONEN + K.Id, K.Boks}); const TArray<FLivslinje> L = Livslinjer(); for (const FLivsrad& R1 : Livsrader(L, FMath::Min(Livsrull, Livsmaks()))) if (L[R1.Nr].Hvem) Ut.Add({PERSONEN + L[R1.Nr].Hvem, {R1.Boks.Sted + FVector2D(66.0, 0.0), R1.Boks.Str - FVector2D(66.0, 0.0)}});
+	for (const FLivskort& K : Livskort()) Ut.Add({PERSONEN + K.Id, K.Boks}); const TArray<FLivslinje> L = Livslinjer(); for (const FLivsrad& R1 : Livsrader(L, FMath::Min(Livsrull, Livsmaks()))) {
+		if (L[R1.Nr].Hvem) { Ut.Add({PERSONEN + L[R1.Nr].Hvem, {R1.Boks.Sted + FVector2D(66.0, 0.0), R1.Boks.Str - FVector2D(66.0, 0.0)}}); continue; }
+		int32 K = 0; for (const int32 Id : L[R1.Nr].Flere) if (Id && K < ANSIKTER) Ut.Add({PERSONEN + Id, Ansiktet(R1.Boks, K++)});
+	}
 }
 
 void ASkog::TegnLivet(int32 Over)
@@ -112,6 +136,7 @@ void ASkog::TegnLivet(int32 Over)
 		if (R1.bTid && !bSmal) P->Tekst(Tidsnavn[Q.Tid], FVector2D(S.X + 72.0, Y - 5.0), Farge(Tidsfarge[Q.Tid]), 1.0, 0.0, false); const bool bDod = Q.Slag == person::Minne::Dod;
 		if (Q.Slag == person::Minne::Dode || bDod) { P->Flate(FVector2D(S.X + Ix - 1.0, Y - 6.0), FVector2D(1.5, 12), Farge(Blekkstrek)); P->Flate(FVector2D(S.X + Ix - 4.0, Y - 3.0), FVector2D(7.5, 1.5), Farge(Blekkstrek)); } else if (const FSmaamerke* Tegnet = Merkefor(Q.Slag)) Tegnmerke(*P, *Tegnet, FVector2D(S.X + Ix, Y)); else P->Flate(FVector2D(S.X + Ix - 1.5, Y - 1.5), FVector2D(3, 3), Farge(Blekksvak));
 		P->Tekst(Q.Tekst, FVector2D(S.X + Tx, Y - 5.0), Farge(bDod ? Blekkrod : Q.bEtter ? Blekksvak : Blekk), 1.0, 0.0, false); if (Q.Hvem) Slektsfigur(Q.Hvem, {FVector2D(S.X + B - 38.0, S.Y + 2.0), FVector2D(28, Hh - 3.0)}, 1.0, 4.0);
+		else { int32 K = 0; for (const int32 Id : Q.Flere) if (Id && K < ANSIKTER) { const FBoks F = Ansiktet(R1.Boks, K++); if (F.Har(Pek)) P->Flate(F.Sted, F.Str, Farge(0xb08a50, 0.35f)); Slektsfigur(Id, F, 1.0, 4.0); } }
 	}
 	if (Mest) { const double Hr = M.Str.Y - TITTELH - 12.0, Del = static_cast<double>(Rader.Num()) / L.Num(); const FVector2D S = M.Sted + FVector2D(M.Str.X - 9.0, TITTELH); P->Flate(S, FVector2D(2, Hr), Farge(Blekksvak, 0.35f)); P->Flate(S + FVector2D(0, (Hr - Hr * Del) * Fra / Mest), FVector2D(2, Hr * Del), Farge(Blekkstrek, 0.8f)); }
 }

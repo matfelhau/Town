@@ -70,6 +70,7 @@ bool ASkog::KlikkBy(FIntPoint Q)
 
 // Nyhetene fra byene blir beskjeder. Kommer noen med varer, åpnes tilbudet når spilleren ikke holder på med noe annet
 static constexpr int32 BYNYTT = 900; // nyhetene fra byene får egne numre, så de ikke blandes med Hendelse
+static const TCHAR* const HORTFOR = TEXT("Travellers speak of ");
 void ASkog::LesBynytt()
 {
 	if (Bygd.bynytt.empty()) return;
@@ -77,6 +78,7 @@ void ASkog::LesBynytt()
 	for (const byskjerm::Linje& L : Bygd.bynytt) if (byskjerm::Gjelder(Bygd.utland, L))
 	{
 		const bool bIlle = byskjerm::Haster(L.slag); FMelding M{UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L.slag)), 0.0, bIlle}; M.Slag = BYNYTT + L.slag; M.Gjelder = [this, L] { return byskjerm::Gjelder(Bygd.utland, L); }; /* de har gått, eller spilleren har svart */
+		if (L.slag == nabo::Nyhet::Hort && L.by >= 0) { M.Navn.Add(UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(L.by)].navn.c_str())); M.Folk.Add(0); M.Foran = HORTFOR; } // flere rykter blir til én beskjed
 		if (L.slag == nabo::Nyhet::Handler) { M.Sted = (FVector2D(Nabosyn.Leirplass) + 0.5) * R; M.bPerson = false; } Meld(M); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler;
 	}
 	Bygd.bynytt.clear();
