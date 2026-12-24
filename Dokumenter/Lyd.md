@@ -4,11 +4,12 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 92 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 100 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
 | Kroa: krus, benker, skål og peis | `Source/Gardsspill/Kjerne/Stedlyd.*`, prøvd i `Tester/lyd_test.cpp` |
+| Vinterfarene og allierte som kommer | `Source/Gardsspill/Kjerne/Farelyd.*`, prøvd i `Tester/lyd_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*`, målt i `Tester/miks_test.cpp` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -32,15 +33,14 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | Innsjø | Et klukk mot land av og til, nesten stille om vinteren | Vann som er bredt til alle kanter |
 | Dyp skog | Mørkt sus i kronene, en stamme som knirker, en hakkespett om dagen | Tette trær |
 | Fjell | Småstein som løsner | Fjell, og svakere i kløft, aske og tundra |
-| Tørt land | Sand og tørt gress som visler i vindkastene | Kløft og ørken, og svakere i aske |
+| Tørt land | Sand og tørt gress som visler i vindkastene, tre ganger så sterkt i en sandstorm i ørkenen | Kløft og ørken, og svakere i aske |
 | Blomstereng | En lerke, bare om dagen i oppholdsvær | Blomst og eng om våren |
 | Ovner | Dempet glo og smell gjennom veggen | Hus med `varme` igjen, vinternetter |
 | Ørkenen | En dyp tone når sanden raser nedover en sanddyne og synger, hvert halve minutt | Ikke i uvær |
 | Regnskogen | Sikader og en fugl med bøyde fløyt om dagen, trefrosker om natten, og det drypper alltid fra bladene | Ingen hakkespett her |
-| Kildelandet | Vann som koker, damp, og en geysir som spruter av og til | Sterkest ved `Slag::Berg` i biomet, for det er terrassene og geysirene |
+| Kildelandet | Vann som koker, og damp. Den nærmeste geysiren rumler og bruser når den gjør det i spillet | Sterkest ved `Slag::Berg` i biomet, for det er terrassene og geysirene |
 | Saltsletta | Nesten stille: et tynt plystr i krystallene, og salt som sprekker | Alltid |
 
-- Regnskogen, kildelandet og saltsletta er ikke på kartet ennå. Lyden er klar og slår seg på når `gard::Biom` får dem som nummer 12, 13 og 14, uten endringer her.
 - Spillet har ingen fosser ennå. En foss skal føres som `stryk` i `SeOmland`.
 - Alt glir over på omtrent halvannet sekund. Land ingen har sett, høres aldri.
 - Ingenting lagres. Lagene bruker 864 byte, og ingen lydklipp.
@@ -96,6 +96,8 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
 | Folk samler seg (0.10) | Koblet til i `Lytter`. Ved en begravelse slår `Sorgklokke` én gang, stille, når den første er framme ved graven, og den stille melodien spilles så lenge kameraet er i nærheten (`Lytter::Avskjed()`). På markedsdagen høres `ELyd::Handel` ved bålet hvert 2,5 til 5,3 sekund. Ingen stemmer |
+| Vinterfarene (0.10) | Koblet til i `Farelyd`, som `ULyd::Folg` kaller. Rottene gnager i det nærmeste lageret om natten, omtrent hvert tiende sekund (`Gnag`, og av og til `Rotte`). Når det brenner i et lager, høres `Tent` én gang og `Boette` så lenge noen slukker; knitringen er `Lyd->Brann`. Vinterstormen er vind i omtrent halv styrke, og den når ikke de fire landene langt ute |
+| Allierte (0.10) | Koblet til samme sted. `Hjelpere`, en lys lur og skritt, høres én gang når en flokk som skal verne byen, er framme |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
 | 0.9, allianser | `ELyd::Allianse` når en by sier ja, `ELyd::Brutt` når det blir kjent at den er slutt, og `ELyd::Sendebud` én gang når noen fra en annen by står og venter på svar |

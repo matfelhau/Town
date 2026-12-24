@@ -1,6 +1,7 @@
 #include "Landskap.h"
 
 #include "Bygd.h"
+#include "Villfare.h"
 
 #include <algorithm>
 #include <cmath>
@@ -15,6 +16,7 @@ constexpr int ORKEN = 11, REGNSKOG = 12, KILDER = 13, SALT = 14; // som i gard::
 constexpr int SER = 14, BRED = 4; // hvor mange ruter unna noe høres, og hvor langt fra land en rute må ligge for å høre til en innsjø
 constexpr int GLI = 32;           // styrken flyttes for hver 32. prøve. Det er tett nok til at ingen hører trinnene
 // Hvor sterkt hvert lag er. Alt skal ligge under arbeidet i bygda
+constexpr float RUMLER = 0.35f, SANDFOKK = 2.5f; // trykket rett før en geysir spruter, og hvor mye mer sanden visler i en sandstorm
 constexpr float STYRKE_HAV = 0.55f, STYRKE_DRAG = 0.030f, STYRKE_STRYK = 0.070f, STYRKE_OVN = 0.60f, STYRKE_SMELL = 0.30f, STYRKE_KLUKK = 0.030f, STYRKE_KRONE = 0.16f, STYRKE_SPETT = 0.050f, STYRKE_KNIRK = 0.012f, STYRKE_STEIN = 0.024f, STYRKE_SAND = 0.020f, STYRKE_LERKE = 0.012f;
 //                                 Skog   Eng    Fjell  Myr    Lauv   Kyst   Tundra Blomst Kløft  Aske   Kjempe Ørken  Regnsk Kilder Salt
 constexpr float TINDE_I[BIOMPLASS] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.25f, 0.0f, 0.6f, 0.3f, 0.0f, 0.0f, 0.0f, 0.2f, 0.0f};
@@ -31,12 +33,19 @@ struct Funn
 	float Styrke() const { return Naer(naermest); }
 	float Side() const { return sum > 0.0f ? Klem(venstre / sum * 1.4f, -0.8f, 0.8f) : 0.0f; }
 };
+
+// Trykket i en geysir nå, fra 0 til 1, eller -1 når berget ikke er en geysir. Slik skjermen tegner den, se Tingbilde.cpp
+float Trykket(const gard::Bygd& b, int x, int y)
+{
+	namespace vf = gard::villfare; const gard::Kart::Punkt h = b.Starthjorne(); const uint32_t fro = b.Startkart() ? b.Startkart()->fro : 0; if (vf::Steinen(fro, x - h.x, y - h.y) != vf::Kildestein::Geysir) return -1.0f;
+	const int n = vf::Utbrudd(fro, x - h.x, y - h.y, b.tikk); return n >= 0 ? Klem(float(vf::GEYSIR_SPRUTER - n) * 0.05f, 0.0f, 1.0f) : n >= -vf::GEYSIR_RUMLER ? RUMLER * (0.4f + 0.6f * float(n + vf::GEYSIR_RUMLER) / float(vf::GEYSIR_RUMLER)) : 0.0f;
+}
 }
 
 Omland SeOmland(const gard::Bygd& b, double kx, double ky)
 {
 	using namespace gard;
-	Omland o; Funn hav, elv, stryk, sjo, ovn, kilde; int av[BIOMPLASS] = {}; int vidt = 0, traer = 0, kjent = 0; float tinde = 0.0f, sand = 0.0f, eng = 0.0f;
+	Omland o; Funn hav, elv, stryk, sjo, ovn, kilde; int av[BIOMPLASS] = {}; int vidt = 0, traer = 0, kjent = 0; float tinde = 0.0f, sand = 0.0f, eng = 0.0f; double geysir = 1e9;
 	const int x0 = std::max(0, int(kx) - SER), x1 = std::min(b.B - 1, int(kx) + SER), y0 = std::max(0, int(ky) - SER), y1 = std::min(b.H - 1, int(ky) + SER);
 	for (int y = y0; y <= y1; ++y) for (int x = x0; x <= x1; ++x)
 	{
@@ -48,7 +57,11 @@ Omland SeOmland(const gard::Bygd& b, double kx, double ky)
 			else { const bool bred = b.Vann(x - BRED, y) && b.Vann(x + BRED, y) && b.Vann(x, y - BRED) && b.Vann(x, y + BRED); vidt += bred; (bred ? sjo : elv).Ta(x + 0.5 - kx, y + 0.5 - ky); }
 			continue;
 		}
-		const int i = int(b.BiomPaa(x, y)); const Ting* her = b.Paa(x, y); if (i == KILDER && her && her->slag == Slag::Berg) kilde.Ta(x + 0.5 - kx, y + 0.5 - ky); // terrassene og geysirene
+		const int i = int(b.BiomPaa(x, y)); const Ting* her = b.Paa(x, y); if (i == KILDER && her && her->slag == Slag::Berg)
+		{
+			const double dx = x + 0.5 - kx, dy = y + 0.5 - ky, d = std::hypot(dx, dy); kilde.Ta(dx, dy); // terrassene og geysirene. Bare den nærmeste geysiren høres, så det ikke spruter hele tiden
+			if (d < geysir) if (const float p = Trykket(b, x, y); p >= 0.0f) { geysir = d; o.fjernt.geysir = p * Naer(d); o.fjernt.geysirSide = Klem(float(dx) / SER * 1.4f, -0.8f, 0.8f); }
+		}
 		if ((x + y) % 2) continue; // annenhver rute er nok til å kjenne landet
 		++kjent; ++av[i]; tinde += TINDE_I[i]; sand += SAND_I[i]; eng += ENG_I[i]; if (her && her->slag == Slag::Tre) ++traer;
 	}
@@ -66,7 +79,7 @@ void Landskapslyd::Sett(const Omland& o, float natt, float vinter, float uvaer)
 {
 	const float dag = 1.0f - natt, ro = 1.0f - 0.7f * uvaer; fjernt.Sett(o.fjernt, natt, vinter, uvaer);
 	maal[HAV] = o.hav; maalSide[HAV] = o.havSide; maal[STRYK] = o.stryk * (1.0f - 0.5f * vinter); maalSide[STRYK] = o.strykSide; maalSide[ELV] = o.elvSide; maal[SJO] = o.sjo * (1.0f - 0.9f * vinter) * ro;
-	maal[OVN] = o.ovn * natt; maalSide[OVN] = o.ovnSide; maal[DYP] = o.dyp; maalDag = dag * (1.0f - uvaer); maal[TINDE] = o.tinde; maal[SAND] = o.sand * (1.0f - 0.6f * vinter); maal[ENG] = o.eng * dag * dag * (1.0f - std::min(1.0f, uvaer * 1.5f));
+	maal[OVN] = o.ovn * natt; maalSide[OVN] = o.ovnSide; maal[DYP] = o.dyp; maalDag = dag * (1.0f - uvaer); maal[TINDE] = o.tinde; maal[SAND] = o.sand * (1.0f - 0.6f * vinter) * (1.0f + SANDFOKK * uvaer * o.fjernt.orken); maal[ENG] = o.eng * dag * dag * (1.0f - std::min(1.0f, uvaer * 1.5f));
 }
 
 void Landskapslyd::Neste(float& v, float& h)

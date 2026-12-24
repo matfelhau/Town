@@ -57,7 +57,12 @@ Byggfeil Bygd::HindringBru(int x0, int y0, int x1, int y1) const
 	if (strid.flokk) return Byggfeil::Angrep;
 	const int langt = std::abs(x1 - x0) + std::abs(y1 - y0), dx = (x1 > x0) - (x1 < x0), dy = (y1 > y0) - (y1 < y0);
 	if ((dx && dy) || langt < 2 || langt - 1 > veinett::MAKS_BRU || !Kjent(x0, y0) || !Kjent(x1, y1) || !Fri(x0, y0) || !Fri(x1, y1) || Vad(x0, y0) || Vad(x1, y1)) return Byggfeil::Opptatt;
-	for (int i = 1; i < langt; ++i) { const int x = x0 + i * dx, y = y0 + i * dy; const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || (!Vann(x, y) && !Vad(x, y)) || veier.lagt.count(r) || veier.bestilt.count(r) || Paa(x, y)) return Byggfeil::Opptatt; }
+	int nye = 0; for (int i = 1; i < langt; ++i) // det som alt er lagt av ei bru, brukes om igjen uten å koste noe
+	{
+		const int x = x0 + i * dx, y = y0 + i * dy; const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || veier.bestilt.count(r) || Paa(x, y)) return Byggfeil::Opptatt;
+		if (const veinett::Slag* s = Veien(x, y)) { if (*s != veinett::Slag::Bru) return Byggfeil::Opptatt; } else if (Vann(x, y) || Vad(x, y)) ++nye; else return Byggfeil::Opptatt;
+	}
+	if (!nye) return Byggfeil::Opptatt;
 	for (int by = Byen(std::min(x0, x1), std::min(y0, y1), std::abs(x1 - x0) + 1, std::abs(y1 - y0) + 1); by >= 0; by = Byen(std::min(x0, x1), std::min(y0, y1), std::abs(x1 - x0) + 1, std::abs(y1 - y0) + 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt;
 	return FraBaalet(y0 * B + x0) || FraBaalet(y1 * B + x1) ? Byggfeil::Ingen : Byggfeil::IngenVei; // brua kan være det som åpner den andre siden
 }
@@ -66,7 +71,7 @@ bool Bygd::LeggBru(int x0, int y0, int x1, int y1)
 {
 	const int langt = std::abs(x1 - x0) + std::abs(y1 - y0), dx = (x1 > x0) - (x1 < x0), dy = (y1 > y0) - (y1 < y0);
 	if (HindringBru(x0, y0, x1, y1) != Byggfeil::Ingen || int(veier.bestilt.size()) + langt - 1 > veinett::MAKS_BESTILT || int(veier.lagt.size() + veier.bestilt.size()) + langt - 1 > veinett::MAKS_RUTER) return false;
-	for (int i = 1; i < langt; ++i) veier.Bestill(Rute(x0 + i * dx - HjorneX(), y0 + i * dy - HjorneY()), veinett::Slag::Bru);
+	for (int i = 1; i < langt; ++i) veier.Bestill(Rute(x0 + i * dx - HjorneX(), y0 + i * dy - HjorneY()), veinett::Slag::Bru, dy != 0);
 	return true;
 }
 
@@ -100,7 +105,7 @@ bool Bygd::VelgVei(Folk& f)
 		if (q.slag == veinett::Slag::Vei) prov(r); else for (int i = 0; i < 4; ++i) { const int x = r % B + DX[i], y = r / B + DY[i]; if (Fri(x, y)) prov(y * B + x); }
 	};
 	for (size_t i = 0; i < n; ++i) se(naer[i].second);
-	if (bd >= UENDELIG) for (const auto& [d, r] : naer) if (veier.bestilt.at(Veisted(r)).slag == veinett::Slag::Bru) { se(r); if (bd < UENDELIG) break; } // midten av ei bru kan være nærmest uten at noen kommer dit
+	if (bd >= UENDELIG && naer.size() > n) { std::sort(naer.begin(), naer.end()); for (size_t i = n; i < naer.size() && bd >= UENDELIG; ++i) se(naer[i].second); } // de nærmeste kan ligge på feil side av vannet, eller midt i ei bru uten at noen kommer dit
 	if (bd >= UENDELIG) return false;
 	const auto& k = veinett::Koster(slag); p.jobb = Jobb::Bygg;
 	if (f.antall >= k.antall && f.vare == k.vare) { p.gjor = Gjor::Arbeid; return Sett(f, p); }

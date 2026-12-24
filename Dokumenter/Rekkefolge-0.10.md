@@ -12,7 +12,7 @@
 | 3 | PR 465, bunten for 0.10 (bytrinn, avlinger, eierskap, meninger) | lydtråden | **inne** |
 | 3b | PR 451, reisende går utenom trær, stein og hus | byertråden | **inne** |
 | 4 | Steinveier og bruer (PR 483, med PR 331) | gruvetråden og balansetråden | **inne** i femte bolk |
-| 4b | **Turen er kommet:** rett det Codex fant i 483. En stanset bru skal ikke stenge for annet veiarbeid, en halv bru skal kunne bestilles på nytt, og angring skal ikke ta nabobrua | gruvetråden | Smale stier er **inne**. Grusvei, og at folk selv oppgraderer veiene, går **til 0.11** |
+| 4b | Smale stier, og rettelser for bruer og veiarbeid | gruvetråden | **inne**. Grusvei, og at folk selv oppgraderer veiene, går **til 0.11** |
 | 5 | Prøvene for stier på steinvei | gruvetråden | Stiene selv er i 0.9. `stikobling_test` fra 388 leser det gamle formatet og rettes når 388 går inn |
 | 6 | Kroa (PR 524) | behovstråden | **inne** i femte bolk |
 | 7 | PR 330, og jobbvalg (hvilke jobber folk liker) | behovstråden | **inne** |
@@ -30,6 +30,20 @@
 | 17 | PR 302, varer og farer langt ute | karttråden | **inne** |
 | 18 | Handelsfolk oftere, også om vinteren (`besok`) | balansetråden | **inne**. Drap, hendelser og besøk er nå samlet, så hele 0.10 kan måles |
 | 19 | En alliert som er truet, ber oss om folk (PR 544) | byertråden | **Til 0.11**, så 0.10 ikke vokser mer. Slås sammen når 0.10 er låst |
-| 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin | lydtråden | **Turen er kommet** når femte bolk er sendt. Bare kallene, ikke reglene for veiene |
-| 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen | figurteamet | **I gang.** Ja, ta den til 0.10 |
+| 20 | Lydene fra PR 332 til steinveier og bruer. Kroa har sin, og lyd til farene (PR 539) er inne | lydtråden | **Turen er kommet.** Bare kallene, ikke reglene for veiene. Dette er det siste nye til 0.10 |
+| 21 | Husene og plassen rundt bålet følger byens trinn (PR 305), bare på skjermen (PR 558) | figurteamet | **inne** i sjette bolk |
 | 22 | Brygga fra PR 305 på skjermen, der folk fisker | lydtråden | **Til 0.11**. Bygg den gjerne nå, men slå den ikke sammen før 0.10 er låst |
+
+## Før 0.10 låses
+
+Etter sjette bolk tas bare rettelser, rad 20 og det som står her. Nye funksjoner går til 0.11.
+
+| Hva | Hvem | Merknad |
+|---|---|---|
+| Mål balansen med alt samlet: drap, sult, kulde, ulver, fødsler og vekst, på alle vanskelighetene | balansetråden | Kan begynne når sjette bolk er på samlegrenen. Bonusene, kroa og farligere ulver er nye siden sist |
+| Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
+| Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
+| Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjette bolk. Skjer det ikke lenger, skriv det i saken |
+| «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
+| To lagringer fra 0.9 i `Tester/utgaver` | plantråden | Når 0.9 er gitt ut |
+| Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |

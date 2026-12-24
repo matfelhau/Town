@@ -46,6 +46,15 @@ Raad Raadet(const Rasjon& r, const Bygda& b)
 	return full > trengs ? Raad::Nok : Raad::Ingen; // én dag til gode, så rådet ikke skifter fram og tilbake
 }
 
+// Vintermeldingen gjelder valgt porsjon. Det vanlige sparerådet kan allerede være synlig.
+// Skjermen husker underskuddet fra forrige bilde, også når meldingen ikke skal gjentas.
+bool NyVintermangel(const Rasjon& r, const Bygda& b, bool& manglet)
+{
+	const bool mangler = b.tilVaar > 0 && DagerMat(r.valg, b) < b.tilVaar;
+	const bool ny = mangler && !manglet; manglet = mangler;
+	return ny;
+}
+
 bool SeEtter(Rasjon& r, const Bygda& b)
 {
 	if (Raadet(r, b) != Raad::Nok || DagerMat(Porsjon::Full, b) <= b.overVinter) { r.nok = 0; return false; }

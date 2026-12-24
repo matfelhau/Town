@@ -10,7 +10,7 @@ prov=(g++ -std=c++20 -fsyntax-only -isystem "$bygg" -ISource/Gardsspill)
 (( $# )) && filer=$(printf 'Source/Gardsspill/%s\n' "$@")
 
 "${prov[@]}" -DFEIL=0 Tester/uekte/feil.cpp
-for feil in {1..8}; do
+for feil in {1..9}; do
     if "${prov[@]}" -DFEIL="$feil" Tester/uekte/feil.cpp 2>/dev/null; then
         echo "Tester/uekte/feil.cpp med FEIL=$feil skulle ikke latt seg kompilere." >&2
         exit 1
