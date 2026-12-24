@@ -289,5 +289,6 @@ void ASkog::KjorTest(double Dt)
 {
 	Stegtid += Dt; if (Testpause > 0.0) { Testpause -= Dt; return; }
 	if (Stegnr < Steg.Num()) { if (Steg[Stegnr]()) { ++Stegnr; Stegtid = 0.0; } return; }
+	Sjekk(TEXT("skjermkortet tar hele arket med figurer"), P->FarPlass()); // gjelder alle selvtestene, for uten arket er alt hvite firkanter
 	UE_LOG(LogTemp, Display, TEXT("SELVTEST FERDIG %d feil"), Feil); FPlatformMisc::RequestExitWithStatus(false, Feil ? 1 : 0); bTest = Stegnr == 0; Steg.Reset(); Stegnr = 0;
 }
