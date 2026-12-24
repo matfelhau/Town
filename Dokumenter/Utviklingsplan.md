@@ -249,9 +249,9 @@ Utgavene heter det samme som i spillet: utgave 3 er 0.6, utgave 4 er 0.7, utgave
 | Trinn | Hva | Når | Hvem |
 | --- | --- | --- | --- |
 | **O4** | Lagringen i navngitte deler: et nytt system får én linje i `Kjerne/Deler.cpp`, og ikke et nytt GARD-nummer. `KRIG` er den første. Oppskriften står i Kontrakt.md | **ferdig**, rett etter PR 162 | planteamet |
-| **O5** | `Selvtest.cpp` delt i én fil for hver selvtest | samtidig med O4 | test på PC-en |
-| **O6** | Beskjedene i `LesHendelser` som en tabell hvert system kan legge til i | når `beskjeder-klikk` er flettet | forsiden på PC-en |
-| **O7** | Tegningen av hver ting i `Verden.cpp` i egne filer, som husene alt har | når O4 og O5 er inne, uten at 0.8 venter | figurer |
+| **O5** | Én fil for hver selvtest (`Selvtest<navn>.cpp`), og hjelperne i `Selvtest.inl`. En ny test er en egen fil, én linje i `Prover` i `Selvtest.cpp`, én i `Spill.h` og én i `Tester/skjerm.sh` | **ferdig** | planteamet |
+| **O6** | Hendelser og beskjeder i `Hendelsesflate.cpp`. En vanlig hendelse er én linje i tabellen `Vanlig` | **ferdig** | planteamet |
+| **O7** | Trærne i `Trebilde.cpp`, tingene i `Tingbilde.cpp` og folkene i `Folkebilde.cpp`. `Verden.cpp` har bakken og rekkefølgen | **ferdig** | planteamet |
 
 Når O4 er inne, får gruve og smie, ulver, vaner, mord og skole hver sin navngitte del i stedet for merkene `GARD17` og oppover. **Andre byer (PR 162) beholder `GARD16`** og går inn først av alt i 0.8.
 

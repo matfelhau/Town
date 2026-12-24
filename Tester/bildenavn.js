@@ -15,7 +15,7 @@ for (const fil of fs.readdirSync(kilde, {recursive: true})) {
     kode.set(fil, tekst);
 }
 const hent = fil => kode.get(sti.join('Gardsspill', fil));
-const verden = hent('Trebilde.cpp'), familie = hent('Kjerne/Familie.cpp');
+const verden = ['Verden.cpp', 'Trebilde.cpp', 'Tingbilde.cpp', 'Folkebilde.cpp'].map(hent).join('\n'), familie = hent('Kjerne/Familie.cpp');
 
 // Delene i Trebilde.cpp er nummerert fra null, hele trær har allerede ferdige navn.
 const deler = new Map();
@@ -60,7 +60,7 @@ stillinger.delete(omriss); // omriss når noen står bak et hus
 for (const start of prefiks) for (const figur of folk) for (const del of stillinger) {
     if (del === '_x' && figur !== 'ned') continue;
     const navn = start + figur + del;
-    krev(navn, 'Trebilde.cpp'); krev(navn + omriss, 'Trebilde.cpp');
+    krev(navn, 'Folkebilde.cpp'); krev(navn + omriss, 'Folkebilde.cpp');
 }
 
 // Pensel bruker vanlig bilde når vinterutgaven mangler.
