@@ -6,6 +6,7 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 | --- | --- |
 | De 75 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
+| Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -16,6 +17,26 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 - **Av seg selv:** `Lytter` leser bygda og melder fra om fottrinn, spising, trær som begynner å falle, kvelden, nye innbyggere og arbeidet i sankerhytta og skogvokterhytta.
 - **Stemmer:** *slått av* (`ULyd::bSnakk`) til Mathias har valgt nye. Slik er de laget: når folk prater, bytter de på å si korte lyder uten ord. Tone, klang, tempo og svingninger regnes ut fra id, kjønn og alder, så de lagres ikke. Sultne snakker mørkere, saktere og svakere. Høyst to stemmer høres om gangen, og bare nær kameraet. Venner snakker lyst og livlig og ler av og til, og uvenner kort, mørkt og hardt.
 - **Søvn:** hver tredje snorker svakt når kameraet er nær, og aldri to samtidig.
+
+## Landskapet
+
+`SeOmland` leser bygda fire ganger i sekundet og sier hva som ligger innen 14 ruter fra midten av kameraet. `Landskapslyd` lager lyden, og `Lydbilde` blander den inn i naturen, så den følger lydstyrken for Nature.
+
+| Sted | Lyd | Når |
+| --- | --- | --- |
+| Hav | Dønning langt ute, og vann som trekker seg tilbake over småstein | Vann i kystbiomet |
+| Elv | Bekken fra før, nå fra den siden elva ligger på | Smalt vann |
+| Stryk | Vann som presses mellom steiner | Vadesteder |
+| Innsjø | Et klukk mot land av og til, nesten stille om vinteren | Vann som er bredt til alle kanter |
+| Dyp skog | Mørkt sus i kronene, en stamme som knirker, en hakkespett om dagen | Tette trær |
+| Fjell | Småstein som løsner | Fjell, og svakere i kløft, aske og tundra |
+| Tørt land | Sand og tørt gress som visler i vindkastene | Kløft, og svakere i aske |
+| Blomstereng | En lerke, bare om dagen i oppholdsvær | Blomst og eng om våren |
+| Ovner | Dempet glo og smell gjennom veggen | Hus med `varme` igjen, vinternetter |
+
+- Spillet har ingen fosser og ingen ørken ennå. En foss skal føres som `stryk` i `SeOmland`, og en ørken får en kolonne i `SAND_I`.
+- Alt glir over på omtrent halvannet sekund. Land ingen har sett, høres aldri.
+- Ingenting lagres. Lagene bruker 416 byte, og ingen lydklipp.
 
 ## Kobling i Spill.cpp
 
