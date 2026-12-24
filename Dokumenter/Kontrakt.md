@@ -279,13 +279,20 @@ Alle er morgenfugl eller nattugle (`rytme`), og noen har én vane i tillegg (`sa
 - `Hendelse::Ulver` har `tekst` og `hva`, som er `ulv::Hendelse::Slag`. `tall` er maten som ble tatt, eller skaden av et bitt. Maten føres i `brukt`.
 - **Til F1:** den ulvene dreper, fjernes med `Dra(id, true)`. Det skal bli et dødsfall med `Dodsfall::Angrep`, og `Tellere::tapt` skal øke når maten blir tatt.
 
+### Gruve, smie, vakttårn, fakler og ulver på skjermen
+- Tegningen, og det som er deres eget i panelet, ligger i `Haandverkflate.cpp`. Panelet åpnes med et klikk på bygningen, som for hyttene (`Hytteflate.cpp`), og størrelsen kommer fra `Hyttemaal`.
+- Smia: et klikk på et verktøy bestiller ett til (`Bygd::Bestill` uten navn), og krysset på raden tar det bort. Spilleren velger ikke hvem som får det, for folk deler verktøyet mellom seg selv. Gruven: et klikk på et stoff gir `OnskeGruve`, og et klikk til tar ønsket bort.
+- `TegnBygning` tegner en bygning som består av flere bilder. Vakten som står i tårnet, tegnes av `TegnVerksted` mellom de to bildene, og `Taarnet(F)` sier om noen står der.
+- Ulvene er bare øyne til noen har sett dem (`ulver.varslet`), og de vises aldri der ingen ser. `Morkmaten()` er `Utsatt()`, regnet ut to ganger i sekundet.
+- På F1 er det pensler for alle fire under Build, og `Wolves tonight` under Time (`Juks::Ulver`). Selvtesten heter `-Haandverk`.
+- Mangler: et eget bilde for kull (`i_kull`), som nå vises som stein, og bildene av ulver som jakter, flykter og ligger døde.
+
 ## Voksne figurer (24)
 Kvinner: ida, ada (gammel), rosa, edda (gammel), liv, una, mira, freya, noor, signe, yara, astrid
 Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 
 ## Byggemenyen slik den er laget (L2, trinn 2)
 - En ny bygning er én linje i `Byggverk` i `Tegnehjelp.h`: slag, fane, navn, bilde og en setning om nytten på høyst rundt 45 tegn. Prisen kommer fra `Bygd::Pris`. Fanene ligger i `Byggfaner`, og en fane uten bygninger vises ikke.
-- Safety trenger et eget ikon i `Byggfaner` før den første bygningen kommer dit.
 - Et klikk løfter bygningen (`bBaerer`), og neste klikk setter den ned. Med Shift får man en ny i hånden. Esc, høyreklikk eller et klikk på en knapp legger den fra seg. Å dra fra menyen virker også.
 - Alt ligger i `Byggflate.cpp`. `ByggUnder` gir knappen, fanen eller bygningen under musa.
 

@@ -107,6 +107,14 @@ private:
 	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; bool HyttepanelUnder(FVector2D Skjerm) const;
 	void VelgHytte(int32 Id); void Hytteklikk(); FString Hyttestatus(const gard::Ting& T, FLinearColor& Tone); FString Skogtekst(gard::Slag S, int32 X, int32 Y, FLinearColor& Tone) const;
 	void TegnSirkel(gard::Slag S, int32 X, int32 Y); void TegnHyttevarer(const gard::Ting& T, FVector2D Fot, const FStil& S); void TegnHyttepanel(); int32 Hytte = 0;
+	// Gruven, smia, vakttårnet, faklene og ulvene, se Haandverkflate.cpp. Knappene er krysset, det gruven skal lete etter, verktøyet i smia, og krysset på hver bestilling
+	enum EHytteknapp : int32 { HYTTELUKK = 0, ONSKET = 10, SMIDD = 20, KOEN = 100 }; struct FTallsted { int32 Nr; FBoks Boks; };
+	FVector2D Hyttemaal(const gard::Ting& T) const; FString Hyttelinje(const gard::Ting& T, FLinearColor& Tone) const; TArray<FTallsted> Hytteknapper() const; int32 HytteknappUnder(FVector2D Skjerm) const; void Hytteknapp(int32 Nr); bool Hyttehjul(int32 Vei); double Komaks() const;
+	void TegnGruvepanel(const gard::Ting& T, FVector2D H); void TegnSmiepanel(const gard::Ting& T, FVector2D H); double Korull = 0.0; // så langt køen i smia er rullet, i rader
+	void TegnBygning(gard::Slag S, bool bVinter, FVector2D Fot, const FStil& K); void TegnVerksted(const gard::Ting& T, bool bVinter, FVector2D Fot, const FStil& S);
+	const gard::Ting* Taarnet(const gard::Folk& F) const; FVector2D Taarnplass(const gard::Ting& T, const gard::Folk& F) const; // tårnet en vakt står i nå
+	struct FUlv { FVector2D Sted; bool bSpeil = false; double Skritt = 0.0; }; TMap<int32, FUlv> Ulvesteder; void FlyttUlver(double Dt); void TegnUlv(const gard::ulv::Ulv& U); void TegnUlveoyne();
+	const TArray<int32>& Morkmaten() const; mutable TArray<int32> Morkmat; mutable double Morktid = -10.0;
 	static constexpr double VB = 196.0, VH = 98.0, DAGH = TOPP + 21.0; // vinterpanelet, og høyden på dagen med mat og ved under
 	FVector2D Vintersted() const { return FVector2D(Flatebredde() - MARG - VB, MARG + DAGH + 8.0); }
 	FBoks Dagsted() const { return {FVector2D(Flatebredde() - MARG - Hoyre, MARG), FVector2D(Hoyre, DAGH)}; }
@@ -153,7 +161,6 @@ private:
 	FString Mal(int32& Ferdig, int32& Trengs);
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
 	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
-	struct FTallsted { int32 Nr; FBoks Boks; };
 	struct FTallrute { gard::stat::Kort Kort; FBoks Boks, Graf; TArray<FTallsted> Rader, Titler; }; // Nr er rekken i Rader, og gruppen i Titler
 	struct FTallrad { FString Navn; int32 Folk = 0; const TCHAR* Ikon = nullptr; TArray<double> Tall; }; // under 0 er tomt
 	FBoks Tallikon() const { return {FVector2D(MARG + Venstre.X + MELLOM, MARG), FVector2D(TOPP + 2.0, TOPP)}; } // knappen ved siden av varene

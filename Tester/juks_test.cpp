@@ -78,7 +78,7 @@ int main(int n, char** arg)
 		std::mt19937 r{uint32_t(fro)}; const auto T = [&](int n) { return int(r() % uint32_t(n)); }; Bygd g; if (fro % 8 == 0) g.NyVerden(uint32_t(fro)); else Juks::Lag(g, O(fro % 3), uint32_t(fro), 0);
 		for (int i = 0; i < (fro % 8 ? 300 : 40); ++i) // det store kartet tar mye lengre tid å lagre
 		{
-			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(23);
+			const int id = g.folk[size_t(T(int(g.folk.size())))].id, x = T(g.B), y = T(g.H), hva = T(24);
 			switch (hva)
 			{
 			case 0: Juks::NyVoksen(g, T(2) == 0, T(4) == 0, x, y); break;
@@ -103,6 +103,7 @@ int main(int n, char** arg)
 			case 20: Juks::Innflytter(g); break;
 			case 21: Juks::Reis(g, id); break;
 			case 22: if (T(6) == 0) Juks::Fram(g, 1 + T(3)); break;
+			case 23: if (T(3) == 0 && Juks::Ulver(g)) KREV(g.Natt() && g.ulver.ute, "ulvene kom ikke"); break;
 			}
 			Hel(g, "kart " + std::to_string(fro) + ", valg " + std::to_string(hva)); for (int k = T(60); k > 0; --k) g.Tikk(); Hel(g, "kart " + std::to_string(fro) + ", tikk etter valg " + std::to_string(hva));
 		}

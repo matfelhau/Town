@@ -29,6 +29,8 @@ struct Juks
 	static int Innflytter(Bygd& g);
 	static bool Reis(Bygd& g, int id);
 
+	static bool Ulver(Bygd& g);                               // hopper til natten, og ulvene kommer nå. false når de ikke finner et mørkt sted å komme fra
+
 	// Varer
 	static long long Avvik(const Bygd& g, Vare v);            // det som finnes, minus det regnskapet sier. Skal alltid være 0
 	static int Gi(Bygd& g, Vare v, int n);                    // legges i lagrene. Gir hvor mye det var plass til

@@ -43,7 +43,7 @@ static_assert(UE_ARRAY_COUNT(Varer) == gard::VARER && UE_ARRAY_COUNT(Varefigur) 
 // Byggemenyen. En ny bygning er én linje i Byggverk, og en fane vises når den har minst én bygning. Prisen kommer fra Bygd::Pris
 struct FByggfane { const TCHAR* Navn; const TCHAR* Ikon; uint32 Farge; };
 enum EByggfane : int32 { BOLIGER, MATBYGG, LAGRE, VERKSTEDER, VAKTBYGG };
-inline const FByggfane Byggfaner[] = {{TEXT("Homes"), TEXT("hus"), 0xf0786a}, {TEXT("Food"), TEXT("v_kal"), 0x3fbf7a}, {TEXT("Storage"), TEXT("lager"), 0xe0833a}, {TEXT("Crafts"), TEXT("ambolt"), 0xc76bd0}, {TEXT("Safety"), TEXT("t_vinter"), 0x4da6ee}}; // Safety trenger et eget ikon før den første bygningen kommer dit
+inline const FByggfane Byggfaner[] = {{TEXT("Homes"), TEXT("hus"), 0xf0786a}, {TEXT("Food"), TEXT("v_kal"), 0x3fbf7a}, {TEXT("Storage"), TEXT("lager"), 0xe0833a}, {TEXT("Crafts"), TEXT("ambolt"), 0xc76bd0}, {TEXT("Safety"), TEXT("skjold"), 0x4da6ee}};
 struct FByggverk { gard::Slag Slag; int32 Fane; const TCHAR* Navn; const TCHAR* Ikon; const TCHAR* Nytte; }; // uten ikon tegnes et jorde
 inline const FByggverk Byggverk[] =
 {
@@ -52,9 +52,15 @@ inline const FByggverk Byggverk[] =
 	{gard::Slag::Sankerhytte, MATBYGG, TEXT("Gatherer's Hut"), TEXT("sankerhytte"), TEXT("Berries from thick forest nearby")},
 	{gard::Slag::Lager, LAGRE, TEXT("Storage"), TEXT("lager"), TEXT("Room for 150 more of every good")},
 	{gard::Slag::Skogvokterhytte, LAGRE, TEXT("Forester's Hut"), TEXT("skogvokterhytte"), TEXT("Fells old trees and plants new ones")},
+	{gard::Slag::Gruvehus, VERKSTEDER, TEXT("Mine"), TEXT("gruveinngang"), TEXT("Stone, iron, coal and crystals. Near rocks")},
+	{gard::Slag::Smie, VERKSTEDER, TEXT("Smithy"), TEXT("smie"), TEXT("Turns iron and wood into good tools")},
+	{gard::Slag::Vakttaarn, VAKTBYGG, TEXT("Watchtower"), TEXT("taarn"), TEXT("A guard up here sees wolves in time")},
+	{gard::Slag::Fakkel, VAKTBYGG, TEXT("Torch"), TEXT("fakkel"), TEXT("Wolves shun light. Burns 1 wood a night")},
 };
 inline const FByggverk* Verket(gard::Slag S) { for (const FByggverk& B : Byggverk) if (B.Slag == S) return &B; return nullptr; }
 inline const TCHAR* Byggbilde(gard::Slag S) { const FByggverk* B = Verket(S); return B && B->Ikon ? B->Ikon : TEXT("lager"); }
+inline FVector2D Byggmaal(gard::Slag S) { return S == gard::Slag::Smie ? FVector2D(80, 142) : S == gard::Slag::Vakttaarn ? FVector2D(46, 166) : FVector2D(52, 100); } // hvor langt en arbeidsplass rekker til hver side og opp fra foten
+inline int32 Byggtid(gard::Slag S) { using namespace gard; return S == Slag::Hus ? tall::ARBEID_HUS : S == Slag::Lager ? tall::ARBEID_LAGER : S == Slag::Smie ? tall::ARBEID_SMIE : S == Slag::Vakttaarn ? tall::ARBEID_TAARN : S == Slag::Fakkel ? tall::ARBEID_FAKKEL : tall::ARBEID_HYTTE; } // som i Bygd::Bygg
 constexpr int32 KALDT = gard::VARER, FROST = KALDT + 1, HJERTE = KALDT + 2; // ikoner i boblene ved siden av varene
 inline const TCHAR* Biomfunn[] = {TEXT("a deep forest"), TEXT("a wide meadow"), TEXT("rocky mountains"), TEXT("a misty bog"), TEXT("a leafy wood"), TEXT("the coast"), TEXT("the frozen tundra"), TEXT("a flower grove"), TEXT("a red canyon"), TEXT("the ashlands"), TEXT("a giant forest")}; // samme rekkefølge som Biom
 static_assert(UE_ARRAY_COUNT(Biomfunn) == gard::ALLE_BIOMER);

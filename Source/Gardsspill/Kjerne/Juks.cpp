@@ -159,6 +159,12 @@ bool Juks::KanSette(const Bygd& g, Slag s, int x, int y)
 	return (s == Slag::Tre || s == Slag::Berg || s == Slag::Plante) && g.Fri(x, y) && !g.vad[size_t(y) * g.B + x] && (!g.Paa(x, y) || g.Paa(x, y)->slag == Slag::Spire);
 }
 
+bool Juks::Ulver(Bygd& g)
+{
+	if (!g.Natt()) Til(g, Klokke::Natt); Bygd::Ulvesyn s; if (g.ulver.ute || !g.Ulvenatt(s)) return false;
+	const Ting& b = g.ting.at(g.Alle(Slag::Baal)[0]); std::vector<ulv::Hendelse> h; const bool ok = ulv::Start(g.ulver, {g.Dag(), g.Tid() == Aarstid::Vinter, int(g.folk.size()), std::max(g.fare, 100)}, s.naa, b.x, b.y, g.Kast(), h); g.Ulvene(h); return ok;
+}
+
 int Juks::Sett(Bygd& g, Slag s, int x, int y)
 {
 	if (!KanSette(g, s, x, y)) return -1;
