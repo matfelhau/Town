@@ -1,13 +1,12 @@
 #include "Vertshus.h"
 #include <algorithm>
+#include <iomanip>
 #include <istream>
 #include <iterator>
 #include <ostream>
-#include <set>
 
 namespace gard::vertshus
 {
-static constexpr int UTGAVE = 1;
 static constexpr const char* HISTORIER[] = {
 	"I once saw a fox cross a frozen lake with a loaf of bread",
 	"We found a pear tree growing on the roof of an old mill",
@@ -44,6 +43,9 @@ static constexpr const char* HISTORIER[] = {
 };
 static_assert(std::size(HISTORIER) >= 30);
 
+int Historier() { return int(std::size(HISTORIER)); }
+const char* Historie(int nr) { return nr >= 0 && nr < Historier() ? HISTORIER[nr] : ""; }
+
 struct Terning
 {
 	uint32_t s;
@@ -57,51 +59,47 @@ struct Terning
 
 Utfall Kveld(const std::vector<Gjest>& gjester, int mat, int plasser, uint32_t slump)
 {
-	Utfall u;
-	if (plasser <= 0) return u;
-	std::vector<Gjest> ko; std::set<int> sett;
-	for (const Gjest& g : gjester) if (g.id >= 0 && sett.insert(g.id).second) ko.push_back(g);
-	Terning t{slump};
-	const size_t n = std::min(ko.size(), size_t(plasser));
+	Utfall u; if (plasser <= 0) return u;
+	std::vector<int> ko; const auto samme = [&](int a, int b) { return gjester[size_t(a)].id == gjester[size_t(b)].id && gjester[size_t(a)].reisende == gjester[size_t(b)].reisende; };
+	for (int g = 0; g < int(gjester.size()); ++g) if (gjester[size_t(g)].id >= 0 && std::none_of(ko.begin(), ko.end(), [&](int a) { return samme(a, g); })) ko.push_back(g);
+	Terning t{slump}; const size_t n = std::min(ko.size(), size_t(plasser));
 	for (size_t j = 0; j < n; ++j)
 	{
-		std::swap(ko[j], ko[j + t.Kast(ko.size() - j)]);
-		const Gjest& g = ko[j];
-		u.inne.push_back(g.id);
-		if (g.reisende) u.overnatter.push_back(g.id);
-		const bool spist = u.brukt < mat;
-		if (spist) ++u.brukt;
-		// Et måltid eller en samtale hjelper. Den siste ved et oddetallsbord blir med i forrige par.
-		if (g.humor < BEST && (spist || n > 1)) u.gladere.push_back(g.id);
-		if (j % 2 || (j && j + 1 == n)) u.kjent.emplace_back(ko[j-1].id, g.id);
+		std::swap(ko[j], ko[j + t.Kast(ko.size() - j)]); const int g = ko[j]; const Gjest& q = gjester[size_t(g)];
+		u.inne.push_back(g); if (q.reisende) u.overnatter.push_back(g);
+		const bool spiser = q.sulten && int(u.spiser.size()) < mat; if (spiser) u.spiser.push_back(g);
+		if (spiser || n > 1) u.gladere.push_back(g);
+		if (j % 2 || (j && j + 1 == n)) u.kjent.emplace_back(ko[j - 1], g); // den siste ved et bord med oddetall blir med i forrige par
 	}
-	if (!u.overnatter.empty())
-	{
-		u.forteller = u.overnatter[t.Kast(u.overnatter.size())];
-		u.historie = HISTORIER[t.Kast(std::size(HISTORIER))];
-	}
+	if (!u.overnatter.empty()) { u.forteller = u.overnatter[t.Kast(u.overnatter.size())]; u.historie = int(t.Kast(size_t(Historier()))); }
 	return u;
 }
 
-void Skriv(std::ostream& o, const Vertshus& v)
+// ------------------------------------------------ lagring
+void Skriv(std::ostream& o, const Kroer& k)
 {
-	o << UTGAVE << ' ' << v.mat << ' ' << v.plasser << ' ' << v.slump << ' ' << v.gjester.size() << ' ';
-	for (const auto& g : v.gjester) o << g.id << ' ' << int(g.reisende) << ' ' << g.humor << ' ';
+	o << k.hus.size();
+	for (const auto& [id, h] : k.hus)
+	{
+		o << ' ' << id << ' ' << h.gjester.size(); for (const int g : h.gjester) o << ' ' << g;
+		o << ' ' << h.sist.dag << ' ' << h.sist.gjester << ' ' << h.sist.reisende << ' ' << h.sist.maaltider << ' ' << h.sist.historie << ' ' << std::quoted(h.sist.forteller) << ' ' << std::quoted(h.sist.fra);
+	}
+	o << ' ' << k.glad.size(); for (const auto& [id, dag] : k.glad) o << ' ' << id << ' ' << dag;
 }
 
-bool Les(std::istream& i, Vertshus& v)
+bool Les(std::istream& i, Kroer& k)
 {
-	Vertshus ny; int utgave, n; long long slump;
-	if (!(i >> utgave) || utgave != UTGAVE || !(i >> ny.mat >> ny.plasser >> slump >> n)) return false;
-	if (ny.mat < 0 || ny.plasser < 0 || slump < 0 || slump > UINT32_MAX || n < 0) return false;
-	ny.slump = uint32_t(slump);
-	for (int j = 0; j < n; ++j)
+	Kroer ny; int n = 0; if (!(i >> n) || n < 0 || n > MANGE) return false;
+	while (n--)
 	{
-		Gjest g; int reisende;
-		if (!(i >> g.id >> reisende >> g.humor) || g.id < 0 || reisende < 0 || reisende > 1 || g.humor < 0 || g.humor > BEST) return false;
-		g.reisende = reisende != 0; ny.gjester.push_back(g);
+		int id = 0, m = 0; Hus h; if (!(i >> id >> m) || id <= 0 || m < 0 || m > PLASSER) return false;
+		while (m--) { int g = 0; if (!(i >> g) || g < 0 || std::find(h.gjester.begin(), h.gjester.end(), g) != h.gjester.end()) return false; h.gjester.push_back(g); }
+		Sist& s = h.sist; if (!(i >> s.dag >> s.gjester >> s.reisende >> s.maaltider >> s.historie >> std::quoted(s.forteller) >> std::quoted(s.fra))) return false;
+		if (s.dag < -1 || s.gjester < 0 || s.gjester > PLASSER || s.reisende < 0 || s.reisende > s.gjester || s.maaltider < 0 || s.maaltider > s.gjester || s.historie < -1 || s.historie >= Historier()) return false;
+		if (!ny.hus.emplace(id, std::move(h)).second) return false;
 	}
-	v = std::move(ny);
-	return true;
+	if (!(i >> n) || n < 0 || n > 100000) return false;
+	while (n--) { int id = 0, dag = 0; if (!(i >> id >> dag) || id < 0 || dag < 0 || !ny.glad.emplace(id, dag).second) return false; }
+	k = std::move(ny); return true;
 }
 }

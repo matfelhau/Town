@@ -1,82 +1,51 @@
+// Én kveld på kroa, uten bygda: plassene, maten, hvem som blir kjent, fortellingene og lagringen.
 #include "../Source/Gardsspill/Kjerne/Vertshus.h"
 #include <algorithm>
-#include <iostream>
+#include <cstdio>
 #include <random>
 #include <set>
 #include <sstream>
-#include <stdexcept>
 using namespace gard::vertshus;
 
-static void Krev(bool ok, const char* hva) { if (!ok) throw std::runtime_error(hva); }
-static Utfall Prov(const Vertshus& v) { return Kveld(v.gjester,v.mat,v.plasser,v.slump); }
+static long long sjekker = 0; static int feil = 0;
+static void Krev(bool ok, const char* hva) { ++sjekker; if (!ok && ++feil <= 30) printf("  FEIL: %s\n", hva); }
 
 static void Grenser()
 {
-	const std::vector<Gjest> alene={{0,true,0},{0,true,0}};
-	Krev(Kveld(alene,2,0,1)==Utfall{} && Kveld(alene,2,-1,1)==Utfall{},"stengt vertshus");
-	auto u=Kveld(alene,-1,2,1);
-	Krev(u.inne.size()==1 && !u.brukt && u.gladere.empty() && u.kjent.empty(),"alene uten mat");
-	Krev(u.overnatter==u.inne && u.forteller==0 && !u.historie.empty(),"reisende uten historie");
-	u=Kveld({{1,false,20}},2,3,1);
-	Krev(u.gladere==u.inne && u.brukt==1 && u.historie.empty() && u.forteller==-1,"lokal gjest");
-	u=Kveld({{1,false,20},{2,false,BEST},{3,true,30}},0,3,1);
-	Krev(u.kjent.size()==2 && u.gladere.size()==2 && std::count(u.gladere.begin(),u.gladere.end(),2)==0,"samtale og humør");
-	for (const char* feil : {"", "2 0 0 0 0", "1 -1 0 0 0", "1 1 -1 0 0", "1 0 0 -1 0", "1 0 0 0 1", "1 0 0 0 1 0 2 0", "1 0 0 0 1 0 0 101"})
+	const std::vector<Gjest> alene{{0, true, true}, {0, true, true}};
+	Krev(Kveld(alene, 2, 0, 1) == Utfall{} && Kveld(alene, 2, -1, 1) == Utfall{}, "en stengt kro");
+	auto u = Kveld(alene, -1, 2, 1); Krev(u.inne.size() == 1 && u.spiser.empty() && u.gladere.empty() && u.kjent.empty(), "alene uten mat"); Krev(u.overnatter == u.inne && u.forteller == 0 && *Historie(u.historie), "den reisende forteller");
+	u = Kveld({{1, false, true}}, 2, 3, 1); Krev(u.gladere == u.inne && u.spiser.size() == 1 && u.historie == -1 && u.forteller == -1, "én sulten gjest");
+	u = Kveld({{1, false, false}}, 9, 3, 1); Krev(u.spiser.empty() && u.gladere.empty(), "den mette får ikke mat");
+	u = Kveld({{1, false, true}, {1, true, false}, {2, false, false}}, 9, 9, 1); Krev(u.inne.size() == 3 && u.kjent.size() == 2 && u.gladere.size() == 3 && u.spiser == std::vector<int>{0}, "reisende har egne numre");
+	Krev(Historier() >= 30 && !*Historie(-1) && !*Historie(Historier()), "fortellingene");
+}
+
+static void Kvelder(uint32_t fro, std::set<int>& historier)
+{
+	std::mt19937 r(fro);
+	for (int kveld = 0; kveld < 20; ++kveld)
 	{
-		Vertshus v{alene,1,2,1}, gammel=v;
-		std::istringstream fil(feil);
-		Krev(!Les(fil,v) && v==gammel,"skadet lagring");
+		const int mat = int(r() % 25), plasser = int(r() % 35), n = int(r() % 40); const uint32_t slump = uint32_t(r()); std::vector<Gjest> l; for (int j = 0; j < n; ++j) l.push_back({j / 2, j % 2 == 0, r() % 2 == 0}); if (n) l.push_back(l.front());
+		const Utfall u = Kveld(l, mat, plasser, slump); Krev(Kveld(l, mat, plasser, slump) == u, "samme start gir samme kveld");
+		const std::set<int> inne(u.inne.begin(), u.inne.end()); int sultne = 0; std::set<int> reisende, prat; for (const int g : inne) { Krev(g >= 0 && g < n, "ukjent gjest"); sultne += l[size_t(g)].sulten; if (l[size_t(g)].reisende) reisende.insert(g); }
+		Krev(inne.size() == u.inne.size() && int(inne.size()) == std::min(n, plasser), "aldri flere enn det er plass til, og ingen to ganger");
+		Krev(int(u.spiser.size()) == std::min(sultne, mat) && std::set<int>(u.spiser.begin(), u.spiser.end()).size() == u.spiser.size(), "ett måltid til hver sulten, så lenge det er mat"); for (const int g : u.spiser) Krev(inne.count(g) && l[size_t(g)].sulten, "bare de sultne spiser");
+		for (const auto& [a, b] : u.kjent) { Krev(a != b && inne.count(a) && inne.count(b), "ingen møter seg selv eller en utenfor"); prat.insert(a); prat.insert(b); } Krev(inne.size() < 2 || prat == inne, "alle har noen å snakke med");
+		Krev(u.gladere.size() == (inne.size() > 1 ? inne.size() : u.spiser.size()), "mat eller selskap gjør en glad");
+		Krev(std::set<int>(u.overnatter.begin(), u.overnatter.end()) == reisende && u.overnatter.size() == reisende.size(), "de reisende sover der"); Krev(reisende.empty() ? u.forteller == -1 && u.historie == -1 : reisende.count(u.forteller) == 1 && u.historie >= 0, "bare reisende forteller"); if (u.historie >= 0) historier.insert(u.historie);
 	}
 }
 
-static void Kvelder(int fro, std::set<std::string>& historier)
+static void Lagring()
 {
-	std::mt19937 rng(fro);
-	Vertshus v;
-	for (int kveld=0; kveld<20; ++kveld)
-	{
-		v.mat=int(rng()%25); v.plasser=int(rng()%35); v.slump=uint32_t(rng());
-		v.gjester.clear();
-		const int n=int(rng()%40);
-		for (int j=0; j<n; ++j) v.gjester.push_back({j,j%3==0,int(rng()%101)});
-		if (n) v.gjester.push_back(v.gjester.front());
-		std::stringstream fil; Skriv(fil,v);
-		Vertshus ny; Krev(Les(fil,ny) && ny==v,"ulik kø etter lasting");
-		const Utfall u=Prov(v);
-		Krev(Prov(ny)==u && Prov(v)==u,"ulik kveld");
-		std::set<int> inne(u.inne.begin(),u.inne.end()), reisende, gladere, prat;
-		Krev(inne.size()==u.inne.size() && int(inne.size())==std::min(n,v.plasser),"feil antall gjester");
-		Krev(u.brukt==std::min(int(inne.size()),v.mat),"feil antall måltider");
-		for (int id : inne)
-		{
-			Krev(id>=0 && id<n,"ukjent gjest");
-			const auto& g=v.gjester[size_t(id)];
-			if (g.reisende) reisende.insert(id);
-			if (g.humor<BEST && (inne.size()>1 || u.brukt)) gladere.insert(id);
-		}
-		for (int id : u.gladere) Krev(gladere.erase(id)==1,"feil humør");
-		Krev(gladere.empty(),"manglende humør");
-		for (const auto& [a,b] : u.kjent)
-		{
-			Krev(a!=b && inne.count(a) && inne.count(b),"møter seg selv eller en utenfor");
-			prat.insert(a); prat.insert(b);
-		}
-		Krev(inne.size()<2 || prat==inne,"ingen å snakke med");
-		Krev(u.overnatter.size()==reisende.size() && std::set<int>(u.overnatter.begin(),u.overnatter.end())==reisende,"feil overnatting");
-		if (reisende.empty()) Krev(u.forteller==-1 && u.historie.empty(),"historie uten reisende");
-		else { Krev(reisende.count(u.forteller) && !u.historie.empty(),"ingen historie"); historier.insert(u.historie); }
-	}
+	Kroer k; k.hus[7].gjester = {3, 1, 9}; k.hus[7].sist = {4, 6, 2, 3, 5, "Ada \"Red\" Moe", "Oakrest"}; k.hus[12]; k.glad = {{1, 4}, {3, 3}};
+	std::stringstream f; Skriv(f, k); Kroer ny; Krev(Les(f, ny) && ny == k, "lagringen gir det samme"); { std::stringstream t; Skriv(t, {}); Kroer x = k; Krev(Les(t, x) && x.Tom(), "tom"); }
+	for (const char* s : {"", "-1 0", "1 7 13 0", "1 7 2 3 3 -1 0 0 0 -1 \"\" \"\" 0", "1 0 0 -1 0 0 0 -1 \"\" \"\" 0", "1 7 0 4 2 3 0 -1 \"\" \"\" 0", "1 7 0 4 2 1 0 999 \"\" \"\" 0", "1 7 0 4 2 1 0 -1 \"\" \"\"", "0 1 -4 2", "0 2 4 2 4 3"}) { std::istringstream i(s); Kroer x = k; Krev(!Les(i, x) && x == k, s); }
 }
 
 int main()
 {
-	int fro=1;
-	try
-	{
-		Grenser(); std::set<std::string> historier;
-		for (; fro<=100; ++fro) Kvelder(fro,historier);
-		Krev(historier.size()>=30,"for få historier");
-		std::cout << "2000 kvelder og " << historier.size() << " historier prøvd\n";
-	}
-	catch (const std::exception& e) { std::cerr << "Frø " << fro << " " << e.what() << "\n"; return 1; }
+	Grenser(); Lagring(); std::set<int> historier; for (uint32_t fro = 1; fro <= 100; ++fro) Kvelder(fro, historier); Krev(int(historier.size()) == Historier(), "alle fortellingene blir brukt");
+	printf("vertshus: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }
