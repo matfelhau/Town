@@ -75,6 +75,9 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `1836be1` | Bildearket er en tredel mindre, og prøven stopper over 2048 rader (tett-ark, figurer) | 0.9 |
 | `17c60be` | PR 317: panelet for tegnene fra ånden, med selvtesten `-Tegn` | 0.9 |
 | `4c2abdd` | Ingen beskjed når to bare ikke kommer overens. Nag, hat og fare meldes fortsatt (stille) | 0.9 |
+| `f9df988` | PR 320: rødt omriss på ulvene, ledige plasser i legehytta, og syke med feber bruker den | 0.9 |
+| `8e9ae74` | Tasten O står på siden med taster (taster-oversikt) | 0.9 |
+| `05bf1f0` | Nye trær i regnskogen og askelandet, og mørkt glass i vinduene (nye-land, figurer) | 0.9 |
 
 ## Slik låses en utgave
 
