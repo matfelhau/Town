@@ -36,7 +36,7 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 | C6 | Ødelagte lagringer | `codex/oedelagte-lagringer` | ferdig, PR 118 |
 | C7 | Teksten i «What's new» | `codex/versjonstekst` | utgår, dekket av `Tester/nyheter_test.cpp` |
 | C8 | Tilfeldige handlinger | `codex/tilfeldig` | ferdig, PR 119 |
-| C9 | Minnefeil og udefinert oppførsel | `codex/minnefeil` | Claude tar den |
+| C9 | Minnefeil og udefinert oppførsel | `claude/project-thread-z4gbbt` | ferdig, `Tester/sikker.sh` |
 | C10 | Mange år | `codex/mange-aar` | ferdig, PR 120 |
 | C11 | Samme start, samme bygd | `codex/samme-bygd` | ferdig, PR 121 |
 | C12 | Veifinning mot fasit | `codex/veifinning` | ferdig, PR 122 |
@@ -55,13 +55,13 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 | C25 | Engelsk språkvask | `codex/spraakvask` | ferdig, PR 149 |
 | C26 | Gjennomgang av kart, syn og statistikk | `codex/gjennomgang-kart` | ferdig, PR 150 |
 | C27 | Gjennomgang av skjermen | `codex/gjennomgang-skjerm` | ferdig, PR 151 |
-| C28 | Prøv PR 158: F1 og F2, dødsfall og matrasjoner | ingen, svar på PR 158 | ledig |
+| C28 | Prøv PR 163: personkort, dødsfall og matrasjoner på skjermen | ingen, svar på PR 163 | ledig |
 | C29 | Prøv PR 145: H1, husutbygging | ingen, svar på PR 145 | ledig |
 | C30 | Prøv PR 155: slekten som huskes | ingen, svar på PR 155 | ledig |
 | C31 | Prøv PR 154: snu når målet er borte | ingen, svar på PR 154 | ledig |
 | C32 | Prøv PR 136: W4 og W5, gruve, smie og ulver | ingen, svar på PR 136 | ledig |
 | C33 | Prøv PR 156: M4, vanskelighet og lagring | ingen, svar på PR 156 | ledig |
-| C34 | Prøv PR 108: personkortet | ingen, svar på PR 108 | ledig |
+| C34 | Prøv PR 162: andre byer, handelsfolk og reisende | ingen, svar på PR 162 | ledig |
 | C35 | Prøv alt som venter, samlet | `codex/flett` | ledig |
 | C36 | Tekst som ikke får plass | `codex/tekstplass` | ledig |
 | C37 | Nye hull i prøvene | `codex/hull-3` | ledig |
@@ -80,15 +80,11 @@ Spør bare hvis valget kan slette noe eller endre `main`.
 
 Oppgaver som er ferdige, er tatt bort herfra. De står i pull requesten sin.
 
-### C9: minnefeil og udefinert oppførsel (`codex/minnefeil`)
-- Lag `Tester/sikker.sh`, som bygger regelprøvene med `-fsanitize=address,undefined`, og de som bruker tråder med `-fsanitize=thread` for seg. Skriptet tar navn på prøver som argument, for alle tar lang tid.
-- **Ferdig når:** alle prøvene er kjørt én gang, og funnene står i pull requesten med fil og linje.
-
 ### C28 til C34: prøv det som venter på å slås sammen
 
 Det som er laget, skal bli spillbart før noe nytt begynner. Disse oppgavene finner feilene før de når spillet. De har ingen egen gren, og svaret er én kommentar på pull requesten.
 
-- **Ta oppgaven:** se etter en kommentar som begynner med oppgavens nummer, for eksempel «C28:». Finnes den, er oppgaven tatt eller ferdig. Er pull requesten slått sammen eller lukket, hopp over oppgaven.
+- **Ta oppgaven:** se etter en kommentar som begynner med oppgavens nummer, for eksempel «C28:». Finnes den, er oppgaven tatt eller ferdig. Er pull requesten slått sammen eller lukket, hopp over oppgaven, hvis den ikke er erstattet av en ny som står i den siste kommentaren.
 - **Gjør:** flett pull requesten med siste samlegren i en kopi. Kjør prøvene som finnes, også `tilfeldig_test`, `langtid_test` med 100 år, `lik_test`, `generasjon_test` og `oedelagt_test`. Les endringen, og prøv det nye på måter prøvene i pull requesten ikke gjør. Bruk punktene under Code Review Rules i AGENTS.md.
 - **Svar:** begynn med nummeret, hvilken commit du prøvde, og om den kan slås sammen. Ta bare med feil du har gjenskapt, viktigst først: hva spilleren merker, frø og handlinger, fil og linje, og et forslag. Fant du ingen, skriv det og hva du prøvde. Lar den seg ikke flette, skriv hvilke filer det gjelder, og prøv grenen alene.
 - **Ikke** push til grenen, og ikke slå den sammen. Eieren retter.
@@ -96,13 +92,13 @@ Det som er laget, skal bli spillbart før noe nytt begynner. Disse oppgavene fin
 
 Se særlig etter:
 
-- **C28, PR 158:** 115 er samme arbeid i reglene, så prøv dem sammen.
+- **C28, PR 163:** PR 115 er reglene til dødsfallene, så prøv dem sammen. Se også skjermbildene: lange navn, mange venner, og tekst som ikke får plass.
 - **C29, PR 145:** Bygg ut hus mens folk bor og bygger i dem, fjern dem midt i, og lagre og last underveis.
 - **C30, PR 155:** Prøv funnet fra C16, og at gamle lagringer gir samme slekt som før.
 - **C31, PR 154:** Prøv funnene fra C8 og C15. Når den er inne, skal den kjente feilen i `tilfeldig_test` bort. Sjekk at noen gjør det.
 - **C32, PR 136:** Følg regnskapet for malm, stein og redskaper, og se etter folk som dør eller drar med redskap i hendene.
 - **C33, PR 156:** Prøv at valget følger med i lagringen, og at en avbrutt lagring aldri tar med seg den forrige.
-- **C34, PR 108:** Se skjermbildene: lange navn, mange venner, og tekst som ikke får plass.
+- **C34, PR 162:** Følg regnskapet når varer byttes med andre byer, og når reisende kommer eller drar midt i en handel. Lagre og last mens de er på besøk.
 
 ### C35: prøv alt som venter, samlet (`codex/flett`)
 - Lag `Tester/flett.sh`, som tar numre på pull requester i rekkefølge, fletter dem én etter én inn i samlegrenen i en midlertidig mappe, og kjører `Tester/bygg.sh`, `uekte.sh` og Node-sjekkene etter hver. Den skriver hvilke som går rett inn, hvilke filer som er i konflikt, og hvilken prøve som ble rød etter hvilken pull request. Hent dem med `git fetch origin pull/<nummer>/head`. Skriptet pusher aldri noe.
