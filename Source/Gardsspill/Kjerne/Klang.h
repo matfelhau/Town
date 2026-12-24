@@ -30,6 +30,7 @@ enum class Effekt : int
 	Ulvehyl,
 	Torden, Lynnedslag,                         // langt borte, og rett ved
 	Hone, Hane, Sau, Lam, Geit, Ku, Hest, Hov, Hund, Katt, Rotte, Gaas, Orn, Bjorn, // dyrene. Hov er ett skritt
+	And, Frosk, Kvitter, Vinger, Rev,           // dyrene i naturen: småfugler som sitter, og en flokk som letter
 	Snork, Gjesp, Skje, Vask, Doer, Vinsj, Uhell, // behovene: søvn, trøtt, suppe, vann, døra på utedoen, brønnen, og den som ikke rakk det
 	Venner, Uvenner,                            // to er blitt nære venner, eller uvenner
 	Klokker, Jubel, Frieri, Spedbarn,           // bryllupet, folk som jubler og klapper, et ja, og en nyfødt
