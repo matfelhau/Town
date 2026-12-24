@@ -27,7 +27,7 @@ const ASkog::FByfolk& ASkog::Byfolket(const nabo::Innbygger& Q, int32 Vil, bool 
 	if (Naa != Gjestenaa || Byfolk.IsEmpty()) { Gjestenaa = Naa; Byfolk.Reset(); Gjestene->Oppdater(Bygd.utland, Bygd.Hjemsted()); }
 	const FString Nokkel = FString::Printf(TEXT("%u %d %d %d %d %d"), Q.fro, Q.nr, Q.alder, (bVinter ? 1 : 0) + (bFange ? 2 : 0), Vil, bForer ? 1 : 0); if (const FByfolk* F = Byfolk.Find(Nokkel)) return *F;
 	const gjester::Gjest& G = bFange ? Gjestene->Finn(Q, bVinter, gjester::Rolle::Fange, nabo::VI) : Gjestene->Finn(Q, bVinter); FByfolk N; N.Navn = UTF8_TO_TCHAR(G.navn.c_str());
-	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, Q.alder), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
+	N.Figur = P->Person(Vil < 0 || bFange ? G.drakt : folkelag::Slagdrakt(*Bygd::Deler, folkelag::Innbygger(*Bygd::Deler, {Q.fro, Q.biom}, Q.nr, nabo::Levd(Q.alder)), Gjestene->Merke(G.by), bVinter, Vil, bForer)); return Byfolk.Add(Nokkel, MoveTemp(N));
 }
 
 void ASkog::SettNabosyn()
@@ -40,6 +40,7 @@ void ASkog::SettNabosyn()
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
 		S.Sikt = [this](int32 X, int32 Y) { const ESikt V = Sikt(X, Y); return V == ESikt::Ukjent ? ENabosikt::Ukjent : V == ESikt::Husket ? ENabosikt::Husket : ENabosikt::Synlig; };
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
+		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Underveis(F, Nabovi, Dogn, Bak); };
 		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
@@ -84,7 +85,7 @@ void ASkog::LesBynytt()
 	SettNabosyn(); bool bBesok = false; // leirplassen må være kjent
 	for (const byskjerm::Linje& L : Bygd.bynytt) if (byskjerm::Gjelder(Bygd.utland, L))
 	{
-		const bool bIlle = byskjerm::Haster(L.slag); FMelding M{UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L.slag)), 0.0, bIlle}; M.Slag = BYNYTT + L.slag; M.Gjelder = [this, L] { return byskjerm::Gjelder(Bygd.utland, L); }; /* de har gått, eller spilleren har svart */
+		const bool bIlle = byskjerm::Haster(L); FMelding M{UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L)), 0.0, bIlle}; M.Slag = BYNYTT + L.slag; M.Gjelder = [this, L] { return byskjerm::Gjelder(Bygd.utland, L); }; /* de har gått, eller spilleren har svart */
 		if (L.slag == nabo::Nyhet::Hort && L.by >= 0) { M.Navn.Add(UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(L.by)].navn.c_str())); M.Folk.Add(0); M.Foran = HORTFOR; } // flere rykter blir til én beskjed
 		if (L.slag == nabo::Nyhet::Handler) { M.Sted = (FVector2D(Nabosyn.Leirplass) + 0.5) * R; M.bPerson = false; } Meld(M); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler;
 	}
@@ -154,7 +155,7 @@ void ASkog::TegnByknapp()
 	P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Morkt, 0.88f), 2.0);
 	for (int32 H = 0; H < 2; ++H) { const double X = K.Sted.X + 4.0 + H * 9.0, Y = K.Sted.Y + (H ? 9.0 : 6.0); for (int32 I = 0; I < 4; ++I) P->Flate(FVector2D(X + 3.0 - I, Y + I), FVector2D(2.0 + 2 * I, 1.0), C); P->Flate(FVector2D(X + 1.0, Y + 4.0), FVector2D(2.0, K.Sted.Y + 18.0 - Y - 4.0), C); P->Flate(FVector2D(X + 5.0, Y + 4.0), FVector2D(2.0, K.Sted.Y + 18.0 - Y - 4.0), C); P->Flate(FVector2D(X + 3.0, Y + 4.0), FVector2D(2.0, 2.0), C); }
 	if (const int32 N = Nabotegning.Uro(Nabosyn)) { P->Flate(K.Sted + FVector2D(K.Str.X - 7.0, -4.0), FVector2D(11, 11), Farge(Rodt)); P->Tekst(FString::FromInt(N), K.Sted + FVector2D(K.Str.X - 1.0, -3.0), FLinearColor::White, 1.0, 0.5); }
-	if (bO && !bPaa) { const double Y = MARG + TOPP + 6.0, X = Hint(TEXT("Other towns"), K.Sted.X + K.Str.X * 0.5, 20.0, Y); P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(TEXT("T"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false); } // som i TegnKnapper
+	if (bO && !bPaa) { const double Y = MARG + TOPP + 6.0, X = Knapphint(TEXT("Other towns"), K.Sted.X + K.Str.X * 0.5); P->Panel(FVector2D(X, Y + 3.0), FVector2D(14, 14), Farge(Krem), 0.0); P->Tekst(TEXT("T"), FVector2D(X + 7.0, Y + 5.0), Farge(Morkt), 1.0, 0.5, false); } // som i TegnKnapper
 }
 
 // Kjøres med -Selvtest -Byer: venter på de første handelsfolkene, bytter med dem, og går til den nærmeste byen

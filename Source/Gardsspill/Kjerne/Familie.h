@@ -7,7 +7,7 @@
 
 namespace gard::familie
 {
-constexpr int VOKSEN_ALDER = 12;     // dager fra fødsel til voksen, altså ett år
+constexpr int VOKSEN_ALDER = 24;     // dager fra fødsel til voksen, altså to år
 constexpr int BARN_MELLOMROM = 12;   // dager mellom hvert barn i samme par, altså høyst ett i året
 constexpr int FODSEL_MELLOMROM = 2;  // dager mellom hver fødsel i hele bygda
 constexpr int BARN_MAT = 6;          // så mye mat per person må ligge på lager
@@ -15,7 +15,7 @@ constexpr int BARN_SJANSE = 35;      // prosent hver morgen når alt ligger til 
 constexpr int BARN_PORSJON = 50;     // prosent av det en voksen spiser. Brukes av bygda
 constexpr int PAR_KJENT = 10;        // så godt må to kjenne hverandre før de blir par
 constexpr int KJENT_PRAT = 2, KJENT_TAK = 1; // for en prat, høyst én gang om dagen, og for en natt under samme tak
-constexpr int ALDER_VOKSEN = 24, ALDER_GAMMEL = 72; // dager, for dem som flytter hit
+constexpr int ALDER_VOKSEN = 36, ALDER_GAMMEL = 84; // dager, for dem som flytter hit. Fra voksen til gammel er det fem år
 constexpr int EVNE_VANLIG = 100, EVNE_MIN = 80, EVNE_MAKS = 200, EVNE_AVVIK = 10;
 constexpr int BARNEFIGURER = 8;      // barn0 til barn7: partall er jenter, oddetall er gutter
 

@@ -133,7 +133,7 @@ std::vector<feide::En> Bygd::Uvennene(const Doegnet& natt)
 }
 void Bygd::Uvennskap(bool doede, const Doegnet& natt)
 {
-	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
+	auto l = Uvennene(natt); feide::Natt n; n.rolig = doede; n.borte = Reisende(); if (Tid() == Aarstid::Vinter) n.sno = Slump(4) ? feide::Sno::Ligger : feide::Sno::Faller; // finnes det vær en dag, skal snøen komme derfra
 	EtterFeide(feide::NyMorgen(uvenner, l, Dag(), n, Kast()));
 }
 void Bygd::EtterFeide(const feide::Morgen& m)

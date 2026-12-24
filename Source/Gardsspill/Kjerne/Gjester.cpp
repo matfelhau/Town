@@ -25,7 +25,7 @@ const Gjest& Gjestebok::Finn(const Innbygger& q, bool vinter, Rolle rolle, int b
 {
 	const Sted s{rolle, by};
 	const auto n = std::make_tuple(q.fro, q.nr, q.alder, int(s.rolle), s.by, vinter); if (const auto i = sett.find(n); i != sett.end()) return i->second; if (sett.size() >= HUSKER) sett.clear();
-	const Menneske m = folkelag::Innbygger(*k, {q.fro, q.biom}, q.nr, q.alder); Gjest g; g.navn = m.navn; g.rolle = s.rolle; g.by = s.by;
+	const Menneske m = folkelag::Innbygger(*k, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)); Gjest g; g.navn = m.navn; g.rolle = s.rolle; g.by = s.by;
 	g.bakgrunn = folkelag::Bakgrunn(*k, m.person, m.yrke, int(q.biom), m.Barn(), m.utseende.fro, Bynavn(q));
 	if (s.rolle == Rolle::Hjemme) g.drakt = utseende::Kle(*k, m.utseende, folkelag::Klaer(m, m.yrke, vinter));
 	else if (s.rolle == Rolle::Handler) { g.drakt = utseende::Kle(*k, m.utseende, folkelag::Klaer(m, person::Fag::Ingen, vinter, "handler", Merke(s.by))); g.drakt.hals = {"skjerf"}; g.drakt.farge[int(drakt::Plass::Skjerf)] = Merke(s.by); }
@@ -40,7 +40,7 @@ const Gjest& Gjestebok::Finn(const Innbygger& q, bool vinter, Rolle rolle, int b
 
 Menneske Gjestebok::Innflytter(const Innbygger& q, const folkelag::Navneliste& tatt) const
 {
-	Menneske m = folkelag::Innbygger(*k, {q.fro, q.biom}, q.nr, q.alder); m.bakgrunn = folkelag::Bakgrunn(*k, m.person, m.yrke, int(q.biom), m.Barn(), m.utseende.fro, Bynavn(q));
+	Menneske m = folkelag::Innbygger(*k, {q.fro, q.biom}, q.nr, nabo::Levd(q.alder)); m.bakgrunn = folkelag::Bakgrunn(*k, m.person, m.yrke, int(q.biom), m.Barn(), m.utseende.fro, Bynavn(q));
 	if (std::find(tatt.begin(), tatt.end(), m.navn) != tatt.end()) m.navn = folkelag::LedigNavn(*k, m.kvinne, m.hjem, m.utseende.fro, tatt);
 	return m;
 }

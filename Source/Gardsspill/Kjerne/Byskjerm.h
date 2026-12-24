@@ -22,7 +22,7 @@ struct Skjerm { std::vector<Del> deler; std::vector<Knapp> knapper; double x = 0
 enum class Ark : int { Lukket, Byer, Nytt, Handel, Gave, Fred, Angrep, Besok, Krav, Allianse };
 struct Valg // det spilleren holder på med. Lagres ikke
 {
-	Ark side = Ark::Lukket; int by = -1, rull = 0; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
+	Ark side = Ark::Lukket; int by = -1, rull = 0, stemme = 0 /* den første av de voksne som vises på siden om en allianse */; int gods[GODS] = {}, folk = 0, vakter = 0; Gods vil = Mat; bool skaan = true, tomme = false; // tomme: linjen med tomme steder er åpnet
 };
 // Alt siden om en allianse viser. Bygda fyller den ut, se Forbund.cpp, og bare med det den vet
 struct Paktside
@@ -43,6 +43,9 @@ constexpr int HUSKER = 60;
 uint32_t Tone(Nyhet::Slag s);                    // fargen på beskjeden
 bool Gjelder(const Verden& v, const Linje& l);   // om det beskjeden sier, fortsatt er slik. Et tilbud, et krav eller en flokk på vei er over når de har gått eller er kommet fram
 bool Haster(Nyhet::Slag s);                      // skal vises før de andre, og i rødt
+bool Vant(const Linje& l);                       // et angrep bygda slo tilbake
+bool Godt(const Linje& l);                       // og ingen døde: gode nyheter, også når noen ble såret
+uint32_t Tone(const Linje& l); bool Haster(const Linje& l); // som over, men vet hvordan angrepet gikk
 
 struct Forhold { const char* navn; uint32_t farge; };
 Forhold Forholdet(const Verden& v, int by);      // hva de synes om bygda
@@ -62,5 +65,5 @@ struct Svar
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0;
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå
-void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer);
+void Rull(const Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, int linjer, const Omgivelser& o = {}); // o trengs bare for å rulle i det de voksne sier
 }
