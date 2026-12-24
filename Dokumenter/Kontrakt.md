@@ -573,3 +573,13 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **Lagring:** delen `MERKET` i `Kjerne/Deler.cpp`, og bare når noe er merket. Eldre lagringer åpnes som før. En lagring med merker kan ikke åpnes i en eldre utgave.
 - **Jorder** er én `Ting` per rute, så størrelsen er fri og lagringen er uendret. Byggemenyen gir fortsatt 3 x 2. Ett drag er høyst 20 x 20 ruter.
 - **Skjermen** står i `Verktoyflate.cpp`. `Verktoy` (`EVerktoy`) er verktøyet som er i bruk, `EDra::Omraade` er en firkant som dras med det, og `bMerkebort` betyr at den begynte på et merke og tar dem bort. Å åpne et panel eller løfte en bygning legger verktøyet bort. Selvtesten er `-Omraader`.
+
+## Byoversikten, siden «Now», slik den er laget (0.9)
+
+- `Kjerne/Byoversikt.*` regner ut hva som skal stå der, og `Tester/byoversikt_test.cpp` prøver det. `Byflate.cpp` har plassene, tegningen og klikkene. Ingenting lagres. Selvtesten er `SelvtestByen.cpp` (`-Byen`).
+- `Byen()` gir tallene og regner dem ut på nytt hvert halve sekund. Sett `Bysett = -1` når noe må synes med en gang.
+- Siden er `EPanel::Byen`, åpnes med O eller skjoldet (knapp 4), og dekker hele skjermen. Klikk og musehjul når ikke det som ligger bak.
+- `Byfelter()` er alt som kan klikkes, og `Byvalg()` sier hva det gjør. Et nytt felt får et tall ved siden av `BYKORT` i `Spill.h`.
+- Et nytt kort eller råd legges til i `Byoversikt.cpp`. Trengs det en ny handling, får den en verdi i `byoversikt::Trykk` og en gren i `Bytrykk()`.
+- «Send 4 to fish» gir jobb bare til voksne som ikke har noen.
+- Innflytelsen vises bare. Knappen som sender et tegn, kobles på sammen med skjermen for byens ånd.

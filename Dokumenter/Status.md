@@ -43,7 +43,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `8944c6c` | PR 292: fangene synes på skjermen | 0.9 |
 | `d7688e1` | Raskere jobbvalg (744e257). Fem bygder gikk helt likt med og uten, og snittet med 100 folk gikk ned rundt 5 %. **Må måles på nytt på PC-en.** cf2b4f4 fra samme gren er tatt ut igjen, for den er halvferdig og var litt tregere | 0.9 |
 | `cba6b7f` | PR 289: personligheten merkes i arbeidet (delen `VANER`) | 0.9 |
-| `1b2ab26` | PR 145: to års oppvekst, og lager og hytter i tre nivåer (delen `NIVAA`) | 0.9 |
+| `1b2ab26` | PR 145: lager og hytter i tre nivåer (delen `NIVAA`) | 0.9 |
 | `6e54629` | PR 294: feber som smitter (delen `FEBER`) | 0.9 |
 | `7f98a27` | PR 299: regnskog, kildeland og saltslette (delene `NYLAND` og `DODE`). Reglene for varer og farer langt ute (`VILLMARK`) er med, men ikke koblet til spillet | 0.9 |
 | `181f20c` | PR 296: muren og porten på skjermen, med selvtesten `-Mur` | 0.9 |
