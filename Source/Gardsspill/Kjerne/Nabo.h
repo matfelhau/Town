@@ -129,6 +129,7 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
 bool Nekt(Verden& v);
+bool Unnskyld(Verden& v, const Bygda& vi, int by); // noen fra bygda har gått til en venn der og sagt unnskyld, se Krigsfolk.h. true når de godtar det: ett år uten krav og angrep, og et krav de har stilt, faller bort
 
 // Slag på kartet. Når Bygda::kart er sann, gjør modulen ikke opp slag der bygda er med. Den sender nyheten Angriper og venter til bygda har utkjempet slaget og melder fra her
 struct Gjerning { Innbygger hvem; int drap = 0, uskyldige = 0; };   // en fra den andre byen, og hvor mange i bygda personen drepte
