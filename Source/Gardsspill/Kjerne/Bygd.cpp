@@ -1326,7 +1326,7 @@ bool Bygd::Last(const std::string& s)
 			f.behovVent = klokke(f.behovVent); f.ordreFrist = klokke(f.ordreFrist);
 		}
 		else f.behov = behov::Start(uint32_t(f.id));
-		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || f.antall < 0 || (f.antall && f.vare < 0) || !vare(f.plan.vare) || !Gyldig(f.jobb) || !Gyldig(f.plan.jobb) || int(f.fritid) < 0 || f.fritid > Fritid::Stell || int(f.plan.gjor) < 0 || f.plan.gjor > Gjor::Skole || int(f.grunn) < 0 || f.grunn > Grunn::IngenSyke || f.kurv < 0 || f.plan.sted < -1 || f.plan.sted >= n.B * n.H || f.alder < 0 || f.kast < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0 || (f.barn && f.jobb != Jobb::Ingen && !skole::Lett(person::Fag(int(f.jobb))))) return false;
+		if (f.x < 0 || f.y < 0 || f.x >= n.B || f.y >= n.H || f.tx < 0 || f.ty < 0 || f.tx >= n.B || f.ty >= n.H || f.ox < 0 || f.oy < 0 || f.ox >= n.B || f.oy >= n.H || !vare(f.vare) || f.antall < 0 || (f.antall && f.vare < 0) || !vare(f.plan.vare) || !Gyldig(f.jobb) || !Gyldig(f.plan.jobb) || int(f.fritid) < 0 || f.fritid > Fritid::Stell || int(f.plan.gjor) < 0 || f.plan.gjor > Gjor::Skole || int(f.grunn) < 0 || f.grunn > Grunn::Uvaer || f.kurv < 0 || f.plan.sted < -1 || f.plan.sted >= n.B * n.H || f.alder < 0 || f.kast < 0 || f.sultet < 0 || f.frost < 0 || f.kulde < 0 || (f.barn && f.jobb != Jobb::Ingen && !skole::Lett(person::Fag(int(f.jobb))))) return false;
 		f.neste = klokke(f.neste); if (versjon < 7) { f.sult = om(f.sult, 2, 1); f.sultet = om(f.sultet, tall::SULT_DRAR, 1800); f.frost = om(f.frost, tall::KALD_NATT, 200); } // like mett, og like nær å gi opp
 		til.push_back(f);
 	}

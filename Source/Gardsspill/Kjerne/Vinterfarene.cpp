@@ -32,11 +32,11 @@ void Bygd::Faretikk()
 	for (const Fare s : {Fare::Rotter, Fare::Brann}) if (vinterfare::Naa(farer, s, Dag()))
 	{
 		const int hjelp = Farehjelp(s), tap = vinterfare::Tap(s, int(vanskelighet), hjelp, int(folk.size())); int mat = 0, ved = 0;
-		const auto ta = [&](Ting& l, int v) { const int n = l.varer[v] * tap / 100; l.varer[v] -= n; brukt[v] += n; (v == VED ? ved : mat) += n; };
+		const auto ta = [&](Ting& l, int v) { const int n = l.varer[v] * tap / 100; l.varer[v] -= n; brukt[v] += n; teller.tapt[v] += n; (v == VED ? ved : mat) += n; };
 		std::vector<int> lagre = Alle(Slag::Lager); const auto verdt = [&](int id) { const Ting& l = ting.at(id); return l.varer[KAAL] + l.varer[FISK] + l.varer[BAER] + l.varer[VED]; };
 		if (s == Fare::Brann && !lagre.empty()) lagre = {*std::max_element(lagre.begin(), lagre.end(), [&](int a, int b) { return verdt(a) < verdt(b); })};
 		for (int id : lagre) for (int v : {int(KAAL), int(FISK), int(BAER), int(VED)}) if (v != VED || s == Fare::Brann) ta(ting.at(id), v);
-		if (const std::string u = vinterfare::Etter(s, mat, ved, hjelp > 0); !u.empty()) Si(Hendelse::Nytt, u, nullptr, mat + ved ? 1 : 0);
+		if (const std::string u = vinterfare::Etter(s, mat, ved, hjelp > 0); !u.empty()) { Si(Hendelse::Nytt, u, nullptr, mat + ved ? 1 : 0); hendelser.back().tall = mat; }
 	}
 }
 }

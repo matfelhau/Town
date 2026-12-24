@@ -143,7 +143,7 @@ struct Hendelse
 	int biom = -1; // for Land og Bok
 	int fag = 0;   // person::Fag, bare for Talent og Mester
 	int sted = -1; std::string funn; // steder::Slag, og det hen fant på engelsk. For Kart er funn retningen
-	int hva = -1, tall = 0; // bare for Verksted og Ulver. tall er maten som ble tatt eller skaden av et bitt, og hva er smie::Hendelse::Slag eller ulv::Hendelse::Slag
+	int hva = -1, tall = 0; // bare for Verksted og Ulver, men tall er også maten rotter og brann tok. tall er maten som ble tatt eller skaden av et bitt, og hva er smie::Hendelse::Slag eller ulv::Hendelse::Slag
 	int med = -1; std::string medNavn; // den andre, når det gjelder to
 	std::string tekst; // engelsk, for Varsel, Dod, Nytt, Skole, Verksted og Ulver. Tom når bare lyden trengs
 	int alvor = 0;     // for dem med tekst: 0 er en vanlig nyhet, 1 er et varsel, og 2 haster eller må ikke gå tapt

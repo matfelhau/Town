@@ -39,7 +39,7 @@ static Bygd Land(Vanskelighet v = Vanskelighet::Hard, int ved = 140)
 	g.GiVarer(l, KAAL, 140); g.GiVarer(l, VED, ved); g.GiVarer(l, STEIN, 50); g.GiVarer(m, FISK, 140); g.GiVarer(m, VED, ved * 2 / 3); for (int y = 21; y < 29; y += 2) for (int x = 1; x < 39; x += 2) g.NyTing(Slag::Tre, x, y);
 	for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), 18 + i, 17); g.tikk = (8 * AARSDAGER - g.Vinterdager() - 1) * DOGN - 1; return g;
 }
-static void Regnskap(const Bygd& g) { for (int v = 0; v < VARER; ++v) { long long n = 0; for (auto& [id, t] : g.ting) n += t.varer[v]; for (auto& f : g.folk) if (f.antall && f.vare == v) n += f.antall; KREV(n == g.laget[v] - g.brukt[v], "regnskapet for vare " + std::to_string(v)); } }
+static void Regnskap(const Bygd& g) { for (int v = 0; v < VARER; ++v) { long long n = 0; for (auto& [id, t] : g.ting) n += t.varer[v]; for (auto& f : g.folk) if (f.antall && f.vare == v) n += f.antall; KREV(n == g.laget[v] - g.brukt[v], "regnskapet for vare " + std::to_string(v)); KREV(g.teller.tapt[v] <= g.brukt[v], "tapt er en del av brukt"); } }
 static int Tell(const Bygd& g, const std::string& s) { int n = 0; for (auto& h : g.hendelser) n += h.tekst.find(s) == 0; return n; }
 static void Fram(Bygd& g, int tikk) { for (int i = 0; i < tikk; ++i) g.Tikk(); }
 static void Alene(Bygd& g, S s, int fra) { g.farer = {}; g.farer.f[int(s)] = {fra, fra + REGLER[int(s)].dager[int(g.vanskelighet)] - 1}; }
@@ -58,7 +58,7 @@ static int Rottene(int bud)
 static void Brannen(int vakter, int& mat, int& ved)
 {
 	Bygd g = Land(); g.Tikk(); for (int i = 0; i < vakter; ++i) g.GiJobb(g.folk[i].id, i % 2 ? Jobb::Baer : Jobb::Vakt); Alene(g, S::Brann, g.Dag()); const int l = g.Alle(Slag::Lager)[0], m = g.Alle(Slag::Lager)[1]; g.hendelser.clear();
-	Fram(g, vinterfare::ROYK - g.tikk % DOGN); KREV(Tell(g, "Someone smells smoke") == 1, "røyken varsles samme kveld"); Fram(g, vinterfare::SKJER - 1 - g.tikk % DOGN); const Ting a = g.ting.at(l), b = g.ting.at(m); g.Tikk(); const Ting &c = g.ting.at(l), &d = g.ting.at(m);
+	Fram(g, vinterfare::ROYK - g.tikk % DOGN); KREV(Tell(g, "Someone smells smoke") == 1, "røyken varsles samme kveld"); Fram(g, vinterfare::SKJER - 1 - g.tikk % DOGN); const Ting a = g.ting.at(l), b = g.ting.at(m); g.Tikk(); KREV(g.teller.tapt[KAAL] == a.varer[KAAL] - g.ting.at(l).varer[KAAL], "statistikken skal vite hva brannen tok"); const Ting &c = g.ting.at(l), &d = g.ting.at(m);
 	mat = a.varer[KAAL] - c.varer[KAAL]; ved = a.varer[VED] - c.varer[VED]; KREV(mat > 0 && ved > 0 && a.varer[STEIN] == c.varer[STEIN], "brannen tar mat og ved, ikke stein"); KREV(b.sum() - d.sum() < 4, "bare det største lageret brenner"); KREV(Tell(g, vakter ? "The fire is out" : "A fire in the storage took ") == 1, "beskjed om brannen"); Regnskap(g);
 }
 
@@ -78,7 +78,7 @@ static void Vintrene()
 {
 	int kom[SLAG] = {}, uten = 0; for (int v = 0; v < 3; ++v) for (int i = 0; i < 25; ++i)
 	{
-		Bygd g = Land(Vanskelighet(v)); g.GiVarer(g.Alle(Slag::Lager)[0], JERN, i); g.tikk -= DOGN * 2; Fram(g, 30 * i); g.tikk -= 30 * i; while (g.DagerTilVinter() > 1 || !g.tikk) g.Tikk(); const auto den = g.farer; int varsler = Tell(g, "Rats are near") + Tell(g, "A snowstorm comes"), ventet = 0; g.hendelser.clear();
+		Bygd g = Land(Vanskelighet(v)); g.GiVarer(g.Alle(Slag::Lager)[0], JERN, i); g.tikk -= DOGN * 2; Fram(g, 30 * i); g.tikk -= 30 * i; g.GiJobb(g.folk[0].id, Jobb::Hogg); g.GiJobb(g.folk[1].id, Jobb::Fiske); while (g.DagerTilVinter() > 1 || !g.tikk) g.Tikk(); const auto den = g.farer; int varsler = Tell(g, "Rats are near") + Tell(g, "A snowstorm comes"), ventet = 0; g.hendelser.clear();
 		for (int k = 0; k < SLAG; ++k) { kom[k] += den.f[k].fra > 0; ventet += den.f[k].fra > 0; } uten += !ventet;
 		for (int t = 0; t < (g.Vinterdager() + 2) * DOGN; ++t)
 		{
