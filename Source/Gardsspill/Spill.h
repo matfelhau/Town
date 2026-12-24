@@ -264,7 +264,7 @@ private:
 	void Velg(int32 Id, bool bFraKort); // åpner panelet
 	void Kvitter(int32 Id, FVector2D Sted); // viser at noen fikk en jobb, og lukker panelet
 	bool PanelUnder(FVector2D Skjerm) const;
-	int32 JobbUnder(FVector2D Skjerm) const;
+	int32 JobbUnder(FVector2D Skjerm) const; TArray<int32> Raad() const; FBoks Raadboks(int32 I) const; void Smakstegn(FVector2D H, bool bLiker); void Stjerne(FVector2D H, const FLinearColor& C); // det som passer best, og merkene på jobbene
 	bool PaaFlate(FVector2D Skjerm) const; // over kort, knapper eller paneler, så klikket ikke gjelder verden
 	int32 Pekt() const; // den man peker på, i verden eller på kortet
 	FIntPoint Maalrute(FVector2D Skjerm) const; // ruten til det man ser under musen: hele kronen på et tre teller, ikke bare foten
