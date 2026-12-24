@@ -1,0 +1,23 @@
+name: Regler
+on:
+  push:
+    branches: [maal-spredt]
+permissions:
+  contents: read
+jobs:
+  regler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/bygg.sh
+  lang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: |
+          mv Tester/lang_gry.cc Tester/lang_gry.cpp; mkdir -p b; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/lang_gry.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -c {} -o b/$(basename {} .cpp).o'; g++ b/*.o -o lang -pthread
+          printf '%s\n' 1 2 3 4 5 6 7 8 | xargs -P 4 -I{} sh -c 'mkdir k{}; cd k{}; ln -s ../Content Content; ../lang ny 13 spill 0 {} > ut.txt; echo "FOLK fro {}: $(grep -E "^[0-9]+;" ut.txt | cut -d";" -f2 | tr "\n" " ") verst: $(grep -E "^[0-9]+;" ut.txt | awk -F";" "{printf \"%s \", \$(NF-1)}")"'
