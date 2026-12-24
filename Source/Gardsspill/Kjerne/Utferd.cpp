@@ -96,8 +96,8 @@ bool Bygd::VelgSted(Folk& f, int tid, int mat)
 		const Ting& t = ting.at(id); const bool valgt = pekt && pekt->id == id; const auto& p = steder.poster.at(t.mengde);
 		if (!steder.Nytt(t.mengde, Dag(), f.id) || (!valgt && p.undersokt >= 0 && p.sted.slag == steder::Slag::Kilde) || Unngaas(f, id) || 5 * std::max(std::abs(t.x - f.x), std::abs(t.y - f.y)) > std::min(tid, mat) + 5 * t.b) continue;
 		if (std::any_of(folk.begin(), folk.end(), [&](const Folk& a) { return a.id != f.id && a.plan.gjor == Gjor::Arbeid && a.plan.maal == id; })) continue; // noen er alt på vei dit
-		const int r = Naa(t); if (r < 0 || avst[r] > std::min(tid, mat)) continue;
-		if (const int d = valgt ? -1 : avst[r]; d < bd) { bd = d; best = id; rute = r; }
+		const int r = Naa(t); if (r < 0 || Til(r) > std::min(tid, mat)) continue;
+		if (const int d = valgt ? -1 : Til(r); d < bd) { bd = d; best = id; rute = r; }
 	}
 	if (best < 0) return false;
 	Plan p; p.gjor = Gjor::Arbeid; p.jobb = Jobb::Utforsk; p.maal = best; p.rute = rute; p.igjen = ARBEID_LETE; return Sett(f, p);

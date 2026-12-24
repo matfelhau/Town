@@ -79,7 +79,7 @@ void FBakke::Sett(const FUtsnitt& U, int32 Bx, int32 By, bool bVinter, FColor* U
 		for (int32 I = 0; I < SIDEN / 2; ++I)
 		{
 			const double A = (I + 0.5) * 2 / RUTE, B = (J + 0.5) * 2 / RUTE, X = Bx * RUTER + A, Y = By * RUTER + B; const int32 Px = Bx * (SIDEN / 2) + I, Py = By * (SIDEN / 2) + J; const double Dryss = Rutetall(Px, Py, 9);
-			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; int32 Art = VANNART; bool bFast = false; FColor F;
+			const double W = bVaat ? Myk(U.Vann, A + RAND, B + RAND) : 0.0, V = W > 0.0 && W < 1.0 ? W + (Fbm(X, Y, 211, 1.3) - 0.5) * 0.42 : W; int32 Art = VANNART; bool bFast = false; FColor F(ForceInit);
 			if (V < 0.5)
 			{
 				if (V > 0.46) { bFast = true; F = bVinter ? FColor(0xd4, 0xeb, 0xf2) : FColor(0x5f, 0xb3, 0xc4); } // skum langs bredden
