@@ -17,7 +17,7 @@ constexpr int NAERT = 110;                     // så langt går man for moro sk
 }
 
 // Hvor mye bygda mangler av det jobben gir, i prosent av det den burde ha. Det andre alt er i gang med, er regnet med. 0: ingenting
-int Bygd::Trengs(Jobb j, const Folk& f) const
+int Bygd::Savnes(Jobb j, const Folk& f) const
 {
 	int gir[VARER] = {}, hjelpere = 0; // det andre har i hendene eller er i gang med
 	for (const Folk& a : folk) if (a.id != f.id)
@@ -34,7 +34,7 @@ int Bygd::Trengs(Jobb j, const Folk& f) const
 	case Jobb::Gruve: // bare stein til en tomt som venter på det
 	{
 		int vil = 0;
-		for (int id : Alle(Slag::Tomt)) { const Ting& q = ting.at(id); int pr[VARER] = {}; Pris(q.blir, pr[VED], pr[STEIN]); vil += std::max(0, pr[STEIN] - q.varer[STEIN]); }
+		for (int id : Byggeplasser()) { const Ting& q = ting.at(id); vil += std::max(0, Trengs(q).stein - q.varer[STEIN]); }
 		return del(Antall(STEIN) + gir[STEIN], vil);
 	}
 	case Jobb::Dyrk: case Jobb::Fiske: // bare vår og sommer. Å samle til vinteren er noe bygda må styres til, så den som ikke har tenkt på den, merker det
@@ -51,7 +51,7 @@ bool Bygd::FinnPaa(Folk& f)
 	for (Jobb j : {Jobb::Bygg, Jobb::Dyrk, Jobb::Fiske, Jobb::Gruve})
 	{
 		if (j == f.jobb) continue;
-		const int t = Trengs(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
+		const int t = Savnes(j, f), k = int(j), smak = f.person.liker[0] == k || f.person.liker[1] == k ? LIKER : f.person.misliker == k ? -LIKER : 0;
 		if (t) l[n++] = {t * f.evne[k] / 100 * (100 + smak) / 100, j};
 	}
 	std::stable_sort(l, l + n, [](const auto& a, const auto& b) { return a.first > b.first; });

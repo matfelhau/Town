@@ -97,7 +97,7 @@ int Bygd::RivMur(const std::vector<std::pair<int, int>>& ruter, bool paa)
 
 // ------------------------------------------------ de som bygger
 // Mange ruter mur er ikke mye arbeid, så de skal ikke dra alle bort fra det andre
-int Bygd::Byggverk() const { int n = 0, mur = 0; for (const int id : Byggeplasser()) { const Ting& t = ting.at(id); if (ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir))) ++mur; else n += t.slag == Slag::Tomt; } return n + (mur + tall::MUR_LAG - 1) / tall::MUR_LAG; }
+int Bygd::Byggverk() const { int n = 0, mur = 0; for (const int id : Byggeplasser()) { const Ting& t = ting.at(id); if (ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir))) ++mur; else ++n; } return n + (mur + tall::MUR_LAG - 1) / tall::MUR_LAG; }
 
 int Bygd::NesteMur(const Folk& f, int x, int y) const
 {
