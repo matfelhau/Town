@@ -64,6 +64,7 @@ FLinearColor ASkog::Dagslyset() const
 	const double T = Start > 0.0 ? FMath::Lerp(130.0, -0.0, FMath::Clamp(Start / Startlengde, 0.0, 1.0)) : FMath::Min(1800.0, Klokke(Bygd.tikk + FMath::Min(Rest, 0.999)) + (Bygd.tikk < DOGN ? 130.0 * FMath::Max(0.0, 1.0 - Klokke(Bygd.tikk) / 400.0) : 0.0)); FLinearColor L = D[0].F;
 	for (int32 I = 0; I + 1 < static_cast<int32>(UE_ARRAY_COUNT(D)); ++I) if (T >= D[I].T && T <= D[I + 1].T) L = FMath::Lerp(D[I].F, D[I + 1].F, static_cast<float>((T - D[I].T) / (D[I + 1].T - D[I].T)));
 	L = FMath::Lerp(L, Gang(L, FLinearColor(0.88f, 0.96f, 1.08f)), static_cast<float>(Sno)); // kaldere lys om vinteren
+	L = FMath::Lerp(L, Gang(L, FLinearColor(0.84f, 0.93f, 0.68f)), static_cast<float>(Sno) * FMath::Clamp((0.55f - L.R) / 0.30f, 0.0f, 1.0f)); // snøen er lys nok selv, så vinternatten er dempet og stålblå, ikke fiolett
 	return L;
 }
 
@@ -168,9 +169,9 @@ void ASkog::TegnVerden()
 				Smaa.Add({F, Eng.Slag[FMath::Min(Hvilken, Eng.Slag.Num() - 1)], X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0});
 			}
 		}
-		// gress og busker vokser i klynger på noen ruter, med ett eller to slag i hver, og bare en og annen plante imellom
+		// gress og busker vokser i klynger på noen ruter, med ett eller to slag i hver, og bare en og annen plante imellom. Snøen dekker de fleste, så flaten får ro
 		const double Tett = FBakke::Stoy(X * 0.23, Y * 0.29, 401) * 0.7 + FBakke::Stoy(X * 0.6, Y * 0.7, 402) * 0.3; const int32 Antall = Tett > 0.7 ? 2 : Tett > 0.57 ? 1 + (Slump(X * 3, Y * 7) < 0.35) : Slump(X * 3, Y * 7) < (Tett > 0.48 ? 0.3 : 0.05);
-		for (int32 N = 0; N < (bEng ? FMath::Min(Antall, 1) : Antall); ++N) if (Slump(X * 23 + N, Y * 29) < Naer * Staar) for (int32 K = N; K < 9; K += 3)
+		for (int32 N = 0; N < (bEng ? FMath::Min(Antall, 1) : Antall); ++N) if (Slump(X * 23 + N, Y * 29) < Naer * Staar * (1.0 - 0.62 * Sno)) for (int32 K = N; K < 9; K += 3)
 		{
 			const FVector2D F((X + Slump(X + K * 29, Y + 3)) * R, (Y + 0.1 + 0.9 * Slump(X + K * 31, Y + 5)) * R); if (!Toert(F, 14.0)) continue;
 			const double Slag = Slump(X + 11 + N * 7, Y * 3); Smaa.Add({F, Smaatt(Art, Slag < 0.72 && Tett > 0.48 ? FBakke::Stoy(X * 0.17, Y * 0.2, 403 + (Slag < 0.28)) * 1.5 - 0.25 : Slump(X + 13 + N, Y * 5)), X, Y}); Q.Add({F.Y, 2, Smaa.Num() - 1, 0}); break;
