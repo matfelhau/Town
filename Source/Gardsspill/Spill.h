@@ -48,12 +48,12 @@ private:
 	struct FMelding { FString Tekst; const TCHAR* Ikon; FLinearColor Tone; double Tid = 0.0; bool bIlle = false; };
 	struct FForraad { bool bVinter; int32 Dager, Mat, Ved, MatPerDag, VedPerNatt, ManglerMat, ManglerVed; }; // Dager: så lenge det skal vare
 	struct FOppsprett { FVector2D Sted; FString Tekst; int32 Vare; double Tid; };
-	enum class EDra : uint8 { Ingen, Bygg, Kart };
-	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Tall }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
+	enum class EDra : uint8 { Ingen, Bygg, Kart, Velg /* en firkant rundt folk, med Shift */ };
+	enum class EPanel : uint8 { Ingen, Folk, Bygg, Varer, Forraad, Stille, Plass, Tall }; // panelet som er åpnet med en knapp. Bare ett er åpent om gangen, og jobbpanelet (Valgt) lukker det
 	struct FBoks { FVector2D Sted = FVector2D::ZeroVector, Str = FVector2D::ZeroVector; bool Har(FVector2D F) const { return F.X >= Sted.X && F.Y >= Sted.Y && F.X < Sted.X + Str.X && F.Y < Sted.Y + Str.Y; } bool Treffer(const FBoks& B) const { return Sted.X < B.Sted.X + B.Str.X && B.Sted.X < Sted.X + Str.X && Sted.Y < B.Sted.Y + B.Str.Y && B.Sted.Y < Sted.Y + Str.Y; } };
-	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, FANE_JOBBER, FANE_FAMILIER };
+	enum EFolkeknapp : int32 { FOLK, LEDIGE, NOD, STILLE, FANE_JOBBER, FANE_FAMILIER, PLUSS = 100, MINUS = 200, HJELP = 300 }; // de tre siste er den første av flere: én per linje i Yrker, og én per rad i Stillefolk
 	struct FFelt { int32 Slag; const TCHAR* Navn; TArray<int32> Hvem; FBoks Boks; };
-	struct FListerad { FString Navn; const TCHAR* Ikon = nullptr; double Skala = 1.0; uint32 Farge = 0; bool bTittel = false, bBred = false; TArray<int32> Hvem; FBoks Boks; };
+	struct FListerad { FString Navn; const TCHAR* Ikon = nullptr; double Skala = 1.0; uint32 Farge = 0; bool bTittel = false, bBred = false; int32 Yrke = -1; TArray<int32> Hvem; FBoks Boks; };
 	struct FListe { TArray<FListerad> Rader; FBoks Boks; double Maks = 0.0, Synlig = 1.0; }; // Maks: hvor langt den kan rulles
 
 	void NyttSpill();
@@ -88,7 +88,26 @@ private:
 	int32 FolkeknappUnder(FVector2D Skjerm) const;
 	bool ListeUnder(FVector2D Skjerm) const;
 	void Folkeknapp(int32 Nr); void Apne(EPanel Nytt);
-	void TegnFolkeflate(); void TegnJobbpanel();
+	void TegnFolkeflate(); void TegnJobbpanel(); void TegnStille();
+	// Pluss og minus på jobbene, de som står stille, og flere valgt på én gang
+	static FBoks Trinn(const FListerad& R, bool bPluss);
+	int32 Mangler(gard::Jobb J) const; // hvor mange det er plass til eller bruk for nå, ut over dem som har jobben
+	bool Endre(gard::Jobb J, bool bPluss); // den ledige som er best, får jobben, eller den svakeste blir ledig
+	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; };
+	TArray<FStille> Stillefolk() const; FBoks Stilleboks() const; FBoks Stilleknapp(int32 I) const;
+	void Hjelp(int32 I);
+	bool Skift() const; void Veksle(int32 Id, bool bFraKort); void VelgFlere(const TArray<int32>& Hvem, bool bFraKort); void VelgFirkant();
+	TArray<int32> Utvalg() const { return Flere.Num() > 1 ? Flere : TArray<int32>{Valgt}; }
+	void GiAlle(TFunction<bool(int32)> Gi); // prøver hver av de valgte, og sier fra om noen ikke fikk jobben
+	FVector2D FraVerden(FVector2D V) const { return ((V - Kamera) * Zoom + Vindu * 0.5) / Flateskala(); }
+	// Byggeplassen man har klikket på, og planter som er i ferd med å fjernes
+	bool Apneplass(FVector2D Skjerm); const gard::Ting* Plassen() const; FBoks Plassboks() const; FBoks Plassknapp() const; using FPlassfolk = TArray<TPair<int32, FString>>; FPlassfolk Paavei(const gard::Ting& T) const; /* de som er på vei til plassen, og hva de gjør */ bool PlassUnder(FVector2D Skjerm) const; void TegnPlass();
+	bool Fjern(FVector2D Skjerm);
+	// Musa og oversikten, se Pekeflate.cpp
+	struct FPekelinje { FString Bilde; double Skala; FString Tekst; }; struct FMerke { int32 Nr; FVector2D Sted; }; // Sted er spissen av merket, på flaten
+	void Zoomtil(double Ny); bool Alt() const; FBoks Folgknapp() const; bool FolgUnder(FVector2D Skjerm) const; void Folg(int32 Id); void StellPeking(double Dt);
+	const gard::Ting* Pekeling() const; void Beskriv(const gard::Ting& T); bool MalUnder(FVector2D Skjerm) const; bool Malmerker(TArray<FMerke>& Ut) const; void Vismal(); void TegnPeking();
+	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer;
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	double Hint(const FString& Ord, double Midt, double Ekstra = 0.0, double Y = 540.0 - MARG - KH - 27.0);
@@ -150,7 +169,7 @@ private:
 	bool Skjult(FVector2D Fot) const; // står bak et hus eller et lager
 	void TegnVerden(); void TegnFlate(); void TegnStart();
 	void Boble(const FString& Ord, FVector2D Over, FLinearColor Tone, int32 Ikon = -1);
-	FString Mal(int32& Ferdig, int32& Trengs);
+	FString Mal(int32& Ferdig, int32& Trengs); const gard::Folk* Flinkest(gard::Jobb J) const; // den målet nevner med navn, og som merkene peker på
 	// Statistikken, se Statistikkflate.cpp. Knappene er fanene, tidsrommene, kolonnene i tabellene, rekkene under grafene og folkene i tabellen
 	enum ETallknapp : int32 { FANEN = 0, ROMMET = 20, KOLONNEN = 40, DAGTALLET = 60, FORRIGE = 95, NESTE = 96, VISDEM = 97, TILBAKE = 98, LUKK = 99, REKKEN = 100, PERSONEN = 10000 };
 	struct FTallsted { int32 Nr; FBoks Boks; };
@@ -177,8 +196,8 @@ private:
 	bool MalVenter() const; // vinterlageret kan være fullt om våren, men målet er ikke nådd før høsten
 	bool Vinterpanel() const; // vises når man har klikket på dagen, og når mat eller ved varer i mindre enn én dag
 	void LesHendelser();   // gjør det som nettopp skjedde, om til korte beskjeder
-	void Meld(FMelding M); void StellMeldinger(double Dt); // de fire første vises. Resten venter i kø, og de røde først
-	static constexpr int32 SYNLIG = 4;
+	void Meld(FMelding M); void StellMeldinger(double Dt); // de tre første vises. Resten venter i kø, og de røde først
+	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
@@ -205,7 +224,7 @@ private:
 	FVector2D Vindu = FVector2D(1280.0, 720.0), Mus = FVector2D(-1.0, -1.0), Trykket = FVector2D::ZeroVector, Kamera = FVector2D::ZeroVector, Kameramal = FVector2D::ZeroVector, Dragsted = FVector2D::ZeroVector, Panelsted = FVector2D::ZeroVector, Venstre = FVector2D::ZeroVector;
 	double Zoom = 2.0, Zoommal = 2.0, Tid = 0.0, Rest = 0.0, Start = 0.0, Malpop = 0.0, Paneltid = 0.0, Hoyre = 0.0, Sno = 0.0; /* 0 er bar mark, 1 er full vinter */ int32 Bakhus = 0 /* omriss tegnet i forrige bilde */, Fart = 1, Dagvist = 1;
 	EPanel Apent = EPanel::Ingen; int32 Byggfane = 1 /* Food, for det første målet er et jorde */; bool bBaerer = false /* bygningen er løftet med et klikk, og følger musa til neste */, bTestshift = false /* selvtesten holder Shift */, bFamilier = false, bFraListe = false /* tilbake til listen når jobben er gitt */; double Rull = 0.0; int32 Sistvist = 0;
-	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; bool bNede = false, bMeny = false; // bMeny: menyen er åpen, og tiden står. Bare FMeny endrer den
+	EDra Dra = EDra::Ingen; int32 Valgt = 0; FIntPoint Maal = FIntPoint(-1, -1); gard::Slag DraSlag = gard::Slag::Hus; TArray<int32> Flere; /* når flere er valgt, er Valgt en av dem */ int32 Plassvalgt = 0, Fjernes = 0; double Fjerntid = 0.0; bool bNede = false, bMeny = false; // bMeny: menyen er åpen, og tiden står. Bare FMeny endrer den
 	TSharedPtr<SWidget> Lerret;
 	UPROPERTY(Transient) TObjectPtr<UPensel> P;
 	UPROPERTY(Transient) TObjectPtr<ULyd> Lyd;

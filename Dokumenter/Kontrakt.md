@@ -271,3 +271,18 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - En ny vare er én linje i `Varer` og ett bilde i `Varefigur` i `Tegnehjelp.h`. Mangler en av dem, stopper byggingen. Hva som er mat, bestemmer `Bygd::Mat`.
 - Verktøy får sitt tall øverst når smia finnes.
 - Under dagen står hvor lenge mat og ved varer. Et klikk der åpner forrådet (`EPanel::Forraad`). Det åpner seg selv når maten varer i mindre enn én dag, og om høsten og vinteren når veden varer i mindre enn én natt.
+
+## Jobber og byggeplasser på skjermen slik det er laget (M2)
+- **Pluss og minus** står på hver jobb i folkelisten. Pluss gir jobben til den ledige med høyest `evne`, og minus gjør den med lavest `evne` ledig (`Endre`). «N missing» kommer fra `Mangler`: byggere når det finnes en tomt, bønder når det finnes et jorde, og ledige plasser i hyttene. En ny jobb som trenger folk, får sin gren der.
+- **Flere valgt:** Shift og klikk på folk eller ansikter, eller Shift og dra en firkant. `Flere` har alle, og `Valgt` er alltid en av dem. Gi oppgaver med `GiAlle`, så virker det for både én og flere.
+- **De som står stille** (`Stillefolk`) er folk med jobb som ikke får gjort den. En ny `Grunn` som spilleren kan gjøre noe med, er én linje i `Hinder` i `Folkeflate.cpp`: teksten og fanen i byggemenyen som hjelper, eller -1 for å vise personen.
+- **Byggeplassen** åpnes med et klikk (`EPanel::Plass`). Panelet viser det som mangler, og hvem som er på vei (`Paavei`). Er noen valgt, betyr klikket fortsatt at de skal bygge der.
+- **Fjerning:** alt som fjernes med høyreklikk, går gjennom `ASkog::Fjern`. Et jorde der noe vokser, må høyreklikkes to ganger innen fire sekunder.
+
+## Musa og oversikten på skjermen slik det er laget (M1)
+- Alt ligger i `Pekeflate.cpp`. `StellPeking` kalles hver ramme, og `TegnPeking` tegner.
+- **Zoom:** gå gjennom `Zoomtil`, så blir det musa peker på, stående. Over et panel zoomer bildet mot midten.
+- **Alt** viser navn og jobb over alle, i fargen til gruppen jobben hører til.
+- **Pek på ting:** boksen kommer når musa har ligget stille i 0,3 sekunder. En ny bygning som er en `Arbeidsplass`, får teksten sin av seg selv. Andre slag trenger en gren i `Beskriv`.
+- **Følg en person:** knappen Follow i jobbpanelet, eller F. `Folges` er den bildet følger. Esc, F, H eller å flytte bildet selv stopper det.
+- **Merkene for målet:** et klikk på målet viser dem. Et nytt mål som kan vises, får en gren i `Malmerker`, og nummeret forsvinner når steget er gjort.
