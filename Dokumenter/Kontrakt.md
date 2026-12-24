@@ -186,6 +186,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Den som ikke skal arbeide, legger fra seg det hen bærer, og holder sengen (`plan.igjen == SYKESENG`). Hen står opp for å spise og for andre behov. `Gjoremaal` svarer «Sick in bed».
 - Smitten går i huset man sover i, og mellom dem som er lenge ved siden av hverandre (`naer`). Renslighet og rasjoner endrer faren.
 - Høyst én dør av sult, kulde eller feber om dagen. Den som dør av feber, var kritisk morgenen før.
+- På reise går feberen sin gang (`Reisefeber`): den som går med feber, blir verre, den som er alvorlig syk, hviler på kjerra, og følget kan bli smittet. Ingen dør der, og bygda får vite det når de kommer hjem.
 - `Bygd::Feber(f)` er linjen på personkortet. Gamle som er skrøpelige, blir bare friske med stell i legehytta. Urter er ikke laget.
 
 ## Uvennskap, mord og hevn i bygda (F4)
