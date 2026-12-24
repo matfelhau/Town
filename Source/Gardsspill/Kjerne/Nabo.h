@@ -84,7 +84,7 @@ struct Vet
 	bool alliert = false;                       // bygda tror de er allierte. Settes av allianse::Merk, og lagres ikke her
 };
 
-enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Antall };
+enum class Aerend : int { Handel, Angrep, Hjelp, Nybyggere, Fred, Bud /* spør om noe og kommer hjem med svaret, se Allianse.h og Byhandel.h */, Levering /* varene i en fast avtale, se Byhandel.h */, Vern /* allierte som slåss sammen med bygda, se Hjelpere.h */, Antall };
 struct Flokk
 {
 	int id = 0; Aerend aerend = Aerend::Handel; int fra = VI, til = VI; bool hjem = false;
@@ -143,6 +143,8 @@ bool SluttFred(Verden& v, const Bygda& vi, int by, const int gods[GODS], int fol
 bool Bud(Verden& v, const Bygda& vi, int by);    // én går dit uten varer og spør om en allianse. Svaret kommer med hjem, se allianse::Svaret
 int SendAvtalt(Verden& v, const Bygda& vi, int by, Gods g, int antall); // byen sender det den har lovet i en fast avtale. Gir nummeret på flokken, eller -1 når den ikke kan eller vil
 bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall); // bytter det den flokken har med, mot det bygda har lovet
+int SendVern(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit for å slåss sammen med bygda, og blir til ingen er på vei for å angripe. Gir hvor mange som gikk
+bool FaltHosOss(Verden& v, int by, const Innbygger& hvem); // en av dem falt
 void Mistet(Verden& v, int by, int tillit);      // byen stoler mindre på bygda, og bygda merker det
 bool TaImot(Verden& v, const Bygda& vi);         // sier ja til tilbudet
 bool Betal(Verden& v, const Bygda& vi);          // gir det som kreves
