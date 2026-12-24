@@ -28,8 +28,28 @@ static double Kjor(Bygd& g, int tikk, double& verst)
 	double sum = 0; verst = 0; for (int t = 0; t < tikk; ++t) { const double a = Naa(); g.Tikk(); const double d = Naa() - a; sum += d; verst = std::max(verst, d); g.hendelser.clear(); } return sum / tikk;
 }
 
+// Lagrene er fulle, og skogen rundt bålet er borte. Da spør hoggere, steinbrytere og fiskere om og om igjen. Svaret skal være det samme når de husker det forrige
+static void Fullt()
+{
+	for (const uint32_t fro : {7u, 12u})
+	{
+		Bygd g = Verden(fro, 3, 40), uten; const Ting b = g.ting.at(g.Alle(Slag::Baal)[0]); constexpr Jobb J[] = {Jobb::Hogg, Jobb::Gruve, Jobb::Fiske}; int i = 0; for (int id : [&] { std::vector<int> u; for (const Folk& f : g.folk) u.push_back(f.id); return u; }()) g.GiJobb(id, J[i++ % 3]);
+		for (int y = -45; y <= 45; ++y) for (int x = -45; x <= 45; ++x) if (const Ting* t = g.Paa(b.x + x, b.y + y); t && t->slag == Slag::Tre) Juks::Rydd(g, b.x + x, b.y + y);
+		for (const Vare v : {VED, STEIN, KAAL, FISK, BAER}) Juks::Gi(g, v, 1 << 20); const std::string fil = g.Lagre(); Sjekk("den fulle bygda kan lastes", g.Last(fil) && uten.Last(fil));
+		double v, vu, s = 0, su = 0; int fulle = 0; bool likt = true; for (int k = 0; k < 12; ++k)
+		{
+			Bygd::huskLedig = true; s += Kjor(g, 150, v); Bygd::huskLedig = false; su += Kjor(uten, 150, vu); Bygd::huskLedig = true; likt &= g.Lagre() == uten.Lagre();
+			for (size_t n = 0; n < g.folk.size(); ++n) { likt &= g.folk[n].grunn == uten.folk[n].grunn; fulle += g.folk[n].grunn == Grunn::FulltLager; }
+			if (k == 5) { Juks::Ved(g, 0); Juks::Ved(uten, 0); } // plutselig rom igjen
+		}
+		Sjekk("svaret er det samme når det ledige huskes", likt); Sjekk("noen fikk høre at lageret er fullt", fulle > 0);
+		printf("fulle lagre: %.3f ms i snitt, mot %.3f når alle leter på nytt. %d ganger fullt\n", s / 12, su / 12, fulle);
+	}
+}
+
 int main()
 {
+	Fullt();
 	for (const auto& [fro, rundt, tikk] : {std::tuple{7u, 4, 1500}, std::tuple{3u, 7, 500}, std::tuple{12u, 7, 500}})
 	{
 		Bygd g = Verden(fro, rundt, 30), h, alle; const std::string fil = g.Lagre(); double v, va; Sjekk("bygda kan lastes", h.Last(fil) && alle.Last(fil));

@@ -1,7 +1,7 @@
 #include "Bergbilde.h"
 
 #include "Async/ParallelFor.h"
-#include "Engine/Texture2D.h"
+#include "Sendbilde.h"
 #include "Hash/CityHash.h"
 
 #include "Pensel.h"
@@ -64,7 +64,7 @@ void FBergbilde::LagBilde(const FUtkast& U, FKnaus& K)
 	for (int32 Y = 1; Y < K.H - 1; ++Y) for (int32 X = 1; X < K.B - 1; ++X) if (const int32 I = Y * K.B + X; !K.Dekt[I]) for (const int32 N : {-1, 1, -K.B, K.B}) if (K.Dekt[I + N]) { C[I] = C[I + N]; C[I].A = 0; break; }
 	UTexture2D* T = UTexture2D::CreateTransient(K.B * GANGER, K.H * GANGER, PF_B8G8R8A8); if (!T) { K.Striper.Reset(); return; }
 	FTexture2DMipMap& M = T->GetPlatformData()->Mips[0]; FColor* Ut = static_cast<FColor*>(M.BulkData.Lock(LOCK_READ_WRITE)); for (int32 Y = 0; Y < K.H * GANGER; ++Y) for (int32 X = 0; X < K.B * GANGER; ++X) Ut[Y * K.B * GANGER + X] = C[Y / GANGER * K.B + X / GANGER]; M.BulkData.Unlock();
-	T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; T->UpdateResource(); K.Bilde.Reset(T); K.Pensel.SetResourceObject(T); K.Pensel.DrawAs = ESlateBrushDrawType::Image; K.Pensel.ImageSize = FVector2D(K.B, K.H) * GANGER;
+	T->SRGB = true; T->Filter = TF_Bilinear; T->AddressX = T->AddressY = TA_Clamp; SendBilde(T); K.Bilde.Reset(T); K.Pensel.SetResourceObject(T); K.Pensel.DrawAs = ESlateBrushDrawType::Image; K.Pensel.ImageSize = FVector2D(K.B, K.H) * GANGER;
 }
 
 void FBergbilde::Tegn(UPensel& P, int32 Nr, TFunctionRef<FLinearColor(double, double)> Lys) const
