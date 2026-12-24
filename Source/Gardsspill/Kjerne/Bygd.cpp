@@ -454,14 +454,16 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 		if (tomt) f.grunn = Grunn::Opptatt;
 		return tomt && Forsyn(f, -1);
 	}
-	int v; const int gir = Gir(j, v); const bool rom = Plass(f, v) >= gir && f.antall + gir <= f.plass;
+	// er noe merket, tar de det først, også når lageret er fullt: da legges det på bakken. Den som har noe i hendene, går hjem med det før hen tar det neste langt unna
+	const bool bare = MerketTil(f, j);
+	int v; const int gir = Gir(j, v); const bool rom = (bare || Plass(f, v) >= gir) && f.antall + gir <= f.plass;
 	bool finnes = false, naar = false, lager = false; Plan best; int bd = mer ? 40 : UENDELIG; best.gjor = Gjor::Arbeid; best.jobb = j;
 	for (int id : Alle(Slag::Lager)) if (KanNaa(ting.at(id))) lager = true;
 	auto prov = [&](int id, int r, int arbeid, int antall)
 	{
 		naar = true; if (antall && !rom) return;
 		const int halv = id >= 0 ? ting.at(id).arbeid : f.kast; if (halv) arbeid = std::min(arbeid, halv);
-		const int d = Til(r) + (mer ? 0 : 3 * (std::abs(r % B - f.ox) + std::abs(r / B - f.oy))) - (halv && id >= 0 ? 100 : 0); // helst det som er halvferdig
+		const int d = Til(r) + (mer || bare ? 0 : 3 * (std::abs(r % B - f.ox) + std::abs(r / B - f.oy))) - (halv && id >= 0 ? 100 : 0); // helst det som er halvferdig
 		if (d < bd || (d == bd && best.rute >= 0 && (id != best.maal ? id < best.maal : r < best.rute))) { bd = d; best.maal = id; best.rute = r; best.igjen = arbeid; best.vare = antall ? v : -1; best.antall = antall; }
 	};
 	bool opptatt = false, fullt = false, kaldt = false;
@@ -491,7 +493,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 			for (int i = 0; i < 4; ++i)
 			{
 				const int a = x + DX[i], b = y + DY[i]; if (a < 0 || b < 0 || a >= B || b >= H || !sperret[b * B + a] || !oppslag[b * B + a] || !kjent[b * B + a]) continue;
-				const Ting& t = ting.at(oppslag[b * B + a]); if (t.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || Naa(t) != r) continue;
+				const Ting& t = ting.at(oppslag[b * B + a]); if (t.slag != (j == Jobb::Hogg ? Slag::Tre : Slag::Berg) || (bare && !merket.count(t.id)) || Naa(t) != r) continue;
 				finnes = true; if (Tatt(t.id, f) || Unngaas(f, t.id)) { opptatt = true; continue; }
 				prov(t.id, r, j == Jobb::Hogg ? tall::ARBEID_TRE : tall::ARBEID_BERG, gir); fullt |= !rom;
 			}
@@ -1082,7 +1084,7 @@ std::string Bygd::Lagre() const
 	{ std::ostringstream l; SkrivLiv(l); o << "LIV " << l.str(); } // også de som er ute
 	if (ramme) { std::ostringstream p; p << "LANGT "; steder.Skriv(p); for (const int k : funnet) p << k << ' '; o << p.str(); }
 	o << Deler::Skriv(*this); // nye systemer legges til i Deler.cpp
-	const uint64_t sum = Kontrollsum(o.s); o << "SUM " << sum << " BREDD SLUTT"; return std::move(o.s);
+	const uint64_t sum = Kontrollsum(o.s); o << "SUM " << sum << " KNAUS SLUTT"; return std::move(o.s);
 }
 
 // Før kunne trær og berg stå helt inntil hverandre. Berg side ved side blir ett, med all steinen fra begge, og trær og spirer tett på et berg blir borte.
@@ -1106,7 +1108,39 @@ void Bygd::Luft()
 bool Bygd::TreVedVann(int x, int y) const { return VedVann(BiomPaa(x, y), [&](int a, int b) { const int u = x + a, v = y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); }
 
 // Før kunne trær stå helt ut i vannkanten. Kalles før Oppdater(), som Luft()
+int Bygd::Orkenfra() const
+{
+	int langt = 0; for (int f = 0; f < ramme * rammeH; ++f) if (laget_[size_t(f)]) langt = std::max({langt, std::abs(f % ramme - ramme / 2), std::abs(f / ramme - rammeH / 2)});
+	for (const auto& [nr, p] : steder.poster) langt = std::max({langt, std::abs(p.sted.x) / FELTB, std::abs(p.sted.y) / FELTH}); return std::min(langt + 6, int(STOR));
+}
+void Bygd::SettOrkenfra(int felt) { if (felt == startkart->orkenfra) return; Kart land = *startkart; land.orkenfra = felt; startkart = std::make_shared<const Kart>(std::move(land)); }
+// Delen ORKEN i lagringen: hvor langt ute ørkenen kan ligge, og boken om dyr og planter i biomene som kom etter de elleve første
+void Bygd::SkrivOrken(std::ostream& o) const { o << startkart->orkenfra; for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) o << ' ' << int(steder.bok[b]) << ' ' << steder.tegnet[b]; }
+bool Bygd::LesOrken(std::istream& i)
+{
+	int felt = 0; if (!ramme || !(i >> felt) || felt < 0 || felt > STOR) return false; SettOrkenfra(felt);
+	for (int b = steder::Verden::BOKBIOMER; b < ALLE_BIOMER; ++b) { i >> steder.bok[b] >> steder.tegnet[b]; if (!i || steder.bok[b] >= 1u << steder::SIDER) return false; }
+	return true;
+}
 void Bygd::Bredd() { std::erase_if(ting, [&](const auto& p) { const Ting& t = p.second; return (t.slag == Slag::Tre || t.slag == Slag::Spire || t.slag == Slag::Plante) && TreVedVann(t.x, t.y); }); }
+
+// Før lå bergene jevnt strødd. I hver celle på 13 x 10 ruter står bergene rundt det midterste igjen, og får all steinen fra de andre.
+// Ingen berg flyttes, så ingen blir stengt inne. Berg inntil vann går til et annet når det finnes. Kalles før Oppdater(), som Luft()
+void Bygd::Samle()
+{
+	const auto vaat = [&](const Ting& t) { return VedVann(Biom::Skog, [&](int a, int b) { const int u = t.x + a, v = t.y + b; return u >= 0 && v >= 0 && u < B && v < H && (vann[size_t(v) * B + u] || vad[size_t(v) * B + u]); }); };
+	std::map<std::pair<int, int>, std::vector<Ting*>> celler; for (auto& [id, t] : ting) if (t.slag == Slag::Berg && BiomPaa(t.x, t.y) != Biom::Orken) celler[{t.y / 10, (t.x + t.y / 10 % 2 * 6) / 13}].push_back(&t);
+	for (auto& [c, alle] : celler)
+	{
+		std::vector<Ting*> kan; for (Ting* t : alle) if (!vaat(*t)) kan.push_back(t);
+		if (kan.empty()) kan = alle;
+		int sx = 0, sy = 0; const int n = int(kan.size()); for (const Ting* t : kan) { sx += t->x; sy += t->y; }
+		const auto langt = [](int dx, int dy) { return 4 * dx * dx + 9 * dy * dy; }; const Ting* midt = *std::min_element(kan.begin(), kan.end(), [&](const Ting* a, const Ting* b) { return langt(a->x - sx / n, a->y - sy / n) < langt(b->x - sx / n, b->y - sy / n); });
+		std::vector<Ting*> staar; for (Ting* t : kan) if (langt(t->x - midt->x, t->y - midt->y) <= 40) staar.push_back(t);
+		size_t k = 0; for (Ting* t : alle) if (std::find(staar.begin(), staar.end(), t) == staar.end()) { staar[k++ % staar.size()]->mengde += t->mengde; t->mengde = 0; }
+	}
+	std::erase_if(ting, [](const auto& p) { return p.second.slag == Slag::Berg && p.second.mengde <= 0; });
+}
 
 bool Bygd::Last(const std::string& s)
 {
@@ -1208,13 +1242,15 @@ bool Bygd::Last(const std::string& s)
 	if (versjon >= LIV_FRA && (!(i >> m) || m != "LIV" || !n.LesLiv(i, versjon >= DRATT_FRA))) return false;
 	i >> m; n.steder.fro = n.landfro;
 	if (m == "LANGT") { if (!n.ramme || !n.steder.Les(i)) return false; for (int& q : n.funnet) { i >> q; if (!i || q < 0) return false; } i >> m; } // sjeldne steder. Verdener fra før de kom, får dem i nytt land
+	if (n.ramme) n.SettOrkenfra(n.Orkenfra()); // landet som alt er laget, og stedene folk har hørt om, skal ikke få en ørken inntil seg. Delen ORKEN overstyrer dette
 	if (m == "DEL" && !Deler::Les(n, i, m)) return false;
 	for (const auto& [id, t] : n.ting) if (t.slag == Slag::Sted && !n.steder.poster.count(t.mengde)) return false;
 	if (versjon >= BYER_FRA) { const auto her = i.tellg(); uint64_t sum = 0; if (m != "SUM" || her < 4 || !(i >> sum) || sum != Kontrollsum(std::string_view(s).substr(0, size_t(her) - 3))) return false; i >> m; }
-	const bool bredd = m == "BREDD", luftig = bredd || m == "LUFT"; if (luftig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, og BREDD da trærne gikk bort fra vannet også
+	const int ryddig = m == "KNAUS" ? 3 : m == "BREDD" ? 2 : m == "LUFT"; if (ryddig) i >> m; if (!i || m != "SLUTT") return false; // LUFT kom da trær og berg fikk luft rundt seg, BREDD da trærne gikk bort fra vannet, og KNAUS da bergene ble samlet
 	for (const Folk& f : n.folk) if (f.partner != -1) { const Folk* q = n.Finn(f.partner); if (!q) q = n.Borte(f.partner); if (!q || q == &f || q->partner != f.id || f.barn || q->barn) return false; }
-	if (!luftig) n.Luft();
-	if (!bredd) n.Bredd();
+	if (ryddig < 1) n.Luft();
+	if (ryddig < 2) n.Bredd();
+	if (ryddig < 3) n.Samle();
 	n.Kjennetegn();
 	if (versjon < 12) for (Folk& f : n.folk) for (const auto& [id, kj] : f.kjent) if (Folk* q = n.Finn(id); q && kj.first > 0) person::FraKjent(f.person, f.id, f.navn, q->person, q->id, q->navn, kj.first); // de som kjente hverandre, gjør det fortsatt
 	n.Oppdater(); if (versjon < BYER_FRA && n.ramme) n.NyeNaboer(); n.RyddByer(); n.Rotfeste(); n.endretNr = endretNr + (long long)(endret.size()) + 1; *this = std::move(n); return true;

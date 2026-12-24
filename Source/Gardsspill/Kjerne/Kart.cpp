@@ -42,7 +42,7 @@ struct Grunnlag
 		const int o = int(Kryss(a, b, lag)) * (256 - u) + int(Kryss(a + 1, b, lag)) * u, n = int(Kryss(a, b + 1, lag)) * (256 - u) + int(Kryss(a + 1, b + 1, lag)) * u;
 		return (o / 256 * (256 - v) + n / 256 * v) / 256;
 	}
-	int Strand(int x, int y, Biom b) const { return b == Biom::Skog ? 0 : std::clamp((Stoy(x, y, 26, 290) - (b == Biom::Kyst ? 500 : 610)) * 5, 0, b == Biom::Kyst ? 480 : 360); } // skogen går helt ned til vannet
+	int Strand(int x, int y, Biom b) const { return b == Biom::Skog ? 0 : b == Biom::Orken ? 330 /* grønt rundt alt vann, se Bakke.cpp */ : std::clamp((Stoy(x, y, 26, 290) - (b == Biom::Kyst ? 500 : 610)) * 5, 0, b == Biom::Kyst ? 480 : 360); } // skogen går helt ned til vannet
 	int Stoy(int x, int y, int s, uint32_t lag) const { return (EnStoy(x, y, s, lag) * 2 + EnStoy(x, y, std::max(2, s / 2), lag + 50)) / 3; }
 
 	// ------------------------------------------------ biomer
@@ -131,7 +131,7 @@ struct Grunnlag
 	{
 		for (int r = 0; r < b * h; ++r)
 		{
-			if (!stein[r] && !tre[r]) continue; const int x = r % b, y = r / b, u = x + x0, v = y + y0, bredt = Strand(u, v, Biom(biom[r])); if (!bredt) continue;
+			if (!stein[r] && !tre[r]) continue; const int x = r % b, y = r / b, u = x + x0, v = y + y0, bredt = Strand(u, v, Biom(biom[r])); if (!bredt || biom[r] == uint8_t(Biom::Orken)) continue;
 			bool stort = biom[r] == uint8_t(Biom::Kyst); for (const Kart::Sjo& s : k.sjoer) stort |= s.rx >= 6 && std::abs(u - s.x) < s.rx * 3 / 2 + 3 && std::abs(v - s.y) < s.ry * 3 / 2 + 3; if (!stort) continue;
 			const int n = std::min(3, (bredt + 99) / 100); bool ved = false; for (int j = -n; j <= n && !ved; ++j) for (int i = -n; i <= n; ++i) ved |= i * i + j * j <= n * n && vaat(x + i, y + j);
 			if (ved) stein[r] = tre[r] = 0;
@@ -165,9 +165,30 @@ struct Grunnlag
 		const int tett = Stoy(x, y, 9, 40), rygg = Stoy(x, y, 11, 41) + loft;
 		// prosent trær: skogen har glenner, enga har små holt, fjellet nesten ingenting, myra spredte kratt. Løvskogen er lysere enn skogen, og blomsterlunden er åpen med små lunder.
 		// Kløften har spredte kaktuser mellom høye vegger, askelandet døde trær i klynger, og kjempeskogen er tett med noen store glenner
-		const int t[ALLE_BIOMER] = {tett < 330 ? 8 : 72, tett > 700 ? 40 : 2, tett > 640 ? 16 : 2, tett > 600 ? 38 : 7, tett < 380 ? 5 : 52, tett > 680 ? 22 : 3, tett > 690 ? 24 : 2, tett > 660 ? 34 : 5, tett > 690 ? 16 : 4, tett > 620 ? 30 : 4, tett < 370 ? 6 : 48};
-		const int b[ALLE_BIOMER] = {0, 0, std::clamp((rygg - 420) / 3, 6, 80), 0, 0, rygg > 640 ? 14 : 1, rygg > 620 ? 26 : 3, 0, rygg > 540 ? 78 : 1, std::clamp((rygg - 450) / 3, 3, 72), 0}; // bergrygger med daler imellom
+		const int t[ALLE_BIOMER] = {tett < 330 ? 8 : 72, tett > 700 ? 40 : 2, tett > 640 ? 16 : 2, tett > 600 ? 38 : 7, tett < 380 ? 5 : 52, tett > 680 ? 22 : 3, tett > 690 ? 24 : 2, tett > 660 ? 34 : 5, tett > 690 ? 16 : 4, tett > 620 ? 30 : 4, tett < 370 ? 6 : 48, tett > 600 ? 7 : 1};
+		const int b[ALLE_BIOMER] = {0, 0, std::clamp((rygg - 420) / 3, 6, 80), 0, 0, rygg > 640 ? 14 : 1, rygg > 620 ? 26 : 3, 0, rygg > 540 ? 78 : 1, std::clamp((rygg - 450) / 3, 3, 72), 0, rygg > 660 ? 9 : 0}; // bergrygger med daler imellom
 		berg = tre = 0; for (int i = 0; i < ALLE_BIOMER; ++i) { tre += t[i] * vekt[i]; berg += b[i] * vekt[i]; }
+	}
+
+	// ------------------------------------------------ knauser
+	// Stein ligger i knauser med åpent land mellom, aldri strødd utover. Høyst én knaus i hver celle på KNB x KNH ruter, og annenhver rad er forskjøvet.
+	// Hvor mye stein det skal være, spørres bare midt i knausen, så den ikke flises opp i kantene. stein(x, y) gir prosenten der, eller 0 der det ikke skal være noen
+	static constexpr int KNB = 13, KNH = 10;
+	static int Ned(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); }
+	template <class S> void Knauser(int x0, int y0, int b, int h, std::vector<uint8_t>& ut, const S& stein) const
+	{
+		const auto kast = [&](int x, int y, uint32_t lag, int n) { return int((Hakk(x, y, lag) >> 4) % uint32_t(n)); };
+		for (int cy = Ned(y0 - 5, KNH); cy <= Ned(y0 + h + 5, KNH); ++cy) for (int cx = Ned(x0 - 14, KNB); cx <= Ned(x0 + b + 7, KNB); ++cx)
+		{
+			const int mx = cx * KNB + (cy & 1) * 6 + 4 + kast(cx, cy, 260, 5), my = cy * KNH + 3 + kast(cx, cy, 261, 4), pb = stein(mx, my); if (pb <= 0 || kast(cx, cy, 262, 100) >= (pb > 100 ? 100 : std::min(94, pb * 3 / 2 + (pb >= 6 ? 40 : 0)))) continue;
+			const bool enkel = kast(cx, cy, 263, 100) < 18; // av og til bare en stein eller to
+			const int rx = enkel ? 11 : 17 + std::min(pb, 60) / 4 + kast(cx, cy, 264, 13), ry = enkel ? 7 : rx * 6 / 10 + kast(cx, cy, 265, 6); // i tideler av en rute
+			for (int dy = -4; dy <= 4; ++dy) for (int dx = -6; dx <= 6; ++dx)
+			{
+				const int x = mx + dx - x0, y = my + dy - y0; if (x < 0 || y < 0 || x >= b || y >= h) continue;
+				if (dx * dx * 10000 / (rx * rx) + dy * dy * 10000 / (ry * ry) < 70 + kast(mx + dx, my + dy, 266, 50)) ut[size_t(y) * b + x] = 1; // ujevn kant
+			}
+		}
 	}
 };
 
@@ -322,12 +343,19 @@ struct Kartlager : Grunnlag
 		// er det lite rygg i støyen akkurat der fjellet ligger, løftes den, så fjellet alltid har stein
 		long long sum = 0; int antall = 1; for (int i = 0; i < B * H; ++i) if (k.biom[i] == uint8_t(Biom::Fjell)) { sum += Stoy(i % B, i / B, 11, 41); ++antall; }
 		k.loft = std::max(0, 510 - int(sum / antall));
+		// ingen midt i kanten av området, for landet utenfor lages for seg. Blir det lite stein i fjellet, vokser knausene til det holder
+		std::vector<uint8_t> knaus(size_t(B) * H, 0); int fjell = 0; for (const uint8_t b : k.biom) fjell += b == uint8_t(Biom::Fjell);
+		for (int mer = 0, samlet = 0; mer <= 160 && samlet * 100 <= fjell * 5; mer += 16)
+		{
+			Knauser(0, 0, B, H, knaus, [&](int x, int y) { if (x < 6 || y < 4 || x >= B - 6 || y >= H - 4) return 0; int w[ALLE_BIOMER] = {}, pb, pt; for (int i = 0; i < BIOMER; ++i) w[i] = vekt[i][size_t(y) * B + x]; Vekst(x, y, w, k.loft, pb, pt); return pb / 100 + mer * w[int(Biom::Fjell)] / 100; });
+			samlet = 0; for (int y = 0; y < H; ++y) for (int x = 0; x < B; ++x) if (const size_t r = size_t(y) * B + x; k.biom[r] == uint8_t(Biom::Fjell)) samlet += knaus[r] && !k.vann[r] && !k.vad[r] && !Vaat(x, y);
+		}
 		for (int y = 0; y < H; ++y) for (int x = 0; x < B; ++x)
 		{
 			const size_t r = size_t(y) * B + x; const int lykke = Slump(10000), kast = Slump(26); if (k.vann[r] || k.vad[r] || FraStart(x, y) < 118 + kast) continue;
 			int w[ALLE_BIOMER] = {}, pb, pt; for (int i = 0; i < BIOMER; ++i) w[i] = vekt[i][r];
 			Vekst(x, y, w, k.loft, pb, pt);
-			if (lykke < pb) stein[r] = 1; else if (lykke < pb + pt) tre[r] = 1;
+			if (knaus[r] && !(Vaat(x, y))) stein[r] = 1; else if (lykke >= pb && lykke < pb + pt) tre[r] = 1;
 		}
 		// stein ved start: de tre bergene ved lysningen, og en større knaus like utenfor
 		for (const Punkt& p : {Punkt{6, -3}, Punkt{8, -3}, Punkt{7, -5}}) Berg(k.sx + p.x, k.sy + p.y);
@@ -338,25 +366,15 @@ struct Kartlager : Grunnlag
 			for (int b = -3; b <= 3; ++b) for (int a = -3; a <= 3; ++a) { const int r = (y + b) * B + x + a; if (!k.vann[r] && !k.vad[r]) n += 10; }
 			if (n > best) { best = n; bx = x; by = y; }
 		}
-		for (int b = -2; b <= 2; ++b) for (int a = -3; a <= 3; ++a) if (Slump(100) < 85 - 9 * (a * a + 2 * b * b)) Berg(bx + a, by + b);
+		for (int b = -2; b <= 2; ++b) for (int a = -3; a <= 3; ++a) if (Slump(100) < 120 - 12 * (a * a + 2 * b * b)) Berg(bx + a, by + b);
 		Luft();
 	}
-	void Luft() // tar bort berg som ligger inntil hverandre, i tilfeldig rekkefølge, men aldri de tre ved bålet. Så ryddes trærne rundt dem som er igjen
+	void Luft() // rydder trærne rundt bergene
 	{
-		std::vector<std::pair<uint32_t, int>> berg; for (int r = 0; r < B * H; ++r) if (stein[r]) berg.push_back({k.Lysning(r % B, r / B) ? 0 : 1 + (Hakk(r % B, r / B, 260) >> 4) % 1000, r});
-		std::sort(berg.begin(), berg.end()); std::fill(stein.begin(), stein.end(), uint8_t(0));
-		for (auto [kast, r] : berg) { bool ved = false; for (int j = 0; j < 4; ++j) { const int x = r % B + KDX[j], y = r / B + KDY[j]; ved |= Inne(x, y) && stein[y * B + x]; } stein[r] = !ved; }
-		// lufta skal ikke tømme fjellet: er det igjen lite stein, vokser knausene på skrå til det holder
-		int fjell = 0, antall = 0; for (int r = 0; r < B * H; ++r) if (k.biom[r] == uint8_t(Biom::Fjell)) { ++fjell; antall += stein[r]; }
-		for (int runde = 0; runde < 30 && antall * 100 < fjell * 16; ++runde) for (int r = 0; r < B * H && antall * 100 < fjell * 16; ++r)
-		{
-			const int x = r % B, y = r / B; if (k.biom[r] != uint8_t(Biom::Fjell) || stein[r] || k.vann[r] || k.vad[r] || k.Lysning(x, y) || Hakk(x, y, 261 + uint32_t(runde)) % 5) continue;
-			int ved = 0, skraa = 0; for (int b = -1; b < 2; ++b) for (int a = -1; a < 2; ++a) if (Inne(x + a, y + b) && stein[r + b * B + a]) ++(a && b ? skraa : ved);
-			if (!ved && skraa) { stein[r] = 1; ++antall; }
-		}
 		for (int r = 0; r < B * H; ++r) if (stein[r]) for (int b = -1; b <= 2; ++b) for (int a = -1; a <= 1; ++a) if (Inne(r % B + a, r / B + b) && ForNaer(a, b)) tre[r + b * B + a] = 0;
 	}
-	void Berg(int x, int y) { const size_t r = size_t(y) * B + x; if (k.vann[r] || k.vad[r]) return; stein[r] = 1; tre[r] = 0; }
+	bool Vaat(int x, int y) const { return VedVann(Biom::Skog, [&](int a, int b) { return Inne(x + a, y + b) && (k.vann[size_t(y + b) * B + x + a] || k.vad[size_t(y + b) * B + x + a]); }); } // vann inntil, også på skrå
+	void Berg(int x, int y) { const size_t r = size_t(y) * B + x; if (k.Lysning(x, y) ? k.vann[r] || k.vad[r] : Vaat(x, y)) return; stein[r] = 1; tre[r] = 0; }
 
 	// ------------------------------------------------ dyretråkk, så ingen må hogge seg fram til resten av kartet
 	void Stier()
@@ -431,8 +449,10 @@ struct Kartlager : Grunnlag
 
 	Kart Lag()
 	{
-		Biomer(); Vann(); Forbind(); Vekster(); Loesevad(B, H, k.vann, k.vad, k.sti, stein, tre); Stier(); Forbind();
+		Biomer(); Vann(); Forbind(); Vekster(); Loesevad(B, H, k.vann, k.vad, k.sti, stein, tre); Stier();
 		Ryddstrand(0, 0, B, H, k.biom, [&](int x, int y) { return Inne(x, y) && k.vann[size_t(y) * B + x]; }, stein, tre);
+		for (int r = 0; r < B * H; ++r) if (stein[r] && !k.Lysning(r % B, r / B) && Vaat(r % B, r / B)) stein[r] = 0; // alt som blir borte, blir det før Forbind, så rutene som blir ledige, også kan nås
+		Forbind();
 		for (int r = 0; r < B * H; ++r) { if (stein[r]) k.berg.push_back({r % B, r / B}); else if (tre[r] && !VedVann(k.Paa(r % B, r / B), [&](int a, int b) { const int n = r + b * B + a; return Inne(r % B + a, r / B + b) && (k.vann[n] || k.vad[n]); }) && !VedVad([&](int a, int b) { return Inne(r % B + a, r / B + b) && k.vad[r + b * B + a]; })) k.traer.push_back({r % B, r / B}); }
 		return std::move(k);
 	}
@@ -445,7 +465,7 @@ struct Feltlager : Grunnlag
 {
 	static constexpr int CB = 72, CH = 51;  // utenfor start er det ett biomsted i hver celle på 72 x 51 ruter
 	static constexpr int LUFT = 24;         // så mye rundt feltet ser man på når små flekker ryddes
-	static constexpr int RM = 3, UB = FELTB + 2 * RM, UH = FELTH + 2 * RM; // feltet og noen ruter til på hver side, så naboer er enige om hvilke berg som får stå
+	static constexpr int RM = 6, UB = FELTB + 2 * RM, UH = FELTH + 2 * RM; // feltet og noen ruter til på hver side, så naboer er enige om hvilke berg som får stå
 	const Kart& start; Felt f; int x0, y0;
 	std::vector<Sted> ute;                  // biomstedene i nærheten
 	std::vector<Sted> oyer;                 // øyene i nærheten. biom er hvor store de er
@@ -461,7 +481,6 @@ struct Feltlager : Grunnlag
 		vann.assign(size_t(UB) * UH, 0); vad = bergher = treher = vann;
 	}
 
-	static int Ned(int a, int b) { return a >= 0 ? a / b : -((b - 1 - a) / b); } // deling som runder nedover, også under null
 	bool Istart(int x, int y) const { return x >= 0 && y >= 0 && x < start.B && y < start.H; }
 	int Terning(int x, int y, uint32_t lag, int n) const { return int((Hakk(x, y, lag) >> 4) % uint32_t(n)); }
 	int Ut(int x, int y) const // hvor mange ruter utenfor startområdet
@@ -475,15 +494,15 @@ struct Feltlager : Grunnlag
 		std::vector<Punkt> ring; for (int cy = -1; cy <= start.H / CH; ++cy) for (int cx = -1; cx <= start.B / CB; ++cx) { Sted s; if (Celle(cx, cy, s) && Ut(s.x, s.y) >= 26) ring.push_back({cx, cy}); }
 		if (!ring.empty()) lund = ring[size_t(Terning(0, 0, 207, int(ring.size())))];
 	}
-	// De fire som er mest forskjellige fra start, har hvert sitt sikre strøk, hvert i sin himmelretning: snøen 5 til 7 felt i nord, og de andre 11 til 15 felt ute
-	bool Hjemsted(int cx, int cy, Sted& s, bool fjernt) const
+	// De som er mest forskjellige fra start, har hvert sitt sikre strøk, hvert i sin himmelretning: snøen 5 til 7 felt i nord, ørkenen 8 til 11 felt på skrå mot sør, og de andre 11 til 15 felt ute
+	bool Hjemsted(int cx, int cy, Sted& s, bool fjernt, bool orken) const
 	{
-		constexpr Biom B4[4] = {Biom::Tundra, Biom::Kjempe, Biom::Kloft, Biom::Aske}; constexpr int R4[4][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}}; const int vend = Terning(1, 1, 215, 2) ? 1 : -1;
-		for (int i = 0; i < 4; ++i)
+		constexpr Biom B4[5] = {Biom::Tundra, Biom::Kjempe, Biom::Kloft, Biom::Aske, Biom::Orken}; constexpr int R4[5][2] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}, {-1, 1}}; const int vend = Terning(1, 1, 215, 2) ? 1 : -1;
+		for (int i = 0; i < (orken ? 5 : 4); ++i)
 		{
-			const int ut = (i ? 11 : 5) + Terning(i, 2, 216, i ? 5 : 3), skjevt = Terning(i, 3, 217, 9) - 4, dx = R4[i][0] * vend, dy = R4[i][1]; // ut og skjevt er felt
+			const int ut = (i == 4 ? 8 : i ? 11 : 5) + Terning(i, 2, 216, i == 4 ? 4 : i ? 5 : 3), skjevt = Terning(i, 3, 217, 9) - 4, dx = R4[i][0] * vend, dy = R4[i][1]; // ut og skjevt er felt
 			const int a = (cx * CB - (dx * ut + (dx ? 0 : skjevt) + 1) * FELTB) / CB, b = (cy * CH - (dy * ut + (dy ? 0 : skjevt) + 1) * FELTH) / CH;
-			if (a * a + b * b <= 3 + Terning(cx, cy, 218, 3)) { if (i && !fjernt) return false; s.biom = int(B4[i]); return true; }
+			if (a * a + b * b <= 3 + Terning(cx, cy, 218, 3)) { if (i && i < 4 && !fjernt) return false; s.biom = int(B4[i]); return true; }
 		}
 		return false;
 	}
@@ -494,8 +513,9 @@ struct Feltlager : Grunnlag
 		s.x = cx * CB + CB / 6 + Terning(cx, cy, 200, CB * 2 / 3); s.y = cy * CH + CH / 6 + Terning(cx, cy, 201, CH * 2 / 3); if (Ut(s.x, s.y) < 20) return false;
 		// hvor mange felt utenfor start stedet er, ganger 100. Nye biomer kommer etter hvert som man går utover
 		const int langt = std::max(std::max({0, -s.x, s.x - start.B}) * 100 / FELTB, std::max({0, -s.y, s.y - start.H}) * 100 / FELTH);
+		const bool orken = langt >= std::max(600, start.orkenfra * 100);
 		if (cx == lund.x && cy == lund.y) { s.biom = int(Biom::Blomst); return true; }
-		if (langt >= 400 && langt < 2200 && Hjemsted(cx, cy, s, langt >= 1000)) return true;
+		if (langt >= 400 && langt < 2200 && Hjemsted(cx, cy, s, langt >= 1000, orken)) return true;
 		// Kaldere nordover og varmere sørover, i belter på 80 celler, så det aldri blir det samme for alltid
 		const int belte = ((cy + 40) % 160 + 160) % 160, varme = Klima(cx, cy, 13, 240) + (belte < 80 ? belte - 40 : 120 - belte) * 5, vaatt = Klima(cx, cy, 10, 242), hoyt = Klima(cx, cy, 7, 244), n = Terning(cx, cy, 202, 100);
 		const auto sett = [&](Biom b, int fra) { if (langt < fra) return false; s.biom = int(b); return true; };
@@ -503,6 +523,7 @@ struct Feltlager : Grunnlag
 		if (hoyt > 500 && Klima(cx, cy, 5, 248) > 725 && sett(Biom::Aske, 1000)) return true; // vulkanene står i høylandet, og er sjeldne
 		if (hoyt > 665 && n < 72) { s.biom = int(varme < 400 && n < 25 && langt >= 400 ? Biom::Tundra : Biom::Fjell); return true; }
 		if (varme < 385 && n < 82 && sett(Biom::Tundra, 400)) return true;
+		if (orken && varme > 540 && vaatt < 470 && n < 90 && Klima(cx, cy, 6, 252) > 500) { s.biom = int(Biom::Orken); return true; } // varmt og tørt land er enten sand eller rød stein
 		if (varme > 560 && vaatt < 455 && n < 82 && sett(Biom::Kloft, 600)) return true;
 		if (varme > 440 && vaatt > 630 && n < 75 && sett(Biom::Kjempe, 800)) return true;
 		const int m = Terning(cx, cy, 219, 100); // resten er temperert, og fuktigheten avgjør hva det er mest av
@@ -618,12 +639,14 @@ struct Feltlager : Grunnlag
 		{
 			const int kast = Terning(s.x, s.y, 203, 100), lag = 35;
 			if (s.biom == int(Biom::Myr)) k.sjoer.push_back({s.x, s.y, 6 + kast % 7, 5 + kast % 4, uint32_t(lag)});
-			else if ((s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30) || (s.biom == int(Biom::Blomst) && kast < 40) || (s.biom == int(Biom::Aske) && kast < 50) || (s.biom == int(Biom::Kjempe) && kast < 35)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
+			else if ((s.biom == int(Biom::Orken) && kast < 40) || (s.biom == int(Biom::Fjell) && kast < 45) || (s.biom == int(Biom::Tundra) && kast < 60) || (s.biom == int(Biom::Lauvskog) && kast < 30) || (s.biom == int(Biom::Blomst) && kast < 40) || (s.biom == int(Biom::Aske) && kast < 50) || (s.biom == int(Biom::Kjempe) && kast < 35)) k.sjoer.push_back({s.x, s.y, 4 + kast % 3, 3 + kast % 2, uint32_t(lag)});
 		}
 		for (const Kart::Sjo& s : k.sjoer) Fyll(s, x0 - RM, y0 - RM, UB, UH, vann, vad);
 		Oyer(); Vadestedene();
 		// startområdet vet ikke hva som ligger utenfor, så det blir ikke vann inntil et tre på kanten av det
 		std::vector<uint8_t> fritt(size_t(UB) * UH, 0); for (const Punkt& p : start.traer) if (!p.x || !p.y || p.x == start.B - 1 || p.y == start.H - 1) for (int b = -1; b <= 1; ++b) for (int a = -1; a <= 1; ++a) if (const int x = p.x + a - x0 + RM, y = p.y + b - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) fritt[size_t(y) * UB + x] = 1;
+		std::vector<uint8_t> sand(size_t(UB) * UH, 0), goldt = sand; // sand er 1 der det er noe ørken, og 2 ved vannet der. goldt er kløften og askelandet
+		Knauser(x0 - RM, y0 - RM, UB, UH, bergher, [&](int u, int v) { if (Ut(u, v) < 8) return 0; int d[ALLE_BIOMER], w[ALLE_BIOMER], pb, pt; Avstander(u, v, d); Vekter(d, Best(d), w); if (w[int(Biom::Orken)]) return 0; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); return pb / 100; });
 		for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
 		{
 			const int u = x0 - RM + x, v = y0 - RM + y; const size_t r = size_t(y) * UB + x;
@@ -634,20 +657,32 @@ struct Feltlager : Grunnlag
 			if (fritt[r]) vann[r] = vad[r] = 0;
 			{ // og hva som vokser her
 				int pb, pt; Vekst(u, v, w, std::max(0, start.loft - Ut(u, v) / 2), pb, pt); Egenart(u, v, pb, pt); const int lykke = Terning(u, v, 204, 10000);
-				if (vann[r] || vad[r]) continue;
-				if (lykke < pb) bergher[r] = Ut(u, v) > 3; else if (lykke < pb + pt) treher[r] = 1;
+				if (vann[r] || vad[r]) continue; sand[r] = w[int(Biom::Orken)] > 0; goldt[r] = best == int(Biom::Kloft) || best == int(Biom::Aske);
+				if (sand[r]) bergher[r] = lykke < pb; if (lykke >= pb && lykke < pb + pt) treher[r] = 1; // sandstein ligger enkeltvis
 			}
 		}
-		// luft: av berg som ligger inntil hverandre, blir det som vinner over alle naboene. Bergene i startområdet ligger fast
-		for (const Punkt& p : start.berg) if (const int x = p.x - x0 + RM, y = p.y - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) bergher[size_t(y) * UB + x] = 1;
-		const auto kast = [&](int x, int y) { const int u = x0 - RM + x, v = y0 - RM + y; return Terning(u, v, 260, 1 << 20); };
-		const auto staar = [&](int x, int y)
+		// I ørkenen vinner den største av alt stort som står for tett, og det er tett med palmer bare ved vannet. Rutene ytterst har ikke nok rundt seg, men de er heller ikke med i feltet
+		if (std::any_of(sand.begin(), sand.end(), [](uint8_t s) { return s; }))
 		{
-			if (!bergher[size_t(y) * UB + x]) return false;
-			const int her = kast(x, y); for (int j = 0; j < 4; ++j) { const int a = x + KDX[j], b = y + KDY[j]; if (!bergher[size_t(b) * UB + a]) continue; const int der = kast(a, b); if (der > her || (der == her && j % 2)) return false; }
-			return true;
-		};
-		std::vector<uint8_t> igjen(size_t(UB) * UH, 0); for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) igjen[size_t(y) * UB + x] = Istart(x0 - RM + x, y0 - RM + y) ? bergher[size_t(y) * UB + x] : staar(x, y);
+			const auto rundt = [&](int x, int y, int n, const auto& treff) { for (int j = std::max(0, y - n); j <= std::min(UH - 1, y + n); ++j) for (int i = std::max(0, x - n); i <= std::min(UB - 1, x + n); ++i) if ((i != x || j != y) && treff(size_t(j) * UB + i, i, j)) return true; return false; };
+			for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x) if (const size_t r = size_t(y) * UB + x; sand[r] && rundt(x, y, OASE, [&](size_t q, int, int) { return vann[q] || vad[q]; })) { sand[r] = 2; bergher[r] = 0; treher[r] = !rundt(x, y, 1, [&](size_t q, int, int) { return vann[q] || vad[q]; }) && Terning(x0 - RM + x, y0 - RM + y, 262, 100) < 60; }
+			const auto vekt = [&](int x, int y, size_t r) { return Terning(x0 - RM + x, y0 - RM + y, 261, 1 << 20) * 2 + (bergher[r] ? 1 << 20 : 0) + treher[r]; };
+			std::vector<size_t> bort; for (int y = 0; y < UH; ++y) for (int x = 0; x < UB; ++x)
+			{
+				const size_t r = size_t(y) * UB + x; if (!sand[r] || (!bergher[r] && !treher[r])) continue; const int her = vekt(x, y, r);
+				if (rundt(x, y, ORKENLUFT, [&](size_t q, int i, int j) { if ((!bergher[q] && !treher[q]) || (sand[r] == 2 && sand[q] == 2 && std::max(std::abs(i - x), std::abs(j - y)) > PALMELUFT)) return false; return !sand[q] || vekt(i, j, q) > her || (vekt(i, j, q) == her && q < r); })) bort.push_back(r);
+			}
+			for (const size_t r : bort) bergher[r] = treher[r] = 0;
+		}
+		// kaktusene i kløften og de døde trærne i askelandet står aldri inntil hverandre. Av to naboer vinner den med høyest kast
+		{
+			std::vector<size_t> bort; const auto kast = [&](int x, int y) { return Terning(x0 - RM + x, y0 - RM + y, 267, 1 << 28); };
+			for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) if (const size_t r = size_t(y) * UB + x; treher[r]) { const int her = kast(x, y); for (int j = 0; j < 9; ++j) if (const int a = x + j % 3 - 1, b = y + j / 3 - 1; j != 4 && treher[size_t(b) * UB + a] && (goldt[r] || goldt[size_t(b) * UB + a]) && kast(a, b) > her) { bort.push_back(r); break; } }
+			for (const size_t r : bort) treher[r] = 0;
+		}
+		std::vector<uint8_t> igjen(size_t(UB) * UH, 0); // ingen berg inntil vann. Bergene i startområdet ligger fast
+		for (int y = 1; y < UH - 1; ++y) for (int x = 1; x < UB - 1; ++x) if (const size_t r = size_t(y) * UB + x; bergher[r] && !Istart(x0 - RM + x, y0 - RM + y)) igjen[r] = !VedVann(Biom::Skog, [&](int a, int b) { const size_t n = r + size_t(b * UB + a); return vann[n] || vad[n]; });
+		for (const Punkt& p : start.berg) if (const int x = p.x - x0 + RM, y = p.y - y0 + RM; x >= 0 && y >= 0 && x < UB && y < UH) igjen[size_t(y) * UB + x] = 1;
 		for (int y = 0; y < FELTH; ++y) for (int x = 0; x < FELTB; ++x)
 		{
 			const size_t r = size_t(y + RM) * UB + x + RM, n = size_t(y) * FELTB + x; stein[n] = igjen[r]; if (!treher[r]) continue;
@@ -764,7 +799,7 @@ struct Feltlager : Grunnlag
 		const auto paavad = [&](int x, int y) { return x >= 0 && y >= 0 && x < FELTB && y < FELTH ? f.vad[size_t(y) * FELTB + x] : this->vad[size_t(y + RM) * UB + x + RM]; };
 		const auto vaat = [&](int x, int y) { if (x >= 0 && y >= 0 && x < FELTB && y < FELTH) return f.vann[size_t(y) * FELTB + x] || f.vad[size_t(y) * FELTB + x]; const size_t u = size_t(y + RM) * UB + x + RM; return vann[u] || vad[u]; };
 		Ryddstrand(x0, y0, FELTB, FELTH, f.biom, vaat, stein, tre);
-		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) f.berg.push_back({r % FELTB, r / FELTB}); else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); }) && !VedVad([&](int a, int b) { return paavad(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
+		for (int r = 0; r < FELTB * FELTH; ++r) { if (stein[r]) { if (!VedVann(Biom::Skog, [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); })) f.berg.push_back({r % FELTB, r / FELTB}); } else if (tre[r] && !VedVann(f.Paa(r % FELTB, r / FELTB), [&](int a, int b) { return vaat(r % FELTB + a, r / FELTB + b); }) && !VedVad([&](int a, int b) { return paavad(r % FELTB + a, r / FELTB + b); })) f.traer.push_back({r % FELTB, r / FELTB}); }
 		return std::move(f);
 	}
 };

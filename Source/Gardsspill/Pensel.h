@@ -38,6 +38,7 @@ class UPensel : public UObject
 
 public:
 	bool Start();
+	bool FarPlass() const; // tar skjermkortet hele arket? Ellers vises alt som hvite firkanter
 	void Ny(const FGeometry& Plass);
 	/** Utsnittet av verden: Midt vises midt i vinduet, og hver piksel blir Skala stor. */
 	void Kamera(FVector2D InMidt, double InSkala) { Midt = InMidt; Skala = InSkala; }
@@ -48,6 +49,8 @@ public:
 	/** Et bilde laget i farten, for eksempel oversiktskartet. Tall skal ha B * H farger. */
 	void SettKart(const TArray<FColor>& Tall, int32 B, int32 H);
 	void Kart(FVector2D Hjorne, FVector2D Storrelse);
+	/** En del av et eget bilde, med lyset i hvert hjørne: øverst til venstre og så med klokka. Bilde må leve til bildet er sendt. */
+	void Utsnitt(const FSlateBrush& Bilde, FVector2D Hjorne, FVector2D Storrelse, FVector2D Uv0, FVector2D Uv1, const FLinearColor (&Tone)[4]);
 	const FBakke& Grunnen() const { return Biter; }
 	FIntRect Synlig() const; // rutehjørnene i utsnittet
 	void Figur(const FFigur& F, FVector2D Sted, const FStil& Stil = FStil());
