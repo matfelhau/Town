@@ -11,7 +11,7 @@ void Bygd::Saare(Folk& f, int skade)
 	if (var < lege::Trinn::Livsfarlig && lege::Trinnet(f.saar) == lege::Trinn::Livsfarlig) Si(Hendelse::Varsel, f.navn + " is badly wounded and needs care", &f);
 }
 bool Bygd::Holdersengen(const Folk& f) const { return lege::Ligger(f.saar, f.person.trekk[int(person::Akse::Flid)]); }
-bool Bygd::Sengeliggende(const Folk& f) const { return Holdersengen(f) || !sykdom::Arbeider(f.syk, sykvalg); }
+bool Bygd::Sengeliggende(const Folk& f) const { return Holdersengen(f) || !sykdom::Arbeider(f.syk, sykvalg) || (Bitt(f) && sykvalg == sykdom::Valg::Hjemme /* giften, se Villmarken.cpp */); }
 int Bygd::Pleiebehov(const Folk& f) const { return std::max(f.saar.betent ? std::max(f.saar.dybde, lege::LIVSFARLIG) : f.saar.dybde, f.syk.tyngde); }
 static lege::Pasient Pasienten(const Bygd& g, const Folk& f) { return {f.id, g.Pleiebehov(f), f.barn, person::Fase(f.person, f.alder) == person::Livsfase::Skropelig}; }
 

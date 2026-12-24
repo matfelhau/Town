@@ -7,6 +7,7 @@ namespace gard
 {
 using person::Fag;
 std::shared_ptr<const katalog::Katalog> Bygd::Deler;
+constexpr int KANDIDATER = 8;                      // så mange prøves når noen i bygda er alene
 constexpr int REIST_SAMMEN = familie::PAR_KJENT * 7 / 10; // de første har reist hit sammen, så de har alt et forhold til hverandre
 constexpr int START_FLINK = 150, START_BAERER = 10, NABOSTEDER = 8; constexpr size_t NAVN_HOLDER = 160; /* så mange navn kan være opptatt før noen må hete Pip2 */ // de første er litt flinkere enn andre, og én av dem bærer mer. Innflyttere kommer fra så mange steder
 
@@ -47,7 +48,12 @@ void Bygd::Startfolk(int cx, int cy)
 int Bygd::Innflytter(int x, int y)
 {
 	const uint32_t sted = landfro ? katalog::Bland(landfro, uint32_t(Slump(NABOSTEDER))) : Kast(); /* den faste dalen har ikke noe eget land rundt seg */ const folkelag::Hjem hjem{sted, Biom(katalog::Bland(sted, 1) % uint32_t(ALLE_BIOMER))};
-	return NyttMenneske(folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, Opptattenavn()), x, y);
+	// er noen alene uten at noen her passer for dem, prøves flere, og den første som kan bli glad i en av dem, kommer. Ellers kunne de første i bygda blitt gående alene
+	const auto alle = Liste(), foer = Foer(); std::vector<const Folk*> ledige, alene; for (const Folk& f : folk) if (!f.barn && !f.gammel && f.partner < 0) ledige.push_back(&f);
+	for (const Folk* f : ledige) if (std::none_of(ledige.begin(), ledige.end(), [&](const Folk* g) { return familie::KanBliPar(alle, f->id, g->id, foer); })) alene.push_back(f);
+	const auto tatt = Opptattenavn(); folkelag::Menneske m = folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, tatt);
+	for (int n = 1; n < KANDIDATER && !alene.empty() && std::none_of(alene.begin(), alene.end(), [&](const Folk* f) { return familie::Passer(f->kvinne, Legningen(*f), m.kvinne, familie::Legningen(m.utseende.fro)); }); ++n) m = folkelag::Lag(*Deler, Kast(), hjem, familie::ALDER_VOKSEN, tatt);
+	return NyttMenneske(m, x, y);
 }
 
 // Et barn født i bygda. Har den ene forelderen dratt, kommer den andre halvdelen fra en vi ikke vet hvem var. navn er om barnet også skal få et navn

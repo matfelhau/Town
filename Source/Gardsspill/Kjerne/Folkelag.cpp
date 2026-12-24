@@ -96,10 +96,15 @@ std::vector<Menneske> Husstand(const Katalog& k, uint32_t fro, const Hjem& hjem,
 {
 	std::vector<Menneske> ut; Navneliste l = tatt; Terning t{Bland(fro, 11)}; voksne = std::clamp(voksne, 1, 2); barn = std::clamp(barn, 0, 4);
 	std::vector<int> aar(size_t(barn), t.Kast(4)); for (int i = barn - 2; i >= 0; --i) aar[size_t(i)] = std::min(VOKSEN - 1, aar[size_t(i + 1)] + 2 + t.Kast(2)); const int eldst = barn ? aar[0] : 0; // eldste først, og alle er fortsatt barn
-	const int alder = VOKSEN + 6 + eldst + t.Kast(12); const bool forst = Kjonn(fro), like = t.Prosent(10); // noen par er av samme kjønn
+	const int alder = VOKSEN + 6 + eldst + t.Kast(12); const bool forst = Kjonn(fro); familie::Legning foerste = familie::Legning::Andre;
 	for (int i = 0; i < voksne; ++i)
 	{
-		const uint32_t f = Bland(fro, uint32_t(20 + i)); const bool kv = i == 0 || like ? forst : !forst; Menneske m = Ny(k, f, hjem, alder + (i ? t.Kast(7) : 0), kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); l.push_back(m.navn); if (voksne == 2) m.partner = 1 - i; ut.push_back(m);
+		const int alderen = alder + (i ? t.Kast(7) : 0); const bool kv = !i || foerste == familie::Legning::Samme || (foerste == familie::Legning::Begge && t.Prosent(50)) ? forst : !forst; Menneske m;
+		for (uint32_t n = 0; n < 300; ++n) // de to er glade i hverandre
+		{
+			const uint32_t f = Bland(fro, n ? 100 + n : uint32_t(20 + i)); m = Ny(k, f, hjem, alderen, kv, LedigNavn(k, kv, hjem, Bland(f, 2), l)); if (!i || familie::Tiltrekkes(kv, familie::Legningen(m.utseende.fro), forst)) break;
+		}
+		if (!i) foerste = familie::Legningen(m.utseende.fro); l.push_back(m.navn); if (voksne == 2) m.partner = 1 - i; ut.push_back(m);
 	}
 	// en som er alene med barna, var en gang to. Den andre lages også, så barna ikke bare ligner på den ene
 	const Menneske annen = voksne == 2 ? ut[1] : Ny(k, Bland(fro, 30), hjem, alder, !forst, "-"); const bool bytt = !ut[0].kvinne && annen.kvinne; const Menneske a = ut[0]; const int A = 0, B = voksne == 2 ? 1 : -1;

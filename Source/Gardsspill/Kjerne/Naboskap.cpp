@@ -118,7 +118,7 @@ void Bygd::SendUt(int flokk, int antall, int helst)
 		int best = -1, bv = 1 << 30; for (int i = 0; i < int(folk.size()); ++i)
 		{
 			const Folk& f = folk[size_t(i)]; if (f.barn || f.gammel) continue; bool barn = false; for (const Folk& k : folk) barn |= k.barn && (k.mor == f.id || k.far == f.id);
-			const int v = (barn ? f.partner < 0 || drar(f.partner) ? 1000 : 10 : 0) + (f.jobb == Jobb::Ingen ? 0 : 5) + (f.kald() ? 20 : 0) + (f.sult < tall::SULT_SPISER ? 3 : 0) + (sykdom::Trinnet(f.syk) != sykdom::Trinn::Frisk ? 200 : 0) - (f.id == helst ? 10000 : 0); if (v < bv) { bv = v; best = i; }
+			const int v = (barn ? f.partner < 0 || drar(f.partner) ? 1000 : 10 : 0) + (f.jobb == Jobb::Ingen ? 0 : 5) + (f.kald() ? 20 : 0) + (f.sult < tall::SULT_SPISER ? 3 : 0) + (sykdom::Trinnet(f.syk) != sykdom::Trinn::Frisk ? 200 : 0) + (Sengeliggende(f) ? 20000 : 0) - (f.id == helst ? 10000 : 0); /* den som ligger til sengs, går bare når ingen andre kan */ if (v < bv) { bv = v; best = i; }
 		}
 		if (best < 0) break;
 		Folk& f = folk[size_t(best)]; Avbryt(f, false); LeggNed(f); f.x = f.tx; f.y = f.ty; f.steg = 0; f.bane.clear(); f.hytte = -1; f.gaaDit = false; f.ordre = behov::Ordre::Ingen; f.unngaa.clear(); ferd.folk.push_back(f); folk.erase(folk.begin() + best);

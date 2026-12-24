@@ -49,5 +49,21 @@ int main()
 	{ Bygd g; g.NyVerden(3, 41); Juks::NyVoksen(g, false, false, 0, 0); Juks::Do(g, g.folk.back().id, person::Dodsfall::Alder); const auto p = g.gravplasser.at(0); int fritt = 0; for (int y = p.y; y < p.y + p.h; ++y) for (int x = p.x; x < p.x + p.b; ++x) KREV(!g.KanPlante(y * g.B + x), "skogvokteren planter på gravplassen"); auto uten = g; uten.gravplasser.clear(); for (int y = p.y; y < p.y + p.h; ++y) for (int x = p.x; x < p.x + p.b; ++x) fritt += uten.KanPlante(y * g.B + x); KREV(fritt > 0, "prøven sier ingenting, for ingen tar til å plante der uansett"); }
 	printf("  12 land med 60 graver: %d gravplasser, %d av dem bare én rute. %d av %d graver er delvis bak et tre. Verste begravelse %.1f ms\n", plasser, smaa, bak, nye, verst);
 	{ Bygd g; g.Start(12, 12); g.NyTing(Slag::Baal, 6, 6); for (int i = 0; i < 4; ++i) g.NyFolk("F" + std::to_string(i), 3 + i, 3); KREV(Juks::Do(g, g.folk[0].id, person::Dodsfall::Alder) && g.graver[0].x > 0, "trangt: skal få en grav når det ikke er plass til noen gravplass"); }
+	{ // ingen bygger oppå en grav, men en rute ved siden av er grei
+		Bygd g; g.Start(60, 40); g.NyTing(Slag::Baal, 6, 6); for (int i = 0; i < 3; ++i) g.NyFolk("F" + std::to_string(i), 3 + i, 3); livslop::Grav q; q.hvem.id = 900; q.hvem.navn = "Old"; q.x = 30; q.y = 20; g.graver.push_back(q);
+		for (const Slag s : {Slag::Hus, Slag::Lager, Slag::Aaker, Slag::Skole, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Fakkel})
+		{
+			int b = 0, h = 0; Bygd::Storrelse(s, b, h); const size_t ting = g.ting.size();
+			for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) KREV(g.Hindring(s, 30 - x, 20 - y) == Byggfeil::Grav && g.Bygg(s, 30 - x, 20 - y) < 0, "bygg nummer " + std::to_string(int(s)) + " kan ikke stå oppå en grav");
+			KREV(g.ting.size() == ting && g.KanBygge(s, 31, 20) && g.KanBygge(s, 30 - b, 20) && g.KanBygge(s, 30, 21) && g.KanBygge(s, 30, 20 - h), "bygg nummer " + std::to_string(int(s)) + " kan stå ved siden av");
+		}
+		KREV(std::string(Bygd::Tekst(Byggfeil::Grav)) == "Someone is buried here", "spilleren får vite hvorfor");
+		const auto mur = g.HindringMur({{29, 20}, {30, 20}, {31, 20}}); KREV(mur[0] == Byggfeil::Ingen && mur[1] == Byggfeil::Grav && mur[2] == Byggfeil::Ingen && g.ByggMur({{29, 20}, {30, 20}, {31, 20}}) == 2, "muren hopper over graven");
+		KREV(g.HindringPort(30, 20, true) == Byggfeil::Grav && g.HindringPort(30, 19, true) == Byggfeil::Grav, "en port kan ikke stå oppå en grav");
+		// det som alt står oppå en grav i en gammel bygd, blir stående, og en mur der kan bli en port
+		g.NyTing(Slag::Mur, 40, 20); g.NyTing(Slag::Mur, 41, 20); g.NyTing(Slag::Hus, 40, 28, 4, 3); q.hvem.id = 901; q.x = 40; g.graver.push_back(q); q.hvem.id = 902; q.y = 29; g.graver.push_back(q); q.hvem.id = 903; q.x = 44; g.graver.push_back(q);
+		Bygd k; KREV(k.Last(g.Lagre()) && k.Lagre() == g.Lagre() && k.Paa(40, 29) && k.Paa(40, 29)->slag == Slag::Hus, "et hus oppå en grav står etter lasting"); KREV(k.HindringPort(40, 20, false) == Byggfeil::Ingen, "en gammel mur oppå en grav kan bli en port");
+		const int hus = k.Paa(40, 29)->id; KREV(k.HindringUt(hus, husbygg::Del::RomHoyre) == husbygg::Feil::IngenPlass && k.HindringUt(hus, husbygg::Del::RomVenstre) == husbygg::Feil::Ingen, "et husrom kan heller ikke stå oppå en grav");
+	}
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

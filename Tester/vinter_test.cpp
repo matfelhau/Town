@@ -23,7 +23,7 @@ struct Vitne
 	void Tikk(Bygd& g, const std::string& hvor)
 	{
 		int voksne = 0;
-		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED] - g.byggved; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
+		const size_t foer = g.folk.size(); const int graver = int(g.graver.size()); const long long ved = g.brukt[VED] - g.byggved - g.teller.tapt[VED]; const int maks = g.VedPerNatt(); const bool natt = g.Natt(); const auto tomter = [&] { int n = 0; for (auto& [id, t] : g.ting) n += t.slag == Slag::Tomt; return n; }; const int bygges = natt ? tomter() : 0;
 		g.Tikk(); int meldt = 0, drept = 0, komNaa = 0, fulgte = 0, fodt = 0; for (auto& f : g.folk) voksne += !f.barn;
 		for (auto& h : g.hendelser)
 		{
@@ -48,7 +48,7 @@ struct Vitne
 		KREV(borte >= 0 && borte <= 1 + drept, hvor + ": flere døde samme morgen"); KREV(int(g.folk.size()) == int(foer) - borte - fulgte + komNaa + fodt, hvor + ": folk ble borte uten hendelse"); KREV(!borte || voksne >= tall::MINST_FOLK, hvor + ": for få igjen"); alleDode += borte - drept;
 		if (g.tikk % DOGN == NATT) brent = mest = 0; mest = std::max(mest, maks); // et hus som blir tettet om natten, senker anslaget for ved som alt er brent
 		 if (g.Natt() && natt && g.Tid() == Aarstid::Vinter && tomter() == bygges) { // et bygg som blir ferdig, bruker også ved, og det gjør hus som bygges ut eller repareres
-			 brent += int(g.brukt[VED] - g.byggved - ved); KREV(brent <= mest, hvor + ": brente mer enn VedPerNatt sier"); }
+			 brent += int(g.brukt[VED] - g.byggved - g.teller.tapt[VED] - ved); KREV(brent <= mest, hvor + ": brente mer enn VedPerNatt sier"); }
 		long long n[VARER] = {}; for (auto& [id, t] : g.ting) { for (int v = 0; v < VARER; ++v) { KREV(t.varer[v] >= 0, hvor + ": negativt antall"); n[v] += t.varer[v]; } if (g.Tid() == Aarstid::Vinter && t.slag == Slag::Aaker) KREV(!t.saadd || t.mengde >= Bygd::Moden(), hvor + ": noe vokser om vinteren"); }
 		for (auto& f : g.folk) if (f.antall) n[f.vare] += f.antall;
 		for (int v = 0; v < VARER; ++v) KREV(n[v] == g.laget[v] - g.brukt[v], hvor + ": regnskapet for vare " + std::to_string(v) + " stemmer ikke");

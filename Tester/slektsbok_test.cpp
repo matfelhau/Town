@@ -20,11 +20,11 @@ static bool Lik(const Bok& a, const Bok& b) { return a.Alle() == b.Alle() && a.L
 // Fire ledd, der noen faller fra underveis
 static void Slekten()
 {
-	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 7, 0); for (Folk& f : g.folk) f.mor = f.far = -1; Bok b; b.Start(g); while (g.folk.size() < 6) Juks::NyVoksen(g, g.folk.size() % 2, false, 12, 12); b.Folg(g);
 	for (Folk& f : g.folk) { f.partner = -1; f.barn = false; f.alder = std::max(f.alder, 40); } const int mor = g.folk[0].id, far = g.folk[1].id, ny = g.folk[2].id, andre = g.folk[3].id; Gift(g, mor, far); b.Folg(g);
 	const int en = Juks::NyttBarn(g, mor, 12, 12), to = Juks::NyttBarn(g, mor, 12, 12); Voksen(g, en); Voksen(g, to); Gift(g, en, ny); b.Folg(g); const int barnebarn = Juks::NyttBarn(g, en, 12, 12); b.Folg(g);
 	KREV(en >= 0 && to >= 0 && barnebarn >= 0, "slekten: familien ble ikke laget");
-	Tre t = b.Slekten(en); KREV((t.foreldre == std::vector<int>{g.Finn(en)->mor, g.Finn(en)->far}) && t.sosken == std::vector<int>{to} && t.partnere == std::vector<int>{ny} && t.barn == std::vector<int>{barnebarn} && t.besteforeldre.empty() && t.barnebarn.empty(), "slekten: treet til den i midten");
+	Tre t = b.Slekten(en); KREV((t.foreldre == std::vector<int>{g.Finn(en)->mor, g.Finn(en)->far}) && std::count(t.sosken.begin(), t.sosken.end(), to) == 1 && std::all_of(t.sosken.begin(), t.sosken.end(), [&](int q) { return b.Hva(en, q) == (q == to ? Baand::Sosken : Baand::Halvsosken); }) && t.partnere == std::vector<int>{ny} && t.barn == std::vector<int>{barnebarn} && t.besteforeldre.empty() && t.barnebarn.empty(), "slekten: treet til den i midten");
 	t = b.Slekten(barnebarn); KREV(t.foreldre.size() == 2 && t.besteforeldre.size() == 2 && t.sosken.empty(), "slekten: besteforeldrene"); t = b.Slekten(mor); KREV(t.barn.size() == 2 && t.barnebarn == std::vector<int>{barnebarn}, "slekten: barnebarna");
 	// den som er borte, blir stående, også når partneren finner en ny og får flere barn
 	const Blad foer = *b.Finn(far); const std::string navn = g.Finn(far)->navn; Juks::Reis(g, far); b.Folg(g); KREV(!g.Finn(far) && b.Finn(far) && b.Finn(far)->skjebne == Skjebne::Dro && b.Finn(far)->navn == navn && b.Finn(far)->utseende == foer.utseende, "slekten: den som dro, er glemt"); KREV(Antall(*b.Finn(far), Linje::Dro) == 1 && b.Borte() == std::vector<int>{far}, "slekten: den som dro, mangler i listen");

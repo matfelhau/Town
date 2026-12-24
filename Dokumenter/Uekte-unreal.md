@@ -47,7 +47,7 @@ Innholdet ligger i `Tester/uekte/Kjor.cpp`. Sier lenkeren «undefined reference�
 
 ## Når noe mangler
 
-Bruker du noe nytt fra Unreal, sier prøven at navnet er ukjent. Legg det til i `Tester/uekte/Motor.h`, eller i `Kjerne.h` for lister, tekst og regning. Linjen `//@ Sti/Navn.h` sier hvilken overskrift det som følger, hører til. Slå opp i dokumentasjonen til Unreal hva funksjonen heter og tar imot. Ikke gjett bare for å få grønt.
+Bruker du noe nytt fra Unreal, sier prøven at navnet er ukjent. Legg det til i [Motor.h](../Tester/uekte/Motor.h) eller i [Kjerne.h](../Tester/uekte/Kjerne.h) for lister, tekst og regning. Finn linjen som begynner med `//@` og navnet på den aktuelle Unreal-filen. Legg koden under den. Slå opp i dokumentasjonen til Unreal hva funksjonen heter og tar imot. Ikke gjett bare for å få grønt.
 
 Skriv alltid for hånd. Repoet er offentlig, og ingenting fra motorens egne filer skal limes inn.
 
