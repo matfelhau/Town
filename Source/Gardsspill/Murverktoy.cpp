@@ -80,7 +80,7 @@ void ASkog::TegnMurverktoy() // i verden, over tingene
 	{
 		const FPortsted S = Portsted(); if (S.bFinnes) return; const bool bOk = S.Feil == Byggfeil::Ingen; if (!bOk) for (int32 I = 0; I < 2; ++I) Rod(S.X + (S.bOpp ? 0 : I), S.Y + (S.bOpp ? I : 0));
 		FStil K; K.Tone = Tone(bOk); for (int32 Del = S.bOpp ? 0 : 1; Del < 2; ++Del) FMurbilde::Port(*P, S.X, S.Y, S.bOpp, Del, FMurbilde::EPort::Aapen, bV, K);
-		Bygd::Pris(Slag::Port, V, St); Omraadetekst = bOk ? FString::Printf(TEXT("Gate: %d wood"), V) : Hindret(S.Feil); Boble(Omraadetekst, FVector2D(S.X + (S.bOpp ? 0.5 : 1.0), S.Y - 1.6) * R, Farge(bOk ? Gront : Rodt)); return;
+		Bygd::Pris(Slag::Port, V, St); Omraadetekst = bOk ? FString::Printf(TEXT("Gate: %d wood"), V) : Hindret(S.Feil); Skilt(Omraadetekst, FVector2D(S.X + (S.bOpp ? 0.5 : 1.0), S.Y - 1.6) * R, Farge(bOk ? Gront : Rodt)); return;
 	}
 	SeMur(); if (Murruter.empty()) return;
 	const auto Staar = [this](int32 X, int32 Y) { if (Bygd::ErMur(Muren(Bygd.Paa(X, Y)))) return true; for (size_t I = 0; I < Murruter.size(); ++I) if (Murruter[I] == std::pair<int, int>(X, Y)) return Murfeil[I] == Byggfeil::Ingen; return false; };
@@ -94,5 +94,5 @@ void ASkog::TegnMurverktoy() // i verden, over tingene
 	}
 	for (size_t I = 0; I < Murruter.size(); ++I) if (Murfeil[I] == Byggfeil::Stenger) P->Flate(FVector2D(Murruter[I].first, Murruter[I].second) * R + 1.0, FVector2D(R - 2, R - 2), Farge(Gull, 0.75f + 0.2f * static_cast<float>(FMath::Sin(Tid * 6.0)))); // sist, så muren ved siden av ikke dekker den
 	Bygd::Pris(Slag::Mur, V, St); Omraadetekst = Er ? FString::Printf(TEXT("Wall, %d long: %d wood"), Er, Er * V) : Hindret(Feil1); if (Er && Feil1 == Byggfeil::Stenger) Omraadetekst += FString(TEXT(". ")) + TRENGERPORT;
-	Boble(Omraadetekst, FVector2D(Murruter.back().first + 0.5, Murruter.back().second - 1.1) * R, Farge(!Er ? Rodt : Feil1 == Byggfeil::Stenger ? Gull : Gront));
+	Skilt(Omraadetekst, FVector2D(Murruter.back().first + 0.5, Murruter.back().second - 1.1) * R, Farge(!Er ? Rodt : Feil1 == Byggfeil::Stenger ? Gull : Gront));
 }

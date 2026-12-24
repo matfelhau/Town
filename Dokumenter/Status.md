@@ -86,6 +86,12 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `ecbe5bb` | PR 326: statistikk for skole, helse, smie og ulver, og slektsboken går ikke tapt i bygder med lærer | 0.9 |
 | `4f09f3f` | PR 325: tegnene teller når byen blir truet, og de voksne stemmer om folk på flukt | 0.9 |
 | `a51af60` | Selvtesten Sjeldent: hard vinter, et angrep der ingen dør, og 300 folk | 0.9 |
+| `bffcfe9` | PR 322: små vinduer, like topplinjer, tekst ved musa og beskjeder etter slag (jobbpanel-i-smalt-vindu) | 0.9 |
+| `02715db` | Testpanelet: hver feilrapport får sin egen mappe (panel-rapport) | 0.9 |
+| `a79b515` | PR 324: ingen handel rett etter et angrep, og alle de voksne kan ses på siden om en allianse | 0.9 |
+| `497c0c6` | PR 323: egne navn på nye innbyggere, retninger for byen etter målene i starten, og familier som kort | 0.9 |
+| `03de87d` | Den nederste beskjeden viker for et panel som står høyt, for eksempel smia | 0.9 |
+| `b3e221d` | Lagringer der læreren er på vei til lageret, kan åpnes igjen (langtid, kart) | 0.9 |
 
 ## Slik låses en utgave
 
