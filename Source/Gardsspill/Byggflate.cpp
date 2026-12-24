@@ -58,7 +58,7 @@ void ASkog::TegnByggflate()
 	for (int32 I = 0; I < UE_ARRAY_COUNT(Byggverk); ++I) if (Byggverk[I].Fane == Byggfane)
 	{
 		const FByggverk& V = Byggverk[I]; const FBoks K = Byggboks(BYGGVERK + I); const bool bO = O == BYGGVERK + I; const double Mi = K.Str.X * 0.5; if (bO) P->Panel(K.Sted - FVector2D(1.5, 1.5), K.Str + FVector2D(3, 3), Farge(Gull), 0.0); P->Panel(K.Sted, K.Str, Farge(bO ? 0x3a4f86 : Panelfarge), 0.0);
-		if (V.Ikon) Passe(V.Ikon, K.Sted + FVector2D(Mi, 26), 60, 42);
+		if (V.Ikon) { const FFigur& F = P->Finn(V.Ikon); FStil S; const double Q = FMath::Min(60.0 / F.Storrelse.X, 42.0 / F.Storrelse.Y); S.Skala = FVector2D(Q, Q); TegnBygning(V.Slag, false, K.Sted + FVector2D(Mi, 26) + FVector2D(F.Fot.X - F.Storrelse.X * 0.5, F.Fot.Y - F.Storrelse.Y * 0.5) * Q, S); }
 		else for (int32 Q = 0; Q < 4; ++Q) { const FVector2D S = K.Sted + FVector2D(Mi - 9.5 + (Q % 2) * 19.0, 16.5 + (Q / 2) * 19.0); FStil A, B; A.Skala = FVector2D(0.6, 0.6); B.Skala = FVector2D(0.52, 0.52); P->Figur(P->Finn(FString::Printf(TEXT("jord_n%d"), Q % 2 + Q / 2 * 4)), S, A); P->Figur(Q % 3 ? TEXT("v_spire") : TEXT("v_kal"), S + FVector2D(0, 8), B); } // et jorde er flere ruter
 		P->Tekst(V.Navn, K.Sted + FVector2D(Mi, 51), FLinearColor::White, 1.0, 0.5);
 		// prisen, rød for det bygda ikke har nok av

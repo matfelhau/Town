@@ -2,6 +2,7 @@
 // Uten argument prøves Tester/utgaver. Med mapper prøves alt i dem, for eksempel kopier av ekte lagringer: utgaver_test Saved/Ekte/kopi. Filene blir bare lest.
 #include "../Source/Gardsspill/Kjerne/Arkiv.h"
 #include "../Source/Gardsspill/Kjerne/Juks.h"
+#include "../Source/Gardsspill/Kjerne/Nyheter.h"
 #include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <algorithm>
 #include <cstdio>
@@ -40,6 +41,15 @@ static void Prov(const fs::path& sti)
 	printf("%s: %s, dag %d, %d folk, %d byer. Fire dager senere: %d folk\n", sti.filename().string().c_str(), merke.c_str(), dag, folk, int(g.utland.byer.size()), int(g.folk.size()) + g.Ute());
 }
 
+// Hver utgave spilleren har fått siden 0.8, skal ha to lagringer her: en vanlig, og en med bygging i gang. Den øverste i whatsnew.txt er ikke ferdig ennå
+static int Mangler()
+{
+	std::ifstream inn("Content/Bilder/whatsnew.txt", std::ios::binary); const std::string s((std::istreambuf_iterator<char>(inn)), {}); std::string galt; const auto alle = nyheter::Les(s, galt); int feil = 0;
+	if (alle.empty()) { printf("  FEIL: fant ikke versjonshistorikken\n"); return 1; }
+	for (size_t i = 1; i < alle.size(); ++i) if (!nyheter::Nyere("0.8", alle[i].nummer)) for (const char* slag : {"", "-bygger"}) if (const std::string f = alle[i].nummer + slag + ".town"; !fs::exists("Tester/utgaver/" + f)) { printf("  FEIL: %s mangler. Se Tester/utgaver/README.md\n", f.c_str()); ++feil; }
+	return feil;
+}
+
 int main(int n, char** arg)
 {
 	std::vector<fs::path> alle; int feil = 0;
@@ -49,5 +59,6 @@ int main(int n, char** arg)
 	}
 	std::sort(alle.begin(), alle.end()); if (alle.empty()) { printf("  FEIL: fant ingen lagringer\n"); return 1; }
 	for (const fs::path& f : alle) try { Prov(f); } catch (const std::exception& e) { printf("  FEIL: %s: %s\n", f.filename().string().c_str(), e.what()); ++feil; }
+	if (n < 2) feil += Mangler();
 	printf("%d lagringer, %d feil\n", int(alle.size()), feil); return feil ? 1 : 0;
 }

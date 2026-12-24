@@ -35,11 +35,12 @@ void ASkog::TegnFlate()
 
 	TegnKnapper(); TegnKrig(); TegnByknapp();
 	if (Apent == EPanel::Tall) TegnTall();
+	if (Apent == EPanel::Byen) { TegnByen(); return; } // dekker alt
 	TegnNytt();
 
 	if (Stortre()) return; // slekten dekker resten
 	TegnHyttepanel();
-	TegnVerktoyflate(); TegnByggflate();
+	TegnSkolepanel(); TegnVerktoyflate(); TegnByggflate();
 	TegnPlass(); TegnHuspanel(); TegnJobbpanel(); TegnPeking();
 	if (const int32 Nr = Dra == EDra::Ingen ? KnappUnder(Mus) : -1; Nr >= 0 && Nr < 3) { static const TCHAR* Ord[] = {TEXT("Pause (Space)"), TEXT("Normal speed"), TEXT("Fast (4x)")}; Hint(Ord[Nr], Fartsted(Nr).X + KNAPP * 0.5, 0.0, MARG + DAGH + 5.0); }
 }
@@ -78,15 +79,15 @@ void ASkog::Hjerte(FVector2D M, double S)
 
 bool ASkog::PaaFlate(FVector2D Skjerm) const
 {
-	const FVector2D F = TilFlate(Skjerm); if (bMeny || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
+	const FVector2D F = TilFlate(Skjerm); if (bMeny || Apent == EPanel::Byen || Krigsflate(Skjerm) || (Nabotegning.Apent() && Skjerm == Mus && Nabotegning.Over(Nabosyn)) || PanelUnder(Skjerm) || HyttepanelUnder(Skjerm) || SkolepanelUnder(Skjerm) || HuspanelUnder(Skjerm) || KortUnder(Skjerm) || FolkeknappUnder(Skjerm) >= 0 || ListeUnder(Skjerm) || ByggUnder(Skjerm) >= 0 || VerktoyUnder(Skjerm) >= 0 || ByggmenyUnder(Skjerm) || VaremenyUnder(Skjerm) || PlassUnder(Skjerm) || (Apent == EPanel::Stille && Stilleboks().Har(F)) || KnappUnder(Skjerm) >= 0 || MeldingUnder(Skjerm) || (Apent == EPanel::Nytt && Nyttboks().Har(F)) || SakUnder(Skjerm) >= 0 || (Apent == EPanel::Tall && Tallboks().Har(F)) || (Utvikler && Utvikler->Over(Skjerm))) return true;
 	return (F.X < MARG + Venstre.X && F.Y < MARG + Venstre.Y) || (F.X > Flatebredde() - MARG - Hoyre && F.Y < MARG + DAGH) || (Vinterpanel() && F.X > Vintersted().X && F.Y < Vintersted().Y + VH + Rasjonh);
 }
 
-int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 5 statistikken, 6 de andre byene, 7 kartet, 8 det som har skjedd, 10 til 14 det folk blir bedt om når noen angriper, 15 merket som viser hvor de er. Knappene i menyen ligger i Meny.cpp
+int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 4 byoversikten, 5 statistikken, 6 de andre byene, 7 kartet, 8 det som har skjedd, 10 til 14 det folk blir bedt om når noen angriper, 15 merket som viser hvor de er. Knappene i menyen ligger i Meny.cpp
 {
 	const FVector2D F = TilFlate(Skjerm); if (bMeny) return -1;
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
-	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8;
+	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8; if (Oversiktikon().Har(F)) return 4;
 	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6;
 	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if (Ordreknapp(I).Har(F)) return 10 + I;
 	if (Slaget) { FBoks M; FVector2D V; int32 N = 0; if (Fiendene(M, V, N) && M.Har(F)) return 15; }
@@ -98,7 +99,7 @@ void ASkog::Knapp(int32 Nr)
 	if (Nr == 6) { Byknapp(); return; }
 	if (Nr == 15) { FBoks M; int32 N = 0; Lyd->Spill(ELyd::Klikk); FVector2D V; if (Fiendene(M, V, N)) Kameramal = V; return; }
 	if (Nr >= 10) { Lyd->Spill(ELyd::Klikk); Bygd.GiOrdre(static_cast<herjing::Ordre>(Nr - 10)); return; }
-	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
+	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 4) { Bysett = -1.0; Apne(Apent == EPanel::Byen ? EPanel::Ingen : EPanel::Byen); } else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
 }
 
 int32 ASkog::VinterIgjen()
@@ -132,14 +133,14 @@ bool ASkog::Forraadhaster() const { return Bygd.Mat() < Bygd.MatPerDag() || (Byg
 bool ASkog::Vinterpanel() const
 {
 	if (Apent == EPanel::Hus) return false; // de står på samme sted. Mat og ved under dagen sier fortsatt fra
-	if (Apent == EPanel::Tall) return false; // statistikken ligger der, og viser det samme
+	if (Apent == EPanel::Tall || Apent == EPanel::Byen) return false; // statistikken ligger der, og viser det samme
 	if (Apent == EPanel::Folk && !Kortrad() && Folkeliste().Boks.Treffer(Vinterboks())) return false; // i et smalt vindu når listen helt bort dit
 	if (Apent == EPanel::Folk && Flere.Num() > 1 && FBoks{Panelsted, Panelmaal()}.Treffer(Vinterboks())) return false; // og når jobbene for flere står der
 	return Apent == EPanel::Forraad || (!bForraadbort && Forraadhaster());
 }
 
 // Målene leder spilleren gjennom starten. De ser bare på hva som faktisk er gjort
-const Folk* ASkog::Flinkest(Jobb J) const { const Folk* B = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && (!B || F.evne[static_cast<int32>(J)] > B->evne[static_cast<int32>(J)])) B = &F; return B; }
+const Folk* ASkog::Flinkest(Jobb J) const { const Folk* B = nullptr; for (const Folk& F : Bygd.folk) if (!F.barn && (!B || Dyktig(F, J) > Dyktig(*B, J))) B = &F; return B; }
 FString ASkog::Mal(int32& Ferdig, int32& Trengs)
 {
 	const int32 Aakre = static_cast<int32>(Bygd.Alle(Slag::Aaker).size()), Hus = static_cast<int32>(Bygd.Alle(Slag::Hus).size()); int32 Saadd = 0; for (const int Id : Bygd.Alle(Slag::Aaker)) Saadd += Bygd.ting.at(Id).saadd;

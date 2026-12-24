@@ -24,6 +24,7 @@ struct Utfall { int valg = 0; int stemmer[VALG] = {}; std::vector<Svar> svar; };
 
 Svar Mener(const Spm& s, const Velger& v, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}); // hva én svarer. Brukes alene når hver bestemmer for seg selv
 Utfall Avgjor(const Spm& s, const std::vector<Velger>& voksne, const minner::Minnebok& b, const Byen& byen, const Raad& r = {}, Bestemmer hvem = Bestemmer::Alle);
+Utfall Tell(std::vector<Svar> svar, Bestemmer hvem = Bestemmer::Alle); // når hver har fått sitt eget råd, se Tegn.h
 
 int Valgene(Slag s); const char* Valget(Slag s, int valg); // engelsk
 std::string Sporsmaal(const Spm& s); const char* Hvorfor(Grunn g); // engelsk

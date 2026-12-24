@@ -15,7 +15,7 @@ constexpr int ARBEID_HAKK = 20000, DYPERE = 15; // arbeid for GIR_HAKK varer på
 constexpr int GIR_HAKK = 2, ARBEID_NIVAA = 40000; // å lage stige og sette opp bjelker til det første nivået. Dobbelt til det andre, og så videre
 constexpr int VED_BJELKER = 6, VED_BJELKER_DYPERE = 4; // ved til bjelkene i det første nivået, og så mye mer for hvert nivå ned
 constexpr int LYS = 12, LYS_DYPERE = 2;         // så mange hakk varer én ved til fakler øverst, og så mange færre for hvert nivå ned
-constexpr int JERN = 6, JERN_DYPERE = 2;         // prosent av det første nivået som er jern, omtrent, og så mye mer for hvert nivå ned. Jernet skal ikke rekke til alt, så spilleren må velge mellom verktøy og våpen
+constexpr int JERN = 4, JERN_DYPERE = 1;         // prosent av det første nivået som er jern, omtrent, og så mye mer for hvert nivå ned. Jernet skal ikke rekke til alt, så spilleren må velge mellom verktøy og våpen
 constexpr int ONSKE = 3;                        // så mange ganger oftere finner de det spilleren har bedt om
 
 // ------------------------------------------------ tallene for smien
