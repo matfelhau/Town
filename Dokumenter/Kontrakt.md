@@ -372,7 +372,16 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Flokken** er en vanlig flokk med `Aerend::Vern` (`nabo::SendVern`). Den står i bygda så lenge noen er på vei for å angripe, og går så hjem. Ingenting nytt lagres.
 - **I slaget** har de nummer fra `herjing::GJEST` og opp, og `hjelpere::Hvem` gir hvem det er. De teller ikke med i de to voksne som alltid overlever. Faller en, sier `nabo::FaltHosOss` det til byen, og bygda får vite navnet.
 - **Prøve og test:** `Tester/hjelpere_test.cpp` og `-Selvtest -Hjelp`.
-- **Ikke laget:** at de ber oss om hjelp, og at de som falt, får en grav her.
+- **Ikke laget:** at de som falt, får en grav her. At de ber oss om hjelp, står under.
+
+## Allierte som ber oss om hjelp (0.11)
+- **`Kjerne/Bistand.*`** har reglene, tallene, teksten og koblingen til `Bygd`. Tallene står øverst i `Bistand.h` og er ikke godkjent av Mathias ennå.
+- **Hvem som spør:** en alliert med en farlig nabo bygda har hørt om, høyst én om gangen, aldri om vinteren og ikke når bygda selv er truet. Den vet hvilken dag angrepet kommer, og angriperen går den dagen uansett hva vi svarer (`nabo::SendMot`).
+- **Hvem som går:** hver voksen svarer for seg selv med `avgjorelse::Slag::Bistand`. Når fristen er ute, går de som vil mest (`Bygd::Hjelperne`): to til fire, aldri flere enn halvparten av de voksne, og aldri begge foreldrene eller en som er alene med et barn. Spilleren har ingen ja-knapp, bare tegnene.
+- **Slaget** skjer hos dem, i `Framme` i `Nabo.cpp`. Flokken er `Aerend::Vern` fra bygda (`nabo::SendBistand`), og blir til de har slåss eller i `BLIR` dager. Høyst halvparten av dem kan falle. `Nyhet::Hosdem` er bare til reglene: `Bistand` tar vare på hvordan det gikk til noen har vært der.
+- **Hjemme igjen:** `Bygd::FraBistand` avgjør hvem som falt og ble såret, gir dem grav, sorg og minner, og forteller nytt fra byen. De som angrep, liker bygda dårligere.
+- **Et nei** koster `SKUFFET` tillit, og det andre innen `HUSKES` dager avslutter alliansen (`allianse::Slutt::Hjelp`). Er vi truet selv, koster det ingenting.
+- **Lagring:** delen `BISTAND`, som bare er med når det er noe i den. **Prøve og test:** `Tester/bistand_test.cpp` (med et ord etter kjører den bare reglene) og `-Selvtest -Bistand`.
 
 ## Fast handel med andre byer (N6)
 - **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.

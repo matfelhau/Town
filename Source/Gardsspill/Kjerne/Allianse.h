@@ -21,7 +21,7 @@ constexpr int KRIGERSK = 70;                    // en nabo med så mye stridslys
 constexpr int SPOR_IGJEN = AAR / 2;             // dager før de spør på nytt
 constexpr int RAAD = 10;                        // så mye teller rådet fra spilleren hos hver voksen
 
-enum class Slutt : int { Ingen, Tillit, Handel, Angrep, Tom /* ingen bor der lenger */, Antall };
+enum class Slutt : int { Ingen, Tillit, Handel, Angrep, Tom /* ingen bor der lenger */, Hjelp /* vi kom ikke da de trengte oss, se Bistand.h */, Antall };
 struct Pakt { int siden = 0, lavt = 0; std::map<int, int> bytter; /* dagen, og fienden deres vi byttet med */ Slutt slutt = Slutt::Ingen; int sluttdag = 0, skyld = -1; /* byen det gjaldt */ bool operator==(const Pakt&) const = default; }; // en som er slutt, blir stående til bygda får vite det
 struct Svik { int by = 0, dag = 0; bool operator==(const Svik&) const = default; };
 struct Allianser                                // det bygda må lagre
@@ -48,6 +48,7 @@ Nytt Svaret(Allianser& a, Verden& v, int by, int dag); // budet vårt er hjemme 
 void Handlet(Allianser& a, const Verden& v, int by, int dag); // bygda har byttet med eller gitt noe til byen
 bool Spurt(Allianser& a, const Verden& v, const krigsfolk::Krigsfolk& k, int by, int dag); // folk derfra er her. true når de spør om en allianse, og det gjør de når noen truer dem
 std::vector<Nytt> NyMorgen(Allianser& a, Verden& v, int dag); // etter nabo::NyMorgen
+Nytt Sviktet(Allianser& a, Verden& v, int by, int dag); // de bryter alliansen mens budet deres er her, så bygda vet det med en gang
 void Merk(const Allianser& a, Verden& v);       // sier fra til byene hvem som er alliert. Kalles av funksjonene over, og etter lasting
 
 void Skriv(std::ostream& o, const Allianser& a); bool Les(std::istream& i, Allianser& a, int byer);

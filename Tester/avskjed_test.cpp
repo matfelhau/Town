@@ -76,8 +76,38 @@ static void Ellers()
 	{ Bygd g = start; Krev(g.Lagre().find("DEL AVSKJED ") == std::string::npos, "lagrer noe den ikke har"); }
 }
 
+/** En alliert ber om hjelp, og noen går av seg selv (Bistand.cpp). Det samme følget får avskjed ved bålet, og de som overlever, blir tatt imot. */
+static void Allierte()
+{
+	int gikk = 0, avskjeder = 0, hjemme = 0, falt = 0;
+	for (uint32_t fro = 1; fro <= 14; ++fro)
+	{
+		const std::string hvor = "hjelp fra bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 8; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0); nabo::Verden& v = g.utland; int by = -1, mot = -1;
+		for (int i = 0; i < int(v.byer.size()); ++i) if (v.byer[size_t(i)].lever && v.byer[size_t(i)].Voksne() >= 8 && nabo::Reise(v, nabo::VI, i, g.Vi()) <= 2) for (const int j : v.byer[size_t(i)].naboer) if (by < 0 && v.byer[size_t(j)].lever && v.byer[size_t(j)].Voksne() >= 8) { by = i; mot = j; }
+		if (by < 0) continue;
+		nabo::Se(v, by, g.Dag()); nabo::Se(v, mot, g.Dag()); bool alliert = false; Dagen d; size_t graver = 0; std::vector<int> drar; int flokk = -1; bool farvel = false;
+		for (int dag = 0; dag < 74; ++dag)
+		{
+			if (flokk < 0) { for (nabo::By& b : v.byer) { b.syk = b.sult = 0; b.tillit = std::max(b.tillit, 60); b.lager[nabo::Mat] = std::max(b.lager[nabo::Mat], 500); } nabo::By& m = v.byer[size_t(mot)]; while (m.Voksne() < v.byer[size_t(by)].Voksne() + 2) m.folk.push_back({m.fro, m.nesteNr++, 20, m.biom}); v.Venn(by, mot) = -60; }
+			v.sistTrussel = g.Dag() + 1; if (!alliert) { allianse::Inngaa(g.allianser, v, by, g.Dag()); alliert = true; } Juks::Mat(g, 20); Juks::Ved(g, 5); d = {}; TilMorgen(g, d, hvor);
+			if (flokk < 0)
+			{
+				for (const nabo::Flokk& f : v.flokker) if (f.fra == nabo::VI && f.til == by && f.aerend == nabo::Aerend::Vern && !f.hjem) flokk = f.id; if (flokk < 0) continue; ++gikk;
+				const avskjed::En* e = avskjed::Finn(g.avskjeder, flokk); Krev(e && !e->drar.empty(), hvor + ": følget er ikke med i avskjedene"); if (!e) break; drar = e->drar; if (e->gaatt) continue; ++avskjeder; farvel = true; Krev(!g.Ute() && Den(g, Hva::Avreise) && Den(g, Hva::Avreise)->hvem == drar, hvor + ": de skal ta farvel ved bålet"); graver = g.graver.size();
+				while (g.Klokke() < 9) Tikk(g, d, hvor); Krev(Likt(g), hvor + ": lagringen midt i avskjeden"); while (avskjed::Venter(g.avskjeder)) Tikk(g, d, hvor); Krev(!d.farvel.empty() && g.Ute() == int(drar.size()) && g.Reisende().size() == drar.size(), hvor + ": alle gikk"); for (const int id : drar) Krev(g.Borte(id) && !g.Finn(id), hvor + ": en ble stående igjen");
+			}
+			else if (!g.Ute())
+			{
+				std::vector<int> levende; for (const int id : drar) if (g.Finn(id)) levende.push_back(id); falt += int(drar.size() - levende.size()); Krev(g.graver.size() >= graver + drar.size() - levende.size(), hvor + ": de falne har ingen grav"); const Samling* s = Den(g, Hva::Hjemkomst); Krev(s ? s->hvem == levende : levende.empty() || !farvel /* de har ingen her, og ingen tok farvel heller */, hvor + ": de som lever, og bare de, blir tatt imot");
+				Krev(g.avskjeder.Tom() && Likt(g), hvor + ": alt er ryddet når de er hjemme"); hjemme += s != nullptr; break;
+			}
+		}
+	}
+	printf("  %d ganger gikk noen for å hjelpe en alliert, %d avskjeder, %d mottakelser, %d falt\n", gikk, avskjeder, hjemme, falt); Krev(gikk >= 4 && avskjeder >= 3 && hjemme >= 3, "for få gikk for å hjelpe");
+}
+
 int main()
 {
-	Reglene(); for (uint32_t fro = 1; fro <= 8; ++fro) Ferden(fro); Ellers();
+	Reglene(); for (uint32_t fro = 1; fro <= 8; ++fro) Ferden(fro); Ellers(); Allierte();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }

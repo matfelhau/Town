@@ -30,7 +30,7 @@ uint32 Tankefarge(const tegn::Tolkning& T) { const int P = T.poeng > 0 ? tegn::P
 
 // ------------------------------------------------ hva det kan gjelde
 // Reglene sier hvilke saker tegnene teller i nå (Bygd::Tegnsaker). En ny sak trenger bare en rad her
-namespace { struct FSaktekst { const TCHAR* Spor; const TCHAR* Ja; const TCHAR* Nei; }; const FSaktekst SAKER[] = {{TEXT("Stand against %s?"), TEXT("ready"), TEXT("unsure")}, {TEXT("Peace with %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Take in people from %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Ally with %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Trade every season with %s?"), TEXT("yes"), TEXT("no")}}; static_assert(UE_ARRAY_COUNT(SAKER) == static_cast<int32>(avgjorelse::Slag::Antall)); }
+namespace { struct FSaktekst { const TCHAR* Spor; const TCHAR* Ja; const TCHAR* Nei; }; const FSaktekst SAKER[] = {{TEXT("Stand against %s?"), TEXT("ready"), TEXT("unsure")}, {TEXT("Peace with %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Take in people from %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Ally with %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Trade every season with %s?"), TEXT("yes"), TEXT("no")}, {TEXT("Go and help %s?"), TEXT("go"), TEXT("stay")}}; static_assert(UE_ARRAY_COUNT(SAKER) == static_cast<int32>(avgjorelse::Slag::Antall)); }
 void ASkog::Finnsaker() // den valgte følger med når listen endrer seg
 {
 	const avgjorelse::Spm For = Aand.Saker.IsValidIndex(Aand.Sak) ? Aand.Saker[Aand.Sak] : avgjorelse::Spm(); Aand.Saker.Reset(); for (const avgjorelse::Spm& S : Bygd.Tegnsaker()) Aand.Saker.Add(S);
@@ -43,7 +43,7 @@ void ASkog::Aapneaand()
 	if (Apent == EPanel::Aand) { Apne(EPanel::Ingen); return; }
 	Apne(EPanel::Aand); Aand.Regnet = -1.0; if (!Aand.bSendt) // en by som er på vei, haster mest, og så den som venter på svar
 	{
-		Aand.Sak = -1; Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([this](const avgjorelse::Spm& S) { return S.slag == avgjorelse::Slag::Allianse && S.gjelder.by == Bygd.allianser.tilbud; }); if (I >= 0 && Aand.Saker[0].slag != avgjorelse::Slag::Krig) Aand.Sak = I;
+		Aand.Sak = -1; Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([this](const avgjorelse::Spm& S) { return S.slag == avgjorelse::Slag::Allianse && S.gjelder.by == Bygd.allianser.tilbud; }); if (I >= 0 && Aand.Saker[0].slag != avgjorelse::Slag::Krig && Aand.Saker[0].slag != avgjorelse::Slag::Bistand) Aand.Sak = I;
 	}
 	StellAand(0.0);
 }

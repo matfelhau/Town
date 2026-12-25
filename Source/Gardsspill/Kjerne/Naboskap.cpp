@@ -120,7 +120,7 @@ void Bygd::Usolgt(const int gods[GODS])
 
 // ------------------------------------------------ folk ut og hjem
 // De uten arbeid først. Høyst én av foreldrene til et barn drar, så lenge det finnes andre
-void Bygd::SendUt(int flokk, int antall, int helst)
+void Bygd::SendUt(int flokk, int antall, const std::vector<int>& helst)
 {
 	std::vector<int> valgt; const auto drar = [&](int id) { return std::find(valgt.begin(), valgt.end(), id) != valgt.end(); };
 	while (antall-- > 0)
@@ -128,7 +128,7 @@ void Bygd::SendUt(int flokk, int antall, int helst)
 		int best = -1, bv = 1 << 30; for (int i = 0; i < int(folk.size()); ++i)
 		{
 			const Folk& f = folk[size_t(i)]; if (f.barn || f.gammel || drar(f.id) || avskjed::Skal(avskjeder, f.id)) continue; bool barn = false; for (const Folk& k : folk) barn |= k.barn && (k.mor == f.id || k.far == f.id);
-			const int v = (barn ? f.partner < 0 || drar(f.partner) ? 1000 : 10 : 0) + (f.jobb == Jobb::Ingen ? 0 : 5) + (f.kald() ? 20 : 0) + (f.sult < tall::SULT_SPISER ? 3 : 0) + (sykdom::Trinnet(f.syk) != sykdom::Trinn::Frisk ? 200 : 0) + (Sengeliggende(f) ? 20000 : 0) - (f.id == helst ? 10000 : 0); /* den som ligger til sengs, går bare når ingen andre kan */ if (v < bv) { bv = v; best = i; }
+			const int v = (barn ? f.partner < 0 || drar(f.partner) ? 1000 : 10 : 0) + (f.jobb == Jobb::Ingen ? 0 : 5) + (f.kald() ? 20 : 0) + (f.sult < tall::SULT_SPISER ? 3 : 0) + (sykdom::Trinnet(f.syk) != sykdom::Trinn::Frisk ? 200 : 0) + (Sengeliggende(f) ? 20000 : 0) - (std::find(helst.begin(), helst.end(), f.id) != helst.end() ? 10000 : 0); /* den som ligger til sengs, går bare når ingen andre kan */ if (v < bv) { bv = v; best = i; }
 		}
 		if (best < 0) break;
 		valgt.push_back(folk[size_t(best)].id);
@@ -155,7 +155,8 @@ std::vector<int> Bygd::KomHjem(int flokk, int antall) // de som kom hjem
 		if (f.jobb == Jobb::Ingen) f.grunn = Grunn::TrengerOppgave;
 		folk.push_back(f);
 	}
-	while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
+	if (bistand::Flokken(bistandsbok, flokk)) { std::vector<int> hvem; for (const Folk& f : ferd.folk) hvem.push_back(f.id); FraBistand(hvem, flokk, int(ferd.folk.size()) - antall); }
+	else while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
 	for (const Folk& q : ferd.folk) if (const Folk* f = Finn(q.id); f && f->syk.tyngde > 0) { const auto t = sykdom::Trinnet(f->syk); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, {f->id, t, false, -1}), f, 1); } // først nå vet noen hjemme om det
 	std::vector<int> hjemme; for (const Folk& q : ferd.folk) if (Finn(q.id)) hjemme.push_back(q.id); return hjemme;
 }
@@ -206,6 +207,8 @@ void Bygd::Utland()
 	std::map<int, std::set<int>> reist; for (const Ferd& q : ferder) for (const Folk& f : q.folk) reist[q.flokk].insert(f.id);
 	const std::vector<Nyhet> nytt = nabo::NyMorgen(utland, vi); std::vector<int> forlikt, hjemme, farvel; for (const Nyhet& n : nytt)
 	{
+		if (n.slag == Nyhet::Hosdem) { bistand::Slaget(bistandsbok, n); continue; } // ingen her vet det ennå
+		const bool hjalp = n.slag == Nyhet::Hjem && bistand::Flokken(bistandsbok, n.flokk);
 		if (n.slag == Nyhet::Hjem || n.slag == Nyhet::Fred) { const std::vector<int> kom = KomHjem(n.flokk, n.tall); if (const avskjed::En* e = avskjed::Finn(avskjeder, n.flokk)) { hjemme.insert(hjemme.end(), kom.begin(), kom.end()); farvel.insert(farvel.end(), e->kom.begin(), e->kom.end()); } }
 		if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) { int faar[GODS], tar[GODS]; for (int g = 0; g < GODS; ++g) { faar[g] = std::max(0, n.gods[g]); tar[g] = std::max(0, -n.gods[g]); }
 			const auto r = reiser.find(n.flokk); const nabo::Aerend a = n.slag != Nyhet::Hjem || r == reiser.end() ? nabo::Aerend::Antall : r->second; const bool byttet = a == nabo::Aerend::Handel && faar[vil[n.flokk]] > 0; // de har aldri med seg det de vil ha
@@ -213,7 +216,7 @@ void Bygd::Utland()
 			Betal(tar);
 		}
 		if (n.slag == Nyhet::Fred) forlikt.push_back(n.by);
-		if (const auto r = reiser.find(n.flokk); n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || (r->second != nabo::Aerend::Bud && r->second != nabo::Aerend::Laan)) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		if (const auto r = reiser.find(n.flokk); hjalp) continue; /* Bistand har fortalt hvordan det gikk */ else if (n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || (r->second != nabo::Aerend::Bud && r->second != nabo::Aerend::Laan)) Fortell(n); // budet har med seg et svar, se Forbund.cpp
 		else if (r->second == nabo::Aerend::Laan) Si(Hendelse::Nytt, "Our workers are home from " + utland.byer[size_t(n.by)].navn, nullptr);
 		if (n.slag == Nyhet::Flyktninger) // de voksne bestemmer om de slipper inn
 		{
@@ -267,7 +270,7 @@ void Bygd::Gjennomfor(const byskjerm::Svar& s)
 	if (s.hva == Svar::Byttet) ++teller.handler;
 	Betal(s.tar); Motta(s.faar); if (s.hva != Svar::Sendt) return;
 	if (s.fast) byhandel::Spoer(byhandel, s.by, s.flokk, s.v);
-	int helst = -1; if (const krigsfolk::Venn* w = allianse::Vennene(krigsfolk, s.by)) for (const nabo::Flokk& f : utland.flokker) if (f.id == s.flokk && f.aerend == nabo::Aerend::Bud) helst = w->hvem; // den som har en venn der, går med budet
+	std::vector<int> helst; if (const krigsfolk::Venn* w = allianse::Vennene(krigsfolk, s.by)) for (const nabo::Flokk& f : utland.flokker) if (f.id == s.flokk && f.aerend == nabo::Aerend::Bud) helst = {w->hvem}; // den som har en venn der, går med budet
 	SendUt(s.flokk, s.folk, helst);
 }
 }

@@ -98,6 +98,12 @@ void Bygd::HuskSlag(const herjing::Slag& s, int by, const std::vector<hevn::Tap>
 	}
 	Husk(Hukommelse::Angrep, Byhvem(by), navn, {}, "", der);
 	if (std::any_of(s.hus.begin(), s.hus.end(), [](const herjing::Hus& h) { return h.nede; })) Husk(Hukommelse::Brann, Byhvem(by), navn, {}, "", brant);
+	HuskTap(by, navn, der, tap);
+}
+// De som falt for noen fra byen. der er dem som så det
+void Bygd::HuskTap(int by, const std::string& navn, const std::vector<Vitne>& der, const std::vector<hevn::Tap>& tap)
+{
+	const auto falt = [&](int id) { return std::any_of(tap.begin(), tap.end(), [&](const hevn::Tap& t) { return t.offer == id; }); };
 	for (const hevn::Tap& t : tap)
 	{
 		std::vector<Vitne> v; for (const Folk& f : folk) if (!falt(f.id))

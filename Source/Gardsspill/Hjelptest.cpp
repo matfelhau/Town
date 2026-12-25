@@ -10,7 +10,7 @@ void ASkog::LagHjelptest()
 {
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
 	const auto Frem = [this](TFunction<bool()> Ferdig) { for (int32 I = 0; I < 8 * DOGN && !Ferdig(); ++I) { if (Bygd.tikk % DOGN == 0) for (const Vare V : {VED, KAAL, FISK}) Juks::Gi(Bygd, V, 20); Bygd.Tikk(); Tall.Folg(Bygd, Bygd.teller); } return Ferdig(); };
-	const auto Flokken = [this]() -> const nabo::Flokk* { for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.aerend == nabo::Aerend::Vern && !F.hjem) return &F; return nullptr; };
+	const auto Flokken = [this]() -> const nabo::Flokk* { for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.aerend == nabo::Aerend::Vern && F.til == nabo::VI && !F.hjem) return &F; return nullptr; };
 	const auto Meldt = [this](const TCHAR* Ord) { return std::any_of(Bygd.dagbok.linjer.begin(), Bygd.dagbok.linjer.end(), [Ord](const byskjerm::Linje& L) { return FString(UTF8_TO_TCHAR(L.ord.c_str())).Contains(Ord); }); };
 	const TSharedRef<int32> A = MakeShared<int32>(-1);
 

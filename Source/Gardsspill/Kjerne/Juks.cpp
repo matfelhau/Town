@@ -239,7 +239,7 @@ int Juks::Krigsferd(Bygd& g, int antall, int helst)
 	for (int i = 0; i < int(v.byer.size()); ++i) if (v.byer[size_t(i)].lever && (by < 0 || langt(i) < langt(by))) by = i;
 	if (by < 0 || antall < 1 || antall >= vi.voksne || g.strid.flokk) return -1;
 	nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Vern; f.til = by; f.folk = f.vakter = antall; f.gikk = g.Dag(); f.framme = g.Dag() + 3; f.sett = true; v.flokker.push_back(f);
-	g.SendUt(f.id, antall, helst); if (avskjed::Venter(g.avskjeder)) g.Avskjedsmorgen({}, {}); return f.id;
+	g.SendUt(f.id, antall, {helst}); if (avskjed::Venter(g.avskjeder)) g.Avskjedsmorgen({}, {}); return f.id;
 }
 bool Juks::Vend(Bygd& g, int flokk) { for (nabo::Flokk& f : g.utland.flokker) if (f.id == flokk && f.fra == nabo::VI && !f.hjem) { f.hjem = true; f.gikk = g.Dag(); f.framme = g.Dag() + 1; return true; } return false; }
 

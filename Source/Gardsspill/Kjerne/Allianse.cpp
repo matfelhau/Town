@@ -9,7 +9,7 @@ namespace gard::allianse
 {
 // ------------------------------------------------ teksten spilleren ser
 // % er byen, og & er den andre byen det gjelder
-static constexpr const char* SLUTT[] = {"", "They no longer trust us enough", "We kept trading with &, their enemy", "We attacked &", "No one lives there any more"};
+static constexpr const char* SLUTT[] = {"", "They no longer trust us enough", "We kept trading with &, their enemy", "We attacked &", "No one lives there any more", "We said no when they needed us"};
 static_assert(std::size(SLUTT) == size_t(Slutt::Antall));
 static constexpr const char* HINDER[] = {"", "No one lives there", "They do not know us yet", "They do not trust us enough yet", "No one here has a friend there yet", "We are allies"};
 static_assert(std::size(HINDER) == size_t(Hinder::Antall));
@@ -78,8 +78,12 @@ bool Spurt(Allianser& a, const Verden& v, const krigsfolk::Krigsfolk& k, int by,
 // ------------------------------------------------ ut av den igjen
 static void Bryt(Allianser& a, Verden& v, int by, Pakt& p, Slutt hvorfor, int skyld, int dag)
 {
-	p.slutt = hvorfor; p.skyld = skyld; p.sluttdag = dag; if (hvorfor != Slutt::Handel && hvorfor != Slutt::Angrep) return;
+	p.slutt = hvorfor; p.skyld = skyld; p.sluttdag = dag; if (hvorfor != Slutt::Handel && hvorfor != Slutt::Angrep && hvorfor != Slutt::Hjelp) return;
 	a.svik.push_back({by, dag}); nabo::By& b = v.byer[size_t(by)]; b.tillit = std::max(-100, b.tillit - STRAFF); // vi brøt løftet, og det snakkes det om
+}
+Nytt Sviktet(Allianser& a, Verden& v, int by, int dag)
+{
+	Nytt n; n.slag = Nytt::Brutt; n.by = by; n.dag = dag; n.slutt = Slutt::Hjelp; if (const auto i = a.pakter.find(by); i != a.pakter.end()) { Bryt(a, v, by, i->second, Slutt::Hjelp, -1, dag); a.pakter.erase(i); } Merk(a, v); nabo::Mistet(v, by, 0); return n;
 }
 void Handlet(Allianser& a, const Verden& v, int by, int dag) { for (auto& [i, p] : a.pakter) if (p.slutt == Slutt::Ingen && i != by && Strid(v, i, by)) p.bytter[dag] = by; }
 
