@@ -1,5 +1,6 @@
 // Det som nettopp skjedde i reglene, blir til lyder, gnister og korte beskjeder. Hvordan beskjedene vises, står i Meldingsflate.cpp
 #include "Tegnehjelp.h"
+#include "Kjerne/Klipperkobling.h"
 
 using namespace gard;
 using namespace tegning;
@@ -50,6 +51,7 @@ void Ulvelyd(ULyd& Lyd, int32 Hva, double Naer)
 
 void ASkog::LesHendelser()
 {
+	if (Filmen()) klipper::Les(Bygd, Klipp);
 	// flere av samme slag blir til én beskjed, se Meld
 	bool bVondt = false, bSorg = false; TMap<int32, TArray<FVector2D>> Slitte; for (const Hendelse& H : Bygd.hendelser)
 	{

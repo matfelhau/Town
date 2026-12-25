@@ -11,7 +11,7 @@ struct FInputKeyEventArgs;
 struct FMeny
 {
 	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt, Taster, Styre /* hvem som bestemmer */ };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, TASTER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, STYRE = 80, NIVAA = 81 /* til 86 */, OMRAADE = 100 /* to for hvert område: spilleren og folkene */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, TASTER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, STYRE = 80, FILMBILDE = 90, NIVAA = 81 /* til 86 */, OMRAADE = 100 /* to for hvert område: spilleren og folkene */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }

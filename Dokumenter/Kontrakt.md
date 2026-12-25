@@ -931,6 +931,16 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **På skjermen:** siden er `ESide::Styre` i `Meny.cpp`, fra «New game» og pausemenyen. Når folkene bestemmer noe, kaller skjermen `ASkog::Folkets(omraade)` før den endrer noe: er svaret ja, får spilleren vite det, og ingenting skjer. Nye knapper som gir jobber, bygger, sparer på maten eller handler, må gjøre det samme.
 - Alt går gjennom de samme grepene som spilleren har, så regnskapet for varer er det samme. Ingenting er tilfeldig, og `Bystyre.cpp` lagrer ingenting.
 
+### Bildet som følger historien på «Film» (0.11)
+
+- `Kjerne/Klipper.*` bestemmer hvor lenge et bilde står og når det bytter, og kjenner ikke `Bygd`. `Kjerne/Klipperkobling.*` sier hva i bygda som er verdt å vise og hva linjen nederst sier. `Filmflate.cpp` flytter bildet og tegner. Prøven er `klipper_test`, og selvtesten heter `-Film`.
+- **Bildet går bare når** alle områdene står på folkene, «The camera follows the story» er på (siden «Who decides?», lagres i `lyd.txt`), og spilleren ikke har åpnet, valgt eller løftet noe. Musa, en tast eller et klikk stopper det med en gang (`Filmstopp`), og det går videre etter ti sekunder i ro.
+- **Roen:** et bilde står minst 8 sekunder, og en hendelse 14. Bare noe mye viktigere (`HASTER`) bryter inn før det, og aldri før fem sekunder. De samme to får ikke bildet tilbake før det har gått 40 sekunder, men en krangel bildet har vist, går foran de neste tre dagene. Tidene er sekunder på skjermen, uansett fart.
+- **En ny hendelse** er én linje i `klipper::Fra`, med hvor viktig den er. Uten linje der vises den ikke.
+- **Ingenting hemmelig:** koblingen leser bare `Bygd::hendelser`, det folk gjør, og det som står på personkortet. Den skal aldri lese `savnede` eller `uvenner`. Er personen i en hendelse borte, brukes stedet bare når alle vet hva som hendte (`Dod` og `Dro`). Den som ikke kom hjem, vises med bålet.
+- **Ingen regler endres:** klipperen får bare en `const Bygd&` og bruker ikke `Slump()`. Bygda er lik med og uten.
+- **En familie i et år:** F på en person når filmen går. `Bygd::film` er id-ene og den siste dagen, og lagres i delen `FILM` når noen er valgt. Bare det som er stort (`STORT`), tar da bildet bort fra dem. F en gang til gir hele byen tilbake.
+
 ### Fanen «Council» (0.11)
 
 - `Kjerne/Raadsside.*` lager siden med `raadsside::Lag(Regler, Grunnlag)`. Den har ingen egne regler: alt spørres det om i `Lov.h`, `Styre.h` og `Holdning.h`, så siden viser det samme som når det stemmes. `Tester/raadsside_test.cpp` prøver det.

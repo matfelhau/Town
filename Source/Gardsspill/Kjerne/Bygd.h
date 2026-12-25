@@ -19,6 +19,7 @@
 #include "Samling.h"
 #include "Avskjed.h"
 #include "Selvstyre.h"
+#include "Klipper.h"
 #include "Byskjerm.h"
 #include "Familie.h"
 #include "Folkelag.h"
@@ -228,6 +229,7 @@ public:
 	bool GiOrdre(int folkId, behov::Ordre o, int maal = -1); // går foran jobben til den er gjort. maal er en person for Prat (-1: hvem som helst) og en rute for Gaa. false når det ikke går an nå. Ingen tar ordren tilbake
 	selvstyre::Valg selvstyre = selvstyre::Vanlig(); // hvem som bestemmer hva. Spilleren kan endre det når som helst
 	bool Folkene(selvstyre::Omraade o) const { return selvstyre[size_t(o)]; } // bestemmer folkene dette selv? Spør om området, aldri om nivået
+	klipper::Familie film; // familien bildet følger på «Film», se Klipper.h. Endrer ingenting i reglene
 	bool Selvhjulpen(const Folk& f) const { return Folkene(selvstyre::Omraade::Behov) || f.barn || Sengeliggende(f); } // spiser og legger seg uten å bli bedt. Barn og syke gjør alltid det
 	struct Nod { int id = -1; behov::Ordre ordre = behov::Ordre::Ingen; bool haster = false; }; // hva som hjelper, og om det er like før det går galt
 	std::vector<Nod> Trenger() const;          // de som må ha beskjed om å ta seg av et behov, det verste først. Høyst én linje for hver, og tom når folk gjør det selv
