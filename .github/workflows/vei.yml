@@ -1,0 +1,35 @@
+name: Fart
+on:
+  push:
+    branches: [maal-fart]
+permissions:
+  contents: read
+jobs:
+  regler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          sudo apt-get install -y valgrind >/dev/null 2>&1; cp Tester/fart_maal.cpp /tmp/
+          for v in 97e915c5 24f5af64 34ae9c76; do git checkout -q -f $v; cp /tmp/fart_maal.cpp Tester/; mkdir -p b$v; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/fart_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -c {} -o b'$v'/$(basename {} .cpp).o'; g++ b$v/*.o -o m$v -pthread; done
+          for a in "4 100 7 1" "10 100 7 1" "4 30 7 1" "4 100 3 1" "4 100 11 1" "4 100 20 1"; do for r in 1 2 3 4; do for v in 97e915c5 24f5af64 34ae9c76; do echo "MAAL $a | $v | $(./m$v $a)"; done; done; done
+          for v in 97e915c5 34ae9c76; do valgrind --tool=callgrind --callgrind-out-file=cg$v ./m$v 4 100 7 1 > /dev/null 2> v.txt & done; wait
+          for v in 97e915c5 34ae9c76; do echo "MAAL INSTRUKSJONER $v"; callgrind_annotate --inclusive=yes cg$v 2>/dev/null | grep -E "PROGRAM|gard::Bygd" | sed 's/^/MAAL /' | cut -c1-170 | head -28; done
+  tegning:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          sudo apt-get install -y xvfb >/dev/null 2>&1 || true; cp Source/Gardsspill/Ytelse.cpp /tmp/
+          for v in 97e915c5 34ae9c76; do git worktree add -f -q ../w$v $v; ( cd ../w$v; cp /tmp/Ytelse.cpp Source/Gardsspill/
+            sed -i 's|return Klokka += 2e-5; }|return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }|' Tester/uekte/Kjor.cpp; grep -c "steady_clock::now().time_since" Tester/uekte/Kjor.cpp
+            sed -i 's|^g++ $flagg "$bygg"/\*.o -lz -o "$bygg/Kjor"|&; cp "$bygg/Kjor" ./Kjor; exit 0|' Tester/skjerm.sh; Tester/skjerm.sh /tmp/bilder$v Vanlig; ls -la Kjor ); done
+          for r in 1 2 3; do for v in 97e915c5 34ae9c76; do ( cd ../w$v; mkdir -p ut; timeout 1500 ./Kjor "$PWD" ./lagret$r -Selvtest -Ytelse -Bildemappe="$PWD/ut" > logg$r.txt 2>&1 || echo "svarte $?"; grep -a "YTELSE.*verden \|leting" logg$r.txt | sed "s/.*YTELSE/MAAL $r $v/; s/bilde.*skjermkort [0-9.]* . //" ); done; done
