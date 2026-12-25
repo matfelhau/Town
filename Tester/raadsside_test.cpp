@@ -74,22 +74,24 @@ int main()
 	for (int i = 0; i < 8 * DOGN; ++i) { if (i == 2 * DOGN) for (int k = 0; k < 40; ++k) Juks::NyVoksen(b, k % 2 != 0, k % 5 == 0, 0, 0); if (i % (DOGN / 4) == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(b, v, 150); b.Tikk(); if (i % DOGN == DOGN - 1) { Grunnlag g = raadsside::Les(b); Morgen(r, g, uint32_t(i)); Sjekk(r, g); } }
 	const Grunnlag g = raadsside::Les(b); KREV(g.borgere.size() == g.velgere.size() && g.borgere.size() > 30 && g.byen.folk == int(g.navn.size()), "alle voksne er med"); for (const auto& v : g.borgere) KREV(v.hvem && g.navn.count(v.id), "en borger mangler"); KREV(raadsside::Lag(r, g).leder.hvem.empty() == (g.dag < r.styre.ledigTil), "en by har en leder, bortsett fra dagene etter et bytte"); // så mange folk vil bort fra de eldste
 
-	// siden leser styret som bygda selv har, og uten lover viser den bare det
-	int byttet = 0, spaadd = 0, feilspaadd = 0, ledet = 0; for (int fro = 1; fro <= 6; ++fro)
+	// siden leser styret og lovene som bygda selv har, og det går slik den sier
+	int byttet = 0, spaadd = 0, feilspaadd = 0, ledet = 0, lover = 0; for (int fro = 1; fro <= 6; ++fro)
 	{
-		Bygd a; a.NyVerden(fro, 41); const raadsside::Regler egne{&a.styret}; int sistedag = a.Dag(), til = -1; bool ja = false;
+		Bygd a; a.NyVerden(fro, 41); const raadsside::Regler egne{&a.styret, &a.lovbok, &a.vedtatt}; a.selvstyre = selvstyre::Oppsett(fro % 3 ? selvstyre::Nivaa::Film : selvstyre::Nivaa::Av); int sistedag = a.Dag(), til = -1; bool ja = false; lov::Sak sak; bool lovja = false, lovsak = false;
 		for (int i = 0; i < 24 * DOGN; ++i)
 		{
 			if (i == 2 * DOGN) for (int k = 0; k < 30; ++k) Juks::NyVoksen(a, k % 2 != 0, k % 5 == 0, 0, 0); if (i % (DOGN / 4) == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(a, v, 150);
-			const bool snart = a.tikk % DOGN == DOGN - 1; if (snart) { const Side s = raadsside::Lag(egne, raadsside::Les(a)); til = -1; if (!s.saker.empty() && a.styret.forslag.dag <= a.Dag() + 1) { til = int(a.styret.forslag.til); ja = s.saker[0].ja; } }
+			const bool snart = a.tikk % DOGN == DOGN - 1; if (snart) { const Side s = raadsside::Lag(egne, raadsside::Les(a)); til = -1; lovsak = false; for (const auto& q : s.saker) if (q.styreform) { if (a.styret.forslag.dag <= a.Dag() + 1) { til = int(a.styret.forslag.til); ja = q.ja; } } else if (a.lovbok.saker[0].dag <= a.Dag() + 1) { lovsak = true; sak = a.lovbok.saker[0]; lovja = q.ja; } }
 			a.Tikk(); a.hendelser.clear(); if (a.Dag() == sistedag) continue; sistedag = a.Dag();
 			if (til >= 0 && a.styret.forslag.til == styre::Form::Antall) { ++spaadd; feilspaadd += ja != (int(a.styret.form) == til); }
-			const Side s = raadsside::Lag(egne, raadsside::Les(a)); KREV(s.lover.empty() && int(s.former.size()) == styre::FORMER && s.saker.size() == size_t(a.styret.forslag.til != styre::Form::Antall), "uten lover er det bare den som styrer"); KREV(s.leder.hvem == a.styret.ledere, "lederen er ikke den bygda har"); for (const auto& f : s.former) KREV(f.gjelder == (f.form == a.styret.form), "styreformen er ikke den bygda har"); ledet += !s.leder.hvem.empty();
-			for (const auto& q : s.akser) for (const auto& f : q.felt) KREV(f.empty(), "holdningene hører til lovene");
+			if (lovsak && a.lovbok.saker.empty()) { ++lover; ++spaadd; feilspaadd += lovja != (lov::Gjelder(a.vedtatt, sak.lov) == sak.valg); }
+			const Grunnlag g = raadsside::Les(a); Regler kopi{a.styret, a.lovbok, a.vedtatt}; Sjekk(kopi, g); const Side s = raadsside::Lag(egne, g); if (!(fro % 3)) for (const auto& l : s.lover) KREV(l.hvorfor == "You decide this yourself", "loven gjelder ikke der spilleren bestemmer: " + l.hvorfor);
+			KREV(s.leder.hvem == a.styret.ledere, "lederen er ikke den bygda har"); for (const auto& f : s.former) KREV(f.gjelder == (f.form == a.styret.form), "styreformen er ikke den bygda har"); ledet += !s.leder.hvem.empty();
+			if (sistedag % 3 == 0) lov::Foreslaa(*egne.bok, *egne.vedtatt, lov::Lov(sistedag / 3 % lov::LOVER), 1 + sistedag % 2, g.sted, a.Dag());
 			for (const auto& f : s.former) if (f.kan && int(f.form) == (fro + sistedag) % styre::FORMER) { KREV(styre::Foresla(*egne.styre, f.form, a.Dag()) && a.styret.forslag.til == f.form, "forslaget nådde ikke bygda"); ++byttet; break; }
 		}
 	}
-	printf("  %d forslag i ekte bygder, %d avgjort, %d spådd feil, ledet %d dager\n", byttet, spaadd, feilspaadd, ledet); KREV(byttet >= 6 && spaadd >= 6 && ledet > 60 && feilspaadd * 5 <= spaadd, "styret i bygda ble ikke prøvd"); // natten kan endre hva noen mener
+	printf("  %d forslag i ekte bygder, %d avgjort, %d spådd feil, ledet %d dager, %d lover avgjort\n", byttet, spaadd, feilspaadd, ledet, lover); KREV(lover >= 4 && byttet >= 6 && spaadd >= 6 && ledet > 60 && feilspaadd * 5 <= spaadd, "styret i bygda ble ikke prøvd"); // natten kan endre hva noen mener
 
 	// innflytelsen i morgen er omtrent det bygda selv kommer fram til
 	int netter = 0, vekst = 0, like = 0; for (int fro = 1; fro <= 12; ++fro) // tre bygder var for få: humøret til én person avgjorde
