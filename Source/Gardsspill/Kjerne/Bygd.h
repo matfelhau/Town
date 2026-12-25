@@ -170,6 +170,7 @@ struct Hendelse
 	int med = -1; std::string medNavn; // den andre, når det gjelder to
 	std::string tekst; // engelsk, for Varsel, Dod, Nytt, Skole, Verksted, Ulver og Trinn. Tom når bare lyden trengs
 	int alvor = 0;     // for dem med tekst: 0 er en vanlig nyhet, 1 er et varsel, og 2 haster eller må ikke gå tapt
+	bool lyd = false;  // har sin egen lyd (Styrelyd), så feillyden skal ikke spilles
 };
 
 class Bygd

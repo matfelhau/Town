@@ -1,6 +1,7 @@
 #include "Kailyd.h"
 
 #include "Bygd.h"
+#include "Styrelyd.h"
 
 #include <algorithm>
 #include <cmath>
@@ -44,6 +45,9 @@ void Kailyd::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 	if (ja) nyhet(Effekt::Allianse, 0.6f);
 	if ((q && venter != spurt) || (b.allianser.tilbud >= 0 && b.allianser.tilbud != tilbud)) nyhet(Effekt::Sendebud, 0.8f);
 	pakter = std::move(na); spurt = venter; tilbud = b.allianser.tilbud;
+
+	// den som styrer byen
+	if (ny || b.styret.dag != styret.dag) { for (const auto& h : Styrelyd(styret, b.styret)) nyhet(h.lyd, h.styrke); styret = b.styret; }
 
 	// handelsbåten: skipsklokka når den kommer, treverket mot brygga når den legger til, og seilet når den drar
 	const bool her = b.baat.dager > 0 && !brygger.empty();

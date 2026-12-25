@@ -4,13 +4,14 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 107 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 112 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
 | Kroa: krus, benker, skål og peis | `Source/Gardsspill/Kjerne/Stedlyd.*`, prøvd i `Tester/lyd_test.cpp` |
 | Vinterfarene og allierte som kommer | `Source/Gardsspill/Kjerne/Farelyd.*`, prøvd i `Tester/lyd_test.cpp` |
 | Brygga, handelsbåten, og bud og svar mellom oss og allierte | `Source/Gardsspill/Kjerne/Kailyd.*`, prøvd i `Tester/kailyd_test.cpp` |
+| Den som styrer byen | `Source/Gardsspill/Kjerne/Styrelyd.*`, prøvd i `Tester/styrelyd_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*`, målt i `Tester/miks_test.cpp` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -99,6 +100,7 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | Folk samler seg (0.10) | Koblet til i `Lytter`. Ved en begravelse slår `Sorgklokke` én gang, stille, når den første er framme ved graven, og den stille melodien spilles så lenge kameraet er i nærheten (`Lytter::Avskjed()`). På markedsdagen høres `ELyd::Handel` ved bålet hvert 2,5 til 5,3 sekund. Ingen stemmer |
 | Avskjed før krig (0.11) | Koblet til i `Lytter`. Den samme stille melodien som ved en begravelse spilles mens de tar farvel, uten klokke. `Avmarsj`, rolige trommeslag som går sin vei, høres én gang når følget går. Når de kommer hjem og blir tatt imot, høres `Jubel` én gang, svakt. Har noen falt, høres `Stillehjem` i stedet, trommen som kommer hjem og stanser, og den stille melodien |
 | Brygge, båt og bud (0.11) | Koblet til i `Kailyd`, som `ULyd::Folg` kaller. Nær brygga høres `Skvulp` hvert tredje til sjette sekund, svakere om vinteren, og `SkrittPlanke` når noen går ut for å fiske. Hamringen og plasket kommer fra `Spill.cpp`. `Baatklokke` når handelsbåten kommer, `Fortoyd` når den legger til, `Seil` når den drar, og `Handel` når det byttes. `Sendebud` når en alliert spør om hjelp eller en by vil bli alliert, `Allianse` ved ja, `Avslag` når ingen går, og `Brutt` når alliansen er over |
+| Den som styrer byen (0.11) | `Styrelyd` sammenligner styret før og etter morgenen, og `Kailyd` spiller det i køen: `Leder` for en ny leder, `Stemt` når et valg eller en avstemning er avgjort, `Styreform` når byen styres på en ny måte, `Protest`, dempet, når flere enn før står på torget og ikke noe større hendte, og `Oppror` enten lederen falt eller ikke. Hendelsene har `Hendelse::lyd`, så feillyden ikke spilles i tillegg. En ny lov: legg `if (!ny && Lovstemt(forrige, b.<lovboka>)) nyhet(Effekt::Stemt, 0.7f);` ved siden av i `Kailyd::Folg` når lovboka ligger i bygda |
 | Nyheter om morgenen | Det meste hender på det samme tikket. `Kailyd` spiller én nyhet om gangen med 4,6 sekunder mellom, etter sorgklokken hvis noen er død, og ingen når det er kamp hjemme. En ny nyhet fra andre byer bør legges i den samme køen (`nyhet`) |
 | Vinterfarene (0.10) | Koblet til i `Farelyd`, som `ULyd::Folg` kaller. Rottene gnager i det nærmeste lageret om natten, omtrent hvert tiende sekund (`Gnag`, og av og til `Rotte`). Når det brenner i et lager, høres `Tent` én gang og `Boette` så lenge noen slukker; knitringen er `Lyd->Brann`. Vinterstormen er vind i omtrent halv styrke, og den når ikke de fire landene langt ute |
 | Allierte (0.10) | Koblet til samme sted. `Hjelpere`, en lys lur og skritt, høres én gang når en flokk som skal verne byen, er framme |
