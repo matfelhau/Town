@@ -129,10 +129,11 @@ void ASkog::Oppdater(double Dt)
 	if (Lagring->Feilet()) { Meld({Lagring->Feil, nullptr, Farge(0xff8a7c), 0.0, true}); Lagretdag = Dagvist - Autodager; } // prøver igjen neste dag
 	if (Bygd.Dag() != Dagvist) { Dagvist = Bygd.Dag(); const bool bTid = Dagvist < Lagretdag || (Autodager && Dagvist - Lagretdag >= Autodager); if (bTid) Lagretdag = Dagvist; if (bTid && !Lagre(true)) Meld({TEXT("Could not save the test town"), nullptr, Farge(0xff8a7c), 0.0, true}); Lyd->Spill(ELyd::NyDag, 0.6f); }
 
-	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere
+	// kamera: dra i bakken, piltaster eller WASD, og hjulet for å komme nærmere. Det står stille til teksten i åpningen er borte
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
-	if (!bTest && !bMeny) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
-	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); StellRasjoner(); StellAand(Dt); StellSaker(); // den som flytter bildet selv, slutter å følge
+	const FVector2D Piler = bTest ? Testpiler : FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up));
+	if (!bMeny && Start <= 0.0 && (Piler.X != 0.0 || Piler.Y != 0.0)) { Kameramal += Piler * (900.0 * Dt / Zoom * 1.5); Folges = 0; } // den som flytter bildet selv, slutter å følge
+	StellPeking(Dt); StellRasjoner(); StellAand(Dt); StellSaker();
 	if (Dra == EDra::Tre) { Flytttre(TilFlate(Mus) - TilFlate(Dragsted)); Dragsted = Mus; }
 	if (Dra == EDra::Kart) { Folges = 0; Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
 	// kameraet stopper når det kjente landet er på vei ut av bildet, og ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
@@ -359,7 +360,7 @@ FIntPoint ASkog::Byggested(Slag S, FVector2D Skjerm) const
 void ASkog::Trykk()
 {
 	bNede = true; Trykket = Mus; if (Dra != EDra::Bygg || !bBaerer) Dra = EDra::Ingen;
-	if (Start > 1.5) { Start = 1.5; bNede = false; return; } // hopp over åpningen
+	if (Start > 0.0) { Start = FMath::Min(Start, 1.5); bNede = false; return; } // hopp over åpningen. Den som holder knappen nede til den er borte, drar ikke i kartet
 	SettNabosyn(); if (Verktoy == EVerktoy::Ingen && Nabotegning.Over(Nabosyn)) { bNede = false; Byklikk(); }
 	Omraadefra = Rute(TilVerden(Mus)); bMerkebort = (Verktoy == EVerktoy::Hogg || Verktoy == EVerktoy::Gruve || Verktoy == EVerktoy::Fjern) && PaaMerke(); Murruter.clear(); Murfeil.clear();
 }
@@ -488,6 +489,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (bNed && A.Key == EKeys::G && !bMeny && !bKart && Start <= 0.0 && !Bygd.utland.byer.empty()) { Knapp(9); return true; }
 	if (bNed && A.Key == EKeys::O && !bMeny && !bKart && Start <= 0.0) { Knapp(4); return true; }
 	if (bNed && A.Key == EKeys::N && !bMeny && !bKart && Start <= 0.0) { Knapp(8); return true; }
+	if (Start > 0.0 && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown)) return true; // åpningen styrer zoomen selv
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && bKart) { Karthjul(A.Key == EKeys::MouseScrollUp ? 1 : -1); return true; }
 	if ((A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && !bKart && Apent == EPanel::Byen) { if (bNed) Kronikehjul(A.Key == EKeys::MouseScrollUp ? -1 : 1); return true; } // kartet bak skal ikke zoome
 	if (bNed && (A.Key == EKeys::MouseScrollUp || A.Key == EKeys::MouseScrollDown) && !bMeny && Tallhjul(A.Key == EKeys::MouseScrollUp ? -1 : 1)) return true;
