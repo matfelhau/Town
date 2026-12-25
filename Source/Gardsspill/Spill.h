@@ -228,13 +228,13 @@ private:
 	struct FKronikerad { int32 Aar, Linje /* -1 er overskriften til året */; FBoks Boks; TArray<FString> Tekst; }; struct FKronikeplass { FBoks Hvem, Kjent, Slekter, Vei /* til neste bytrinn. Uten høyde i en storby */, Bok; TArray<FBoks> Familier; };
 	const gard::byhistorie::Historie& Kroniken(); FKronikeplass Kronikeplass(); TArray<FKronikerad> Kronikerader(int32 Fra); int32 Kronikemaks(); TArray<FTallsted> Byfaner() const; void Kronikefelter(TArray<FTallsted>& Ut); bool Kronikevalg(int32 Nr); void Kronikehjul(int32 Vei); void Apneliv(int32 Id, bool bLivet); void TegnByfaner(int32 Over); void TegnKroniken(int32 Over); FString Byens() const;
 	gard::byhistorie::Historie Kronikebok; double Kronikesett = -1.0; bool bKronike = false; int32 Kronikerull = 0;
-	// Rådet, den tredje siden, se Raadsflate.cpp. Det er bare Raadsreglene som vet hvor reglene er. Til bygda har lovene, vises ikke det som handler om dem
+	// Rådet, den tredje siden, se Raadsflate.cpp. Det er bare Raadsreglene som vet hvor reglene er.
 	enum ERaadfelt : int32 { RAADSIDE = 1000, RAADJA = 1010, RAADNEI, RAADTEGN, RAADVELG = 1100, RAADLOV = 1200, RAADFORM = 1300 }; static constexpr int32 RAADSSAK = 0, STYRESAK = 1, LOVENE = 2, FORMENE = 3, RAADSSIDER = 4; // det øverste feltet kan vise
 	struct FRaadstemme { int32 Nr; bool bKort; FBoks Boks; }; struct FRaadplass { FBoks Sak, Makt, Syn, Hjelp, Ja, Nei, Bytte; TArray<FTallsted> Sider, Gjor; TArray<FRaadstemme> Stemmer; TArray<FBoks> Kort, Ledere, Andre; double Rad = 0.0 /* de andre begynner her */, Hode = 0.0; int32 Utenfor[3] = {}; };
-	gard::raadsside::Regler Raadsreglene() { return {&Bygd.styret, Raadslover.bok, Raadslover.vedtatt}; } bool Raadet() const { return bRaadet; }
+	gard::raadsside::Regler Raadsreglene() { return {&Bygd.styret, &Bygd.lovbok, &Bygd.vedtatt}; } bool Raadet() const { return bRaadet; }
 	const gard::raadsside::Side& Raadstall(); int32 Raadside(); const gard::raadsside::Sak* Raadsak(); int32 Raadsvalgt(); FRaadplass Raadsplass(); FBoks Lovrad(const FBoks& Kort, int32 I) const; FBoks Formknapp(const FBoks& Kort) const; FBoks Synsrute(int32 Akse, int32 Felt); FBoks Synsprikk(const FBoks& Rute, int32 I, int32 Antall) const;
 	void Raadsfelter(TArray<FTallsted>& Ut); bool Raadsvalg(int32 Nr); void TegnRaadet(int32 Over); void TegnRaadssaken(const FRaadplass& U, int32 Over); void TegnLovene(const FRaadplass& U, int32 Over); void TegnFormene(const FRaadplass& U, int32 Over);
-	gard::raadsside::Regler Raadslover; /* tom til bygda har lovene. Selvtesten peker på sine egne */ gard::raadsside::Side Raadsiden; double Raadsett = -1.0; bool bRaadet = false; int32 Raadvist = -1, Raadvelger = -1; // siden som er valgt i saken øverst, og den man vil snakke med
+	gard::raadsside::Side Raadsiden; double Raadsett = -1.0; bool bRaadet = false; int32 Raadvist = -1, Raadvelger = -1; // siden som er valgt i saken øverst, og den man vil snakke med
 	// Verktøylinjen, se Verktoyflate.cpp
 	FBoks Verktoyknapp(int32 I) const; int32 VerktoyUnder(FVector2D Skjerm) const; void TaVerktoy(EVerktoy V); void BrukVerktoy(); void TegnVerktoyflate();
 	FIntRect Omraade() const; bool PaaMerke() const; std::vector<int> Utpekt(bool bFjerner) const; void TegnOmraade(); void TegnMerke(FVector2D Midt, gard::Slag S, float Dekning, bool bBort); FVector2D Merkested(const gard::Ting& T) const;

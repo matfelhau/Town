@@ -122,25 +122,19 @@ void Akser(Side& s, const Regler& r, const Grunnlag& g)
 
 lov::Styret Styret(const Regler& r, const Grunnlag& g) { const styre::Myndighet m = styre::Hvem(*r.styre, g.borgere, styre::Emne::Lov); return {m.hvordan, m.hvem, m.folket}; }
 
-Grunnlag Les(const Bygd& b)
+Grunnlag Les(const Bygd& b) // det samme som Bygd::Styremorgen og lovene bruker
 {
-	Grunnlag g; g.dag = b.Dag(); g.minner = &b.minnebok; std::vector<std::pair<const Folk*, bool>> alle; for (const Folk& f : b.folk) alle.push_back({&f, false}); for (const int id : b.Reisende()) if (const Folk* f = b.Borte(id)) alle.push_back({f, true});
-	const auto finn = [&](int id) -> const Folk* { for (const auto& [f, borte] : alle) if (f->id == id) return f; return nullptr; };
-	const auto samme = [](const Folk& f) { const auto l = Bygd::Legningen(f); return familie::Passer(f.kvinne, l, f.kvinne, l); };
-	for (const auto& [f, borte] : alle)
-	{
-		g.navn[f->id] = f->navn; if (f->barn) continue; lov::Borger l; l.v.id = f->id; l.v.hvem = &f->person; l.v.gammel = f->gammel; l.alder = f->alder; l.mor = f->mor; l.far = f->far; l.partner = f->partner; l.v.samme = samme(*f); for (const auto& [q, ute] : alle) l.v.barn |= q->barn && (q->mor == f->id || q->far == f->id);
-		for (const auto& [id, k] : f->person.kjente) if (k.nivaa >= person::Forhold::NaerVenn) if (const Folk* q = finn(id)) l.v.naerSamme |= !q->barn && samme(*q); g.velgere.push_back(l);
-	}
-	g.borgere = b.Borgerne(); g.byen = b.Styrebyen(); const styre::Byen& y = g.byen; g.sted.byen.matdager = y.matdager; g.sted.byen.senger = y.senger - y.folk; g.sted.byen.uvenner = y.uvenner; return g;
+	Grunnlag g; g.dag = b.Dag(); g.minner = &b.minnebok; g.borgere = b.Borgerne(); g.velgere = b.Velgerne(); g.byen = b.Styrebyen(); g.sted = b.Lovsted();
+	for (const lov::Misnoye& q : lov::Misfornoyde(b.lovbok, b.vedtatt, g.velgere, b.minnebok, g.sted, g.dag)) for (styre::Borger& p : g.borgere) if (p.id == q.id) p.urett = q.tall;
+	for (const Folk& f : b.folk) g.navn[f.id] = f.navn; for (const int id : b.Reisende()) if (const Folk* f = b.Borte(id)) g.navn[id] = f->navn; return g;
 }
 
 Side Lag(const Regler& r, const Grunnlag& g)
 {
-	Side s; s.voksne = int(g.borgere.size()); if (!g.minner || !r.styre) return s;
-	if (r.Lover() && !r.bok->saker.empty()) s.saker.push_back(Lovsaken(r, g, Styret(r, g))); if (r.styre->forslag.til != Form::Antall) s.saker.push_back(Styresaken(r, g));
-	if (r.Lover()) for (int l = 0; l < lov::LOVER; ++l) s.lover.push_back(Lovkortet(r, g, lov::Lov(l))); for (int f = 0; f < styre::FORMER; ++f) s.former.push_back(Formkortet(r, g, Form(f)));
-	s.leder = Lederen(r, g); s.andre = Andre(r, g); if (r.Lover()) Akser(s, r, g); return s;
+	Side s; s.voksne = int(g.borgere.size()); if (!g.minner) return s;
+	if (!r.bok->saker.empty()) s.saker.push_back(Lovsaken(r, g, Styret(r, g))); if (r.styre->forslag.til != Form::Antall) s.saker.push_back(Styresaken(r, g));
+	for (int l = 0; l < lov::LOVER; ++l) s.lover.push_back(Lovkortet(r, g, lov::Lov(l))); for (int f = 0; f < styre::FORMER; ++f) s.former.push_back(Formkortet(r, g, Form(f)));
+	s.leder = Lederen(r, g); s.andre = Andre(r, g); Akser(s, r, g); return s;
 }
 
 Vekst Innflytelsen(const Bygd& b) // det samme som Bygd::Aandsmorgen regner med
