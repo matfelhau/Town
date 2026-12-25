@@ -30,18 +30,18 @@ constexpr Motivrad M[] =
 };
 static_assert(std::size(M) == size_t(Motiv::Antall));
 
-constexpr int SAKER = 5;                        // krig, fred, flyktninger, allianse og handel, i rekkefølgen til avgjorelse::Slag
+constexpr int SAKER = 6;                        // krig, fred, flyktninger, allianse, handel og bistand, i rekkefølgen til avgjorelse::Slag
 static_assert(int(avgjorelse::Slag::Antall) <= SAKER, "en ny sak trenger en kolonne under");
 struct Tankerad { const char* tekst; int peker[SAKER]; Akse akse; int retning /* den som har mye av trekket, tenker det oftere med 1 og sjeldnere med -1 */, minne /* det samme for den som husker noe godt om dem det gjelder */; };
 constexpr Tankerad T[] =
 {
-	{"It means nothing",                   {INTET, INTET, INTET, INTET, INTET}, Akse::Mot,       0,  0},
-	{"They will come for us",              {JA, NEI, NEI, JA, JA},    Akse::Mot,      -1, -1},
-	{"It will end badly",                  {NEI, JA, NEI, NEI, NEI},   Akse::Mot,      -1,  0},
-	{"It is time for peace",               {NEI, JA, JA, JA, JA},    Akse::Selskap,   1,  1},
-	{"They must pay for what they did",    {JA, NEI, NEI, NEI, NEI},   Akse::Mot,       1, -1},
-	{"Someone needs our help",             {NEI, JA, JA, JA, JA},    Akse::Selskap,   1,  1},
-	{"We must look after our own",         {NEI, JA, NEI, NEI, NEI},   Akse::Selskap,  -1, -1},
+	{"It means nothing",                   {INTET, INTET, INTET, INTET, INTET, INTET}, Akse::Mot,       0,  0},
+	{"They will come for us",              {JA, NEI, NEI, JA, JA, NEI},    Akse::Mot,      -1, -1},
+	{"It will end badly",                  {NEI, JA, NEI, NEI, NEI, NEI},   Akse::Mot,      -1,  0},
+	{"It is time for peace",               {NEI, JA, JA, JA, JA, NEI},    Akse::Selskap,   1,  1},
+	{"They must pay for what they did",    {JA, NEI, NEI, NEI, NEI, JA},   Akse::Mot,       1, -1},
+	{"Someone needs our help",             {NEI, JA, JA, JA, JA, JA},    Akse::Selskap,   1,  1},
+	{"We must look after our own",         {NEI, JA, NEI, NEI, NEI, NEI},   Akse::Selskap,  -1, -1},
 };
 static_assert(std::size(T) == size_t(Tanke::Antall));
 constexpr const char* SAA[] = {"Saw ", "Dreamt of ", "Saw "}; static_assert(std::size(SAA) == size_t(Slag::Antall));

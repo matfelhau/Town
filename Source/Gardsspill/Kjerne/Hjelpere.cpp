@@ -20,7 +20,7 @@ const nabo::Innbygger* Hvem(const nabo::Verden& v, int nummer, int* by)
 // Bare når noen vet om angrepet, og bare de som rekker fram. En nabo av dem som angriper, så dem selv. De andre må først få bud fra bygda
 std::vector<allianse::Nytt> Send(const allianse::Allianser& a, nabo::Verden& v, const nabo::Bygda& vi)
 {
-	struct Sak { int by, mot, folk; }; std::vector<Sak> saker; int trengs = 0; for (const Flokk& f : v.flokker) if (f.aerend == Aerend::Vern && !f.hjem) trengs -= f.folk;
+	struct Sak { int by, mot, folk; }; std::vector<Sak> saker; int trengs = 0; for (const Flokk& f : v.flokker) if (f.aerend == Aerend::Vern && f.til == VI && !f.hjem) trengs -= f.folk;
 	for (const Flokk& f : v.flokker)
 	{
 		if (f.aerend != Aerend::Angrep || f.til != VI || f.hjem || f.slaass || !f.sett) continue;
