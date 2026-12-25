@@ -55,7 +55,7 @@ struct Krigsside
 // En by som betaler skatt. uro er 0 til 100, slik det var sist noen var der
 struct Skatteside
 {
-	struct Grunn { std::string ord; bool opp = false; }; int trinn = 1 /* 0 lite, 1 vanlig, 2 mye */, neste = 0, uro = 0, alder = 0; int gods[GODS] = {}; std::vector<Grunn> grunner;
+	struct Grunn { std::string ord; bool opp = false; }; int trinn = 1 /* 0 lite, 1 vanlig, 2 mye */, neste = 0, uro = 0, alder = 0; int gods[GODS] = {}; std::vector<Grunn> grunner; bool betaler = false, sluttet = false /* de gir ingenting nå */; bool kan[3] = {true, true, true}; // trinnene de voksne her er med på
 	std::vector<Paktside::Stemme> stemmer; int ja = 0, nei = 0;
 };
 struct Byvenn { Innbygger hvem; std::string vaar; }; // en der som er venn med en her
@@ -87,7 +87,7 @@ void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by 
 // Hva klikket gjorde. tar er varene bygda skal ta ut av lageret nå, og faar er det den får. De er alt ført i Verden
 struct Svar
 {
-	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */, Reisende /* svaret til en reisende: by er saken, og folk er svaret */, Tegn /* åpne tegnene, for den som vil påvirke dem som skal gå */, Krig /* gå til krig: folk er målet */ } hva = Ingen;
+	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Skatt /* folk er det nye trinnet, eller -1 når de slipper fri */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */, Reisende /* svaret til en reisende: by er saken, og folk er svaret */, Tegn /* åpne tegnene, for den som vil påvirke dem som skal gå */, Krig /* gå til krig: folk er målet */ } hva = Ingen;
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0; bool fast = false; byhandel::Vilkaar v; // fast: den som ble sendt, spør om handel hver årstid
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå

@@ -20,10 +20,10 @@ static void Skatten(Tegner& t, const Valg& q, const Skatteside& p)
 {
 	static constexpr const char* TRINN[] = {"A little", "A fair share", "A lot"}; static constexpr struct { int fra; const char* ord; uint32_t farge; } URO[] = {{75, "Ready to rise against us", ROD}, {50, "Angry", ORANSJE}, {25, "Uneasy", GULL}, {0, "Calm", BRA}};
 	const double x = t.s.x + 14, br = 290, xh = x + br + 18, brh = t.s.x + t.s.b - 14 - xh, bunn = t.s.y + t.s.h - 32; double y = t.s.y + 38; const auto punkt = [&](const std::string& ord, uint32_t f) { Punkt(t, x, br, y, ord, f); };
-	t.Ord("What we ask for", x, y, GULL); y += 16; for (int i = 0; i < 3; ++i) t.Knapp(SKATT_TRINN + i, TRINN[i], x + i * 98.0, y, 94, 20, true, FLATE, {}, p.trinn == i); y += 28;
-	t.Ord("Every season", x, y, SVAK); t.Varer(p.gods, x + 82, y, BRA); y += 15; t.Ord("Next in", x, y, SVAK); t.Ord(Dager(p.neste), x + 82, y, KREM); y += 22;
+	t.Ord("What we ask for", x, y, GULL); y += 16; for (int i = 0; i < 3; ++i) t.Knapp(SKATT_TRINN + i, TRINN[i], x + i * 98.0, y, 94, 20, p.kan[i], FLATE, "Most of the adults say no", p.trinn == i); y += 28;
+	const bool gitt = p.gods[Mat] + p.gods[Ved] + p.gods[Stein] > 0; t.Ord("Last season", x, y, SVAK); if (gitt) t.Varer(p.gods, x + 82, y, BRA); else t.Ord("Nothing yet", x + 82, y, KREM); y += 15; t.Ord("Next in", x, y, SVAK); t.Ord(p.sluttet ? "They have stopped paying" : Dager(p.neste), x + 82, y, p.sluttet ? ROSA : KREM); y += 22;
 	int u = 0; while (URO[u].fra > p.uro) ++u; t.Ord("How they feel", x, y, GULL); t.Ord(URO[u].ord, x + br, y, URO[u].farge, 1); y += 16; t.Flate(x, y, br, 5, STREK); t.Flate(x, y, br * p.uro / 100, 5, URO[u].farge); for (const int i : {25, 50, 75}) t.Flate(x + br * i / 100, y - 1, 1.5, 7, MORKT); y += 11;
 	for (const auto& g : p.grunner) punkt(g.ord, g.opp ? ROSA : BRA); punkt(p.alder ? "This is " + Dager(p.alder) + " old. Send someone to see how they are" : "We heard this today", p.alder > 6 ? ORANSJE : SVAK);
-	y += 4; t.Ord("What can happen", x, y, GULL); y += 15; punkt("When they are angry, less and less comes. If it gets worse, they rise against us", KREM);
-	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme, "Keep it as it is?"); t.Knapp(TILBAKE, "Back", x, bunn, 70, 22); t.Knapp(SKATT_SLUTT, "Let them go free", t.s.x + t.s.b - 134, bunn, 120, 22);
+	y += 4; t.Ord("What can happen", x, y, GULL); y += 15; punkt(p.sluttet ? "If they are still this angry in " + Dager(p.neste) + ", they rise against us. Ask for less, or send them a gift" : "Angry people give us half. If it gets worse, they stop paying, and then they rise against us", p.sluttet ? ROSA : KREM);
+	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme, "Keep it as it is?"); t.Knapp(TILBAKE, "Back", x, bunn, 70, 22); t.Knapp(TEGNET, "Send a sign", x + 76, bunn, 90, 22); t.Knapp(SKATT_SLUTT, "Let them go free", t.s.x + t.s.b - 134, bunn, 120, 22);
 }

@@ -44,7 +44,7 @@ void ASkog::SettNabosyn()
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
 		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Stengt = [this](int32 X, int32 Y) { return Bygd.Grunnen(X, Y) == ferdsel::Grunn::Stengt; }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Utenom(F, Nabovi, Dogn, Bak); };
 		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Hjelp = [this](int32 By) { return Bygd.Hjelpen(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); }; S.Handel = [this](int32 By, const byhandel::Vilkaar& V, bool bStemmer) { return Bygd.Handelssiden(By, V, bStemmer); }; S.Reisende = [this] { return Bygd.Reisesider(); };
-		S.Krig = [this](int32 By, int32 Hva) { return Bygd.Krigssiden(By, Hva); };
+		S.Krig = [this](int32 By, int32 Hva) { return Bygd.Krigssiden(By, Hva); }; S.Skatt = [this](int32 By) { return Bygd.Skattesiden(By); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
 	}
@@ -66,8 +66,8 @@ void ASkog::Byklikk()
 	SettNabosyn(); const byskjerm::Svar V = Nabotegning.Klikk(Nabosyn); using byskjerm::Svar;
 	if (V.hva == Svar::Ingen) return;
 	if (V.hva == Svar::Vis) { Nabotegning.Lukk(); Kameramal = (FVector2D(V.x + Bygd.HjorneX(), V.y + Bygd.HjorneY()) + 0.5) * R; }
-	else if (V.hva == Svar::Tegn) { Nabotegning.Lukk(); if (V.folk) Bygd.TenkPaaKrig(V.by); if (Apent != EPanel::Aand) Aapneaand(); Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([&V](const avgjorelse::Spm& Q) { return V.folk ? Q.slag == avgjorelse::Slag::Angrep && Q.gjelder.by == V.by : Q.slag == avgjorelse::Slag::Bistand; }); if (I >= 0 && !Aand.bSendt) { Aand.Sak = I; Aand.Regnet = -1.0; StellAand(0.0); } }
-	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Krig || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
+	else if (V.hva == Svar::Tegn) { Nabotegning.Lukk(); if (V.folk == 1) Bygd.TenkPaaKrig(V.by); if (Apent != EPanel::Aand) Aapneaand(); Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([&V](const avgjorelse::Spm& Q) { return V.folk ? Q.slag == (V.folk == 2 ? avgjorelse::Slag::Skatt : avgjorelse::Slag::Angrep) && Q.gjelder.by == V.by : Q.slag == avgjorelse::Slag::Bistand; }); if (I >= 0 && !Aand.bSendt) { Aand.Sak = I; Aand.Regnet = -1.0; StellAand(0.0); } }
+	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Krig || V.hva == Svar::Skatt || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
 	Lyd->Spill(V.hva == Svar::Lukket ? ELyd::Slipp : ELyd::Klikk);
 }
 

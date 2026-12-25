@@ -137,7 +137,7 @@ void Bygd::Uteslagslutt()
 	t->vant = t->maal == Maal::Skatt ? std::any_of(s.folk.begin(), s.folk.end(), [](const Kar& k) { return k.angriper && k.vil == herjing::FIKK; }) : u.vant; // den som vil ha skatt, må holde stand til byen gir seg
 	ut.vant = t->vant; ut.vaare = int(t->falt.size()); ut.saarede = int(std::count_if(t->saaret.begin(), t->saaret.end(), [](const auto& q) { return q.second < 50; })); ut.brent = std::min(int(u.brent.size()), by.hus);
 	for (int g = 0; g < nabo::GODS; ++g) ut.gods[g] = std::min(u.stjaalet[g], by.lager[g]);
-	if (nabo::Avgjort(utland, Vi(), id, ut) && t->maal != Maal::Skatt) by.skatt = 0;
+	if (nabo::Avgjort(utland, Vi(), id, ut)) { if (t->maal == Maal::Skatt) Betalerskatt(nr, int(ut.doede.size())); else by.skatt = 0; }
 }
 
 // De er hjemme. hvem er alle som gikk, og de finnes alle i folk
@@ -174,7 +174,7 @@ std::vector<int> Bygd::Krigsfolket(int by, krigstog::Maal maal) const
 krigstog::Hinder Bygd::Krigshinder(int by, krigstog::Maal maal) const
 {
 	using krigstog::Hinder; if (by < 0 || by >= int(utland.byer.size())) return Hinder::Ukjent; const nabo::Vet& k = utland.vet[size_t(by)];
-	if (!k.sett) return Hinder::Ukjent; if (!k.lever) return Hinder::Tom; if (allianse::Gjelder(allianser, by)) return Hinder::Alliert; if (maal == krigstog::Maal::Skatt && utland.byer[size_t(by)].skatt > Dag()) return Hinder::Betaler;
+	if (!k.sett) return Hinder::Ukjent; if (!k.lever) return Hinder::Tom; if (allianse::Gjelder(allianser, by)) return Hinder::Alliert; if (utland.byer[size_t(by)].skatt > Dag()) return Hinder::Betaler; // den som vil ha dem til fiende igjen, må først la dem slippe
 	if (strid.flokk || bistand::Truet(utland)) return Hinder::Angrepet; if (!krigsbok.tog.empty()) return Hinder::Ute;
 	return !VilAngripe(by, maal) ? Hinder::Flertall : Krigsfolket(by, maal).empty() ? Hinder::Faa : Hinder::Ingen;
 }

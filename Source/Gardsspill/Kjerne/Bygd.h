@@ -5,6 +5,7 @@
 #include "Allianse.h"
 #include "Bistand.h"
 #include "Krigstog.h"
+#include "Skatt.h"
 #include "Saker.h"
 #include "Avgjorelse.h"
 #include "Avling.h"
@@ -417,6 +418,8 @@ public:
 	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid, uteslag /* bygda angriper en by, se Krigstog.cpp. Der er det våre som er angripere */; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
 	struct Branntomt { int x = 0, y = 0, b = 0, h = 0, dag = 0; }; std::vector<Branntomt> branntomter; // der et hus brant ned, regnet som strid. Bare å se på, og borte når noen bygger der eller det gror igjen
 	allianse::Allianser allianser;             // se Forbund.cpp
+	// Byer som betaler skatt til oss, se Skatt.cpp. trinn under 0 lar dem slippe fri. Den som vil ta mer, trenger flertallet
+	skatt::Bok skattbok; bool KanKreve(int by, int trinn) const; bool Krevskatt(int by, int trinn); byskjerm::Skatteside Skattesiden(int by) const;
 	// Bygda går til krig mot en by, se Krigstog.cpp. uteslag er slaget mens det pågår
 	krigstog::Bok krigsbok; bool VilAngripe(int by, krigstog::Maal maal) const; std::vector<int> Krigsfolket(int by, krigstog::Maal maal) const; krigstog::Hinder Krigshinder(int by, krigstog::Maal maal) const; bool GaaTilKrig(int by, krigstog::Maal maal); void TenkPaaKrig(int by); byskjerm::Krigsside Krigssiden(int by, int maal) const;
 	bistand::Bok bistandsbok; bool KanHjelpe(const Folk& f) const; std::vector<int> Hjelperne(int by) const; std::vector<int> Frivillige(avgjorelse::Utfall u, int mest) const; byskjerm::Hjelpside Hjelpen(int by) const; saker::Bonn Bistandssak() const, Krigssak() const; // allierte som ber oss om hjelp, se Bistand.cpp
@@ -547,6 +550,7 @@ private:
 	void Pakk(int id, Ferd& ferd); void Avskjedsmorgen(const std::vector<int>& hjemme, const std::vector<int>& farvel); void Avskjedstikk(); void FoelgetGaar(); void Avskjedsnytt(const samling::Samling& s); void TokFarvel(int id); bool TarFarvel(int flokk) const; bool LesAvskjed(std::istream& i); double Gaatt(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn) const;
 	// Slagene.cpp
 	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
+	void Betalerskatt(int by, int falt); void Skattemorgen(const std::vector<nabo::Nyhet>& nytt); void Slippfri(int by, skatt::Nytt n); void Fortell(skatt::Nytt n, int by);
 	void Krigsmorgen(); void Uteslagstart(); void Uteslagtikk(); void Uteslagslutt(); void FraKrigstog(const std::vector<int>& hvem, int flokk); void Krigsforslag(); void Fortell(krigstog::Nytt n, int by, krigstog::Maal maal, const std::vector<std::string>& navn); bool HarKrigstog() const; void SkrivKrigstog(std::ostream& o) const; bool LesKrigstog(std::istream& i); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void HjelpereInn(const std::function<int(int, int)>& plass, int x, int y); void HjelpereUt(const herjing::Utfall& u); /* se Hjelpere.cpp */ void Nedbrent(int id); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i); void SkrivHaandverk(std::ostream& o) const; bool LesHaandverk(std::istream& i); void SkrivUlver(std::ostream& o) const; bool LesUlver(std::istream& i); void SkrivLege(std::ostream& o) const; bool LesLege(std::istream& i);
 	void Fortell(const byhandel::Nytt& n); void Fastbytte(const std::vector<byhandel::Nytt>& l); void Handelsfrist(); void Handelsmorgen(); // Fasthandel.cpp
 	void Fortell(const bistand::Nytt& n); void Bistandsmorgen(); void FraBistand(const std::vector<int>& hvem, int flokk, int doede); // Bistand.cpp

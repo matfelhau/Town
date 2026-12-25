@@ -26,7 +26,7 @@ nabo::Bygda Bygd::Vi() const
 	for (const avskjed::En& e : avskjeder.liste) if (!e.gaatt) v.voksne -= int(std::count_if(e.drar.begin(), e.drar.end(), [&](int id) { return std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return f.id == id && !f.barn && !f.gammel; }); })); // de drar om litt
 	if (strid.flokk) v.voksne = 0; // ingen kan sendes ut mens de slåss
 	if (startkart) { v.x = startkart->sx; v.y = startkart->sy; }
-	v.lager[nabo::Mat] = Mat(); v.lager[nabo::Ved] = Antall(VED); v.lager[nabo::Stein] = Antall(STEIN); return v;
+	v.lager[nabo::Mat] = Mat(); v.lager[nabo::Ved] = Antall(VED); v.lager[nabo::Stein] = Antall(STEIN); for (const auto& [by, a] : skattbok.l) v.skattdel[by] = skatt::Del(a); return v;
 }
 
 int Bygd::Ute() const { int n = 0; for (const Ferd& f : ferder) n += int(f.folk.size()); return n; }
@@ -34,7 +34,7 @@ int Bygd::Ute() const { int n = 0; for (const Ferd& f : ferder) n += int(f.folk.
 // Byene finnes bare der landet er stort nok til at noen kan bo der
 void Bygd::NyeNaboer()
 {
-	utland = {}; dagbok = {}; ferder.clear(); avskjeder = {}; if (!startkart || std::min(ramme / 2 * FELTB, rammeH / 2 * FELTH) < nabo::NAERMEST_MAKS + 60) return;
+	utland = {}; dagbok = {}; skattbok = {}; ferder.clear(); avskjeder = {}; if (!startkart || std::min(ramme / 2 * FELTB, rammeH / 2 * FELTH) < nabo::NAERMEST_MAKS + 60) return;
 	const nabo::Bygda vi = Vi(); utland = nabo::NyeByer(*startkart, landfro, vi, std::min(nabo::KANT, ramme / 2 * FELTB), std::min(nabo::KANT, rammeH / 2 * FELTH));
 }
 
@@ -226,7 +226,7 @@ void Bygd::Utland()
 		}
 	}
 	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
-	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer(); Krigsforslag(); Uteslagstart();
+	Skattemorgen(nytt); Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer(); Krigsforslag(); Uteslagstart();
 	std::sort(hjemme.begin(), hjemme.end()); std::sort(farvel.begin(), farvel.end()); std::erase_if(avskjeder.liste, [&](const avskjed::En& e) { return std::none_of(ferder.begin(), ferder.end(), [&](const Ferd& q) { return q.flokk == e.flokk; }); }); Avskjedsmorgen(hjemme, farvel);
 }
 
@@ -253,6 +253,7 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva == Svar::Skatt) { Krevskatt(s.by, s.folk); return; }
 	if (s.hva == Svar::Krig) { GaaTilKrig(s.by, krigstog::Maal(std::clamp(s.folk, 0, int(krigstog::Maal::Antall) - 1))); return; }
 	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }
 	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }

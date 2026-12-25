@@ -17,9 +17,9 @@ std::vector<avgjorelse::Spm> Bygd::Tegnsaker() const
 	using avgjorelse::Slag; std::vector<avgjorelse::Spm> ut; std::vector<bool> truer(utland.byer.size());
 	if (utland.krav.by >= 0) truer[size_t(utland.krav.by)] = true;
 	for (const nabo::Flokk& f : utland.flokker) if (f.sett && !f.hjem && f.til == nabo::VI && f.fra >= 0 && f.aerend == nabo::Aerend::Angrep) truer[size_t(f.fra)] = true;
-	const bistand::Bonn* ber = bistand::Ventende(bistandsbok); for (const Slag s : {Slag::Krig, Slag::Bistand, Slag::Angrep, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
+	const bistand::Bonn* ber = bistand::Ventende(bistandsbok); for (const Slag s : {Slag::Krig, Slag::Bistand, Slag::Angrep, Slag::Skatt, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
 	{
-		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Bistand ? ber && ber->by == int(i) : s == Slag::Angrep ? vist && krigstog::Tenkt(krigsbok, int(i), Dag()) : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && !v.alliert) ut.push_back(Om(s, int(i)));
+		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Bistand ? ber && ber->by == int(i) : s == Slag::Angrep ? vist && krigstog::Tenkt(krigsbok, int(i), Dag()) : s == Slag::Skatt ? skattbok.l.count(int(i)) > 0 : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && !v.alliert) ut.push_back(Om(s, int(i)));
 	}
 	return ut;
 }
