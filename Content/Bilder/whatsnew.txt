@@ -1,0 +1,157 @@
+# Versjonshistorikken spilleren ser på forsiden under «What's new». Nyeste utgave øverst, og det øverste tallet er versjonen spillet viser.
+# Før hver pakking: legg en ny utgave øverst, med tall, dato (år-måned-dag) og linjene under. Ta bare med det som faktisk er med i pakken.
+#   0.4 2026-12-24
+#   new: noe spilleren kan se eller gjøre, på engelsk og med vanlige ord
+#   fix: en feil som er rettet, slik spilleren merket den
+# Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
+
+0.10 2026-12-25
+new: Your camp can grow into a village, a town and a city. The houses and the square change with it.
+new: Read the story of your town, year by year, under Chronicle in Overview. It also shows what the next step needs.
+new: Lay stone roads with the Road tool, so people walk faster. Across water the road becomes a bridge.
+new: Grow carrots, potatoes and rye as well as cabbage. Click a field to choose, or let people decide.
+new: Build an inn. People meet there in the evening, and travelling traders stay the night.
+new: Make a deal with another town to swap the same goods every season. Break it, and they stop trusting you.
+new: Allies can send people to help you fight when raiders are on their way.
+new: Traders come more often, also in winter. Other travellers may teach a skill, order goods or need shelter.
+new: Rats, snowstorms and fires can come in winter. You are warned first, so there is time to act.
+new: Explorers can bring home dates, bananas, healing plants, sulphur and salt from lands far away.
+new: Those lands are dangerous too, with thirst, sandstorms, snakes and hot geysers.
+new: Children who are almost grown try out jobs, and keep the one that suits them best.
+new: People who get good at a job choose a bonus, such as faster chopping or more fish.
+new: Hunger, anger and quarrels can lead to murder, and a few people are born dangerous.
+new: People hold market days and swap things they have made. Families gather to say goodbye to their dead.
+new: Other towns can give your town a nickname, and people may move to you from there.
+new: Click a house to see who lives there. Build and decorate has its own button.
+new: Friends and About are easier to read when you click a person.
+new: More children are born in big towns, so they keep growing.
+new: People with nothing to do help when a house is made bigger.
+new: Five kinds of mushrooms grow in the wild.
+fix: Travellers no longer walk through trees, rock and houses.
+fix: Nothing can be built on top of a grave.
+fix: Arrows on the map point to towns outside it, and town names are easier to read.
+fix: Messages no longer cover the top bar.
+fix: People who are ill in bed are no longer sent out with messages.
+
+0.9 2026-12-24
+new: Build a wall with gates around the town. Raiders have to cut their way through.
+new: Build a mine and a smithy. The smith turns iron into tools that make people work faster.
+new: Wolves come for your food at night. Keep them away with torches, a watchtower and guards.
+new: Wounds need rest and care. Build a healer's hut, so a healer can look after the wounded.
+new: Build a school. Children choose between learning there and helping out with light work.
+new: Overview shows how the town is doing and what is waiting for you. Press O to open it.
+new: Make an alliance with a friendly town. Allies give better prices and warn you about raids.
+new: Click storage or a hut to upgrade it. Storage holds more, and huts take more workers.
+new: People can catch a fever and pass it on. Rest, warmth and food help them get better.
+new: Rivals can become enemies, and it can end in murder. You see the warnings first.
+new: People remember what happens in town and tell each other about it.
+new: People get better at a job by doing it, and their personality shows in how they work.
+new: Children take two years to grow up.
+new: Hard winters are harder. People burn more firewood and catch fewer fish.
+new: Rainforest, hot springs and salt flats, far from home.
+new: People wear paths into the ground where they walk most. Unused paths grow back.
+new: The map shows trees, rock, houses, paths and names, and you can zoom in on it.
+new: See a picture of the towns you have visited under Other towns.
+new: Prisoners taken in an attack can be seen in town. Point at one to see who it is.
+new: Statistics show what people die of, who likes whom, trade, raids and other towns.
+new: See all the keys under Settings, in Controls.
+fix: People no longer walk through the houses in other towns.
+fix: The help text no longer shows over every tree you point at.
+fix: The mouse pointer is larger and yellow, so it is easier to see.
+fix: The map stays still while it is open.
+fix: Travellers go around deep water or cross at a ford.
+fix: Children can be born and people can move in on a day someone dies.
+
+0.8 2026-12-24
+new: Other towns live their own lives. Find them, trade with them, make friends or enemies.
+new: Raiders can attack, steal and set fire to houses. Your people fight back.
+new: Houses and storage come in many looks, with smoke and light when a fire is burning inside.
+new: Fields look like real farmland, and cabbage grows in five stages.
+new: Mark many trees and rocks at once, and drag out fields in any size.
+new: Rock stands in big outcrops, and you can see every blow of the pickaxe.
+new: Graves can be seen in town. Click one to read about the person's life.
+new: Shallow crossings let people walk across rivers.
+new: Deserts with palm trees and oases, far from home.
+new: Beaches, moving water and wild flowers, and lands that blend into each other.
+new: People with nothing to do find something to do on their own.
+new: The sounds around you follow the place you are looking at.
+new: Statistics can look ahead, show what slows the town down and compare years.
+new: Messages can be clicked, and matters that need an answer are kept in one place.
+new: The family tree shows a crest for every family, and life stories have their own page.
+
+0.7.1 2026-12-24
+fix: The mouse pointer is smaller. You can choose a large one under Settings.
+fix: The mouse pointer only shows a tool when someone is selected and can do the job.
+fix: People who die are no longer counted as people who moved away.
+fix: New towns start with more food and firewood, and the first house is quicker to build.
+
+0.7 2026-12-24
+new: Houses can grow. Click a house to add rooms, a floor, better walls, a new roof and flowers.
+new: Many more clothes and hairstyles, and hair turns grey with age.
+new: People eat, sleep, wash and look for company on their own, and you can see what they are doing.
+new: People can die of old age, hunger and cold. You get a warning first.
+new: Choose how much everyone eats when food is short.
+new: Click a person to see needs, friends, life story and family tree.
+new: Choose a gentle, normal or hard winter when you start a new town.
+new: Statistics show what people spend the day on and how they feel.
+new: Rare places to find while exploring, and islands out at sea.
+new: Speech bubbles are about what is really happening.
+new: The mouse pointer shows what a click will do.
+new: The game keeps older backups of your town. You find them under Load game.
+fix: You can no longer build where no one can walk.
+fix: Big trees no longer stand in the water's edge.
+fix: The game no longer stops for a moment when a big town saves by itself.
+fix: If a save is damaged, the game tells you and opens the one before it.
+
+0.6 2026-12-24
+new: Everyone looks different, and people dress for their job, their age and the season.
+new: Wild animals. Look for ducks, frogs, hedgehogs, foxes and small birds.
+new: Leaves fall in autumn, and people leave footprints in the snow.
+new: New forests are much, much bigger.
+new: Click in the fog to send someone there.
+new: Add or remove workers with plus and minus, and see who is standing still.
+new: Choose many people at once. Hold Shift and click, or drag a box around them.
+new: Press F to follow a person, and hold Alt to see names and jobs.
+new: The view zooms in on the mouse, and a marker shows where your goal is.
+
+0.5 2026-12-24
+new: A main menu with new game, load game and settings.
+new: Save as many towns as you like, each with its own name and picture. Your old towns are in the list.
+new: This page, so you can see what changed.
+new: Statistics with graphs, and a page for every person.
+new: See how many days your food and firewood will last.
+new: Goods are sorted into groups you can open.
+new: Sound settings for music, and for nature and work. You can also choose the window size.
+new: Music on the main menu, and forest, shore, mountain and marsh each sound different.
+fix: The voices when people talk are turned off until they sound better.
+
+0.4 2026-12-23
+new: Longer days. A day now takes nine minutes instead of three.
+new: Gatherers pick berries from their own hut, and foresters plant new trees.
+new: Couriers carry goods to storage, so others can keep working.
+new: A new build menu with tabs. Click a building, then click where it goes.
+new: A much bigger map, hidden in fog. Send an explorer to find new land.
+new: A map of everything you have found. Press M to open it.
+new: People have voices when they talk.
+fix: The game runs faster, also with many people and a big forest.
+fix: Trees no longer grow on top of stone and ore.
+
+0.3 2026-12-23
+new: The game keeps your five previous towns, and asks before one is replaced.
+new: Hungry people put down their work and go to eat.
+new: Houses can no longer be built where they would lock someone in.
+new: Winter needs about twice as much firewood.
+
+0.2 2026-12-23
+new: Seasons. Winter brings snow and cold, so you need food and firewood ready.
+new: Couples, families and children who grow up.
+new: 24 different grown-ups and 8 children, with many more things to say.
+new: New music, and sounds for nature, day and night, and work.
+new: You can set how loud the sound is in the menu.
+new: You can get your previous town back after starting a new forest.
+fix: The edge of the map is no longer black.
+
+0.1 2026-12-23
+new: The first version. Wake up in a deep forest with four people and build a town.
+new: Click a person to give them a job.
+new: Storage holds 150 of each thing.

@@ -2,7 +2,7 @@
 
 **Valgt idé:** Clockwork Acres. Den bygges nå. Navnet er en arbeidstittel, og vi har ikke sjekket om det er ledig.
 
-Felles for alle ideene: pikselstilen fra Card Wardens, spilltekst på engelsk, dra og slipp, få knapper og ingen kort. Fiender, dyr og flere biomer er ønsket av brukeren, se [Status.md](Status.md).
+Felles for alle ideene: pikselstilen fra Card Wardens, spilltekst på engelsk, klikk på folk, dra bygninger, få knapper og ingen kort. Fiender, dyr og flere biomer er ønsket av brukeren, se [Status.md](Status.md).
 
 ## Spillet i korte trekk
 
@@ -22,7 +22,7 @@ Fire folk blir satt av om natten og våkner rundt et bål i en tykk skog. De må
 
 ## Folkene
 
-- **Gi oppgaver:** Dra en person til et tre, et jorde, en stein eller en kiste. Da blir det hovedjobben.
+- **Gi oppgaver:** Klikk på en person og velg jobben fra ikonene, eller klikk rett på et tre, et jorde, en stein eller et lager. Da blir det hovedjobben.
 - **Flere jobber:** Hver person har opptil tre jobber i rekkefølge. Er den første umulig, tar de neste.
 - **Jobbene:** dyrke, hogge og plante trær, bære, gruve, fiske, sanke, stelle dyr, bygge og reparere, lage mat.
 - **Nok er nok:** «Keep 50 wood» gjør at de stopper når lageret har nok, så skogen ikke tømmes.

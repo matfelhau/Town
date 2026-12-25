@@ -1,0 +1,77 @@
+name: Regelprøver
+# Utkast fra Codex prøves først når de merkes klare, så de ikke fyller køen for alle andre
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+# Et nytt push stopper prøvene av det forrige, så køen ikke fylles av gamle utgaver
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  regler:
+    if: ${{ !(github.event.pull_request.draft && startsWith(github.head_ref, 'codex/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/bygg.sh
+  # Skjermfilene mot en etterligning av Unreal. Se Dokumenter/Uekte-unreal.md
+  skjerm:
+    if: ${{ !(github.event.pull_request.draft && startsWith(github.head_ref, 'codex/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/uekte.sh
+  # Spillets egne selvtester uten Unreal. Skjermbildene ligger nederst på siden til kjøringen
+  selvtest:
+    if: ${{ !(github.event.pull_request.draft && startsWith(github.head_ref, 'codex/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/skjerm.sh "$RUNNER_TEMP/bilder"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: skjermbilder
+          path: |
+            ${{ runner.temp }}/bilder/*/*.png
+            ${{ runner.temp }}/bilder/*/logg.txt
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+  # Unreal bygger med MSVC og gjør advarsler til feil. Denne finner det samme uten Unreal
+  msvc:
+    if: ${{ !(github.event.pull_request.draft && startsWith(github.head_ref, 'codex/')) }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: Tester/unreal.ps1
+        shell: pwsh
+  innhold:
+    if: ${{ !(github.event.pull_request.draft && startsWith(github.head_ref, 'codex/')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: node Tester/bildenavn.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/spilltekst.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/bildeark.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/replikker.js
+      - if: ${{ !cancelled() }}
+        run: node Tester/taster.js
