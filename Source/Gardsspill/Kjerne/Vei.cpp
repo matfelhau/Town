@@ -57,7 +57,15 @@ void Bygd::TaBort(int id)
 }
 
 // Stien forsvinner under det som bygges eller dyrkes
-void Bygd::Sporvekk(const Ting& t) { if (stier.Antall() && (Hindrer(t.slag) || t.slag == Slag::Aaker)) for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) stier.Glem(x - HjorneX(), y - HjorneY()); }
+void Bygd::Sporvekk(const Ting& t)
+{
+	if ((!stier.Antall() && !harVei) || (!Hindrer(t.slag) && t.slag != Slag::Aaker)) return;
+	for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x)
+	{
+		const veinett::Rute r(x - HjorneX(), y - HjorneY()); stier.Glem(r.first, r.second);
+		if (const auto i = veier.lagt.find(r); i != veier.lagt.end() && i->second == veinett::Slag::Grus) { veier.lagt.erase(i); veivekst.trafikk.Glem(r.first, r.second); dekke[size_t(y) * B + x] = 0; }
+	}
+}
 
 void Bygd::Byttet(const Ting& t, Slag fra)
 {

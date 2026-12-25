@@ -29,6 +29,7 @@ class Kart
 public:
 	void Gikk(int x, int y);
 	void Morgen(bool vinter = false);            // om vinteren gror ingenting igjen
+	void Sett(int x, int y, int slitasje) { if (slitasje > 0 && (Antall() < MAKS_RUTER || spor.count({x, y}))) spor[{x, y}].slitasje = std::min(MAKS_SLITASJE, slitasje); }
 	void Glem(int x, int y) { if (spor.erase({x, y})) nye.erase({x, y}); } // noe er bygget eller lagt på ruten
 	template <class F> void Rydd(F borte) { std::erase_if(spor, [&](const auto& p) { return borte(p.first.first, p.first.second); }); std::erase_if(nye, [&](const Rute& r) { return !spor.count(r); }); }
 	Nivaa Trinn(int x, int y) const;
