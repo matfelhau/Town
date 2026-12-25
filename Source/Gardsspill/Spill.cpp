@@ -420,7 +420,7 @@ void ASkog::Slipp()
 		if (const int32 K = TallUnder(Mus); K >= 0) { Tallknapp(K); return; }
 		if (const int32 F = KortUnder(Mus); F && Skift()) { Veksle(F, true); return; }
 		if (const int32 F = KortUnder(Mus)) { const bool bListe = !Kortrad(), bSamme = F == Valgt; if (!bSamme) Velg(F, true); if (const FVis* V = Vis.Find(F); V && (bListe || bSamme)) { Kameramal = V->Sted - FVector2D(0, 20); Lyd->Spill(ELyd::Klikk); } return; } // klikk en gang til for å se personen
-		if (Plassen() && Plassknapp().Har(TilFlate(Mus))) { if (Plassknapp().Har(TilFlate(Trykket)) && Bygd.Fjern(Plassvalgt)) { Apent = EPanel::Ingen; Lyd->Spill(ELyd::Slipp); } return; }
+		if (Plassen() && Plassknapp().Har(TilFlate(Mus))) { if (Plassknapp().Har(TilFlate(Trykket)) && !Folkets(selvstyre::Omraade::Bygging) && Bygd.Fjern(Plassvalgt)) { Apent = EPanel::Ingen; Lyd->Spill(ELyd::Slipp); } return; }
 		if (HyttepanelUnder(Mus)) { Hytteklikk(); return; }
 		if (SkolepanelUnder(Mus)) { Skoleklikk(); return; }
 		if (KropanelUnder(Mus)) { Kroklikk(); return; }

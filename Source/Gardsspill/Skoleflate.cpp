@@ -36,7 +36,7 @@ TArray<int32> ASkog::Kandidater() const
 }
 void ASkog::Skoleklikk()
 {
-	const FVector2D M = TilFlate(Mus); if (Laererboks().Har(M)) { bVelgLaerer = !bVelgLaerer; Lyd->Spill(ELyd::Klikk); return; }
+	const FVector2D M = TilFlate(Mus); if (Laererboks().Har(M)) { if (Folkets(selvstyre::Omraade::Jobber)) return; bVelgLaerer = !bVelgLaerer; Lyd->Spill(ELyd::Klikk); return; }
 	if (bVelgLaerer) { const TArray<int32> K = Kandidater(); for (int32 I = 0; I < K.Num(); ++I) if (Kandidatboks(I).Har(M)) { if (Bygd.VelgLaerer(Hytte, K[I])) Kvitter(K[I], Vis.Contains(K[I]) ? Vis[K[I]].Sted : Hjem()); bVelgLaerer = false; return; } return; }
 	const std::vector<int> E = Bygd.Elever(Hytte); for (int32 I = 0; I < static_cast<int32>(E.size()); ++I) if (Elevboks(I).Har(M)) { Hytte = 0; Velg(E[I], false); return; } // et klikk på en elev åpner kortet til barnet
 }

@@ -41,6 +41,12 @@ void ASkog::LagBryggetest()
 	});
 	Vent(1.0); Gjor([=, this] { Sjekk(TEXT("båten seiler inn"), Brygga.Baat() && Brygga.Seiler()); }); Vent(8.0); Gjor([=, this] { Sjekk(TEXT("båten ligger ved kaia"), Brygga.Baat() && !Brygga.Seiler()); Fart = 0; Juks::Gi(Bygd, VED, 40); Juks::Gi(Bygd, STEIN, 40); Mus = Skjerm(Sted->X + 0.4, Sted->Y + 2.8); }); Vent(0.4);
 	Gjor([=, this] { Klikk(); Sjekk(TEXT("et klikk på brygga åpner panelet, og alt får plass i det"), Hytte == *Id && Inne()); Hjemme(); }); Vent(0.6); Ta(TEXT("165_baaten"));
+	Gjor([=, this] // bestemmer folkene, gjør knappene ingenting, og spilleren får vite hvorfor
+	{
+		Bygd.selvstyre = selvstyre::Oppsett(selvstyre::Nivaa::Film); const std::string S = Bygd.Lagre(); const auto Fikk = [this] { const bool b = Meldinger.Num() == 1 && Meldinger[0].Tekst.Contains(TEXT("Folk decide this now")); Meldinger.Reset(); return b; };
+		Meldinger.Reset(); Trykkpaa(BAATBYTT); bool bAlle = Fikk(); Trykkpaa(BRYGGERIV); bAlle &= Fikk(); Bryggedag = Bygd.Dag(); Bryggerad = 9; StellBryggeonske(); Sjekk(TEXT("på Film kan spilleren verken bytte med båten eller rive brygga, og ingen spør om en ny"), bAlle && Bygd.Lagre() == S && Meldinger.IsEmpty() && !Bryggeonske.fiskere); Trykkpaa(BAATBYTT); Hjemme();
+	});
+	Vent(0.4); Ta(TEXT("165b_folkene_bytter")); Gjor([=, this] { Bygd.selvstyre = selvstyre::Vanlig(); Meldinger.Reset(); });
 	Gjor([=, this] { const int32 For = Bygd.baat.last[static_cast<size_t>(Bygd.baat.handel.selger)], Kan = Bygd.Baatpartier(); Sjekk(TEXT("bygda har noe å bytte med"), Kan > 0); Sjekk(TEXT("knappen bytter ett parti"), Trykkpaa(BAATBYTT) && Bygd.baat.last[static_cast<size_t>(Bygd.baat.handel.selger)] == For - (Kan > 0 ? Bygd.baat.handel.antall : 0)); const std::string S = Bygd.Lagre(); gard::Bygd N; Sjekk(TEXT("brygga og båten blir med i lagringen"), N.Last(S) && N.Lagre() == S && N.baat == Bygd.baat); });
 	Gjor([=, this] { VelgHytte(0); Bygd.tikk += 4700 - Bygd.tikk % DOGN; Hjemme(); }); Vent(1.0); Ta(TEXT("166_natt")); Gjor([=, this] { Juks::Til(Bygd, Aarstid::Vinter); Bygd.tikk += 2000 - Bygd.tikk % DOGN; Sno = 1.0; }); Vent(1.0); Ta(TEXT("167_vinter"));
 	Gjor([=, this] { VelgHytte(*Id); Sjekk(TEXT("den kan rives fra panelet"), Trykkpaa(BRYGGERIV) && Bygd.Rives(*Id)); Sjekk(TEXT("og det kan angres"), Trykkpaa(BRYGGERIV) && !Bygd.Rives(*Id)); VelgHytte(0); const Ting T = Bygd.ting.at(*Id); Juks::Rydd(Bygd, T.x, T.y); }); Vent(0.4);

@@ -17,6 +17,7 @@ constexpr int BYGGER_NAER = 40, VANN_NAER = 60; // ruter fra bålet
 constexpr int JORDER = 6, JORD_FOR = 4;         // så mange jorder for så mange folk, som i Provespiller
 constexpr int NOK_DAGER = 7;                    // så mange dager mat er nok utenom vinteren. Da kan noen flytte inn og få barn
 constexpr int FOLK_SANKER = 8, FOLK_SKOG = 10, FOLK_LEGE = 12, FOLK_GRUVE = 12, FOLK_KRO = 13, FOLK_SKOLE = 14, FOLK_TAARN = 14, FOLK_SMIE = 16, FOLK_UTFORSK = 7, FOLK_BUD = 10, FOLK_VAKT = 8;
+constexpr int BRYGGE_FISKERE = 3, FOLK_BRYGGE = 12; // brygga koster mer enn den gir før fisket er fast, så de venter til flere trenger den enn det spillet sier fra om. Høyst én for så mange folk
 constexpr int REISEFOLK = 2, REISE_LANGT = 4;   // så mange går for å handle, og høyst så mange dager
 
 // Lederens valg, se Styre.h. Dette er det eneste stedet som spør om dem. styre::Omraade er de samme områdene uten behov og venner, for dem styrer hver person selv
@@ -178,7 +179,16 @@ static const char* Byggene(Bygd& g, const Lagernaa& n)
 	int barn = 0; for (const Folk& f : g.folk) barn += f.barn;
 	if (n.folk >= FOLK_SKOLE && barn >= 3 && !finnes(Slag::Skole) && Sett(g, Slag::Skole, X, Y, BYGGER_NAER)) return "The folk have planned a school";
 	if (n.folk >= FOLK_SMIE && finnes(Slag::Gruvehus) && !finnes(Slag::Smie) && Sett(g, Slag::Smie, X, Y, BYGGER_NAER)) return "The folk have planned a smithy";
+	if (n.folk >= FOLK_BRYGGE * (1 + int(g.Alle(Slag::Brygge).size())) && g.Antall(VED) >= n.nokVed / 2 + 20) if (const Bygd::Bryggested q = g.Bryggeforslag(); q.fiskere >= BRYGGE_FISKERE && g.Bygg(Slag::Brygge, q.x, q.y) >= 0) return "The folk have planned a dock";
 	return nullptr;
+}
+
+// Veiene legger de der de går, se Veivekst.cpp. Ei bru må noen bestemme seg for
+static const char* Brua(Bygd& g, const Lagernaa& n)
+{
+	if (n.plasser || !g.veier.bestilt.empty()) return nullptr; const Bygd::Brusted b = g.Bruforslag(); if (!b.spart) return nullptr;
+	const int ved = (std::abs(b.x1 - b.x0) + std::abs(b.y1 - b.y0) - 1) * veinett::Koster(veinett::Slag::Bru).antall; if (g.Antall(VED) - ved < n.nokVed / 2) return nullptr;
+	return g.LeggBru(b.x0, b.y0, b.x1, b.y1) ? "The folk have planned a bridge" : nullptr;
 }
 
 // ------------------------------------------------ mat, handel og forsvar, én gang om dagen
@@ -193,6 +203,15 @@ static const char* Maten(Bygd& g, const Lagernaa& n)
 }
 
 static bool Avser(const Bygd& g, const Lagernaa& n, int gods, int antall) { return gods == nabo::Mat ? g.Mat() - antall >= n.nokMat : gods == nabo::Ved ? g.Antall(VED) - antall >= n.nokVed : g.Antall(STEIN) - antall >= n.stein + 10; }
+
+// Båten ved brygga: så mye de kan avse, når prisen er til å leve med. Er det lite av det båten har, betaler de opptil det dobbelte
+static const char* Baaten(Bygd& g, const Lagernaa& n)
+{
+	int k = g.Baatpartier(); if (!k) return nullptr; const handelsbaat::Handel& h = g.baat.handel;
+	const bool lite = h.selger == nabo::Mat ? g.Mat() * 2 < n.nokMat : h.selger == nabo::Ved ? g.Antall(VED) * 2 < n.nokVed : g.Antall(STEIN) < n.stein;
+	if (nabo::Vanlig(nabo::Gods(h.selger)) * h.antall * (lite ? 10 : 5) < nabo::Vanlig(nabo::Gods(h.vil)) * h.pris * (lite ? 5 : 4)) return nullptr;
+	while (k && !Avser(g, n, h.vil, k * h.pris)) --k; return k && g.Baathandel(k) ? "The folk traded with the boat at the dock" : nullptr;
+}
 
 static const char* Handelen(Bygd& g, const Lagernaa& n)
 {
@@ -226,7 +245,7 @@ void Bygd::Bystyre()
 	const bool jobber = Folkene(Omraade::Jobber), bygger = Folkene(Omraade::Bygging), mat = Folkene(Omraade::Mat), handel = Folkene(Omraade::Handel), ut = Folkene(Omraade::Utforsking); if (!jobber && !bygger && !mat && !handel && !ut) return;
 	const auto si = [&](const char* s) { if (s) Si(Hendelse::Nytt, s, nullptr); }; const Lagernaa n = SeEtter(*this); if (!n.voksne) return;
 	if (tikk % PLANLEGGER == 0) { if (mat) si(Jordene(*this, n)); if (bygger) si(Byggene(*this, n)); }
-	if (tikk % DOGN == PLANLEGGER) { if (mat) si(Maten(*this, n)); if (handel && Folkene(Omraade::Forsvar)) si(Kravet(*this)); if (handel) si(Handelen(*this, n)); }
+	if (tikk % DOGN == PLANLEGGER) { if (mat) si(Maten(*this, n)); if (handel && Folkene(Omraade::Forsvar)) si(Kravet(*this)); if (handel) { si(Baaten(*this, n)); si(Handelen(*this, SeEtter(*this))); } if (bygger) si(Brua(*this, SeEtter(*this))); }
 	if (jobber) { Jobbene(*this, tikk % PLANLEGGER ? n : SeEtter(*this)); if (tikk % RYDDER == 0) VeiTilVannet(*this); }
 	else if (Utforskes(*this) && n.folk >= FOLK_UTFORSK && !n.vinter && Vokser() && !Med(*this, Jobb::Utforsk)) for (Folk& f : folk) if (!f.barn && f.jobb == Jobb::Ingen && !Sengeliggende(f) && GiJobb(f.id, Jobb::Utforsk)) break; // spilleren gir jobbene, så bare en ledig går
 }

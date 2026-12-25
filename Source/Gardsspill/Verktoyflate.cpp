@@ -52,8 +52,13 @@ std::vector<int> ASkog::Utpekt(bool bFjerner) const
 
 void ASkog::BrukVerktoy()
 {
-	if ((Verktoy == EVerktoy::Jorde && Folkets(selvstyre::Omraade::Mat)) || (Murverktoy() && Folkets(selvstyre::Omraade::Bygging))) return;
+	if ((Verktoy == EVerktoy::Jorde && Folkets(selvstyre::Omraade::Mat)) || ((Murverktoy() || Veiverktoy()) && Folkets(selvstyre::Omraade::Bygging))) return;
 	const FIntRect O = Omraade(); int32 N = 0;
+	if (Verktoy == EVerktoy::Fjern) // merkene på trær og stein er alltid spillerens
+	{
+		const std::vector<int> Hvem = Utpekt(!bMerkebort); bool bMat = false, bBygg = !bMerkebort && !Bestiltvei(O).empty(); for (const int Id : Hvem) { const Ting& T = Bygd.ting.at(Id); bMat |= T.slag == Slag::Aaker; bBygg |= Bygd::ErMur(T.slag == Slag::Tomt ? T.blir : T.slag); }
+		if ((bMat && Folkets(selvstyre::Omraade::Mat)) || (bBygg && Folkets(selvstyre::Omraade::Bygging))) return;
+	}
 	if (Verktoy == EVerktoy::Jorde) { for (int32 Y = O.Min.Y; Y <= O.Max.Y; ++Y) for (int32 X = O.Min.X; X <= O.Max.X; ++X) N += Bygd.Bygg(Slag::Aaker, X, Y) >= 0; if (N && Utvikler) Utvikler->Bygde(Slag::Aaker); }
 	else if (Murverktoy()) N = BrukMur();
 	else if (Veiverktoy()) N = BrukVei();

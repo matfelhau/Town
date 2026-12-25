@@ -20,12 +20,12 @@ bool Bygd::Rekker(int slag) const
 
 int Bygd::Saavalg(const Ting& t) const
 {
-	if (t.onske >= 0 && Rekker(t.onske)) return t.onske;
+	const bool selv = Folkene(selvstyre::Omraade::Mat); if (!selv && t.onske >= 0 && Rekker(t.onske)) return t.onske; // bestemmer folkene over maten, venter det spilleren ønsket seg, til hen styrer den igjen
 	std::vector<int> kan; const bool nok = Mat() >= NOK_TIL_AA_VENTE * MatPerDag(); for (const int s : avling::JORDENE) if (Rekker(s) && (nok || avling::SLAG[s].vekst <= tall::MODEN)) kan.push_back(s);
 	if (kan.empty()) return avling::KAAL; // for sent på høsten til at noe blir modent
 	// en rad har én avling, så bonden ser etter hva som står ved siden av. En ny rad får det det er minst av
 	const auto med = [&](int s) { return std::find(kan.begin(), kan.end(), s) != kan.end(); };
-	for (const int x : {t.x - 1, t.x + 1}) if (const Ting* n = Paa(x, t.y); n && n->slag == Slag::Aaker && n->saadd && n->onske < 0 && med(n->avling)) return n->avling;
+	for (const int x : {t.x - 1, t.x + 1}) if (const Ting* n = Paa(x, t.y); n && n->slag == Slag::Aaker && n->saadd && (selv || n->onske < 0) && med(n->avling)) return n->avling;
 	int antall[avling::ANTALL] = {}; for (const int id : Alle(Slag::Aaker)) if (const Ting& a = ting.at(id); a.saadd) ++antall[a.avling];
 	return *std::min_element(kan.begin(), kan.end(), [&](int a, int b) { return antall[a] < antall[b]; });
 }

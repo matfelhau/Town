@@ -126,7 +126,7 @@ void ASkog::Hytteknapp(int32 Nr)
 	bool bGikk = true; if (Nr == HYTTELUKK) { VelgHytte(0); return; }
 	if (Nr >= KOEN) { bGikk = Bygd.Avbestill(Nr - KOEN); Korull = FMath::Min(Korull, Komaks()); }
 	else if (Nr >= SMIDD) { bGikk = Bygd.verksted.ko.size() < static_cast<size_t>(FLESTE) && Bygd.Bestill({smie::Bestilling::Smi, Lages[Nr - SMIDD].Slag, -1, -1}); if (bGikk) Korull = Komaks(); }
-	else if (Nr < ONSKET) { if (Bryggeknapp(Nr)) { if (Nr != BAATBYTT) Lyd->Spill(ELyd::Klikk); } else Lyd->Spill(ELyd::Feil); return; }
+	else if (Nr < ONSKET) { if (Bryggeknapp(Nr)) { if (Nr != BAATBYTT && !Bygd.Folkene(selvstyre::Omraade::Bygging)) Lyd->Spill(ELyd::Klikk); } else Lyd->Spill(ELyd::Feil); return; }
 	else { const auto G = Bygd.gruver.find(Hytte); const int32 Ny = Nr - ONSKET; bGikk = Bygd.OnskeGruve(Hytte, G != Bygd.gruver.end() && G->second.onske == Ny ? -1 : Ny); } // et klikk til tar ønsket bort
 	Lyd->Spill(bGikk ? ELyd::Klikk : ELyd::Feil);
 }

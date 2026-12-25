@@ -101,7 +101,7 @@ void ASkog::SeVeionsker() { Onsketid = Tid + SER_ETTER; Vegonske = {Bygd.Veifors
 void ASkog::StellVeionsker()
 {
 	if (Veiverktoy()) { if (Tid >= Onsketid || Onsketid - Tid > SER_ETTER) SeVeionsker(); return; }
-	const int32 Dag = Bygd.Dag(); if (Veidag < 0) Veidag = Dag + 1; if (Dag < Veidag || Bygd.strid.flokk || Start > 0.0) return;
+	const int32 Dag = Bygd.Dag(); if (Veidag < 0) Veidag = Dag + 1; if (Dag < Veidag || Bygd.strid.flokk || Start > 0.0 || Bygd.Folkene(selvstyre::Omraade::Bygging)) return; // bestemmer de selv, legger de brua uten å spørre
 	Veidag = Dag + 1; if (!Bygd.veier.bestilt.empty()) return; SeVeionsker(); // de har nok å gjøre med det som alt er bestilt
 	const int32 Bru = Bruonske.Bruruter(); if (!Bru || Bygd.Antall(VED) < Bru * veinett::Koster(veinett::Slag::Bru).antall + Bygd.VedPerNatt() * 2) return;
 	const Bygd::Brusted B = Bruonske.Bruer[0];
