@@ -42,7 +42,7 @@ void ASkog::Byggvalg(int32 Nr)
 	else if (Nr < BYGGVERK) { Byggfane = Nr - BYGGFANE; Lyd->Spill(ELyd::Klikk); }
 	else { Loft(Nr); bBaerer = Dra == EDra::Bygg; } // et klikk løfter bygningen, og neste klikk setter den ned
 }
-void ASkog::Loft(int32 Nr) { if (Folkets(Byggverk[Nr - BYGGVERK].Slag == Slag::Aaker ? selvstyre::Omraade::Mat : selvstyre::Omraade::Bygging)) { bNede = false; return; } Dra = EDra::Bygg; Verktoy = EVerktoy::Ingen; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
+void ASkog::Loft(int32 Nr) { if (Folkets(Byggomraade(Byggverk[Nr - BYGGVERK].Slag))) { bNede = false; return; } Dra = EDra::Bygg; Verktoy = EVerktoy::Ingen; DraSlag = Byggverk[Nr - BYGGVERK].Slag; bBaerer = false; Valgt = 0; Apent = EPanel::Ingen; Lyd->Spill(ELyd::Loft); }
 
 // ------------------------------------------------ tegningen
 void ASkog::TegnByggflate()
@@ -108,6 +108,7 @@ bool ASkog::PlassUnder(FVector2D Skjerm) const { return Plassen() && Plassboks()
 bool ASkog::Fjern(FVector2D Skjerm)
 {
 	const FIntPoint Q = Rute(TilVerden(Skjerm)); const Ting* T = Bygd.Paa(Q.X, Q.Y); if (!T) return false;
+	if ((T->slag == Slag::Aaker || T->slag == Slag::Tomt || T->slag == Slag::Fakkel) && Folkets(Byggomraade(T->slag))) return false;
 	if (T->slag == Slag::Aaker && T->saadd && !(Fjernes == T->id && Fjerntid > 0.0)) { Fjernes = T->id; Fjerntid = 4.0; Lyd->Spill(ELyd::Klikk); return false; } // noe vokser her, så det må klikkes en gang til
 	Fjerntid = 0.0; return Bygd.Fjern(T->id);
 }

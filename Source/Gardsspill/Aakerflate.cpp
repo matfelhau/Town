@@ -27,13 +27,13 @@ ASkog::FBoks ASkog::Avlingsboks(int32 I) const { return {Aakerboks().Sted + FVec
 bool ASkog::AakerpanelUnder(FVector2D Skjerm) const { return Aakeren() && Aakerboks().Har(TilFlate(Skjerm)); }
 void ASkog::Aakerklikk()
 {
-	for (int32 I = 0; I < RADER; ++I) if (Avlingsboks(I).Har(TilFlate(Mus)) && Avlingsboks(I).Har(TilFlate(Trykket))) { Lyd->Spill(Bygd.Velgavling(Hytte, Radavling(I)) ? ELyd::Kort : ELyd::Feil); return; }
+	for (int32 I = 0; I < RADER; ++I) if (Avlingsboks(I).Har(TilFlate(Mus)) && Avlingsboks(I).Har(TilFlate(Trykket))) { if (Folkets(selvstyre::Omraade::Mat)) return; Lyd->Spill(Bygd.Velgavling(Hytte, Radavling(I)) ? ELyd::Kort : ELyd::Feil); return; }
 }
 
 // ------------------------------------------------ panelet, og jordet det gjelder
 FString ASkog::Aakerstatus(const Ting& T, FLinearColor& Tone) const
 {
-	Tone = Svak; if (T.onske < 0) return TEXT("Farmers pick what suits the season");
+	Tone = Svak; if (T.onske < 0 || Bygd.Folkene(selvstyre::Omraade::Mat)) return TEXT("Farmers pick what suits the season");
 	if (Bygd.Rekker(T.onske)) { Tone = Farge(0x8ff0b4); return TEXT("Sown when a plot is free"); }
 	Tone = Farge(Gull); return avling::KanSaa(T.onske, static_cast<int32>(Bygd.Tid())) ? TEXT("Too late this year. Folk choose now") : TEXT("Not in season. Folk choose for now");
 }
@@ -45,7 +45,7 @@ void ASkog::TegnAakerpanel()
 	const int32 N = static_cast<int32>(Bygd.Jordet(T->id).size()); Paneltopp(Boks, TEXT("What grows here?"), Farge(Gull), FString::Printf(TEXT("%d %s"), N, N == 1 ? TEXT("plot") : TEXT("plots")), nullptr, 90.0);
 	for (int32 I = 0; I < RADER; ++I)
 	{
-		const FBoks K = Avlingsboks(I); const bool bPaa = T->onske == Radavling(I), bO = Dra == EDra::Ingen && K.Har(M); const FLinearColor Ord = Farge(bPaa ? Morkt : Krem), Under = bPaa ? Farge(Morkt, 0.75f) : Svak; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0);
+		const FBoks K = Avlingsboks(I); const bool bPaa = (Bygd.Folkene(selvstyre::Omraade::Mat) ? -1 : T->onske) == Radavling(I), bO = Dra == EDra::Ingen && K.Har(M); const FLinearColor Ord = Farge(bPaa ? Morkt : Krem), Under = bPaa ? Farge(Morkt, 0.75f) : Svak; P->Panel(K.Sted, K.Str, bPaa ? Farge(Gull) : bO ? Farge(0x3a4f86) : Farge(Panelfarge), 0.0);
 		if (!I) { Ikon(TEXT("r_kanne"), K.Sted + FVector2D(15, 14.5), 0.5); P->Tekst(TEXT("Folk choose"), K.Sted + FVector2D(31, 4), Ord, 1.0, 0.0, !bPaa); P->Tekst(TEXT("One crop in each row"), K.Sted + FVector2D(31, 16), Under, 1.0, 0.0, !bPaa); continue; }
 		const FAvling& A = Avlinger[I - 1]; const int32 Gir = avling::SLAG[A.Nr].gir; Ikon(A.Ikon, K.Sted + FVector2D(16, 11.5), 0.58); P->Tekst(A.Navn, K.Sted + FVector2D(31, 4), Ord, 1.0, 0.0, !bPaa); P->Tekst(A.Naar, K.Sted + FVector2D(K.Str.X - 7, 4), Under, 1.0, 1.0, !bPaa); P->Tekst(FString::Printf(TEXT("%d food. %s"), Gir, A.Hva), K.Sted + FVector2D(31, 16), Under, 1.0, 0.0, !bPaa);
 	}
