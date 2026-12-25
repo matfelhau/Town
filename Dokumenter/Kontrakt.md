@@ -566,6 +566,7 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - `Verktoy/pakking.js` legger bildene på `ark.png`, og `Verktoy/skog.js` skriver `ark.txt`. Tomme kanter klippes bort, helt like bilder deler rute, og hver rute får den ledige plassen der den passer best. En som tegner, trenger ikke å tenke på det: `legg(navn, bilde, fx, fy)` er som før.
 - En linje i `ark.txt` er `navn x y b h fx fy`, der foten er regnet fra ruten. Er bildet klippet, kommer `venstre over bredde høyde` etterpå: det som er klippet bort, og størrelsen bildet ble tegnet med. `FFigur::Storrelse` og `Fot` er alltid slik bildet ble tegnet, så koden i spillet merker ingenting. `Fra` og `Til` sier hvilken del av arket som hører til bildet.
 - `Tester/bildeark.js` stopper når arket blir høyere enn `HOYEST` rader. Hver rad koster 0,14 MB på skjermkortet.
+- De ferdige figurene (`f_ned` og de andre, med omriss) ligger på `folkeark.png` med `folkeark.txt`. Folk settes sammen av deler, så de trengs bare når `folk.txt` eller `deler.bin` mangler. `UPensel::Finn` leser arket første gang noen spør etter en av dem, og ellers tar det ikke noe minne. Navn som begynner med `f_`, havner der av seg selv. Alt annet hører til på `ark.png`: et bilde som tegnes ofte sammen med resten, skal ikke på et eget ark, for hvert bytte av ark er et kall til på skjermkortet.
 
 ### Tegnene fra byens ånd på skjermen
 

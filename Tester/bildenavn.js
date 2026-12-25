@@ -2,7 +2,7 @@
 const fs = require('node:fs'), sti = require('node:path');
 const rot = sti.resolve(__dirname, '..'), kilde = sti.join(rot, 'Source');
 const les = fil => fs.readFileSync(fil, 'utf8');
-const ark = new Set(les(sti.join(rot, 'Content/Bilder/ark.txt')).split(/\r?\n/)
+const ark = new Set(['ark.txt', 'folkeark.txt'].map(f => les(sti.join(rot, 'Content/Bilder', f))).join('\n').split(/\r?\n/)
     .map(l => l.trim().split(/\s+/)).filter(d => (d.length === 7 || d.length === 11) && !d[0].startsWith('#')).map(d => d[0]));
 const brukt = new Map();
 function krev(navn, sted) {
