@@ -260,6 +260,33 @@ Bygges én gang, med det beste fra begge. Ingenting er endret i idékontrollpane
 | Familiens faste plass (`r3-016`) | Fast plass ved bålet (`r5-016`) | 0.14 |
 | Sjanse nummer to (`r13-042`) | Gammel kjærlighet (`r4-018`) | 0.21 |
 | Kompost (`r1-023`) | Tang til åkeren (`r6-043`) | 0.17 |
+| Fugleskremsel i åkeren (`fugleskremsel`) | Fugleskremsel (`r1-024`) | 0.17 |
+| Merker langs veien (`r5-062`) | Stjernene viser vei (`r1-074`), Merker i barken (`r13-056`) | 0.19 |
+| Pakke lett eller tungt (`r5-061`) | Tørst eller snarvei (`r3-056`) | 0.19 |
+| Navn på det du finner (`r1-075`) | Navn på gangene (`r6-022`) | 0.19 |
+| Leiren vokser (`r8-001`) | Leiren blir en bygd (`r8-010`) | 0.13 |
+| Halve melet (`r8-002`) | Fred for vinteren (`r8-008`) | 0.13 |
+| En som smugler (`r8-009`) | Barn i leiren (`r8-004`) | 0.13 |
+
+## Svarene fra 24. og 25. desember
+
+Mathias svarte på nye idéer i idépanelet etter at listen ble laget. Detaljene under hver hovedidé følger med den og telles ikke for seg. Barnas egen handel (`h1-019`) fikk nei. 0.10 er låst og får ingenting nytt.
+
+| Versjon | Idéer | Hvorfor der |
+| --- | --- | --- |
+| **0.11** | Kameraet finner historien (`h4-022`), Folkene vil styre det selv (`h4-023`), Folk samler støtte (`h2-046`) | De to første bygger videre på «Who decides?», og den siste på rådet. Bare disse tre, og de kan vente uten at noe annet stopper |
+| **0.12** | Misforståelser (`h1-006`), Noen er redd for livet sitt (`h4-014`), Den ene som kan stoppe hen (`h4-016`), Alle vil ha hjørnetomta (`h4-002`), Byens hjerte flytter seg (`h2-012`) | Rykter, vitner og trusler, og forskjellen på rik og fattig |
+| **0.13** | Døden som lignet på feber (`h4-015`), gruppen Lovløse i skogen (`r8-001` til `r8-011`), Loven som slo feil (`h2-041`), Kan vi gjøre et unntak? (`h2-042`) | Noen må etterforske, folk må kunne sendes bort, og lovene må ha virket en stund. Røverne på veien i 0.12 kan bli starten på leiren |
+| **0.14** | Førsteinntrykket (`h1-008`), To minner om samme dag (`h1-011`), Gatene får navn (`h4-005`), Hva skal vi bruke det på? (`h2-044`), Unge og gamle er uenige (`h2-045`), Fødselsdager (`r2-016`), Pynt etter årstid (`r1-143`) | Minner, slekter med makt og skikker |
+| **0.15** | Byen vokser ut av muren (`h4-001`), Bueskyting på blink (`r6-006`) | Husene utenfor muren betyr mest når byen kan beleires |
+| **0.16** | Svømme over elva (`r6-008`) | Læres sammen med drukning, og trengs før dykking i 0.19 |
+| **0.17** | Dyrene jobber i åkeren (`h2-004`), Ulvene lærer av dere (`h4-017`), Fugleskremsel (`r1-024`) | Dyr å bruke, og dyr å verne |
+| **0.19** | Gruppen Livet på ekspedisjon (Navn på det du finner `r1-075`, Speideren som ble borte `r1-078`, Speideren følger magefølelsen `r4-035`, Veien hjem er annerledes `r4-042`, Pakke lett eller tungt `r5-061`, Merker langs veien `r5-062`), med Navn på gangene (`r6-022`) | Ekspedisjonene |
+| **0.20** | Små verv (`h2-043`) | Nye oppgaver i arbeidslivet |
+| **0.21** | Vaner som setter seg (`h1-007`), Avstanden avslører alt (`h1-010`), Oppslagstavla (`h1-024`), Folk har drømmetomter (`h2-008`), Folk bygger småting selv (`h2-009`), Dårlig taper (`r6-005`) | Hverdagen hjemme og i gata |
+
+- «Verdien av stedet» i `h2-008` er det samme som `h4-002`, og bygges i 0.12.
+- `h4-016` skal ikke varsle spilleren om hvem som er farlig. Det sier idéen selv.
 
 ## Idéer som sier imot noe nyere
 
@@ -275,6 +302,7 @@ Det nyeste Mathias har sagt, gjelder. Idéene bygges slik:
 | `r2-123` Felleslager eller privat | spilleren bestemmer | en lov spilleren kan foreslå |
 | `r1-020`, `r1-104`, `r1-114`, `r3-008`, `r12-015`, `r12-025` | spilleren griper inn i en persons valg, eller svarer for byen | folkene eller lederen velger, spilleren kan gi råd |
 | `r14-030` Vil bli hørt, `r5-007` Første dans | foregår på bygdemøte og fest, som er avvist | rådet i versjon 0.11, og bryllup i versjon 0.21 |
+| `r3-056` Tørst eller snarvei, `r1-075` Navn på det du finner | spilleren velger veien og gir navnene | laget velger veien, og de som fant stedet, gir det navn. Spilleren kan foreslå |
 | `r10-058` Kull eller ved | trenger kullmile, som er avvist | lagt til side |
 | `folk-har-stemme` | stemmer på folk | lagt til side, siden stemmene skal være av |
 
