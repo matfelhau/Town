@@ -5,7 +5,7 @@
 #   fix: en feil som er rettet, slik spilleren merket den
 # Tomme linjer og linjer som begynner med # hoppes over. Tester/nyheter_test.cpp prøver filen, og Verktoy/pakk.sh stopper hvis den har feil.
 
-0.10 2026-12-24
+0.10 2026-12-25
 new: Your camp can grow into a village, a town and a city. The houses and the square change with it.
 new: Read the story of your town, year by year, under Chronicle in Overview. It also shows what the next step needs.
 new: Lay stone roads with the Road tool, so people walk faster. Across water the road becomes a bridge.
