@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Kjører spillets egne selvtester uten Unreal, og tar vare på skjermbildene: Tester/skjerm.sh <mappe til bildene> [Vanlig Ekstra Vinter Familie Hytter Skole Kro Aaker Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Handel Reisende Hjelp Bistand Trinn Marked Avskjed Ferdsel Bypil Graver Mur Tegnmur Virketall Byen Kronike Sjeldent Stier Vei Brygge Veivekst Styre Raad]
+# Kjører spillets egne selvtester uten Unreal, og tar vare på skjermbildene: Tester/skjerm.sh <mappe til bildene> [Vanlig Ekstra Vinter Familie Hytter Skole Kro Aaker Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Handel Reisende Hjelp Bistand Krigstog Skatt Trinn Marked Avskjed Ferdsel Bypil Graver Mur Tegnmur Virketall Byen Kronike Sjeldent Stier Vei Brygge Veivekst Styre Raad]
 # Trenger g++, node og zlib. Se Dokumenter/Uekte-unreal.md for hva den ikke finner. Den erstatter ikke en prøve i Unreal.
 # RENS=1 leter også etter feil bruk av minnet og tall som sprekker. Det tar lengre tid.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ut=$(mkdir -p "${1:?Bruk: Tester/skjerm.sh <mappe til bildene> [prøver]}" && cd "$1" && pwd); shift
-prover=("$@"); (( $# )) || prover=(Vanlig Ekstra Vinter Familie Hytter Skole Kro Aaker Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Handel Reisende Hjelp Bistand Trinn Marked Avskjed Ferdsel Bypil Graver Mur Tegnmur Virketall Byen Kronike Sjeldent Stier Vei Brygge Veivekst Styre Raad)
+prover=("$@"); (( $# )) || prover=(Vanlig Ekstra Vinter Familie Hytter Skole Kro Aaker Omraader Haandverk Lege Tegn Utvikler Forside Byer Krig Allianse Fanger Handel Reisende Hjelp Bistand Krigstog Skatt Trinn Marked Avskjed Ferdsel Bypil Graver Mur Tegnmur Virketall Byen Kronike Sjeldent Stier Vei Brygge Veivekst Styre Raad)
 bygg=$(mktemp -d)
 trap 'rm -rf "$bygg"' EXIT
 node Tester/uekte.js "$bygg/uekte" >/dev/null

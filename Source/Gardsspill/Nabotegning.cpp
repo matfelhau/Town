@@ -119,7 +119,7 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 			if (T.slag == byplan::Slag::Aaker) { if (!S.bVinter) for (int32 K = 0; K < T.h * T.b; ++K) { FTing P1; P1.A = I; P1.B = J; P1.Hvem.hvem.nr = K + 1; P1.Fot = FVector2D(X + K % T.b + 0.5, Y + K / T.b + 1) * RUTEN - FVector2D(0, 7); Inn(MoveTemp(P1)); } continue; }
 			FTing Q; Q.A = I; Q.B = J; Q.Fot = FVector2D(T.slag == byplan::Slag::Hus || T.slag == byplan::Slag::Ruin ? T.dor + S.Hjorne.X + 1.0 : X + T.b * 0.5, Y + T.h) * RUTEN - FVector2D(0, 4); Inn(MoveTemp(Q));
 		}
-		if (B.bSer) Alle(byplan::Folk(B.Plan, S.Verden->byer[B.By].folk, S.Vi->dag, S.Tikk, S.bVinter), Hjorne);
+		if (B.bSer && B.By != S.Slagby) Alle(byplan::Folk(B.Plan, S.Verden->byer[B.By].folk, S.Vi->dag, S.Tikk, S.bVinter), Hjorne);
 	}
 	if (!S.Fanger.empty()) { Alle(S.Fanger, FVector2D::ZeroVector); const FVector2D F(S.Fangeplass.X + 0.5, S.Fangeplass.Y - 0.5); if (Ser(F.X, F.Y, 3) && S.Sikt(S.Fangeplass.X, S.Fangeplass.Y) == ENabosikt::Synlig) { FTing V; V.Slag = FTing::Flagg; V.Fot = F * RUTEN; Inn(MoveTemp(V)); } } // de har gitt seg, så det står et hvitt flagg der
 	// flokker spilleren vet om. De på besøk står i leiren, og resten er på veien
@@ -143,6 +143,8 @@ void FNabotegning::Samle(const FNabosyn& S, TFunctionRef<void(double, int32)> Le
 void FNabotegning::Hus(const FNabosyn& S, const FSynligby& B, const byplan::Sted& T, FVector2D Fot)
 {
 	const byplan::Husstil H = byplan::Stil(T, B.Plan.av.biom); const FLinearColor L = S.Lys(Fot.X, Fot.Y); Skyggen(S.P, Fot + FVector2D(((H.hoyre ? 1 : 0) - (H.venstre ? 1 : 0)) * 30.0, 0), 3.6 + 1.4 * ((H.hoyre ? 1 : 0) + (H.venstre ? 1 : 0)), 1.9, 0.45f);
+	const herjing::Hus* Rammet = nullptr; if (S.Slaget && S.Slagby == B.By && T.slag == byplan::Slag::Hus) for (const herjing::Hus& Q : S.Slaget->hus) if (Q.id == T.nr) Rammet = &Q; // våre er der og slåss
+	if (Rammet && Rammet->nede) { FStil K; K.Tone = L; S.P->Figur(TEXT("branntomt"), S.bVinter, Fot, K); return; }
 	const bool bRuin = T.slag == byplan::Slag::Ruin; if (bRuin) // tomme vegger uten tak
 	{
 		FStil K; K.Skala = FVector2D(HUSET, HUSET); K.Tone = Ganget(L, FLinearColor(0.5f, 0.46f, 0.5f)); K.Topp = 0.3f; S.P->Figur(*FString::Printf(TEXT("h_vegg_%s"), UTF8_TO_TCHAR(H.vegg)), S.bVinter, Fot + FVector2D(0, 2), K); return;
@@ -151,7 +153,17 @@ void FNabotegning::Hus(const FNabosyn& S, const FSynligby& B, const byplan::Sted
 	{
 		const FString N = TilFString(Q.navn); FStil K; K.Skala = FVector2D(HUSET, HUSET); K.bSpeil = Q.speil; K.Tone = N.EndsWith(TEXT("_l")) ? FLinearColor::White : L; S.P->Figur(*N, S.bVinter, Fot + FVector2D(Q.x * HUSET, 2.0 + Q.y * HUSET), K);
 	}
-	if (B.bSer) for (int32 I = 0; I < 5; ++I) // røyk fra pipa
+	if (Rammet && Rammet->brenner) // flammer i vinduene først, så på taket, og svart røyk
+	{
+		static constexpr struct { double X, Y; int32 Fra; } ILD[] = {{-34, -28, 0}, {32, -30, 120}, {-6, -84, 200}, {-40, -92, 320}, {36, -88, 430}, {8, -112, 560}}; const double Loft = H.etasje ? -40.0 : 0.0;
+		for (int32 I = 0; I < 7; ++I) { const double Q = FMath::Frac(S.Tid * 0.28 + I / 7.0); FStil K; K.Skala = FVector2D(1, 1) * (0.7 + Q * 1.5); K.Tone = FLinearColor(0.2f, 0.19f, 0.23f, static_cast<float>(0.62 * FMath::Min(1.0, Q * 5.0) * (1.0 - Q))); S.P->Figur(TEXT("poff"), Fot + FVector2D((I % 3 - 1) * 26.0 + Q * 30.0, -96.0 + Loft - Q * 96.0), K); }
+		for (int32 I = 0; I < static_cast<int32>(UE_ARRAY_COUNT(ILD)); ++I) if (Rammet->brann >= ILD[I].Fra)
+		{
+			const FVector2D F = Fot + FVector2D(ILD[I].X, ILD[I].Y + (I > 1 ? Loft : 0.0)); const double Str = 0.9 + 0.5 * FMath::Min(1.0, (Rammet->brann - ILD[I].Fra) / 260.0); FStil G; G.Skala = FVector2D(1.5, 1.3) * Str; G.Tone = UPensel::Farge(0xff9a3c, 0.34f); S.P->Figur(TEXT("glod"), F - FVector2D(0, 14), G);
+			for (int32 K1 = 0; K1 < 3; ++K1) for (int32 J = -1; J < 2; ++J) { const double Fa = S.Tid * (9.0 + K1 * 2.0) + J * 2.1 + I * 1.7 + K1; FStil K; K.Skala = FVector2D(0.7 + 0.08 * FMath::Sin(Fa), (J ? 0.7 : 1.1) * (0.95 + 0.18 * FMath::Sin(Fa * 1.3))) * Str; K.Svai = FMath::Sin(Fa * 0.7) * 4.0; S.P->Figur(*FString::Printf(TEXT("flamme%d"), K1), F + FVector2D(J * 10.0 * Str, K1), K); }
+		}
+	}
+	else if (B.bSer) for (int32 I = 0; I < 5; ++I) // røyk fra pipa
 	{
 		const double Q = FMath::Frac(S.Tid * 0.16 + I * 0.2 + T.nr * 0.37); FStil K; K.Skala = FVector2D(1, 1) * (0.4 + Q * 0.7); K.Tone = Ganget(L, FLinearColor(1, 1, 1, static_cast<float>(0.34 * (1.0 - Q)))); S.P->Figur(TEXT("poff"), Fot + FVector2D(46.0 + Q * 24.0 + FMath::Sin(S.Tid + I) * 3.0, -166.0 - (H.etasje ? 52.0 : 0.0) - Q * 58.0), K);
 	}
@@ -284,7 +296,7 @@ void FNabotegning::Merker(const FNabosyn& S, TFunctionRef<FVector2D(FVector2D)> 
 byskjerm::Omgivelser FNabotegning::Om(const FNabosyn& S) const
 {
 	byskjerm::Omgivelser O; O.folkene = S.bFolkene; O.bredde = S.Bredde; O.musx = S.Mus.X; O.musy = S.Mus.Y; O.utstyr = S.Utstyr; for (int32 G = 0; G < nabo::GODS; ++G) O.rom[G] = S.Rom[G]; const UPensel* Pe = S.P; O.maal = [Pe](const std::string& T) { return Pe->Bredde(TilFString(T)); };
-	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Hjelp) O.hjelp = [&S](int By) { return S.Hjelp(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; if (S.Handel) O.handel = [&S](int By, const byhandel::Vilkaar& V, bool bStemmer) { return S.Handel(By, V, bStemmer); }; if (S.Reisende) O.reisende = [&S] { return S.Reisende(); }; return O;
+	if (S.Navn) O.navn = [&S](const nabo::Innbygger& Q) { return std::string(TCHAR_TO_UTF8(*S.Navn(Q))); }; if (S.Pakt) O.pakt = [&S](int By) { return S.Pakt(By); }; if (S.Hjelp) O.hjelp = [&S](int By) { return S.Hjelp(By); }; if (S.Krig) O.krig = [&S](int By, int Maal) { return S.Krig(By, Maal); }; if (S.Skatt) O.skatt = [&S](int By) { return S.Skatt(By); }; if (S.Venner) O.venner = [&S](int By) { return S.Venner(By); }; if (S.Handel) O.handel = [&S](int By, const byhandel::Vilkaar& V, bool bStemmer) { return S.Handel(By, V, bStemmer); }; if (S.Reisende) O.reisende = [&S] { return S.Reisende(); }; return O;
 }
 
 void FNabotegning::Flate(const FNabosyn& S)

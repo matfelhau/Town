@@ -14,14 +14,14 @@ constexpr int TILLIT = nabo::VENN;              // så mye må de stole på oss
 constexpr int SVIKET = 15, HUSKES = 4 * AAR;    // så mye mer tillit krever de for hvert løfte vi har brutt som de har hørt om, og så lenge huskes det
 constexpr int STRAFF = 20;                      // tillit vi mister hos dem vi svikter
 constexpr int VENNSKAP = 15;                    // så godt må en herfra og en derfra kjenne hverandre
-constexpr int LAVT = 6;                         // dager på rad med for lite tillit før de sier takk for seg
+constexpr int LAVT = 6;                         // dager på rad med for lite tillit før de sier takk for seg, der alle voksne avgjør. Andre styreformer står i Oppsigelse.h
 constexpr int BYTTER = 3, BYTTETID = AAR / 2;   // så mange bytter med fienden deres innen så mange dager, og det er slutt
 constexpr int VENTER = 2;                       // dager budet deres venter på svar
 constexpr int KRIGERSK = 70;                    // en nabo med så mye stridslyst er noe å være redd for, hvis de ikke er venner
 constexpr int SPOR_IGJEN = AAR / 2;             // dager før de spør på nytt
 constexpr int RAAD = 10;                        // så mye teller rådet fra spilleren hos hver voksen
 
-enum class Slutt : int { Ingen, Tillit, Handel, Angrep, Tom /* ingen bor der lenger */, Hjelp /* vi kom ikke da de trengte oss, se Bistand.h */, Antall };
+enum class Slutt : int { Ingen, Tillit, Handel, Angrep, Tom /* ingen bor der lenger */, Hjelp /* vi kom ikke da de trengte oss, se Bistand.h */, Selv /* vi sa den opp, se Oppsigelse.h */, Antall };
 struct Pakt { int siden = 0, lavt = 0; std::map<int, int> bytter; /* dagen, og fienden deres vi byttet med */ Slutt slutt = Slutt::Ingen; int sluttdag = 0, skyld = -1; /* byen det gjaldt */ bool operator==(const Pakt&) const = default; }; // en som er slutt, blir stående til bygda får vite det
 struct Svik { int by = 0, dag = 0; bool operator==(const Svik&) const = default; };
 struct Allianser                                // det bygda må lagre
@@ -49,6 +49,7 @@ void Handlet(Allianser& a, const Verden& v, int by, int dag); // bygda har bytte
 bool Spurt(Allianser& a, const Verden& v, const krigsfolk::Krigsfolk& k, int by, int dag); // folk derfra er her. true når de spør om en allianse, og det gjør de når noen truer dem
 std::vector<Nytt> NyMorgen(Allianser& a, Verden& v, int dag); // etter nabo::NyMorgen
 Nytt Sviktet(Allianser& a, Verden& v, int by, int dag); // de bryter alliansen mens budet deres er her, så bygda vet det med en gang
+Nytt SagtOpp(Allianser& a, Verden& v, int by, int dag, int mister); // vi sier den opp. Det er ikke svik, men de liker det ikke
 void Merk(const Allianser& a, Verden& v);       // sier fra til byene hvem som er alliert. Kalles av funksjonene over, og etter lasting
 
 void Skriv(std::ostream& o, const Allianser& a); bool Les(std::istream& i, Allianser& a, int byer);

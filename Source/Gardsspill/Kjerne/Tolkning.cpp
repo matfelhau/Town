@@ -8,7 +8,7 @@ static_assert(krigsfolk::RAAD == tegn::MEST, "det sterkeste tegnet er det sterke
 
 innflytelse::Sak Bygd::Saken(avgjorelse::Slag s)
 {
-	switch (s) { case avgjorelse::Slag::Krig: return innflytelse::Sak::Krig; case avgjorelse::Slag::Fred: return innflytelse::Sak::Fred; case avgjorelse::Slag::Flyktninger: return innflytelse::Sak::Flyktninger; default: return innflytelse::Sak::Allianse; }
+	switch (s) { case avgjorelse::Slag::Krig: case avgjorelse::Slag::Angrep: return innflytelse::Sak::Krig; case avgjorelse::Slag::Fred: return innflytelse::Sak::Fred; case avgjorelse::Slag::Flyktninger: return innflytelse::Sak::Flyktninger; default: return innflytelse::Sak::Allianse; }
 }
 
 // Bare det som kan bli avgjort snart, og bare det bygda vet: byer som truer den eller er på vei hit, sultne byer folk kan flykte fra, og byer den kan bli alliert med. En alliert som ber om hjelp, kommer rett etter angrepene
@@ -17,9 +17,9 @@ std::vector<avgjorelse::Spm> Bygd::Tegnsaker() const
 	using avgjorelse::Slag; std::vector<avgjorelse::Spm> ut; std::vector<bool> truer(utland.byer.size());
 	if (utland.krav.by >= 0) truer[size_t(utland.krav.by)] = true;
 	for (const nabo::Flokk& f : utland.flokker) if (f.sett && !f.hjem && f.til == nabo::VI && f.fra >= 0 && f.aerend == nabo::Aerend::Angrep) truer[size_t(f.fra)] = true;
-	const bistand::Bonn* ber = bistand::Ventende(bistandsbok); for (const Slag s : {Slag::Krig, Slag::Bistand, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
+	const bistand::Bonn* ber = bistand::Ventende(bistandsbok); for (const Slag s : {Slag::Krig, Slag::Bistand, Slag::Angrep, Slag::Skatt, Slag::Flyktninger, Slag::Allianse}) for (size_t i = 0; i < utland.vet.size(); ++i)
 	{
-		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Bistand ? ber && ber->by == int(i) : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && !v.alliert) ut.push_back(Om(s, int(i)));
+		const nabo::Vet& v = utland.vet[i]; const bool vist = v.dag >= 0 && v.lever; if (s == Slag::Krig ? truer[i] : s == Slag::Bistand ? ber && ber->by == int(i) : s == Slag::Angrep ? vist && krigstog::Tenkt(krigsbok, int(i), Dag()) : s == Slag::Skatt ? skattbok.l.count(int(i)) > 0 : s == Slag::Flyktninger ? vist && v.kjenner && !v.forraad : vist && (!v.alliert || oppsigelser.by == int(i))) ut.push_back(Om(s, int(i)));
 	}
 	return ut;
 }

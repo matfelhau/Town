@@ -447,7 +447,7 @@ static void MotBygda(Verden& v, int nr, const Bygda& vi, std::vector<Nyhet>& ut)
 	if (!a.kjenner) { if (vi.dag > AAR / 2 && Reise(v, nr, VI, vi) <= 2 && Slump(v.rng, HORER) == 0) a.kjenner = true; return; } // før eller siden ser noen røyken fra bygda
 	if (a.hat && Slump(v.rng, AAR / 3) == 0) --a.hat; // omtrent tre i året
 	const int vanlig = 10 - a.stridslyst / 5 - a.hat; if (a.tillit != vanlig && Slump(v.rng, 4) == 0) a.tillit += a.tillit < vanlig ? 1 : -1; // gammelt nag og gammel takk blekner
-	if (a.skatt > vi.dag && vi.dag % tall::AARSDAGER == 0 && !a.sult) { Nyhet n = Nytt(Nyhet::Skatt, nr, vi.dag); for (int g = 0; g < GODS; ++g) { n.gods[g] = a.lager[g] / 12; a.lager[g] -= n.gods[g]; v.ut[g] += n.gods[g]; } a.tillit = Klem(a.tillit - 2); if (n.gods[Mat] + n.gods[Ved] + n.gods[Stein]) ut.push_back(n); }
+	if (a.skatt > vi.dag && vi.dag % tall::AARSDAGER == 0 && !a.sult) { const auto s = vi.skattdel.find(nr); const int del = s == vi.skattdel.end() ? SKATTDEL : s->second; Nyhet n = Nytt(Nyhet::Skatt, nr, vi.dag); for (int g = 0; g < GODS; ++g) { n.gods[g] = del ? a.lager[g] / del : 0; a.lager[g] -= n.gods[g]; v.ut[g] += n.gods[g]; } a.tillit = Klem(a.tillit - 2); if (n.gods[Mat] + n.gods[Ved] + n.gods[Stein]) { a.kjenner = true; Fortell(v, nr, Bilde(a, vi.dag, false), ut); ut.push_back(n); } } // de som bærer varene hit, forteller hvordan det er der
 	bool ute = a.ute > 0 || a.syk > 0 || a.Voksne() < 6; for (const Flokk& f : v.flokker) ute |= f.til == VI && f.fra == nr; if (ute) return;
 	const bool nod = vi.lager[Mat] < vi.folk * MAT_VOKSEN;
 	if (nod && a.tillit >= VENN && Forraad(a) == 2) { const int n = std::min(6, a.Voksne() / 3); Flokk& f = Send(v, vi, Aerend::Hjelp, nr, VI, n); Last(a, f, Mat, std::min(n * BAERER, a.lager[Mat] / 3)); return; }
@@ -534,6 +534,8 @@ int SendVern(Verden& v, const Bygda& vi, int by, int antall)
 	if (!Finnes(v, by) || antall <= 0 || !v.byer[size_t(by)].lever || antall > v.byer[size_t(by)].Krigere()) return 0;
 	Flokk& f = Send(v, vi, Aerend::Vern, by, VI, antall); f.vakter = f.folk; f.sett = true; return f.folk;
 }
+void Opproer(Verden& v, const Bygda& vi, int by, std::vector<Nyhet>& ut) { if (!Finnes(v, by) || !v.byer[size_t(by)].lever) return; By& b = v.byer[size_t(by)]; b.skatt = b.fred = 0; b.tillit = std::min(b.tillit, 2 * UVENN); Drar(v, by, vi, ut, true); }
+void Frigi(Verden& v, int by, int tillit) { if (!Finnes(v, by)) return; By& b = v.byer[size_t(by)]; b.skatt = 0; b.tillit = Klem(b.tillit + tillit); }
 int SendMot(Verden& v, const Bygda& vi, int fra, int til)
 {
 	if (!Finnes(v, fra) || !Finnes(v, til) || fra == til) return -1; By& a = v.byer[size_t(fra)]; const int n = a.Krigere(); if (!a.lever || a.syk || a.Voksne() < 6 || !v.byer[size_t(til)].lever) return -1;

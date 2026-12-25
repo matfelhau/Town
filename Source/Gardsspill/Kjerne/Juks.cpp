@@ -241,6 +241,12 @@ int Juks::Krigsferd(Bygd& g, int antall, int helst)
 	nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Vern; f.til = by; f.folk = f.vakter = antall; f.gikk = g.Dag(); f.framme = g.Dag() + 3; f.sett = true; v.flokker.push_back(f);
 	g.SendUt(f.id, antall, {helst}); if (avskjed::Venter(g.avskjeder)) g.Avskjedsmorgen({}, {}); return f.id;
 }
+int Juks::Slagute(Bygd& g, int by, int antall)
+{
+	nabo::Verden& v = g.utland; if (by < 0 || by >= int(v.byer.size()) || !v.byer[size_t(by)].lever || antall < 1 || antall >= g.Vi().voksne || g.strid.flokk || g.uteslag.flokk) return -1;
+	nabo::Flokk f; f.id = v.nesteFlokk++; f.aerend = nabo::Aerend::Angrep; f.til = by; f.folk = antall; f.vakter = antall / 2; f.gikk = g.Dag() - 1; f.framme = g.Dag(); f.sett = f.slaass = true; v.flokker.push_back(f);
+	g.SendUt(f.id, antall); if (avskjed::Venter(g.avskjeder)) g.Avskjedsmorgen({}, {}); g.Uteslagstart(); return g.uteslag.flokk ? f.id : -1;
+}
 bool Juks::Vend(Bygd& g, int flokk) { for (nabo::Flokk& f : g.utland.flokker) if (f.id == flokk && f.fra == nabo::VI && !f.hjem) { f.hjem = true; f.gikk = g.Dag(); f.framme = g.Dag() + 1; return true; } return false; }
 
 // ------------------------------------------------ varer

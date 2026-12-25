@@ -12,7 +12,8 @@ namespace
 {
 constexpr int MOT = 20, FORELDER = 25, GAMMEL = 10, SULTEN = 40, KNAPT = 20, MAGE = 8; // hvor mye hver grunn teller. Et minne teller med styrken sin
 constexpr int FRED = 20, GIVER = 30, DELTE = 15, TRANGT = 30, TAR_IMOT = 10;
-constexpr int NYTTIG = 20, KJENT = 30, UVENN = 8, UVENNER = 3, TAPT = 2, LOFTET = 15, FARLIG = 30; // allianser. TAPT ganger sinnet, så den som har mistet noen til dem, sier nei
+constexpr int NYTTIG = 20, KJENT = 30, UVENN = 8, UVENNER = 3, TAPT = 2, LOFTET = 15, FARLIG = 30, URETT = 35, SKATTEN = 10, UROLIG = 15; // allianser og skatt. TAPT ganger sinnet, så den som har mistet noen til dem, sier nei
+constexpr int FOR_MYE[] = {0, 10, 40};          // hvor mye de synes det er å be om lite, vanlig og mye skatt
 
 // Poengene én person gir, med grunnen til hvert av dem
 struct Tavle
@@ -86,6 +87,24 @@ void Bistand(const Alt& a, Tavle& t)
 	if (a.byen.matdager < SULT) t.Gi(NEI, KNAPT, Grunn::Sult);
 }
 
+// Å gå til en by og angripe den. De som ikke har gjort oss noe, er det vanskelig å få folk med på å gå imot
+void Angrep(const Alt& a, Tavle& t)
+{
+	const int nag = std::max(-a.om.tall, a.v.sint); t.Gi(JA, nag, Grunn::Hevn, -a.om.tall >= a.v.sint ? a.om.nr : 0); t.Gi(NEI, a.om.tall, Grunn::Takk, a.om.nr); if (a.v.venn) t.Gi(NEI, KJENT, Grunn::Venn);
+	t.Gi(JA, a.Trekk(Akse::Mot) * MOT, Grunn::Modig); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT, Grunn::Redd);
+	t.Gi(JA, a.byen.styrke / 4, Grunn::Sterke); t.Gi(NEI, -a.byen.styrke / 2, Grunn::Svake); t.Gi(NEI, FRED, Grunn::Rolig); if (nag <= 0) t.Gi(NEI, URETT, Grunn::Urett);
+	if (a.v.barn) t.Gi(NEI, FORELDER, Grunn::Barna); if (a.v.gammel) t.Gi(NEI, GAMMEL, Grunn::Slitne);
+	if (a.byen.skatt) t.Gi(JA, SKATTEN, Grunn::Skatten); else if (a.byen.matdager < LITEN_MAT) t.Gi(JA, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult); // sulten går dit det er mat
+}
+
+// Å la en by fortsette å betale så mye skatt. Nei er å be om mindre, eller la dem slippe når de alt gir lite
+void Skatt(const Alt& a, Tavle& t)
+{
+	const int nag = std::max(-a.om.tall, a.v.sint); t.Gi(JA, 2 * SKATTEN, Grunn::Skatten); t.Gi(JA, nag / 2, Grunn::Hevn, -a.om.tall >= a.v.sint ? a.om.nr : 0); t.Gi(NEI, a.om.tall, Grunn::Takk, a.om.nr); if (a.v.venn) t.Gi(NEI, KJENT, Grunn::Venn);
+	if (a.byen.matdager < LITEN_MAT) t.Gi(JA, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult);
+	t.Gi(NEI, FOR_MYE[std::clamp(a.byen.trinn, 0, 2)], Grunn::For_mye); t.Gi(NEI, a.Trekk(Akse::Selskap) * MOT / 2, Grunn::Gavmild); if (a.byen.uro >= 50) t.Gi(NEI, a.byen.uro >= 75 ? 2 * UROLIG : UROLIG, Grunn::Opproer);
+}
+
 Merke Husker(const Alt& a, std::initializer_list<minner::Slag> slag)
 {
 	Merke m; const auto i = a.bok.folk.find(a.v.id); if (i == a.bok.folk.end()) return m;
@@ -140,6 +159,8 @@ constexpr Rad T[] =
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
 	{"Trade with % every season?", 2, {"No deal", "Make the deal"}, Handel},
 	{"Go and help %?", 2, {"Stay home", "Go and help"}, Bistand},
+	{"Go to war with %?", 2, {"Stay home", "Go to war"}, Angrep},
+	{"Keep the tribute from %?", 2, {"Ask for less", "Keep it as it is"}, Skatt},
 	{"What do we do when food runs low?", 3, {"Everyone eats as usual", "Half portions for all", "Children eat first"}, Lovmat},
 	{"Who has to go to war?", 3, {"Only volunteers", "One from each home", "Every adult"}, Lovkrig},
 	{"Who can marry?", 2, {"Any two adults", "Only a man and a woman"}, Lovekteskap},
@@ -154,6 +175,7 @@ constexpr const char* HVORFOR[] =
 	"Is a good friend", "Is family", "Likes the promise", "A promise was broken", "We have been led well",
 	"It works as it is", "Wants everyone to look after themselves", "Everyone should get the same", "No one should be forced", "Every home should do its part", "Wants the town to be safe", "It is about someone they love", "It would hurt someone close",
 	"Likes the old ways", "Wants to let people live their lives", "Wants hard punishments", "Death is going too far", "Remembers the one who was killed", "Remembers that we were wrong", "No two cases are the same", "Agrees with a friend",
+	"They have done nothing to us", "They can pay us every season", "It is too much to ask", "They may rise against us",
 };
 static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));
 

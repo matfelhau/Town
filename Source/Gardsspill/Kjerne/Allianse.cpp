@@ -1,4 +1,5 @@
 #include "Allianse.h"
+#include "Oppsigelse.h"
 
 #include <algorithm>
 #include <istream>
@@ -9,7 +10,7 @@ namespace gard::allianse
 {
 // ------------------------------------------------ teksten spilleren ser
 // % er byen, og & er den andre byen det gjelder
-static constexpr const char* SLUTT[] = {"", "They no longer trust us enough", "We kept trading with &, their enemy", "We attacked &", "No one lives there any more", "We said no when they needed us"};
+static constexpr const char* SLUTT[] = {"", "They no longer trust us enough", "We kept trading with &, their enemy", "We attacked &", "No one lives there any more", "We said no when they needed us", "We ended it ourselves"};
 static_assert(std::size(SLUTT) == size_t(Slutt::Antall));
 static constexpr const char* HINDER[] = {"", "No one lives there", "They do not know us yet", "They do not trust us enough yet", "No one here has a friend there yet", "We are allies"};
 static_assert(std::size(HINDER) == size_t(Hinder::Antall));
@@ -30,7 +31,7 @@ std::string Tekst(const Verden& v, const Nytt& n)
 	case Nytt::Varsler: return Bytt(Bytt(VARSEL, '%', by), '&', annen) + (n.tall <= 0 ? "They can be here today" : n.tall == 1 ? "They can be here tomorrow" : "They can be here in " + std::to_string(n.tall) + " days");
 	case Nytt::Hjelper: return Bytt(Bytt(std::to_string(n.tall) + (n.tall == 1 ? " fighter is" : " fighters are") + HJELPER, '%', by), '&', annen);
 	case Nytt::Falt: return n.navn + Bytt(FALT, '%', by);
-	default: return Bytt(BRUTT, '%', by) + Bytt(SLUTT[int(n.slutt)], '&', annen);
+	default: return Bytt(BRUTT, '%', by) + Bytt(n.slutt == Slutt::Tillit ? oppsigelse::Tillitslos(oppsigelse::Styrt(Byen(v, n.by))) : SLUTT[int(n.slutt)], '&', annen);
 	}
 }
 const char* Tekst(Hinder h) { return HINDER[int(h)]; }
@@ -85,6 +86,7 @@ Nytt Sviktet(Allianser& a, Verden& v, int by, int dag)
 {
 	Nytt n; n.slag = Nytt::Brutt; n.by = by; n.dag = dag; n.slutt = Slutt::Hjelp; if (const auto i = a.pakter.find(by); i != a.pakter.end()) { Bryt(a, v, by, i->second, Slutt::Hjelp, -1, dag); a.pakter.erase(i); } Merk(a, v); nabo::Mistet(v, by, 0); return n;
 }
+Nytt SagtOpp(Allianser& a, Verden& v, int by, int dag, int mister) { Nytt n; n.slag = Nytt::Brutt; n.by = by; n.dag = dag; n.slutt = Slutt::Selv; a.pakter.erase(by); nabo::By& b = v.byer[size_t(by)]; b.tillit = std::max(-100, b.tillit - mister); Merk(a, v); return n; }
 void Handlet(Allianser& a, const Verden& v, int by, int dag) { for (auto& [i, p] : a.pakter) if (p.slutt == Slutt::Ingen && i != by && Strid(v, i, by)) p.bytter[dag] = by; }
 
 std::vector<Nytt> NyMorgen(Allianser& a, Verden& v, int dag)
@@ -97,7 +99,7 @@ std::vector<Nytt> NyMorgen(Allianser& a, Verden& v, int dag)
 		if (!b.lever) Bryt(a, v, by, p, Slutt::Tom, -1, dag);
 		else if (angrepet >= 0) Bryt(a, v, by, p, Slutt::Angrep, angrepet, dag);
 		else if (int(p.bytter.size()) >= BYTTER) Bryt(a, v, by, p, Slutt::Handel, p.bytter.rbegin()->second, dag);
-		else if (p.lavt >= LAVT) Bryt(a, v, by, p, Slutt::Tillit, -1, dag);
+		else if (p.lavt >= oppsigelse::TAALER[int(oppsigelse::Styrt(b))]) Bryt(a, v, by, p, Slutt::Tillit, -1, dag);
 	}
 	Merk(a, v);
 	// en alliert som ser noen gå mot bygda, sender en løper

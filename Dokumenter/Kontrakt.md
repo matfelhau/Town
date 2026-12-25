@@ -402,6 +402,34 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Et nei** koster `SKUFFET` tillit, og det andre innen `HUSKES` dager avslutter alliansen (`allianse::Slutt::Hjelp`). Er vi truet selv, koster det ingenting.
 - **Lagring:** delen `BISTAND`, som bare er med når det er noe i den. **Prøve og test:** `Tester/bistand_test.cpp` (med et ord etter kjører den bare reglene) og `-Selvtest -Bistand`.
 
+## Bygda går til krig (0.11)
+- **`Kjerne/Krigstog.*`** har reglene, tallene, teksten og koblingen til `Bygd`. Tallene står øverst i `Krigstog.h` og er ikke godkjent av Mathias. Bestemt av Mathias: både spilleren og innbyggerne kan foreslå krig, og flertallet av de voksne avgjør.
+- **Avgjørelsen** ligger bare i `Bygd::VilAngripe` (`avgjorelse::Slag::Angrep`). Den går utenom lederen. Hvem som drar, ligger bare i `Bygd::Krigsfolket`: de som vil mest, høyst halvparten av de voksne, og aldri alene om barn (`Bygd::Frivillige`, som deles med Bistand).
+- **Spilleren** åpner siden fra byen («War») og kan bare gå når flertallet vil. `Bygd::Krigshinder` sier hva som er i veien. **Innbyggerne** foreslår det selv når de er sinte nok (`SINNE`), høyst én gang per by på `IGJEN` dager. De går etter `BETENKT` dager hvis flertallet fortsatt vil, og tegn kan endre det. `Bygd::Krigssak` gir lappen under dagen.
+- **Målet** er varene eller skatt (`krigstog::Maal`). For varer slåss, tenner og plyndrer de som når andre byer angriper oss. For skatt (`herjing::KREVER`) brenner og tar de ingenting, men må stå `KRAV` tikk ved lageret uten at noen går imot dem.
+- **Slaget** er `Bygd::uteslag`, bygd opp av `Byplan` der byen ligger. Det er samme slag som hjemme, men våre er angriperne. To voksne i byen overlever alltid, høyst halvparten av våre dør, og de andre bæres hjem. Barn og gamle blir skånt. `Uteslagslutt` gir utfallet til `nabo::Avgjort`, og `FraKrigstog` gir sår, graver, sorg og minner når de er hjemme.
+- **På skjermen:** siden er `Krigen` i `Kjerne/Krigssider.inl`, og slaget tegnes av `Krigsbilde` på kartet med «Go and see».
+- **Lagring:** delen `KRIGSTOG`, som bare er med når det er noe i den. **Prøve og test:** `Tester/krigstog_test.cpp` og `-Selvtest -Krigstog`.
+
+## Byer som betaler skatt (0.11)
+- **`Kjerne/Skatt.*`** har reglene, tallene, teksten og koblingen til `Bygd`. Bestemt av Mathias: uroen fører til at de slutter å betale, og så til opprør. Tallene øverst i `Skatt.h` er ikke godkjent.
+- **Avtalen** (`skatt::Avtale`, én for hver by i `Bygd::skattbok`) lages når vi vinner en krig om skatt, og varer til noen gjør slutt på den. `nabo::By::skatt` sier fortsatt om en by betaler, og fornyes hver morgen. Byer fra eldre lagringer får en avtale første morgen.
+- **Varene** flyttes av `Nabo` hver årstid. Hvor mye står i `nabo::Bygda::skattdel`, som `Bygd::Vi` fyller ut.
+- **Uroen** (0 til 100) følger hva vi ber om, sult, sykdom og hvor mange de mistet, og synker når de får hjelp. Fra `SINTE` gir de halvparten. Fra `NEKTER` gir de ingenting, og er uroen der fortsatt en årstid senere, gjør de opprør (`nabo::Opproer`): de er fri og går til angrep.
+- **De voksne her** svarer på `avgjorelse::Slag::Skatt` hver årstid. Et nei senker skatten ett trinn, eller lar dem slippe når de alt gir lite. Spilleren kan alltid be om mindre eller la dem slippe (`Bygd::Krevskatt`), men mer krever flertall.
+- **Skjermen** viser det bygda vet: uroen slik den var da de sist kom med varer, eller da noen herfra så dem. Siden er `Skatten` i `Kjerne/Krigssider.inl`.
+- **Lagring:** delen `SKATT`. **Prøve og test:** `Tester/skatt_test.cpp` og `-Selvtest -Skatt`.
+
+## Å si opp en allianse (0.11)
+
+`Kjerne/Oppsigelse.*`, del `OPPSIGELSE` 1. Mathias har bestemt at byer kan si opp en allianse, og at styreformen avgjør hvordan.
+
+- **Hos oss:** `Bygd::KanSiOpp(by)` og `SiOpp(by)`. Svaret går gjennom `Bygd::Avgjort`: alle voksne stemmer under eldste og ordfører, rådet avgjør med flertall, og høvdingen og den som bærer kronen avgjør alene. Et løfte teller `TROFAST` poeng for å bli.
+- **De tar det opp selv:** `Oppsigelsesmorgen` sier fra med en beskjed og en lapp, og det avgjøres etter `BETENKT` dager. Tegn fra spilleren teller imens. Bestemmer spilleren over forsvaret, tar de det ikke opp, og spilleren kan si den opp alene.
+- **Følgen:** det er ikke svik, men de stoler `MISTER` mindre på oss. `allianse::Slutt::Selv`.
+- **De andre byene:** `oppsigelse::Styrt(by)` gir styreformen, etter størrelse og stridslyst. Den lagres ikke. `TAALER` er dagene med for lite tillit før de går: en enehersker mister tålmodigheten fortere enn et flertall.
+- **Prøver:** `Tester/oppsigelse_test.cpp` og selvtesten `-Allianse`.
+
 ## Fast handel med andre byer (N6)
 - **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.
 - **Avtalen:** bygda og en by bytter de samme varene hver `HVER` dag, altså hver årstid. En herfra går dit med forslaget (`Aerend::Bud`, som for en allianse; `byhandel::ErSpurt` skiller dem), og svaret kommer med hjem. De voksne avgjør med `avgjorelse::Slag::Handel`.

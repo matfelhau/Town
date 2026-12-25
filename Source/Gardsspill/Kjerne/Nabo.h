@@ -17,7 +17,7 @@
 namespace gard::nabo
 {
 enum Gods : int { Mat, Ved, Stein, GODS };      // mat er fisk og kål under ett
-constexpr int AAR = 4 * tall::AARSDAGER;
+constexpr int AAR = 4 * tall::AARSDAGER, SKATTDEL = 12; // den som betaler skatt, gir en tolvdel av lageret når bygda ikke sier noe annet
 constexpr int BYRUTE = 600;                     // så store er rutene som har høyst én by, målt i kartets ruter
 constexpr int NAERMEST = 300, NAERMEST_MAKS = 500; // den første byen ligger så langt fra bygda, så den kan finnes på en dagstur
 constexpr int VEKKER = 1500;                    // byene blir til når noen fra bygda er så nær
@@ -119,7 +119,7 @@ struct Nyhet
 };
 
 // Det byene trenger å vite om bygda denne morgenen. vern er mur, tårn og lys i prosent ekstra styrke, og varslet er om noen holdt utkikk
-struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; int vinter = tall::AARSDAGER /* dager vinteren varer, Bygd::Vinterdager */; bool krig = true /* false: ingen krever noe eller går til angrep på bygda, og den kan ikke angripe */; bool angrep = true /* bygda kan selv gå til angrep */; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; };
+struct Bygda { int dag = 0, tid = 0; int folk = 0, voksne = 0, vakter = 0, vern = 0, x = 0, y = 0; bool varslet = false; int lager[GODS] = {}; int vinter = tall::AARSDAGER /* dager vinteren varer, Bygd::Vinterdager */; bool krig = true /* false: ingen krever noe eller går til angrep på bygda, og den kan ikke angripe */; bool angrep = true /* bygda kan selv gå til angrep */; bool kart = false /* bygda utkjemper slagene selv med Herjing, også når dens egne angriper */; std::map<int, int> skattdel; /* byene som betaler skatt, gir én av så mange av det de har. 0 gir ingenting, og den som ikke står her, gir SKATTDEL. Se Skatt.h */ };
 
 struct Verden
 {
@@ -152,6 +152,7 @@ bool Lever(Verden& v, const Bygda& vi, int flokk, Gods gir, int antall); // bytt
 int SendLaan(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit og arbeider i LAAN_DAGER dager. Gir hvor mange som gikk
 bool SendArbeid(Verden& v, const Bygda& vi, int by, int antall); // folk herfra går dit og gjør det samme. Byen får maten de høster, og stoler mer på oss
 int SendVern(Verden& v, const Bygda& vi, int by, int antall); // folk fra byen går hit for å slåss sammen med bygda, og blir til ingen er på vei for å angripe. Gir hvor mange som gikk
+void Opproer(Verden& v, const Bygda& vi, int by, std::vector<Nyhet>& ut); void Frigi(Verden& v, int by, int tillit); // en by som betaler skatt, reiser seg mot bygda, eller slipper fri
 int SendMot(Verden& v, const Bygda& vi, int fra, int til); // en by går til angrep på en annen. Gir nummeret på flokken, eller -1 når den ikke kan likevel
 int SendBistand(Verden& v, const Bygda& vi, int by, int antall); // folk fra bygda går til byen for å slåss sammen med den. De blir til de har slåss, eller i BLIR dager. Gir nummeret på flokken, eller -1
 bool FaltHosOss(Verden& v, int by, const Innbygger& hvem); // en av dem falt
