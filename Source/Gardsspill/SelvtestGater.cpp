@@ -10,8 +10,8 @@ void ASkog::LagGatetest()
 {
 	constexpr int32 BEBOERE = 48;
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
-	const auto Gater = [this] { int32 N = 0; for (const auto& [P1, Q] : Bygd.veier.lagt) N += Q == veinett::Slag::Gate; return N; }; const TSharedRef<int32> Sagt = MakeShared<int32>(0), Lys = MakeShared<int32>(0);
-	const auto Dager = [=, this](int32 N) { for (int32 D = 0; D < N; ++D) { for (const Vare V : {KAAL, FISK, VED, STEIN}) Juks::Gi(Bygd, V, BEBOERE * 4); for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); for (const auto& H : Bygd.hendelser) *Sagt |= (H.tekst == veivekst::TORGNYTT) | (H.tekst == veivekst::TRINN[0].nytt) << 1; Bygd.hendelser.clear(); } } Tall.Start(Bygd, Bygd.teller); Meldinger.Reset(); };
+	const auto Gater = [this] { int32 N = 0; for (const auto& [P1, Q] : Bygd.veier.lagt) N += Q == veinett::Slag::Gate; return N; }; const TSharedRef<bool> Sagt = MakeShared<bool>(false); const TSharedRef<int32> Lys = MakeShared<int32>(0);
+	const auto Dager = [=, this](int32 N) { for (int32 D = 0; D < N; ++D) { for (const Vare V : {KAAL, FISK, VED, STEIN}) Juks::Gi(Bygd, V, BEBOERE * 4); for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); for (const auto& H : Bygd.hendelser) *Sagt |= H.tekst == veivekst::TORGNYTT; Bygd.hendelser.clear(); } } Tall.Start(Bygd, Bygd.teller); Meldinger.Reset(); };
 	const auto Klokka = [this](int32 T) { Bygd.tikk += (T - Bygd.tikk % DOGN + DOGN) % DOGN; };
 	Gjor([=, this]
 	{
@@ -23,7 +23,7 @@ void ASkog::LagGatetest()
 	Gjor([=, this] { Dager(40); Klokka(500); }); Vent(1.5); Ta(TEXT("131b_by_etter"));
 	Gjor([=, this]
 	{
-		Sjekk(TEXT("folk har brolagt torget og gater, og sagt fra om det"), Gater() > 60 && (*Sagt & 1)); const TArray<FVector2D>& L = Gatelykter.Steder(); bool bFrie = true, bSpredt = true;
+		Sjekk(TEXT("folk har brolagt torget og gater, og sagt fra om det"), Gater() > 60 && *Sagt); const TArray<FVector2D>& L = Gatelykter.Steder(); bool bFrie = true, bSpredt = true;
 		for (int32 I = 0; I < L.Num(); ++I) { const int32 X = FMath::FloorToInt32(L[I].X / 32.0), Y = FMath::FloorToInt32(L[I].Y / 32.0); bFrie &= Bygd.Fri(X, Y) && !Bygd.Paa(X, Y) && !Bygd.Veien(X, Y); for (int32 J = 0; J < I; ++J) bSpredt &= FVector2D::Distance(L[I], L[J]) > 96.0; }
 		Sjekk(TEXT("det står lykter langs gatene"), L.Num() >= 4); Sjekk(TEXT("ingen lykt står i et hus eller i gata, og aldri to tett sammen"), bFrie && bSpredt); Sjekk(TEXT("tingene på plassen står fortsatt på torget"), Bytrinnet.Tingene().Num() >= 2); *Lys = Lamper.Num();
 	});
