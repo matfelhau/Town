@@ -1,0 +1,22 @@
+name: Felt
+on:
+  push:
+    branches: [maal-felt]
+permissions:
+  contents: read
+jobs:
+  felt:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: |
+          sudo apt-get install -y linux-tools-common linux-tools-generic linux-tools-$(uname -r) >/dev/null 2>&1 || true
+          bygg() { mkdir -p $1; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/felt_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -fno-omit-frame-pointer -c {} -o '$1'/$(basename {} .cpp).o'; g++ $1/*.o -o maal_$1 -pthread; }
+          bygg etter; git checkout -q 34ae9c76 -- Source; bygg foer
+          for r in 1 2 3; do for v in foer etter; do ./maal_$v > $v.txt; echo "MAAL $v $(grep TID $v.txt)"; done; done
+          grep AVTRYKK foer.txt > a; grep AVTRYKK etter.txt > b; cmp a b && echo "MAAL LIKT, $(wc -l < a) verdener" || echo "MAAL ULIKT"
+          sudo sysctl -w kernel.perf_event_paranoid=-1 >/dev/null; perf record -q -F 997 -e cpu-clock --call-graph fp -o p.data ./maal_etter > /dev/null 2>&1
+          perf report -i p.data --children --stdio -g none --percent-limit 2 2>/dev/null | grep -v "^#" | grep . | sed 's/^/MAAL /' | cut -c1-150 | head -40
