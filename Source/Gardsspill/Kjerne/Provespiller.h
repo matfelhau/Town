@@ -15,8 +15,9 @@ struct Provespiller
 	bool glemmer = false;                      // tenker aldri på vinteren: flytter hoggerne når det er nok ved akkurat nå
 	bool varsler = true;                       // svarer på det bygda sier fra om, se Varslene
 	std::vector<std::pair<int, Jobb>> laant;  // de som gjør noe annet til rottene eller brannen er borte, og jobben de hadde
+	int skogdag = 0;                           // sist den så etter skogen
 	std::string siste;                         // det siste den gjorde, på engelsk
-	static constexpr int NAER = 60, LANGT = 200; // så langt fra bålet den leter. Verden kan være enorm, så den går aldri over hele
+	static constexpr int NAER = 60, LANGT = 200, LAGER_PER_FOLK = 8; // så langt fra bålet den leter. Verden kan være enorm, så den går aldri over hele
 
 	static bool Spredt(Slag s) { return s == Slag::Tre || s == Slag::Berg; } // dem fører ikke bygda noen liste over
 	static const Ting* Naer(const Bygd& g, Slag s, int x, int y) { const Ting* b = nullptr; int d = 1 << 30; const auto se = [&](const Ting& t) { const int a = (t.x - x) * (t.x - x) + (t.y - y) * (t.y - y); if (a < d && g.Kjent(t.x, t.y)) { d = a; b = &t; } }; if (Spredt(s)) { for (auto& [i, t] : g.ting) if (t.slag == s) se(t); } else for (const int i : g.Alle(s)) se(g.ting.at(i)); return b; }
@@ -75,6 +76,22 @@ struct Provespiller
 		}
 		return false;
 	}
+	// Når bygda sier at skogen tar slutt: en skogvokterhytte der det er mest skog og stubber og ingen hytte fra før. Så to skogvoktere til hver, av dem som hogger eller er ledige
+	void Skogen(Bygd& g)
+	{
+		if (g.Dag() != skogdag && g.Tid() != Aarstid::Vinter) // én gang om dagen er nok
+		{
+			skogdag = g.Dag(); const Ting b = *Naer(g, Slag::Baal, 21, 17); int best = -1, bx = -1, by = -1; const auto& tomter = g.Alle(Slag::Tomt);
+			if (std::none_of(tomter.begin(), tomter.end(), [&](int id) { return g.ting.at(id).blir == Slag::Skogvokterhytte; }) && !g.Skogvarsel().empty()) for (int y = b.y - 24; y <= b.y + 24; y += 2) for (int x = b.x - 24; x <= b.x + 24; x += 2) if (g.KanBygge(Slag::Skogvokterhytte, x, y))
+			{
+				int n = 0; for (int id : g.Alle(Slag::Skogvokterhytte)) { const Ting& q = g.ting.at(id); if (std::abs(q.x - x) < 12 && std::abs(q.y - y) < 12) n -= 400; }
+				for (int j = y - 8; j <= y + 8; ++j) for (int i = x - 8; i <= x + 8; ++i) if (const Ting* t = g.Paa(i, j); t && (t->slag == Slag::Tre || t->slag == Slag::Spire)) ++n;
+				if (n > best) { best = n; bx = x; by = y; }
+			}
+			if (bx >= 0 && g.Bygg(Slag::Skogvokterhytte, bx, by) >= 0) siste = "Planned a forester's hut";
+		}
+		int mangler = 2 * Tell(g, Slag::Skogvokterhytte) - Med(g, Jobb::Skog); for (Folk& f : g.folk) if (mangler > 0 && !f.barn && (f.jobb == Jobb::Ingen || f.jobb == Jobb::Hogg) && g.GiJobb(f.id, Jobb::Skog)) { --mangler; siste = f.navn + ": " + Bygd::Tekst(Jobb::Skog); }
+	}
 	bool Gi(Bygd& g, Folk& f, int x, int y) { if (!g.GiOppgave(f.id, x, y)) return false; siste = f.navn + ": " + Bygd::Tekst(f.jobb); return true; }
 	bool Til(Bygd& g, Folk& f, Slag s) { const Ting* t = Naer(g, s, f.x, f.y); return t && Gi(g, f, t->x, t->y); }
 	bool Fisk(Bygd& g, Folk& f) { int x, y; if (Vei(g, x, y) >= 0) return g.GiJobb(f.id, Jobb::Fiske); /* et tre har vokst opp i den korteste veien, så de finner fram selv */ return x >= 0 && Gi(g, f, x, y); }
@@ -103,7 +120,7 @@ struct Provespiller
 	// Etter de første målene: ledige folk får det rådet sier, og bygda får hus og jorder til de nye
 	void Styr(Bygd& g, Folk& ida)
 	{
-		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = (!glemmer ? g.Vinterdager() : g.Tid() == Aarstid::Vinter ? 1 : 0) * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter; if (varsler) Varslene(g);
+		const int folk = int(g.folk.size()), M = g.Vinterdager() * g.MatPerDag(), V = (!glemmer ? g.Vinterdager() : g.Tid() == Aarstid::Vinter ? 1 : 0) * g.VedPerNatt(); const bool vinter = g.Tid() == Aarstid::Vinter; if (varsler) { Varslene(g); Skogen(g); }
 		int plasser = 0, stein = 0, ved = 0; for (Slag s : {Slag::Tomt, Slag::Hus, Slag::Lager}) for (int id : g.Alle(s)) if (const Ting& t = g.ting.at(id); g.Bygges(t)) { const auto k = g.Trengs(t); ++plasser; ved += k.ved - g.Kommet(t, VED); stein += k.stein - g.Kommet(t, STEIN); }
 		if (folk + 1 >= g.Sengene() && !plasser) // én seng til overs, for et par uten barn holder av den siste. Først rom og etasje, så et nytt hus
 		{
@@ -112,7 +129,13 @@ struct Provespiller
 		}
 		if (!plasser) Fakkel(g);
 		bool fullt = false; for (const Folk& f : g.folk) fullt |= f.grunn == Grunn::FulltLager; // når alle har en seng, er det tid til større lager
-		if (fullt && !plasser) for (int id : g.Alle(Slag::Lager)) if (g.Oppgrader(id)) { ++plasser; siste = "Upgraded the storage"; break; }
+		// blir lageret for lite for så mange, som byoversikten sier fra om, venter det ikke på husene. Først større lager, så et nytt
+		const bool trangt = g.Lagerplass() < LAGER_PER_FOLK * folk; bool bygges = false; for (Slag s : {Slag::Tomt, Slag::Lager}) for (int id : g.Alle(s)) if (const Ting& t = g.ting.at(id); g.Bygges(t) && (s == Slag::Lager || t.blir == Slag::Lager)) bygges = true;
+		if (fullt && !bygges && (!plasser || trangt))
+		{
+			bool ny = false; for (int id : g.Alle(Slag::Lager)) if (g.Oppgrader(id)) { ny = true; siste = "Upgraded the storage"; break; }
+			if (ny || (trangt && Sett(g, Slag::Lager))) ++plasser;
+		}
 		if (!vinter) while (Tell(g, Slag::Aaker) < 6 * ((folk + 3) / 4) && Sett(g, Slag::Aaker)) {}
 		const auto Trengs = [&](Jobb j)
 		{

@@ -41,7 +41,7 @@ struct Vitne
 			if (h.slag == Hendelse::Par) { ++parTall; KREV(f && f->partner >= 0, hvor + ": hendelsen om et par stemmer ikke"); }
 			if (h.slag == Hendelse::Kom) ++kom;
 			if (h.slag == Hendelse::Voksen) { ++voksneTall; if (!f) { KREV(std::any_of(g.graver.begin(), g.graver.end(), [&](const auto& d) { return d.hvem.id == h.folk && !d.hvem.barn && d.dag == g.Dag(); }), hvor + ": " + h.navn + " ble voksen og borte"); continue; } /* døde samme morgen */ KREV(!f->barn && f->alder == familie::VOKSEN_ALDER && f->navn == foer[h.folk].navn, hvor + ": " + h.navn + " ble voksen på feil måte"); }
-			if (h.slag == Hendelse::Dro) dro.insert(h.folk); if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!foer[h.folk].barn && !g.graver.empty() && g.graver.back().hvem.id == h.folk && g.graver.back().av == person::Dodsfall::Angrep, hvor + ": ulvene drepte et barn, eller den drepte fikk ingen grav"); }
+			if (h.slag == Hendelse::Dro) dro.insert(h.folk); if (h.slag == Hendelse::Ulver && h.hva == int(ulv::Hendelse::Drept)) { ++drept; KREV(!foer[h.folk].barn && !g.graver.empty() && g.graver.back().hvem.id == h.folk && g.graver.back().av == person::Dodsfall::Ulver, hvor + ": ulvene drepte et barn, eller den drepte fikk ingen grav"); }
 			if (h.slag != Hendelse::Fodt) continue;
 			++fodt; ++fodtTall; KREV(f && f->barn && f->alder == 0 && f->navn == h.navn, hvor + ": hendelsen om en fødsel stemmer ikke"); if (!f) continue;
 			int hus = 0; for (auto& [id, t] : g.ting) hus += t.slag == Slag::Hus;

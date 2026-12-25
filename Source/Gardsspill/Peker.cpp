@@ -90,6 +90,7 @@ bool FPeker::Knapp() const
 	if (const Ting* T = S.HyttepanelUnder(M) ? S.Hytta() : nullptr; T && T->slag == Slag::Legehytte) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Pasienter(T->id).size()); ++I) if (S.Sengeboks(I).Har(F)) return true;
 	if (S.HyttepanelUnder(M)) for (int32 I = 0; I < static_cast<int32>(S.Bygd.Arbeidere(S.Hytte).size()); ++I) if (S.Arbeiderboks(I).Har(F)) return true;
 	if (S.KropanelUnder(M) && S.Kryss(S.Kroboks()).Har(F)) return true;
+	if (S.AakerpanelUnder(M)) for (int32 I = 0; I <= static_cast<int32>(UE_ARRAY_COUNT(Avlinger)); ++I) if (S.Avlingsboks(I).Har(F)) return true;
 	if (S.KropanelUnder(M)) for (int32 I = 0; I < S.Bygd.Kroa(S.Hytte); ++I) if (S.Krogjest(I) && S.Gjesteboks(I).Har(F)) return true;
 	if (S.SkolepanelUnder(M))
 	{

@@ -39,18 +39,20 @@
 
 ## Før 0.10 låses
 
+**Status 25. desember:** alle radene er flettet. Siste bolk har også «What's new» og de to lagringene fra 0.9, så siste prøvebygg er det samme som blir låst. Nå tas bare rettelser av feil prøvebygget finner. Alt annet går til 0.11.
+
 Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye funksjoner går til 0.11.
 
 | Hva | Hvem | Merknad |
 |---|---|---|
 | Mål balansen med alt samlet: drap, sult, kulde, ulver, fødsler og vekst, på alle vanskelighetene | balansetråden | Kan begynne når sjuende bolk er på samlegrenen. Bonusene, kroa og farligere ulver er nye siden sist |
-| Mål frost på vanlig når spilleren glemmer ved, med og uten PR 594, og flett PR 594 når tallene er greie | balansetråden | PR 594 (de syke spiser i tide) venter på dette. `glemsk_test` krever ingen frostdødsfall på vanlig. Sammen med markedsdagen (PR 590) døde 2 i 48 bygder, mot 0 før, og 12 mot 5 bygder frøs. Hver for seg var de uten dødsfall i 16 bygder. Begge dødsfallene kom i små bygder der de voksne var syke eller skadet, og prøvespilleren satte den friske til å jage rotter. Tallene er små, så bruk mange frø. Behovstråden målte 80 bygder: samlegrenen `97e915c5` har alt ett dødsfall og 13 som frøs, og avlingene (rad 23) to og 10. Kravet om null i 16 bygder holder altså bare med flaks, og rad 23 venter på samme avklaring. Kravet i prøven skal ikke senkes uten at tallene viser at det er for strengt |
+| ~~Frost på vanlig når spilleren glemmer ved~~ | balansetråden | Avklart 24. desember: 96 bygder over tre år ga 2 døde før, 1 med PR 594 og 1 med avlingene i tillegg. Prøven tåler nå én død for hver åttende bygd. PR 594 og rad 23 er flettet |
 | Bygg samlegrenen i Unreal og kjør alle selvtestene | lagertråden | Kro, veier, bonuser, lyd til farene, og husene etter bytrinnet er ikke bygget der ennå |
 | Hakket ved døgnskiftet (sak 489), og 200 folk med alt samlet | optimaliseringstråden | Mål først. Er det under grensen fra 0.9, kan det vente |
 | Folk som står stille i over en dag (sak 328) | testtråden | Gjenskap det på sjuende bolk. Skjer det ikke lenger, skriv det i saken |
 | Målet «Grow into a town» skal si at det trengs flere hus eller senger når det er det som mangler | personkorttråden (første 30 minutter) | En prøve med en nybegynner ble stående på seks folk i tre år på alle tre kartene |
 | Farten går ned fra 4× når et krav eller en annen frist nærmer seg | byertråden | På 4× kan et krav løpe ut på fire og et halvt minutt |
-| Åtte småfeil fra prøvespillene (C297 til C304) | Codex | Hver i sin egen pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
+| Åtte småfeil fra prøvespillene (C297 til C304) | tråden om Codex-samarbeidet (som laget PR 596) | Codex er tom for kreditter. Kommer samlet i én pull request. Ulvene som biter før hylet, og smia som ikke sier fra, er viktigst |
 | «What's new» for 0.10, og versjonstallet | forsidemenytråden | Kort, på engelsk, og bare det spilleren merker |
 | To lagringer fra 0.9 i `Tester/utgaver`, og fletting av `nytt-i-0.10` (243c71d8) | plantråden | Rett før låsing. Prøven av utgavene krever begge sammen |
 | Spill et helt år i den bygde utgaven | testtråden | Etter låsingen, før pakking |

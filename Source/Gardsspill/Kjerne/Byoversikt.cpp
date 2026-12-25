@@ -5,7 +5,7 @@
 namespace gard::byoversikt
 {
 static const char* const AARSTIDER[] = {"Spring", "Summer", "Autumn", "Winter"};
-static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
+static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of crops", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
 
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static int Ledige(const Bygd& b) { return int(std::count_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; })); }

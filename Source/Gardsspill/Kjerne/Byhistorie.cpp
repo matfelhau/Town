@@ -8,7 +8,7 @@ using person::Dodsfall; using person::Minne; using slekt::Blad; using slekt::Lin
 
 // Hvor viktig noe er når året har for mange hendelser, i samme rekkefølge som Slag
 static const int Slagene[] = {100, 4, 5, 6, 5, 8, 100, 7, 3, 9, 4, 7, 9, 3, 7, 6, 6, 5}; static_assert(sizeof Slagene / sizeof *Slagene == size_t(Slag::Antall));
-static const char* const DODE[] = {"died of old age", "died of hunger", "froze to death", "died of sickness", "died in an attack", "murdered", "died of thirst", "died of a snakebite"}; static_assert(sizeof DODE / sizeof *DODE == size_t(Dodsfall::Antall));
+static const char* const DODE[] = {"died of old age", "died of hunger", "froze to death", "died of sickness", "died in an attack", "murdered", "died of thirst", "died of a snakebite", "fell to the wolves"}; static_assert(sizeof DODE / sizeof *DODE == size_t(Dodsfall::Antall));
 
 static std::string Tallord(int n, bool stor) { static const char* const T[] = {"no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"}; std::string s = n >= 0 && n < 11 ? T[n] : std::to_string(n); if (stor && s[0] >= 'a') s[0] = char(s[0] - 'a' + 'A'); return s; }
 static std::string Navnene(const std::vector<std::string>& n)
@@ -112,7 +112,7 @@ static std::string Tittel(const Aar& a, const Bygd& b, const slekt::Bok& bok, co
 	const auto N = [&](Slag s) { return n[size_t(s)]; }; std::vector<std::string> kan;
 	if (N(Slag::Drept) == 1) kan.push_back("The murder of " + bok.Finn(drept->hvem[0])->navn);
 	else if (N(Slag::Drept) > 1) kan.push_back("The year of the murders");
-	if (av[int(Dodsfall::Angrep)]) kan.push_back(by < 0 ? "The attack" : "The attack from " + By(b, by)); if (av[int(Dodsfall::Sult)]) kan.push_back("The year of hunger"); if (av[int(Dodsfall::Kulde)]) kan.push_back("The deadly cold"); if (av[int(Dodsfall::Sykdom)] > 1) kan.push_back("The year of the fever");
+	if (av[int(Dodsfall::Angrep)]) kan.push_back(by < 0 ? "The attack" : "The attack from " + By(b, by)); if (av[int(Dodsfall::Ulver)]) kan.push_back("The year of the wolves"); if (av[int(Dodsfall::Sult)]) kan.push_back("The year of hunger"); if (av[int(Dodsfall::Kulde)]) kan.push_back("The deadly cold"); if (av[int(Dodsfall::Sykdom)] > 1) kan.push_back("The year of the fever");
 	if (doede >= 3) kan.push_back("The year of goodbyes");
 	if (a.aar == 1) kan.push_back(b.Aar() > 1 || b.Tid() == Aarstid::Vinter ? "The first winter" : "A new beginning");
 	if (by >= 0) kan.push_back("The raid from " + By(b, by)); if (N(Slag::By)) kan.push_back("New neighbours");

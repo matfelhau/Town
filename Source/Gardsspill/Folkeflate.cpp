@@ -303,14 +303,14 @@ void ASkog::Paneltopp(const FBoks& M, const FString& Navnet, const FLinearColor&
 bool ASkog::KryssUnder(FVector2D Skjerm) const
 {
 	const FVector2D F = TilFlate(Skjerm); return (Apent == EPanel::Folk && !Kortrad() && Kryss(Folkeliste().Boks).Har(F)) || (Apent == EPanel::Bygg && Kryss(Byggmeny()).Har(F)) || (Apent == EPanel::Stille && Stillefolk().Num() && Kryss(Stilleboks()).Har(F))
-		|| (Apent == EPanel::Varer && Kryss(Varemeny()).Har(F)) || (Vinterpanel() && Kryss(Vinterboks()).Har(F)) || (Apent == EPanel::Aand && Kryss(Aandboks()).Har(F)) || (Hytta() && Kryss(Hytteboks()).Har(F)) || (Skolen() && Kryss(Skoleboks()).Har(F))
+		|| (Apent == EPanel::Varer && Kryss(Varemeny()).Har(F)) || (Vinterpanel() && Kryss(Vinterboks()).Har(F)) || (Apent == EPanel::Aand && Kryss(Aandboks()).Har(F)) || (Hytta() && Kryss(Hytteboks()).Har(F)) || (Skolen() && Kryss(Skoleboks()).Har(F)) || (Aakeren() && Kryss(Aakerboks()).Har(F))
 		|| (Apent == EPanel::Nytt && Kryss(Nyttboks()).Har(F)) || (Plassen() && Kryss(Plassboks()).Har(F));
 }
 void ASkog::Lukkryss() // det krysset musa er over
 {
 	const FVector2D F = TilFlate(Mus);
 	if (Vinterpanel() && Kryss(Vinterboks()).Har(F)) { bForraadbort = true; if (Apent == EPanel::Forraad) Apne(EPanel::Ingen); else Lyd->Spill(ELyd::Slipp); return; } // det kan stå ved siden av et annet panel
-	if ((Hytta() && Kryss(Hytteboks()).Har(F)) || (Skolen() && Kryss(Skoleboks()).Har(F))) VelgHytte(0); else Apne(EPanel::Ingen);
+	if ((Hytta() && Kryss(Hytteboks()).Har(F)) || (Skolen() && Kryss(Skoleboks()).Har(F)) || (Aakeren() && Kryss(Aakerboks()).Har(F))) VelgHytte(0); else Apne(EPanel::Ingen);
 }
 void ASkog::Hake(FVector2D Sted, const FLinearColor& C) { for (int32 I = 0; I < 7; ++I) P->Flate(Sted + FVector2D(I, I < 3 ? 3 + I : 7 - I), FVector2D(1, 2.5), C); }
 

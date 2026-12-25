@@ -328,7 +328,7 @@ static bool Framme(Verden& v, Flokk& f, const Bygda& vi, std::vector<Nyhet>& ut)
 	{
 		for (const auto& [by, nytt] : f.nytt) Fortell(v, by, nytt, ut);
 		// gamle nyheter fra byer spilleren har hørt om
-		std::erase_if(v.rykter, [&](const Nyhet& n) { if (n.dag > f.gikk || v.vet[size_t(n.by)].dag < 0 || (n.annen >= 0 && v.vet[size_t(n.annen)].dag < 0)) return false; if (n.slag == Nyhet::Forlatt) Laer(v, n.by, {n.dag, false, false, 0, 0, 0, 0}); ut.push_back(n); return true; });
+		std::erase_if(v.rykter, [&](const Nyhet& n) { if (n.dag > f.gikk || v.vet[size_t(n.by)].dag < 0 || (n.annen >= 0 && v.vet[size_t(n.annen)].dag < 0)) return false; if (n.slag == Nyhet::Forlatt) { const bool levde = v.vet[size_t(n.by)].lever; Laer(v, n.by, {n.dag, false, false, 0, 0, 0, 0}); if (!levde || v.vet[size_t(n.by)].lever) return true; /* vi vet det alt, eller noe nyere */ } ut.push_back(n); return true; });
 	}
 	if (f.aerend == Aerend::Hjelp) { Nyhet n = Nytt(Nyhet::Hjelper, f.fra, vi.dag); for (int g = 0; g < GODS; ++g) { n.gods[g] = f.gods[g]; v.ut[g] += f.gods[g]; f.gods[g] = 0; } ut.push_back(n); }
 	else if (f.aerend == Aerend::Handel)
