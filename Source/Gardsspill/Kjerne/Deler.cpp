@@ -56,6 +56,7 @@ const std::vector<Del>& Deler::Alle()
 		{"REISENDE", 1, [](const Bygd& g) { return !g.reisen.Tom(); }, [](const Bygd& g, std::ostream& o) { reisende::Skriv(o, g.reisen); }, [](Bygd& g, std::istream& i, int) { return reisende::Les(i, g.reisen, g.Dag(), int(g.utland.byer.size())); }},
 		{"AVSKJED", 1, [](const Bygd& g) { return !g.avskjeder.Tom(); }, [](const Bygd& g, std::ostream& o) { avskjed::Skriv(o, g.avskjeder); }, [](Bygd& g, std::istream& i, int) { return g.LesAvskjed(i); }},
 		{"AVLING", 1, [](const Bygd& g) { return g.HarAvlinger(); }, [](const Bygd& g, std::ostream& o) { g.SkrivAvlinger(o); }, [](Bygd& g, std::istream& i, int) { return g.LesAvlinger(i); }},
+		{"SELVSTYRE", 1, [](const Bygd& g) { return g.selvstyre != selvstyre::Vanlig(); }, [](const Bygd& g, std::ostream& o) { selvstyre::Skriv(o, g.selvstyre); }, [](Bygd& g, std::istream& i, int) { return selvstyre::Les(i, g.selvstyre); }},
 	};
 	return D;
 }

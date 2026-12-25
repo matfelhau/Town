@@ -10,8 +10,8 @@ struct FInputKeyEventArgs;
 
 struct FMeny
 {
-	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt, Taster };
-	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, TASTER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
+	enum class ESide : uint8 { Ingen, Hjem, Ny, Hent, Lagre, Valg, Pause, Nytt, Taster, Styre /* hvem som bestemmer */ };
+	enum EKnapp : int32 { FORTSETT, NY, HENT, LAGRE, VALG, HJEM, AVSLUTT, TILBAKE, START, ANNETNAVN, NYLAGRING, LYD, SKJERM, NYTT, STORRELSE, AUTO, PEKER, TASTER, STYRKE = 20 /* til 59, ti for hver rad */, DEMP = 60 /* til 62 */, VINTER = 70 /* til 72 */, STYRE = 80, NIVAA = 81 /* til 86 */, OMRAADE = 100 /* to for hvert område: spilleren og folkene */, RAD = 1000, SLETT = 2000, JA = 3000, NEI = 4000, UTENFOR = -2 };
 
 	explicit FMeny(ASkog& InSkog);
 	bool Framside() const { return bFramside; }
@@ -52,6 +52,9 @@ private:
 	TArray<FKnapp> Knapper; int32 Nede = -1, Rull = 0;
 	TArray<FLagret> Lagrede, Liste; ESpor Spor = ESpor::Ingen; int32 Sporrad = -1; double Sportid = 0.0, Tid = 0.0, Sagttid = 1e9;
 	gard::Vanskelighet Vinter = gard::Vanskelighet::Vanlig; // valgt for den nye bygda
+	gard::selvstyre::Valg Styrevalg = gard::selvstyre::Vanlig(); // hvem som bestemmer i den nye bygda. Er en bygd i gang, er det bygdas eget valg
+	bool bEget = false;                     // «Custom» er valgt, også når blandingen er lik et av de andre nivåene
+	gard::selvstyre::Valg& Styret() { return bFramside ? Styrevalg : S.Bygd.selvstyre; }
 	FString Navn, Sagt; bool bSagtFeil = false, bHelNavn = false /* neste bokstav erstatter hele navnet */, bLikevel = false; std::string Foto; TFunction<void()> Etter;
 	struct FNyhetslinje { FString Tekst, Dato; bool bRettet = false, bForste = false, bNy = false; }; // Dato står bare i overskriftene
 	std::vector<gard::nyheter::Utgave> Utgaver; std::string Sett; TArray<FNyhetslinje> Nyhetslinjer;

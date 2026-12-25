@@ -17,6 +17,9 @@ const FBehovrad Rader[] =
 	{behov::Slag::Vask, TEXT("behov_vask")}, {behov::Slag::Prat, TEXT("behov_prat")}, {behov::Slag::Moro, TEXT("behov_moro")},
 };
 static_assert(UE_ARRAY_COUNT(Rader) == behov::SLAG, "et behov mangler på personkortet");
+constexpr double ORDREB = 42.0; // knappen på raden til et behov spilleren har tatt over
+behov::Ordre Ordren(behov::Slag S) { for (int32 I = 1; I < static_cast<int32>(behov::Ordre::Antall); ++I) if (behov::Gjelder(static_cast<behov::Ordre>(I)) == S) return static_cast<behov::Ordre>(I); return behov::Ordre::Ingen; }
+bool Styrer(const Bygd& B, const Folk& A, behov::Slag S) { return !A.barn && (S == behov::Slag::Prat ? !B.Folkene(selvstyre::Omraade::Venner) : !B.Selvhjulpen(A)); }
 FString Ord(const std::string& S) { return FString(UTF8_TO_TCHAR(S.c_str())); }
 }
 
@@ -66,6 +69,8 @@ TArray<ASkog::FKortknapp> ASkog::Kortknapper() const
 	const auto Legg = [&](EKortslag Slag, int32 Id, const TCHAR* Tekst, double X, double Y, double B, bool bPaa) { FKortknapp K; K.Slag = Slag; K.Id = Id; K.Tekst = Tekst; K.Boks = {H + FVector2D(X, Y), FVector2D(B, 18.0)}; K.bPaa = bPaa; Ut.Add(K); };
 	static const TCHAR* const Navn1[] = {TEXT("Job"), TEXT("Needs"), TEXT("Friends"), TEXT("About")}; static_assert(UE_ARRAY_COUNT(Navn1) == KORTFANER, "en fane mangler navn");
 	const int32 Forste = A->barn && A->alder < skole::SKOLE_FRA ? 1 : 0; const double Fb = (Bredde - 2 * KANTEN + MELLOM) / (KORTFANER - Forste); for (int32 I = Forste; I < KORTFANER; ++I) Legg(KORT_FANE, I, Barn(A->id) && I == KORT_JOBB ? TEXT("Day") : Navn1[I], KANTEN + (I - Forste) * Fb, FANEY, Fb - MELLOM, Side == I);
+	// det spilleren har tatt over, får en knapp på raden sin
+	if (Side == KORT_BEHOV) for (int32 I = 0; I < behov::SLAG; ++I) if (Styrer(Bygd, *A, Rader[I].Slag)) Legg(KORT_ORDRE, I, Nodord(Ordren(Rader[I].Slag)).Knapp, Bredde - KANTEN - ORDREB, INNHOLD + I * BEHOVH - 1.0, ORDREB, A->ordre == Ordren(Rader[I].Slag));
 	if (Side == KORT_VENNER)
 	{
 		const TArray<FKjent> K = Kjente(*A); const int32 Fra = FMath::Clamp(Kortrull, 0, FMath::Max(0, K.Num() - VENNRADER));
@@ -86,6 +91,7 @@ void ASkog::Kortklikk(int32 Nr)
 	switch (K.Slag)
 	{
 	case KORT_FANE: Kortfane = static_cast<EKortfane>(K.Id); break;
+	case KORT_ORDRE: if (!Bygd.GiOrdre(Valgt, Ordren(Rader[K.Id].Slag))) Lyd->Spill(ELyd::Feil); break;
 	case KORT_ANSIKT: Flere.Reset(); Valgt = K.Id; if (const FVis* V = Vis.Find(K.Id)) Kameramal = V->Sted - FVector2D(0, 20); break; // kortet blir stående, så man kan gå fra venn til venn
 	}
 }
@@ -120,7 +126,7 @@ void ASkog::TegnKort(const Folk& A, FVector2D Inn)
 		{
 			const FBehovrad& R1 = Rader[I]; const FVector2D Q = I0 + FVector2D(0, I * BEHOVH); const int32 V = behov::Verdi(A.behov, R1.Slag, A.sult); const behov::Nivaa Nv = behov::Nivaaet(A.behov, R1.Slag, A.sult); const bool bGalt = Nv <= behov::Nivaa::Kritisk;
 			if (FBoks{Q, FVector2D(Indre, BEHOVH)}.Har(M)) Pekt1 = I;
-			const double Bx = 84.0, Bb = Indre - Bx - 34.0; Ikon(R1.Ikon, Q + FVector2D(9, 9), 0.9); P->Tekst(Ord(behov::Navn(R1.Slag)), Q + FVector2D(24, 5), bGalt ? Farge(Ille) : FLinearColor::White);
+			const double Bx = 84.0, Bb = Indre - Bx - 34.0 - (Styrer(Bygd, A, R1.Slag) ? ORDREB + 6.0 : 0.0); Ikon(R1.Ikon, Q + FVector2D(9, 9), 0.9); P->Tekst(Ord(behov::Navn(R1.Slag)), Q + FVector2D(24, 5), bGalt ? Farge(Ille) : FLinearColor::White);
 			P->Flate(Q + FVector2D(Bx, 6), FVector2D(Bb, 6), Farge(0x3a4a78)); P->Flate(Q + FVector2D(Bx, 6), FVector2D(Bb * V / 100.0, 6), Farge(bGalt ? Rodt : Nv == behov::Nivaa::Lavt ? Krem : Bra)); P->Tekst(FString::FromInt(V), Q + FVector2D(Bx + Bb + 24, 5), bGalt ? Farge(Ille) : Farge(Svakt), 1.0, 1.0);
 		}
 		// nederst: hjelp til raden under musa, eller humøret og de tre viktigste grunnene

@@ -90,8 +90,9 @@ struct Tegner
 		for (size_t i = 0; i <= t.size(); ++i) if (i == t.size() || t[i] == ' ') { if (ord.empty()) continue; const std::string med = linje.empty() ? ord : linje + " " + ord; if (Bredde(med) > b && !linje.empty()) { ny(); linje = ord; } else linje = med; ord.clear(); } else ord += t[i];
 		ny(); return y;
 	}
-	void Knapp(int nr, const std::string& t, double x, double y, double b, double h, bool kan = true, uint32_t f = FLATE, const std::string& hvorfor = {}, bool paa = false)
+	void Knapp(int nr, const std::string& t, double x, double y, double b, double h, bool kan = true, uint32_t f = FLATE, std::string hvorfor = {}, bool paa = false)
 	{
+		if (o.folkene && (nr == SEND || nr == JA || nr == NEI || nr == BUD || nr == ENIG || nr == FAST_SEND || nr == FAST_SLUTT)) { kan = false; hvorfor = "Folk decide this now"; }
 		const bool over = kan && Over(x, y, b, h); Panel(x, y - (over ? 1 : 0), b, h, paa ? GULL : !kan ? 0x232f52 : over ? (f == FLATE ? LYS : f == KRIG ? KRIG_LYS : f == JA_ ? 0x49a56d : f) : f); Ord(t, x + b / 2, y + h / 2 - 5 - (over ? 1 : 0), paa ? MORKT : kan ? HVIT : 0x6b7a9e, 0.5); s.knapper.push_back({nr, x, y, b, h, kan, hvorfor});
 	}
 	void Ramme(double x, double y, double b, double h, uint32_t kant = GULL) { s.x = x; s.y = y; s.b = b; s.h = h; Panel(x - 1.5, y - 1.5, b + 3, h + 3, kant, 0.9f); Panel(x, y, b, h, MORKT, 0.97f); }

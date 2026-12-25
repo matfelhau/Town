@@ -225,7 +225,7 @@ const samling::Samling* Bygd::Samlingen(const Folk& f) const
 
 bool Bygd::VelgSamling(Folk& f)
 {
-	if (samlinger.liste.empty() || strid.flokk || f.antall) return false; // det man bærer på, leveres først
+	if (samlinger.liste.empty() || strid.flokk || f.antall || (!f.barn && !Folkene(selvstyre::Omraade::Venner))) return false; // det man bærer på, leveres først
 	const auto* s = samling::Finn(samlinger, f.id, Klokke()); if (!s || Haster(f)) return false;
 	const std::vector<Utsalg> boder = s->slag == samling::Slag::Marked ? Boder() : std::vector<Utsalg>(); const auto mitt = std::find_if(boder.begin(), boder.end(), [&](const Utsalg& u) { return u.hvem == f.id; });
 	const auto ledig = [&](int x, int y) // ingen står på en grav, i en dør eller oppå en annen

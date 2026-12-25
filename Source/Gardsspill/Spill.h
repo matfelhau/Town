@@ -121,7 +121,8 @@ private:
 	FString Savner(gard::Jobb J) const; // navnet på bygningen jobben ikke kan gjøres uten, og tomt når den står eller ikke trengs
 	int32 Mangler(gard::Jobb J) const; // hvor mange det er plass til eller bruk for nå, ut over dem som har jobben
 	bool Endre(gard::Jobb J, bool bPluss); // den ledige som er best, får jobben, eller den svakeste blir ledig
-	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; };
+	struct FStille { int32 Hinder, Vare; TArray<int32> Hvem; gard::behov::Ordre Ordre = gard::behov::Ordre::Ingen; bool bHaster = false; }; // Hinder er -1 når de venter på beskjed om et behov, og da er Ordre det som hjelper
+	bool Folkets(gard::selvstyre::Omraade O); // bestemmer folkene dette? Da får spilleren vite det, og ingenting skjer. Se Styreflate.cpp
 	void MeldStille(); struct FStilletid { int32 Siden = 0, Dag = 0; }; TMap<int32, FStilletid> Stillemeldt; double Stillesett = 0.0; // hvor lenge hver grunn har vart, og dagen den sist ble meldt
 	TArray<FStille> Stillefolk() const; FBoks Stilleboks() const; FBoks Stilleknapp(int32 I) const;
 	void Hjelp(int32 I);
@@ -277,7 +278,7 @@ private:
 	static gard::Jobb Jobbvalg(int32 I);
 	// Personkortet, se Personkort.cpp. Fanen huskes når man går fra person til person
 	enum EKortfane : int32 { KORT_JOBB, KORT_BEHOV, KORT_VENNER, KORT_OM, KORTFANER };
-	enum EKortslag : int32 { KORT_FANE, KORT_ANSIKT };
+	enum EKortslag : int32 { KORT_FANE, KORT_ANSIKT, KORT_ORDRE /* Id er raden på siden med behov */ };
 	struct FKortknapp { EKortslag Slag = KORT_FANE; int32 Id = 0; FString Tekst; FBoks Boks; bool bPaa = false; };
 	struct FKjent { int32 Id = 0, Vekt = 0; FString Tekst; bool bFamilie = false, bVenn = false, bUvenn = false, bFare = false; }; // bFare: en av de to er i ferd med å gjøre den andre noe
 	EKortfane Kortside() const; TArray<FKjent> Kjente(const gard::Folk& A) const; double Vennlinje(const FKjent& K, FString& Under, FString& Ved) const; FString Rykte(const gard::Folk& A) const; TArray<FKortknapp> Kortknapper() const; int32 KortknappUnder(FVector2D Skjerm) const;
@@ -410,7 +411,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest(); void LagAvskjedstest();
+	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagStyretest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest(); void LagAvskjedstest();
 	void LagSyntest(); // SelvtestSyn.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;
