@@ -25,7 +25,7 @@ bool Finnes(const Bygd& b, Jobb j)
 {
 	if (j == Jobb::Utforsk) return b.Vokser();
 	if (j == Jobb::Laerer) return !b.Alle(Slag::Skole).empty();
-	const Arbeidsplass* a = Bygd::Plassen(j); return !a || !b.Alle(a->slag).empty();
+	const Arbeidsplass* a = Bygd::Plassen(j); return !a || j == Jobb::Fiske /* går også fra land */ || !b.Alle(a->slag).empty();
 }
 
 std::vector<Jobb> Beste(const Bygd& b, const Folk& f, int antall)

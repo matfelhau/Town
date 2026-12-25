@@ -215,7 +215,7 @@ void Bygd::Utland()
 		}
 	}
 	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
-	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
+	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
 }
 
 // Byer og flokker noen ser akkurat nå. En by er sett når noen ser torget eller nabotomtene

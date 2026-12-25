@@ -175,6 +175,7 @@ template <class F> static void Ved(const Ting& t, int B, int H, F prov)
 {
 	const auto p = [&](int x, int y) { if (x >= 0 && y >= 0 && x < B && y < H) prov(y * B + x); };
 	if (t.slag == Slag::Aaker || t.slag == Slag::Haug || t.slag == Slag::Lager) { for (int y = t.y; y < t.y + t.h; ++y) for (int x = t.x; x < t.x + t.b; ++x) p(x, y); return; }
+	if (Bygd::ErBrygge(t)) { const auto [x, y] = Bygd::Bryggefot(t); p(x, y); return; }
 	if (t.slag == Slag::Sted) { for (int x = t.x; x < t.x + t.b; ++x) p(x, t.y + t.h); return; } // bare foran, så ingen blir borte bak et skip
 	for (int x = t.x; x < t.x + t.b; ++x) { p(x, t.y - 1); p(x, t.y + t.h); }
 	for (int y = t.y; y < t.y + t.h; ++y) { p(t.x - 1, y); p(t.x + t.b, y); }

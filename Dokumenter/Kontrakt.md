@@ -554,7 +554,12 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 
 ### Brygge og båter på skjermen
 
-- `Bryggebilde.*` tegner brygga og båtene. Den kjenner ingen regler, og ingenting er koblet til `Bygd` ennå. Bildene kommer fra `Verktoy/brygge.js`.
+- `Bryggebilde.*` tegner brygga og båtene. Den kjenner ingen regler. Bildene kommer fra `Verktoy/brygge.js`. `Bryggeflate.*` tegner bryggene i bygda, fiskerne som går ut på dem og handelsbåten som seiler inn og ut. `Bryggepanel.cpp` er panelet.
+- **Reglene** står i `Kjerne/Brygge.cpp`, og tallene øverst der. En brygge er `Slag::Brygge`, 3 x 3 ruter i åpent fiskevann med land midt på den ene siden og tre åpne ruter utenfor. `Bryggeside(x, y)` gir siden mot land (`NORD`, `VEST`, `OST`, `SOR`, 0 når den ikke kan ligge der), og den lagres i `Ting::mengde`. `Bryggefot(t)` er ruta på land folk går til. Den koster ved (`Bryggepris()`), og `RivBrygge(id, paa)` merker den for riving, som en mur.
+- Fiskere i nærheten tar selv en ledig plass (`TilBrygga`), fisker litt raskere der og bærer fisken hjem selv.
+- **Handelsbåten** (`Kjerne/Handelsbaat.*`) er `Bygd::baat`. `Baatmorgen()` kalles i `Utland` etter `Handelsmorgen` og bruker ingen tilfeldighet så lenge bygda ikke har brygge, så bygder uten er helt som før. `Baatpartier()` er hvor mange bytter det er råd og plass til, og `Baathandel(n)` bytter. Den lagres i delen `BAAT`, versjon 1. Mangler delen, er det ingen båt.
+- **Ønsket:** `Bryggeforslag()` gir stedet der minst to fiskere uten en plass på ei brygge ønsker seg en, og `fiskere` er 0 når ingen gjør det eller noe annet er under bygging. Den endrer ingenting. Skjermen spør hver dag (`StellBryggeonske`), og sier fra når de har ønsket seg den tre dager på rad og det er ved nok. Målt i 72 bygder over fire år: bygges den før fisket er fast, koster den mer mat enn den gir.
+- I prøver: `Juks::Baat(g)` henter en båt til en ferdig brygge.
 - **Brygga** er ruter på 32. Tegn `Dekk` for alle rutene rett etter vannet, og så `Kant` for alle, siden pælene stikker ut i ruta foran. `Maske` sier hvor det er brygge ved siden av; la land i nord telle med, så kaien ligger inntil stranda. `bStaaende` er planker som ligger oppover, og passer for kai og bryggehode. Gangen ut fra land har liggende planker.
 - **En båt** er to bilder med folkene imellom: `RobaatBak`, folkene på `Plass`, så `RobaatFrem`, som også tegner årene. Handelsbåten har det på samme måte. `Kjolvann` tegnes på vannet før båten. Den som sitter i en robåt, bruker bildet for å sitte (`_s`).
 - `Vei` er grader der 0 er øst og 90 er sør. Robåten har egne bilder når den går opp eller ned; handelsbåten har bare bilder fra siden, og speiles mot vest. Den er omtrent fem ruter lang og trenger vann i to rader.

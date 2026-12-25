@@ -122,7 +122,7 @@ EPeker FPeker::Velg()
 	{
 		// er det plass til en til, gir klikket jobben, og ellers åpner det panelet
 		const Ting& T = S.Bygd.ting.at(H); const Arbeidsplass* A = Bygd::Plassen(T.slag); if (!bKan || !A || static_cast<int32>(S.Bygd.Arbeidere(H).size()) >= A->folk) return EPeker::Haand;
-		return T.slag == Slag::Gruvehus ? EPeker::Hakke : T.slag == Slag::Smie ? EPeker::Hammer : EPeker::Haand;
+		return T.slag == Slag::Gruvehus ? EPeker::Hakke : T.slag == Slag::Smie ? EPeker::Hammer : T.slag == Slag::Brygge ? EPeker::Stang : EPeker::Haand;
 	}
 	if (byskjerm::Ark Side = byskjerm::Ark::Lukket; !S.Valgt && !S.Nabotegning.Apent()) if (int32 By = -1; S.ByUnder(Her, Side, By)) return EPeker::Haand; // en by, eller de som er på besøk
 	const FIntPoint Q = S.Maalrute(M); if (const Ting* T = S.Bygd.Paa(Q.X, Q.Y); T && (T->slag == Slag::Hus || T->slag == Slag::Tomt) && !S.Valgt) return EPeker::Haand; // et klikk åpner huset eller byggeplassen når ingen er valgt

@@ -13,8 +13,8 @@ static const Arbeidsplass PLASSER[] = {
 	{Slag::Vakttaarn, Jobb::Vakt, VARER, "Watchtower", tall::TAARN_FOLK, 0, 0, 0, 0},
 	{Slag::Legehytte, Jobb::Lege, VARER, "Healer's hut", tall::LEGE_FOLK, 0, 0, 0, 0},
 };
-const Arbeidsplass* Bygd::Plassen(Slag s) { for (const Arbeidsplass& a : PLASSER) if (a.slag == s) return &a; return nullptr; }
-const Arbeidsplass* Bygd::Plassen(Jobb j) { for (const Arbeidsplass& a : PLASSER) if (a.jobb == j) return &a; return nullptr; }
+const Arbeidsplass* Bygd::Plassen(Slag s) { for (const Arbeidsplass& a : PLASSER) if (a.slag == s) return &a; return s == Slag::Brygge ? &Bryggeplass() : nullptr; } // brygga står for seg selv, for der er det ingenting å hente eller holde varmt
+const Arbeidsplass* Bygd::Plassen(Jobb j) { for (const Arbeidsplass& a : PLASSER) if (a.jobb == j) return &a; return j == Jobb::Fiske ? &Bryggeplass() : nullptr; }
 
 // Avstanden regnes fra midten av hytta til midten av ruten, i halve ruter
 bool Bygd::Rekker(Slag s, int x, int y, int a, int b)
@@ -64,7 +64,7 @@ bool Bygd::VelgHytte(Folk& f, bool mer)
 	f.ox = r % B; f.oy = r / B; // holder seg ved hytta også når det ikke er noe å gjøre
 	if (IHytta(h, f) < a.gir) { f.grunn = Grunn::VenterBud; return false; }
 	if (f.antall + a.gir > Baerer(f)) return false;
-	switch (f.jobb) { case Jobb::Sank: return VelgSank(f, h); case Jobb::Skog: return VelgSkog(f, h, mer); case Jobb::Gruve: return !mer && VelgGruve(f, h); case Jobb::Smi: return !mer && VelgSmi(f, h); case Jobb::Vakt: return !mer && VelgVakt(f, &h); case Jobb::Lege: return !mer && VelgStell(f, h); default: return false; }
+	switch (f.jobb) { case Jobb::Sank: return VelgSank(f, h); case Jobb::Skog: return VelgSkog(f, h, mer); case Jobb::Gruve: return !mer && VelgGruve(f, h); case Jobb::Smi: return !mer && VelgSmi(f, h); case Jobb::Vakt: return !mer && VelgVakt(f, &h); case Jobb::Lege: return !mer && VelgStell(f, h); case Jobb::Fiske: return VelgBrygge(f, h); default: return false; }
 }
 
 // Leter ved et tilfeldig tre i sirkelen. Jo færre trær, desto lenger tar det å fylle kurven
