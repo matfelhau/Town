@@ -5,6 +5,7 @@
 #include "Lagring.h"
 #include "Utvikler.h"
 #include "Kjerne/Juks.h"
+#include "Kjerne/Krigslyd.h"
 
 using namespace gard;
 using namespace tegning;
@@ -92,7 +93,7 @@ void ASkog::LesBynytt()
 	{
 		const bool bIlle = byskjerm::Haster(L); FMelding M{UTF8_TO_TCHAR(L.ord.c_str()), nullptr, Farge(byskjerm::Tone(L)), 0.0, bIlle}; M.Slag = BYNYTT + L.slag; M.Gjelder = [this, L] { return byskjerm::Gjelder(Bygd.utland, L); }; /* de har gått, eller spilleren har svart */
 		if (L.slag == nabo::Nyhet::Hort && L.by >= 0) { M.Navn.Add(UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(L.by)].navn.c_str())); M.Folk.Add(0); M.Foran = HORTFOR; } // flere rykter blir til én beskjed
-		if (L.slag == nabo::Nyhet::Handler) { M.Sted = (FVector2D(Nabosyn.Leirplass) + 0.5) * R; M.bPerson = false; } Meld(M); if (bIlle) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler;
+		if (L.slag == nabo::Nyhet::Handler) { M.Sted = (FVector2D(Nabosyn.Leirplass) + 0.5) * R; M.bPerson = false; } Meld(M); if (bIlle && !klang::HarLyd(Bygd, L)) Lyd->Spill(ELyd::Feil, 0.5f); bBesok |= L.slag == nabo::Nyhet::Handler;
 	}
 	Bygd.bynytt.clear();
 	if (bBesok && !bTest && Start <= 0.0 && Fart == 1 && !bMeny && !bKart && !Valgt && !Hytte && Apent == EPanel::Ingen && Dra == EDra::Ingen && !Nabotegning.Apent()) ApneByer(byskjerm::Ark::Besok);
@@ -106,7 +107,7 @@ void ASkog::StellKrig(double Dt)
 	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : Bygd.uteslag.flokk ? &Bygd.uteslag.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
 	if (Slagute()) // våre slåss i en annen by. Spillet går videre hjemme, og spilleren ser dit når hen vil
 	{
-		Slaghjorne = FIntPoint(Bygd.UteslagX(), Bygd.UteslagY()); if (Krigvarsel != Bygd.uteslag.flokk) { Krigvarsel = Bygd.uteslag.flokk; Fart = FMath::Min(Fart, 1); } Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt)); return;
+		Slaghjorne = FIntPoint(Bygd.UteslagX(), Bygd.UteslagY()); if (Krigvarsel != Bygd.uteslag.flokk) { Krigvarsel = Bygd.uteslag.flokk; Fart = FMath::Min(Fart, 1); } Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt), true); return;
 	}
 	Slaghjorne = FIntPoint(Bygd.StridX(), Bygd.StridY());
 	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall || Apent == EPanel::Byen) Apent = EPanel::Ingen; Kameramal = Hjem(); }

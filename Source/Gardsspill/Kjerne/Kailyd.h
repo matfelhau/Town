@@ -21,7 +21,7 @@ public:
 private:
 	struct Nytt { Effekt lyd; float styrke; double inn; };
 	bool begynt = false, inne = false; int sist = 0; size_t graver = 0; Tilfeldig r{2311}; double tid = 0.0, skvulp = 0.0, neste = 0.0, stoet = -1.0, skritt = 0.0; int igjen = 0; // igjen: skritt på plankene som ikke er hørt ennå
-	gard::styre::Tilstand styret; // slik det var forrige morgen
+	Krigslyd krig; gard::styre::Tilstand styret; // slik det var forrige morgen
 	std::vector<Nytt> ko; std::map<int, double> fiskere; /* når de sist sto på brygga */ std::set<int> pakter; int tilbud = -1; std::pair<int, int> spurt{-1, 0}; // spurt: byen som venter på hjelp, og dagen den spurte
 };
 }

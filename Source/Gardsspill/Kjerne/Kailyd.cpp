@@ -49,6 +49,9 @@ void Kailyd::Folg(const gard::Bygd& b, double kx, double ky, double dt, std::vec
 	// den som styrer byen
 	if (ny || b.styret.dag != styret.dag) { for (const auto& h : Styrelyd(styret, b.styret)) nyhet(h.lyd, h.styrke); styret = b.styret; }
 
+	// krigen mot en annen by
+	for (const Krigsnytt n : krig.Folg(b)) if (n == Krigsnytt::Forslag) nyhet(Effekt::Krigstale, 0.75f); else if (n == Krigsnytt::Gikk) nyhet(Effekt::Avmarsj, 0.7f); else if (n == Krigsnytt::Framme) nyhet(Effekt::Fjernkamp, 0.6f); else if (krig.Stille(b)) nyhet(Effekt::Stillehjem, 0.6f); else nyhet(Effekt::Jubel, 0.35f);
+
 	// handelsbåten: skipsklokka når den kommer, treverket mot brygga når den legger til, og seilet når den drar
 	const bool her = b.baat.dager > 0 && !brygger.empty();
 	if (her != inne) { nyhet(her ? Effekt::Baatklokke : Effekt::Seil, 0.35f + 0.45f * naer); stoet = her && !ny ? tid + LEGGERTIL : -1.0; }
