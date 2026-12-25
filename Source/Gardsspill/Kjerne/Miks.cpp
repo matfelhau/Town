@@ -14,7 +14,7 @@ Vekt Vekten(Effekt e)
 	case Effekt::Klinge: case Effekt::Stoet: case Effekt::Falt: case Effekt::Ramme: case Effekt::Boette: case Effekt::Hov: case Effekt::Fottrinn: case Effekt::Spis: case Effekt::Slipp: case Effekt::Plukk:
 	case Effekt::And: case Effekt::Frosk: case Effekt::Kvitter: case Effekt::Vinger: case Effekt::Rev:
 	case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Skje: case Effekt::Vask: case Effekt::Doer: case Effekt::Vinsj: case Effekt::Spedbarn: case Effekt::Handel: case Effekt::Vogn: case Effekt::Morter:
-	case Effekt::Skaal: case Effekt::Krus: case Effekt::Benk: case Effekt::SkrittStein: case Effekt::SkrittPlanke: case Effekt::Brostein: case Effekt::Gnag: return Vekt::Smaa;
+	case Effekt::Skaal: case Effekt::Krus: case Effekt::Benk: case Effekt::SkrittStein: case Effekt::SkrittPlanke: case Effekt::Brostein: case Effekt::Gnag: case Effekt::Skvulp: return Vekt::Smaa;
 	default: return Vekt::Vanlig;
 	}
 }
@@ -34,8 +34,8 @@ double Avstand(Effekt e)
 	case Effekt::Knak: case Effekt::Trefall: return 1.5; // lange og tunge. I rask fart faller det flere trær i sekundet
 	case Effekt::Feil: case Effekt::Hone: case Effekt::Sau: case Effekt::Lam: case Effekt::Geit: case Effekt::Rotte: case Effekt::And: case Effekt::Frosk: case Effekt::Kvitter: case Effekt::Vinger: case Effekt::Rev: return 0.25;
 	case Effekt::Velkommen: case Effekt::Maal: case Effekt::Ferdig: case Effekt::Tent: case Effekt::Raser: case Effekt::Uhell: case Effekt::Venner: case Effekt::Uvenner: case Effekt::PortOpp: case Effekt::PortIgjen: case Effekt::Murbrudd: case Effekt::Smidd: case Effekt::Brakk: case Effekt::Klynk: return 0.60;
-	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: case Effekt::Vogn: case Effekt::Handel: case Effekt::Morter: case Effekt::Skaal: case Effekt::Benk: case Effekt::Gnag: return 0.80;
-	case Effekt::Jubel: case Effekt::Klokker: case Effekt::Spedbarn: case Effekt::Knurr: case Effekt::Varsko: case Effekt::Reisende: case Effekt::TegnFugl: case Effekt::TegnDrom: case Effekt::TegnIld: case Effekt::Tolket: case Effekt::Allianse: case Effekt::Brutt: case Effekt::Sendebud: case Effekt::Frisk: case Effekt::Hjelpere: case Effekt::Avmarsj: return 2.00;
+	case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Blasebelg: case Effekt::Vogn: case Effekt::Handel: case Effekt::Morter: case Effekt::Skaal: case Effekt::Benk: case Effekt::Gnag: case Effekt::Skvulp: return 0.80;
+	case Effekt::Jubel: case Effekt::Klokker: case Effekt::Spedbarn: case Effekt::Knurr: case Effekt::Varsko: case Effekt::Reisende: case Effekt::TegnFugl: case Effekt::TegnDrom: case Effekt::TegnIld: case Effekt::Tolket: case Effekt::Allianse: case Effekt::Brutt: case Effekt::Sendebud: case Effekt::Frisk: case Effekt::Hjelpere: case Effekt::Avmarsj: case Effekt::Baatklokke: case Effekt::Fortoyd: case Effekt::Seil: case Effekt::Avslag: case Effekt::Stillehjem: return 2.00;
 	default: return Vekten(e) == Vekt::Smaa ? 0.10 : 0.03;
 	}
 }

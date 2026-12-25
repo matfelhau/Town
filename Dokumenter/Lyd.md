@@ -4,12 +4,13 @@ All lyd regnes ut av spillet selv og er laget for dette spillet. Det finnes inge
 
 | Hva | Hvor |
 | --- | --- |
-| De 100 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
+| De 107 lydene, og det som lytter til bygda, et angrep, dyrene og behovene | `Source/Gardsspill/Kjerne/Klang.*` |
 | Naturen og melodiene | `Source/Gardsspill/Kjerne/Lydbilde.cpp` |
 | Lyden av stedet kameraet ser på | `Source/Gardsspill/Kjerne/Landskap.*`, prøvd i `Tester/landskap_test.cpp` |
 | De fire landene langt borte | `Source/Gardsspill/Kjerne/Biomlyd.*`, prøvd samme sted |
 | Kroa: krus, benker, skål og peis | `Source/Gardsspill/Kjerne/Stedlyd.*`, prøvd i `Tester/lyd_test.cpp` |
 | Vinterfarene og allierte som kommer | `Source/Gardsspill/Kjerne/Farelyd.*`, prøvd i `Tester/lyd_test.cpp` |
+| Brygga, handelsbåten, og bud og svar mellom oss og allierte | `Source/Gardsspill/Kjerne/Kailyd.*`, prøvd i `Tester/kailyd_test.cpp` |
 | Stemmene til folk | `Source/Gardsspill/Kjerne/Stemme.*` |
 | Miksen: hva som slipper til, og hvor sterkt | `Source/Gardsspill/Kjerne/Miks.*`, målt i `Tester/miks_test.cpp` |
 | Avspillingen i Unreal | `Source/Gardsspill/Lyd.*` |
@@ -96,12 +97,14 @@ Dette er laget og prøvd, men ingen kaller det ennå. Den som bygger oppgaven, l
 | K7, bryllup og fest | `Lyd->Fest(true)` én gang når noen gifter seg, og `Lyd->Fest(false)` ved andre fester. Klokker, jubel og dansemusikk kommer av seg selv. `ELyd::Frieri` når noen får ja |
 | Familier | `ELyd::Spedbarn` når et lite barn gråter om natten, ganget med `Naer`. Fødselen høres alt |
 | Folk samler seg (0.10) | Koblet til i `Lytter`. Ved en begravelse slår `Sorgklokke` én gang, stille, når den første er framme ved graven, og den stille melodien spilles så lenge kameraet er i nærheten (`Lytter::Avskjed()`). På markedsdagen høres `ELyd::Handel` ved bålet hvert 2,5 til 5,3 sekund. Ingen stemmer |
-| Avskjed før krig (0.11) | Koblet til i `Lytter`. Den samme stille melodien som ved en begravelse spilles mens de tar farvel, uten klokke. `Avmarsj`, rolige trommeslag som går sin vei, høres én gang når følget går. Når de kommer hjem og blir tatt imot, høres `Jubel` én gang, svakt |
+| Avskjed før krig (0.11) | Koblet til i `Lytter`. Den samme stille melodien som ved en begravelse spilles mens de tar farvel, uten klokke. `Avmarsj`, rolige trommeslag som går sin vei, høres én gang når følget går. Når de kommer hjem og blir tatt imot, høres `Jubel` én gang, svakt. Har noen falt, høres `Stillehjem` i stedet, trommen som kommer hjem og stanser, og den stille melodien |
+| Brygge, båt og bud (0.11) | Koblet til i `Kailyd`, som `ULyd::Folg` kaller. Nær brygga høres `Skvulp` hvert tredje til sjette sekund, svakere om vinteren, og `SkrittPlanke` når noen går ut for å fiske. Hamringen og plasket kommer fra `Spill.cpp`. `Baatklokke` når handelsbåten kommer, `Fortoyd` når den legger til, `Seil` når den drar, og `Handel` når det byttes. `Sendebud` når en alliert spør om hjelp eller en by vil bli alliert, `Allianse` ved ja, `Avslag` når ingen går, og `Brutt` når alliansen er over |
+| Nyheter om morgenen | Det meste hender på det samme tikket. `Kailyd` spiller én nyhet om gangen med 4,6 sekunder mellom, etter sorgklokken hvis noen er død, og ingen når det er kamp hjemme. En ny nyhet fra andre byer bør legges i den samme køen (`nyhet`) |
 | Vinterfarene (0.10) | Koblet til i `Farelyd`, som `ULyd::Folg` kaller. Rottene gnager i det nærmeste lageret om natten, omtrent hvert tiende sekund (`Gnag`, og av og til `Rotte`). Når det brenner i et lager, høres `Tent` én gang og `Boette` så lenge noen slukker; knitringen er `Lyd->Brann`. Vinterstormen er vind i omtrent halv styrke, og den når ikke de fire landene langt ute |
 | Allierte (0.10) | Koblet til samme sted. `Hjelpere`, en lys lur og skritt, høres én gang når en flokk som skal verne byen, er framme |
 | N3 og N4, handel | `ELyd::Handel` når en handel er gjort. `ELyd::Reisende` når noen fra en annen by kommer. `ELyd::Vogn` hvert halvannet sekund for en kjerre som ruller, ganget med `Naer` |
 | 0.9, tegn fra ånden | `ELyd::TegnFugl`, `TegnDrom` eller `TegnIld` når spilleren gir tegnet, og `ELyd::Tolket` når noen tror på det, ganget med `Naer`. Den som ikke bryr seg, gir ingen lyd. De tre deler den samme lille melodien, så nye tegn bør bruke den (`e, h, a`) |
-| 0.9, allianser | `ELyd::Allianse` når en by sier ja, `ELyd::Brutt` når det blir kjent at den er slutt, og `ELyd::Sendebud` én gang når noen fra en annen by står og venter på svar |
+| 0.9, allianser | Koblet til i `Kailyd` (0.11), så ikke spill `ELyd::Allianse`, `Brutt` eller `Sendebud` i tillegg |
 | 0.9, mur og port | `ELyd::PortOpp` og `PortIgjen` når den åpnes og stenges, ganget med `Naer`. `ELyd::Murbrudd` når et stykke av muren gir etter. Når selve porten ryker, brukes `Gjennom`. I et angrep spiller `Slaglytter` `Gjennom` for begge, så spill ikke `Murbrudd` i tillegg der |
 | 0.9, legehytta | `ELyd::Morter` hvert andre til fjerde sekund mens legen arbeider, ganget med `Naer`, og `ELyd::Frisk` når noen er blitt frisk |
 | 0.10, kroa | Koblet til. `Lyd->Kro(Id, Bygd.Kroa(Id), Sted)` hvert bilde for hver kro nær kameraet, også når den er tom, før `Lyd->Folg(...)`. Krus, benker, skålen når det kommer noen til, og peisen kommer av seg selv (`Kjerne/Stedlyd`), så `ELyd::Skaal` skal ikke spilles i tillegg. Ingen stemmer |
