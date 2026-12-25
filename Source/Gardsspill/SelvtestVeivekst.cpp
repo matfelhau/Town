@@ -12,7 +12,7 @@ void ASkog::LagVeiveksttest()
 	constexpr int32 BEBOERE = 24;
 	const auto Gjor = [this](TFunction<void()> F) { Steg.Add([F] { F(); return true; }); }; const auto Vent = [this](double S) { Steg.Add([this, S] { return Stegtid > S; }); }; const auto Ta = [this](const TCHAR* N) { Steg.Add([this, N = FString(N)] { Bilde(*N); return true; }); };
 	const auto Lagt = [this](veinett::Slag S) { int32 N = 0; for (const auto& [P1, Q] : Bygd.veier.lagt) N += Q == S; return N; }; const TSharedRef<bool> Sagt = MakeShared<bool>(false);
-	const auto Dager = [=, this](int32 N) { for (int32 D = 0; D < N; ++D) { for (const Vare V : {KAAL, FISK, VED, STEIN}) Juks::Gi(Bygd, V, BEBOERE * 4); for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); for (const auto& H : Bygd.hendelser) *Sagt |= H.tekst == veivekst::TRINN[1].nytt; Bygd.hendelser.clear(); } } Tall.Start(Bygd, Bygd.teller); Meldinger.Reset(); };
+	const auto Dager = [=, this](int32 N) { for (int32 D = 0; D < N; ++D) { for (const Vare V : {KAAL, FISK, VED, STEIN}) Juks::Gi(Bygd, V, BEBOERE * 4); for (int32 I = 0; I < DOGN; ++I) { Bygd.Tikk(); for (const auto& H : Bygd.hendelser) *Sagt |= H.tekst == veivekst::TRINN[2].nytt; Bygd.hendelser.clear(); } } Tall.Start(Bygd, Bygd.teller); Meldinger.Reset(); };
 
 	Gjor([=, this]
 	{

@@ -1172,7 +1172,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	if (f.plan.jobb == Jobb::Dyrk) { if (f.plan.antall) return "Harvesting"; auto i = ting.find(f.plan.maal); return i != ting.end() && i->second.saadd ? "Watering" : "Sowing"; }
 	if (f.plan.jobb == Jobb::Utforsk && f.plan.sted >= 0) return "Gathering fruit";
 	if (f.plan.jobb == Jobb::Utforsk) return f.plan.maal >= 0 ? f.plan.begynt ? "Looking for treasure" : "Going to a rare place" : "Exploring";
-	if (Legger(f)) return f.vare == VED ? "Building a bridge" : veier.bestilt.count(Veisted(f.plan.sted)) && veier.bestilt.at(Veisted(f.plan.sted)).slag == veinett::Slag::Grus ? "Laying gravel" : "Laying a road";
+	if (Legger(f)) return f.vare == VED ? "Building a bridge" : Veiord(f.plan.sted);
 	if (f.plan.jobb == Jobb::Smi) return "Forging";
 	if (f.plan.jobb == Jobb::Vakt) return "Keeping watch";
 	if (f.plan.jobb == Jobb::Lege) { for (const Folk& a : folk) if (a.id == f.plan.hvor) return "Caring for " + a.navn; return "Healing"; }

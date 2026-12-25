@@ -25,6 +25,7 @@
 #include "Lagerbrann.h"
 #include "Bryggeflate.h"
 #include "Bytrinnbilde.h"
+#include "Gatelykter.h"
 #include "Pensel.h"
 #include "Bergbilde.h"
 #include "Dagligbilde.h"
@@ -247,7 +248,7 @@ private:
 	EUnderlag Underlaget(int32 X, int32 Y) const; bool LeggerStein(const gard::Folk& F) const; // lyden av veiene
 	struct FVeiplan { std::vector<std::pair<int, int>> Vei; std::vector<gard::Bygd::Brusted> Bruer; std::vector<std::pair<int, int>> Galt; const TCHAR* Feil = nullptr; bool bOnske = false; int32 Bruruter() const; int32 Paa(int32 X, int32 Y) const; }; // Galt er rutene det ikke går i, og Feil sier hvorfor
 	bool Veiverktoy() const { return Verktoy == EVerktoy::Vei; } int32 Veislag(int32 X, int32 Y, bool bBestilt) const; bool Bruopp(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa) const; void TegnVeirute(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa, const FStil& Stil, int32 Selv = -1); void TegnBruender(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa, const FStil& Stil); void TegnVeier(const FIntRect& O);
-	void SeVeionsker(); void StellVeionsker(); const FVeiplan* Onsket(int32 X, int32 Y) const; FVeiplan Veiplan(const std::vector<std::pair<int, int>>& Rekke) const; static const TCHAR* Grunnen(gard::Byggfeil F); void SeVei(); int32 BrukVei(); std::vector<std::pair<int, int>> Bestiltvei(const FIntRect& O) const; int32 Angrevei(const FIntRect& O); void TegnVeiverktoy(); void LagVeitest(); void LagVeiveksttest();
+	void SeVeionsker(); void StellVeionsker(); const FVeiplan* Onsket(int32 X, int32 Y) const; FVeiplan Veiplan(const std::vector<std::pair<int, int>>& Rekke) const; static const TCHAR* Grunnen(gard::Byggfeil F); void SeVei(); int32 BrukVei(); std::vector<std::pair<int, int>> Bestiltvei(const FIntRect& O) const; int32 Angrevei(const FIntRect& O); void TegnVeiverktoy(); void LagVeitest(); void LagVeiveksttest(); void LagGatetest();
 	std::vector<std::pair<int, int>> Veiruter; FVeiplan Veiplanen, Vegonske, Bruonske; /* det som vises, og det folk ønsker seg */ size_t Veitall = 0; double Veifersk = 0.0, Onsketid = 0.0; int32 Veidag = -1; // neste dag det sies fra om et ønske
 	// Arbeidshyttene, se Hytteflate.cpp. Hytte er den som er klikket på, og panelet står ved den
 	const gard::Ting* Hytta() const; int32 HytteUnder(FVector2D Skjerm) const; FBoks Hytteboks() const; FBoks Arbeiderboks(int32 I) const; FBoks Oppknapp() const; double Hyttetopp(const gard::Ting& T) const; bool HyttepanelUnder(FVector2D Skjerm) const;
@@ -348,6 +349,7 @@ private:
 	struct FByfolk { FString Navn, Figur; }; mutable TMap<FString, FByfolk> Byfolk; FNabotegning Nabotegning; FNabosyn Nabosyn; gard::nabo::Bygda Nabovi; int32 Leirdag = -1, Fangedag = -1, Kartby = -1; // Kartby: byen musa er over på oversiktskartet
 	const FByfolk& Byfolket(const gard::nabo::Innbygger& Q, int32 Vil = -1, bool bForer = false) const; mutable TSharedPtr<gard::gjester::Gjestebok> Gjestene; mutable uint32 Gjestenaa = 0; void SettNabosyn(); void ApneByer(gard::byskjerm::Ark Side, int32 By = -1); void Byknapp(); void Byklikk(); bool ByUnder(FIntPoint Q, gard::byskjerm::Ark& Side, int32& By) const; bool KlikkBy(FIntPoint Q); void LesBynytt(); int32 Krigvarsel = 0; /* flokken som angriper, når skjermen har sagt fra om den */ void StellKrig(double Dt); void TegnKrig(); bool Fiendene(FBoks& Merke, FVector2D& Sted, int32& Antall) const; FBoks Krigsboks() const; FBoks Ordreknapp(int32 I) const; bool Krigsflate(FVector2D Skjerm) const { return Slaget && !bMeny && !bKart && Start <= 0.0 && Krigsboks().Har(TilFlate(Skjerm)); } void TegnByknapp(); void LagBytest(); void LagKrigstest(); void LagAlliansetest(); void LagFangetest(); void LagHandelstest(); void LagReisetest(); void LagHjelptest(); void LagBistandtest(); void LagFerdselstest(); void LagBypiltest();
 	FTun Tun; // slitt bakke der folk går
+	FGatelykter Gatelykter; // langs de brolagte gatene
 	FBytrinnbilde Bytrinnet; // plassen rundt bålet og husene på trinnet byen har nådd
 	FLagerbrann Lagerbrann; // ild, røyk og sot på lageret som brenner om vinteren
 	FBryggeflate Brygga; void LagBryggetest(); // bryggene og handelsbåten

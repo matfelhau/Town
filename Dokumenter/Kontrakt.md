@@ -721,14 +721,18 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
 - **Mangler:** det som er lagt, kan ikke tas bort.
 
-## Folk oppgraderer veiene selv (0.11, første del)
-- **Reglene:** `Kjerne/Veivekst.*` (`gard::veivekst`). Tabellen `TRINN` har alt som kan stilles: hvor mange som må gå der, bytrinn, antall folk, og steinen som skal ligge igjen. Sti blir grus fra leiren av, og grus blir stein fra landsbyen av. En vei går aldri ned igjen. Brolagte gater og torg er ikke laget.
+## Folk oppgraderer veiene selv (0.11)
+- **Reglene:** `Kjerne/Veivekst.*` (`gard::veivekst`). Tabellen `TRINN` har alt som kan stilles: hvor mange som må gå der, bytrinn, antall folk, og steinen som skal ligge igjen. Sti blir grus fra leiren av, og grus blir stein fra landsbyen av. I en by blir steinveiene nær bålet til brolagte gater (`naer`, `bred`). En vei går aldri ned igjen, og `veinett::Rang` sier hva som er gjevest.
 - **Når:** `Bygd::Veimorgen` velger én strekning om gangen, ikke om vinteren, ikke i strid, og bare med mat for `MATDAGER` dager. `Steinrest` er lageret minus det byggeplassene mangler. Strekningen kommer fra `veinett::Forslag`, og hjørnene fylles ut så veien henger sammen. Så legges den som det spilleren bestiller.
 - **Trafikken:** `Bygd::veivekst.trafikk` teller skritt på lagte veier, på samme måte som `Bygd::stier`. Stien gir tallet videre til veien når den legges.
 - **Grus er `veinett::Slag::Grus`.** Den koster én stein per rute. Hus og åkrer kan bygges over den, som over en sti, og steinen er da borte. `Veifast(x, y)` sier om det ligger noe som ikke kan bygges over. Spilleren kan legge steinvei på den.
 - **Spilleren** får beskjed den første gangen, og kan angre med Remove. Da lar folk være i `NEI` dager.
 - **Lagringen:** delen `VEIVEKST`, bare når noe er telt eller valgt. Grusen ligger i `VEIER` som slag 2. Eldre bygder åpnes som før.
-- **Bildene** er `grus_<maske>` fra `Verktoy/vei.js`. Prøven er `Tester/veivekst_test.cpp`, og selvtesten er `-Veivekst`.
+- **Formen følger husene:** en gate legges helt inn til hus som står `GLIPE` ruter unna eller nærmere, på begge sider. Er det åpent, blir den to ruter bred. Torget (`Torgutvei`) er en oval rundt bålet som strekker seg helt inn til husene rundt, og hakk og hull tettes. Det legges før gatene og vokser når det kommer nye hus. Plassen i midten (`PLASS_B`, `PLASS_H`) trenger ingen stein.
+- **Gater er `veinett::Slag::Gate`** (tallet 3 i lagringen), fire stein per rute. De bestilles bare når lageret har `spar` stein til overs etter det byggeplassene mangler.
+- **Lyktene** (`Gatelykter.*`) finnes bare på skjermen. De står langs gatene, minst `AVSTAND` ruter fra hverandre, aldri rett foran et hus, og regnes ut på nytt når veier eller ting endres. Det er et stearinlys i dem, og det tennes når det skumrer. `ASkog::Lys` går gjennom alle lyktene som synes, så ikke fjern den raske sjekken først i løkken.
+- **Bildene** er fra `Verktoy/vei.js`, og er like for stein, grus og gate: `<slag>_hel` er en hel rute, og `<slag>_k<hjørne><form>` er en kvart rute. `TegnVeirute` velger form etter naboene. En vei på skrå får en rett, skrå kant fordi hjørnene i rutene ved siden av fylles. Prøv formene med `node Verktoy/vei.js <fil> gate`.
+- **Prøvene** er `Tester/veivekst_test.cpp`, og selvtestene er `-Veivekst` og `-Gater`.
 
 ## Fødsler i store bygder
 
