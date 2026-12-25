@@ -20,7 +20,7 @@ TArray<ASkog::FTallsted> ASkog::Bryggeknapper(const Ting& T) const
 	const FBoks B = Hytteboks(); TArray<FTallsted> Ut; if (Bygd.baat.dager > 0) Ut.Add({BAATBYTT, {B.Sted + FVector2D(BRED - 64.0, BAATEN + 22.0), FVector2D(55.0, 18.0)}}); // aldri en knapp når ingen er her
 	Ut.Add({BRYGGERIV, {B.Sted + FVector2D(9.0, BAATEN + 56.0), FVector2D(BRED - 18.0, 18.0)}}); return Ut;
 }
-bool ASkog::Bryggeknapp(int32 Nr) { if (Nr == BAATBYTT) { const bool bGikk = Bygd.Baathandel(1); if (bGikk) Lyd->Spill(ELyd::Kort); return bGikk; } return Bygd.RivBrygge(Hytte, !Bygd.Rives(Hytte)); }
+bool ASkog::Bryggeknapp(int32 Nr) { if (Nr == BAATBYTT) { const bool bGikk = Bygd.Baathandel(1); if (bGikk) Lyd->Spill(ELyd::Handel); return bGikk; } return Bygd.RivBrygge(Hytte, !Bygd.Rives(Hytte)); }
 
 void ASkog::TegnBryggepanel(const Ting& T, FVector2D H)
 {

@@ -101,7 +101,7 @@ int Utgaver(Effekt e)
 	case Effekt::Spis: case Effekt::Slipp: case Effekt::Kurv: case Effekt::Ramme: case Effekt::Morter: case Effekt::Brostein: case Effekt::Gnag: return 4;
 	case Effekt::Knak: case Effekt::Trefall: case Effekt::Planting: case Effekt::Blasebelg: case Effekt::Boette: case Effekt::Ulvehyl: case Effekt::Knurr: case Effekt::Klynk: case Effekt::Torden: case Effekt::Lam: case Effekt::Geit: case Effekt::Hund: case Effekt::Katt: case Effekt::Rotte: case Effekt::Gaas: case Effekt::Snork: case Effekt::Gjesp: case Effekt::Vinsj: case Effekt::Vogn: case Effekt::Murbrudd: case Effekt::Skaal: case Effekt::Benk: return 3;
 	case Effekt::And: case Effekt::Frosk: case Effekt::Vinger: case Effekt::Rev: return 3;
-	case Effekt::Sau: case Effekt::Kvitter: return 4;
+	case Effekt::Sau: case Effekt::Kvitter: case Effekt::Skvulp: return 4;
 	case Effekt::Ku: case Effekt::Hest: case Effekt::Lynnedslag: case Effekt::Doer: case Effekt::Jubel: case Effekt::Spedbarn: case Effekt::Handel: return 2;
 	case Effekt::Plukk: return PLUKKTRINN;
 	default: return 1;
@@ -272,6 +272,18 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 		for (int i = 0; i < 5; ++i) l.Sus(t + v.Mellom(0, 0.18f), 0.02f, v.Mellom(2400, 3600), 2000, 0.6f, v.Mellom(0.1f, 0.3f), 0.001f, 0.005f); return l.Ferdig(0.16f); }
 	case Effekt::Avmarsj: // trommen går i gangtakt og blir borte på veien, med en lav lur under
 	{ Lerret l(4.60f, fro); for (int i = 0; i < 7; ++i) { const float t = 0.58f * float(i), h = 1.0f - 0.12f * float(i); l.Klokke(t, i % 2 ? 78.0f : 92.0f, 0.16f, 0.95f * h, 1.7f, 0.03f); l.Klokke(t, 210, 0.04f, 0.30f * h, 1.4f); l.Sus(t, 0.06f, 900, 380, 0.8f, 0.7f * h, 0.001f, 0.02f); } l.Rop(0.30f, 1.50f, 131, 147, 147, 0.36f, 0.24f, 0.004f); l.Rop(1.90f, 1.90f, 147, 196, 192, 0.36f, 0.22f, 0.005f); l.Ekko(0.27f, 0.30f); return l.Ferdig(0.34f); }
+	case Effekt::Skvulp: // en liten bølge som slår mot treet, og vann som renner tilbake mellom stolpene
+	{ Lerret l(1.30f, fro); l.Sus(0, 0.55f, 420 * p, 900 * p, 0.8f, 0.80f, 0.12f, 0.20f); l.Klokke(0.17f, 118 * p, 0.045f, 0.32f, 1.3f, 0.02f, 0.004f); for (int i = 0; i < 3; ++i) l.Klokke(0.22f + 0.17f * float(i) + v.Mellom(0, 0.08f), v.Mellom(330, 620) * p, 0.034f, v.Mellom(0.20f, 0.42f), 0.62f, 0.03f, 0.004f); l.Sus(0.48f, 0.70f, 1300 * p, 600 * p, 0.8f, 0.30f, 0.12f, 0.22f); return l.Ferdig(0.13f); }
+	case Effekt::Baatklokke: // skipsklokka, to og to slag. Mørkere enn bjella til de reisende, og lysere enn sorgklokken
+	{ Lerret l(3.40f, fro); for (int i = 0; i < 4; ++i) { const float t = 0.24f * float(i) + (i > 1 ? 0.52f : 0.0f), s = i % 2 ? 1.0f : 0.75f; l.Klokke(t, Hz(74), 0.62f, 0.55f * s, 1.0f, 0.01f, 0.002f); l.Klokke(t, Hz(74) * 2.02f, 0.34f, 0.26f * s, 1.0f, 0.01f, 0.001f); l.Klokke(t, Hz(74) * 2.76f, 0.17f, 0.16f * s); l.Klokke(t, Hz(74) * 0.5f, 0.45f, 0.18f * s, 1.0f, 0.01f, 0.004f); } l.Sus(1.30f, 1.60f, 380, 700, 0.9f, 0.35f, 0.50f, 0.60f); return l.Ferdig(0.23f); }
+	case Effekt::Fortoyd: // skroget dunker mot brygga, tauet strammes, og vannet slår opp mellom
+	{ Lerret l(2.40f, fro); l.Klokke(0, 74, 0.110f, 1.0f, 1.5f, 0.02f); l.Klokke(0, 163, 0.050f, 0.55f, 1.3f); l.Sus(0.04f, 0.70f, 500, 1300, 0.9f, 0.90f, 0.10f, 0.22f); l.Klokke(0.46f, 82, 0.080f, 0.50f, 1.4f); l.Strupe(0.62f, 0.55f, 118, 172, 146, {460, 1250, 700, 1650}, {23, 0.75f}, 0.20f, 0.34f); l.Strupe(1.32f, 0.46f, 128, 178, 150, {460, 1250, 700, 1650}, {23, 0.75f}, 0.20f, 0.24f); for (int i = 0; i < 3; ++i) l.Klokke(0.75f + 0.31f * float(i), v.Mellom(340, 600), 0.034f, 0.24f, 0.62f, 0.03f, 0.004f); return l.Ferdig(0.36f); }
+	case Effekt::Seil: // tauet kastes om bord, seilet slår ut og fylles, og ett slag på skipsklokka
+	{ Lerret l(3.40f, fro); l.Klokke(0, 130, 0.045f, 0.60f, 1.5f); l.Sus(0, 0.18f, 1500, 700, 0.8f, 0.55f, 0.004f, 0.05f); for (int i = 0; i < 3; ++i) l.Sus(0.42f + 0.21f * float(i), 0.17f, 520, 1100, 0.9f, 1.10f - 0.20f * float(i), 0.012f, 0.045f); l.Sus(1.02f, 1.90f, 300, 620, 0.9f, 0.60f, 0.40f, 0.70f); l.Klokke(1.25f, Hz(74), 0.62f, 0.34f, 1.0f, 0.01f, 0.002f); l.Klokke(1.25f, Hz(74) * 2.02f, 0.34f, 0.15f); return l.Ferdig(0.26f); }
+	case Effekt::Avslag: // de to tonene til løperen som spurte, men nedover, og skritt som går sin vei
+	{ Lerret l(3.00f, fro); l.Streng(0, 74, 0.44f, 0.40f); l.Streng(0.26f, 67, 0.46f, 0.60f); l.Streng(0.58f, 62, 0.40f, 0.80f); for (int i = 0; i < 6; ++i) { const float t = 0.95f + 0.31f * float(i), s = 0.75f - 0.11f * float(i); l.Klokke(t, i % 2 ? 104.0f : 116.0f, 0.032f, 0.60f * s, 1.5f); l.Sus(t, 0.05f, 900, 450, 0.8f, 0.60f * s, 0.002f, 0.014f); } l.Ekko(0.19f, 0.16f); return l.Ferdig(0.27f); }
+	case Effekt::Stillehjem: // trommen fra avmarsjen kommer nærmere og stanser, og luren legger seg
+	{ Lerret l(5.00f, fro); for (int i = 0; i < 5; ++i) { const float t = 0.66f * float(i), h = 0.45f + 0.10f * float(i); l.Klokke(t, i % 2 ? 78.0f : 92.0f, 0.16f, 0.85f * h, 1.7f, 0.03f); l.Klokke(t, 210, 0.04f, 0.22f * h, 1.4f); l.Sus(t, 0.06f, 900, 380, 0.8f, 0.50f * h, 0.001f, 0.02f); } l.Rop(1.60f, 1.10f, 196, 196, 175, 0.34f, 0.20f, 0.004f); l.Rop(2.75f, 1.70f, 165, 147, 146, 0.32f, 0.22f, 0.004f); l.Ekko(0.27f, 0.24f); return l.Ferdig(0.28f); }
 	case Effekt::Hjelpere: // en myk lur som stiger, to ganger, og skritt av en flokk som kommer. Lys der hornet er mørkt, så den ikke høres som et angrep
 	{ Lerret l(3.60f, fro); l.Rop(0, 0.55f, 292, 294, 294, 0.34f, 0.40f, 0.004f); l.Rop(0.55f, 0.95f, 385, 392, 391, 0.34f, 0.46f, 0.005f); l.Rop(1.62f, 0.40f, 392, 392, 392, 0.32f, 0.32f, 0.004f); l.Rop(2.02f, 1.05f, 486, 494, 492, 0.30f, 0.36f, 0.005f);
 		for (int i = 0; i < 7; ++i) { const float t = 0.20f + 0.44f * float(i), s = 0.35f + 0.08f * float(i); for (int k = 0; k < 3; ++k) { const float u = t + v.Mellom(0, 0.05f); l.Klokke(u, v.Mellom(95, 125), 0.030f, 0.40f * s, 1.5f); l.Sus(u, 0.05f, 900, 450, 0.8f, 0.45f * s, 0.002f, 0.014f); } } l.Ekko(0.23f, 0.22f); return l.Ferdig(0.30f); }
@@ -417,7 +429,9 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 	const float farvel = hvor[int(samling::Slag::Begravelse)], handel = hvor[int(samling::Slag::Marked)], hjem = hvor[int(samling::Slag::Hjemkomst)];
 	if (farvel > 0.0f && !ringt && !ny) hendelser.push_back({Effekt::Sorgklokke, 0.25f + 0.35f * farvel}); // høres svakt også langt unna
 	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = std::max(farvel, hvor[int(samling::Slag::Avreise)]);
-	if (hjem > 0.0f && !jublet && !ny) hendelser.push_back({Effekt::Jubel, 0.10f + 0.35f * hjem});
+	const auto falt = [&] { return std::any_of(b.graver.rbegin(), b.graver.rend(), [&](const auto& g) { return g.dag == b.Dag() && g.av == person::Dodsfall::Angrep; }); }; // da jubler ingen
+	if (hjem > 0.0f && !jublet && !ny) hendelser.push_back(falt() ? Hendelse{Effekt::Stillehjem, 0.30f + 0.45f * hjem} : Hendelse{Effekt::Jubel, 0.10f + 0.35f * hjem});
+	if (hjem > avskjed && falt()) avskjed = hjem; // stille musikk også da
 	jublet = hjem > 0.0f || (jublet && samling::Naa(samling::Slag::Hjemkomst, b.Klokke()));
 	const bool venter = gard::avskjed::Venter(b.avskjeder); if (ventet && !venter && !ny && !b.strid.flokk) hendelser.push_back({Effekt::Avmarsj, 0.30f + 0.50f * rundt.baal}); // blir det kamp hjemme, er det alarmen som høres
 	ventet = venter;
