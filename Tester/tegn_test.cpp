@@ -28,7 +28,7 @@ static void Tolkningen()
 		int n[int(Tanke::Antall)] = {}, ventet[int(Tanke::Antall)] = {}; for (uint32_t k = 0; k < 50; ++k) { Tegnbok t; const auto l = Tolk(t, Motiv(m), KRIG, 5, g.s, g.b, k * 977u); KREV(l.size() == g.s.size() && t.l == l, "tolk: alle som så det, skal ha en tolkning"); for (const Tolkning& q : l) { ++n[int(q.tanke)]; KREV((q.tanke == Tanke::Ingenting) == (q.poeng == 0), "tolk: poeng"); } }
 		for (const Ser& v : g.s) { int sum = 0; const auto l = Mulige(Motiv(m), KRIG, v, g.b); for (size_t i = 0; i < l.size(); ++i) { sum += l[i].prosent; ventet[int(l[i].tanke)] += l[i].prosent; KREV(!i || l[i].prosent <= l[i - 1].prosent + 6, "mulige: rekkefølgen"); } KREV(sum == 100 && l.size() >= 3 && l.size() <= 6, "mulige: " + std::to_string(sum) + " prosent"); }
 		for (int i = 0; i < int(Tanke::Antall); ++i) { const int fikk = n[i] / 200, lovet = ventet[i] / 400; KREV(std::abs(fikk - lovet) <= 3, std::string(Navn(Motiv(m))) + ", " + Tekst(Tanke(i)) + ": lovet " + std::to_string(lovet) + ", ble " + std::to_string(fikk)); }
-		bool uenige = false; for (int s = 0; s < int(avgjorelse::Slag::Antall); ++s) { std::set<int> vei; for (int i = 1; i < int(Tanke::Antall); ++i) if (n[i]) vei.insert(Peker(Tanke(i), avgjorelse::Slag(s))); uenige |= vei.size() > 1; } KREV(uenige, std::string(Navn(Motiv(m))) + ": alle er alltid enige");
+		bool uenige = false; for (int s = 0; s < avgjorelse::OM_BYER; ++s) { std::set<int> vei; for (int i = 1; i < int(Tanke::Antall); ++i) if (n[i]) vei.insert(Peker(Tanke(i), avgjorelse::Slag(s))); uenige |= vei.size() > 1; } KREV(uenige, std::string(Navn(Motiv(m))) + ": alle er alltid enige");
 	}
 	{ // minnene og trekkene farger det man ser
 		Bygda a(3); a.Hendt(minner::Slag::Brann, 0, 1); a.Hendt(minner::Slag::Reddet, 1, 2); const auto sint = Mulige(Motiv::DromGammelVenn, KRIG, a.s[0], a.b), glad = Mulige(Motiv::DromGammelVenn, KRIG, a.s[1], a.b), fremmed = Mulige(Motiv::DromGammelVenn, KRIG, a.s[2], a.b);
@@ -69,7 +69,7 @@ static void Raadene()
 
 static void Lagringen()
 {
-	Bygda g(30); g.Hendt(minner::Slag::Tyveri, 0, 9); for (int m = 0; m < int(Motiv::Antall); ++m) Tolk(g.t, Motiv(m), Om(avgjorelse::Slag(m % int(avgjorelse::Slag::Antall)), 2 + m), 5 + m, g.s, g.b, uint32_t(m)); std::ostringstream o; Skriv(o, g.t); std::istringstream i(o.str() + "7"); Tegnbok k; int neste = 0; KREV(Les(i, k) && k == g.t && (i >> neste) && neste == 7, "lagring: ulik");
+	Bygda g(30); g.Hendt(minner::Slag::Tyveri, 0, 9); for (int m = 0; m < int(Motiv::Antall); ++m) Tolk(g.t, Motiv(m), Om(avgjorelse::Slag(m % avgjorelse::OM_BYER), 2 + m), 5 + m, g.s, g.b, uint32_t(m)); std::ostringstream o; Skriv(o, g.t); std::istringstream i(o.str() + "7"); Tegnbok k; int neste = 0; KREV(Les(i, k) && k == g.t && (i >> neste) && neste == 7, "lagring: ulik");
 	{ std::istringstream tom("1 0 "); Tegnbok q = g.t; KREV(Les(tom, q) && q.l.empty(), "lagring: tom"); }
 	for (const char* x : {"", "2 0 ", "1 -1 ", "1 1 0 0 1 0 -1 0 0 3 2 ", "1 1 0 9 1 0 -1 0 0 3 2 5 ", "1 1 0 0 7 0 -1 0 0 3 2 5 ", "1 1 0 0 1 0 -1 0 0 3 2 46 ", "1 1 0 0 0 0 -1 0 0 3 2 5 ", "1 1 -1 0 1 0 -1 0 0 3 2 5 "}) { std::istringstream d(x); Tegnbok q = g.t; KREV(!Les(d, q) && q == g.t, std::string("lagring: ble godtatt: ") + x); }
 }
@@ -79,7 +79,7 @@ static void Bygden()
 {
 	for (int fro = 1; fro <= 6; ++fro) for (int m = 0; m < int(Motiv::Antall); ++m)
 	{
-		gard::Bygd g; g.NyDal(uint32_t(fro) * 31u); const std::string hvor = "dal " + std::to_string(fro) + ", " + Navn(Motiv(m)); for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), g.folk[0].x, g.folk[0].y); g.aand.konto.poeng = 20; const Spm s = Om(avgjorelse::Slag(m % int(avgjorelse::Slag::Antall))); const auto t = aand::Tegn(int(Slaget(Motiv(m))));
+		gard::Bygd g; g.NyDal(uint32_t(fro) * 31u); const std::string hvor = "dal " + std::to_string(fro) + ", " + Navn(Motiv(m)); for (int i = 0; i < 6; ++i) g.NyFolk("F" + std::to_string(i), g.folk[0].x, g.folk[0].y); g.aand.konto.poeng = 20; const Spm s = Om(avgjorelse::Slag(m % avgjorelse::OM_BYER)); const auto t = aand::Tegn(int(Slaget(Motiv(m))));
 		for (int i = 0; i < DOGN && aand::Hindring(g, t, innflytelse::Sak::Krig) != aand::Nei::Ingen; ++i) g.Tikk(); { const int id = g.folk[0].id; int sum = 0; const std::string foer = g.Lagre(); for (const Sjanse& q : g.Tankene(Motiv(m), s, id)) sum += q.prosent; KREV(sum == 100 && g.Lagre() == foer && g.Tankene(Motiv(m), s, 99999).empty(), hvor + ": Tankene"); }
 		gard::Bygd k; KREV(k.Last(g.Lagre()), hvor + ": kan ikke lastes"); const int poeng = g.aand.konto.poeng; const auto u = g.SendTegn(Motiv(m), s), w = k.SendTegn(Motiv(m), s); KREV(u.svar.nei == aand::Nei::Ingen && g.aand.konto.poeng < poeng, hvor + ": ble ikke sendt"); KREV(!u.tanker.empty() && u.tanker.size() == u.svar.saa.size() && g.tegnbok.l == u.tanker && u.tanker == w.tanker, hvor + ": tolkningen");
 		for (const Tolkning& q : u.tanker) KREV(q.dag == g.Dag() && q.gjelder == s.gjelder && q.sak == s.slag, hvor + ": saken"); KREV(k.Last(g.Lagre()) && k.tegnbok == g.tegnbok && k.Lagre() == g.Lagre(), hvor + ": lagringen");

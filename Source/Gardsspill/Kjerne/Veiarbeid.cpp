@@ -20,7 +20,7 @@ const veinett::Slag* Bygd::Veien(int x, int y) const { const auto i = veier.lagt
 void Bygd::Veikart()
 {
 	harVei = !veier.lagt.empty(); dekke.assign(harVei ? size_t(B) * H : 0, 0);
-	for (const auto& [r, s] : veier.lagt) if (const int k = Veirute(r); k >= 0) dekke[size_t(k)] = 1;
+	for (const auto& [r, s] : veier.lagt) if (const int k = Veirute(r); k >= 0) dekke[size_t(k)] = s == veinett::Slag::Grus ? 2 : 1;
 }
 
 // ------------------------------------------------ det spilleren gjør
@@ -39,7 +39,7 @@ Byggfeil Bygd::HindringVei(int x, int y) const
 {
 	if (strid.flokk) return Byggfeil::Angrep;
 	if (Grav(x, y)) return Byggfeil::Grav;
-	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || veier.lagt.count(r) || veier.bestilt.count(r)) return Byggfeil::Opptatt;
+	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || !veier.Kan(r, veinett::Slag::Vei)) return Byggfeil::Opptatt;
 	for (int by = Byen(x, y, 1, 1); by >= 0; by = Byen(x, y, 1, 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
 	if (FraBaalet(y * B + x)) return Byggfeil::Ingen;
 	const int her = Omraade(y * B + x); // ei bestilt bru åpner landet den fører til, så veien kan fortsette der
@@ -47,9 +47,9 @@ Byggfeil Bygd::HindringVei(int x, int y) const
 	return Byggfeil::IngenVei;
 }
 
-int Bygd::LeggVei(const std::vector<std::pair<int, int>>& ruter)
+int Bygd::LeggVei(const std::vector<std::pair<int, int>>& ruter, veinett::Slag slag)
 {
-	int n = 0; for (const auto& [x, y] : ruter) if (HindringVei(x, y) == Byggfeil::Ingen) n += veier.Bestill({x - HjorneX(), y - HjorneY()}, veinett::Slag::Vei);
+	int n = 0; for (const auto& [x, y] : ruter) if (HindringVei(x, y) == Byggfeil::Ingen) n += veier.Bestill({x - HjorneX(), y - HjorneY()}, slag);
 	return n;
 }
 
@@ -78,7 +78,7 @@ bool Bygd::LeggBru(int x0, int y0, int x1, int y1)
 
 int Bygd::AngreVei(int x, int y)
 {
-	const int n = veier.Angre({x - HjorneX(), y - HjorneY()}); if (n) for (Folk& f : folk) if (Legger(f) && !veier.bestilt.count(Veisted(f.plan.sted))) Avbryt(f, false);
+	const int n = veier.Angre({x - HjorneX(), y - HjorneY()}); if (n) veivekst.neste = Dag() + veivekst::NEI; if (n) for (Folk& f : folk) if (Legger(f) && !veier.bestilt.count(Veisted(f.plan.sted))) Avbryt(f, false);
 	return n;
 }
 
@@ -89,7 +89,7 @@ bool Bygd::Legger(const Folk& f) { return f.plan.gjor == Gjor::Arbeid && f.plan.
 bool Bygd::VelgVei(Folk& f)
 {
 	// noe annet er bygget eller plantet der siden
-	std::erase_if(veier.bestilt, [&](const auto& p) { const int r = Veirute(p.first); return r < 0 || (p.second.slag == veinett::Slag::Vei ? !Veigrunn(r % B, r / B) : !vann[size_t(r)] && !vad[size_t(r)]); });
+	std::erase_if(veier.bestilt, [&](const auto& p) { const int r = Veirute(p.first); return r < 0 || (p.second.slag != veinett::Slag::Bru ? !Veigrunn(r % B, r / B) : !vann[size_t(r)] && !vad[size_t(r)]); });
 	if (veier.bestilt.empty()) return false;
 	std::set<int> tatt; int ute[VARER] = {}; for (const Folk& a : folk) if (a.id != f.id && Legger(a)) { tatt.insert(a.plan.sted); if (const auto i = veier.bestilt.find(Veisted(a.plan.sted)); i != veier.bestilt.end()) ute[veinett::Koster(i->second.slag).vare] += veinett::Koster(i->second.slag).antall; }
 	std::vector<std::pair<int, int>> naer; int trengs[VARER] = {}; // avstand i luftlinje, og ruten
@@ -103,7 +103,7 @@ bool Bygd::VelgVei(Folk& f)
 	const auto se = [&](int r)
 	{
 		const auto& q = veier.bestilt.at(Veisted(r)); const auto prov = [&](int fra) { if (sperret[fra] || !KanNaa(fra)) return; if (const int d = Avstand(fra); d < bd) { bd = d; p.rute = fra; p.sted = r; p.igjen = q.igjen; slag = q.slag; } };
-		if (q.slag == veinett::Slag::Vei) prov(r); else for (int i = 0; i < 4; ++i) { const int x = r % B + DX[i], y = r / B + DY[i]; if (Fri(x, y)) prov(y * B + x); }
+		if (q.slag != veinett::Slag::Bru) prov(r); else for (int i = 0; i < 4; ++i) { const int x = r % B + DX[i], y = r / B + DY[i]; if (Fri(x, y)) prov(y * B + x); }
 	};
 	for (size_t i = 0; i < n; ++i) se(naer[i].second);
 	if (bd >= UENDELIG && naer.size() > n) { std::sort(naer.begin(), naer.end()); for (size_t i = n; i < naer.size() && bd >= UENDELIG; ++i) se(naer[i].second); } // de nærmeste kan ligge på feil side av vannet, eller midt i ei bru uten at noen kommer dit
@@ -126,7 +126,7 @@ void Bygd::Veiarbeid(Folk& f, int fart)
 {
 	const int r = f.plan.sted; const Rute sted = Veisted(r); const auto i = veier.bestilt.find(sted); if (i == veier.bestilt.end()) { Avbryt(f, false); return; }
 	const auto slag = i->second.slag; const auto& k = veinett::Koster(slag);
-	if (f.vare != k.vare || f.antall < k.antall || (slag == veinett::Slag::Vei && !Veigrunn(r % B, r / B))) { Avbryt(f, false); return; }
+	if (f.vare != k.vare || f.antall < k.antall || (slag != veinett::Slag::Bru && !Veigrunn(r % B, r / B))) { Avbryt(f, false); return; }
 	i->second.igjen = std::max(0, i->second.igjen - fart); if (i->second.igjen) return;
 	brukt[k.vare] += k.antall; if (k.vare == VED) byggved += k.antall;
 	f.antall -= k.antall; if (!f.antall) f.vare = -1;
@@ -137,8 +137,9 @@ void Bygd::Veiarbeid(Folk& f, int fart)
 void Bygd::Lagt(int r)
 {
 	const Rute sted = Veisted(r); const auto i = veier.bestilt.find(sted); if (i == veier.bestilt.end()) return; const auto slag = i->second.slag;
-	veier.Ferdig(sted); stier.Glem(sted.first, sted.second); if (harVei) dekke[size_t(r)] = 1; else Veikart();
-	if (slag == veinett::Slag::Vei) { if (oppslag[size_t(r)] && ting.at(oppslag[size_t(r)]).slag == Slag::Spire) TaBort(oppslag[size_t(r)]); }
+	veier.Ferdig(sted); if (const int gikk = stier.Slitt(sted.first, sted.second)) veivekst.trafikk.Sett(sted.first, sted.second, gikk); stier.Glem(sted.first, sted.second); // de som gikk på stien, går på veien
+	if (harVei) dekke[size_t(r)] = slag == veinett::Slag::Grus ? 2 : 1; else Veikart();
+	if (slag != veinett::Slag::Bru) { if (oppslag[size_t(r)] && ting.at(oppslag[size_t(r)]).slag == Slag::Spire) TaBort(oppslag[size_t(r)]); }
 	else { vad[size_t(r)] = 1; if (vann[size_t(r)]) { vann[size_t(r)] = 0; if (sperret[size_t(r)]) { sperret[size_t(r)] = 0; Aapnet(r); } } }
 	if (rotVed >= 0) nyAapne.push_back(r); // det er blitt kortere herfra
 	vandretFra = -1;

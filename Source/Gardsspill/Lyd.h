@@ -30,6 +30,7 @@ enum class ELyd : uint8
 	Skaal, Krus, Benk, SkrittStein, SkrittPlanke, Brostein,
 	Gnag, Hjelpere,
 	Avmarsj,
+	Skvulp, Baatklokke, Fortoyd, Seil, Avslag, Stillehjem,
 	Antall
 };
 

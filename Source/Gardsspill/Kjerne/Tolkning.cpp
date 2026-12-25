@@ -33,7 +33,7 @@ std::vector<tegn::Sjanse> Bygd::Tankene(tegn::Motiv m, const avgjorelse::Spm& s,
 
 Bygd::Tolket Bygd::SendTegn(tegn::Motiv m, const avgjorelse::Spm& s, int hvem)
 {
-	Tolket ut; if (int(m) < 0 || m >= tegn::Motiv::Antall || int(s.slag) < 0 || s.slag >= avgjorelse::Slag::Antall) { ut.svar.nei = aand::Nei::Ugyldig; return ut; }
+	Tolket ut; if (int(m) < 0 || m >= tegn::Motiv::Antall || int(s.slag) < 0 || int(s.slag) >= avgjorelse::OM_BYER) { ut.svar.nei = aand::Nei::Ugyldig; return ut; }
 	ut.svar = SendTegn(aand::Tegn(int(tegn::Slaget(m))), Saken(s.slag), hvem); if (ut.svar.nei != aand::Nei::Ingen) return ut;
 	avgjorelse::Spm naa = s; naa.dag = Dag(); std::vector<tegn::Ser> l; for (const int id : ut.svar.saa) if (const Folk* f = Finn(id)) l.push_back({id, &f->person});
 	ut.tanker = tegn::Tolk(tegnbok, m, naa, ut.svar.vekt, l, minnebok, Kast()); return ut;

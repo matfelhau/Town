@@ -46,6 +46,8 @@ enum class Effekt : int
 	SkrittStein, SkrittPlanke, Brostein,        // skritt på steinvei og på bru, og en stein som legges og bankes fast
 	Gnag, Hjelpere,                             // rotter som gnager i lageret, og luren og skrittene til allierte som kommer
 	Avmarsj,                                    // noen herfra drar i krig: rolige trommeslag som går sin vei, og en lav lur
+	Skvulp, Baatklokke, Fortoyd, Seil,          // vannet mot stolpene under brygga, og handelsbåten: skipsklokka, treverk mot treverk, og seilet når den drar
+	Avslag, Stillehjem,                         // løperen går uten hjelp, og de er hjemme igjen, men ikke alle
 	Antall
 };
 constexpr int PLUKKTRINN = 8;

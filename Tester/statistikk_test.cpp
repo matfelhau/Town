@@ -279,7 +279,7 @@ int main()
 		const int dager = fro <= 2 ? 130 : 40; const bool hjelp = fro < 9; // de siste får ingenting, så noen sulter, fryser og drar
 		for (int i = 0; i < dager * DOGN; ++i)
 		{
-			if (hjelp && i % (DOGN / 2) == 100 && i < 60 * DOGN) { Styr(g, r, t); if (fro % 4 == 1) Styr(uten, r2, t2); } if (i >= 60 * DOGN && i % DOGN == 0 && g.Antall(KAAL) < 60) { g.GiVarer(Lager(g), KAAL, 60); r.gitt[KAAL] += 60; if (fro % 4 == 1) uten.GiVarer(Lager(uten), KAAL, 60); }
+			if (hjelp && i % (DOGN / 2) == 100 && i < 60 * DOGN) { Styr(g, r, t); s.Folg(g, g.teller); r.Etter(s); /* gaven ses for seg, så den ikke skjuler et tre noen begynner på og feller i samme tikk */ if (fro % 4 == 1) Styr(uten, r2, t2); } if (i >= 60 * DOGN && i % DOGN == 0 && g.Antall(KAAL) < 60) { g.GiVarer(Lager(g), KAAL, 60); r.gitt[KAAL] += 60; if (fro % 4 == 1) uten.GiVarer(Lager(uten), KAAL, 60); }
 			if (fro % 4 == 1) { uten.Tikk(); uten.hendelser.clear(); }
 			g.Tikk(); r.Ulver(g); g.hendelser.clear(); const auto a = std::chrono::steady_clock::now(); s.Folg(g, g.teller); tid += std::chrono::duration<double>(std::chrono::steady_clock::now() - a).count(); ++tikk; r.Etter(s);
 			if (i % 997 == 0) r.Se(g, s, hvor);

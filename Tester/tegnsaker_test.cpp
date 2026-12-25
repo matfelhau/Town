@@ -66,8 +66,8 @@ static void Flukten()
 		for (int dag = 0; dag < 20; ++dag)
 		{
 			hat(); for (nabo::By& b : g.utland.byer) { g.utland.brukt[nabo::Mat] += b.lager[nabo::Mat]; b.lager[nabo::Mat] = 0; } for (const Vare v : {VED, KAAL, FISK}) Juks::Gi(g, v, 30);
-			const size_t foer = g.folk.size(); Juks::Fram(g, 1); int kom = 0, nei = 0; for (const auto& l : g.bynytt) if (l.slag == nabo::Nyhet::Flyktninger) ++(l.ord.find("turned away") == std::string::npos ? kom : nei); g.bynytt.clear(); // én linje når de flykter, og én til hvis de blir sendt bort
-			KREV(nei <= kom, hvor + ": sendt bort uten å ha kommet"); if (sinte) KREV(nei == kom, hvor + ": ingen ville ha dem"); if (kom && nei == kom) KREV(g.folk.size() <= foer + 1, hvor + ": de ble sendt bort, men flyttet inn"); avvist += nei; inn += kom > nei && g.folk.size() > foer; Regnskap(g, hvor);
+			const auto alle = [&g] { return g.folk.size() + size_t(g.Ute()); }; const size_t foer = alle(); Juks::Fram(g, 1); int kom = 0, nei = 0; for (const auto& l : g.bynytt) if (l.slag == nabo::Nyhet::Flyktninger) ++(l.ord.find("turned away") == std::string::npos ? kom : nei); g.bynytt.clear(); // én linje når de flykter, og én til hvis de blir sendt bort
+			KREV(nei <= kom, hvor + ": sendt bort uten å ha kommet"); if (sinte) KREV(nei == kom, hvor + ": ingen ville ha dem"); if (kom && nei == kom) KREV(alle() <= foer + 1, hvor + ": de ble sendt bort, men flyttet inn"); avvist += nei; inn += kom > nei && alle() > foer; Regnskap(g, hvor);
 		}
 		Bygd to; const std::string s = g.Lagre(); KREV(to.Last(s) && to.Lagre() == s, hvor + ": lagringen er ikke lik");
 	}

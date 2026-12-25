@@ -18,7 +18,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
 | **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på `9f87ccea` (grenen `claude/gul-peker-0.9`): `c2085a10` pluss gul musepeker. Pakket og prøvd i Unreal |
-| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | **0.10 låst** på `34ae9c76`. Bygget i Unreal med 38 selvtester i to størrelser og 0 feil. Farten måles en gang til før den pakkes. Rettelser til 0.10 starter fra `34ae9c76` på en egen gren og flettes også hit |
+| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | **0.10 låst** på `34ae9c76`. Bygget i Unreal med 38 selvtester i to størrelser og 0 feil. Farten er målt på nytt og er ikke dårligere. Pakkes fra `9b6c9923` på grenen `utgave-0.10`, som bare retter datoen. Rettelser til 0.10 går dit og flettes også hit |
 | **0.11** | En leder styrer byen, se [Rekkefolge-0.11.md](Rekkefolge-0.11.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
@@ -201,6 +201,13 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `8a58d08` | PR 544: allierte som er truet, ber oss om folk, og innbyggerne avgjør | 0.11 |
 | `c68d6a4` | PR 597: brygge, fiskere og handelsbåt | 0.11 |
 | `7b9a4f5` | PR 604: avskjed på torget før folk drar i krig, og hjemkomst etterpå | 0.11 |
+| `12cd400` | Raskere å lage nye felt: 16 % mindre tid, og helt likt land | 0.11 |
+| `1cb9d9b` | PR 609: nylig godkjente idéer lagt i versjoner | 0.11 |
+| `4cfaf93` | PR 598: folk oppgraderer veiene selv, fra sti til grus og stein | 0.11 |
+| `b901954` | PR 608: lyd til brygga, handelsbåten, løperen og hjemkomsten | 0.11 |
+| `5c765db` | PR 578: «Who decides?», fra Off til Film, og åtte områder for seg | 0.11 |
+| `53f2a41` | PR 603: den som styrer byen, med fem styreformer. Hver svarer fortsatt for seg selv når en alliert ber om hjelp | 0.11 |
+| `9388bdb` | PR 567 og 488: fanen Council og lovene. De er ikke koblet til bygda ennå, så spilleren ser dem ikke | 0.11 |
 
 ## Slik låses en utgave
 

@@ -1,10 +1,11 @@
-// Byoversikten, siden «Now» («Chronicle» står i Kronikeflate.cpp): det som venter på et valg, folkene og humøret, forrådet til våren, det som kunne vært bedre, naboene og innflytelsen.
+// Byoversikten, siden «Now» («Council» står i Raadsflate.cpp og «Chronicle» i Kronikeflate.cpp): det som venter på et valg, folkene og humøret, forrådet til våren, det som kunne vært bedre, naboene og innflytelsen.
 // Hva som skal stå der, regnes ut i Kjerne/Byoversikt.cpp. Her står plassene, tegningen og hva et klikk gjør. Siden dekker hele skjermen, og ingenting bak den får klikk
 #include "Lagring.h"
-#include "Tegnehjelp.h"
+#include "Bytegn.h"
 
 using namespace gard;
 using namespace tegning;
+using namespace bytegn;
 using Bygjor = byoversikt::Trykk; // Trykk er museknappen i ASkog
 
 namespace
@@ -23,14 +24,6 @@ void Fjes(UPensel& P, FVector2D H, int32 Humor)
 	for (int32 Y = 0; Y < 9; ++Y) { P.Flate(H + FVector2D(Inn1[Y], Y), FVector2D(9 - 2 * Inn1[Y], 1), M); if (Y > 0 && Y < 8) P.Flate(H + FVector2D(Inn1[Y] + 1, Y), FVector2D(7 - 2 * Inn1[Y], 1), C); }
 	for (const double X : {2.0, 6.0}) P.Flate(H + FVector2D(X, 3), FVector2D(1, 1), M);
 	P.Flate(H + FVector2D(3, Humor == 0 ? 5 : 6), FVector2D(3, 1), M); if (Humor != 1) for (const double X : {2.0, 6.0}) P.Flate(H + FVector2D(X, Humor == 0 ? 6 : 5), FVector2D(1, 1), M);
-}
-void Pil(UPensel& P, FVector2D H, const FLinearColor& C) { for (int32 I = 0; I < 4; ++I) P.Flate(H + FVector2D(I, I), FVector2D(1, 7 - 2 * I), C); }
-void Krystall(UPensel& P, FVector2D M, const FLinearColor& C) { for (int32 I = -4; I <= 4; ++I) P.Flate(M + FVector2D(I, -4 + FMath::Abs(I)), FVector2D(1, 9 - 2 * FMath::Abs(I)), I < 0 ? C : Gang(C, FLinearColor(0.75f, 0.75f, 0.8f))); }
-FString Kutt(UPensel& P, FString S, double Rom) { if (P.Bredde(S) <= Rom) return S; while (S.Len() && P.Bredde(S + TEXT("...")) > Rom) S.LeftChopInline(1); return S.TrimStartAndEnd() + TEXT("..."); }
-void Brutt(UPensel& P, const FString& S, FVector2D H, double Rom, int32 Hoyst, const FLinearColor& C) // brutt mellom ordene, og høyst så mange linjer
-{
-	TArray<FString> Ordene, L; S.ParseIntoArray(Ordene, TEXT(" ")); for (const FString& O : Ordene) { const FString Ny = L.Num() ? L.Last() + TEXT(" ") + O : O; if (L.Num() && P.Bredde(Ny) <= Rom) L.Last() = Ny; else L.Add(O); }
-	for (int32 I = 0; I < FMath::Min(Hoyst, L.Num()); ++I) P.Tekst(I == Hoyst - 1 && L.Num() > Hoyst ? Kutt(P, L[I] + TEXT(" ") + L[I + 1], Rom) : L[I], H + FVector2D(0, 13.0 * I), C);
 }
 }
 
@@ -73,7 +66,7 @@ ASkog::FBoks ASkog::Kortknappen(const FBoks& K) { return {K.Sted + FVector2D(INN
 // Alt som kan klikkes. Et kort klikkes på knappen, resten på hele raden
 TArray<ASkog::FTallsted> ASkog::Byfelter()
 {
-	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); TArray<FTallsted> Ut; Ut.Add({BYLUKK, Kryss(U.Boks)}); Ut.Append(Byfaner()); if (bKronike) { Kronikefelter(Ut); return Ut; } const auto Lenke = [&](const FBoks& M, const TCHAR* N) { const double L = P->Bredde(N) + 20.0; return FBoks{M.Sted + FVector2D(M.Str.X - L - 4.0, 3.0), FVector2D(L, 18.0)}; };
+	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); TArray<FTallsted> Ut; Ut.Add({BYLUKK, Kryss(U.Boks)}); Ut.Append(Byfaner()); if (Raadet()) { Raadsfelter(Ut); return Ut; } if (bKronike) { Kronikefelter(Ut); return Ut; } const auto Lenke = [&](const FBoks& M, const TCHAR* N) { const double L = P->Bredde(N) + 20.0; return FBoks{M.Sted + FVector2D(M.Str.X - L - 4.0, 3.0), FVector2D(L, 18.0)}; };
 	Ut.Add({BYFOLK, Lenke(U.Folk, TEXT("Statistics"))}); Ut.Add({BYVAAR, Lenke(U.Vaar, TEXT("Forecast"))}); if (O.byer) Ut.Add({BYNABOER, Lenke(U.Naboer, TEXT("Towns"))}); if (!Bygd.utland.byer.empty()) Ut.Add({BYAAND, Lenke(U.Aand, TEXT("Send a sign"))});
 	for (int32 I = 0; I < U.Kort.Num(); ++I) if (O.kort[I].gjor != Bygjor::Ingen) Ut.Add({BYKORT + I, Kortknappen(U.Kort[I])});
 	for (int32 I = 0; I < U.Raad.Num(); ++I) if (O.raad[I].gjor != Bygjor::Ingen) Ut.Add({BYRAAD + I, U.Raad[I]});
@@ -89,7 +82,7 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 	switch (Gjor)
 	{
 	case Bygjor::Svar: if (K) ApneByer(K->ark, K->by); break;
-	case Bygjor::Hogg: case Bygjor::Fisk: { std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
+	case Bygjor::Hogg: case Bygjor::Fisk: { if (Folkets(selvstyre::Omraade::Jobber)) break; std::vector<int> Ledige; for (const Folk& F : Bygd.folk) if (!F.barn && F.jobb == Jobb::Ingen) Ledige.push_back(F.id); int32 N = 0; for (const int Id : Ledige) if (K && N < K->antall) N += Bygd.GiJobb(Id, Gjor == Bygjor::Hogg ? Jobb::Hogg : Jobb::Fiske); Lyd->Spill(N ? ELyd::Kort : ELyd::Feil); Bysett = -1.0; break; } // siden blir stående, så man ser at det hjalp
 	case Bygjor::Bygg: Apne(EPanel::Bygg); Byggfane = Q && Q->ikon == "hus" ? BOLIGER : Q && Q->ikon == "legehytte" ? VAKTBYGG : LAGRE; break;
 	case Bygjor::Folk: Apne(EPanel::Folk); break;
 	case Bygjor::Person: if (Q && Q->ikon == "r_oks") Kortfane = KORT_JOBB; if (Q) Byvalg(BYPERSON + Q->folk); break;
@@ -100,7 +93,7 @@ void ASkog::Bytrykk(Bygjor Gjor, const byoversikt::Kort* K, const byoversikt::Ra
 
 void ASkog::Byvalg(int32 Nr)
 {
-	if (Kronikevalg(Nr)) return; const byoversikt::Oversikt O = Byen(); // en kopi, for klikket kan endre den
+	if (Raadsvalg(Nr) || Kronikevalg(Nr)) return; const byoversikt::Oversikt O = Byen(); // en kopi, for klikket kan endre den
 	if (Nr == BYLUKK) Apne(EPanel::Ingen);
 	else if (Nr == BYFOLK) Apnetall(TALL_FOLK);
 	else if (Nr == BYVAAR) Apnetall(TALL_PROGNOSE);
@@ -116,7 +109,7 @@ void ASkog::Byvalg(int32 Nr)
 void ASkog::TegnByen()
 {
 	const byoversikt::Oversikt& O = Byen(); const FByplass U = Byplass(); const int32 Over = Dra == EDra::Ingen && !MeldingUnder(Mus) ? ByfeltUnder(Mus) : -1; const FVector2D Bh = U.Banner.Sted, Bs = U.Banner.Str; const FString Navnet = Byens();
-	P->Flate(FVector2D::ZeroVector, Vindu / Flateskala(), Farge(0x0a0e1e, 0.6f)); P->Panel(U.Boks.Sted, U.Boks.Str, Farge(Morkt), 3.0); if (bKronike) { TegnKroniken(Over); return; }
+	P->Flate(FVector2D::ZeroVector, Vindu / Flateskala(), Farge(0x0a0e1e, 0.6f)); P->Panel(U.Boks.Sted, U.Boks.Str, Farge(Morkt), 3.0); if (Raadet()) { TegnRaadet(Over); return; } if (bKronike) { TegnKroniken(Over); return; }
 	const auto Felt = [&](const FBoks& K, uint32 C, const TCHAR* T, const TCHAR* Lenke, int32 Nr)
 	{
 		P->Panel(K.Sted, K.Str, Farge(FELT), 0.0); P->Flate(K.Sted + FVector2D(0, 1), FVector2D(4, K.Str.Y - 2), Farge(C)); P->Tekst(T, K.Sted + FVector2D(INN, 8), Farge(Gull));

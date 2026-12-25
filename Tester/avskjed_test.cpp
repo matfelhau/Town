@@ -22,13 +22,13 @@ static void Reglene()
 	Krev(avskjed::Dogn(0.05, 0.1) == 0.0 && avskjed::Dogn(1.0, 0.1) == 1.0 && avskjed::Dogn(0.55, 0.1) > 0.49 && avskjed::Dogn(0.55, 0.1) < 0.51, "flokken er like langt når dagen er over");
 }
 
-struct Dagen { std::set<int> farvel, hjem; klang::Lytter l; double tid = 0; int gikk = -1, marsj = 0, jubel = 0, andre = 0; bool stille = false; std::string meldt; };
+struct Dagen { std::set<int> farvel, hjem; klang::Lytter l; double tid = 0; int gikk = -1, marsj = 0, jubel = 0, rolig = 0, andre = 0; bool stille = false; std::string meldt; };
 static void Tikk(Bygd& g, Dagen& d, const std::string& hvor)
 {
 	const int ute = g.Ute(); g.Tikk(); if (g.Ute() > ute) d.gikk = g.tikk % DOGN;
 	for (const Folk& f : g.folk) if (const Samling* s = g.Samlingen(f)) { if (s->slag == Hva::Avreise) { d.farvel.insert(f.id); Krev(g.Gjoremaal(f) == std::string("Saying goodbye"), hvor + ": teksten"); } if (s->slag == Hva::Hjemkomst) d.hjem.insert(f.id); }
 	const Ting& baal = g.ting.at(g.Alle(Slag::Baal)[0]); std::vector<klang::Lytter::Hendelse> lyd; d.l.Folg(g, baal.x, baal.y, 0.1, d.tid += 0.1, lyd); d.stille |= d.l.Avskjed() > 0.3f;
-	for (const auto& e : lyd) { if (e.lyd == klang::Effekt::Avmarsj) { ++d.marsj; Krev(g.tikk % DOGN == d.gikk && e.styrke > 0.6f && e.styrke <= 1, hvor + ": trommen"); } d.jubel += e.lyd == klang::Effekt::Jubel; d.andre += e.lyd == klang::Effekt::Sorgklokke || e.lyd == klang::Effekt::Handel || e.lyd == klang::Effekt::Horn; }
+	for (const auto& e : lyd) { if (e.lyd == klang::Effekt::Avmarsj) { ++d.marsj; Krev(g.tikk % DOGN == d.gikk && e.styrke > 0.6f && e.styrke <= 1, hvor + ": trommen"); } d.jubel += e.lyd == klang::Effekt::Jubel; d.rolig += e.lyd == klang::Effekt::Stillehjem; d.andre += e.lyd == klang::Effekt::Sorgklokke || e.lyd == klang::Effekt::Handel || e.lyd == klang::Effekt::Horn; }
 	for (const auto& h : g.hendelser) if (h.slag == Hendelse::Nytt && h.tekst.rfind("People gather at the campfire", 0) == 0) d.meldt += h.tekst + "|"; g.hendelser.clear();
 }
 static void TilMorgen(Bygd& g, Dagen& d, const std::string& hvor) { do Tikk(g, d, hvor); while (g.tikk % DOGN); }
@@ -59,7 +59,7 @@ static void Ferden(uint32_t fro)
 	std::set<int> kom(g.avskjeder.liste[0].kom.begin(), g.avskjeder.liste[0].kom.end()); std::set<int> sa = d.farvel; sa.erase(a); Krev(kom == sa, hvor + ": de som tok farvel, skal huskes"); for (const Folk& f : g.folk) Krev(!g.Samlingen(f), hvor + ": avskjeden varer for lenge");
 	// hjem igjen. Vennen er blitt en bekjent, men tok farvel, og kommer likevel
 	Folk* venn = g.Finn(andre[0]); venn->person.kjente[a].nivaa = person::Forhold::Bekjent; Krev(Juks::Vend(g, flokk), hvor + ": hjem"); Dagen m; TilMorgen(g, m, hvor); Krev(g.Finn(a) && !g.Ute() && g.avskjeder.Tom(), hvor + ": ingen kom hjem"); s = Den(g, Hva::Hjemkomst);
-	Krev(s && std::binary_search(s->kommer.begin(), s->kommer.end(), a) && (!kom.count(andre[0]) || std::binary_search(s->kommer.begin(), s->kommer.end(), andre[0])), hvor + ": de som tok farvel, tar imot"); Dagen h; Krev(Likt(g), hvor + ": lagringen ved hjemkomsten"); TilMorgen(g, h, hvor); Krev(h.jubel == 1 && !h.marsj && !h.andre && !h.stille, hvor + ": lyden når de kommer hjem"); Krev(h.hjem.size() >= 2 && h.farvel.empty() && h.meldt == "People gather at the campfire to welcome " + g.Finn(a)->navn + " home|", hvor + ": mottakelsen: " + h.meldt + std::to_string(h.hjem.size())); Krev(g.samlinger.liste.empty() || !Den(g, Hva::Hjemkomst), hvor + ": den er over");
+	Krev(s && std::binary_search(s->kommer.begin(), s->kommer.end(), a) && (!kom.count(andre[0]) || std::binary_search(s->kommer.begin(), s->kommer.end(), andre[0])), hvor + ": de som tok farvel, tar imot"); Dagen h; Krev(Likt(g), hvor + ": lagringen ved hjemkomsten"); TilMorgen(g, h, hvor); Krev(h.jubel == 1 && !h.rolig && !h.marsj && !h.andre && !h.stille, hvor + ": lyden når de kommer hjem"); Krev(h.hjem.size() >= 2 && h.farvel.empty() && h.meldt == "People gather at the campfire to welcome " + g.Finn(a)->navn + " home|", hvor + ": mottakelsen: " + h.meldt + std::to_string(h.hjem.size())); Krev(g.samlinger.liste.empty() || !Den(g, Hva::Hjemkomst), hvor + ": den er over");
 }
 
 static void Ellers()
@@ -79,7 +79,7 @@ static void Ellers()
 /** En alliert ber om hjelp, og noen går av seg selv (Bistand.cpp). Det samme følget får avskjed ved bålet, og de som overlever, blir tatt imot. */
 static void Allierte()
 {
-	int gikk = 0, avskjeder = 0, hjemme = 0, falt = 0;
+	int gikk = 0, avskjeder = 0, hjemme = 0, rolige = 0, falt = 0;
 	for (uint32_t fro = 1; fro <= 14; ++fro)
 	{
 		const std::string hvor = "hjelp fra bygd " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 8; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0); nabo::Verden& v = g.utland; int by = -1, mot = -1;
@@ -99,11 +99,12 @@ static void Allierte()
 			else if (!g.Ute())
 			{
 				std::vector<int> levende; for (const int id : drar) if (g.Finn(id)) levende.push_back(id); falt += int(drar.size() - levende.size()); Krev(g.graver.size() >= graver + drar.size() - levende.size(), hvor + ": de falne har ingen grav"); const Samling* s = Den(g, Hva::Hjemkomst); Krev(s ? s->hvem == levende : levende.empty() || !farvel /* de har ingen her, og ingen tok farvel heller */, hvor + ": de som lever, og bare de, blir tatt imot");
-				Krev(g.avskjeder.Tom() && Likt(g), hvor + ": alt er ryddet når de er hjemme"); hjemme += s != nullptr; break;
+				Krev(g.avskjeder.Tom() && Likt(g), hvor + ": alt er ryddet når de er hjemme"); hjemme += s != nullptr;
+				if (s) { const bool noen = levende.size() < drar.size(); Dagen h; TilMorgen(g, h, hvor); Krev(h.jubel == !noen && h.rolig == noen, hvor + (noen ? ": ingen jubler når noen har falt" : ": de jubler når alle kom hjem")); rolige += noen; } break;
 			}
 		}
 	}
-	printf("  %d ganger gikk noen for å hjelpe en alliert, %d avskjeder, %d mottakelser, %d falt\n", gikk, avskjeder, hjemme, falt); Krev(gikk >= 4 && avskjeder >= 3 && hjemme >= 3, "for få gikk for å hjelpe");
+	printf("  %d ganger gikk noen for å hjelpe en alliert, %d avskjeder, %d mottakelser, %d av dem uten jubel, %d falt\n", gikk, avskjeder, hjemme, rolige, falt); Krev(gikk >= 4 && avskjeder >= 3 && hjemme >= 3 && rolige >= 1, "for få gikk for å hjelpe");
 }
 
 int main()

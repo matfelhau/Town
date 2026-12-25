@@ -264,6 +264,25 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
+### Den som styrer byen (0.11)
+- **`Kjerne/Styre.*` (`gard::styre`)** avgjør hvem som er leder, hvordan makten skifter, hva lederen velger i hverdagen, og hva misfornøyde folk gjør. Modulen kjenner ikke bygda: den som kobler, fyller ut `Borger` og `Byen` og kaller `Morgen` én gang i døgnet. Det som hendte, kommer tilbake i `Dagen`, og `Tekst` lager linjen.
+- **Hvem som bestemmer:** `Hvem(t, voksne, emne)` gir en liste med id-er og en `avgjorelse::Bestemmer`. Under de eldste og ordføreren avgjør alle voksne om krig, fred, allianser og flyktninger, som før. Rådet trenger tre av fem, og høvding og krone bestemmer alene. En tom liste betyr at ingenting endres.
+- **`avgjorelse::Tell`** tar nå `naa`, det som gjelder i dag. Det blir stående når ingen vinner.
+- **Hverdagsvalg:** `Tilstand::valg` har ett tall for hvert `Omraade`. Bygda skal bare bruke det der området står på folkene, og sette det samme i `Byen::folkene`. Matvalget gjelder bare så lenge loven om mat står på «som før» (`rasjon::Porsjon::Full`). Har byen vedtatt noe annet, går loven foran.
+- **Styreformen:** byen begynner med de eldste. De andre åpner etter hvor mange folk byen har hatt (`AAPNER`), og byen kan ta opp et bytte selv. Spilleren kan bare `Foresla` og `Stott`.
+- **Misnøye:** `Motstand` går trinn for trinn etter dager med lite tillit. `Arbeid` er prosenten det koster. `VilFlytte` er et ønske, og bygda avgjør om det kan skje. Ingen dør i modulen.
+- **Koblingen** er `Kjerne/Styringen.cpp`: `Bygd::styret` er tilstanden (delen `STYRE`), `Borgerne` og `Styrebyen` er det reglene får vite, og `Styremorgen` kalles sist om morgenen. `Bygd::Stemmer` lar rådet, høvdingen eller kongen avgjøre alene (`Avgjort`), og viser da bare svarene deres. Er ingen av dem hjemme, avgjør alle. Krig er unntatt, for der er svaret hvem som er klare.
+- `Styrebyen().folkene` kommer fra `Bygd::Folkene`, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som bruker `styret.valg`. Der spilleren bestemmer, har valgene ingen virkning, og folk blir ikke uenige med lederen om dem.
+- **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
+### Lover og holdninger (0.11, ikke koblet til bygda)
+- **`Kjerne/Lov.*` (`gard::lov`)** har fire lover: mat når det er lite, hvem som må i krig, ekteskap og straff for drap. Valg 0 er alltid det som gjelder i dag, så ingenting endrer seg før noen har stemt. Straffen for drap er stengt til `Sted::dommer` er sann (0.13).
+- **Bygda kaller `lov::NyMorgen` én gang i døgnet**, etter `minner::NyMorgen`, med alle voksne (også dem som er ute), og `lov::Borte` når noen dør eller drar. Den lagrer `Lovbok` og `Vedtakene`, hver i sin navngitte del.
+- **Hvem som avgjør,** er `lov::Styret`, som `Kjerne/Styre.*` fyller ut. Er `folket` sann, tar noen opp loven når over halvparten har likt et forslag bedre i fire dager, og det stemmes to dager etter. Er den usann, endrer den ene lederen loven alene. En lov får stå i ett år. Spilleren kan foreslå (`Foreslaa`) og hviske til én som er usikker (`Hvisk`), men aldri bestemme.
+- **`Kjerne/Holdning.*` (`gard::holdning`)** er fire tall for hver voksen: straff, fremmede, deling og skikker. De følger av lynnet og litt av foreldrene, flyttes av nye minner (tabellen i `Holdning.cpp`) og blekner litt for hvert år. Et nytt slag minne trenger en linje der.
+- **Det som følger av en lov,** spørres det om her: `Porsjonen`, `Innkalt`, `KanGifte` og `Drapsfare`. Par som alt er gift, forblir gift. `Misfornoyde` gir 0 til 100 for hver voksen, og brukes av styret til tillit og protest.
+- `Velger::samme` er sann for den som er sammen med en av samme kjønn, eller kan bli det (`Bygd::Legningen` er ikke `Andre`). `naerSamme` og `naerDrapsmann` gjelder familie og venner.
+- `avgjorelse::Spm::naa` er valget som gjelder, og `forslag` gjør spørsmålet til for eller mot. Tegnene handler bare om slagene under `OM_BYER`.
+
 ### Tolkningen av tegnene
 - **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.
 - **Skjermen kaller `Bygd::SendTegn(motiv, spm, hvem)`** (`Kjerne/Tolkning.cpp`). Den sender tegnet, trekker prisen og lar alle som så det, tolke det med en gang. `tanker` er det hver av dem tenkte, `tegn::Tekst` er linjen til kortet, og en med `poeng` over 0 tror på det (lyden `Tolket`).
@@ -700,16 +719,25 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Reglene:** `Kjerne/Veinett.*` (`gard::veinett`) har prisene, det som er lagt og bestilt, og `Forslag`. Den kjenner ikke `Bygd`. Koblingen er `Kjerne/Veiarbeid.cpp`. Rutene i `Bygd::veier` regnes fra `HjorneX` og `HjorneY`, som i `Sti.h`.
 - **Spilleren bestiller:** `HindringVei(x, y)` og `LeggVei(ruter)` for en vei, `HindringBru(x0, y0, x1, y1)` og `LeggBru(...)` for ei bru. Ei bru går rett fra land til land over høyst ni ruter vann eller vadested. `AngreVei(x, y)` tar bort det som ikke er lagt ennå. Det som er lagt, blir liggende.
 - **Folk legger:** de som har jobben Bygg, tar veiene når det ikke er noe annet å bygge. Bønder som venter, og andre som ikke har noe å gjøre, hjelper til når verken mat eller hus trenger dem, og henter stein når det mangler (`FinnPaa`). De henter på lageret og legger én rute om gangen: tre stein for vei, fire ved for bru. Varene føres som brukt når ruten er ferdig.
-- **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
+- **Farten:** et skritt mellom to ruter med vei eller bru tar ett tikk mindre, og koster 1 mindre i veivalget. Grus sparer et halvt tikk (`spart` i prislisten), og koster det samme i veivalget. Vanlige stier er fortsatt bare til pynt. Endres prisene, må `SKRAA` og `RETT` minus `SPARER` være minst 1, og likt begge veier.
 - **Ei bru er et vadested i `vad`**, så ingen bygger på den. `Veien(x, y)` sier hva som ligger på ruten. På en steinvei svarer `Hindring` `Byggfeil::Vei` for hus, lager, åker og fakkel. Mur og port kan gå over den. `HindringVei` svarer `Byggfeil::Grav` på en grav, og ingen graver legges der det er lagt eller bestilt vei.
 - **Folk foreslår:** `Veiforslag()` gir rutene de går mest på, én rute bred. `Bruforslag()` gir stedet nær bålet der ei bru korter mest, og `spart` er 0 når ingen trengs. Ingenting bygges uten at noen bestiller det. Begge tar rundt et millisekund, så spør når panelet åpnes og ikke for hvert bilde.
 - **Lagringen:** delen `VEIER`, bare når det finnes veier. Prøven er `Tester/veinett_test.cpp`, og `Juks::Veiene` gjør alt som er bestilt, ferdig.
 - **Skjermen:** `Veiflate.cpp`, bildene fra `Verktoy/vei.js` og selvtesten `-Vei` (`Veitest.cpp`). Verktøyet heter Road (tast 7), og Remove er flyttet til 8. Draget er `Drarekke()`, det samme som muren bruker. Der det krysser vann fra strand til strand, blir det bru, så ett verktøy er nok. `Veiplan(rekke)` sier hva draget blir til, og hvorfor noe ikke går.
-- **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra når lageret har det som trengs, høyst hver sjette dag. Beskjeden lagres ikke.
+- **Ønskene** vises svakt mens Road er framme, og ett klikk bestiller hele ønsket. Ellers ser spillet etter én gang om dagen, og sier fra om ei bru når lageret har det som trengs, høyst hver sjette dag. Veiene legger folk selv, se under. Beskjeden lagres ikke.
 - **Veien på den andre siden** av ei bestilt bru kan bestilles med en gang, selv om ingen kommer dit ennå.
 - **Vannet under ei bru:** `ASkog::Landet` sier vann og ikke vadested der det ligger ei bru, så bakken tegnes som før. Reglene bruker `Vad`.
 - **Kartet:** `FKartbilde::Veiene` tegner veier og bruer som streker med mørk kant.
 - **Mangler:** det som er lagt, kan ikke tas bort.
+
+## Folk oppgraderer veiene selv (0.11, første del)
+- **Reglene:** `Kjerne/Veivekst.*` (`gard::veivekst`). Tabellen `TRINN` har alt som kan stilles: hvor mange som må gå der, bytrinn, antall folk, og steinen som skal ligge igjen. Sti blir grus fra leiren av, og grus blir stein fra landsbyen av. En vei går aldri ned igjen. Brolagte gater og torg er ikke laget.
+- **Når:** `Bygd::Veimorgen` velger én strekning om gangen, ikke om vinteren, ikke i strid, og bare med mat for `MATDAGER` dager. `Steinrest` er lageret minus det byggeplassene mangler. Strekningen kommer fra `veinett::Forslag`, og hjørnene fylles ut så veien henger sammen. Så legges den som det spilleren bestiller.
+- **Trafikken:** `Bygd::veivekst.trafikk` teller skritt på lagte veier, på samme måte som `Bygd::stier`. Stien gir tallet videre til veien når den legges.
+- **Grus er `veinett::Slag::Grus`.** Den koster én stein per rute. Hus og åkrer kan bygges over den, som over en sti, og steinen er da borte. `Veifast(x, y)` sier om det ligger noe som ikke kan bygges over. Spilleren kan legge steinvei på den.
+- **Spilleren** får beskjed den første gangen, og kan angre med Remove. Da lar folk være i `NEI` dager.
+- **Lagringen:** delen `VEIVEKST`, bare når noe er telt eller valgt. Grusen ligger i `VEIER` som slag 2. Eldre bygder åpnes som før.
+- **Bildene** er `grus_<maske>` fra `Verktoy/vei.js`. Prøven er `Tester/veivekst_test.cpp`, og selvtesten er `-Veivekst`.
 
 ## Fødsler i store bygder
 
@@ -896,3 +924,26 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - Et skjult drap står som «went missing» til noen finner den døde. Morderen nevnes først når det er dømt.
 - `Kronikeflate.cpp` har plassene, tegningen, klikkene og rullingen. `Byfelter()`, `Byvalg()` og `TegnByen()` sender videre dit når `bKronike` er satt. Selvtesten er `SelvtestKronike.cpp` (`-Kronike`).
 - `Kjerne/Kronike.*` (C77) er en egen modul med egen lagring, og brukes ikke.
+
+## Hvem som bestemmer, «Who decides?» (0.11)
+
+`Kjerne/Selvstyre.*` er innstillingen, og `Kjerne/Bystyre.cpp` er det folkene gjør når de bestemmer over byen. Prøven er `selvstyre_test`, og selvtesten heter `-Styre`.
+
+- **Åtte områder**, hvert på spilleren («You») eller folkene («Folk»): behov, venner og familie, jobber, bygging, mat og forsyninger, handel, forsvar og krig, utforsking. Spør alltid `Bygd::Folkene(selvstyre::Omraade::…)`. Nivåene Off, Low, Normal, High og Film er bare ferdige oppsett, og Custom er alt annet. Ingen regel skal spørre om nivået.
+- **Normal er spillet slik det var.** En gammel lagring er på Normal. Delen `SELVSTYRE` skrives bare når valget er noe annet. Et nytt område legges sist, og er som i Normal i lagringer fra før det fantes.
+- **Behov på «You»:** en voksen spiser, sover, vasker seg og går på do bare når spilleren sier det. `Selvhjulpen(f)` er sann for barn og syke uansett. `Trenger()` gir listen over dem som trenger beskjed, det verste først, og `GiOrdre(folk, ordre)` gir den samme ordren til flere. Den som ikke får sove, segner om, og den som ikke spiser, dør. Tørst langt ute tar folk seg alltid av selv.
+- **Venner på «You»:** ingen går bort til hverandre av seg selv, og de blir ikke kjent av å arbeide eller sove ved siden av hverandre. En prat spilleren ber om, virker som før. Følelsene er deres egne. På kroa går de selv bare når både behov og venner er folkenes, ellers når spilleren ber dem slappe av om kvelden.
+- **Jobber på «Folk»:** hvert tjuende sekund på vanlig fart bytter høyst én voksen jobb. `Onskes` sier hvor mange byen trenger av hver, det viktigste først, og resten deles mellom ved og fisk etter hva det er minst av. Den som liker arbeidet og kan det, går foran (`jobbvalg::Se`). Står et tre i den korteste veien til vannet, hogges det.
+- **Bygging på «Folk»:** én byggeplass om gangen. Rekkefølgen er lys mot ulvene, senger, lager, og så hyttene, kroa og skolen når byen er stor nok. En ny bygning er én linje i `Byggene`. Jordene hører til mat. Folkene bygger ikke mur eller port ennå.
+- **Mat på «Folk»:** de følger rådet fra `rasjon::Raadet`. **Handel:** de tar imot tilbud når de har nok av det de gir, sier ja til en allianse når de fleste vil, og sender to som handler når det er mye av noe og lite av noe annet. **Krav fra andre byer** svarer de på når både handel og forsvar er deres. **Forsvar på «You»:** avstemninger om allianser og fast handel stopper ikke spilleren lenger. Mot til å slåss har hver person fortsatt selv.
+- **Lederen** velger hva folkene legger vekt på, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som spør. `styre::Omraade` er de samme områdene i samme rekkefølge uten behov og venner; bygget stopper hvis det endres.
+- **På skjermen:** siden er `ESide::Styre` i `Meny.cpp`, fra «New game» og pausemenyen. Når folkene bestemmer noe, kaller skjermen `ASkog::Folkets(omraade)` før den endrer noe: er svaret ja, får spilleren vite det, og ingenting skjer. Nye knapper som gir jobber, bygger, sparer på maten eller handler, må gjøre det samme.
+- Alt går gjennom de samme grepene som spilleren har, så regnskapet for varer er det samme. Ingenting er tilfeldig, og `Bystyre.cpp` lagrer ingenting.
+
+### Fanen «Council» (0.11)
+
+- `Kjerne/Raadsside.*` lager siden med `raadsside::Lag(Regler, Grunnlag)`. Den har ingen egne regler: alt spørres det om i `Lov.h`, `Styre.h` og `Holdning.h`, så siden viser det samme som når det stemmes. `Tester/raadsside_test.cpp` prøver det.
+- `Raadsflate.cpp` tegner den, og knappene kaller bare `lov::Foreslaa`, `lov::Hvisk` og `styre::Foresla`. Selvtesten er `-Raad`.
+- **Reglene er ikke koblet til bygda ennå, og derfor vises ikke fanen.** Den som kobler dem til, lar `ASkog::Raadsreglene()` peke på det bygda lagrer (`styre::Tilstand`, `lov::Lovbok` og `avgjorelse::Vedtakene`), og fjerner `Raadsregler` og `bRaadsregler`. Da kommer fanen av seg selv.
+- `raadsside::Les(Bygd)` fyller ut borgerne og byen til begge modulene. `urett`, `kamper`, `trussel`, `naerDrapsmann`, `dommer` og det som hendte i natt, må den som kobler til, fylle ut.
+- Å snakke med noen, foreslå en lov og foreslå en styreform koster ikke innflytelse, for reglene har ingen pris på det. Bestemmes det en pris, trekkes den i `Raadsvalg()`.

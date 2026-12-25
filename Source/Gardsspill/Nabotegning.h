@@ -21,6 +21,7 @@ struct FNabosyn
 	gard::nabo::Verden* Verden = nullptr;
 	const gard::nabo::Bygda* Vi = nullptr;
 	const gard::byskjerm::Dagbok* Dagbok = nullptr;
+	bool bFolkene = false;                // folkene bestemmer over handelen, se Selvstyre.h
 	FIntPoint Hjorne = FIntPoint(0, 0);   // ruten på skjermens kart der rute 0, 0 i Verden er
 	FIntPoint Leirplass = FIntPoint(0, 0); // et åpent sted i bygda der besøkende kan stå, i ruter på skjermens kart
 	FIntPoint Fangeplass = FIntPoint(0, 0); std::vector<gard::byplan::Figur> Fanger; // de som er fanger i bygda, i ruter på skjermens kart

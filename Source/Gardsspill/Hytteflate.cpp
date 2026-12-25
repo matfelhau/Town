@@ -44,7 +44,7 @@ void ASkog::VelgHytte(int32 Id) { Hytte = Id; bVelgLaerer = false; Valgt = 0; Ap
 void ASkog::Hytteklikk() // et klikk på en arbeider åpner jobbpanelet for den personen
 {
 	if (const int32 K = HytteknappUnder(Mus); K >= 0) { if (HytteknappUnder(Trykket) == K) Hytteknapp(K); return; }
-	if (Oppknapp().Har(TilFlate(Mus))) { if (Oppknapp().Har(TilFlate(Trykket))) { const bool bStans = Bygd.Trinnet(Hytte).bygger, bOk = bStans ? Bygd.StansOpp(Hytte) : Bygd.Oppgrader(Hytte); Lyd->Spill(!bOk ? ELyd::Feil : bStans ? ELyd::Slipp : ELyd::Kort); } return; }
+	if (Oppknapp().Har(TilFlate(Mus))) { if (Oppknapp().Har(TilFlate(Trykket)) && !Folkets(selvstyre::Omraade::Bygging)) { const bool bStans = Bygd.Trinnet(Hytte).bygger, bOk = bStans ? Bygd.StansOpp(Hytte) : Bygd.Oppgrader(Hytte); Lyd->Spill(!bOk ? ELyd::Feil : bStans ? ELyd::Slipp : ELyd::Kort); } return; }
 	if (Sengeklikk()) return;
 	const std::vector<int> Hvem = Bygd.Arbeidere(Hytte); for (int32 I = 0; I < static_cast<int32>(Hvem.size()); ++I) if (Arbeiderboks(I).Har(TilFlate(Mus))) { Hytte = 0; Velg(Hvem[I], false); return; }
 }

@@ -27,10 +27,10 @@ static void SammeSpill()
 {
 	for (int fro = 1; fro <= 2; ++fro)
 	{
-		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE") && !Har(a, "MENING"), hvor + ": en ny bygd lagrer noe den ikke har");
+		Bygd a, b; a.NyVerden(uint32_t(fro) * 7919u); b.NyVerden(uint32_t(fro) * 7919u); a.veivekst.neste = b.veivekst.neste = 1 << 29; /* folk legger steinvei først i landsbyen, så veiene ville vært ulike. De prøves i veivekst_test */ Provespiller p, q; const std::string hvor = "verden " + std::to_string(fro); Krev(!Har(a, "BYTRINN") && !Har(a, "EIE") && !Har(a, "MENING"), hvor + ": en ny bygd lagrer noe den ikke har");
 		for (int t = 0; t < 4 * person::AAR * DOGN; ++t)
 		{
-			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b); a.marked = {}; a.samlinger = {}; /* markedet og samlingene endrer hva folk gjør, og prøves i marked_test og samling_test */
+			p.Tikk(a, 100); q.Tikk(b, 100); a.Tikk(); b.Tikk(); a.hendelser.clear(); b.hendelser.clear(); Glem(b); a.marked = {}; a.samlinger = {}; a.styret = {}; b.styret = {}; /* markedet, samlingene og den som styrer endrer hva folk gjør, og prøves i marked_test, samling_test og styring_test */
 			if (t % (3 * DOGN) == 700) { Krev(Likt(a), hvor + ": lagringen ble endret"); Eierne(a, hvor); Bygd c; Krev(c.Last(a.Lagre()), hvor + ": kan ikke lastes"); Glem(c); Krev(c.Lagre() == b.Lagre(), hvor + ": spillet går annerledes dag " + std::to_string(a.Dag())); }
 		}
 	}
