@@ -282,6 +282,10 @@ std::vector<float> Lydeffekt(Effekt e, int utgave)
 	{ Lerret l(3.60f, fro); for (int i = 0; i < 5; ++i) { const float t = 0.62f * float(i), s = 1.0f - 0.10f * float(i); for (int k = 0; k < 7; ++k) { const float u = t + v.Mellom(0, 0.075f); l.Klokke(u, v.Mellom(78, 116), 0.045f, 0.42f * s, 1.5f); l.Sus(u, 0.07f, 620, 300, 0.9f, 0.40f * s, 0.003f, 0.022f); } } l.Ekko(0.21f, 0.12f); return l.Ferdig(0.36f); }
 	case Effekt::Oppror: // trommene går fortere og fortere, folk slår på gryter og planker, og en mørk tone ligger under
 	{ Lerret l(4.20f, fro); float t = 0.0f; for (int i = 0; i < 13; ++i) { const float s = 0.55f + 0.035f * float(i); l.Klokke(t, i % 3 ? 84.0f : 68.0f, 0.120f, 0.95f * s, 1.7f, 0.03f); l.Sus(t, 0.06f, 900, 380, 0.8f, 0.70f * s, 0.001f, 0.020f); if (i > 2) { const float u = t + v.Mellom(0.06f, 0.14f); l.Klokke(u, v.Mellom(620, 980), 0.050f, 0.24f * s); l.Klokke(u, v.Mellom(1700, 2500), 0.026f, 0.12f * s); } if (i % 2) l.Klokke(t + 0.10f, v.Mellom(190, 280), 0.030f, 0.45f * s, 1.4f); t += std::max(0.17f, 0.42f - 0.024f * float(i)); } l.Rop(0.40f, 3.30f, 98, 104, 98, 0.42f, 0.22f, 0.006f); l.Ekko(0.23f, 0.16f); return l.Ferdig(0.30f); }
+	case Effekt::Krigstale: // én slår staven i bakken, flere blir med, og en mørk streng som ikke faller til ro
+	{ Lerret l(3.60f, fro); const float t[] = {0, 0.62f, 1.24f, 1.55f, 1.86f}; for (int i = 0; i < 5; ++i) for (int k = 0; k <= i; ++k) { const float u = t[i] + (k ? v.Mellom(0.004f, 0.035f) : 0.0f), s = k ? 0.42f : 0.85f; l.Klokke(u, v.Mellom(96, 124), 0.060f, s, 1.4f); l.Klokke(u, v.Mellom(230, 300), 0.028f, 0.42f * s, 1.2f); l.Sus(u, 0.05f, 1000, 480, 0.9f, 0.50f * s, 0.001f, 0.013f); } l.Streng(0.62f, 38, 0.42f, 1.10f); l.Streng(1.86f, 45, 0.46f, 1.20f); l.Streng(1.90f, 46, 0.30f, 1.20f); l.Ekko(0.24f, 0.18f); return l.Ferdig(0.30f); }
+	case Effekt::Fjernkamp: // dempede trommer og en lur bak åsene. Ingen lyse lyder når så langt
+	{ Lerret l(4.40f, fro); for (int i = 0; i < 9; ++i) { const float t = 0.38f * float(i) + v.Mellom(0, 0.05f), s = 0.5f + 0.5f * std::sin(3.1416f * float(i + 1) / 10.0f); l.Klokke(t, i % 3 ? 74.0f : 60.0f, 0.170f, 0.80f * s, 1.5f, 0.05f, 0.012f); l.Sus(t, 0.16f, 300, 160, 0.8f, 0.45f * s, 0.020f, 0.050f); } l.Rop(0.50f, 1.30f, 131, 175, 172, 0.24f, 0.20f, 0.004f); l.Rop(2.10f, 1.50f, 131, 165, 156, 0.24f, 0.16f, 0.005f); l.Ekko(0.31f, 0.42f); return l.Ferdig(0.26f); }
 	case Effekt::Skvulp: // en liten bølge som slår mot treet, og vann som renner tilbake mellom stolpene
 	{ Lerret l(1.30f, fro); l.Sus(0, 0.55f, 420 * p, 900 * p, 0.8f, 0.80f, 0.12f, 0.20f); l.Klokke(0.17f, 118 * p, 0.045f, 0.32f, 1.3f, 0.02f, 0.004f); for (int i = 0; i < 3; ++i) l.Klokke(0.22f + 0.17f * float(i) + v.Mellom(0, 0.08f), v.Mellom(330, 620) * p, 0.034f, v.Mellom(0.20f, 0.42f), 0.62f, 0.03f, 0.004f); l.Sus(0.48f, 0.70f, 1300 * p, 600 * p, 0.8f, 0.30f, 0.12f, 0.22f); return l.Ferdig(0.13f); }
 	case Effekt::Baatklokke: // skipsklokka, to og to slag. Mørkere enn bjella til de reisende, og lysere enn sorgklokken
@@ -401,7 +405,7 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 {
 	using namespace gard;
 	replikker.clear(); tid += dt; const bool ny = sistTikk < 0 || b.tikk < sistTikk; // ny skog eller lastet bygd: se deg rundt først, uten å lage lyd
-	if (ny) { folk.clear(); varNatt = b.Natt(); nesteSe = 0.0; }
+	if (ny) { folk.clear(); varNatt = b.Natt(); nesteSe = 0.0; krig = Krigslyd(); }
 	const bool skritt = b.tikk != sistTikk; sistTikk = b.tikk;
 	if (tid >= nesteSe || ny) { Se(b, kx, ky); nesteSe = tid + 0.25; }
 	rundt.natt = Klem(float(b.tikk % DOGN - NATT + 120) / 120.0f, 0.0f, 1.0f); // mørkner litt før natten, og lysner straks dagen gryr
@@ -439,9 +443,9 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 	const float farvel = hvor[int(samling::Slag::Begravelse)], handel = hvor[int(samling::Slag::Marked)], hjem = hvor[int(samling::Slag::Hjemkomst)];
 	if (farvel > 0.0f && !ringt && !ny) hendelser.push_back({Effekt::Sorgklokke, 0.25f + 0.35f * farvel}); // høres svakt også langt unna
 	ringt = farvel > 0.0f || (ringt && samling::Naa(samling::Slag::Begravelse, b.Klokke())); avskjed = std::max(farvel, hvor[int(samling::Slag::Avreise)]);
-	const auto falt = [&] { return std::any_of(b.graver.rbegin(), b.graver.rend(), [&](const auto& g) { return g.dag == b.Dag() && g.av == person::Dodsfall::Angrep; }); }; // da jubler ingen
-	if (hjem > 0.0f && !jublet && !ny) hendelser.push_back(falt() ? Hendelse{Effekt::Stillehjem, 0.30f + 0.45f * hjem} : Hendelse{Effekt::Jubel, 0.10f + 0.35f * hjem});
-	if (hjem > avskjed && falt()) avskjed = hjem; // stille musikk også da
+	krig.Folg(b); // tapte de, eller falt noen, jubler ingen
+	if (hjem > 0.0f && !jublet && !ny) hendelser.push_back(krig.Stille(b) ? Hendelse{Effekt::Stillehjem, 0.30f + 0.45f * hjem} : Hendelse{Effekt::Jubel, 0.10f + 0.35f * hjem});
+	if (hjem > avskjed && krig.Stille(b)) avskjed = hjem; // stille musikk også da
 	jublet = hjem > 0.0f || (jublet && samling::Naa(samling::Slag::Hjemkomst, b.Klokke()));
 	const bool venter = gard::avskjed::Venter(b.avskjeder); if (ventet && !venter && !ny && !b.strid.flokk) hendelser.push_back({Effekt::Avmarsj, 0.30f + 0.50f * rundt.baal}); // blir det kamp hjemme, er det alarmen som høres
 	ventet = venter;
@@ -455,20 +459,22 @@ void Lytter::Folg(const gard::Bygd& b, double kx, double ky, double dt, double k
 }
 
 // ------------------------------------------------ et angrep
-void Slaglytter::Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser)
+void Slaglytter::Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser, bool ute)
 {
 	using namespace gard::herjing;
 	tid += dt; const bool ny = sistTikk < 0 || s.tikk < sistTikk; if (ny) { folk.clear(); hus.clear(); alarm = snur = ferdig = false; mur = -1; nesteMur = 0.0; }
-	const bool skritt = s.tikk != sistTikk || ny; sistTikk = s.tikk; fare = !s.ferdig && !s.snur && (s.alarm || kjent);
+	const bool skritt = s.tikk != sistTikk || ny; sistTikk = s.tikk;
+	// hjemme når varslene fram overalt. Er slaget i en annen by, må kameraet være der
+	const float her = ute ? Klem(float(1.0 - std::hypot(kx - std::clamp(kx, 0.0, double(s.B)), ky - std::clamp(ky, 0.0, double(s.H))) / 12.0), 0.0f, 1.0f) : 1.0f; const auto farlig = [&] { return her > 0.3f && !s.ferdig && !s.snur && (s.alarm || kjent); }; fare = farlig();
 	const auto naer = [&](double x, double y) { return Klem(float(1.15 - std::hypot(x + 0.5 - kx, y + 0.5 - ky) / 24.0), 0.0f, 1.0f); };
 	float ild = 0.0f; for (const Hus& h : s.hus) if (h.brenner) ild += naer(h.x + h.b * 0.5, h.y + h.h * 0.5) * (0.35f + 0.65f * std::min(1.0f, float(h.brann) / float(NEDBRENT / 2)));
 	brann = std::min(1.0f, ild); if (!skritt) return;
 	const auto si = [&](Effekt e, float styrke) { if (styrke > 0.02f) hendelser.push_back({e, styrke}); };
-	if (s.alarm && !alarm) { si(Effekt::Horn, 0.9f); kjent = true; } alarm = s.alarm;
+	if (s.alarm && !alarm) { si(Effekt::Horn, 0.9f * her); kjent = true; } alarm = s.alarm;
 	for (const Hus& h : s.hus)
 	{
 		Bygg& g = hus[h.id]; const float n = naer(h.x + h.b * 0.5, h.y + h.h * 0.5);
-		if (!ny) { if (h.brenner && !g.brenner) si(Effekt::Tent, n); if (h.nede && !g.nede) si(Effekt::Raser, std::max(0.35f, n)); else if (!h.brenner && g.brenner) si(Effekt::Boette, n); }
+		if (!ny) { if (h.brenner && !g.brenner) si(Effekt::Tent, n); if (h.nede && !g.nede) si(Effekt::Raser, std::max(0.35f * her, n)); else if (!h.brenner && g.brenner) si(Effekt::Boette, n); }
 		g.brenner = h.brenner; g.nede = h.nede;
 	}
 	for (const Kar& k : s.folk)
@@ -485,9 +491,9 @@ void Slaglytter::Folg(const gard::herjing::Slag& s, double kx, double ky, double
 		}
 		m.liv = k.liv; m.oppe = oppe;
 	}
-	if (tid >= nesteMur) { int na = 0; for (const Flate f : s.flate) na += f == Flate::Mur || f == Flate::Port; if (mur >= 0 && na < mur) si(Effekt::Gjennom, 0.9f); mur = na; nesteMur = tid + 0.25; }
-	if (kjent && !ny && (s.snur || s.ferdig) && !snur && !ferdig) si(Effekt::Trygt, 0.8f);
-	snur = s.snur; ferdig = s.ferdig; if (ferdig) kjent = false; fare = !s.ferdig && !s.snur && (s.alarm || kjent);
+	if (tid >= nesteMur) { int na = 0; for (const Flate f : s.flate) na += f == Flate::Mur || f == Flate::Port; if (mur >= 0 && na < mur) si(Effekt::Gjennom, 0.9f * her); mur = na; nesteMur = tid + 0.25; }
+	if (kjent && !ny && !ute && (s.snur || s.ferdig) && !snur && !ferdig) si(Effekt::Trygt, 0.8f); // hvordan det gikk der ute, vet ingen hjemme før de er tilbake
+	snur = s.snur; ferdig = s.ferdig; if (ferdig) kjent = false; fare = farlig();
 }
 
 // ------------------------------------------------ dyrene

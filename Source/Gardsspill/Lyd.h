@@ -32,6 +32,7 @@ enum class ELyd : uint8
 	Avmarsj,
 	Skvulp, Baatklokke, Fortoyd, Seil, Avslag, Stillehjem,
 	Leder, Styreform, Stemt, Protest, Oppror,
+	Krigstale, Fjernkamp,
 	Antall
 };
 
@@ -54,8 +55,8 @@ public:
 	void Spill(ELyd Lyd, float Styrke = 1.0f);
 	/** Alt som følger bygda av seg selv: natur, døgn, musikk, fottrinn, spising, stemmer og trær som faller. Kalles hvert bilde. Kamera er i ruter, og Tid er klokka som også styrer munnen til dem som prater. */
 	void Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, bool bMeny, double Tid);
-	/** Et angrep på kartet: alarm, slag, brann og egen musikk. Kalles hvert bilde slaget varer, rett før Folg. Hjorne er ruten på kartet der utsnittet til slaget begynner. */
-	void Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt);
+	/** Et angrep på kartet: alarm, slag, brann og egen musikk. Kalles hvert bilde slaget varer, rett før Folg. Hjorne er ruten på kartet der utsnittet til slaget begynner. bUte: våre angriper en annen by, og det høres bare der. */
+	void Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt, bool bUte = false);
 	/** Glemmer bygda som var: fest, sorg, vær, dyr og alt som ventet på å høres. Kalles når skjermen gjøres klar for en annen bygd. Styrken og Forhold blir stående. */
 	void Nullstill();
 	/** Forsidens musikk, med litt skog bak. Kalles hvert bilde i stedet for Folg. */

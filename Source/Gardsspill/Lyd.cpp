@@ -115,12 +115,12 @@ void ULyd::Folg(const gard::Bygd& Bygd, FVector2D Kamera, float Dt, int32 Fart, 
 	Fyll();
 }
 
-void ULyd::Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt)
+void ULyd::Angrep(const gard::herjing::Slag& Slaget, FIntPoint Hjorne, FVector2D Kamera, float Dt, bool bUte)
 {
 	if (!Bakgrunn) return;
 	FLydbilde& L = *Bakgrunn;
 	L.Hendelser.clear();
-	L.Slaglytter.Folg(Slaget, Kamera.X - Hjorne.X, Kamera.Y - Hjorne.Y, Dt, L.Hendelser);
+	L.Slaglytter.Folg(Slaget, Kamera.X - Hjorne.X, Kamera.Y - Hjorne.Y, Dt, L.Hendelser, bUte);
 	for (const klang::Lytter::Hendelse& H : L.Hendelser) Spill(static_cast<ELyd>(H.lyd), H.styrke);
 	bSlag = true;
 }

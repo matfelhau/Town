@@ -2,6 +2,7 @@
 // All lyd i spillet, regnet ut i ren C++ uten lydfiler og uten noe fra Unreal. Slik kan prøvene i Tester/lyd_test.cpp høre nøyaktig det spillet spiller.
 // Lydeffekt lager én kort lyd, Lydbilde (i Lydbilde.cpp) er naturen og musikken som går hele tiden, og Lytter, Slaglytter og Flokk ser på bygda, et angrep og dyrene og sier hva som skal høres.
 #include "Kart.h"
+#include "Krigslyd.h"
 #include "Landskap.h"
 #include "Stemme.h"
 
@@ -49,6 +50,7 @@ enum class Effekt : int
 	Skvulp, Baatklokke, Fortoyd, Seil,          // vannet mot stolpene under brygga, og handelsbåten: skipsklokka, treverk mot treverk, og seilet når den drar
 	Avslag, Stillehjem,                         // løperen går uten hjelp, og de er hjemme igjen, men ikke alle
 	Leder, Styreform, Stemt, Protest, Oppror,   // den som styrer byen: en ny, en ny måte å styre på, et valg som er avgjort, folk som står på torget, og et opprør
+	Krigstale, Fjernkamp,                       // folk vil i krig: staver mot bakken, og en kamp så langt borte at bare trommene når hjem
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -139,7 +141,7 @@ private:
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0, nesteSnork = 0.0;
-	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false, jublet = false, ventet = false; float avskjed = 0.0f; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen. jublet: de som kom hjem, er ønsket velkommen. ventet: noen skulle dra i krig, og hadde ikke gått ennå
+	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false, jublet = false, ventet = false; float avskjed = 0.0f; Krigslyd krig; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen. jublet: de som kom hjem, er ønsket velkommen. ventet: noen skulle dra i krig, og hadde ikke gått ennå
 };
 
 /** Følger et angrep fra tikk til tikk, på samme måte. Leser bare. */
@@ -147,7 +149,8 @@ class Slaglytter
 {
 public:
 	/** kx og ky er midten av kameraet, i rutene til utsnittet slaget skjer på. */
-	void Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser);
+	/** ute: våre angriper en annen by. Da er ikke alarmen vår, og ingenting høres hjemme. */
+	void Folg(const gard::herjing::Slag& s, double kx, double ky, double dt, std::vector<Lytter::Hendelse>& hendelser, bool ute = false);
 	float Brann() const { return brann; } // hvor mye det brenner nær kameraet, 0 til 1
 	bool Fare() const { return fare; }    // fra alarmen går eller det første slaget faller, til de snur
 
