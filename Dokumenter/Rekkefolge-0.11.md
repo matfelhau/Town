@@ -19,6 +19,7 @@ Samlegrenen er åpen for 0.11 fra 25. desember. 0.10 er låst på `34ae9c76`. Sa
 | 13 | Folk samler støtte fra dør til dør (h2-046) | mordtråden, etter nr. 11 | Se den sammen med PR 587 om taler. Kan flyttes til 0.12 |
 | 14 | Folkene vil styre det selv (h4-023) | behovtråden, etter nr. 12 | Kan flyttes til 0.12 |
 | 15 | Angrep på andre byer, og skatt med uro | byertråden | Skissen er godkjent. Både spilleren og innbyggerne kan foreslå krig, og flertallet avgjør. En by med mye uro slutter først å betale, og gjør så opprør. Angrepet først, skatten i en egen pull request |
+| 16 | Brolagte gater og torg, og lykter med levende lys langs gatene | gruvetråden | Bygger på nr. 5. Blir den ikke ferdig før låsing, går den til 0.12 |
 
 ## Pass på
 
