@@ -2,6 +2,23 @@
 
 Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Konsept.md), rekkefølgen i [Utgaver.md](Utgaver.md) og oppgavene i [Utviklingsplan.md](Utviklingsplan.md).
 
+## På pause fra 25. desember
+
+Mathias har satt spillet på pause. Ingen starter nytt arbeid før det tas opp igjen.
+
+- **Siste ferdige utgave:** 0.10, låst på `34ae9c76`.
+- **Inne til 0.11 på samlegrenen:** punktene 1 til 10, 12 og angrepet i 15 i [Rekkefolge-0.11.md](Rekkefolge-0.11.md). Loggen nederst viser hver sammenslåing. 0.11 er prøvd uten Unreal, men **ikke bygget i Unreal ennå**: 260 regelprøver og 43 selvtester mot den uekte motoren, uten feil.
+- **Ligger som utkast og venter:** PR 619 (brolagte gater og lykter), PR 615 (folk samler støtte fra dør til dør), PR 587 og 588 (taler og opprørsplan fra Codex), og resten av PR 610: skatt med uro (`77a777fd`) og oppsigelse av allianser (`62600e56` og `dc942595`). Angrepet i PR 610, til og med `498007b5`, er flettet.
+- **Ferdig, men ikke flettet:** familier som mister hjemmet når de får barn. Målt på 45 bygder i ti år på hard: 13 fikk hungersnød både med og uten rettelsen, og 16 mot 11 døde av sult. Vanlig er ikke målt. Rotter og brann samme natt kan ta 80 prosent av maten. Rettelsen er `81b8cd79` på grenen `claude/project-thread-m8f77i`, og bare `vinterfare_test` er kjørt på den.
+- **Ikke begynt:** «Folkene vil styre det selv», og at innkalte soldater synes hos folkene i krigen.
+- **Det Mathias sa etter å ha spilt 0.10:** verden og designet er veldig bra, men det går for tregt.
+
+Neste steg når arbeidet tas opp igjen:
+
+1. Bygg samlegrenen i Unreal på PC-en og kjør alle selvtestene.
+2. Avgjør tempoet før nye systemer. Et forslag er skrevet: kortere år, alltid et mål i sikte, ett valg om dagen og spoling til neste hendelse. Det er ikke godkjent.
+3. Flett det som venter over, prøv alt samlet, og lås 0.11.
+
 ## Målet
 
 Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever dynamiske liv. Spilleren er byens ånd: innbyggerne har det endelige valget, og jobben er det eneste spilleren kan overstyre.
@@ -19,7 +36,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
 | **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på `9f87ccea` (grenen `claude/gul-peker-0.9`): `c2085a10` pluss gul musepeker. Pakket og prøvd i Unreal |
 | **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | **0.10 låst** på `34ae9c76`. Bygget i Unreal med 38 selvtester i to størrelser og 0 feil. Farten er målt på nytt og er ikke dårligere. Pakkes fra `9b6c9923` på grenen `utgave-0.10`, som bare retter datoen. Rettelser til 0.10 går dit og flettes også hit |
-| **0.11** | En leder styrer byen, se [Rekkefolge-0.11.md](Rekkefolge-0.11.md) | åpen |
+| **0.11** | En leder styrer byen, se [Rekkefolge-0.11.md](Rekkefolge-0.11.md) | på pause, ikke låst |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
 
@@ -208,6 +225,16 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `5c765db` | PR 578: «Who decides?», fra Off til Film, og åtte områder for seg | 0.11 |
 | `53f2a41` | PR 603: den som styrer byen, med fem styreformer. Hver svarer fortsatt for seg selv når en alliert ber om hjelp | 0.11 |
 | `9388bdb` | PR 567 og 488: fanen Council og lovene. De er ikke koblet til bygda ennå, så spilleren ser dem ikke | 0.11 |
+| `7d08bd6` | Krangler om dårlige byttehandler og arv skjer også på det store kartet | 0.11 |
+| `ca3d3c1` | PR 612: lyd til den som styrer byen | 0.11 |
+| `bc08667` | PR 610: bygda kan gå til krig mot en annen by, og innbyggerne avgjør | 0.11 |
+| `cb01567` | PR 613: de fire lovene gjelder i bygda | 0.11 |
+| `f9bcc85` | PR 611: Council viser det ekte styret og lovene | 0.11 |
+| `a8d84d4` | Rettet: følget kunne bli borte når tiden flyttes i testpanelet, og Council spådde av og til en avstemning feil | 0.11 |
+| `9cd615b` | PR 614: folkene bytter med handelsbåten, bygger brygge og bestiller bruer når området er deres | 0.11 |
+| `54003b1` | PR 616: lyd til krigen mot en annen by | 0.11 |
+| `8a10de6` | På Film følger bildet det viktigste som skjer | 0.11 |
+| `38a2247` | PR 618: kameraet står stille mens introteksten vises | 0.11 |
 
 ## Slik låses en utgave
 
