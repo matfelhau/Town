@@ -15,6 +15,7 @@ struct FKrigsbilde
 		UPensel* P = nullptr; const gard::herjing::Slag* Slag = nullptr;
 		FIntPoint Hjorne = FIntPoint(0, 0);  // ruten på skjermens kart der rute 0, 0 i slaget er
 		double Tid = 0.0, Dt = 0.0;          // Dt følger farten på spillet, og er 0 når det står stille
+		bool bUte = false;                   // bygda angriper en by: da er det de som bor der, som er fienden på bildet
 		bool bVinter = false, bGrovt = false; // bGrovt: kameraet er langt unna, så småtingene sløyfes
 		FLinearColor Deres = FLinearColor(0.88f, 0.25f, 0.2f), Vaar = FLinearColor(0.35f, 0.56f, 0.88f); // på skjold og fane, folkelag::Merke for de som angriper
 		TFunction<FLinearColor(double, double)> Lys;                  // ASkog::Lys

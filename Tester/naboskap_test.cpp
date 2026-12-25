@@ -104,7 +104,7 @@ static void Uker()
 			for (const auto& l : g.bynytt) { KREV(!l.ord.empty() && l.dag <= g.Dag() && l.dag >= g.Dag() - 1, hvor + ": en nyhet er tom eller fra feil dag"); if (l.slag == Nyhet::Besok || l.slag == Nyhet::Handler) { ++kom; if (!forst) forst = g.Dag(); } hjemme += l.slag == Nyhet::Hjem || l.slag == Nyhet::Fred; sett += l.slag == Nyhet::Paavei; KREV(l.dag > nabo::RO_START || (l.slag != Nyhet::Krever && l.slag != Nyhet::Truer && l.slag != Nyhet::Angrepet && l.slag != Nyhet::Angriper), hvor + ": ingen truer bygda det første året"); }
 			g.bynytt.clear(); g.hendelser.clear(); Regnskap(g, hvor);
 		}
-		tidlig += forst > 0 && forst <= 5; KREV(!nabo::Angrip(g.utland, g.Vi(), byskjerm::Kjente(g.utland, g.Vi()).empty() ? 0 : byskjerm::Kjente(g.utland, g.Vi())[0], 1, 0, 0), hvor + ": bygda kan ikke angripe ennå");
+		tidlig += forst > 0 && forst <= 5; if (const auto kjente = byskjerm::Kjente(g.utland, g.Vi()); !kjente.empty()) KREV(g.VilAngripe(kjente[0], krigstog::Maal::Varer) || !g.GaaTilKrig(kjente[0], krigstog::Maal::Varer), hvor + ": bygda går ikke til krig når de fleste sier nei");
 	}
 	printf("  %d besøk (først innen dag 5 i %d av 24 bygder), %d flokker sett på veien, %d bytter, %d reiser ut og %d hjem\n", kom, tidlig, sett, byttet, sendt, hjemme);
 	KREV(tidlig >= 20, "handelsfolk skal komme de første dagene"); KREV(kom > 20 && byttet > 10 && sendt > 30 && hjemme > 20 && sett > 15, "for lite skjedde");

@@ -21,6 +21,7 @@ constexpr int NOK = 25;
 constexpr int TOR = 55, TOR_VARSLET = 40;        // så modig må en vanlig voksen være for å slåss av seg selv. Flere tør når de har fått tid til å samle seg
 constexpr int VERN = 170;                        // prosent av styrken til den som står i ly av muren
 constexpr int UVILLIG = 60;                      // prosent av styrken til den som bare slåss fordi hen er blitt bedt om det. Hen blir også lettere såret
+constexpr int KREVER = 3, FIKK = 4, KRAV = 150; // de som krever at byen gir seg, må stå så mange tikk ved lageret uten at noen går imot dem. De tenner ikke på og tar ingenting
 constexpr int LENGST = 3600;                    // etter så mange tikk drar de uansett hjem
 
 constexpr int GJEST = 1 << 24;                   // fra dette nummeret er en som forsvarer bygda, fra en annen by. Regnes aldri med når det telles hvor mange bygda har igjen
@@ -40,7 +41,7 @@ struct Kar                                      // en person i kampen, på en av
 	int av = -1;                                // den som felte personen, på den andre siden
 	int hjem = -1;                              // huset personen bor i
 	int liv = 100; Stand stand = Stand::Oppe; Gjor gjor = Gjor::Staar;
-	int vil = 0;                                // angripere: 0 slåss, 1 tenner på, 2 plyndrer
+	int vil = 0;                                // angripere: 0 slåss, 1 tenner på, 2 plyndrer, 3 krever at byen gir seg (KREVER), 4 har fått ja (FIKK)
 	int mot2 = -1;                              // den, huset eller lageret det gjelder nå
 	int vent = 0, tid = 0, nede = 0, inne = -1, sistX = 0, sistY = 0; // vent: tikk til neste skritt eller slag. inne: huset man gjemmer seg i. sist er der man kom fra, så skjermen kan vise gangen
 	int gods[SLAG] = {}; int Baerer() const { int n = 0; for (int g : gods) n += g; return n; }

@@ -1022,7 +1022,7 @@ void Bygd::Tikk()
 	if (Vokser()) { const bool nytt = Voks(), leter = !steder.ko.empty(); Stedene(nytt); if (!nytt && !leter) GjorKlart(); }
 	Villmarken();
 	if (Natt() && Tid() == Aarstid::Vinter) Varm();
-	if (strid.flokk) Strid();
+	if (strid.flokk) Strid(); if (uteslag.flokk) Uteslagtikk();
 	Bystyre();
 	for (Folk& f : folk)
 	{

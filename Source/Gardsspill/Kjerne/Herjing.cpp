@@ -126,12 +126,20 @@ static void Drar(Slag& s, Kar& k)
 	if (Kant(s, k.x, k.y)) { k.stand = Stand::Ute; --s.tatt[size_t(k.y) * s.B + k.x]; return; }
 	if (!Gaa(s, k, [&](int x, int y) { return Kant(s, x, y); }, Gjor::Drar) && k.bane.empty()) k.vent = 5;
 }
+static void Krever(Slag& s, Kar& k)
+{
+	if (std::any_of(s.folk.begin(), s.folk.end(), [](const Kar& q) { return q.angriper && q.vil == FIKK; })) { Drar(s, k); return; }
+	if (Kar* m = s.ordre == Ordre::GiOpp ? nullptr : Mot(s, k, 12)) { k.tid = 0; Kar& f = *m; if (Gaa(s, k, [&](int x, int y) { return Fra(x, y, f.x, f.y) <= 1; })) return; }
+	if (s.lager.empty() || Fra(k, s.lager[0]) <= 2) { k.gjor = Gjor::Staar; if (++k.tid >= KRAV) k.vil = FIKK; return; }
+	Gaa(s, k, [&](int x, int y) { Kar q; q.x = x; q.y = y; return Fra(q, s.lager[0]) <= 2; });
+}
 static void Angriper(Slag& s, Kar& k)
 {
 	Kar* m = Mot(s, k, 1); if (m && !k.nekter && (!s.snur || Slump(s.rng, 3) == 0)) { Hogg(s, k, *m); return; }
 	if (s.snur || k.nekter || k.Baerer() >= BAERER || k.liv < 30) { Drar(s, k); return; }
 	if (!s.skaan && s.ordre != Ordre::GiOpp && k.grusom) // barn og gamle som står i veien. En voksen ved siden av tar imot for dem
 		for (Kar& u : s.folk) if (!u.angriper && !Voksen(u) && Slaass(u) && Fra(k.x, k.y, u.x, u.y) <= 1 && Slump(s.rng, 150) < k.grusom) { Kar* v = Verge(s, u, 1); Hogg(s, k, v ? *v : u); return; }
+	if (k.vil >= KREVER) { Krever(s, k); return; }
 	if (k.vil == 0 && s.ordre != Ordre::GiOpp && (m = Mot(s, k, 12))) { Kar& f = *m; if (Gaa(s, k, [&](int x, int y) { return Fra(x, y, f.x, f.y) <= 1; })) return; }
 	if (k.vil == 0 && s.ordre != Ordre::GiOpp && !s.skaan) // ingen å slåss med: de bryter seg inn der noen gjemmer seg
 	{

@@ -8,6 +8,7 @@
 
 #include "Kjerne/Byplan.h"
 #include "Kjerne/Byskjerm.h"
+#include "Kjerne/Herjing.h"
 
 class UPensel;
 
@@ -40,6 +41,8 @@ struct FNabosyn
 	TFunction<gard::ferdsel::Punkt(const gard::nabo::Flokk&, double, double)> Underveis; // Bygd::Utenom
 	TFunction<gard::byskjerm::Paktside(int32)> Pakt; // Bygd::Pakten
 	TFunction<gard::byskjerm::Hjelpside(int32)> Hjelp; // Bygd::Hjelpen
+	TFunction<gard::byskjerm::Krigsside(int32, int32)> Krig; TFunction<gard::byskjerm::Skatteside(int32)> Skatt;
+	int32 Slagby = -1; const gard::herjing::Slag* Slaget = nullptr; // byen våre slåss i nå. Folkene der tegnes av Krigsbilde
 	TFunction<std::vector<gard::byskjerm::Byvenn>(int32)> Venner; // Bygd::Byvenner
 	TFunction<gard::byskjerm::Handelsside(int32, const gard::byhandel::Vilkaar&, bool)> Handel; // Bygd::Handelssiden
 	TFunction<std::vector<gard::reisende::Side>()> Reisende; // Bygd::Reisesider
@@ -75,7 +78,7 @@ public:
 	float Naer(const FNabosyn& S, FVector2D Kamera) const; // hvor sterkt livet i en by høres, fra 0 til 1. Bare byer noen ser nå. Kamera er i ruter
 	gard::byskjerm::Svar Klikk(const FNabosyn& S);
 	bool Tast(const FNabosyn& S, const FKey& Knapp); // T, Esc og hjulet. Sann når panelet tok imot den
-	void Apne(const FNabosyn& S, gard::byskjerm::Ark Side_, int32 By = -1);
+	void Apne(const FNabosyn& S, gard::byskjerm::Ark Side_, int32 By = -1); void Settmaal(int32 M) { Valg.maal = M; } // det en krig gjelder
 	void Lukk() { Valg.side = gard::byskjerm::Ark::Lukket; }
 	int32 Uro(const FNabosyn& S) const;   // tallet på knappen: krav og tilbud som venter på svar
 

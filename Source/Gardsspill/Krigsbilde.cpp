@@ -83,7 +83,7 @@ void FKrigsbilde::Omriss(const FNaa& N, TFunctionRef<bool(FVector2D)> Bak) const
 	for (const bool bFiende : {true, false}) for (const auto& [Nr, V] : Folk) if (V.bSett && V.Nr < static_cast<int32>(N.Slag->folk.size()))
 	{
 		const Kar& K = N.Slag->folk[V.Nr]; if (K.stand != Stand::Oppe || K.angriper != bFiende || !Bak(V.Sted)) continue;
-		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper ? 0xff6a50 : 0xfff6dc); { FStil I = S; I.Tone = FMath::Lerp(S.Tone, FLinearColor::White, 0.6f); I.Tone.A = 0.62f; N.P->Figur(N.P->Finn(TEXT("f_") + N.Figur(K)), V.Sted, I); } /* svakt gjennom taket, så det er en person og ikke bare streker */ if (Tett(Vist1, V.Sted)) continue; Vist1.Add(V.Sted); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
+		FStil S; S.bSpeil = V.bSpeil; S.Skala = FVector2D(FOLK, FOLK); S.Tone = UPensel::Farge(K.angriper != N.bUte ? 0xff6a50 : 0xfff6dc); { FStil I = S; I.Tone = FMath::Lerp(S.Tone, FLinearColor::White, 0.6f); I.Tone.A = 0.62f; N.P->Figur(N.P->Finn(TEXT("f_") + N.Figur(K)), V.Sted, I); } /* svakt gjennom taket, så det er en person og ikke bare streker */ if (Tett(Vist1, V.Sted)) continue; Vist1.Add(V.Sted); const FFigur& O = N.P->Finn(TEXT("f_") + N.Figur(K) + TEXT("_k")); for (const FVector2D& D : {FVector2D(-0.6, 0), FVector2D(0.6, 0), FVector2D(0, -0.6), FVector2D(0, 0.6)}) N.P->Figur(O, V.Sted + D, S);
 	}
 }
 
@@ -120,7 +120,7 @@ void FKrigsbilde::Liggende(const FNaa& N, const FVis& V, const Kar& K, const FLi
 void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 {
 	const FVector2D Fot = V.Sted; FLinearColor L = FMath::Lerp(N.Lys(Fot.X, Fot.Y), FLinearColor::White, 0.18f); L.A = 1.0f;
-	if (K.angriper && K.stand == Stand::Oppe) { FStil R; R.Skala = FVector2D(0.8, 0.46); R.Tone = FLinearColor(0.95f, 0.22f, 0.16f, 0.55f); N.P->Figur(TEXT("ring"), Fot, R); } // så man ser hvem som er hvem
+	if (N.bUte ? !K.angriper && K.gjor == Gjor::Slaass : K.angriper && K.stand == Stand::Oppe) { FStil R; R.Skala = FVector2D(0.8, 0.46); R.Tone = FLinearColor(0.95f, 0.22f, 0.16f, 0.55f); N.P->Figur(TEXT("ring"), Fot, R); } // så man ser hvem som er hvem
 	{ FStil Q; Q.Skala = FVector2D(0.6, 0.5); Q.Tone = Klar(0.4f); N.P->Figur(TEXT("skygge"), Fot, Q); }
 	if (K.stand != Stand::Oppe) { Liggende(N, V, K, L); return; }
 
@@ -154,12 +154,12 @@ void FKrigsbilde::Person(const FNaa& N, const FVis& V, const Kar& K)
 
 	// bak kroppen: fanen, og det tunge tyvegodset over skulderen
 	const int32 Last = K.Baerer(); const bool bSekk = Last > 0 && Slump(K.id, 4) < 0.6;
-	if (V.bFane && !Redskap) { const FLinearColor F = Gang(L, N.Deres); Ting(TEXT("fane_stang"), FVector2D(17, -14), FOLK); Ting(FMath::Frac(N.Tid * 1.6) < 0.5 ? TEXT("fane_duk_1") : TEXT("fane_duk_2"), FVector2D(17, -78), FOLK, 0.0, &F); }
+	if (V.bFane && !Redskap) { const FLinearColor F = Gang(L, N.bUte ? N.Vaar : N.Deres); Ting(TEXT("fane_stang"), FVector2D(17, -14), FOLK); Ting(FMath::Frac(N.Tid * 1.6) < 0.5 ? TEXT("fane_duk_1") : TEXT("fane_duk_2"), FVector2D(17, -78), FOLK, 0.0, &F); }
 	if (Redskap && K.angriper && K.vil == 1) { const FLinearColor Glo(1.0f, 0.6f, 0.24f, 0.3f); Ting(TEXT("glod"), FVector2D(26, -58), FOLK * 1.2, 0.0, &Glo); }
 	if (bSekk) Ting(TEXT("bytte_sekk"), FVector2D(-15, -20 + Y), FOLK * (Last > BAERER / 2 ? 1.0 : 0.8), -14.0);
 	{ FStil S; S.Tone = L; S.bSpeil = V.bSpeil; S.Vinkel = Vinkel; S.Skala = FVector2D(FOLK, FOLK) * (1.0 + 0.01 * FMath::Sin(N.Tid * 2.4 + K.id)); N.P->Figur(*(TEXT("f_") + N.Figur(K) + E), Her, S); }
 	// foran: skjoldet på den andre armen, våpenet i hånden, kisten eller bøtta
-	if (bSkjold) { const FLinearColor F = Gang(L, K.angriper ? N.Deres : N.Vaar); const FVector2D D(K.gjor == Gjor::Slaass ? 10 : -13, -25); Ting(TEXT("skjold"), D, FOLK * 0.86); Ting(TEXT("skjold_farge"), D, FOLK * 0.86, 0.0, &F); }
+	if (bSkjold) { const FLinearColor F = Gang(L, K.angriper != N.bUte ? N.Deres : N.Vaar); const FVector2D D(K.gjor == Gjor::Slaass ? 10 : -13, -25); Ting(TEXT("skjold"), D, FOLK * 0.86); Ting(TEXT("skjold_farge"), D, FOLK * 0.86, 0.0, &F); }
 	if (Redskap)
 	{
 		const FVector2D Haand = bHoyt ? FVector2D(16, -47) : V.bGaar ? FVector2D(15, -23) : FVector2D(20, -28); const bool bFakkel = K.angriper && K.vil == 1; const FLinearColor Lyst = Klar(1.0f);

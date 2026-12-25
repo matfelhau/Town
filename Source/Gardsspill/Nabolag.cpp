@@ -36,7 +36,7 @@ void ASkog::SettNabosyn()
 {
 	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Aapenplass(FIntPoint(0, 0)); }
 	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.bFolkene = Bygd.Folkene(selvstyre::Omraade::Handel); S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Paakro.clear(); if (const auto& Kroer = Bygd.Alle(Slag::Kro); !Kroer.empty() && Bygd.Klokke() >= behov::KVELD) for (const gard::Bygd::Krogjest& Q : Bygd.Overnatter(Kroer[0])) S.Paakro.push_back(*Q.hvem); S.Spor = Bygd.allianser.tilbud; S.Folges = Utvikler ? Utvikler->Folges() : 0;
-	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist, &Bygd.byhandel, Bygd.Reisesider(), Bygd.Bistandssak()); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); }; } // lappene under dagen
+	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist, &Bygd.byhandel, Bygd.Reisesider(), Bygd.Bistandssak(), Bygd.Krigssak()); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); Nabotegning.Settmaal(Q.maal); }; } // lappene under dagen
 	if (!S.Lys)
 	{
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
@@ -44,9 +44,11 @@ void ASkog::SettNabosyn()
 		S.Fri = [this](int32 X, int32 Y) { return Bygd.Tomtegrunn(X, Y); };
 		S.Vann = [this](int32 X, int32 Y) { return Bygd.Vann(X, Y); }; S.Stengt = [this](int32 X, int32 Y) { return Bygd.Grunnen(X, Y) == ferdsel::Grunn::Stengt; }; S.Underveis = [this](const nabo::Flokk& F, double Dogn, double Bak) { return Bygd.Utenom(F, Nabovi, Dogn, Bak); };
 		S.Pakt = [this](int32 By) { return Bygd.Pakten(By); }; S.Hjelp = [this](int32 By) { return Bygd.Hjelpen(By); }; S.Venner = [this](int32 By) { return Bygd.Byvenner(By); }; S.Handel = [this](int32 By, const byhandel::Vilkaar& V, bool bStemmer) { return Bygd.Handelssiden(By, V, bStemmer); }; S.Reisende = [this] { return Bygd.Reisesider(); };
+		S.Krig = [this](int32 By, int32 Hva) { return Bygd.Krigssiden(By, Hva); };
 		S.Navn = [this](const nabo::Innbygger& Q) { return Bygd::Deler ? Byfolket(Q).Navn : FString(TEXT("A stranger")); };
 		S.Figur = [this](const nabo::Innbygger& Q, const TCHAR* Endelse) { return Bygd::Deler ? TEXT("f_") + Byfolket(Q).Figur + Endelse : FString(); };
 	}
+	S.Slagby = -1; if (Slagute()) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.uteslag.flokk) S.Slagby = F.til; S.Slaget = Slagute() ? Slaget : nullptr;
 	StellFanger();
 	// bare ett panel er åpent om gangen
 	if (Nabotegning.Apent() && (bMeny || bKart || Valgt || Hytte || Apent != EPanel::Ingen || Dra == EDra::Bygg)) Nabotegning.Lukk();
@@ -64,8 +66,8 @@ void ASkog::Byklikk()
 	SettNabosyn(); const byskjerm::Svar V = Nabotegning.Klikk(Nabosyn); using byskjerm::Svar;
 	if (V.hva == Svar::Ingen) return;
 	if (V.hva == Svar::Vis) { Nabotegning.Lukk(); Kameramal = (FVector2D(V.x + Bygd.HjorneX(), V.y + Bygd.HjorneY()) + 0.5) * R; }
-	else if (V.hva == Svar::Tegn) { Nabotegning.Lukk(); if (Apent != EPanel::Aand) Aapneaand(); const int32 I = Aand.Saker.IndexOfByPredicate([](const avgjorelse::Spm& Q) { return Q.slag == avgjorelse::Slag::Bistand; }); if (I >= 0 && !Aand.bSendt) { Aand.Sak = I; Aand.Regnet = -1.0; StellAand(0.0); } }
-	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
+	else if (V.hva == Svar::Tegn) { Nabotegning.Lukk(); if (V.folk) Bygd.TenkPaaKrig(V.by); if (Apent != EPanel::Aand) Aapneaand(); Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([&V](const avgjorelse::Spm& Q) { return V.folk ? Q.slag == avgjorelse::Slag::Angrep && Q.gjelder.by == V.by : Q.slag == avgjorelse::Slag::Bistand; }); if (I >= 0 && !Aand.bSendt) { Aand.Sak = I; Aand.Regnet = -1.0; StellAand(0.0); } }
+	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Krig || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
 	Lyd->Spill(V.hva == Svar::Lukket ? ELyd::Slipp : ELyd::Klikk);
 }
 
@@ -101,7 +103,11 @@ void ASkog::LesBynytt()
 static const TCHAR* const BRENNER = TEXT("on fire"); // slutten på beskjeden, som også finner den forrige
 void ASkog::StellKrig(double Dt)
 {
-	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
+	Slaget = Bygd.strid.flokk ? &Bygd.strid.slag : Bygd.uteslag.flokk ? &Bygd.uteslag.slag : nullptr; if (!Slaget) { Krigvarsel = 0; return; }
+	if (Slagute()) // våre slåss i en annen by. Spillet går videre hjemme, og spilleren ser dit når hen vil
+	{
+		Slaghjorne = FIntPoint(Bygd.UteslagX(), Bygd.UteslagY()); if (Krigvarsel != Bygd.uteslag.flokk) { Krigvarsel = Bygd.uteslag.flokk; Fart = FMath::Min(Fart, 1); } Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt)); return;
+	}
 	Slaghjorne = FIntPoint(Bygd.StridX(), Bygd.StridY());
 	if (Krigvarsel != Bygd.strid.flokk) { Krigvarsel = Bygd.strid.flokk; Fart = FMath::Min(Fart, 1); Valgt = Folges = 0; bKart = false; Nabotegning.Lukk(); if (Apent == EPanel::Tall || Apent == EPanel::Byen) Apent = EPanel::Ingen; Kameramal = Hjem(); }
 	Lyd->Angrep(*Slaget, Slaghjorne, Kamera / R, static_cast<float>(Dt));
@@ -117,7 +123,7 @@ ASkog::FBoks ASkog::Ordreknapp(int32 I) const { const FBoks K = Krigsboks(); ret
 // Står alle fiendene utenfor bildet, sier et merke ved kanten hvor de er. Et klikk flytter kameraet dit
 bool ASkog::Fiendene(FBoks& Merke, FVector2D& Sted, int32& Antall) const
 {
-	Antall = 0; Sted = FVector2D::ZeroVector; if (!Slaget || bKart || Start > 0.0) return false;
+	Antall = 0; Sted = FVector2D::ZeroVector; if (!Slaget || Slagute() || bKart || Start > 0.0) return false;
 	const FBoks K = Krigsboks(); const double B = Flatebredde();
 	for (const herjing::Kar& Q : Slaget->folk) if (Q.angriper && Q.stand == herjing::Stand::Oppe)
 	{
@@ -127,6 +133,19 @@ bool ASkog::Fiendene(FBoks& Merke, FVector2D& Sted, int32& Antall) const
 	if (!Antall) return false;
 	const FVector2D F = ((Sted - Kamera) * Zoom + Vindu * 0.5) / Flateskala(); Merke.Str = FVector2D(132.0, 24.0);
 	Merke.Sted = FVector2D(FMath::Clamp(F.X - 66.0, MARG, B - MARG - 132.0), FMath::Clamp(F.Y - 12.0, 140.0, K.Sted.Y - 34.0)); return true; // under beskjedene og over panelet
+}
+
+// Slaget i en annen by: hvordan det står til, og en knapp dit og hjem igjen. Der ute bestemmer de selv
+FVector2D ASkog::Slagmidt() const { return (FVector2D(Slaghjorne.X + Slaget->B * 0.5, Slaghjorne.Y + Slaget->H * 0.5)) * R; }
+bool ASkog::Serslaget() const { const FVector2D D = Kamera - Slagmidt(); return FMath::Abs(D.X) < Slaget->B * 0.5 * R && FMath::Abs(D.Y) < Slaget->H * 0.5 * R; }
+void ASkog::TegnKrigute(int32 Dem, int32 Vaare)
+{
+	FString By; for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.uteslag.flokk && F.til >= 0) By = UTF8_TO_TCHAR(Bygd.utland.byer[static_cast<size_t>(F.til)].navn.c_str());
+	int32 Brenner = 0; for (const herjing::Hus& H : Slaget->hus) Brenner += H.brenner; const FBoks K = Krigsboks(), B = Ordreknapp(4); const bool bPekt = KnappUnder(Mus) == 14;
+	P->Panel(K.Sted, K.Str, Farge(Morkt, 0.93f), 2.0); P->Flate(K.Sted, FVector2D(K.Str.X, 2.0), Farge(Rodt)); P->Tekst((Slaget->snur ? TEXT("Our people are leaving ") : TEXT("Our people are fighting in ")) + By, K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
+	P->Tekst(FString::Printf(TEXT("%d of us, %d of them can fight"), Vaare, Dem), K.Sted + FVector2D(K.Str.X - 8.0, 7.0), Farge(Krem), 1.0, 1.0);
+	P->Tekst((Brenner ? FString::Printf(TEXT("%d %s on fire. "), Brenner, Brenner == 1 ? TEXT("house is") : TEXT("houses are")) : FString()) + TEXT("They decide themselves when to turn back"), K.Sted + FVector2D(8.0, 28.0), Farge(0xb8c4e4));
+	P->Panel(B.Sted, B.Str, Farge(bPekt ? 0x3a4f86 : 0x2a3a63), 0.0); P->Tekst(Serslaget() ? TEXT("Back home") : TEXT("Go and see"), B.Sted + FVector2D(B.Str.X * 0.5, 4.0), Farge(Krem), 1.0, 0.5);
 }
 
 // Hvem som står igjen, og det spilleren ber folk om. De gjør det hvis de tør
@@ -143,6 +162,7 @@ void ASkog::TegnKrig()
 		const FVector2D D = Sted - Kamera; const int32 V = (FMath::RoundToInt32(FMath::Atan2(D.Y, D.X) / (UE_DOUBLE_PI * 0.25)) + 8) % 8;
 		P->Panel(M.Sted, M.Str, KnappUnder(Mus) == 15 ? Farge(0x8e3340) : Farge(0x6a2233, 0.95f), 2.0); P->Tekst(FString::Printf(TEXT("%d raiders, %s"), Antall, VEI[V]), M.Sted + FVector2D(M.Str.X * 0.5, 7.0), Farge(Krem), 1.0, 0.5);
 	}
+	if (Slagute()) { TegnKrigute(Vaare, Dem); return; }
 	const FBoks K = Krigsboks(); P->Panel(K.Sted, K.Str, Farge(Morkt, 0.93f), 2.0); P->Flate(K.Sted, FVector2D(K.Str.X, 2.0), Farge(Rodt));
 	// rådet står i samme linje når man peker på en ordre, så linjen er lav og slaget synes
 	const int32 O = KnappUnder(Mus), Naa = static_cast<int32>(Slaget->ordre); if (O >= 10 && O < 15) P->Tekst(RAAD[O - 10], K.Sted + FVector2D(8.0, 7.0), Farge(Krem)); else P->Tekst(Slaget->snur ? FString::Printf(TEXT("The raiders from %s are leaving"), *By) : FString::Printf(TEXT("Raiders from %s are attacking"), *By), K.Sted + FVector2D(8.0, 7.0), Farge(0xff8a7c));
