@@ -39,7 +39,7 @@
 
 ## Før 0.10 låses
 
-**0.10 er låst på `34ae9c76`** (25. desember). Siste prøvebygg i Unreal ga 0 feil. Bare farten måles på nytt før pakking. Rettelser går på en egen gren fra `34ae9c76`. Det nye står i [Rekkefolge-0.11.md](Rekkefolge-0.11.md).
+**0.10 er låst på `34ae9c76`** (25. desember). Siste prøvebygg i Unreal ga 0 feil. Farten er målt på nytt, og den pakkes fra grenen `utgave-0.10`. Rettelser går dit. Det nye står i [Rekkefolge-0.11.md](Rekkefolge-0.11.md).
 
 Etter sjuende bolk tas bare rettelser, rad 23 og 24, og det som står her. Nye funksjoner går til 0.11.
 
