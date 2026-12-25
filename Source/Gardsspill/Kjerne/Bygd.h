@@ -432,7 +432,7 @@ public:
 	const char* Veiord(int r) const;              // det den som legger noe på ruten, holder på med
 	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
 	bool Veifast(int x, int y) const { const veinett::Slag* s = harVei ? Veien(x, y) : nullptr; return s && *s != veinett::Slag::Grus; } // stein, gate og bru. En grusvei viker for det som bygges, som en sti
-	veivekst::Tilstand veivekst; std::vector<std::pair<int, int>> Veiutvei(const veivekst::Trinn& t) const, Torgutvei(const veivekst::Trinn& t) const; int Steinrest() const; void Veimorgen(); // folk oppgraderer selv, se Veivekst.cpp
+	veivekst::Tilstand veivekst; std::vector<std::pair<int, int>> Veiutvei(const veivekst::Trinn& t) const, Torgutvei(const veivekst::Trinn& t) const; bool Bygning(int x, int y) const; int Steinrest() const; void Veimorgen(); // folk oppgraderer selv, se Veivekst.cpp
 	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
 	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er

@@ -16,7 +16,7 @@ public:
 	const TArray<FVector2D>& Steder() const { return Staar; }
 	static void Tegn(UPensel& P, FVector2D Fot, bool bVinter, double Natt, double Tid, const FLinearColor& Lys);
 	/** Skjæret på bakken: hvor langt og hvor sterkt. */
-	static constexpr double RADIUS = 118.0; static constexpr double STYRKE = 0.6;
+	static constexpr double RADIUS = 136.0; static constexpr double STYRKE = 0.85;
 
 private:
 	TArray<FVector2D> Staar; double Neste = 0.0; size_t Ting = 0, Veier = 0; int32 Dag = -1;

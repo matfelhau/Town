@@ -20,7 +20,7 @@ struct Trinn
 	bytrinn::Trinn by; int folk;                 // bygda må ha kommet så langt, og være så mange
 	int spar;                                    // stein som skal ligge igjen på lageret, i tillegg til det byggeplassene mangler
 	int naer;                                    // så langt fra bålet det kan være, eller 0 for hvor som helst
-	bool bred;                                   // to ruter bred der det er plass
+	bool bred;                                   // to ruter bred der det er plass, og helt inn til husene
 	const char* nytt;                            // beskjeden den første gangen. Spilleren ser den
 };
 // Det gjeveste først. Tallene kan endres fritt, og ingenting annet kjenner dem
@@ -29,11 +29,13 @@ inline constexpr Trinn TRINN[] = {
 	{veinett::Slag::Vei, 16, bytrinn::Trinn::Landsby, 16, 60, 0, false, "People are paving their busiest road with stone"},
 	{veinett::Slag::Grus, 8, bytrinn::Trinn::Leir, 8, 30, 0, false, "People are laying gravel on their busiest path"},
 };
-// Torget: en brolagt firkant rundt bålet, lagt før gatene og på de samme vilkårene som TRINN[0]. Midten er plassen byen alt har, se FPlassbilde
-constexpr int TORG_B = 6, TORG_H = 4;            // ruter ut til hver side av bålet
-constexpr int PLASS_B = 4, PLASS_H = 3;          // plassen i midten, en oval det ikke trengs stein i
+// Torget: brostein rundt bålet, lagt før gatene og på de samme vilkårene som TRINN[0]. Det er en oval, og der det står hus litt lenger ute, går det helt inn til veggene, så formen følger husene. Midten er plassen byen alt har, se FPlassbilde
+constexpr int TORG_B = 6, TORG_H = 4;            // ruter ut til hver side av bålet, der det er åpent
+constexpr int TORG_LANGT_B = 10, TORG_LANGT_H = 7; // så langt ut det kan gå mot et hus
+constexpr int PLASS_B = 4, PLASS_H = 3;          // plassen i midten, der det ikke trengs stein
+constexpr int GLIPE = 2;                         // er det så få ruter eller færre mellom en gate og et hus, brolegges de også. Det samme gjelder torget
 constexpr const char* TORGNYTT = "People are paving a town square around the fire";
-inline bool Torg(int dx, int dy) { return std::abs(dx) <= TORG_B && std::abs(dy) <= TORG_H && dx * dx * PLASS_H * PLASS_H + dy * dy * PLASS_B * PLASS_B >= PLASS_B * PLASS_B * PLASS_H * PLASS_H; }
+constexpr bool Oval(int dx, int dy, int b, int h) { return dx * dx * h * h + dy * dy * b * b < b * b * h * h; }
 struct Tilstand
 {
 	sti::Kart trafikk;                           // hvor mange som går på veiene om dagen, regnet som slitasjen i Sti.h

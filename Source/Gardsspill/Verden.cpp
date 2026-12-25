@@ -87,7 +87,7 @@ FLinearColor ASkog::Dagslyset() const
 FLinearColor ASkog::Lys(double X, double Y) const
 {
 	FLinearColor L = Daglys; const float S = static_cast<float>(Skygge(X, Y)); L = Gang(L, FMath::Lerp(FLinearColor(1, 1, 1), FLinearColor(0.60f, 0.70f, 0.82f), FMath::Clamp(S * 1.15f, 0.0f, 1.0f)));
-	for (const FLampe& Q : Lamper) { const double A = FVector2D::Distance(FVector2D(X, (Y - Q.Sted.Y) * 1.25 + Q.Sted.Y), Q.Sted) / Q.Radius; if (A < 1.0) { const float W = static_cast<float>(FMath::Square(1.0 - A)) * Q.Styrke; L.R += W * 0.95f; L.G += W * 0.62f; L.B += W * 0.22f; } }
+	for (const FLampe& Q : Lamper) { if (FMath::Abs(X - Q.Sted.X) >= Q.Radius || FMath::Abs(Y - Q.Sted.Y) * 1.25 >= Q.Radius) continue; const double A = FVector2D::Distance(FVector2D(X, (Y - Q.Sted.Y) * 1.25 + Q.Sted.Y), Q.Sted) / Q.Radius; if (A < 1.0) { const float W = static_cast<float>(FMath::Square(1.0 - A)) * Q.Styrke; L.R += W * 0.95f; L.G += W * 0.62f; L.B += W * 0.22f; } }
 	L.A = 1.0f; return L.GetClamped(0.0f, 1.0f);
 }
 
