@@ -42,6 +42,7 @@ int Gjelder(const Vedtakene& v, Lov l);
 bool Aapen(Lov l, const Sted& s);               // om det går an å stemme over den ennå
 
 // Én gang i døgnet, etter minner::NyMorgen
+void Tenk(Lovbok& b, const std::vector<Borger>& voksne, const minner::Minnebok& m, int dag); // folk tenker over det som hendte til og med i går. NyMorgen gjør det først
 std::vector<Hendelse> NyMorgen(Lovbok& b, Vedtakene& v, const std::vector<Borger>& voksne, const minner::Minnebok& m, const Sted& s, const Styret& styret, int dag);
 void Borte(Lovbok& b, int id);                  // den som døde eller flyttet
 

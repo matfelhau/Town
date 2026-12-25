@@ -270,17 +270,17 @@ int Juks::Ta(Bygd& g, Vare v, int n)
 // ------------------------------------------------ tid
 void Juks::Til(Bygd& g, Klokke k)
 {
-	Avslutt(g);
+	Foerhopp(g);
 	const int til = k == Klokke::Morgen ? 0 : k == Klokke::Middag ? NATT / 2 : k == Klokke::Kveld ? NATT * 7 / 8 : NATT, naa = g.tikk % DOGN;
 	if (naa >= til) { g.tikk += DOGN - naa - 1; g.Tikk(); } // en vanlig ny morgen
 	g.tikk += til - g.tikk % DOGN;
 }
 
-void Juks::Fram(Bygd& g, int dager) { if (dager < 1) return; Avslutt(g); g.tikk = (g.Dag() - 1 + dager) * DOGN - 1; g.Tikk(); }
+void Juks::Fram(Bygd& g, int dager) { if (dager < 1) return; Foerhopp(g); g.tikk = (g.Dag() - 1 + dager) * DOGN - 1; g.Tikk(); }
 
 bool Juks::Til(Bygd& g, Aarstid a)
 {
-	if (g.Tid() == a) return false; Avslutt(g);
+	if (g.Tid() == a) return false; Foerhopp(g);
 	int d = g.tikk / DOGN; do g.tikk = ++d * DOGN; while (g.Tid() != a);
 	--g.tikk; g.Tikk(); return true;
 }

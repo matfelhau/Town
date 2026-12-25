@@ -129,9 +129,11 @@ Grunnlag Les(const Bygd& b) // det samme som Bygd::Styremorgen og lovene bruker
 	for (const Folk& f : b.folk) g.navn[f.id] = f.navn; for (const int id : b.Reisende()) if (const Folk* f = b.Borte(id)) g.navn[id] = f->navn; return g;
 }
 
-Side Lag(const Regler& r, const Grunnlag& g)
+Side Lag(const Regler& regler, const Grunnlag& g)
 {
 	Side s; s.voksne = int(g.borgere.size()); if (!g.minner) return s;
+	// er morgenen ikke gått ennå, har folk alt tenkt over det som hendte i går når de stemmer
+	lov::Lovbok bok; Regler r = regler; if (r.bok->sist < g.dag - 1) { bok = *r.bok; lov::Tenk(bok, g.velgere, *g.minner, g.dag); r.bok = &bok; }
 	if (!r.bok->saker.empty()) s.saker.push_back(Lovsaken(r, g, Styret(r, g))); if (r.styre->forslag.til != Form::Antall) s.saker.push_back(Styresaken(r, g));
 	for (int l = 0; l < lov::LOVER; ++l) s.lover.push_back(Lovkortet(r, g, lov::Lov(l))); for (int f = 0; f < styre::FORMER; ++f) s.former.push_back(Formkortet(r, g, Form(f)));
 	s.leder = Lederen(r, g); s.andre = Andre(r, g); Akser(s, r, g); return s;

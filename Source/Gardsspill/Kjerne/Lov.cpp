@@ -58,6 +58,7 @@ void Synene(Lovbok& b, const std::vector<Borger>& voksne, const Minnebok& m, int
 }
 }
 
+void Tenk(Lovbok& b, const std::vector<Borger>& voksne, const Minnebok& m, int dag) { Synene(b, voksne, m, dag); }
 int Gjelder(const Vedtakene& v, Lov l) { const int n = avgjorelse::Gjelder(v, T[int(l)].regel); return n < avgjorelse::Valgene(T[int(l)].slag) ? n : 0; }
 bool Aapen(Lov l, const Sted& s) { return !s.spilleren[int(l)] && (!T[int(l)].dommer || s.dommer); }
 

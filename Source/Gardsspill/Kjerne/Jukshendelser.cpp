@@ -25,9 +25,9 @@ int Juks::Besok(Bygd& g, Aerend a, int antall, bool underveis)
 	g.Slagstart({}); return by;
 }
 
+void Juks::Foerhopp(Bygd& g) { if (avskjed::Venter(g.avskjeder)) g.FoelgetGaar(); /* de som tar farvel, går samme dag */ Avslutt(g); }
 bool Juks::Avslutt(Bygd& g)
 {
-	if (avskjed::Venter(g.avskjeder)) g.FoelgetGaar(); // de som tar farvel, går samme dag
 	if (!g.strid.flokk && !g.uteslag.flokk) return false;
 	for (int i = 0; (g.strid.flokk || g.uteslag.flokk) && i < 4 * herjing::LENGST; ++i) { if (g.strid.flokk) g.Strid(); if (g.uteslag.flokk) g.Uteslagtikk(); }
 	return !g.strid.flokk && !g.uteslag.flokk;
