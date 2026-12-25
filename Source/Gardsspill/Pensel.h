@@ -18,7 +18,7 @@ struct FGeometry;
 class UTexture2D;
 
 // Storrelse og Fot er slik bildet ble tegnet. På arket er tomme kanter klippet bort: bare det mellom Fra og Til hører til bildet, og resten av ruten eies av andre
-struct FFigur { FVector2f Hjorne, Storrelse, Fot, Fra = FVector2f(-1.0e6f, -1.0e6f), Til = FVector2f(1.0e6f, 1.0e6f); };
+struct FFigur { FVector2f Hjorne, Storrelse, Fot, Fra = FVector2f(-1.0e6f, -1.0e6f), Til = FVector2f(1.0e6f, 1.0e6f); bool bFolkeark = false; }; // bFolkeark: ligger på arket med de ferdige figurene
 
 /** Hvordan en figur skal stå. Sted er føttene. */
 struct FStil
@@ -112,6 +112,10 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UTexture2D> Kartbilde;
 	FSlateBrush Ark, Taakepensel, Kartpensel; FBakke Biter; int32 Nestebit = 0; // Nestebit: hvilken bit som står for tur før snøen kommer eller går
 	FVector2f Arkmaal = FVector2f(2048.0f, 2048.0f); // størrelsen på ark.png, lest fra bildet
+	// De ferdige figurene fra før folk ble satt sammen av deler. De brukes bare når delene mangler, så arket med dem leses først når noen spør etter en av dem
+	const FFigur* Ferdig(const FString& Navn) const;
+	mutable TMap<FString, FFigur> Ferdige; mutable bool bFerdigelest = false; mutable FSlateBrush Folkeark; mutable FVector2f Folkemaal = FVector2f(1.0f, 1.0f);
+	UPROPERTY(Transient) mutable TObjectPtr<UTexture2D> Folkebilde;
 	TMap<FString, FFigur> Figurer, Vinterfigurer; // de siste heter det samme med _v til slutt på arket
 	FFigur Bokstaver[256];
 	UPROPERTY(Transient) TMap<FString, TObjectPtr<UTexture2D>> Lose;
