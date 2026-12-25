@@ -36,7 +36,8 @@ void Bygd::Faretikk()
 	// Uten lager faller dagens brann bort. Et lager bygd etter varseltiden skal ikke brenne uvarslet.
 	if (vinterfare::Naa(farer, Fare::Brann, Dag()) && Alle(Slag::Lager).empty()) farer.f[int(Fare::Brann)] = {};
 	if (t == vinterfare::ROYK) { if (vinterfare::Varsles(farer, Fare::Brann, Dag())) Si(Hendelse::Varsel, vinterfare::Varselet(Fare::Brann, int(vanskelighet)), nullptr); return; }
-	for (const Fare s : {Fare::Rotter, Fare::Brann}) if (vinterfare::Naa(farer, s, Dag()))
+	const bool brenner = vinterfare::Naa(farer, Fare::Brann, Dag()); // røyken jager rottene den natten. Kom begge samtidig, tok de fire femdeler av maten midt på vinteren
+	for (const Fare s : {Fare::Rotter, Fare::Brann}) if (vinterfare::Naa(farer, s, Dag()) && !(brenner && s == Fare::Rotter))
 	{
 		const int hjelp = Farehjelp(s), tap = vinterfare::Tap(s, int(vanskelighet), hjelp, int(folk.size())); int mat = 0, ved = 0;
 		const auto ta = [&](Ting& l, int v) { const int n = l.varer[v] * tap / 100; l.varer[v] -= n; brukt[v] += n; teller.tapt[v] += n; (v == VED ? ved : mat) += n; };

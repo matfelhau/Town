@@ -74,6 +74,18 @@ static void Stormen()
 }
 
 // Gjennom hele spillet: trekkes, varsles, skjer og blir borte igjen. Lagringen gir samme fortsettelse
+// Kommer rotter og brann samme natt, tar bare brannen noe. Rottene er tilbake natten etter
+static void Samtidig()
+{
+	Bygd g = Land(); g.Tikk(); const int fra = g.Dag() + 1; Alene(g, S::Rotter, fra); g.farer.f[int(S::Brann)] = {fra + 1, fra + 1};
+	for (int n = 0; n < 3; ++n)
+	{
+		Fram(g, (g.Dag() < fra ? DOGN : 0) + vinterfare::SKJER - 1 - g.tikk % DOGN); const int l = g.Brannlager(); int trygt = 0; for (int id : g.Alle(Slag::Lager)) if (id != l) trygt += g.ting.at(id).varer[KAAL] + g.ting.at(id).varer[FISK]; g.hendelser.clear(); g.Tikk();
+		const bool brenner = n == 1; KREV(g.Dag() == fra + n, "natten"); KREV(Tell(g, "Rats ate ") == !brenner, "rottene spiser ikke den natten det brenner"); KREV(Tell(g, "A fire in the storage took ") == brenner, "brannen kommer");
+		int etter = 0; for (int id : g.Alle(Slag::Lager)) if (id != l) etter += g.ting.at(id).varer[KAAL] + g.ting.at(id).varer[FISK]; if (brenner) KREV(trygt - etter < 7, "det andre lageret er trygt når det brenner"); Regnskap(g); Fram(g, DOGN / 2);
+	}
+}
+
 static void Vintrene()
 {
 	int kom[SLAG] = {}, uten = 0; for (int v = 0; v < 3; ++v) for (int i = 0; i < 25; ++i)
@@ -94,5 +106,5 @@ static void Vintrene()
 int main()
 {
 	Modulen(); const int r0 = Rottene(0), r1 = Rottene(1); KREV(r1 * 2 < r0, "ett bud holder rottene unna i en liten bygd"); int m0, v0, m1, v1; Brannen(0, m0, v0); Brannen(1, m1, v1); KREV(m1 * 2 < m0 && v1 * 2 < v0, "en vakt slukker");
-	printf("  hard: rottene tok %d mat uten hjelp og %d med, brannen %d mat og %d ved uten og %d og %d med\n", r0, r1, m0, v0, m1, v1); Stormen(); Vintrene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
+	printf("  hard: rottene tok %d mat uten hjelp og %d med, brannen %d mat og %d ved uten og %d og %d med\n", r0, r1, m0, v0, m1, v1); Stormen(); Samtidig(); Vintrene(); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }
