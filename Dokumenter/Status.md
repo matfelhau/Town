@@ -200,6 +200,7 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `a153a90` | PR 606: 352 ledige rader på bildearket, og de gamle ferdige figurene i et eget ark | 0.11 |
 | `8a58d08` | PR 544: allierte som er truet, ber oss om folk, og innbyggerne avgjør | 0.11 |
 | `c68d6a4` | PR 597: brygge, fiskere og handelsbåt | 0.11 |
+| `7b9a4f5` | PR 604: avskjed på torget før folk drar i krig, og hjemkomst etterpå | 0.11 |
 
 ## Slik låses en utgave
 
