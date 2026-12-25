@@ -198,7 +198,7 @@ private:
 	// Bildet som følger historien på «Film», se Filmflate.cpp. bFilm er valget på siden «Who decides?», og bFilmprov slår det på i en selvtest
 	bool Filmen() const; bool Filmfri() const; void Filmstopp(); bool Filmsted(const gard::klipper::Scene& S, FVector2D& Ut) const; void StellFilm(double Dt); bool Filmfamilie(int32 Id); void TegnFilmmorke(); void TegnFilmlinje();
 	bool bFilm = true, bFilmprov = false, bFilmbytt = false /* mørkner før et langt hopp */; gard::klipper::Film Klipp; double Filmhvile = 0.0 /* til den går videre */, Filmmorke = 0.0; int32 Filmdag = -1; FVector2D Filmmaal = FVector2D::ZeroVector, Filmfart = FVector2D::ZeroVector, Filmmus = FVector2D(-1.0, -1.0);
-	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer; TArray<FBoks> Meldeboks; // der meldingene ble tegnet sist
+	int32 Folges = 0, Peketing = 0, Visermal = -1; double Peketid = 0.0; bool bTestalt = false; FVector2D Testpiler = FVector2D(0, 0) /* selvtesten holder piltastene */; FString Peketittel; FLinearColor Peketone; TArray<FPekelinje> Pekelinjer; TArray<FBoks> Meldeboks; // der meldingene ble tegnet sist
 	void Ikon(const FString& Navn, FVector2D Midt, double Skala, float Dekning = 1.0f);
 	void Ansikt(const gard::Folk& A, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn); void Ansikt(const FString& Figur, bool bBarn, FVector2D Hjorne, double Storrelse, const FLinearColor& Bunn);
 	// Toppen er lik i alle paneler: navnet, fanene, en kort hjelpetekst, hurtigtasten og et kryss. Fra er der fanene slutter
@@ -424,7 +424,7 @@ private:
 	static constexpr int32 SYNLIG = 3;
 
 	// Selvtest, se Selvtest.cpp
-	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagStyretest(); void LagFilmtest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest(); void LagAvskjedstest();
+	void LagPektest(); void LagAapningstest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagStyretest(); void LagFilmtest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest(); void LagAvskjedstest();
 	void LagRaadstest(); // SelvtestRaad.cpp
 	void LagSyntest(); // SelvtestSyn.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
