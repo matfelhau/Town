@@ -12,6 +12,7 @@
 #include "Kjerne/Gjester.h"
 #include "Kjerne/Husbygg.h"
 #include "Husbilde.h"
+#include "Kjerne/Raadsside.h"
 #include "Kjerne/Rasjon.h"
 #include "Kjerne/Replikk.h"
 #include "Kjerne/Saker.h"
@@ -219,7 +220,7 @@ private:
 	void Byggvalg(int32 Nr); void Loft(int32 Nr); void TegnByggflate();
 	struct FTallsted { int32 Nr; FBoks Boks; }; // en knapp på et panel: nummeret og hvor den er
 	// Byoversikten, se Byflate.cpp. Den dekker hele skjermen
-	enum EByfelt : int32 { BYLUKK = 1, BYFOLK, BYVAAR, BYNABOER, BYAAND, BYNAA, BYKRONIKE, BYSLEKT, BYKORT = 10, BYRAAD = 20, BYFAMILIE = 50, BYNABO = 100, BYPERSON = 10000 }; // de fem siste er den første av flere
+	enum EByfelt : int32 { BYLUKK = 1, BYFOLK, BYVAAR, BYNABOER, BYAAND, BYNAA, BYKRONIKE, BYSLEKT, BYRAADET, BYKORT = 10, BYRAAD = 20, BYFAMILIE = 50, BYNABO = 100, BYPERSON = 10000 }; // de fem siste er den første av flere
 	struct FByhode { int32 Id, Humor; FBoks Boks; }; struct FByplass { FBoks Boks, Banner, Folk, Vaar, Bedre, Naboer, Aand; double Valg = 0.0, Hode = 0.0, Titler[3] = {}; TArray<FBoks> Kort, Raad, Byer; TArray<FByhode> Hoder; };
 	const gard::byoversikt::Oversikt& Byen(); FBoks Byboks() const; FByplass Byplass(); TArray<FTallsted> Byfelter(); static FBoks Kortknappen(const FBoks& K); int32 ByfeltUnder(FVector2D Skjerm); void Byvalg(int32 Nr); void Bytrykk(gard::byoversikt::Trykk Gjor, const gard::byoversikt::Kort* K, const gard::byoversikt::Raad* Q); void TegnByen();
 	gard::byoversikt::Oversikt Bytall; bool bVaarrom = true; /* tekstene om mat og ved fikk plass sist, for selvtesten */ double Bysett = -1.0; // regnes ut et par ganger i sekundet mens siden er åpen
@@ -227,6 +228,13 @@ private:
 	struct FKronikerad { int32 Aar, Linje /* -1 er overskriften til året */; FBoks Boks; TArray<FString> Tekst; }; struct FKronikeplass { FBoks Hvem, Kjent, Slekter, Vei /* til neste bytrinn. Uten høyde i en storby */, Bok; TArray<FBoks> Familier; };
 	const gard::byhistorie::Historie& Kroniken(); FKronikeplass Kronikeplass(); TArray<FKronikerad> Kronikerader(int32 Fra); int32 Kronikemaks(); TArray<FTallsted> Byfaner() const; void Kronikefelter(TArray<FTallsted>& Ut); bool Kronikevalg(int32 Nr); void Kronikehjul(int32 Vei); void Apneliv(int32 Id, bool bLivet); void TegnByfaner(int32 Over); void TegnKroniken(int32 Over); FString Byens() const;
 	gard::byhistorie::Historie Kronikebok; double Kronikesett = -1.0; bool bKronike = false; int32 Kronikerull = 0;
+	// Rådet, den tredje siden, se Raadsflate.cpp. Fanen vises først når bygda har lover og en styreform, og det er bare Raadsreglene som vet hvor de er
+	enum ERaadfelt : int32 { RAADSIDE = 1000, RAADJA = 1010, RAADNEI, RAADTEGN, RAADVELG = 1100, RAADLOV = 1200, RAADFORM = 1300 }; static constexpr int32 RAADSSAK = 0, STYRESAK = 1, LOVENE = 2, FORMENE = 3, RAADSSIDER = 4; // det øverste feltet kan vise
+	struct FRaadstemme { int32 Nr; bool bKort; FBoks Boks; }; struct FRaadplass { FBoks Sak, Makt, Syn, Hjelp, Ja, Nei, Bytte; TArray<FTallsted> Sider, Gjor; TArray<FRaadstemme> Stemmer; TArray<FBoks> Kort, Ledere, Andre; double Rad = 0.0 /* de andre begynner her */, Hode = 0.0; int32 Utenfor[3] = {}; };
+	gard::raadsside::Regler* Raadsreglene() { return bRaadsregler ? &Raadsregler : nullptr; } const gard::raadsside::Regler* Raadsreglene() const { return bRaadsregler ? &Raadsregler : nullptr; } bool Raadet() const { return bRaadet && Raadsreglene(); }
+	const gard::raadsside::Side& Raadstall(); int32 Raadside(); const gard::raadsside::Sak* Raadsak(); int32 Raadsvalgt(); FRaadplass Raadsplass(); FBoks Lovrad(const FBoks& Kort, int32 I) const; FBoks Formknapp(const FBoks& Kort) const; FBoks Synsrute(int32 Akse, int32 Felt); FBoks Synsprikk(const FBoks& Rute, int32 I, int32 Antall) const;
+	void Raadsfelter(TArray<FTallsted>& Ut); bool Raadsvalg(int32 Nr); void TegnRaadet(int32 Over); void TegnRaadssaken(const FRaadplass& U, int32 Over); void TegnLovene(const FRaadplass& U, int32 Over); void TegnFormene(const FRaadplass& U, int32 Over);
+	gard::raadsside::Regler Raadsregler; bool bRaadsregler = false; gard::raadsside::Side Raadsiden; double Raadsett = -1.0; bool bRaadet = false; int32 Raadvist = -1, Raadvelger = -1; // siden som er valgt i saken øverst, og den man vil snakke med
 	// Verktøylinjen, se Verktoyflate.cpp
 	FBoks Verktoyknapp(int32 I) const; int32 VerktoyUnder(FVector2D Skjerm) const; void TaVerktoy(EVerktoy V); void BrukVerktoy(); void TegnVerktoyflate();
 	FIntRect Omraade() const; bool PaaMerke() const; std::vector<int> Utpekt(bool bFjerner) const; void TegnOmraade(); void TegnMerke(FVector2D Midt, gard::Slag S, float Dekning, bool bBort); FVector2D Merkested(const gard::Ting& T) const;
@@ -412,6 +420,7 @@ private:
 
 	// Selvtest, se Selvtest.cpp
 	void LagPektest(); void LagHusbyggtest(); void LagRasjontest(); void LagAakertest(); void LagStyretest(); void LagFamilietest(); void LagVintertest(); void LagStedertest(); void LagHyttertest(); void LagSkoletest(); void LagKrotest(); void LagOmraadertest(); void LagHaandverktest(); void LagLegetest(); void LagTegntest(); void LagEkstratest(); void LagGravtest(); void LagMurtest(); void LagTegnmurtest(); void LagVirketalltest(); void LagByentest(); void LagKroniketest(); void LagSjeldentest(); void LagStitest(); void LagTrinntest(); void LagMarkedstest(); void LagAvskjedstest();
+	void LagRaadstest(); // SelvtestRaad.cpp
 	void LagSyntest(); // SelvtestSyn.cpp
 	void LagTest(); void KjorTest(double Dt); void Sjekk(const TCHAR* Navn, bool bOk); void Bilde(const TCHAR* Navn);
 	TArray<TFunction<bool()>> Steg; int32 Stegnr = 0, Feil = 0; double Stegtid = 0.0, Testpause = 0.0; bool bTest = false; FString Bildemappe; TArray<double> Bildetid;

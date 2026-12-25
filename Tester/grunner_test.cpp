@@ -19,8 +19,8 @@ static void Raadet()
 	for (int i = 0; i < int(Slag::Antall); ++i)
 	{
 		s.slag = Slag(i);
-		KREV(Valgene(s.slag) == 2);
-		for (int valg : {0,1})
+		KREV(i < OM_BYER ? Valgene(s.slag) == 2 : Valgene(s.slag) >= 2 && Valgene(s.slag) <= VALG); // en lov kan ha flere valg
+		for (int valg = 0; valg < Valgene(s.slag); ++valg)
 		{
 			const auto svar = Mener(s,v,{},{6,1,0,0},{valg,100});
 			KREV(svar.valg == valg && svar.grunn == Grunn::Raad && svar.poeng > 0);

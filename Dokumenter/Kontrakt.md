@@ -274,6 +274,14 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Koblingen** er `Kjerne/Styringen.cpp`: `Bygd::styret` er tilstanden (delen `STYRE`), `Borgerne` og `Styrebyen` er det reglene får vite, og `Styremorgen` kalles sist om morgenen. `Bygd::Stemmer` lar rådet, høvdingen eller kongen avgjøre alene (`Avgjort`), og viser da bare svarene deres. Er ingen av dem hjemme, avgjør alle. Krig er unntatt, for der er svaret hvem som er klare.
 - `Styrebyen().folkene` kommer fra `Bygd::Folkene`, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som bruker `styret.valg`. Der spilleren bestemmer, har valgene ingen virkning, og folk blir ikke uenige med lederen om dem.
 - **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
+### Lover og holdninger (0.11, ikke koblet til bygda)
+- **`Kjerne/Lov.*` (`gard::lov`)** har fire lover: mat når det er lite, hvem som må i krig, ekteskap og straff for drap. Valg 0 er alltid det som gjelder i dag, så ingenting endrer seg før noen har stemt. Straffen for drap er stengt til `Sted::dommer` er sann (0.13).
+- **Bygda kaller `lov::NyMorgen` én gang i døgnet**, etter `minner::NyMorgen`, med alle voksne (også dem som er ute), og `lov::Borte` når noen dør eller drar. Den lagrer `Lovbok` og `Vedtakene`, hver i sin navngitte del.
+- **Hvem som avgjør,** er `lov::Styret`, som `Kjerne/Styre.*` fyller ut. Er `folket` sann, tar noen opp loven når over halvparten har likt et forslag bedre i fire dager, og det stemmes to dager etter. Er den usann, endrer den ene lederen loven alene. En lov får stå i ett år. Spilleren kan foreslå (`Foreslaa`) og hviske til én som er usikker (`Hvisk`), men aldri bestemme.
+- **`Kjerne/Holdning.*` (`gard::holdning`)** er fire tall for hver voksen: straff, fremmede, deling og skikker. De følger av lynnet og litt av foreldrene, flyttes av nye minner (tabellen i `Holdning.cpp`) og blekner litt for hvert år. Et nytt slag minne trenger en linje der.
+- **Det som følger av en lov,** spørres det om her: `Porsjonen`, `Innkalt`, `KanGifte` og `Drapsfare`. Par som alt er gift, forblir gift. `Misfornoyde` gir 0 til 100 for hver voksen, og brukes av styret til tillit og protest.
+- `Velger::samme` er sann for den som er sammen med en av samme kjønn, eller kan bli det (`Bygd::Legningen` er ikke `Andre`). `naerSamme` og `naerDrapsmann` gjelder familie og venner.
+- `avgjorelse::Spm::naa` er valget som gjelder, og `forslag` gjør spørsmålet til for eller mot. Tegnene handler bare om slagene under `OM_BYER`.
 
 ### Tolkningen av tegnene
 - **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.
@@ -922,3 +930,11 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **Lederen** velger hva folkene legger vekt på, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som spør. `styre::Omraade` er de samme områdene i samme rekkefølge uten behov og venner; bygget stopper hvis det endres.
 - **På skjermen:** siden er `ESide::Styre` i `Meny.cpp`, fra «New game» og pausemenyen. Når folkene bestemmer noe, kaller skjermen `ASkog::Folkets(omraade)` før den endrer noe: er svaret ja, får spilleren vite det, og ingenting skjer. Nye knapper som gir jobber, bygger, sparer på maten eller handler, må gjøre det samme.
 - Alt går gjennom de samme grepene som spilleren har, så regnskapet for varer er det samme. Ingenting er tilfeldig, og `Bystyre.cpp` lagrer ingenting.
+
+### Fanen «Council» (0.11)
+
+- `Kjerne/Raadsside.*` lager siden med `raadsside::Lag(Regler, Grunnlag)`. Den har ingen egne regler: alt spørres det om i `Lov.h`, `Styre.h` og `Holdning.h`, så siden viser det samme som når det stemmes. `Tester/raadsside_test.cpp` prøver det.
+- `Raadsflate.cpp` tegner den, og knappene kaller bare `lov::Foreslaa`, `lov::Hvisk` og `styre::Foresla`. Selvtesten er `-Raad`.
+- **Reglene er ikke koblet til bygda ennå, og derfor vises ikke fanen.** Den som kobler dem til, lar `ASkog::Raadsreglene()` peke på det bygda lagrer (`styre::Tilstand`, `lov::Lovbok` og `avgjorelse::Vedtakene`), og fjerner `Raadsregler` og `bRaadsregler`. Da kommer fanen av seg selv.
+- `raadsside::Les(Bygd)` fyller ut borgerne og byen til begge modulene. `urett`, `kamper`, `trussel`, `naerDrapsmann`, `dommer` og det som hendte i natt, må den som kobler til, fylle ut.
+- Å snakke med noen, foreslå en lov og foreslå en styreform koster ikke innflytelse, for reglene har ingen pris på det. Bestemmes det en pris, trekkes den i `Raadsvalg()`.

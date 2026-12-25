@@ -29,6 +29,7 @@ void ASkog::LagTest()
 {
 	if (!FParse::Value(FCommandLine::Get(), TEXT("Bildemappe="), Bildemappe)) Bildemappe = FPaths::ProjectSavedDir() / TEXT("Bilder");
 	IFileManager::Get().Delete(*(Bildemappe / TEXT("selvtest.txt")), false, false, true); // fra forrige kjøring
+	if (FParse::Param(FCommandLine::Get(), TEXT("Raad"))) { Bygd.reisen.neste = reisende::ALDRI; LagRaadstest(); return; } // SelvtestRaad.cpp
 	if (FParse::Param(FCommandLine::Get(), TEXT("Utvikler"))) { Utvikler->LagTest(); return; }
 	if (FParse::Param(FCommandLine::Get(), TEXT("Forside"))) { Meny->LagTest(); return; }
 	Bygd.reisen.neste = reisende::ALDRI; // ingen kommer innom av seg selv midt i en prøve. -Reisende lager sine egne
