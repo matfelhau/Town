@@ -79,8 +79,8 @@ void Bygd::Byvegger()
 		for (const int r : byvegg) if (!std::binary_search(ny.begin(), ny.end(), r) && sperret[r] && kjent[r] && !vann[r] && !oppslag[r]) { sperret[r] = 0; Aapnet(r); vandretFra = -1; } // huset er borte
 		byvegg = std::move(ny);
 	}
-	bool stengt = false; for (const int r : byvegg) if (!sperret[r] && !oppslag[r]) { sperret[r] = 1; stengt = true; } // også det noen nettopp har sett
-	if (stengt) { omrFeil = true; vandretFra = rotVed = -1; }
+	// også det noen nettopp har sett. Avstandene fra bålet står, som når noe annet stenger, for de er fortsatt et trygt minstemål
+	for (const int r : byvegg) if (!sperret[r] && !oppslag[r]) { sperret[r] = 1; vandretFra = -1; Ting t; t.x = r % B; t.y = r / B; t.b = t.h = 1; Stengt(t); }
 }
 
 void Bygd::Fortell(const Nyhet& n) { dagbok.Legg(utland, n, Dag()); bynytt.push_back(dagbok.linjer.back()); Husk(n); }
@@ -97,15 +97,24 @@ void Bygd::Betal(const int gods[GODS])
 }
 static Vare Varen(const Bygd& b, nabo::Gods g) { return g == nabo::Ved ? VED : g == nabo::Stein ? STEIN : b.Antall(FISK) < b.Antall(KAAL) ? FISK : KAAL; }
 int Bygd::Romfor(nabo::Gods g) const { const Vare v = Varen(*this, g); int n = 0; for (const int id : Alle(Slag::Lager)) n += std::max(0, Rommer(ting.at(id)) - ting.at(id).varer[v]); return n; }
+void Bygd::Faa(int v, int n) // varer utenfra
+{
+	if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
+	for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
+	if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
+}
 void Bygd::Motta(const int gods[GODS])
 {
-	const auto faa = [&](int v, int n)
+	for (int g = 0; g < GODS; ++g) Faa(Varen(*this, nabo::Gods(g)), gods[g]);
+}
+// Det flokken tok med ut og ikke ble kvitt, er verken solgt eller kjøpt. Salget ble ført da de dro
+void Bygd::Usolgt(const int gods[GODS])
+{
+	for (int g = 0; g < GODS; ++g)
 	{
-		if (n <= 0) return; laget[v] += n; teller.kjopt[v] += n;
-		for (const int id : Alle(Slag::Lager)) { Ting& t = ting.at(id); const int k = std::clamp(Rommer(t) - t.varer[v], 0, n); t.varer[v] += k; n -= k; }
-		if (!n) return; const auto& b = Alle(Slag::Baal); const int x = b.empty() ? folk.empty() ? B / 2 : folk[0].x : ting.at(b[0]).x, y = b.empty() ? folk.empty() ? H / 2 : folk[0].y : ting.at(b[0]).y; Dropp(x, y, v, n); // fullt lager: resten legges ved bålet
-	};
-	for (int g = 0; g < GODS; ++g) faa(Varen(*this, nabo::Gods(g)), gods[g]);
+		const Vare v = Varen(*this, nabo::Gods(g)); const long long n = std::min<long long>(gods[g], teller.solgt[v]); Faa(v, gods[g]); // er maten ført som noe annet, blir resten stående som et bytte
+		if (n > 0) { laget[v] -= n; brukt[v] -= n; teller.kjopt[v] -= n; teller.solgt[v] -= n; }
+	}
 }
 
 // ------------------------------------------------ folk ut og hjem
@@ -138,8 +147,9 @@ void Bygd::KomHjem(int flokk, int antall)
 		if (f.jobb == Jobb::Ingen) f.grunn = Grunn::TrengerOppgave;
 		folk.push_back(f);
 	}
-	if (bistand::Flokken(bistandsbok, flokk)) { std::vector<int> hvem; for (const Folk& f : ferd.folk) hvem.push_back(f.id); FraBistand(hvem, flokk, int(ferd.folk.size()) - antall); return; }
-	while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
+	if (bistand::Flokken(bistandsbok, flokk)) { std::vector<int> hvem; for (const Folk& f : ferd.folk) hvem.push_back(f.id); FraBistand(hvem, flokk, int(ferd.folk.size()) - antall); }
+	else while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
+	for (const Folk& q : ferd.folk) if (const Folk* f = Finn(q.id); f && f->syk.tyngde > 0) { const auto t = sykdom::Trinnet(f->syk); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, {f->id, t, false, -1}), f, 1); } // først nå vet noen hjemme om det
 }
 std::vector<int> Bygd::Reisende() const { std::vector<int> l; for (const Ferd& q : ferder) for (const Folk& f : q.folk) l.push_back(f.id); return l; }
 const Folk* Bygd::Borte(int id) const { for (const Ferd& q : ferder) for (const Folk& f : q.folk) if (f.id == id) return &f; return nullptr; }
@@ -184,15 +194,20 @@ void Bygd::Utland()
 	for (Ferd& q : ferder) for (Folk& f : q.folk) ++f.alder;
 	std::set<int> varslet; for (const nabo::Flokk& f : utland.flokker) if (f.sett && f.til == nabo::VI) varslet.insert(f.id); // de som er sett på veien, kommer ikke uventet
 	Handelsfrist(); const nabo::Bygda vi = Vi(); for (const Folk& f : folk) if (nabo::Vekk(utland, *startkart, vi, f.x - HjorneX(), f.y - HjorneY())) break; // høyst én rute om dagen, for hver tar litt tid
-	std::map<int, nabo::Aerend> reiser; for (const nabo::Flokk& f : utland.flokker) if (f.fra == nabo::VI) reiser[f.id] = f.aerend;
+	std::map<int, nabo::Aerend> reiser; std::map<int, nabo::Gods> vil; for (const nabo::Flokk& f : utland.flokker) if (f.fra == nabo::VI) { reiser[f.id] = f.aerend; vil[f.id] = f.vil; }
 	std::map<int, std::set<int>> reist; for (const Ferd& q : ferder) for (const Folk& f : q.folk) reist[q.flokk].insert(f.id);
 	const std::vector<Nyhet> nytt = nabo::NyMorgen(utland, vi); std::vector<int> forlikt; for (const Nyhet& n : nytt)
 	{
 		if (n.slag == Nyhet::Hosdem) { bistand::Slaget(bistandsbok, n); continue; } // ingen her vet det ennå
 		const bool hjalp = n.slag == Nyhet::Hjem && bistand::Flokken(bistandsbok, n.flokk); if (n.slag == Nyhet::Hjem || n.slag == Nyhet::Fred) KomHjem(n.flokk, n.tall);
-		if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) { int faar[GODS], tar[GODS]; for (int g = 0; g < GODS; ++g) { faar[g] = std::max(0, n.gods[g]); tar[g] = std::max(0, -n.gods[g]); } Motta(faar); Betal(tar); }
+		if (n.slag != Nyhet::Handler && n.slag != Nyhet::Krever) { int faar[GODS], tar[GODS]; for (int g = 0; g < GODS; ++g) { faar[g] = std::max(0, n.gods[g]); tar[g] = std::max(0, -n.gods[g]); }
+			const auto r = reiser.find(n.flokk); const nabo::Aerend a = n.slag != Nyhet::Hjem || r == reiser.end() ? nabo::Aerend::Antall : r->second; const bool byttet = a == nabo::Aerend::Handel && faar[vil[n.flokk]] > 0; // de har aldri med seg det de vil ha
+			teller.handler += byttet; if (!byttet && (a == nabo::Aerend::Handel || a == nabo::Aerend::Hjelp || a == nabo::Aerend::Fred)) Usolgt(faar); else Motta(faar);
+			Betal(tar);
+		}
 		if (n.slag == Nyhet::Fred) forlikt.push_back(n.by);
-		if (const auto r = reiser.find(n.flokk); hjalp) continue; /* Bistand har fortalt hvordan det gikk */ else if (n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || r->second != nabo::Aerend::Bud) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		if (const auto r = reiser.find(n.flokk); hjalp) continue; /* Bistand har fortalt hvordan det gikk */ else if (n.slag != Nyhet::Hjem || !n.tall || r == reiser.end() || (r->second != nabo::Aerend::Bud && r->second != nabo::Aerend::Laan)) Fortell(n); // budet har med seg et svar, se Forbund.cpp
+		else if (r->second == nabo::Aerend::Laan) Si(Hendelse::Nytt, "Our workers are home from " + utland.byer[size_t(n.by)].navn, nullptr);
 		if (n.slag == Nyhet::Flyktninger) // de voksne bestemmer om de slipper inn
 		{
 			if (Stemmer(avgjorelse::Slag::Flyktninger, n.by).valg == 1) Flyktninger(n.hvem);
@@ -226,8 +241,21 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }
 	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }
 	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;
+	if (s.hva == Svar::Sendt && !utland.flokker.empty())
+	{
+		// Klikket har alt lagt gaven sist i utland. Angre både varene og nummeret før noen går hjemmefra.
+		const nabo::Flokk& gave = utland.flokker.back();
+		if (gave.id == s.flokk && gave.fra == nabo::VI && gave.aerend == nabo::Aerend::Hjelp &&
+			std::any_of(utland.flokker.begin(), utland.flokker.end(), [&](const nabo::Flokk& f) { return f.fra == nabo::VI && f.til == gave.til && f.aerend == nabo::Aerend::Bud; }))
+		{
+			Si(Hendelse::Nytt, "Wait for our messenger to return from " + utland.byer[size_t(gave.til)].navn + " before sending a gift", nullptr);
+			for (int g = 0; g < nabo::GODS; ++g) utland.inn[g] -= gave.gods[g];
+			utland.nesteFlokk = gave.id; utland.flokker.pop_back(); return;
+		}
+	}
 	if (s.hva == Svar::Byttet) ++teller.handler;
 	Betal(s.tar); Motta(s.faar); if (s.hva != Svar::Sendt) return;
 	if (s.fast) byhandel::Spoer(byhandel, s.by, s.flokk, s.v);

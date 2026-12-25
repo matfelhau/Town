@@ -80,11 +80,10 @@ void Borte(Tilstand& t, int id) { std::erase_if(t, [&](const Tvist& x) { return 
 
 std::string Tekst(const Hendelse& h)
 {
-	static const char* const FEIL[] = {"The jar was cracked", "The scarf came apart", "The honey was mostly water", "The basket fell apart", "The candle would not light", "The toy broke the same day"}; static_assert(sizeof FEIL / sizeof *FEIL == size_t(marked::TING));
 	switch (h.slag)
 	{
 	case Hendelse::Arv: return h.fra + " and " + h.mot + " are quarrelling over the house they inherited";
-	case Hendelse::Lurt: return h.fra + " feels cheated by " + h.mot + " at the market. " + FEIL[h.t.hva];
+	case Hendelse::Lurt: return h.fra + " feels cheated by " + h.mot + " at the market over a " + marked::Navn(marked::Kram(h.t.hva)); // byttet sier ikke noe om hvordan tingen var
 	case Hendelse::Ordnet: return h.fra + " and " + h.mot + (h.t.slag == Slag::Arv ? " have agreed about the house" : " have settled the bad trade");
 	}
 	return "";

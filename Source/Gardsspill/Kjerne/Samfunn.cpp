@@ -112,21 +112,28 @@ int Bygd::Markedsnr() const
 	return Tid() != Aarstid::Vinter && dag == (lengde - 1) / 2 ? (Aar() - 1) * 3 + tid : -1;
 }
 
-void Bygd::Markedsmorgen()
+std::vector<marked::Bod> Bygd::Husstander() const
 {
-	std::map<int, std::vector<Folk*>> bor; const auto hjemme = Hjemmene(); for (Folk& f : folk) if (const auto h = hjemme.find(f.id); h != hjemme.end()) bor[h->second].push_back(&f);
+	std::map<int, std::vector<const Folk*>> bor; const auto& hjemme = Hjemmene(); for (const Folk& f : folk) if (const auto h = hjemme.find(f.id); h != hjemme.end()) bor[h->second].push_back(&f);
 	const int nr = Markedsnr(); std::vector<marked::Bod> boder; for (const auto& [id, inne] : bor)
 	{
 		std::vector<int> voksne; for (const Folk* f : inne) if (!f->barn) voksne.push_back(f->id);
 		if (!voksne.empty()) boder.push_back({id, voksne[size_t(std::max(0, nr)) % voksne.size()], int(inne.size()), int(inne.size() - voksne.size())}); // de bytter på å stå i boden, og alle får sin tur
 	}
+	return boder;
+}
+
+void Bygd::Markedsmorgen()
+{
+	const int nr = Markedsnr(); const std::vector<marked::Bod> boder = Husstander(); const auto sted = [&] { if (const auto& baal = Alle(Slag::Baal); !baal.empty()) { hendelser.back().x = ting.at(baal[0]).x; hendelser.back().y = ting.at(baal[0]).y; } };
 	if (nr >= 0 && marked::Marked(marked, boder, Dag()))
 	{
 		std::set<int> med; for (const marked::Bytte& b : marked.sist) { med.insert({b.hus, b.tilHus}); if (Folk *a = Finn(b.hvem), *c = Finn(b.tilHvem); a && c) Samtale(*a, *c); } // høyst én prat om dagen for hvert par
-		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr);
+		Si(Hendelse::Nytt, "Market day: " + std::to_string(med.size()) + " households traded " + std::to_string(2 * marked.sist.size()) + " things", nullptr); sted();
 	}
 	if (Tid() == Aarstid::Vinter && Tid(Dag() - 1) != Aarstid::Vinter) marked::Slit(marked);
-	for (const marked::Bod& b : boder) for (const Folk* f : bor.at(b.hus)) if (!f->barn && (Dag() + f->id) % marked::HVER == 0) marked::Lag(marked, b, f->id);
+	for (const marked::Bod& b : boder) for (const Folk& f : folk) if (!f.barn && (Dag() + f.id) % marked::HVER == 0 && Hjem(f) == b.hus) marked::Lag(marked, b, f.id);
+	if (const size_t n = nr >= 0 && marked.sist.empty() ? Selgere().size() : 0) { Si(Hendelse::Nytt, "Market day: " + std::to_string(n) + " households show what they made", nullptr); sted(); } // etter at dagens ting er laget, så tallet er det samme som bodene
 }
 
 // ------------------------------------------------ tvister om arv og handel
@@ -158,6 +165,32 @@ bool Bygd::LesMarked(std::istream& i)
 	return std::all_of(marked.skap.begin(), marked.skap.end(), [&](const auto& s) { const auto t = ting.find(s.first); return t != ting.end() && t->second.slag == Slag::Hus; });
 }
 
+// De som byttet noe, viser det de ga bort, og de andre det de har mest av. Én husstand alene er ikke noe marked
+std::vector<Bygd::Utsalg> Bygd::Selgere() const
+{
+	std::vector<Utsalg> ut; if (marked.dag != Dag() || Markedsnr() < 0) return ut;
+	const auto med = [&](int id, int hvem, marked::Kram t) { for (Utsalg& u : ut) if (u.hus == id) { if (u.en == u.to) u.to = t; return; } ut.push_back({id, hvem, 0, 0, t, t}); };
+	for (const marked::Bytte& b : marked.sist) { med(b.hus, b.hvem, b.gir); med(b.tilHus, b.tilHvem, b.faar); }
+	for (const marked::Bod& b : Husstander()) if (const auto s = marked.skap.find(b.hus); s != marked.skap.end() && std::none_of(ut.begin(), ut.end(), [&](const Utsalg& u) { return u.hus == b.hus; }))
+	{
+		std::vector<int> t; for (int n = 0; n < marked::TING; ++n) if (s->second[size_t(n)] > 0) t.push_back(n);
+		std::stable_sort(t.begin(), t.end(), [&](int p, int q) { return s->second[size_t(p)] > s->second[size_t(q)]; }); if (!t.empty()) { med(b.hus, b.hvem, marked::Kram(t[0])); if (t.size() > 1) med(b.hus, b.hvem, marked::Kram(t[1])); }
+	}
+	if (ut.size() < 2) ut.clear();
+	return ut;
+}
+
+// Bodene settes opp litt før folk kommer, og står til de går. Er det bygd der, får husstanden neste plass
+std::vector<Bygd::Utsalg> Bygd::Boder() const
+{
+	constexpr int FOER = 7, ETTER = 5; static constexpr int PLASSER[][2] = {{-3, -2}, {3, -2}, {-4, 1}, {4, 1}, {0, -3}, {-2, 3}, {2, 3}}; // fra bålet til midt på bordet
+	const samling::Regel& regel = samling::Regelen(samling::Slag::Marked); const auto& baal = Alle(Slag::Baal);
+	if (marked.dag != Dag() || strid.flokk || baal.empty() || Klokke() < regel.fra - FOER || Klokke() >= regel.til + ETTER) return {};
+	std::vector<Utsalg> ut = Selgere(); const Ting& midt = ting.at(baal[0]); const auto fritt = [&](int x, int y) { return Fri(x, y) && !Paa(x, y) && std::none_of(graver.begin(), graver.end(), [&](const livslop::Grav& g) { return g.x == x && g.y == y; }); }; size_t n = 0;
+	for (const auto& p : PLASSER) if (const int x = midt.x + p[0], y = midt.y + p[1]; n < ut.size() && fritt(x - 1, y) && fritt(x, y) && fritt(x + 1, y) && fritt(x, y - 1) && fritt(x, y + 1)) { ut[n].x = x; ut[n].y = y; ++n; }
+	ut.resize(n); return ut;
+}
+
 // ------------------------------------------------ folk samler seg
 // Hvem som kommer, bestemmes om morgenen. De går når tiden er inne, hvis ikke noe haster mer
 void Bygd::Samlingsmorgen()
@@ -169,9 +202,9 @@ void Bygd::Samlingsmorgen()
 	samlinger.sett = int(graver.size());
 	for (const Folk& f : folk) if (std::any_of(doede.begin(), doede.end(), [&](const livslop::Grav* g) { return sorger(f, *g); })) farvel.kommer.push_back(f.id);
 	if (!farvel.kommer.empty()) { farvel.x = doede[0]->x; farvel.y = doede[0]->y; for (const auto* g : doede) farvel.hvem.push_back(g->hvem.id); std::sort(farvel.hvem.begin(), farvel.hvem.end()); std::sort(farvel.kommer.begin(), farvel.kommer.end()); samlinger.liste.push_back(std::move(farvel)); }
-	if (const auto baal = Alle(Slag::Baal); marked.dag == Dag() && !marked.sist.empty() && !baal.empty())
+	if (const auto baal = Alle(Slag::Baal); marked.dag == Dag() && !baal.empty())
 	{
-		samling::Samling s; s.slag = samling::Slag::Marked; s.x = ting.at(baal[0]).x; s.y = ting.at(baal[0]).y; std::set<int> med; for (const marked::Bytte& b : marked.sist) med.insert({b.hus, b.tilHus});
+		samling::Samling s; s.slag = samling::Slag::Marked; s.x = ting.at(baal[0]).x; s.y = ting.at(baal[0]).y; std::set<int> med; for (const Utsalg& u : Selgere()) med.insert(u.hus);
 		for (const auto& [id, hjem] : Hjemmene()) if (med.count(hjem)) s.kommer.push_back(id);
 		if (!s.kommer.empty()) samlinger.liste.push_back(std::move(s));
 	}
@@ -194,11 +227,21 @@ bool Bygd::VelgSamling(Folk& f)
 {
 	if (samlinger.liste.empty() || strid.flokk || f.antall) return false; // det man bærer på, leveres først
 	const auto* s = samling::Finn(samlinger, f.id, Klokke()); if (!s || Haster(f)) return false;
+	const std::vector<Utsalg> boder = s->slag == samling::Slag::Marked ? Boder() : std::vector<Utsalg>(); const auto mitt = std::find_if(boder.begin(), boder.end(), [&](const Utsalg& u) { return u.hvem == f.id; });
 	const auto ledig = [&](int x, int y) // ingen står på en grav, i en dør eller oppå en annen
 	{
 		const int r = y * B + x; if (!samling::Inne(*s, x, y) || !Fri(x, y) || oppslag[r] || std::any_of(graver.begin(), graver.end(), [&](const livslop::Grav& g) { return g.x == x && g.y == y; })) return false;
+		for (const Utsalg& u : boder) if ((y == u.y && std::abs(x - u.x) <= 1) || (y == u.y - 1 && x == u.x && u.hvem != f.id)) return false; // bordet, og plassen til den som selger
 		return std::none_of(folk.begin(), folk.end(), [&](const Folk& a) { return a.id != f.id && (a.ty * B + a.tx == r || (a.plan.gjor == Gjor::Gaa && a.plan.rute == r)); });
 	};
+	const auto foran = [&](int x, int y) { return std::any_of(boder.begin(), boder.end(), [&](const Utsalg& u) { return y == u.y + 1 && std::abs(x - u.x) <= 1; }); };
+	int valgt = -1; if (!boder.empty()) // den som selger, går bak bordet, og de andre til en bod det er plass foran
+	{
+		const int tid = (samling::Regelen(s->slag).til - Klokke()) * NATT / 100; const auto naar = [&](int x, int y) { return ledig(x, y) && Avstand(y * B + x) * 3 < tid; }; // god tid, for barna går saktere, og ingen bytter plass når det snart er over
+		if (mitt != boder.end()) { if ((f.tx != mitt->x || f.ty != mitt->y - 1) && naar(mitt->x, mitt->y - 1)) valgt = (mitt->y - 1) * B + mitt->x; }
+		else if (!foran(f.tx, f.ty) || !ledig(f.tx, f.ty)) for (size_t n = 0; n < boder.size() && valgt < 0; ++n) { const Utsalg& u = boder[(size_t(f.id) + n) % boder.size()]; for (const int d : {0, -1, 1}) if (valgt < 0 && naar(u.x + d, u.y + 1)) valgt = (u.y + 1) * B + u.x + d; }
+	}
+	if (valgt >= 0) { Plan p; p.gjor = Gjor::Gaa; p.rute = valgt; return Sett(f, p); }
 	if (!ledig(f.tx, f.ty))
 	{
 		int best = -1; const int igjen = (samling::Regelen(s->slag).til * NATT + 99) / 100 - tikk % DOGN, /* på tikket, for klokka runder av */ bredde = samling::Regelen(s->slag).bredde;
@@ -228,7 +271,7 @@ kallenavn::Dagen Bygd::Ryktet() const
 	kallenavn::Dagen d; d.dag = Dag(); d.vi.folk = int(folk.size()) + Ute(); const auto verdi = [](const int* lager) { long long n = 0; for (int g = 0; g < nabo::GODS; ++g) n += 1LL * lager[g] * nabo::Vanlig(nabo::Gods(g)); return n; };
 	const nabo::Bygda vi = Vi(); d.vi.varer = verdi(vi.lager);
 	for (const nabo::By& b : utland.byer) if (b.lever) { d.andre.push_back({b.Folk() + b.ute, verdi(b.lager)}); d.kjent |= b.kjenner; d.hat = std::max(d.hat, b.hat); }
-	d.vold = dode[int(person::Dodsfall::Angrep)] + dode[int(person::Dodsfall::Drap)] + (teller.angrep - teller.vunnet); d.seire = teller.vunnet; d.fiender = teller.fiender; return d;
+	d.vold = dode[int(person::Dodsfall::Angrep)] + dode[int(person::Dodsfall::Ulver)] + dode[int(person::Dodsfall::Drap)] + (teller.angrep - teller.vunnet); d.seire = teller.vunnet; d.fiender = teller.fiender; return d;
 }
 
 void Bygd::Ryktemorgen() { if (!utland.byer.empty() && !strid.flokk) kallenavn::Morgen(rykte, Ryktet()); } // et angrep som ikke er avgjort, er verken tapt eller vunnet

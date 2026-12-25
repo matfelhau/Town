@@ -30,6 +30,24 @@ static long long Ved(const Bok& b)
 
 int main()
 {
+	// Null er et gyldig husnummer og første dag kan allerede låneren ha rømt.
+	Bok null = Start();
+	null.laan.hus[0].varer[VED] = 2;
+	SJEKK(Laan(null, K, 1, 1, 0, person::Forhold::NaerVenn) == 1);
+	SJEKK(!Forfall(null, K, 0, false, true).fraVenn);
+	SJEKK(Forfall(null, K, 1, false, true).fraVenn == 1 && null.lofter.empty());
+	SJEKK(Ved(null) == 17);
+	std::istringstream tom(Lagret(null));
+	Bok kopiNull;
+	SJEKK(Les(tom, kopiNull) && kopiNull == null);
+
+	Bok to = Start();
+	to.laan.hus[4].varer[VED] = 2;
+	SJEKK(Laan(to, K, 4, 1, 3, VENN) == 4);
+	SJEKK(Laan(to, {1, 3, VED}, 1, 1, 4, VENN) == 1);
+	SJEKK(to.lofter.size() == 2 && Ved(to) == 17);
+	SJEKK(!Forfall(to, {2, 1, VED}, 2, false, true).fraVenn);
+
 	Bok b = Start();
 	for (int venn : {-1, 1, 2, 4, 5}) SJEKK(!Laan(b, K, 1, 1, venn, VENN));
 	SJEKK(!Laan(b, K, 4, 1, 3, person::Forhold::Bekjent));

@@ -21,17 +21,18 @@ struct Slag
 // Nummeret i tabellen brukes i lagringer. Nye slag legges sist.
 inline constexpr Slag SLAG[] = {
 	{"Cabbage", {true,true,true,false}, tall::MODEN, DOGN, tall::GIR_KAAL, 1, 0},
-	{"Carrot", {true,true,true,false}, 2*DOGN, DOGN, 4, 1, 1},
-	{"Potato", {true,true,false,false}, 4*DOGN, 2*DOGN, 7, 1, 1},
+	{"Carrot", {true,false,true,false}, 2600, DOGN, 2, 1, 1},         // fort ferdig, men tåler ikke sommervarmen
+	{"Potato", {true,true,false,false}, 8000, 2*DOGN, 3, 1, 1},       // lite stell, men tar plassen lenge
 	{"Onion", {true,true,true,false}, 2*DOGN, 2*DOGN, 3, 1, 1},
 	{"Peas", {true,true,false,false}, 2*DOGN, DOGN, 3, 2, 1},
 	{"Beans", {false,true,false,false}, 2*DOGN, DOGN, 4, 2, 1},
 	{"Pumpkin", {true,false,false,false}, 6*DOGN, DOGN, 12, 1, 2},
 	{"Barley", {true,true,false,false}, 4*DOGN, 2*DOGN, 6, 1, 1},
-	{"Rye", {true,false,false,false}, 5*DOGN, 2*DOGN, 8, 1, 1},
+	{"Rye", {true,false,false,false}, 5*DOGN, 2*DOGN, 5, 1, 1},       // minst stell, og hele sommeren på samme jorde
 	{"Flax", {true,true,false,false}, 3*DOGN, DOGN, 5, 1, 1},
 };
-constexpr int ANTALL = int(std::size(SLAG));
+constexpr int ANTALL = int(std::size(SLAG)), GULROT = 1, POTET = 2, RUG = 8;
+inline constexpr int JORDENE[] = {KAAL, GULROT, POTET, RUG}; // det som dyrkes i bygda, se Aakeren.cpp. De andre er bare i tabellen
 
 struct Plante
 {

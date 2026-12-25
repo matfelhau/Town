@@ -43,6 +43,8 @@ void ASkog::StellMeldinger(double Dt)
 {
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Gjelder && !M.Gjelder(); }); // saken er over
 	if (Slaget) Meldinger.RemoveAll([](const FMelding& M) { return !M.bIlle; }); // mens de slåss, vises bare det som haster. Resten står i What happened
+	// handelsfolk som venter på svar, har sin egen lapp under dagen med det samme tilbudet. Da sies det ikke to steder
+	if (!bKart && !Nabotegning.Midt() && Apent != EPanel::Byen) for (int32 I = 0; I < Saker.Num(); ++I) if (!Saker[I].fare && !Sakskjult(I)) { const FString Lapp = FString(UTF8_TO_TCHAR(Saker[I].tittel.c_str())) + TEXT(" "); Meldinger.RemoveAll([&Lapp](const FMelding& M) { return !M.bIlle && M.Tekst.StartsWith(Lapp); }); }
 	const int32 Maks = Maksmeldinger(); if (MeldingUnder(Mus)) return; // den man peker på, blir stående
 	for (int32 I = 0; I < FMath::Min(Maks, Meldinger.Num()); ++I) Meldinger[I].Tid += Dt;
 	Meldinger.RemoveAll([](const FMelding& M) { return M.Tid > LENGE && !M.bFast; });
@@ -67,7 +69,7 @@ TArray<ASkog::FMeldeboks> ASkog::Meldebokser() const
 	// er et stort panel åpent, står bare de som får plass mellom, for under ville de dekket fanene. Resten står i What happened. Får ingen plass, står én under statistikken
 	const bool bLavt = Kompakt() && Apent == EPanel::Folk; if (!bOver && (Apent == EPanel::Tall || bKart || Nabotegning.Midt() || bLavt)) { TArray<int32> Korte; Storst = 0.0; for (const int32 I : Vises) if (L[I] <= Til - Fra) { Korte.Add(I); Storst = FMath::Max(Storst, L[I]); } bOver = !Korte.IsEmpty(); if (bOver) Vises = Korte; else Vises.SetNum(1); }
 	double Midt = bOver ? FMath::Clamp(B * 0.5, Fra + Storst * 0.5, Til - Storst * 0.5) : B * 0.5, Topp = bOver ? MARG + 1.0 : LISTETOPP;
-	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
+	TArray<FBoks> Paneler; if (Apent == EPanel::Varer) Paneler.Add(Varemeny()); if (Apent == EPanel::Nytt) Paneler.Add(Nyttboks()); if (Vinterpanel()) Paneler.Add(Vinterboks()); if (Hytta()) Paneler.Add(Hytteboks()); if (Skolen()) Paneler.Add(Skoleboks()); if (Aakeren()) Paneler.Add(Aakerboks()); if (Apent == EPanel::Aand) Paneler.Add(Aandboks()); if (Plassen()) Paneler.Add(Plassboks()); if (Valgt) Paneler.Add({Panelsted, Panelmaal()}); for (int32 I = 0; I < Saker.Num(); ++I) Paneler.Add(Sakboks(I));
 	if (!bOver && bKart) // øverst på selve kartet, under topplinja, eller det første stedet lenger ned der den ikke dekker en by, en pil eller et navn
 	{
 		FVector2D H, S; Kartflate(H, S); Topp = H.Y + 4.0; const double Halv = L[Vises[0]] * 0.5 + 1.0; const auto Fritt = [&](double Y) { const FBox2D K(FVector2D(Midt - Halv, Y), FVector2D(Midt + Halv, Y + RADH)); return !Nabotegning.Kartnavn().ContainsByPredicate([&](const FBox2D& A) { return A.Intersect(K); }); };

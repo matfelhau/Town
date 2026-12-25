@@ -59,6 +59,15 @@ void ASkog::LagVintertest()
 	// lyset gjennom et helt døgn. Klokke går fra 0 til 1800, uansett hvor langt døgnet er
 	const auto Kl = [=, this](double Fra, const TCHAR* Bilde) { TilDet(TEXT("klokka gikk til neste bilde"), 30, [this, Fra] { const double K = tegning::Klokke(Bygd.tikk); return K >= Fra && K < Fra + 60.0; }); Vent(0.3); Ta(Bilde); };
 	Kl(20, TEXT("38a_morgen")); Kl(700, TEXT("38b_dag")); Kl(1220, TEXT("38c_kveld")); Kl(1380, TEXT("38d_skumring")); Kl(1600, TEXT("38e_natt"));
+	// når snøen kommer, og når den går, er bakken laget på forhånd, så spillet ikke hakker. Helt ute er det flest biter
+	for (const bool bKommer : {true, false})
+	{
+		const TSharedRef<int32> Flest = MakeShared<int32>(0);
+		Steg.Add([=, this] { int32 D = Bygd.Dag(); while ((Bygd.Tid(D) == Aarstid::Vinter) == bKommer) ++D; while ((Bygd.Tid(D) == Aarstid::Vinter) != bKommer) ++D; Bygd.tikk = (D - 1) * DOGN - DOGN / 9 - 20; Dagvist = Bygd.Dag(); Sno = bKommer ? 0.0 : 1.0; Zoommal = 1.0; Kameramal = Hjem(); Fart = 0; return true; }); Vent(2.0);
+		TilDet(bKommer ? TEXT("snøen kom") : TEXT("snøen gikk"), 60, [=, this] { Fart = 4; if (Stegtid > 0.5) *Flest = FMath::Max(*Flest, P->Grunnen().Nye()); return Sno == (bKommer ? 1.0 : 0.0); });
+		Steg.Add([=, this] { Fart = 1; UE_LOG(LogTemp, Display, TEXT("SELVTEST TALL %s: høyst %d nye biter i ett bilde"), bKommer ? TEXT("snøen kom") : TEXT("snøen gikk"), *Flest); Sjekk(TEXT("bakken var laget før snøen kom eller gikk"), *Flest <= 2); return true; }); Ta(bKommer ? TEXT("38f_snoen_kom") : TEXT("38g_snoen_gikk"));
+	}
+	Steg.Add([this] { Zoommal = UTSIKT; return true; });
 	// en gammel lagring kan åpnes: -Lagring=fil. Filen bare leses
 	if (FString F, T; FParse::Value(FCommandLine::Get(), TEXT("Lagring="), F)) { Steg.Add([this, F] { FString T; gard::Bygd N; const bool b = FFileHelper::LoadFileToString(T, *F) && N.Last(TCHAR_TO_UTF8(*T)); Sjekk(TEXT("den gamle lagringen kan åpnes"), b); if (b) { Bygd = MoveTemp(N); Nullstill(false); } return true; }); Vent(1.5); Ta(TEXT("39_gammel_lagring"));
 		DraUt(TEXT("g"));

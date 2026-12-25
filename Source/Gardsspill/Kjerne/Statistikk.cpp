@@ -5,7 +5,7 @@
 
 namespace gard::stat
 {
-const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Cabbage", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
+const char* Varenavn(int v) { static const char* N[] = {"Wood", "Stone", "Fish", "Crops", "Berries", "Iron", "Coal", "Crystals"}; return v >= 0 && v < int(std::size(N)) ? N[v] : "Other goods"; }
 
 static std::vector<Rekke> LagRekker()
 {
@@ -37,7 +37,7 @@ static std::vector<Rekke> LagRekker()
 	sent(R_HYTTEBAER, "hyttebaer", "Berries gathered", Kort::Hyttene, S); sent(R_HYTTEVED, "hytteved", "Wood from foresters", Kort::Hyttene, S); sent(R_HYTTEHENT, "hyttehent", "Taken to storage", Kort::Hyttene, S);
 	sent(R_VENTBAER, "ventbaer", "Berries waiting", Kort::Hyttelager, N); sent(R_VENTVED, "ventved", "Wood waiting", Kort::Hyttelager, N); sent(R_FULLHYTTE, "fullhytte", "Full workplaces", Kort::Hyttelager, N); sent(R_HYTTEFOLK, "hyttefolk", "People working there", Kort::Hyttelager, N);
 	// det som kommer fra Tellere
-	static const char* D[] = {"Old age", "Hunger", "Cold", "Sickness", "Attack", "Murder", "Thirst", "Snakebite"}; static_assert(std::size(D) == DODSFALL); for (int d = 0; d < DODSFALL; ++d) sent(R_DODE + d, "dode" + std::to_string(d), D[d], Kort::Dode, A);
+	static const char* D[] = {"Old age", "Hunger", "Cold", "Sickness", "Attack", "Murder", "Thirst", "Snakebite", "Wolves"}; static_assert(std::size(D) == DODSFALL); for (int d = 0; d < DODSFALL; ++d) sent(R_DODE + d, "dode" + std::to_string(d), D[d], Kort::Dode, A);
 	for (int v = 0; v < VARER; ++v) { const std::string nr = std::to_string(v); sent(R_KJOPT + v, "kjopt" + nr, Varenavn(v), Kort::Kjopt, S); sent(R_SOLGT + v, "solgt" + nr, Varenavn(v), Kort::Solgt, S); sent(R_TAPT + v, "tapt" + nr, Varenavn(v), Kort::Tapt, A); }
 	static const char* W[] = {"Clear", "Rain", "Storm", "Snow"}; static_assert(std::size(W) == size_t(Vaer::Antall)); for (int w = 0; w < int(Vaer::Antall); ++w) sent(R_VAER + w, "vaer" + std::to_string(w), W[w], Kort::Vaeret, N);
 	sent(R_VENNER, "venner", "New friends", Kort::Vennskap, A); sent(R_UVENNER, "uvenner", "New rivals", Kort::Vennskap, A); sent(R_FORSONT, "forsont", "Made peace", Kort::Vennskap, A);
@@ -201,6 +201,7 @@ void Statistikk::Folg(const Bygd& b, const Tellere& te)
 	{
 		// det som er handlet eller tapt, står også i regnskapet til bygda, men ingen her har laget eller brukt det
 		const long long k = nytt(te.kjopt[v], talt.kjopt[v]), s = nytt(te.solgt[v], talt.solgt[v]), m = nytt(te.tapt[v], talt.tapt[v]); Tell(R_KJOPT + v, k); Tell(R_SOLGT + v, s); Tell(R_TAPT + v, m);
+		if (const long long igjen = talt.solgt[v] - te.solgt[v]; igjen > 0) { totalt[size_t(R_SOLGT + v)] -= igjen; naa[size_t(R_SOLGT + v)] = std::max(0LL, naa[size_t(R_SOLGT + v)] - igjen); } // kom usolgt hjem, se Bygd::Usolgt
 		ny[v] = nytt(b.laget[v] - laget[v], k); borte[v] = nytt(b.brukt[v] - brukt[v], s + m); Tell(R_LAGET + v, ny[v]); Tell(R_BRUKT + v, borte[v]); dagLaget[v] += ny[v];
 	}
 	long long dode = 0; for (int d = 0; d < DODSFALL; ++d) { const long long n = nytt(Doede(b, te, d), talt.dode[d]); Tell(R_DODE + d, n); dode += n; }

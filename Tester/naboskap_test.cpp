@@ -1,6 +1,7 @@
 // Prøver koblingen mellom bygda og de andre byene, se Naboskap.cpp: varer og folk som reiser, handelsfolk som kommer, landet under byene, og lagring.
 #include <cstdlib>
 #include "../Source/Gardsspill/Kjerne/Juks.h"
+#include "../Source/Gardsspill/Kjerne/Statistikk.h"
 #include <algorithm>
 #include <cstdio>
 #include <fstream>
@@ -27,6 +28,61 @@ static bool Send(Bygd& g, int by, int slag, const int gods[nabo::GODS], int folk
 	g.Gjennomfor(s); return true;
 }
 static bool Bytt(Bygd& g) { const nabo::Tilbud t = g.utland.tilbud; if (t.by < 0 || !nabo::TaImot(g.utland, g.Vi())) return false; Svar s; s.hva = Svar::Byttet; s.tar[t.gir] = t.girAntall; s.faar[t.faar] = t.faarAntall; g.Gjennomfor(s); return true; }
+
+static void VentPaaBud()
+{
+	Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 2, 41);
+	KREV(g.utland.byer.size() >= 2, "trenger to byer"); if (g.utland.byer.size() < 2) return;
+	for (int by : {0, 1}) nabo::Se(g.utland, by, g.Dag());
+	Svar bud; bud.hva = Svar::Sendt; bud.by = 0; bud.folk = 1; bud.flokk = g.utland.nesteFlokk;
+	KREV(nabo::Bud(g.utland, g.Vi(), 0), "send bud til den første byen"); g.Gjennomfor(bud);
+	const auto gave = [](Bygd& b, int by)
+	{
+		byskjerm::Valg q; byskjerm::Omgivelser o; const auto vi = b.Vi();
+		byskjerm::Apne(b.utland, vi, q, byskjerm::Ark::Gave, by); q.folk = 2; q.gods[nabo::Mat] = 8;
+		for (const auto& k : byskjerm::Lag(b.utland, vi, b.dagbok, q, o).knapper)
+			if (k.nr == 10 && k.kan) { o.musx = k.x + 3; o.musy = k.y + 3; }
+		const auto s = byskjerm::Klikk(b.utland, vi, b.dagbok, q, o);
+		KREV(s.hva == Svar::Sendt && s.tar[nabo::Mat] == 8, "klikket la gaven i utland"); b.Gjennomfor(s);
+	};
+	const auto stanset = [&](Bygd& b)
+	{
+		const auto fil = b.Lagre(); const auto n = b.hendelser.size();
+		gave(b, 0);
+		KREV(b.hendelser.size() == n + 1 && b.hendelser.back().slag == Hendelse::Nytt && b.hendelser.back().tekst.find("messenger") != std::string::npos &&
+			b.hendelser.back().tekst.find(b.utland.byer[0].navn) != std::string::npos, "svaret forteller hvilket bud vi venter på");
+		KREV(b.Ute() == 1 && b.Lagre() == fil, "bare budet er ute, ingen mat, flokknummer eller annen tilstand er endret"); Regnskap(b, "gaven ble hjemme");
+	};
+	stanset(g);
+	Bygd last; if (!last.Last(g.Lagre())) { KREV(false, "last med bud ute"); return; } stanset(last);
+	const int mat = g.Mat(); gave(g, 1);
+	KREV(g.Ute() == 3 && g.Mat() == mat - 8, "en annen by kan få gave"); Regnskap(g, "gave til den andre byen");
+	bool paaRetur = false;
+	for (int i = 0; i < 20 * DOGN && last.Ute(); ++i)
+	{
+		last.Tikk();
+		if (!paaRetur && last.tikk % DOGN == 0 && std::any_of(last.utland.flokker.begin(), last.utland.flokker.end(), [&](const nabo::Flokk& f) { return f.id == bud.flokk && f.hjem; }))
+		{ stanset(last); paaRetur = true; }
+	}
+	KREV(paaRetur, "budet ble også prøvd på vei tilbake med svaret");
+	KREV(last.Ute() == 0, "budet kom hjem"); const int igjen = last.Mat(); gave(last, 0);
+	KREV(last.Ute() == 2 && last.Mat() == igjen - 8, "nå kan den første byen også få gave"); Regnskap(last, "gave etter svaret");
+}
+
+// En egen reise som kom hjem med byttevarer, er et bytte. Det som kom usolgt hjem, er verken solgt eller kjøpt
+static void Egenreise()
+{
+	for (const int hva : {0, 1, 2}) // et bytte, en by som ikke har noe å gi, og en gave til en by som er tom
+	{
+		const std::string hvor = "egen reise " + std::to_string(hva); Bygd g; Juks::Lag(g, Juks::Oppsett::Liten, 2, 41); Juks::Gi(g, STEIN, 40); nabo::Se(g.utland, 0, g.Dag()); nabo::By& b = g.utland.byer[0]; b.tillit = 40; b.lager[nabo::Mat] += 900; g.utland.laget[nabo::Mat] += 900;
+		if (hva == 1) { g.utland.brukt[nabo::Mat] += b.lager[nabo::Mat]; b.lager[nabo::Mat] = 0; } if (hva == 2) { g.utland.dro += b.Folk(); b.folk.clear(); b.lever = false; b.forlatt = 0; }
+		stat::Statistikk s; s.Start(g, g.teller); const Tellere foer = g.teller; const long long stein = g.brukt[STEIN], laget = g.laget[STEIN]; const int gir[nabo::GODS] = {0, 0, 8}; KREV(Send(g, 0, hva == 2, gir, 1, nabo::Mat), hvor + ": kunne ikke dra"); KREV(g.teller.solgt[STEIN] == foer.solgt[STEIN] + 8, hvor + ": salget føres når de drar");
+		for (int i = 0; i < 20 * DOGN && g.Ute(); ++i) { if (hva == 1) { g.utland.brukt[nabo::Mat] += b.lager[nabo::Mat]; b.lager[nabo::Mat] = 0; } g.Tikk(); s.Folg(g, g.teller); } KREV(!g.Ute(), hvor + ": kom ikke hjem");
+		const auto mat = [](const Tellere& t) { return t.kjopt[KAAL] + t.kjopt[FISK]; };
+		KREV(g.teller.handler == foer.handler + (hva == 0) && (mat(g.teller) > mat(foer)) == (hva == 0) && g.teller.kjopt[STEIN] == foer.kjopt[STEIN], hvor + ": bytter eller kjøpte varer er feil"); KREV(g.teller.solgt[STEIN] == foer.solgt[STEIN] + (hva ? 0 : 8) && (!hva || g.brukt[STEIN] == stein), hvor + ": solgt stein er feil");
+		KREV(s.Alt(stat::R_SOLGT + int(STEIN)) == (hva ? 0 : 8) && s.Alt(stat::R_KJOPT + int(STEIN)) == 0 && s.Alt(stat::R_HANDLER) == (hva == 0) && s.Alt(stat::R_LAGET + int(STEIN)) == g.laget[STEIN] - laget && s.Alt(stat::R_BRUKT + int(STEIN)) == g.brukt[STEIN] - stein - (hva ? 0 : 8), hvor + ": statistikken stemmer ikke"); Regnskap(g, hvor);
+	}
+}
 
 // Fire uker med tilfeldige reiser og bytter. En lagret bygd skal gå helt likt videre
 static void Uker()
@@ -117,5 +173,5 @@ static void Gamle()
 int main()
 {
 	std::ifstream i("Content/Bilder/folk.txt"); std::stringstream s; s << i.rdbuf(); auto k = std::make_shared<katalog::Katalog>(); if (k->Les(s.str())) Bygd::Deler = k; else KREV(false, "fant ikke folk.txt. Kjør fra prosjektroten");
-	Uker(); Stedet(); Flukt(); Gamle(); printf("naboskap: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
+	VentPaaBud(); Egenreise(); Uker(); Stedet(); Flukt(); Gamle(); printf("naboskap: %lld sjekker, %d feil\n", sjekker, feil); return feil != 0;
 }

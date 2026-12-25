@@ -14,6 +14,7 @@
 #include "Misc/Paths.h"
 #include "Tegnehjelp.h"
 #include "UnrealClient.h"
+#include <algorithm>
 
 using namespace gard;
 using namespace tegning;
@@ -185,6 +186,12 @@ void FUtvikler::LagValg()
 		if (S.Bygd.utland.tilbud.by >= 0) { Si(TEXT("Traders are already here"), true); return; }
 		const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Handel, 3); if (B1 < 0) { Ingen(); return; } Si(TEXT("Traders from ") + Navnet(B1) + (S.Bygd.utland.tilbud.by >= 0 ? TEXT(" have an offer") : TEXT(" found nothing to buy")));
 	});
+	Legg1(He, TEXT("Visitors"), TEXT("Traders on their way"), [=, this]
+	{
+		if (S.Bygd.utland.tilbud.by >= 0) { Si(TEXT("Traders are already here"), true); return; }
+		const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Handel, 6, true); if (B1 < 0) { Ingen(); return; } TilFlokk(); Si(TEXT("Traders leave ") + Navnet(B1) + TEXT(" now"));
+	});
+	Legg1(He, TEXT("Visitors"), TEXT("Find the travellers"), [this] { const bool bOk = TilFlokk(); Si(bOk ? TEXT("Here they are") : TEXT("Nobody is on the road"), !bOk); });
 	Legg1(He, TEXT("Visitors"), TEXT("Help with food now"), [=, this] { const int32 B1 = Juks::Besok(S.Bygd, nabo::Aerend::Hjelp, 3); if (B1 < 0) { Ingen(); return; } Si(TEXT("Food came from ") + Navnet(B1)); });
 	Legg1(He, TEXT("The nearest town"), TEXT("Go there"), [=, this] { const int32 R1 = Juks::FinnBy(S.Bygd); if (R1 < 0) { Ingen(); return; } GaaTil(FIntPoint(R1 % S.Bygd.B, R1 / S.Bygd.B)); Si(TEXT("This is ") + Navnet(Juks::NaermesteBy(S.Bygd))); });
 	const auto Synes = [=, this](const TCHAR* T, int32 N) { Legg1(He, TEXT("The nearest town"), T, [=, this] { const int32 B1 = Juks::Tillit(S.Bygd, N); if (B1 < 0) { Ingen(); return; } Si(Navnet(B1) + TEXT(": ") + FString(T).ToLower()); }); }; Synes(TEXT("Friends"), 80); Synes(TEXT("Strangers"), 0); Synes(TEXT("Enemies"), -80);
@@ -328,6 +335,13 @@ void FUtvikler::Si(const FString& Tekst, bool bFeil) { Sagt = Tekst; bSagtFeil =
 TArray<int32> FUtvikler::Hvem() const { TArray<int32> U; if (S.Valgt) U.Add(S.Valgt); else for (const Folk& F : S.Bygd.folk) U.Add(F.id); return U; }
 FString FUtvikler::HvemTekst() const { return S.Valgt ? S.Navn(S.Valgt) : FString(TEXT("Everyone")); }
 
+FIntPoint FUtvikler::Flokksted(const nabo::Flokk& F) const { const ferdsel::Punkt Q = S.Bygd.Utenom(F, S.Bygd.Vi(), static_cast<double>(S.Bygd.tikk % DOGN) / DOGN); return FIntPoint(FMath::FloorToInt32(Q.x + 0.5) + S.Bygd.HjorneX(), FMath::FloorToInt32(Q.y + 0.5) + S.Bygd.HjorneY()); }
+bool FUtvikler::TilFlokk()
+{
+	const auto& Alle = S.Bygd.utland.flokker; const auto F = std::find_if(Alle.rbegin(), Alle.rend(), [](const nabo::Flokk& Q) { return Q.fra != nabo::VI && !Q.hvem.empty() && !Q.slaass && !Q.vist; }); if (F == Alle.rend()) return false;
+	const int32 Id = F->id; const FIntPoint Q = Flokksted(*F); if (!Inne(Q)) return false;
+	Fulgt = Id; nabo::SeFlokk(S.Bygd.utland, Id); Juks::Avdekk(S.Bygd, Q.X, Q.Y, 40); GaaTil(Flokksted(*F)); return true; // bare flokker noen har sett, tegnes, og bare der noen ser nå. Fulgt gjør at denne tegnes uansett. Veien kan bli litt annerledes når landet er kjent, så stedet leses på nytt
+}
 void FUtvikler::GaaTil(FIntPoint Rute) { S.Kamera = S.Kameramal = FVector2D(Rute.X + 0.5, Rute.Y + 0.5) * S.R; }
 
 void FUtvikler::Hold()
@@ -702,6 +716,12 @@ void FUtvikler::LagTest()
 	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); const int32 Id = S.Valgt; Gjor(TEXT("Dies now"), TEXT("Of hunger")); S.Sjekk(TEXT("personen er død og har fått en grav"), !S.Bygd.Finn(Id) && S.Bygd.folk.size() + 1 == N && S.Bygd.graver.size() == G + 1 && !S.Valgt && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); Gjor(TEXT("Meals for everyone"), TEXT("Full meals")); }); Ta(TEXT("77_grav")); Steg1([this] { S.Valgt = S.Bygd.folk[5].id; });
 	// andre byer: et tilbud, et angrep med brann, og et hus som er brent ned
 	Steg1([=, this] { S.Valgt = 0; Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; Gjor(TEXT("Visitors"), TEXT("Traders now")); S.Sjekk(TEXT("handelsfolkene har et tilbud"), S.Bygd.utland.tilbud.by >= 0 && Hel()); }); Ta(TEXT("79_handel"));
+	// de samme på vei: de går hjemmefra, og kameraet finner dem igjen etter en stund
+	TSharedRef<FIntPoint> Forst = MakeShared<FIntPoint>(0, 0); const auto Handelsflokk = [this]() -> const nabo::Flokk* { for (const nabo::Flokk& F : S.Bygd.utland.flokker) if (F.aerend == nabo::Aerend::Handel && F.til == nabo::VI && !F.hjem) return &F; return nullptr; };
+	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; Gjor(TEXT("Visitors"), TEXT("Traders on their way")); const nabo::Flokk* F = Handelsflokk(); S.Sjekk(TEXT("handelsfolkene er på vei, uten tilbud ennå"), F && F->sett && S.Bygd.utland.tilbud.by < 0 && Hel()); if (F) { *Forst = Flokksted(*F); S.Sjekk(TEXT("kameraet er der de er, i kjent land"), S.Rute(S.Kamera) == *Forst && S.Bygd.Kjent(Forst->X, Forst->Y)); } });
+	Steg1([=, this] { for (int32 I = 0; I < DOGN / 4 && Handelsflokk(); ++I) S.Bygd.Tikk(); Gjor(TEXT("Visitors"), TEXT("Find the travellers")); const nabo::Flokk* F = Handelsflokk(); S.Sjekk(TEXT("de har gått et stykke, og kameraet finner dem igjen"), F && Flokksted(*F) != *Forst && S.Rute(S.Kamera) == Flokksted(*F) && Hel()); }); Ta(TEXT("90_handelsreise"));
+	Steg1([=, this] { S.Sjekk(TEXT("handelsfolkene synes der kameraet er, selv om ingen i bygda ser dit"), S.Nabotegning.Fulgte() > 0 && !S.Bygd.Synlig(S.Rute(S.Kamera).X, S.Rute(S.Kamera).Y)); });
+	Steg1([=, this] { Gjor(TEXT("Ready-made"), TEXT("Big town")); S.Fart = 0; Gjor(TEXT("Visitors"), TEXT("Traders now")); });
 	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("10 now")); S.Sjekk(TEXT("slaget er i gang med en gang"), S.Bygd.strid.flokk != 0 && Hel()); Gjor(TEXT("The house nearest the middle"), TEXT("Set on fire")); bool bBrenner = false; for (const herjing::Hus& Q : S.Bygd.strid.slag.hus) bBrenner |= Q.brenner; S.Sjekk(TEXT("et hus brenner"), bBrenner && Hel()); for (int32 I = 0; I < 250; ++I) S.Bygd.Tikk(); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("80_angrep"));
 	Steg1([=, this] { Gjor(TEXT("Attack on the town"), TEXT("Play it to the end")); S.Sjekk(TEXT("slaget er over"), !S.Bygd.strid.flokk && Hel()); const size_t N = S.Bygd.Alle(Slag::Hus).size(), T = S.Bygd.branntomter.size(); Gjor(TEXT("The house nearest the middle"), TEXT("Burned down")); S.Sjekk(TEXT("ett hus er borte, og tomten er svart"), S.Bygd.Alle(Slag::Hus).size() + 1 == N && S.Bygd.branntomter.size() == T + 1 && Hel()); }); Ta(TEXT("81_brent"));
 	Steg1([=, this] { const size_t N = S.Bygd.folk.size(), G = S.Bygd.graver.size(); Gjor(TEXT("Graves"), TEXT("Add 40")); S.Sjekk(TEXT("40 graver, og ingen i bygda ble borte"), S.Bygd.graver.size() == G + 40 && S.Bygd.folk.size() == N && Hel()); Gjor(TEXT("Graves"), TEXT("Go to the newest")); }); S.Steg.Add([this] { return S.Stegtid > 1.0; }); Ta(TEXT("82_graver"));

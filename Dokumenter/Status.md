@@ -173,6 +173,28 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `67379be` | Kartbilde bygger i Unreal igjen, og den uekte motoren oppdager samme slags feil | 0.10 |
 | `a7844fa` | `folkerad-smaa-vinduer`: raden med folk går ikke inn under verktøylinjen | 0.10 |
 | `0.10-tre-rettelser` | Bynavn og beskjeder dekker ikke hverandre på kartet, og panelet for mat og ved vises ikke bak det | 0.10 |
+| `955e086` | PR 483: ingen kan bygge oppå en steinvei | 0.10 |
+| `1ac8f19` | PR 585: skritt på stein og planker, og lyden når noen legger vei | 0.10 |
+| `39b8622` | Reisende som vil noe: en mester, en bestilling, varer på krita, værfaste folk og bytte av arbeidskraft | 0.10 |
+| `85439ec` | PR 535: feberen går også på reise | 0.10 |
+| `191ff6f` | PR 589: 27 leveranser fra Codex, med tolv prøvespill. Merkes i spillet: ingen gave sendes til en by mens et bud er på vei dit | 0.10 |
+| `b5c27f7` | `sno-paa-forhaand`: bakken tegnes én bit om gangen når snøen kommer og går, og når stiene endrer seg | 0.10 |
+| `5a2c2aa` | PR 483: ingen vei over graver, og ingen graver på vei | 0.10 |
+| `331c40b` | `vedvarsel-kompilerer`: samlegrenen lenkes i Unreal igjen | 0.10 |
+| `6ffc77d` | PR 595: riktig tekst og kryss i kropanelet, og tilbudet fra handelsfolk bare ett sted | 0.10 |
+| `f9c523d` | PR 590: markedsdagen synes, med boder og folk som handler | 0.10 |
+| `38ac1fd` | PR 596: msvc-jobben lenker reglene, så navn som mangler, oppdages før Unreal | 0.10 |
+| `3fc7d5e` | Tydeligere tekst om fast handel på siden om en by | 0.10 |
+| `0ea9aa4` | Bynavnet i krøniken deles på to linjer når det ikke får plass | 0.10 |
+| `daba138` | Ytelsesprøven måler rennende elv og letingen til utforskerne | 0.10 |
+| `5b980c5` | Testpanelet: handelsfolk kan sendes hjemmefra, og kameraet finner dem | 0.10 |
+| `39de25d` | PR 602: «Find the travellers» i testpanelet viser de reisende hele veien | 0.10 |
+| `119f602` | Skiltet med lengde og pris på veier er lett å lese i små vinduer | 0.10 |
+| `ab87433` | PR 600: drap og angrep mellom innbyggere rundt hvert 4,6. år på vanlig og hvert 3,6. på hard, målt på det store kartet | 0.10 |
+| `37d5ac7` | PR 594: ulvene sier fra én gang, de som ligger med feber, spiser i tide, og frost på vanlig måles over flere bygder | 0.10 |
+| `da3249c` | Gulrot, potet og rug i åkeren: folk velger, og spilleren kan velge for et jorde | 0.10 |
+| `baa0920` | PR 605: ulvene hyler før de biter, ulvedød er en egen dødsårsak, smia sier hva som mangler, og fem andre småfeil fra prøvespillene (C297 til C304) | 0.10 |
+| `8cefd8c` | Landet under en by gjøres klart på forhånd, og utforskere med mål langt borte leter raskere, så det ikke hakker | 0.10 |
 
 ## Slik låses en utgave
 

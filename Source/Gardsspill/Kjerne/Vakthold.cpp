@@ -96,13 +96,13 @@ void Bygd::Ulvene(const std::vector<ulv::Hendelse>& alle)
 		const auto si = [&] { Meld(Hendelse::Ulver, f); Hendelse& n = hendelser.back(); n.hva = int(h.slag); n.tall = h.tall; n.tekst = tekst; n.x = h.x; n.y = h.y; };
 		switch (h.slag)
 		{
-		case U::Tok: { const auto i = ting.find(h.hvem); if (i == ting.end()) break; Ting& t = i->second; int n = h.tall; for (int v : {int(KAAL), int(FISK), int(BAER)}) { const int tar = std::min(n, t.varer[v]); t.varer[v] -= tar; brukt[v] += tar; teller.tapt[v] += tar; n -= tar; } si(); hendelser.back().tall -= n; if (t.slag == Slag::Haug && !t.sum()) TaBort(t.id); break; }
+		case U::Tok: { const auto i = ting.find(h.hvem); if (i == ting.end()) break; Ting& t = i->second; int n = h.tall; for (int v : {int(KAAL), int(FISK), int(BAER)}) { const int tar = std::min(n, t.varer[v]); t.varer[v] -= tar; brukt[v] += tar; teller.tapt[v] += tar; n -= tar; } tekst.clear(); si(); /* rapporten om morgenen sier hva de tok, én gang */ hendelser.back().tall -= n; if (t.slag == Slag::Haug && !t.sum()) TaBort(t.id); break; }
 		case U::Varsel: si(); for (Folk& a : folk) if (a.jobb != Jobb::Vakt && Natt() && a.plan.gjor == Gjor::Arbeid) Avbryt(a, false); for (Folk& a : folk) if (a.jobb == Jobb::Vakt && !IHytte(a) && a.plan.jobb == Jobb::Vakt) Avbryt(a, false); break; // alle inn, og vaktene ut
 		case U::Skremt: if (!f || f->jobb == Jobb::Vakt) break; si(); if (f->plan.gjor != Gjor::Sov) Avbryt(*f, false); break;
 		case U::Bitt: { if (!f) break; const int skade = h.tall * (100 - Bonus(*f, kunnen::Slag::TryggVakt)) / 100; f->person.helse = std::max(1, f->person.helse - skade); si(); Saare(*f, skade); if (f->jobb == Jobb::Vakt) smie::Kjempet(verksted, f->id); else Avbryt(*f, false); break; } // legger seg et tryggere sted hvis det finnes
-		case U::Drept: if (!f) break; tekst.clear(); si(); tekst = ulv::Tekst(h, f->navn); Gravlegg(Bort(f->id, person::Dodsfall::Angrep)); hendelser.back().tekst = tekst; Verger(); break; // graven melder hva som hendte
+		case U::Drept: if (!f) break; tekst.clear(); si(); tekst = ulv::Tekst(h, f->navn); Gravlegg(Bort(f->id, person::Dodsfall::Ulver)); hendelser.back().tekst = tekst; Verger(); break; // graven melder hva som hendte
 		case U::Felt: case U::Jaget: si(); if (f) smie::Kjempet(verksted, f->id); break;
-		case U::Slutt: if (ulver.rapport.kom && (ulver.rapport.tatt || ulver.rapport.bitt || ulver.rapport.varslet)) tekst = ulv::Tekst(ulver.rapport); si(); break;
+		case U::Slutt: if (ulver.rapport.kom && (ulver.rapport.tatt || ulver.rapport.bitt || ulver.rapport.varslet)) { const auto g = std::find_if(graver.rbegin(), graver.rend(), [&](const livslop::Grav& q) { return q.hvem.id == ulver.rapport.drept; }); tekst = ulv::Tekst(ulver.rapport, ulver.rapport.drept < 0 || g == graver.rend() ? "" : g->hvem.navn); } si(); break;
 		default: si(); break; // Kommer og Hyl
 		}
 	}

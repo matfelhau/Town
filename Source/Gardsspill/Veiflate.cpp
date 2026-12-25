@@ -79,6 +79,14 @@ void ASkog::TegnVeier(const FIntRect& O)
 }
 
 // ------------------------------------------------ det folk ønsker seg
+// Lyden: hva skrittene går på, og om den som bygger, legger en stein i en vei. Bruer hamres som alt annet
+EUnderlag ASkog::Underlaget(int32 X, int32 Y) const { const veinett::Slag* S = Bygd.veier.lagt.empty() ? nullptr : Bygd.Veien(X, Y); return !S ? EUnderlag::Mark : *S == veinett::Slag::Bru ? EUnderlag::Planke : EUnderlag::Stein; }
+bool ASkog::LeggerStein(const Folk& F) const
+{
+	if (F.plan.gjor != Gjor::Arbeid || F.plan.jobb != Jobb::Bygg || F.plan.sted < 0) return false;
+	const auto I = Bygd.veier.bestilt.find({F.plan.sted % Bygd.B - Bygd.HjorneX(), F.plan.sted / Bygd.B - Bygd.HjorneY()}); return I != Bygd.veier.bestilt.end() && I->second.slag == veinett::Slag::Vei;
+}
+
 int32 ASkog::FVeiplan::Bruruter() const { int32 N = 0; for (const Bygd::Brusted& B : Bruer) N += FMath::Abs(B.x1 - B.x0) + FMath::Abs(B.y1 - B.y0) - 1; return N; }
 int32 ASkog::FVeiplan::Paa(int32 X, int32 Y) const
 {
@@ -167,5 +175,5 @@ void ASkog::TegnVeiverktoy() // i verden, over tingene
 	if (Vei || Bru) { Omraadetekst = V.bOnske ? FString(Bru ? VILBRU : VILVEI) + TEXT(". Click to say yes: ") : Bru && Vei ? FString::Printf(TEXT("Road and bridge, %d long: "), Vei + Bru) : FString::Printf(TEXT("%s, %d long: "), Bru ? TEXT("Bridge") : TEXT("Road"), Vei + Bru); Omraadetekst += Pris(Vei, Bru); }
 	else if (V.Feil) Omraadetekst = V.Feil; else return; // alt er lagt fra før
 	if ((Vei || Bru) && V.Feil && !V.bOnske) Omraadetekst += FString(TEXT(". ")) + V.Feil; // noe av draget går ikke, og da skal det stå hvorfor
-	Boble(Omraadetekst, Midt(Veiruter.back().first, Veiruter.back().second) - FVector2D(0, 34), Farge(!Vei && !Bru ? Rodt : V.Feil || V.bOnske ? Gull : Gront));
+	Skilt(Omraadetekst, Midt(Veiruter.back().first, Veiruter.back().second) - FVector2D(0, 34), Farge(!Vei && !Bru ? Rodt : V.Feil || V.bOnske ? Gull : Gront));
 }

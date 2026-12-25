@@ -1,12 +1,12 @@
-// clang++ -std=c++20 Tester/vitne_test.cpp Source/Gardsspill/Kjerne/Vitne.cpp -o /tmp/vitne && /tmp/vitne
 #include "../Source/Gardsspill/Kjerne/Vitne.h"
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <sstream>
 #include <string>
 using namespace gard::vitne;
 static int feil = 0, sjekker = 0;
-#define KREV(x) do { ++sjekker; if (!(x) && ++feil <= 8) std::printf("Feil på linje %d: %s\n", __LINE__, #x); } while (0)
+#define KREV(x) do { ++sjekker; if (!(x) && ++feil <= 8) { std::printf("Feil på linje %d: %s\n", __LINE__, #x); std::exit(1); } } while (0)
 static std::string Lagre(const Sak& s) { std::ostringstream o; Skriv(o, s); return o.str(); }
 static Sak Last(const Sak& s)
 {
@@ -65,6 +65,25 @@ static void Venner()
 
 int main()
 {
+	// Fortalt på dag null er en forklaring. En taus venn kan røpe løgnen senere.
+	const std::vector<int> her{0,1,2,3};
+	auto s0 = Hendelse(0, 1, {{0,8,0},{1,0,0},{2,0,0},{3,0,0,true,60}}, {});
+	KREV(!GiAlibi(s0, 2, 1, her, {{2,1,100}}));
+	KREV(GiAlibi(s0, 3, 1, her, {{3,1,80}}) && Avslort(s0, 3));
+	KREV(Last(s0) == s0);
+	auto ulovlig = s0;
+	ulovlig.alibi.emplace(2, Alibi{1,0,true});
+	std::istringstream i(Lagre(ulovlig)); Sak u;
+	KREV(!Les(i,u) && u == Sak{});
+	KREV(Morgen(s0, 1, {1,2}, {{2,0,90}}).empty());
+	KREV(Morgen(s0, 1, her, {{3,0,60}}).empty());
+	KREV(Morgen(s0, 2, her, {{3,0,60},{3,2,60}}) == std::vector<int>{3});
+	KREV(s0.minner.at(3).til == 0 && Last(s0) == s0);
+	KREV(!Sammen(s0, 99, 2) && !GiAlibi(s0, 1, 3, her, {}));
+	KREV(!GiAlibi(s0, 2, 2, her, {}) && !GiAlibi(s0, 2, 3, {3}, {}));
+	KREV(Hendelse(-1, 1, {{1,0,0}}, {}).minner.empty());
+	KREV(Hendelse(0, 1, {{1,0,0},{-1,0,0}}, {}).minner.empty());
+
 	Venner();
 	for (int frykt = 0; frykt <= 100; ++frykt)
 	{

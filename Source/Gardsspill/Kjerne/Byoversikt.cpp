@@ -5,7 +5,7 @@
 namespace gard::byoversikt
 {
 static const char* const AARSTIDER[] = {"Spring", "Summer", "Autumn", "Winter"};
-static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of cabbage", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
+static const struct { Vare vare; const char *tittel, *ikon; } FULLE[] = {{VED, "Storage is full of wood", "i_0"}, {STEIN, "Storage is full of stone", "i_1"}, {FISK, "Storage is full of fish", "i_2"}, {KAAL, "Storage is full of crops", "i_3"}, {BAER, "Storage is full of berries", "i_4"}, {JERN, "Storage is full of iron", "i_jern"}, {KULL, "Storage is full of coal", "i_kull"}, {KRYSTALL, "Storage is full of crystals", "i_krystall"}};
 
 static std::string Tall(int n, const char* en, const char* mange) { return std::to_string(n) + " " + (n == 1 ? en : mange); }
 static int Ledige(const Bygd& b) { return int(std::count_if(b.folk.begin(), b.folk.end(), [](const Folk& f) { return !f.barn && f.jobb == Jobb::Ingen; })); }
@@ -14,10 +14,10 @@ int Humortrinn(int humor) { return humor >= GLAD ? 2 : humor >= GREIT ? 1 : 0; }
 // ------------------------------------------------ sakene som venter på et valg
 static void FraByene(const Bygd& b, std::vector<Kort>& ut) // de samme som i Saker.cpp
 {
-	for (const saker::Sak& s : saker::Venter(b.utland, b.Vi(), b.allianser.tilbud, b.allianser.frist, nullptr, b.Bistandssak()))
+	for (const saker::Sak& s : saker::Venter(b.utland, b.Vi(), b.allianser.tilbud, b.allianser.frist, nullptr, b.Reisesider(), b.Bistandssak()))
 	{
 		Kort k; k.gjor = Trykk::Svar; k.ark = s.ark; k.by = s.by; k.fare = s.fare; k.tittel = s.tittel; k.ikon = s.ikon; k.frist = s.dager <= 0 ? "Last day" : s.frist + " left";
-		k.tekst = s.fare ? "They demand " + s.linje + ". If we refuse, they may attack. If we pay, they may come back for more." : "They offer " + s.linje + ". They leave when the time is up."; if (s.ark == byskjerm::Ark::Allianse) k.tekst = "They want to stand with us. See what the adults think before you answer."; if (s.ark == byskjerm::Ark::Hjelp) k.tekst = s.linje + ". Everyone decides for themselves, but a sign from you can change minds."; k.knapp = s.ark == byskjerm::Ark::Hjelp ? "See who will go" : s.fare ? "Answer them" : s.ark == byskjerm::Ark::Allianse ? "Hear what people say" : "See the offer"; ut.push_back(std::move(k));
+		k.tekst = s.fare ? "They demand " + s.linje + ". If we refuse, they may attack. If we pay, they may come back for more." : "They offer " + s.linje + ". They leave when the time is up."; if (s.ark == byskjerm::Ark::Allianse) k.tekst = "They want to stand with us. See what the adults think before you answer."; if (s.ark == byskjerm::Ark::Reisende) k.tekst = s.linje + ". They leave when the time is up."; if (s.ark == byskjerm::Ark::Hjelp) k.tekst = s.linje + ". Everyone decides for themselves, but a sign from you can change minds."; k.knapp = s.ark == byskjerm::Ark::Hjelp ? "See who will go" : s.fare ? "Answer them" : s.ark == byskjerm::Ark::Allianse ? "Hear what people say" : "See the offer"; ut.push_back(std::move(k));
 	}
 }
 static void ForLite(const Bygd& b, const Forraad& f, bool liste, std::vector<Kort>& ut)

@@ -1,5 +1,6 @@
 // Prøver feberen inne i bygda: hvem som holder sengen, varsler før noen dør, varene, tempoet og lagring midt i det hele. Reglene for selve feberen prøves i sykdom_test.
 #include "../Source/Gardsspill/Kjerne/Bygd.h"
+#include "../Source/Gardsspill/Kjerne/Juks.h"
 #include <cstdio>
 using namespace gard;
 static int feil = 0; static long long sjekker = 0;
@@ -71,8 +72,45 @@ static void Lagringen()
 	{ Bygd q = Dal(2); q.sykvalg = sykdom::Valg(7); Bygd l; KREV(!l.Last(q.Lagre()), "lagring: umulig valg skal avvises"); }
 }
 
+// Den som ligger syk om dagen, står opp for å spise like tidlig som de friske, og legger seg igjen. Er lageret tomt, blir hen liggende
+static void Maten()
+{
+	for (uint32_t fro = 1; fro <= 6; ++fro) for (bool mat : {true, false})
+	{
+		Bygd g = Dal(fro); while (g.tikk % DOGN != 1200) Steg(g);
+		const int id = g.folk[0].id; { Folk& f = *g.Finn(id); f.syk.tyngde = 60; f.sult = 12000; f.plan = Plan(); f.bane.clear(); f.neste = 0; } int laa = 0; for (int t = 0; t < 500; ++t) { Steg(g); const Folk& f = *g.Finn(id); laa += f.plan.gjor == Gjor::Sov && f.bane.empty(); } KREV(laa > 0, "maten: den syke ligger");
+		if (!mat) for (auto& [i, t] : g.ting) for (int v : {int(KAAL), int(FISK), int(BAER)}) { g.brukt[v] += t.varer[v]; t.varer[v] = 0; }
+		for (Folk& f : g.folk) f.sult = std::max(f.sult, 12000); g.Finn(id)->sult = tall::SULT_SPISER + 50; int lavest = tall::METT, igjen = 0, oppe = 0; bool spiste = false;
+		for (int t = 0; t < 1500; ++t) { Steg(g); const Folk& f = *g.Finn(id); lavest = std::min(lavest, f.sult); spiste |= f.plan.gjor == Gjor::Spis && f.plan.begynt; igjen += spiste && f.plan.gjor == Gjor::Sov; oppe += f.plan.gjor != Gjor::Sov; }
+		const std::string hvor = "maten: frø " + std::to_string(fro) + ", lavest " + std::to_string(lavest) + ", oppe " + std::to_string(oppe); if (mat) KREV(spiste && igjen > 0 && lavest > tall::SULT_SPISER * 3 / 4, hvor + ". Den syke skal spise i tide og legge seg igjen"); else KREV(!spiste && oppe < 300, hvor + ". Uten mat skal den syke bli liggende");
+		Regnskap(g, "maten");
+	}
+}
+
+// De som er ute og reiser: feberen går sin gang, følget kan bli smittet, ingen hjemme får vite det før de er tilbake, og lagringen er lik
+static void Reisen()
+{
+	int hjemme = 0, smittet = 0, verre = 0, friske = 0, varslet = 0, reiser = 0;
+	for (uint32_t fro = 1; fro <= 12; ++fro)
+	{
+		const std::string hvor = "reise " + std::to_string(fro); Bygd g; g.NyVerden(fro, 41); for (int i = 0; i < 6; ++i) Juks::NyVoksen(g, i % 2 != 0, false, 0, 0); for (const Vare v : {VED, KAAL}) Juks::Gi(g, v, 40); Juks::Besok(g, nabo::Aerend::Handel, 2); g.Tikk();
+		const auto kjente = byskjerm::Kjente(g.utland, g.Vi()); if (kjente.empty()) continue;
+		int gods[nabo::GODS] = {}; gods[nabo::Ved] = 5; byskjerm::Svar s; s.hva = byskjerm::Svar::Sendt; s.by = kjente[0]; s.flokk = g.utland.nesteFlokk; s.folk = 3; std::copy_n(gods, int(nabo::GODS), s.tar); if (!nabo::Handle(g.utland, g.Vi(), s.by, gods, 3, nabo::Mat)) continue;
+		g.Gjennomfor(s); KREV(g.Ute() == 3, hvor + ": ingen dro"); const auto ute = g.Reisende(); const int id = ute[0]; for (auto& q : g.ferder) for (Folk& f : q.folk) if (f.id == id) f.syk = {25, 0, 0, 0, false}; ++reiser; g.hendelser.clear(); std::set<int> fulgt, alvorlig;
+		for (int d = 0; d < 16 && g.Ute(); ++d)
+		{
+			const auto foer = g.Borte(id)->syk; if (d == 1) { const std::string l = g.Lagre(); Bygd k; KREV(k.Last(l) && k.Lagre() == l, hvor + ": lagringen"); for (int t = 0; t < DOGN; ++t) { k.Tikk(); g.Tikk(); } KREV(k.Lagre() == g.Lagre(), hvor + ": går ikke likt videre"); } else for (int t = 0; t < DOGN; ++t) g.Tikk();
+			for (const int q : ute) if (const Folk* f = g.Borte(q)) { if (q == id) KREV(!(f->syk == foer) || !foer.tyngde, hvor + ": feberen sto stille"); KREV(f->syk.full == 0 && sykdom::Trinnet(f->syk) < sykdom::Trinn::Kritisk, hvor + ": døende på reise"); if (f->syk.tyngde && q != id) fulgt.insert(q); if (sykdom::Trinnet(f->syk) == sykdom::Trinn::Verre) alvorlig.insert(q); for (const auto& x : g.hendelser) KREV(x.slag != Hendelse::Nytt || x.tekst.find(f->navn + " ") == std::string::npos || x.tekst.find("fever") == std::string::npos, hvor + ": ingen hjemme kan vite det"); }
+		}
+		smittet += int(fulgt.size()); verre += int(alvorlig.size()); KREV(!g.Ute(), hvor + ": kom ikke hjem");
+		for (const int q : ute) if (const Folk* f = g.Finn(q)) { ++hjemme; if (!f->syk.tyngde) { friske += f->syk.immun > 0; continue; } bool sagt = false; for (const auto& x : g.hendelser) sagt |= x.slag == Hendelse::Nytt && x.tekst.find(f->navn) != std::string::npos; KREV(sagt, hvor + ": ingen sa fra at den som kom hjem, er syk"); varslet += sagt; }
+		Regnskap(g, hvor);
+	}
+	printf("  %d reiser med en syk: %d smittet på veien, %d ble alvorlig syke, %d kom hjem, %d av dem friske igjen og %d fortsatt syke\n", reiser, smittet, verre, hjemme, friske, varslet); KREV(reiser > 5 && smittet > 0 && verre > 0 && hjemme > 10, "reise: for lite skjedde");
+}
+
 int main()
 {
-	Sengen(); Arbeider(); Utbrudd(); Lagringen();
+	Reisen(); Sengen(); Maten(); Arbeider(); Utbrudd(); Lagringen();
 	printf("%lld sjekker, %d feil\n", sjekker, feil); return feil ? 1 : 0;
 }
