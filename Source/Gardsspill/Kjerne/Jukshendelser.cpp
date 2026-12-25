@@ -27,9 +27,10 @@ int Juks::Besok(Bygd& g, Aerend a, int antall, bool underveis)
 
 bool Juks::Avslutt(Bygd& g)
 {
-	if (!g.strid.flokk) return false;
-	for (int i = 0; g.strid.flokk && i < 4 * herjing::LENGST; ++i) g.Strid();
-	return !g.strid.flokk;
+	if (avskjed::Venter(g.avskjeder)) g.FoelgetGaar(); // de som tar farvel, går samme dag
+	if (!g.strid.flokk && !g.uteslag.flokk) return false;
+	for (int i = 0; (g.strid.flokk || g.uteslag.flokk) && i < 4 * herjing::LENGST; ++i) { if (g.strid.flokk) g.Strid(); if (g.uteslag.flokk) g.Uteslagtikk(); }
+	return !g.strid.flokk && !g.uteslag.flokk;
 }
 
 int Juks::FinnBy(Bygd& g)

@@ -21,7 +21,7 @@ int Bygd::HjorneY() const { return ramme ? (rammeH / 2 - 1) * FELTH : 0; }
 
 nabo::Bygda Bygd::Vi() const
 {
-	nabo::Bygda v; v.dag = Dag(); v.tid = int(Tid()); v.vinter = Vinterdager(); v.kart = true; v.angrep = false; // de slåss her, se Slagene.cpp. Å dra ut og angripe andre kommer senere
+	nabo::Bygda v; v.dag = Dag(); v.tid = int(Tid()); v.vinter = Vinterdager(); v.kart = true; v.angrep = true; // de slåss på kartet, se Slagene.cpp og Krigstog.cpp. Innbyggerne avgjør om de drar
 	for (const Folk& f : folk) { ++v.folk; v.voksne += !f.barn && !f.gammel; }
 	for (const avskjed::En& e : avskjeder.liste) if (!e.gaatt) v.voksne -= int(std::count_if(e.drar.begin(), e.drar.end(), [&](int id) { return std::any_of(folk.begin(), folk.end(), [&](const Folk& f) { return f.id == id && !f.barn && !f.gammel; }); })); // de drar om litt
 	if (strid.flokk) v.voksne = 0; // ingen kan sendes ut mens de slåss
@@ -156,6 +156,7 @@ std::vector<int> Bygd::KomHjem(int flokk, int antall) // de som kom hjem
 		folk.push_back(f);
 	}
 	if (bistand::Flokken(bistandsbok, flokk)) { std::vector<int> hvem; for (const Folk& f : ferd.folk) hvem.push_back(f.id); FraBistand(hvem, flokk, int(ferd.folk.size()) - antall); }
+	else if (krigstog::Finn(krigsbok, flokk)) { std::vector<int> hvem; for (const Folk& f : ferd.folk) hvem.push_back(f.id); FraKrigstog(hvem, flokk); }
 	else while (antall < int(ferd.folk.size()) && int(folk.size()) > 1) { Dra(folk.back().id); ++antall; } // ikke alle kom tilbake
 	for (const Folk& q : ferd.folk) if (const Folk* f = Finn(q.id); f && f->syk.tyngde > 0) { const auto t = sykdom::Trinnet(f->syk); Si(Hendelse::Nytt, sykdom::Tekst(f->navn, {f->id, t, false, -1}), f, 1); } // først nå vet noen hjemme om det
 	std::vector<int> hjemme; for (const Folk& q : ferd.folk) if (Finn(q.id)) hjemme.push_back(q.id); return hjemme;
@@ -225,7 +226,7 @@ void Bygd::Utland()
 		}
 	}
 	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
-	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
+	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer(); Krigsforslag(); Uteslagstart();
 	std::sort(hjemme.begin(), hjemme.end()); std::sort(farvel.begin(), farvel.end()); std::erase_if(avskjeder.liste, [&](const avskjed::En& e) { return std::none_of(ferder.begin(), ferder.end(), [&](const Ferd& q) { return q.flokk == e.flokk; }); }); Avskjedsmorgen(hjemme, farvel);
 }
 
@@ -252,6 +253,7 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva == Svar::Krig) { GaaTilKrig(s.by, krigstog::Maal(std::clamp(s.folk, 0, int(krigstog::Maal::Antall) - 1))); return; }
 	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }
 	if (s.hva == Svar::Avslutt) { if (const auto i = byhandel.avtaler.find(s.by); i != byhandel.avtaler.end()) byhandel::Slutt(byhandel, s.by, !i->second.slutt); return; }
 	if (s.hva != Svar::Sendt && s.hva != Svar::Byttet && s.hva != Svar::Betalt) return;

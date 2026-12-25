@@ -12,7 +12,7 @@ namespace
 {
 constexpr int MOT = 20, FORELDER = 25, GAMMEL = 10, SULTEN = 40, KNAPT = 20, MAGE = 8; // hvor mye hver grunn teller. Et minne teller med styrken sin
 constexpr int FRED = 20, GIVER = 30, DELTE = 15, TRANGT = 30, TAR_IMOT = 10;
-constexpr int NYTTIG = 20, KJENT = 30, UVENN = 8, UVENNER = 3, TAPT = 2, LOFTET = 15, FARLIG = 30; // allianser. TAPT ganger sinnet, så den som har mistet noen til dem, sier nei
+constexpr int NYTTIG = 20, KJENT = 30, UVENN = 8, UVENNER = 3, TAPT = 2, LOFTET = 15, FARLIG = 30, URETT = 35, SKATTEN = 10; // allianser. TAPT ganger sinnet, så den som har mistet noen til dem, sier nei
 
 // Poengene én person gir, med grunnen til hvert av dem
 struct Tavle
@@ -81,6 +81,16 @@ void Bistand(const Alt& a, Tavle& t)
 	if (a.byen.matdager < SULT) t.Gi(NEI, KNAPT, Grunn::Sult);
 }
 
+// Å gå til en by og angripe den. De som ikke har gjort oss noe, er det vanskelig å få folk med på å gå imot
+void Angrep(const Alt& a, Tavle& t)
+{
+	const int nag = std::max(-a.om.tall, a.v.sint); t.Gi(JA, nag, Grunn::Hevn, -a.om.tall >= a.v.sint ? a.om.nr : 0); t.Gi(NEI, a.om.tall, Grunn::Takk, a.om.nr); if (a.v.venn) t.Gi(NEI, KJENT, Grunn::Venn);
+	t.Gi(JA, a.Trekk(Akse::Mot) * MOT, Grunn::Modig); t.Gi(NEI, -a.Trekk(Akse::Mot) * MOT, Grunn::Redd);
+	t.Gi(JA, a.byen.styrke / 4, Grunn::Sterke); t.Gi(NEI, -a.byen.styrke / 2, Grunn::Svake); t.Gi(NEI, FRED, Grunn::Rolig); if (nag <= 0) t.Gi(NEI, URETT, Grunn::Urett);
+	if (a.v.barn) t.Gi(NEI, FORELDER, Grunn::Barna); if (a.v.gammel) t.Gi(NEI, GAMMEL, Grunn::Slitne);
+	if (a.byen.skatt) t.Gi(JA, SKATTEN, Grunn::Skatten); else if (a.byen.matdager < LITEN_MAT) t.Gi(JA, a.byen.matdager < SULT ? SULTEN : KNAPT, Grunn::Sult); // sulten går dit det er mat
+}
+
 struct Rad { const char* sporsmaal; int antall; const char* valg[VALG]; void (*poeng)(const Alt&, Tavle&); };
 constexpr Rad T[] =
 {
@@ -90,6 +100,7 @@ constexpr Rad T[] =
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
 	{"Trade with % every season?", 2, {"No deal", "Make the deal"}, Handel},
 	{"Go and help %?", 2, {"Stay home", "Go and help"}, Bistand},
+	{"Go to war with %?", 2, {"Stay home", "Go to war"}, Angrep},
 };
 static_assert(std::size(T) == size_t(Slag::Antall));
 constexpr const char* HVORFOR[] =
@@ -97,6 +108,7 @@ constexpr const char* HVORFOR[] =
 	"Just a feeling", "Remembers what they did", "Remembers their kindness", "Is not afraid", "Is afraid", "Thinks of the children", "We are stronger", "They are stronger", "We are hungry", "We have plenty of food",
 	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice", "Trade will be better", "Has a friend there", "They have enemies",
 	"We gave them our word", "Is angry at their enemy", "It is not our fight",
+	"They have done nothing to us", "They can pay us every season",
 };
 static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));
 

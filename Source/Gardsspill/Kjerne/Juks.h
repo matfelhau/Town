@@ -46,6 +46,7 @@ struct Juks
 	static int Innflytter(Bygd& g);
 	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
 	static int Krigsferd(Bygd& g, int antall, int helst = -1); // så mange herfra drar i krig sammen med den nærmeste byen. Tidlig om morgenen tar de farvel først. Nummeret på flokken, eller -1. Send dem hjem igjen med Vend før de er framme
+	static int Slagute(Bygd& g, int by, int antall); // så mange herfra er framme i byen nå og begynner å slåss der. Nummeret på flokken, eller -1
 	static bool Vend(Bygd& g, int flokk);        // de er hjemme i morgen tidlig
 	static void Avskjedstikk(Bygd& g) { g.Avskjedstikk(); }
 	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
@@ -54,7 +55,7 @@ struct Juks
 	// Andre byer, slag og brann, se Jukshendelser.cpp. Et slag peker på folk og hus, så det som tar bort noen av dem, spiller slaget ferdig først
 	static int NaermesteBy(const Bygd& g);                    // en som lever, eller -1
 	static int Besok(Bygd& g, nabo::Aerend a, int antall, bool underveis = false); // folk fra den nærmeste byen som har nok, er her nå, eller går hjemmefra nå. Angrep, Handel eller Hjelp. Byen, eller -1
-	static bool Avslutt(Bygd& g);                             // spiller slaget til det er over. false når det er fred
+	static bool Avslutt(Bygd& g);                             // spiller slaget til det er over, også når det er våre som angriper en by. false når det er fred
 	static int FinnBy(Bygd& g);                               // gjør landet ved den nærmeste byen kjent. Ruten midt i den, eller -1
 	static int Tillit(Bygd& g, int tillit);                   // det den nærmeste byen synes om bygda, og hatet er glemt. Byen, eller -1
 	static int NaermesteHus(const Bygd& g, int x, int y);     // eller -1

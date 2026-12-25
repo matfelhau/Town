@@ -383,6 +383,15 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Et nei** koster `SKUFFET` tillit, og det andre innen `HUSKES` dager avslutter alliansen (`allianse::Slutt::Hjelp`). Er vi truet selv, koster det ingenting.
 - **Lagring:** delen `BISTAND`, som bare er med når det er noe i den. **Prøve og test:** `Tester/bistand_test.cpp` (med et ord etter kjører den bare reglene) og `-Selvtest -Bistand`.
 
+## Bygda går til krig (0.11)
+- **`Kjerne/Krigstog.*`** har reglene, tallene, teksten og koblingen til `Bygd`. Tallene står øverst i `Krigstog.h` og er ikke godkjent av Mathias. Bestemt av Mathias: både spilleren og innbyggerne kan foreslå krig, og flertallet av de voksne avgjør.
+- **Avgjørelsen** ligger bare i `Bygd::VilAngripe` (`avgjorelse::Slag::Angrep`). Den går utenom lederen. Hvem som drar, ligger bare i `Bygd::Krigsfolket`: de som vil mest, høyst halvparten av de voksne, og aldri alene om barn (`Bygd::Frivillige`, som deles med Bistand).
+- **Spilleren** åpner siden fra byen («War») og kan bare gå når flertallet vil. `Bygd::Krigshinder` sier hva som er i veien. **Innbyggerne** foreslår det selv når de er sinte nok (`SINNE`), høyst én gang per by på `IGJEN` dager. De går etter `BETENKT` dager hvis flertallet fortsatt vil, og tegn kan endre det. `Bygd::Krigssak` gir lappen under dagen.
+- **Målet** er varene eller skatt (`krigstog::Maal`). For varer slåss, tenner og plyndrer de som når andre byer angriper oss. For skatt (`herjing::KREVER`) brenner og tar de ingenting, men må stå `KRAV` tikk ved lageret uten at noen går imot dem.
+- **Slaget** er `Bygd::uteslag`, bygd opp av `Byplan` der byen ligger. Det er samme slag som hjemme, men våre er angriperne. To voksne i byen overlever alltid, høyst halvparten av våre dør, og de andre bæres hjem. Barn og gamle blir skånt. `Uteslagslutt` gir utfallet til `nabo::Avgjort`, og `FraKrigstog` gir sår, graver, sorg og minner når de er hjemme.
+- **På skjermen:** siden er `Krigen` i `Kjerne/Krigssider.inl`, og slaget tegnes av `Krigsbilde` på kartet med «Go and see». Siden om skatt (`Skatten` samme sted) er tegnet, men ikke koblet til regler ennå.
+- **Lagring:** delen `KRIGSTOG`, som bare er med når det er noe i den. **Prøve og test:** `Tester/krigstog_test.cpp` og `-Selvtest -Krigstog`.
+
 ## Fast handel med andre byer (N6)
 - **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.
 - **Avtalen:** bygda og en by bytter de samme varene hver `HVER` dag, altså hver årstid. En herfra går dit med forslaget (`Aerend::Bud`, som for en allianse; `byhandel::ErSpurt` skiller dem), og svaret kommer med hjem. De voksne avgjør med `avgjorelse::Slag::Handel`.
