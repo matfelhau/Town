@@ -8,7 +8,7 @@ namespace gard::stotte
 using styre::Borger; using styre::Byen; using Styret = styre::Tilstand;
 
 constexpr int MINST_FOLK = 10;                  // voksne før noen trenger en stokk. I en liten leir snakker alle sammen likevel
-constexpr int VILJE = 25, BEGYNNER = 8;         // så mye må noen ønske seg noe, og prosent om dagen for at den som vil det mest, begynner
+constexpr int VILJE = 6, MOTVILJE = 25, BEGYNNER = 8; // så mye må noen ønske seg noe, så sterkt må noen være imot for å gå med sin egen stokk, og prosent om dagen for at den som vil det mest, begynner. Lav vilje, for vil halve byen det samme, tar styret det opp selv
 constexpr int RUNDE = 10, LEVERES = 3, SVARER = 2; // dager på runden, dager før stokken kan leveres, så den som er imot, også rekker å gå, og dager lederen får på å svare
 constexpr int PER_DAG = 2;                      // familier om dagen
 constexpr int VENNETJENESTE = 25;               // en venn setter merket sitt så lenge hen ikke er mer imot enn dette

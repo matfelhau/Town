@@ -56,7 +56,7 @@ void Begynn(Tilstand& t, const Styret& styret, const std::vector<Borger>& v, con
 // Den som er mest imot, går samme runde
 void Motsi(Tilstand& t, const Styret& styret, const std::vector<Borger>& v, const std::map<int, int>& hjem, const Byen& b, Terning& k, Dagen& ut)
 {
-	const Borger* hvem = nullptr; int mest = 0; for (const Borger& p : v) if (!p.borte && Trekk(p, Akse::Mot) >= 0 && !styre::Leder(styret, p.id) && !Har(t.for_.merker, p.id)) if (const int n = -Syn(t.sak, styret, p, b); n >= VILJE && n > mest) { mest = n; hvem = &p; }
+	const Borger* hvem = nullptr; int mest = 0; for (const Borger& p : v) if (!p.borte && Trekk(p, Akse::Mot) >= 0 && !styre::Leder(styret, p.id) && !Har(t.for_.merker, p.id)) if (const int n = -Syn(t.sak, styret, p, b); n >= MOTVILJE && n > mest) { mest = n; hvem = &p; }
 	if (!hvem || !k.Pst(MOTSTOKK)) return;
 	t.mot.eier = hvem->id; Besok(t, hvem->id, hvem->id, false, v, hjem, styret, b, uint32_t(k.Kast(1 << 30))); t.mot.idag = 0; ut.hendt.push_back({Hendelse::Motstokk, hvem->id, t.for_.eier, -1, 0, t.sak});
 }
