@@ -1,5 +1,5 @@
 // Rådet, siden «Council» i byoversikten: saken som avgjøres øverst, og under den hvem som har makt, hva de voksne mener, og hva spilleren kan gjøre.
-// Hva som står der, regnes ut i Kjerne/Raadsside.cpp av reglene i Lov.h og Styre.h. Spilleren kan foreslå og be, aldri bestemme. Fanen vises ikke før Raadsreglene() har noe å vise. Byflate.cpp kaller funksjonene her
+// Hva som står der, regnes ut i Kjerne/Raadsside.cpp av reglene i Lov.h og Styre.h. Spilleren kan foreslå og be, aldri bestemme. Har ikke bygda lovene, vises bare den som styrer. Byflate.cpp kaller funksjonene her
 #include "Bytegn.h"
 #include "Lagring.h"
 
@@ -23,12 +23,12 @@ void Prikken(UPensel& P, FVector2D H, double St, const FLinearColor& C) { if (St
 const raadsside::Side& ASkog::Raadstall()
 {
 	if (Raadsett >= 0.0 && FMath::Abs(Tid - Raadsett) < GAMMELT) return Raadsiden;
-	Raadsett = Tid; Raadsiden = Raadsreglene() ? raadsside::Lag(*Raadsreglene(), raadsside::Les(Bygd)) : raadsside::Side(); return Raadsiden;
+	Raadsett = Tid; Raadsiden = raadsside::Lag(Raadsreglene(), raadsside::Les(Bygd)); return Raadsiden;
 }
-int32 ASkog::Raadside() // den som er valgt, så lenge den finnes. Ellers saken, og uten noen sak lovene
+int32 ASkog::Raadside() // den som er valgt, så lenge den finnes. Ellers saken, og uten noen sak lovene eller styreformene
 {
 	bool bLov = false, bStyre = false; for (const raadsside::Sak& S : Raadstall().saker) (S.styreform ? bStyre : bLov) = true;
-	if (Raadvist >= LOVENE || (Raadvist == RAADSSAK && bLov) || (Raadvist == STYRESAK && bStyre)) return Raadvist; return bLov ? RAADSSAK : bStyre ? STYRESAK : LOVENE;
+	const bool bLover = !Raadstall().lover.empty(); if (Raadvist == FORMENE || (Raadvist == LOVENE && bLover) || (Raadvist == RAADSSAK && bLov) || (Raadvist == STYRESAK && bStyre)) return Raadvist; return bLov ? RAADSSAK : bStyre ? STYRESAK : bLover ? LOVENE : FORMENE;
 }
 const raadsside::Sak* ASkog::Raadsak() { const int32 S = Raadside(); if (S >= LOVENE) return nullptr; for (const raadsside::Sak& Q : Raadstall().saker) if (Q.styreform == (S == STYRESAK)) return &Q; return nullptr; }
 int32 ASkog::Raadsvalgt() { const raadsside::Sak* S = Raadsak(); if (!S) return -1; if (S->KanHviske(Raadvelger)) return Raadvelger; for (const raadsside::Stemme& Q : S->stemmer) if (S->KanHviske(Q.id)) return Q.id; return -1; } // den spilleren kan snakke med, ellers -1
@@ -36,10 +36,10 @@ int32 ASkog::Raadsvalgt() { const raadsside::Sak* S = Raadsak(); if (!S) return 
 // ------------------------------------------------ hvor alt står. Tegningen og klikkene bruker de samme plassene
 ASkog::FRaadplass ASkog::Raadsplass()
 {
-	const raadsside::Side& S = Raadstall(); FRaadplass U; const FBoks M = Byboks(); const double L = M.Str.X, Sp = FMath::FloorToDouble((L - 16.0 - 2.0 * ROM) / 3.0), Y = M.Sted.Y + TOPPEN + SAKH + ROM, H = M.Sted.Y + M.Str.Y - 8.0 - Y;
-	U.Sak = {M.Sted + FVector2D(8, TOPPEN), FVector2D(L - 16.0, SAKH)}; const auto Del = [&](int32 I) { return FBoks{FVector2D(M.Sted.X + 8.0 + I * (Sp + ROM), Y), FVector2D(Sp, H)}; }; U.Makt = Del(0); U.Syn = Del(1); U.Hjelp = Del(2); const double Bred = U.Sak.Str.X - 2.0 * KANTEN;
+	const raadsside::Side& S = Raadstall(); FRaadplass U; const FBoks M = Byboks(); const double L = M.Str.X, Deler = S.lover.empty() ? 2.0 : 3.0, Sp = FMath::FloorToDouble((L - 16.0 - (Deler - 1.0) * ROM) / Deler), Y = M.Sted.Y + TOPPEN + SAKH + ROM, H = M.Sted.Y + M.Str.Y - 8.0 - Y;
+	U.Sak = {M.Sted + FVector2D(8, TOPPEN), FVector2D(L - 16.0, SAKH)}; const auto Del = [&](int32 I) { return FBoks{FVector2D(M.Sted.X + 8.0 + I * (Sp + ROM), Y), FVector2D(Sp, H)}; }; U.Makt = Del(0); if (!S.lover.empty()) U.Syn = Del(1); /* holdningene følger med lovene */ U.Hjelp = Del(S.lover.empty() ? 1 : 2); const double Bred = U.Sak.Str.X - 2.0 * KANTEN;
 	double X = U.Sak.Sted.X + U.Sak.Str.X - 8.0; const auto Side1 = [&](int32 Nr, const FString& T) { const double B = P->Bredde(T) + 14.0; X -= B; U.Sider.Add({RAADSIDE + Nr, {FVector2D(X, U.Sak.Sted.Y + 5.0), FVector2D(B, 17.0)}}); X -= 4.0; }; // fra høyre
-	Side1(FORMENE, TEXT("All ways to rule")); Side1(LOVENE, TEXT("All laws")); for (int32 I = static_cast<int32>(S.saker.size()) - 1; I >= 0; --I) Side1(S.saker[static_cast<size_t>(I)].styreform ? STYRESAK : RAADSSAK, Ord8(S.saker[static_cast<size_t>(I)].kort));
+	Side1(FORMENE, TEXT("All ways to rule")); if (!S.lover.empty()) Side1(LOVENE, TEXT("All laws")); for (int32 I = static_cast<int32>(S.saker.size()) - 1; I >= 0; --I) Side1(S.saker[static_cast<size_t>(I)].styreform ? STYRESAK : RAADSSAK, Ord8(S.saker[static_cast<size_t>(I)].kort));
 	const auto Rekke = [&](int32 N, double Y0, double Hoy, double Mest) { const double B = FMath::Min(Mest, FMath::FloorToDouble((Bred - (N - 1) * 6.0) / N)); for (int32 I = 0; I < N; ++I) U.Kort.Add({U.Sak.Sted + FVector2D(KANTEN + I * (B + 6.0), Y0), FVector2D(B, Hoy)}); };
 	if (const raadsside::Sak* Q = Raadsak())
 	{
@@ -63,7 +63,7 @@ ASkog::FRaadplass ASkog::Raadsplass()
 	U.Bytte = {U.Makt.Sted + FVector2D(KANTEN, H - KNAPPH - 9.0), FVector2D(Sp - 2.0 * KANTEN, KNAPPH)}; U.Rad = U.Makt.Sted.Y + (N > 1 ? 26.0 + Stor + 81.0 : 26.0 + FMath::Max(Stor, 80.0) + 30.0);
 	for (int32 I = 0; I < static_cast<int32>(S.andre.size()); ++I) { const FBoks K{FVector2D(U.Makt.Sted.X + KANTEN - 4.0, U.Rad + 15.0 + I * ANDREH), FVector2D(Sp - 2.0 * KANTEN + 8.0, ANDREH - 2.0)}; if (K.Sted.Y + K.Str.Y < U.Bytte.Sted.Y - 2.0) U.Andre.Add(K); }
 	const int32 Hva[] = {Raadsvalgt() >= 0 ? RAADSIDE + RAADSSAK : -1, RAADSIDE + LOVENE, Bygd.utland.byer.empty() ? -1 : int32(RAADTEGN)}; static_assert(UE_ARRAY_COUNT(Hva) == UE_ARRAY_COUNT(GJOREMAAL));
-	double Yh = U.Hjelp.Sted.Y + 99.0; for (const int32 Nr : Hva) { U.Gjor.Add({Nr, {FVector2D(U.Hjelp.Sted.X + KANTEN - 4.0, Yh), FVector2D(Sp - 2.0 * KANTEN + 8.0, 34.0)}}); Yh += 38.0; }
+	double Yh = U.Hjelp.Sted.Y + 99.0; for (const int32 Nr : Hva) { if (S.lover.empty() && Nr != Hva[2]) continue; U.Gjor.Add({Nr, {FVector2D(U.Hjelp.Sted.X + KANTEN - 4.0, Yh), FVector2D(Sp - 2.0 * KANTEN + 8.0, 34.0)}}); Yh += 38.0; }
 	return U;
 }
 ASkog::FBoks ASkog::Lovrad(const FBoks& K, int32 I) const { return {K.Sted + FVector2D(4.0, 47.0 + I * LOVRAD), FVector2D(K.Str.X - 8.0, LOVRAD - 2.0)}; }
@@ -87,22 +87,22 @@ void ASkog::Raadsfelter(TArray<FTallsted>& Ut)
 	for (int32 I = 0; I < U.Ledere.Num(); ++I) Ut.Add({BYPERSON + S.leder.hvem[static_cast<size_t>(I)], U.Ledere[I]});
 	for (int32 I = 0; I < U.Andre.Num(); ++I) Ut.Add({BYPERSON + S.andre[static_cast<size_t>(I)].id, U.Andre[I]});
 	Ut.Add({RAADSIDE + FORMENE, U.Bytte}); for (const FTallsted& Q : U.Gjor) if (Q.Nr >= 0) Ut.Add(Q);
-	for (int32 A = 0; A < holdning::SLAG; ++A) for (int32 F = 0; F < raadsside::FELT; ++F) { const auto& L = S.akser[A].felt[F]; const FBoks R1 = Synsrute(A, F); for (int32 I = 0; I < static_cast<int32>(L.size()); ++I) Ut.Add({BYPERSON + L[static_cast<size_t>(I)], Synsprikk(R1, I, static_cast<int32>(L.size()))}); }
+	if (U.Syn.Str.X > 0.0) for (int32 A = 0; A < holdning::SLAG; ++A) for (int32 F = 0; F < raadsside::FELT; ++F) { const auto& L = S.akser[A].felt[F]; const FBoks R1 = Synsrute(A, F); for (int32 I = 0; I < static_cast<int32>(L.size()); ++I) Ut.Add({BYPERSON + L[static_cast<size_t>(I)], Synsprikk(R1, I, static_cast<int32>(L.size()))}); }
 }
 
 // ------------------------------------------------ hva et klikk gjør. Sier reglene nei, skjer ingenting
 bool ASkog::Raadsvalg(int32 Nr)
 {
-	if (Nr == BYRAADET || Nr == BYNAA || Nr == BYKRONIKE) { bRaadet = Nr == BYRAADET && Raadsreglene(); if (!bRaadet) return false; bKronike = false; Raadsett = -1.0; Raadvist = Raadvelger = -1; return true; }
-	if (!Raadet() || Nr < RAADSIDE || Nr >= BYPERSON) return false; raadsside::Regler& Q = *Raadsreglene(); bool bGikk = true;
+	if (Nr == BYRAADET || Nr == BYNAA || Nr == BYKRONIKE) { bRaadet = Nr == BYRAADET; if (!bRaadet) return false; bKronike = false; Raadsett = -1.0; Raadvist = Raadvelger = -1; return true; }
+	if (!Raadet() || Nr < RAADSIDE || Nr >= BYPERSON) return false; const raadsside::Regler Q = Raadsreglene(); bool bGikk = true;
 	if (Nr < RAADSIDE + RAADSSIDER) Raadvist = Nr - RAADSIDE; else if (Nr == RAADTEGN) { Aapneaand(); return true; }
 	else if (Nr >= RAADVELG && Nr < RAADLOV) { const raadsside::Sak* S = Raadsak(); if (S && Nr - RAADVELG < static_cast<int32>(S->stemmer.size())) Raadvelger = S->stemmer[static_cast<size_t>(Nr - RAADVELG)].id; }
 	else
 	{
 		const raadsside::Grunnlag G = raadsside::Les(Bygd);
-		if (Nr == RAADJA || Nr == RAADNEI) bGikk = !Q.bok.saker.empty() && lov::Hvisk(Q.bok, Q.vedtatt, G.velgere, *G.minner, G.sted, raadsside::Styret(Q, G), Raadsvalgt(), Nr == RAADJA ? Q.bok.saker[0].valg : lov::Gjelder(Q.vedtatt, Q.bok.saker[0].lov), G.dag);
-		else if (Nr >= RAADFORM) { bGikk = styre::Foresla(Q.styre, static_cast<styre::Form>(Nr - RAADFORM), G.dag); if (bGikk) Raadvist = STYRESAK; }
-		else { bGikk = lov::Foreslaa(Q.bok, Q.vedtatt, static_cast<lov::Lov>((Nr - RAADLOV) / avgjorelse::VALG), (Nr - RAADLOV) % avgjorelse::VALG, G.sted, G.dag); if (bGikk) Raadvist = RAADSSAK; }
+		if (Nr == RAADJA || Nr == RAADNEI) bGikk = Q.Lover() && !Q.bok->saker.empty() && lov::Hvisk(*Q.bok, *Q.vedtatt, G.velgere, *G.minner, G.sted, raadsside::Styret(Q, G), Raadsvalgt(), Nr == RAADJA ? Q.bok->saker[0].valg : lov::Gjelder(*Q.vedtatt, Q.bok->saker[0].lov), G.dag);
+		else if (Nr >= RAADFORM) { bGikk = styre::Foresla(*Q.styre, static_cast<styre::Form>(Nr - RAADFORM), G.dag); if (bGikk) Raadvist = STYRESAK; }
+		else { bGikk = Q.Lover() && lov::Foreslaa(*Q.bok, *Q.vedtatt, static_cast<lov::Lov>((Nr - RAADLOV) / avgjorelse::VALG), (Nr - RAADLOV) % avgjorelse::VALG, G.sted, G.dag); if (bGikk) Raadvist = RAADSSAK; }
 	}
 	Raadsett = -1.0; Lyd->Spill(bGikk ? ELyd::Klikk : ELyd::Feil); return true;
 }
@@ -184,22 +184,25 @@ void ASkog::TegnRaadet(int32 Over)
 	}
 
 	// hva de voksne mener. Alle prikkene til den man peker på, lyser
-	Felt(U.Syn, FELTET, 0x4a5c92); P->Tekst(TEXT("What adults think"), U.Syn.Sted + FVector2D(KANTEN, 8), Farge(Gull)); const int32 Pekt = U.Syn.Har(Pek) && Over >= BYPERSON ? Over - BYPERSON : -1; bool bNoen = false;
-	for (int32 A = 0; A < holdning::SLAG; ++A)
+	if (U.Syn.Str.X > 0.0)
 	{
-		const raadsside::Akse& Q = S.akser[A]; const FVector2D H = U.Syn.Sted + FVector2D(KANTEN, 26.0 + A * SYNH); const double L = U.Syn.Str.X - 2.0 * KANTEN; P->Tekst(Ord8(Q.venstre), H, Farge(PRIKK[1])); P->Tekst(Ord8(Q.hoyre), H + FVector2D(L, 0), Farge(PRIKK[4]), 1.0, 1.0);
-		for (int32 F = 0; F < raadsside::FELT; ++F) { const FBoks R1 = Synsrute(A, F); P->Flate(R1.Sted, R1.Str, Farge(KORT)); const auto& M = Q.felt[F]; for (int32 I = 0; I < static_cast<int32>(M.size()); ++I) { const FBoks K = Synsprikk(R1, I, static_cast<int32>(M.size())); const bool bO = M[static_cast<size_t>(I)] == Pekt; bNoen = true; if (bO) Prikken(*P, K.Sted - 1.0, K.Str.X + 2.0, Farge(Krem)); Prikken(*P, K.Sted, K.Str.X, bO ? Farge(Gull) : Farge(PRIKK[F])); } }
-		P->Tekst(Kutt(*P, Ord8(Q.hvorfor), L), H + FVector2D(0, 39), Svak);
+		Felt(U.Syn, FELTET, 0x4a5c92); P->Tekst(TEXT("What adults think"), U.Syn.Sted + FVector2D(KANTEN, 8), Farge(Gull)); const int32 Pekt = U.Syn.Har(Pek) && Over >= BYPERSON ? Over - BYPERSON : -1; bool bNoen = false;
+		for (int32 A = 0; A < holdning::SLAG; ++A)
+		{
+			const raadsside::Akse& Q = S.akser[A]; const FVector2D H = U.Syn.Sted + FVector2D(KANTEN, 26.0 + A * SYNH); const double L = U.Syn.Str.X - 2.0 * KANTEN; P->Tekst(Ord8(Q.venstre), H, Farge(PRIKK[1])); P->Tekst(Ord8(Q.hoyre), H + FVector2D(L, 0), Farge(PRIKK[4]), 1.0, 1.0);
+			for (int32 F = 0; F < raadsside::FELT; ++F) { const FBoks R1 = Synsrute(A, F); P->Flate(R1.Sted, R1.Str, Farge(KORT)); const auto& M = Q.felt[F]; for (int32 I = 0; I < static_cast<int32>(M.size()); ++I) { const FBoks K = Synsprikk(R1, I, static_cast<int32>(M.size())); const bool bO = M[static_cast<size_t>(I)] == Pekt; bNoen = true; if (bO) Prikken(*P, K.Sted - 1.0, K.Str.X + 2.0, Farge(Krem)); Prikken(*P, K.Sted, K.Str.X, bO ? Farge(Gull) : Farge(PRIKK[F])); } }
+			P->Tekst(Kutt(*P, Ord8(Q.hvorfor), L), H + FVector2D(0, 39), Svak);
+		}
+		{ const Folk* A = Pekt >= 0 ? Bygd.Finn(Pekt) : nullptr; if (!A && Pekt >= 0) A = Bygd.Borte(Pekt); P->Tekst(Kutt(*P, A ? Ord8(A->navn) : FString(bNoen ? TEXT("One dot is one adult. Point to see who.") : TEXT("We will know more tomorrow morning")), U.Syn.Str.X - 2.0 * KANTEN), U.Syn.Sted + FVector2D(KANTEN, U.Syn.Str.Y - 17.0), A ? Farge(Krem) : Farge(0x6a78a4)); }
 	}
-	{ const Folk* A = Pekt >= 0 ? Bygd.Finn(Pekt) : nullptr; if (!A && Pekt >= 0) A = Bygd.Borte(Pekt); P->Tekst(Kutt(*P, A ? Ord8(A->navn) : FString(bNoen ? TEXT("One dot is one adult. Point to see who.") : TEXT("We will know more tomorrow morning")), U.Syn.Str.X - 2.0 * KANTEN), U.Syn.Sted + FVector2D(KANTEN, U.Syn.Str.Y - 17.0), A ? Farge(Krem) : Farge(0x6a78a4)); }
 
 	// innflytelsen, og det spilleren kan gjøre. Bare tegnene om andre byer har en pris i reglene
 	{
 		const int32 Po = Bygd.aand.konto.poeng, Tak = innflytelse::TAK, Antall = 10; Felt(U.Hjelp, FELTET, LILLA); const FVector2D H = U.Hjelp.Sted + FVector2D(KANTEN, 0); const double L = U.Hjelp.Str.X - 2.0 * KANTEN; P->Tekst(TEXT("Your influence"), H + FVector2D(0, 8), Farge(Gull)); P->Tekst(FString::Printf(TEXT("%d of %d"), Po, Tak), H + FVector2D(L, 8), Farge(0xd8c8ff), 1.0, 1.0);
 		for (int32 I = 0; I < Antall; ++I) Krystall(*P, H + FVector2D(5.0 + I * 15.0, 32), Farge(Po * Antall >= (I + 1) * Tak ? LILLA : 0x3a4a78)); const raadsside::Vekst V = raadsside::Innflytelsen(Bygd); const bool bStans = V.dode || V.sultne;
-		P->Tekst(Kutt(*P, Po >= Tak ? FString(TEXT("You can't have more")) : V.inn ? FString::Printf(TEXT("About +%d tomorrow"), V.inn) : FString(TEXT("Nothing more tomorrow")), L), H + FVector2D(0, 47), Farge(V.inn ? 0x8ff0b4 : BLEK));
+		P->Tekst(Kutt(*P, Po >= Tak ? FString(TEXT("You can't have more")) : V.inn ? FString::Printf(TEXT("About +%d tomorrow"), V.inn) : FString(bStans ? TEXT("Nothing more tomorrow") : TEXT("Little or nothing tomorrow")), L), H + FVector2D(0, 47), Farge(V.inn ? 0x8ff0b4 : BLEK));
 		P->Tekst(Kutt(*P, V.dode ? FString(TEXT("Someone died today")) : V.sultne ? FString::Printf(TEXT("%d went hungry today"), V.sultne) : FString::Printf(TEXT("%d of %d adults are happy"), V.fornoyde, V.voksne), L), H + FVector2D(0, 60), bStans ? Farge(0xff8a7c) : Svak); P->Tekst(TEXT("What you can do"), H + FVector2D(0, 85), Farge(BLEK));
-		for (int32 I = 0; I < U.Gjor.Num(); ++I) { const FHjelp& Q = GJOREMAAL[I]; const FBoks& M = U.Gjor[I].Boks; const bool bKan = U.Gjor[I].Nr >= 0, bO = bKan && M.Har(Pek); P->Panel(M.Sted, M.Str, Farge(!bKan ? KORT : bO ? LYSKNAPP : KNAPPEN), 0.0); P->Tekst(Kutt(*P, Q.Navn, M.Str.X - 28.0), M.Sted + FVector2D(9, 5), bKan ? Farge(Krem) : Svak); P->Tekst(Kutt(*P, bKan ? Q.Mer : Q.Ellers, M.Str.X - 28.0), M.Sted + FVector2D(9, 18), Svak); if (bKan) Pil(*P, M.Sted + FVector2D(M.Str.X - 13.0, 13), bO ? FLinearColor::White : Svak); }
+		for (int32 I = 0; I < U.Gjor.Num(); ++I) { const FHjelp& Q = GJOREMAAL[UE_ARRAY_COUNT(GJOREMAAL) - U.Gjor.Num() + I]; const FBoks& M = U.Gjor[I].Boks; const bool bKan = U.Gjor[I].Nr >= 0, bO = bKan && M.Har(Pek); P->Panel(M.Sted, M.Str, Farge(!bKan ? KORT : bO ? LYSKNAPP : KNAPPEN), 0.0); P->Tekst(Kutt(*P, Q.Navn, M.Str.X - 28.0), M.Sted + FVector2D(9, 5), bKan ? Farge(Krem) : Svak); P->Tekst(Kutt(*P, bKan ? Q.Mer : Q.Ellers, M.Str.X - 28.0), M.Sted + FVector2D(9, 18), Svak); if (bKan) Pil(*P, M.Sted + FVector2D(M.Str.X - 13.0, 13), bO ? FLinearColor::White : Svak); }
 		P->Tekst(Kutt(*P, TEXT("The people always have the last word"), L), H + FVector2D(0, U.Hjelp.Str.Y - 17.0), Farge(0x6a78a4));
 	}
 }
