@@ -46,6 +46,7 @@ void Bygd::Styremorgen()
 		const bool alvor = h.slag == H::Avsatt || h.slag == H::Oppror || h.slag == H::OpprorSlatt, god = h.slag == H::Gjenvalgt || h.slag == H::NyLeder;
 		Si(Hendelse::Nytt, styre::Tekst(h, navn(h.hvem)), Finn(h.hvem), alvor ? 2 : god ? 0 : 1); if (h.slag == H::VilFlytte) Dra(h.hvem);
 	}
+	Stottemorgen(d.hendt, slump ^ 0x5706u);
 }
 
 // Under råd, høvding og krone er det ikke lenger alle som avgjør. Er ingen av dem hjemme, må de andre gjøre det
