@@ -32,6 +32,20 @@ UTexture2D* LesFil(const FString& Navn, FSlateBrush& Pensel, int32 Ganger, int32
 	return T;
 }
 UTexture2D* LesBilde(const TCHAR* Navn, FSlateBrush& Pensel, int32 Ganger, int32 Ekstra = 0) { return LesFil(FPaths::ProjectContentDir() / TEXT("Bilder") / Navn, Pensel, Ganger, Ekstra); }
+
+// Linjene i ark.txt og folkeark.txt, se Verktoy/skog.js
+void LesLinjer(const TCHAR* Fil, TFunctionRef<void(const FString&, const FFigur&)> Ny)
+{
+	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder") / Fil));
+	for (const FString& L : Linjer)
+	{
+		TArray<FString> D; L.ParseIntoArray(D, TEXT(" ")); if (D.Num() != 7 && D.Num() != 11) continue;
+		const auto Tall = [&D](int32 I) { return FCString::Atof(*D[I]); };
+		FFigur F{FVector2f(Tall(1), Tall(2)), FVector2f(Tall(3), Tall(4)), FVector2f(Tall(5), Tall(6))};
+		if (D.Num() == 11) { const FVector2f Klipt(Tall(7), Tall(8)); F.Fra = F.Hjorne; F.Til = F.Hjorne + F.Storrelse; F.Hjorne = F.Hjorne - Klipt; F.Fot = F.Fot + Klipt; F.Storrelse = FVector2f(Tall(9), Tall(10)); }
+		Ny(D[0], F);
+	}
+}
 }
 
 bool UPensel::FarPlass() const { return Arkbilde && FMath::Max(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) <= FMath::Min(16384, static_cast<int32>(GMaxTextureDimensions)); }
@@ -40,16 +54,11 @@ bool UPensel::Start()
 {
 	Arkbilde = LesBilde(TEXT("ark.png"), Ark, Arkskala, FOLKEPLASS); if (Arkbilde) { Arkmaal = FVector2f(Arkbilde->GetSizeX(), Arkbilde->GetSizeY()) / Arkskala; Arkbunn = Arkbilde->GetSizeY() / Arkskala - FOLKEPLASS; } Taakebilde = LesBilde(TEXT("taake.png"), Taakepensel, 2);
 	const bool bBakke = Biter.Start(FPaths::ProjectContentDir() / TEXT("Bilder"));
-	TArray<FString> Linjer; FFileHelper::LoadFileToStringArray(Linjer, *(FPaths::ProjectContentDir() / TEXT("Bilder/ark.txt")));
-	for (const FString& L : Linjer)
+	LesLinjer(TEXT("ark.txt"), [this](const FString& Navn, const FFigur& F)
 	{
-		TArray<FString> D; L.ParseIntoArray(D, TEXT(" ")); if (D.Num() != 7 && D.Num() != 11) continue;
-		const auto Tall = [&D](int32 I) { return FCString::Atof(*D[I]); };
-		FFigur F{FVector2f(Tall(1), Tall(2)), FVector2f(Tall(3), Tall(4)), FVector2f(Tall(5), Tall(6))};
-		if (D.Num() == 11) { const FVector2f Klipt(Tall(7), Tall(8)); F.Fra = F.Hjorne; F.Til = F.Hjorne + F.Storrelse; F.Hjorne = F.Hjorne - Klipt; F.Fot = F.Fot + Klipt; F.Storrelse = FVector2f(Tall(9), Tall(10)); }
-		if (D[0].StartsWith(TEXT("#"))) Bokstaver[FMath::Clamp(FCString::Atoi(*D[0].Mid(1)), 0, 255)] = F;
-		else { Figurer.Add(D[0], F); if (D[0].EndsWith(TEXT("_v"))) Vinterfigurer.Add(D[0].LeftChop(2), F); }
-	}
+		if (Navn.StartsWith(TEXT("#"))) Bokstaver[FMath::Clamp(FCString::Atoi(*Navn.Mid(1)), 0, 255)] = F;
+		else { Figurer.Add(Navn, F); if (Navn.EndsWith(TEXT("_v"))) Vinterfigurer.Add(Navn.LeftChop(2), F); }
+	});
 	return Arkbilde && Taakebilde && bBakke && Figurer.Num() > 50;
 }
 
@@ -61,10 +70,22 @@ void UPensel::LastOpp(FIntPoint Hjorne, FIntPoint Storrelse, const TArray<FColor
 	Arkbilde->UpdateTextureRegions(0, 1, new FUpdateTextureRegion2D(Hjorne.X * Arkskala, Hjorne.Y * Arkskala, 0, 0, B, H), B * sizeof(FColor), sizeof(FColor), reinterpret_cast<uint8*>(Ut), [](uint8* Data, const FUpdateTextureRegion2D* Del) { FMemory::Free(Data); delete Del; });
 }
 
+const FFigur* UPensel::Ferdig(const FString& Navn) const
+{
+	if (!Navn.StartsWith(TEXT("f_")) || Navn.StartsWith(TEXT("f_@"))) return nullptr;
+	if (!bFerdigelest)
+	{
+		bFerdigelest = true; Folkebilde = LesBilde(TEXT("folkeark.png"), Folkeark, Arkskala); if (!Folkebilde) return nullptr;
+		Folkemaal = FVector2f(Folkebilde->GetSizeX(), Folkebilde->GetSizeY()) / Arkskala; LesLinjer(TEXT("folkeark.txt"), [this](const FString& N, const FFigur& F) { FFigur Q = F; Q.bFolkeark = true; Ferdige.Add(N, Q); });
+	}
+	return Ferdige.Find(Navn);
+}
+
 const FFigur& UPensel::Finn(const FString& Navn) const
 {
 	if (const FFigur* F = Figurer.Find(Navn)) return *F;
 	if (const FFigur* F = SettSammen(Navn)) return *F;
+	if (const FFigur* F = Ferdig(Navn)) return *F;
 	static TSet<FString> Meldt; if (!Meldt.Contains(Navn)) { Meldt.Add(Navn); UE_LOG(LogTemp, Error, TEXT("MANGLER FIGUR %s"), *Navn); }
 	static const FFigur Tom{FVector2f(0, 0), FVector2f(1, 1), FVector2f(0, 0)}; return Tom;
 }
@@ -202,9 +223,9 @@ void UPensel::Figur(const FFigur& F, FVector2D Sted, const FStil& S)
 		const float H1 = (I == 1 || I == 2) != S.bSpeil ? X1 : X0, V = I > 1 ? Y1 : Y0;
 		const double X = (S.bSpeil ? 1.0 - H1 : H1) * B - Fx + S.Svai * (1.0 - V), Y = V * H - Fy;
 		P[I] = Pa(Sted + FVector2D(X * Co - Y * Si, X * Si + Y * Co));
-		U[I] = (F.Hjorne + FVector2f(H1, V) * F.Storrelse) / Arkmaal;
+		U[I] = (F.Hjorne + FVector2f(H1, V) * F.Storrelse) / (F.bFolkeark ? Folkemaal : Arkmaal);
 	}
-	Kvad(Bunke(Ark), P, U, C);
+	Kvad(Bunke(F.bFolkeark ? Folkeark : Ark), P, U, C);
 }
 
 void UPensel::Paabakken(const FFigur& F, FVector2D Sted, TFunctionRef<FLinearColor(double, double)> Lys)

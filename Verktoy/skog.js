@@ -114,14 +114,18 @@ let skrift; { // skriften fra Card Wardens
 // Tegnet, men ikke brukt i spillet ennå. De holdes utenfor arket, for hver rad koster minne på skjermkortet. Ta bort navnet her når koden begynner å bruke bildet; bildenavn.js sier fra hvis det er glemt
 const VENTER = new Set('hest esel okse foll hund valp due dueslag plog slede stokkdrag krybbe hoyball hoystakk hone hane kylling sau lam geit bie honsehus gjerde hesje bikube korntonne bjorn bjornehi villsvin gaupe graarev bever beverdemning grevling huggorm veps vepsebol ulvevalp'.split(' ')), paaArket = s => !VENTER.has(s.navn.split(/[_\d]/)[0]); for (let i = ark.length; i--;) if (!paaArket(ark[i])) ark.splice(i, 1);
 // pakk arket. Det er AB bredt og så høyt som det trengs, for spillet leser størrelsen fra bildet
-const AB = 4096, AH = pakking.legg(ark.concat(skrift = { navn: '#', u: skrift }), AB, new Set(['#', 'hvit', 'panel'])); // panel deles i ni av spillet, og hvit er bare én farge
-if ((AH + 800) * 3 > 16384 || AB * 3 > 16384) throw Error('arket er for stort for skjermkortet: ' + AB + ' x ' + AH); // spillet legger til FOLKEPLASS (800) rader og gjør det tre ganger så stort, se Pensel.cpp, og 16384 er grensen
-const A = new Bilde(AB, AH), linjer = []; for (const s of [...ark, skrift]) for (let y = 0; y < s.k.h; y++) for (let x = 0; x < s.k.b; x++) { const q = ((s.k.y + y) * s.u.b + s.k.x + x) * 4, k = ((s.sted.y + y) * AB + s.sted.x + x) * 4; for (let e = 0; e < 4; e++) A.d[k + e] = s.u.d[q + e]; }
+const AB = 4096, FERDIG = s => s.navn.startsWith('f_'), hele = new Set(['#', 'hvit', 'panel']); // panel deles i ni av spillet, og hvit er bare én farge
 // navn, ruten på arket, og foten regnet fra ruten. Er bildet klippet, følger det som er klippet bort til venstre og over, og størrelsen det ble tegnet med
-for (const { navn, u, fx, fy, k, sted } of ark) linjer.push([navn, sted.x, sted.y, k.b, k.h, fx - k.x, fy - k.y, ...(k.b < u.b || k.h < u.h ? [k.x, k.y, u.b, u.h] : [])].join(' '));
+const pakkArk = (liste, bredt) => { const h = pakking.legg(liste, bredt, hele), A = new Bilde(bredt, h), linjer = []; for (const s of liste) for (let y = 0; y < s.k.h; y++) for (let x = 0; x < s.k.b; x++) { const q = ((s.k.y + y) * s.u.b + s.k.x + x) * 4, k = ((s.sted.y + y) * bredt + s.sted.x + x) * 4; for (let e = 0; e < 4; e++) A.d[k + e] = s.u.d[q + e]; }
+  for (const { navn, u, fx, fy, k, sted } of liste) if (navn !== '#') linjer.push([navn, sted.x, sted.y, k.b, k.h, fx - k.x, fy - k.y, ...(k.b < u.b || k.h < u.h ? [k.x, k.y, u.b, u.h] : [])].join(' ')); return { A, h, linjer }; };
+const { A, h: AH, linjer } = pakkArk([...ark.filter(s => !FERDIG(s)), skrift = { navn: '#', u: skrift }], AB);
+if ((AH + 800) * 3 > 16384 || AB * 3 > 16384) throw Error('arket er for stort for skjermkortet: ' + AB + ' x ' + AH); // spillet legger til FOLKEPLASS (800) rader og gjør det tre ganger så stort, se Pensel.cpp, og 16384 er grensen
+// De ferdige figurene brukes bare når delene folk settes sammen av, mangler. De har et eget ark, som spillet først leser da (UPensel::Ferdig), så de koster ikke noe ellers
+const folkeark = pakkArk(ark.filter(FERDIG), 2048);
 for (let c = 33; c < 256; c++) { const { x: X, y: Y } = skrift.sted; let w = 0; for (let y = 0; y < 12; y++) for (let x = 0; x < 8; x++) if (skrift.u.a((c % 16) * 8 + x, (c >> 4) * 12 + y) > 127) w = Math.max(w, x + 1); if (w) linjer.push(`#${c} ${X + (c % 16) * 8} ${Y + (c >> 4) * 12} ${w} 12 0 0`); }
 if (process.argv[2]) { const q = ark.filter(s => s.navn.startsWith('f_') && !s.navn.endsWith('_k')), c = new Bilde(9 * 78, 14 * 78); c.flate(0, 0, c.b, c.h, '#2f8450'); const rad = [...new Set(q.map(s => s.navn.split('_')[1]))]; rad.forEach((n, j) => q.filter(s => s.navn.split('_')[1] === n).sort((a, b) => a.navn < b.navn ? -1 : 1).slice(0, 9).forEach((s, i) => c.legg(s.u, i * 78, j * 78))); fs.writeFileSync(process.argv[2], c.skala(2).png()); }
 fs.writeFileSync(path.join(UT, 'ark.png'), A.png()); fs.writeFileSync(path.join(UT, 'ark.txt'), linjer.join('\n') + '\n');
+fs.writeFileSync(path.join(UT, 'folkeark.png'), folkeark.A.png()); fs.writeFileSync(path.join(UT, 'folkeark.txt'), folkeark.linjer.join('\n') + '\n');
 
 // bakken: virvlende penselstrøk i få, dype toner. Elven må ligge der reglene legger den
 { const KANT = 8, Bb = 64, Hh = 50, s = 32, u = new Bilde(Bb * s, Hh * s), BUNN = rampe('#0f2c42', '#17544e', '#2f8450', '#74b84c', '#c0dc62'), elv = y => 37 + (((y % 17) + 17) % 17 < 8 ? 0 : 1) + (y > 22 ? 1 : 0);
@@ -131,4 +135,4 @@ fs.writeFileSync(path.join(UT, 'ark.png'), A.png()); fs.writeFileSync(path.join(
     else c = tone(BUNN, 0.4 + (Math.floor(v * 4) / 4 - 0.4) * 0.3 + (fbm(x / 5, y / 5, 30) - 0.5) * 0.4 + (stoy(i >> 1, j >> 1, 2) > 0.93 ? 0.1 : 0), i, j, 0.25);
     const k = (j * u.b + i) * 4; u.d[k] = parseInt(c.slice(1, 3), 16); u.d[k + 1] = parseInt(c.slice(3, 5), 16); u.d[k + 2] = parseInt(c.slice(5, 7), 16); u.d[k + 3] = 255; }
   fs.writeFileSync(path.join(UT, 'bakke.png'), u.png()); }
-console.log(ark.length, 'bilder på arket');
+console.log(ark.length, 'bilder,', AH, 'rader på arket og', folkeark.h, 'på folkearket');

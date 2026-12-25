@@ -1,7 +1,7 @@
 // Kjør med node Tester/spilltekst.js. Vis også tekstbitene som settes sammen underveis.
 const fs = require('node:fs'), sti = require('node:path');
 const rot = sti.resolve(__dirname, '..');
-const bilder = new Set(fs.readFileSync(sti.join(rot, 'Content/Bilder/ark.txt'), 'utf8').split(/\r?\n/).map(l => l.split(' ')[0]));
+const bilder = new Set(['ark.txt', 'folkeark.txt'].map(f => fs.readFileSync(sti.join(rot, 'Content/Bilder', f), 'utf8')).join('\n').split(/\r?\n/).map(l => l.split(' ')[0]));
 // Ord som skiller norsk fra engelsk. Listen kan utvides når nye uttrykk dukker opp.
 const norsk = new Set(`hei heisann hallo verden velkommen norsk melding beskjed tekst eksempel dette denne disse her der
 jeg meg min mitt vi oss dere ditt vår hun han deg din som er har hadde var blir ble bli skal kan vil
