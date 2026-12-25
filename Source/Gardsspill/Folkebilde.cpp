@@ -16,9 +16,14 @@ FVector2D Skulder(const FString& N) { return N.StartsWith(TEXT("@")) ? (N.EndsWi
 
 FKrigsbilde::FNaa ASkog::Krigen(double Dt)
 {
-	FKrigsbilde::FNaa N; N.P = P; N.Slag = Slaget; N.Hjorne = Slaghjorne; N.Tid = Tid; N.Dt = Dt; N.bVinter = Bygd.Tid() == Aarstid::Vinter; N.bGrovt = Zoom < 0.9; N.Lys = [this](double X, double Y) { return Lys(X, Y); };
+	FKrigsbilde::FNaa N; N.P = P; N.Slag = Slaget; N.Hjorne = Slaghjorne; N.Tid = Tid; N.Dt = Dt; N.bVinter = Bygd.Tid() == Aarstid::Vinter; N.bGrovt = Zoom < 0.9; N.Lys = [this](double X, double Y) { return Lys(X, Y); }; N.bUte = Slagute();
 	N.Figur = [this](const herjing::Kar& K) -> FString
 	{
+		if (Slagute() && Bygd::Deler) // våre er de som angriper, og de andre bor der
+		{
+			if (const Folk* F = K.angriper ? Bygd.Paatog(K.id) : nullptr) return P->Person(Bygd.Klaer(*F));
+			for (const nabo::Flokk& F : Bygd.utland.flokker) if (!K.angriper && F.id == Bygd.uteslag.flokk && F.til >= 0) if (const nabo::Folkeflokk& L = Bygd.utland.byer[static_cast<size_t>(F.til)].folk; K.id < static_cast<int32>(L.size())) return Byfolket(L[static_cast<size_t>(K.id)]).Figur;
+		}
 		if (const FVis* V = K.angriper ? nullptr : Vis.Find(K.id); V && !V->Figur.IsEmpty()) return V->Figur;
 		if (const nabo::Innbygger* Q = K.angriper ? nullptr : hjelpere::Hvem(Bygd.utland, K.id); Q && Bygd::Deler) return Byfolket(*Q, 0).Figur; // en alliert
 		if (K.angriper) for (const nabo::Flokk& F : Bygd.utland.flokker) if (F.id == Bygd.strid.flokk && K.id < static_cast<int32>(F.hvem.size())) return Byfolket(F.hvem[static_cast<size_t>(K.id)], K.vil, K.id == 0).Figur;

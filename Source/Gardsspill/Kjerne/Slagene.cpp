@@ -1,12 +1,12 @@
 #include "Bygd.h"
 #include "Hjelpere.h"
+#include "Slagmark.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <istream>
 #include <ostream>
-#include <queue>
 
 // Angrep på bygda, utkjempet der folk bor. Selve slaget står i Herjing, og det krigen gjør med folk etterpå, i Hevn og Krigsfolk.
 // Her klippes området rundt bålet ut, folk og lager føres inn og ut, og hver vare fienden får med seg, føres i brukt.
@@ -101,19 +101,8 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 	for (const int id : Alle(Slag::Lager)) if (const Ting& t = ting.at(id); inne(t)) { herjing::Lager q; q.id = id; q.x = t.x - x0; q.y = t.y - y0; q.b = t.b; q.h = t.h; s.lager.push_back(q); for (int y = 0; y < t.h; ++y) for (int x = 0; x < t.b; ++x) rute(q.x + x, q.y + y) = Flate::Stengt; }
 
 	// hvor man kan gå. Der vann eller tett skog stenger hele veien, finner de en vei gjennom
-	std::vector<int> kost(size_t(b) * h, 1 << 29), fra(size_t(b) * h, -1); std::vector<uint8_t> bygg(size_t(b) * h, 0), tatt(size_t(b) * h, 0);
-	const auto merk = [&](const auto& q) { for (int y = q.y; y < q.y + q.h; ++y) for (int x = q.x; x < q.x + q.b; ++x) bygg[size_t(y) * b + x] = 1; }; for (const auto& q : s.hus) merk(q); for (const auto& q : s.lager) merk(q);
-	using P = std::pair<int, int>; std::priority_queue<P, std::vector<P>, std::greater<P>> neste; int start = -1, d0 = 1 << 30;
-	for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x) if (const int d = std::abs(x0 + x - mx) + std::abs(y0 + y - my - 1); d < d0 && rute(x, y) == Flate::Fri) { d0 = d; start = y * b + x; }
-	if (start < 0) { strid = {}; return; } // ikke en eneste ledig rute
-	kost[size_t(start)] = 0; neste.push({0, start});
-	while (!neste.empty())
-	{
-		const auto [d, r] = neste.top(); neste.pop(); if (d > kost[size_t(r)]) continue;
-		for (const auto& [i, j] : {P{1, 0}, P{-1, 0}, P{0, 1}, P{0, -1}}) { const int x = r % b + i, y = r / b + j; if (!s.Inne(x, y) || bygg[size_t(y) * b + x]) continue; const int q = y * b + x, c = d + (rute(x, y) != Flate::Stengt ? 0 : 1); if (c < kost[size_t(q)]) { kost[size_t(q)] = c; fra[size_t(q)] = r; neste.push({c, q}); } }
-	}
-	// nærmeste ledige rute man kan gå fra
-	const auto plass = [&](int x, int y) { int best = -1, bd = 1 << 30; for (int r = 0; r < b * h; ++r) if (!kost[size_t(r)] && !tatt[size_t(r)] && s.flate[size_t(r)] == Flate::Fri) if (const int d = (r % b - x) * (r % b - x) + (r / b - y) * (r / b - y); d < bd) { bd = d; best = r; } if (best >= 0) tatt[size_t(best)] = 1; return best; };
+	herjing::Slagmark mark(s); if (!mark.Finn(mx - x0, my + 1 - y0)) { strid = {}; return; } // ikke en eneste ledig rute
+	const auto plass = [&](int x, int y) { return mark.Plass(x, y); };
 
 	// våre
 	auto alle = Krigerne(); std::vector<int> her, nekter; for (const Folk& q : folk) if (IStriden(q.x, q.y)) her.push_back(q.id);
@@ -130,9 +119,7 @@ void Bygd::Slagstart(const std::set<int>& varslet)
 	}
 	HjelpereInn(plass, mx - x0, my - y0);
 	// fienden kommer fra den kanten byen ligger
-	const double vx = by.x + HjorneX() - mx, vy = by.y + HjorneY() - my, l = std::max(1.0, std::max(std::abs(vx) / b, std::abs(vy) / h)), kx = b / 2.0 + vx / l / 2, ky = h / 2.0 + vy / l / 2; int port = -1; double pd = 1e18;
-	for (int r = 0; r < b * h; ++r) if ((r % b == 0 || r / b == 0 || r % b == b - 1 || r / b == h - 1) && kost[size_t(r)] < 1 << 29) if (const double d = kost[size_t(r)] * 1e6 + (r % b - kx) * (r % b - kx) + (r / b - ky) * (r / b - ky); d < pd) { pd = d; port = r; }
-	for (int r = port; r >= 0 && r != start; r = fra[size_t(r)]) { if (s.flate[size_t(r)] == Flate::Stengt) s.flate[size_t(r)] = Flate::Fri; kost[size_t(r)] = 0; }
+	const int port = mark.Innfall(by.x + HjorneX() - mx, by.y + HjorneY() - my);
 	for (int i = 0; i < int(f->hvem.size()) && port >= 0; ++i)
 	{
 		const int r = plass(port % b, port / b); if (r < 0) break; Kar k; k.id = i; k.angriper = true; k.x = r % b; k.y = r / b; const bool rival = nabo::ErRival(utland, f->hvem[size_t(i)]) != nullptr;

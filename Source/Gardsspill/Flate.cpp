@@ -89,7 +89,7 @@ int32 ASkog::KnappUnder(FVector2D Skjerm) const // 0 pause, 1 vanlig, 2 fort, 4 
 	for (int32 I = 0; I < 3; ++I) { const FVector2D D = F - Fartsted(I); if (D.X >= 0.0 && D.X < KNAPP && D.Y >= -4.0 && D.Y < TOPP + 4.0) return I; }
 	if (Tallikon().Har(F)) return 5; if (Kartikon().Har(F)) return 7; if (Nyttikon().Har(F)) return 8; if (Oversiktikon().Har(F)) return 4;
 	if (!Bygd.utland.byer.empty() && Byikon().Har(F)) return 6; if (!Bygd.utland.byer.empty() && Aandikon().Har(F)) return 9;
-	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if (Ordreknapp(I).Har(F)) return 10 + I;
+	if (Krigsflate(Skjerm)) for (int32 I = 0; I < 5; ++I) if ((!Slagute() || I == 4) && Ordreknapp(I).Har(F)) return 10 + I;
 	if (Slaget) { FBoks M; FVector2D V; int32 N = 0; if (Fiendene(M, V, N) && M.Har(F)) return 15; }
 	return -1;
 }
@@ -98,6 +98,7 @@ void ASkog::Knapp(int32 Nr)
 {
 	if (Nr == 6) { Byknapp(); return; } if (Nr == 9) { Aapneaand(); return; }
 	if (Nr == 15) { FBoks M; int32 N = 0; Lyd->Spill(ELyd::Klikk); FVector2D V; if (Fiendene(M, V, N)) Kameramal = V; return; }
+	if (Nr >= 10 && Slagute()) { Lyd->Spill(ELyd::Klikk); Kameramal = Serslaget() ? Hjem() : Slagmidt(); return; }
 	if (Nr >= 10) { Lyd->Spill(ELyd::Klikk); Bygd.GiOrdre(static_cast<herjing::Ordre>(Nr - 10)); return; }
 	if (Nr != 7) Lyd->Spill(ELyd::Klikk); if (Nr < 3) Fart = Nr == 0 ? 0 : Nr == 1 ? 1 : 4; else if (Nr == 4) { Bysett = -1.0; Apne(Apent == EPanel::Byen ? EPanel::Ingen : EPanel::Byen); } else if (Nr == 5) Apne(Apent == EPanel::Tall ? EPanel::Ingen : EPanel::Tall); else if (Nr == 7) Aapnekart(!bKart); else if (Nr == 8) Apne(Apent == EPanel::Nytt ? EPanel::Ingen : EPanel::Nytt);
 }

@@ -27,7 +27,7 @@ void Bygd::Moter(int by, const nabo::Folkeflokk& gjester, const std::set<int>& r
 avgjorelse::Spm Bygd::Om(avgjorelse::Slag sak, int by) const { avgjorelse::Spm s; s.slag = sak; s.gjelder.by = by; s.navn = utland.byer[size_t(by)].navn; s.dag = Dag(); return s; }
 
 // Hva hver voksen mener. Samme dag gir samme svar, så skjermen kan vise det før noen spør. Om krig er det ingen avstemning: der er ja de som er klare til å forsvare bygda, og nei de som nøler
-avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten) const
+avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten, int maal) const
 {
 	const avgjorelse::Spm s = Om(sak, by);
 	if (sak == avgjorelse::Slag::Krig)
@@ -39,10 +39,10 @@ avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten) const
 	{
 		avgjorelse::Velger v; v.id = f.id; v.hvem = &f.person; v.gammel = f.gammel; for (const Folk& q : folk) v.barn |= q.barn && (q.mor == f.id || q.far == f.id);
 		for (const auto& w : krigsfolk.venner) v.venn |= w.hvem == f.id && w.by == by && w.tall >= allianse::VENNSKAP;
-		if (const bistand::Bonn* q = bistand::Ventende(bistandsbok); q && sak == avgjorelse::Slag::Bistand) v.sint = hevn::MotBy(hevner, f.id, q->mot); voksne.push_back(v);
+		if (const bistand::Bonn* q = bistand::Ventende(bistandsbok); q && sak == avgjorelse::Slag::Bistand) v.sint = hevn::MotBy(hevner, f.id, q->mot); if (sak == avgjorelse::Slag::Angrep) v.sint = hevn::MotBy(hevner, f.id, by); voksne.push_back(v);
 	}
-	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	const bool spillerens = sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel; avgjorelse::Utfall u = tegn::Avgjor(tegnbok, s, voksne, minnebok, b, spillerens ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{}); if (sak != avgjorelse::Slag::Bistand) u = Avgjort(std::move(u)); // ingen leder sender folk i kamp for andre: der svarer hver for seg selv
+	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.skatt = maal == int(krigstog::Maal::Skatt); b.uvenner = int(allianse::Uvenner(utland, by).size());
+	const bool spillerens = sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel; avgjorelse::Utfall u = tegn::Avgjor(tegnbok, s, voksne, minnebok, b, spillerens ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{}); if (sak != avgjorelse::Slag::Bistand && sak != avgjorelse::Slag::Angrep) u = Avgjort(std::move(u)); // ingen leder sender folk i kamp for andre: der svarer hver for seg selv. Og flertallet avgjør alltid om bygda skal angripe
 	if (spillerens && !Folkene(selvstyre::Omraade::Forsvar)) u.valg = 1; // de sier hva de mener, men spilleren bestemmer
 	return u;
 }

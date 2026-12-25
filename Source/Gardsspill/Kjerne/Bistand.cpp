@@ -124,13 +124,18 @@ bool Bygd::KanHjelpe(const Folk& f) const { return !f.barn && !f.gammel && !Seng
 std::vector<int> Bygd::Hjelperne(int by) const
 {
 	std::vector<int> ut; if (bistand::Truet(utland) || strid.flokk) return ut;
-	avgjorelse::Utfall u = Stemmer(avgjorelse::Slag::Bistand, by); std::stable_sort(u.svar.begin(), u.svar.end(), [](const auto& a, const auto& b) { return a.poeng > b.poeng; }); const int voksne = int(std::count_if(folk.begin(), folk.end(), [](const Folk& f) { return !f.barn && !f.gammel; })), mest = std::min({bistand::MEST, voksne / 2, voksne - tall::MINST_FOLK});
+	const int voksne = int(std::count_if(folk.begin(), folk.end(), [](const Folk& f) { return !f.barn && !f.gammel; })); ut = Frivillige(Stemmer(avgjorelse::Slag::Bistand, by), std::min({bistand::MEST, voksne / 2, voksne - tall::MINST_FOLK})); if (int(ut.size()) < bistand::MINST_TO) ut.clear(); return ut;
+}
+// De som sa ja og kan gå, de som vil mest først. Den som er alene med et barn, blir hjemme
+std::vector<int> Bygd::Frivillige(avgjorelse::Utfall u, int mest) const
+{
+	std::vector<int> ut; std::stable_sort(u.svar.begin(), u.svar.end(), [](const auto& a, const auto& b) { return a.poeng > b.poeng; });
 	for (const avgjorelse::Svar& s : u.svar) if (s.valg == 1 && int(ut.size()) < mest)
 	{
-		const Folk& f = *std::find_if(folk.begin(), folk.end(), [&](const Folk& q) { return q.id == s.id; }); bool barn = false; for (const Folk& q : folk) barn |= q.barn && (q.mor == f.id || q.far == f.id || q.verge == f.id);
+		const Folk& f = *std::find_if(folk.begin(), folk.end(), [&](const Folk& q) { return q.id == s.id; }); if (!KanHjelpe(f)) continue; bool barn = false; for (const Folk& q : folk) barn |= q.barn && (q.mor == f.id || q.far == f.id || q.verge == f.id);
 		const bool andre = f.partner >= 0 && std::any_of(folk.begin(), folk.end(), [&](const Folk& q) { return q.id == f.partner; }) && std::find(ut.begin(), ut.end(), f.partner) == ut.end(); if (!barn || andre) ut.push_back(s.id); // den som er alene med et barn, blir hjemme
 	}
-	if (int(ut.size()) < bistand::MINST_TO) ut.clear(); return ut;
+	return ut;
 }
 
 // Hver morgen, etter alliansene. Når fristen er ute, går de som vil. Spilleren trenger ikke å gjøre noe
