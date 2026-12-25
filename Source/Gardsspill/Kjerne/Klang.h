@@ -48,6 +48,7 @@ enum class Effekt : int
 	Avmarsj,                                    // noen herfra drar i krig: rolige trommeslag som går sin vei, og en lav lur
 	Skvulp, Baatklokke, Fortoyd, Seil,          // vannet mot stolpene under brygga, og handelsbåten: skipsklokka, treverk mot treverk, og seilet når den drar
 	Avslag, Stillehjem,                         // løperen går uten hjelp, og de er hjemme igjen, men ikke alle
+	Leder, Styreform, Stemt, Protest, Oppror,   // den som styrer byen: en ny, en ny måte å styre på, et valg som er avgjort, folk som står på torget, og et opprør
 	Antall
 };
 constexpr int PLUKKTRINN = 8;

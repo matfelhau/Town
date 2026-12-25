@@ -31,6 +31,7 @@ enum class ELyd : uint8
 	Gnag, Hjelpere,
 	Avmarsj,
 	Skvulp, Baatklokke, Fortoyd, Seil, Avslag, Stillehjem,
+	Leder, Styreform, Stemt, Protest, Oppror,
 	Antall
 };
 

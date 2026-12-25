@@ -1,5 +1,6 @@
 // Den som styrer byen, koblet til bygda: hva reglene i Styre.* får vite om folk og byen, og hva som skjer når noen mister tålmodigheten
 #include "Bygd.h"
+#include "Styrelyd.h"
 #include <algorithm>
 
 namespace gard
@@ -44,7 +45,7 @@ void Bygd::Styremorgen()
 	{
 		if (h.slag == H::VilFlytte) { const Folk* f = Finn(h.hvem); const int voksne = int(std::count_if(folk.begin(), folk.end(), [](const Folk& q) { return !q.barn; })); if (!f || voksne <= MINST_IGJEN || Tid() == Aarstid::Vinter || strid.flokk) continue; } // ingen reiser om vinteren, eller mens det slåss
 		const bool alvor = h.slag == H::Avsatt || h.slag == H::Oppror || h.slag == H::OpprorSlatt, god = h.slag == H::Gjenvalgt || h.slag == H::NyLeder;
-		Si(Hendelse::Nytt, styre::Tekst(h, navn(h.hvem)), Finn(h.hvem), alvor ? 2 : god ? 0 : 1); if (h.slag == H::VilFlytte) Dra(h.hvem);
+		Si(Hendelse::Nytt, styre::Tekst(h, navn(h.hvem)), Finn(h.hvem), alvor ? 2 : god ? 0 : 1); hendelser.back().lyd = klang::HarLyd(h.slag); if (h.slag == H::VilFlytte) Dra(h.hvem);
 	}
 }
 
