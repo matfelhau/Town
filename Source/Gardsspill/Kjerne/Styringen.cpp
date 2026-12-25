@@ -38,7 +38,8 @@ styre::Byen Bygd::Styrebyen() const
 void Bygd::Styremorgen()
 {
 	const uint32_t slump = (landfro ^ uint32_t(Dag()) * 0x9E3779B9u) * 0x85EBCA6Bu; // ikke Slump, så byer der ingenting skjer, går som før
-	const styre::Dagen d = styre::Morgen(styret, Borgerne(), Styrebyen(), Dag(), slump ^ (slump >> 15));
+	auto voksne = Borgerne(); for (const lov::Misnoye& q : lov::Misfornoyde(lovbok, vedtatt, Velgerne(), minnebok, Lovsted(), Dag())) for (styre::Borger& b : voksne) if (b.id == q.id) b.urett = q.tall;
+	const styre::Dagen d = styre::Morgen(styret, std::move(voksne), Styrebyen(), Dag(), slump ^ (slump >> 15));
 	const auto navn = [&](int id) { const Folk* f = Finn(id); if (!f) f = Borte(id); if (f) return f->navn; for (const auto& g : graver) if (g.hvem.id == id) return g.hvem.navn; return std::string(); };
 	using H = styre::Hendelse; for (const H& h : d.hendt)
 	{

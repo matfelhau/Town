@@ -354,7 +354,7 @@ familie::Folkeliste Bygd::Liste() const
 void Bygd::Kjenner(Folk& a, Folk& b, int n, bool prat)
 {
 	if (a.id > b.id) { Kjenner(b, a, n, prat); return; }
-	if (a.id == b.id || a.barn || b.barn || a.partner >= 0 || b.partner >= 0 || !Passer(a, b) || person::Til(a.person, b.id) <= person::Forhold::Uvenn || person::Til(b.person, a.id) <= person::Forhold::Uvenn) return;
+	if (a.id == b.id || a.barn || b.barn || a.partner >= 0 || b.partner >= 0 || !Passer(a, b) || (a.kvinne == b.kvinne && Loven(lov::Lov::Ekteskap) == lov::GIFTE_MANN_OG_KVINNE) || person::Til(a.person, b.id) <= person::Forhold::Uvenn || person::Til(b.person, a.id) <= person::Forhold::Uvenn) return;
 	auto& [grad, dag] = a.kjent.try_emplace(b.id, 0, 0).first->second; if (prat) { if (dag == Dag()) return; dag = Dag(); }
 	grad = std::min(grad + n, familie::PAR_KJENT); if (grad < familie::PAR_KJENT || !familie::KanBliPar(Liste(), a.id, b.id, Foer())) return;
 	a.partner = b.id; b.partner = a.id; person::Husk(a.person, person::Minne::Par, Dag(), b.navn); person::Husk(b.person, person::Minne::Par, Dag(), a.navn); Meld(Hendelse::Par, &a); Endte(Hendelse::Par, a, b);
@@ -974,7 +974,7 @@ void Bygd::NyMorgen()
 {
 	Kulde(); if (Tid() != Tid(Dag() - 1)) NyAarstid(); Faremorgen(); Husmorgen();
 	for (int id : Alle(Slag::Fakkel)) ting.at(id).varme = 0;
-	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Reisemorgen(); Vaarfolk(); Styremorgen();
+	const Doegnet natt = Natten(); SmieMorgen(); NyttDoegn(); steder.Morgen(Dag()); Oppvekst(); bool dod = LivOgDod(natt); dod |= Feberen(dod, natt); dod |= Saarene(dod, natt); dod |= Villmorgen(dod); Uvennskap(dod, natt); Aandsmorgen(natt); Trinnmorgen(); Eiemorgen(); Meningsmorgen(); Markedsmorgen(); Tvistmorgen(natt); Samlingsmorgen(); Ryktemorgen(); Naboer(); Reisemorgen(); Vaarfolk(); Styremorgen(); Lovmorgen();
 	const int senger = Sengene(); const Ting* baal = Alle(Slag::Baal).empty() ? nullptr : &ting.at(Alle(Slag::Baal).back());
 	int venter = 0; if (Fodsel(senger, venter)) return;
 	if (Tid() == Aarstid::Vinter || Dag() - sistKom < tall::NY_DAGER) return;

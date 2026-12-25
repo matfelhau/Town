@@ -71,7 +71,7 @@ Lovkort Lovkortet(const Regler& r, const Grunnlag& g, lov::Lov l)
 	const auto slag = avgjorelse::Slag(int(avgjorelse::Slag::Lovmat) + int(l)); avgjorelse::Spm spm; spm.slag = slag; Lovkort k; k.lov = l; k.navn = lov::Navn(l); k.sporsmaal = avgjorelse::Sporsmaal(spm);
 	const Utfall u = lov::Stemning(r.bok, r.vedtatt, g.velgere, *g.minner, g.sted, l, g.dag); bool kan = false;
 	for (int i = 0; i < avgjorelse::Valgene(slag); ++i) { Lovvalg v; v.navn = avgjorelse::Valget(slag, i); v.liker = u.stemmer[i]; v.gjelder = i == lov::Gjelder(r.vedtatt, l); v.kan = lov::KanForeslaa(r.bok, r.vedtatt, l, i, g.sted, g.dag); kan |= v.kan; k.valg.push_back(v); }
-	if (!kan) k.hvorfor = !lov::Aapen(l, g.sted) ? "Needs a judge first" : !r.bok.saker.empty() ? r.bok.saker[0].lov == l ? "Being decided now" : "One question at a time" : "Can be raised in " + Antall(lov::FRED - (g.dag - r.bok.stemt[int(l)]), "day", "days");
+	if (!kan) k.hvorfor = g.sted.spilleren[int(l)] ? "You decide this yourself" : !lov::Aapen(l, g.sted) ? "Needs a judge first" : !r.bok.saker.empty() ? r.bok.saker[0].lov == l ? "Being decided now" : "One question at a time" : "Can be raised in " + Antall(lov::FRED - (g.dag - r.bok.stemt[int(l)]), "day", "days");
 	return k;
 }
 Formkort Formkortet(const Regler& r, const Grunnlag& g, Form f)

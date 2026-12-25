@@ -140,7 +140,7 @@ constexpr Rad T[] =
 	{"Become allies with %?", 2, {"Stay on our own", "Become allies"}, Allianse},
 	{"Trade with % every season?", 2, {"No deal", "Make the deal"}, Handel},
 	{"Go and help %?", 2, {"Stay home", "Go and help"}, Bistand},
-	{"What do we do when food runs low?", 3, {"Everyone eats as usual", "Half portions for all", "Children eat first"}, Lovmat},
+	{"What do we do when food runs low?", 3, {"Decide each time", "Half portions for all", "Children eat first"}, Lovmat},
 	{"Who has to go to war?", 3, {"Only volunteers", "One from each home", "Every adult"}, Lovkrig},
 	{"Who can marry?", 2, {"Any two adults", "Only a man and a woman"}, Lovekteskap},
 	{"What is the punishment for murder?", 3, {"Judge each case", "Banished for life", "Death penalty"}, Lovdrap},

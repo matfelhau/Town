@@ -274,13 +274,18 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Koblingen** er `Kjerne/Styringen.cpp`: `Bygd::styret` er tilstanden (delen `STYRE`), `Borgerne` og `Styrebyen` er det reglene får vite, og `Styremorgen` kalles sist om morgenen. `Bygd::Stemmer` lar rådet, høvdingen eller kongen avgjøre alene (`Avgjort`), og viser da bare svarene deres. Er ingen av dem hjemme, avgjør alle. Krig er unntatt, for der er svaret hvem som er klare.
 - `Styrebyen().folkene` kommer fra `Bygd::Folkene`, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som bruker `styret.valg`. Der spilleren bestemmer, har valgene ingen virkning, og folk blir ikke uenige med lederen om dem.
 - **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
-### Lover og holdninger (0.11, ikke koblet til bygda)
+### Lover og holdninger (0.11)
 - **`Kjerne/Lov.*` (`gard::lov`)** har fire lover: mat når det er lite, hvem som må i krig, ekteskap og straff for drap. Valg 0 er alltid det som gjelder i dag, så ingenting endrer seg før noen har stemt. Straffen for drap er stengt til `Sted::dommer` er sann (0.13).
-- **Bygda kaller `lov::NyMorgen` én gang i døgnet**, etter `minner::NyMorgen`, med alle voksne (også dem som er ute), og `lov::Borte` når noen dør eller drar. Den lagrer `Lovbok` og `Vedtakene`, hver i sin navngitte del.
+- **Bygda kaller `lov::NyMorgen` én gang i døgnet**, etter `minner::NyMorgen`, med alle voksne (også dem som er ute), og `lov::Borte` når noen dør eller drar. `Lovbok` og `Vedtakene` lagres sammen i delen `LOVER`.
 - **Hvem som avgjør,** er `lov::Styret`, som `Kjerne/Styre.*` fyller ut. Er `folket` sann, tar noen opp loven når over halvparten har likt et forslag bedre i fire dager, og det stemmes to dager etter. Er den usann, endrer den ene lederen loven alene. En lov får stå i ett år. Spilleren kan foreslå (`Foreslaa`) og hviske til én som er usikker (`Hvisk`), men aldri bestemme.
 - **`Kjerne/Holdning.*` (`gard::holdning`)** er fire tall for hver voksen: straff, fremmede, deling og skikker. De følger av lynnet og litt av foreldrene, flyttes av nye minner (tabellen i `Holdning.cpp`) og blekner litt for hvert år. Et nytt slag minne trenger en linje der.
 - **Det som følger av en lov,** spørres det om her: `Porsjonen`, `Innkalt`, `KanGifte` og `Drapsfare`. Par som alt er gift, forblir gift. `Misfornoyde` gir 0 til 100 for hver voksen, og brukes av styret til tillit og protest.
 - `Velger::samme` er sann for den som er sammen med en av samme kjønn, eller kan bli det (`Bygd::Legningen` er ikke `Andre`). `naerSamme` og `naerDrapsmann` gjelder familie og venner.
+- **Koblingen** er `Kjerne/Lovkobling.cpp`. `Bygd::lovbok` og `Bygd::vedtatt` er tilstanden, `Velgerne` og `Lovsted` er det reglene får vite, og `Lovmorgen` kalles rett etter `Styremorgen`, som får misnøyen med lovene i `Borger::urett`.
+- **Trenger du en lov, spør `Bygd::Loven`**, ikke `Vedtakene`. Den gir 0 der området står på spilleren i «Who decides?», og da tar ingen opp loven heller (`Sted::spilleren`). Maten hører til Food and supplies, ekteskap til Friends and family, og krig til Defence and war. En lov som alt er vedtatt, gjelder igjen når området går tilbake til folkene.
+- **Maten:** loven bestemmer porsjonen når det er lite (`Maten` i `Bystyre.cpp`). Da velger lederen ikke. Er det nok igjen, får alle fulle måltider. Valg 0 er det bygda gjorde før: den mildeste porsjonen som rekker.
+- **Krigen:** `Bygd::Innkalt(villige)` gir alle som drar når bygda går til krig, de villige først og så dem loven kaller inn, de sterkeste først. Kutt bakfra. Barn og syke er aldri med, gamle bare når de vil, og loven tar aldri den siste som passer på et barn. Å hjelpe en alliert og å forsvare bygda går utenom.
+- **Ekteskap:** `Kjenner` spør loven før to blir et par. Ingen skilles.
 - `avgjorelse::Spm::naa` er valget som gjelder, og `forslag` gjør spørsmålet til for eller mot. Tegnene handler bare om slagene under `OM_BYER`.
 
 ### Tolkningen av tegnene
