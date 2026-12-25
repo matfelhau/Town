@@ -1,6 +1,7 @@
 #include "Kart.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <functional>
@@ -52,12 +53,15 @@ struct Grunnlag
 	}
 	void Avstand(const std::vector<Sted>& sted, const Punkt& p, int d[ALLE_BIOMER], bool start, int tillegg = 0) const
 	{
+		// den nærmeste av hvert biom finnes før roten tas, for det er roten som tar tid
+		constexpr int64_t INGEN = int64_t(1) << 60; int64_t naer[ALLE_BIOMER]; std::fill(naer, naer + ALLE_BIOMER, INGEN); const auto lengde = [&](int64_t n) { return int(std::sqrt(double(n) * 64.0)) + tillegg; };
 		for (size_t i = 0; i < sted.size(); ++i)
 		{
-			const int u = p.x - sted[i].x, v = p.y - sted[i].y; int n = int(std::sqrt(double(int64_t(u) * u + int64_t(v) * v) * 64.0)) + tillegg;
-			if (start && !i) n = std::max(0, n - 12 * 8); // startskogen er romsligere enn resten
-			d[sted[i].biom] = std::min(d[sted[i].biom], n);
+			const int64_t u = p.x - sted[i].x, v = p.y - sted[i].y, n = u * u + v * v; const int b = sted[i].biom;
+			if (start && !i) d[b] = std::min(d[b], std::max(0, lengde(n) - 12 * 8)); // startskogen er romsligere enn resten
+			else naer[b] = std::min(naer[b], n);
 		}
+		for (int b = 0; b < ALLE_BIOMER; ++b) if (naer[b] < INGEN) d[b] = std::min(d[b], lengde(naer[b]));
 	}
 	static int Best(const int d[ALLE_BIOMER]) { int best = 0; for (int i = 1; i < ALLE_BIOMER; ++i) if (d[i] < d[best]) best = i; return best; }
 	static void Vekter(const int d[ALLE_BIOMER], int best, int ut[ALLE_BIOMER]) // hvor mye av hvert biom en rute har, 0 til 100
@@ -543,7 +547,15 @@ struct Feltlager : Grunnlag
 		const int m = std::clamp(Ut(x, y) - 40, 0, 160); if (!m) return;
 		pt += pt * (EnStoy(x, y, 230, 250) - 512) / 512 * m / 260; pb += pb * std::min(60, EnStoy(x, y, 170, 251) - 512) / 512 * m / 200; // blir det mer stein i fjellet enn dette, stenger den folk inne
 	}
+	// Vannet, bergene og biomene spør om de samme rutene, så svarene for feltet og rutene rundt huskes mens det lages
+	mutable std::vector<std::array<int, ALLE_BIOMER>> husket;
 	void Avstander(int x, int y, int d[ALLE_BIOMER]) const
+	{
+		const int a = x - x0 + RM, b = y - y0 + RM; if (husket.empty() || a < 0 || b < 0 || a >= UB || b >= UH) { Regn(x, y, d); return; }
+		auto& h = husket[size_t(b) * UB + a]; if (h[0] < 0) Regn(x, y, h.data()); // -1 er ikke regnet ut ennå
+		std::copy(h.begin(), h.end(), d);
+	}
+	void Regn(int x, int y, int d[ALLE_BIOMER]) const
 	{
 		std::fill(d, d + ALLE_BIOMER, LANGT); Punkt p = Boyd(x, y); const int boy = std::clamp(Ut(x, y) - 10, 0, 66) / 3; // store buer i tillegg, ellers synes rutenettet cellene ligger i
 		p.x += (EnStoy(x, y, 44, 212) - 512) * boy / 512; p.y += (EnStoy(x, y, 44, 213) - 512) * boy / 512; Avstand(start.steder, p, d, true);
@@ -558,7 +570,7 @@ struct Feltlager : Grunnlag
 	}
 	void Biomer()
 	{
-		Biomsteder();
+		Biomsteder(); std::array<int, ALLE_BIOMER> tom; tom.fill(-1); husket.assign(size_t(UB) * UH, tom);
 		const int b = FELTB + 2 * LUFT, h = FELTH + 2 * LUFT; std::vector<uint8_t> stort(size_t(b) * h), fast(size_t(b) * h, 0);
 		for (int y = 0; y < h; ++y) for (int x = 0; x < b; ++x)
 		{
