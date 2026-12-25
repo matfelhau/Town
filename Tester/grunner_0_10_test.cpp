@@ -74,8 +74,8 @@ static void Tvister()
 	for (unsigned fro = 0; fro < 100; ++fro)
 	{
 		person::Person a,b; std::vector<En> folk{{1,"Ada",&a,true,{}},{2,"Bo",&b,false,{}}};
-		Tilstand t; KREV(Arvet(t,folk,8,2,Overflod(10),fro).empty());
-		const auto h = Arvet(t,folk,8,2,Overflod(20),fro);
+		Tilstand t; KREV(Arvet(t,folk,8,2,Overflod(2),fro).empty());
+		const auto h = Arvet(t,folk,8,2,Overflod(8),fro);
 		if (!h.empty())
 		{
 			++arv; KREV(t.front().fra == 2 && t.front().mot == 1 && t.front().hva == 8);
@@ -83,8 +83,8 @@ static void Tvister()
 		}
 		t.clear(); a = {}; b = {};
 		const std::vector<Bytte> bytter{{1,2,int(marked::Kram::Krukke),int(marked::Kram::Honning)}};
-		KREV(Handlet(t,folk,bytter,2,Overflod(10),fro).empty());
-		const auto m = Handlet(t,folk,bytter,2,Overflod(20),fro);
+		KREV(Handlet(t,folk,bytter,2,Overflod(2),fro).empty());
+		const auto m = Handlet(t,folk,bytter,2,Overflod(8),fro);
 		if (m.empty()) continue;
 		const bool ada = t.front().fra == 1; ++handel[ada];
 		KREV(t.front().mot == (ada ? 2 : 1) && t.front().hva == (ada ? bytter[0].faar : bytter[0].gir));

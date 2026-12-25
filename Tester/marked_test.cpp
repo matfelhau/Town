@@ -51,6 +51,7 @@ static void Bygda()
 {
 	Bygd g; g.NyVerden(7919u); const int x = g.folk[0].x, y = g.folk[0].y; for (int i = 0; i < 16; ++i) g.NyFolk("F" + std::to_string(i), x, y);
 	for (int k = 3; k < 40 && int(g.Alle(Slag::Hus).size()) < 10; ++k) for (int s = -k; s <= k && int(g.Alle(Slag::Hus).size()) < 10; s += 4) for (const int o : {-k, k}) if (g.KanBygge(Slag::Hus, x + s, y + o)) Juks::Sett(g, Slag::Hus, x + s, y + o);
+	for (auto& [id, h] : g.hus) h.etasje = true; // fire senger, så familien ikke mister hjemmet og tingene når noen får barn
 	std::vector<int> voksne; for (const Folk& f : g.folk) if (!f.barn) voksne.push_back(f.id); for (const int id : voksne) if (g.Finn(id)->partner < 0) Juks::FinnPartner(g, id);
 	int markeder = 0, bytter = 0, meldt = 0, sist = 0, brukt = 0, byttet = 0; std::map<int, std::pair<int, int>> bod; // hvem som sto der sist
 	for (int dag = 0; dag < 2 * person::AAR; ++dag)
