@@ -17,7 +17,7 @@ bool Bygd::Boligarbeid(const Ting& t) const { return t.slag == Slag::Hus || (t.s
 std::vector<int> Bygd::Byggeplasser() const
 {
 	std::vector<int> u = Alle(Slag::Tomt); const size_t n = u.size(); for (int id : Alle(Slag::Hus)) if (Huset(id).bygger != Del::Ingen) u.push_back(id);
-	std::inplace_merge(u.begin(), u.begin() + std::ptrdiff_t(n), u.end()); const size_t m = u.size(); for (Slag s : {Slag::Mur, Slag::Port}) for (int id : Alle(s)) if (Murarbeid(ting.at(id))) u.push_back(id);
+	std::inplace_merge(u.begin(), u.begin() + std::ptrdiff_t(n), u.end()); const size_t m = u.size(); for (Slag s : {Slag::Mur, Slag::Port, Slag::Brygge}) for (int id : Alle(s)) if (Murarbeid(ting.at(id))) u.push_back(id);
 	for (const auto& [id, s] : trinn) if (s.bygger) u.push_back(id);
 	if (u.size() > m) std::sort(u.begin(), u.end());
 	return u;

@@ -24,6 +24,7 @@
 #include "Ferdsel.h"
 #include "Herjing.h"
 #include "Hevn.h"
+#include "Handelsbaat.h"
 #include "Husbygg.h"
 #include "Innflytter.h"
 #include "Krigsfolk.h"
@@ -62,7 +63,7 @@ namespace gard
 {
 constexpr int AARSDAGER = tall::AARSDAGER; // dager per årstid
 
-enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */, Mur /* én rute, og mengde er skaden */, Port /* to ruter. Alle herfra går gjennom, se Mur.cpp */, Skole, Gruvehus, Smie, Vakttaarn, Fakkel, Legehytte, Kro /* se Kro.cpp */, Antall };
+enum class Slag : int { Tre, Spire /* stubbe */, Berg, Haug, Lager, Aaker, Tomt, Hus, Baal, Sankerhytte, Skogvokterhytte, Plante /* lite, plantet tre */, Sted /* sjeldent sted, se Utferd.cpp. mengde er nummeret i steder.poster */, Mur /* én rute, og mengde er skaden */, Port /* to ruter. Alle herfra går gjennom, se Mur.cpp */, Skole, Gruvehus, Smie, Vakttaarn, Fakkel, Legehytte, Kro /* se Kro.cpp */, Brygge /* i vannet, se Brygge.cpp. mengde er siden landet er på */, Antall };
 enum class Aarstid : int { Vaar, Sommer, Host, Vinter };
 enum class Vanskelighet : int { Rolig, Vanlig, Hard, Antall }; // velges når bygda begynner, og bestemmer hvor lang vinteren er
 enum class Jobb : int { Ingen, Hogg, Gruve, Fiske, Dyrk, Bygg, Baer, Sank, Skog, Utforsk, Smi, Vakt, Lege, Antall, Laerer = 100 /* har ingen evne og intet person::Fag, så den står utenfor tabellene. Se Gyldig */ }; // Bygd::Faget gir faget. Den som jobber i en gruve, har Jobb::Gruve og gruven i hytte
@@ -70,7 +71,7 @@ constexpr bool Gyldig(Jobb j) { return (j >= Jobb::Ingen && j < Jobb::Antall) ||
 enum class Gjor : int { Ingenting, Arbeid, Hent, Lever, Spis, Sov, Gaa, Dekk /* tar seg av et behov, se Dagligliv.cpp */, Skole /* underviser eller er elev */ };
 enum class Fritid : int { Staa, Rusle, Sitt, Prat, Egen /* noe bare denne personen gjør */, Laer /* ser på en som er flinkere */, Stell /* steller rundt huset sitt */ };
 enum class Grunn : int { Ingen, TrengerOppgave, IngenTraer, IngenStein, IngenVann, IngenAaker, Vokser, IngenTomt, ManglerVed, ManglerStein, FulltLager, IngenLager, IngentingAaBaere, Opptatt, ForKaldt, Leker, Innestengt, IngenHytte, VenterBud, FaaTraer, IngenBaer, SkogVokser, AltSett, ForLangt, ForSent, SparerVed, IngenSkole, IngenElever, SkolenUt, GruveTom, ManglerJern, ManglerKull, IngenBestilling, IngenSmie, VenterNatt, IngenSyke, Uvaer };
-enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */, Vei /* der ligger det en steinvei, og den kan ikke tas bort */ };
+enum class Byggfeil : int { Ingen, Opptatt, Stenger /* noen eller noe ville blitt stengt inne */, IngenVei /* ingen kan gå dit fra bålet */, Angrep /* ingen bygger mens fienden er her */, IngenBerg /* en gruve må ha fjell i nærheten */, Grav /* noen ligger begravd der */, Vei /* der ligger det en steinvei, og den kan ikke tas bort */, IngenStrand /* en brygge begynner på land og går ut i åpent vann */ };
 
 struct Ting
 {
@@ -250,6 +251,18 @@ public:
 	int ByggPort(int x, int y, bool opp);      // id-en, eller -1
 	int RivMur(const std::vector<std::pair<int, int>>& ruter, bool paa = true); // mur og port på rutene skal rives, eller få stå likevel. En tomt blir borte med en gang. Sier hvor mange det gjaldt
 	bool Rives(int id) const { return rives.count(id) > 0; }
+
+	// Brygga og handelsbåten, se Brygge.cpp
+	enum Side : int { NORD = 1, VEST, OST, SOR }; // siden av brygga der landet er
+	static bool ErBrygge(const Ting& t) { return t.slag == Slag::Brygge || (t.slag == Slag::Tomt && t.blir == Slag::Brygge); }
+	static std::pair<int, int> Bryggefot(const Ting& t); // ruten på land der den begynner. Alle som skal ut på den, går dit
+	int Bryggeside(int x, int y) const;        // siden landet ville vært på, eller 0 når det ikke er plass til en brygge der
+	struct Bryggested { int x = -1, y = -1, fiskere = 0; }; Bryggested Bryggeforslag() const; // der de som fisker, ønsker seg en brygge. fiskere er 0 når ingen gjør det
+	bool RivBrygge(int id, bool paa = true);   // de som bygger, tar den ned, og halvparten av veden blir igjen
+	handelsbaat::Baat baat;                    // den som ligger ved brygga, eller er på vei. dager er 0 når ingen er her
+	int Baatpartier() const;                   // så mange partier bygda kan bytte med den nå
+	bool Baathandel(int partier);
+	bool LesBaat(std::istream& i);             // delen BAAT, se Deler.cpp
 	int Murliv(int id, int del = 0) const;     // 0 til tall::MUR_HEL, også midt i et angrep. del er ruten i porten. -1 når det ikke er mur
 	bool Portvakt(const Ting& port) const;     // en våken voksen rekker å lukke den
 	bool PortStengt(const Ting& port) const;   // for fienden i et angrep. Ellers er den alltid åpen for folk herfra
@@ -551,8 +564,8 @@ private:
 	bool VedVei(const std::vector<int>& start, int r) const; template <class F> int Naermest(int x, int y, F god) const; // nærmeste rute som er god, i luftlinje
 	std::vector<int> VedBaalet(const Flis<uint8_t>& vegg) const;
 	// Mur.cpp
-	std::set<int> rives;                       // mur og port som skal rives
-	bool Murarbeid(const Ting& t) const { return ErMur(t.slag) && !strid.flokk && (t.mengde > 0 || rives.count(t.id)); } // noe å lappe eller rive
+	std::set<int> rives;                       // mur, port og brygger som skal rives
+	bool Murarbeid(const Ting& t) const { return (ErMur(t.slag) || t.slag == Slag::Brygge) && !strid.flokk && ((ErMur(t.slag) && t.mengde > 0) || rives.count(t.id)); } // noe å lappe eller rive. En brygge kan bare rives
 	Byggfeil Murplass(int x, int y, bool overMur) const; void ArbeidMur(Folk& f, Ting& t, int fart); int Byggverk() const; int NesteMur(const Folk& f, int x, int y) const;
 	void MurIStrid(int x0, int y0); bool MurStemmer() const; void MurEtterStrid(const herjing::Slag& s, int x0, int y0); bool Stor(const Flis<uint8_t>& vegg, int r) const; bool StengerAlle(const std::vector<Ting>& nye, bool vegg) const;
 	Byggfeil Hindret(Slag s, int x, int y, int b, int h) const; bool Stenger(Slag s, int x, int y, int b, int h) const; bool Ferdig(Folk& f, const Ting& t); bool Ut(Folk& f); int NaermesteUte(int x, int y, bool utenTing = false) const;
@@ -593,6 +606,7 @@ private:
 	// Ulver og vakt, se Vakthold.cpp
 	struct Ulvesyn { ulv::Land land; std::vector<uint8_t> lys; ulv::Naa naa; };
 	bool Ulvenatt(Ulvesyn& s) const; bool Sovetid(const Folk& f) const; bool Leggetid(const Folk& f) const; bool Oppe(const Folk& f) const; bool VelgVakt(Folk& f, const Ting* taarn); void Skumring(); void Ulvetikk(); void Ulvene(const std::vector<ulv::Hendelse>& h);
+	static const Arbeidsplass& Bryggeplass(); static void Bryggepris(int& ved, int& stein, int& arbeid); void TilBrygga(Folk& f); bool VelgBrygge(Folk& f, const Ting& h); handelsbaat::Handel Baattilbud(int by, handelsbaat::Last& ledig) const; void Baatmorgen(); // se Brygge.cpp
 	void Faa(Folk& f, int x, int y, int vare, int n); // noe nytt er laget: i hendene, og resten på bakken
 };
 

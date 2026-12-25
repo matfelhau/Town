@@ -18,9 +18,9 @@ static const int DX[8] = {1, -1, 0, 0, 1, 1, -1, -1}, DY[8] = {0, 0, 1, -1, 1, -
 static const int UENDELIG = 1 << 29, HASTER = 1000; // et slitt hus går foran nye rom, så lenge det ikke er for langt unna
 
 int Bygd::Slump(int n) { rng = rng * 1664525u + 1013904223u; return int((rng >> 8) % uint32_t(n)); }
-void Bygd::Storrelse(Slag s, int& b, int& h) { if (s == Slag::Vakttaarn) { b = h = 2; return; } if (s == Slag::Skole || s == Slag::Kro) { b = 5; h = 3; return; } if (s == Slag::Port) { b = 2; h = 1; return; } const bool t = s == Slag::Lager || Plassen(s), stor = s == Slag::Hus || s == Slag::Smie; b = stor ? 4 : t ? 3 : 1; h = stor ? 3 : t ? 2 : 1; }
-void Bygd::Pris(Slag s, int& ved, int& stein) { if (s == Slag::Skole) { ved = skole::SKOLE_VED; stein = skole::SKOLE_STEIN; return; } if (s == Slag::Kro) { ved = vertshus::KRO_VED; stein = vertshus::KRO_STEIN; return; } if (s == Slag::Gruvehus) { ved = tall::GRUVE_VED; stein = tall::GRUVE_STEINEN; return; } if (s == Slag::Smie) { ved = tall::SMIE_VED; stein = tall::SMIE_STEIN; return; } if (s == Slag::Vakttaarn) { ved = tall::TAARN_VED; stein = tall::TAARN_STEIN; return; } if (s == Slag::Legehytte) { ved = tall::LEGE_VED; stein = tall::LEGE_STEIN; return; } if (s == Slag::Fakkel) { ved = tall::FAKKEL_VEDEN; stein = 0; return; } if (ErMur(s)) { ved = s == Slag::Mur ? tall::MUR_VED : tall::PORT_VED; stein = 0; return; } ved = s == Slag::Hus ? husbygg::HUS_VED : s == Slag::Lager ? tall::LAGER_VED : Plassen(s) ? tall::HYTTE_VED : 0; stein = s == Slag::Hus ? husbygg::HUS_STEIN : Plassen(s) ? tall::HYTTE_STEIN : 0; }
-int Bygd::Arbeid(Slag s) { return s == Slag::Skole ? skole::ARBEID_SKOLE : s == Slag::Kro ? vertshus::ARBEID_KRO : s == Slag::Hus ? husbygg::ARBEID_HUS : s == Slag::Lager ? tall::ARBEID_LAGER : s == Slag::Mur ? tall::ARBEID_MUR : s == Slag::Port ? tall::ARBEID_PORT : s == Slag::Smie ? tall::ARBEID_SMIE : s == Slag::Vakttaarn ? tall::ARBEID_TAARN : s == Slag::Legehytte ? tall::ARBEID_LEGE : s == Slag::Fakkel ? tall::ARBEID_FAKKEL : Plassen(s) ? tall::ARBEID_HYTTE : 0; }
+void Bygd::Storrelse(Slag s, int& b, int& h) { if (s == Slag::Vakttaarn) { b = h = 2; return; } if (s == Slag::Brygge) { b = h = 3; return; } if (s == Slag::Skole || s == Slag::Kro) { b = 5; h = 3; return; } if (s == Slag::Port) { b = 2; h = 1; return; } const bool t = s == Slag::Lager || Plassen(s), stor = s == Slag::Hus || s == Slag::Smie; b = stor ? 4 : t ? 3 : 1; h = stor ? 3 : t ? 2 : 1; }
+void Bygd::Pris(Slag s, int& ved, int& stein) { if (s == Slag::Brygge) { int arbeid; Bryggepris(ved, stein, arbeid); return; } if (s == Slag::Skole) { ved = skole::SKOLE_VED; stein = skole::SKOLE_STEIN; return; } if (s == Slag::Kro) { ved = vertshus::KRO_VED; stein = vertshus::KRO_STEIN; return; } if (s == Slag::Gruvehus) { ved = tall::GRUVE_VED; stein = tall::GRUVE_STEINEN; return; } if (s == Slag::Smie) { ved = tall::SMIE_VED; stein = tall::SMIE_STEIN; return; } if (s == Slag::Vakttaarn) { ved = tall::TAARN_VED; stein = tall::TAARN_STEIN; return; } if (s == Slag::Legehytte) { ved = tall::LEGE_VED; stein = tall::LEGE_STEIN; return; } if (s == Slag::Fakkel) { ved = tall::FAKKEL_VEDEN; stein = 0; return; } if (ErMur(s)) { ved = s == Slag::Mur ? tall::MUR_VED : tall::PORT_VED; stein = 0; return; } ved = s == Slag::Hus ? husbygg::HUS_VED : s == Slag::Lager ? tall::LAGER_VED : Plassen(s) ? tall::HYTTE_VED : 0; stein = s == Slag::Hus ? husbygg::HUS_STEIN : Plassen(s) ? tall::HYTTE_STEIN : 0; }
+int Bygd::Arbeid(Slag s) { if (s == Slag::Brygge) { int ved, stein, arbeid; Bryggepris(ved, stein, arbeid); return arbeid; } return s == Slag::Skole ? skole::ARBEID_SKOLE : s == Slag::Kro ? vertshus::ARBEID_KRO : s == Slag::Hus ? husbygg::ARBEID_HUS : s == Slag::Lager ? tall::ARBEID_LAGER : s == Slag::Mur ? tall::ARBEID_MUR : s == Slag::Port ? tall::ARBEID_PORT : s == Slag::Smie ? tall::ARBEID_SMIE : s == Slag::Vakttaarn ? tall::ARBEID_TAARN : s == Slag::Legehytte ? tall::ARBEID_LEGE : s == Slag::Fakkel ? tall::ARBEID_FAKKEL : Plassen(s) ? tall::ARBEID_HYTTE : 0; }
 int Bygd::Gir(Jobb j, int& v) { v = j == Jobb::Hogg ? VED : j == Jobb::Gruve ? STEIN : j == Jobb::Fiske ? FISK : KAAL; return j == Jobb::Hogg ? tall::GIR_VED : j == Jobb::Gruve ? tall::GIR_STEIN : j == Jobb::Fiske ? tall::GIR_FISK : tall::GIR_KAAL; }
 
 void Bygd::Start(int b, int h)
@@ -176,6 +176,7 @@ Flis<uint8_t> Bygd::Herfra(const Flis<uint8_t>& vegg, int start, const std::vect
 
 template <class F> static void Rundt(const Ting& t, int B, int H, F f) // rutene langs sidene
 {
+	if (Bygd::ErBrygge(t)) { const auto [x, y] = Bygd::Bryggefot(t); if (x >= 0 && y >= 0 && x < B && y < H) f(y * B + x); return; } // bare fra land
 	for (int x = t.x; x < t.x + t.b; ++x) { if (t.y) f((t.y - 1) * B + x); if (t.y + t.h < H) f((t.y + t.h) * B + x); }
 	for (int y = t.y; y < t.y + t.h; ++y) { if (t.x) f(y * B + t.x - 1); if (t.x + t.b < B) f(y * B + t.x + t.b); }
 }
@@ -203,7 +204,7 @@ bool Bygd::Stenger(Slag s, int x, int y, int b, int h) const
 bool Bygd::StengerAlle(const std::vector<Ting>& nye, bool vegg) const
 {
 	std::vector<const Ting*> mitt; Flis<uint8_t> naa = sperret; bool planer = false, inntil = false, mur = nye[0].slag == Slag::Mur; // det spilleren har satt opp
-	for (Slag hva : {Slag::Lager, Slag::Hus, Slag::Tomt, Slag::Aaker, Slag::Haug, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Skole, Slag::Kro, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Mur, Slag::Port}) for (int id : Alle(hva))
+	for (Slag hva : {Slag::Lager, Slag::Hus, Slag::Tomt, Slag::Aaker, Slag::Haug, Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Skole, Slag::Kro, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Brygge, Slag::Mur, Slag::Port}) for (int id : Alle(hva))
 	{
 		const Ting& t = ting.at(id); const Ting& ny = nye[0]; mitt.push_back(&t); inntil |= vegg && t.x <= ny.x + ny.b && t.x + t.b >= ny.x && t.y <= ny.y + ny.h && t.y + t.h >= ny.y; // bygget kan ta den siste ruten ved naboen
 		mur |= ErMur(t.slag) || (t.slag == Slag::Tomt && ErMur(t.blir));
@@ -474,6 +475,7 @@ bool Bygd::VelgJobb(Folk& f, Jobb j, bool mer)
 	if (j == Jobb::Baer) return !mer && VelgBaer(f, false);
 	if (j == Jobb::Utforsk) return !mer && VelgUtforsk(f);
 	if (j == Jobb::Laerer) return !mer && VelgSkole(f);
+	if (j == Jobb::Fiske && j == f.jobb && !IHytte(f) && !Alle(Slag::Brygge).empty()) TilBrygga(f);
 	if (IHytte(f) && j == f.jobb) return VelgHytte(f, mer);
 	if (j == Jobb::Vakt) return !mer && VelgVakt(f, nullptr);
 	if (j == Jobb::Bygg)
@@ -695,7 +697,7 @@ void Bygd::Avbryt(Folk& f, bool unngaa)
 	if (f.plan.gjor == Gjor::Arbeid && f.plan.begynt && f.plan.igjen > 0 && f.plan.jobb != Jobb::Bygg && f.plan.jobb != Jobb::Vakt) // det som er gjort, står igjen
 	{
 		const auto q = ting.find(f.plan.maal); const Slag hos = q == ting.end() ? Slag::Tre : q->second.slag;
-		if (f.plan.jobb == Jobb::Sank || (hos == Slag::Gruvehus && f.plan.antall)) f.kurv = f.plan.igjen; else if (hos == Slag::Smie) { q->second.arbeid = f.plan.igjen; q->second.mengde = f.plan.antall; } else if (f.plan.sted >= 0 || f.plan.jobb == Jobb::Utforsk) {} else if (f.plan.maal < 0) f.kast = f.plan.igjen; else if (const auto i = ting.find(f.plan.maal); i != ting.end() && (i->second.slag == Slag::Tre || i->second.slag == Slag::Berg || i->second.slag == Slag::Aaker)) i->second.arbeid = f.plan.igjen;
+		if (f.plan.jobb == Jobb::Sank || (hos == Slag::Gruvehus && f.plan.antall)) f.kurv = f.plan.igjen; else if (hos == Slag::Smie) { q->second.arbeid = f.plan.igjen; q->second.mengde = f.plan.antall; } else if (f.plan.sted >= 0 || f.plan.jobb == Jobb::Utforsk) {} else if (f.plan.maal < 0 || hos == Slag::Brygge) f.kast = f.plan.igjen; else if (const auto i = ting.find(f.plan.maal); i != ting.end() && (i->second.slag == Slag::Tre || i->second.slag == Slag::Berg || i->second.slag == Slag::Aaker)) i->second.arbeid = f.plan.igjen;
 	}
 	if (unngaa && f.plan.maal >= 0) f.unngaa[f.plan.maal] = tikk + 60;
 	if (f.plan.gjor == Gjor::Hent) f.tilTomt = -1;
@@ -755,7 +757,7 @@ void Bygd::Utfor(Folk& f)
 	default: Avbryt(f, false); return;
 	}
 	// arbeid: tingen kan ha endret seg siden planen ble lagt
-	if (t && ((p.jobb == Jobb::Hogg && t->slag != Slag::Tre) || (p.jobb == Jobb::Gruve && t->slag != Slag::Berg && t->slag != Slag::Gruvehus) || (p.jobb == Jobb::Smi && t->slag != Slag::Smie) || (p.jobb == Jobb::Vakt && t->slag != Slag::Vakttaarn) || (p.jobb == Jobb::Lege && t->slag != Slag::Legehytte) || (p.jobb == Jobb::Bygg && !Bygges(*t)) || ((p.jobb == Jobb::Sank || p.jobb == Jobb::Skog) && t->slag != Slag::Tre) || ((p.jobb == Jobb::Sank || (p.jobb == Jobb::Dyrk && !p.antall)) && Tid() == Aarstid::Vinter))) { Avbryt(f, false); return; }
+	if (t && ((p.jobb == Jobb::Hogg && t->slag != Slag::Tre) || (p.jobb == Jobb::Gruve && t->slag != Slag::Berg && t->slag != Slag::Gruvehus) || (p.jobb == Jobb::Smi && t->slag != Slag::Smie) || (p.jobb == Jobb::Vakt && t->slag != Slag::Vakttaarn) || (p.jobb == Jobb::Lege && t->slag != Slag::Legehytte) || (p.jobb == Jobb::Fiske && t->slag != Slag::Brygge) || (p.jobb == Jobb::Bygg && !Bygges(*t)) || ((p.jobb == Jobb::Sank || p.jobb == Jobb::Skog) && t->slag != Slag::Tre) || ((p.jobb == Jobb::Sank || (p.jobb == Jobb::Dyrk && !p.antall)) && Tid() == Aarstid::Vinter))) { Avbryt(f, false); return; }
 	if (p.jobb == Jobb::Smi && !p.begynt) { if (t->mengde == p.antall && t->arbeid > 0) t->arbeid = t->mengde = 0; else p.igjen = p.antall; } // tar opp igjen det som lå halvferdig på ambolten
 	if (!p.begynt) { p.begynt = true; SeRundt(f); }
 	int fart = f.fart; if (f.sult < tall::SULT_SVAK || f.kulde) fart /= 2;
@@ -768,7 +770,7 @@ void Bygd::Utfor(Folk& f)
 	if (Legger(f)) { Veiarbeid(f, fart); return; }
 	if (p.jobb == Jobb::Vakt) { if (p.igjen <= 0 || !Natt()) Avbryt(f, false); return; }
 	if (p.jobb == Jobb::Lege) { Stell(f, *t); return; }
-	if (t && Plassen(t->slag) && p.jobb != Jobb::Bygg) { Haandverk(f, *t, fart); return; }
+	if (t && Plassen(t->slag) && p.jobb != Jobb::Bygg && p.jobb != Jobb::Fiske) { Haandverk(f, *t, fart); return; }
 	if (p.jobb == Jobb::Bygg)
 	{
 		if (Boligarbeid(*t)) fart = std::max(1, fart * husbygg::Fart(Byggere(t->id, nullptr)) / 100);
@@ -780,10 +782,10 @@ void Bygd::Utfor(Folk& f)
 			if (p.igjen <= 0) Avbryt(f, false);
 			return;
 		}
-		if (ErMur(t->slag)) { ArbeidMur(f, *t, fart); return; }
+		if (ErMur(t->slag) || t->slag == Slag::Brygge) { ArbeidMur(f, *t, fart); return; }
 		const bool klar = t->arbeid == 1; t->arbeid -= fart; // et hus som venter på at noen skal gå ut, ses på nå og da. Det er dyrt på et stort kart, og mange kan stå og vente
 		if (t->arbeid <= 0 && ((klar && (tikk + f.id) % 20) || !Ferdig(f, *t))) t->arbeid = 1;
-		else if (t->arbeid <= 0) { Spar(f, *t); Brukt(*t); t->slag = t->blir; t->mengde = 0; Byttet(*t, Slag::Tomt); Avbryt(f, false); }
+		else if (t->arbeid <= 0) { Spar(f, *t); Brukt(*t); t->slag = t->blir; if (t->slag != Slag::Brygge) t->mengde = 0; Byttet(*t, Slag::Tomt); Avbryt(f, false); }
 		if (f.plan.gjor == Gjor::Arbeid && f.plan.igjen <= 0) Avbryt(f, false);
 		return;
 	}
@@ -791,7 +793,7 @@ void Bygd::Utfor(Folk& f)
 	if (t && t->slag == Slag::Sted) { const int nr = t->mengde; Avbryt(f, false); Undersok(f, nr); return; }
 	if (p.sted >= 0 && p.jobb == Jobb::Utforsk) { const int r = p.sted; Avbryt(f, false); PlukkVilt(f, r); return; }
 	if (p.sted >= 0) { const int r = p.sted; Avbryt(f, false); if (KanPlante(r) && Tid() != Aarstid::Vinter && !Stenger(Slag::Plante, r % B, r / B, 1, 1)) { Plant(r); if (Sparer(f, kunnen::Slag::FlereSpirer)) for (const int q : {r - 1, r + 1, r - B, r + B}) if (q >= 0 && q < B * H && std::abs(q % B - r % B) < 2 && KanPlante(q) && !Stenger(Slag::Plante, q % B, q / B, 1, 1)) { Plant(q); break; } } return; }
-	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; if (p.jobb == Jobb::Sank) f.kurv = 0; else if (t) t->arbeid = 0; else if (p.jobb == Jobb::Fiske) f.kast = 0;
+	const int tx = t ? t->x : f.x, ty = t ? t->y : f.y; const int v = p.vare; int n = p.antall; if (p.jobb == Jobb::Sank) f.kurv = 0; else if (p.jobb == Jobb::Fiske) f.kast = 0; else if (t) t->arbeid = 0;
 	if (p.jobb == Jobb::Hogg || p.jobb == Jobb::Skog) { t->slag = Slag::Spire; t->mengde = 0; Byttet(*t, Slag::Tre); }
 	else if (p.jobb == Jobb::Gruve) { n = std::min(n, t->mengde); t->mengde -= n; if (t->mengde <= 0) TaBort(t->id); }
 	else if (p.jobb == Jobb::Dyrk)
@@ -1051,8 +1053,8 @@ Jobb Bygd::JobbPaa(int x, int y) const
 {
 	if (x < 0 || y < 0 || x >= B || y >= H) return Jobb::Ingen;
 	if (!Kjent(x, y)) return Jobb::Utforsk;
-	if (vann[y * B + x]) return Fiskevann(x, y) ? Jobb::Fiske : Jobb::Ingen;
-	const Ting* t = Paa(x, y); if (!t) return Jobb::Ingen;
+	const Ting* t = Paa(x, y); if (vann[y * B + x] && !(t && t->slag == Slag::Tomt && ErBrygge(*t))) return Fiskevann(x, y) ? Jobb::Fiske : Jobb::Ingen;
+	if (!t) return Jobb::Ingen;
 	switch (t->slag)
 	{
 	case Slag::Tre: case Slag::Spire: return Jobb::Hogg;
@@ -1099,6 +1101,7 @@ Byggfeil Bygd::Hindret(Slag s, int x, int y, int b, int h) const
 {
 	if (strid.flokk) return Byggfeil::Angrep;
 	if (s == Slag::Port) return HindringPort(x, y, h > b);
+	if (s == Slag::Brygge) return Bryggeside(x, y) ? Byggfeil::Ingen : Byggfeil::IngenStrand;
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if ((!Fri(i, j) && !(Paa(i, j) && Paa(i, j)->slag == Slag::Plante)) || vad[j * B + i] /* ellers stenges veien over elven */ || (Paa(i, j) && Paa(i, j)->slag != Slag::Spire && Paa(i, j)->slag != Slag::Plante)) return Byggfeil::Opptatt;
 	if (!Vegger(s) && s != Slag::Lager && s != Slag::Aaker && s != Slag::Fakkel) return Byggfeil::Opptatt;
 	if (Grav(x, y, b, h)) return Byggfeil::Grav;
@@ -1112,7 +1115,7 @@ Byggfeil Bygd::Hindret(Slag s, int x, int y, int b, int h) const
 bool Bygd::KanNaas(Slag s, int x, int y) const
 {
 	const auto start = VedBaalet(sperret); if (start.empty()) return true;
-	Ting t; t.x = x; t.y = y; Storrelse(s, t.b, t.h); bool ut = false; Rundt(t, B, H, [&](int r) { ut = ut || (!sperret[r] && VedVei(start, r)); }); return ut;
+	Ting t; t.slag = s; t.x = x; t.y = y; if (s == Slag::Brygge) t.mengde = Bryggeside(x, y); Storrelse(s, t.b, t.h); bool ut = false; Rundt(t, B, H, [&](int r) { ut = ut || (!sperret[r] && VedVei(start, r)); }); return ut;
 }
 
 int Bygd::Bygg(Slag s, int x, int y)
@@ -1120,7 +1123,7 @@ int Bygd::Bygg(Slag s, int x, int y)
 	if (!KanBygge(s, x, y)) return -1;
 	int b, h; Storrelse(s, b, h);
 	for (int j = y; j < y + h; ++j) for (int i = x; i < x + b; ++i) if (oppslag[j * B + i]) TaBort(oppslag[j * B + i]);
-	Ting t; t.slag = s; t.x = x; t.y = y; t.b = b; t.h = h; if (s != Slag::Aaker) { t.slag = Slag::Tomt; t.blir = s; t.arbeid = Arbeid(s); }
+	Ting t; t.slag = s; t.x = x; t.y = y; t.b = b; t.h = h; if (s == Slag::Brygge) t.mengde = Bryggeside(x, y); if (s != Slag::Aaker) { t.slag = Slag::Tomt; t.blir = s; t.arbeid = Arbeid(s); }
 	else for (const auto& [i, j] : {std::pair{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}}) if (const Ting* n = Paa(i, j); n && n->slag == Slag::Aaker) { t.onske = n->onske; break; } // et jorde som blir større, får det samme
 	return SettInn(t);
 }
@@ -1136,7 +1139,7 @@ bool Bygd::Fjern(int id)
 
 // ------------------------------------------------ tekst til spilleren
 const char* Bygd::Tekst(Jobb j) { static const char* T[] = {"Free", "Chop", "Mine", "Fish", "Farm", "Build", "Haul", "Gather", "Forest", "Explore", "Forge", "Guard", "Heal"}; return j == Jobb::Laerer ? "Teach" : T[int(j)]; }
-const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet", "Not while we are under attack", "A mine must be close to rocks", "Someone is buried here", "There is a road here"}; return T[int(b)]; }
+const char* Bygd::Tekst(Byggfeil b) { static const char* T[] = {"", "No room here", "This would block the way", "No one can walk there yet", "Not while we are under attack", "A mine must be close to rocks", "Someone is buried here", "There is a road here", "A dock starts at the shore and needs open water"}; return T[int(b)]; }
 const char* Bygd::Tekst(Grunn g)
 {
 	static const char* T[] = {"", "What should I do?", "No trees I can reach", "No rocks I can reach", "Clear a path to water", "No field I can reach", "Waiting for it to grow", "Nothing to build", "We need more wood", "We need more stone", "Storage is full", "No storage I can reach", "Nothing to carry", "Others are on it", "Too cold to grow", "Playing", "I can't get out", "I need a hut with room", "The hut is full, waiting for a courier", "Too few trees here", "Nothing to gather in winter", "Letting the forest grow", "Nothing new I can reach", "Too far to be back by dark", "Too late to head out", "Saving wood for winter nights", "I need a school to teach in", "No children to teach", "School is out for today", "The mine is empty", "We need iron", "We need coal", "Nothing to forge", "I need a smithy with room", "Resting before the night watch", "Nobody needs care right now"};
@@ -1174,6 +1177,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	if (f.plan.jobb == Jobb::Sank) return "Gathering";
 	if (f.plan.jobb == Jobb::Skog) return f.plan.sted >= 0 ? "Planting" : "Chopping";
 	if (const auto i = ting.find(f.plan.maal); f.plan.jobb == Jobb::Bygg && i != ting.end() && ErMur(i->second.slag) && Murarbeid(i->second)) return Rives(i->first) ? "Taking down the wall" : "Mending the wall";
+	if (const auto i = ting.find(f.plan.maal); f.plan.jobb == Jobb::Bygg && i != ting.end() && i->second.slag == Slag::Brygge) return "Taking down the dock";
 	return f.plan.jobb == Jobb::Hogg ? "Chopping" : f.plan.jobb == Jobb::Gruve ? "Mining" : f.plan.jobb == Jobb::Fiske ? "Fishing" : "Building";
 }
 
@@ -1341,7 +1345,7 @@ bool Bygd::Last(const std::string& s)
 	else for (uint8_t& w : n.vann) { int q = 0; i >> q; w = uint8_t(q); }
 	if (versjon >= 5 && versjon < 9) for (size_t r = 0; r < n.biom.size(); ++r) { int q = -1; i >> q; if (q < 0 || q >= 2 * BIOMER) return false; n.biom[r] = uint8_t(q % BIOMER); n.vad[r] = uint8_t(q / BIOMER); }
 	i >> k; if (!i || k > 3000000) return false;
-	while (k--) { Ting t; Alt(a, t, versjon); if (!i || t.x < 0 || t.y < 0 || t.b < 1 || t.h < 1 || t.x >= n.B || t.y >= n.H || t.b > n.B - t.x || t.h > n.H - t.y || int(t.slag) < 0 || int(t.slag) >= int(Slag::Antall) || int(t.blir) < 0 || int(t.blir) >= int(Slag::Antall) || t.blir == Slag::Sted || (ErMur(t.slag) && (t.mengde < 0 || t.mengde >= tall::MUR_HEL || t.b * t.h != (t.slag == Slag::Port ? 2 : 1)))) return false;
+	while (k--) { Ting t; Alt(a, t, versjon); if (!i || t.x < 0 || t.y < 0 || t.b < 1 || t.h < 1 || t.x >= n.B || t.y >= n.H || t.b > n.B - t.x || t.h > n.H - t.y || int(t.slag) < 0 || int(t.slag) >= int(Slag::Antall) || int(t.blir) < 0 || int(t.blir) >= int(Slag::Antall) || t.blir == Slag::Sted || (ErMur(t.slag) && (t.mengde < 0 || t.mengde >= tall::MUR_HEL || t.b * t.h != (t.slag == Slag::Port ? 2 : 1))) || (ErBrygge(t) && (t.mengde < NORD || t.mengde > SOR || t.b != 3 || t.h != 3))) return false;
 		if (t.slag == Slag::Spire || t.slag == Slag::Plante) t.mengde = om(t.mengde, DOGN, dogn); else if (t.slag == Slag::Aaker && versjon < 7) t.mengde = om(t.mengde, Moden(), 2400);
 		t.varme = om(t.varme, DOGN - NATT, dogn - natt); n.ting[t.id] = t; }
 	const auto bolig = [](const Ting& t) { return t.slag == Slag::Hus || (t.slag == Slag::Tomt && t.blir == Slag::Hus); };

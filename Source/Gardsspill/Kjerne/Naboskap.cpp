@@ -225,7 +225,7 @@ void Bygd::Utland()
 		}
 	}
 	if (std::vector<krigsfolk::Hendelse> l; !forlikt.empty()) { for (const int by : forlikt) Forsont(by, l); Fortell(std::move(l)); }
-	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
+	Alliansemorgen(nytt, reiser, reist); Handelsmorgen(); Baatmorgen(); Krigsmorgen(); Slagstart(varslet); RyddByer();
 	std::sort(hjemme.begin(), hjemme.end()); std::sort(farvel.begin(), farvel.end()); std::erase_if(avskjeder.liste, [&](const avskjed::En& e) { return std::none_of(ferder.begin(), ferder.end(), [&](const Ferd& q) { return q.flokk == e.flokk; }); }); Avskjedsmorgen(hjemme, farvel);
 }
 

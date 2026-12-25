@@ -54,6 +54,7 @@ void Ferdig(Kronike& bok, const Bygd& g, const Ting& t)
 	case S::Smie: navn = "a smithy"; break;
 	case S::Vakttaarn: navn = "a watchtower"; break;
 	case S::Legehytte: navn = "a healer's hut"; break;
+	case S::Brygge: navn = "a dock"; break;
 	default: return;
 	}
 	bok.Legg({Bygg, g.Dag(), 0, navn, {}});

@@ -193,7 +193,7 @@ ASkog::FBoks ASkog::Trinn(const FListerad& Rd, bool bPluss) { return {Rd.Boks.St
 int32 ASkog::Mangler(Jobb J) const
 {
 	int32 Har = 0, Trengs = 0; for (const Folk& F : Bygd.folk) Har += !F.barn && F.jobb == J;
-	if (J == Jobb::Bygg) Trengs = !Bygd.Alle(Slag::Tomt).empty(); else if (J == Jobb::Dyrk) Trengs = !Bygd.Alle(Slag::Aaker).empty(); else if (J == Jobb::Laerer) { for (const Folk& F : Bygd.folk) if (Bygd::Skolebarn(F)) Trengs = !Bygd.Alle(Slag::Skole).empty(); } else if (const Arbeidsplass* A = Bygd::Plassen(J)) Trengs = static_cast<int32>(Bygd.Alle(A->slag).size()) * A->folk;
+	if (J == Jobb::Bygg) Trengs = !Bygd.Alle(Slag::Tomt).empty(); else if (J == Jobb::Dyrk) Trengs = !Bygd.Alle(Slag::Aaker).empty(); else if (J == Jobb::Laerer) { for (const Folk& F : Bygd.folk) if (Bygd::Skolebarn(F)) Trengs = !Bygd.Alle(Slag::Skole).empty(); } else if (const Arbeidsplass* A = Bygd::Plassen(J); A && J != Jobb::Fiske /* kan fiske fra land */) Trengs = static_cast<int32>(Bygd.Alle(A->slag).size()) * A->folk;
 	return FMath::Max(0, Trengs - Har);
 }
 bool ASkog::Endre(Jobb J, bool bPluss)

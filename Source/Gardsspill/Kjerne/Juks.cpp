@@ -304,6 +304,8 @@ int Juks::Sett(Bygd& g, Slag s, int x, int y)
 	Ting& t = g.ting.at(id); t.slag = t.blir; t.arbeid = 0; g.Byttet(t, Slag::Tomt); return id;
 }
 
+bool Juks::Baat(Bygd& g) { for (int i = 0; i < 200 && !g.baat.dager; ++i) g.Baatmorgen(); return g.baat.dager > 0; }
+
 bool Juks::Rydd(Bygd& g, int x, int y)
 {
 	const Ting* p = g.Paa(x, y); if (!p || p->slag == Slag::Baal) return false;
@@ -376,7 +378,7 @@ int Juks::Ferdigstill(Bygd& g)
 		for (Folk& f : g.folk) { const bool hit = f.plan.maal == id || f.tilTomt == id; if (f.tilTomt == id) f.tilTomt = -1; if (hit) g.Avbryt(f, false); }
 	}
 	for (auto& [id, h] : g.hus) if (g.ting.at(id).slag == Slag::Hus && h.bygger != husbygg::Del::Ingen) { g.Brukt(g.ting.at(id)); husbygg::Bygg(h, h.igjen, g.Dag()); g.Slepp(id); ++n; }
-	for (const int id : g.Byggeplasser()) { g.ByggOpp(id, g.Trinnet(id).igjen); ++n; } // det som mangler, er gratis, så regnskapet endres ikke
+	for (const int id : g.Byggeplasser()) if (g.Trinnet(id).bygger) /* og ikke mur eller brygge som skal rives */ { g.ByggOpp(id, g.Trinnet(id).igjen); ++n; } // det som mangler, er gratis, så regnskapet endres ikke
 	return n;
 }
 

@@ -89,6 +89,8 @@ struct Juks
 
 	// Bygninger og land
 	static bool KanSette(const Bygd& g, Slag s, int x, int y);
+	static void Baatdag(Bygd& g) { g.Baatmorgen(); } // en morgen til for handelsbåten alene
+	static bool Baat(Bygd& g);                 // en handelsbåt ligger ved brygga nå. false når ingen by kan sende en
 	static int Sett(Bygd& g, Slag s, int x, int y);           // ferdig med en gang og uten kostnad: Hus, Lager, Aaker, en arbeidsplass, Tre, Plante eller Berg
 	static bool Rydd(Bygd& g, int x, int y);                  // alt unntatt bålet. Varene som lå der, blir liggende på bakken
 	static int Ferdigstill(Bygd& g);                          // alle tomter
