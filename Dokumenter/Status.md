@@ -1,4 +1,4 @@
-# Status 24. desember 2026
+# Status 25. desember 2026
 
 Les denne først når arbeidet tas opp igjen. Hele ideen står i [Konsept.md](Konsept.md), rekkefølgen i [Utgaver.md](Utgaver.md) og oppgavene i [Utviklingsplan.md](Utviklingsplan.md).
 
@@ -18,7 +18,8 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | **0.7.1** | Mindre musepeker, arbeidspekere bare når noen er valgt, mat fra start og hus som går fortere, tryggere rekkefølge på lagringer | erstattet av 0.8, for den kunne ikke åpne bygder fra 0.7 med et bygg i gang |
 | **0.8** | Andre byer og angrep, vadesteder, ørken og steinknauser, verktøylinje, nye hus og lagre med røyk og lys, rolig åker, graver, folk som finner på noe selv, bakgrunnslyd etter sted | **ferdig**: `7d9b8d3` på grenen `utgave-0.8`, pakket og prøvd i Unreal 24. desember (15 selvtester, 1078 sjekker, 0 feil) |
 | **0.9** | Krig og allianser, byoversikten «Now», tegn fra byens ånd, mur og port, gruve, smie, ulver, lege, skole, feber, drap, stier og hard vinter | **0.9 låst** på `9f87ccea` (grenen `claude/gul-peker-0.9`): `c2085a10` pluss gul musepeker. Pakket og prøvd i Unreal |
-| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | åpen |
+| **0.10** | Fra leir til by, se [Rekkefolge-0.10.md](Rekkefolge-0.10.md) | **0.10 låst** på `34ae9c76`. Bygget i Unreal med 38 selvtester i to størrelser og 0 feil. Farten måles en gang til før den pakkes. Rettelser til 0.10 starter fra `34ae9c76` på en egen gren og flettes også hit |
+| **0.11** | En leder styrer byen, se [Rekkefolge-0.11.md](Rekkefolge-0.11.md) | åpen |
 
 ## Logg over sammenslåinger fra 24. desember kl. 07
 
@@ -195,6 +196,10 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `da3249c` | Gulrot, potet og rug i åkeren: folk velger, og spilleren kan velge for et jorde | 0.10 |
 | `baa0920` | PR 605: ulvene hyler før de biter, ulvedød er en egen dødsårsak, smia sier hva som mangler, og fem andre småfeil fra prøvespillene (C297 til C304) | 0.10 |
 | `8cefd8c` | Landet under en by gjøres klart på forhånd, og utforskere med mål langt borte leter raskere, så det ikke hakker | 0.10 |
+| `34ae9c7` | **0.10 er låst** her. Alt etter denne raden hører til 0.11 | 0.10 |
+| `a153a90` | PR 606: 352 ledige rader på bildearket, og de gamle ferdige figurene i et eget ark | 0.11 |
+| `8a58d08` | PR 544: allierte som er truet, ber oss om folk, og innbyggerne avgjør | 0.11 |
+| `c68d6a4` | PR 597: brygge, fiskere og handelsbåt | 0.11 |
 
 ## Slik låses en utgave
 
