@@ -35,11 +35,11 @@ bool Bygd::FraBaalet(int r) const
 	return false;
 }
 
-Byggfeil Bygd::HindringVei(int x, int y) const
+Byggfeil Bygd::HindringVei(int x, int y, veinett::Slag slag) const
 {
 	if (strid.flokk) return Byggfeil::Angrep;
 	if (Grav(x, y)) return Byggfeil::Grav;
-	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || !veier.Kan(r, veinett::Slag::Vei)) return Byggfeil::Opptatt;
+	const Rute r(x - HjorneX(), y - HjorneY()); if (!Kjent(x, y) || !Veigrunn(x, y) || !veier.Kan(r, slag)) return Byggfeil::Opptatt;
 	for (int by = Byen(x, y, 1, 1); by >= 0; by = Byen(x, y, 1, 1, by + 1)) if (utland.byer[size_t(by)].lever) return Byggfeil::Opptatt; // der bor det noen andre
 	if (FraBaalet(y * B + x)) return Byggfeil::Ingen;
 	const int her = Omraade(y * B + x); // ei bestilt bru åpner landet den fører til, så veien kan fortsette der
@@ -49,7 +49,7 @@ Byggfeil Bygd::HindringVei(int x, int y) const
 
 int Bygd::LeggVei(const std::vector<std::pair<int, int>>& ruter, veinett::Slag slag)
 {
-	int n = 0; for (const auto& [x, y] : ruter) if (HindringVei(x, y) == Byggfeil::Ingen) n += veier.Bestill({x - HjorneX(), y - HjorneY()}, slag);
+	int n = 0; for (const auto& [x, y] : ruter) if (HindringVei(x, y, slag) == Byggfeil::Ingen) n += veier.Bestill({x - HjorneX(), y - HjorneY()}, slag);
 	return n;
 }
 

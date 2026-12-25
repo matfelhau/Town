@@ -2,6 +2,7 @@
 // vei_<maske>: hvilke naboruter som også er vei eller bru: nord 1, øst 2, sør 4, vest 8. vei_5, vei_10 og vei_15 finnes også som _1. Steinene fortsetter over kanten til naboen, så det ikke synes skjøter
 // bru0 går bortover og bru1 oppover. bru_ende<side> ligger på land og fører ned fra brua: 0 er nord for den, så øst, sør og vest
 // grus_<maske> er grusveien, med de samme maskene og _1. Kanten er jord, og hjulsporene synes bare der veien går rett fram
+// gate_<maske> er den brolagte gata: kantstein ytterst, så en renne, og tilhogd stein i skift
 // Fotpunktet er midt i ruten
 'use strict';
 const { E, P, K, S, F, INK, rampe, bland, stoy, mykstoy, ny, form, planke } = require('./kunst.js');
@@ -49,6 +50,28 @@ function grus(maske, fro, sno) {
     }
   });
 }
+// Gate: hver rad har steiner i ulik bredde, og summen er en rute, så naboene passer sammen. Noen steiner er varme, og fro bytter hvilke
+const BRO = rampe('#4a4a62', '#8a8ea0', '#c4c4bc', '#fffbea'), VARM = rampe('#4a3038', '#8a6458', '#c49c78', '#f0d8a4'), KANT = rampe('#1c2038', '#48527a', '#8a98ac', '#e4ece0');
+const RADER = [[0, 11, 10, 11], [6, 9, 12, 11], [2, 12, 9, 11], [8, 10, 12, 10]]; // hvor den første steinen begynner, og så breddene. Åtte piksler høye
+function gate(maske, fro, sno) {
+  return ny(R, R, u => {
+    const f = v => Math.max(0, Math.min(6, Math.round(v * 6)));
+    for (let y = 0; y < R; y++) for (let x = 0; x < R; x++) {
+      const d = inn(x, y, maske), h = stoy(x, y, 5), h2 = stoy(x >> 1, y >> 1, 6);
+      if (d < 1) { if (d > -1.5 && h2 > 0.45) u.p(x, y, sno ? SNO[3] : JORD[2]); continue; }
+      if (d < 2) { u.p(x, y, sno ? SNO[1] : '#23263c'); continue; }
+      if (d < 6) { // kantsteinen, delt på langs av gata
+        const lang = (!(maske & VEST) && x < 7) || (!(maske & OST) && x > 24) ? y : x; u.p(x, y, lang % 16 < 1 ? KANT[1] : sno && d < 5 && h2 > 0.25 ? SNO[d < 3 ? 6 : 5] : KANT[f(0.66 + (d < 3 ? 0.14 : d > 5 ? -0.2 : 0) + (stoy(lang >> 4, 2, 8) - 0.5) * 0.16 + (h - 0.5) * 0.05)]); continue;
+      }
+      if (d < 7) { u.p(x, y, sno ? SNO[2] : '#343a5c'); continue; }
+      const rad = RADER[y >> 3], i = y & 7; let z = (x - rad[0] + R) % R, k = 1; while (z >= rad[k]) z -= rad[k++]; const b = rad[k];
+      if (i === 7 || z === b - 1) { u.p(x, y, sno ? SNO[h > 0.5 ? 3 : 4] : h > 0.86 ? '#4c5a48' : '#565268'); continue; }
+      if ((i === 0 || i === 6) && (z === 0 || z === b - 2)) { u.p(x, y, sno ? SNO[4] : '#6e6a78'); continue; }
+      const s = stoy(k + fro * 7, y >> 3, 11), l = 0.55 + (s - 0.5) * 0.2 + (i === 0 || z === 0 ? 0.13 : i === 6 || z === b - 2 ? -0.13 : 0) + (h - 0.5) * 0.07 + (jevnt(x, y, 16, 6) - 0.5) * 0.1 + (d < 9 ? -0.1 : 0);
+      u.p(x, y, sno && h2 * 0.6 + (d < 11 ? 0.4 : 0) > 0.66 ? SNO[5] : (s > 0.8 ? VARM : BRO)[f(l)]);
+    }
+  });
+}
 // ei rute bru: planker på tvers av gangen, og et lavt rekkverk på hver side. Skyggen på vannet ligger under
 function bru(opp, sno) {
   return ny(R, R + (opp ? 0 : 6), u => {
@@ -70,12 +93,12 @@ function ende(side, sno) {
 
 function veier(legg) {
   for (const [e, s] of [['', 0], ['_v', 1]]) {
-    for (let m = 0; m < 16; m++) for (let v = 0; v < (m === 5 || m === 10 || m === 15 ? 2 : 1); v++) { legg('vei_' + m + (v ? '_1' : '') + e, vei(m, v, s), 16, 16); legg('grus_' + m + (v ? '_1' : '') + e, grus(m, v, s), 16, 16); }
+    for (let m = 0; m < 16; m++) for (let v = 0; v < (m === 5 || m === 10 || m === 15 ? 2 : 1); v++) { legg('vei_' + m + (v ? '_1' : '') + e, vei(m, v, s), 16, 16); legg('grus_' + m + (v ? '_1' : '') + e, grus(m, v, s), 16, 16); legg('gate_' + m + (v ? '_1' : '') + e, gate(m, v, s), 16, 16); }
     for (const o of [0, 1]) legg('bru' + o + e, bru(o, s), 16, 16); for (let i = 0; i < 4; i++) legg('bru_ende' + i + e, ende(i, s), 16, 16);
   }
 }
 module.exports = { veier };
-if (require.main === module) { // prøveark: node Verktoy/vei.js <fil> [grus]
+if (require.main === module) { // prøveark: node Verktoy/vei.js <fil> [grus eller gate]
   const { Bilde } = require('./kunst.js'), b = {}, c = new Bilde(960, 400), s = (n, x, y) => { const q = b[n]; if (!q) throw Error(n); c.legg(q.u, x - q.fx, y - q.fy); }; veier((n, u, fx, fy) => { b[n] = { u, fx, fy }; });
   const KART = ['  #           ', '  #    #####  ', '  #    #   #  ', '  ######   #  ', '  # ## #  ### ', '  # ## #  ### ', '###    #  ### ', '  #    -   #  ', '  |    -   #  ', '  |    -      ', '  #    ## #   '].map(r => r.padEnd(14));
   for (const v of [0, 1]) { const e = v ? '_v' : ''; c.flate(v * 480, 0, 480, 400, v ? '#d5e2f0' : '#4f8440'); const er = (x, y) => (KART[y] || '')[x] || ' '; for (let y = 7; y < 10; y++) c.flate(v * 480 + 16, 16 + y * 32, 14 * 32, 32, '#2f78b0');

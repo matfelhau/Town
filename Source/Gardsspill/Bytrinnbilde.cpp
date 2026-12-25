@@ -18,13 +18,14 @@ void FBytrinnbilde::Stell(const Bygd& G, double Tid, TFunctionRef<bool(int32, in
 	const std::vector<Bygd::Utsalg> Ute = G.Boder(); const bool bNye = static_cast<int32>(Ute.size()) != Marked.Num() || Dag < 0; Marked.Reset(); for (const Bygd::Utsalg& U : Ute) Marked.Add(U);
 	if (const int32 N = static_cast<int32>(G.ting.size()); N == Antall && I == Dag && !bNye) return; else Antall = N; Dag = I;
 	const auto Bod = [this](int32 X, int32 Y) { for (const Bygd::Utsalg& U : Marked) if (FMath::Abs(X - U.x) <= 1 && FMath::Abs(Y - U.y) <= 1) return true; return false; }; // bordet, og rutene bak og foran
+	const auto Vei = [&G](int32 X, int32 Y) { const veinett::Slag* S = G.Veien(X, Y); return S && *S != veinett::Slag::Gate; }; // på torget står tingene på brosteinen
 	Staar.Reset(); bBunn = false; const std::vector<int> Alle = G.Alle(Slag::Baal); Baal = Alle.empty() ? -1 : Alle.front(); if (Baal < 0) return;
 	const Ting& T = G.ting.at(Baal); Sted = FVector2D(T.x + 0.5, T.y + 0.5) * R; bBunn = Naa > 0;
 	for (int32 Y = -4; Y <= 4 && bBunn; ++Y) for (int32 X = -5; X <= 5; ++X) if (Vann(T.x + X, T.y + Y) && FPlassbilde::Dekker(Sted, Sted + FVector2D(X, Y) * R, Naa)) bBunn = false;
 	for (const FPlassbilde::FTing& Q : FPlassbilde::Tingene(Naa))
 	{
 		const FVector2D F = FPlassbilde::Fot(Q, Sted) / R; const int32 Y1 = FMath::FloorToInt32(F.Y - 0.1), X0 = FMath::FloorToInt32(F.X - Q.B * 0.5 + 0.2), X1 = FMath::FloorToInt32(F.X + Q.B * 0.5 - 0.2); bool bPlass = true;
-		for (int32 Y = Y1 - Q.H + 1; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) bPlass &= G.Fri(X, Y) && !G.Paa(X, Y) && !G.Veien(X, Y) && !Vann(X, Y) && Slitt(X, Y) < GANGVEI && !Bod(X, Y);
+		for (int32 Y = Y1 - Q.H + 1; Y <= Y1; ++Y) for (int32 X = X0; X <= X1; ++X) bPlass &= G.Fri(X, Y) && !G.Paa(X, Y) && !Vei(X, Y) && !Vann(X, Y) && Slitt(X, Y) < GANGVEI && !Bod(X, Y);
 		if (bPlass) Staar.Add(&Q);
 	}
 }

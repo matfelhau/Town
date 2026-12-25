@@ -176,8 +176,9 @@ void ASkog::TegnVerden()
 	const auto Vann = [this](int32 X, int32 Y) { return (Landet(X, Y) & FLand::VANN) != 0; }; const auto Biomet = [&](int32 X, int32 Y) { return static_cast<Biom>(Landet(X, Y) & FLand::BIOM); };
 	// flate ting på bakken: jorder, og solflekker som driver
 	{ TArray<FIntPoint> Aakre; for (const int Id : Bygd.Alle(Slag::Aaker)) { const Ting& T = Bygd.ting.at(Id); if (T.x >= X0 && T.x <= X1 && T.y >= Y0 && T.y <= Y1) Aakre.Add(FIntPoint(T.x, T.y)); } aaker::Jord(*P, Aakre, Sno > 0.5, [this](int32 X, int32 Y) { const Ting* T = Bygd.Paa(X, Y); return T && T->slag == Slag::Aaker ? aaker::Jorda(T->vaat != 0, T->saadd || T->mengde) : aaker::EJord::Ingen; }, [this](double X, double Y) { return Lys(X, Y); }); }
+	const bool bTorg = Bytrinnet.HarBunn() && Bytrinnet.Trinn() >= static_cast<int32>(bytrinn::Trinn::By); if (bTorg) TegnVeier(FIntRect(X0, Y0, X1, Y1)); // i en by ligger plassen oppå gatene, midt på torget
 	if (Bytrinnet.HarBunn()) FPlassbilde::Bunn(*P, Bytrinnet.Midt(), Bytrinnet.Trinn(), Sno > 0.5, [this](double X, double Y) { return Lys(X, Y); });
-	Brygga.TegnDekk(*P, Sno > 0.5, [this](double X, double Y) { return Lys(X, Y); }); Brygga.TegnKjolvann(*P, Tid); TegnVeier(FIntRect(X0, Y0, X1, Y1)); Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
+	Brygga.TegnDekk(*P, Sno > 0.5, [this](double X, double Y) { return Lys(X, Y); }); Brygga.TegnKjolvann(*P, Tid); if (!bTorg) TegnVeier(FIntRect(X0, Y0, X1, Y1)); Nabotegning.Bakke(Nabosyn); // gatene og jordene i de andre byene
 	const double Dagslys = FMath::Clamp(1.0 - (Klokke(Bygd.tikk) - 1150.0) / 200.0, 0.0, 1.0);
 	// lyset i luften ligger i et mønster på 48 x 34 ruter som gjentas over hele landet
 	const FVector2D Luftrute(48 * R, 34 * R); const auto Overalt = [&](int32 Antall, TFunctionRef<void(int32, FVector2D)> F)
@@ -201,7 +202,7 @@ void ASkog::TegnVerden()
 	for (const Slag S : {Slag::Sankerhytte, Slag::Skogvokterhytte, Slag::Gruvehus, Slag::Smie, Slag::Vakttaarn, Slag::Legehytte, Slag::Fakkel, Slag::Kro}) for (const int Id : Bygd.Alle(S)) { const Ting& T = Bygd.ting.at(Id); const FVector2D M((T.x + T.b * 0.5) * R, (T.y + T.h) * R - 4.0); if (FMath::Abs(M.X - Kamera.X) < Halv.X + 200.0 && FMath::Abs(M.Y - Kamera.Y) < Halv.Y + 300.0) { Synlige.Add(M); Synlige.Add(M + FVector2D(35, 0)); } } // døra og benken med varer
 	if (Bygd.ulver.ute && Bygd.ulver.varslet) for (const auto& [Id, V] : Ulvesteder) Synlige.Add(V.Sted); // når noen har sett ulvene, skjuler ikke trærne dem
 	// alt som står, sortert etter hvor langt fram føttene er
-	enum : int32 { PORTSTOLPE = 11, GRAV, DAMP, FLAMINGO, ULV, PLASS, SEIL, BORD, BRYGGA, BAATEN }; // Slag under. Et nytt slag får et navn her, for to like tall flettes uten konflikt
+	enum : int32 { PORTSTOLPE = 11, GRAV, DAMP, FLAMINGO, ULV, PLASS, SEIL, BORD, BRYGGA, BAATEN, GATELYKT }; // Slag under. Et nytt slag får et navn her, for to like tall flettes uten konflikt
 	struct FStaar { double Y; int32 Slag; int32 A, B; }; TArray<FStaar> Q; Q.Reserve(2600);
 	// Planter står enten på land eller ute i vannet, aldri over bredden. Det måles der foten av bildet er, HB piksler til hver side av F
 	const auto Vaatt = [&](double X, double Y) { return FBakke::Vaat(Her, X / R, Y / R); };
@@ -285,6 +286,7 @@ void ASkog::TegnVerden()
 	for (int32 I = 0; I < static_cast<int32>(Bygd.graver.size()); ++I) if (const FVector2D F = Gravfot(I); Ser(F) && Gravsynlig(I)) Q.Add({F.Y - 6.0, GRAV, I, 0});
 	const TArray<FBryggeflate::FTing> Bryggeting = Brygga.Tingene(); for (int32 I = 0; I < Bryggeting.Num(); ++I) Q.Add({Bryggeting[I].Fot.Y, BRYGGA, I, 0}); for (const int Id : Bygd.Alle(Slag::Tomt)) if (const Ting& T = Bygd.ting.at(Id); T.blir == Slag::Brygge) Q.Add({(T.y + T.h) * R, 0, Id, 0}); /* rutene i vannet gås ikke over ellers */ if (Brygga.Baat()) Q.Add({Brygga.Baatsted().Y, BAATEN, 0, 0});
 	Nabotegning.Samle(Nabosyn, [&](double Y, int32 Nr) { Q.Add({Y, 7, Nr, 0}); });
+	for (int32 I = 0; I < Gatelykter.Steder().Num(); ++I) if (const FVector2D F = Gatelykter.Steder()[I]; Ser(F) && !Ukjent(FMath::FloorToInt32(F.X / R), FMath::FloorToInt32(F.Y / R))) Q.Add({F.Y, GATELYKT, I, 0});
 	for (int32 I = 0; I < Bytrinnet.Tingene().Num(); ++I) if (const FVector2D F = FPlassbilde::Fot(*Bytrinnet.Tingene()[I], Bytrinnet.Midt()); Ser(F)) Q.Add({F.Y, PLASS, I, 0});
 	for (int32 I = 0; I < Bytrinnet.Boder().Num(); ++I) if (const Bygd::Utsalg& U = Bytrinnet.Boder()[I]; Ser(FBytrinnbilde::Bordet(U))) { Q.Add({FBytrinnbilde::Seilet(U).Y, SEIL, I, 0}); Q.Add({FBytrinnbilde::Bordet(U).Y, BORD, I, 0}); }
 	Q.Sort([](const FStaar& A, const FStaar& B) { return A.Y != B.Y ? A.Y < B.Y : A.Slag != B.Slag ? A.Slag < B.Slag : A.A < B.A; });
@@ -292,6 +294,7 @@ void ASkog::TegnVerden()
 	{
 		if (S.Slag == 0) TegnTing(Bygd.ting.at(S.A));
 		else if (S.Slag == PLASS) { const FPlassbilde::FTing& T = *Bytrinnet.Tingene()[S.A]; const FVector2D F = FPlassbilde::Fot(T, Bytrinnet.Midt()); FStil K; K.Skala = FVector2D(0.55 * T.B, 0.8); K.Tone = FLinearColor(1, 1, 1, 0.3f); P->Figur(TEXT("skygge"), F, K); K = FStil(); K.Tone = Lys(F.X, F.Y); FPlassbilde::Ting(*P, T, Bytrinnet.Midt(), Sno > 0.5, 1.0 - Dagslys, Tid, K); }
+		else if (S.Slag == GATELYKT) { const FVector2D F = Gatelykter.Steder()[S.A]; FGatelykter::Tegn(*P, F, Sno > 0.5, 1.0 - Dagslys, Tid, Lys(F.X, F.Y)); }
 		else if (S.Slag == SEIL || S.Slag == BORD) { const Bygd::Utsalg& U = Bytrinnet.Boder()[S.A]; const FVector2D F = FBytrinnbilde::Bordet(U); FStil K; K.Tone = Lys(F.X, F.Y); K.Tone.A = Bytrinnet.Oppe(); if (S.Slag == SEIL) FBytrinnbilde::TegnSeil(*P, U, K); else { FStil G; G.Skala = FVector2D(1.7, 0.9); G.Tone = FLinearColor(1, 1, 1, 0.3f * Bytrinnet.Oppe()); P->Figur(TEXT("skygge"), F, G); FBytrinnbilde::TegnBord(*P, U, K); } }
 		else if (S.Slag == PORTSTOLPE) { FStil K; const Ting& T = Bygd.ting.at(S.A); K.Tone = Lys((T.x + 0.5) * R, (T.y + 0.5) * R); TegnMur(T, 0, K); }
 		else if (S.Slag == BAATEN) { const FVector2D F = Brygga.Baatsted(); Brygga.TegnBaat(*P, Tid, Lys(F.X, F.Y)); }

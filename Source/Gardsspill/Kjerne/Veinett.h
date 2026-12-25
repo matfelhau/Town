@@ -19,10 +19,11 @@ constexpr int INGEN_VEI = 400;                   // det ei bru er verdt når den
 constexpr int LETER = 40;                        // så langt fra bålet det letes etter steder for ei bru
 constexpr int RETT = 5, SKRAA = 7, SPARER = 1;   // prisen for et skritt når noen velger vei, og det et skritt på vei sparer, både i pris og i tikk
 
-enum class Slag : int { Vei, Bru, Grus, Antall }; // tallene står i lagringen. Et nytt slag kommer sist, og under 8, se NED i Veinett.cpp
+enum class Slag : int { Vei, Bru, Grus, Gate, Antall }; // tallene står i lagringen. Et nytt slag kommer sist, og under 8, se NED i Veinett.cpp
 struct Pris { Vare vare; int antall, arbeid, spart; };  // for én rute. arbeid er i samme mål som i Tall.h: 100 er ett tikk for en vanlig voksen. spart er hundredels tikk et skritt går fortere
-inline constexpr Pris priser[] = {{STEIN, 3, 24000, 100}, {VED, 4, 30000, 100}, {STEIN, 1, 9000, 50}}; // målt: billigere veier tar nesten ikke av den ledige tiden, og dyrere gir færre ruter uten å gi mer arbeid
+inline constexpr Pris priser[] = {{STEIN, 3, 24000, 100}, {VED, 4, 30000, 100}, {STEIN, 1, 9000, 50}, {STEIN, 4, 32000, 100}}; // målt: billigere veier tar nesten ikke av den ledige tiden, og dyrere gir færre ruter uten å gi mer arbeid
 constexpr const Pris& Koster(Slag s) { return priser[size_t(s)]; }
+constexpr int Rang(Slag s) { return s == Slag::Grus ? 0 : s == Slag::Vei ? 1 : s == Slag::Gate ? 2 : 3; } // det med høyere rang kan legges over det med lavere. Ei bru blir aldri noe annet
 
 using Rute = std::pair<int, int>;
 struct Post { Slag slag = Slag::Vei; int igjen = 0; bool ned = false; bool operator==(const Post&) const = default; }; // igjen er arbeidet som gjenstår. ned er sann for ei bru som går nord og sør, så to bruer ved siden av hverandre ikke blandes
@@ -32,8 +33,8 @@ struct Nett
 	std::map<Rute, Slag> lagt;
 	std::map<Rute, Post> bestilt;
 	bool Tom() const { return lagt.empty() && bestilt.empty(); }
-	bool Bestill(Rute r, Slag s, bool ned = false); // false når det alt er noe der, eller når listen er full. En grusvei kan bli steinvei
-	bool Kan(Rute r, Slag s) const { const auto i = lagt.find(r); return !bestilt.count(r) && (i == lagt.end() || (i->second == Slag::Grus && s == Slag::Vei)); }
+	bool Bestill(Rute r, Slag s, bool ned = false); // false når det alt er noe der, eller når listen er full. En grusvei kan bli steinvei, og begge kan bli gate
+	bool Kan(Rute r, Slag s) const { const auto i = lagt.find(r); return !bestilt.count(r) && (i == lagt.end() || (s != Slag::Bru && Rang(i->second) < Rang(s))); }
 	int Angre(Rute r);                           // ruten, og for ei bru alt av den som ikke er lagt. Gir antallet
 	void Ferdig(Rute r);                         // det som var bestilt her, er lagt
 	bool operator==(const Nett&) const = default;

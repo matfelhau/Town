@@ -9,7 +9,7 @@ static int feil = 0; static long long sjekker = 0;
 static void Krev(bool b, const std::string& s) { ++sjekker; if (!b && feil++ < 20) printf("  FEIL: %s\n", s.c_str()); }
 static int Tell(const Bygd& g, Lagt s) { int n = 0; for (const auto& [r, q] : g.veier.lagt) n += q == s; return n; }
 static int Bestilt(const Bygd& g, Lagt s) { int n = 0; for (const auto& [r, q] : g.veier.bestilt) n += q.slag == s; return n; }
-static const veivekst::Trinn &STEINVEI = veivekst::TRINN[0], &GRUSVEI = veivekst::TRINN[1];
+static const veivekst::Trinn &GATE = veivekst::TRINN[0], &STEINVEI = veivekst::TRINN[1], &GRUSVEI = veivekst::TRINN[2];
 
 static void Landsby(Bygd& g) { g.tikk = std::max(g.tikk, bytrinn::DAGER * DOGN); g.bytrinnet = {bytrinn::Trinn::Landsby, 0, g.Dag()}; }
 // En flat bygd med ti ruter mye brukt sti fra 20,20, nok av alt og like mange folk som trengs
@@ -44,6 +44,21 @@ static void Trinnene()
 	for (const char* s : {"", "2 0 2 0", "1 -1 2 0", "1 0 2 1", "1 0 9 0"}) { std::istringstream i(s); veivekst::Tilstand t; Krev(!veivekst::Les(i, t), std::string("ble lest: ") + s); }
 }
 
+// Byen: torget rundt bålet, og så den travleste steinveien til en gate to ruter bred
+static void Byen()
+{
+	Bygd g = Flat(GATE.folk, 0, 600); for (const Vare v : {KAAL, FISK, BAER}) g.GiVarer(g.Alle(gard::Slag::Lager)[0], v, 200); const auto gate = [&] { return Tell(g, Lagt::Gate); }; std::vector<std::pair<int, int>> rad; for (int x = 14; x < 34; ++x) rad.push_back({x, 20}); g.LeggVei(rad); Juks::Veiene(g); const auto travelt = [&] { for (const auto& [x, y] : rad) g.veivekst.trafikk.Sett(x - g.HjorneX(), y - g.HjorneY(), sti::MAKS_SLITASJE); }; travelt();
+	Landsby(g); g.Veimorgen(); Krev(!Bestilt(g, Lagt::Gate), "byen: en landsby har ingen gater"); g.tikk = std::max(g.tikk, 2 * bytrinn::DAGER * DOGN); g.bytrinnet = {bytrinn::Trinn::By, 0, g.Dag()}; for (const auto& [x, y] : rad) g.AngreVei(x, y); travelt();
+	{ Bygd h = g; h.folk.resize(size_t(GATE.folk - 1)); Krev(h.Torgutvei(GATE).empty() && h.Veiutvei(GATE).empty(), "byen: for få folk"); }
+	const auto u = g.Veiutvei(GATE); int ned = 0, langt = 0; for (const auto& [x, y] : u) { ned += y == 21; langt += std::max(std::abs(x - 10), std::abs(y - 10)) > GATE.naer; } Krev(int(u.size()) >= 2 * veinett::MIN_FORSLAG && ned * 2 == int(u.size()) && !langt, "byen: gata er to ruter bred og nær plassen, " + std::to_string(ned) + " av " + std::to_string(u.size()));
+	const int id = g.Bygg(gard::Slag::Hus, 30, 26); { Bygd h = g; const int stein = h.Antall(STEIN) - h.Steinrest(); Krev(id >= 0 && stein > 0, "byen: huset får steinen sin først"); }
+	g.veivekst.neste = 0; g.hendelser.clear(); g.Veimorgen(); Krev(Bestilt(g, Lagt::Gate) >= veinett::MIN_FORSLAG && g.hendelser.size() == 1 && g.hendelser.back().tekst == veivekst::TORGNYTT, "byen: torget kommer først"); for (const auto& [r, q] : g.veier.bestilt) Krev(q.slag != Lagt::Gate || veivekst::Torg(r.first + g.HjorneX() - 10, r.second + g.HjorneY() - 10), "byen: torget er for stort");
+	{ const std::string s = g.Lagre(); Bygd h; Krev(h.Last(s) && h.Lagre() == s, "byen: lagringen"); }
+	int foer = -1; for (int i = 0; i < 40 && gate() > foer; ++i) { foer = gate(); Juks::Veiene(g); travelt(); const int l = g.Alle(gard::Slag::Lager)[1]; g.GiVarer(l, STEIN, 100); g.veivekst.neste = 0; g.Veimorgen(); if (!Bestilt(g, Lagt::Gate)) break; }
+	Krev(g.Torgutvei(GATE).empty() && gate() > 40, "byen: torget er ikke ferdig"); Krev(g.Veien(20, 20) && *g.Veien(20, 20) == Lagt::Gate && g.Veien(20, 21) && *g.Veien(20, 21) == Lagt::Gate, "byen: gata er ikke lagt");
+	Krev(g.Veien(33, 20) && *g.Veien(33, 20) == Lagt::Vei, "byen: langt unna er det fortsatt steinvei"); Krev(g.Veifast(20, 21) && g.HindringVei(20, 21) == Byggfeil::Opptatt && g.Hindring(gard::Slag::Hus, 20, 21) == Byggfeil::Vei, "byen: ingenting bygges på gata"); for (int v = 0; v < VARER; ++v) Krev(Juks::Avvik(g, Vare(v)) == 0, "byen: vare " + std::to_string(v) + " stemmer ikke");
+}
+
 // Farten: grus er halvveis mellom gress og stein
 static void Farten()
 {
@@ -67,4 +82,4 @@ static void Bygder(uint32_t fro)
 	printf("bygd %u: første grus dag %d, etter to år %d ruter grus og %d stein\n", fro, foerst, Tell(g, Lagt::Grus), Tell(g, Lagt::Vei));
 }
 
-int main() { Valget(); Trinnene(); Farten(); for (uint32_t f = 1; f <= 4; ++f) Bygder(f); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0; }
+int main() { Valget(); Trinnene(); Byen(); Farten(); for (uint32_t f = 1; f <= 4; ++f) Bygder(f); printf("%lld sjekker, %d feil\n", sjekker, feil); return feil > 0; }

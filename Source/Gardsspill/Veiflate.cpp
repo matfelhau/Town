@@ -20,10 +20,10 @@ constexpr double RUTEN = 32.0;         // piksler, som ASkog::R
 const FIntPoint MOT[4] = {FIntPoint(0, -1), FIntPoint(1, 0), FIntPoint(0, 1), FIntPoint(-1, 0)}; // nord, øst, sør, vest
 
 FVector2D Midt(int32 X, int32 Y) { return FVector2D(X + 0.5, Y + 0.5) * RUTEN; }
-const FString& Veibilde(bool bGrus, int32 Maske, int32 X, int32 Y)
+const FString& Veibilde(int32 Slag, int32 Maske, int32 X, int32 Y) // et tall i veinett::Slag, men aldri en bru
 {
-	static const TArray<FString> Navn = [] { TArray<FString> Ut; for (const TCHAR* const Slag : {TEXT("vei"), TEXT("grus")}) for (int32 U = 0; U < 2; ++U) for (int32 M = 0; M < 16; ++M) Ut.Add(FString::Printf(TEXT("%s_%d%s"), Slag, M, U && (M == 5 || M == 10 || M == 15) ? TEXT("_1") : TEXT(""))); return Ut; }();
-	return Navn[Maske + 16 * ((X + Y) & 1) + (bGrus ? 32 : 0)];
+	static const TArray<FString> Navn = [] { TArray<FString> Ut; for (const TCHAR* const Hva : {TEXT("vei"), TEXT("bru"), TEXT("grus"), TEXT("gate")}) for (int32 U = 0; U < 2; ++U) for (int32 M = 0; M < 16; ++M) Ut.Add(FString::Printf(TEXT("%s_%d%s"), Hva, M, U && (M == 5 || M == 10 || M == 15) ? TEXT("_1") : TEXT(""))); return Ut; }();
+	return Navn[Maske + 16 * ((X + Y) & 1) + 32 * Slag];
 }
 const TCHAR* const BRUA[2] = {TEXT("bru0"), TEXT("bru1")};
 const TCHAR* const ENDEN[4] = {TEXT("bru_ende0"), TEXT("bru_ende1"), TEXT("bru_ende2"), TEXT("bru_ende3")};
@@ -54,7 +54,7 @@ bool ASkog::Bruopp(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa) cons
 void ASkog::TegnVeirute(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa, const FStil& Stil, int32 Selv)
 {
 	const bool bV = Sno > 0.5; const int32 Her = Selv >= 0 ? Selv : Paa(X, Y); if (Her < 0) return; const FVector2D M = Midt(X, Y);
-	if (Her != static_cast<int32>(veinett::Slag::Bru)) { int32 Maske = 0; for (int32 I = 0; I < 4; ++I) Maske |= (Paa(X + MOT[I].X, Y + MOT[I].Y) >= 0) << I; P->Figur(*Veibilde(Her == static_cast<int32>(veinett::Slag::Grus), Maske, X, Y), bV, M, Stil); return; }
+	if (Her != static_cast<int32>(veinett::Slag::Bru)) { int32 Maske = 0; for (int32 I = 0; I < 4; ++I) Maske |= (Paa(X + MOT[I].X, Y + MOT[I].Y) >= 0) << I; P->Figur(*Veibilde(Her, Maske, X, Y), bV, M, Stil); return; }
 	const bool bOpp = Bruopp(X, Y, Paa); P->Figur(BRUA[bOpp], bV, M, Stil);
 }
 // Plankene på land, der ei bru i ruten slutter. Tegnes etter veien, så de ligger oppå den
@@ -68,7 +68,8 @@ void ASkog::TegnBruender(int32 X, int32 Y, TFunctionRef<int32(int32, int32)> Paa
 void ASkog::TegnVeier(const FIntRect& O)
 {
 	if (Bygd.veier.Tom()) return; const int32 HX = Bygd.HjorneX(), HY = Bygd.HjorneY();
-	const auto Alle = [this](int32 X, int32 Y) { return Veislag(X, Y, true); };
+	const bool bTorg = Bytrinnet.HarBunn() && Bytrinnet.Trinn() >= static_cast<int32>(bytrinn::Trinn::By); // plassen i en by er en del av torget, så det er ingen kantstein mot den
+	const auto Alle = [this, bTorg](int32 X, int32 Y) { const int32 S = Veislag(X, Y, true); return S < 0 && bTorg && Bytrinnet.Dekker(Midt(X, Y)) ? static_cast<int32>(veinett::Slag::Gate) : S; };
 	const auto Hver = [&](const auto& Kart, auto Gjor) { for (int32 X = O.Min.X; X <= O.Max.X; ++X) for (auto I = Kart.lower_bound({X - HX, O.Min.Y - HY}); I != Kart.end() && I->first.first == X - HX && I->first.second <= O.Max.Y - HY; ++I) Gjor(X, I->first.second + HY, I->second); }; // kartene er sortert etter kolonne
 	const auto Stil = [this](int32 X, int32 Y) { FStil S; const FVector2D M = Midt(X, Y); S.Tone = Lys(M.X, M.Y); return S; };
 	const auto Plan = [&](int32 X, int32 Y, const veinett::Post& Q) { FStil S = Stil(X, Y); S.Tone.A *= PLAN + 0.4f * (1.0f - static_cast<float>(Q.igjen) / veinett::Koster(Q.slag).arbeid); return S; };

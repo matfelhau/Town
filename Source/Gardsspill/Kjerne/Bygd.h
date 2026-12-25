@@ -424,14 +424,15 @@ public:
 	bool Sporbart(int x, int y) const { return Fri(x, y) && (!oppslag[size_t(y) * B + x] || ting.at(oppslag[size_t(y) * B + x]).slag != Slag::Aaker) && !(harVei && dekke[size_t(y) * B + x]); } // folk setter ikke spor på åker, vei eller bru
 	// Steinveier og bruer, se Veiarbeid.cpp. Prisene står i Veinett.h
 	veinett::Nett veier;                       // det som er lagt og bestilt, regnet fra HjorneX og HjorneY. Endres bare med funksjonene under
-	Byggfeil HindringVei(int x, int y) const;  // hvorfor det ikke kan legges stein på ruten
+	Byggfeil HindringVei(int x, int y, veinett::Slag slag = veinett::Slag::Vei) const; // hvorfor det ikke kan legges stein på ruten
 	int LeggVei(const std::vector<std::pair<int, int>>& ruter, veinett::Slag slag = veinett::Slag::Vei); // bestiller det som går. Gir antallet
 	Byggfeil HindringBru(int x0, int y0, int x1, int y1) const; // rett fra en rute på land til en annen, med bare vann mellom
 	bool LeggBru(int x0, int y0, int x1, int y1);
 	int AngreVei(int x, int y);                // bare det som ikke er lagt. For ei bru resten av den
+	const char* Veiord(int r) const;              // det den som legger noe på ruten, holder på med
 	const veinett::Slag* Veien(int x, int y) const; // nullptr der det ikke er lagt noe
-	bool Veifast(int x, int y) const { const veinett::Slag* s = harVei ? Veien(x, y) : nullptr; return s && *s != veinett::Slag::Grus; } // stein og bru. En grusvei viker for det som bygges, som en sti
-	veivekst::Tilstand veivekst; std::vector<std::pair<int, int>> Veiutvei(const veivekst::Trinn& t) const; int Steinrest() const; void Veimorgen(); // folk oppgraderer selv, se Veivekst.cpp
+	bool Veifast(int x, int y) const { const veinett::Slag* s = harVei ? Veien(x, y) : nullptr; return s && *s != veinett::Slag::Grus; } // stein, gate og bru. En grusvei viker for det som bygges, som en sti
+	veivekst::Tilstand veivekst; std::vector<std::pair<int, int>> Veiutvei(const veivekst::Trinn& t) const, Torgutvei(const veivekst::Trinn& t) const; int Steinrest() const; void Veimorgen(); // folk oppgraderer selv, se Veivekst.cpp
 	std::vector<std::pair<int, int>> Veiforslag() const; // der folk går mest og ønsker seg en vei, i den rekkefølgen man går
 	struct Brusted { int x0 = -1, y0 = -1, x1 = -1, y1 = -1, spart = 0; }; Brusted Bruforslag() const; // der ei bru korter mest. spart er 0 når ingen trengs
 	int StridX() const; int StridY() const;    // ruten der 0, 0 i slaget er
