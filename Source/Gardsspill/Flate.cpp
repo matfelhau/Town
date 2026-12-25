@@ -41,7 +41,7 @@ void ASkog::TegnFlate()
 	if (Stortre()) return; // slekten dekker resten
 	TegnHyttepanel();
 	TegnSkolepanel(); TegnKropanel(); TegnAakerpanel(); TegnVerktoyflate(); TegnByggflate();
-	TegnPlass(); TegnHuspanel(); TegnJobbpanel(); TegnPeking();
+	TegnPlass(); TegnHuspanel(); TegnJobbpanel(); TegnPeking(); TegnFilmlinje();
 	if (const int32 Nr = Dra == EDra::Ingen ? KnappUnder(Mus) : -1; Nr >= 0 && Nr < 3) { static const TCHAR* Ord[] = {TEXT("Pause (Space)"), TEXT("Normal speed"), TEXT("Fast (4x)")}; Hint(Ord[Nr], Fartsted(Nr).X + KNAPP * 0.5, 0.0, MARG + DAGH + 5.0); }
 }
 

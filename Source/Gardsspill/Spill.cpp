@@ -81,14 +81,14 @@ bool ASkog::Lagre(bool bBak)
 void ASkog::LagreValg()
 {
 	FString T = FString::Printf(TEXT("%d %d"), FMath::RoundToInt(Lyd->Volum * 10.0f), Lyd->bStille ? 1 : 0); for (const ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) T += FString::Printf(TEXT(" %d %d"), FMath::RoundToInt(D->Volum * 10.0f), D->bAv ? 1 : 0);
-	FFileHelper::SaveStringToFile(T + FString::Printf(TEXT(" %d %d %d"), Autodager, Vindusvalg.X, Vindusvalg.Y), *Fil(TEXT("lyd.txt")));
+	FFileHelper::SaveStringToFile(T + FString::Printf(TEXT(" %d %d %d %d"), Autodager, Vindusvalg.X, Vindusvalg.Y, bFilm ? 1 : 0), *Fil(TEXT("lyd.txt")));
 }
 void ASkog::LesValg()
 {
 	FString T; TArray<FString> O; if (!FFileHelper::LoadFileToString(T, *Fil(TEXT("lyd.txt")), FFileHelper::EHashOptions::None, FILEREAD_Silent)) return; T.ParseIntoArrayWS(O);
 	const auto Verdi = [&O](int32 I, int32 Ellers) { return O.IsValidIndex(I) && O[I].IsNumeric() ? FCString::Atoi(*O[I]) : Ellers; }; const auto Styrke = [&](int32 I) { return FMath::Clamp(Verdi(I, 10), 1, 10) / 10.0f; };
 	Lyd->Volum = Styrke(0); Lyd->bStille = Verdi(1, 0) != 0; int32 I = 2; for (ULyd::FDel* D : {&Lyd->Musikk, &Lyd->Tale, &Lyd->Effekter}) { D->Volum = Styrke(I); D->bAv = Verdi(I + 1, 0) != 0; I += 2; }
-	Autodager = FMath::Clamp(Verdi(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Verdi(9, 1280), 960, 7680), FMath::Clamp(Verdi(10, 720), 540, 4320));
+	Autodager = FMath::Clamp(Verdi(8, 1), 0, 10); Vindusvalg = FIntPoint(FMath::Clamp(Verdi(9, 1280), 960, 7680), FMath::Clamp(Verdi(10, 720), 540, 4320)); bFilm = Verdi(11, 1) != 0;
 }
 
 void ASkog::NyttSpill(gard::Vanskelighet Vinter)
@@ -100,7 +100,7 @@ void ASkog::Nullstill(bool bAapning)
 {
 	Lyd->Nullstill(); Praten.Nullstill(); Bygd.bynytt.clear(); Nabotegning.Lukk(); Byfolk.Reset(); Leirdag = Fangedag = Kartby = -1; Aand = FAand(); Vis.Reset(); Daglig = FDagligbilde(); Krig.Nullstill(); Lagerbrann.Nullstill(); Bytrinnet.Nullstill(); Brygga.Nullstill(); Slaget = nullptr; Krigvarsel = 0; Fnugg.Reset(); Fall.Reset(); Oppsprett.Reset(); Meldinger.Reset(); Siste.Reset(); Bygd.hendelser.clear(); Tall.Start(Bygd, Bygd.teller); Sno = Bygd.Tid() == Aarstid::Vinter; Skygger.Tom(); Taaken.Tom(); Sloret.Tom(); Lysner.Reset(); bKart = false; FinnKjentland();
 	Start = bAapning ? Startlengde : 0.0; Rest = 0.0; Fart = 1; Dagvist = Lagretdag = Bygd.Dag(); Dra = EDra::Ingen; Verktoy = EVerktoy::Ingen; Valgt = Sistvist = Folges = 0; Visermal = -1; Apent = EPanel::Ingen; bFraListe = bBaerer = false; Fjerntid = 0.0; Veidag = -1; Vegonske = Bruonske = {}; Bryggedag = -1; Bryggerad = 0; Bryggeonske = {}; Bryggetid = 0.0;
-	Kamera = Kameramal = Hjem();
+	Kamera = Kameramal = Hjem(); Klipp.Nullstill(); Filmhvile = Filmmorke = 0.0; bFilmbytt = false; Filmdag = -1; Filmfart = FVector2D::ZeroVector; Filmmus = Mus;
 	Zoom = bAapning ? 4.0 : UTSIKT; Zoommal = UTSIKT; SeEtterEndringer();
 }
 
@@ -133,6 +133,7 @@ void ASkog::Oppdater(double Dt)
 	const auto Nede = [this](const FKey& A, const FKey& B) { return IsInputKeyDown(A) || IsInputKeyDown(B) ? 1.0 : 0.0; };
 	if (!bTest && !bMeny) Kameramal += FVector2D(Nede(EKeys::D, EKeys::Right) - Nede(EKeys::A, EKeys::Left), Nede(EKeys::S, EKeys::Down) - Nede(EKeys::W, EKeys::Up)) * (900.0 * Dt / Zoom * 1.5);
 	if (Folges && !bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) Folges = 0; StellPeking(Dt); StellRasjoner(); StellAand(Dt); StellSaker(); // den som flytter bildet selv, slutter å følge
+	if (!bTest && !bMeny && Nede(EKeys::D, EKeys::Right) + Nede(EKeys::A, EKeys::Left) + Nede(EKeys::S, EKeys::Down) + Nede(EKeys::W, EKeys::Up) > 0.0) { const FVector2D Dit = Kameramal; Filmstopp(); Kameramal = Dit; } StellFilm(Dt);
 	if (Dra == EDra::Tre) { Flytttre(TilFlate(Mus) - TilFlate(Dragsted)); Dragsted = Mus; }
 	if (Dra == EDra::Kart) { Folges = 0; Kameramal -= (Mus - Dragsted) / Zoom; Kamera = Kameramal; Dragsted = Mus; }
 	// kameraet stopper når det kjente landet er på vei ut av bildet, og ved kanten av kartet. Er vinduet bredere enn hele skogen, stopper zoomen i stedet
@@ -460,6 +461,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	if (Meny && Meny->Tast(A)) return true;
 	if (Utvikler && Utvikler->Tast(A)) return true;
 	const bool bNed = A.Event == IE_Pressed || A.Event == IE_DoubleClick;
+	if (bNed && A.Key != EKeys::SpaceBar) Filmstopp(); // pause stopper tiden, ikke filmen
 	if (bNed && Start <= 0.0 && !bMeny && !Bygd.utland.byer.empty()) { if (A.Key == EKeys::T) { Byknapp(); return true; } SettNabosyn(); if (!bKart && Nabotegning.Tast(Nabosyn, A.Key)) return true; }
 	if (A.Key == EKeys::LeftMouseButton && (bNed || A.Event == IE_Released))
 	{
@@ -479,7 +481,7 @@ bool ASkog::InputKey(const FInputKeyEventArgs& A)
 	}
 	if (bNed && Start <= 0.0 && !bMeny && A.Key == EKeys::M) { Aapnekart(!bKart); return true; }
 	if (bNed && Start <= 0.0 && !bMeny && (A.Key == EKeys::H || A.Key == EKeys::Home)) { Aapnekart(false); Valgt = Folges = 0; Kameramal = Hjem(); Lyd->Spill(ELyd::Klikk); return true; }
-	if (bNed && Start <= 0.0 && !bMeny && !bKart && A.Key == EKeys::F && (Folges || (Valgt && Flere.Num() < 2))) { if (Valgt) Folg(Valgt); else { Folges = 0; Lyd->Spill(ELyd::Slipp); } return true; }
+	if (bNed && Start <= 0.0 && !bMeny && !bKart && A.Key == EKeys::F && (Folges || (Valgt && Flere.Num() < 2) || (Filmen() && !Bygd.film.Tom()))) { if (Valgt) Folg(Valgt); else if (!Folges) Filmfamilie(0); else { Folges = 0; Lyd->Spill(ELyd::Slipp); } return true; }
 	if (const FKey T[] = {EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight}; bNed && Start <= 0.0 && !bMeny && !bKart) for (int32 I = 0; I < static_cast<int32>(std::size(T)); ++I) if (A.Key == T[I]) { bNede = false; TaVerktoy(static_cast<EVerktoy>(I + 1)); return true; }
 	if (bNed && A.Key == EKeys::Escape) { if (bKart) Aapnekart(false); else if (Dra != EDra::Ingen) { Dra = EDra::Ingen; bNede = false; } else if (Verktoy != EVerktoy::Ingen && !bMeny) TaVerktoy(EVerktoy::Ingen); else if (Start > 0.0) Start = FMath::Min(Start, 1.5); else if (Valgt && !bMeny) Valgt = 0; else if (Apent != EPanel::Ingen && !bMeny) Apne(EPanel::Ingen); else if (Hytte && !bMeny) VelgHytte(0); else if (Folges && !bMeny) Folges = 0; else Meny->Apne(FMeny::ESide::Pause); return true; }
 	if (bNed && A.Key == EKeys::SpaceBar) { if (Start > 0.0) Start = FMath::Min(Start, 1.5); else Knapp(Fart == 0 ? 1 : 0); return true; }

@@ -130,6 +130,7 @@ void FMeny::Legg()
 		const selvstyre::Valg& V = Styret(); const selvstyre::Nivaa N = bEget ? selvstyre::Nivaa::Eget : selvstyre::Nivaaet(V);
 		for (int32 I = 0; I < static_cast<int32>(selvstyre::Nivaa::Antall); ++I) Ny1(NIVAA + I, X + 16 + I * 69, Y + 52, 63, 26, Ord8(selvstyre::Navn(static_cast<selvstyre::Nivaa>(I)))).bGull = I == static_cast<int32>(N);
 		for (int32 I = 0; I < selvstyre::OMRAADER; ++I) for (int32 F = 0; F < 2; ++F) Ny1(OMRAADE + I * 2 + F, X + 292 + F * 68, Y + STYREY + I * STYREH + 7, 62, 23, F ? TEXT("Folk") : TEXT("You")).bGull = V[static_cast<size_t>(I)] == (F == 1);
+		if (N == selvstyre::Nivaa::Film) Ny1(FILMBILDE, X + 16, Y + 444, 250, 26, S.bFilm ? TEXT("The camera follows the story: On") : TEXT("The camera follows the story: Off"));
 		Ny1(TILBAKE, X + 344, Y + 444, 80, 26, TEXT("Done")).bGull = true; break;
 	}
 	case ESide::Hent: case ESide::Lagre:
@@ -222,6 +223,7 @@ void FMeny::Trykk(int32 Id)
 	case SKJERM: Skjerm(!Vindu(), S.Vindusvalg); break;
 	case STORRELSE: if (const UGameUserSettings* G = UGameUserSettings::GetGameUserSettings(); G && Vindu()) { S.Vindusvalg = Storre(FIntPoint(FMath::RoundToInt32(S.Vindu.X), FMath::RoundToInt32(S.Vindu.Y)), G->GetDesktopResolution()); S.LagreValg(); Skjerm(true, S.Vindusvalg); } break;
 	case AUTO: S.Autodager = S.Autodager == 1 ? 3 : S.Autodager ? 0 : 1; S.LagreValg(); break;
+	case FILMBILDE: S.bFilm = !S.bFilm; S.LagreValg(); break;
 	case PEKER: S.Musepeker->Bytt(); break;
 	default: break;
 	}
@@ -312,7 +314,7 @@ void FMeny::Tegn()
 	{
 		const selvstyre::Valg& V = Styret(); P->Tekst(Ord8(selvstyre::Hva(bEget ? selvstyre::Nivaa::Eget : selvstyre::Nivaaet(V))), H + FVector2D(16, 89), Farge(Krem));
 		for (int32 I = 0; I < selvstyre::OMRAADER; ++I) { const FVector2D Q = H + FVector2D(16, STYREY + I * STYREH); P->Flate(Q, FVector2D(408, 1), Farge(0x2a3a6c)); P->Tekst(Ord8(selvstyre::Navn(static_cast<selvstyre::Omraade>(I))), Q + FVector2D(0, 5), Farge(Krem)); P->Tekst(Ord8(selvstyre::Hva(static_cast<selvstyre::Omraade>(I))), Q + FVector2D(0, 20), Svak); }
-		const char* T = selvstyre::Raad(V, bFramside ? 0 : static_cast<int32>(S.Bygd.folk.size())); P->Tekst(T ? Ord8(T) : FString(TEXT("You can change this at any time")), H + FVector2D(16, 450), T ? Farge(Gull) : Svak);
+		const char* T = selvstyre::Raad(V, bFramside ? 0 : static_cast<int32>(S.Bygd.folk.size())); if (bEget || selvstyre::Nivaaet(V) != selvstyre::Nivaa::Film) P->Tekst(T ? Ord8(T) : FString(TEXT("You can change this at any time")), H + FVector2D(16, 450), T ? Farge(Gull) : Svak);
 	}
 	if (Side == ESide::Valg) { 
 		const TCHAR* Navnene[] = {TEXT("All sound"), TEXT("Music"), TEXT("Voices"), TEXT("Nature and work"), TEXT("Screen"), TEXT("Window size"), TEXT("Save by itself"), TEXT("Mouse pointer")}; for (int32 J = 0; J < 8; ++J) if (!Skjult(J)) P->Tekst(Navnene[J], H + FVector2D(24, Valgrad(J) + 7), Farge(Krem));
