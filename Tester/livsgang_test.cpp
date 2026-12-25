@@ -69,18 +69,18 @@ static void Mord()
 	{
 		Bygd g; g.NyDal(fro + 1); const int bx = g.folk[0].x, by = g.folk[0].y; for (int i = 0; i < 2; ++i) g.NyFolk("G" + std::to_string(i), bx, by); for (auto& [id, t] : g.ting) if (t.slag == Slag::Lager) { g.GiVarer(id, KAAL, 100); g.GiVarer(id, VED, 100); break; }
 		const int a = g.folk[0].id, b = g.folk[1].id; { const int k = g.NyFolk("Pip", bx, by); Folk& f = *g.Finn(k); f.barn = true; f.alder = 0; f.figur = "barn1"; f.mor = a; f.verge = -1; } const int pip = g.folk.back().id; person::Endre(g.folk[0].person, b, g.folk[1].navn, -95, person::Aarsak::Sjalusi, 1);
-		Statistikk s; s.Start(g, g.teller); int skjult = 0, funnet = 0; bool nag = false; // ses hver dag, for bygda husker bare de siste hundre hendelsene
+		Statistikk s; s.Start(g, g.teller); int skjult = 0, funnet = 0; bool nag = false, varslet = false; // ses hver dag, for bygda husker bare de siste hundre hendelsene
 		for (int d = 0; d < 34; ++d)
 		{
 			if (Folk *x = g.Finn(a), *y = g.Finn(b); x && y) { x->person.kjente[b].tall = std::min(x->person.kjente[b].tall, -95); x->sult = y->sult = tall::METT; if (d < 25) x->naer[b] = NATT; }
 			for (int t = 0; t < DOGN; ++t) { if (t % 100 == 0) for (Folk& f : g.folk) { f.sult = std::max(f.sult, 9000); if (d < 25 && f.id == a) f.naer[b] = NATT; if (d < 25 && fro % 2 && f.id == b) f.saaNoen = -DOGN; } g.Tikk(); s.Folg(g, g.teller); }
-			Skjult(g, s, b, skjult, funnet); for (auto& h : g.hendelser) nag |= h.slag == Hendelse::Nytt && h.tekst.find("holds a grudge") != std::string::npos;
+			Skjult(g, s, b, skjult, funnet); for (auto& h : g.hendelser) { nag |= h.slag == Hendelse::Nytt && h.tekst.find("holds a grudge") != std::string::npos; varslet |= h.slag == Hendelse::Nytt && h.tekst.find("could do something terrible to") != std::string::npos; }
 			for (Folk& f : g.folk) { f.liv = {}; if (f.id == pip) f.alder = 0; } // Pip er barn hele tiden
 			if (fro == 3 && d % 4 == 1) { Bygd k; const std::string s = g.Lagre(); KREV(k.Last(s) && k.Lagre() == s, "lagring: noe ble borte"); for (int t = 0; t < DOGN; ++t) k.Tikk(); Bygd m; m.Last(s); for (int t = 0; t < DOGN; ++t) m.Tikk(); KREV(k.Lagre() == m.Lagre(), "lagring: går annerledes etter lasting"); }
 		}
-		skjulte += skjult > 0; funne += funnet > 0; KREV(s.Alt(R_OPPKLART) == g.feider[int(feide::Hendelse::Avslort)] && s.Alt(R_DRAPSFORSOK) == g.feider[int(feide::Hendelse::Angrep)] && s.Alt(R_UOPPKLART) == g.feider[int(feide::Hendelse::Uoppklart)], "tall: oppklarte saker");
+		varsel += varslet; skjulte += skjult > 0; funne += funnet > 0; KREV(s.Alt(R_OPPKLART) == g.feider[int(feide::Hendelse::Avslort)] && s.Alt(R_DRAPSFORSOK) == g.feider[int(feide::Hendelse::Angrep)] && s.Alt(R_UOPPKLART) == g.feider[int(feide::Hendelse::Uoppklart)], "tall: oppklarte saker");
 		for (auto& h : g.hendelser) if (h.slag == Hendelse::Nytt) { const auto har = [&](const char* o) { return h.tekst.find(o) != std::string::npos; }; KREV(h.alvor == 2 || !(har("something terrible") || har(" attacked ") || har("murder")), "alvor: noe som haster, er meldt som en vanlig nyhet: " + h.tekst); KREV(!har("no longer hates") || !h.alvor, "alvor: godt nytt er ikke et varsel"); }
-		for (auto& h : g.hendelser) { varsel += h.slag == Hendelse::Nytt && h.tekst.find("could do something terrible to") != std::string::npos; savnet += h.tekst.find("did not come home") != std::string::npos; domt += h.tekst.find("The town") == 0; }
+		for (auto& h : g.hendelser) { savnet += h.tekst.find("did not come home") != std::string::npos; domt += h.tekst.find("The town") == 0; }
 		{ bool sendt = false, fulgte = false; for (auto& h : g.hendelser) { sendt |= h.slag == Hendelse::Dro && h.folk == a; fulgte |= h.slag == Hendelse::Dro && h.folk == pip; } forvist += sendt; if (sendt || g.Finn(a)) KREV(sendt == fulgte, "forvist: barnet skal dra med den siste forelderen, og ellers bli"); }
 		bool dro = false; for (auto& h : g.hendelser) dro |= h.slag == Hendelse::Dro && h.folk == b; // sendt bort for noe annet
 		if (!g.Finn(b) && !dro) { ++mord; KREV(nag, "mord: uten forhistorie"); int graver = 0; for (const auto* v : {&g.graver, &g.savnede}) for (auto& x : *v) if (x.hvem.id == b) { ++graver; KREV(x.av == person::Dodsfall::Drap, "mord: graven sier hva som skjedde"); } KREV(graver == 1, "mord: skal få en grav"); long long n = 0; for (long long x : g.dode) n += x; KREV(n == (long long)(g.graver.size()) && Antall(g, Hendelse::Dod) == int(g.graver.size()) && g.feider[int(feide::Hendelse::Nag)] > 0, "tall: statistikken skal stemme"); }
