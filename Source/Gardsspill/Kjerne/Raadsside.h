@@ -8,12 +8,12 @@ namespace gard { class Bygd; }
 
 namespace gard::raadsside
 {
-struct Regler { styre::Tilstand styre; lov::Lovbok bok; avgjorelse::Vedtakene vedtatt; }; // det bygda skal lagre når reglene kobles til
+struct Regler { styre::Tilstand* styre = nullptr; lov::Lovbok* bok = nullptr; avgjorelse::Vedtakene* vedtatt = nullptr; bool Lover() const { return bok && vedtatt; } }; // peker på det bygda lagrer, så det aldri er to av dem. Uten lover viser siden bare den som styrer
 struct Grunnlag // det reglene vil vite om bygda i dag. Peker inn i Bygd, så det må lages på nytt når den har endret seg
 {
 	std::vector<styre::Borger> borgere; std::vector<lov::Borger> velgere; std::map<int, std::string> navn; styre::Byen byen; lov::Sted sted; int dag = 1; const minner::Minnebok* minner = nullptr;
 };
-Grunnlag Les(const Bygd& b);         // urett, trussel, vakter og det som hendte i natt, fylles ut av den som kobler reglene til
+Grunnlag Les(const Bygd& b);         // de samme borgerne og den samme byen som Bygd::Styremorgen bruker. Uretten og dommeren fylles ut av den som kobler lovene til
 lov::Styret Styret(const Regler& r, const Grunnlag& g); // hvem som avgjør en lov nå
 
 enum class Syn : int { For, Usikker, Imot, Antall };

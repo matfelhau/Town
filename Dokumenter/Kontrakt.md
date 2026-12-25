@@ -935,6 +935,7 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 
 - `Kjerne/Raadsside.*` lager siden med `raadsside::Lag(Regler, Grunnlag)`. Den har ingen egne regler: alt spørres det om i `Lov.h`, `Styre.h` og `Holdning.h`, så siden viser det samme som når det stemmes. `Tester/raadsside_test.cpp` prøver det.
 - `Raadsflate.cpp` tegner den, og knappene kaller bare `lov::Foreslaa`, `lov::Hvisk` og `styre::Foresla`. Selvtesten er `-Raad`.
-- **Reglene er ikke koblet til bygda ennå, og derfor vises ikke fanen.** Den som kobler dem til, lar `ASkog::Raadsreglene()` peke på det bygda lagrer (`styre::Tilstand`, `lov::Lovbok` og `avgjorelse::Vedtakene`), og fjerner `Raadsregler` og `bRaadsregler`. Da kommer fanen av seg selv.
-- `raadsside::Les(Bygd)` fyller ut borgerne og byen til begge modulene. `urett`, `kamper`, `trussel`, `naerDrapsmann`, `dommer` og det som hendte i natt, må den som kobler til, fylle ut.
+- `raadsside::Regler` er bare pekere til det bygda lagrer, så det aldri er to av reglene. `ASkog::Raadsreglene()` er det eneste stedet som vet hvor de er. Styret er `Bygd::styret`.
+- **Lovene er ikke koblet til bygda ennå.** Til da er `bok` og `vedtatt` tomme, og siden viser verken lover, holdninger eller hvem man kan snakke med. Den som kobler dem til, lar `Raadsreglene()` peke på `lov::Lovbok` og `avgjorelse::Vedtakene` i bygda og fjerner `Raadslover`. Da kommer resten av siden av seg selv.
+- `raadsside::Les(Bygd)` henter borgerne og byen fra `Bygd::Borgerne()` og `Bygd::Styrebyen()`, de samme som `Styremorgen` bruker. `urett`, `naerDrapsmann` og `dommer` må den som kobler lovene til, fylle ut.
 - Å snakke med noen, foreslå en lov og foreslå en styreform koster ikke innflytelse, for reglene har ingen pris på det. Bestemmes det en pris, trekkes den i `Raadsvalg()`.

@@ -8,9 +8,11 @@
 #include <cstdio>
 #include <memory>
 #include <set>
-using namespace gard; using raadsside::Grunnlag; using raadsside::Regler; using raadsside::Side; using raadsside::Syn;
+using namespace gard; using raadsside::Grunnlag; using raadsside::Side; using raadsside::Syn;
 static int feil = 0, sjekker = 0;
 #define KREV(b, s) do { ++sjekker; if (!(b) && feil++ < 30) printf("  FEIL (%d): %s\n", __LINE__, std::string(s).c_str()); } while (0)
+
+struct Regler { styre::Tilstand styre; lov::Lovbok bok; avgjorelse::Vedtakene vedtatt; operator raadsside::Regler() { return {&styre, &bok, &vedtatt}; } }; // prøvens egne, så lovene kan prøves uten en bygd
 
 // En morgen, i den rekkefølgen reglene skal kobles til i
 static std::vector<lov::Hendelse> Morgen(Regler& r, Grunnlag& g, uint32_t slump)
@@ -20,7 +22,7 @@ static std::vector<lov::Hendelse> Morgen(Regler& r, Grunnlag& g, uint32_t slump)
 }
 
 // Det som alltid skal stemme, uansett hva som skjer i byen
-static void Sjekk(const Regler& r, const Grunnlag& g)
+static void Sjekk(Regler& r, const Grunnlag& g)
 {
 	const Regler foer = r; const Side s = raadsside::Lag(r, g); KREV(foer.styre == r.styre && foer.bok == r.bok && foer.vedtatt == r.vedtatt, "siden endret noe"); KREV(s.voksne == int(g.borgere.size()), "antallet voksne");
 	KREV(s.saker.size() == r.bok.saker.size() + (r.styre.forslag.til != styre::Form::Antall), "sakene"); KREV(int(s.lover.size()) == lov::LOVER && int(s.former.size()) == styre::FORMER, "lovene og styreformene");
@@ -71,6 +73,23 @@ int main()
 	Bygd b; b.NyVerden(6, 41); Regler r; KREV(raadsside::Lag(r, raadsside::Les(b)).leder.hvem.empty(), "ingen leder den første dagen"); Sjekk(r, raadsside::Les(b));
 	for (int i = 0; i < 8 * DOGN; ++i) { if (i == 2 * DOGN) for (int k = 0; k < 40; ++k) Juks::NyVoksen(b, k % 2 != 0, k % 5 == 0, 0, 0); if (i % (DOGN / 4) == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(b, v, 150); b.Tikk(); if (i % DOGN == DOGN - 1) { Grunnlag g = raadsside::Les(b); Morgen(r, g, uint32_t(i)); Sjekk(r, g); } }
 	const Grunnlag g = raadsside::Les(b); KREV(g.borgere.size() == g.velgere.size() && g.borgere.size() > 30 && g.byen.folk == int(g.navn.size()), "alle voksne er med"); for (const auto& v : g.borgere) KREV(v.hvem && g.navn.count(v.id), "en borger mangler"); KREV(raadsside::Lag(r, g).leder.hvem.empty() == (g.dag < r.styre.ledigTil), "en by har en leder, bortsett fra dagene etter et bytte"); // så mange folk vil bort fra de eldste
+
+	// siden leser styret som bygda selv har, og uten lover viser den bare det
+	int byttet = 0, spaadd = 0, feilspaadd = 0, ledet = 0; for (int fro = 1; fro <= 6; ++fro)
+	{
+		Bygd a; a.NyVerden(fro, 41); const raadsside::Regler egne{&a.styret}; int sistedag = a.Dag(), til = -1; bool ja = false;
+		for (int i = 0; i < 24 * DOGN; ++i)
+		{
+			if (i == 2 * DOGN) for (int k = 0; k < 30; ++k) Juks::NyVoksen(a, k % 2 != 0, k % 5 == 0, 0, 0); if (i % (DOGN / 4) == 0) for (const Vare v : {KAAL, FISK, VED}) Juks::Gi(a, v, 150);
+			const bool snart = a.tikk % DOGN == DOGN - 1; if (snart) { const Side s = raadsside::Lag(egne, raadsside::Les(a)); til = -1; if (!s.saker.empty() && a.styret.forslag.dag <= a.Dag() + 1) { til = int(a.styret.forslag.til); ja = s.saker[0].ja; } }
+			a.Tikk(); a.hendelser.clear(); if (a.Dag() == sistedag) continue; sistedag = a.Dag();
+			if (til >= 0 && a.styret.forslag.til == styre::Form::Antall) { ++spaadd; feilspaadd += ja != (int(a.styret.form) == til); }
+			const Side s = raadsside::Lag(egne, raadsside::Les(a)); KREV(s.lover.empty() && int(s.former.size()) == styre::FORMER && s.saker.size() == size_t(a.styret.forslag.til != styre::Form::Antall), "uten lover er det bare den som styrer"); KREV(s.leder.hvem == a.styret.ledere, "lederen er ikke den bygda har"); for (const auto& f : s.former) KREV(f.gjelder == (f.form == a.styret.form), "styreformen er ikke den bygda har"); ledet += !s.leder.hvem.empty();
+			for (const auto& q : s.akser) for (const auto& f : q.felt) KREV(f.empty(), "holdningene hører til lovene");
+			for (const auto& f : s.former) if (f.kan && int(f.form) == (fro + sistedag) % styre::FORMER) { KREV(styre::Foresla(*egne.styre, f.form, a.Dag()) && a.styret.forslag.til == f.form, "forslaget nådde ikke bygda"); ++byttet; break; }
+		}
+	}
+	printf("  %d forslag i ekte bygder, %d avgjort, %d spådd feil, ledet %d dager\n", byttet, spaadd, feilspaadd, ledet); KREV(byttet >= 6 && spaadd >= 6 && ledet > 60 && feilspaadd * 5 <= spaadd, "styret i bygda ble ikke prøvd"); // natten kan endre hva noen mener
 
 	// innflytelsen i morgen er omtrent det bygda selv kommer fram til
 	int netter = 0, vekst = 0, like = 0; for (int fro = 1; fro <= 12; ++fro) // tre bygder var for få: humøret til én person avgjorde
