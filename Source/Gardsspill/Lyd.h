@@ -29,6 +29,7 @@ enum class ELyd : uint8
 	Allianse, Brutt, Sendebud, PortOpp, PortIgjen, Murbrudd, Morter, Frisk,
 	Skaal, Krus, Benk, SkrittStein, SkrittPlanke, Brostein,
 	Gnag, Hjelpere,
+	Avmarsj,
 	Antall
 };
 

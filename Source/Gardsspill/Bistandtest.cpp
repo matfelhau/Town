@@ -32,7 +32,7 @@ void ASkog::LagBistandtest()
 	Vent(0.6); Ta(TEXT("152_send_et_tegn"));
 	Gjor([=, this]
 	{
-		Apne(EPanel::Ingen); const int32 Vil = Bygd.Bistandssak().vil, Ute = Bygd.Ute(); Sjekk(TEXT("noen vil gå"), Vil >= bistand::MINST_TO); Sjekk(TEXT("og de går når fristen er ute"), Frem([=] { return !Venter(); }, 4) && Bygd.Ute() > Ute && Meldt(TEXT("left to help"))); LesBynytt(); ApneByer(byskjerm::Ark::Byer, *A);
+		Apne(EPanel::Ingen); const int32 Vil = Bygd.Bistandssak().vil, Ute = Bygd.Ute(); Sjekk(TEXT("noen vil gå"), Vil >= bistand::MINST_TO); Sjekk(TEXT("og de går når fristen er ute"), Frem([=] { return !Venter(); }, 4) && (avskjed::Venter(Bygd.avskjeder) || Bygd.Ute() > Ute) && Meldt(TEXT("left to help"))); Sjekk(TEXT("følget går samme dag, når de har tatt farvel"), Frem([=, this] { return Bygd.Ute() > Ute; }, 1) && !avskjed::Venter(Bygd.avskjeder)); LesBynytt(); ApneByer(byskjerm::Ark::Byer, *A);
 	});
 	Vent(0.6); Ta(TEXT("153_paa_vei"));
 	Gjor([=, this] { Nabotegning.Lukk(); Sjekk(TEXT("spillet kan lagres mens de er borte"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd Ny; return Ny.Last(L) && Ny.Lagre() == L; }()); Sjekk(TEXT("de kommer hjem og forteller hvordan det gikk"), Frem([=] { return Meldt(TEXT("Our people are back from")); }, 14)); LesBynytt(); ApneByer(byskjerm::Ark::Nytt); });

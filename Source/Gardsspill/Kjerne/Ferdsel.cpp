@@ -132,7 +132,7 @@ const ferdsel::Vei& Bygd::Flokkvei(const nabo::Flokk& f, const nabo::Bygda& vi) 
 }
 static bool Mot(const nabo::Flokk& f) { return (f.fra > f.til) != f.hjem; } // om de går fra byen med det høyeste nummeret
 // Der flokken er, bak ruter bak den første, i ruter regnet fra HjorneX og HjorneY
-ferdsel::Punkt Bygd::Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak) const { const double del = nabo::Gaatt(f, vi, dogn); return Flokkvei(f, vi).Ved(Mot(f) ? 1 - del : del, Mot(f) ? -bak : bak); }
+ferdsel::Punkt Bygd::Underveis(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak) const { const double del = Gaatt(f, vi, dogn); return Flokkvei(f, vi).Ved(Mot(f) ? 1 - del : del, Mot(f) ? -bak : bak); }
 // Det samme for skjermen, utenom trær og stein og langs stier
 ferdsel::Grunn Bygd::Grunnen(int x, int y) const
 {
@@ -142,6 +142,6 @@ ferdsel::Grunn Bygd::Grunnen(int x, int y) const
 ferdsel::Punkt Bygd::Utenom(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn, double bak) const
 {
 	if (smaaveier.dag != vi.dag || smaaveier.felt != felt_.size() || smaaveier.land != startkart) { smaaveier.stykker.clear(); smaaveier.dag = vi.dag; smaaveier.felt = felt_.size(); smaaveier.land = startkart; }
-	const ferdsel::Vei& hele = Flokkvei(f, vi); const double del = nabo::Gaatt(f, vi, dogn), l = hele.langt.back(); return ferdsel::Utenom(hele, Mot(f) ? l * (1 - del) + bak : l * del - bak, smaaveier.stykker, std::min(f.fra, f.til), std::max(f.fra, f.til), [&](int x, int y) { return Grunnen(x + HjorneX(), y + HjorneY()); });
+	const ferdsel::Vei& hele = Flokkvei(f, vi); const double del = Gaatt(f, vi, dogn), l = hele.langt.back(); return ferdsel::Utenom(hele, Mot(f) ? l * (1 - del) + bak : l * del - bak, smaaveier.stykker, std::min(f.fra, f.til), std::max(f.fra, f.til), [&](int x, int y) { return Grunnen(x + HjorneX(), y + HjorneY()); });
 }
 }

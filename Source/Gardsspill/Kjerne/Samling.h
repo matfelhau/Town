@@ -5,7 +5,7 @@
 
 namespace gard::samling
 {
-enum class Slag : int { Begravelse, Marked, Antall }; // nye legges til sist, og får en linje i Samling.cpp
+enum class Slag : int { Begravelse, Marked, Avreise /* i krig, se Avskjed.h */, Hjemkomst, Antall }; // nye legges til sist, og får en linje i Samling.cpp
 struct Regel { int fra, til, bredde; const char* gjor; }; // det de driver med, på engelsk. fra og til er klokka, der 0 er soloppgang og 100 solnedgang. bredde er ruter ut fra stedet
 struct Samling
 {

@@ -16,6 +16,7 @@
 #include "Marked.h"
 #include "Tvist.h"
 #include "Samling.h"
+#include "Avskjed.h"
 #include "Byskjerm.h"
 #include "Familie.h"
 #include "Folkelag.h"
@@ -400,6 +401,7 @@ public:
 	nabo::Verden utland; byskjerm::Dagbok dagbok; std::vector<byskjerm::Linje> bynytt; // bynytt er det som er nytt siden skjermen tømte listen. Lagres ikke
 	innflytter::Tilstand innflyttere;             // de som har flyttet hit fra en by, og hvorfor. Se Innflytter.h og Flytting.cpp
 	struct Ferd { int flokk = 0; std::vector<Folk> folk; }; std::vector<Ferd> ferder; // de herfra som er ute og reiser. De er ikke med i folk så lenge
+	avskjed::Tilstand avskjeder; // de som drar i krig, og de som tok farvel med dem. Til avskjeden er over, er de fortsatt i folk, og ferden er tom. Se Avskjed.cpp
 	// Angrep på bygda, se Slagene.cpp. flokk er 0 i fred. x, y er hjørnet av utsnittet, regnet fra HjorneX og HjorneY
 	struct Stridsplass { int flokk = 0, x = 0, y = 0; herjing::Slag slag; } strid; hevn::Hevner hevner; krigsfolk::Krigsfolk krigsfolk; nabo::Folkeflokk fanger; // fanger er de samme som i krigsfolk, i samme rekkefølge de kom
 	struct Branntomt { int x = 0, y = 0, b = 0, h = 0, dag = 0; }; std::vector<Branntomt> branntomter; // der et hus brant ned, regnet som strid. Bare å se på, og borte når noen bygger der eller det gror igjen
@@ -522,7 +524,9 @@ private:
 	static constexpr int SYNRUTE = 4; mutable Flis<uint8_t> syn; mutable std::vector<int> synlige; mutable long long synNaar[3] = {-1, -1, -1}; void Speid() const;
 	// Andre byer, se Naboskap.cpp
 	void NyeNaboer(); void Utland(); void SeByer(); void RyddByer(); void Byvegger(); std::vector<int> byvegg; size_t veggfelt = size_t(-1); /* rutene under husene i byene, og hvor mange felt som var laget da de ble regnet ut */ int Byen(int x, int y, int b, int h, int fra = 0) const; void Byramme(int by, int& x0, int& y0, int& x1, int& y1) const; byplan::Plan Planen(int by) const; void Fortell(const nabo::Nyhet& n);
-	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void Usolgt(const int gods[nabo::GODS]); void SendUt(int flokk, int antall, const std::vector<int>& helst = {}); void KomHjem(int flokk, int antall); bool HarFremmede() const; void SkrivFremmede(std::ostream& o) const; bool LesFremmede(std::istream& i); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
+	void TaVare(int v, int n, bool solgt = true); void Betal(const int gods[nabo::GODS]); void Motta(const int gods[nabo::GODS]); void Usolgt(const int gods[nabo::GODS]); void SendUt(int flokk, int antall, const std::vector<int>& helst = {}); std::vector<int> KomHjem(int flokk, int antall); bool HarFremmede() const; void SkrivFremmede(std::ostream& o) const; bool LesFremmede(std::istream& i); void Flyktninger(nabo::Folkeflokk hvem, bool alltid = false); 
+	// Avskjed.cpp
+	void Pakk(int id, Ferd& ferd); void Avskjedsmorgen(const std::vector<int>& hjemme, const std::vector<int>& farvel); void Avskjedstikk(); void FoelgetGaar(); void Avskjedsnytt(const samling::Samling& s); void TokFarvel(int id); bool TarFarvel(int flokk) const; bool LesAvskjed(std::istream& i); double Gaatt(const nabo::Flokk& f, const nabo::Bygda& vi, double dogn) const;
 	// Slagene.cpp
 	bool IStriden(int x, int y) const; std::vector<hevn::En> Krigerne(); std::string Navnet(const nabo::Innbygger& q) const; void Fortell(const std::vector<hevn::Hendelse>& l); void Fortell(std::vector<krigsfolk::Hendelse> l); void Forsont(int by, std::vector<krigsfolk::Hendelse>& l);
 	void Krigsmorgen(); void Slagstart(const std::set<int>& varslet); void TilStrid(); void FraStrid(); void Strid(); void Slagslutt(); void HjelpereInn(const std::function<int(int, int)>& plass, int x, int y); void HjelpereUt(const herjing::Utfall& u); /* se Hjelpere.cpp */ void Nedbrent(int id); void SkrivKrig(std::ostream& o) const; bool LesKrig(std::istream& i); void SkrivHaandverk(std::ostream& o) const; bool LesHaandverk(std::istream& i); void SkrivUlver(std::ostream& o) const; bool LesUlver(std::istream& i); void SkrivLege(std::ostream& o) const; bool LesLege(std::istream& i);

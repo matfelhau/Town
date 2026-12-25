@@ -250,9 +250,10 @@ bool Bygd::VelgSamling(Folk& f)
 		Plan p; p.gjor = Gjor::Gaa; p.rute = best; return best >= 0 && Sett(f, p); // for langt unna eller ingen vei: som en vanlig dag
 	}
 	f.bane.clear(); f.grunn = Grunn::Ingen; { const int dag = tikk - tikk % DOGN, slutt = dag + (samling::Regelen(s->slag).til * NATT + 99) / 100; f.neste = std::min(f.neste, std::max(tikk + 1, slutt)); } // velger noe annet med en gang det er over
+	if (s->slag == samling::Slag::Avreise) TokFarvel(f.id);
 	if (!s->meldt) for (samling::Samling& a : samlinger.liste) if (&a == s) // når den første er framme
 	{
-		a.meldt = true; if (a.slag != samling::Slag::Begravelse) continue; // markedet er meldt om morgenen
+		a.meldt = true; if (a.slag == samling::Slag::Avreise || a.slag == samling::Slag::Hjemkomst) Avskjedsnytt(a); if (a.slag != samling::Slag::Begravelse) continue; // markedet er meldt om morgenen
 		const auto g = std::find_if(graver.begin(), graver.end(), [&](const livslop::Grav& q) { return q.hvem.id == a.hvem[0]; }); if (g == graver.end()) continue;
 		Si(Hendelse::Nytt, a.hvem.size() == 1 ? "People gather at the grave to say goodbye to " + g->hvem.navn : "People gather at the graves to say goodbye", nullptr); hendelser.back().x = a.x; hendelser.back().y = a.y;
 	}

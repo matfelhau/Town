@@ -45,6 +45,7 @@ enum class Effekt : int
 	Skaal, Krus, Benk,                          // kroa: krus mot krus, ett som settes ned, og en benk som skraper mot gulvet
 	SkrittStein, SkrittPlanke, Brostein,        // skritt på steinvei og på bru, og en stein som legges og bankes fast
 	Gnag, Hjelpere,                             // rotter som gnager i lageret, og luren og skrittene til allierte som kommer
+	Avmarsj,                                    // noen herfra drar i krig: rolige trommeslag som går sin vei, og en lav lur
 	Antall
 };
 constexpr int PLUKKTRINN = 8;
@@ -122,7 +123,7 @@ public:
 	/** Sekunder hver får snakke før den andre svarer. Samme tall som i TegnFolk. */
 	static constexpr double TUR = 2.4;
 	const Omgivelser& Rundt() const { return rundt; }
-	/** Hvor nær kameraet er en begravelse som er i gang, fra 0 til 1. Da spilles den stille musikken. */
+	/** Hvor nær kameraet er en begravelse eller en avskjed som er i gang, fra 0 til 1. Da spilles den stille musikken. */
 	float Avskjed() const { return avskjed; }
 	/** Hva to id-er er for hverandre, fra -1 (uvenner) til 1 (nære venner). Bestemmer tonen når de prater. Uten den er alle nøytrale. */
 	std::function<float(int, int)> forhold;
@@ -135,7 +136,7 @@ private:
 	void Se(const gard::Bygd& b, double kx, double ky);
 	std::map<int, Sett> folk; long long sett = -1; // sett: hvor langt den har lest i endringene
 	int sistTikk = -1; bool varNatt = false; double tid = 0.0, nesteSe = 0.0, nesteSnork = 0.0;
-	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false; float avskjed = 0.0f; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen
+	Omgivelser rundt; std::vector<Replikk> replikker; bool ringt = false, jublet = false, ventet = false; float avskjed = 0.0f; double nesteBytte = 0.0; // ringt: klokken har slått for denne begravelsen. jublet: de som kom hjem, er ønsket velkommen. ventet: noen skulle dra i krig, og hadde ikke gått ennå
 };
 
 /** Følger et angrep fra tikk til tikk, på samme måte. Leser bare. */

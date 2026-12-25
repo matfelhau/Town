@@ -800,6 +800,18 @@ Menn: bo, ned, tor, finn, sam, jo, leo, erik, kai, omar, nils, mateo
 - `Samlingen(f)` gir samlingen en person står på nå, så skjermen kan vise det. `Gjoremaal` er da «Saying goodbye» eller «At the market». Når den første er framme ved graven, kommer `Hendelse::Nytt`: «People gather at the grave to say goodbye to Ada», med stedet i `x` og `y`.
 - Et nytt slag, for eksempel bryllup, får én linje i `REGLER` i `Samling.cpp` og en gren i `Samlingsmorgen()`. Tidene kan ikke overlappe, så ingen kan være to steder. Egen del `SAMLING` i lagringen.
 
+#### Avskjed før folk drar i krig
+
+`Avskjed.*` er både regelen og koblingen. Prøven er `avskjed_test`, og selvtesten er `-Avskjed`.
+
+- Gjelder flokker fra bygda med ærendet `Angrep` eller `Vern`. Sendes de ut om morgenen (før `fra` for `Avreise` i `Samling.cpp`), blir de hjemme til avskjeden er over: de står i `folk`, ferden i `ferder` er tom, og `Bygd::avskjeder` husker hvem som drar. Ellers går de med en gang, også når bygda er i kamp, når det ikke finnes et bål, og når ingen vil ta farvel med dem.
+- **Hvem kommer:** partneren, foreldre, barn, søsken, verge og venner. Den som er uvenn med hen, blir hjemme, og det gjør de som bare er bekjente, også.
+- Følget går når `Avreise` er over (`Avskjedstikk`, `FoelgetGaar`), eller med en gang hvis noen angriper bygda. Dagen de er framme (`framme`) endres aldri. `Bygd::Gaatt` lar flokken på kartet begynne ved bålet da.
+- **Hjem igjen:** morgenen de er tilbake, tar familien, vennene og de som tok farvel, imot dem (`Hjemkomst`). Kom ingen hjem i live, er det bare begravelsen.
+- `Vi().voksne` teller ikke dem som skal dra, så ingen kan sendes ut to ganger. Bruk `SendUt` for alle som drar, så kommer avskjeden av seg selv. `Avskjedsmorgen` kjøres sist i `Utland()`.
+- Beskjeder: «People gather at the campfire to see off Ada and Bo» og «... to welcome Ada home». Egen del `AVSKJED` i lagringen, bare når noen er ute i krig.
+- I prøver: `Juks::Krigsferd(g, antall, helst)` og `Juks::Vend(g, flokk)`.
+
 ### Hva byen er kjent som
 
 `Kallenavn.*` er reglene, og `Ryktet()` og `Ryktemorgen()` i `Samfunn.cpp` gir dem tallene. Prøven er `kallenavn_test`. Navnet påvirker ingenting ennå.

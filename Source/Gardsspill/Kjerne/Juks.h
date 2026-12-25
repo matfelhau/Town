@@ -45,6 +45,9 @@ struct Juks
 	static int Fodsel(Bygd& g, int id);                       // barnet til id, eller til det første paret når id er -1
 	static int Innflytter(Bygd& g);
 	static int Angrep(Bygd& g, int antall, bool sett); // byen de kommer fra, eller -1
+	static int Krigsferd(Bygd& g, int antall, int helst = -1); // så mange herfra drar i krig sammen med den nærmeste byen. Tidlig om morgenen tar de farvel først. Nummeret på flokken, eller -1. Send dem hjem igjen med Vend før de er framme
+	static bool Vend(Bygd& g, int flokk);        // de er hjemme i morgen tidlig
+	static void Avskjedstikk(Bygd& g) { g.Avskjedstikk(); }
 	static bool Byvenn(Bygd& g, int by, int tillit);          // den første voksne får en god venn der, og byen stoler så mye på oss
 	static bool Fange(Bygd& g, int by, int helse, int trives, bool hjulpet); // en voksen fra byen er fange her
 

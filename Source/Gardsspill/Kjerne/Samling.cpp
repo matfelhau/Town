@@ -9,7 +9,9 @@ namespace gard::samling
 constexpr int UTGAVE = 1; constexpr size_t FLEST = 1 << 16; // så mange kan stå i en lagring
 static constexpr Regel REGLER[] = { // tidene overlapper ikke, så ingen kan være på to samlinger samtidig
 	{55, 70, 4, "Saying goodbye"}, // Begravelse
-	{25, 45, 4, "At the market"}  // Marked
+	{25, 45, 4, "At the market"}, // Marked
+	{3, 16, 4, "Saying goodbye"},  // Avreise. Følget går når den er over
+	{16, 25, 4, "Welcoming them home"} // Hjemkomst
 };
 static_assert(sizeof(REGLER) / sizeof(REGLER[0]) == size_t(Slag::Antall));
 constexpr bool Overlapper() { for (const Regel& a : REGLER) for (const Regel& b : REGLER) if (&a != &b && a.fra < b.til && b.fra < a.til) return true; return false; }
