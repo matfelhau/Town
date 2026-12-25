@@ -17,7 +17,7 @@ int main(int, char** v)
 	Bygd k; if (!k.Last(n.Lagre())) return 1; std::vector<int> alle; for (const Folk& f : k.folk) if (!f.barn) alle.push_back(f.id); for (size_t i = 0; i < alle.size(); i += 6) k.GiJobb(alle[i], Jobb::Utforsk);
 	int ute = 0; for (const Folk& f : k.folk) ute += f.jobb == Jobb::Utforsk;
 	std::vector<double> t; double sum = 0; const long long sett = k.Sett(); size_t avtrykk = 0;
-	for (int i = 0; i < DOGN * dogn; ++i) { const auto a = std::chrono::steady_clock::now(); k.Tikk(); const double m = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count(); t.push_back(m); sum += m; k.hendelser.clear(); if (i % 60 == 0) for (const Folk& f : k.folk) avtrykk = avtrykk * 31 + size_t(f.x * 7919 + f.y); }
+	for (int i = 0; i < DOGN * dogn; ++i) { const auto a = std::chrono::steady_clock::now(); k.Tikk(); const double m = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count(); t.push_back(m); sum += m; if (m > 2.5) { const double e = std::chrono::duration<double>(a.time_since_epoch()).count(); fprintf(stderr, "%.6f,%.6f\n", e, e + m / 1000); } k.hendelser.clear(); if (i % 60 == 0) for (const Folk& f : k.folk) avtrykk = avtrykk * 31 + size_t(f.x * 7919 + f.y); }
 	std::sort(t.begin(), t.end()); int over = 0; for (double m : t) over += m > 4;
 	printf("utforskere %d snitt %.3f 99%% %.2f verst %.1f over 4 ms %d nye ruter %lld steder %zu\n", ute, sum / t.size(), t[t.size() * 99 / 100], t.back(), over, k.Sett() - sett, avtrykk % 100000);
 }

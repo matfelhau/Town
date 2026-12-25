@@ -12,24 +12,17 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 0
       - run: |
-          sudo apt-get install -y valgrind >/dev/null 2>&1; cp Tester/fart_maal.cpp /tmp/
-          for v in 97e915c5 24f5af64 34ae9c76; do git checkout -q -f $v; cp /tmp/fart_maal.cpp Tester/; mkdir -p b$v; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/fart_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -c {} -o b'$v'/$(basename {} .cpp).o'; g++ b$v/*.o -o m$v -pthread; done
-          for a in "4 100 7 1" "10 100 7 1" "4 30 7 1" "4 100 3 1" "4 100 11 1" "4 100 20 1"; do for r in 1 2 3 4; do for v in 97e915c5 24f5af64 34ae9c76; do echo "MAAL $a | $v | $(./m$v $a)"; done; done; done
-          for v in 97e915c5 34ae9c76; do valgrind --tool=callgrind --callgrind-out-file=cg$v ./m$v 4 100 7 1 > /dev/null 2> v.txt & done; wait
-          for v in 97e915c5 34ae9c76; do echo "MAAL INSTRUKSJONER $v"; callgrind_annotate --inclusive=yes cg$v 2>/dev/null | grep -E "PROGRAM|gard::Bygd" | sed 's/^/MAAL /' | cut -c1-170 | head -28; done
-  tegning:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - run: |
-          sudo apt-get install -y xvfb >/dev/null 2>&1 || true; cp Source/Gardsspill/Ytelse.cpp /tmp/
-          for v in 97e915c5 34ae9c76; do git worktree add -f -q ../w$v $v; ( cd ../w$v; cp /tmp/Ytelse.cpp Source/Gardsspill/
-            sed -i 's|return Klokka += 2e-5; }|return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(); }|' Tester/uekte/Kjor.cpp; grep -c "steady_clock::now().time_since" Tester/uekte/Kjor.cpp
-            sed -i 's|^g++ $flagg "$bygg"/\*.o -lz -o "$bygg/Kjor"|&; cp "$bygg/Kjor" ./Kjor; exit 0|' Tester/skjerm.sh; Tester/skjerm.sh /tmp/bilder$v Vanlig; ls -la Kjor ); done
-          for r in 1 2 3; do for v in 97e915c5 34ae9c76; do ( cd ../w$v; mkdir -p ut; timeout 1500 ./Kjor "$PWD" ./lagret$r -Selvtest -Ytelse -Bildemappe="$PWD/ut" > logg$r.txt 2>&1 || echo "svarte $?"; grep -a "YTELSE.*verden \|leting" logg$r.txt | sed "s/.*YTELSE/MAAL $r $v/; s/bilde.*skjermkort [0-9.]* . //" ); done; done
+          sudo apt-get install -y linux-tools-common linux-tools-generic linux-tools-$(uname -r) >/dev/null 2>&1 || true
+          mkdir -p b; printf '%s\n' Source/Gardsspill/Kjerne/*.cpp Tester/fart_maal.cpp | xargs -P 4 -I{} sh -c 'g++ -std=c++20 -O2 -g1 -fno-omit-frame-pointer -c {} -o b/$(basename {} .cpp).o'; g++ b/*.o -o maal -pthread
+          sudo sysctl -w kernel.perf_event_paranoid=-1 >/dev/null
+          for a in "4 100 7 1" "4 100 11 1"; do
+            perf record -k CLOCK_MONOTONIC -q -F 4000 -e cpu-clock --call-graph fp -o p.data ./maal $a 2> treg.txt | sed "s/^/MAAL $a /"
+            echo "MAAL trege $(grep -c , treg.txt)"; perf script -i p.data -F time,ip,sym 2>/dev/null > s.txt
+            node -e '
+            const fs=require("fs"),W=fs.readFileSync("treg.txt","utf8").trim().split("\n").map(l=>l.split(",").map(Number)).filter(w=>w.length==2);const per=W.map(()=>new Map());let selv=new Map(),n=0;
+            for(const b of fs.readFileSync("s.txt","utf8").split("\n\n")){const l=b.trim().split("\n");const t=parseFloat(l[0]);const i=W.findIndex(w=>t>=w[0]&&t<=w[1]);if(i<0)continue;const s=[...new Set(l.slice(1).map(x=>x.trim().replace(/^[0-9a-f]+ /,"").replace(/\(.*/,"")))];n++;for(const q of s)per[i].set(q,(per[i].get(q)||0)+1);selv.set(s[0],(selv.get(s[0])||0)+1)}
+            const K=["LagFelt","Steg","LagLand","GjorKlart","VelgUtforsk","Innover","Langs","Utover","Rotfeste","Fjern","Avdekk","VelgMat","Omraade"];const kl={};per.forEach((m,i)=>{const tot=m.get([...m.keys()].find(k=>/Bygd::Tikk/.test(k)))||1;const h=K.filter(k=>{let c=0;for(const[q,v]of m)if(q.includes(k))c=Math.max(c,v);return c>tot*.3}).join("+")||"annet";(kl[h]??=[]).push((W[i][1]-W[i][0])*1000)});
+            for(const[h,a]of Object.entries(kl).sort((a,b)=>b[1].length-a[1].length))console.log("MAAL",a.length,"tikk, snitt",(a.reduce((x,y)=>x+y)/a.length).toFixed(1),"verst",Math.max(...a).toFixed(1),h);
+            for(const[q,v]of[...selv].sort((a,b)=>b[1]-a[1]).slice(0,14))console.log("MAAL   selv",(100*v/n).toFixed(1)+"%",q)'
+          done
