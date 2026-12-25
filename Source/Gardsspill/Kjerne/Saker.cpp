@@ -15,7 +15,7 @@ void Ordne(std::vector<Sak>& s)
 	if (s.size() > size_t(HOYST)) s.resize(size_t(HOYST));
 }
 
-std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int frist, const byhandel::Byhandel* handel, const std::vector<reisende::Side>& reisende, const Bonn& hjelp, const Bonn& krig)
+std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int frist, const byhandel::Byhandel* handel, const std::vector<reisende::Side>& reisende, const Bonn& hjelp, const Bonn& krig, const Bonn& slutt)
 {
 	std::vector<Sak> ut;
 	if (const Krav& k = v.krav; Finnes(v, k.by) && !k.svart && vi.dag <= k.frist)
@@ -31,6 +31,7 @@ std::vector<Sak> Venter(const Verden& v, const Bygda& vi, int allianse, int fris
 	if (Finnes(v, allianse) && vi.dag <= frist) { Sak s; s.ark = byskjerm::Ark::Allianse; s.by = allianse; s.dager = frist - vi.dag; s.tittel = v.byer[size_t(allianse)].navn + " asks for an alliance"; s.linje = "See what the adults say"; ut.push_back(std::move(s)); }
 	if (Finnes(v, hjelp.by) && vi.dag <= hjelp.frist) { Sak s; s.ark = byskjerm::Ark::Hjelp; s.by = hjelp.by; s.dager = hjelp.frist - vi.dag; s.tittel = v.byer[size_t(hjelp.by)].navn + " asks for help"; s.linje = hjelp.vil ? std::to_string(hjelp.vil) + (hjelp.vil == 1 ? " is ready to go" : " are ready to go") : "No one is ready to go"; ut.push_back(std::move(s)); }
 	if (Finnes(v, krig.by) && vi.dag <= krig.frist) { Sak s; s.ark = byskjerm::Ark::Krig; s.by = krig.by; s.maal = krig.maal; s.dager = krig.frist - vi.dag; s.tittel = "War with " + v.byer[size_t(krig.by)].navn + "?"; s.linje = std::to_string(krig.vil) + (krig.vil == 1 ? " of us wants to go" : " of us want to go"); ut.push_back(std::move(s)); }
+	if (Finnes(v, slutt.by) && vi.dag <= slutt.frist) { Sak s; s.ark = byskjerm::Ark::Allianse; s.by = slutt.by; s.dager = slutt.frist - vi.dag; s.tittel = "Leave " + v.byer[size_t(slutt.by)].navn + "?"; s.linje = "Our alliance may end"; s.slutt = true; ut.push_back(std::move(s)); } // en alliert de har fått nok av
 	if (handel) for (const auto& [by, a] : handel->avtaler) if (const bool her = a.venter >= 0; (her || a.neste - vi.dag == 1) && !byhandel::KanGi(vi, a.v)) // de er her, eller kommer i morgen, og vi har ikke det vi lovet
 	{
 		Sak s; s.ark = byskjerm::Ark::Fast; s.by = by; s.dager = 1; s.tittel = v.byer[size_t(by)].navn + (her ? " is waiting" : " comes tomorrow"); s.linje = "We promised " + Vare(a.v.girAntall, a.v.gir); s.ikon = IKON[a.v.gir]; ut.push_back(std::move(s));

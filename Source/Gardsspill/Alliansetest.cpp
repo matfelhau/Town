@@ -26,7 +26,16 @@ void ASkog::LagAlliansetest()
 	Gjor([=, this] { const byskjerm::Paktside S = Bygd.Pakten(*A); Sjekk(TEXT("de som har mistet noen, sier nei, og flertallet ja"), S.nei >= 2 && S.ja > S.nei && S.hvorfor.empty()); Klikk(Svar()); Sjekk(TEXT("en gikk for å spørre"), Bygd.Ute() == 1); Sjekk(TEXT("svaret kommer hjem med budet"), Frem([=, this] { return Bygd.utland.vet[static_cast<size_t>(*A)].alliert; }) && Bygd.Ute() == 0); LesBynytt(); });
 	Vent(0.4); Ta(TEXT("97_svaret")); Gjor([=, this] { Bygd.allianser.pakter[*A].bytter = {{Bygd.Dag() - 1, *B}, {Bygd.Dag(), *B}}; ApneByer(byskjerm::Ark::Byer, *A); }); Vent(0.6); Ta(TEXT("98_allierte")); Gjor([=, this] { Klikk(Knapp()); }); Vent(0.6); Ta(TEXT("99_alliert_side"));
 	// en by spør selv. Lappen står under dagen til den er besvart
-	Gjor([=, this] { Nabotegning.Lukk(); Bygd.allianser.pakter[*A].bytter.clear(); Bygd.utland.tilbud = {}; Bygd.allianser.tilbud = *B; Bygd.allianser.frist = Bygd.Dag() + 1; }); Vent(0.6); Ta(TEXT("99b_de_spor"));
+	Gjor([=, this] { Nabotegning.Lukk(); Bygd.oppsigelser = {}; Bygd.allianser.pakter[*A].bytter.clear(); Bygd.utland.tilbud = {}; Bygd.allianser.tilbud = *B; Bygd.allianser.frist = Bygd.Dag() + 1; }); Vent(0.6); Ta(TEXT("99b_de_spor"));
 	Gjor([=, this] { StellSaker(); Sjekk(TEXT("det står en lapp under dagen"), Saker.Num() == 1); Klikk(Sakboks(0).Sted + Sakboks(0).Str * 0.5); Sjekk(TEXT("lappen åpner siden om alliansen"), Nabotegning.Apent()); }); Vent(0.6); Ta(TEXT("99c_svar_dem"));
 	Gjor([=, this] { Klikk(Svar()); Sjekk(TEXT("et ja gir en allianse til"), Bygd.utland.vet[static_cast<size_t>(*B)].alliert && Bygd.allianser.tilbud < 0); StellSaker(); Sjekk(TEXT("lappen er borte"), Saker.IsEmpty()); Sjekk(TEXT("alliansene er med i lagringen"), [this] { const std::string L = Bygd.Lagre(); gard::Bygd N; return N.Last(L) && N.Lagre() == L; }()); Nabotegning.Lukk(); });
+	// styreformen avgjør hvem som kan si opp en allianse: først vil bare høvdingen ut, og så bestemmer alle voksne
+	Gjor([=, this]
+	{
+		Nabotegning.Lukk(); Bygd.minnebok = {}; Bygd.oppsigelser = {}; Bygd.selvstyre[static_cast<size_t>(selvstyre::Omraade::Forsvar)] = true; int Leder = 0; for (const Folk& F : Bygd.folk) if (!F.barn && !Leder) Leder = F.id; Bygd.styret.form = styre::Form::Hovding; Bygd.styret.ledere = {Leder};
+		minner::Hvem De, Ned; De.by = *B; Ned.id = 9999; for (int32 I = 0; I < 3; ++I) Bygd.Husk(minner::Slag::Drap, De, Bygd.utland.byer[*B].navn, Ned, "Ned", {minner::Vitne{Leder, minner::Kilde::Hoerte, minner::Naer::Familie}});
+		Bygd.Oppsigelsesmorgen(); Sjekk(TEXT("høvdingen tar det opp"), Bygd.oppsigelser.by == *B); StellSaker(); Sjekk(TEXT("det står en lapp om det"), Saker.Num() == 1 && Saker[0].slutt); LesBynytt(); ApneByer(byskjerm::Ark::Allianse, *B);
+	});
+	Vent(0.6); Ta(TEXT("99d_hovdingen_vil_ut")); Gjor([=, this] { Bygd.styret.form = styre::Form::Eldste; Bygd.styret.ledere.clear(); Nabotegning.Lukk(); ApneByer(byskjerm::Ark::Allianse, *B); }); Vent(0.6); Gjor([=, this] { Klikk(Svar()); Sjekk(TEXT("de voksne vil bli"), Bygd.utland.vet[static_cast<size_t>(*B)].alliert); }); Vent(0.6); Ta(TEXT("99e_de_voksne_vil_bli"));
+	Gjor([=, this] { Bygd.styret.form = styre::Form::Hovding; for (const Folk& F : Bygd.folk) if (!F.barn && Bygd.styret.ledere.empty()) Bygd.styret.ledere = {F.id}; Nabotegning.Lukk(); ApneByer(byskjerm::Ark::Allianse, *B); }); Vent(0.6); Gjor([=, this] { Klikk(Svar()); Sjekk(TEXT("høvdingen får viljen sin"), !Bygd.utland.vet[static_cast<size_t>(*B)].alliert); }); Vent(0.6); Ta(TEXT("99f_det_er_slutt"));
 }

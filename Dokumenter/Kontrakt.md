@@ -420,6 +420,16 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - **Skjermen** viser det bygda vet: uroen slik den var da de sist kom med varer, eller da noen herfra så dem. Siden er `Skatten` i `Kjerne/Krigssider.inl`.
 - **Lagring:** delen `SKATT`. **Prøve og test:** `Tester/skatt_test.cpp` og `-Selvtest -Skatt`.
 
+## Å si opp en allianse (0.11)
+
+`Kjerne/Oppsigelse.*`, del `OPPSIGELSE` 1. Mathias har bestemt at byer kan si opp en allianse, og at styreformen avgjør hvordan.
+
+- **Hos oss:** `Bygd::KanSiOpp(by)` og `SiOpp(by)`. Svaret går gjennom `Bygd::Avgjort`: alle voksne stemmer under eldste og ordfører, rådet avgjør med flertall, og høvdingen og den som bærer kronen avgjør alene. Et løfte teller `TROFAST` poeng for å bli.
+- **De tar det opp selv:** `Oppsigelsesmorgen` sier fra med en beskjed og en lapp, og det avgjøres etter `BETENKT` dager. Tegn fra spilleren teller imens. Bestemmer spilleren over forsvaret, tar de det ikke opp, og spilleren kan si den opp alene.
+- **Følgen:** det er ikke svik, men de stoler `MISTER` mindre på oss. `allianse::Slutt::Selv`.
+- **De andre byene:** `oppsigelse::Styrt(by)` gir styreformen, etter størrelse og stridslyst. Den lagres ikke. `TAALER` er dagene med for lite tillit før de går: en enehersker mister tålmodigheten fortere enn et flertall.
+- **Prøver:** `Tester/oppsigelse_test.cpp` og selvtesten `-Allianse`.
+
 ## Fast handel med andre byer (N6)
 - **`Kjerne/Byhandel.*`** har reglene, tallene og all teksten, og **`Kjerne/Fasthandel.cpp`** er `Bygd` sin side. Tallene står øverst i `Byhandel.h` og er ikke godkjent av Mathias ennå.
 - **Avtalen:** bygda og en by bytter de samme varene hver `HVER` dag, altså hver årstid. En herfra går dit med forslaget (`Aerend::Bud`, som for en allianse; `byhandel::ErSpurt` skiller dem), og svaret kommer med hjem. De voksne avgjør med `avgjorelse::Slag::Handel`.

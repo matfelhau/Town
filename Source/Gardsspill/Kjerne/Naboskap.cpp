@@ -34,7 +34,7 @@ int Bygd::Ute() const { int n = 0; for (const Ferd& f : ferder) n += int(f.folk.
 // Byene finnes bare der landet er stort nok til at noen kan bo der
 void Bygd::NyeNaboer()
 {
-	utland = {}; dagbok = {}; skattbok = {}; ferder.clear(); avskjeder = {}; if (!startkart || std::min(ramme / 2 * FELTB, rammeH / 2 * FELTH) < nabo::NAERMEST_MAKS + 60) return;
+	utland = {}; dagbok = {}; skattbok = {}; oppsigelser = {}; ferder.clear(); avskjeder = {}; if (!startkart || std::min(ramme / 2 * FELTB, rammeH / 2 * FELTH) < nabo::NAERMEST_MAKS + 60) return;
 	const nabo::Bygda vi = Vi(); utland = nabo::NyeByer(*startkart, landfro, vi, std::min(nabo::KANT, ramme / 2 * FELTB), std::min(nabo::KANT, rammeH / 2 * FELTH));
 }
 
@@ -253,6 +253,7 @@ void Bygd::SeByer()
 void Bygd::Gjennomfor(const byskjerm::Svar& s)
 {
 	using byskjerm::Svar; if (s.hva == Svar::Enig && allianser.tilbud == s.by && Stemmer(s.by).valg == 1) { allianse::Inngaa(allianser, utland, s.by, Dag()); allianse::Nytt n; n.slag = allianse::Nytt::Sagt_ja; n.by = s.by; n.dag = Dag(); Fortell(n); }
+	if (s.hva == Svar::Siopp) { SiOpp(s.by); return; }
 	if (s.hva == Svar::Skatt) { Krevskatt(s.by, s.folk); return; }
 	if (s.hva == Svar::Krig) { GaaTilKrig(s.by, krigstog::Maal(std::clamp(s.folk, 0, int(krigstog::Maal::Antall) - 1))); return; }
 	if (s.hva == Svar::Reisende) { SvarReisende(s.by, s.folk); return; }

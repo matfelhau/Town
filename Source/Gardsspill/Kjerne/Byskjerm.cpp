@@ -10,7 +10,8 @@ constexpr uint32_t MORKT = 0x18213f, FLATE = 0x2b3d68, LYS = 0x3a4f86, STREK = 0
 constexpr double B = 640, H = 356, TOPP = 82, LISTE = 196, LISTEH = 308, BILDEH = 64; // panelet, listen til venstre, og hvor lavt et bilde av byen kan være
 constexpr int VENLIG = 10; // fra så mye tillit er fred ikke noe å spørre om, og knappen gjelder en allianse
 static const char* const IKON[GODS] = {"i_3", "i_0", "i_1"};
-enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, ALLIANSE, BUD, ENIG, FAST, FAST_SEND, FAST_SLUTT, FAST_GIR, FAST_FAAR = FAST_GIR + GODS, FAST_ANTALL = FAST_FAAR + GODS, REISE_SVAR = 86, FLERE = 90, TEGNET, KRIG_MAAL, KRIG_DRA = KRIG_MAAL + 2, SKATT_TRINN, SKATT_SLUTT = SKATT_TRINN + 3, SKATT, BY = 100 }; // en teller har fire knapper: -10, -1, +1 og +10
+enum Nr : int { LUKK = 1, FANE_BYER, FANE_NYTT, TILBAKE, KART, HANDEL, GAVE, FRED_, ANGREP, SEND, JA, NEI, SKAAN, SKAAN_IKKE, FOLK_, VAKTER = FOLK_ + 4, VIL = VAKTER + 4, VARE = VIL + GODS, TOMME = 60, ALLIANSE, BUD, ENIG, FAST, FAST_SEND, FAST_SLUTT, FAST_GIR, FAST_FAAR = FAST_GIR + GODS, FAST_ANTALL = FAST_FAAR + GODS, REISE_SVAR = 86, FLERE = 90, TEGNET, KRIG_MAAL, KRIG_DRA = KRIG_MAAL + 2, SKATT_TRINN, SKATT_SLUTT = SKATT_TRINN + 3, SKATT, SIOPP, BY = 200 }; // en teller har fire knapper: -10, -1, +1 og +10
+static_assert(SIOPP < BY); // alt fra BY er en by i listen
 
 static std::string Antall(int n, const char* en, const char* flere) { return std::to_string(n) + " " + (n == 1 ? en : flere); }
 static std::string Dager(int n) { return Antall(n, "day", "days"); }
@@ -299,6 +300,7 @@ static void Alliansen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q
 		t.Ord("Allies since day " + std::to_string(p.siden), x, y, ALLIERT); y += 16; const bool lite = k.tillit < VENN;
 		punkt(lite ? "They trust us less than before. Trade with them or bring a gift, or it will end" : "They trust us" + sist, lite ? ROSA : KREM); if (siden > tall::AARSDAGER) punkt("No news for " + Dager(siden) + ". It may be over without us knowing", GULL);
 		if (p.bytter) punkt("We have traded with their enemy " + (p.bytter == 1 ? std::string("once") : p.bytter == 2 ? "twice" : std::to_string(p.bytter) + " times") + (p.bytter + 1 >= p.byttegrense ? ". Once more and it is over" : ""), ROSA);
+		punkt(p.styrer, KREM);
 	}
 	else
 	{
@@ -308,8 +310,13 @@ static void Alliansen(Tegner& t, const Verden& v, const Bygda& vi, const Valg& q
 	}
 	y += 5; t.Ord("What it gives", x, y, GULL); y += 16; punkt("Their traders come more often, and both sides give a better price", KREM); punkt("They tell us how the towns around them are doing, and warn us when someone is coming to attack", KREM);
 	y += 5; t.Ord("What we promise", x, y, GULL); y += 16; punkt("Not to attack them or their friends, and to come when they ask for help", KREM); punkt(liste.empty() ? "Not to trade with their enemies. We know of none now" : "Not to trade with their enemies: " + liste, liste.empty() ? KREM : ORANSJE);
-	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme);
-	const double bunn = t.s.y + t.s.h - 32; t.Knapp(TILBAKE, "Back", x, bunn, 70, 22); if (p.alliert) return;
+	Stemmene(t, xh, brh, p.stemmer, p.ja, p.nei, q.stemme, p.alliert ? "Who wants to stay allies" : "What the adults say");
+	const double bunn = t.s.y + t.s.h - 32; t.Knapp(TILBAKE, "Back", x, bunn, 70, 22);
+	if (p.alliert)
+	{
+		t.Ord(p.sluttom >= 0 ? p.blir.empty() ? "It ends " + (p.sluttom > 1 ? "in " + Dager(p.sluttom) : std::string(p.sluttom ? "tomorrow" : "today")) + ". A sign can change minds" : "They have had second thoughts. We stay allies" : p.blir.empty() ? "It ends at once. They will trust us less" : p.blir, x + 82, bunn + 6, p.sluttom >= 0 && p.blir.empty() ? ROSA : p.blir.empty() ? SVAK : GULL);
+		t.Knapp(SIOPP, "End it", t.s.x + t.s.b - 114, bunn, 100, 22, p.blir.empty(), ROD, p.blir); return;
+	}
 	const std::string nei_ = !p.hvorfor.empty() ? p.hvorfor : !p.tilbud && vi.voksne < 2 ? "Someone has to stay at home" : ""; const int reise = Reise(v, VI, q.by, vi);
 	t.Ord(!nei_.empty() ? nei_ : p.tilbud ? (p.frist ? "They wait " + Dager(p.frist) + " for our answer" : "They want an answer today") : "One of us goes to ask. Back in " + Dager(reise * 2), x + 82, bunn + 6, nei_.empty() ? SVAK : GULL);
 	t.Knapp(p.tilbud ? ENIG : BUD, p.tilbud ? "Say yes" : "Ask them", t.s.x + t.s.b - 114, bunn, 100, 22, nei_.empty(), JA_, nei_);
@@ -408,7 +415,7 @@ Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelse
 	if (nr == ANGREP && o.krig) { q.side = Ark::Krig; q.maal = q.stemme = 0; return u; } if (nr >= KRIG_MAAL && nr < KRIG_DRA) { q.maal = nr - KRIG_MAAL; q.stemme = 0; return u; } if (nr == KRIG_DRA) { u.hva = Svar::Krig; u.folk = q.maal; q.side = Ark::Lukket; return u; }
 	if (nr == SKATT) { q.side = Ark::Skatt; q.stemme = 0; return u; } if (nr >= SKATT_TRINN && nr <= SKATT_SLUTT) { u.hva = Svar::Skatt; u.folk = nr == SKATT_SLUTT ? -1 : nr - SKATT_TRINN; q.stemme = 0; if (nr == SKATT_SLUTT) q.side = Ark::Byer; return u; }
 	if (nr >= HANDEL && nr <= ANGREP) { Apne(v, vi, q, nr == HANDEL ? Ark::Handel : nr == GAVE ? Ark::Gave : nr == FRED_ ? Ark::Fred : Ark::Angrep, q.by); return u; }
-	if (nr == ALLIANSE) { q.side = Ark::Allianse; q.stemme = 0; return u; } if (nr == FLERE) { const int foer = q.stemme; Rull(v, vi, d, q, STEMMER - 1, o); if (q.stemme == foer) q.stemme = 0; return u; } if (nr == ENIG) { u.hva = Svar::Enig; return u; } if (nr == TEGNET) { u.hva = Svar::Tegn; u.folk = q.side == Ark::Krig ? 1 : q.side == Ark::Skatt ? 2 : 0; return u; }
+	if (nr == ALLIANSE) { q.side = Ark::Allianse; q.stemme = 0; return u; } if (nr == FLERE) { const int foer = q.stemme; Rull(v, vi, d, q, STEMMER - 1, o); if (q.stemme == foer) q.stemme = 0; return u; } if (nr == ENIG) { u.hva = Svar::Enig; return u; } if (nr == SIOPP) { u.hva = Svar::Siopp; return u; } if (nr == TEGNET) { u.hva = Svar::Tegn; u.folk = q.side == Ark::Krig ? 1 : q.side == Ark::Skatt ? 2 : 0; return u; }
 	if (nr == BUD) { const int id = v.nesteFlokk; if (!Bud(v, vi, q.by)) return u; u.hva = Svar::Sendt; u.flokk = id; u.folk = 1; q.side = Ark::Lukket; return u; }
 	if (nr == FAST) { q.side = Ark::Fast; q.stemme = 0; const byhandel::Mangel m = o.handel(q.by, q.fast, false).vet; q.fast.gir = m.mangler >= 0 ? Gods(m.mangler) : vi.lager[Ved] >= vi.lager[Stein] ? Ved : Stein; q.fast.faar = q.fast.gir != Mat ? Mat : Ved; q.fast.girAntall = 2 * byhandel::STEG; return u; } // det de mangler, er det første forslaget
 	if (nr == FAST_ANTALL || nr == FAST_ANTALL + 1) { q.fast.girAntall = std::clamp(q.fast.girAntall + (nr == FAST_ANTALL ? -byhandel::STEG : byhandel::STEG), byhandel::MINST, byhandel::MEST); return u; }

@@ -36,7 +36,7 @@ void ASkog::SettNabosyn()
 {
 	if (Leirdag != Bygd.Dag()) { Leirdag = Bygd.Dag(); Nabosyn.Leirplass = Aapenplass(FIntPoint(0, 0)); }
 	Nabovi = Bygd.Vi(); FNabosyn& S = Nabosyn; S.P = P; S.Verden = &Bygd.utland; S.Vi = &Nabovi; S.Dagbok = &Bygd.dagbok; S.bFolkene = Bygd.Folkene(selvstyre::Omraade::Handel); S.Hjorne = FIntPoint(Bygd.HjorneX(), Bygd.HjorneY()); S.Tikk = Bygd.tikk % DOGN; for (int32 G = 0; G < nabo::GODS; ++G) S.Rom[G] = Bygd.Romfor(nabo::Gods(G)); S.Tid = Tid; S.Bredde = Flatebredde(); S.Mus = TilFlate(Mus); S.bVinter = Sno > 0.5; S.bLys = Bygd.Natt(); S.Paakro.clear(); if (const auto& Kroer = Bygd.Alle(Slag::Kro); !Kroer.empty() && Bygd.Klokke() >= behov::KVELD) for (const gard::Bygd::Krogjest& Q : Bygd.Overnatter(Kroer[0])) S.Paakro.push_back(*Q.hvem); S.Spor = Bygd.allianser.tilbud; S.Folges = Utvikler ? Utvikler->Folges() : 0;
-	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist, &Bygd.byhandel, Bygd.Reisesider(), Bygd.Bistandssak(), Bygd.Krigssak()); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); Nabotegning.Settmaal(Q.maal); }; } // lappene under dagen
+	if (!Hentsaker) { Hentsaker = [this] { return saker::Venter(Bygd.utland, Bygd.Vi(), Bygd.allianser.tilbud, Bygd.allianser.frist, &Bygd.byhandel, Bygd.Reisesider(), Bygd.Bistandssak(), Bygd.Krigssak(), Bygd.Oppsigelsessak()); }; Apnesak = [this](const saker::Sak& Q) { ApneByer(Q.ark, Q.by); Nabotegning.Settmaal(Q.maal); }; } // lappene under dagen
 	if (!S.Lys)
 	{
 		S.Lys = [this](double X, double Y) { return Lys(X, Y); };
@@ -67,7 +67,7 @@ void ASkog::Byklikk()
 	if (V.hva == Svar::Ingen) return;
 	if (V.hva == Svar::Vis) { Nabotegning.Lukk(); Kameramal = (FVector2D(V.x + Bygd.HjorneX(), V.y + Bygd.HjorneY()) + 0.5) * R; }
 	else if (V.hva == Svar::Tegn) { Nabotegning.Lukk(); if (V.folk == 1) Bygd.TenkPaaKrig(V.by); if (Apent != EPanel::Aand) Aapneaand(); Finnsaker(); const int32 I = Aand.Saker.IndexOfByPredicate([&V](const avgjorelse::Spm& Q) { return V.folk ? Q.slag == (V.folk == 2 ? avgjorelse::Slag::Skatt : avgjorelse::Slag::Angrep) && Q.gjelder.by == V.by : Q.slag == avgjorelse::Slag::Bistand; }); if (I >= 0 && !Aand.bSendt) { Aand.Sak = I; Aand.Regnet = -1.0; StellAand(0.0); } }
-	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Krig || V.hva == Svar::Skatt || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
+	else if (V.hva == Svar::Reisende || V.hva == Svar::Enig || V.hva == Svar::Krig || V.hva == Svar::Skatt || V.hva == Svar::Siopp || V.hva == Svar::Avslutt || V.hva == Svar::Sendt || V.hva == Svar::Byttet || V.hva == Svar::Betalt) { Bygd.Gjennomfor(V); if (Valgt && !Bygd.Finn(Valgt)) Valgt = 0; Lyd->Spill(ELyd::Kort); SettNabosyn(); return; }
 	Lyd->Spill(V.hva == Svar::Lukket ? ELyd::Slipp : ELyd::Klikk);
 }
 

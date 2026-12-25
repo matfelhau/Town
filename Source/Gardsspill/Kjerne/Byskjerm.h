@@ -33,6 +33,7 @@ struct Paktside
 	bool kjenner = false, alliert = false, tilbud = false /* de har spurt oss */, underveis = false; int siden = 0, frist = 0, krever = VENN, bytter = 0, byttegrense = 0; // bytter er dem vi har gjort med fiendene deres
 	std::string vaar, deres; std::vector<std::string> uvenner; // de to vennene, og byene de ligger i strid med
 	std::vector<Stemme> stemmer; int ja = 0, nei = 0; std::string hvorfor; // hvorfor det ikke går nå. Tomt når det går
+	int sluttom = -1; std::string blir, styrer; // for en alliert: dager til vi avgjør om den skal sies opp (-1 når ingen har tatt det opp), hvorfor den ikke kan sies opp nå, og hvem som bestemmer hos dem
 };
 // Det samme for en fast handel, se Fasthandel.cpp. v er avtalen når det finnes en, ellers forslaget med prisen regnet ut
 struct Handelsside
@@ -87,7 +88,7 @@ void Apne(const Verden& v, const Bygda& vi, Valg& q, Ark s, int by = -1); // by 
 // Hva klikket gjorde. tar er varene bygda skal ta ut av lageret nå, og faar er det den får. De er alt ført i Verden
 struct Svar
 {
-	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Skatt /* folk er det nye trinnet, eller -1 når de slipper fri */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */, Reisende /* svaret til en reisende: by er saken, og folk er svaret */, Tegn /* åpne tegnene, for den som vil påvirke dem som skal gå */, Krig /* gå til krig: folk er målet */ } hva = Ingen;
+	enum Hva : int { Ingen, Klikk, Lukket, Sendt /* folk går fra bygda med flokken */, Byttet, Betalt, Nektet, Enig /* sa ja til alliansen de spurte om */, Skatt /* folk er det nye trinnet, eller -1 når de slipper fri */, Siopp /* alliansen */, Avslutt /* det neste byttet i den faste handelen skal være det siste, eller likevel ikke */, Vis /* flytt kameraet til x, y */, Reisende /* svaret til en reisende: by er saken, og folk er svaret */, Tegn /* åpne tegnene, for den som vil påvirke dem som skal gå */, Krig /* gå til krig: folk er målet */ } hva = Ingen;
 	int by = -1, flokk = -1, folk = 0, vakter = 0, tar[GODS] = {}, faar[GODS] = {}, x = 0, y = 0; bool fast = false; byhandel::Vilkaar v; // fast: den som ble sendt, spør om handel hver årstid
 };
 Svar Klikk(Verden& v, const Bygda& vi, const Dagbok& d, Valg& q, const Omgivelser& o); // der musa er nå
