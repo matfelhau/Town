@@ -186,9 +186,11 @@ static const char* Maten(Bygd& g, const Lagernaa& n)
 {
 	if (g.Dag() < 3) return nullptr; // de første dagene er det alltid lite, og ingen har rukket å skaffe mer
 	const rasjon::Bygda b = g.Matbod(); const rasjon::Raad r = rasjon::Raadet(g.porsjon, b); rasjon::Porsjon p = g.porsjon.valg;
-	if (r == rasjon::Raad::Spar) p = rasjon::Forslag(b); else if (r == rasjon::Raad::Nok) p = rasjon::Porsjon::Full;
-	else if (Ledervalg(g, Omraade::Mat) == MAT_SPAR && g.Tid() >= Aarstid::Host && g.Mat() < n.nokMat && p == rasjon::Porsjon::Full) p = rasjon::Porsjon::Halv;
+	const int lov = g.Loven(lov::Lov::Mat); // har byen en lov om det, gjelder den når det er lite, og lederen velger ikke
+	if (r == rasjon::Raad::Spar) p = lov ? b.barn ? rasjon::Porsjon(lov) : rasjon::Porsjon::Halv : rasjon::Forslag(b); else if (r == rasjon::Raad::Nok) p = rasjon::Porsjon::Full;
+	else if (!lov && Ledervalg(g, Omraade::Mat) == MAT_SPAR && g.Tid() >= Aarstid::Host && g.Mat() < n.nokMat && p == rasjon::Porsjon::Full) p = rasjon::Porsjon::Halv;
 	if (p == g.porsjon.valg || !g.VelgPorsjon(p)) return nullptr;
+	if (lov && p != rasjon::Porsjon::Full) return p == rasjon::Porsjon::Halv ? "Food is running low. By law, everyone gets half portions" : "Food is running low. By law, the children eat first";
 	return p == rasjon::Porsjon::Full ? "The folk went back to full meals" : p == rasjon::Porsjon::Halv ? "The folk chose half rations to save food" : "The folk chose to feed the children first";
 }
 

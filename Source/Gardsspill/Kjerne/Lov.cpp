@@ -59,7 +59,7 @@ void Synene(Lovbok& b, const std::vector<Borger>& voksne, const Minnebok& m, int
 }
 
 int Gjelder(const Vedtakene& v, Lov l) { const int n = avgjorelse::Gjelder(v, T[int(l)].regel); return n < avgjorelse::Valgene(T[int(l)].slag) ? n : 0; }
-bool Aapen(Lov l, const Sted& s) { return !T[int(l)].dommer || s.dommer; }
+bool Aapen(Lov l, const Sted& s) { return !s.spilleren[int(l)] && (!T[int(l)].dommer || s.dommer); }
 
 Utfall Stemning(const Lovbok& b, const Vedtakene& v, const std::vector<Borger>& voksne, const Minnebok& m, const Sted& s, Lov l, int dag) { return avgjorelse::Tell(Svarene(b, v, voksne, m, s, l, dag), avgjorelse::Bestemmer::Alle, Gjelder(v, l)); }
 
@@ -92,6 +92,7 @@ std::vector<Hendelse> NyMorgen(Lovbok& b, Vedtakene& v, const std::vector<Borger
 {
 	Synene(b, voksne, m, dag); std::vector<Hendelse> ut; const auto borger = [&](int id) { return std::find_if(voksne.begin(), voksne.end(), [&](const Borger& f) { return f.v.id == id; }); };
 	const auto meld = [&](Hendelse::Slag slag, Lov l, int valg, const Svar* a) { Hendelse h; h.slag = slag; h.lov = l; h.valg = valg; if (a) { h.av = a->id; h.grunn = a->grunn; h.minne = a->minne; } ut.push_back(h); };
+	if (!b.saker.empty() && !Aapen(b.saker[0].lov, s)) b.saker.clear(); // spilleren har tatt over området
 	if (!b.saker.empty())
 	{
 		if (dag < b.saker[0].dag) return ut;

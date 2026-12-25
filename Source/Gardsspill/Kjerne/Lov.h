@@ -26,7 +26,7 @@ constexpr int LEDER = 15;                       // en som bestemmer alene, endre
 // Hvem som avgjør nå, fylt ut av styreformen. folket er sann når folk selv kan ta opp en lov. Ellers er det bare lederen som gjør det
 struct Styret { avgjorelse::Bestemmer hvordan = avgjorelse::Bestemmer::Alle; std::vector<int> hvem; bool folket = true; };
 struct Borger { avgjorelse::Velger v; int alder = 0 /* dager */, partner = -1, mor = -1, far = -1; }; // én for hver voksen som hører til her, også når hen er ute. v.syn fylles ut her inne
-struct Sted { avgjorelse::Byen byen; bool dommer = false; }; // straffen for drap stemmes det ikke over før byen har en dommer
+struct Sted { avgjorelse::Byen byen; bool dommer = false; bool spilleren[LOVER] = {}; }; // straffen for drap stemmes det ikke over før byen har en dommer. spilleren er sann for loven der spilleren bestemmer selv, og da tar ingen den opp
 
 struct Sak { Lov lov = Lov::Mat; int valg = 0, dag = 0 /* når det stemmes */, av = -1 /* hvem som tok det opp, -1 er spilleren */, hvisket = -1 /* til hvem */, til = 0 /* for hvilket valg */; bool operator==(const Sak&) const = default; };
 struct Lovbok                                   // det bygda må lagre, sammen med Vedtakene

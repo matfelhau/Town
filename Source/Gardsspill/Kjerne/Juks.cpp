@@ -80,7 +80,7 @@ int Juks::FinnPartner(Bygd& g, int id)
 	const auto alle = g.Liste(), foer = g.Foer(); Folk* best = nullptr; int bd = 1 << 29;
 	for (Folk& f : g.folk) { const int d = std::abs(f.x - a->x) + std::abs(f.y - a->y); if (d < bd && familie::KanBliPar(alle, id, f.id, foer)) { bd = d; best = &f; } }
 	if (!best) return -1;
-	g.Kjenner(*a, *best, familie::PAR_KJENT, false); return best->id; // samme vei som når det skjer av seg selv
+	g.Kjenner(*a, *best, familie::PAR_KJENT, false); return a->partner; // samme vei som når det skjer av seg selv
 }
 
 bool Juks::Skill(Bygd& g, int id)
