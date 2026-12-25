@@ -19,9 +19,12 @@ constexpr int NOK_DAGER = 7;                    // så mange dager mat er nok ut
 constexpr int FOLK_SANKER = 8, FOLK_SKOG = 10, FOLK_LEGE = 12, FOLK_GRUVE = 12, FOLK_KRO = 13, FOLK_SKOLE = 14, FOLK_TAARN = 14, FOLK_SMIE = 16, FOLK_UTFORSK = 7, FOLK_BUD = 10, FOLK_VAKT = 8;
 constexpr int REISEFOLK = 2, REISE_LANGT = 4;   // så mange går for å handle, og høyst så mange dager
 
-// Lederens valg. Alle er 0, «som nå», til styreformene er koblet inn. Da er dette det eneste stedet som skal spørre dem (styre::Omraade har en egen rekkefølge)
-enum : int { SOM_NAA, JOBB_MAT = 1, JOBB_VED, JOBB_BYGG, BYGG_HUS = 1, BYGG_LAGER, BYGG_VERN, MAT_SPAR = 1, HANDEL_MAT = 1, HANDEL_SELG, VERN_MER = 1, VERN_MINDRE };
-static int Ledervalg(const Bygd&, Omraade) { return SOM_NAA; }
+// Lederens valg, se Styre.h. Dette er det eneste stedet som spør om dem. styre::Omraade er de samme områdene uten behov og venner, for dem styrer hver person selv
+enum : int { SOM_NAA, JOBB_MAT = 1, JOBB_VED, JOBB_BYGG, BYGG_HUS = 1, BYGG_LAGER, BYGG_VERN, MAT_SPAR = 1, HANDEL_MAT = 1, HANDEL_SELG, VERN_MER = 1, VERN_MINDRE, UT_NOEN = 1 };
+static constexpr int Hos(Omraade o) { return int(o) - int(Omraade::Jobber); }
+static_assert(Hos(Omraade::Jobber) == int(styre::Omraade::Jobber) && Hos(Omraade::Bygging) == int(styre::Omraade::Bygging) && Hos(Omraade::Mat) == int(styre::Omraade::Mat) && Hos(Omraade::Handel) == int(styre::Omraade::Handel) && Hos(Omraade::Forsvar) == int(styre::Omraade::Forsvar) && Hos(Omraade::Utforsking) == int(styre::Omraade::Utforsking), "områdene må stå i samme rekkefølge");
+static int Ledervalg(const Bygd& g, Omraade o) { return g.styret.valg[size_t(Hos(o))]; }
+static bool Utforskes(const Bygd& g) { return g.Folkene(Omraade::Utforsking) && (g.styret.ledere.empty() || Ledervalg(g, Omraade::Utforsking) == UT_NOEN); } // uten leder går de som før
 
 static const Ting* Baalet(const Bygd& g) { const auto& l = g.Alle(Slag::Baal); return l.empty() ? nullptr : &g.ting.at(l.back()); }
 static int Med(const Bygd& g, Jobb j) { int n = 0; for (const Folk& f : g.folk) n += !f.barn && f.jobb == j; return n; }
@@ -62,7 +65,7 @@ static Bemanning Onskes(const Bygd& g, const Lagernaa& n)
 	ta(Jobb::Skog, !g.Alle(Slag::Skogvokterhytte).empty(), mat);
 	ta(Jobb::Sank, !g.Alle(Slag::Sankerhytte).empty() && !n.vinter ? 1 + n.folk / 20 : 0, mat);
 	if (!trengs) ta(Jobb::Baer, bud, mat);
-	if (g.Folkene(Omraade::Utforsking)) ta(Jobb::Utforsk, g.Vokser() && !n.vinter && n.folk >= FOLK_UTFORSK && g.Mat() >= 2 * n.folk, mat);
+	if (Utforskes(g)) ta(Jobb::Utforsk, g.Vokser() && !n.vinter && n.folk >= FOLK_UTFORSK && g.Mat() >= 2 * n.folk, mat);
 	// Resten deles mellom ved og fisk etter hva det er minst av. Er det nok av begge, får de som er til overs, holde på som før
 	const int d = 1000, vd = std::min(d, n.nokVed ? int((long long)(g.Antall(VED)) * d / n.nokVed) : d), md = std::min(d, int((long long)(g.Mat()) * d / std::max(1, n.nokMat)));
 	int a = n.romVed <= 0 ? 0 : (d - vd) * (vil == JOBB_VED ? 2 : 1), b = n.romMat <= 0 ? 0 : (d - md) * (vil == JOBB_MAT ? 2 : 1); int hogg = a + b ? int((long long)(igjen) * a / (a + b) + ((long long)(igjen) * a % (a + b) * 2 >= a + b)) : igjen > 1;
@@ -225,6 +228,6 @@ void Bygd::Bystyre()
 	if (tikk % PLANLEGGER == 0) { if (mat) si(Jordene(*this, n)); if (bygger) si(Byggene(*this, n)); }
 	if (tikk % DOGN == PLANLEGGER) { if (mat) si(Maten(*this, n)); if (handel && Folkene(Omraade::Forsvar)) si(Kravet(*this)); if (handel) si(Handelen(*this, n)); }
 	if (jobber) { Jobbene(*this, tikk % PLANLEGGER ? n : SeEtter(*this)); if (tikk % RYDDER == 0) VeiTilVannet(*this); }
-	else if (ut && n.folk >= FOLK_UTFORSK && !n.vinter && Vokser() && !Med(*this, Jobb::Utforsk)) for (Folk& f : folk) if (!f.barn && f.jobb == Jobb::Ingen && !Sengeliggende(f) && GiJobb(f.id, Jobb::Utforsk)) break; // spilleren gir jobbene, så bare en ledig går
+	else if (Utforskes(*this) && n.folk >= FOLK_UTFORSK && !n.vinter && Vokser() && !Med(*this, Jobb::Utforsk)) for (Folk& f : folk) if (!f.barn && f.jobb == Jobb::Ingen && !Sengeliggende(f) && GiJobb(f.id, Jobb::Utforsk)) break; // spilleren gir jobbene, så bare en ledig går
 }
 }

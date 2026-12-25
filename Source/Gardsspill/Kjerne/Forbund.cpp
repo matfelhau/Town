@@ -42,7 +42,7 @@ avgjorelse::Utfall Bygd::Stemmer(avgjorelse::Slag sak, int by, bool maten) const
 		if (const bistand::Bonn* q = bistand::Ventende(bistandsbok); q && sak == avgjorelse::Slag::Bistand) v.sint = hevn::MotBy(hevner, f.id, q->mot); voksne.push_back(v);
 	}
 	const nabo::Bygda vi = Vi(); const nabo::Vet& k = utland.vet[size_t(by)]; const int vaare = vi.voksne / 2; avgjorelse::Byen b; b.matdager = maten ? Mat() / std::max(1, MatPerDag()) : 99; b.senger = Sengene() - int(folk.size()) - Ute(); b.styrke = 100 * (vaare - k.krigere) / std::max({1, vaare, k.krigere}); b.uvenner = int(allianse::Uvenner(utland, by).size());
-	const bool spillerens = sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel; avgjorelse::Utfall u = tegn::Avgjor(tegnbok, s, voksne, minnebok, b, spillerens ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{});
+	const bool spillerens = sak == avgjorelse::Slag::Allianse || sak == avgjorelse::Slag::Handel; avgjorelse::Utfall u = tegn::Avgjor(tegnbok, s, voksne, minnebok, b, spillerens ? tegn::Raad{1, allianse::RAAD} : tegn::Raad{}); if (sak != avgjorelse::Slag::Bistand) u = Avgjort(std::move(u)); // ingen leder sender folk i kamp for andre: der svarer hver for seg selv
 	if (spillerens && !Folkene(selvstyre::Omraade::Forsvar)) u.valg = 1; // de sier hva de mener, men spilleren bestemmer
 	return u;
 }
@@ -58,7 +58,7 @@ byskjerm::Paktside Bygd::Pakten(int by) const
 	const avgjorelse::Utfall u = Stemmer(by); p.ja = u.stemmer[1]; p.nei = u.stemmer[0];
 	for (const avgjorelse::Svar& s : u.svar) for (const Folk& f : folk) if (f.id == s.id) p.stemmer.push_back({f.navn, s.valg == 1, s.poeng, tegn::Hvorfor(tegnbok, s, OmAllianse(by))});
 	std::stable_sort(p.stemmer.begin(), p.stemmer.end(), [](const auto& a, const auto& b) { return a.ja != b.ja ? !a.ja : a.poeng > b.poeng; }); // de som er imot først, for det er dem spilleren må forstå
-	p.kjenner = k.kjenner; p.hvorfor = h != Hinder::Ingen && !(h == Hinder::Tillit && p.tilbud) ? allianse::Tekst(h) : p.underveis ? "Our messenger is on the way" : u.valg != 1 ? "Most of the adults say no" : ""; return p;
+	p.kjenner = k.kjenner; p.hvorfor = h != Hinder::Ingen && !(h == Hinder::Tillit && p.tilbud) ? allianse::Tekst(h) : p.underveis ? "Our messenger is on the way" : u.valg != 1 ? SierNei() : ""; return p;
 }
 
 std::vector<byskjerm::Byvenn> Bygd::Byvenner(int by) const // den beste først

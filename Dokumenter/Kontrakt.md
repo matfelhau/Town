@@ -264,6 +264,17 @@ Reglene står i `Kjerne/Sykdom.*`, og koblingen i `Bygd::Feberen` (`Livsgang.cpp
 - Det byen har bestemt, står i `Vedtakene`. Svarene lagres ikke, for de blir de samme hver gang.
 - Begge har egen del i lagringen med eget versjonstall. 200 folk med fulle minner er under 100 kB.
 
+### Den som styrer byen (0.11)
+- **`Kjerne/Styre.*` (`gard::styre`)** avgjør hvem som er leder, hvordan makten skifter, hva lederen velger i hverdagen, og hva misfornøyde folk gjør. Modulen kjenner ikke bygda: den som kobler, fyller ut `Borger` og `Byen` og kaller `Morgen` én gang i døgnet. Det som hendte, kommer tilbake i `Dagen`, og `Tekst` lager linjen.
+- **Hvem som bestemmer:** `Hvem(t, voksne, emne)` gir en liste med id-er og en `avgjorelse::Bestemmer`. Under de eldste og ordføreren avgjør alle voksne om krig, fred, allianser og flyktninger, som før. Rådet trenger tre av fem, og høvding og krone bestemmer alene. En tom liste betyr at ingenting endres.
+- **`avgjorelse::Tell`** tar nå `naa`, det som gjelder i dag. Det blir stående når ingen vinner.
+- **Hverdagsvalg:** `Tilstand::valg` har ett tall for hvert `Omraade`. Bygda skal bare bruke det der området står på folkene, og sette det samme i `Byen::folkene`. Matvalget gjelder bare så lenge loven om mat står på «som før» (`rasjon::Porsjon::Full`). Har byen vedtatt noe annet, går loven foran.
+- **Styreformen:** byen begynner med de eldste. De andre åpner etter hvor mange folk byen har hatt (`AAPNER`), og byen kan ta opp et bytte selv. Spilleren kan bare `Foresla` og `Stott`.
+- **Misnøye:** `Motstand` går trinn for trinn etter dager med lite tillit. `Arbeid` er prosenten det koster. `VilFlytte` er et ønske, og bygda avgjør om det kan skje. Ingen dør i modulen.
+- **Koblingen** er `Kjerne/Styringen.cpp`: `Bygd::styret` er tilstanden (delen `STYRE`), `Borgerne` og `Styrebyen` er det reglene får vite, og `Styremorgen` kalles sist om morgenen. `Bygd::Stemmer` lar rådet, høvdingen eller kongen avgjøre alene (`Avgjort`), og viser da bare svarene deres. Er ingen av dem hjemme, avgjør alle. Krig er unntatt, for der er svaret hvem som er klare.
+- `Styrebyen().folkene` kommer fra `Bygd::Folkene`, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som bruker `styret.valg`. Der spilleren bestemmer, har valgene ingen virkning, og folk blir ikke uenige med lederen om dem.
+- **Lovene** har sin egen modul. Den gir `Borger::urett`, og spør `Hvem` med `Emne::Lov`.
+
 ### Tolkningen av tegnene
 - **`Kjerne/Tegn.*` (`gard::tegn`)** avgjør hva hver som så fuglen, drømmen eller bålet, tror det betyr. Svaret lagres og endres aldri siden.
 - **Skjermen kaller `Bygd::SendTegn(motiv, spm, hvem)`** (`Kjerne/Tolkning.cpp`). Den sender tegnet, trekker prisen og lar alle som så det, tolke det med en gang. `tanker` er det hver av dem tenkte, `tegn::Tekst` er linjen til kortet, og en med `poeng` over 0 tror på det (lyden `Tolket`).
@@ -908,6 +919,6 @@ Reglene for ørkenen, regnskogen, kildelandet og saltsletta ligger i `Kjerne/Vil
 - **Jobber på «Folk»:** hvert tjuende sekund på vanlig fart bytter høyst én voksen jobb. `Onskes` sier hvor mange byen trenger av hver, det viktigste først, og resten deles mellom ved og fisk etter hva det er minst av. Den som liker arbeidet og kan det, går foran (`jobbvalg::Se`). Står et tre i den korteste veien til vannet, hogges det.
 - **Bygging på «Folk»:** én byggeplass om gangen. Rekkefølgen er lys mot ulvene, senger, lager, og så hyttene, kroa og skolen når byen er stor nok. En ny bygning er én linje i `Byggene`. Jordene hører til mat. Folkene bygger ikke mur eller port ennå.
 - **Mat på «Folk»:** de følger rådet fra `rasjon::Raadet`. **Handel:** de tar imot tilbud når de har nok av det de gir, sier ja til en allianse når de fleste vil, og sender to som handler når det er mye av noe og lite av noe annet. **Krav fra andre byer** svarer de på når både handel og forsvar er deres. **Forsvar på «You»:** avstemninger om allianser og fast handel stopper ikke spilleren lenger. Mot til å slåss har hver person fortsatt selv.
-- **Lederen** kobles inn ett sted, `Ledervalg` i `Bystyre.cpp`. Til det er gjort, er alle valgene 0, «som nå». `styre::Omraade` har en annen rekkefølge enn `selvstyre::Omraade`, så oversett der.
+- **Lederen** velger hva folkene legger vekt på, og `Ledervalg` i `Bystyre.cpp` er det eneste stedet som spør. `styre::Omraade` er de samme områdene i samme rekkefølge uten behov og venner; bygget stopper hvis det endres.
 - **På skjermen:** siden er `ESide::Styre` i `Meny.cpp`, fra «New game» og pausemenyen. Når folkene bestemmer noe, kaller skjermen `ASkog::Folkets(omraade)` før den endrer noe: er svaret ja, får spilleren vite det, og ingenting skjer. Nye knapper som gir jobber, bygger, sparer på maten eller handler, må gjøre det samme.
 - Alt går gjennom de samme grepene som spilleren har, så regnskapet for varer er det samme. Ingenting er tilfeldig, og `Bystyre.cpp` lagrer ingenting.
