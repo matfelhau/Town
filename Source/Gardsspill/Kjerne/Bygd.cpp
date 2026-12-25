@@ -636,7 +636,7 @@ void Bygd::Velg(Folk& f)
 	bool venter = false; if (lager && !naar && Ut(f)) { venter = f.plan.gjor == Gjor::Ingenting && f.grunn == Grunn::Innestengt && !f.barn; if (!venter) return; }
 	if (VelgBehov(f)) return;
 	if (Sengeliggende(f)) { if (f.antall) { LeggNed(f); Vandre(f); } VelgSeng(f, true); if (f.plan.gjor == Gjor::Sov) f.plan.igjen = SYKESENG; return; }
-	if (VelgSamling(f)) return;
+	if (VelgSamling(f) || VelgRunde(f)) return;
 	if (f.barn && !f.antall && !Arbeidstid(f)) { if (!VelgSkole(f)) f.grunn = Grunn::Leker; return; }
 	if (f.antall)
 	{
@@ -1160,7 +1160,7 @@ std::string Bygd::Gjoremaal(const Folk& f) const
 	case Gjor::Dekk:
 	{
 		if (f.plan.behov != int(behov::Slag::Prat) && f.plan.hvor == int(behov::Sted::Vertshus)) return f.plan.begynt ? "At the inn" : "Walking to the inn";
-		if (f.plan.behov == int(behov::Slag::Prat)) { const Folk* m = nullptr; for (const Folk& a : folk) if (a.id == f.plan.hvor) m = &a; const std::string n = m ? m->navn : "someone"; return f.plan.begynt ? "Talking with " + n : "Going to see " + n; }
+		if (f.plan.behov == int(behov::Slag::Prat)) { const Folk* m = nullptr; for (const Folk& a : folk) if (a.id == f.plan.hvor) m = &a; const std::string n = m ? m->navn : "someone"; if (stotte::Samler(stotten, f.id)) return f.plan.begynt ? "Asking " + n + " for a mark" : "Going door to door, to " + n; return f.plan.begynt ? "Talking with " + n : "Going to see " + n; }
 		return f.plan.begynt ? behov::Gjor(behov::Slag(f.plan.behov)) : f.plan.behov == int(behov::Slag::Do) ? "Looking for a quiet spot" : f.plan.behov == int(behov::Slag::Vask) ? "Going to wash" : "Going to take a break";
 	}
 	case Gjor::Skole: return f.plan.begynt ? (f.barn ? "In class" : "Teaching") : "Walking to school";

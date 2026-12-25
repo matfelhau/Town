@@ -16,6 +16,7 @@ constexpr int LOVET = 15;                       // en ordfører husker det hen l
 constexpr int NAG = 4 * person::AAR;            // så mange dager husker den som mistet makten, og familien, det. Så mye trekker det også fra tilliten
 constexpr int KRAV = 3;                         // morgener på rad før noen tar opp et bytte
 constexpr int ANGREP = 40, DRAP = 10;           // frykt. Den går ned med to om dagen
+constexpr int FORKASTET = 15;                   // tillit det koster å si nei til en stokk full av merker
 constexpr int SULT = 12, FORST = 8, BRUDD = 15; // tillit det koster at noen sulter, at høvdingen spiser først, og at et løfte brytes
 
 int Trekk(const Borger& b, Akse a) { return b.hvem ? b.hvem->trekk[int(a)] : 0; }
@@ -324,6 +325,18 @@ Utfall OmBytte(const Tilstand& t, const Folk& voksne, const Byen& b, Form til)
 	if (t.form == Form::Hovding || t.form == Form::Krone) { const int vil = ja * 100 / std::max(1, int(voksne.size())); l.clear(); for (const Borger& p : voksne) if (Leder(t, p.id)) l.push_back(Ledersvar(t, p, vil)); }
 	return avgjorelse::Tell(std::move(l), Bestemmer::Flertall);
 }
+
+Svar Vil(const Tilstand& t, const Borger& p, const Byen& b, Form til) { return Byttesvar(t, p, b, til); }
+
+// ------------------------------------------------ merkene på stokken
+bool Mistillit(Tilstand& t, Folk v, const Byen& b, int dag, int prosent, Dagen& ut)
+{
+	if (t.ledere.empty() || v.empty()) return false;
+	std::sort(v.begin(), v.end(), [](const Borger& x, const Borger& y) { return x.id < y.id; }); const std::vector<int> gamle = t.ledere; int mot = 0; for (const Borger& p : v) mot += t.folk[p.id].tillit < 0;
+	const Borger* l = Finn(v, gamle[0]); if (t.form == Form::Hovding || t.form == Form::Krone ? !l || !Ledersvar(t, *l, prosent).valg : mot * 2 <= int(v.size())) return false;
+	t.dag = dag; t.uro = dag; ut.hendt.push_back({Hendelse::Avsatt, gamle[0], mot, t.form, Grunn::Lei}); Ny(t, v, b, ut, gamle); return true;
+}
+void Forkast(Tilstand& t, const std::vector<int>& hvem) { for (const int id : hvem) if (const auto h = t.folk.find(id); h != t.folk.end() && !Leder(t, id)) { h->second.tillit = std::max(-100, h->second.tillit - FORKASTET); h->second.dager = std::min(h->second.dager + SKJULT, 4 * FLYTTER); } }
 
 // ------------------------------------------------ følger og tekst
 int Arbeid(const Tilstand& t, int id, int dag)

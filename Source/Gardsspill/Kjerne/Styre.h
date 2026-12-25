@@ -84,7 +84,12 @@ avgjorelse::Svar Synes(const Tilstand& t, const Borger& p, const Byen& b, Omraad
 bool KanForesla(const Tilstand& t, Form f, int dag);
 bool Foresla(Tilstand& t, Form f, int dag, int av = -1);
 bool Stott(Tilstand& t, int id, int vekt);      // teller ved neste valg. Gjelder bare én om gangen
+avgjorelse::Svar Vil(const Tilstand& t, const Borger& p, const Byen& b, Form til); // hva én synes om å bytte, også under høvding og krone. 1 er ja
 avgjorelse::Utfall OmBytte(const Tilstand& t, const std::vector<Borger>& voksne, const Byen& b, Form til); // hvem som er for og imot i dag, og hvorfor. Under høvding og krone svarer lederen alene
+
+// ------------------------------------------------ når noen har samlet nok merker, se Stotte.h
+bool Mistillit(Tilstand& t, std::vector<Borger> voksne, const Byen& b, int dag, int prosent, Dagen& ut); // skal lederen gå? Over halvparten må ha mistet tilliten, og den som styrer alene, svarer selv. prosent er hvor mange som vil det
+void Forkast(Tilstand& t, const std::vector<int>& hvem); // lederen sa nei til dem, og de er sintere enn før
 
 // ------------------------------------------------ følgene
 int Arbeid(const Tilstand& t, int id, int dag); // prosent av vanlig fart

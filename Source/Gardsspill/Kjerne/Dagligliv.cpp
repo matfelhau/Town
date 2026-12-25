@@ -171,7 +171,8 @@ void Bygd::Dekk(Folk& f)
 	{
 		p.begynt = true; f.fritid = Fritid::Prat; f.med = m->id;
 		if (m->plan.gjor == Gjor::Ingenting) { Plan q; q.gjor = Gjor::Dekk; q.behov = p.behov; q.hvor = f.id; q.rute = m->ty * B + m->tx; q.igjen = p.igjen; q.begynt = true; m->bane.clear(); m->plan = q; m->grunn = Grunn::Ingen; m->fritid = Fritid::Prat; m->med = f.id; }
-		if (Samtale(f, *m))
+		const bool krangel = Samtale(f, *m); Merket(f, *m, krangel);
+		if (krangel)
 		{
 			Ferdig(f, Ordre::Prat); if (m->plan.gjor == Gjor::Dekk && m->plan.behov == p.behov && m->plan.hvor == f.id) Avbryt(*m, false);
 			Avbryt(f, false); f.behovVent = tikk + VENT; return;
