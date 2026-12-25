@@ -189,7 +189,7 @@ static const char* Maten(Bygd& g, const Lagernaa& n)
 	if (r == rasjon::Raad::Spar) p = rasjon::Forslag(b); else if (r == rasjon::Raad::Nok) p = rasjon::Porsjon::Full;
 	else if (Ledervalg(g, Omraade::Mat) == MAT_SPAR && g.Tid() >= Aarstid::Host && g.Mat() < n.nokMat && p == rasjon::Porsjon::Full) p = rasjon::Porsjon::Halv;
 	if (p == g.porsjon.valg || !g.VelgPorsjon(p)) return nullptr;
-	return p == rasjon::Porsjon::Full ? "The folk went back to full meals" : p == rasjon::Porsjon::Halv ? "The folk chose half meals to save food" : "The folk chose to feed the children first";
+	return p == rasjon::Porsjon::Full ? "The folk went back to full meals" : p == rasjon::Porsjon::Halv ? "The folk chose half rations to save food" : "The folk chose to feed the children first";
 }
 
 static bool Avser(const Bygd& g, const Lagernaa& n, int gods, int antall) { return gods == nabo::Mat ? g.Mat() - antall >= n.nokMat : gods == nabo::Ved ? g.Antall(VED) - antall >= n.nokVed : g.Antall(STEIN) - antall >= n.stein + 10; }

@@ -152,7 +152,7 @@ constexpr const char* HVORFOR[] =
 	"Wants to share", "We have empty beds", "We have no beds", "Likes company", "Wants a quiet life", "Is tired of fighting", "Listens to your advice", "Trade will be better", "Has a friend there", "They have enemies",
 	"We gave them our word", "Is angry at their enemy", "It is not our fight", "We need firewood", "Winter is coming", "The storehouse is full", "Wants to know what is out there", "It has always been this way", "We are too many for the old ways", "We need someone strong", "Is tired of how we are led",
 	"Is a good friend", "Is family", "Likes the promise", "A promise was broken", "We have been led well",
-	"It works as it is", "Wants everyone to look after themselves", "Everyone should get the same", "Nobody should be forced", "Every home should do its part", "Wants the town to be safe", "It is about someone they love", "It would hurt someone close",
+	"It works as it is", "Wants everyone to look after themselves", "Everyone should get the same", "No one should be forced", "Every home should do its part", "Wants the town to be safe", "It is about someone they love", "It would hurt someone close",
 	"Likes the old ways", "Wants to let people live their lives", "Wants hard punishments", "Death is going too far", "Remembers the one who was killed", "Remembers that we were wrong", "No two cases are the same", "Agrees with a friend",
 };
 static_assert(std::size(HVORFOR) == size_t(Grunn::Antall));

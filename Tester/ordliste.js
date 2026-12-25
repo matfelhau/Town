@@ -48,6 +48,7 @@ const kjent = [
     "Gardsspill/Kjerne/Livsgang.cpp | ill | Gravely ill",
     "Gardsspill/Kjerne/Livsgang.cpp | nobody | Nobody is making food",
     "Gardsspill/Kjerne/Livsgang.cpp | meals | There is enough food. Everyone gets full meals again",
+    "Gardsspill/Kjerne/Bystyre.cpp | meals | The folk went back to full meals",
     "Gardsspill/Kjerne/Oppgradering.cpp | warehouse | Warehouse",
     "Gardsspill/Kjerne/Person.cpp | idle | Works faster, but eats more and hates being idle",
     "Gardsspill/Kjerne/Rasjon.cpp | meals | Full meals",

@@ -201,6 +201,13 @@ Bygg en by, overlev, ta over verden eller skap allianser. Alle innbyggerne lever
 | `8a58d08` | PR 544: allierte som er truet, ber oss om folk, og innbyggerne avgjør | 0.11 |
 | `c68d6a4` | PR 597: brygge, fiskere og handelsbåt | 0.11 |
 | `7b9a4f5` | PR 604: avskjed på torget før folk drar i krig, og hjemkomst etterpå | 0.11 |
+| `12cd400` | Raskere å lage nye felt: 16 % mindre tid, og helt likt land | 0.11 |
+| `1cb9d9b` | PR 609: nylig godkjente idéer lagt i versjoner | 0.11 |
+| `4cfaf93` | PR 598: folk oppgraderer veiene selv, fra sti til grus og stein | 0.11 |
+| `b901954` | PR 608: lyd til brygga, handelsbåten, løperen og hjemkomsten | 0.11 |
+| `5c765db` | PR 578: «Who decides?», fra Off til Film, og åtte områder for seg | 0.11 |
+| `53f2a41` | PR 603: den som styrer byen, med fem styreformer. Hver svarer fortsatt for seg selv når en alliert ber om hjelp | 0.11 |
+| `9388bdb` | PR 567 og 488: fanen Council og lovene. De er ikke koblet til bygda ennå, så spilleren ser dem ikke | 0.11 |
 
 ## Slik låses en utgave
 
